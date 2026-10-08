@@ -20,6 +20,11 @@ public interface JetonConnexionRepository extends JpaRepository<JetonConnexion, 
             "delete from JetonConnexion j where j.utilisateurId = :utilisateurId and j.type = :type and j.utiliseLe is null")
     int supprimerNonUtilises(@Param("utilisateurId") UUID utilisateurId, @Param("type") TypeJeton type);
 
+    /** Tous les jetons non utilisés d'un compte, de tout type (désactivation). */
+    @Modifying
+    @Query("delete from JetonConnexion j where j.utilisateurId = :utilisateurId and j.utiliseLe is null")
+    int supprimerTousNonUtilises(@Param("utilisateurId") UUID utilisateurId);
+
     /** Usage unique : la mise à jour conditionnelle résiste aux doubles clics et aux requêtes concurrentes. */
     @Modifying
     @Query("update JetonConnexion j set j.utiliseLe = :maintenant"

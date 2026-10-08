@@ -3,6 +3,7 @@ package mr.cjd.site.auth.domaine;
 import java.time.Clock;
 import mr.cjd.site.auth.infra.GenerateurJeton;
 import mr.cjd.site.auth.infra.JetonConnexionRepository;
+import mr.cjd.site.auth.infra.LimiteurTentatives;
 import mr.cjd.site.auth.infra.UtilisateurRepository;
 import mr.cjd.site.commun.ActiviteEffectuee;
 import mr.cjd.site.commun.ErreurApi;
@@ -25,6 +26,7 @@ public class ConsommationLienService {
     private final UtilisateurRepository utilisateurs;
     private final JetonConnexionRepository jetons;
     private final GenerateurJeton generateur;
+    private final LimiteurTentatives limiteur;
     private final ApplicationEventPublisher evenements;
     private final Clock horloge;
 
@@ -32,18 +34,21 @@ public class ConsommationLienService {
             UtilisateurRepository utilisateurs,
             JetonConnexionRepository jetons,
             GenerateurJeton generateur,
+            LimiteurTentatives limiteur,
             ApplicationEventPublisher evenements,
             Clock horloge) {
         this.utilisateurs = utilisateurs;
         this.jetons = jetons;
         this.generateur = generateur;
+        this.limiteur = limiteur;
         this.evenements = evenements;
         this.horloge = horloge;
     }
 
     /** @throws ErreurApi 410 si le lien est inconnu, déjà utilisé, expiré ou remplacé */
     @Transactional
-    public LienConsomme consommer(String jetonRecu) {
+    public LienConsomme consommer(String jetonRecu, String ip) {
+        limiteur.consommerOuvertureLien(ip);
         var maintenant = horloge.instant();
         var jeton = jetons.findByJetonHash(generateur.hacher(jetonRecu)).orElseThrow(ErreurApi::lienInvalide);
         if (jetons.marquerUtilise(jeton.getId(), maintenant) == 0) {

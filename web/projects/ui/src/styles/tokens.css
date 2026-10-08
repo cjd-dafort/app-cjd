@@ -3,6 +3,7 @@
   --color-nuit: #0a2a5e; /* bleu nuit : titres, boutons principaux */
   --color-bleu: #1654a6; /* liens, accents */
   --color-or: #f5b400; /* appel à l'action, mise en valeur */
+  --color-blanc: #ffffff; /* liseré de l'anneau de focus, fonds de champs */
   --color-sable: #f4f2ec; /* fond de page */
   --color-encre: #0b1b33; /* texte */
   --color-gris: #475467; /* texte secondaire */
@@ -39,7 +40,7 @@
   :focus-visible {
     outline: 3px solid var(--color-nuit);
     outline-offset: 2px;
-    box-shadow: 0 0 0 2px #fff;
+    box-shadow: 0 0 0 2px var(--color-blanc);
   }
   @media (prefers-reduced-motion: reduce) {
     *,

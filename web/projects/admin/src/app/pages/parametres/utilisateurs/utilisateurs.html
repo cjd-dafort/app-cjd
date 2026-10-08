@@ -1,29 +1,37 @@
 <main class="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
-  <a routerLink="/" class="flex min-h-11 items-center text-[15px] font-semibold text-bleu">← Retour</a>
+  <a routerLink="/" class="flex min-h-11 items-center gap-1 text-[15px] font-semibold text-bleu">
+    <span aria-hidden="true">←</span> Retour
+  </a>
 
   <section aria-labelledby="titre-utilisateurs" class="rounded-carte border border-bord bg-white pb-2">
     <h1 id="titre-utilisateurs" class="px-4 pt-4 font-titre text-[20px] font-extrabold text-encre">
       Utilisateurs <span class="text-sm font-normal text-gris">{{ nombre() }}</span>
     </h1>
 
-    @if (message(); as texte) {
-      <p role="status" class="mx-4 mt-3 rounded-champ bg-ok-fond p-3 text-sm text-ok">{{ texte }}</p>
-    }
-    @if (erreur(); as texte) {
-      <p role="alert" class="mx-4 mt-3 rounded-champ bg-alerte-fond p-3 text-sm text-erreur">{{ texte }}</p>
-    }
+    <!-- Régions annoncées présentes en permanence : seul leur contenu change (sinon certains lecteurs les manquent). -->
+    <div role="status" class="mx-4 mt-3 empty:hidden">
+      @if (message(); as texte) {
+        <p class="rounded-champ bg-ok-fond p-3 text-sm text-ok">{{ texte }}</p>
+      } @else if (chargement()) {
+        <p class="text-gris">Chargement…</p>
+      }
+    </div>
+    <div role="alert" class="mx-4 mt-3 empty:hidden">
+      @if (erreur(); as texte) {
+        <p class="rounded-champ bg-alerte-fond p-3 text-sm text-erreur">{{ texte }}</p>
+      }
+    </div>
 
-    @if (chargement()) {
-      <p role="status" class="px-4 py-6 text-gris">Chargement…</p>
-    } @else {
+    @if (!chargement()) {
       <ul class="mt-2 list-none p-0">
         @for (u of utilisateurs(); track u.id) {
           <li class="border-t border-bord">
             <button
               type="button"
+              [id]="'ligne-' + u.id"
               class="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-start"
               [attr.aria-expanded]="ouvert() === u.id"
-              [attr.aria-controls]="'actions-' + u.id"
+              [attr.aria-controls]="ouvert() === u.id ? 'actions-' + u.id : null"
               (click)="basculerLigne(u.id)"
             >
               <span
@@ -48,20 +56,25 @@
                 @if (aConfirmer()?.id === u.id) {
                   <div
                     role="alertdialog"
-                    [attr.aria-label]="'Désactiver ' + u.nom"
+                    [attr.aria-labelledby]="'confirmation-titre-' + u.id"
+                    [attr.aria-describedby]="'confirmation-texte-' + u.id"
                     class="flex flex-col gap-2 rounded-champ border border-alerte bg-alerte-fond p-3"
+                    (keydown.escape)="annuler()"
                   >
-                    <p class="font-medium text-encre">Désactiver {{ u.nom }} ?</p>
-                    <p class="text-sm text-gris">Ses sessions ouvertes seront fermées immédiatement.</p>
+                    <p [id]="'confirmation-titre-' + u.id" class="font-medium text-encre">Désactiver {{ u.nom }} ?</p>
+                    <p [id]="'confirmation-texte-' + u.id" class="text-sm text-gris">
+                      Ses sessions ouvertes seront fermées immédiatement.
+                    </p>
                     <div class="flex gap-2">
                       <button
                         type="button"
                         class="min-h-11 grow rounded-champ bg-erreur px-3 font-semibold text-white"
-                        [disabled]="enCours()"
+                        [attr.aria-disabled]="enCours() ? 'true' : null"
                         (click)="confirmerDesactivation()"
                       >Désactiver</button>
                       <button
                         type="button"
+                        id="annuler-desactivation"
                         class="min-h-11 grow rounded-champ border border-champ bg-white px-3 font-semibold text-nuit"
                         (click)="annuler()"
                       >Annuler</button>
@@ -72,7 +85,7 @@
                     <button
                       type="button"
                       class="flex min-h-11 items-center text-start font-semibold text-bleu"
-                      [disabled]="enCours()"
+                      [attr.aria-disabled]="enCours() ? 'true' : null"
                       (click)="renvoyer(u)"
                     >Renvoyer l’invitation</button>
                   }
@@ -80,20 +93,21 @@
                     <button
                       type="button"
                       class="flex min-h-11 items-center text-start font-semibold text-bleu"
-                      [disabled]="enCours()"
+                      [attr.aria-disabled]="enCours() ? 'true' : null"
                       (click)="changerRole(u)"
                     >{{ u.role === 'ADMIN' ? 'Passer en éditeur' : 'Passer en administrateur' }}</button>
                     <button
                       type="button"
+                      [id]="'desactiver-' + u.id"
                       class="flex min-h-11 items-center text-start font-semibold text-erreur"
-                      [disabled]="enCours()"
+                      [attr.aria-disabled]="enCours() ? 'true' : null"
                       (click)="demanderDesactivation(u)"
                     >Désactiver le compte</button>
                   } @else {
                     <button
                       type="button"
                       class="flex min-h-11 items-center text-start font-semibold text-bleu"
-                      [disabled]="enCours()"
+                      [attr.aria-disabled]="enCours() ? 'true' : null"
                       (click)="reactiver(u)"
                     >Réactiver le compte</button>
                   }
@@ -105,7 +119,12 @@
       </ul>
 
       @if (formulaireOuvert()) {
-        <form class="mx-4 mt-2 flex flex-col gap-3 border-t border-bord pt-4" novalidate (submit)="inviter($event)">
+        <form
+          id="formulaire-invitation"
+          class="mx-4 mt-2 flex flex-col gap-3 border-t border-bord pt-4"
+          novalidate
+          (submit)="inviter($event)"
+        >
           <div class="flex flex-col gap-1.5">
             <label for="invite-nom" class="font-medium text-gris">Nom</label>
             <input
@@ -115,8 +134,13 @@
               autocomplete="name"
               class="min-h-12 rounded-champ border border-champ bg-white px-4 text-base text-encre"
               [value]="nom()"
+              [attr.aria-invalid]="erreurNom() ? 'true' : null"
+              [attr.aria-describedby]="erreurNom() ? 'invite-nom-erreur' : null"
               (input)="saisirNom($event)"
             />
+            @if (erreurNom()) {
+              <p id="invite-nom-erreur" class="text-sm text-erreur">{{ erreurNom() }}</p>
+            }
           </div>
           <div class="flex flex-col gap-1.5">
             <label for="invite-email" class="font-medium text-gris">Adresse e-mail</label>
@@ -128,8 +152,13 @@
               inputmode="email"
               class="min-h-12 rounded-champ border border-champ bg-white px-4 text-base text-encre"
               [value]="email()"
+              [attr.aria-invalid]="erreurEmail() ? 'true' : null"
+              [attr.aria-describedby]="erreurEmail() ? 'invite-email-erreur' : null"
               (input)="saisirEmail($event)"
             />
+            @if (erreurEmail()) {
+              <p id="invite-email-erreur" class="text-sm text-erreur">{{ erreurEmail() }}</p>
+            }
           </div>
           <div class="flex flex-col gap-1.5">
             <label for="invite-role" class="font-medium text-gris">Rôle</label>
@@ -145,8 +174,8 @@
           </div>
           <button
             type="submit"
-            class="min-h-12 rounded-champ bg-nuit px-4 text-base font-semibold text-white disabled:opacity-60"
-            [disabled]="enCours()"
+            class="min-h-12 rounded-champ bg-nuit px-4 text-base font-semibold text-white aria-disabled:opacity-60"
+            [attr.aria-disabled]="enCours() ? 'true' : null"
           >Envoyer l’invitation</button>
         </form>
       }
@@ -154,8 +183,10 @@
       <div class="px-4 pt-2">
         <button
           type="button"
+          id="bouton-inviter"
           class="min-h-12 w-full rounded-champ border-[1.5px] border-dashed border-champ bg-transparent text-[15px] font-medium text-nuit"
           [attr.aria-expanded]="formulaireOuvert()"
+          [attr.aria-controls]="formulaireOuvert() ? 'formulaire-invitation' : null"
           (click)="basculerFormulaire()"
         >{{ formulaireOuvert() ? 'Annuler' : '+ Inviter un membre' }}</button>
       </div>

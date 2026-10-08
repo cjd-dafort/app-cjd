@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { messageErreur } from '../../auth/erreurs';
 import { SessionService } from '../../auth/session.service';
@@ -17,6 +17,7 @@ const LONGUEUR_MINIMALE = 10;
 export class MotDePasse {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
 
   readonly longueurMinimale = LONGUEUR_MINIMALE;
   readonly motDePasse = signal('');
@@ -29,8 +30,12 @@ export class MotDePasse {
 
   async enregistrer(evenement: Event): Promise<void> {
     evenement.preventDefault();
+    if (this.enCours()) {
+      return;
+    }
     if (this.motDePasse().length < LONGUEUR_MINIMALE) {
       this.erreur.set(`Le mot de passe doit contenir au moins ${LONGUEUR_MINIMALE} caractères.`);
+      afterNextRender(() => document.getElementById('nouveau-mot-de-passe')?.focus(), { injector: this.injector });
       return;
     }
     this.enCours.set(true);

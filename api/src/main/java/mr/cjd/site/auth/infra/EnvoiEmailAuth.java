@@ -45,8 +45,12 @@ class EnvoiEmailAuth {
             try {
                 expedier(demande);
             } catch (Exception e) {
-                // Jamais d'adresse ni de lien dans les journaux.
-                JOURNAL.error("Échec d'envoi d'un e-mail d'authentification ({})", demande.type(), e);
+                // Jamais d'adresse ni de lien dans les journaux : le message des exceptions de messagerie contient
+                // souvent le destinataire, donc on ne consigne que leur type.
+                JOURNAL.error(
+                        "Échec d'envoi d'un e-mail d'authentification ({}) : {}",
+                        demande.type(),
+                        e.getClass().getSimpleName());
             }
         });
     }

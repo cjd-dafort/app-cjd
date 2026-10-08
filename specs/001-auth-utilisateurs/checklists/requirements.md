@@ -31,6 +31,6 @@
 
 ## Notes
 
-- Un marqueur [NEEDS CLARIFICATION] reste volontairement (lien magique ouvert sur un autre navigateur) : il est repris du document d'entrée avec son hypothèse (« oui ») et sera tranché par `/speckit-clarify`.
+- Le marqueur [NEEDS CLARIFICATION] (lien magique ouvert sur un autre navigateur) a été tranché par `/speckit-clarify` le 2026-10-08 : voir « Clarifications » dans `spec.md`.
 - Écarts tolérés, repris tels quels de l'entrée : `/api/admin/**` (SC-002) et « l'API répond 403 » (US3) sont des termes techniques ; ils reflètent la règle de la constitution (« 401 sans session / 403 pour un éditeur »).
 - Les sections « Assumptions » et « Points ouverts » ont été complétées à partir de la constitution et de la spec technique ; à relire.

@@ -31,7 +31,9 @@ spring:
 server:
   port: 8080
   shutdown: graceful
-  forward-headers-strategy: framework   # derrière Caddy
+  # Derrière Caddy. « native » (valve Tomcat) ne croit X-Forwarded-For que s'il vient d'un proxy interne (réseaux
+  # privés, dont celui de Docker) : un client direct ne peut pas usurper son adresse pour contourner les limites.
+  forward-headers-strategy: native
   servlet:
     session:
       cookie:
@@ -60,6 +62,10 @@ cjd:
     echecs-max: 5
     liens-max: 3
     fenetre-limite: 15m
+    liens-ip-max: 20          # demandes de lien par IP et par fenêtre
+    ouvertures-ip-max: 30     # ouvertures de lien par IP et par fenêtre
+    entrees-max: 10000        # taille maximale de la table des compteurs (éviction du plus ancien)
+    hachages-simultanes: 4    # connexions par mot de passe vérifiées en même temps (Argon2 coûte ~16 Mo chacune)
     pas-derniere-activite: 5m
   medias:
     racine: ${CJD_MEDIAS_RACINE:./data/media}

@@ -133,7 +133,13 @@ describe('Utilisateurs', () => {
     await attendre(fixture);
 
     http.expectNone('/api/admin/utilisateurs');
-    expect(page.querySelector('[role=alert]')!.textContent).toContain('Saisissez le nom');
+    // Chaque erreur est rattachée à son champ, et le focus va au premier champ en erreur.
+    expect(page.querySelector('#invite-nom-erreur')!.textContent).toContain('Saisissez le nom du membre.');
+    expect(page.querySelector('#invite-email-erreur')!.textContent).toContain('Saisissez l’adresse e-mail');
+    expect(page.querySelector('#invite-nom')!.getAttribute('aria-invalid')).toBe('true');
+    expect(page.querySelector('#invite-nom')!.getAttribute('aria-describedby')).toBe('invite-nom-erreur');
+    expect(page.querySelector('#invite-email')!.getAttribute('aria-describedby')).toBe('invite-email-erreur');
+    expect(document.activeElement!.id).toBe('invite-nom');
   });
 
   it('désactive un compte après confirmation', async () => {
@@ -264,4 +270,118 @@ describe('Utilisateurs', () => {
       await verifierAccessibilite(page);
     });
   });
+
+  describe('focus et annonces', () => {
+    it('les régions d\'annonce existent avant tout message (contenu variable, région persistante)', async () => {
+      await afficher();
+      expect(page.querySelector('[role=status]')).not.toBeNull();
+      expect(page.querySelector('[role=alert]')).not.toBeNull();
+    });
+
+    it('ouvrir la confirmation place le focus sur « Annuler » (choix le plus sûr)', async () => {
+      await afficher();
+      await ouvrir('Dialla Camara');
+      bouton('Désactiver le compte').click();
+      await attendre(fixture);
+
+      expect(document.activeElement!.id).toBe('annuler-desactivation');
+      const dialogue = page.querySelector('[role=alertdialog]')!;
+      expect(dialogue.getAttribute('aria-labelledby')).toBe('confirmation-titre-u2');
+      expect(dialogue.getAttribute('aria-describedby')).toBe('confirmation-texte-u2');
+      expect(page.querySelector('#confirmation-titre-u2')!.textContent).toContain('Désactiver Dialla Camara ?');
+    });
+
+    it('Échap ferme la confirmation et rend le focus au bouton « Désactiver le compte »', async () => {
+      await afficher();
+      await ouvrir('Dialla Camara');
+      bouton('Désactiver le compte').click();
+      await attendre(fixture);
+
+      page.querySelector('[role=alertdialog]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await attendre(fixture);
+
+      expect(page.querySelector('[role=alertdialog]')).toBeNull();
+      expect(document.activeElement!.id).toBe('desactiver-u2');
+    });
+
+    it('« Annuler » rend aussi le focus au bouton d\'origine', async () => {
+      await afficher();
+      await ouvrir('Dialla Camara');
+      bouton('Désactiver le compte').click();
+      await attendre(fixture);
+      bouton('Annuler').click();
+      await attendre(fixture);
+      expect(document.activeElement!.id).toBe('desactiver-u2');
+    });
+
+    it('après la désactivation, le focus revient à la ligne du compte', async () => {
+      await afficher();
+      await ouvrir('Dialla Camara');
+      bouton('Désactiver le compte').click();
+      await attendre(fixture);
+      [...page.querySelectorAll('[role=alertdialog] button')]
+        .find((b) => b.textContent!.trim() === 'Désactiver')!
+        .dispatchEvent(new Event('click'));
+      await attendre(fixture);
+      http.expectOne('/api/admin/utilisateurs/u2').flush({ ...dialla, statut: 'DESACTIVE' });
+      await attendre(fixture);
+      http.expectOne('/api/admin/utilisateurs').flush([salou, { ...dialla, statut: 'DESACTIVE' }, fatoumata]);
+      await attendre(fixture);
+
+      expect(document.activeElement!.id).toBe('ligne-u2');
+    });
+
+    it('ouvrir le formulaire d\'invitation place le focus sur le nom ; le bouton annonce ce qu\'il commande', async () => {
+      await afficher();
+      const inviter = page.querySelector<HTMLButtonElement>('#bouton-inviter')!;
+      expect(inviter.getAttribute('aria-controls')).toBeNull(); // rien à commander tant que le formulaire n'existe pas
+      inviter.click();
+      await attendre(fixture);
+
+      expect(document.activeElement!.id).toBe('invite-nom');
+      expect(inviter.getAttribute('aria-expanded')).toBe('true');
+      expect(inviter.getAttribute('aria-controls')).toBe('formulaire-invitation');
+      expect(page.querySelector('#formulaire-invitation')).not.toBeNull();
+    });
+
+    it('fermer le formulaire rend le focus au bouton « + Inviter un membre »', async () => {
+      await afficher();
+      bouton('+ Inviter un membre').click();
+      await attendre(fixture);
+      page.querySelector<HTMLButtonElement>('#bouton-inviter')!.click();
+      await attendre(fixture);
+      expect(document.activeElement!.id).toBe('bouton-inviter');
+    });
+
+    it('après une invitation réussie, le focus revient au bouton d\'invitation', async () => {
+      await afficher();
+      bouton('+ Inviter un membre').click();
+      await attendre(fixture);
+      const nom = page.querySelector<HTMLInputElement>('#invite-nom')!;
+      nom.value = 'Oumar Sow';
+      nom.dispatchEvent(new Event('input'));
+      const email = page.querySelector<HTMLInputElement>('#invite-email')!;
+      email.value = 'oumar@exemple.test';
+      email.dispatchEvent(new Event('input'));
+      page.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+      await attendre(fixture);
+      http.expectOne('/api/admin/utilisateurs').flush({ ...fatoumata, id: 'u5' }, { status: 201, statusText: 'Created' });
+      await attendre(fixture);
+      http.expectOne('/api/admin/utilisateurs').flush([salou, dialla, fatoumata]);
+      await attendre(fixture);
+
+      expect(document.activeElement!.id).toBe('bouton-inviter');
+    });
+
+    it('une ligne repliée ne référence pas un panneau absent (`aria-controls`)', async () => {
+      await afficher();
+      const ligneDialla = page.querySelector<HTMLButtonElement>('#ligne-u2')!;
+      expect(ligneDialla.getAttribute('aria-controls')).toBeNull();
+      ligneDialla.click();
+      await attendre(fixture);
+      expect(ligneDialla.getAttribute('aria-controls')).toBe('actions-u2');
+      expect(page.querySelector('#actions-u2')).not.toBeNull();
+    });
+  });
 });
+

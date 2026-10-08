@@ -110,4 +110,26 @@ class ReinitialisationTests extends AuthIntegrationTest {
                         .statut())
                 .isEqualTo(400);
     }
+
+    @Test
+    void ouvrirUnLienDeReinitialisationFermeLesAutresSessionsSansAttendreLeNouveauMotDePasse() {
+        var email = adresse();
+        creerUtilisateur(email, "EDITEUR", "ACTIF");
+        var telephone = navigateur();
+        var ordinateur = navigateur();
+        connecter(telephone, email);
+        connecter(ordinateur, email);
+
+        var nouvelAppareil = navigateur();
+        nouvelAppareil.post("/api/auth/lien", motif(email, "REINITIALISATION"));
+        var jeton = mailpit.jeton(mailpit.attendre(email, 3).get(0));
+        var connexion = nouvelAppareil.post("/api/auth/lien/" + jeton, "{}");
+
+        // La personne n'a pas encore choisi de mot de passe (elle peut fermer la page) : les anciens appareils
+        // sont déjà déconnectés, et le nouveau est connecté.
+        assertThat(connexion.corps()).contains("\"destination\":\"MOT_DE_PASSE\"");
+        assertThat(nouvelAppareil.get("/api/auth/moi").statut()).isEqualTo(200);
+        assertThat(telephone.get("/api/auth/moi").statut()).isEqualTo(401);
+        assertThat(ordinateur.get("/api/auth/moi").statut()).isEqualTo(401);
+    }
 }

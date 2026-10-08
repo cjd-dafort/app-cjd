@@ -103,8 +103,10 @@ describe('Connexion', () => {
   it('refuse une adresse vide sans appeler l\'API', async () => {
     await valider();
     http.expectNone('/api/auth/lien');
-    expect(page.querySelector('[role=alert]')!.textContent).toContain('Saisissez votre adresse e-mail.');
+    expect(page.querySelector('#email-erreur')!.textContent).toContain('Saisissez votre adresse e-mail.');
     expect(page.querySelector('#email')!.getAttribute('aria-invalid')).toBe('true');
+    expect(page.querySelector('#email')!.getAttribute('aria-describedby')).toBe('email-erreur');
+    expect(document.activeElement!.id).toBe('email'); // le focus va au champ fautif
   });
 
   it('affiche un message clair quand la limite est atteinte (429)', async () => {
@@ -176,7 +178,11 @@ describe('Connexion', () => {
       saisir('prenom@exemple.com');
       await valider();
       http.expectNone('/api/auth/connexion');
-      expect(page.querySelector('[role=alert]')!.textContent).toContain('Saisissez votre mot de passe.');
+      expect(page.querySelector('#mot-de-passe-erreur')!.textContent).toContain('Saisissez votre mot de passe.');
+      // Seul le champ fautif est signalé : l'adresse, correcte, n'est pas « invalide ».
+      expect(page.querySelector('#mot-de-passe')!.getAttribute('aria-invalid')).toBe('true');
+      expect(page.querySelector('#email')!.getAttribute('aria-invalid')).toBeNull();
+      expect(document.activeElement!.id).toBe('mot-de-passe');
     });
 
     it('« Mot de passe oublié ? » demande un lien de réinitialisation', async () => {
@@ -204,7 +210,48 @@ describe('Connexion', () => {
       oublie.click();
       await attendre(fixture);
       http.expectNone('/api/auth/lien');
-      expect(page.querySelector('[role=alert]')!.textContent).toContain('Saisissez votre adresse e-mail.');
+      expect(page.querySelector('#email-erreur')!.textContent).toContain('Saisissez votre adresse e-mail.');
+      expect(document.activeElement!.id).toBe('email');
+    });
+
+    it('une erreur de l\'API est annoncée dans la région d\'alerte sans marquer l\'adresse invalide', async () => {
+      await basculer();
+      saisir('prenom@exemple.com');
+      saisirMotDePasse('mauvais');
+      await valider();
+      http
+        .expectOne('/api/auth/connexion')
+        .flush({ detail: 'E-mail ou mot de passe incorrect' }, { status: 401, statusText: 'Unauthorized' });
+      await attendre(fixture);
+
+      expect(page.querySelector('#connexion-erreur')!.getAttribute('role')).toBe('alert');
+      expect(page.querySelector('#connexion-erreur')!.textContent).toContain('E-mail ou mot de passe incorrect');
+      expect(page.querySelector('#email')!.getAttribute('aria-invalid')).toBeNull();
+    });
+  });
+
+  describe('focus', () => {
+    it('après l\'envoi, le focus passe au message de confirmation (région annoncée et persistante)', async () => {
+      const region = page.querySelector('#confirmation-envoi')!;
+      expect(region.getAttribute('role')).toBe('status'); // présente avant tout message
+      saisir('prenom@exemple.com');
+      await valider();
+      http.expectOne('/api/auth/lien').flush({}, { status: 202, statusText: 'Accepted' });
+      await attendre(fixture);
+
+      expect(page.querySelector('#confirmation-envoi')).toBe(region); // la même région : son contenu a changé
+      expect(document.activeElement).toBe(region);
+    });
+
+    it('« Utiliser une autre adresse » rend le focus au champ adresse', async () => {
+      saisir('prenom@exemple.com');
+      await valider();
+      http.expectOne('/api/auth/lien').flush({}, { status: 202, statusText: 'Accepted' });
+      await attendre(fixture);
+      page.querySelector<HTMLButtonElement>('#confirmation-envoi button')!.click();
+      await attendre(fixture);
+
+      expect(document.activeElement!.id).toBe('email');
     });
   });
 

@@ -139,4 +139,32 @@ class InvitationTests extends AuthIntegrationTest {
         assertThat(reponse.corps().indexOf("\"role\":\"ADMIN\""))
                 .isLessThan(reponse.corps().indexOf("\"role\":\"EDITEUR\""));
     }
+
+    @Test
+    void uneInvitationNonOuverteExpireAuBoutDeSeptJoursEtLeCompteResteInvite() {
+        var admin = sessionOuverte("ADMIN");
+        var invite = adresse();
+        admin.navigateur().post("/api/admin/utilisateurs", invitation("Oumar Sow", invite, "EDITEUR"));
+        var idInvite = jdbc.queryForObject("select id from utilisateur where email = ?", String.class, invite);
+        var ancien = mailpit.jeton(mailpit.attendre(invite, 1).get(0));
+
+        // Sept jours et une minute plus tard : le lien a expiré.
+        jdbc.update("update jeton_connexion set expire_le = now() - interval '1 minute' where type = 'INVITATION'");
+
+        var tentative = navigateur().post("/api/auth/lien/" + ancien, "{}");
+        assertThat(tentative.statut()).isEqualTo(410);
+        assertThat(jdbc.queryForObject("select statut from utilisateur where email = ?", String.class, invite))
+                .isEqualTo("INVITE");
+
+        // L'administrateur renvoie l'invitation : le nouveau lien fonctionne.
+        assertThat(admin.navigateur()
+                        .post("/api/admin/utilisateurs/" + idInvite + "/invitation", "{}")
+                        .statut())
+                .isEqualTo(204);
+        var nouveau = mailpit.jeton(mailpit.attendre(invite, 2).get(0));
+        assertThat(navigateur().post("/api/auth/lien/" + nouveau, "{}").statut())
+                .isEqualTo(200);
+        assertThat(jdbc.queryForObject("select statut from utilisateur where email = ?", String.class, invite))
+                .isEqualTo("ACTIF");
+    }
 }

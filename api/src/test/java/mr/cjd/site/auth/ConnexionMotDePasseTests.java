@@ -115,4 +115,29 @@ class ConnexionMotDePasseTests extends AuthIntegrationTest {
         assertThat(reponse.statut()).isEqualTo(400);
         assertThat(reponse.corps()).contains("Saisissez votre mot de passe");
     }
+
+    @Test
+    void leLimiteurVoitLAdresseDuVisiteurDerriereLeProxyEtPasCelleDuProxy() {
+        // En production, l'API ne voit que Caddy : sans lecture de X-Forwarded-For, tous les visiteurs partageraient
+        // le même compteur « IP » et une seule personne pourrait bloquer la connexion de tout le monde.
+        var membre = compteAvecMotDePasse("ACTIF");
+        var attaquant = navigateur().depuisIp("203.0.113.10");
+        for (int i = 0; i < 5; i++) {
+            assertThat(attaquant
+                            .post("/api/auth/connexion", identifiants(adresse(), "mauvais-" + i))
+                            .statut())
+                    .isEqualTo(401);
+        }
+        assertThat(attaquant
+                        .post("/api/auth/connexion", identifiants(adresse(), "encore"))
+                        .statut())
+                .isEqualTo(429);
+
+        var autreVisiteur = navigateur().depuisIp("203.0.113.20");
+        assertThat(autreVisiteur
+                        .post("/api/auth/connexion", identifiants(membre, MOT_DE_PASSE))
+                        .statut())
+                .as("un autre visiteur n'est pas bloqué par l'attaquant")
+                .isEqualTo(200);
+    }
 }

@@ -20,7 +20,9 @@ export const authInterceptor: HttpInterceptorFn = (requete, suivant) => {
             void router.navigateByUrl('/connexion');
           }
         } else if (erreur.status === 403) {
-          session.accesRefuse.set('Accès réservé aux administrateurs');
+          // L'API distingue un défaut de droits d'une requête périmée (CSRF) : on affiche son message en français.
+          const detail = (erreur.error as { detail?: string } | null)?.detail;
+          session.accesRefuse.set(detail?.replace(/\.$/, '') ?? 'Accès réservé aux administrateurs');
         }
       }
       return throwError(() => erreur);

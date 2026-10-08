@@ -22,7 +22,10 @@ export class Lien implements OnInit {
   async ngOnInit(): Promise<void> {
     try {
       const reponse = await this.session.consommerLien(this.jeton());
-      await this.router.navigateByUrl(reponse.destination === 'MOT_DE_PASSE' ? '/mot-de-passe' : '/');
+      // replaceUrl : l'adresse contenant le jeton ne reste pas dans l'historique du navigateur.
+      await this.router.navigateByUrl(reponse.destination === 'MOT_DE_PASSE' ? '/mot-de-passe' : '/', {
+        replaceUrl: true,
+      });
     } catch (erreur) {
       this.erreur.set(messageErreur(erreur));
     }

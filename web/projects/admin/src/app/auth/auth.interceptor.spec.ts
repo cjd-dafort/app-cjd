@@ -33,9 +33,9 @@ describe('authInterceptor', () => {
 
   afterEach(() => controleur.verify());
 
-  function repondre(url: string, statut: number) {
+  function repondre(url: string, statut: number, corps: object | null = null) {
     http.get(url).subscribe({ error: () => undefined });
-    controleur.expectOne(url).flush(null, { status: statut, statusText: 'Erreur' });
+    controleur.expectOne(url).flush(corps, { status: statut, statusText: 'Erreur' });
   }
 
   it('un 401 renvoie vers /connexion et oublie l\'utilisateur', async () => {
@@ -65,4 +65,14 @@ describe('authInterceptor', () => {
     repondre('/api/admin/utilisateurs', 403);
     expect(TestBed.inject(SessionService).accesRefuse()).toBe('Accès réservé aux administrateurs');
   });
+
+  it('un 403 de requête périmée (CSRF) affiche le message de l\'API, pas « réservé aux administrateurs »', () => {
+    repondre('/api/auth/lien', 403, {
+      detail: 'Votre session a expiré ou la requête est invalide. Rechargez la page.',
+    });
+    expect(TestBed.inject(SessionService).accesRefuse()).toBe(
+      'Votre session a expiré ou la requête est invalide. Rechargez la page',
+    );
+  });
 });
+

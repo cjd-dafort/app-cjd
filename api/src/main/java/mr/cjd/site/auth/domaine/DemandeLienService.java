@@ -44,9 +44,9 @@ public class DemandeLienService {
     }
 
     @Transactional
-    public void demander(String emailSaisi, MotifLien motif) {
+    public void demander(String emailSaisi, MotifLien motif, String ip) {
         var email = Utilisateur.normaliser(emailSaisi);
-        limiteur.consommerDemandeLien(email); // 429 pour toute adresse, connue ou non
+        limiteur.consommerDemandeLien(email, ip); // 429 pour toute adresse, connue ou non
         var type = motif.typeJeton();
         utilisateurs.findByEmail(email).filter(Utilisateur::estActif).ifPresent(utilisateur -> {
             var maintenant = horloge.instant();

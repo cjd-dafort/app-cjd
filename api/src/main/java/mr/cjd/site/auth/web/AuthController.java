@@ -10,6 +10,7 @@ import mr.cjd.site.auth.domaine.ConsommationLienService.Destination;
 import mr.cjd.site.auth.domaine.DemandeLienService;
 import mr.cjd.site.auth.domaine.ProfilService;
 import mr.cjd.site.auth.infra.OuvertureSession;
+import mr.cjd.site.auth.infra.RevocationSessions;
 import mr.cjd.site.auth.web.dto.ConnexionReussie;
 import mr.cjd.site.auth.web.dto.DemandeLien;
 import mr.cjd.site.auth.web.dto.Identifiants;
@@ -42,24 +43,27 @@ class AuthController {
     private final ConnexionService connexion;
     private final ProfilService profil;
     private final OuvertureSession ouvertureSession;
+    private final RevocationSessions revocation;
 
     AuthController(
             DemandeLienService demandeLien,
             ConsommationLienService consommationLien,
             ConnexionService connexion,
             ProfilService profil,
-            OuvertureSession ouvertureSession) {
+            OuvertureSession ouvertureSession,
+            RevocationSessions revocation) {
         this.demandeLien = demandeLien;
         this.consommationLien = consommationLien;
         this.connexion = connexion;
         this.profil = profil;
         this.ouvertureSession = ouvertureSession;
+        this.revocation = revocation;
     }
 
     /** Réponse toujours identique, que l'adresse corresponde ou non à un compte actif (FR-003). */
     @PostMapping("/lien")
-    ResponseEntity<ReponseNeutre> demanderLien(@Valid @RequestBody DemandeLien demande) {
-        demandeLien.demander(demande.email(), demande.motif());
+    ResponseEntity<ReponseNeutre> demanderLien(@Valid @RequestBody DemandeLien demande, HttpServletRequest requete) {
+        demandeLien.demander(demande.email(), demande.motif(), requete.getRemoteAddr());
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(ReponseNeutre.LIEN_DEMANDE);
     }
 
@@ -67,8 +71,14 @@ class AuthController {
     @PostMapping("/lien/{jeton}")
     ConnexionReussie consommerLien(
             @PathVariable String jeton, HttpServletRequest requete, HttpServletResponse reponse) {
-        var resultat = consommationLien.consommer(jeton);
+        var resultat = consommationLien.consommer(jeton, requete.getRemoteAddr());
         ouvertureSession.ouvrir(requete, reponse, resultat.utilisateur());
+        if (resultat.destination() == Destination.MOT_DE_PASSE) {
+            // « Mot de passe oublié » : les autres appareils sont déconnectés dès l'ouverture du lien, sans attendre
+            // que le nouveau mot de passe soit enregistré (la personne peut fermer la page avant).
+            revocation.revoquerSauf(
+                    resultat.utilisateur().getId(), requete.getSession().getId());
+        }
         return new ConnexionReussie(Moi.depuis(resultat.utilisateur()), resultat.destination());
     }
 

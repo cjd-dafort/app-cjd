@@ -19,12 +19,19 @@ public class ClientHttp {
     }
 
     private final String base;
+    private String adresseClient;
     private final CookieManager cookies = new CookieManager();
     private final HttpClient client;
 
     public ClientHttp(int port) {
         this.base = "http://localhost:" + port;
         this.client = HttpClient.newBuilder().cookieHandler(cookies).build();
+    }
+
+    /** Simule un visiteur derrière le proxy : Caddy renseigne `X-Forwarded-For` avec l'adresse du visiteur. */
+    public ClientHttp depuisIp(String ip) {
+        this.adresseClient = ip;
+        return this;
     }
 
     public Reponse get(String chemin) {
@@ -80,6 +87,9 @@ public class ClientHttp {
     }
 
     private Reponse envoyer(HttpRequest.Builder requete) {
+        if (adresseClient != null) {
+            requete.header("X-Forwarded-For", adresseClient);
+        }
         try {
             var reponse = client.send(requete.build(), HttpResponse.BodyHandlers.ofString());
             return new Reponse(reponse.statusCode(), reponse.body(), reponse.headers());

@@ -28,6 +28,7 @@ sont à figer à l'implémentation (non vérifiées ici).
 
 ## R-05 — Limitation de débit
 - **Décision** : Bucket4j en mémoire, clés `echec:email`, `echec:ip` (5 / 15 min), `lien:email` (3 / 15 min). Au 6ᵉ échec : refus 15 minutes (statut 429, en-tête `Retry-After`). L'IP vient de `X-Forwarded-For` via `forward-headers-strategy: framework` (Caddy).
+- **Fenêtre** : le compteur se recharge 15 minutes après sa création (`refillIntervally`), pas 15 minutes après le 5ᵉ échec : le refus dure donc *jusqu'à* 15 minutes. Approximation assumée de « refusée pendant 15 minutes ».
 - **Limite connue** : l'état est perdu au redémarrage et non partagé entre instances ; acceptable pour une instance (spec technique §2). À revoir en V2 Kubernetes.
 - **Neutralité** : la limite par adresse ne doit pas révéler l'existence du compte : elle s'applique aussi aux adresses inconnues, avec la même réponse.
 
@@ -75,3 +76,11 @@ sont à figer à l'implémentation (non vérifiées ici).
   - *Sans maquette* : écran « lien expiré ou déjà utilisé » — texte repris de la spec (« Ce lien a déjà été utilisé ou a expiré. Demandez un nouveau lien. »), `[À CONFIRMER]` ; la page de consommation du lien n'a pas d'écran propre.
   - *À relire pour US2/US3* : écrans « Paramètres » (liste des utilisateurs, `BO-Mobile-Parametres`), mot de passe.
 - **Requêtes sans session (US4)** : `NullRequestCache` dans la chaîne de sécurité. Le cache de requêtes par défaut crée une session pour mémoriser la requête refusée (utile aux redirections de formulaire, inutile pour cette API) ; sans cette désactivation, chaque appel non connecté à une route protégée ajoutait une ligne à `spring_session`.
+- **Revues de fin de spec (2026-10-08)** — décisions prises après les trois revues :
+  - *IP du limiteur* : le test `leLimiteurVoitLAdresseDuVisiteurDerriereLeProxy…` a montré que `forward-headers-strategy: framework` lisait déjà `X-Forwarded-For` (une affirmation de la revue disant le contraire était inexacte). Passage à `native` quand même : la valve Tomcat ne croit l'en-tête que s'il vient d'un proxy interne (réseaux privés), donc un client direct ne peut pas usurper son adresse. Caddy écrase `X-Forwarded-For` (pas de `trusted_proxies`) et l'API n'est pas publiée.
+  - *Limiteur* : table bornée avec éviction du plus ancien (plus de `clear()` global) ; limites par IP sur les demandes de lien (20) et les ouvertures de lien (30) ; tentatives **réservées avant** le hachage et remboursées en cas de succès (pas de course) ; hachages Argon2 simultanés plafonnés à 4 (429 au-delà) et hors transaction ; longueurs maximales (e-mail 254, mot de passe de connexion 128).
+  - *Réinitialisation* : l'ouverture du lien de réinitialisation ferme les autres sessions du compte tout de suite.
+  - *Désactivation* : supprime les liens non utilisés (une invitation en attente ne ressuscite pas à la réactivation).
+  - *Erreur CSRF* : message distinct (« Rechargez la page ») au lieu de « Accès réservé aux administrateurs ».
+  - *Journaux* : seul le type de l'exception d'envoi d'e-mail est consigné (son message contient souvent l'adresse).
+  - **Points laissés à la décision du bureau** (changent la spec, donc non appliqués seuls) : (1) exiger l'ancien mot de passe, ou une connexion récente, pour changer son mot de passe ; (2) durée de vie absolue des sessions en plus des 30 jours d'inactivité ; (3) blocage ciblé d'un compte : un tiers qui connaît l'adresse d'un administrateur peut épuiser ses essais et ses liens (compromis inhérent à une limite par adresse ; atténué par les limites par IP).

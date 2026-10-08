@@ -194,4 +194,29 @@ class GestionComptesTests extends AuthIntegrationTest {
                 .as("aucune adresse e-mail dans le journal")
                 .isZero();
     }
+
+    @Test
+    void uneInvitationEnAttenteNeRedevientPasValableApresDesactivationEtReactivation() {
+        var admin = sessionOuverte("ADMIN");
+        var invite = adresse();
+        admin.navigateur().post("/api/admin/utilisateurs", invitation("Oumar Sow", invite, "EDITEUR"));
+        var id = jdbc.queryForObject("select id from utilisateur where email = ?", UUID.class, invite);
+        var ancien = mailpit.jeton(mailpit.attendre(invite, 1).get(0));
+
+        admin.navigateur().patch("/api/admin/utilisateurs/" + id, desactiver());
+        var reactivation = admin.navigateur().patch("/api/admin/utilisateurs/" + id, "{\"statut\":\"ACTIF\"}");
+
+        // Jamais connecté : il redevient « Invité », mais l'ancien lien ne doit pas ressusciter.
+        assertThat(reactivation.corps()).contains("\"statut\":\"INVITE\"");
+        assertThat(navigateur().post("/api/auth/lien/" + ancien, "{}").statut()).isEqualTo(410);
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from jeton_connexion where utilisateur_id = ?", Integer.class, id))
+                .isZero();
+
+        // L'administrateur renvoie une invitation : elle, fonctionne.
+        admin.navigateur().post("/api/admin/utilisateurs/" + id + "/invitation", "{}");
+        var nouveau = mailpit.jeton(mailpit.attendre(invite, 2).get(0));
+        assertThat(navigateur().post("/api/auth/lien/" + nouveau, "{}").statut())
+                .isEqualTo(200);
+    }
 }

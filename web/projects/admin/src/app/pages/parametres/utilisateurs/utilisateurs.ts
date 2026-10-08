@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, Injector, OnInit, afterNextRender, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Role } from '../../../auth/auth.models';
 import { messageErreur } from '../../../auth/erreurs';
@@ -14,6 +14,7 @@ import { UtilisateursService } from './utilisateurs.service';
 })
 export class Utilisateurs implements OnInit {
   private readonly service = inject(UtilisateursService);
+  private readonly injector = inject(Injector);
 
   readonly utilisateurs = signal<Utilisateur[]>([]);
   readonly chargement = signal(true);
@@ -25,6 +26,9 @@ export class Utilisateurs implements OnInit {
   readonly nom = signal('');
   readonly email = signal('');
   readonly role = signal<Role>('EDITEUR');
+  /** Erreurs du formulaire d'invitation, rattachées à leur champ. */
+  readonly erreurNom = signal<string | null>(null);
+  readonly erreurEmail = signal<string | null>(null);
 
   /** Ligne dont les actions sont affichées. */
   readonly ouvert = signal<string | null>(null);
@@ -88,9 +92,13 @@ export class Utilisateurs implements OnInit {
     this.role.set((evenement.target as HTMLSelectElement).value as Role);
   }
 
+  /** Ouvre le formulaire (focus sur le premier champ) ou le ferme (focus rendu au bouton). */
   basculerFormulaire(): void {
-    this.formulaireOuvert.update((ouvert) => !ouvert);
+    const ouvre = !this.formulaireOuvert();
+    this.formulaireOuvert.set(ouvre);
     this.erreur.set(null);
+    this.effacerErreursFormulaire();
+    this.focaliser(ouvre ? 'invite-nom' : 'bouton-inviter');
   }
 
   basculerLigne(id: string): void {
@@ -101,8 +109,18 @@ export class Utilisateurs implements OnInit {
 
   async inviter(evenement: Event): Promise<void> {
     evenement.preventDefault();
-    if (!this.nom().trim() || !this.email().trim()) {
-      this.erreur.set('Saisissez le nom et l’adresse e-mail du membre.');
+    if (this.enCours()) {
+      return;
+    }
+    this.effacerErreursFormulaire();
+    if (!this.nom().trim()) {
+      this.erreurNom.set('Saisissez le nom du membre.');
+    }
+    if (!this.email().trim()) {
+      this.erreurEmail.set('Saisissez l’adresse e-mail du membre.');
+    }
+    if (this.erreurNom() || this.erreurEmail()) {
+      this.focaliser(this.erreurNom() ? 'invite-nom' : 'invite-email'); // premier champ en erreur
       return;
     }
     await this.executer(async () => {
@@ -116,6 +134,7 @@ export class Utilisateurs implements OnInit {
       this.email.set('');
       this.role.set('EDITEUR');
       this.formulaireOuvert.set(false);
+      this.focaliser('bouton-inviter');
     });
   }
 
@@ -127,13 +146,20 @@ export class Utilisateurs implements OnInit {
     });
   }
 
+  /** Ouvre la confirmation : le focus va sur « Annuler », le choix le plus sûr pour une action destructive. */
   demanderDesactivation(u: Utilisateur): void {
     this.aConfirmer.set(u);
     this.erreur.set(null);
+    this.focaliser('annuler-desactivation');
   }
 
+  /** Annule : le focus revient au bouton qui avait ouvert la confirmation. */
   annuler(): void {
+    const u = this.aConfirmer();
     this.aConfirmer.set(null);
+    if (u) {
+      this.focaliser('desactiver-' + u.id);
+    }
   }
 
   async confirmerDesactivation(): Promise<void> {
@@ -146,6 +172,7 @@ export class Utilisateurs implements OnInit {
       this.message.set(`${u.nom} est désactivé : ses sessions sont fermées.`);
     });
     this.aConfirmer.set(null);
+    this.focaliser('ligne-' + u.id); // le bouton « Désactiver » a disparu avec le changement de statut
   }
 
   async reactiver(u: Utilisateur): Promise<void> {
@@ -162,8 +189,21 @@ export class Utilisateurs implements OnInit {
     });
   }
 
+  private effacerErreursFormulaire(): void {
+    this.erreurNom.set(null);
+    this.erreurEmail.set(null);
+  }
+
+  /** Place le focus une fois la vue mise à jour (l'élément visé peut venir d'apparaître). */
+  private focaliser(id: string): void {
+    afterNextRender(() => document.getElementById(id)?.focus(), { injector: this.injector });
+  }
+
   /** Exécute une action puis recharge la liste ; l'erreur de l'API (en français) est affichée telle quelle. */
   private async executer(action: () => Promise<void>): Promise<void> {
+    if (this.enCours()) {
+      return; // les boutons restent « aria-disabled » (ils gardent le focus) : on bloque ici le double envoi
+    }
     this.enCours.set(true);
     this.erreur.set(null);
     this.message.set(null);

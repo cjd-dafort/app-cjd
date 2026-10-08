@@ -1,4 +1,4 @@
-<main class="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-5 px-5 py-7">
+<main class="mx-auto flex w-full max-w-md flex-col justify-center gap-5 px-5 py-7">
   <h1 class="font-titre text-[26px] font-extrabold text-encre">Votre mot de passe</h1>
   <p class="text-[15px] leading-relaxed text-gris">
     Choisissez un mot de passe pour vous connecter sans lien par e-mail.
@@ -15,18 +15,21 @@
         class="min-h-12 rounded-champ border border-champ bg-white px-4 text-base text-encre"
         [value]="motDePasse()"
         [attr.aria-invalid]="erreur() ? 'true' : null"
-        aria-describedby="mot-de-passe-aide mot-de-passe-erreur"
+        [attr.aria-describedby]="erreur() ? 'mot-de-passe-aide mot-de-passe-erreur' : 'mot-de-passe-aide'"
         (input)="saisir($event)"
       />
       <p id="mot-de-passe-aide" class="text-sm text-gris">Au moins {{ longueurMinimale }} caractères.</p>
-      @if (erreur()) {
-        <p id="mot-de-passe-erreur" role="alert" class="text-sm text-erreur">{{ erreur() }}</p>
-      }
+      <!-- Région annoncée présente en permanence : seul son contenu change. -->
+      <div role="alert" id="mot-de-passe-erreur">
+        @if (erreur()) {
+          <p class="text-sm text-erreur">{{ erreur() }}</p>
+        }
+      </div>
     </div>
     <button
       type="submit"
-      class="min-h-12 rounded-champ bg-nuit px-4 text-base font-semibold text-white disabled:opacity-60"
-      [disabled]="enCours()"
+      class="min-h-12 rounded-champ bg-nuit px-4 text-base font-semibold text-white aria-disabled:opacity-60"
+      [attr.aria-disabled]="enCours() ? 'true' : null"
     >
       Enregistrer le mot de passe
     </button>

@@ -13,6 +13,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
@@ -51,8 +52,22 @@ class SecuriteConfig {
                 .exceptionHandling(erreurs -> erreurs.authenticationEntryPoint(
                                 (requete, reponse, e) -> ReponseProbleme.ecrire(
                                         reponse, HttpStatus.UNAUTHORIZED, "Non connecté", "Connexion requise."))
-                        .accessDeniedHandler((requete, reponse, e) -> ReponseProbleme.ecrire(
-                                reponse, HttpStatus.FORBIDDEN, "Accès refusé", "Accès réservé aux administrateurs.")))
+                        .accessDeniedHandler((requete, reponse, e) -> {
+                            if (e instanceof CsrfException) {
+                                // Jeton CSRF absent ou périmé (ex. session expirée) : sans rapport avec les droits.
+                                ReponseProbleme.ecrire(
+                                        reponse,
+                                        HttpStatus.FORBIDDEN,
+                                        "Requête refusée",
+                                        "Votre session a expiré ou la requête est invalide. Rechargez la page.");
+                            } else {
+                                ReponseProbleme.ecrire(
+                                        reponse,
+                                        HttpStatus.FORBIDDEN,
+                                        "Accès refusé",
+                                        "Accès réservé aux administrateurs.");
+                            }
+                        }))
                 // API sans redirection : ne pas mémoriser la requête refusée, sinon chaque appel non connecté à une
                 // route protégée créerait une session en base (de quoi remplir la table à volonté).
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))

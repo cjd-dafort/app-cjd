@@ -43,7 +43,8 @@ describe('Lien', () => {
     });
     await attendre(fixture);
 
-    expect(navigation).toHaveBeenCalledWith('/');
+    // replaceUrl : l'adresse qui contient le jeton ne reste pas dans l'historique.
+    expect(navigation).toHaveBeenCalledWith('/', { replaceUrl: true });
   });
 
   it('un lien expiré ou déjà utilisé propose d\'en demander un nouveau', async () => {
@@ -57,7 +58,8 @@ describe('Lien', () => {
     await attendre(fixture);
 
     const page: HTMLElement = fixture.nativeElement;
-    expect(page.querySelector('[role=alert]')!.textContent).toContain('Demandez un nouveau lien');
+    expect(page.textContent).toContain('Demandez un nouveau lien');
+    expect(page.querySelector('[role=status]')!.textContent).toContain('Le lien est invalide');
     const lien = page.querySelector('a')!;
     expect(lien.textContent).toContain('Demander un nouveau lien');
     expect(lien.getAttribute('href')).toBe('/connexion');

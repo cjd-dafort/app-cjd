@@ -119,6 +119,8 @@ public class GestionUtilisateursService {
             }
             cible.desactiver(maintenant, acteur);
             revocation.revoquerToutes(cible.getId()); // les sessions ouvertes sont fermées immédiatement (US3.3)
+            // Un lien d'invitation ou de connexion encore valable ne doit pas redevenir utilisable à la réactivation.
+            jetons.supprimerTousNonUtilises(cible.getId());
             journaliser(acteur, "DESACTIVATION", cible, "Compte désactivé", maintenant);
         } else if (nouveauStatut == StatutUtilisateur.ACTIF && cible.getStatut() != StatutUtilisateur.ACTIF) {
             if (cible.getStatut() != StatutUtilisateur.DESACTIVE) {

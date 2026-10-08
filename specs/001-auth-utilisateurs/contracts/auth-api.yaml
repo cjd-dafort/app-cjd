@@ -5,7 +5,10 @@ info:
   description: |
     Contrat de la SPEC 001. Sessions serveur (cookie `SESSION`), protection CSRF par cookie `XSRF-TOKEN`
     renvoyé dans l'en-tête `X-XSRF-TOKEN`. Les erreurs suivent RFC 9457 (`ProblemDetail`), libellés en français.
-    Toute route `/api/admin/**` répond 401 sans session valide et 403 si le rôle est insuffisant.
+    Toute route `/api/admin/**` répond 401 sans session valide et 403 si le rôle est insuffisant. Toute requête qui
+    modifie l'état (POST, PUT, PATCH) sans jeton CSRF valide répond 403 (« Rechargez la page »).
+    Limites par IP (adresse lue dans `X-Forwarded-For` posé par le proxy) : 20 demandes de lien et 30 ouvertures de
+    lien par 15 minutes ; au-delà, 429 avec `Retry-After`.
 servers:
   - url: /
 security:
@@ -51,6 +54,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Probleme' }
+        '429': { $ref: '#/components/responses/TropDeDemandes' }
   /api/auth/connexion:
     post:
       summary: Se connecter avec e-mail et mot de passe
@@ -69,13 +73,16 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ConnexionReussie' }
+        '400': { $ref: '#/components/responses/Erreur' }
         '401': { $ref: '#/components/responses/Identifiants' }
         '429': { $ref: '#/components/responses/TropDeDemandes' }
   /api/auth/deconnexion:
     post:
       summary: Se déconnecter
+      description: Détruit la session côté serveur et efface le cookie `SESSION`. Ne ferme pas les autres sessions du compte.
       responses:
         '204': { description: Session détruite }
+        '401': { $ref: '#/components/responses/NonConnecte' }
   /api/auth/moi:
     get:
       summary: Utilisateur de la session courante
@@ -90,7 +97,7 @@ paths:
   /api/auth/moi/mot-de-passe:
     put:
       summary: Définir ou changer son mot de passe
-      description: Au moins 10 caractères. Ferme les autres sessions de l'utilisateur (US4).
+      description: Entre 10 et 128 caractères. Ferme les autres sessions de l'utilisateur, la session courante reste ouverte (US4).
       requestBody:
         required: true
         content:
@@ -140,7 +147,10 @@ paths:
       summary: Modifier le rôle, désactiver, réactiver (administrateur)
       description: |
         Refus (409) si l'action laisserait le système sans administrateur actif (FR-007).
-        La désactivation ferme immédiatement les sessions du compte (US3).
+        La désactivation ferme immédiatement les sessions du compte et supprime ses liens non utilisés (US3). Un
+        changement de rôle ferme aussi ses sessions (le rôle est copié dans la session à la connexion).
+        La réactivation (`statut: ACTIF`) remet le compte à `ACTIF`, ou à `INVITE` s'il ne s'est jamais connecté (il faut
+        alors renvoyer l'invitation). Réactiver un compte non désactivé donne 409.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       requestBody:
@@ -154,11 +164,16 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Utilisateur' }
+        '400':
+          description: Corps vide, ou statut `INVITE` demandé (non modifiable à la main)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
         '401': { $ref: '#/components/responses/NonConnecte' }
         '403': { $ref: '#/components/responses/Interdit' }
         '404': { $ref: '#/components/responses/Erreur' }
         '409':
-          description: Dernier administrateur actif
+          description: Dernier administrateur actif, ou réactivation d'un compte non désactivé
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Probleme' }
@@ -172,6 +187,7 @@ paths:
         '204': { description: Invitation renvoyée }
         '401': { $ref: '#/components/responses/NonConnecte' }
         '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Erreur' }
         '409':
           description: Le compte n'est pas au statut « Invité »
           content:
@@ -216,7 +232,7 @@ components:
       type: object
       required: [email]
       properties:
-        email: { type: string, format: email }
+        email: { type: string, format: email, maxLength: 254 }
         motif: { type: string, enum: [CONNEXION, REINITIALISATION], default: CONNEXION }
     ReponseNeutre:
       type: object
@@ -226,8 +242,8 @@ components:
       type: object
       required: [email, motDePasse]
       properties:
-        email: { type: string, format: email }
-        motDePasse: { type: string, format: password }
+        email: { type: string, format: email, maxLength: 254 }
+        motDePasse: { type: string, format: password, maxLength: 128 }
     ConnexionReussie:
       type: object
       required: [utilisateur, destination]
@@ -250,7 +266,7 @@ components:
       type: object
       required: [motDePasse]
       properties:
-        motDePasse: { type: string, format: password, minLength: 10 }
+        motDePasse: { type: string, format: password, minLength: 10, maxLength: 128 }
     Role:
       type: string
       enum: [ADMIN, EDITEUR]
