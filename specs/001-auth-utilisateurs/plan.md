@@ -62,7 +62,7 @@ Argon2id pour les mots de passe ; Bucket4j en mémoire ; module Modulith `auth` 
 | Règle : migrations rejouées sur base vide | ✅ | `V001__auth.sql` rejouée par Testcontainers à chaque exécution. |
 | Règle : dépendance front sans justification | ✅ | Aucune ajoutée. |
 
-**Post-conception** : mêmes verdicts ; deux points d'attention restent ouverts (voir « Points à valider »).
+**Post-conception** : mêmes verdicts ; les points d'attention ont été acceptés (voir « Points à valider »).
 
 ## Project Structure
 
@@ -115,9 +115,9 @@ Modulith `auth` (ADR-0001), le journal technique dans `commun`, les écrans dans
 | Dépendance | Raison | Statut |
 |---|---|---|
 | `spring-boot-starter-session-jdbc`, `spring-boot-starter-mail`, Bucket4j | Prévues par la spec technique | OK, versions gérées par le BOM ou à figer à l'implémentation |
-| **BouncyCastle** (`org.bouncycastle:bcprov-jdk18on`) | `Argon2PasswordEncoder` de Spring Security en dépend pour Argon2id (imposé par plan-input et constitution VII) | **Hors spec technique : accord du bureau demandé avant ajout** |
+| **BouncyCastle** (`org.bouncycastle:bcprov-jdk18on`) | `Argon2PasswordEncoder` de Spring Security en dépend pour Argon2id (imposé par plan-input et constitution VII) | **Hors spec technique : accepté le 2026-10-08** |
 
-## Points à valider
+## Points à valider (acceptés le 2026-10-08)
 
 1. **BouncyCastle** (ci-dessus) : alternative sans dépendance = bcrypt, déjà admis par la constitution.
 2. **Consommation du lien par POST** plutôt que GET (R-03) : écart avec le `plan-input.md`, motivé par les

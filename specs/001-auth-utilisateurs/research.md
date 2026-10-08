@@ -19,7 +19,7 @@ sont à figer à l'implémentation (non vérifiées ici).
 ## R-03 — Consommation du lien : POST plutôt que GET (écart avec plan-input)
 - **Problème** : `GET /api/auth/lien/{jeton}` consomme le jeton ; les prélecteurs de liens de certaines messageries ouvrent les URL avant l'utilisateur et brûleraient le lien à usage unique.
 - **Décision proposée** : l'e-mail contient `/admin/connexion/lien/{jeton}` (page Angular, sans effet de bord) ; la page appelle `POST /api/auth/lien/{jeton}`, qui consomme le jeton et ouvre la session. Pas de redirection côté serveur : la réponse indique la destination (`tableau-de-bord` ou `mot-de-passe` pour la réinitialisation).
-- **À valider** avec le bureau (écart assumé avec `plan-input.md`).
+- **Accepté** le 2026-10-08 (écart assumé avec `plan-input.md`).
 
 ## R-04 — Mots de passe
 - **Décision** : `DelegatingPasswordEncoder` avec Argon2id par défaut ; longueur minimale 10 caractères (US4), sans règle de composition.
@@ -38,7 +38,7 @@ sont à figer à l'implémentation (non vérifiées ici).
 ## R-07 — Journal d'activité (FR-010)
 - **Constat** : la spec technique place la table `journal` dans `V011__journal.sql`, mais FR-010 exige l'enregistrement dès cette spec.
 - **Décision proposée** : `V001__auth.sql` crée la table `journal` minimale (modèle spec technique §8) ; chaque module publie `ActiviteEffectuee`, un écouteur transactionnel dans `commun` l'enregistre. La spec 011 ajoutera l'affichage, pas la table.
-- **À valider** : si le bureau préfère garder `V011`, FR-010 serait livré via un journal applicatif provisoire.
+- **Accepté** le 2026-10-08. Alternative écartée : si le bureau préférait garder `V011`, FR-010 serait livré via un journal applicatif provisoire.
 - **Actions journalisées** : `CONNEXION`, `INVITATION`, `RENVOI_INVITATION`, `CHANGEMENT_ROLE`, `DESACTIVATION`, `REACTIVATION`, `CHANGEMENT_MOT_DE_PASSE`. Jamais de jeton, de mot de passe ni d'adresse e-mail dans le libellé : identifiants d'utilisateur seulement.
 
 ## R-08 — 401 sans session, 403 pour un éditeur
