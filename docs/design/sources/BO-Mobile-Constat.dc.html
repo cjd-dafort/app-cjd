@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Backoffice — Constat et résultats (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F4F2EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-decoration:none}
+::selection{background:#F5B400;color:#0A2A5E}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+.lbl{font-size:14px;font-weight:500;color:#344054}
+.hint{font-size:13px;color:#475467}
+.f{display:flex;flex-direction:column;gap:6px}
+.in{height:48px;border-radius:12px;border:1.5px solid #7A7466;padding:0 12px;font-family:inherit;font-size:16px;background:#ffffff;color:#0B1B33;width:100%}
+textarea.in{height:auto;padding:12px 14px;resize:vertical;line-height:1.55}
+.num{text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.card{background:#ffffff;border:1px solid #E4E0D4;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.btn{height:52px;border-radius:14px;font-family:inherit;font-size:15.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;border:1.5px solid #0A2A5E;background:#ffffff;color:#0A2A5E}
+.btn-g{background:#F5B400;border-color:#F5B400;font-weight:700}
+.pill{padding:5px 10px;border-radius:999px;font-size:13px;font-weight:500}
+.warn{background:#FFFAEB;color:#B54708}
+.h2{margin:0;font-size:16px;font-weight:600}
+</style>
+</helmet>
+<div style="width: 390px; height: 1450px; position: relative; overflow: hidden; background: #F4F2EC; display: flex; flex-direction: column">
+<header style="height: 60px; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 4px; background: #ffffff; border-bottom: 1px solid #E4E0D4; flex-shrink: 0">
+<a href="BO-Mobile-Plus.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #0B1B33"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<h1 style="margin: 0; flex-grow: 1; font-size: 17px; font-weight: 600">Constat et résultats</h1>
+<span class="pill warn">1 à confirmer</span>
+</header>
+<div role="tablist" aria-label="Langue des libellés" style="margin: 16px 16px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 5px; background: #E7E3D6; border-radius: 14px">
+<button role="tab" aria-selected="{{frSel}}" onClick="{{pickFr}}" style="{{frStyle}}">Français</button>
+<button role="tab" aria-selected="{{arSel}}" onClick="{{pickAr}}" style="{{arStyle}}" lang="ar">العربية</button>
+</div>
+<main style="padding: 18px 16px 110px; display: flex; flex-direction: column; gap: 22px">
+<div class="f" dir="{{dir}}"><label for="ttl" class="lbl">{{titleLbl}}</label><textarea id="ttl" class="in" rows="2" value="{{title}}"></textarea></div>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 class="h2">Chiffres de départ</h2><span class="hint">2 maximum</span></div>
+<sc-for list="{{base}}" as="b" hint-placeholder-count="2">
+<div class="card" dir="{{dir}}">
+<div style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: end">
+<div class="f"><label class="lbl">{{valLbl}}</label><input class="in num" value="{{b.v}}" aria-label="{{valLbl}}"></div>
+<div class="f"><label class="lbl">{{lblLbl}}</label><input class="in" value="{{b.l}}" aria-label="{{lblLbl}}"></div>
+</div>
+</div>
+</sc-for>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 class="h2">Premiers résultats</h2><span class="hint">Maintenez pour réordonner</span></div>
+<sc-for list="{{results}}" as="r" hint-placeholder-count="3">
+<div class="card" style="{{r.cardStyle}}">
+<div style="display: grid; grid-template-columns: 1fr 24px 1fr; gap: 8px; align-items: end">
+<div class="f"><label class="lbl">Admis</label><input class="in num" value="{{r.n}}" aria-label="Nombre d'admis"></div>
+<span style="height: 48px; display: flex; align-items: center; justify-content: center; color: #475467; font-size: 18px">/</span>
+<div class="f"><label class="lbl">Sur</label><input class="in num" value="{{r.of}}" aria-label="Nombre total"></div>
+</div>
+<div class="f" dir="{{dir}}"><label class="lbl">{{lblLbl}}</label><textarea class="in" rows="3" aria-label="{{lblLbl}}" value="{{r.l}}"></textarea></div>
+<sc-if value="{{r.warn}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #B54708">Nombre d'admis à confirmer avant publication.</span></sc-if>
+</div>
+</sc-for>
+<button style="height: 48px; border-radius: 12px; border: 1.5px dashed #7A7466; background: transparent; color: #0A2A5E; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">+ Ajouter un résultat</button>
+</section>
+</main>
+<div style="position: absolute; left: 0; bottom: 0; width: 390px; padding: 12px 16px 20px; background: #ffffff; border-top: 1px solid #E4E0D4; display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px">
+<a href="Main.dc.html#constat" class="btn">Aperçu</a><button class="btn btn-g">Publier</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1450}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { lang: 'fr' }; }
+  renderVals() {
+    const on = 'height: 46px; border: none; border-radius: 10px; background: #0A2A5E; color: #ffffff; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer';
+    const off = 'height: 46px; border: none; border-radius: 10px; background: transparent; color: #0A2A5E; font-family: inherit; font-size: 15px; cursor: pointer';
+    const fr = this.state.lang === 'fr';
+    const R = [
+      { n: '[57]', of: '73', fr: 'candidats au brevet admis au BEPC 2026, à Dafort', ar: 'مترشحًا لشهادة الإعدادية نجحوا في BEPC 2026، في دافورت', warn: true },
+      { n: '11', of: '34', fr: 'candidats au bac admis en 2026 (6 en session normale, 5 en complémentaire)', ar: 'مترشحًا للباكالوريا نجحوا في 2026 (6 في الدورة العادية و5 في التكميلية)' },
+      { n: '11', of: '23', fr: 'candidats au bac admis en 2025 (7 en session normale, 4 en complémentaire)', ar: 'مترشحًا للباكالوريا نجحوا في 2025 (7 في الدورة العادية و4 في التكميلية)' }
+    ];
+    return {
+      frSel: fr ? 'true' : 'false', arSel: fr ? 'false' : 'true', frStyle: fr ? on : off, arStyle: fr ? off : on,
+      pickFr: () => this.setState({ lang: 'fr' }), pickAr: () => this.setState({ lang: 'ar' }),
+      dir: fr ? 'ltr' : 'rtl',
+      titleLbl: fr ? 'Titre de la section' : 'عنوان القسم',
+      title: fr ? 'En 2024-2025, aucun élève de Dafort n’a obtenu le brevet.' : 'في 2024-2025، لم ينجح أي تلميذ من دافورت في شهادة الإعدادية.',
+      valLbl: fr ? 'Valeur' : 'القيمة',
+      lblLbl: fr ? 'Libellé' : 'النص',
+      base: [
+        { v: '0 %', l: fr ? 'de réussite au brevet' : 'نسبة النجاح في شهادة الإعدادية' },
+        { v: '14 %', l: fr ? 'au concours d’entrée en première année du collège' : 'في مسابقة دخول السنة الأولى إعدادي' }
+      ],
+      results: R.map((r) => ({ n: r.n, of: r.of, l: fr ? r.fr : r.ar, warn: !!r.warn, cardStyle: r.warn ? 'border-color: #F7C97A' : '' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

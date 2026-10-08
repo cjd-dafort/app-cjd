@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>C.J.D. — Mobile (AR)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&amp;family=Readex+Pro:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F5F3EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-underline-offset:4px}a:hover{color:#0A2A5E}
+::selection{background:#F5B400;color:#0A2A5E}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+button,a{transition:background-color .15s ease-out,color .15s ease-out,border-color .15s ease-out}
+button:hover:not([disabled]){filter:brightness(1.07)}
+button[disabled]{cursor:progress;opacity:.75}
+input::placeholder,textarea::placeholder{color:#6B6F76}
+input,textarea,select{caret-color:#1654A6}
+@keyframes cjdRise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes cjdFrame{from{opacity:0;transform:translate(-14px,-14px)}to{opacity:1;transform:none}}
+@keyframes cjdFrameRtl{from{opacity:0;transform:translate(14px,-14px)}to{opacity:1;transform:none}}
+@keyframes cjdPixels{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes cjdPixelsRtl{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0 0 0 0)}}
+@keyframes cjdDrop{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes cjdPop{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+@keyframes cjdFade{from{opacity:0}to{opacity:1}}
+article img{transition:transform .6s cubic-bezier(.16,1,.3,1)}
+article:hover img{transform:scale(1.04)}
+[data-nudge] svg{transition:transform .2s ease-out}
+[data-nudge]:hover svg{transform:translateX(4px)}
+[dir=rtl] [data-nudge]:hover svg{transform:translateX(-4px)}
+@media (prefers-reduced-motion: reduce){[data-anim]{animation-name:cjdFade!important;animation-duration:.2s!important;animation-delay:0s!important;animation-timing-function:linear!important}article:hover img,[data-nudge]:hover svg{transform:none}}
+</style>
+</helmet>
+<div dir="rtl" ref="{{rootRef}}" style="width: 390px; height: 8700px; display: flex; flex-direction: column; background: #F5F3EC; font-family: 'Readex Pro', system-ui, sans-serif; color: #0B1B33; position: relative; overflow: hidden">
+
+<!-- HEADER -->
+<header style="height: 64px; padding: 0 14px 0 16px; display: flex; align-items: center; justify-content: space-between; background: #0A2A5E; position: relative; z-index: 5">
+<a href="#top" style="display: flex; align-items: center; gap: 10px; text-decoration: none">
+<img src="/_blob/c54a1623fd00f8937393da0fcde66ed8" alt="نادي شباب دافورت، الصفحة الرئيسية" style="width: 44px; height: 44px; border-radius: 50%; background: #ffffff">
+<div style="display: flex; flex-direction: column; line-height: 1.25">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 18px; color: #ffffff; letter-spacing: 0.04em">C.J.D</span>
+<span style="font-size: 12.5px; color: #F5B400">دعم مدرسي</span>
+</div>
+</a>
+<div style="display: flex; align-items: center; gap: 8px">
+<div style="display: flex; align-items: center; height: 36px; padding: 3px; border-radius: 999px; background: rgba(255,255,255,0.1)">
+<a href="Main.dc.html" lang="fr" style="height: 30px; padding: 0 12px; display: flex; align-items: center; border-radius: 999px; color: #ffffff; font-size: 13px; text-decoration: none">FR</a>
+<span aria-current="true" style="height: 30px; padding: 0 12px; display: flex; align-items: center; border-radius: 999px; background: #F5B400; color: #0A2A5E; font-size: 14px; font-weight: 600">عربي</span>
+</div>
+<button onClick="{{toggleMenu}}" aria-label="القائمة" aria-expanded="{{menuExpanded}}" aria-controls="menu-ar" style="width: 44px; height: 44px; border: none; border-radius: 12px; background: rgba(255,255,255,0.1); color: #ffffff; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+</sc-if>
+<sc-if value="{{menuClosed}}" hint-placeholder-val="{{ true }}">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+</sc-if>
+</button>
+</div>
+</header>
+
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+<nav id="menu-ar" data-anim="" aria-label="القائمة الرئيسية" style="animation: cjdDrop .28s cubic-bezier(.16,1,.3,1) both; position: absolute; top: 64px; left: 0; width: 390px; z-index: 6; background: #0A2A5E; padding: 8px 16px 24px; display: flex; flex-direction: column; border-top: 1px solid rgba(255,255,255,0.12); box-shadow: 0 24px 40px rgba(10,42,94,0.35)">
+<a href="#constat" onClick="{{toggleMenu}}" style="min-height: 52px; display: flex; align-items: center; color: #ffffff; text-decoration: none; font-size: 17px; border-bottom: 1px solid rgba(255,255,255,0.1)">الواقع</a>
+<a href="#actions" onClick="{{toggleMenu}}" style="min-height: 52px; display: flex; align-items: center; color: #ffffff; text-decoration: none; font-size: 17px; border-bottom: 1px solid rgba(255,255,255,0.1)">أنشطتنا</a>
+<a href="#apropos" onClick="{{toggleMenu}}" style="min-height: 52px; display: flex; align-items: center; color: #ffffff; text-decoration: none; font-size: 17px; border-bottom: 1px solid rgba(255,255,255,0.1)">من نحن؟</a>
+<a href="#equipe" onClick="{{toggleMenu}}" style="min-height: 52px; display: flex; align-items: center; color: #ffffff; text-decoration: none; font-size: 17px; border-bottom: 1px solid rgba(255,255,255,0.1)">الفريق</a>
+<a href="#contact" onClick="{{toggleMenu}}" style="min-height: 52px; display: flex; align-items: center; color: #ffffff; text-decoration: none; font-size: 17px">اتصل بنا</a>
+<a href="#soutenir" onClick="{{toggleMenu}}" style="margin-top: 14px; height: 52px; border-radius: 14px; background: #F5B400; color: #0A2A5E; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center; text-decoration: none">تبرّع الآن</a>
+</nav>
+</sc-if>
+
+<!-- HERO -->
+<section id="top" style="position: relative; background: #0A2A5E; padding: 36px 20px 44px; display: flex; flex-direction: column; gap: 22px; overflow: hidden">
+<div aria-hidden="true" data-anim="" style="animation: cjdPixelsRtl .9s steps(3, end) .7s both; position: absolute; top: 26px; left: 22px; display: grid; grid-template-columns: repeat(3, 10px); gap: 5px">
+<span style="width: 10px; height: 10px; background: #F5B400"></span><span style="width: 10px; height: 10px"></span><span style="width: 10px; height: 10px; background: #3F7FD1"></span>
+<span style="width: 10px; height: 10px; background: #3F7FD1"></span><span style="width: 10px; height: 10px; background: #F5B400"></span><span style="width: 10px; height: 10px"></span>
+<span style="width: 10px; height: 10px"></span><span style="width: 10px; height: 10px; background: #ffffff"></span><span style="width: 10px; height: 10px; background: #3F7FD1"></span>
+</div>
+<h1 data-anim="" style="animation: cjdRise .8s cubic-bezier(.16,1,.3,1) both; margin: 0; padding-left: 44px; font-family: 'Readex Pro', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.35; color: #ffffff; text-wrap: balance">لنساعد كل تلميذ في دافورت على <span style="color: #F5B400">النجاح</span> في امتحاناته.</h1>
+<p data-anim="" style="animation: cjdRise .8s cubic-bezier(.16,1,.3,1) .12s both; margin: 0; font-size: 17px; line-height: 1.8; color: #D6E2F5; text-wrap: pretty">منذ مايو 2025، يقدّم طلاب متطوعون من القرية دروس الدعم، ويوجّهون حملة الباكالوريا، ويوعّون الأسر، من التعليم الأساسي حتى الباكالوريا.</p>
+<div data-anim="" style="animation: cjdRise .8s cubic-bezier(.16,1,.3,1) .22s both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<a href="#soutenir" style="height: 54px; border-radius: 14px; background: #F5B400; color: #0A2A5E; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg>تبرّع الآن</a>
+<a href="#contact" style="height: 54px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,0.55); color: #ffffff; font-weight: 500; font-size: 16px; display: flex; align-items: center; justify-content: center; text-decoration: none">انضم متطوعًا</a>
+</div>
+<div style="position: relative; margin-top: 6px; height: 254px">
+<div aria-hidden="true" data-anim="" style="animation: cjdFrameRtl .9s cubic-bezier(.16,1,.3,1) .6s both; position: absolute; right: 14px; top: 14px; width: 336px; height: 240px; border-radius: 22px; border: 2px solid #F5B400"></div>
+<img src="/_blob/385859c9e66cf524d1551fe1c8e9ea93" alt="أعضاء النادي مع التلاميذ الذين يرافقونهم" data-anim="" style="animation: cjdRise .9s cubic-bezier(.16,1,.3,1) .3s both; position: relative; width: 336px; height: 240px; object-fit: cover; border-radius: 22px; display: block">
+</div>
+</section>
+
+<!-- CONSTAT -->
+<section id="constat" ref="{{constatRef}}" style="position: relative; padding: 64px 20px 56px; display: flex; flex-direction: column; gap: 28px; background: #F5F3EC">
+<h2 style="margin: 0; font-family: 'Readex Pro', sans-serif; font-weight: 700; font-size: 28px; line-height: 1.4; text-wrap: balance">في 2024-2025، لم ينجح أي تلميذ من دافورت في شهادة الإعدادية.</h2>
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: baseline; gap: 16px">
+<span dir="ltr" data-slam="" style="display: inline-block; transform-origin: right bottom; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 96px; line-height: 0.9; color: #0A2A5E; letter-spacing: -0.03em; flex-shrink: 0">0 %</span>
+<span style="font-size: 16.5px; line-height: 1.6; color: #344054">نسبة النجاح في شهادة الإعدادية</span>
+</div>
+<div style="display: flex; align-items: baseline; gap: 16px">
+<span dir="ltr" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 64px; line-height: 0.9; color: #0A2A5E; letter-spacing: -0.03em; flex-shrink: 0; font-variant-numeric: tabular-nums"><span data-count="14">14</span> %</span>
+<span style="font-size: 16.5px; line-height: 1.6; color: #344054">في مسابقة دخول السنة الأولى إعدادي</span>
+</div>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.85; color: #344054">موّلت لجنة التعليم في دافورت إحصاءً مدرسيًا أنجزه النادي. وكان ردّنا دروس دعم، مع اختبار مستوى قبلها وتقييم بعدها.</p>
+<div style="display: flex; flex-direction: column; background: #0A2A5E; border-radius: 22px; padding: 26px 22px 10px; color: #ffffff">
+<h3 style="margin: 0 0 8px; font-family: 'Readex Pro', sans-serif; font-weight: 700; font-size: 21px; line-height: 1.4">النتائج الأولى</h3>
+<div data-row="" style="display: flex; flex-direction: column; gap: 6px; padding: 16px 0; border-bottom: 1px solid rgba(255,255,255,0.14)">
+<span dir="ltr" style="align-self: flex-start; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 44px; line-height: 1; color: #F5B400; font-variant-numeric: tabular-nums">[57]<span style="font-size: 24px; color: #C9D6EC"> / 73</span></span>
+<span style="font-size: 16px; line-height: 1.7; color: #D6E2F5">مترشحًا لشهادة الإعدادية نجحوا في BEPC 2026، في دافورت</span>
+</div>
+<div data-row="" style="display: flex; flex-direction: column; gap: 6px; padding: 16px 0; border-bottom: 1px solid rgba(255,255,255,0.14)">
+<span dir="ltr" style="align-self: flex-start; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 44px; line-height: 1; color: #F5B400; font-variant-numeric: tabular-nums"><span data-count="11">11</span><span style="font-size: 24px; color: #C9D6EC"> / 34</span></span>
+<span style="font-size: 16px; line-height: 1.7; color: #D6E2F5">مترشحًا للباكالوريا نجحوا في 2026 (6 في الدورة العادية و5 في التكميلية)</span>
+</div>
+<div data-row="" style="display: flex; flex-direction: column; gap: 6px; padding: 16px 0">
+<span dir="ltr" style="align-self: flex-start; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 44px; line-height: 1; color: #F5B400; font-variant-numeric: tabular-nums"><span data-count="11">11</span><span style="font-size: 24px; color: #C9D6EC"> / 23</span></span>
+<span style="font-size: 16px; line-height: 1.7; color: #D6E2F5">مترشحًا للباكالوريا نجحوا في 2025 (7 في الدورة العادية و4 في التكميلية)</span>
+</div>
+</div>
+<a href="#actions" data-nudge="" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; color: #1654A6">اطّلع على كل أنشطتنا<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg></a>
+</section>
+
+<!-- ACTIONS -->
+<section id="actions" style="padding: 40px 20px 32px; display: flex; flex-direction: column; gap: 20px; border-top: 1px solid #E2DDCF">
+<h2 style="margin: 0; font-family: 'Readex Pro', sans-serif; font-weight: 700; font-size: 28px; line-height: 1.4">أنشطتنا، سنة بعد سنة</h2>
+<div role="tablist" aria-label="السنة الدراسية" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 5px; background: #E7E3D6; border-radius: 14px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+<button role="tab" id="{{t.tabId}}" aria-selected="{{t.selected}}" aria-controls="panel-actions-ar" tabindex="{{t.tabindex}}" onClick="{{t.pick}}" onKeyDown="{{t.key}}" style="{{t.style}}">{{t.label}}</button>
+</sc-for>
+</div>
+<div id="panel-actions-ar" ref="{{panelRef}}" role="tabpanel" aria-labelledby="{{activeTabId}}" style="display: flex; flex-direction: column; gap: 18px">
+<sc-for list="{{activities}}" as="a" hint-placeholder-count="4">
+<article data-reveal="card" style="background: #ffffff; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column">
+<img data-reveal="develop" src="{{a.img}}" alt="{{a.alt}}" style="width: 350px; height: 180px; object-fit: cover; display: block">
+<div style="padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 500; color: #1654A6">{{a.where}}</span>
+<h3 style="margin: 0; font-family: 'Readex Pro', sans-serif; font-weight: 700; font-size: 20px; line-height: 1.45">{{a.title}}</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.8; color: #475467">{{a.text}}</p>
+<sc-if value="{{a.hasResults}}" hint-placeholder-val="{{ true }}">
+<dl style="margin: 8px 0 0; padding-top: 14px; border-top: 1px solid #ECE8DC; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{a.results}}" as="r" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column-reverse; gap: 4px">
+<dt style="font-size: 14px; line-height: 1.5; color: #475467">{{r.l}}</dt>
+<dd style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 28px; line-height: 1; color: #0A2A5E; font-variant-numeric: tabular-nums">{{r.n}}</dd>
+</div>
+</sc-for>
+</dl>
+</sc-if>
+<sc-if value="{{a.hasNote}}" hint-placeholder-val="{{ false }}">
+<span style="margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: #0A2A5E"><span aria-hidden="true" style="width: 8px; height: 8px; background: #F5B400"></span>{{a.note}}</span>
+</sc-if>
+</div>
+</article>
+</sc-for>
+</div>
+</section>
+
+<!-- A PROPOS -->
+<section id="apropos" style="margin-top: 32px; background: #1654A6; padding: 60px 20px; display: flex; flex-direction: column; gap: 22px; position: relative; overflow: hidden">
+<div aria-hidden="true" style="position: absolute; bottom: 26px; left: 20px; display: grid; grid-template-columns: repeat(2, 12px); gap: 6px">
+<span style="width: 12px; height: 12px; background: #F5B400"></span><span style="width: 12px; height: 12px; background: #0A2A5E"></span>
+<span style="width: 12px; height: 12px"></span><span style="width: 12px; height: 12px; background: #F5B400"></span>
+</div>
+<h2 style="margin: 0; font-family: 'Readex Pro', sans-serif; font-weight: 700; font-size: 28px; line-height: 1.4; color: #ffffff">جمعية طلابية، وُلدت في دافورت في مايو 2025.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.85; color: #E4ECF8">نادي شباب دافورت منظمة مجتمعية تتكوّن حصريًا من طلاب ملتزمين بالتنمية التربوية والاجتماعية لمجتمعنا.</p>
+<blockquote style="margin: 8px 0 0; display: flex; flex-direction: column; gap: 10px">
+<span aria-hidden="true" style="display: flex; gap: 5px"><span style="width: 10px; height: 10px; background: #F5B400"></span><span style="width: 10px; height: 10px; background: #FFE08A"></span></span>
+<p data-reveal="wipe" style="margin: 0; font-family: 'Readex Pro', sans-serif; font-weight: 600; font-size: 21px; line-height: 1.65; color: #ffffff">«شباب متعلّم ومنضبط ومتميّز، يحظى فيه كل تلميذ بالمرافقة المناسبة لينجح.»</p>
+<span style="font-size: 15px; color: #FFE08A">رؤيتنا</span>
+</blockquote>
+<div style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px">
+<h3 style="margin: 0; font-size: 19px; font-weight: 600; color: #ffffff">مهامنا</h3>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+<li data-reveal="slide" style="display: flex; align-items: center; gap: 12px; min-height: 50px; border-bottom: 1px solid rgba(255,255,255,0.16); font-size: 17px; color: #ffffff"><span aria-hidden="true" style="width: 8px; height: 8px; background: #F5B400; flex-shrink: 0"></span>مكافحة الفشل المدرسي</li>
+<li data-reveal="slide" style="display: flex; align-items: center; gap: 12px; min-height: 50px; border-bottom: 1px solid rgba(255,255,255,0.16); font-size: 17px; color: #ffffff"><span aria-hidden="true" style="width: 8px; height: 8px; background: #F5B400; flex-shrink: 0"></span>تعزيز التميّز الأكاديمي</li>
+<li data-reveal="slide" style="display: flex; align-items: center; gap: 12px; min-height: 50px; border-bottom: 1px solid rgba(255,255,255,0.16); font-size: 17px; color: #ffffff"><span aria-hidden="true" style="width: 8px; height: 8px; background: #F5B400; flex-shrink: 0"></span>توعية الآباء والشباب</li>
+<li data-reveal="slide" style="display: flex; align-items: center; gap: 12px; min-height: 50px; font-size: 17px; color: #ffffff"><span aria-hidden="true" style="width: 8px; height: 8px; background: #F5B400; flex-shrink: 0"></span>التعاون مع السلطات والشركاء</li>
+</ul>
+</div>
+<dl data-reveal="lift" style="margin: 8px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px">
+<div style="display: flex; flex-direction: column-reverse; gap: 2px"><dt style="color: #FFE08A; font-size: 14px">التأسيس</dt><dd style="margin: 0; color: #ffffff; font-size: 16px">13 مايو 2025</dd></div>
+<div style="display: flex; flex-direction: column-reverse; gap: 2px"><dt style="color: #FFE08A; font-size: 14px">المقر</dt><dd style="margin: 0; color: #ffffff; font-size: 16px">نواكشوط</dd></div>
+<div style="display: flex; flex-direction: column-reverse; gap: 2px"><dt style="color: #FFE08A; font-size: 14px">رقم الوصل</dt><dd style="margin: 0; color: #ffffff; font-size: 16px">FA 0100003</dd></div>
+<div style="display: flex; flex-direction: column-reverse; gap: 2px"><dt style="color: #FFE08A; font-size: 14px">مجال العمل</dt><dd style="margin: 0; color: #ffffff; font-size: 16px">دافورت ونواكشوط</dd></div>
+</dl>
+</section>
+
+<!-- EQUIPE -->
+<section id="equipe" style="padding: 60px 20px 32px; display: flex; flex-direction: column; gap: 26px">
+<h2 style="margin: 0; font-family: 'Readex Pro', sans-serif; font-weight: 700; font-size: 28px; line-height: 1.4">المكتب التنفيذي: ستة طلاب يقودون النادي</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px">
+<sc-for list="{{team}}" as="m" hint-placeholder-count="6">
+<li style="display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+<div style="position: relative; width: 104px; height: 104px">
+<img data-reveal="iris" src="{{m.img}}" alt="{{m.name}}" style="width: 104px; height: 104px; border-radius: 50%; object-fit: cover; display: block; border: 3px solid #ffffff">
+<span aria-hidden="true" style="position: absolute; left: 4px; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: #F5B400; border: 2px solid #F5F3EC"></span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600; font-size: 16px; line-height: 1.35">{{m.name}}</span>
+<span style="font-size: 14.5px; color: #1654A6; font-weight: 500">{{m.role}}</span>
+</div>
+</li>
+</sc-for>
+</ul>
+</section>
+
+<!-- SOUTENIR -->
+<section id="soutenir" style="margin-top: 32px; background: #0A2A5E; padding: 60px 20px; display: flex; flex-direction: column; gap: 22px">
+<h2 style="margin: 0; font-family: 'Readex Pro', sans-serif; font-weight: 700; font-size: 28px; line-height: 1.4; color: #ffffff">كل دورة دعم تُموَّل بالتبرعات.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.85; color: #D6E2F5">مُوّلت دروس الباكالوريا 2025-2026 بحملة تبرعات مع AJDD وUDDS. ساعدونا على مرافقة الدفعة القادمة.</p>
+
+<div data-reveal="lift" style="background: #ffffff; border-radius: 20px; padding: 22px 20px; display: flex; flex-direction: column; gap: 14px">
+<h3 style="margin: 0; font-family: 'Readex Pro', sans-serif; font-weight: 700; font-size: 20px; color: #0A2A5E">تبرّع عبر الهاتف</h3>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px; border-radius: 14px; background: #F5F3EC">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; font-weight: 600; color: #1654A6">بنكيلي · Bankily</span>
+<span style="font-size: 18px; font-weight: 600">[رقم بنكيلي]</span>
+</div>
+<button onClick="{{copyBankily}}" aria-label="{{bankilyAria}}" style="{{bankilyStyle}}">
+<sc-if value="{{bankilyCopied}}" hint-placeholder-val="{{ false }}"><svg data-anim="" style="animation: cjdPop .3s cubic-bezier(.16,1,.3,1) both" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+<sc-if value="{{bankilyIdle}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h8"></path></svg></sc-if>
+{{bankilyLabel}}</button>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px; border-radius: 14px; background: #F5F3EC">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; font-weight: 600; color: #1654A6">مصرفي · Masrvi</span>
+<span style="font-size: 18px; font-weight: 600">[رقم مصرفي]</span>
+</div>
+<button onClick="{{copyMasrvi}}" aria-label="{{masrviAria}}" style="{{masrviStyle}}">
+<sc-if value="{{masrviCopied}}" hint-placeholder-val="{{ false }}"><svg data-anim="" style="animation: cjdPop .3s cubic-bezier(.16,1,.3,1) both" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+<sc-if value="{{masrviIdle}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h8"></path></svg></sc-if>
+{{masrviLabel}}</button>
+</div>
+<p aria-live="polite" style="margin: 0; min-height: 22px; font-size: 14.5px; color: #067647; font-weight: 500">{{copyMessage}}</p>
+<p style="margin: 0; font-size: 14.5px; line-height: 1.6; color: #475467">المستفيد: نادي شباب دافورت [للتأكيد]</p>
+</div>
+
+<h3 style="margin: 18px 0 0; font-family: 'Readex Pro', sans-serif; font-weight: 700; font-size: 21px; color: #ffffff">كن شريكًا</h3>
+<dl style="margin: 0; display: flex; flex-direction: column">
+<div data-reveal="wipe" style="padding: 16px 0; border-top: 1px solid rgba(255,255,255,0.16); display: flex; flex-direction: column; gap: 4px"><dt style="font-weight: 600; font-size: 17px; color: #ffffff">عامة الناس والجالية</dt><dd style="margin: 0; font-size: 16px; line-height: 1.75; color: #C9D6EC">تبرّع عبر بنكيلي أو مصرفي، ولو كان بسيطًا، يموّل الدروس والأدوات.</dd></div>
+<div data-reveal="wipe" style="padding: 16px 0; border-top: 1px solid rgba(255,255,255,0.16); display: flex; flex-direction: column; gap: 4px"><dt style="font-weight: 600; font-size: 17px; color: #ffffff">المنظمات غير الحكومية والجهات المانحة</dt><dd style="margin: 0; font-size: 16px; line-height: 1.75; color: #C9D6EC">إحصاء مدرسي واختبارات مستوى ونسب نجاح: كل نشاط يُقاس.</dd></div>
+<div data-reveal="wipe" style="padding: 16px 0; border-top: 1px solid rgba(255,255,255,0.16); display: flex; flex-direction: column; gap: 4px"><dt style="font-weight: 600; font-size: 17px; color: #ffffff">الشركات الخاصة</dt><dd style="margin: 0; font-size: 16px; line-height: 1.75; color: #C9D6EC">ارعَوا دورة مراجعة أو قدّموا أدوات مدرسية.</dd></div>
+<div data-reveal="wipe" style="padding: 16px 0; border-top: 1px solid rgba(255,255,255,0.16); border-bottom: 1px solid rgba(255,255,255,0.16); display: flex; flex-direction: column; gap: 4px"><dt style="font-weight: 600; font-size: 17px; color: #ffffff">المؤسسات العمومية</dt><dd style="margin: 0; font-size: 16px; line-height: 1.75; color: #C9D6EC">نعمل بالفعل مع لجنة التعليم في دافورت.</dd></div>
+</dl>
+<a href="#contact" data-nudge="" style="height: 54px; border-radius: 14px; background: #F5B400; color: #0A2A5E; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none">اقترح شراكة<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg></a>
+</section>
+
+<!-- PARTENAIRES -->
+<section aria-labelledby="partenaires-ar" style="padding: 52px 20px 12px; display: flex; flex-direction: column; gap: 18px; align-items: center">
+<h2 id="partenaires-ar" style="margin: 0; font-family: 'Readex Pro', sans-serif; font-weight: 700; font-size: 21px">شركاؤنا</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 350px">
+<li data-reveal="pop" style="height: 96px; background: #ffffff; border-radius: 16px; display: flex; align-items: center; justify-content: center"><img src="/_blob/c9b11789dc852735b1c882bb8963ac3d" alt="AJDD" style="height: 70px; width: 70px; object-fit: contain"></li>
+<li data-reveal="pop" style="height: 96px; background: #ffffff; border-radius: 16px; display: flex; align-items: center; justify-content: center"><img src="/_blob/9a448363430fe25f788828394fb8ff07" alt="UDDS" style="height: 56px; width: 90px; object-fit: contain"></li>
+<li data-reveal="pop" style="height: 96px; background: #ffffff; border-radius: 16px; display: flex; align-items: center; justify-content: center"><img src="/_blob/4421a458514ffaa740793f8b2b78c5a6" alt="UJDG" style="height: 70px; width: 70px; object-fit: contain"></li>
+</ul>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" style="padding: 52px 20px 60px; display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-family: 'Readex Pro', sans-serif; font-weight: 700; font-size: 28px; line-height: 1.4">أولياء، متطوعون، شركاء: لنتحدث.</h2>
+<a href="https://wa.me/22249445821" style="height: 56px; border-radius: 14px; background: #1654A6; color: #ffffff; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"></path></svg>راسلونا على واتساب</a>
+<div style="background: #ffffff; border-radius: 18px; padding: 6px 16px; display: flex; flex-direction: column">
+<a href="tel:+22249445821" style="min-height: 56px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: #0B1B33; border-bottom: 1px solid #ECE8DC"><span aria-hidden="true" style="color: #1654A6; display: flex"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"></path></svg></span><span dir="ltr" style="font-size: 16px; font-variant-numeric: tabular-nums">+222 49 44 58 21 · 43 78 08 42</span></a>
+<a href="mailto:clubjd2025@gmail.com" style="min-height: 56px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: #0B1B33; border-bottom: 1px solid #ECE8DC"><span aria-hidden="true" style="color: #1654A6; display: flex"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg></span><span dir="ltr" style="font-size: 16px">clubjd2025@gmail.com</span></a>
+<div style="min-height: 56px; display: flex; align-items: center; gap: 12px"><span aria-hidden="true" style="color: #1654A6; display: flex"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg></span><span style="font-size: 16px">المقر: نواكشوط · الأنشطة: دافورت</span></div>
+</div>
+
+<sc-if value="{{formVisible}}" hint-placeholder-val="{{ true }}">
+<form onSubmit="{{submit}}" aria-labelledby="form-titre-ar" style="background: #ffffff; border-radius: 18px; padding: 22px 16px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h3 id="form-titre-ar" style="margin: 0; font-family: 'Readex Pro', sans-serif; font-weight: 700; font-size: 20px">أرسل رسالة</h3>
+<span style="font-size: 14.5px; color: #475467">جميع الحقول إلزامية.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="a-nom" style="font-size: 15px; font-weight: 500; color: #344054">الاسم الكامل</label><input id="a-nom" type="text" autocomplete="name" placeholder="مثال: أميناتا كامارا" onInput="{{onNom}}" aria-invalid="{{errNomAria}}" aria-describedby="a-nom-err" style="{{nomStyle}}">
+<sc-if value="{{errNom}}" hint-placeholder-val="{{ false }}"><span id="a-nom-err" data-anim="" style="animation: cjdRise .2s ease-out both; font-size: 14.5px; color: #B42318">أدخل اسمك لنعرف لمن نردّ.</span></sc-if></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="a-mail" style="font-size: 15px; font-weight: 500; color: #344054">البريد الإلكتروني أو الهاتف</label><input id="a-mail" type="text" autocomplete="email" placeholder="مثال: 22 22 22 22" onInput="{{onContact}}" aria-invalid="{{errContactAria}}" aria-describedby="a-mail-err" style="{{contactStyle}}">
+<sc-if value="{{errContact}}" hint-placeholder-val="{{ false }}"><span id="a-mail-err" data-anim="" style="animation: cjdRise .2s ease-out both; font-size: 14.5px; color: #B42318">أضف بريدًا إلكترونيًا أو رقم هاتف لتلقي ردّنا.</span></sc-if></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="a-profil" style="font-size: 15px; font-weight: 500; color: #344054">أنت</label><select id="a-profil" style="height: 50px; border-radius: 12px; border: 1.5px solid #7A7466; padding: 0 12px; font-family: inherit; font-size: 16px; background: #FBFAF6; color: #0B1B33"><option>ولي أمر أو تلميذ</option><option>متطوع</option><option>متبرع</option><option>منظمة أو جهة مانحة</option><option>شركة</option><option>مؤسسة عمومية</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="a-msg" style="font-size: 15px; font-weight: 500; color: #344054">الرسالة</label><textarea id="a-msg" rows="4" placeholder="سؤالك أو اقتراحك" onInput="{{onMsg}}" aria-invalid="{{errMsgAria}}" aria-describedby="a-msg-err" style="{{msgStyle}}"></textarea>
+<sc-if value="{{errMsg}}" hint-placeholder-val="{{ false }}"><span id="a-msg-err" data-anim="" style="animation: cjdRise .2s ease-out both; font-size: 14.5px; color: #B42318">اكتب رسالتك قبل إرسالها.</span></sc-if></div>
+<button type="submit" disabled="{{sending}}" style="height: 54px; border: none; border-radius: 14px; background: #0A2A5E; color: #ffffff; font-family: inherit; font-weight: 600; font-size: 16px; cursor: pointer">{{submitLabel}}</button>
+</form>
+</sc-if>
+<sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+<div role="status" data-anim="" style="animation: cjdRise .45s cubic-bezier(.16,1,.3,1) both; background: #ffffff; border-radius: 18px; padding: 28px 20px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+<span aria-hidden="true" data-anim="" style="animation: cjdPop .5s cubic-bezier(.16,1,.3,1) .15s both; width: 48px; height: 48px; border-radius: 50%; background: #F5B400; color: #0A2A5E; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+<h3 style="margin: 0; font-family: 'Readex Pro', sans-serif; font-weight: 700; font-size: 20px">شكرًا، تم إرسال رسالتك.</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.75; color: #475467">سيردّ عليك أحد أعضاء المكتب خلال [المدة للتأكيد]. للحصول على ردّ أسرع، راسلنا على واتساب.</p>
+<button onClick="{{resetForm}}" style="min-height: 44px; padding: 0; border: none; background: none; color: #1654A6; font-family: inherit; font-size: 16px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">إرسال رسالة أخرى</button>
+</div>
+</sc-if>
+</section>
+
+<!-- FOOTER -->
+<footer style="flex-grow: 1; background: #F5B400; padding: 36px 20px 32px; display: flex; flex-direction: column; gap: 22px; color: #0A2A5E">
+<div style="display: flex; align-items: center; gap: 12px">
+<img src="/_blob/c54a1623fd00f8937393da0fcde66ed8" alt="" style="width: 56px; height: 56px; border-radius: 50%; background: #ffffff">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 700; font-size: 18px">نادي شباب دافورت</span><span style="font-size: 14px">رقم الوصل: FA 0100003</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 15px; font-weight: 600">تابعونا</span>
+<div style="display: flex; gap: 10px">
+<a href="https://www.facebook.com/profile.php?id=61580293932699" aria-label="فيسبوك" style="width: 48px; height: 48px; border-radius: 14px; background: #0A2A5E; color: #ffffff; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg></a>
+<a href="https://www.linkedin.com/company/club-des-jeunes-de-dafort/" aria-label="لينكدإن" style="width: 48px; height: 48px; border-radius: 14px; background: #0A2A5E; color: #ffffff; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg></a>
+<a href="https://wa.me/22249445821" aria-label="واتساب" style="width: 48px; height: 48px; border-radius: 14px; background: #0A2A5E; color: #ffffff; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"></path></svg></a>
+<a href="mailto:clubjd2025@gmail.com" aria-label="البريد الإلكتروني" style="width: 48px; height: 48px; border-radius: 14px; background: #0A2A5E; color: #ffffff; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg></a>
+</div>
+</div>
+<nav aria-label="روابط التذييل" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; font-size: 15.5px">
+<a href="#constat" style="min-height: 44px; display: flex; align-items: center; color: #0A2A5E">الواقع</a>
+<a href="#actions" style="min-height: 44px; display: flex; align-items: center; color: #0A2A5E">أنشطتنا</a>
+<a href="#apropos" style="min-height: 44px; display: flex; align-items: center; color: #0A2A5E">من نحن؟</a>
+<a href="#soutenir" style="min-height: 44px; display: flex; align-items: center; color: #0A2A5E">ادعمونا</a>
+</nav>
+<span style="font-size: 13.5px; padding-top: 14px; border-top: 1px solid rgba(10,42,94,0.25)">© 2026 نادي شباب دافورت — دعم مدرسي</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":8700}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { year: '2026', menuOpen: false, copied: null, status: 'idle', errors: {} };
+    this.f = { nom: '', contact: '', msg: '' };
+    this.constatRef = (el) => { this.constatEl = el; };
+    this.panelRef = (el) => { this.panelEl = el; };
+    this.rootRef = (el) => { this.rootEl = el; };
+  }
+  setupReveals() {
+    const root = this.rootEl;
+    if (!root || !root.animate) return;
+    const rtl = root.getAttribute('dir') === 'rtl';
+    const E = 'cubic-bezier(0.16, 1, 0.3, 1)';
+    const FX = {
+      card: { d: 650, k: [{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }] },
+      develop: { d: 950, k: [{ clipPath: 'inset(100% 0 0 0)', transform: 'scale(1.08)' }, { clipPath: 'inset(0 0 0 0)', transform: 'scale(1)' }] },
+      iris: { d: 800, k: [{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(71% at 50% 50%)' }] },
+      wipe: { d: 900, k: [{ clipPath: rtl ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }] },
+      slide: { d: 550, k: [{ opacity: 0, transform: rtl ? 'translateX(16px)' : 'translateX(-16px)' }, { opacity: 1, transform: 'none' }] },
+      lift: { d: 650, k: [{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }] },
+      pop: { d: 500, k: [{ opacity: 0, transform: 'scale(0.85)' }, { opacity: 1, transform: 'none' }] }
+    };
+    const seen = new WeakSet();
+    this.revealIO = new IntersectionObserver((entries) => {
+      let k = 0;
+      entries.forEach((en) => {
+        const el = en.target;
+        if (!seen.has(el)) {
+          seen.add(el);
+          const fx = FX[el.getAttribute('data-reveal')];
+          if (en.isIntersecting || !fx) { this.revealIO.unobserve(el); return; }
+          const a = el.animate(fx.k, { duration: fx.d, easing: E, fill: 'both' });
+          a.pause();
+          el.__cjdReveal = a;
+          return;
+        }
+        if (en.isIntersecting && el.__cjdReveal) {
+          this.revealIO.unobserve(el);
+          const a = el.__cjdReveal;
+          el.__cjdReveal = null;
+          const wait = Math.min(k++, 6) * 90;
+          setTimeout(() => { a.play(); a.finished.then(() => a.cancel()).catch(() => {}); }, wait);
+        }
+      });
+    }, { threshold: 0.15, rootMargin: '0px 0px -6% 0px' });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-reveal]'), (el) => this.revealIO.observe(el));
+  }
+  componentDidMount() {
+    const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    this.reduce = !!(mq && mq.matches);
+    if (!this.reduce && 'IntersectionObserver' in window) this.setupReveals();
+    const el = this.constatEl;
+    if (!el || this.reduce || !('IntersectionObserver' in window)) return;
+    this.counters = Array.prototype.slice.call(el.querySelectorAll('[data-count]'));
+    this.io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting && !this.played) {
+          this.played = true;
+          this.io.disconnect();
+          this.playConstat();
+        } else if (!en.isIntersecting && !this.played && !this.zeroed) {
+          this.zeroed = true;
+          this.counters.forEach((c) => { if (c.firstChild) c.firstChild.nodeValue = '0'; });
+        }
+      });
+    }, { threshold: 0.3 });
+    this.io.observe(el);
+  }
+  componentDidUpdate(prevProps, prevState) {
+    if (prevState && prevState.year !== this.state.year) this.animateCards();
+  }
+  componentWillUnmount() {
+    if (this.io) this.io.disconnect();
+    if (this.revealIO) this.revealIO.disconnect();
+    if (this.raf) cancelAnimationFrame(this.raf);
+  }
+  playConstat() {
+    const el = this.constatEl;
+    const ease = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+    const curve = 'cubic-bezier(0.16, 1, 0.3, 1)';
+    const slam = el.querySelector('[data-slam]');
+    if (slam && slam.animate) slam.animate([{ opacity: 0, transform: 'scale(1.4)' }, { opacity: 1, transform: 'none' }], { duration: 750, easing: curve });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-row]'), (r, i) => {
+      if (r.animate) r.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 650, delay: 350 + i * 150, easing: curve, fill: 'backwards' });
+    });
+    const start = performance.now() + 300;
+    const dur = 1500;
+    const tick = (now) => {
+      const t = Math.max(0, Math.min(1, (now - start) / dur));
+      const k = ease(t);
+      this.counters.forEach((c) => {
+        const target = Number(c.getAttribute('data-count'));
+        if (c.firstChild) c.firstChild.nodeValue = String(Math.round(target * k));
+      });
+      if (t < 1) this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  animateCards() {
+    const p = this.panelEl;
+    if (!p) return;
+    Array.prototype.forEach.call(p.children, (c, i) => {
+      if (!c.animate) return;
+      if (this.reduce) c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
+      else c.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: i * 70, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' });
+    });
+  }
+  copy(which) {
+    const txt = which === 'bankily' ? '[رقم بنكيلي]' : '[رقم مصرفي]';
+    try { if (navigator.clipboard) navigator.clipboard.writeText(txt); } catch (e) {}
+    this.setState({ copied: which });
+    clearTimeout(this.copyT);
+    this.copyT = setTimeout(() => this.setState({ copied: null }), 2500);
+  }
+  field(name) {
+    return (e) => {
+      this.f[name] = e.target.value;
+      if (this.state.errors[name] && e.target.value.trim()) {
+        const errors = Object.assign({}, this.state.errors);
+        delete errors[name];
+        this.setState({ errors });
+      }
+    };
+  }
+  renderVals() {
+    const B = '/_blob/';
+    const data = {
+      '2025': [
+        { img: B + 'aa082945df50d07a5869e4de668bd151', alt: 'تلاميذ الباكالوريا خلال درس دعم', where: 'نواكشوط · 2024-2025', title: 'دروس دعم لتلاميذ الباكالوريا', text: 'دورات تقوية أكاديمية لتحضير المترشحين للباكالوريا.', results: [{ n: '23', l: 'مترشحًا' }, { n: '7', l: 'ناجحين، دورة عادية' }, { n: '4', l: 'ناجحين، دورة تكميلية' }] },
+        { img: B + 'd0f8fce5c458ab8d4b5c6b7a43a49cfd', alt: 'متطوعة عند السبورة أمام قسم السادسة أساسي', where: 'دافورت · صيف 2025', title: 'دعم صيفي للسادسة أساسي والرابعة إعدادي', text: 'اختبار مستوى في البداية، ثم دروس خلال العطلة، ثم تقييم للتحقق مما استوعبه التلاميذ.', results: [{ n: '100', l: 'تلميذ في السادسة' }, { n: '25', l: 'تلميذًا في الرابعة إعدادي' }] },
+        { img: B + '918e854d725deba098f821a84248e4f9', alt: 'أعضاء النادي مع الأسر خلال الإحصاء المدرسي', where: 'دافورت · 2025', title: 'الإحصاء المدرسي', text: 'تحقيق لمدة أسبوع، بتمويل من لجنة التعليم في دافورت، لفهم النتائج واقتراح حلول مناسبة.', note: 'نقطة انطلاق كل أنشطتنا' }
+      ],
+      '2026': [
+        { img: B + '1b9989b1e4fb9e18c3f56be18c0264ff', alt: 'لافتة اليوم التحسيسي «التعليم للجميع في دافورت»', where: 'دافورت · 8 سبتمبر 2025', title: 'يوم تحسيسي «التعليم للجميع»', text: 'عرض نتائج الإحصاء المدرسي، ومسرحيات تربوية، وجوائز لأفضل ثلاثة تلاميذ في كل قسم.', results: [{ n: '54', l: 'تلميذًا مكرّمًا' }] },
+        { img: B + '274eb9f9251da99e7cd17c3f84663058', alt: 'مترشحو الباكالوريا في القسم', where: 'نواكشوط · 2025-2026', title: 'دعم مترشحي الباكالوريا', text: 'الرياضيات والفيزياء والعلوم. دروس أطلقتها لجنة التعليم في دافورت ومُوّلت بحملة تبرعات مع AJDD وUDDS.', results: [{ n: '34', l: 'مترشحًا' }, { n: '6', l: 'ناجحين، دورة عادية' }, { n: '5', l: 'ناجحين، دورة تكميلية' }] },
+        { img: B + '098e63902d2720c87ef40d834df94c0f', alt: 'قسم ممتلئ بتلاميذ يحضّرون شهادة الإعدادية', where: 'دافورت · 2025-2026', title: 'دعم مترشحي شهادة الإعدادية وتلاميذ السادسة', text: 'الرياضيات والعربية والفرنسية لمترشحي شهادة الإعدادية وللتلاميذ المقبلين على الإعدادية.', results: [{ n: '73', l: 'مترشحًا' }, { n: '[57]', l: 'ناجحًا في BEPC 2026' }] },
+        { img: B + '229eaf60a7c5eaa6b6e6f826e26139b0', alt: 'حملة الباكالوريا وأعيان القرية خلال اليوم التوجيهي', where: 'دافورت · 4 يوليو 2026', title: 'يوم توجيهي «ما بعد الباكالوريا»', text: 'بالشراكة مع AJDD، وبحضور حملة الباكالوريا الذين رافقناهم خلال السنة وعدد من أعيان القرية.', note: 'بالشراكة مع AJDD' },
+        { img: B + '2c2a3fabcaced5bec8a1e3979c77174b', alt: 'تلاميذ خلال دروس العطلة في دافورت', where: 'دافورت · منذ 24 أغسطس 2026', title: 'دروس العطلة للسادسة أساسي والرابعة إعدادي', text: 'تقوية مستوى التلاميذ، والتحضير للدخول المدرسي، وتدارك صعوبات السنة.', note: 'جارية' }
+      ]
+    };
+    const activities = data[this.state.year].map((a) => Object.assign({}, a, { hasResults: !!a.results, hasNote: !!a.note, results: a.results || [] }));
+    const on = 'height: 46px; border: none; border-radius: 10px; background: #0A2A5E; color: #ffffff; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer';
+    const off = 'height: 46px; border: none; border-radius: 10px; background: transparent; color: #0A2A5E; font-family: inherit; font-size: 16px; font-weight: 500; cursor: pointer';
+    const swap = () => this.setState({ year: this.state.year === '2026' ? '2025' : '2026' });
+    const tabs = [{ id: '2026', label: '2025-2026' }, { id: '2025', label: '2024-2025' }].map((t) => ({
+      label: t.label,
+      tabId: 'tab-ar-' + t.id,
+      selected: this.state.year === t.id ? 'true' : 'false',
+      tabindex: this.state.year === t.id ? '0' : '-1',
+      style: this.state.year === t.id ? on : off,
+      pick: () => this.setState({ year: t.id }),
+      key: (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); swap(); } }
+    }));
+    const team = [
+      { name: 'Cissé Yamodou', role: 'الرئيس', img: B + 'f8d44f1db73558e543a455f723b853c2' },
+      { name: 'Fatoumata N’Diaye', role: 'نائبة الرئيس', img: B + 'cf6d4d9867f5a50197732f32605c3d3d' },
+      { name: 'Salou Camara', role: 'الأمين العام', img: B + 'a72217f085ede9917f312415113b0061' },
+      { name: 'Dado Camara', role: 'الأمينة العامة المساعدة', img: B + '0f92b72d409f0a274135386640d1b8aa' },
+      { name: 'Dialla Camara', role: 'أمينة الخزينة', img: B + 'b55622123e36965ee706424a8c9b02c1' },
+      { name: 'Boubou Camara', role: 'أمين الخزينة المساعد', img: B + '1c8c647d71ae3c687dedcb041187504d' }
+    ];
+    const copyBase = 'height: 44px; padding: 0 14px; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer; ';
+    const copyIdle = copyBase + 'border: 1.5px solid #1654A6; background: #ffffff; color: #1654A6';
+    const copyDone = copyBase + 'border: 1.5px solid #067647; background: #ECFDF3; color: #067647';
+    const c = this.state.copied;
+    const err = this.state.errors;
+    const inBase = 'border-radius: 12px; padding: 0 14px; font-family: inherit; font-size: 16px; background: #FBFAF6; color: #0B1B33; ';
+    const inStyle = (bad) => inBase + 'height: 50px; border: 1.5px solid ' + (bad ? '#B42318' : '#7A7466');
+    const taStyle = (bad) => inBase + 'padding: 12px 14px; resize: none; border: 1.5px solid ' + (bad ? '#B42318' : '#7A7466');
+    const st = this.state.status;
+    return {
+      constatRef: this.constatRef,
+      panelRef: this.panelRef,
+      rootRef: this.rootRef,
+      tabs,
+      activeTabId: 'tab-ar-' + this.state.year,
+      activities,
+      team,
+      menuOpen: this.state.menuOpen,
+      menuClosed: !this.state.menuOpen,
+      menuExpanded: this.state.menuOpen ? 'true' : 'false',
+      toggleMenu: () => this.setState({ menuOpen: !this.state.menuOpen }),
+      copyBankily: () => this.copy('bankily'),
+      copyMasrvi: () => this.copy('masrvi'),
+      bankilyCopied: c === 'bankily', bankilyIdle: c !== 'bankily',
+      masrviCopied: c === 'masrvi', masrviIdle: c !== 'masrvi',
+      bankilyLabel: c === 'bankily' ? 'تم النسخ' : 'نسخ',
+      masrviLabel: c === 'masrvi' ? 'تم النسخ' : 'نسخ',
+      bankilyAria: 'نسخ رقم بنكيلي',
+      masrviAria: 'نسخ رقم مصرفي',
+      bankilyStyle: c === 'bankily' ? copyDone : copyIdle,
+      masrviStyle: c === 'masrvi' ? copyDone : copyIdle,
+      copyMessage: c ? (c === 'bankily' ? 'تم نسخ رقم بنكيلي.' : 'تم نسخ رقم مصرفي.') : '',
+      onNom: this.field('nom'), onContact: this.field('contact'), onMsg: this.field('msg'),
+      errNom: !!err.nom, errContact: !!err.contact, errMsg: !!err.msg,
+      errNomAria: err.nom ? 'true' : 'false', errContactAria: err.contact ? 'true' : 'false', errMsgAria: err.msg ? 'true' : 'false',
+      nomStyle: inStyle(err.nom), contactStyle: inStyle(err.contact), msgStyle: taStyle(err.msg),
+      formVisible: st !== 'sent',
+      sent: st === 'sent',
+      sending: st === 'sending',
+      submitLabel: st === 'sending' ? 'جارٍ الإرسال…' : 'إرسال الرسالة',
+      submit: (e) => {
+        e.preventDefault();
+        const errors = {};
+        ['nom', 'contact', 'msg'].forEach((k) => { if (!this.f[k].trim()) errors[k] = true; });
+        if (Object.keys(errors).length) { this.setState({ errors }); return; }
+        this.setState({ errors: {}, status: 'sending' });
+        setTimeout(() => this.setState({ status: 'sent' }), 1200);
+      },
+      resetForm: () => { this.f = { nom: '', contact: '', msg: '' }; this.setState({ status: 'idle', errors: {} }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

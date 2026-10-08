@@ -1,0 +1,53 @@
+# CLAUDE.md — Site et backoffice du Club des Jeunes de Dafort (C.J.D.)
+
+Site public bilingue FR/AR (mobile d'abord) et backoffice pour le bureau de l'association.
+Monorepo : `api/` (Spring Boot 4.1, Java 25), `web/` (Angular 22 : `site` SSR, `admin`, `ui`), `infra/` (Docker Compose, Caddy).
+Méthode : **spec-driven development avec GitHub Spec Kit**. On ne code rien qui ne soit pas dans une spec.
+
+## Sources de vérité (dans cet ordre)
+
+1. `.specify/memory/constitution.md` — principes non négociables (après `/speckit.constitution`).
+2. `specs/NNN-*/spec.md`, `plan.md`, `tasks.md` — la spec en cours.
+3. `docs/reference/specification-fonctionnelle-cjd.md` — les 12 specs d'origine (SPEC 001 à 012).
+4. `docs/reference/specification-technique-cjd.md` + `docs/adr/` — choix techniques. En cas de conflit avec la spec fonctionnelle, **la spec technique gagne** pour la technique.
+5. `docs/design/` — maquettes et jetons de design. Maquette vivante : https://claude.ai/artifact/YFL9PSt9dtQCKgJ1QmHkz4
+   (lisible avec l'outil Artifact quand la session est connectée avec `/login` au compte claude.ai propriétaire ; sinon utiliser les copies de `docs/design/`).
+
+Ne lis pas ces documents en entier par réflexe : ouvre la section de la spec concernée.
+
+## Déroulé Spec Kit
+
+`/speckit.specify` (entrée : `docs/specs-input/NNN-*/spec-input.md`) → `/speckit.clarify` → `/speckit.plan` (entrée : §2 de la spec technique + `docs/specs-input/NNN-*/plan-input.md`) → `/speckit.tasks` → `/speckit.analyze` → `/speckit.implement`.
+Ordre des specs : 012 (en parallèle), 001, 002, 003, 004, 005, 006, 007, 008, 009, puis 010, 011.
+
+## Commandes
+
+| Action | Commande |
+|---|---|
+| Services de dev (PostgreSQL, Mailpit) | `docker compose -f infra/compose.dev.yml up -d` |
+| API : lancer / tester / formater | `cd api && ./mvnw spring-boot:run` · `./mvnw verify` · `./mvnw spotless:apply` |
+| Site / backoffice | `cd web && npm run start:site` (4200) · `npm run start:admin` (4300) |
+| Front : construire / tester | `cd web && npm run build` · `npm test` |
+
+Avant de déclarer une tâche finie : `./mvnw verify` et/ou `npm run build && npm test` passent.
+
+## Règles du projet
+
+- **Bilingue à égalité** : tout texte visible du site existe en FR et AR. Aucun texte d'interface codé en dur dans `site` : dictionnaires `web/projects/site/src/i18n/*.json` ; contenus éditoriaux en paires `*_fr` / `*_ar`.
+- **RTL** : uniquement des propriétés CSS logiques (`ms-*`, `pe-*`, `text-start`, `inset-inline-*`). Jamais `left`/`right`/`ml-*`/`mr-*`.
+- **Rien d'inventé** : une donnée manquante s'affiche en repère `[À CONFIRMER]`. N'invente ni chiffres, ni noms, ni numéros de téléphone ou de don.
+- **Langue du code** : noms métier en français (`Action`, `publier()`, `/api/admin/actualites`) ; mots-clés techniques en anglais (`Repository`, `Controller`). Commentaires et messages utilisateur en français.
+- **Dépendances** : n'en ajoute aucune qui ne soit pas listée dans la spec technique sans le justifier dans `plan.md` et me le demander.
+- **Migrations Flyway** : une nouvelle migration par changement ; ne modifie jamais une migration déjà commitée (un hook le bloque).
+- **Secrets** : jamais de mot de passe, clé ou `.env` dans le dépôt ni dans les journaux.
+- **Tests** : chaque scénario d'acceptation d'une spec devient un test (JUnit/Testcontainers côté API, Vitest/Playwright côté front).
+- **Commits** : Conventional Commits en français, avec la spec en portée : `feat(006): publication d'une action`.
+
+## Revue avant fusion
+
+Lance les sous-agents de `.claude/agents/` sur le diff de la branche :
+`revue-spec` (conformité à la spec), `revue-securite` (sécurité, données personnelles), `revue-a11y-rtl` (accessibilité, bilingue, RTL).
+
+## Repères par dossier
+
+Règles détaillées : `api/CLAUDE.md`, `web/CLAUDE.md`, `infra/CLAUDE.md`.

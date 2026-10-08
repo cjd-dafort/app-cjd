@@ -1,0 +1,14 @@
+{
+  "nav": {
+    "constat": "Le constat",
+    "actions": "Nos actions",
+    "apropos": "Qui sommes-nous ?",
+    "equipe": "L'équipe",
+    "contact": "Contact",
+    "don": "Faire un don",
+    "langueAutre": "عربي"
+  },
+  "accueil": {
+    "chantier": "Site en construction — squelette du projet."
+  }
+}

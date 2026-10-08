@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: cjd-api
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/cjd}
+    username: ${SPRING_DATASOURCE_USERNAME:cjd}
+    password: ${SPRING_DATASOURCE_PASSWORD:cjd}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # le schéma vient uniquement de Flyway
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+  jackson:
+    time-zone: Africa/Nouakchott
+
+server:
+  port: 8080
+  shutdown: graceful
+  forward-headers-strategy: framework   # derrière Caddy
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+cjd:
+  site-url: ${CJD_SITE_URL:http://localhost:4200}
+  medias:
+    racine: ${CJD_MEDIAS_RACINE:./data/media}

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Backoffice — Page d'accueil (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F4F2EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-decoration:none}
+::selection{background:#F5B400;color:#0A2A5E}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+.lbl{font-size:14px;font-weight:500;color:#344054}
+.hint{font-size:13px;color:#475467}
+.f{display:flex;flex-direction:column;gap:6px}
+.in{height:48px;border-radius:12px;border:1.5px solid #7A7466;padding:0 14px;font-family:inherit;font-size:16px;background:#ffffff;color:#0B1B33;width:100%}
+textarea.in{height:auto;padding:12px 14px;resize:vertical;line-height:1.55}
+.btn{height:52px;border-radius:14px;font-family:inherit;font-size:15.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;border:1.5px solid #0A2A5E;background:#ffffff;color:#0A2A5E}
+.btn-g{background:#F5B400;border-color:#F5B400;font-weight:700}
+.pill{padding:5px 10px;border-radius:999px;font-size:13px;font-weight:500}
+.ok{background:#ECFDF3;color:#067647}
+</style>
+</helmet>
+<div style="width: 390px; height: 1250px; position: relative; overflow: hidden; background: #F4F2EC; display: flex; flex-direction: column">
+<header style="height: 60px; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 4px; background: #ffffff; border-bottom: 1px solid #E4E0D4; flex-shrink: 0">
+<a href="BO-Mobile-Plus.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #0B1B33"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<h1 style="margin: 0; flex-grow: 1; font-size: 17px; font-weight: 600">Page d'accueil</h1>
+<span class="pill ok">Publié</span>
+</header>
+<div role="tablist" aria-label="Langue du contenu" style="margin: 16px 16px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 5px; background: #E7E3D6; border-radius: 14px">
+<button role="tab" aria-selected="{{frSel}}" onClick="{{pickFr}}" style="{{frStyle}}">Français</button>
+<button role="tab" aria-selected="{{arSel}}" onClick="{{pickAr}}" style="{{arStyle}}" lang="ar">العربية</button>
+</div>
+<main style="padding: 18px 16px 110px; display: flex; flex-direction: column; gap: 20px">
+<section style="display: flex; flex-direction: column; gap: 10px">
+<span class="lbl">Photo principale</span>
+<div style="position: relative; border-radius: 16px; overflow: hidden"><img src="/_blob/385859c9e66cf524d1551fe1c8e9ea93" alt="Photo actuelle de l'accroche" style="width: 358px; height: 200px; object-fit: cover; display: block">
+<button style="position: absolute; left: 10px; bottom: 10px; height: 40px; padding: 0 14px; border: none; border-radius: 10px; background: rgba(10,42,94,0.88); color: #ffffff; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Changer la photo</button></div>
+<span class="hint">Commune aux deux langues.</span>
+</section>
+<sc-if value="{{isFr}}" hint-placeholder-val="{{ true }}">
+<section style="display: flex; flex-direction: column; gap: 16px">
+<div class="f"><label for="h-fr" class="lbl">Titre</label><textarea id="h-fr" class="in" rows="2">Aidons chaque élève de Dafort à réussir ses examens.</textarea></div>
+<div class="f"><label for="k-fr" class="lbl">Mot mis en valeur (en or)</label><input id="k-fr" class="in" value="réussir"></div>
+<div class="f"><label for="p-fr" class="lbl">Texte d'introduction</label><textarea id="p-fr" class="in" rows="5">Depuis mai 2025, des étudiants bénévoles du village donnent des cours de soutien, orientent les bacheliers et sensibilisent les familles, du fondamental au baccalauréat.</textarea><span class="hint" style="align-self: flex-end">168 / 220</span></div>
+<div class="f"><label for="b1-fr" class="lbl">Bouton principal</label><input id="b1-fr" class="in" value="Faire un don"></div>
+<div class="f"><label for="b2-fr" class="lbl">Bouton secondaire</label><input id="b2-fr" class="in" value="Devenir bénévole"></div>
+</section>
+</sc-if>
+<sc-if value="{{isAr}}" hint-placeholder-val="{{ false }}">
+<section dir="rtl" lang="ar" style="display: flex; flex-direction: column; gap: 16px">
+<div class="f"><label for="h-ar" class="lbl">العنوان</label><textarea id="h-ar" class="in" rows="2">لنساعد كل تلميذ في دافورت على النجاح في امتحاناته.</textarea></div>
+<div class="f"><label for="k-ar" class="lbl">الكلمة المميّزة</label><input id="k-ar" class="in" value="النجاح"></div>
+<div class="f"><label for="p-ar" class="lbl">النص التمهيدي</label><textarea id="p-ar" class="in" rows="5">منذ مايو 2025، يقدّم طلاب متطوعون من القرية دروس الدعم، ويوجّهون حملة الباكالوريا، ويوعّون الأسر، من التعليم الأساسي حتى الباكالوريا.</textarea></div>
+<div class="f"><label for="b1-ar" class="lbl">الزر الرئيسي</label><input id="b1-ar" class="in" value="تبرّع الآن"></div>
+<div class="f"><label for="b2-ar" class="lbl">الزر الثانوي</label><input id="b2-ar" class="in" value="انضم متطوعًا"></div>
+</section>
+</sc-if>
+</main>
+<div style="position: absolute; left: 0; bottom: 0; width: 390px; padding: 12px 16px 20px; background: #ffffff; border-top: 1px solid #E4E0D4; display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px">
+<a href="Main.dc.html" class="btn">Aperçu</a><button class="btn btn-g">Publier</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1250}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { lang: 'fr' }; }
+  renderVals() {
+    const on = 'height: 46px; border: none; border-radius: 10px; background: #0A2A5E; color: #ffffff; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer';
+    const off = 'height: 46px; border: none; border-radius: 10px; background: transparent; color: #0A2A5E; font-family: inherit; font-size: 15px; cursor: pointer';
+    const fr = this.state.lang === 'fr';
+    return { isFr: fr, isAr: !fr, frSel: fr ? 'true' : 'false', arSel: fr ? 'false' : 'true', frStyle: fr ? on : off, arStyle: fr ? off : on,
+      pickFr: () => this.setState({ lang: 'fr' }), pickAr: () => this.setState({ lang: 'ar' }) };
+  }
+}
+</script>
+</body>
+</html>

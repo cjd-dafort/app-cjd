@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Backoffice — Paramètres (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F4F2EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-decoration:none}
+::selection{background:#F5B400;color:#0A2A5E}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+.lbl{font-size:14px;font-weight:500;color:#344054}
+.hint{font-size:13px;color:#475467}
+.f{display:flex;flex-direction:column;gap:6px}
+.in{height:48px;border-radius:12px;border:1.5px solid #7A7466;padding:0 14px;font-family:inherit;font-size:16px;background:#ffffff;color:#0B1B33;width:100%}
+.in-warn{border-color:#F79009;background:#FFFCF5}
+.card{background:#ffffff;border:1px solid #E4E0D4;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.h2{margin:0;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:space-between}
+.pill{padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:500}
+.warn{background:#FFFAEB;color:#B54708}.adm{background:#0A2A5E;color:#ffffff}.ed{background:#EAF1FB;color:#1654A6}
+.wmsg{font-size:13px;color:#B54708}
+</style>
+</helmet>
+<div style="width: 390px; height: 1960px; position: relative; overflow: hidden; background: #F4F2EC; display: flex; flex-direction: column">
+<header style="height: 60px; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 4px; background: #ffffff; border-bottom: 1px solid #E4E0D4; flex-shrink: 0">
+<a href="BO-Mobile-Plus.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #0B1B33"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<h1 style="margin: 0; flex-grow: 1; font-size: 17px; font-weight: 600">Paramètres du site</h1>
+</header>
+<main style="padding: 16px 16px 110px; display: flex; flex-direction: column; gap: 16px">
+<section class="card" aria-labelledby="d" style="border-color: #F7C97A">
+<h2 id="d" class="h2">Dons par mobile <span class="pill warn">À compléter</span></h2>
+<div class="f"><label for="bk" class="lbl">Numéro Bankily</label><input id="bk" class="in in-warn" inputmode="tel" placeholder="ex. 22 22 22 22"><span class="wmsg">Vide : le site affiche « [NUMÉRO BANKILY] ».</span></div>
+<div class="f"><label for="ms" class="lbl">Numéro Masrvi</label><input id="ms" class="in in-warn" inputmode="tel" placeholder="ex. 22 22 22 22"><span class="wmsg">Vide : le site affiche « [NUMÉRO MASRVI] ».</span></div>
+<div class="f"><label for="ben" class="lbl">Nom du bénéficiaire</label><input id="ben" class="in" value="Club des Jeunes de Dafort"></div>
+</section>
+<section class="card" aria-labelledby="c">
+<h2 id="c" class="h2">Contact</h2>
+<div class="f"><label for="t1" class="lbl">Téléphone principal (WhatsApp)</label><input id="t1" class="in" inputmode="tel" value="+222 49 44 58 21"></div>
+<div class="f"><label for="t2" class="lbl">Second téléphone</label><input id="t2" class="in" inputmode="tel" value="+222 43 78 08 42"></div>
+<div class="f"><label for="em" class="lbl">E-mail public</label><input id="em" class="in" type="email" value="clubjd2025@gmail.com"></div>
+<div class="f"><label for="nt" class="lbl">Recevoir les messages du formulaire sur</label><input id="nt" class="in" type="email" value="clubjd2025@gmail.com"></div>
+</section>
+<section class="card" aria-labelledby="r">
+<h2 id="r" class="h2">Réseaux sociaux</h2>
+<div class="f"><label for="fb" class="lbl">Facebook</label><input id="fb" class="in" value="facebook.com/profile.php?id=61580293932699"></div>
+<div class="f"><label for="li" class="lbl">LinkedIn</label><input id="li" class="in" value="linkedin.com/company/club-des-jeunes-de-dafort"></div>
+<div class="f"><label for="yt" class="lbl">YouTube <span style="font-weight: 400; color: #475467">(facultatif)</span></label><input id="yt" class="in" placeholder="youtube.com/@…"></div>
+</section>
+<section class="card" aria-labelledby="a">
+<h2 id="a" class="h2">Association</h2>
+<div class="f"><label for="rc" class="lbl">Récépissé</label><input id="rc" class="in" value="FA 0100003"></div>
+<div class="f"><label for="sg" class="lbl">Siège</label><input id="sg" class="in" value="Nouakchott"></div>
+<div class="f" dir="rtl" lang="ar"><label for="sg-ar" class="lbl">المقر</label><input id="sg-ar" class="in" value="نواكشوط"></div>
+</section>
+<section id="utilisateurs" class="card" aria-labelledby="u" style="padding-bottom: 8px">
+<h2 id="u" class="h2">Utilisateurs <span class="hint" style="font-weight: 400">3 comptes</span></h2>
+<ul style="margin: 0 -16px; padding: 0; list-style: none">
+<sc-for list="{{users}}" as="x" hint-placeholder-count="3">
+<li style="min-height: 64px; padding: 8px 16px; display: flex; align-items: center; gap: 12px; border-top: 1px solid #EFECE3">
+<span style="{{x.av}}">{{x.ini}}</span>
+<span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-weight: 500; font-size: 15px">{{x.name}}</span><span class="hint">{{x.meta}}</span></span>
+<span class="{{x.cls}}">{{x.role}}</span>
+</li>
+</sc-for>
+</ul>
+<button style="height: 48px; border-radius: 12px; border: 1.5px dashed #7A7466; background: transparent; color: #0A2A5E; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">+ Inviter un membre</button>
+</section>
+</main>
+<div style="position: absolute; left: 0; bottom: 0; width: 390px; padding: 12px 16px 20px; background: #ffffff; border-top: 1px solid #E4E0D4">
+<button style="width: 100%; height: 52px; border: none; border-radius: 14px; background: #F5B400; color: #0A2A5E; font-family: inherit; font-size: 15.5px; font-weight: 700; cursor: pointer">Enregistrer</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const av = (bg, fg) => 'width: 40px; height: 40px; border-radius: 50%; background: ' + bg + '; color: ' + fg + '; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0';
+    return {
+      users: [
+        { ini: 'SC', name: 'Salou Camara', meta: 'Lien par e-mail · aujourd’hui', role: 'Admin', cls: 'pill adm', av: av('#F5B400', '#0A2A5E') },
+        { ini: 'DC', name: 'Dialla Camara', meta: 'Mot de passe · il y a 2 h', role: 'Éditrice', cls: 'pill ed', av: av('#EAF1FB', '#1654A6') },
+        { ini: 'FN', name: 'Fatoumata N’Diaye', meta: 'Invitation envoyée', role: 'Éditrice', cls: 'pill ed', av: av('#ECFDF3', '#067647') }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

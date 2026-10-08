@@ -1,0 +1,18 @@
+# Services de développement : PostgreSQL + Mailpit (capture des e-mails, interface sur http://localhost:8025).
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: cjd
+      POSTGRES_USER: cjd
+      POSTGRES_PASSWORD: cjd
+    ports: ["5432:5432"]
+    volumes: [pgdata-dev:/var/lib/postgresql]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "cjd"], interval: 5s }
+
+  mail:
+    image: axllent/mailpit:latest
+    ports: ["1025:1025", "8025:8025"]
+
+volumes:
+  pgdata-dev: {}

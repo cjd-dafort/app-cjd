@@ -1,0 +1,22 @@
+# Secrets
+.env
+infra/.env
+*.pem
+*.key
+
+# Java
+api/target/
+api/data/
+
+# Node / Angular
+web/node_modules/
+web/dist/
+web/.angular/
+
+# Outils
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+.claude/settings.local.json
+CLAUDE.local.md

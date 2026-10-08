@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Backoffice — Paramètres et utilisateurs (PC)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F4F2EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-decoration:none}
+::selection{background:#F5B400;color:#0A2A5E}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+.lbl{font-size:14px;font-weight:500;color:#344054}
+.hint{font-size:13px;color:#475467}
+.f{display:flex;flex-direction:column;gap:6px}
+.in{height:46px;border-radius:12px;border:1.5px solid #7A7466;padding:0 14px;font-family:inherit;font-size:15.5px;background:#ffffff;color:#0B1B33;width:100%}
+.in:focus{border-color:#1654A6}
+.in-warn{border-color:#F79009;background:#FFFCF5}
+.card{background:#ffffff;border:1px solid #E4E0D4;border-radius:18px}
+.body{padding:18px 20px;display:flex;flex-direction:column;gap:16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.btn{height:44px;padding:0 16px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:1.5px solid #D5D0C2;background:#ffffff;color:#0A2A5E}
+.btn-p{background:#0A2A5E;border-color:#0A2A5E;color:#ffffff;font-weight:600}
+.btn-g{background:#F5B400;border-color:#F5B400;color:#0A2A5E;font-weight:700}
+.btn-s{height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.pill{padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:500}
+.ok{background:#ECFDF3;color:#067647}.warn{background:#FFFAEB;color:#B54708}.draft{background:#EEF0F3;color:#344054}.adm{background:#0A2A5E;color:#ffffff}.ed{background:#EAF1FB;color:#1654A6}
+.sh{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #EFECE3}
+.wmsg{display:flex;align-items:center;gap:6px;font-size:13px;color:#B54708}
+th{font-size:13px;font-weight:500;color:#475467;text-align:left;padding:10px 12px}
+td{padding:12px;vertical-align:middle;font-size:15px}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1450px; display: grid; grid-template-columns: 264px minmax(0, 1fr); background: #F4F2EC; overflow: hidden">
+<dc-import name="BoSidebar" active="settings" h="1450" hint-size="264px,1450px"></dc-import>
+<div style="display: flex; flex-direction: column; min-width: 0">
+<header style="padding: 20px 32px 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; border-bottom: 1px solid #E4E0D4">
+<div style="display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px">Paramètres du site</h1><span style="display: flex; gap: 8px; align-items: center"><span class="pill warn">2 champs à compléter</span><span class="hint">Visibles dans l'en-tête, le pied de page, le contact et les dons.</span></span></div>
+<button class="btn btn-g">Enregistrer</button>
+</header>
+
+<main style="padding: 24px 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start">
+
+<section class="card" aria-labelledby="s-dons" style="border-color: #F7C97A">
+<div class="sh"><h2 id="s-dons" style="margin: 0; font-size: 17px; font-weight: 600">Dons par mobile</h2><span class="pill warn">À compléter</span></div>
+<div class="body">
+<div class="f"><label for="bk" class="lbl">Numéro Bankily</label><input id="bk" class="in in-warn" inputmode="tel" placeholder="ex. 22 22 22 22" aria-describedby="bk-h"><span id="bk-h" class="wmsg"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>Vide : le site affiche « [NUMÉRO BANKILY] ».</span></div>
+<div class="f"><label for="ms" class="lbl">Numéro Masrvi</label><input id="ms" class="in in-warn" inputmode="tel" placeholder="ex. 22 22 22 22" aria-describedby="ms-h"><span id="ms-h" class="wmsg"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>Vide : le site affiche « [NUMÉRO MASRVI] ».</span></div>
+<div class="f"><label for="ben" class="lbl">Nom du bénéficiaire</label><input id="ben" class="in" value="Club des Jeunes de Dafort"><span class="hint">Tel qu'il apparaît dans l'application de paiement.</span></div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="s-contact">
+<div class="sh"><h2 id="s-contact" style="margin: 0; font-size: 17px; font-weight: 600">Contact</h2></div>
+<div class="body">
+<div class="two">
+<div class="f"><label for="tel1" class="lbl">Téléphone principal</label><input id="tel1" class="in" value="+222 49 44 58 21"><span class="hint">Utilisé aussi pour WhatsApp.</span></div>
+<div class="f"><label for="tel2" class="lbl">Second téléphone</label><input id="tel2" class="in" value="+222 43 78 08 42"></div>
+</div>
+<div class="f"><label for="mail" class="lbl">E-mail public</label><input id="mail" class="in" value="clubjd2025@gmail.com"></div>
+<div class="two">
+<div class="f"><label for="siege" class="lbl">Siège</label><input id="siege" class="in" value="Nouakchott"></div>
+<div class="f" dir="rtl" lang="ar"><label for="siege-ar" class="lbl">المقر</label><input id="siege-ar" class="in" value="نواكشوط"></div>
+</div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="s-asso">
+<div class="sh"><h2 id="s-asso" style="margin: 0; font-size: 17px; font-weight: 600">Association</h2></div>
+<div class="body">
+<div class="two">
+<div class="f"><label for="nom" class="lbl">Nom</label><input id="nom" class="in" value="Club des Jeunes de Dafort"></div>
+<div class="f" dir="rtl" lang="ar"><label for="nom-ar" class="lbl">الاسم</label><input id="nom-ar" class="in" value="نادي شباب دافورت"></div>
+</div>
+<div class="two">
+<div class="f"><label for="rec" class="lbl">Récépissé</label><input id="rec" class="in" value="FA 0100003"></div>
+<div class="f"><label for="crea" class="lbl">Date de création</label><input id="crea" class="in" type="date" value="2025-05-13"></div>
+</div>
+<div class="f"><span class="lbl">Logo</span><span style="display: flex; align-items: center; gap: 14px"><img src="/_blob/c54a1623fd00f8937393da0fcde66ed8" alt="Logo actuel" style="width: 56px; height: 56px; border-radius: 50%; border: 1px solid #E4E0D4"><button class="btn btn-s">Remplacer</button></span></div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="s-res">
+<div class="sh"><h2 id="s-res" style="margin: 0; font-size: 17px; font-weight: 600">Réseaux et notifications</h2></div>
+<div class="body">
+<div class="f"><label for="fb" class="lbl">Page Facebook</label><input id="fb" class="in" value="https://www.facebook.com/profile.php?id=61580293932699"></div>
+<div class="f"><label for="li" class="lbl">Page LinkedIn</label><input id="li" class="in" value="https://www.linkedin.com/company/club-des-jeunes-de-dafort/"></div>
+<div class="f"><label for="yt" class="lbl">Chaîne YouTube <span style="font-weight: 400; color: #475467">(facultatif)</span></label><input id="yt" class="in" placeholder="https://youtube.com/@…"><span class="hint">Laissée vide, l'icône n'apparaît pas sur le site.</span></div>
+<div class="f"><label for="notif" class="lbl">Recevoir les messages du formulaire sur</label><input id="notif" class="in" value="clubjd2025@gmail.com"></div>
+</div>
+</section>
+
+<section id="utilisateurs" class="card" aria-labelledby="s-users" style="grid-column: 1 / -1">
+<div class="sh"><span style="display: flex; align-items: baseline; gap: 10px"><h2 id="s-users" style="margin: 0; font-size: 17px; font-weight: 600">Utilisateurs</h2><span class="hint">3 comptes</span></span><button class="btn btn-p btn-s">+ Inviter un membre</button></div>
+<table style="width: 100%; border-collapse: collapse">
+<thead><tr><th style="padding-left: 20px">Personne</th><th>Rôle</th><th>Connexion</th><th>Dernière activité</th><th style="width: 140px"></th></tr></thead>
+<tbody>
+<sc-for list="{{users}}" as="u" hint-placeholder-count="3">
+<tr style="border-top: 1px solid #EFECE3">
+<td style="padding-left: 20px"><span style="display: flex; align-items: center; gap: 12px"><span style="{{u.avStyle}}">{{u.ini}}</span><span style="display: flex; flex-direction: column"><span style="font-weight: 500">{{u.name}}</span><span class="hint">{{u.mail}}</span></span></span></td>
+<td><span class="{{u.roleClass}}">{{u.role}}</span></td>
+<td class="hint" style="font-size: 14px">{{u.method}}</td>
+<td class="hint" style="font-size: 14px">{{u.last}}</td>
+<td style="text-align: right; padding-right: 20px"><button class="btn btn-s">Gérer</button></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+<div style="padding: 14px 20px; border-top: 1px solid #EFECE3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; background: #FAF9F5; border-radius: 0 0 18px 18px">
+<span class="hint"><strong style="color: #0B1B33; font-weight: 600">Administrateur</strong> : tout, y compris les paramètres, les comptes et la suppression.</span>
+<span class="hint"><strong style="color: #0B1B33; font-weight: 600">Éditeur</strong> : actions, actualités, bureau, partenaires et messages.</span>
+</div>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1450}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const av = (bg, fg) => 'width: 36px; height: 36px; border-radius: 50%; background: ' + bg + '; color: ' + fg + '; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0';
+    return {
+      users: [
+        { ini: 'SC', name: 'Salou Camara', mail: '[e-mail]', role: 'Administrateur', roleClass: 'pill adm', method: 'Lien par e-mail', last: 'Aujourd’hui', avStyle: av('#F5B400', '#0A2A5E') },
+        { ini: 'DC', name: 'Dialla Camara', mail: '[e-mail]', role: 'Éditrice', roleClass: 'pill ed', method: 'Mot de passe', last: 'Il y a 2 h', avStyle: av('#EAF1FB', '#1654A6') },
+        { ini: 'FN', name: 'Fatoumata N’Diaye', mail: '[e-mail]', role: 'Éditrice', roleClass: 'pill ed', method: 'Invitation envoyée', last: '—', avStyle: av('#ECFDF3', '#067647') }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
