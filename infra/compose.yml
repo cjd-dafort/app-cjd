@@ -28,8 +28,12 @@ services:
       SPRING_MAIL_PORT: 587
       SPRING_MAIL_USERNAME: ${MAIL_USER}
       SPRING_MAIL_PASSWORD: ${MAIL_PASSWORD}
+      CJD_SMTP_AUTH: "true"        # ADR-0004 : port 587 authentifié
+      CJD_SMTP_STARTTLS: "true"
+      CJD_EXPEDITEUR: ${MAIL_USER}
       CJD_MEDIAS_RACINE: /data/media
       CJD_SITE_URL: https://${DOMAINE}
+      CJD_ADMIN_URL: https://${DOMAINE}/admin   # base des liens des e-mails de connexion (SPEC 001)
     volumes: [media:/data/media]
     depends_on:
       db: { condition: service_healthy }

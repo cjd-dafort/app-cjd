@@ -3,6 +3,7 @@
   --color-nuit: #0a2a5e; /* bleu nuit : titres, boutons principaux */
   --color-bleu: #1654a6; /* liens, accents */
   --color-or: #f5b400; /* appel à l'action, mise en valeur */
+  --color-blanc: #ffffff; /* liseré de l'anneau de focus, fonds de champs */
   --color-sable: #f4f2ec; /* fond de page */
   --color-encre: #0b1b33; /* texte */
   --color-gris: #475467; /* texte secondaire */
@@ -32,9 +33,14 @@
   h3 {
     font-family: var(--font-titre);
   }
+  /*
+   * Anneau de focus à deux tons : liseré blanc + trait bleu nuit. Il garde plus de 3:1 (WCAG 2.2, 1.4.11) sur le
+   * blanc, le sable et les fonds sombres. L'or seul (1,6:1 sur sable) ne suffisait pas.
+   */
   :focus-visible {
-    outline: 3px solid var(--color-or);
+    outline: 3px solid var(--color-nuit);
     outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-blanc);
   }
   @media (prefers-reduced-motion: reduce) {
     *,

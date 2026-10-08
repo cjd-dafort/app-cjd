@@ -15,11 +15,32 @@ spring:
     locations: classpath:db/migration
   jackson:
     time-zone: Africa/Nouakchott
+  session:
+    jdbc:
+      initialize-schema: never   # tables créées par Flyway (V001__auth.sql)
+    timeout: 30d                 # expiration après 30 jours d'inactivité (ADR-0002, FR-009)
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}   # dev : Mailpit (ADR-0004)
+    port: ${SPRING_MAIL_PORT:1025}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${CJD_SMTP_AUTH:false}               # dev (Mailpit) : sans authentification
+      mail.smtp.starttls.enable: ${CJD_SMTP_STARTTLS:false}
 
 server:
   port: 8080
   shutdown: graceful
-  forward-headers-strategy: framework   # derrière Caddy
+  # Derrière Caddy. « native » (valve Tomcat) ne croit X-Forwarded-For que s'il vient d'un proxy interne (réseaux
+  # privés, dont celui de Docker) : un client direct ne peut pas usurper son adresse pour contourner les limites.
+  forward-headers-strategy: native
+  servlet:
+    session:
+      cookie:
+        name: SESSION
+        http-only: true
+        same-site: lax
+        secure: ${CJD_COOKIE_SECURE:true}   # false seulement en développement HTTP (localhost)
 
 management:
   endpoints:
@@ -33,5 +54,18 @@ management:
 
 cjd:
   site-url: ${CJD_SITE_URL:http://localhost:4200}
+  admin-url: ${CJD_ADMIN_URL:http://localhost:4300/admin}   # base des liens des e-mails d'authentification
+  expediteur: ${CJD_EXPEDITEUR:noreply@cjd.example.test}
+  auth:
+    duree-lien-connexion: 15m
+    duree-invitation: 7d
+    echecs-max: 5
+    liens-max: 3
+    fenetre-limite: 15m
+    liens-ip-max: 20          # demandes de lien par IP et par fenêtre
+    ouvertures-ip-max: 30     # ouvertures de lien par IP et par fenêtre
+    entrees-max: 10000        # taille maximale de la table des compteurs (éviction du plus ancien)
+    hachages-simultanes: 4    # connexions par mot de passe vérifiées en même temps (Argon2 coûte ~16 Mo chacune)
+    pas-derniere-activite: 5m
   medias:
     racine: ${CJD_MEDIAS_RACINE:./data/media}

@@ -9,6 +9,7 @@ Implémentation : `web/projects/ui/src/styles/tokens.css` (thème Tailwind 4). U
 | `nuit` | `#0A2A5E` | Fond de l'en-tête et de l'accroche, titres, boutons principaux du backoffice |
 | `bleu` | `#1654A6` | Liens, icônes, accents |
 | `or` | `#F5B400` | Bouton « Faire un don », mot mis en valeur, badges. Texte posé dessus : `nuit` |
+| `blanc` | `#FFFFFF` | Fond des champs et des cartes, liseré de l'anneau de focus |
 | `sable` | `#F4F2EC` | Fond de page |
 | `encre` | `#0B1B33` | Texte courant |
 | `gris` | `#475467` | Texte secondaire, aides |
@@ -41,3 +42,8 @@ Polices auto-hébergées en sous-ensembles latin et arabe (`@fontsource/*` ou fi
 - Survols et états : 150-200 ms, `ease-out`.
 - Compteurs du constat : 0 → valeur, animés à l'entrée dans l'écran.
 - Tout est désactivé sous `prefers-reduced-motion: reduce`.
+
+## Focus clavier
+
+Anneau à deux tons : liseré `blanc` de 2 px puis trait `nuit` de 3 px, décalé de 2 px (`:focus-visible`, `ui/src/styles/tokens.css`). Il garde plus de 3:1 (WCAG 2.2, critère 1.4.11) sur le blanc, le sable et les fonds sombres. L'ancien anneau `or` seul ne faisait que 1,6:1 sur `sable` : ne pas le rétablir. Les maquettes ne définissent pas de focus ; ce choix est à valider visuellement sur le site public (SPEC 007).
+

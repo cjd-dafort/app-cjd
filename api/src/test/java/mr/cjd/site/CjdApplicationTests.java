@@ -30,7 +30,8 @@ class CjdApplicationTests {
 
     private HttpResponse<String> get(String chemin) throws Exception {
         return client.send(
-                HttpRequest.newBuilder(URI.create("http://localhost:" + port + chemin)).build(),
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + chemin))
+                        .build(),
                 HttpResponse.BodyHandlers.ofString());
     }
 
