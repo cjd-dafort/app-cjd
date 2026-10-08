@@ -28,7 +28,10 @@ public class OuvertureSession {
         }
         var principal = new UtilisateurActuel(utilisateur.getId(), utilisateur.getRole() == Role.ADMIN);
         var authentification = UsernamePasswordAuthenticationToken.authenticated(
-                principal, null, List.of(new SimpleGrantedAuthority("ROLE_" + utilisateur.getRole().name())));
+                principal,
+                null,
+                List.of(new SimpleGrantedAuthority(
+                        "ROLE_" + utilisateur.getRole().name())));
         var contexte = SecurityContextHolder.createEmptyContext();
         contexte.setAuthentication(authentification);
         SecurityContextHolder.setContext(contexte);

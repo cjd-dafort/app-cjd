@@ -67,9 +67,8 @@ public class ConsommationLienService {
                 "Connexion par lien",
                 maintenant));
         // Après un lien de réinitialisation, on mène la personne droit au formulaire de changement de mot de passe.
-        var destination = jeton.getType() == TypeJeton.REINITIALISATION
-                ? Destination.MOT_DE_PASSE
-                : Destination.TABLEAU_DE_BORD;
+        var destination =
+                jeton.getType() == TypeJeton.REINITIALISATION ? Destination.MOT_DE_PASSE : Destination.TABLEAU_DE_BORD;
         return new LienConsomme(utilisateur, destination);
     }
 }

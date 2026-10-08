@@ -54,13 +54,8 @@ public class DemandeLienService {
             jetons.supprimerNonUtilises(utilisateur.getId(), type);
             var jeton = generateur.generer();
             jetons.save(new JetonConnexion(
-                    utilisateur.getId(),
-                    generateur.hacher(jeton),
-                    type,
-                    maintenant.plus(dureeLien),
-                    maintenant));
-            evenements.publishEvent(
-                    new LienAEnvoyer(utilisateur.getEmail(), utilisateur.getNom(), type, jeton));
+                    utilisateur.getId(), generateur.hacher(jeton), type, maintenant.plus(dureeLien), maintenant));
+            evenements.publishEvent(new LienAEnvoyer(utilisateur.getEmail(), utilisateur.getNom(), type, jeton));
         });
     }
 }

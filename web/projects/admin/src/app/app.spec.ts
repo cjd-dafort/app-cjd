@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { App } from './app';
 import { SessionService } from './auth/session.service';
+import { verifierAccessibilite } from './testing/axe';
 
 @Component({ template: '' })
 class Vide {}
@@ -77,5 +78,14 @@ describe('App', () => {
 
     fixture.nativeElement.querySelector('nav button').click();
     expect(deconnexion).toHaveBeenCalledOnce();
+  });
+
+  it('accessibilité (axe-core) : la barre du compte n\'a aucune violation', async () => {
+    const { fixture, session, router } = await creer();
+    await router.navigateByUrl('/');
+    session.utilisateur.set(membre);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await verifierAccessibilite(fixture.nativeElement);
   });
 });

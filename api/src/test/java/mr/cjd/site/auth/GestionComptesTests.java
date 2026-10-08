@@ -41,7 +41,9 @@ class GestionComptesTests extends AuthIntegrationTest {
         assertThat(editeur.navigateur().get("/api/auth/moi").statut()).isEqualTo(401);
         // Et il ne peut plus recevoir de lien de connexion : réponse neutre, aucun nouvel e-mail.
         var dejaRecus = mailpit.messagesPour(editeur.email()).size();
-        assertThat(navigateur().post("/api/auth/lien", json("email", editeur.email())).statut())
+        assertThat(navigateur()
+                        .post("/api/auth/lien", json("email", editeur.email()))
+                        .statut())
                 .isEqualTo(202);
         Thread.sleep(1500);
         assertThat(mailpit.messagesPour(editeur.email())).hasSize(dejaRecus);
@@ -144,7 +146,9 @@ class GestionComptesTests extends AuthIntegrationTest {
         var admin = sessionOuverte("ADMIN");
         var invite = creerUtilisateur(adresse(), "EDITEUR", "INVITE");
 
-        assertThat(admin.navigateur().patch("/api/admin/utilisateurs/" + invite, "{\"statut\":\"ACTIF\"}").statut())
+        assertThat(admin.navigateur()
+                        .patch("/api/admin/utilisateurs/" + invite, "{\"statut\":\"ACTIF\"}")
+                        .statut())
                 .isEqualTo(409);
     }
 
@@ -153,10 +157,17 @@ class GestionComptesTests extends AuthIntegrationTest {
         var admin = sessionOuverte("ADMIN");
         var cible = creerUtilisateur(adresse(), "EDITEUR", "ACTIF");
 
-        assertThat(admin.navigateur().patch("/api/admin/utilisateurs/" + cible, "{}").statut()).isEqualTo(400);
-        assertThat(admin.navigateur().patch("/api/admin/utilisateurs/" + cible, "{\"statut\":\"INVITE\"}").statut())
+        assertThat(admin.navigateur()
+                        .patch("/api/admin/utilisateurs/" + cible, "{}")
+                        .statut())
                 .isEqualTo(400);
-        assertThat(admin.navigateur().patch("/api/admin/utilisateurs/" + UUID.randomUUID(), desactiver()).statut())
+        assertThat(admin.navigateur()
+                        .patch("/api/admin/utilisateurs/" + cible, "{\"statut\":\"INVITE\"}")
+                        .statut())
+                .isEqualTo(400);
+        assertThat(admin.navigateur()
+                        .patch("/api/admin/utilisateurs/" + UUID.randomUUID(), desactiver())
+                        .statut())
                 .isEqualTo(404);
     }
 
@@ -179,8 +190,7 @@ class GestionComptesTests extends AuthIntegrationTest {
         // FR-010 : invitation, renvoi, changement de rôle, désactivation, réactivation, tous attribués à l'acteur.
         assertThat(actions)
                 .containsExactly("INVITATION", "RENVOI_INVITATION", "CHANGEMENT_ROLE", "DESACTIVATION", "REACTIVATION");
-        assertThat(jdbc.queryForObject(
-                        "select count(*) from journal where libelle like '%@%'", Integer.class))
+        assertThat(jdbc.queryForObject("select count(*) from journal where libelle like '%@%'", Integer.class))
                 .as("aucune adresse e-mail dans le journal")
                 .isZero();
     }

@@ -41,7 +41,8 @@ class UtilisateursAdminController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    UtilisateurDto inviter(@AuthenticationPrincipal UtilisateurActuel acteur, @Valid @RequestBody Invitation invitation) {
+    UtilisateurDto inviter(
+            @AuthenticationPrincipal UtilisateurActuel acteur, @Valid @RequestBody Invitation invitation) {
         return UtilisateurDto.depuis(
                 gestion.inviter(acteur.id(), invitation.nom(), invitation.email(), invitation.role()));
     }
@@ -52,14 +53,14 @@ class UtilisateursAdminController {
             @PathVariable UUID id,
             @RequestBody ModificationUtilisateur modification) {
         if (modification.role() == null && modification.statut() == null) {
-            throw new ErreurApi(HttpStatus.BAD_REQUEST, "Requête invalide", "Indiquez le rôle ou le statut à modifier.");
+            throw new ErreurApi(
+                    HttpStatus.BAD_REQUEST, "Requête invalide", "Indiquez le rôle ou le statut à modifier.");
         }
         if (modification.statut() == StatutUtilisateur.INVITE) {
             throw new ErreurApi(
                     HttpStatus.BAD_REQUEST, "Requête invalide", "Le statut « Invité » ne peut pas être demandé.");
         }
-        return UtilisateurDto.depuis(
-                gestion.modifier(acteur.id(), id, modification.role(), modification.statut()));
+        return UtilisateurDto.depuis(gestion.modifier(acteur.id(), id, modification.role(), modification.statut()));
     }
 
     @PostMapping("/{id}/invitation")

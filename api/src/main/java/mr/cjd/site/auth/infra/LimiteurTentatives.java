@@ -80,13 +80,15 @@ public class LimiteurTentatives {
         if (compteurs.size() > PLAFOND_ENTREES) {
             compteurs.clear(); // protège la mémoire contre un flot d'adresses inventées
         }
-        return compteurs.computeIfAbsent(cle, k -> Bucket.builder()
-                .addLimit(Bandwidth.builder()
-                        .capacity(capacite)
-                        .refillIntervally(capacite, fenetre)
-                        .build())
-                .withCustomTimePrecision(horloge)
-                .build());
+        return compteurs.computeIfAbsent(
+                cle,
+                k -> Bucket.builder()
+                        .addLimit(Bandwidth.builder()
+                                .capacity(capacite)
+                                .refillIntervally(capacite, fenetre)
+                                .build())
+                        .withCustomTimePrecision(horloge)
+                        .build());
     }
 
     private static long secondes(long nanos) {

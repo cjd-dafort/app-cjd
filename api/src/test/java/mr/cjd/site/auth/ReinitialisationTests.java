@@ -18,7 +18,9 @@ class ReinitialisationTests extends AuthIntegrationTest {
         definirMotDePasse(email, "ancien-mot-de-passe");
         var navigateur = navigateur();
 
-        assertThat(navigateur.post("/api/auth/lien", motif(email, "REINITIALISATION")).statut())
+        assertThat(navigateur
+                        .post("/api/auth/lien", motif(email, "REINITIALISATION"))
+                        .statut())
                 .isEqualTo(202);
         var id = mailpit.attendre(email, 1).get(0);
         assertThat(mailpit.contenu(id)).contains("Réinitialisation de votre mot de passe");
@@ -28,11 +30,17 @@ class ReinitialisationTests extends AuthIntegrationTest {
         assertThat(connexion.corps()).contains("\"destination\":\"MOT_DE_PASSE\"");
 
         // La personne est connectée : elle choisit un nouveau mot de passe, ancien refusé, nouveau accepté.
-        assertThat(navigateur.put("/api/auth/moi/mot-de-passe", json("motDePasse", "nouveau-mot-de-passe")).statut())
+        assertThat(navigateur
+                        .put("/api/auth/moi/mot-de-passe", json("motDePasse", "nouveau-mot-de-passe"))
+                        .statut())
                 .isEqualTo(204);
-        assertThat(navigateur().post("/api/auth/connexion", identifiants(email, "ancien-mot-de-passe")).statut())
+        assertThat(navigateur()
+                        .post("/api/auth/connexion", identifiants(email, "ancien-mot-de-passe"))
+                        .statut())
                 .isEqualTo(401);
-        assertThat(navigateur().post("/api/auth/connexion", identifiants(email, "nouveau-mot-de-passe")).statut())
+        assertThat(navigateur()
+                        .post("/api/auth/connexion", identifiants(email, "nouveau-mot-de-passe"))
+                        .statut())
                 .isEqualTo(200);
         assertThat(jdbc.queryForObject(
                         "select count(*) from journal where action = 'CHANGEMENT_MOT_DE_PASSE'", Integer.class))
@@ -66,7 +74,8 @@ class ReinitialisationTests extends AuthIntegrationTest {
 
         assertThat(reponse.statut()).isEqualTo(400);
         assertThat(reponse.corps()).contains("au moins 10 caractères").contains("\"champ\":\"motDePasse\"");
-        assertThat(jdbc.queryForObject("select mot_de_passe_hash from utilisateur where email = ?", String.class, email))
+        assertThat(jdbc.queryForObject(
+                        "select mot_de_passe_hash from utilisateur where email = ?", String.class, email))
                 .isNull();
     }
 
@@ -77,21 +86,28 @@ class ReinitialisationTests extends AuthIntegrationTest {
         var navigateur = navigateur();
         connecter(navigateur, email);
 
-        assertThat(navigateur.put("/api/auth/moi/mot-de-passe", json("motDePasse", "0123456789")).statut())
+        assertThat(navigateur
+                        .put("/api/auth/moi/mot-de-passe", json("motDePasse", "0123456789"))
+                        .statut())
                 .isEqualTo(204);
-        assertThat(jdbc.queryForObject("select mot_de_passe_hash from utilisateur where email = ?", String.class, email))
+        assertThat(jdbc.queryForObject(
+                        "select mot_de_passe_hash from utilisateur where email = ?", String.class, email))
                 .startsWith("{argon2}");
     }
 
     @Test
     void changerLeMotDePasseExigeUneSession() {
-        assertThat(navigateur().put("/api/auth/moi/mot-de-passe", json("motDePasse", "nouveau-mot-de-passe")).statut())
+        assertThat(navigateur()
+                        .put("/api/auth/moi/mot-de-passe", json("motDePasse", "nouveau-mot-de-passe"))
+                        .statut())
                 .isEqualTo(401);
     }
 
     @Test
     void unMotifInconnuDonne400() {
-        assertThat(navigateur().post("/api/auth/lien", motif(adresse(), "AUTRE")).statut())
+        assertThat(navigateur()
+                        .post("/api/auth/lien", motif(adresse(), "AUTRE"))
+                        .statut())
                 .isEqualTo(400);
     }
 }

@@ -24,7 +24,9 @@ class ConnexionMotDePasseTests extends AuthIntegrationTest {
         var reponse = navigateur.post("/api/auth/connexion", identifiants(email, MOT_DE_PASSE));
 
         assertThat(reponse.statut()).isEqualTo(200);
-        assertThat(reponse.corps()).contains("\"destination\":\"TABLEAU_DE_BORD\"").contains("\"aMotDePasse\":true");
+        assertThat(reponse.corps())
+                .contains("\"destination\":\"TABLEAU_DE_BORD\"")
+                .contains("\"aMotDePasse\":true");
         assertThat(navigateur.get("/api/auth/moi").statut()).isEqualTo(200);
         assertThat(jdbc.queryForObject(
                         "select count(*) from journal where action = 'CONNEXION' and libelle = 'Connexion par mot de passe'",
@@ -36,7 +38,8 @@ class ConnexionMotDePasseTests extends AuthIntegrationTest {
     void lAdresseEstNormaliseeALaConnexion() {
         var email = compteAvecMotDePasse("ACTIF");
 
-        var reponse = navigateur().post("/api/auth/connexion", identifiants("  " + email.toUpperCase() + " ", MOT_DE_PASSE));
+        var reponse =
+                navigateur().post("/api/auth/connexion", identifiants("  " + email.toUpperCase() + " ", MOT_DE_PASSE));
 
         assertThat(reponse.statut()).isEqualTo(200);
     }
@@ -65,9 +68,13 @@ class ConnexionMotDePasseTests extends AuthIntegrationTest {
         var invite = compteAvecMotDePasse("INVITE");
         var desactive = compteAvecMotDePasse("DESACTIVE");
 
-        assertThat(navigateur().post("/api/auth/connexion", identifiants(invite, MOT_DE_PASSE)).statut())
+        assertThat(navigateur()
+                        .post("/api/auth/connexion", identifiants(invite, MOT_DE_PASSE))
+                        .statut())
                 .isEqualTo(401);
-        assertThat(navigateur().post("/api/auth/connexion", identifiants(desactive, MOT_DE_PASSE)).statut())
+        assertThat(navigateur()
+                        .post("/api/auth/connexion", identifiants(desactive, MOT_DE_PASSE))
+                        .statut())
                 .isEqualTo(401);
     }
 
@@ -76,7 +83,9 @@ class ConnexionMotDePasseTests extends AuthIntegrationTest {
         var email = compteAvecMotDePasse("ACTIF");
         var navigateur = navigateur();
         for (int i = 0; i < 5; i++) {
-            assertThat(navigateur.post("/api/auth/connexion", identifiants(email, "mauvais-" + i)).statut())
+            assertThat(navigateur
+                            .post("/api/auth/connexion", identifiants(email, "mauvais-" + i))
+                            .statut())
                     .isEqualTo(401);
         }
 
@@ -94,7 +103,9 @@ class ConnexionMotDePasseTests extends AuthIntegrationTest {
         }
         var autre = compteAvecMotDePasse("ACTIF");
 
-        assertThat(navigateur.post("/api/auth/connexion", identifiants(autre, MOT_DE_PASSE)).statut())
+        assertThat(navigateur
+                        .post("/api/auth/connexion", identifiants(autre, MOT_DE_PASSE))
+                        .statut())
                 .isEqualTo(429);
     }
 

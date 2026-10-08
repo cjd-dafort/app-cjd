@@ -74,11 +74,11 @@ class EnvoiEmailAuth {
                 validite = "Ce lien est valable 15 minutes et ne fonctionne qu'une seule fois.";
             }
         }
-        var texte = "Bonjour %s,%n%n%s%n%n%s%n%n%s%n%nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message."
-                .formatted(nom, introduction, lien, validite);
+        var texte =
+                "Bonjour %s,%n%n%s%n%n%s%n%n%s%n%nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message."
+                        .formatted(nom, introduction, lien, validite);
         var html = "<p>Bonjour %s,</p><p>%s</p><p><a href=\"%s\">Ouvrir le backoffice</a></p><p>%s</p>"
-                        .formatted(
-                                HtmlUtils.htmlEscape(nom), HtmlUtils.htmlEscape(introduction), lien, validite)
+                        .formatted(HtmlUtils.htmlEscape(nom), HtmlUtils.htmlEscape(introduction), lien, validite)
                 + "<p>Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.</p>";
 
         var message = expediteur.createMimeMessage();

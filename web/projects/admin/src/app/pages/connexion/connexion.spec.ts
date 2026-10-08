@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
+import { verifierAccessibilite } from '../../testing/axe';
 import { Connexion } from './connexion';
 
 /** Laisse les promesses se résoudre, puis rafraîchit la vue (Angular sans zone.js). */
@@ -204,6 +205,31 @@ describe('Connexion', () => {
       await attendre(fixture);
       http.expectNone('/api/auth/lien');
       expect(page.querySelector('[role=alert]')!.textContent).toContain('Saisissez votre adresse e-mail.');
+    });
+  });
+
+  describe('accessibilité (axe-core)', () => {
+    it('le formulaire du lien magique n\'a aucune violation', async () => {
+      await verifierAccessibilite(page);
+    });
+
+    it('le mode mot de passe n\'a aucune violation', async () => {
+      await basculer();
+      await verifierAccessibilite(page);
+    });
+
+    it('l\'état « Vérifiez votre boîte e-mail » n\'a aucune violation', async () => {
+      saisir('prenom@exemple.com');
+      await valider();
+      http.expectOne('/api/auth/lien').flush({}, { status: 202, statusText: 'Accepted' });
+      await attendre(fixture);
+      await verifierAccessibilite(page);
+    });
+
+    it('un message d\'erreur annoncé n\'a aucune violation', async () => {
+      await valider();
+      expect(page.querySelector('[role=alert]')).not.toBeNull();
+      await verifierAccessibilite(page);
     });
   });
 });

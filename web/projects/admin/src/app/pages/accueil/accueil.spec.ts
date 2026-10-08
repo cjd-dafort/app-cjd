@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SessionService } from '../../auth/session.service';
+import { verifierAccessibilite } from '../../testing/axe';
 import { Accueil } from './accueil';
 
 describe('Accueil', () => {
@@ -40,5 +41,14 @@ describe('Accueil', () => {
     expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain(
       'Accès réservé aux administrateurs',
     );
+  });
+
+  it('accessibilité (axe-core) : administrateur avec message d\'accès refusé, aucune violation', async () => {
+    const { fixture, session } = await creer();
+    session.utilisateur.set({ id: 'u1', nom: 'A', initiales: 'A', role: 'ADMIN', aMotDePasse: false });
+    session.accesRefuse.set('Accès réservé aux administrateurs');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await verifierAccessibilite(fixture.nativeElement);
   });
 });

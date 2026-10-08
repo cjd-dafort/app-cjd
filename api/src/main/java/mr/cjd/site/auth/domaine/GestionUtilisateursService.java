@@ -123,9 +123,7 @@ public class GestionUtilisateursService {
         } else if (nouveauStatut == StatutUtilisateur.ACTIF && cible.getStatut() != StatutUtilisateur.ACTIF) {
             if (cible.getStatut() != StatutUtilisateur.DESACTIVE) {
                 throw new ErreurApi(
-                        HttpStatus.CONFLICT,
-                        "Réactivation impossible",
-                        "Seul un compte désactivé peut être réactivé.");
+                        HttpStatus.CONFLICT, "Réactivation impossible", "Seul un compte désactivé peut être réactivé.");
             }
             cible.reactiver(maintenant, acteur);
             journaliser(acteur, "REACTIVATION", cible, "Compte réactivé", maintenant);
@@ -146,8 +144,8 @@ public class GestionUtilisateursService {
     }
 
     private void journaliser(UUID acteur, String action, Utilisateur cible, String libelle, java.time.Instant quand) {
-        evenements.publishEvent(
-                new ActiviteEffectuee(acteur, action, "UTILISATEUR", cible.getId().toString(), libelle, quand));
+        evenements.publishEvent(new ActiviteEffectuee(
+                acteur, action, "UTILISATEUR", cible.getId().toString(), libelle, quand));
     }
 
     private Utilisateur trouver(UUID id) {

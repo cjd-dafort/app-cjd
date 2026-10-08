@@ -70,7 +70,8 @@ class InvitationTests extends AuthIntegrationTest {
     void uneInvitationInvalideDonne400() {
         var admin = sessionOuverte("ADMIN");
 
-        var reponse = admin.navigateur().post("/api/admin/utilisateurs", "{\"nom\":\"\",\"email\":\"pas-une-adresse\"}");
+        var reponse =
+                admin.navigateur().post("/api/admin/utilisateurs", "{\"nom\":\"\",\"email\":\"pas-une-adresse\"}");
 
         assertThat(reponse.statut()).isEqualTo(400);
         assertThat(reponse.corps())
@@ -94,8 +95,10 @@ class InvitationTests extends AuthIntegrationTest {
         var nouveau = mailpit.jeton(mailpit.attendre(invite, 2).get(0));
         assertThat(nouveau).isNotEqualTo(ancien);
         assertThat(navigateur().post("/api/auth/lien/" + ancien, "{}").statut()).isEqualTo(410);
-        assertThat(navigateur().post("/api/auth/lien/" + nouveau, "{}").statut()).isEqualTo(200);
-        assertThat(jdbc.queryForObject("select count(*) from journal where action = 'RENVOI_INVITATION'", Integer.class))
+        assertThat(navigateur().post("/api/auth/lien/" + nouveau, "{}").statut())
+                .isEqualTo(200);
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from journal where action = 'RENVOI_INVITATION'", Integer.class))
                 .isEqualTo(1);
     }
 
@@ -133,6 +136,7 @@ class InvitationTests extends AuthIntegrationTest {
                 .doesNotContain("motDePasseHash")
                 .doesNotContain("mot_de_passe");
         // FR-008 : les administrateurs d'abord.
-        assertThat(reponse.corps().indexOf("\"role\":\"ADMIN\"")).isLessThan(reponse.corps().indexOf("\"role\":\"EDITEUR\""));
+        assertThat(reponse.corps().indexOf("\"role\":\"ADMIN\""))
+                .isLessThan(reponse.corps().indexOf("\"role\":\"EDITEUR\""));
     }
 }

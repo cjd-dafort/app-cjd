@@ -39,9 +39,7 @@ public class ErreurApi extends RuntimeException {
     /** 410 : lien déjà utilisé, expiré ou remplacé. */
     public static ErreurApi lienInvalide() {
         return new ErreurApi(
-                HttpStatus.GONE,
-                "Lien invalide",
-                "Ce lien a déjà été utilisé ou a expiré. Demandez un nouveau lien.");
+                HttpStatus.GONE, "Lien invalide", "Ce lien a déjà été utilisé ou a expiré. Demandez un nouveau lien.");
     }
 
     public HttpStatus statut() {

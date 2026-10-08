@@ -88,7 +88,8 @@ class AuthController {
             @AuthenticationPrincipal UtilisateurActuel actuel,
             @Valid @RequestBody NouveauMotDePasse corps,
             HttpServletRequest requete) {
-        connexion.changerMotDePasse(actuel.id(), corps.motDePasse(), requete.getSession().getId());
+        connexion.changerMotDePasse(
+                actuel.id(), corps.motDePasse(), requete.getSession().getId());
     }
 
     /** Détruit la session côté serveur (la ligne disparaît de la base) et efface le cookie. */

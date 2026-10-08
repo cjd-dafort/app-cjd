@@ -16,7 +16,8 @@ public interface JetonConnexionRepository extends JpaRepository<JetonConnexion, 
 
     /** Seul le dernier lien demandé est valable : les précédents non utilisés sont supprimés. */
     @Modifying
-    @Query("delete from JetonConnexion j where j.utilisateurId = :utilisateurId and j.type = :type and j.utiliseLe is null")
+    @Query(
+            "delete from JetonConnexion j where j.utilisateurId = :utilisateurId and j.type = :type and j.utiliseLe is null")
     int supprimerNonUtilises(@Param("utilisateurId") UUID utilisateurId, @Param("type") TypeJeton type);
 
     /** Usage unique : la mise à jour conditionnelle résiste aux doubles clics et aux requêtes concurrentes. */

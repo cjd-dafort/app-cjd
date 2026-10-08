@@ -11,8 +11,7 @@ final class ReponseProbleme {
 
     private ReponseProbleme() {}
 
-    static void ecrire(HttpServletResponse reponse, HttpStatus statut, String titre, String detail)
-            throws IOException {
+    static void ecrire(HttpServletResponse reponse, HttpStatus statut, String titre, String detail) throws IOException {
         reponse.setStatus(statut.value());
         reponse.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         reponse.setCharacterEncoding(StandardCharsets.UTF_8.name());

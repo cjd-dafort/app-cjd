@@ -32,9 +32,14 @@
   h3 {
     font-family: var(--font-titre);
   }
+  /*
+   * Anneau de focus à deux tons : liseré blanc + trait bleu nuit. Il garde plus de 3:1 (WCAG 2.2, 1.4.11) sur le
+   * blanc, le sable et les fonds sombres. L'or seul (1,6:1 sur sable) ne suffisait pas.
+   */
   :focus-visible {
-    outline: 3px solid var(--color-or);
+    outline: 3px solid var(--color-nuit);
     outline-offset: 2px;
+    box-shadow: 0 0 0 2px #fff;
   }
   @media (prefers-reduced-motion: reduce) {
     *,

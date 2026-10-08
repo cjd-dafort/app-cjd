@@ -31,7 +31,8 @@ public class Mailpit {
     /** Identifiants des messages envoyés à cette adresse, du plus récent au plus ancien. */
     public List<String> messagesPour(String adresse) {
         var requete = URLEncoder.encode("to:\"" + adresse + "\"", StandardCharsets.UTF_8);
-        var json = envoyer(HttpRequest.newBuilder(URI.create(base + "/api/v1/search?query=" + requete)).GET());
+        var json = envoyer(HttpRequest.newBuilder(URI.create(base + "/api/v1/search?query=" + requete))
+                .GET());
         var ids = new ArrayList<String>();
         var m = ID.matcher(json);
         while (m.find()) {
@@ -64,7 +65,8 @@ public class Mailpit {
     }
 
     public String contenu(String id) {
-        return envoyer(HttpRequest.newBuilder(URI.create(base + "/api/v1/message/" + id)).GET());
+        return envoyer(HttpRequest.newBuilder(URI.create(base + "/api/v1/message/" + id))
+                .GET());
     }
 
     /** Jeton du lien contenu dans un message. */

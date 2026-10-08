@@ -22,7 +22,7 @@ Argon2id pour les mots de passe ; Bucket4j en mémoire ; module Modulith `auth` 
     Mail, Actuator ; Spring Modulith ; Flyway ; Bucket4j.
     *Ajoutées par cette spec* (déjà prévues par `api/pom.xml` et la spec technique §2) : `spring-boot-starter-session-jdbc`,
     `spring-boot-starter-mail`, Bucket4j. *Hors liste, à valider* : BouncyCastle (voir « Dépendances à valider »).
-  - Front : Angular 22 (standalone, signals, zoneless), Angular CDK, Tailwind CSS 4. Aucune dépendance front ajoutée.
+  - Front : Angular 22 (standalone, signals, zoneless), Angular CDK, Tailwind CSS 4. Une seule dépendance front de développement : `axe-core` (tests d'accessibilité, listé dans la spec technique §2 « Testing » ; aucun impact sur le poids du site).
 
 **Storage**: PostgreSQL 18 (tables `utilisateur`, `jeton_connexion`, `journal`, tables Spring Session)
 
@@ -60,7 +60,7 @@ Argon2id pour les mots de passe ; Bucket4j en mémoire ; module Modulith `auth` 
 | Règle : CSS physique interdite | ✅ | Propriétés logiques dans `admin` et `ui` (règle appliquée aussi ici). |
 | Règle : `/api/admin/**` 401 sans session, 403 pour un éditeur | ✅ | Test paramétré sur **toutes** les routes (SC-002) ; le socle actuel répond 403 sans session et sera corrigé (voir research R-08). |
 | Règle : migrations rejouées sur base vide | ✅ | `V001__auth.sql` rejouée par Testcontainers à chaque exécution. |
-| Règle : dépendance front sans justification | ✅ | Aucune ajoutée. |
+| Règle : dépendance front sans justification | ✅ | `axe-core` (dev), justifiée dans « Dépendances à valider ». |
 
 **Post-conception** : mêmes verdicts ; les points d'attention ont été acceptés (voir « Points à valider »).
 
@@ -115,6 +115,7 @@ Modulith `auth` (ADR-0001), le journal technique dans `commun`, les écrans dans
 | Dépendance | Raison | Statut |
 |---|---|---|
 | `spring-boot-starter-session-jdbc`, `spring-boot-starter-mail`, Bucket4j | Prévues par la spec technique | OK, versions gérées par le BOM ou à figer à l'implémentation |
+| `axe-core` (front, `devDependencies`) | Tests d'accessibilité WCAG 2.2 AA de chaque écran (constitution IV) ; ajouté en phase 7 (T060) | Listé dans la spec technique ; justifié ici (règle « dépendance front ») |
 | **BouncyCastle** (`org.bouncycastle:bcprov-jdk18on`) | `Argon2PasswordEncoder` de Spring Security en dépend pour Argon2id (imposé par plan-input et constitution VII) | **Hors spec technique : accepté le 2026-10-08** |
 
 ## Points à valider (acceptés le 2026-10-08)

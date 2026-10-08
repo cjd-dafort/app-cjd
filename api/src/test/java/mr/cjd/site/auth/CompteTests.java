@@ -36,7 +36,9 @@ class CompteTests extends AuthIntegrationTest {
 
         var reponse = membre.navigateur().post("/api/auth/deconnexion", "{}");
 
-        assertThat(String.join(" | ", reponse.entetes().allValues("Set-Cookie"))).contains("SESSION=").contains("Max-Age=0");
+        assertThat(String.join(" | ", reponse.entetes().allValues("Set-Cookie")))
+                .contains("SESSION=")
+                .contains("Max-Age=0");
     }
 
     @Test

@@ -51,13 +51,16 @@ class SecuriteConfigTests extends AuthIntegrationTest {
         navigateur.get("/api/auth/moi");
         navigateur.post("/api/auth/lien", json("email", adresse()));
 
-        assertThat(jdbc.queryForObject("select count(*) from spring_session", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from spring_session", Integer.class))
+                .isZero();
         assertThat(navigateur.cookie("SESSION")).isNull();
     }
 
     @Test
     void uneEcritureSansJetonCsrfEstRefusee() {
-        assertThat(navigateur().postSansCsrf("/api/auth/lien", json("email", adresse())).statut())
+        assertThat(navigateur()
+                        .postSansCsrf("/api/auth/lien", json("email", adresse()))
+                        .statut())
                 .isEqualTo(403);
     }
 
@@ -67,7 +70,8 @@ class SecuriteConfigTests extends AuthIntegrationTest {
         creerUtilisateur(email, "EDITEUR", "ACTIF");
         var navigateur = navigateur();
         navigateur.post("/api/auth/lien", json("email", email));
-        var reponse = navigateur.post("/api/auth/lien/" + mailpit.jeton(mailpit.attendre(email, 1).get(0)), "{}");
+        var reponse = navigateur.post(
+                "/api/auth/lien/" + mailpit.jeton(mailpit.attendre(email, 1).get(0)), "{}");
 
         assertThat(reponse.statut()).isEqualTo(200);
         var cookies = String.join(" | ", reponse.entetes().allValues("Set-Cookie"));

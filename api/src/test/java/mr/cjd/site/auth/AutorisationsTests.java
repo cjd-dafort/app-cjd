@@ -44,7 +44,9 @@ class AutorisationsTests extends AuthIntegrationTest {
 
     @Test
     void lesRoutesAdminSontBienRecensees() {
-        var chemins = routesAdmin().stream().map(r -> r.methode() + " " + r.chemin().replaceAll("[0-9a-f-]{36}", "{id}")).toList();
+        var chemins = routesAdmin().stream()
+                .map(r -> r.methode() + " " + r.chemin().replaceAll("[0-9a-f-]{36}", "{id}"))
+                .toList();
         assertThat(chemins)
                 .contains(
                         "GET /api/admin/utilisateurs",
@@ -60,7 +62,9 @@ class AutorisationsTests extends AuthIntegrationTest {
         var navigateur = navigateur();
         for (var route : routes) {
             var reponse = navigateur.appeler(route.methode(), route.chemin(), "{}");
-            assertThat(reponse.statut()).as("%s %s sans session", route.methode(), route.chemin()).isEqualTo(401);
+            assertThat(reponse.statut())
+                    .as("%s %s sans session", route.methode(), route.chemin())
+                    .isEqualTo(401);
         }
     }
 
@@ -91,7 +95,9 @@ class AutorisationsTests extends AuthIntegrationTest {
                 continue;
             }
             var reponse = editeur.navigateur().appeler(route.methode(), route.chemin(), "{}");
-            assertThat(reponse.statut()).as("%s %s pour un éditeur", route.methode(), route.chemin()).isEqualTo(403);
+            assertThat(reponse.statut())
+                    .as("%s %s pour un éditeur", route.methode(), route.chemin())
+                    .isEqualTo(403);
         }
     }
 

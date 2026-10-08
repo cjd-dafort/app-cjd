@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Utilisateur } from './utilisateurs.models';
+import { verifierAccessibilite } from '../../../testing/axe';
 import { Utilisateurs } from './utilisateurs';
 
 /** Laisse les promesses se résoudre, puis rafraîchit la vue (Angular sans zone.js). */
@@ -240,5 +241,27 @@ describe('Utilisateurs', () => {
     http.expectOne('/api/admin/utilisateurs').flush(null, { status: 403, statusText: 'Forbidden' });
     await attendre(fixture);
     expect(page.querySelector('[role=alert]')!.textContent).toContain('Accès réservé aux administrateurs');
+  });
+
+  describe('accessibilité (axe-core)', () => {
+    it('la liste n\'a aucune violation', async () => {
+      await afficher([salou, dialla, fatoumata, desactive]);
+      await verifierAccessibilite(page);
+    });
+
+    it('une ligne ouverte, le formulaire d\'invitation et la confirmation n\'ont aucune violation', async () => {
+      await afficher();
+      await ouvrir('Dialla Camara');
+      await verifierAccessibilite(page);
+      bouton('Désactiver le compte').click();
+      await attendre(fixture);
+      expect(page.querySelector('[role=alertdialog]')).not.toBeNull();
+      await verifierAccessibilite(page);
+      bouton('Annuler').click();
+      bouton('+ Inviter un membre').click();
+      await attendre(fixture);
+      expect(page.querySelector('form')).not.toBeNull();
+      await verifierAccessibilite(page);
+    });
   });
 });

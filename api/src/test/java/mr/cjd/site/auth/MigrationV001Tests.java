@@ -14,7 +14,8 @@ class MigrationV001Tests extends AuthIntegrationTest {
     void laMigrationCreeLesTablesDeLaSpec() {
         var tables = jdbc.queryForList(
                 "select table_name from information_schema.tables where table_schema = 'public'", String.class);
-        assertThat(tables).contains("utilisateur", "jeton_connexion", "journal", "spring_session", "spring_session_attributes");
+        assertThat(tables)
+                .contains("utilisateur", "jeton_connexion", "journal", "spring_session", "spring_session_attributes");
     }
 
     @Test

@@ -131,7 +131,8 @@ public abstract class AuthIntegrationTest {
 
     private static void assertStatut(ClientHttp.Reponse reponse, int attendu) {
         if (reponse.statut() != attendu) {
-            throw new AssertionError("Statut %d attendu, reçu %d : %s".formatted(attendu, reponse.statut(), reponse.corps()));
+            throw new AssertionError(
+                    "Statut %d attendu, reçu %d : %s".formatted(attendu, reponse.statut(), reponse.corps()));
         }
     }
 }

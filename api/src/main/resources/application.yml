@@ -24,6 +24,9 @@ spring:
     port: ${SPRING_MAIL_PORT:1025}
     username: ${SPRING_MAIL_USERNAME:}
     password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${CJD_SMTP_AUTH:false}               # dev (Mailpit) : sans authentification
+      mail.smtp.starttls.enable: ${CJD_SMTP_STARTTLS:false}
 
 server:
   port: 8080

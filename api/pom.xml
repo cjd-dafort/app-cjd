@@ -21,6 +21,7 @@
     <java.version>25</java.version>
     <spring-modulith.version>2.1.1</spring-modulith.version>
     <spotless.version>2.46.1</spotless.version>
+    <palantir-java-format.version>2.102.0</palantir-java-format.version>
     <bucket4j.version>8.21.0</bucket4j.version>
     <bouncycastle.version>1.86</bouncycastle.version>
   </properties>
@@ -76,7 +77,10 @@
         <version>${spotless.version}</version>
         <configuration>
           <java>
-            <palantirJavaFormat/>
+            <!-- Version récente : l'ancienne plante sous JDK 25 (NoSuchMethodError dans javac). -->
+            <palantirJavaFormat>
+              <version>${palantir-java-format.version}</version>
+            </palantirJavaFormat>
             <removeUnusedImports/>
           </java>
         </configuration>

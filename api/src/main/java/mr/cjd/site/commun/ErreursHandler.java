@@ -37,7 +37,9 @@ class ErreursHandler {
         var probleme = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Certains champs sont invalides.");
         probleme.setTitle("Requête invalide");
         probleme.setProperty("erreurs", erreurs);
-        return ResponseEntity.badRequest().contentType(MediaType.APPLICATION_PROBLEM_JSON).body(probleme);
+        return ResponseEntity.badRequest()
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(probleme);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -45,6 +47,8 @@ class ErreursHandler {
         var probleme = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_REQUEST, "La requête est illisible ou contient une valeur inconnue.");
         probleme.setTitle("Requête invalide");
-        return ResponseEntity.badRequest().contentType(MediaType.APPLICATION_PROBLEM_JSON).body(probleme);
+        return ResponseEntity.badRequest()
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(probleme);
     }
 }

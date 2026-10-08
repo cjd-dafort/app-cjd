@@ -27,6 +27,7 @@ class ActiviteSecurite implements PersonnalisationSecurite {
 
     @Override
     public void personnaliser(HttpSecurity http) {
-        http.addFilterAfter(new FiltreDerniereActivite(utilisateurs, horloge, pas), AnonymousAuthenticationFilter.class);
+        http.addFilterAfter(
+                new FiltreDerniereActivite(utilisateurs, horloge, pas), AnonymousAuthenticationFilter.class);
     }
 }

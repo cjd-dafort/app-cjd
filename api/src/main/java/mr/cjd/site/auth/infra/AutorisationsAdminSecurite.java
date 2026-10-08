@@ -14,8 +14,7 @@ class AutorisationsAdminSecurite implements PersonnalisationSecurite {
 
     @Override
     public void personnaliser(HttpSecurity http) throws Exception {
-        http.authorizeHttpRequests(
-                auth -> auth.requestMatchers("/api/admin/utilisateurs", "/api/admin/utilisateurs/**")
-                        .hasRole("ADMIN"));
+        http.authorizeHttpRequests(auth -> auth.requestMatchers("/api/admin/utilisateurs", "/api/admin/utilisateurs/**")
+                .hasRole("ADMIN"));
     }
 }

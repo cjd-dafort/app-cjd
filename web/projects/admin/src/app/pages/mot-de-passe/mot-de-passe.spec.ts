@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
+import { verifierAccessibilite } from '../../testing/axe';
 import { MotDePasse } from './mot-de-passe';
 
 /** Laisse les promesses se résoudre, puis rafraîchit la vue (Angular sans zone.js). */
@@ -89,5 +90,13 @@ describe('MotDePasse', () => {
 
   it('« Plus tard » ramène à l\'accueil', () => {
     expect(page.querySelector('a')!.getAttribute('href')).toBe('/');
+  });
+
+  it('accessibilité (axe-core) : formulaire puis erreur, aucune violation', async () => {
+    await verifierAccessibilite(page);
+    saisir('court');
+    await valider();
+    expect(page.querySelector('[role=alert]')).not.toBeNull();
+    await verifierAccessibilite(page);
   });
 });

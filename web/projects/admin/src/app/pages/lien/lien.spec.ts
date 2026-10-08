@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
+import { verifierAccessibilite } from '../../testing/axe';
 import { Lien } from './lien';
 
 /** Laisse les promesses se résoudre, puis rafraîchit la vue (Angular sans zone.js). */
@@ -60,5 +61,15 @@ describe('Lien', () => {
     const lien = page.querySelector('a')!;
     expect(lien.textContent).toContain('Demander un nouveau lien');
     expect(lien.getAttribute('href')).toBe('/connexion');
+  });
+
+  it('accessibilité (axe-core) : état de chargement puis lien expiré, aucune violation', async () => {
+    fixture.detectChanges();
+    await verifierAccessibilite(fixture.nativeElement);
+    http
+      .expectOne('/api/auth/lien/jeton-de-test')
+      .flush({ detail: 'Ce lien a expiré.' }, { status: 410, statusText: 'Gone' });
+    await attendre(fixture);
+    await verifierAccessibilite(fixture.nativeElement);
   });
 });

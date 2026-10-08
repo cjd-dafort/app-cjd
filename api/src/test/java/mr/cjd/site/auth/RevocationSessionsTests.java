@@ -40,7 +40,8 @@ class RevocationSessionsTests extends AuthIntegrationTest {
         connecter(telephone, email);
         connecter(ordinateur, email);
 
-        var conservee = sessions.findByPrincipalName(id.toString()).keySet().iterator().next();
+        var conservee =
+                sessions.findByPrincipalName(id.toString()).keySet().iterator().next();
         revocation.revoquerSauf(id, conservee);
 
         var ouvertes = (telephone.get("/api/auth/moi").statut() == 200 ? 1 : 0)

@@ -44,7 +44,9 @@ class LienMagiqueTests extends AuthIntegrationTest {
         var reponse = connecter(navigateur, email);
 
         assertThat(reponse.statut()).isEqualTo(200);
-        assertThat(reponse.corps()).contains("\"destination\":\"TABLEAU_DE_BORD\"").contains("\"role\":\"ADMIN\"");
+        assertThat(reponse.corps())
+                .contains("\"destination\":\"TABLEAU_DE_BORD\"")
+                .contains("\"role\":\"ADMIN\"");
         var moi = navigateur.get("/api/auth/moi");
         assertThat(moi.statut()).isEqualTo(200);
         assertThat(moi.corps()).contains(id.toString()).contains("\"initiales\":\"MD\"");
