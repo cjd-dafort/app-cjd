@@ -1,50 +1,91 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Constitution du Club des Jeunes de Dafort (C.J.D.)
 
-## Core Principles
+## Principes fondamentaux
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+Ces principes s'imposent à toutes les specs, plans et tâches. Un écart doit être justifié dans le
+`plan.md` concerné et validé par le bureau.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### I. Bilingue à égalité
+Chaque texte visible du site existe en FR et en AR. L'AR s'affiche de droite à gauche
+(`dir="rtl"`, mise en page miroir) avec une police adaptée (Readex Pro). Aucune chaîne n'est codée
+en dur dans l'interface publique : tout vient des contenus ou des fichiers de traduction.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. Mobile d'abord
+Le site public et le backoffice sont conçus à 390 px de large, puis élargis. Toute fonction du
+backoffice MUST être réalisable au téléphone. Les zones tactiles font au moins 44 × 44 px.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### III. Sobre en données
+Les visiteurs sont souvent sur réseau mobile lent. La page d'accueil pèse moins de 1 Mo au premier
+chargement, images comprises, et s'affiche sans JavaScript (rendu serveur).
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### IV. Accessible
+Niveau WCAG 2.2 AA : contrastes, libellés de champs, navigation au clavier, focus visible.
+`prefers-reduced-motion` est respecté pour toutes les animations.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+### V. Rien d'inventé
+Une donnée manquante s'affiche comme repère provisoire visible (`[À CONFIRMER]`), jamais comme une
+valeur plausible. Le backoffice signale chaque repère restant.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### VI. Le bureau garde la main
+Un contenu publié ne change sur le site que lorsqu'un membre clique sur « Publier ». Toute
+modification est tracée (qui, quoi, quand).
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+### VII. Sécurité par défaut
+Pas d'inscription publique au backoffice : les comptes sont créés par invitation. Les mots de passe
+sont hachés (Argon2id ou bcrypt). Les sessions utilisent un cookie `HttpOnly; Secure; SameSite=Lax`,
+avec protection CSRF et limitation de débit sur la connexion et le formulaire public. Les données
+personnelles des messages sont minimisées.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### VIII. Simple à exploiter
+Un seul VPS ; `docker compose up -d` suffit à tout démarrer. Sauvegarde quotidienne automatique de
+la base et des médias.
 
-## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+### IX. Testé avant d'être livré
+Chaque scénario d'acceptation devient un test automatisé. Back : JUnit + Testcontainers. Front :
+tests de composants + un test E2E Playwright par parcours P1.
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+### X. Fidèle aux maquettes
+Palette (bleu nuit `#0A2A5E`, bleu `#1654A6`, or `#F5B400`, fond `#F4F2EC`), typographies (Bricolage
+Grotesque pour les titres, Readex Pro pour le texte), composants et libellés suivent l'artifact de
+maquettes.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+## Règles vérifiables
+
+Contrôle de constitution (spec technique §13), vérifié par `/speckit-analyze` et à la revue :
+
+- Aucun texte visible du site codé en dur hors `fr.json` / `ar.json`.
+- Aucune propriété CSS physique (`left`, `right`, `margin-left`…) dans `site` et `ui`.
+- Chaque route `/api/admin/**` a un test « 401 sans session » et, si elle est réservée, un test
+  « 403 pour un éditeur ».
+- Chaque migration Flyway est rejouée sur base vide en CI.
+- Aucune dépendance front ajoutée sans justification dans le `plan.md` (poids du site).
+
+## Flux de développement
+
+- Spec-driven : rien n'est codé qui ne figure pas dans une spec (`specs/NNN-*/`). Déroulé :
+  `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` →
+  `/speckit-analyze` → `/speckit-implement`.
+- Une tâche est finie quand `./mvnw verify` et/ou `npm run build && npm test` passent.
+- Avant fusion, les sous-agents `revue-spec`, `revue-securite` et `revue-a11y-rtl` relisent le diff.
+- Aucun secret (mot de passe, clé, `.env`) dans le dépôt ni dans les journaux.
+- Une migration Flyway déjà commitée n'est jamais modifiée : toute évolution passe par une nouvelle
+  migration.
+- Commits : Conventional Commits en français, avec la spec en portée (`feat(006): …`).
+
+## Gouvernance
+
+Cette constitution prévaut sur les autres pratiques du projet. En cas de conflit sur le choix
+technique, la spec technique (`docs/reference/specification-technique-cjd.md`) et les ADR de
+`docs/adr/` font foi ; pour le comportement attendu, ce sont les specs.
+
+- **Amendement** : toute modification passe par `/speckit-constitution`, est commitée séparément
+  (`docs: amend constitution to vX.Y.Z`) et validée par le bureau.
+- **Versionnage** (sémantique) : MAJOR pour la suppression ou la redéfinition incompatible d'un
+  principe ; MINOR pour un principe ou une section ajouté ou nettement élargi ; PATCH pour une
+  clarification sans effet sur le fond.
+- **Conformité** : chaque `plan.md` contient un contrôle de constitution ; `/speckit-analyze` signale
+  tout écart ; chaque revue de pull request vérifie les règles vérifiables ci-dessus. Toute
+  complexité ou dérogation doit être justifiée par écrit.
+- **Guide d'exécution** : `CLAUDE.md` (racine) et ceux de `api/`, `web/`, `infra/`.
+
+**Version**: 1.0.0 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-10-08
