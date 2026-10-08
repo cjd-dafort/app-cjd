@@ -53,4 +53,33 @@ describe('SessionService', () => {
     expect(reponse.destination).toBe('TABLEAU_DE_BORD');
     expect(service.utilisateur()).toEqual(moi);
   });
+
+  it('demande un lien de réinitialisation avec le motif', async () => {
+    const demande = service.demanderLien('prenom@exemple.com', 'REINITIALISATION');
+    const requete = http.expectOne('/api/auth/lien');
+    expect(requete.request.body).toEqual({ email: 'prenom@exemple.com', motif: 'REINITIALISATION' });
+    requete.flush({}, { status: 202, statusText: 'Accepted' });
+    await demande;
+  });
+
+  it('se connecte par mot de passe et enregistre l\'utilisateur', async () => {
+    const connexion = service.connecter('prenom@exemple.com', 'un-bon-mot-de-passe');
+    const requete = http.expectOne('/api/auth/connexion');
+    expect(requete.request.method).toBe('POST');
+    requete.flush({ utilisateur: moi, destination: 'TABLEAU_DE_BORD' });
+    await connexion;
+    expect(service.utilisateur()).toEqual(moi);
+  });
+
+  it('change le mot de passe par PUT et note que le compte en a un', async () => {
+    service.utilisateur.set(moi);
+    const changement = service.changerMotDePasse('nouveau-mot-de-passe');
+    const requete = http.expectOne('/api/auth/moi/mot-de-passe');
+    expect(requete.request.method).toBe('PUT');
+    expect(requete.request.body).toEqual({ motDePasse: 'nouveau-mot-de-passe' });
+    requete.flush(null, { status: 204, statusText: 'No Content' });
+    await changement;
+    expect(service.utilisateur()?.aMotDePasse).toBe(true);
+  });
 });
+

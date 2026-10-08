@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
@@ -52,6 +53,9 @@ public abstract class AuthIntegrationTest {
     @Autowired
     private LimiteurTentatives limiteur;
 
+    @Autowired
+    protected PasswordEncoder encodeur;
+
     protected final Mailpit mailpit = new Mailpit(MAILPIT.getHost(), MAILPIT.getMappedPort(8025));
 
     @BeforeEach
@@ -84,6 +88,15 @@ public abstract class AuthIntegrationTest {
                 role,
                 statut);
         return id;
+    }
+
+    /** Définit le mot de passe d'un compte existant (hash Argon2id, comme le fait l'application). */
+    protected void definirMotDePasse(String email, String motDePasse) {
+        jdbc.update("update utilisateur set mot_de_passe_hash = ? where email = ?", encodeur.encode(motDePasse), email);
+    }
+
+    protected static String identifiants(String email, String motDePasse) {
+        return "{\"email\":\"%s\",\"motDePasse\":\"%s\"}".formatted(email, motDePasse);
     }
 
     protected static String json(String champ, String valeur) {

@@ -16,5 +16,10 @@ export const routes: Routes = [
     path: 'connexion/lien/:jeton',
     loadComponent: () => import('./pages/lien/lien').then((m) => m.Lien),
   },
+  {
+    path: 'mot-de-passe',
+    canActivate: [connecteGuard],
+    loadComponent: () => import('./pages/mot-de-passe/mot-de-passe').then((m) => m.MotDePasse),
+  },
   { path: '**', redirectTo: '' },
 ];

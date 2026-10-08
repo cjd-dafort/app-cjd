@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { Connexion } from './connexion';
 
 /** Laisse les promesses se résoudre, puis rafraîchit la vue (Angular sans zone.js). */
@@ -18,7 +20,7 @@ describe('Connexion', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Connexion],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(Connexion);
@@ -32,6 +34,20 @@ describe('Connexion', () => {
     const champ = page.querySelector<HTMLInputElement>('#email')!;
     champ.value = adresse;
     champ.dispatchEvent(new Event('input'));
+  }
+
+  function saisirMotDePasse(motDePasse: string) {
+    const champ = page.querySelector<HTMLInputElement>('#mot-de-passe')!;
+    champ.value = motDePasse;
+    champ.dispatchEvent(new Event('input'));
+  }
+
+  async function basculer() {
+    const bascule = [...page.querySelectorAll<HTMLButtonElement>('button[type=button]')].find((b) =>
+      /Utiliser un mot de passe|Recevoir un lien par e-mail/.test(b.textContent!),
+    )!;
+    bascule.click();
+    await attendre(fixture);
   }
 
   async function valider() {
@@ -98,5 +114,96 @@ describe('Connexion', () => {
 
     expect(page.querySelector('[role=alert]')!.textContent).toContain('Trop de tentatives');
     expect(page.querySelector('form')).not.toBeNull();
+  });
+
+  describe('par mot de passe', () => {
+    it('« Utiliser un mot de passe » affiche le champ, le libellé « Se connecter » et « Mot de passe oublié ? »', async () => {
+      expect(page.querySelector('#mot-de-passe')).toBeNull();
+      expect(page.textContent).toContain('Utiliser un mot de passe');
+
+      await basculer();
+
+      const champ = page.querySelector<HTMLInputElement>('#mot-de-passe')!;
+      expect(champ.type).toBe('password');
+      expect(champ.autocomplete).toBe('current-password');
+      expect(page.querySelector('label[for=mot-de-passe]')!.textContent).toContain('Mot de passe');
+      expect(page.querySelector('button[type=submit]')!.textContent).toContain('Se connecter');
+      expect(page.textContent).toContain('Mot de passe oublié ?');
+      expect(page.textContent).toContain('Recevoir un lien par e-mail');
+    });
+
+    it('revient au lien magique avec « Recevoir un lien par e-mail »', async () => {
+      await basculer();
+      await basculer();
+      expect(page.querySelector('#mot-de-passe')).toBeNull();
+      expect(page.querySelector('button[type=submit]')!.textContent).toContain('Recevoir un lien de connexion');
+    });
+
+    it('se connecte puis ouvre le tableau de bord', async () => {
+      const navigation = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      await basculer();
+      saisir('prenom@exemple.com');
+      saisirMotDePasse('un-bon-mot-de-passe');
+      await valider();
+
+      const requete = http.expectOne('/api/auth/connexion');
+      expect(requete.request.body).toEqual({ email: 'prenom@exemple.com', motDePasse: 'un-bon-mot-de-passe' });
+      requete.flush({
+        utilisateur: { id: 'u1', nom: 'A', initiales: 'A', role: 'EDITEUR', aMotDePasse: true },
+        destination: 'TABLEAU_DE_BORD',
+      });
+      await attendre(fixture);
+
+      expect(navigation).toHaveBeenCalledWith('/');
+    });
+
+    it('affiche « E-mail ou mot de passe incorrect » sans dire lequel est faux', async () => {
+      await basculer();
+      saisir('prenom@exemple.com');
+      saisirMotDePasse('mauvais');
+      await valider();
+      http
+        .expectOne('/api/auth/connexion')
+        .flush({ detail: 'E-mail ou mot de passe incorrect' }, { status: 401, statusText: 'Unauthorized' });
+      await attendre(fixture);
+
+      expect(page.querySelector('[role=alert]')!.textContent).toContain('E-mail ou mot de passe incorrect');
+    });
+
+    it('refuse un mot de passe vide sans appeler l\'API', async () => {
+      await basculer();
+      saisir('prenom@exemple.com');
+      await valider();
+      http.expectNone('/api/auth/connexion');
+      expect(page.querySelector('[role=alert]')!.textContent).toContain('Saisissez votre mot de passe.');
+    });
+
+    it('« Mot de passe oublié ? » demande un lien de réinitialisation', async () => {
+      await basculer();
+      saisir('prenom@exemple.com');
+      const oublie = [...page.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+        b.textContent!.includes('Mot de passe oublié ?'),
+      )!;
+      oublie.click();
+      await attendre(fixture);
+
+      const requete = http.expectOne('/api/auth/lien');
+      expect(requete.request.body).toEqual({ email: 'prenom@exemple.com', motif: 'REINITIALISATION' });
+      requete.flush({}, { status: 202, statusText: 'Accepted' });
+      await attendre(fixture);
+
+      expect(page.querySelector('[role=status]')!.textContent).toContain('Vérifiez votre boîte e-mail');
+    });
+
+    it('« Mot de passe oublié ? » exige d\'abord une adresse', async () => {
+      await basculer();
+      const oublie = [...page.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+        b.textContent!.includes('Mot de passe oublié ?'),
+      )!;
+      oublie.click();
+      await attendre(fixture);
+      http.expectNone('/api/auth/lien');
+      expect(page.querySelector('[role=alert]')!.textContent).toContain('Saisissez votre adresse e-mail.');
+    });
   });
 });

@@ -110,17 +110,17 @@ description: "Tâches de la SPEC 001 — Authentification et gestion des utilisa
 
 ### Tests
 
-- [ ] T037 [P] [US2] Test `test/auth/ConnexionMotDePasseTests.java` — `lesBonsIdentifiantsOuvrentLaSession()` (US2.1), `desIdentifiantsIncorrectsDonnentUnMessageUnique()` (US2.2 : « E-mail ou mot de passe incorrect », identique pour adresse inconnue et mot de passe faux), `cinqEchecsBloquentLaConnexionQuinzeMinutes()` (US2.3, par adresse et par IP, 429 + `Retry-After`)
-- [ ] T038 [P] [US2] Test `test/auth/ReinitialisationTests.java` — `leLienDeReinitialisationAmeneAuChangementDeMotDePasse()` (US2.4 : destination `MOT_DE_PASSE`), `unMotDePasseDeMoinsDeDixCaracteresEstRefuse()` (« au moins 10 caractères »)
-- [ ] T039 [P] [US2] Test Vitest `admin/pages/mot-de-passe/mot-de-passe.spec.ts` et bascule dans `connexion.spec.ts` (lien ↔ mot de passe)
+- [x] T037 [P] [US2] Test `test/auth/ConnexionMotDePasseTests.java` — `lesBonsIdentifiantsOuvrentLaSession()` (US2.1), `desIdentifiantsIncorrectsDonnentUnMessageUnique()` (US2.2 : « E-mail ou mot de passe incorrect », identique pour adresse inconnue et mot de passe faux), `cinqEchecsBloquentLaConnexionQuinzeMinutes()` (US2.3, par adresse et par IP, 429 + `Retry-After`)
+- [x] T038 [P] [US2] Test `test/auth/ReinitialisationTests.java` — `leLienDeReinitialisationAmeneAuChangementDeMotDePasse()` (US2.4 : destination `MOT_DE_PASSE`), `unMotDePasseDeMoinsDeDixCaracteresEstRefuse()` (« au moins 10 caractères »)
+- [x] T039 [P] [US2] Test Vitest `admin/pages/mot-de-passe/mot-de-passe.spec.ts` et bascule dans `connexion.spec.ts` (lien ↔ mot de passe)
 
 ### Implementation
 
-- [ ] T040 [US2] Créer `site/auth/domaine/ConnexionService.java` : vérifie l'encodeur, applique `LimiteurTentatives` (échecs par adresse et par IP), message d'erreur unique, publie `ActiviteEffectuee(CONNEXION)`
-- [ ] T041 [US2] Étendre `DemandeLienService` (T030) pour le motif `REINITIALISATION` (jeton 15 min) et `ConsommationLienService` (T031) pour renvoyer `MOT_DE_PASSE` dans ce cas
-- [ ] T042 [US2] Ajouter à `AuthController` (T033) : `POST /api/auth/connexion` (200/401/429) et `PUT /api/auth/moi/mot-de-passe` (204 ; minimum 10 caractères, stockage Argon2id, journal `CHANGEMENT_MOT_DE_PASSE`) ; DTO `Identifiants`, `NouveauMotDePasse`
-- [ ] T043 [P] [US2] Étendre `admin/pages/connexion/connexion.ts` : bascule « Utiliser un mot de passe » ↔ « Recevoir un lien », lien « Mot de passe oublié ? »
-- [ ] T044 [P] [US2] Créer `admin/pages/mot-de-passe/mot-de-passe.ts` : formulaire de définition ou changement, validation 10 caractères, retour au tableau de bord
+- [x] T040 [US2] Créer `site/auth/domaine/ConnexionService.java` : vérifie l'encodeur, applique `LimiteurTentatives` (échecs par adresse et par IP), message d'erreur unique, publie `ActiviteEffectuee(CONNEXION)`
+- [x] T041 [US2] Étendre `DemandeLienService` (T030) pour le motif `REINITIALISATION` (jeton 15 min) et `ConsommationLienService` (T031) pour renvoyer `MOT_DE_PASSE` dans ce cas — **Réalisé** : le motif est un enum `MotifLien` (`CONNEXION` par défaut, `REINITIALISATION`) ; chaque type de jeton est invalidé séparément (demander une réinitialisation n'annule pas un lien de connexion déjà envoyé).
+- [x] T042 [US2] Ajouter à `AuthController` (T033) : `POST /api/auth/connexion` (200/401/429) et `PUT /api/auth/moi/mot-de-passe` (204 ; minimum 10 caractères, stockage Argon2id, journal `CHANGEMENT_MOT_DE_PASSE`) ; DTO `Identifiants`, `NouveauMotDePasse` — **Réalisé** : `NouveauMotDePasse` ajoute un plafond de 128 caractères (garde technique contre un corps géant envoyé au hachage) en plus du minimum de 10 ; les corps illisibles (ex. motif inconnu) donnent un 400 RFC 9457. La fermeture des autres sessions au changement de mot de passe reste dans US4 (T055).
+- [x] T043 [P] [US2] Étendre `admin/pages/connexion/connexion.ts` : bascule « Utiliser un mot de passe » ↔ « Recevoir un lien », lien « Mot de passe oublié ? »
+- [x] T044 [P] [US2] Créer `admin/pages/mot-de-passe/mot-de-passe.ts` : formulaire de définition ou changement, validation 10 caractères, retour au tableau de bord — **Réalisé** : pas de maquette dédiée : texte et mise en page `[À CONFIRMER]`, bâtis sur les jetons de la maquette de connexion ; le lien « Plus tard » renvoie à l'accueil.
 
 **Checkpoint**: US1 + US2 fonctionnent indépendamment.
 
@@ -222,8 +222,9 @@ Tests en parallèle : T026, T027, T028, T029
 
 ## Notes d'implémentation (MVP : T001 à T036)
 
-- **API** : `./mvnw verify` → 47 tests, 0 échec (dont `ModulesTests`). **Front** : `ng test admin` → 17 tests, 0 échec.
+- **API** : `./mvnw verify` → 60 tests, 0 échec (dont `ModulesTests`) après US2. **Front** : `ng test admin` → 32 tests, 0 échec.
 - **Vérification manuelle dans Chrome (2026-10-08)** : accueil protégé → redirection vers `/admin/connexion` ; adresse saisie avec majuscules et espaces ; écran « Vérifiez votre boîte e-mail » ; e-mail reçu dans Mailpit (adresse normalisée, lien `…/admin/connexion/lien/<jeton>`) ; ouverture du lien → `/admin/` ; `GET /api/auth/moi` → 200 ; rejeu du lien → 410. Styles calculés conformes aux jetons de la maquette (en-tête `nuit`, fond `sable`, champs 48 px, rayon 12 px).
 - **Formatage** : `./mvnw spotless:apply` échoue avec JDK 25 (`NoSuchMethodError` dans palantir-java-format, antérieur à cette spec) ; le code a été écrit à la main au format palantir mais n'a pas été passé au formateur. À traiter à part (mise à jour de `palantirJavaFormat`).
 - **Reste à faire pour le MVP** : T029 (E2E Playwright).
+- **US2 vérifiée dans Chrome (2026-10-08)** : bascule « Utiliser un mot de passe » ↔ « Recevoir un lien par e-mail » ; « Mot de passe oublié ? » → e-mail « Réinitialisation de votre mot de passe C.J.D. » → lien → `/admin/mot-de-passe` (« au moins 10 caractères » refusé côté client) → mot de passe enregistré → `/admin/` ; mauvais mot de passe et adresse inconnue → même 401 « E-mail ou mot de passe incorrect » ; bonne connexion avec adresse en majuscules/espaces → 200 ; hash stocké `{argon2}$argon2id…` ; journal : `CONNEXION`, `CHANGEMENT_MOT_DE_PASSE`.
 

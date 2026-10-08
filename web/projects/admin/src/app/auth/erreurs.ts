@@ -8,11 +8,14 @@ export function messageErreur(erreur: unknown): string {
     if (erreur.status === 429) {
       return 'Trop de tentatives. Réessayez dans quelques minutes.';
     }
+    if (erreur.status === 401) {
+      return probleme?.detail ?? 'E-mail ou mot de passe incorrect';
+    }
     if (erreur.status === 410) {
       return probleme?.detail ?? 'Ce lien a déjà été utilisé ou a expiré. Demandez un nouveau lien.';
     }
     if (erreur.status === 400) {
-      return probleme?.erreurs?.[0]?.message ?? 'Adresse e-mail invalide.';
+      return probleme?.erreurs?.[0]?.message ?? 'Les informations saisies sont invalides.';
     }
   }
   return 'Une erreur est survenue. Réessayez dans un instant.';

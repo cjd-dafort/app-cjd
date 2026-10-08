@@ -82,6 +82,13 @@ public class Utilisateur {
         this.updatedAt = maintenant;
     }
 
+    /** Enregistre le hash (jamais le mot de passe en clair) d'un nouveau mot de passe. */
+    public void definirMotDePasse(String hash, Instant maintenant) {
+        this.motDePasseHash = hash;
+        this.updatedAt = maintenant;
+        this.updatedBy = this.id;
+    }
+
     public void enregistrerActivite(Instant maintenant) {
         this.derniereActivite = maintenant;
     }

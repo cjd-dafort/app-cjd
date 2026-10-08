@@ -30,8 +30,28 @@ export class SessionService {
     }
   }
 
-  async demanderLien(email: string): Promise<void> {
-    await firstValueFrom(this.http.post('/api/auth/lien', { email }));
+  /** Demande un lien par e-mail : de connexion, ou de réinitialisation (« Mot de passe oublié ? »). */
+  async demanderLien(email: string, motif: 'CONNEXION' | 'REINITIALISATION' = 'CONNEXION'): Promise<void> {
+    await firstValueFrom(this.http.post('/api/auth/lien', motif === 'CONNEXION' ? { email } : { email, motif }));
+  }
+
+  /** Connexion par e-mail et mot de passe ; l'API ouvre la session. */
+  async connecter(email: string, motDePasse: string): Promise<ConnexionReussie> {
+    const reponse = await firstValueFrom(
+      this.http.post<ConnexionReussie>('/api/auth/connexion', { email, motDePasse }),
+    );
+    this.utilisateur.set(reponse.utilisateur);
+    this.chargee.set(true);
+    return reponse;
+  }
+
+  /** Définit ou change son mot de passe ; la session reste ouverte. */
+  async changerMotDePasse(motDePasse: string): Promise<void> {
+    await firstValueFrom(this.http.put('/api/auth/moi/mot-de-passe', { motDePasse }));
+    const actuel = this.utilisateur();
+    if (actuel) {
+      this.utilisateur.set({ ...actuel, aMotDePasse: true });
+    }
   }
 
   /** Consomme le lien reçu par e-mail ; l'API ouvre la session sur cet appareil. */
