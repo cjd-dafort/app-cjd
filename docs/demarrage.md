@@ -14,6 +14,8 @@ Durée : environ 1 h la première fois. Chaque étape se termine par une vérifi
 | uv | récent (pour Spec Kit) | `uv --version` |
 | Claude Code | récent, connecté à ton compte claude.ai | `claude --version` |
 
+> JDK 25 : `sdk install java 25.0.3.0+9-tem` peut répondre 404 (binaire non servi par SDKMAN). Solution de repli : télécharger Temurin 25 sur adoptium.net (`https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jdk/hotspot/normal/eclipse`), l'extraire dans `~/.sdkman/candidates/java/25-tem`, puis `sdk use java 25-tem` (ou `JAVA_HOME`). Node 24 : `nvm install 24`.
+
 ## 1. Créer le dépôt
 
 ```bash
@@ -66,21 +68,25 @@ cd web && npm run start:admin                       # http://localhost:4300/admi
 
 ✅ `/ar` s'affiche en arabe, de droite à gauche ; `/xx` renvoie une page 404.
 
+> Ports déjà pris (5432, 8080…) ? Ne modifie pas les fichiers du dépôt : copie `infra/compose.dev.yml` ailleurs avec un autre port hôte (ex. `5433:5432`), lance l'API avec `SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5433/cjd SERVER_PORT=8090`, et le site avec `npx ng serve site --proxy-config <copie de web/proxy.conf.json pointant vers 8090>`.
+
 ## 5. Installer Spec Kit dans le dépôt
 
 ```bash
 git status   # doit être propre : on veut voir exactement ce que Spec Kit ajoute
-uvx --from git+https://github.com/github/spec-kit.git specify init --here --ai claude
+uvx --from git+https://github.com/github/spec-kit.git specify init --here --force --non-interactive --integration claude
 git status && git diff
 ```
 
-Spec Kit ajoute `.specify/` (modèles, scripts, `memory/constitution.md`) et les commandes `/speckit.*` dans `.claude/commands/`. Vérifie qu'il n'a **pas** remplacé `CLAUDE.md` ni `.claude/settings.json` ; si oui, restaure-les (`git checkout -- CLAUDE.md .claude/settings.json`).
+> L'option `--ai claude` n'existe plus dans le CLI actuel : on utilise `--integration claude`. `--force` évite la confirmation « dossier non vide », `--non-interactive` évite tout blocage sans terminal.
+
+Spec Kit ajoute `.specify/` (modèles, scripts, `memory/constitution.md`) et les commandes sous forme de **skills** dans `.claude/skills/speckit-*` (invoquées `/speckit-constitution`, `/speckit-specify`… avec un tiret). Redémarre Claude Code dans le dossier pour les voir apparaître. Vérifie qu'il n'a **pas** remplacé `CLAUDE.md` ni `.claude/settings.json` ; si oui, restaure-les (`git checkout -- CLAUDE.md .claude/settings.json`).
 
 ```bash
 git add . && git commit -m "chore: installation de Spec Kit"
 ```
 
-> Au fil des `/speckit.plan`, un script Spec Kit ajoute une section « technologies actives » à `CLAUDE.md`. C'est normal : relis le diff avant chaque commit.
+> Au fil des `/speckit-plan`, un script Spec Kit ajoute une section « technologies actives » à `CLAUDE.md`. C'est normal : relis le diff avant chaque commit.
 
 ## 6. Ouvrir Claude Code et contrôler la configuration
 
@@ -104,7 +110,7 @@ Test des garde-fous : demande « Ajoute DB_PASSWORD=test dans infra/.env ». ✅
 ## 7. Constitution
 
 ```text
-/speckit.constitution Utilise le contenu de @docs/specs-input/000-constitution/constitution-input.md
+/speckit-constitution Utilise le contenu de @docs/specs-input/000-constitution/constitution-input.md
 ```
 
 ✅ `.specify/memory/constitution.md` contient les 10 principes et les règles vérifiables. Commit : `docs: constitution du projet`.
@@ -114,12 +120,12 @@ Test des garde-fous : demande « Ajoute DB_PASSWORD=test dans infra/.env ». ✅
 Ordre : 012 en parallèle, puis 001 → 009, puis 010, 011. Exemple pour la 001 :
 
 ```text
-/speckit.specify Utilise le contenu de @docs/specs-input/001-auth-utilisateurs/spec-input.md
-/speckit.clarify
-/speckit.plan Contexte : @docs/specs-input/contexte-technique-commun.md et @docs/specs-input/001-auth-utilisateurs/plan-input.md. Respecte les ADR de docs/adr/.
-/speckit.tasks
-/speckit.analyze
-/speckit.implement
+/speckit-specify Utilise le contenu de @docs/specs-input/001-auth-utilisateurs/spec-input.md
+/speckit-clarify
+/speckit-plan Contexte : @docs/specs-input/contexte-technique-commun.md et @docs/specs-input/001-auth-utilisateurs/plan-input.md. Respecte les ADR de docs/adr/.
+/speckit-tasks
+/speckit-analyze
+/speckit-implement
 ```
 
 Puis, avant d'ouvrir la pull request :
@@ -145,4 +151,4 @@ Lance les sous-agents revue-spec, revue-securite et revue-a11y-rtl sur le diff d
 - [ ] Spec Kit installé, `CLAUDE.md` et `.claude/settings.json` intacts
 - [ ] Claude Code : `/memory`, `/agents`, `/hooks`, `/artifacts` OK
 - [ ] Constitution générée et commitée
-- [ ] Branche `001-auth-utilisateurs` créée par `/speckit.specify`
+- [ ] Branche `001-auth-utilisateurs` créée par `/speckit-specify`

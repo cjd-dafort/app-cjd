@@ -6,7 +6,7 @@ Méthode : **spec-driven development avec GitHub Spec Kit**. On ne code rien qui
 
 ## Sources de vérité (dans cet ordre)
 
-1. `.specify/memory/constitution.md` — principes non négociables (après `/speckit.constitution`).
+1. `.specify/memory/constitution.md` — principes non négociables (après `/speckit-constitution`).
 2. `specs/NNN-*/spec.md`, `plan.md`, `tasks.md` — la spec en cours.
 3. `docs/reference/specification-fonctionnelle-cjd.md` — les 12 specs d'origine (SPEC 001 à 012).
 4. `docs/reference/specification-technique-cjd.md` + `docs/adr/` — choix techniques. En cas de conflit avec la spec fonctionnelle, **la spec technique gagne** pour la technique.
@@ -17,7 +17,8 @@ Ne lis pas ces documents en entier par réflexe : ouvre la section de la spec co
 
 ## Déroulé Spec Kit
 
-`/speckit.specify` (entrée : `docs/specs-input/NNN-*/spec-input.md`) → `/speckit.clarify` → `/speckit.plan` (entrée : §2 de la spec technique + `docs/specs-input/NNN-*/plan-input.md`) → `/speckit.tasks` → `/speckit.analyze` → `/speckit.implement`.
+`/speckit-specify` (entrée : `docs/specs-input/NNN-*/spec-input.md`) → `/speckit-clarify` → `/speckit-plan` (entrée : §2 de la spec technique + `docs/specs-input/NNN-*/plan-input.md`) → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement`.
+Spec Kit est installé en *skills* (`.claude/skills/speckit-*`), d'où les tirets : les docs plus anciennes écrivent `/speckit.xxx`, c'est la même commande.
 Ordre des specs : 012 (en parallèle), 001, 002, 003, 004, 005, 006, 007, 008, 009, puis 010, 011.
 
 ## Commandes
