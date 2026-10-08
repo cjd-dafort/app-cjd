@@ -29,6 +29,10 @@ class SecuriteConfig {
     @Bean
     SecurityFilterChain filtreSecurite(HttpSecurity http, List<PersonnalisationSecurite> personnalisations)
             throws Exception {
+        // Les règles propres aux modules passent avant les règles générales : la première qui correspond l'emporte.
+        for (var personnalisation : personnalisations) {
+            personnalisation.personnaliser(http);
+        }
         http.authorizeHttpRequests(auth -> auth.requestMatchers(
                                 "/api/public/**",
                                 "/api/auth/lien",
@@ -53,9 +57,6 @@ class SecuriteConfig {
                                 "Accès réservé aux administrateurs.")))
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable());
-        for (var personnalisation : personnalisations) {
-            personnalisation.personnaliser(http);
-        }
         return http.build();
     }
 

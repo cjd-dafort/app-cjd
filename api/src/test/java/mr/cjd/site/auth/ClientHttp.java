@@ -43,6 +43,11 @@ public class ClientHttp {
         return ecrire("PATCH", chemin, json);
     }
 
+    /** Appel générique (avec jeton CSRF), pour parcourir toutes les routes d'un coup. */
+    public Reponse appeler(String methode, String chemin, String json) {
+        return ecrire(methode, chemin, json);
+    }
+
     /** POST sans jeton CSRF, pour vérifier que l'API le refuse. */
     public Reponse postSansCsrf(String chemin, String json) {
         return envoyer(HttpRequest.newBuilder(URI.create(base + chemin))

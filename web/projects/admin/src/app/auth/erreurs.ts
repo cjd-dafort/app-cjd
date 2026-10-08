@@ -11,6 +11,12 @@ export function messageErreur(erreur: unknown): string {
     if (erreur.status === 401) {
       return probleme?.detail ?? 'E-mail ou mot de passe incorrect';
     }
+    if (erreur.status === 403) {
+      return 'Accès réservé aux administrateurs';
+    }
+    if (erreur.status === 404 || erreur.status === 409) {
+      return probleme?.detail ?? 'Cette action est impossible.';
+    }
     if (erreur.status === 410) {
       return probleme?.detail ?? 'Ce lien a déjà été utilisé ou a expiré. Demandez un nouveau lien.';
     }

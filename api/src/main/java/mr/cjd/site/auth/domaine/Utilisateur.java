@@ -82,6 +82,34 @@ public class Utilisateur {
         this.updatedAt = maintenant;
     }
 
+    public void changerRole(Role nouveauRole, Instant maintenant, UUID par) {
+        this.role = nouveauRole;
+        marquerModifie(maintenant, par);
+    }
+
+    public void desactiver(Instant maintenant, UUID par) {
+        this.statut = StatutUtilisateur.DESACTIVE;
+        marquerModifie(maintenant, par);
+    }
+
+    /**
+     * Réactive un compte désactivé. Un compte qui ne s'est jamais connecté redevient « Invité » (il doit ouvrir une
+     * invitation) ; les autres redeviennent « Actif » avec leur rôle et leur mot de passe d'avant.
+     */
+    public void reactiver(Instant maintenant, UUID par) {
+        this.statut = derniereActivite == null ? StatutUtilisateur.INVITE : StatutUtilisateur.ACTIF;
+        marquerModifie(maintenant, par);
+    }
+
+    private void marquerModifie(Instant maintenant, UUID par) {
+        this.updatedAt = maintenant;
+        this.updatedBy = par;
+    }
+
+    public boolean estAdministrateurActif() {
+        return role == Role.ADMIN && statut == StatutUtilisateur.ACTIF;
+    }
+
     /** Enregistre le hash (jamais le mot de passe en clair) d'un nouveau mot de passe. */
     public void definirMotDePasse(String hash, Instant maintenant) {
         this.motDePasseHash = hash;

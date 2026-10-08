@@ -99,6 +99,22 @@ public abstract class AuthIntegrationTest {
         return "{\"email\":\"%s\",\"motDePasse\":\"%s\"}".formatted(email, motDePasse);
     }
 
+    /** Utilisateur connecté dans son propre navigateur. */
+    protected record SessionOuverte(ClientHttp navigateur, UUID id, String email) {}
+
+    /** Crée un compte actif du rôle donné et ouvre sa session (parcours complet par lien magique). */
+    protected SessionOuverte sessionOuverte(String role) {
+        var email = adresse();
+        var id = creerUtilisateur(email, role, "ACTIF");
+        var navigateur = navigateur();
+        connecter(navigateur, email);
+        return new SessionOuverte(navigateur, id, email);
+    }
+
+    protected static String invitation(String nom, String email, String role) {
+        return "{\"nom\":\"%s\",\"email\":\"%s\",\"role\":\"%s\"}".formatted(nom, email, role);
+    }
+
     protected static String json(String champ, String valeur) {
         return "{\"%s\":\"%s\"}".formatted(champ, valeur);
     }

@@ -30,5 +30,10 @@ export const roleGuard =
     if (!utilisateur) {
       return router.createUrlTree(['/connexion']);
     }
-    return utilisateur.role === role || utilisateur.role === 'ADMIN' ? true : router.createUrlTree(['/']);
+    if (utilisateur.role === role || utilisateur.role === 'ADMIN') {
+      return true;
+    }
+    // Accès direct à une page réservée : retour à l'accueil, avec le message (l'API refuserait aussi, en 403).
+    session.accesRefuse.set('Accès réservé aux administrateurs');
+    return router.createUrlTree(['/']);
   };

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { connecteGuard } from './auth/role.guard';
+import { connecteGuard, roleGuard } from './auth/role.guard';
 
 export const routes: Routes = [
   {
@@ -20,6 +20,13 @@ export const routes: Routes = [
     path: 'mot-de-passe',
     canActivate: [connecteGuard],
     loadComponent: () => import('./pages/mot-de-passe/mot-de-passe').then((m) => m.MotDePasse),
+  },
+  {
+    // Réservé aux administrateurs : la garde sert l'ergonomie, l'API reste l'autorité (R-15).
+    path: 'parametres/utilisateurs',
+    canActivate: [roleGuard('ADMIN')],
+    loadComponent: () =>
+      import('./pages/parametres/utilisateurs/utilisateurs').then((m) => m.Utilisateurs),
   },
   { path: '**', redirectTo: '' },
 ];
