@@ -8,6 +8,15 @@
 
 **Input**: User description: "docs/specs-input/001-auth-utilisateurs/spec-input.md (SPEC 001 — priorité P1, ne dépend d'aucune autre spec)"
 
+## Clarifications
+
+### Session 2026-10-08
+
+- Q: Un lien de connexion demandé sur un appareil et ouvert sur un autre ouvre-t-il la session sur l'appareil qui ouvre le lien ? → A: Oui, sur l'appareil qui ouvre le lien (pas de code de confirmation ni de liaison au navigateur d'origine).
+- Q: Les écrans de connexion et d'administration des membres et les e-mails d'authentification doivent-ils être bilingues FR/AR ? → A: Français seulement pour cette spec ; l'arabe (RTL) est hors périmètre et pourra être ajouté plus tard.
+- Q: Comment le tout premier compte administrateur est-il créé ? → A: Par insertion directe en base de données, faite à la main au déploiement ; aucune adresse réelle n'est commitée dans une migration du dépôt. Le compte est créé au statut `ACTIF` avec le rôle Administrateur et se connecte ensuite par lien magique.
+- Q: Que se passe-t-il quand une invitation n'est pas ouverte dans les 7 jours ? → A: Le compte reste « Invité » ; l'administrateur peut renvoyer l'invitation, ce qui génère un nouveau lien de 7 jours et annule l'ancien.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Se connecter par lien magique (Priority: P1)
@@ -79,6 +88,7 @@ Un membre connecté se déconnecte et gère son mot de passe.
 ### Edge Cases
 
 - Plusieurs liens demandés à la suite : seul le dernier est valable.
+- Invitation non ouverte au bout de 7 jours : le lien expire, le compte reste « Invité » et l'administrateur peut renvoyer l'invitation (le nouveau lien annule l'ancien).
 - Lien ouvert sur un autre appareil que celui qui l'a demandé : accepté (cas fréquent : demande sur PC, ouverture au téléphone).
 - Session inactive depuis 30 jours : expirée.
 - E-mail saisi avec majuscules ou espaces : normalisé avant comparaison.
@@ -87,12 +97,12 @@ Un membre connecté se déconnecte et gère son mot de passe.
 
 ### Functional Requirements
 
-- **FR-001**: Le système DOIT permettre la connexion par lien magique à usage unique, valable 15 minutes.
+- **FR-001**: Le système DOIT permettre la connexion par lien magique à usage unique, valable 15 minutes. Le lien ouvre la session sur l'appareil qui l'ouvre, même s'il diffère de celui qui l'a demandé.
 - **FR-002**: Le système DOIT permettre la connexion par e-mail + mot de passe pour les comptes qui en ont défini un.
 - **FR-003**: Le système NE DOIT PAS révéler si une adresse correspond à un compte.
 - **FR-004**: Le système DOIT limiter les tentatives : 5 échecs / 15 min par adresse et par IP ; 3 demandes de lien / 15 min par adresse.
 - **FR-005**: Le système DOIT gérer deux rôles : **Administrateur** (tout) et **Éditeur** (actions, actualités, bureau, partenaires, messages).
-- **FR-006**: Seul un administrateur DOIT pouvoir inviter, modifier le rôle, désactiver ou réactiver un compte.
+- **FR-006**: Seul un administrateur DOIT pouvoir inviter, renvoyer une invitation, modifier le rôle, désactiver ou réactiver un compte.
 - **FR-007**: Le système DOIT garantir qu'il reste au moins un administrateur actif.
 - **FR-008**: La liste des utilisateurs DOIT afficher : nom, e-mail, rôle, méthode de connexion (lien / mot de passe), dernière activité.
 - **FR-009**: Les sessions DOIVENT expirer après 30 jours d'inactivité et être révocables.
@@ -114,12 +124,8 @@ Un membre connecté se déconnecte et gère son mot de passe.
 
 ## Assumptions
 
-- Le site est bilingue FR/AR, mais le backoffice de cette spec est en français ; la traduction des écrans du backoffice relève d'une autre spec (à confirmer à `/speckit-clarify`).
-- Le premier compte administrateur est créé hors de l'interface (amorçage) : aucune inscription publique n'existe (constitution, principe VII).
+- Le site public est bilingue FR/AR, mais les écrans du backoffice de cette spec et ses e-mails (connexion, invitation) sont en français uniquement ; l'arabe est hors périmètre (cf. Clarifications).
+- Le premier compte administrateur est inséré directement en base, à la main, lors du déploiement (cf. Clarifications) : aucune inscription publique n'existe (constitution, principe VII) et la procédure d'amorçage est à documenter pour l'exploitation.
 - Les e-mails sont envoyés par SMTP ; en développement, ils sont capturés par Mailpit (ADR-0004).
 - Les mots de passe sont hachés (Argon2id ou bcrypt) et les sessions utilisent un cookie `HttpOnly; Secure; SameSite=Lax` avec protection CSRF (constitution, principe VII).
 - Le « journal d'activité » (FR-010) est consultable par l'administrateur ; son écran de consultation détaillé n'est pas dans le périmètre de cette spec.
-
-## Points ouverts
-
-- [NEEDS CLARIFICATION: le lien magique doit-il ouvrir la session dans le navigateur où il est cliqué, même s'il diffère de celui de la demande ? — hypothèse retenue : oui, cf. cas limite « demande sur PC, ouverture au téléphone »]
