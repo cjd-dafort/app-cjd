@@ -26,7 +26,7 @@ description: "Tâches de la SPEC 001 — Authentification et gestion des utilisa
 **Purpose**: dépendances et configuration de base
 
 - [ ] T001 Ajouter à `api/pom.xml` les dépendances `spring-boot-starter-session-jdbc`, `spring-boot-starter-mail`, Bucket4j (core) et `org.bouncycastle:bcprov-jdk18on` (acceptée dans plan.md « Dépendances à valider ») ; supprimer le commentaire « Ajoutées par les specs suivantes » pour ces quatre ; figer les versions non gérées par le BOM
-- [ ] T002 [P] Compléter `api/src/main/resources/application.yml` : `spring.session.store-type=jdbc` avec expiration 30 jours (`server.servlet.session.timeout: 30d`), `spring.mail.host/port` (défaut `localhost:1025`, variables d'environnement), propriétés `cjd.auth.*` (durée lien connexion 15 min, invitation 7 jours, seuils 5 échecs / 15 min et 3 liens / 15 min, délai de mise à jour de la dernière activité 5 min), cookie `Secure` désactivable pour le profil `dev`
+- [ ] T002 [P] Compléter `api/src/main/resources/application.yml` : `spring.session.store-type=jdbc` avec expiration 30 jours (`server.servlet.session.timeout: 30d`), `spring.mail.host/port` (défaut `localhost:1025`, variables d'environnement), propriété `cjd.admin-url` (URL de base du backoffice utilisée dans les liens des e-mails ; défaut `http://localhost:4300/admin`, variable d'environnement `CJD_ADMIN_URL`), propriétés `cjd.auth.*` (durée lien connexion 15 min, invitation 7 jours, seuils 5 échecs / 15 min et 3 liens / 15 min, délai de mise à jour de la dernière activité 5 min), cookie `Secure` désactivable pour le profil `dev`
 - [ ] T003 [P] Créer l'arborescence front vide `admin/auth/`, `admin/pages/connexion/`, `admin/pages/lien/`, `admin/pages/parametres/utilisateurs/`, `admin/pages/mot-de-passe/` (fichiers `.gitkeep` à retirer dès qu'un fichier y arrive)
 
 ---
@@ -55,19 +55,21 @@ description: "Tâches de la SPEC 001 — Authentification et gestion des utilisa
 ### Services transverses
 
 - [ ] T013 [P] Créer `site/auth/infra/GenerateurJeton.java` : 32 octets `SecureRandom`, encodage base64url sans remplissage (43 caractères) pour le lien, hash SHA-256 pour le stockage (R-02) ; test `test/auth/GenerateurJetonTests.java`
-- [ ] T014 [P] Créer `site/auth/infra/LimiteurTentatives.java` (Bucket4j en mémoire, `Clock` injectée) : clés `echec:email`, `echec:ip` (5 / 15 min), `lien:email` (3 / 15 min) ; refus 15 minutes avec `Retry-After` (R-05) ; test `test/auth/LimiteurTentativesTests.java` avec une horloge de test
-- [ ] T015 [P] Créer `site/auth/infra/EnvoiEmailAuth.java` (SMTP via `spring.mail.*`, gabarits texte + HTML en français pour connexion, réinitialisation et invitation, lien `/admin/connexion/lien/{jeton}`, envoi après la réponse HTTP — R-06, R-13) ; test d'intégration avec Mailpit (conteneur `axllent/mailpit`) dans `test/auth/EnvoiEmailAuthTests.java`
+- [ ] T014 Créer `site/auth/infra/LimiteurTentatives.java` (Bucket4j en mémoire, `Clock` injectée — à faire après T016) : clés `echec:email`, `echec:ip` (5 / 15 min), `lien:email` (3 / 15 min) ; refus 15 minutes avec `Retry-After` (R-05) ; test `test/auth/LimiteurTentativesTests.java` avec une horloge de test
+- [ ] T015 [P] Créer `site/auth/infra/EnvoiEmailAuth.java` (SMTP via `spring.mail.*`, gabarits texte + HTML en français pour connexion, réinitialisation et invitation, lien `${cjd.admin-url}/connexion/lien/{jeton}` (jamais `cjd.site-url`, qui désigne le site public), envoi après la réponse HTTP — R-06, R-13) ; test d'intégration avec Mailpit (conteneur `axllent/mailpit`) dans `test/auth/EnvoiEmailAuthTests.java`
 - [ ] T016 [P] Définir le bean `Clock` (fuseau `Africa/Nouakchott`) dans `site/commun/HorlogeConfig.java` s'il n'existe pas encore
 - [ ] T017 [P] Créer `site/commun/ErreursHandler.java` (`@RestControllerAdvice` → `ProblemDetail` RFC 9457, libellés français, `erreurs[]` par champ, 429 avec `Retry-After`, 409) ; test `test/commun/ErreursHandlerTests.java`
-- [ ] T018 Étendre `site/commun/SecuriteConfig.java` : sessions JDBC avec rotation de l'identifiant à la connexion, `HttpStatusEntryPoint(401)` sans session et `AccessDeniedHandler` → 403 `ProblemDetail` (R-08), `/api/auth/**` ouvert sauf `moi`, `moi/mot-de-passe` et `deconnexion` qui exigent une session, `@EnableMethodSecurity`, encodeur `DelegatingPasswordEncoder` avec Argon2id (R-04), filtre de mise à jour de `derniere_activite` au plus toutes les 5 minutes (R-10)
-- [ ] T019 [P] Créer `site/auth/infra/RevocationSessions.java` : suppression de toutes les sessions d'un utilisateur (index nom du principal, `FindByIndexNameSessionRepository`) avec option « sauf la session courante » (R-01) ; test `test/auth/RevocationSessionsTests.java`
-- [ ] T020 Créer la base de tests `test/auth/AuthIntegrationTest.java` : Testcontainers `postgres:18` + `axllent/mailpit`, client HTTP avec gestion du cookie `SESSION` et du jeton CSRF, outils pour créer un utilisateur (ADMIN/EDITEUR, ACTIF/INVITE/DESACTIVE) et lire le dernier e-mail de Mailpit
+- [ ] T018 Étendre `site/commun/SecuriteConfig.java` : sessions JDBC avec rotation de l'identifiant à la connexion, `HttpStatusEntryPoint(401)` sans session et `AccessDeniedHandler` → 403 `ProblemDetail` (R-08), `/api/auth/**` ouvert sauf `moi`, `moi/mot-de-passe` et `deconnexion` qui exigent une session, `@EnableMethodSecurity` ; test `test/commun/SecuriteConfigTests.java` (401 sans session sur une route `/api/admin/**` factice, 403 avec un rôle insuffisant)
+- [ ] T019 [P] Créer `site/auth/infra/MotDePasseConfig.java` : bean `PasswordEncoder` = `DelegatingPasswordEncoder` avec Argon2id par défaut (R-04, dépend de T001) ; test `test/auth/MotDePasseConfigTests.java` (hash préfixé `{argon2}`, vérification réussie / échouée)
+- [ ] T020 [P] Créer `site/auth/infra/FiltreDerniereActivite.java` : met à jour `utilisateur.derniere_activite` au plus une fois toutes les 5 minutes par utilisateur (R-10, `Clock` injectée, dépend de T016) et l'enregistrer dans la chaîne de filtres de T018 ; test `test/auth/FiltreDerniereActiviteTests.java`
+- [ ] T021 [P] Créer `site/auth/infra/RevocationSessions.java` : suppression de toutes les sessions d'un utilisateur (index nom du principal, `FindByIndexNameSessionRepository`) avec option « sauf la session courante » (R-01) ; test `test/auth/RevocationSessionsTests.java`
+- [ ] T022 Créer la base de tests `test/auth/AuthIntegrationTest.java` : Testcontainers `postgres:18` + `axllent/mailpit`, client HTTP avec gestion du cookie `SESSION` et du jeton CSRF, outils pour créer un utilisateur (ADMIN/EDITEUR, ACTIF/INVITE/DESACTIVE) et lire le dernier e-mail de Mailpit
 
 ### Front — socle
 
-- [ ] T021 [P] Créer `admin/auth/session.service.ts` (signals : utilisateur courant, rôle ; appel à `GET /api/auth/moi` au démarrage pour poser le cookie `XSRF-TOKEN`) et `admin/auth/auth.models.ts` (types alignés sur `contracts/auth-api.yaml`) ; test Vitest `admin/auth/session.service.spec.ts`
-- [ ] T022 [P] Créer `admin/auth/auth.interceptor.ts` (401 → redirection `/admin/connexion`, 403 → message « Accès réservé aux administrateurs », cookie/en-tête CSRF) et `admin/auth/role.guard.ts` (ergonomie seulement : l'API reste l'autorité, R-15) ; tests Vitest
-- [ ] T023 Brancher le tout dans `admin/app.config.ts` (`provideHttpClient(withInterceptors(...))`, `withXsrfConfiguration`) et déclarer les routes `connexion`, `connexion/lien/:jeton`, `mot-de-passe`, `parametres` dans `admin/app.routes.ts`
+- [ ] T023 [P] Créer `admin/auth/session.service.ts` (signals : utilisateur courant, rôle ; appel à `GET /api/auth/moi` au démarrage pour poser le cookie `XSRF-TOKEN` ; un 401 sur cet appel signifie « non connecté » et n'est pas une erreur (R-09)) et `admin/auth/auth.models.ts` (types alignés sur `contracts/auth-api.yaml`) ; test Vitest `admin/auth/session.service.spec.ts`
+- [ ] T024 [P] Créer `admin/auth/auth.interceptor.ts` (401 → redirection `/admin/connexion`, sauf pour l'appel initial `GET /api/auth/moi` et lorsque l'on est déjà sur `/admin/connexion**` (évite une boucle de redirection), 403 → message « Accès réservé aux administrateurs », cookie/en-tête CSRF) et `admin/auth/role.guard.ts` (ergonomie seulement : l'API reste l'autorité, R-15) ; tests Vitest
+- [ ] T025 Brancher le tout dans `admin/app.config.ts` (`provideHttpClient(withInterceptors(...))`, `withXsrfConfiguration`) et déclarer les routes `connexion`, `connexion/lien/:jeton`, `mot-de-passe`, `parametres` dans `admin/app.routes.ts`
 
 **Checkpoint**: schéma appliqué, sécurité 401/403 en place, journal et e-mail opérationnels — les stories peuvent démarrer.
 
@@ -81,20 +83,20 @@ description: "Tâches de la SPEC 001 — Authentification et gestion des utilisa
 
 ### Tests (écrire d'abord, vérifier qu'ils échouent)
 
-- [ ] T024 [P] [US1] Test d'intégration `test/auth/LienMagiqueTests.java` — `unCompteActifRecoitUnLienDeConnexion()` (US1.1), `uneAdresseInconnueRecoitLaMemeReponseSansEmail()` (US1.2, FR-003 : même corps et même statut 202, aucun e-mail), `unLienValideOuvreLaSession()` (US1.3), `unLienUtiliseOuExpireEstRefuse()` (US1.4, 410)
-- [ ] T025 [P] [US1] Tests des cas limites dans `test/auth/LienMagiqueCasLimitesTests.java` — `seulLeDernierLienDemandeEstValable()`, `unLienEstAccepteSurUnAutreAppareil()` (clarification 1), `lEmailEstNormalise()` (majuscules et espaces), `troisDemandesParQuinzeMinutesMaximum()` (FR-004, 429), `unCompteInviteOuDesactiveRecoitLaReponseNeutreSansEmail()` (R-06)
-- [ ] T026 [P] [US1] Test Vitest `admin/pages/connexion/connexion.spec.ts` : états « saisie », « Vérifiez votre boîte e-mail », lien expiré ; test axe (libellés, focus)
-- [ ] T027 [P] [US1] Test E2E Playwright `web/e2e/lien-magique.spec.ts` : viewport 390 px, demande → lecture dans Mailpit → ouverture → tableau de bord, durée < 1 minute (SC-001)
+- [ ] T026 [P] [US1] Test d'intégration `test/auth/LienMagiqueTests.java` — `unCompteActifRecoitUnLienDeConnexion()` (US1.1), `uneAdresseInconnueRecoitLaMemeReponseSansEmail()` (US1.2, FR-003 : même corps et même statut 202, aucun e-mail), `unLienValideOuvreLaSession()` (US1.3), `unLienUtiliseOuExpireEstRefuse()` (US1.4, 410)
+- [ ] T027 [P] [US1] Tests des cas limites dans `test/auth/LienMagiqueCasLimitesTests.java` — `seulLeDernierLienDemandeEstValable()`, `unLienEstAccepteSurUnAutreAppareil()` (clarification 1), `lEmailEstNormalise()` (majuscules et espaces), `troisDemandesParQuinzeMinutesMaximum()` (FR-004, 429), `unCompteInviteOuDesactiveRecoitLaReponseNeutreSansEmail()` (R-06)
+- [ ] T028 [P] [US1] Test Vitest `admin/pages/connexion/connexion.spec.ts` : états « saisie », « Vérifiez votre boîte e-mail », lien expiré ; test axe (libellés, focus)
+- [ ] T029 [P] [US1] Test E2E Playwright `web/e2e/lien-magique.spec.ts` : viewport 390 px, demande → lecture dans Mailpit → ouverture → tableau de bord, durée < 1 minute (SC-001)
 
 ### Implementation
 
-- [ ] T028 [US1] Créer `site/auth/domaine/DemandeLienService.java` : normalise l'e-mail, applique `LimiteurTentatives`, invalide les jetons précédents du même type, crée le jeton `CONNEXION` (15 min), publie l'envoi — pour tout compte non `ACTIF` ou inconnu, ne fait rien mais renvoie le même résultat
-- [ ] T029 [US1] Créer `site/auth/domaine/ConsommationLienService.java` : consomme le jeton par mise à jour conditionnelle (usage unique), passe `INVITE` → `ACTIF` pour une invitation, ouvre la session, publie `ActiviteEffectuee(action=CONNEXION)`, renvoie la destination (`TABLEAU_DE_BORD`)
-- [ ] T030 [US1] Créer les DTO `record` dans `site/auth/web/dto/` (`DemandeLien`, `ReponseNeutre`, `ConnexionReussie`, `Moi`) conformes à `contracts/auth-api.yaml`
-- [ ] T031 [US1] Créer `site/auth/web/AuthController.java` : `POST /api/auth/lien` (202 neutre), `POST /api/auth/lien/{jeton}` (200 ou 410), `GET /api/auth/moi` (200 ou 401) ; mémoriser l'appareil (user-agent abrégé) en attribut de session (R-10)
-- [ ] T032 [US1] Relire la maquette « BO mobile · Connexion » dans `docs/design/` (principe X) et noter dans `specs/001-auth-utilisateurs/research.md` (section R-15) les écarts éventuels
-- [ ] T033 [P] [US1] Créer l'écran `admin/pages/connexion/connexion.ts` (+ `.html`, `.css` en propriétés logiques, zones tactiles ≥ 44 × 44 px) : champ e-mail, bouton « Recevoir un lien », état « Vérifiez votre boîte e-mail », message d'erreur 429
-- [ ] T034 [P] [US1] Créer la page `admin/pages/lien/lien.ts` : lit `:jeton`, appelle `POST /api/auth/lien/{jeton}`, redirige vers le tableau de bord ou affiche « Lien expiré ou déjà utilisé » avec bouton « Demander un nouveau lien »
+- [ ] T030 [US1] Créer `site/auth/domaine/DemandeLienService.java` : normalise l'e-mail, applique `LimiteurTentatives`, invalide les jetons précédents du même type, crée le jeton `CONNEXION` (15 min), publie l'envoi — pour tout compte non `ACTIF` ou inconnu, ne fait rien mais renvoie le même résultat
+- [ ] T031 [US1] Créer `site/auth/domaine/ConsommationLienService.java` : consomme le jeton par mise à jour conditionnelle (usage unique), passe `INVITE` → `ACTIF` pour une invitation, ouvre la session, publie `ActiviteEffectuee(action=CONNEXION)`, renvoie la destination (`TABLEAU_DE_BORD`)
+- [ ] T032 [US1] Créer les DTO `record` dans `site/auth/web/dto/` (`DemandeLien`, `ReponseNeutre`, `ConnexionReussie`, `Moi`) conformes à `contracts/auth-api.yaml`
+- [ ] T033 [US1] Créer `site/auth/web/AuthController.java` : `POST /api/auth/lien` (202 neutre), `POST /api/auth/lien/{jeton}` (200 ou 410), `GET /api/auth/moi` (200 ou 401) ; mémoriser l'appareil (user-agent abrégé) en attribut de session (R-10)
+- [ ] T034 [US1] Relire les maquettes de `docs/design/` (principe X) pour **tous** les écrans de cette spec — « BO mobile · Connexion », état « Vérifiez votre boîte e-mail », lien expiré, liste des utilisateurs et invitation, changement de mot de passe — et noter dans `specs/001-auth-utilisateurs/research.md` (section R-15) les écarts éventuels ; si une maquette manque, le consigner en `[À CONFIRMER]` au lieu de l'inventer. À faire avant T035, T044 et T052
+- [ ] T035 [P] [US1] Créer l'écran `admin/pages/connexion/connexion.ts` (+ `.html`, `.css` en propriétés logiques, zones tactiles ≥ 44 × 44 px) : champ e-mail, bouton « Recevoir un lien », état « Vérifiez votre boîte e-mail », message d'erreur 429
+- [ ] T036 [P] [US1] Créer la page `admin/pages/lien/lien.ts` : lit `:jeton`, appelle `POST /api/auth/lien/{jeton}`, redirige vers le tableau de bord ou affiche « Lien expiré ou déjà utilisé » avec bouton « Demander un nouveau lien »
 
 **Checkpoint**: US1 complète et testable seule (MVP).
 
@@ -108,17 +110,17 @@ description: "Tâches de la SPEC 001 — Authentification et gestion des utilisa
 
 ### Tests
 
-- [ ] T035 [P] [US2] Test `test/auth/ConnexionMotDePasseTests.java` — `lesBonsIdentifiantsOuvrentLaSession()` (US2.1), `desIdentifiantsIncorrectsDonnentUnMessageUnique()` (US2.2 : « E-mail ou mot de passe incorrect », identique pour adresse inconnue et mot de passe faux), `cinqEchecsBloquentLaConnexionQuinzeMinutes()` (US2.3, par adresse et par IP, 429 + `Retry-After`)
-- [ ] T036 [P] [US2] Test `test/auth/ReinitialisationTests.java` — `leLienDeReinitialisationAmeneAuChangementDeMotDePasse()` (US2.4 : destination `MOT_DE_PASSE`), `unMotDePasseDeMoinsDeDixCaracteresEstRefuse()` (« au moins 10 caractères »)
-- [ ] T037 [P] [US2] Test Vitest `admin/pages/mot-de-passe/mot-de-passe.spec.ts` et bascule dans `connexion.spec.ts` (lien ↔ mot de passe)
+- [ ] T037 [P] [US2] Test `test/auth/ConnexionMotDePasseTests.java` — `lesBonsIdentifiantsOuvrentLaSession()` (US2.1), `desIdentifiantsIncorrectsDonnentUnMessageUnique()` (US2.2 : « E-mail ou mot de passe incorrect », identique pour adresse inconnue et mot de passe faux), `cinqEchecsBloquentLaConnexionQuinzeMinutes()` (US2.3, par adresse et par IP, 429 + `Retry-After`)
+- [ ] T038 [P] [US2] Test `test/auth/ReinitialisationTests.java` — `leLienDeReinitialisationAmeneAuChangementDeMotDePasse()` (US2.4 : destination `MOT_DE_PASSE`), `unMotDePasseDeMoinsDeDixCaracteresEstRefuse()` (« au moins 10 caractères »)
+- [ ] T039 [P] [US2] Test Vitest `admin/pages/mot-de-passe/mot-de-passe.spec.ts` et bascule dans `connexion.spec.ts` (lien ↔ mot de passe)
 
 ### Implementation
 
-- [ ] T038 [US2] Créer `site/auth/domaine/ConnexionService.java` : vérifie l'encodeur, applique `LimiteurTentatives` (échecs par adresse et par IP), message d'erreur unique, publie `ActiviteEffectuee(CONNEXION)`
-- [ ] T039 [US2] Étendre `DemandeLienService` (T028) pour le motif `REINITIALISATION` (jeton 15 min) et `ConsommationLienService` (T029) pour renvoyer `MOT_DE_PASSE` dans ce cas
-- [ ] T040 [US2] Ajouter à `AuthController` (T031) : `POST /api/auth/connexion` (200/401/429) et `PUT /api/auth/moi/mot-de-passe` (204 ; minimum 10 caractères, stockage Argon2id, journal `CHANGEMENT_MOT_DE_PASSE`) ; DTO `Identifiants`, `NouveauMotDePasse`
-- [ ] T041 [P] [US2] Étendre `admin/pages/connexion/connexion.ts` : bascule « Utiliser un mot de passe » ↔ « Recevoir un lien », lien « Mot de passe oublié ? »
-- [ ] T042 [P] [US2] Créer `admin/pages/mot-de-passe/mot-de-passe.ts` : formulaire de définition ou changement, validation 10 caractères, retour au tableau de bord
+- [ ] T040 [US2] Créer `site/auth/domaine/ConnexionService.java` : vérifie l'encodeur, applique `LimiteurTentatives` (échecs par adresse et par IP), message d'erreur unique, publie `ActiviteEffectuee(CONNEXION)`
+- [ ] T041 [US2] Étendre `DemandeLienService` (T030) pour le motif `REINITIALISATION` (jeton 15 min) et `ConsommationLienService` (T031) pour renvoyer `MOT_DE_PASSE` dans ce cas
+- [ ] T042 [US2] Ajouter à `AuthController` (T033) : `POST /api/auth/connexion` (200/401/429) et `PUT /api/auth/moi/mot-de-passe` (204 ; minimum 10 caractères, stockage Argon2id, journal `CHANGEMENT_MOT_DE_PASSE`) ; DTO `Identifiants`, `NouveauMotDePasse`
+- [ ] T043 [P] [US2] Étendre `admin/pages/connexion/connexion.ts` : bascule « Utiliser un mot de passe » ↔ « Recevoir un lien », lien « Mot de passe oublié ? »
+- [ ] T044 [P] [US2] Créer `admin/pages/mot-de-passe/mot-de-passe.ts` : formulaire de définition ou changement, validation 10 caractères, retour au tableau de bord
 
 **Checkpoint**: US1 + US2 fonctionnent indépendamment.
 
@@ -132,18 +134,18 @@ description: "Tâches de la SPEC 001 — Authentification et gestion des utilisa
 
 ### Tests
 
-- [ ] T043 [P] [US3] Test `test/auth/InvitationTests.java` — `lAdministrateurInviteUnMembreAvecUnLienDeSeptJours()` (US3.1), `uneAdresseDejaUtiliseeDonne409()`, `uneInvitationRenvoyeeAnnuleLAncienne()` (clarification 4), `renvoyerSurUnCompteNonInviteDonne409()`
-- [ ] T044 [P] [US3] Test `test/auth/AutorisationsTests.java` — `unEditeurNePeutPasAccederAuxRoutesReservees()` (US3.2 : 403 sur liste, invitation, modification), `toutesLesRoutesAdminRefusentUneRequeteSansSession()` (SC-002 : énumère toutes les routes `/api/admin/**` enregistrées et attend 401), `unEditeurNAtteintAucuneFonctionReserveeALAdministrateur()` (SC-003)
-- [ ] T045 [P] [US3] Test `test/auth/GestionComptesTests.java` — `desactiverUnCompteFermeSesSessions()` (US3.3, session d'un éditeur connecté invalidée immédiatement), `onNePeutPasDesactiverLeDernierAdministrateur()` et `onNePeutPasRetrograderLeDernierAdministrateur()` (US3.4, 409), `deuxDesactivationsSimultaneesLaissentUnAdministrateur()` (R-12), `reactiverUnCompte()`, `chaqueActionSensibleEstJournalisee()` (FR-010 : invitation, renvoi, changement de rôle, désactivation, réactivation)
-- [ ] T046 [P] [US3] Test Vitest `admin/pages/parametres/utilisateurs/utilisateurs.spec.ts` : liste avec nom, e-mail, rôle, méthode de connexion, dernière activité (FR-008) ; test axe
-- [ ] T047 [P] [US3] Test E2E Playwright `web/e2e/invitation.spec.ts` : invitation d'un Éditeur, connexion par l'invitation, absence de l'entrée « Paramètres », accès direct refusé avec « Accès réservé aux administrateurs »
+- [ ] T045 [P] [US3] Test `test/auth/InvitationTests.java` — `lAdministrateurInviteUnMembreAvecUnLienDeSeptJours()` (US3.1), `uneAdresseDejaUtiliseeDonne409()`, `uneInvitationRenvoyeeAnnuleLAncienne()` (clarification 4), `renvoyerSurUnCompteNonInviteDonne409()`
+- [ ] T046 [P] [US3] Test `test/auth/AutorisationsTests.java` — `unEditeurNePeutPasAccederAuxRoutesReservees()` (US3.2 : 403 sur liste, invitation, modification), `toutesLesRoutesAdminRefusentUneRequeteSansSession()` (SC-002 : énumère toutes les routes `/api/admin/**` enregistrées et attend 401), `unEditeurNAtteintAucuneFonctionReserveeALAdministrateur()` (SC-003)
+- [ ] T047 [P] [US3] Test `test/auth/GestionComptesTests.java` — `desactiverUnCompteFermeSesSessions()` (US3.3, session d'un éditeur connecté invalidée immédiatement), `onNePeutPasDesactiverLeDernierAdministrateur()` et `onNePeutPasRetrograderLeDernierAdministrateur()` (US3.4, 409), `deuxDesactivationsSimultaneesLaissentUnAdministrateur()` (R-12), `reactiverUnCompte()`, `reactiverUnCompteJamaisConnecteLeRemetAInvite()` (hypothèse de data-model.md), `chaqueActionSensibleEstJournalisee()` (FR-010 : invitation, renvoi, changement de rôle, désactivation, réactivation)
+- [ ] T048 [P] [US3] Test Vitest `admin/pages/parametres/utilisateurs/utilisateurs.spec.ts` : liste avec nom, e-mail, rôle, méthode de connexion, dernière activité (FR-008) ; test axe
+- [ ] T049 [P] [US3] Test E2E Playwright `web/e2e/invitation.spec.ts` : invitation d'un Éditeur, connexion par l'invitation, absence de l'entrée « Paramètres », accès direct refusé avec « Accès réservé aux administrateurs »
 
 ### Implementation
 
-- [ ] T048 [US3] Créer `site/auth/domaine/GestionUtilisateursService.java` : `inviter`, `renvoyerInvitation`, `modifier` (rôle, statut), invariant « au moins un administrateur actif » avec verrou sur les administrateurs actifs (R-12), appel à `RevocationSessions` (T019) à la désactivation, publication de `ActiviteEffectuee` pour chaque action, `@Transactional` par cas d'usage
-- [ ] T049 [US3] Créer `site/auth/web/UtilisateursAdminController.java` : `GET|POST /api/admin/utilisateurs`, `PATCH /api/admin/utilisateurs/{id}`, `POST /api/admin/utilisateurs/{id}/invitation`, `@PreAuthorize("hasRole('ADMIN')")` ; DTO `Utilisateur`, `Invitation`, `ModificationUtilisateur` (entités jamais exposées)
-- [ ] T050 [P] [US3] Créer `admin/pages/parametres/utilisateurs/utilisateurs.ts` : liste (FR-008), formulaire d'invitation (nom, e-mail, rôle), changement de rôle, désactivation/réactivation avec boîte de confirmation, bouton « Renvoyer l'invitation », message d'erreur « dernier administrateur »
-- [ ] T051 [US3] Brancher `role.guard.ts` (T022) sur la route `parametres` et masquer l'entrée « Paramètres » pour un Éditeur dans `admin/app.ts`
+- [ ] T050 [US3] Créer `site/auth/domaine/GestionUtilisateursService.java` : `inviter`, `renvoyerInvitation`, `modifier` (rôle, statut), invariant « au moins un administrateur actif » avec verrou sur les administrateurs actifs (R-12), appel à `RevocationSessions` (T021) à la désactivation, publication de `ActiviteEffectuee` pour chaque action, `@Transactional` par cas d'usage
+- [ ] T051 [US3] Créer `site/auth/web/UtilisateursAdminController.java` : `GET|POST /api/admin/utilisateurs`, `PATCH /api/admin/utilisateurs/{id}`, `POST /api/admin/utilisateurs/{id}/invitation`, `@PreAuthorize("hasRole('ADMIN')")` ; DTO `Utilisateur`, `Invitation`, `ModificationUtilisateur` (entités jamais exposées)
+- [ ] T052 [P] [US3] Créer `admin/pages/parametres/utilisateurs/utilisateurs.ts` : liste (FR-008), formulaire d'invitation (nom, e-mail, rôle), changement de rôle, désactivation/réactivation avec boîte de confirmation, bouton « Renvoyer l'invitation », message d'erreur « dernier administrateur »
+- [ ] T053 [US3] Brancher `role.guard.ts` (T024) sur la route `parametres` et masquer l'entrée « Paramètres » pour un Éditeur dans `admin/app.ts`
 
 **Checkpoint**: gestion complète des comptes, SC-002 et SC-003 verts.
 
@@ -157,14 +159,14 @@ description: "Tâches de la SPEC 001 — Authentification et gestion des utilisa
 
 ### Tests
 
-- [ ] T052 [P] [US4] Test `test/auth/CompteTests.java` — `laDeconnexionDetruitLaSession()` (US4.1), `changerLeMotDePasseFermeLesAutresSessions()` (US4.2 : la session courante reste ouverte), `uneSessionInactiveTrenteJoursExpire()` (horloge avancée de 30 jours, FR-009)
-- [ ] T053 [P] [US4] Test Vitest `admin/auth/session.service.spec.ts` (déconnexion → état vidé, redirection)
+- [ ] T054 [P] [US4] Test `test/auth/CompteTests.java` — `laDeconnexionDetruitLaSession()` (US4.1), `changerLeMotDePasseFermeLesAutresSessions()` (US4.2 : la session courante reste ouverte), `uneSessionInactiveTrenteJoursExpire()` (FR-009 : l'expiration est calculée par Spring Session JDBC à partir de `last_access_time` en base, pas par le `Clock` injecté ; le test recule `last_access_time` de 30 jours puis déclenche le nettoyage des sessions expirées et vérifie le 401)
+- [ ] T055 [P] [US4] Test Vitest `admin/auth/session.service.spec.ts` (déconnexion → état vidé, redirection)
 
 ### Implementation
 
-- [ ] T054 [US4] Ajouter `POST /api/auth/deconnexion` (204) à `AuthController` et la destruction de la session
-- [ ] T055 [US4] Étendre `PUT /api/auth/moi/mot-de-passe` (T040) pour appeler `RevocationSessions` « sauf la session courante » (T019)
-- [ ] T056 [P] [US4] Ajouter le bouton « Se déconnecter » et l'accès « Mon mot de passe » dans `admin/app.ts` (zones tactiles ≥ 44 px)
+- [ ] T056 [US4] Ajouter `POST /api/auth/deconnexion` (204) à `AuthController` et la destruction de la session
+- [ ] T057 [US4] Étendre `PUT /api/auth/moi/mot-de-passe` (T042) pour appeler `RevocationSessions` « sauf la session courante » (T021)
+- [ ] T058 [P] [US4] Ajouter le bouton « Se déconnecter » et l'accès « Mon mot de passe » dans `admin/app.ts` (zones tactiles ≥ 44 px)
 
 **Checkpoint**: les 4 stories sont indépendamment fonctionnelles.
 
@@ -172,13 +174,14 @@ description: "Tâches de la SPEC 001 — Authentification et gestion des utilisa
 
 ## Phase 7: Polish & transversal
 
-- [ ] T057 [P] Vérifier `ModulesTests` (aucune importation de l'intérieur de `auth` par un autre module ; seuls `auth/api` est exposé) et corriger les `package-info.java` si besoin
-- [ ] T058 [P] Test axe-core + contrôle manuel de contraste sur les écrans connexion, lien, mot de passe, utilisateurs ; vérifier l'absence de propriétés CSS physiques (`left`, `right`, `margin-left`…) dans `web/projects/admin` et `web/projects/ui`
-- [ ] T059 [P] Documenter la procédure d'amorçage du premier administrateur (requête SQL type avec adresse fictive) dans `infra/README.md` ou `docs/exploitation.md`, sans aucune adresse réelle (clarification 3)
-- [ ] T060 [P] Mettre à jour `api/README.md` et `web/README.md` (variables `cjd.auth.*`, SMTP, cookie `Secure` en dev)
-- [ ] T061 Lancer `cd api && ./mvnw spotless:apply && ./mvnw verify` et `cd web && npm run build && npm test` ; corriger jusqu'au vert
-- [ ] T062 Dérouler `quickstart.md` à la main (parcours 1 à 6) avec Mailpit
-- [ ] T063 Lancer les sous-agents `revue-spec`, `revue-securite` et `revue-a11y-rtl` sur le diff de la branche et corriger les points bloquants
+- [ ] T059 [P] Vérifier `ModulesTests` (aucune importation de l'intérieur de `auth` par un autre module ; seuls `auth/api` est exposé) et corriger les `package-info.java` si besoin
+- [ ] T060 [P] Test axe-core + contrôle manuel de contraste sur les écrans connexion, lien, mot de passe, utilisateurs ; vérifier l'absence de propriétés CSS physiques (`left`, `right`, `margin-left`…) dans `web/projects/admin` et `web/projects/ui`
+- [ ] T061 [P] Documenter la procédure d'amorçage du premier administrateur (requête SQL type avec adresse fictive) dans `infra/README.md` ou `docs/exploitation.md`, sans aucune adresse réelle (clarification 3)
+- [ ] T062 [P] Mettre à jour `api/README.md` et `web/README.md` (variables `cjd.auth.*`, SMTP, cookie `Secure` en dev)
+- [ ] T063 [P] Ajouter `CJD_ADMIN_URL` au service `api` de `infra/compose.yml` et en exemple dans `infra/.env.example` (valeur fictive de type `https://admin.exemple.test`) — ne pas lire ni écrire `infra/.env`
+- [ ] T064 Lancer `cd api && ./mvnw spotless:apply && ./mvnw verify` et `cd web && npm run build && npm test` ; corriger jusqu'au vert
+- [ ] T065 Dérouler `quickstart.md` à la main (parcours 1 à 6) avec Mailpit
+- [ ] T066 Lancer les sous-agents `revue-spec`, `revue-securite` et `revue-a11y-rtl` sur le diff de la branche et corriger les points bloquants
 
 ---
 
@@ -187,22 +190,22 @@ description: "Tâches de la SPEC 001 — Authentification et gestion des utilisa
 - **Phase 1 → Phase 2 → Phases 3 à 6 → Phase 7.** La phase 2 bloque tout.
 - **US1** est le MVP et ne dépend que de la phase 2.
 - **US2** réutilise `AuthController`, `DemandeLienService` et `ConsommationLienService` de US1 : la faire après US1 (mêmes fichiers).
-- **US3** est indépendante de US1/US2 côté API (comptes créés en base pour les tests) ; son écran réutilise le socle front de la phase 2. La connexion réelle d'un invité passe par US1 (T029).
-- **US4** dépend de `PUT /moi/mot-de-passe` (T040, US2) et de `RevocationSessions` (T019).
+- **US3** est indépendante de US1/US2 côté API (comptes créés en base pour les tests) ; son écran réutilise le socle front de la phase 2. La connexion réelle d'un invité passe par US1 (T031).
+- **US4** dépend de `PUT /moi/mot-de-passe` (T042, US2) et de `RevocationSessions` (T021).
 - Au sein d'une story : tests → entités/services → contrôleur → écrans.
 
 ### Parallel opportunities
 
 - Phase 1 : T002 et T003 en parallèle de T001.
-- Phase 2 : après T004, T005–T006, T008–T017, T019 et T021–T022 sont parallélisables (fichiers distincts) ; T007, T018, T020, T023 suivent leurs dépendances.
-- Phase 3 : T024–T027 (tests) en parallèle ; T033 et T034 (écrans) en parallèle après T031.
+- Phase 2 : après T004, T005–T006, T008–T013, T015–T017, T019, T021 et T023–T024 sont parallélisables (fichiers distincts) ; T014 attend T016 (`Clock`), T020 attend T016 et T018, T019 attend T001 ; T007, T018, T022, T025 suivent leurs dépendances.
+- Phase 3 : T026–T029 (tests) en parallèle ; T035 et T036 (écrans) en parallèle après T033.
 - Phases 5 et 6 : tests [P] en parallèle ; US3 et US4 peuvent être menées par deux personnes une fois US1 + US2 terminées.
 
 ### Parallel Example: User Story 1
 
 ```text
-Tests en parallèle : T024, T025, T026, T027
-Écrans en parallèle : T033 (connexion), T034 (lien)
+Tests en parallèle : T026, T027, T028, T029
+Écrans en parallèle : T035 (connexion), T036 (lien)
 ```
 
 ## Implementation Strategy
@@ -215,4 +218,4 @@ Tests en parallèle : T024, T025, T026, T027
 ## Notes
 
 - Le premier administrateur est inséré à la main (R-14) : aucune migration ne contient d'adresse réelle.
-- Les points « à confirmer » du plan (réactivation d'un `INVITE`, comptes non `ACTIF` sans lien) sont couverts par T025 et T045 ; ajuster les tests si le bureau tranche autrement.
+- Les points « à confirmer » du plan sont couverts par T027 (comptes non `ACTIF` sans lien) et T047 (réactivation d'un `INVITE`) ; ajuster les tests si le bureau tranche autrement.
