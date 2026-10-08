@@ -21,6 +21,8 @@
     <java.version>25</java.version>
     <spring-modulith.version>2.1.1</spring-modulith.version>
     <spotless.version>2.46.1</spotless.version>
+    <bucket4j.version>8.21.0</bucket4j.version>
+    <bouncycastle.version>1.86</bouncycastle.version>
   </properties>
 
   <dependencyManagement>
@@ -46,8 +48,12 @@
     <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-database-postgresql</artifactId></dependency>
     <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><scope>runtime</scope></dependency>
     <dependency><groupId>org.springframework.modulith</groupId><artifactId>spring-modulith-starter-core</artifactId></dependency>
-    <!-- Ajoutées par les specs suivantes : session-jdbc (001), mail (001/009), springdoc (socle), bucket4j (001/009),
-         thumbnailator + twelvemonkeys (003), shedlock (010). -->
+    <!-- SPEC 001 : sessions serveur (ADR-0002), e-mail (ADR-0004), limitation de débit, Argon2id (accord du bureau, plan.md) -->
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-session-jdbc</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-mail</artifactId></dependency>
+    <dependency><groupId>com.bucket4j</groupId><artifactId>bucket4j_jdk17-core</artifactId><version>${bucket4j.version}</version></dependency>
+    <dependency><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId><version>${bouncycastle.version}</version></dependency>
+    <!-- Ajoutées par les specs suivantes : springdoc (socle), thumbnailator + twelvemonkeys (003), shedlock (010). -->
 
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc-test</artifactId><scope>test</scope></dependency>

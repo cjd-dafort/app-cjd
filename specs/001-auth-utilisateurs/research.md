@@ -68,3 +68,10 @@ sont à figer à l'implémentation (non vérifiées ici).
 ## R-15 — Front
 - Garde de route par rôle dans Angular, **à titre d'ergonomie seulement** : l'API est l'unique autorité (plan-input). Service de session à base de signals, intercepteur HTTP traitant le 401 (retour à `/admin/connexion`) et le 403 (message « Accès réservé aux administrateurs »).
 - Pas de nouvelle dépendance front. Maquettes « BO mobile · Connexion » à relire avant l'implémentation.
+- **Relecture des maquettes (T034, 2026-10-08)** :
+  - *Connexion mobile* (`docs/design/ecrans/BO-Mobile-Connexion.jpg`, source `sources/BO-Mobile-Connexion.dc.html`) : en-tête `nuit` avec logo, titre « Backoffice du C.J.D » et « Accès réservé aux membres du bureau. », puis « Connexion », champ « Adresse e-mail », bouton « Recevoir un lien de connexion », séparateur « ou », bouton « Utiliser un mot de passe » (US2).
+  - *État envoyé* : « Vérifiez votre boîte e-mail » / « Si l'adresse correspond à un compte, un lien de connexion vient d'être envoyé. Il est valable 15 minutes. » / bouton « Utiliser une autre adresse ». Repris tel quel.
+  - *Écarts* : le texte du bouton est « Recevoir un lien de connexion » (la tâche T035 disait « Recevoir un lien » : on suit la maquette). Le logo est une image non fournie dans `docs/design/images` sous un nom identifiable : omis pour l'instant, `[À CONFIRMER]`.
+  - *Sans maquette* : écran « lien expiré ou déjà utilisé » — texte repris de la spec (« Ce lien a déjà été utilisé ou a expiré. Demandez un nouveau lien. »), `[À CONFIRMER]` ; la page de consommation du lien n'a pas d'écran propre.
+  - *À relire pour US2/US3* : écrans « Paramètres » (liste des utilisateurs, `BO-Mobile-Parametres`), mot de passe.
+
