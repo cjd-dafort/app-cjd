@@ -20,3 +20,7 @@ web/.angular/
 .DS_Store
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Playwright (rapports et traces des parcours E2E)
+web/test-results/
+web/playwright-report/
