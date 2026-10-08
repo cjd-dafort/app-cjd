@@ -1,0 +1,15 @@
+<main class="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-5 px-5 py-7">
+  @if (erreur(); as message) {
+    <h1 class="font-titre text-[26px] font-extrabold text-encre">Lien expiré ou déjà utilisé</h1>
+    <p role="alert" class="text-[15px] leading-relaxed text-gris">{{ message }}</p>
+    <a
+      routerLink="/connexion"
+      class="flex min-h-12 items-center justify-center rounded-champ bg-nuit px-4 text-base font-semibold text-white"
+    >
+      Demander un nouveau lien
+    </a>
+  } @else {
+    <h1 class="font-titre text-[26px] font-extrabold text-encre">Connexion en cours…</h1>
+    <p role="status" class="text-[15px] text-gris">Un instant, nous ouvrons votre session.</p>
+  }
+</main>

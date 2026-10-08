@@ -1,0 +1,59 @@
+<div class="flex min-h-dvh flex-col bg-sable">
+  <header class="relative bg-nuit px-6 pb-9 pt-10">
+    <div aria-hidden="true" class="absolute end-6 top-8 grid grid-cols-3 gap-[5px]">
+      <span class="size-2.5 bg-or"></span><span class="size-2.5"></span><span class="size-2.5 bg-bleu"></span>
+      <span class="size-2.5 bg-bleu"></span><span class="size-2.5 bg-or"></span><span class="size-2.5"></span>
+    </div>
+    <p class="font-titre text-[28px] font-extrabold leading-tight text-white">Backoffice du C.J.D</p>
+    <p class="mt-4 text-[15px] leading-normal text-white/80">Accès réservé aux membres du bureau.</p>
+  </header>
+
+  <main class="mx-auto flex w-full max-w-md flex-col gap-5 px-5 py-7">
+    <h1 class="font-titre text-[26px] font-extrabold text-encre">Connexion</h1>
+
+    @if (envoye()) {
+      <div role="status" class="flex flex-col gap-2.5 rounded-carte border border-bord bg-white p-5">
+        <span class="text-lg font-semibold text-encre">Vérifiez votre boîte e-mail</span>
+        <span class="text-[15px] leading-relaxed text-gris">
+          Si l'adresse correspond à un compte, un lien de connexion vient d'être envoyé. Il est valable 15 minutes.
+        </span>
+        <button
+          type="button"
+          class="min-h-11 self-start text-[15px] font-semibold text-bleu"
+          (click)="autreAdresse()"
+        >
+          Utiliser une autre adresse
+        </button>
+      </div>
+    } @else {
+      <form class="flex flex-col gap-4" novalidate (submit)="envoyer($event)">
+        <div class="flex flex-col gap-1.5">
+          <label for="email" class="font-medium text-gris">Adresse e-mail</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            inputmode="email"
+            placeholder="prenom@exemple.com"
+            class="min-h-12 rounded-champ border border-champ bg-white px-4 text-base text-encre"
+            [value]="email()"
+            [attr.aria-invalid]="erreur() ? 'true' : null"
+            [attr.aria-describedby]="erreur() ? 'email-erreur' : null"
+            (input)="saisir($event)"
+          />
+          @if (erreur()) {
+            <p id="email-erreur" role="alert" class="text-sm text-erreur">{{ erreur() }}</p>
+          }
+        </div>
+        <button
+          type="submit"
+          class="min-h-12 rounded-champ bg-nuit px-4 text-base font-semibold text-white disabled:opacity-60"
+          [disabled]="enCours()"
+        >
+          Recevoir un lien de connexion
+        </button>
+      </form>
+    }
+  </main>
+</div>

@@ -1,0 +1,19 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Probleme } from './auth.models';
+
+/** Message en français pour une erreur d'API, sans jamais afficher de détail technique. */
+export function messageErreur(erreur: unknown): string {
+  if (erreur instanceof HttpErrorResponse) {
+    const probleme = erreur.error as Probleme | null;
+    if (erreur.status === 429) {
+      return 'Trop de tentatives. Réessayez dans quelques minutes.';
+    }
+    if (erreur.status === 410) {
+      return probleme?.detail ?? 'Ce lien a déjà été utilisé ou a expiré. Demandez un nouveau lien.';
+    }
+    if (erreur.status === 400) {
+      return probleme?.erreurs?.[0]?.message ?? 'Adresse e-mail invalide.';
+    }
+  }
+  return 'Une erreur est survenue. Réessayez dans un instant.';
+}

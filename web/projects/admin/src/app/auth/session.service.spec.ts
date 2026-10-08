@@ -1,0 +1,56 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Moi } from './auth.models';
+import { SessionService } from './session.service';
+
+const moi: Moi = { id: 'u1', nom: 'Aïssata Diallo', initiales: 'AD', role: 'ADMIN', aMotDePasse: false };
+
+describe('SessionService', () => {
+  let http: HttpTestingController;
+  let service: SessionService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+    service = TestBed.inject(SessionService);
+  });
+
+  afterEach(() => http.verify());
+
+  it("charge l'utilisateur de la session (200)", async () => {
+    const chargement = service.charger();
+    http.expectOne('/api/auth/moi').flush(moi);
+    await chargement;
+    expect(service.utilisateur()).toEqual(moi);
+    expect(service.estAdministrateur()).toBe(true);
+    expect(service.chargee()).toBe(true);
+  });
+
+  it('un 401 signifie « non connecté », pas une erreur', async () => {
+    const chargement = service.charger();
+    http.expectOne('/api/auth/moi').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await chargement;
+    expect(service.utilisateur()).toBeNull();
+    expect(service.chargee()).toBe(true);
+  });
+
+  it('demande un lien avec uniquement l\'adresse', async () => {
+    const demande = service.demanderLien('prenom@exemple.com');
+    const requete = http.expectOne('/api/auth/lien');
+    expect(requete.request.method).toBe('POST');
+    expect(requete.request.body).toEqual({ email: 'prenom@exemple.com' });
+    requete.flush({ message: 'ok' }, { status: 202, statusText: 'Accepted' });
+    await demande;
+  });
+
+  it('consomme le lien par POST et enregistre l\'utilisateur', async () => {
+    const consommation = service.consommerLien('abc-123');
+    const requete = http.expectOne('/api/auth/lien/abc-123');
+    expect(requete.request.method).toBe('POST');
+    requete.flush({ utilisateur: moi, destination: 'TABLEAU_DE_BORD' });
+    const reponse = await consommation;
+    expect(reponse.destination).toBe('TABLEAU_DE_BORD');
+    expect(service.utilisateur()).toEqual(moi);
+  });
+});
