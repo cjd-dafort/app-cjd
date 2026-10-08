@@ -1,0 +1,70 @@
+# Research — SPEC 001 : authentification et gestion des utilisateurs
+
+Aucun `NEEDS CLARIFICATION` ne subsiste dans le contexte technique. Les points ci-dessous consignent les décisions,
+y compris les écarts avec `plan-input.md` et la spec technique. Les versions exactes de bibliothèques
+sont à figer à l'implémentation (non vérifiées ici).
+
+## R-01 — Sessions serveur
+- **Décision** : Spring Session JDBC, cookie `SESSION` `HttpOnly; Secure; SameSite=Lax; Path=/`, inactivité maximale 30 jours, rotation de l'identifiant à la connexion.
+- **Raison** : ADR-0002 (révocation immédiate, pas de JWT lisible en JavaScript).
+- **Alternatives** : JWT (rejeté par l'ADR).
+- **Mise en œuvre** : l'index « nom du principal » de Spring Session permet de retrouver et supprimer toutes les sessions d'un utilisateur (désactivation, changement de mot de passe, FR-009). En développement HTTP (`localhost`), `Secure` doit être désactivé par profil.
+
+## R-02 — Jetons de connexion
+- **Décision** : 32 octets aléatoires (`SecureRandom`), base64url dans le lien ; seul le SHA-256 est stocké (`jeton_hash`). Types `CONNEXION` (15 min), `INVITATION` (7 jours), `REINITIALISATION` (15 min).
+- **Raison** : un vol de base ne donne pas de lien utilisable ; plan-input.
+- **Unicité de validité** : demander un nouveau lien d'un type invalide les précédents non utilisés du même utilisateur et du même type (cas limite « seul le dernier est valable »).
+- **Usage unique** : marquage `utilise_le` par mise à jour conditionnelle (`WHERE utilise_le IS NULL AND expire_le > now()`), pour résister aux doubles clics et aux requêtes concurrentes.
+
+## R-03 — Consommation du lien : POST plutôt que GET (écart avec plan-input)
+- **Problème** : `GET /api/auth/lien/{jeton}` consomme le jeton ; les prélecteurs de liens de certaines messageries ouvrent les URL avant l'utilisateur et brûleraient le lien à usage unique.
+- **Décision proposée** : l'e-mail contient `/admin/connexion/lien/{jeton}` (page Angular, sans effet de bord) ; la page appelle `POST /api/auth/lien/{jeton}`, qui consomme le jeton et ouvre la session. Pas de redirection côté serveur : la réponse indique la destination (`tableau-de-bord` ou `mot-de-passe` pour la réinitialisation).
+- **À valider** avec le bureau (écart assumé avec `plan-input.md`).
+
+## R-04 — Mots de passe
+- **Décision** : `DelegatingPasswordEncoder` avec Argon2id par défaut ; longueur minimale 10 caractères (US4), sans règle de composition.
+- **Dépendance** : `Argon2PasswordEncoder` de Spring Security requiert BouncyCastle, absent de la spec technique → demande d'accord (plan.md). Repli : bcrypt (déjà admis par la constitution VII).
+- **Alternatives** : scrypt, PBKDF2 (moins adaptés).
+
+## R-05 — Limitation de débit
+- **Décision** : Bucket4j en mémoire, clés `echec:email`, `echec:ip` (5 / 15 min), `lien:email` (3 / 15 min). Au 6ᵉ échec : refus 15 minutes (statut 429, en-tête `Retry-After`). L'IP vient de `X-Forwarded-For` via `forward-headers-strategy: framework` (Caddy).
+- **Limite connue** : l'état est perdu au redémarrage et non partagé entre instances ; acceptable pour une instance (spec technique §2). À revoir en V2 Kubernetes.
+- **Neutralité** : la limite par adresse ne doit pas révéler l'existence du compte : elle s'applique aussi aux adresses inconnues, avec la même réponse.
+
+## R-06 — Réponse neutre (FR-003)
+- `POST /api/auth/lien` répond toujours `202` avec le même corps, que le compte existe ou non. L'envoi d'e-mail se fait après la réponse (asynchrone) pour éviter la fuite par temps de réponse.
+- **Comptes concernés** : seuls les comptes `ACTIF` reçoivent un lien de connexion. Un compte `INVITE` ou `DESACTIVE` reçoit la réponse neutre sans e-mail (hypothèse : l'invité utilise son invitation, renvoyée par l'administrateur si expirée, clarification 4).
+
+## R-07 — Journal d'activité (FR-010)
+- **Constat** : la spec technique place la table `journal` dans `V011__journal.sql`, mais FR-010 exige l'enregistrement dès cette spec.
+- **Décision proposée** : `V001__auth.sql` crée la table `journal` minimale (modèle spec technique §8) ; chaque module publie `ActiviteEffectuee`, un écouteur transactionnel dans `commun` l'enregistre. La spec 011 ajoutera l'affichage, pas la table.
+- **À valider** : si le bureau préfère garder `V011`, FR-010 serait livré via un journal applicatif provisoire.
+- **Actions journalisées** : `CONNEXION`, `INVITATION`, `RENVOI_INVITATION`, `CHANGEMENT_ROLE`, `DESACTIVATION`, `REACTIVATION`, `CHANGEMENT_MOT_DE_PASSE`. Jamais de jeton, de mot de passe ni d'adresse e-mail dans le libellé : identifiants d'utilisateur seulement.
+
+## R-08 — 401 sans session, 403 pour un éditeur
+- **Constat** : le socle actuel (`SecuriteConfig`) répond **403** à une requête `/api/admin/**` sans session (vérifié en local le 2026-10-08), alors que la règle du projet exige 401.
+- **Décision** : `HttpStatusEntryPoint(401)` pour les requêtes non authentifiées ; `AccessDeniedHandler` → 403 avec `ProblemDetail`. `@PreAuthorize("hasRole('ADMIN')")` sur les routes d'administration des utilisateurs.
+- **Test** : un test paramétré énumère toutes les routes `/api/admin/**` enregistrées (SC-002) et vérifie le 401 ; un second vérifie le 403 pour un éditeur sur les routes réservées (SC-003).
+
+## R-09 — CSRF et routes publiques d'authentification
+- Les routes `/api/auth/**` qui modifient l'état (`lien`, `connexion`, `deconnexion`, `mot-de-passe`) exigent le jeton CSRF ; Angular l'envoie automatiquement (`X-XSRF-TOKEN`). Le jeton est obtenu par un premier `GET /api/auth/moi` (401 mais cookie posé). `POST /api/auth/lien/{jeton}` est également protégé : la page Angular a le cookie.
+
+## R-10 — Appareil et dernière activité
+- **Entité « Session »** (spec) : Spring Session fournit création et dernière activité ; l'« appareil » (user-agent abrégé) est stocké comme attribut de session à la connexion. Aucune table `session` propre.
+- **`derniere_activite` de l'utilisateur** (FR-008) : mise à jour au plus une fois toutes les 5 minutes par utilisateur pour éviter une écriture par requête.
+
+## R-11 — Normalisation et unicité des e-mails
+- Normalisation (trim + minuscules) à l'entrée de chaque cas d'usage ; colonne stockée normalisée avec contrainte `UNIQUE`. Pas de `citext` (extension en moins).
+
+## R-12 — Dernier administrateur (FR-007)
+- Vérification dans la transaction de désactivation ou de rétrogradation, avec verrou (`SELECT … FOR UPDATE` sur les administrateurs actifs) pour résister à deux demandes simultanées.
+
+## R-13 — E-mails
+- SMTP via `spring.mail.*` ; Mailpit en développement (`localhost:1025`), Stalwart en production (ADR-0004). Gabarits texte et HTML minimaux en français. Repli : la connexion par mot de passe reste possible si un lien n'arrive pas.
+
+## R-14 — Premier administrateur
+- Insertion SQL manuelle au déploiement (clarification 3), hors migrations. Procédure et requête-type (avec adresse fictive) dans `quickstart.md`. Le compte est `ACTIF`, rôle `ADMIN`, sans mot de passe.
+
+## R-15 — Front
+- Garde de route par rôle dans Angular, **à titre d'ergonomie seulement** : l'API est l'unique autorité (plan-input). Service de session à base de signals, intercepteur HTTP traitant le 401 (retour à `/admin/connexion`) et le 403 (message « Accès réservé aux administrateurs »).
+- Pas de nouvelle dépendance front. Maquettes « BO mobile · Connexion » à relire avant l'implémentation.
