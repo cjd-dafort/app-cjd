@@ -19,7 +19,10 @@ import mr.cjd.site.auth.web.dto.ReponseNeutre;
 import mr.cjd.site.commun.ErreurApi;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.web.authentication.logout.CookieClearingLogoutHandler;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -78,12 +81,22 @@ class AuthController {
         return new ConnexionReussie(Moi.depuis(utilisateur), Destination.TABLEAU_DE_BORD);
     }
 
-    /** Définit ou change son mot de passe ; la session courante reste ouverte. */
+    /** Définit ou change son mot de passe ; ses autres sessions sont fermées, la session courante reste ouverte. */
     @PutMapping("/moi/mot-de-passe")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void changerMotDePasse(
-            @AuthenticationPrincipal UtilisateurActuel actuel, @Valid @RequestBody NouveauMotDePasse corps) {
-        connexion.changerMotDePasse(actuel.id(), corps.motDePasse());
+            @AuthenticationPrincipal UtilisateurActuel actuel,
+            @Valid @RequestBody NouveauMotDePasse corps,
+            HttpServletRequest requete) {
+        connexion.changerMotDePasse(actuel.id(), corps.motDePasse(), requete.getSession().getId());
+    }
+
+    /** Détruit la session côté serveur (la ligne disparaît de la base) et efface le cookie. */
+    @PostMapping("/deconnexion")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void seDeconnecter(HttpServletRequest requete, HttpServletResponse reponse, Authentication authentification) {
+        new SecurityContextLogoutHandler().logout(requete, reponse, authentification);
+        new CookieClearingLogoutHandler("SESSION").logout(requete, reponse, authentification);
     }
 
     /** Sert aussi à poser le cookie XSRF-TOKEN avant la première écriture (401 si non connecté). */

@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ConnexionReussie, Moi } from './auth.models';
 
@@ -9,6 +10,7 @@ import { ConnexionReussie, Moi } from './auth.models';
 @Injectable({ providedIn: 'root' })
 export class SessionService {
   private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
 
   readonly utilisateur = signal<Moi | null>(null);
   readonly chargee = signal(false);
@@ -63,4 +65,21 @@ export class SessionService {
     this.chargee.set(true);
     return reponse;
   }
+
+  /**
+   * Se déconnecte : l'API détruit la session. Quoi qu'il arrive (même si la session était déjà expirée), l'état
+   * local est vidé et l'on revient à l'écran de connexion.
+   */
+  async deconnecter(): Promise<void> {
+    try {
+      await firstValueFrom(this.http.post('/api/auth/deconnexion', {}));
+    } catch {
+      // Session déjà fermée côté serveur : rien d'autre à faire.
+    } finally {
+      this.utilisateur.set(null);
+      this.accesRefuse.set(null);
+      await this.router.navigateByUrl('/connexion');
+    }
+  }
 }
+

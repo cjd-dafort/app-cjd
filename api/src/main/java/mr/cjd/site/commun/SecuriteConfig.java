@@ -13,6 +13,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
@@ -55,6 +56,9 @@ class SecuriteConfig {
                                 HttpStatus.FORBIDDEN,
                                 "Accès refusé",
                                 "Accès réservé aux administrateurs.")))
+                // API sans redirection : ne pas mémoriser la requête refusée, sinon chaque appel non connecté à une
+                // route protégée créerait une session en base (de quoi remplir la table à volonté).
+                .requestCache(cache -> cache.requestCache(new NullRequestCache()))
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable());
         return http.build();

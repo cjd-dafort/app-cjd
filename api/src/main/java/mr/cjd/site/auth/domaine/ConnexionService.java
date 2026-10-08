@@ -3,6 +3,7 @@ package mr.cjd.site.auth.domaine;
 import java.time.Clock;
 import java.util.UUID;
 import mr.cjd.site.auth.infra.LimiteurTentatives;
+import mr.cjd.site.auth.infra.RevocationSessions;
 import mr.cjd.site.auth.infra.UtilisateurRepository;
 import mr.cjd.site.commun.ActiviteEffectuee;
 import mr.cjd.site.commun.ErreurApi;
@@ -21,6 +22,7 @@ public class ConnexionService {
     private final UtilisateurRepository utilisateurs;
     private final PasswordEncoder encodeur;
     private final LimiteurTentatives limiteur;
+    private final RevocationSessions revocation;
     private final ApplicationEventPublisher evenements;
     private final Clock horloge;
     /** Hash d'un mot de passe inventé : on le vérifie quand le compte n'existe pas, pour un temps de réponse comparable. */
@@ -30,11 +32,13 @@ public class ConnexionService {
             UtilisateurRepository utilisateurs,
             PasswordEncoder encodeur,
             LimiteurTentatives limiteur,
+            RevocationSessions revocation,
             ApplicationEventPublisher evenements,
             Clock horloge) {
         this.utilisateurs = utilisateurs;
         this.encodeur = encodeur;
         this.limiteur = limiteur;
+        this.revocation = revocation;
         this.evenements = evenements;
         this.horloge = horloge;
         this.hashFactice = encodeur.encode("mot-de-passe-factice-" + UUID.randomUUID());
@@ -70,9 +74,13 @@ public class ConnexionService {
         return connecte;
     }
 
-    /** Définit ou change le mot de passe de l'utilisateur connecté. */
+    /**
+     * Définit ou change le mot de passe de l'utilisateur connecté. Ses autres sessions sont fermées (US4.2) : si le
+     * mot de passe avait été compromis, un appareil déjà connecté ne garde pas l'accès. La session courante reste
+     * ouverte.
+     */
     @Transactional
-    public void changerMotDePasse(UUID utilisateurId, String nouveauMotDePasse) {
+    public void changerMotDePasse(UUID utilisateurId, String nouveauMotDePasse, String sessionCouranteId) {
         var maintenant = horloge.instant();
         var utilisateur = utilisateurs
                 .findById(utilisateurId)
@@ -86,5 +94,6 @@ public class ConnexionService {
                 utilisateur.getId().toString(),
                 "Changement de mot de passe",
                 maintenant));
+        revocation.revoquerSauf(utilisateurId, sessionCouranteId);
     }
 }

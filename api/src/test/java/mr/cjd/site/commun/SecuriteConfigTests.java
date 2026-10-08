@@ -45,6 +45,17 @@ class SecuriteConfigTests extends AuthIntegrationTest {
     }
 
     @Test
+    void uneRequeteSansSessionNeCreeAucuneSessionEnBase() {
+        var navigateur = navigateur();
+        navigateur.get("/api/admin/utilisateurs");
+        navigateur.get("/api/auth/moi");
+        navigateur.post("/api/auth/lien", json("email", adresse()));
+
+        assertThat(jdbc.queryForObject("select count(*) from spring_session", Integer.class)).isZero();
+        assertThat(navigateur.cookie("SESSION")).isNull();
+    }
+
+    @Test
     void uneEcritureSansJetonCsrfEstRefusee() {
         assertThat(navigateur().postSansCsrf("/api/auth/lien", json("email", adresse())).statut())
                 .isEqualTo(403);

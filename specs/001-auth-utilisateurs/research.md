@@ -74,4 +74,4 @@ sont à figer à l'implémentation (non vérifiées ici).
   - *Écarts* : le texte du bouton est « Recevoir un lien de connexion » (la tâche T035 disait « Recevoir un lien » : on suit la maquette). Le logo est une image non fournie dans `docs/design/images` sous un nom identifiable : omis pour l'instant, `[À CONFIRMER]`.
   - *Sans maquette* : écran « lien expiré ou déjà utilisé » — texte repris de la spec (« Ce lien a déjà été utilisé ou a expiré. Demandez un nouveau lien. »), `[À CONFIRMER]` ; la page de consommation du lien n'a pas d'écran propre.
   - *À relire pour US2/US3* : écrans « Paramètres » (liste des utilisateurs, `BO-Mobile-Parametres`), mot de passe.
-
+- **Requêtes sans session (US4)** : `NullRequestCache` dans la chaîne de sécurité. Le cache de requêtes par défaut crée une session pour mémoriser la requête refusée (utile aux redirections de formulaire, inutile pour cette API) ; sans cette désactivation, chaque appel non connecté à une route protégée ajoutait une ligne à `spring_session`.

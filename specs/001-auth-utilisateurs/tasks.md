@@ -159,14 +159,14 @@ description: "Tâches de la SPEC 001 — Authentification et gestion des utilisa
 
 ### Tests
 
-- [ ] T054 [P] [US4] Test `test/auth/CompteTests.java` — `laDeconnexionDetruitLaSession()` (US4.1), `changerLeMotDePasseFermeLesAutresSessions()` (US4.2 : la session courante reste ouverte), `uneSessionInactiveTrenteJoursExpire()` (FR-009 : l'expiration est calculée par Spring Session JDBC à partir de `last_access_time` en base, pas par le `Clock` injecté ; le test recule `last_access_time` de 30 jours puis déclenche le nettoyage des sessions expirées et vérifie le 401)
-- [ ] T055 [P] [US4] Test Vitest `admin/auth/session.service.spec.ts` (déconnexion → état vidé, redirection)
+- [x] T054 [P] [US4] Test `test/auth/CompteTests.java` — `laDeconnexionDetruitLaSession()` (US4.1), `changerLeMotDePasseFermeLesAutresSessions()` (US4.2 : la session courante reste ouverte), `uneSessionInactiveTrenteJoursExpire()` (FR-009 : l'expiration est calculée par Spring Session JDBC à partir de `last_access_time` en base, pas par le `Clock` injecté ; le test recule `last_access_time` de 30 jours puis déclenche le nettoyage des sessions expirées et vérifie le 401) — **Réalisé** : 8 tests ; l'expiration est vérifiée en reculant `last_access_time` et `expiry_time` en base de 30 jours (401 puis `cleanUpExpiredSessions()` supprime la ligne) et le maximum d'inactivité est contrôlé à 2 592 000 s ; 29 jours restent valides.
+- [x] T055 [P] [US4] Test Vitest `admin/auth/session.service.spec.ts` (déconnexion → état vidé, redirection) — **Réalisé** : le service injecte le `Router` et revient à `/connexion` même si l'API répond 401 (session déjà fermée).
 
 ### Implementation
 
-- [ ] T056 [US4] Ajouter `POST /api/auth/deconnexion` (204) à `AuthController` et la destruction de la session
-- [ ] T057 [US4] Étendre `PUT /api/auth/moi/mot-de-passe` (T042) pour appeler `RevocationSessions` « sauf la session courante » (T021)
-- [ ] T058 [P] [US4] Ajouter le bouton « Se déconnecter » et l'accès « Mon mot de passe » dans `admin/app.ts` (zones tactiles ≥ 44 px)
+- [x] T056 [US4] Ajouter `POST /api/auth/deconnexion` (204) à `AuthController` et la destruction de la session — **Réalisé** : `SecurityContextLogoutHandler` (session détruite côté serveur) et `CookieClearingLogoutHandler("SESSION")`.
+- [x] T057 [US4] Étendre `PUT /api/auth/moi/mot-de-passe` (T042) pour appeler `RevocationSessions` « sauf la session courante » (T021) — **Réalisé** : le service reçoit l'identifiant de la session courante (`requete.getSession().getId()`) ; les sessions des autres comptes ne sont pas touchées.
+- [x] T058 [P] [US4] Ajouter le bouton « Se déconnecter » et l'accès « Mon mot de passe » dans `admin/app.ts` (zones tactiles ≥ 44 px) — **Réalisé** : la barre du compte est dans la coque `app.ts` : initiales (avec `aria-label` du nom), « Mon mot de passe », « Se déconnecter » ; masquée sur l'écran de connexion.
 
 **Checkpoint**: les 4 stories sont indépendamment fonctionnelles.
 
@@ -222,10 +222,12 @@ Tests en parallèle : T026, T027, T028, T029
 
 ## Notes d'implémentation (MVP : T001 à T036)
 
-- **API** : `./mvnw verify` → 60 tests, 0 échec (dont `ModulesTests`) après US3 (82 tests). **Front** : `ng test admin` → 54 tests, 0 échec.
+- **API** : `./mvnw verify` → 60 tests, 0 échec (dont `ModulesTests`) après US4 (91 tests). **Front** : `ng test admin` → 60 tests, 0 échec.
 - **Vérification manuelle dans Chrome (2026-10-08)** : accueil protégé → redirection vers `/admin/connexion` ; adresse saisie avec majuscules et espaces ; écran « Vérifiez votre boîte e-mail » ; e-mail reçu dans Mailpit (adresse normalisée, lien `…/admin/connexion/lien/<jeton>`) ; ouverture du lien → `/admin/` ; `GET /api/auth/moi` → 200 ; rejeu du lien → 410. Styles calculés conformes aux jetons de la maquette (en-tête `nuit`, fond `sable`, champs 48 px, rayon 12 px).
 - **Formatage** : `./mvnw spotless:apply` échoue avec JDK 25 (`NoSuchMethodError` dans palantir-java-format, antérieur à cette spec) ; le code a été écrit à la main au format palantir mais n'a pas été passé au formateur. À traiter à part (mise à jour de `palantirJavaFormat`).
-- **Reste à faire** : T029 et T049 (E2E Playwright), US4 (T054 à T058), phase 7 (T059 à T066).
+- **Reste à faire** : T029 et T049 (E2E Playwright), phase 7 (T059 à T066).
 - **US2 vérifiée dans Chrome (2026-10-08)** : bascule « Utiliser un mot de passe » ↔ « Recevoir un lien par e-mail » ; « Mot de passe oublié ? » → e-mail « Réinitialisation de votre mot de passe C.J.D. » → lien → `/admin/mot-de-passe` (« au moins 10 caractères » refusé côté client) → mot de passe enregistré → `/admin/` ; mauvais mot de passe et adresse inconnue → même 401 « E-mail ou mot de passe incorrect » ; bonne connexion avec adresse en majuscules/espaces → 200 ; hash stocké `{argon2}$argon2id…` ; journal : `CONNEXION`, `CHANGEMENT_MOT_DE_PASSE`.
 - **US3 vérifiée dans Chrome (2026-10-08)** : administrateur connecté par mot de passe → entrée « Paramètres · Utilisateurs » → liste (« 1 compte ») → invitation d'Oumar Sow (« Invitation envoyée. », liste à 2 comptes) → e-mail « Invitation au backoffice du C.J.D. » (7 jours) → ouverture du lien : connecté comme Éditeur, aucune entrée « Paramètres », URL directe renvoyée à l'accueil avec « Accès réservé aux administrateurs », `GET` et `POST` `/api/admin/utilisateurs` → 403 ; retour administrateur → désactivation d'Oumar avec confirmation (« Ses sessions ouvertes seront fermées immédiatement. ») → « Compte désactivé » ; désactiver le seul administrateur → « Il doit rester au moins un administrateur actif. » ; journal : `INVITATION`, `DESACTIVATION`.
+- **US4 vérifiée dans Chrome (2026-10-08)** : connexion par mot de passe → barre du compte (initiales, « Mon mot de passe » 44 px, « Se déconnecter » 44 px) → « Mon mot de passe » ouvre `/admin/mot-de-passe` → « Se déconnecter » ramène à `/admin/connexion` sans barre ; `GET /api/auth/moi` et `/api/admin/utilisateurs` → 401 ; 0 ligne `spring_session` en base.
+- **Défaut découvert par les tests d'US4** : une requête **sans session** vers une route protégée créait une ligne `spring_session` (le cache de requêtes de Spring Security mémorise la requête refusée pour une redirection que l'API n'utilise pas) : de quoi remplir la table à volonté. Corrigé par un `NullRequestCache` dans `SecuriteConfig`, avec le test `uneRequeteSansSessionNeCreeAucuneSessionEnBase`.
 

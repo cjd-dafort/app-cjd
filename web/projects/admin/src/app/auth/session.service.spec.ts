@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { Moi } from './auth.models';
 import { SessionService } from './session.service';
 
@@ -11,7 +13,7 @@ describe('SessionService', () => {
   let service: SessionService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
     service = TestBed.inject(SessionService);
   });
@@ -80,6 +82,36 @@ describe('SessionService', () => {
     requete.flush(null, { status: 204, statusText: 'No Content' });
     await changement;
     expect(service.utilisateur()?.aMotDePasse).toBe(true);
+  });
+
+  describe('déconnexion', () => {
+    it('détruit la session côté API, vide l\'état et revient à /connexion', async () => {
+      const navigation = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      service.utilisateur.set(moi);
+      service.accesRefuse.set('Accès réservé aux administrateurs');
+
+      const deconnexion = service.deconnecter();
+      const requete = http.expectOne('/api/auth/deconnexion');
+      expect(requete.request.method).toBe('POST');
+      requete.flush(null, { status: 204, statusText: 'No Content' });
+      await deconnexion;
+
+      expect(service.utilisateur()).toBeNull();
+      expect(service.accesRefuse()).toBeNull();
+      expect(navigation).toHaveBeenCalledWith('/connexion');
+    });
+
+    it('vide quand même l\'état si la session était déjà fermée (401)', async () => {
+      const navigation = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      service.utilisateur.set(moi);
+
+      const deconnexion = service.deconnecter();
+      http.expectOne('/api/auth/deconnexion').flush(null, { status: 401, statusText: 'Unauthorized' });
+      await deconnexion;
+
+      expect(service.utilisateur()).toBeNull();
+      expect(navigation).toHaveBeenCalledWith('/connexion');
+    });
   });
 });
 
