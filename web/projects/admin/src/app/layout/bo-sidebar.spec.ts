@@ -85,11 +85,23 @@ describe('BoSidebar', () => {
 
   it('la carte (initiales, nom, rôle) mène à « Mon mot de passe »', async () => {
     const { page } = await create('ADMIN');
-    const card = page.querySelector('a[aria-label="Mon mot de passe"]')!;
+    const card = page.querySelector('a[href="/password"]')!;
     expect(card.getAttribute('href')).toBe('/password');
     expect(card.textContent).toContain('SC');
     expect(card.textContent).toContain('Salou Camara');
     expect(card.textContent).toContain('Administrateur');
+    expect(card.textContent).toContain('Mon mot de passe');
+  });
+
+  it('« Voir le site » ouvre le site public dans un nouvel onglet (FR-007)', async () => {
+    const { page } = await create();
+    const link = Array.from(page.querySelectorAll('a')).find((a) =>
+      a.textContent!.includes('Voir le site'),
+    )!;
+    expect(link.getAttribute('href')).toBe('/');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(link.className).toContain('min-h-11');
   });
 
   it('« Se déconnecter » ferme la session', async () => {

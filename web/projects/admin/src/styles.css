@@ -3,7 +3,7 @@
 
 /* Le bouton « Enregistrer » collant (SPEC 002) ne doit pas masquer le champ qui reçoit le focus (WCAG 2.2, 2.4.11). */
 html {
-  scroll-padding-bottom: 6rem;
+  scroll-padding-bottom: calc(6rem + var(--tabbar-h));
 }
 
 /* Hauteur de la barre d'onglets du téléphone (SPEC 016) : les barres collantes se posent au-dessus. */

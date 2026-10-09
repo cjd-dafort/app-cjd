@@ -6,6 +6,7 @@ import {
   ipFake,
   cleanAccounts,
   verifyAccessibility,
+  openAccountMenu,
 } from './support';
 
 /**
@@ -77,6 +78,7 @@ test("l'administrateur invite un éditeur qui n'accède pas aux paramètres", as
   const pageEditor = await contextEditor.newPage();
   await pageEditor.goto(link);
   await expect(pageEditor).toHaveURL(/\/admin\/$/);
+  await openAccountMenu(pageEditor);
   await expect(pageEditor.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
 
   // --- Il ne voit pas « Paramètres ».

@@ -78,7 +78,7 @@ description: "Tâches de la SPEC 016 — Coque du backoffice"
 - [X] T021 [P] [US2] Test `admin/layout/bo-sidebar.spec.ts` : logo, groupes titrés, entrée active marquée (`aria-current="page"`), pied (initiales, nom, rôle, bouton de déconnexion), zones ≥ 44 px
 - [X] T022 [P] [US2] Test `admin/layout/bo-page-header.spec.ts` : titre `h1`, projection du contenu (actions)
 - [X] T023 [US2] Créer `admin/layout/bo-sidebar.ts` (`bo-sidebar`, `hidden lg:flex`, largeur 264 px, fond `navy`) d'après la planche `BoSidebar`
-- [X] T024 [US2] Créer `admin/layout/bo-page-header.ts` (titre + `<ng-content>`) d'après l'en-tête de `BO-PC-Accueil` ; l'utiliser dans `home-page`, `settings`, `users`, `password`
+- [~] T024 [US2] Créer `admin/layout/bo-page-header.ts` (titre + `<ng-content>`) d'après l'en-tête de `BO-PC-Accueil` ; l'utiliser dans `home-page`, `settings`, `users`, `password`
 - [X] T025 [US2] Test et correction de la bascule : à 1023 / 1024 px (Vitest + `matchMedia` simulé, ou Playwright) la page courante et la saisie d'un formulaire sont conservées (SC-005)
 
 ---
@@ -109,10 +109,10 @@ description: "Tâches de la SPEC 016 — Coque du backoffice"
 
 ## Phase 8: Polish & cross-cutting
 
-- [ ] T032 [P] Parcours Playwright `web/e2e/navigation.spec.ts` : connexion par lien, navigation mobile (Accueil → Plus → Paramètres), navigation PC (menu), déconnexion
+- [~] T032 [P] Parcours Playwright `web/e2e/navigation.spec.ts` (écrit et compilé, NON exécuté : ports 5432/8080 pris par d'autres projets ; à lancer avec la pile de dev) : connexion par lien, navigation mobile (Accueil → Plus → Paramètres), navigation PC (menu), déconnexion
 - [X] T033 [P] Mettre à jour `web/CLAUDE.md` et `docs/specs-input/` si une règle a changé ; mettre à jour `README` de `projects/ui` (nouveaux composants)
-- [ ] T034 Comparer chaque écran de la coque aux planches distantes (390 px et 1440 px) ; consigner les écarts dans `research.md`
-- [ ] T035 `cd web && npm run build && npm test` verts ; lancer les sous-agents `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff et consigner le bilan dans `checklists/revues.md`
+- [X] T034 Comparer chaque écran de la coque aux planches distantes (390 px et 1440 px) ; consigner les écarts dans `research.md`
+- [X] T035 `cd web && npm run build && npm test` verts ; lancer les sous-agents `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff et consigner le bilan dans `checklists/revues.md`
 
 ---
 

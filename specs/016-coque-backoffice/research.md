@@ -41,6 +41,16 @@
 4. Couleurs du menu sombre : jetons ajoutés (`navy-text` #c9d6ec, `navy-muted` #8fa6cc) — contraste ≥ 4,5:1 sur `navy` vérifié ; séparateur `line-soft` #efece3 et fond d'icône `blue-soft` #eaf1fb.
 5. Les données de la maquette (nom « Salou Camara », pastilles « 3 », « 2 ») ne sont pas reprises : tout vient de la session et de l'API.
 
+### Comparaison finale aux planches distantes (T034, version `1791477701-849a`, 2026-10-10)
+
+Planches relues : `BoSidebar`, `BoTabbar`, `BO-Mobile-Plus`, `BO-PC-Accueil`, `BO-Mobile-Accueil`. Comparaison faite sur le code des planches (la pile de dev n'a pas pu tourner : ports 5432 et 8080 pris par d'autres projets), pas par captures.
+
+6. Le menu latéral s'appelle « Menu du backoffice » (la maquette réutilise « Navigation du backoffice » pour le menu et la barre d'onglets) : deux repères de même nom seraient ambigus pour un lecteur d'écran.
+7. « Voir le site » : la maquette le met dans l'en-tête PC (avec la recherche et « Nouvelle action », hors périmètre). La coque (FR-007) le porte dans le pied du menu latéral, au-dessus de la carte de la personne.
+8. Carte de « Plus » : la maquette mène vers « Utilisateurs » ; ici vers « Mon mot de passe » (écart 3).
+9. Groupes « Échanges » et « Finances », pastilles « 1 à confirmer » / « 2 à valider » et onglets Actions / Actualités / Messages : écrans non livrés, donc absents (aucun lien mort).
+10. Aucun autre écart relevé (largeur 264 px, fond `navy`, indicateur or, pastille d'onglet `error`, séparateurs, tailles d'icônes et d'avatars).
+
 ## R-07 — Zone sûre et défilement
 
 **Décision** : `<main>` reçoit `pb-24 lg:pb-0` et la barre d'onglets `pb-[env(safe-area-inset-bottom)]` ; elle est `fixed inset-x-0 bottom-0` sous 1024 px.

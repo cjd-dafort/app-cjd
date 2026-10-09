@@ -31,7 +31,7 @@ import { NavigationService } from './navigation.service';
 
       <nav
         aria-label="Menu du backoffice"
-        class="flex grow flex-col gap-3 overflow-y-auto text-navy-text"
+        class="flex grow flex-col gap-3 overflow-y-auto px-1 text-navy-text"
       >
         @for (group of navigation.sidebarGroups(); track $index) {
           <div class="flex flex-col gap-0.5" role="group" [attr.aria-label]="group.title || null">
@@ -63,17 +63,27 @@ import { NavigationService } from './navigation.service';
         }
       </nav>
 
+      <a
+        href="/"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex min-h-11 items-center gap-2.5 rounded-[10px] px-3 text-[15px] text-navy-text no-underline hover:bg-white/5 hover:text-white"
+      >
+        <ui-icon name="eye" [size]="18" />
+        Voir le site<span class="sr-only"> (nouvel onglet)</span>
+      </a>
+
       @if (session.user(); as user) {
         <div class="flex items-center gap-2.5 rounded-xl bg-white/[0.06] p-3">
           <a
             routerLink="/password"
             class="flex min-h-11 grow items-center gap-2.5 rounded-lg text-navy-text no-underline hover:text-white"
-            aria-label="Mon mot de passe"
           >
             <ui-avatar [initials]="user.initials" [name]="user.name" [size]="36" />
             <span class="flex min-w-0 grow flex-col leading-tight">
               <span class="truncate text-sm font-medium text-white">{{ user.name }}</span>
               <span class="truncate text-[12.5px] text-navy-muted">{{ roleLabel(user.role) }}</span>
+              <span class="sr-only">Mon mot de passe</span>
             </span>
           </a>
           <button
