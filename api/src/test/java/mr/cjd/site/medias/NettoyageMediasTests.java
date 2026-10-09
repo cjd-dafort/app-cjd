@@ -153,4 +153,37 @@ class NettoyageMediasTests extends MediasIntegrationTest {
         assertThat(medias()).as("les deux médias sont traités").isZero();
         assertThat(fichiersStockes()).noneMatch(c -> c.contains(second.toString()));
     }
+
+    @Test
+    void unEchecDeSuppressionDeFichierEstRepris() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeFalse(
+                "root".equals(System.getProperty("user.name")), "root ignore les droits d'écriture des dossiers");
+        photo();
+        nettoyage.executer(debut); // le délai commence
+        var dossiers = fichiersStockes().stream()
+                .map(c -> chemin(c).getParent())
+                .distinct()
+                .toList();
+        var lectureSeule = java.nio.file.attribute.PosixFilePermissions.fromString("r-xr-xr-x");
+        var ecriture = java.nio.file.attribute.PosixFilePermissions.fromString("rwxr-xr-x");
+        for (var dossier : dossiers) {
+            Files.setPosixFilePermissions(dossier, lectureSeule); // la suppression des fichiers va échouer
+        }
+        try {
+            nettoyage.executer(debut.plus(Duration.ofDays(31)));
+        } finally {
+            for (var dossier : dossiers) {
+                Files.setPosixFilePermissions(dossier, ecriture);
+            }
+        }
+
+        // La ligne est partie, les fichiers sont restés : le passage a continué sans erreur.
+        assertThat(medias()).isZero();
+        assertThat(fichiersStockes()).as("fichiers orphelins en attente").isNotEmpty();
+
+        // La nuit suivante (dossiers de nouveau accessibles), le balayage des orphelins les supprime.
+        nettoyage.executer(debut.plus(Duration.ofDays(33)));
+
+        assertThat(fichiersStockes()).isEmpty();
+    }
 }

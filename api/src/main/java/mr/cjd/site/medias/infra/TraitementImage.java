@@ -123,6 +123,10 @@ public class TraitementImage {
                         .asBufferedImage();
             } else {
                 image = ImageIO.read(new ByteArrayInputStream(octets));
+                if (image != null) {
+                    // PNG et WebP : ImageIO ignore l'orientation EXIF, qui sera supprimée plus loin (FR-004).
+                    image = OrientationExif.appliquer(image, OrientationExif.lire(octets, type));
+                }
             }
             if (image == null) {
                 throw ErreursMedias.imageIllisible();

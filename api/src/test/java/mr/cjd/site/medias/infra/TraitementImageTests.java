@@ -219,4 +219,69 @@ class TraitementImageTests {
         // Le permis a été rendu : un travail suivant passe, et un travail imbriqué du même fil ne se bloque pas.
         assertThat(traitement.exclusif(() -> traitement.exclusif(() -> "ok"))).isEqualTo("ok");
     }
+
+    /** Teinte des quatre coins (haut-gauche, haut-droit, bas-gauche, bas-droit) d'une image redressée. */
+    private static java.util.List<String> coins(byte[] octets) throws IOException {
+        var image = lire(octets);
+        int l = image.getWidth();
+        int h = image.getHeight();
+        return java.util.List.of(
+                couleur(image, 10, 10),
+                couleur(image, l - 11, 10),
+                couleur(image, 10, h - 11),
+                couleur(image, l - 11, h - 11));
+    }
+
+    @Test
+    void lesPngEtLesWebpAvecOrientationExifSontRedressesCommeLesJpeg() throws Exception {
+        for (int orientation = 1; orientation <= 8; orientation++) {
+            var source = FabriqueImages.avecRepere(400, 200);
+            var reference = traitement.traiter(
+                    FabriqueImages.jpegAvecExif(source, orientation, false), TypeFichier.JPEG, Emplacement.ACTION);
+            var png = traitement.traiter(
+                    FabriqueImages.pngAvecExif(source, orientation, false), TypeFichier.PNG, Emplacement.ACTION);
+            var webp = traitement.traiter(
+                    FabriqueImages.webpAvecExif(source, orientation, false), TypeFichier.WEBP, Emplacement.ACTION);
+
+            boolean echange = orientation >= 5;
+            for (var traitee : java.util.List.of(png, webp)) {
+                assertThat(traitee.largeur())
+                        .as("largeur, orientation " + orientation)
+                        .isEqualTo(echange ? 200 : 400);
+                assertThat(traitee.hauteur())
+                        .as("hauteur, orientation " + orientation)
+                        .isEqualTo(echange ? 400 : 200);
+                assertThat(coins(traitee.original()))
+                        .as("coins, orientation " + orientation)
+                        .isEqualTo(coins(reference.original()));
+            }
+        }
+    }
+
+    @Test
+    void uneOrientationIllisibleOuAbsenteLaisseLImageTelleQuelle() {
+        var source = FabriqueImages.avecRepere(400, 200);
+        var sansExif = traitement.traiter(FabriqueImages.png(source), TypeFichier.PNG, Emplacement.ACTION);
+        assertThat(sansExif.largeur()).isEqualTo(400);
+
+        // Données d'orientation tronquées ou mensongères : ignorées (orientation normale), jamais une erreur.
+        var png = FabriqueImages.pngAvecExif(source, 6, false);
+        int debut = new String(png, java.nio.charset.StandardCharsets.ISO_8859_1).indexOf("eXIf");
+        assertThat(OrientationExif.lire(png, TypeFichier.PNG)).isEqualTo(6);
+        assertThat(OrientationExif.lire(java.util.Arrays.copyOf(png, debut + 10), TypeFichier.PNG))
+                .as("bloc eXIf coupé")
+                .isEqualTo(1);
+        var tiffMensonger = java.nio.ByteBuffer.allocate(8 + 12 + 8 + 4);
+        tiffMensonger.put(new byte[] {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A});
+        tiffMensonger
+                .putInt(8)
+                .put("eXIf".getBytes())
+                .put(new byte[] {'M', 'M', 0, 42})
+                .putInt(0x7FFFFFF0)
+                .putInt(0);
+        assertThat(OrientationExif.lire(tiffMensonger.array(), TypeFichier.PNG))
+                .as("décalage de l'IFD hors limites")
+                .isEqualTo(1);
+        assertThat(OrientationExif.lire(new byte[] {1, 2, 3}, TypeFichier.WEBP)).isEqualTo(1);
+    }
 }

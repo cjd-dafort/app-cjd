@@ -13,4 +13,5 @@ WORKDIR /app
 COPY --from=build /src/target/cjd-api-*.jar app.jar
 USER cjd
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
+# --enable-native-access : la libwebp native (écriture du WebP, SPEC 003) est chargée par System.load, bientôt bloqué sinon.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "--enable-native-access=ALL-UNNAMED", "-jar", "/app/app.jar"]

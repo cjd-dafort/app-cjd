@@ -177,6 +177,11 @@ public final class FabriqueImages {
 
     /** PNG avec un bloc {@code eXIf} (GPS compris) inséré avant les données d'image. */
     public static byte[] pngAvecExif(BufferedImage image, boolean gps) {
+        return pngAvecExif(image, 1, gps);
+    }
+
+    /** PNG avec un bloc {@code eXIf} portant l'orientation donnée (1 à 8). */
+    public static byte[] pngAvecExif(BufferedImage image, int orientation, boolean gps) {
         var png = png(image);
         var sortie = new ByteArrayOutputStream();
         sortie.write(png, 0, 8); // signature
@@ -186,7 +191,7 @@ public final class FabriqueImages {
             int longueur = ByteBuffer.wrap(png, position, 4).getInt();
             var type = new String(png, position + 4, 4, StandardCharsets.ISO_8859_1);
             if (!insere && type.equals("IDAT")) {
-                sortie.writeBytes(blocPng("eXIf", tiffExif(1, gps)));
+                sortie.writeBytes(blocPng("eXIf", tiffExif(orientation, gps)));
                 insere = true;
             }
             sortie.write(png, position, 12 + longueur);
@@ -197,6 +202,11 @@ public final class FabriqueImages {
 
     /** WebP au format étendu ({@code VP8X}) avec un bloc {@code EXIF} (GPS compris) à la fin. */
     public static byte[] webpAvecExif(BufferedImage image, boolean gps) {
+        return webpAvecExif(image, 1, gps);
+    }
+
+    /** WebP étendu avec un bloc {@code EXIF} portant l'orientation donnée (1 à 8). */
+    public static byte[] webpAvecExif(BufferedImage image, int orientation, boolean gps) {
         var webp = webp(image);
         var corps = ByteBuffer.wrap(webp, 12, webp.length - 12).order(ByteOrder.LITTLE_ENDIAN);
         var chunks = new ArrayList<byte[][]>(); // {identifiant, données}
@@ -234,7 +244,7 @@ public final class FabriqueImages {
         for (var chunk : chunks) {
             sortie.writeBytes(blocWebp(new String(chunk[0], StandardCharsets.ISO_8859_1), chunk[1]));
         }
-        sortie.writeBytes(blocWebp("EXIF", tiffExif(1, gps)));
+        sortie.writeBytes(blocWebp("EXIF", tiffExif(orientation, gps)));
         var entete = ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN);
         entete.put("RIFF".getBytes(StandardCharsets.ISO_8859_1)).putInt(sortie.size() + 4);
         entete.put("WEBP".getBytes(StandardCharsets.ISO_8859_1));
