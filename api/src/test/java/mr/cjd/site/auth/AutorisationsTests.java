@@ -15,10 +15,20 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 class AutorisationsTests extends AuthIntegrationTest {
 
     /**
-     * Routes `/api/admin/**` qu'un éditeur peut atteindre. Vide aujourd'hui : toutes sont réservées à
-     * l'administrateur. Une future spec qui ouvre une route aux éditeurs l'ajoute ici, volontairement.
+     * Routes `/api/admin/**` qu'un éditeur peut atteindre ({id} = un identifiant). Une spec qui ouvre une route aux
+     * éditeurs l'ajoute ici, volontairement. SPEC 003 : les médias sont ouverts aux éditeurs (FR-012).
      */
-    private static final List<String> ROUTES_OUVERTES_AUX_EDITEURS = List.of();
+    private static final List<String> ROUTES_OUVERTES_AUX_EDITEURS = List.of(
+            "POST /api/admin/medias",
+            "GET /api/admin/medias/{id}",
+            "GET /api/admin/medias/{id}/apercu",
+            "PATCH /api/admin/medias/{id}",
+            "DELETE /api/admin/medias/{id}");
+
+    /** « GET /api/admin/medias/<uuid> » devient « GET /api/admin/medias/{id} » pour la comparer à la liste. */
+    private static String modele(Route route) {
+        return route.methode() + " " + route.chemin().replaceAll("[0-9a-f-]{36}", "{id}");
+    }
 
     private record Route(String methode, String chemin) {}
 
@@ -91,7 +101,7 @@ class AutorisationsTests extends AuthIntegrationTest {
     void unEditeurNAtteintAucuneFonctionReserveeALAdministrateur() {
         var editeur = sessionOuverte("EDITEUR");
         for (var route : routesAdmin()) {
-            if (ROUTES_OUVERTES_AUX_EDITEURS.contains(route.methode() + " " + route.chemin())) {
+            if (ROUTES_OUVERTES_AUX_EDITEURS.contains(modele(route))) {
                 continue;
             }
             var reponse = editeur.navigateur().appeler(route.methode(), route.chemin(), "{}");

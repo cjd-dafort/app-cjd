@@ -7,6 +7,9 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Instant;
+import java.util.List;
+import mr.cjd.site.medias.api.CleStockee;
 import mr.cjd.site.medias.api.StockageMedias;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -65,6 +68,32 @@ class StockageMediasFichiers implements StockageMedias {
     public URI urlPublique(String cle) {
         resoudre(cle);
         return URI.create(urlBase + "/" + cle);
+    }
+
+    @Override
+    public List<CleStockee> lister(String prefixe) {
+        if (prefixe == null || prefixe.contains("..") || prefixe.contains("\\") || prefixe.startsWith("/")) {
+            throw new IllegalArgumentException("Préfixe de média invalide : " + prefixe);
+        }
+        try (var parcours = Files.walk(racine)) {
+            return parcours.filter(Files::isRegularFile)
+                    .filter(f -> !f.getFileName().toString().startsWith(".envoi-")) // écriture en cours
+                    .map(f -> racine.relativize(f).toString().replace('\\', '/'))
+                    .filter(cle -> cle.startsWith(prefixe))
+                    .sorted()
+                    .map(cle -> new CleStockee(cle, dateDe(racine.resolve(cle))))
+                    .toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Impossible de lister les médias", e);
+        }
+    }
+
+    private static Instant dateDe(Path fichier) {
+        try {
+            return Files.getLastModifiedTime(fichier).toInstant();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** Refuse toute clé qui sortirait de la racine (« .. », chemin absolu, séparateur Windows, octet nul). */

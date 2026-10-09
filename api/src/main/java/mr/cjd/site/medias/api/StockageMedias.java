@@ -18,4 +18,10 @@ public interface StockageMedias {
     void supprimer(String cle);
 
     URI urlPublique(String cle);
+
+    /**
+     * Les fichiers dont la clé commence par ce préfixe (vide : tout le stockage), triés par clé. Sert au balayage des
+     * fichiers orphelins ; les envois en cours d'écriture n'y figurent pas.
+     */
+    java.util.List<CleStockee> lister(String prefixe);
 }
