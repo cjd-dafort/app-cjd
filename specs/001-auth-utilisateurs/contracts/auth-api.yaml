@@ -14,7 +14,7 @@ servers:
 security:
   - session: []
 paths:
-  /api/auth/lien:
+  /api/auth/link:
     post:
       summary: Demander un lien magique (connexion ou réinitialisation)
       description: |
@@ -25,37 +25,37 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/DemandeLien' }
+            schema: { $ref: '#/components/schemas/LinkRequest' }
       responses:
         '202':
           description: Demande prise en compte
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ReponseNeutre' }
-        '400': { $ref: '#/components/responses/Erreur' }
-        '429': { $ref: '#/components/responses/TropDeDemandes' }
-  /api/auth/lien/{jeton}:
+              schema: { $ref: '#/components/schemas/NeutralResponse' }
+        '400': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/TooDeRequests' }
+  /api/auth/link/{token}:
     post:
       summary: Consommer un lien reçu par e-mail et ouvrir la session
       description: |
-        Appelé par la page Angular `/admin/connexion/lien/{jeton}`. Jeton à usage unique, valable 15 minutes
+        Appelé par la page Angular `/admin/login/link/{token}`. Jeton à usage unique, valable 15 minutes
         (connexion, réinitialisation) ou 7 jours (invitation). Ouvre la session sur l'appareil appelant (clarification 1).
       security: []
       parameters:
-        - { name: jeton, in: path, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' } }
+        - { name: token, in: path, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' } }
       responses:
         '200':
           description: Session ouverte
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ConnexionReussie' }
+              schema: { $ref: '#/components/schemas/LoginSucceeded' }
         '410':
           description: Lien déjà utilisé, expiré ou remplacé ; inviter à demander un nouveau lien
           content:
             application/problem+json:
-              schema: { $ref: '#/components/schemas/Probleme' }
-        '429': { $ref: '#/components/responses/TropDeDemandes' }
-  /api/auth/connexion:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooDeRequests' }
+  /api/auth/login:
     post:
       summary: Se connecter avec e-mail et mot de passe
       description: |
@@ -66,24 +66,24 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/Identifiants' }
+            schema: { $ref: '#/components/schemas/Credentials' }
       responses:
         '200':
           description: Session ouverte
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ConnexionReussie' }
-        '400': { $ref: '#/components/responses/Erreur' }
-        '401': { $ref: '#/components/responses/Identifiants' }
-        '429': { $ref: '#/components/responses/TropDeDemandes' }
+              schema: { $ref: '#/components/schemas/LoginSucceeded' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Credentials' }
+        '429': { $ref: '#/components/responses/TooDeRequests' }
   /api/auth/deconnexion:
     post:
       summary: Se déconnecter
       description: Détruit la session côté serveur et efface le cookie `SESSION`. Ne ferme pas les autres sessions du compte.
       responses:
         '204': { description: Session détruite }
-        '401': { $ref: '#/components/responses/NonConnecte' }
-  /api/auth/moi:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/auth/me:
     get:
       summary: Utilisateur de la session courante
       description: Sert aussi à poser le cookie `XSRF-TOKEN` avant la première écriture.
@@ -92,9 +92,9 @@ paths:
           description: Utilisateur connecté
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Moi' }
-        '401': { $ref: '#/components/responses/NonConnecte' }
-  /api/auth/moi/mot-de-passe:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/auth/me/password:
     put:
       summary: Définir ou changer son mot de passe
       description: Entre 10 et 128 caractères. Ferme les autres sessions de l'utilisateur, la session courante reste ouverte (US4).
@@ -102,12 +102,12 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/NouveauMotDePasse' }
+            schema: { $ref: '#/components/schemas/NewPassword' }
       responses:
-        '204': { description: Mot de passe enregistré, autres sessions fermées }
-        '400': { $ref: '#/components/responses/Erreur' }
-        '401': { $ref: '#/components/responses/NonConnecte' }
-  /api/admin/utilisateurs:
+        '204': { description: Word de passe enregistré, autres sessions fermées }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/admin/users:
     get:
       summary: Lister les utilisateurs (administrateur)
       responses:
@@ -117,12 +117,12 @@ paths:
             application/json:
               schema:
                 type: array
-                items: { $ref: '#/components/schemas/Utilisateur' }
-        '401': { $ref: '#/components/responses/NonConnecte' }
-        '403': { $ref: '#/components/responses/Interdit' }
+                items: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
     post:
       summary: Inviter un membre (administrateur)
-      description: Crée un compte `INVITE` et envoie un e-mail d'invitation valable 7 jours. Journalisé.
+      description: Crée un compte `INVITED` et envoie un e-mail d'invitation valable 7 jours. Journalisé.
       requestBody:
         required: true
         content:
@@ -133,23 +133,23 @@ paths:
           description: Compte créé
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Utilisateur' }
-        '400': { $ref: '#/components/responses/Erreur' }
-        '401': { $ref: '#/components/responses/NonConnecte' }
-        '403': { $ref: '#/components/responses/Interdit' }
+              schema: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '409':
           description: Adresse déjà utilisée
           content:
             application/problem+json:
-              schema: { $ref: '#/components/schemas/Probleme' }
-  /api/admin/utilisateurs/{id}:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/admin/users/{id}:
     patch:
       summary: Modifier le rôle, désactiver, réactiver (administrateur)
       description: |
         Refus (409) si l'action laisserait le système sans administrateur actif (FR-007).
         La désactivation ferme immédiatement les sessions du compte et supprime ses liens non utilisés (US3). Un
         changement de rôle ferme aussi ses sessions (le rôle est copié dans la session à la connexion).
-        La réactivation (`statut: ACTIF`) remet le compte à `ACTIF`, ou à `INVITE` s'il ne s'est jamais connecté (il faut
+        La réactivation (`status: ACTIVE`) remet le compte à `ACTIVE`, ou à `INVITED` s'il ne s'est jamais connecté (il faut
         alors renvoyer l'invitation). Réactiver un compte non désactivé donne 409.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -157,27 +157,27 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/ModificationUtilisateur' }
+            schema: { $ref: '#/components/schemas/UserUpdate' }
       responses:
         '200':
           description: Utilisateur mis à jour
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Utilisateur' }
+              schema: { $ref: '#/components/schemas/User' }
         '400':
-          description: Corps vide, ou statut `INVITE` demandé (non modifiable à la main)
+          description: Corps vide, ou statut `INVITED` demandé (non modifiable à la main)
           content:
             application/problem+json:
-              schema: { $ref: '#/components/schemas/Probleme' }
-        '401': { $ref: '#/components/responses/NonConnecte' }
-        '403': { $ref: '#/components/responses/Interdit' }
-        '404': { $ref: '#/components/responses/Erreur' }
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/Error' }
         '409':
           description: Dernier administrateur actif, ou réactivation d'un compte non désactivé
           content:
             application/problem+json:
-              schema: { $ref: '#/components/schemas/Probleme' }
-  /api/admin/utilisateurs/{id}/invitation:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/admin/users/{id}/invitation:
     post:
       summary: Renvoyer l'invitation d'un compte « Invité » (administrateur)
       description: Génère un nouveau lien de 7 jours et annule l'ancien (clarification 4).
@@ -185,14 +185,14 @@ paths:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         '204': { description: Invitation renvoyée }
-        '401': { $ref: '#/components/responses/NonConnecte' }
-        '403': { $ref: '#/components/responses/Interdit' }
-        '404': { $ref: '#/components/responses/Erreur' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/Error' }
         '409':
           description: Le compte n'est pas au statut « Invité »
           content:
             application/problem+json:
-              schema: { $ref: '#/components/schemas/Probleme' }
+              schema: { $ref: '#/components/schemas/Problem' }
 components:
   securitySchemes:
     session:
@@ -200,108 +200,108 @@ components:
       in: cookie
       name: SESSION
   responses:
-    Erreur:
+    Error:
       description: Requête invalide
       content:
         application/problem+json:
-          schema: { $ref: '#/components/schemas/Probleme' }
-    NonConnecte:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthenticated:
       description: Aucune session valide
       content:
         application/problem+json:
-          schema: { $ref: '#/components/schemas/Probleme' }
-    Interdit:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
       description: Rôle insuffisant (« Accès réservé aux administrateurs »)
       content:
         application/problem+json:
-          schema: { $ref: '#/components/schemas/Probleme' }
-    Identifiants:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Credentials:
       description: E-mail ou mot de passe incorrect
       content:
         application/problem+json:
-          schema: { $ref: '#/components/schemas/Probleme' }
-    TropDeDemandes:
+          schema: { $ref: '#/components/schemas/Problem' }
+    TooDeRequests:
       description: Limite atteinte ; réessayer après le délai indiqué
       headers:
-        Retry-After: { schema: { type: integer, description: secondes } }
+        Retry-After: { schema: { type: integer, description: seconds } }
       content:
         application/problem+json:
-          schema: { $ref: '#/components/schemas/Probleme' }
+          schema: { $ref: '#/components/schemas/Problem' }
   schemas:
-    DemandeLien:
+    LinkRequest:
       type: object
       required: [email]
       properties:
         email: { type: string, format: email, maxLength: 254 }
-        motif: { type: string, enum: [CONNEXION, REINITIALISATION], default: CONNEXION }
-    ReponseNeutre:
+        reason: { type: string, enum: [LOGIN, PASSWORD_RESET], default: LOGIN }
+    NeutralResponse:
       type: object
       properties:
-        message: { type: string, example: Si un compte correspond, un e-mail vient d'être envoyé. }
-    Identifiants:
+        message: { type: string, example: Si un account correspond, un e-mail vient d'être envoyé. }
+    Credentials:
       type: object
-      required: [email, motDePasse]
+      required: [email, password]
       properties:
         email: { type: string, format: email, maxLength: 254 }
-        motDePasse: { type: string, format: password, maxLength: 128 }
-    ConnexionReussie:
+        password: { type: string, format: password, maxLength: 128 }
+    LoginSucceeded:
       type: object
-      required: [utilisateur, destination]
+      required: [user, destination]
       properties:
-        utilisateur: { $ref: '#/components/schemas/Moi' }
+        user: { $ref: '#/components/schemas/Me' }
         destination:
           type: string
-          enum: [TABLEAU_DE_BORD, MOT_DE_PASSE]
+          enum: [DASHBOARD, PASSWORD]
           description: MOT_DE_PASSE après un lien de réinitialisation (US2.4)
-    Moi:
+    Me:
       type: object
-      required: [id, nom, initiales, role]
+      required: [id, name, initials, role]
       properties:
         id: { type: string, format: uuid }
-        nom: { type: string }
-        initiales: { type: string }
+        name: { type: string }
+        initials: { type: string }
         role: { $ref: '#/components/schemas/Role' }
-        aMotDePasse: { type: boolean }
-    NouveauMotDePasse:
+        hasPassword: { type: boolean }
+    NewPassword:
       type: object
-      required: [motDePasse]
+      required: [password]
       properties:
-        motDePasse: { type: string, format: password, minLength: 10, maxLength: 128 }
+        password: { type: string, format: password, minLength: 10, maxLength: 128 }
     Role:
       type: string
-      enum: [ADMIN, EDITEUR]
-    Statut:
+      enum: [ADMIN, EDITOR]
+    Status:
       type: string
-      enum: [INVITE, ACTIF, DESACTIVE]
-    Utilisateur:
+      enum: [INVITED, ACTIVE, DISABLED]
+    User:
       type: object
-      required: [id, nom, email, role, statut, methodeConnexion]
+      required: [id, name, email, role, status, loginMethod]
       properties:
         id: { type: string, format: uuid }
-        nom: { type: string }
-        initiales: { type: string }
+        name: { type: string }
+        initials: { type: string }
         email: { type: string, format: email }
         role: { $ref: '#/components/schemas/Role' }
-        statut: { $ref: '#/components/schemas/Statut' }
-        methodeConnexion: { type: string, enum: [LIEN, MOT_DE_PASSE] }
-        derniereActivite: { type: [string, 'null'], format: date-time }
+        status: { $ref: '#/components/schemas/Status' }
+        loginMethod: { type: string, enum: [LINK, PASSWORD] }
+        lastActivity: { type: [string, 'null'], format: date-time }
     Invitation:
       type: object
-      required: [nom, email, role]
+      required: [name, email, role]
       properties:
-        nom: { type: string, minLength: 1, maxLength: 100 }
+        name: { type: string, minLength: 1, maxLength: 100 }
         email: { type: string, format: email }
         role: { $ref: '#/components/schemas/Role' }
-    ModificationUtilisateur:
+    UserUpdate:
       type: object
       minProperties: 1
       properties:
         role: { $ref: '#/components/schemas/Role' }
-        statut:
+        status:
           type: string
-          enum: [ACTIF, DESACTIVE]
+          enum: [ACTIVE, DISABLED]
           description: ACTIF = réactivation ; DESACTIVE = désactivation
-    Probleme:
+    Problem:
       type: object
       description: RFC 9457
       properties:
@@ -309,10 +309,10 @@ components:
         title: { type: string }
         status: { type: integer }
         detail: { type: string }
-        erreurs:
+        errors:
           type: array
           items:
             type: object
             properties:
-              champ: { type: string }
+              field: { type: string }
               message: { type: string }

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Backoffice — Caisse (PC)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F4F2EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-decoration:none}
+::selection{background:#F5B400;color:#0A2A5E}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+.num{font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:#475467}
+.lbl{font-size:14px;font-weight:500;color:#344054}
+.card{background:#ffffff;border:1px solid #E4E0D4;border-radius:18px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.ok{background:#ECFDF3;color:#067647}.warn{background:#FFFAEB;color:#B54708}.err{background:#FEF3F2;color:#B42318}.neutre{background:#EEF0F3;color:#344054}
+.btn{height:44px;padding:0 16px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:1.5px solid #D5D0C2;background:#ffffff;color:#0A2A5E;white-space:nowrap}
+.btn-p{background:#0A2A5E;border-color:#0A2A5E;color:#ffffff;font-weight:600}
+.btn-g{background:#F5B400;border-color:#F5B400;color:#0A2A5E;font-weight:700}
+.sel{height:40px;border-radius:10px;border:1.5px solid #7A7466;padding:0 12px;font-family:inherit;font-size:14.5px;background:#ffffff;color:#0B1B33}
+.sh{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #EFECE3}
+th{font-size:13px;font-weight:500;color:#475467;text-align:start;padding:10px 12px;white-space:nowrap}
+td{padding:10px 12px;font-size:14.5px;vertical-align:middle;border-top:1px solid #EFECE3}
+
+.kpi{background:#ffffff;border:1px solid #E4E0D4;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.aside-card{background:#ffffff;border:1px solid #E4E0D4;border-radius:18px;display:flex;flex-direction:column}
+
+</style>
+</helmet>
+<div style="width: 1440px; height: 1080px; display: grid; grid-template-columns: 264px minmax(0, 1fr); background: #F4F2EC; overflow: hidden">
+<dc-import name="BoSidebar" active="caisse" h="1080" hint-size="264px,1080px"></dc-import>
+<div style="display: flex; flex-direction: column; min-width: 0">
+<header style="padding: 20px 32px 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; border-bottom: 1px solid #E4E0D4">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px">Caisse</h1><span class="hint">Exercice 2026-2027 · visible par le trésorier et les administrateurs</span></div>
+<div style="display: flex; gap: 8px; align-items: center"><button class="btn"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-3-3M20 16H6l3 3"></path></svg>Transfert</button><button class="btn btn-p"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>Recette</button><button class="btn btn-g"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path></svg>Dépense</button></div>
+</header>
+<main style="padding: 20px 32px; display: flex; flex-direction: column; gap: 18px; min-height: 0">
+<div style="display: grid; grid-template-columns: 1.35fr repeat(4, minmax(0, 1fr)); gap: 12px">
+<div class="kpi" style="background: #0A2A5E; border-color: #0A2A5E; color: #ffffff"><span style="font-size: 13.5px; color: #C9D6EC">Disponible au total</span><span class="num" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 30px; line-height: 1.1">217 950 <span style="font-size: 15px; color: #C9D6EC">MRU</span></span><span style="font-size: 13px; color: #C9D6EC">Octobre : <span class="num" style="color: #ffffff; font-weight: 600">+62 500</span> / <span class="num" style="color: #ffffff; font-weight: 600">−28 900</span></span></div>
+<sc-for list="{{comptes}}" as="c" hint-placeholder-count="4">
+<div class="kpi"><span style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #344054; font-weight: 500"><span style="{{c.puce}}"></span>{{c.nom}}</span><span class="num" style="font-weight: 700; font-size: 22px">{{c.solde}} <span style="font-size: 13px; font-weight: 500; color: #475467">MRU</span></span><span style="font-size: 12.5px; color: #475467">{{c.note}}</span></div>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start">
+<section class="card" aria-labelledby="jr" style="overflow: hidden">
+<div class="sh" style="flex-wrap: wrap"><h2 id="jr" style="margin: 0; font-size: 17px; font-weight: 600">Opérations</h2><button class="btn" style="height: 40px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Exporter en Excel</button>
+<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; width: 100%">
+<select class="sel" aria-label="Période"><option>Octobre 2026</option></select>
+<select class="sel" aria-label="Compte"><option>Tous les comptes</option></select>
+<select class="sel" aria-label="Catégorie"><option>Toutes catégories</option></select>
+<select class="sel" aria-label="Statut"><option>Tous statuts</option></select>
+</div></div>
+<table style="width: 100%; border-collapse: collapse">
+<thead><tr><th style="padding-left: 20px">Date</th><th>Libellé</th><th>Catégorie · compte</th><th style="text-align: end">Montant (MRU)</th><th>Statut</th><th style="padding-right: 20px"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Justificatif</span></th></tr></thead>
+<tbody>
+<sc-for list="{{ops}}" as="o" hint-placeholder-count="9">
+<tr style="{{o.rowStyle}}">
+<td class="num" style="padding-left: 20px; white-space: nowrap; color: #475467; width: 64px">{{o.date}}</td>
+<td><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">{{o.libelle}}</span><span style="font-size: 13px; color: #475467">{{o.tiers}}</span></span></td>
+<td style="white-space: nowrap"><span style="display: flex; flex-direction: column; gap: 2px"><span>{{o.cat}}</span><span style="font-size: 13px; color: #475467">{{o.compte}}</span></span></td>
+<td class="num" style="{{o.mStyle}}">{{o.montant}}</td>
+<td><span class="pill" style="{{o.pStyle}}">{{o.statut}}</span></td>
+<td style="padding-right: 20px; color: #475467"><sc-if value="{{o.pj}}" hint-placeholder-val="{{ true }}"><svg role="img" aria-label="Justificatif joint" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7"></path></svg></sc-if></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+<div style="padding: 12px 20px; display: flex; justify-content: space-between; border-top: 1px solid #EFECE3; background: #FAF9F5; font-size: 14px"><span class="hint">9 opérations · octobre 2026</span><span class="num"><span style="color: #475467">Solde du mois</span> <strong style="font-weight: 700">+33 600 MRU</strong></span></div>
+</section>
+
+<aside style="display: flex; flex-direction: column; gap: 14px">
+<section class="aside-card" aria-labelledby="av">
+<div class="sh" style="padding: 14px 16px"><h2 id="av" style="margin: 0; font-size: 16px; font-weight: 600">À valider</h2><span class="pill warn">2 · 20 500 MRU</span></div>
+<sc-for list="{{aValider}}" as="v" hint-placeholder-count="2">
+<div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid #EFECE3">
+<div style="display: flex; justify-content: space-between; gap: 10px"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 14.5px">{{v.libelle}}</span><span class="hint">{{v.meta}}</span></span><span class="num" style="font-weight: 700; white-space: nowrap">{{v.montant}}</span></div>
+<div style="display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 6px"><button class="btn" style="height: 38px; padding: 0 10px; font-size: 14px">Pièce</button><button class="btn" style="height: 38px; padding: 0 10px; font-size: 14px; color: #B42318; border-color: #F4C7C3">Refuser</button><a href="BO-Mobile-Validation.dc.html" class="btn btn-p" style="height: 38px; padding: 0 10px; font-size: 14px">Valider</a></div>
+</div>
+</sc-for>
+<p class="hint" style="margin: 0; padding: 12px 16px">Seuil : 5 000 MRU · validation par un administrateur différent de l’auteur.</p>
+</section>
+
+<section class="aside-card" aria-labelledby="cl" style="padding: 16px; gap: 10px">
+<h2 id="cl" style="margin: 0; font-size: 16px; font-weight: 600">Clôture de septembre</h2>
+<span style="font-size: 14px; color: #344054; line-height: 1.5">41 opérations, toutes validées. Contrôle des espèces le 30 sept. : <strong style="font-weight: 600">écart 0 MRU</strong>.</span>
+<button class="btn" style="align-self: flex-start"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10V8a6 6 0 1 1 12 0v2M5 10h14v10H5z"></path></svg>Clôturer septembre</button>
+</section>
+
+<section class="aside-card" aria-labelledby="ct" style="padding: 16px; gap: 10px">
+<h2 id="ct" style="margin: 0; font-size: 16px; font-weight: 600">Contrôle de caisse</h2>
+<span style="font-size: 14px; color: #344054; line-height: 1.5">Comptez les espèces et comparez avec le solde théorique (18 400 MRU).</span>
+<button class="btn" style="align-self: flex-start">Compter les espèces</button>
+</section>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const f = (n) => n.toLocaleString("fr-FR");
+    const puce = (c) => "width: 10px; height: 10px; border-radius: 3px; background: " + c;
+    const C = [["Espèces", 18400, "Compté le 30 sept.", "#0A2A5E"], ["Bankily", 112550, "Mobile money", "#1654A6"], ["Masrvi", 45000, "Mobile money", "#C98700"], ["Compte bancaire", 42000, "[Banque à confirmer]", "#B0466E"]];
+    const ST = { ok: ["Validée", "background: #ECFDF3; color: #067647"], enr: ["Enregistrée", "background: #EEF0F3; color: #344054"], av: ["À valider", "background: #FFFAEB; color: #B54708"] };
+    const O = [
+      ["07/10", "Cahiers et stylos — cours de vacances", "Librairie [nom]", "Cours et fournitures", "Espèces", -8500, "av", "📎"],
+      ["06/10", "Don — diaspora", "Anonyme", "Dons", "Bankily", 25000, "enr", "📎"],
+      ["05/10", "Cotisations d’octobre", "6 membres · reçus envoyés", "Cotisations", "Espèces", 3000, "enr", ""],
+      ["04/10", "Location salle — journée d’orientation", "[Propriétaire]", "Fonctionnement", "Bankily", -12000, "av", "📎"],
+      ["04/10", "Taxi des enseignants", "—", "Transport", "Espèces", -1200, "enr", "📎"],
+      ["03/10", "Subvention — cours du bac 2026-2027", "AJDD · 1re tranche", "Subventions", "Compte bancaire", 30000, "enr", "📎"],
+      ["02/10", "Dons — collecte WhatsApp", "12 donateurs", "Dons", "Masrvi", 4500, "enr", "📎"],
+      ["01/10", "Retrait Bankily → Espèces", "Transfert", "—", "Bankily → Espèces", 20000, "ok", "📎", true],
+      ["01/10", "Frais de retrait", "Bankily", "Frais financiers", "Bankily", -100, "enr", "📎"]
+    ];
+    return {
+      comptes: C.map(([nom, s, note, c]) => ({ nom, solde: f(s), note, puce: puce(c) })),
+      ops: O.map(([date, libelle, tiers, cat, compte, m, st, j, tr]) => ({
+        date, libelle, tiers, cat, compte, pj: !!j,
+        statut: ST[st][0], pStyle: ST[st][1],
+        rowStyle: st === "av" ? "background: #FFFCF5" : "",
+        montant: tr ? "↔ " + f(m) : (m > 0 ? "+" : "−") + f(Math.abs(m)),
+        mStyle: "text-align: end; white-space: nowrap; font-weight: 600; color: " + (tr ? "#475467" : (m > 0 ? "#067647" : "#0B1B33"))
+      })),
+      aValider: [
+        { libelle: "Cahiers et stylos — cours de vacances", meta: "Espèces · saisie par Dialla, aujourd’hui", montant: "8 500" },
+        { libelle: "Location salle — journée d’orientation", meta: "Bankily · saisie par Dialla, 4 oct.", montant: "12 000" }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

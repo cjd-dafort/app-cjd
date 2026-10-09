@@ -21,7 +21,7 @@ spring:
       max-request-size: 16MB
   cache:
     type: caffeine
-    cache-names: parametres-public,accroche-public   # vidés après chaque enregistrement de paramètres (SPEC 002, R-04) et chaque publication de l'accroche (SPEC 004, R-09)
+    cache-names: settings-public,hero-public   # vidés après chaque enregistrement de paramètres (SPEC 002, R-04) et chaque publication de l'accroche (SPEC 004, R-09)
     caffeine:
       spec: expireAfterWrite=30s     # borne la durée d'une valeur périmée si une lecture croise un enregistrement
   session:
@@ -66,28 +66,28 @@ management:
 cjd:
   site-url: ${CJD_SITE_URL:http://localhost:4200}
   admin-url: ${CJD_ADMIN_URL:http://localhost:4300/admin}   # base des liens des e-mails d'authentification
-  expediteur: ${CJD_EXPEDITEUR:noreply@cjd.example.test}
+  sender: ${CJD_SENDER:noreply@cjd.example.test}
   auth:
-    duree-lien-connexion: 15m
-    duree-invitation: 7d
-    echecs-max: 5
-    liens-max: 3
-    fenetre-limite: 15m
-    liens-ip-max: 20          # demandes de lien par IP et par fenêtre
-    ouvertures-ip-max: 30     # ouvertures de lien par IP et par fenêtre
-    entrees-max: 10000        # taille maximale de la table des compteurs (éviction du plus ancien)
-    hachages-simultanes: 4    # connexions par mot de passe vérifiées en même temps (Argon2 coûte ~16 Mo chacune)
-    pas-derniere-activite: 5m
-  apercu:
-    duree: 10m                       # validité d'un lien d'aperçu de l'accroche (SPEC 004, R-04)
-    secret: ${CJD_APERCU_SECRET:}    # clé de signature (>= 32 octets) ; jamais de valeur par défaut (R-05)
-  medias:
-    racine: ${CJD_MEDIAS_RACINE:./data/media}
-    url-base: ${CJD_MEDIAS_URL_BASE:/media}   # préfixe public des médias (servi par Caddy, ADR-0003)
-    servir-localement: ${CJD_MEDIAS_SERVIR:false}   # développement seulement : l'API sert /media (Caddy le fait en production)
+    duration-link-login: 15m
+    duration-invitation: 7d
+    failures-max: 5
+    links-max: 3
+    window-limit: 15m
+    links-ip-max: 20          # demandes de lien par IP et par fenêtre
+    openings-ip-max: 30     # ouvertures de lien par IP et par fenêtre
+    entries-max: 10000        # taille maximale de la table des compteurs (éviction du plus ancien)
+    hashes-concurrent: 4    # connexions par mot de passe vérifiées en même temps (Argon2 coûte ~16 Mo chacune)
+    last-activity-interval: 5m
+  preview:
+    duration: 10m                       # validité d'un lien d'aperçu de l'accroche (SPEC 004, R-04)
+    secret: ${CJD_PREVIEW_SECRET:}    # clé de signature (>= 32 octets) ; jamais de valeur par défaut (R-05)
+  media:
+    root: ${CJD_MEDIA_ROOT:./data/media}
+    url-base: ${CJD_MEDIA_URL_BASE:/media}   # préfixe public des médias (servi par Caddy, ADR-0003)
+    serve-locally: ${CJD_MEDIA_SERVE:false}   # développement seulement : l'API sert /media (Caddy le fait en production)
     pixels-max: 40000000      # au-delà : image refusée avant décodage (mémoire du tas, R-06)
-    qualite-webp: 75
-    qualite-jpeg: 78
-    qualite-original: 95
-    delai-nettoyage: 30d      # un média sans usage est supprimé après ce délai (FR-016)
-    envois-par-minute: 20     # par utilisateur
+    quality-webp: 75
+    quality-jpeg: 78
+    quality-original: 95
+    delay-cleanup: 30d      # un média sans usage est supprimé après ce délai (FR-016)
+    uploads-by-minute: 20     # par utilisateur

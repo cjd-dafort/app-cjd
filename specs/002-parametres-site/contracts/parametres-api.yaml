@@ -4,18 +4,18 @@ info:
   version: 0.1.0
   description: |
     Contrat de la SPEC 002. Mêmes conventions que la SPEC 001 : sessions serveur (cookie `SESSION`), CSRF par
-    `X-XSRF-TOKEN`, erreurs RFC 9457 en français avec `erreurs[]` par champ. Toute route `/api/admin/**` répond 401
+    `X-XSRF-TOKEN`, erreurs RFC 9457 en français avec `errors[]` par champ. Toute route `/api/admin/**` répond 401
     sans session et 403 pour un Éditeur (ici, toutes les routes admin sont réservées à l'administrateur).
 servers:
   - url: /
 paths:
-  /api/public/parametres:
+  /api/public/settings:
     get:
       summary: Paramètres publics, dans une langue
       description: |
         Sans session. `Cache-Control: public, max-age=30`. Contient uniquement les paramètres publics (jamais
-        `email_destinataire_messages`). Un paramètre facultatif vide est omis ; un paramètre obligatoire vide
-        porte son `repere`.
+        `messages_recipient_email`). Un paramètre facultatif vide est omis ; un paramètre obligatoire vide
+        porte son `placeholder`.
       security: []
       parameters:
         - { name: lang, in: query, required: true, schema: { type: string, enum: [fr, ar] } }
@@ -24,9 +24,9 @@ paths:
           description: Paramètres publics
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ParametresPublics' }
-        '400': { $ref: '#/components/responses/Probleme' }
-  /api/admin/parametres:
+              schema: { $ref: '#/components/schemas/PublicSettings' }
+        '400': { $ref: '#/components/responses/Problem' }
+  /api/admin/settings:
     get:
       summary: Tous les paramètres, groupés, avec le compteur « à compléter »
       security: [{ session: [] }]
@@ -35,14 +35,14 @@ paths:
           description: Paramètres
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ParametresAdmin' }
-        '401': { $ref: '#/components/responses/Probleme' }
-        '403': { $ref: '#/components/responses/Probleme' }
+              schema: { $ref: '#/components/schemas/AdminSettings' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
     put:
       summary: Enregistrer un lot de valeurs (atomique)
       description: |
         Ne contient que les clés modifiées. `null` ou chaîne vide = vider le paramètre. Les valeurs sont
-        normalisées (FR-007, FR-008). Si une clé est invalide, rien n'est écrit : 422 et `erreurs[]`.
+        normalisées (FR-007, FR-008). Si une clé est invalide, rien n'est écrit : 422 et `errors[]`.
         La clé `logo` est refusée ici, même vide ou `null` (utiliser `/logo`). Une entrée de journal par champ réellement modifié.
         Les avertissements (domaine incohérent) ne bloquent pas.
       security: [{ session: [] }]
@@ -50,21 +50,21 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/LotValeurs' }
+            schema: { $ref: '#/components/schemas/ValueBatch' }
       responses:
         '200':
           description: Enregistré
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ResultatEnregistrement' }
-        '401': { $ref: '#/components/responses/Probleme' }
-        '403': { $ref: '#/components/responses/Probleme' }
-        '422': { $ref: '#/components/responses/Probleme' }
-  /api/admin/parametres/logo:
+              schema: { $ref: '#/components/schemas/SaveResult' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /api/admin/settings/logo:
     post:
       summary: Téléverser le logo (remplace l'actuel)
       description: |
-        Multipart, champ `fichier`, 2 Mo maximum, PNG ou JPEG (type réel vérifié), 16 millions de pixels
+        Multipart, champ `file`, 2 Mo maximum, PNG ou JPEG (type réel vérifié), 16 millions de pixels
         au plus, réencodé en PNG, 1024 px maximum. En cas de refus, le logo actuel est conservé.
       security: [{ session: [] }]
       requestBody:
@@ -73,20 +73,20 @@ paths:
           multipart/form-data:
             schema:
               type: object
-              required: [fichier]
+              required: [file]
               properties:
-                fichier: { type: string, format: binary }
+                file: { type: string, format: binary }
       responses:
         '200':
           description: Logo remplacé
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ParametreAdmin' }
-        '401': { $ref: '#/components/responses/Probleme' }
-        '403': { $ref: '#/components/responses/Probleme' }
-        '413': { $ref: '#/components/responses/Probleme' }
-        '422': { $ref: '#/components/responses/Probleme' }
-  /api/admin/parametres/resume:
+              schema: { $ref: '#/components/schemas/AdminSetting' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /api/admin/settings/summary:
     get:
       summary: Nombre de champs obligatoires à compléter
       description: Pour l'en-tête et le tableau de bord (FR-005).
@@ -98,106 +98,106 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [champsACompleter]
+                required: [fieldsToComplete]
                 properties:
-                  champsACompleter: { type: integer, minimum: 0 }
-        '401': { $ref: '#/components/responses/Probleme' }
-        '403': { $ref: '#/components/responses/Probleme' }
+                  fieldsToComplete: { type: integer, minimum: 0 }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: SESSION }
   responses:
-    Probleme:
+    Problem:
       description: Erreur (RFC 9457)
       content:
         application/problem+json:
-          schema: { $ref: '#/components/schemas/Probleme' }
+          schema: { $ref: '#/components/schemas/Problem' }
   schemas:
-    Probleme:
+    Problem:
       type: object
       required: [title, status]
       properties:
         title: { type: string }
         status: { type: integer }
         detail: { type: string }
-        erreurs:
+        errors:
           type: array
           items:
             type: object
-            required: [champ, message]
+            required: [field, message]
             properties:
-              champ: { type: string, description: Clé du paramètre }
+              field: { type: string, description: Clé du paramètre }
               message: { type: string, examples: ["Le numéro doit contenir 8 chiffres"] }
-    ParametresPublics:
+    PublicSettings:
       type: object
-      required: [parametres]
+      required: [settings]
       properties:
-        parametres:
+        settings:
           type: object
           description: |
-            Clés publiques résolues dans la langue demandée. Clés de la réponse publique : `don_bankily`,
-            `don_masrvi`, `don_beneficiaire`, `tel_principal`, `tel_secondaire`, `email_public`, `siege`
-            (depuis `siege_fr` / `siege_ar`), `nom` (depuis `nom_fr` / `nom_ar`), `recepisse`, `date_creation`,
-            `logo`, `facebook`, `linkedin`, `youtube`. `email_destinataire_messages` n'y figure jamais.
-          additionalProperties: { $ref: '#/components/schemas/ValeurPublique' }
-    ValeurPublique:
+            Clés publiques résolues dans la langue demandée. Clés de la réponse publique : `donation_bankily`,
+            `donation_masrvi`, `donation_beneficiary`, `main_phone`, `secondary_phone`, `email_public`, `headquarters`
+            (depuis `headquarters_fr` / `headquarters_ar`), `name` (depuis `name_fr` / `name_ar`), `registration_receipt`, `creation_date`,
+            `logo`, `facebook`, `linkedin`, `youtube`. `messages_recipient_email` n'y figure jamais.
+          additionalProperties: { $ref: '#/components/schemas/PublicValue' }
+    PublicValue:
       type: object
-      description: Exactement une des deux formes (`valeur` ou `repere`).
+      description: Exactement une des deux formes (`value` ou `placeholder`).
       properties:
-        valeur: { type: string, description: Valeur normalisée (8 chiffres, URL, texte, date ISO, URL du logo) }
-        affichage: { type: string, description: Forme groupée `XX XX XX XX` pour les téléphones }
-        repere: { type: string, examples: ["[NUMÉRO BANKILY]"] }
-    ParametresAdmin:
+        value: { type: string, description: Value normalisée (8 digits, URL, text, date ISO, URL du logo) }
+        display: { type: string, description: Shape groupée `XX XX XX XX` forLocale les téléphones }
+        placeholder: { type: string, examples: ["[NUMÉRO BANKILY]"] }
+    AdminSettings:
       type: object
-      required: [groupes, champsACompleter]
+      required: [groups, fieldsToComplete]
       properties:
-        champsACompleter: { type: integer, minimum: 0 }
-        groupes:
+        fieldsToComplete: { type: integer, minimum: 0 }
+        groups:
           type: array
           items:
             type: object
-            required: [groupe, parametres]
+            required: [group, settings]
             properties:
-              groupe: { type: string, enum: [DONS, CONTACT, ASSOCIATION, RESEAUX] }
-              parametres:
+              group: { type: string, enum: [DONATIONS, CONTACT, ASSOCIATION, SOCIAL] }
+              settings:
                 type: array
-                items: { $ref: '#/components/schemas/ParametreAdmin' }
-    ParametreAdmin:
+                items: { $ref: '#/components/schemas/AdminSetting' }
+    AdminSetting:
       type: object
-      required: [cle, type, obligatoire, repere, aCompleter]
+      required: [key, type, required, placeholder, toComplete]
       properties:
-        cle: { type: string }
-        type: { type: string, enum: [TELEPHONE, EMAIL, URL, TEXTE, DATE, IMAGE] }
-        obligatoire: { type: boolean }
-        sensible: { type: boolean }
-        valeur: { type: [string, "null"] }
-        affichage: { type: [string, "null"] }
-        repere: { type: string }
-        aCompleter: { type: boolean }
-        modifiePar: { type: [string, "null"], description: Nom de l'utilisateur }
-        modifieLe: { type: [string, "null"], format: date-time }
-    LotValeurs:
+        key: { type: string }
+        type: { type: string, enum: [PHONE, EMAIL, URL, TEXT, DATE, IMAGE] }
+        required: { type: boolean }
+        sensitive: { type: boolean }
+        value: { type: [string, "null"] }
+        display: { type: [string, "null"] }
+        placeholder: { type: string }
+        toComplete: { type: boolean }
+        updatedBy: { type: [string, "null"], description: Name de l'user }
+        updatedAt: { type: [string, "null"], format: date-time }
+    ValueBatch:
       type: object
-      required: [valeurs]
+      required: [values]
       properties:
-        valeurs:
+        values:
           type: object
           minProperties: 1
           additionalProperties: { type: [string, "null"] }
-    ResultatEnregistrement:
+    SaveResult:
       type: object
-      required: [parametres, champsACompleter, avertissements]
+      required: [settings, fieldsToComplete, warnings]
       properties:
-        parametres:
+        settings:
           type: array
           description: Paramètres modifiés, à l'état enregistré
-          items: { $ref: '#/components/schemas/ParametreAdmin' }
-        champsACompleter: { type: integer, minimum: 0 }
-        avertissements:
+          items: { $ref: '#/components/schemas/AdminSetting' }
+        fieldsToComplete: { type: integer, minimum: 0 }
+        warnings:
           type: array
           items:
             type: object
-            required: [champ, message]
+            required: [field, message]
             properties:
-              champ: { type: string }
+              field: { type: string }
               message: { type: string }

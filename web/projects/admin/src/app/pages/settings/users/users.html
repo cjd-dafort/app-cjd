@@ -1,0 +1,215 @@
+<main class="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
+  <a routerLink="/" class="flex min-h-11 items-center gap-1 text-[15px] font-semibold text-blue">
+    <span aria-hidden="true">←</span> Retour
+  </a>
+
+  <section aria-labelledby="title-users" class="rounded-card border border-line bg-white pb-2">
+    <h1 id="title-users" class="px-4 pt-4 font-heading text-[20px] font-extrabold text-ink">
+      Utilisateurs <span class="text-sm font-normal text-gray">{{ count() }}</span>
+    </h1>
+
+    <!-- Régions annoncées présentes en permanence : seul leur contenu change (sinon certains lecteurs les manquent). -->
+    <div role="status" class="mx-4 mt-3 empty:hidden">
+      @if (message(); as text) {
+        <p class="rounded-field bg-success-bg p-3 text-sm text-success">{{ text }}</p>
+      } @else if (loading()) {
+        <p class="text-gray">Chargement…</p>
+      }
+    </div>
+    <div role="alert" class="mx-4 mt-3 empty:hidden">
+      @if (error(); as text) {
+        <p class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
+      }
+    </div>
+
+    @if (!loading()) {
+      <ul class="mt-2 list-none p-0">
+        @for (u of users(); track u.id) {
+          <li class="border-t border-line">
+            <button
+              type="button"
+              [id]="'line-' + u.id"
+              class="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-start"
+              [attr.aria-expanded]="open() === u.id"
+              [attr.aria-controls]="open() === u.id ? 'actions-' + u.id : null"
+              (click)="toggleLine(u.id)"
+            >
+              <span
+                aria-hidden="true"
+                class="flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-bold"
+                [class]="classAvatar(u)"
+                >{{ u.initials }}</span
+              >
+              <span class="flex grow flex-col gap-0.5">
+                <span class="text-[15px] font-medium text-ink">{{ u.name }}</span>
+                <span class="text-sm text-gray">{{ meta(u) }}</span>
+              </span>
+              <span
+                class="rounded-full px-2.5 py-1 text-xs font-semibold"
+                [class]="u.role === 'ADMIN' ? 'bg-navy text-white' : 'bg-blue/10 text-blue'"
+                >{{ labelRole(u.role) }}</span
+              >
+            </button>
+
+            @if (open() === u.id) {
+              <div [id]="'actions-' + u.id" class="flex flex-col gap-1 px-4 pb-3">
+                <p class="text-sm text-gray">{{ u.email }}</p>
+
+                @if (aConfirm()?.id === u.id) {
+                  <div
+                    role="alertdialog"
+                    [attr.aria-labelledby]="'confirmation-title-' + u.id"
+                    [attr.aria-describedby]="'confirmation-text-' + u.id"
+                    class="flex flex-col gap-2 rounded-field border border-warning bg-warning-bg p-3"
+                    (keydown.escape)="cancel()"
+                  >
+                    <p [id]="'confirmation-title-' + u.id" class="font-medium text-ink">
+                      Désactiver {{ u.name }} ?
+                    </p>
+                    <p [id]="'confirmation-text-' + u.id" class="text-sm text-gray">
+                      Ses sessions ouvertes seront fermées immédiatement.
+                    </p>
+                    <div class="flex gap-2">
+                      <button
+                        type="button"
+                        class="min-h-11 grow rounded-field bg-error px-3 font-semibold text-white"
+                        [attr.aria-disabled]="enCours() ? 'true' : null"
+                        (click)="confirmDeactivation()"
+                      >
+                        Désactiver
+                      </button>
+                      <button
+                        type="button"
+                        id="cancel-deactivation"
+                        class="min-h-11 grow rounded-field border border-field bg-white px-3 font-semibold text-navy"
+                        (click)="cancel()"
+                      >
+                        Annuler
+                      </button>
+                    </div>
+                  </div>
+                } @else {
+                  @if (u.status === 'INVITED') {
+                    <button
+                      type="button"
+                      class="flex min-h-11 items-center text-start font-semibold text-blue"
+                      [attr.aria-disabled]="enCours() ? 'true' : null"
+                      (click)="returnValue(u)"
+                    >
+                      Renvoyer l’invitation
+                    </button>
+                  }
+                  @if (u.status !== 'DISABLED') {
+                    <button
+                      type="button"
+                      class="flex min-h-11 items-center text-start font-semibold text-blue"
+                      [attr.aria-disabled]="enCours() ? 'true' : null"
+                      (click)="changeRole(u)"
+                    >
+                      {{ u.role === 'ADMIN' ? 'Passer en éditeur' : 'Passer en administrateur' }}
+                    </button>
+                    <button
+                      type="button"
+                      [id]="'disable-' + u.id"
+                      class="flex min-h-11 items-center text-start font-semibold text-error"
+                      [attr.aria-disabled]="enCours() ? 'true' : null"
+                      (click)="requestDeactivation(u)"
+                    >
+                      Désactiver le compte
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      class="flex min-h-11 items-center text-start font-semibold text-blue"
+                      [attr.aria-disabled]="enCours() ? 'true' : null"
+                      (click)="reactivate(u)"
+                    >
+                      Réactiver le compte
+                    </button>
+                  }
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (formOpen()) {
+        <form
+          id="form-invitation"
+          class="mx-4 mt-2 flex flex-col gap-3 border-t border-line pt-4"
+          novalidate
+          (submit)="invite($event)"
+        >
+          <div class="flex flex-col gap-1.5">
+            <label for="invited-name" class="font-medium text-gray">Nom</label>
+            <input
+              id="invited-name"
+              name="name"
+              type="text"
+              autocomplete="name"
+              class="min-h-12 rounded-field border border-field bg-white px-4 text-base text-ink"
+              [value]="name()"
+              [attr.aria-invalid]="errorName() ? 'true' : null"
+              [attr.aria-describedby]="errorName() ? 'invited-name-error' : null"
+              (input)="enterName($event)"
+            />
+            @if (errorName()) {
+              <p id="invited-name-error" class="text-sm text-error">{{ errorName() }}</p>
+            }
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="invited-email" class="font-medium text-gray">Adresse e-mail</label>
+            <input
+              id="invited-email"
+              name="email"
+              type="email"
+              autocomplete="off"
+              inputmode="email"
+              class="min-h-12 rounded-field border border-field bg-white px-4 text-base text-ink"
+              [value]="email()"
+              [attr.aria-invalid]="errorEmail() ? 'true' : null"
+              [attr.aria-describedby]="errorEmail() ? 'invited-email-error' : null"
+              (input)="enterEmail($event)"
+            />
+            @if (errorEmail()) {
+              <p id="invited-email-error" class="text-sm text-error">{{ errorEmail() }}</p>
+            }
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="invited-role" class="font-medium text-gray">Rôle</label>
+            <select
+              id="invited-role"
+              name="role"
+              class="min-h-12 rounded-field border border-field bg-white px-3 text-base text-ink"
+              (change)="chooseRole($event)"
+            >
+              <option value="EDITOR" [selected]="role() === 'EDITOR'">Éditeur</option>
+              <option value="ADMIN" [selected]="role() === 'ADMIN'">Administrateur</option>
+            </select>
+          </div>
+          <button
+            type="submit"
+            class="min-h-12 rounded-field bg-navy px-4 text-base font-semibold text-white aria-disabled:opacity-60"
+            [attr.aria-disabled]="enCours() ? 'true' : null"
+          >
+            Envoyer l’invitation
+          </button>
+        </form>
+      }
+
+      <div class="px-4 pt-2">
+        <button
+          type="button"
+          id="button-invite"
+          class="min-h-12 w-full rounded-field border-[1.5px] border-dashed border-field bg-transparent text-[15px] font-medium text-navy"
+          [attr.aria-expanded]="formOpen()"
+          [attr.aria-controls]="formOpen() ? 'form-invitation' : null"
+          (click)="toggleForm()"
+        >
+          {{ formOpen() ? 'Annuler' : '+ Inviter un membre' }}
+        </button>
+      </div>
+    }
+  </section>
+</main>

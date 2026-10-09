@@ -1,25 +1,25 @@
 {
   "nav": {
-    "constat": "الواقع",
+    "findings": "الواقع",
     "actions": "أنشطتنا",
-    "apropos": "من نحن؟",
-    "equipe": "الفريق",
+    "about": "من نحن؟",
+    "team": "الفريق",
     "contact": "اتصل بنا",
-    "don": "تبرّع",
-    "langueAutre": "Français"
+    "donation": "تبرّع",
+    "languageOther": "Français"
   },
-  "accueil": {
-    "chantier": "الموقع قيد الإنشاء — هيكل المشروع."
+  "home": {
+    "construction": "الموقع قيد الإنشاء — هيكل المشروع."
   },
-  "don": {
-    "copier": "نسخ الرقم",
-    "copie": "تم نسخ الرقم"
+  "donation": {
+    "copy": "نسخ الرقم",
+    "copied": "تم نسخ الرقم"
   },
   "image": {
-    "descriptionAbsente": "[الوصف بانتظار التأكيد]"
+    "descriptionMissing": "[الوصف بانتظار التأكيد]"
   },
-  "accroche": {
-    "repere": "[بانتظار التأكيد]",
-    "apercu": "معاينة — غير منشورة"
+  "hero": {
+    "placeholder": "[بانتظار التأكيد]",
+    "preview": "معاينة — غير منشورة"
   }
 }

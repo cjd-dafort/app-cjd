@@ -1,0 +1,79 @@
+package mr.cjd.site.media.domain;
+
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import mr.cjd.site.common.Language;
+import mr.cjd.site.media.api.MediaApi;
+import mr.cjd.site.media.api.MediaStorage;
+import mr.cjd.site.media.api.PublicImage;
+import mr.cjd.site.media.infra.MediaRepository;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+@Component
+class MediaApiImpl implements MediaApi {
+
+    private final MediaRepository mediaRepository;
+    private final MediaStorage storage;
+
+    MediaApiImpl(MediaRepository mediaRepository, MediaStorage storage) {
+        this.mediaRepository = mediaRepository;
+        this.storage = storage;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PublicImage image(UUID mediaId, Language language) {
+        var media = mediaRepository
+                .findById(mediaId)
+                .orElseThrow(() -> new IllegalArgumentException("Média inconnu : " + mediaId));
+        var description = language == Language.AR ? media.getAltAr() : media.getAltFr();
+        boolean missing = description == null || description.isBlank();
+        var alt = missing ? "" : description;
+
+        if (media.isSvg()) {
+            var svg = media.getVariants().get(0);
+            return new PublicImage(url(svg), "", "", media.getWidth(), media.getHeight(), alt, missing);
+        }
+        var webp = byFormat(media.getVariants(), "webp");
+        var jpeg = byFormat(media.getVariants(), "jpg");
+        var fallback = jpeg.get(jpeg.size() / 2); // JPEG médian : 960 px quand trois largeurs existent
+        return new PublicImage(
+                url(fallback), srcset(webp), srcset(jpeg), fallback.width(), fallback.height(), alt, missing);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<String> slotOf(UUID mediaId) {
+        return mediaRepository.findById(mediaId).map(media -> media.getSlot().name());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<UUID> withoutFrDescription(Collection<UUID> mediaIds) {
+        return mediaRepository.findAllById(mediaIds).stream()
+                .filter(m -> m.getAltFr() == null || m.getAltFr().isBlank())
+                .map(Media::getId)
+                .collect(Collectors.toSet());
+    }
+
+    private static List<MediaVariant> byFormat(List<MediaVariant> variants, String format) {
+        return variants.stream()
+                .filter(v -> v.format().equals(format))
+                .sorted(Comparator.comparingInt(MediaVariant::width))
+                .toList();
+    }
+
+    private String srcset(List<MediaVariant> variants) {
+        return variants.stream().map(v -> url(v) + " " + v.width() + "w").collect(Collectors.joining(", "));
+    }
+
+    private String url(MediaVariant variant) {
+        return storage.urlPublic(variant.key()).toString();
+    }
+}

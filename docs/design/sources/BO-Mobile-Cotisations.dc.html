@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Backoffice — Cotisations (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F4F2EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-decoration:none}
+::selection{background:#F5B400;color:#0A2A5E}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+.num{font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:#475467}
+.lbl{font-size:14px;font-weight:500;color:#344054}
+.card{background:#ffffff;border:1px solid #E4E0D4;border-radius:18px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.ok{background:#ECFDF3;color:#067647}.warn{background:#FFFAEB;color:#B54708}.err{background:#FEF3F2;color:#B42318}.neutre{background:#EEF0F3;color:#344054}
+
+.tile{background:#ffffff;border:1px solid #E4E0D4;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.m{min-height:68px;padding:10px 14px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #EFECE3}
+.av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.wa{height:40px;padding:0 12px;border-radius:10px;border:1.5px solid #067647;background:#ffffff;color:#067647;font-family:inherit;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer;flex-shrink:0}
+
+</style>
+</helmet>
+<div style="width: 390px; height: 1220px; position: relative; overflow: hidden; background: #F4F2EC; display: flex; flex-direction: column">
+<header style="padding: 18px 16px 6px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px">Cotisations</h1><span class="hint">Exercice 2026-2027 · 43 membres</span></div>
+<a href="#" style="min-height: 44px; display: flex; align-items: center; font-size: 14.5px; font-weight: 500">Barème</a>
+</header>
+<main style="padding: 10px 16px 170px; display: flex; flex-direction: column; gap: 16px">
+
+<section class="card" aria-label="Encaissement de l’exercice" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px"><span style="font-size: 14px; color: #475467">Encaissé sur l’attendu à ce jour</span><span class="num" style="font-weight: 700">90 %</span></div>
+<div role="img" aria-label="37 000 MRU encaissés sur 41 000 MRU attendus" style="height: 10px; border-radius: 5px; background: #EEF0F3; overflow: hidden"><div style="width: 90%; height: 100%; border-radius: 5px; background: #1654A6"></div></div>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span class="num"><strong style="font-weight: 700">37 000</strong> MRU encaissés</span><span class="num" style="color: #475467">sur 41 000</span></div>
+<span class="hint">Barème : [500] MRU par mois et par membre — à confirmer par le bureau.</span>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div class="tile"><span class="num" style="font-weight: 800; font-size: 24px; font-family: 'Bricolage Grotesque', sans-serif">32</span><span style="font-size: 13px; color: #067647; font-weight: 500; display: flex; align-items: center; gap: 4px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg>À jour</span></div>
+<div class="tile"><span class="num" style="font-weight: 800; font-size: 24px; font-family: 'Bricolage Grotesque', sans-serif">9</span><span style="font-size: 13px; color: #B42318; font-weight: 500; display: flex; align-items: center; gap: 4px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v6M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"></path></svg>En retard</span></div>
+<div class="tile"><span class="num" style="font-weight: 800; font-size: 24px; font-family: 'Bricolage Grotesque', sans-serif">2</span><span style="font-size: 13px; color: #344054; font-weight: 500">Exemptés</span></div>
+</div>
+
+<div role="tablist" aria-label="Filtrer les membres" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: #E7E3D6">
+<sc-for list="{{filtres}}" as="t" hint-placeholder-count="3"><button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for>
+</div>
+
+<label style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #7A7466; background: #ffffff"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5"></path></svg><input aria-label="Rechercher un membre" placeholder="Rechercher un membre" style="border: none; outline: none; flex-grow: 1; font-family: inherit; font-size: 16px; background: transparent"></label>
+
+<ul style="margin: 0; padding: 0; list-style: none; background: #ffffff; border: 1px solid #E4E0D4; border-radius: 18px; overflow: hidden">
+<sc-for list="{{membres}}" as="m" hint-placeholder-count="7">
+<li class="m">
+<span class="av" style="{{m.av}}">{{m.ini}}</span>
+<span style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-weight: 600; font-size: 15px">{{m.nom}}</span><span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap"><span class="pill" style="{{m.pStyle}}">{{m.statut}}</span><span style="font-size: 13px; color: #475467">{{m.detail}}</span></span></span>
+<sc-if value="{{m.retard}}" hint-placeholder-val="{{ false }}"><button class="wa" aria-label="Relancer sur WhatsApp"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"></path></svg>Relancer</button></sc-if>
+</li>
+</sc-for>
+</ul>
+</main>
+<div style="position: absolute; left: 0; bottom: 76px; width: 390px; padding: 10px 16px; background: linear-gradient(rgba(244,242,236,0), #F4F2EC 30%)">
+<a href="BO-Mobile-Operation.dc.html" style="height: 52px; border-radius: 14px; background: #F5B400; color: #0A2A5E; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>Encaisser une cotisation</a>
+</div>
+<div style="position: absolute; left: 0; bottom: 0"><dc-import name="BoTabbar" active="cotisations" role="tresorier" hint-size="390px,76px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 1220}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { filtre: "tous" }; }
+  renderVals() {
+    const on = "height: 42px; border: none; border-radius: 10px; background: #0A2A5E; color: #ffffff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer";
+    const off = "height: 42px; border: none; border-radius: 10px; background: transparent; color: #0A2A5E; font-family: inherit; font-size: 14px; cursor: pointer";
+    const S = {
+      jour: ["À jour", "background: #ECFDF3; color: #067647"],
+      retard: ["En retard", "background: #FEF3F2; color: #B42318"],
+      partiel: ["Partiel", "background: #FFFAEB; color: #B54708"],
+      exempte: ["Exempté", "background: #EEF0F3; color: #344054"]
+    };
+    const av = (bg, fg) => "background: " + bg + "; color: " + fg;
+    const M = [
+      { ini: "AS", nom: "Aminata S.", s: "retard", detail: "Doit sept. et oct. · 1 000 MRU", av: av("#FEF3F2", "#B42318") },
+      { ini: "MK", nom: "Moussa K.", s: "retard", detail: "Doit oct. · 500 MRU", av: av("#FEF3F2", "#B42318") },
+      { ini: "OD", nom: "Oumar D.", s: "partiel", detail: "Reste 200 MRU sur oct.", av: av("#FFFAEB", "#B54708") },
+      { ini: "SC", nom: "Salou Camara", s: "jour", detail: "Payé jusqu’à déc.", av: av("#FFF4CC", "#7A5A00") },
+      { ini: "DC", nom: "Dialla Camara", s: "jour", detail: "Payé jusqu’à oct.", av: av("#EAF1FB", "#1654A6") },
+      { ini: "FN", nom: "Fatoumata N’Diaye", s: "jour", detail: "Payé jusqu’à oct.", av: av("#ECFDF3", "#067647") },
+      { ini: "HB", nom: "Hawa B.", s: "exempte", detail: "Décision du bureau", av: av("#EEF0F3", "#344054") }
+    ];
+    const f = this.state.filtre;
+    const garde = (m) => f === "tous" || (f === "retard" && (m.s === "retard" || m.s === "partiel")) || (f === "jour" && m.s === "jour");
+    return {
+      filtres: [["tous", "Tous"], ["retard", "En retard"], ["jour", "À jour"]].map(([id, label]) => ({ label, on: f === id ? "true" : "false", style: f === id ? on : off, pick: () => this.setState({ filtre: id }) })),
+      membres: M.filter(garde).map((m) => ({ ini: m.ini, nom: m.nom, detail: m.detail, av: m.av, statut: S[m.s][0], pStyle: S[m.s][1], retard: m.s === "retard" || m.s === "partiel" }))
+    };
+  }
+}
+</script>
+</body>
+</html>

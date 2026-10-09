@@ -59,6 +59,9 @@ Contrôle de constitution (spec technique §13), vérifié par `/speckit-analyze
   « 403 pour un éditeur ».
 - Chaque migration Flyway est rejouée sur base vide en CI.
 - Aucune dépendance front ajoutée sans justification dans le `plan.md` (poids du site).
+- Tous les identifiants du code sont en anglais, selon `docs/glossary.md` (ADR-0008).
+- Tout motif d'interface répété est un composant de `web/projects/ui`, avec un test d'accessibilité (axe).
+- Les écrans sont comparés à l'artifact de maquettes distant, pas à une copie locale.
 
 ## Flux de développement
 
@@ -88,4 +91,4 @@ technique, la spec technique (`docs/reference/specification-technique-cjd.md`) e
   complexité ou dérogation doit être justifiée par écrit.
 - **Guide d'exécution** : `CLAUDE.md` (racine) et ceux de `api/`, `web/`, `infra/`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-10-08
+**Version**: 1.1.0 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-10-09

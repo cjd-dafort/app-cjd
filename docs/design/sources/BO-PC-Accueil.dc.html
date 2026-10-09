@@ -22,40 +22,7 @@ tbody tr:hover{background:#FAF9F5}
 </helmet>
 <div style="width: 1440px; height: 960px; display: grid; grid-template-columns: 264px minmax(0, 1fr); background: #F4F2EC; font-family: 'Readex Pro', system-ui, sans-serif; overflow: hidden">
 
-<aside style="background: #0A2A5E; padding: 20px 14px; display: flex; flex-direction: column; gap: 24px">
-<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
-<img src="/_blob/c54a1623fd00f8937393da0fcde66ed8" alt="" style="width: 40px; height: 40px; border-radius: 50%; background: #ffffff">
-<div style="display: flex; flex-direction: column; line-height: 1.2"><span style="font-weight: 700; font-size: 16px; color: #ffffff">C.J.D</span><span style="font-size: 12.5px; color: #F5B400">Backoffice</span></div>
-</div>
-<nav class="nav" aria-label="Navigation du backoffice" style="display: flex; flex-direction: column; gap: 18px; flex-grow: 1">
-<div style="display: flex; flex-direction: column; gap: 2px">
-<a href="BO-PC-Accueil.dc.html" aria-current="page" style="background: rgba(255,255,255,0.1); color: #ffffff; font-weight: 600"><span aria-hidden="true" style="width: 6px; height: 6px; background: #F5B400; margin-left: -4px"></span><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg>Tableau de bord</a>
-</div>
-<div style="display: flex; flex-direction: column; gap: 2px">
-<span style="padding: 0 12px 6px; font-size: 12px; font-weight: 600; color: #8FA6CC">Contenu du site</span>
-<a href="BO-PC-Page.dc.html">Page d'accueil</a>
-<a href="BO-PC-Constat.dc.html">Constat et résultats</a>
-<a href="BO-PC-Actions.dc.html">Actions</a>
-<a href="BO-PC-Actualites.dc.html">Actualités</a>
-<a href="BO-PC-Bureau.dc.html">Bureau</a>
-<a href="BO-PC-Bureau.dc.html#partenaires">Partenaires</a>
-</div>
-<div style="display: flex; flex-direction: column; gap: 2px">
-<span style="padding: 0 12px 6px; font-size: 12px; font-weight: 600; color: #8FA6CC">Échanges</span>
-<a href="BO-PC-Messages.dc.html" style="justify-content: space-between">Messages<span style="min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: #F5B400; color: #0A2A5E; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span></a>
-</div>
-<div style="display: flex; flex-direction: column; gap: 2px">
-<span style="padding: 0 12px 6px; font-size: 12px; font-weight: 600; color: #8FA6CC">Réglages</span>
-<a href="BO-PC-Parametres.dc.html">Paramètres du site</a>
-<a href="BO-PC-Parametres.dc.html#utilisateurs">Utilisateurs</a>
-</div>
-</nav>
-<div style="display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.06)">
-<span style="width: 36px; height: 36px; border-radius: 50%; background: #F5B400; color: #0A2A5E; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center">SC</span>
-<span style="flex-grow: 1; display: flex; flex-direction: column; line-height: 1.25"><span style="color: #ffffff; font-size: 14px; font-weight: 500">Salou Camara</span><span style="color: #8FA6CC; font-size: 12.5px">Administrateur</span></span>
-<button aria-label="Se déconnecter" style="width: 36px; height: 36px; border: none; border-radius: 8px; background: transparent; color: #C9D6EC; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"></path></svg></button>
-</div>
-</aside>
+<dc-import name="BoSidebar" active="dashboard" h="960" hint-size="264px,960px"></dc-import>
 
 <div style="display: flex; flex-direction: column; min-width: 0">
 <header style="height: 76px; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid #E4E0D4; background: #F4F2EC">
@@ -71,11 +38,12 @@ tbody tr:hover{background:#FAF9F5}
 <div style="display: flex; flex-direction: column; gap: 24px">
 
 <section aria-labelledby="todo" style="background: #ffffff; border: 1px solid #E4E0D4; border-radius: 18px; overflow: hidden">
-<div style="padding: 18px 22px; display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid #EFECE3"><h2 id="todo" style="margin: 0; font-size: 17px; font-weight: 600">À faire</h2><span style="font-size: 14px; color: #475467">4 éléments</span></div>
+<div style="padding: 18px 22px; display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid #EFECE3"><h2 id="todo" style="margin: 0; font-size: 17px; font-weight: 600">À faire</h2><span style="font-size: 14px; color: #475467">5 éléments</span></div>
 <ul style="margin: 0; padding: 0; list-style: none">
 <li style="padding: 14px 22px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #EFECE3"><span style="width: 38px; height: 38px; border-radius: 10px; background: #EAF1FB; color: #1654A6; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg></span><span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15px">3 nouveaux messages</span><span style="font-size: 13.5px; color: #475467">Un parent, une ONG, un futur bénévole</span></span><a href="BO-PC-Messages.dc.html" style="height: 38px; padding: 0 14px; border-radius: 10px; border: 1.5px solid #D5D0C2; color: #0A2A5E; font-size: 14px; font-weight: 500; display: flex; align-items: center">Lire</a></li>
 <li style="padding: 14px 22px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #EFECE3"><span style="width: 38px; height: 38px; border-radius: 10px; background: #FFFAEB; color: #B54708; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9z"></path></svg></span><span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15px">Traduction arabe manquante</span><span style="font-size: 13.5px; color: #475467">Journée d'orientation « Après mon bac » · description</span></span><a href="BO-PC-Actions.dc.html" style="height: 38px; padding: 0 14px; border-radius: 10px; border: 1.5px solid #D5D0C2; color: #0A2A5E; font-size: 14px; font-weight: 500; display: flex; align-items: center">Traduire</a></li>
 <li style="padding: 14px 22px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #EFECE3"><span style="width: 38px; height: 38px; border-radius: 10px; background: #EEF0F3; color: #344054; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13 7l4 4"></path></svg></span><span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15px">2 brouillons à publier</span><span style="font-size: 13.5px; color: #475467">Cours de vacances 6AF et 4AS · Actualité de rentrée</span></span><a href="BO-PC-Actions.dc.html" style="height: 38px; padding: 0 14px; border-radius: 10px; border: 1.5px solid #D5D0C2; color: #0A2A5E; font-size: 14px; font-weight: 500; display: flex; align-items: center">Relire</a></li>
+<li style="padding: 14px 22px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #EFECE3"><span style="width: 38px; height: 38px; border-radius: 10px; background: #FFFAEB; color: #B54708; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7h18v12H3zM3 7l2-3h14l2 3M16 13h2"></path></svg></span><span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15px">2 dépenses à valider</span><span style="font-size: 13.5px; color: #475467">Caisse · 20 500 MRU saisis par Dialla Camara</span></span><a href="BO-PC-Caisse.dc.html" style="height: 38px; padding: 0 14px; border-radius: 10px; border: 1.5px solid #D5D0C2; color: #0A2A5E; font-size: 14px; font-weight: 500; display: flex; align-items: center">Valider</a></li>
 <li style="padding: 14px 22px; display: flex; align-items: center; gap: 14px"><span style="width: 38px; height: 38px; border-radius: 10px; background: #FEF3F2; color: #B42318; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg></span><span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15px">Numéros de don non renseignés</span><span style="font-size: 13.5px; color: #475467">Le bloc « Faire un don » affiche encore des repères à remplacer</span></span><a href="BO-PC-Parametres.dc.html" style="height: 38px; padding: 0 14px; border-radius: 10px; border: 1.5px solid #D5D0C2; color: #0A2A5E; font-size: 14px; font-weight: 500; display: flex; align-items: center">Renseigner</a></li>
 </ul>
 </section>
@@ -111,7 +79,7 @@ tbody tr:hover{background:#FAF9F5}
 <section aria-labelledby="team-t" style="background: #ffffff; border: 1px solid #E4E0D4; border-radius: 18px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
 <h2 id="team-t" style="margin: 0; font-size: 17px; font-weight: 600">Activité de l'équipe</h2>
 <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px">
-<li style="display: flex; gap: 12px"><span style="width: 32px; height: 32px; border-radius: 50%; background: #EAF1FB; color: #1654A6; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">DC</span><span style="display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.4"><span><strong style="font-weight: 600">Dialla</strong> a publié « Soutien aux candidats au baccalauréat »</span><span style="font-size: 12.5px; color: #475467">Il y a 2 h</span></span></li>
+<li style="display: flex; gap: 12px"><span style="width: 32px; height: 32px; border-radius: 50%; background: #ECFDF3; color: #067647; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">FN</span><span style="display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.4"><span><strong style="font-weight: 600">Fatoumata</strong> a publié « Soutien aux candidats au baccalauréat »</span><span style="font-size: 12.5px; color: #475467">Il y a 2 h</span></span></li>
 <li style="display: flex; gap: 12px"><span style="width: 32px; height: 32px; border-radius: 50%; background: #FFF4CC; color: #7A5A00; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">SC</span><span style="display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.4"><span><strong style="font-weight: 600">Salou</strong> a mis à jour le bureau</span><span style="font-size: 12.5px; color: #475467">Hier à 18:40</span></span></li>
 <li style="display: flex; gap: 12px"><span style="width: 32px; height: 32px; border-radius: 50%; background: #ECFDF3; color: #067647; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">FN</span><span style="display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.4"><span><strong style="font-weight: 600">Fatoumata</strong> a traduit « Cours de vacances » en arabe</span><span style="font-size: 12.5px; color: #475467">Lundi</span></span></li>
 </ul>

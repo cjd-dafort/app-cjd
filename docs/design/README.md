@@ -12,7 +12,12 @@ Claude Code peut la lire **sans MCP** : l'outil Artifact est intégré à Claude
 
 Conditions : forfait Pro, Max, Team ou Enterprise ; Claude Code CLI ou application de bureau récente ; pas de session par clé API, Bedrock ou Vertex. Sinon, utiliser les copies ci-dessous.
 
-## Copies locales (fonctionnent toujours)
+> **L'artifact distant fait foi** (règle du `CLAUDE.md` racine). Les copies ci-dessous sont un secours : sources
+> synchronisées le 9 octobre 2026 sur la version `1791477701-849a`. Les captures de `ecrans/` datent du 8 octobre et
+> ne couvrent pas encore les planches du module Finances (BO Caisse, Cotisations, Opération, Validation, Rapports PC,
+> Site-Transparence), dont seules les sources sont copiées.
+
+## Copies locales (secours)
 
 - `ecrans/` : captures de chaque écran (rendues le 8 octobre 2026). Mobiles en résolution ×2.
 - `sources/` : code des maquettes (`.dc.html`). Lisibles comme du HTML : textes exacts, structure, styles. Ne s'exécutent pas hors de claude.ai (moteur de rendu non inclus).
@@ -51,6 +56,19 @@ Si la maquette vivante change, régénérer les captures (demander à Claude : �
 | BO PC · Connexion | 1440 × 900 | SPEC 001 | [`ecrans/BO-PC-Connexion.jpg`](ecrans/BO-PC-Connexion.jpg) | [`sources/BO-PC-Connexion.dc.html`](sources/BO-PC-Connexion.dc.html) |
 | Composant · Menu latéral PC | 264 × 960 | SPEC 011 (navigation) | [`ecrans/BoSidebar.jpg`](ecrans/BoSidebar.jpg) | [`sources/BoSidebar.dc.html`](sources/BoSidebar.dc.html) |
 | Composant · Barre d'onglets mobile | 390 × 76 | SPEC 011 (navigation) | [`ecrans/BoTabbar.jpg`](ecrans/BoTabbar.jpg) | [`sources/BoTabbar.dc.html`](sources/BoTabbar.dc.html) |
+
+### Planches Finances (sources seulement, SPEC 013 à 015)
+
+| Écran | Source |
+|---|---|
+| BO mobile · Caisse | [`sources/BO-Mobile-Caisse.dc.html`](sources/BO-Mobile-Caisse.dc.html) |
+| BO mobile · Nouvelle opération | [`sources/BO-Mobile-Operation.dc.html`](sources/BO-Mobile-Operation.dc.html) |
+| BO mobile · Dépense à valider | [`sources/BO-Mobile-Validation.dc.html`](sources/BO-Mobile-Validation.dc.html) |
+| BO mobile · Cotisations | [`sources/BO-Mobile-Cotisations.dc.html`](sources/BO-Mobile-Cotisations.dc.html) |
+| BO PC · Caisse | [`sources/BO-PC-Caisse.dc.html`](sources/BO-PC-Caisse.dc.html) |
+| BO PC · Cotisations | [`sources/BO-PC-Cotisations.dc.html`](sources/BO-PC-Cotisations.dc.html) |
+| BO PC · Rapports | [`sources/BO-PC-Rapports.dc.html`](sources/BO-PC-Rapports.dc.html) |
+| Site · Transparence | [`sources/Site-Transparence.dc.html`](sources/Site-Transparence.dc.html) |
 
 ## Images
 

@@ -20,7 +20,7 @@
 </sc-for>
 </nav>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["accueil","actions","news","messages","plus"],"default":"accueil"},"$preview":{"width":390,"height":76}}'>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["accueil","actions","news","messages","caisse","cotisations","rapports","plus"],"default":"accueil"},"role":{"editor":"enum","options":["bureau","tresorier"],"default":"bureau"},"$preview":{"width":390,"height":76}}'>
 class Component extends DCLogic {
   renderVals() {
     const active = this.props.active ?? 'accueil';
@@ -31,7 +31,16 @@ class Component extends DCLogic {
       { id: 'messages', label: 'Messages', href: 'BO-Mobile-Messages.dc.html', d: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 7l9 6 9-6', badge: '3' },
       { id: 'plus', label: 'Plus', href: 'BO-Mobile-Plus.dc.html', d: 'M5 12h.01M12 12h.01M19 12h.01', dots: true }
     ];
-    const items = I.map((it) => {
+    // Un trésorier voit ses écrans financiers dans la barre ; le reste passe par « Plus ».
+    const T = [
+      I[0],
+      { id: 'caisse', label: 'Caisse', href: 'BO-Mobile-Caisse.dc.html', d: 'M3 7h18v12H3zM3 7l2-3h14l2 3M16 13h2', badge: '2' },
+      { id: 'cotisations', label: 'Cotisations', href: 'BO-Mobile-Cotisations.dc.html', d: 'M9 8a3 3 0 1 0 0-.01M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5M16 11l2 2 4-4' },
+      { id: 'rapports', label: 'Rapports', href: 'BO-PC-Rapports.dc.html', d: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+      I[4]
+    ];
+    const liste = (this.props.role ?? 'bureau') === 'tresorier' ? T : I;
+    const items = liste.map((it) => {
       const on = it.id === active;
       return {
         label: it.label, href: it.href, d: it.d,

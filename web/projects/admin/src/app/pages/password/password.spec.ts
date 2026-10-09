@@ -1,0 +1,108 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { vi } from 'vitest';
+import { verifyAccessibility } from '../../testing/axe';
+import { Password } from './password';
+
+/** Laisse les promesses se résoudre, puis rafraîchit la vue (Angular sans zone.js). */
+async function wait(fixture: ComponentFixture<unknown>) {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  fixture.detectChanges();
+  await fixture.whenStable();
+}
+
+describe('Password', () => {
+  let fixture: ComponentFixture<Password>;
+  let http: HttpTestingController;
+  let page: HTMLElement;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [Password],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(Password);
+    page = fixture.nativeElement;
+    await fixture.whenStable();
+  });
+
+  afterEach(() => http.verify());
+
+  function enter(value: string) {
+    const field = page.querySelector<HTMLInputElement>('#new-password')!;
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+  }
+
+  async function validate() {
+    page.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await wait(fixture);
+  }
+
+  it('accessibilité : libellé lié, nouveau mot de passe, aide et zones tactiles', () => {
+    const field = page.querySelector<HTMLInputElement>('#new-password')!;
+    expect(page.querySelector('label[for=new-password]')!.textContent).toContain(
+      'Nouveau mot de passe',
+    );
+    expect(field.type).toBe('password');
+    expect(field.autocomplete).toBe('new-password');
+    expect(page.querySelector('#password-help')!.textContent).toContain('Au moins 10 caractères.');
+    expect(field.className).toMatch(/min-h-1[12]/);
+    expect(page.querySelector('button[type=submit]')!.className).toMatch(/min-h-1[12]/);
+  });
+
+  it("refuse moins de 10 caractères sans appeler l'API", async () => {
+    enter('court');
+    await validate();
+    http.expectNone('/api/auth/me/password');
+    expect(page.querySelector('[role=alert]')!.textContent).toContain('au moins 10 caractères');
+    expect(page.querySelector('#new-password')!.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('enregistre le mot de passe puis retourne au tableau de bord', async () => {
+    const navigation = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    enter('0123456789');
+    await validate();
+
+    const httpRequest = http.expectOne('/api/auth/me/password');
+    expect(httpRequest.request.method).toBe('PUT');
+    expect(httpRequest.request.body).toEqual({ password: '0123456789' });
+    httpRequest.flush(null, { status: 204, statusText: 'No Content' });
+    await wait(fixture);
+
+    expect(navigation).toHaveBeenCalledWith('/');
+  });
+
+  it("affiche l'erreur de l'API", async () => {
+    enter('0123456789');
+    await validate();
+    http
+      .expectOne('/api/auth/me/password')
+      .flush(
+        {
+          errors: [
+            { field: 'password', message: 'Le mot de passe doit contenir au moins 10 caractères' },
+          ],
+        },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await wait(fixture);
+
+    expect(page.querySelector('[role=alert]')!.textContent).toContain('au moins 10 caractères');
+  });
+
+  it("« Plus tard » ramène à l'accueil", () => {
+    expect(page.querySelector('a')!.getAttribute('href')).toBe('/');
+  });
+
+  it('accessibilité (axe-core) : formulaire puis erreur, aucune violation', async () => {
+    await verifyAccessibility(page);
+    enter('court');
+    await validate();
+    expect(page.querySelector('[role=alert]')).not.toBeNull();
+    await verifyAccessibility(page);
+  });
+});

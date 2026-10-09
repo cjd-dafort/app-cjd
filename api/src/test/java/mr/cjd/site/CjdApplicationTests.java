@@ -28,27 +28,27 @@ class CjdApplicationTests {
 
     private final HttpClient client = HttpClient.newHttpClient();
 
-    private HttpResponse<String> get(String chemin) throws Exception {
+    private HttpResponse<String> get(String path) throws Exception {
         return client.send(
-                HttpRequest.newBuilder(URI.create("http://localhost:" + port + chemin))
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
     }
 
     @Test
-    void lApiPubliqueRepondSansSession() throws Exception {
-        var reponse = get("/api/public/ping");
-        assertThat(reponse.statusCode()).isEqualTo(200);
-        assertThat(reponse.body()).contains("ok");
+    void publicApiRespondsWithoutSession() throws Exception {
+        var response = get("/api/public/ping");
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains("ok");
     }
 
     @Test
-    void lApiAdminRefuseUneRequeteSansSession() throws Exception {
+    void adminApiRejectsRequestWithoutSession() throws Exception {
         assertThat(get("/api/admin/quoi-que-ce-soit").statusCode()).isIn(401, 403);
     }
 
     @Test
-    void laSondeDeSanteEstPublique() throws Exception {
+    void healthProbeIsPublic() throws Exception {
         assertThat(get("/actuator/health/readiness").statusCode()).isEqualTo(200);
     }
 }

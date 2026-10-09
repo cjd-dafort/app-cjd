@@ -1,115 +1,114 @@
 /** Types alignés sur specs/003-gestion-medias/contracts/medias-api.yaml. */
-export type Emplacement =
-  'ACCROCHE' | 'ACTION' | 'ACTUALITE' | 'PORTRAIT' | 'LOGO_CLUB' | 'LOGO_PARTENAIRE';
+export type Slot = 'HERO' | 'ACTION' | 'NEWS' | 'PORTRAIT' | 'CLUB_LOGO' | 'PARTNER_LOGO';
 
 /** Zone visible, en pixels de l'original redressé. */
-export interface Recadrage {
+export interface Crop {
   x: number;
   y: number;
-  l: number;
+  w: number;
   h: number;
 }
 
-export interface Variante {
-  largeur: number;
-  hauteur: number;
+export interface Variant {
+  width: number;
+  height: number;
   format: 'webp' | 'jpg' | 'svg';
   url: string;
-  poids: number;
+  weight: number;
 }
 
 export interface Media {
   id: string;
-  nomOrigine: string;
+  originalName: string;
   typeMime: string;
-  emplacement: Emplacement;
+  slot: Slot;
   ratio: '3:2' | '1:1';
-  largeur: number;
-  hauteur: number;
-  poids: number;
-  recadrage: Recadrage | null;
+  width: number;
+  height: number;
+  weight: number;
+  crop: Crop | null;
   revision: number;
-  variantes: Variante[];
-  apercu: string;
+  variants: Variant[];
+  preview: string;
   /** Photo entière (route authentifiée) pour l'écran de recadrage ; absente pour un SVG. */
-  apercuComplet: string | null;
+  previewComplete: string | null;
   altFr: string | null;
   altAr: string | null;
-  descriptionFrManquante: boolean;
-  descriptionArManquante: boolean;
-  televersePar: string;
-  televerseLe: string;
+  missingFrDescription: boolean;
+  missingArDescription: boolean;
+  uploadedBy: string;
+  uploadedAt: string;
   version: number;
 }
 
 /** Les champs absents ne sont pas modifiés ; `recadrage: null` rétablit le recadrage centré. */
 export interface ModificationMedia {
   version: number;
-  recadrage?: Recadrage | null;
+  crop?: Crop | null;
   altFr?: string | null;
   altAr?: string | null;
 }
 
 export interface UsageMedia {
   type: string;
-  contenuId: string;
-  libelle: string;
+  contentId: string;
+  label: string;
 }
 
 /** Évolution d'un envoi : progression en pourcents, puis le média créé. */
-export type EvenementEnvoi =
-  { type: 'progression'; pourcent: number } | { type: 'termine'; media: Media };
+export type EventUpload =
+  { type: 'progress'; percent: number } | { type: 'finished'; media: Media };
 
 /** Poids maximal d'un fichier envoyé (FR-001). */
-export const POIDS_MAX_OCTETS = 15 * 1024 * 1024;
+export const WEIGHT_MAX_BYTES = 15 * 1024 * 1024;
 
 /** Erreur de l'API (RFC 9457) telle que la lit l'interface. */
-export interface ProblemeApi {
+export interface ProblemApi {
   detail?: string;
-  erreurs?: { champ: string; message: string }[];
+  errors?: { field: string; message: string }[];
   usages?: UsageMedia[];
-  modifiePar?: string;
-  modifieLe?: string;
+  updatedBy?: string;
+  updatedAt?: string;
 }
 
 /** Image prête à afficher (reflet de `ImagePublique` côté API) : versions par format, dimensions, description. */
-export interface ImagePublique {
+export interface PublicImage {
   src: string;
   srcsetWebp: string;
   srcsetJpeg: string;
-  largeur: number;
-  hauteur: number;
+  width: number;
+  height: number;
   alt: string;
-  altAbsente: boolean;
+  missingAlt: boolean;
 }
 
 /**
  * Champs d'un `Media`, dans le même ordre que le contrat OpenAPI. Le type ci-dessous échoue à la compilation si un champ
  * de l'interface manque ici ; `media.contrat.spec.ts` compare cette liste au contrat `medias-api.yaml`.
  */
-export const CHAMPS_MEDIA = [
+export const FIELDS_MEDIA = [
   'id',
-  'nomOrigine',
+  'originalName',
   'typeMime',
-  'emplacement',
+  'slot',
   'ratio',
-  'largeur',
-  'hauteur',
-  'poids',
-  'recadrage',
+  'width',
+  'height',
+  'weight',
+  'crop',
   'revision',
-  'variantes',
-  'apercu',
-  'apercuComplet',
+  'variants',
+  'preview',
+  'previewComplete',
   'altFr',
   'altAr',
-  'descriptionFrManquante',
-  'descriptionArManquante',
-  'televersePar',
-  'televerseLe',
+  'missingFrDescription',
+  'missingArDescription',
+  'uploadedBy',
+  'uploadedAt',
   'version',
 ] as const satisfies readonly (keyof Media)[];
 
 /** Vaut `never` (erreur de compilation) si `CHAMPS_MEDIA` oublie un champ de `Media`. */
-export type ChampsMediaOublies = Exclude<keyof Media, (typeof CHAMPS_MEDIA)[number]>;
-export const aucunChampOublie: ChampsMediaOublies extends never ? true : false = true;
+export type FieldsMediaForgotten = Exclude<keyof Media, (typeof FIELDS_MEDIA)[number]>;
+export const noneFieldForgotten: FieldsMediaForgotten extends never ? true : false = true;

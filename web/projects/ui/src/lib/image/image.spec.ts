@@ -1,37 +1,37 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ImagePublique } from '../media.models';
-import { CjdImage } from './image';
+import { PublicImage } from '../media.models';
+import { UiImage } from './image';
 
-const image: ImagePublique = {
+const image: PublicImage = {
   src: '/media/2026/10/x-r1-960.jpg',
   srcsetWebp: '/media/x-480.webp 480w, /media/x-960.webp 960w',
   srcsetJpeg: '/media/x-480.jpg 480w, /media/x-960.jpg 960w',
-  largeur: 960,
-  hauteur: 640,
+  width: 960,
+  height: 640,
   alt: 'Les jeunes du club',
-  altAbsente: false,
+  missingAlt: false,
 };
 
-describe('CjdImage', () => {
-  let fixture: ComponentFixture<CjdImage>;
+describe('UiImage', () => {
+  let fixture: ComponentFixture<UiImage>;
 
-  function creer(valeur: ImagePublique, extra: Record<string, unknown> = {}) {
-    fixture = TestBed.createComponent(CjdImage);
-    fixture.componentRef.setInput('image', valeur);
-    for (const [cle, v] of Object.entries(extra)) {
-      fixture.componentRef.setInput(cle, v);
+  function create(value: PublicImage, extra: Record<string, unknown> = {}) {
+    fixture = TestBed.createComponent(UiImage);
+    fixture.componentRef.setInput('image', value);
+    for (const [key, v] of Object.entries(extra)) {
+      fixture.componentRef.setInput(key, v);
     }
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
 
   it('rend un <picture> WebP puis JPEG avec srcset, dimensions et description', () => {
-    const racine = creer(image);
+    const root = create(image);
 
-    const source = racine.querySelector('picture source') as HTMLSourceElement;
+    const source = root.querySelector('picture source') as HTMLSourceElement;
     expect(source.getAttribute('type')).toBe('image/webp');
     expect(source.getAttribute('srcset')).toBe(image.srcsetWebp);
-    const img = racine.querySelector('picture img') as HTMLImageElement;
+    const img = root.querySelector('picture img') as HTMLImageElement;
     expect(img.getAttribute('src')).toBe(image.src);
     expect(img.getAttribute('srcset')).toBe(image.srcsetJpeg);
     expect(img.getAttribute('width')).toBe('960');
@@ -41,41 +41,41 @@ describe('CjdImage', () => {
   });
 
   it('charge la photo d’accroche en priorité', () => {
-    const img = creer(image, { priorite: true }).querySelector('img') as HTMLImageElement;
+    const img = create(image, { priority: true }).querySelector('img') as HTMLImageElement;
 
     expect(img.getAttribute('loading')).toBe('eager');
     expect(img.getAttribute('fetchpriority')).toBe('high');
   });
 
   it('n’affiche aucun texte en dur : le repère de description vient du site', () => {
-    const sans = creer({ ...image, alt: '', altAbsente: true });
-    expect(sans.textContent?.trim()).toBe('');
+    const without = create({ ...image, alt: '', missingAlt: true });
+    expect(without.textContent?.trim()).toBe('');
 
-    const avec = creer(
-      { ...image, alt: '', altAbsente: true },
-      { libelleDescriptionAbsente: '[DESCRIPTION À CONFIRMER]' },
+    const using = create(
+      { ...image, alt: '', missingAlt: true },
+      { labelDescriptionMissing: '[DESCRIPTION À CONFIRMER]' },
     );
-    expect(avec.textContent).toContain('[DESCRIPTION À CONFIRMER]');
-    expect((avec.querySelector('img') as HTMLImageElement).getAttribute('alt')).toBe('');
+    expect(using.textContent).toContain('[DESCRIPTION À CONFIRMER]');
+    expect((using.querySelector('img') as HTMLImageElement).getAttribute('alt')).toBe('');
   });
 
   it('remplace l’image par un bloc neutre au même ratio quand elle ne se charge pas', () => {
-    const racine = creer(image);
+    const root = create(image);
 
-    (racine.querySelector('img') as HTMLImageElement).dispatchEvent(new Event('error'));
+    (root.querySelector('img') as HTMLImageElement).dispatchEvent(new Event('error'));
     fixture.detectChanges();
 
-    expect(racine.querySelector('picture')).toBeNull();
-    const repli = racine.querySelector('[role=img]') as HTMLElement;
-    expect(repli.getAttribute('aria-label')).toBe('Les jeunes du club');
-    expect(repli.style.aspectRatio.replace(/\s/g, '')).toBe('960/640');
+    expect(root.querySelector('picture')).toBeNull();
+    const fallback = root.querySelector('[role=img]') as HTMLElement;
+    expect(fallback.getAttribute('aria-label')).toBe('Les jeunes du club');
+    expect(fallback.style.aspectRatio.replace(/\s/g, '')).toBe('960/640');
   });
 
   it('un SVG n’a qu’un src, sans srcset', () => {
-    const racine = creer({ ...image, src: '/media/logo-r1.svg', srcsetWebp: '', srcsetJpeg: '' });
+    const root = create({ ...image, src: '/media/logo-r1.svg', srcsetWebp: '', srcsetJpeg: '' });
 
-    expect(racine.querySelector('source')).toBeNull();
-    const img = racine.querySelector('img') as HTMLImageElement;
+    expect(root.querySelector('source')).toBeNull();
+    const img = root.querySelector('img') as HTMLImageElement;
     expect(img.getAttribute('srcset')).toBeNull();
     expect(img.getAttribute('src')).toBe('/media/logo-r1.svg');
   });

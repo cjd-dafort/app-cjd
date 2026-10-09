@@ -1,38 +1,40 @@
 # Jetons de design
 
-Implémentation : `web/projects/ui/src/styles/tokens.css` (thème Tailwind 4). Utiliser les classes générées (`bg-nuit`, `text-or`, `font-titre`…), jamais de valeur en dur.
+Noms des jetons en anglais (ADR-0008) ; les noms français de la maquette sont rappelés entre parenthèses.
+
+Implémentation : `web/projects/ui/src/styles/tokens.css` (thème Tailwind 4). Utiliser les classes générées (`bg-navy`, `text-gold`, `font-heading`…), jamais de valeur en dur.
 
 ## Couleurs
 
 | Jeton | Valeur | Usage |
 |---|---|---|
-| `nuit` | `#0A2A5E` | Fond de l'en-tête et de l'accroche, titres, boutons principaux du backoffice |
-| `bleu` | `#1654A6` | Liens, icônes, accents |
-| `or` | `#F5B400` | Bouton « Faire un don », mot mis en valeur, badges. Texte posé dessus : `nuit` |
-| `blanc` | `#FFFFFF` | Fond des champs et des cartes, liseré de l'anneau de focus |
-| `sable` | `#F4F2EC` | Fond de page |
-| `encre` | `#0B1B33` | Texte courant |
-| `gris` | `#475467` | Texte secondaire, aides |
-| `bord` | `#E4E0D4` | Bordures de cartes |
-| `champ` | `#7A7466` | Bordure des champs (contraste 3:1 sur blanc) |
-| `ok` / `ok-fond` | `#067647` / `#ECFDF3` | Statut « Publié », « Complet » |
-| `alerte` / `alerte-fond` | `#B54708` / `#FFFAEB` | « À confirmer », « AR incomplet » |
-| `erreur` | `#B42318` | Erreurs, suppression |
+| `navy` (nuit) | `#0A2A5E` | Fond de l'en-tête et de l'accroche, titres, boutons principaux du backoffice |
+| `blue` (bleu) | `#1654A6` | Liens, icônes, accents |
+| `gold` (or) | `#F5B400` | Bouton « Faire un don », mot mis en valeur, badges. Texte posé dessus : `navy` |
+| `white` (blanc) | `#FFFFFF` | Fond des champs et des cartes, liseré de l'anneau de focus |
+| `sand` (sable) | `#F4F2EC` | Fond de page |
+| `ink` (encre) | `#0B1B33` | Texte courant |
+| `gray` (gris) | `#475467` | Texte secondaire, aides |
+| `line` (bord) | `#E4E0D4` | Bordures de cartes |
+| `field` (champ) | `#7A7466` | Bordure des champs (contraste 3:1 sur blanc) |
+| `success` / `success-bg` (ok) | `#067647` / `#ECFDF3` | Statut « Publié », « Complet » |
+| `warning` / `warning-bg` (alerte) | `#B54708` / `#FFFAEB` | « À confirmer », « AR incomplet » |
+| `error` (erreur) | `#B42318` | Erreurs, suppression |
 
-Règle : jamais de texte or sur fond bleu (`bleu`) — contraste insuffisant. Or sur `nuit` uniquement en grande taille (titres, chiffres).
+Règle : jamais de texte or sur fond bleu (`blue`) — contraste insuffisant. Or (`gold`) sur `navy` uniquement en grande taille (titres, chiffres).
 
 ## Typographie
 
 | Usage | Police | Graisses |
 |---|---|---|
-| Titres, grands chiffres | Bricolage Grotesque | 700, 800 |
-| Texte, interface, arabe | Readex Pro | 400, 500, 600, 700 |
+| Titres, grands chiffres (`font-heading`) | Bricolage Grotesque | 700, 800 |
+| Texte, interface, arabe (`font-body`) | Readex Pro | 400, 500, 600, 700 |
 
 Polices auto-hébergées en sous-ensembles latin et arabe (`@fontsource/*` ou fichiers dans `public/fonts/`), `font-display: swap`.
 
 ## Formes et espacements
 
-- Rayons : cartes 18 px, champs et boutons 12 px, pastilles 999 px.
+- Rayons : cartes 18 px (`rounded-card`), champs et boutons 12 px (`rounded-field`), pastilles 999 px.
 - Zones tactiles : 44 px minimum (`min-h-11`). Champs : 46-48 px de haut.
 - Marges latérales mobiles : 16 px ; largeur de référence mobile 390 px, desktop 1440 px.
 

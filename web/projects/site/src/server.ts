@@ -5,7 +5,7 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
-import { estApercu } from './app/accroche/apercu-url';
+import { isPreview } from './app/hero/preview-url';
 import { join } from 'node:path';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
@@ -29,8 +29,8 @@ const angularApp = new AngularNodeAppEngine();
  * « / » : redirige vers /ar si le navigateur préfère l'arabe, sinon vers /fr (SPEC 008, US1).
  */
 app.get('/', (req, res) => {
-  const prefereArabe = /^ar\b/i.test(req.headers['accept-language'] ?? '');
-  res.redirect(302, prefereArabe ? '/ar' : '/fr');
+  const preferredArabic = /^ar\b/i.test(req.headers['accept-language'] ?? '');
+  res.redirect(302, preferredArabic ? '/ar' : '/fr');
 });
 
 /**
@@ -55,7 +55,7 @@ app.use((req, res, next) => {
         return next();
       }
       // Aperçu de l'accroche (SPEC 004, R-04) : jamais mis en cache, jamais indexé, même par un intermédiaire.
-      if (estApercu(req.url)) {
+      if (isPreview(req.url)) {
         response.headers.set('Cache-Control', 'private, no-store');
         response.headers.set('X-Robots-Tag', 'noindex');
         // Le jeton est dans l'adresse : il ne doit pas partir dans l'en-tête Referer vers les médias (revue sécurité).

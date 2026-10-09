@@ -1,47 +1,47 @@
 <div class="flex flex-col gap-2">
-  <span class="font-medium text-gris" [id]="idBase() + '-libelle'">{{ libelle() }}</span>
+  <span class="font-medium text-gray" [id]="idBase() + '-label'">{{ label() }}</span>
 
   <div
-    class="relative w-full overflow-hidden rounded-(--radius-carte) border border-bord bg-blanc"
-    [class]="classeRatio()"
+    class="relative w-full overflow-hidden rounded-(--radius-carte) border border-line bg-white"
+    [class]="classRatio()"
   >
     @if (media(); as m) {
       <img
         class="absolute inset-0 h-full w-full object-cover"
-        [src]="m.apercu"
+        [src]="m.preview"
         [alt]="m.altFr || 'Aperçu de la photo'"
       />
     } @else {
       <div
-        class="absolute inset-0 flex items-center justify-center p-4 text-center text-gris"
+        class="absolute inset-0 flex items-center justify-center p-4 text-center text-gray"
         aria-hidden="true"
       >
         Aucune photo
       </div>
     }
 
-    @if (etat() === 'envoi') {
-      <div class="absolute inset-x-0 bottom-0 bg-nuit/85 p-3 text-blanc">
+    @if (state() === 'upload') {
+      <div class="absolute inset-x-0 bottom-0 bg-navy/85 p-3 text-white">
         <div
           role="progressbar"
           aria-label="Envoi de la photo"
           aria-valuemin="0"
           aria-valuemax="100"
-          [attr.aria-valuenow]="progression()"
-          class="h-2 w-full overflow-hidden rounded-full bg-blanc/30"
+          [attr.aria-valuenow]="progress()"
+          class="h-2 w-full overflow-hidden rounded-full bg-white/30"
         >
-          <div class="h-full bg-or" [style.width.%]="progression()"></div>
+          <div class="h-full bg-gold" [style.width.%]="progress()"></div>
         </div>
       </div>
     }
 
-    @if (etat() !== 'envoi') {
+    @if (state() !== 'upload') {
       <div class="absolute inset-s-2 bottom-2 flex gap-2">
         <button
           type="button"
-          class="inline-flex min-h-11 items-center gap-2 rounded-full bg-nuit/85 px-4 font-medium text-blanc"
-          [attr.aria-describedby]="idBase() + '-libelle'"
-          (click)="fichier.click()"
+          class="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy/85 px-4 font-medium text-white"
+          [attr.aria-describedby]="idBase() + '-label'"
+          (click)="file.click()"
         >
           <svg
             aria-hidden="true"
@@ -53,13 +53,13 @@
           </svg>
           {{ media() ? 'Changer' : 'Choisir une photo' }}
         </button>
-        @if (media() && !estSvg()) {
+        @if (media() && !isSvg()) {
           <button
             type="button"
-            class="inline-flex min-h-11 items-center gap-2 rounded-full bg-nuit/85 px-4 font-medium text-blanc"
-            [attr.aria-describedby]="idBase() + '-libelle'"
-            [disabled]="enregistrementRecadrage()"
-            (click)="recadrageOuvert.set(true)"
+            class="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy/85 px-4 font-medium text-white"
+            [attr.aria-describedby]="idBase() + '-label'"
+            [disabled]="savingCrop()"
+            (click)="cropOpen.set(true)"
           >
             Recadrer
           </button>
@@ -69,34 +69,34 @@
   </div>
 
   <input
-    #fichier
+    #file
     type="file"
     class="hidden"
-    [id]="idBase() + '-fichier'"
+    [id]="idBase() + '-file'"
     [accept]="accept()"
-    [attr.aria-labelledby]="idBase() + '-libelle'"
-    (change)="choisir($event)"
+    [attr.aria-labelledby]="idBase() + '-label'"
+    (change)="choose($event)"
   />
 
-  <p class="text-sm text-gris" aria-live="polite">
-    @if (etat() === 'envoi') {
+  <p class="text-sm text-gray" aria-live="polite">
+    @if (state() === 'upload') {
       Envoi en cours…
-      <span aria-hidden="true">{{ progression() }} %</span>
-    } @else if (media() && poidsMobile(); as ko) {
+      <span aria-hidden="true">{{ progress() }} %</span>
+    } @else if (media() && weightMobile(); as ko) {
       Compressée automatiquement (≈ {{ ko }} Ko). Commune aux deux langues.
     } @else {
-      {{ aideFormats() }}
+      {{ helpFormats() }}
     }
   </p>
 
-  @if (erreur(); as texte) {
-    <div class="flex flex-wrap items-center gap-3 text-sm text-erreur" role="alert">
-      <span>{{ texte }}</span>
-      @if (peutReessayer()) {
+  @if (error(); as text) {
+    <div class="flex flex-wrap items-center gap-3 text-sm text-error" role="alert">
+      <span>{{ text }}</span>
+      @if (canRetry()) {
         <button
           type="button"
-          class="inline-flex min-h-11 items-center rounded-(--radius-champ) border border-nuit px-4 font-medium text-nuit"
-          (click)="reessayer()"
+          class="inline-flex min-h-11 items-center rounded-(--radius-champ) border border-navy px-4 font-medium text-navy"
+          (click)="retry()"
         >
           Réessayer
         </button>
@@ -106,40 +106,40 @@
 
   @if (media()) {
     <div class="flex flex-col gap-1">
-      <label class="font-medium text-gris" [for]="idBase() + '-alt-fr'"
+      <label class="font-medium text-gray" [for]="idBase() + '-alt-fr'"
         >Description de la photo (français)</label
       >
       <textarea
         [id]="idBase() + '-alt-fr'"
         rows="2"
-        class="min-h-11 rounded-(--radius-champ) border border-champ bg-blanc p-3"
-        [maxLength]="longueurMax"
+        class="min-h-11 rounded-(--radius-champ) border border-field bg-white p-3"
+        [maxLength]="lengthMax"
         [value]="altFr()"
         [attr.aria-describedby]="
           idBase() +
-          '-aide-alt-fr' +
-          (erreurDescription() ? ' ' + idBase() + '-erreur-description' : '')
+          '-help-alt-fr' +
+          (errorDescription() ? ' ' + idBase() + '-error-description' : '')
         "
-        [attr.aria-invalid]="erreurDescription() ? 'true' : null"
-        (input)="saisir('altFr', $event)"
-        (blur)="enregistrerDescription('altFr')"
+        [attr.aria-invalid]="errorDescription() ? 'true' : null"
+        (input)="enter('altFr', $event)"
+        (blur)="saveDescription('altFr')"
       ></textarea>
       <div class="flex justify-between gap-3 text-sm">
-        @if (descriptionFrManquante()) {
-          <span class="text-alerte" [id]="idBase() + '-aide-alt-fr'"
+        @if (missingFrDescription()) {
+          <span class="text-warning" [id]="idBase() + '-help-alt-fr'"
             >Description manquante : elle est obligatoire pour publier.</span
           >
         } @else {
-          <span class="text-gris" [id]="idBase() + '-aide-alt-fr'"
+          <span class="text-gray" [id]="idBase() + '-help-alt-fr'"
             >Lue par les personnes qui ne voient pas l’image.</span
           >
         }
-        <span class="text-gris">{{ altFr().length }} / {{ longueurMax }}</span>
+        <span class="text-gray">{{ altFr().length }} / {{ lengthMax }}</span>
       </div>
     </div>
 
     <div class="flex flex-col gap-1">
-      <label class="font-medium text-gris" [for]="idBase() + '-alt-ar'"
+      <label class="font-medium text-gray" [for]="idBase() + '-alt-ar'"
         >Description de la photo (arabe)</label
       >
       <textarea
@@ -147,37 +147,37 @@
         rows="2"
         lang="ar"
         dir="rtl"
-        class="min-h-11 rounded-(--radius-champ) border border-champ bg-blanc p-3"
-        [maxLength]="longueurMax"
+        class="min-h-11 rounded-(--radius-champ) border border-field bg-white p-3"
+        [maxLength]="lengthMax"
         [value]="altAr()"
         [attr.aria-describedby]="
           idBase() +
-          '-aide-alt-ar' +
-          (erreurDescription() ? ' ' + idBase() + '-erreur-description' : '')
+          '-help-alt-ar' +
+          (errorDescription() ? ' ' + idBase() + '-error-description' : '')
         "
-        [attr.aria-invalid]="erreurDescription() ? 'true' : null"
-        (input)="saisir('altAr', $event)"
-        (blur)="enregistrerDescription('altAr')"
+        [attr.aria-invalid]="errorDescription() ? 'true' : null"
+        (input)="enter('altAr', $event)"
+        (blur)="saveDescription('altAr')"
       ></textarea>
       <div class="flex justify-between gap-3 text-sm">
-        <span class="text-gris" [id]="idBase() + '-aide-alt-ar'">
+        <span class="text-gray" [id]="idBase() + '-help-alt-ar'">
           @if (altAr().trim() === '') {
             Facultative : sans elle, le site arabe signale l’absence de description.
           } @else {
             Lue par les personnes qui ne voient pas l’image.
           }
         </span>
-        <span class="text-gris">{{ altAr().length }} / {{ longueurMax }}</span>
+        <span class="text-gray">{{ altAr().length }} / {{ lengthMax }}</span>
       </div>
     </div>
 
     <div class="flex flex-col gap-2">
-      @if (!confirmerSuppression()) {
+      @if (!confirmDeletion()) {
         <button
           type="button"
-          class="inline-flex min-h-11 items-center gap-2 self-start font-medium text-erreur underline"
-          [disabled]="suppressionEnCours() || etat() === 'envoi'"
-          (click)="confirmerSuppression.set(true)"
+          class="inline-flex min-h-11 items-center gap-2 self-start font-medium text-error underline"
+          [disabled]="deletionEnCours() || state() === 'upload'"
+          (click)="confirmDeletion.set(true)"
         >
           Supprimer la photo
         </button>
@@ -187,31 +187,31 @@
           role="group"
           aria-label="Confirmer la suppression"
         >
-          <span class="text-sm text-gris">Supprimer définitivement cette photo ?</span>
+          <span class="text-sm text-gray">Supprimer définitivement cette photo ?</span>
           <button
             type="button"
-            class="inline-flex min-h-11 items-center rounded-(--radius-champ) bg-erreur px-4 font-medium text-blanc"
-            [disabled]="suppressionEnCours()"
-            (click)="supprimer()"
+            class="inline-flex min-h-11 items-center rounded-(--radius-champ) bg-error px-4 font-medium text-white"
+            [disabled]="deletionEnCours()"
+            (click)="delete()"
           >
             Oui, supprimer
           </button>
           <button
             type="button"
-            class="inline-flex min-h-11 items-center rounded-(--radius-champ) border border-nuit px-4 font-medium text-nuit"
-            (click)="confirmerSuppression.set(false)"
+            class="inline-flex min-h-11 items-center rounded-(--radius-champ) border border-navy px-4 font-medium text-navy"
+            (click)="confirmDeletion.set(false)"
           >
             Annuler
           </button>
         </div>
       }
-      @if (erreurSuppression(); as texte) {
-        <div class="text-sm text-erreur" role="alert">
-          <p>{{ texte }}</p>
-          @if (usagesBloquants().length > 0) {
+      @if (errorDeletion(); as text) {
+        <div class="text-sm text-error" role="alert">
+          <p>{{ text }}</p>
+          @if (usagesBlocking().length > 0) {
             <ul class="list-disc ps-5">
-              @for (usage of usagesBloquants(); track usage.contenuId + usage.type) {
-                <li>{{ usage.libelle }}</li>
+              @for (usage of usagesBlocking(); track usage.contentId + usage.type) {
+                <li>{{ usage.label }}</li>
               }
             </ul>
           }
@@ -219,26 +219,26 @@
       }
     </div>
 
-    @if (enregistrementDescription()) {
-      <p class="text-sm text-gris" aria-live="polite">Enregistrement de la description…</p>
+    @if (savingDescription()) {
+      <p class="text-sm text-gray" aria-live="polite">Enregistrement de la description…</p>
     }
-    @if (erreurDescription(); as texte) {
-      <p class="text-sm text-erreur" role="alert" [id]="idBase() + '-erreur-description'">
-        {{ texte }}
+    @if (errorDescription(); as text) {
+      <p class="text-sm text-error" role="alert" [id]="idBase() + '-error-description'">
+        {{ text }}
       </p>
     }
   }
 </div>
 
-@if (recadrageOuvert() && media(); as m) {
-  <cjd-media-recadrage
-    [source]="m.apercuComplet ?? m.apercu"
-    [largeur]="m.largeur"
-    [hauteur]="m.hauteur"
+@if (cropOpen() && media(); as m) {
+  <ui-media-crop
+    [source]="m.previewComplete ?? m.preview"
+    [width]="m.width"
+    [height]="m.height"
     [ratio]="m.ratio"
-    [zoneInitiale]="m.recadrage"
+    [zoneInitial]="m.crop"
     [alt]="m.altFr || 'Photo entière'"
-    (valider)="enregistrerRecadrage($event)"
-    (annuler)="recadrageOuvert.set(false)"
+    (validate)="saveCrop($event)"
+    (cancel)="cropOpen.set(false)"
   />
 }

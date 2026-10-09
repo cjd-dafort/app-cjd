@@ -10,12 +10,12 @@ class ModulesTests {
     private final ApplicationModules modules = ApplicationModules.of(CjdApplication.class);
 
     @Test
-    void lesFrontieresDesModulesSontRespectees() {
+    void moduleBoundariesAreRespected() {
         modules.verify();
     }
 
     @Test
-    void genereLaDocumentationDesModules() {
+    void generatesModuleDocumentation() {
         new Documenter(modules).writeDocumentation();
     }
 }

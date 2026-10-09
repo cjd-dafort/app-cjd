@@ -16,7 +16,7 @@
 <img src="/_blob/c54a1623fd00f8937393da0fcde66ed8" alt="" style="width: 40px; height: 40px; border-radius: 50%; background: #ffffff">
 <div style="display: flex; flex-direction: column; line-height: 1.2"><span style="font-weight: 700; font-size: 16px; color: #ffffff">C.J.D</span><span style="font-size: 12.5px; color: #F5B400">Backoffice</span></div>
 </div>
-<nav aria-label="Navigation du backoffice" style="display: flex; flex-direction: column; gap: 18px; flex-grow: 1">
+<nav aria-label="Navigation du backoffice" style="display: flex; flex-direction: column; gap: 12px; flex-grow: 1">
 <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
 <div style="display: flex; flex-direction: column; gap: 2px">
 <sc-if value="{{g.hasTitle}}" hint-placeholder-val="{{ true }}"><span style="padding: 0 12px 6px; font-size: 12px; font-weight: 600; color: #8FA6CC">{{g.title}}</span></sc-if>
@@ -33,7 +33,7 @@
 </div>
 </aside>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["dashboard","page","constat","actions","news","bureau","partners","messages","settings","users"],"default":"dashboard"},"h":{"editor":"int","default":960},"$preview":{"width":264,"height":960}}'>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["dashboard","page","constat","actions","news","bureau","partners","messages","caisse","cotisations","rapports","settings","users"],"default":"dashboard"},"h":{"editor":"int","default":960},"$preview":{"width":264,"height":960}}'>
 class Component extends DCLogic {
   renderVals() {
     const active = this.props.active ?? 'dashboard';
@@ -49,12 +49,17 @@ class Component extends DCLogic {
         { id: 'partners', label: 'Partenaires', href: 'BO-PC-Bureau.dc.html#partenaires' }
       ] },
       { title: 'Échanges', items: [{ id: 'messages', label: 'Messages', href: 'BO-PC-Messages.dc.html', badge: '3' }] },
+      { title: 'Finances', items: [
+        { id: 'caisse', label: 'Caisse', href: 'BO-PC-Caisse.dc.html', badge: '2' },
+        { id: 'cotisations', label: 'Cotisations', href: 'BO-PC-Cotisations.dc.html' },
+        { id: 'rapports', label: 'Rapports', href: 'BO-PC-Rapports.dc.html' }
+      ] },
       { title: 'Réglages', items: [
         { id: 'settings', label: 'Paramètres du site', href: 'BO-PC-Parametres.dc.html' },
         { id: 'users', label: 'Utilisateurs', href: 'BO-PC-Parametres.dc.html#utilisateurs' }
       ] }
     ];
-    const base = 'min-height: 42px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; gap: 10px; font-size: 15px; text-decoration: none; ';
+    const base = 'min-height: 38px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; gap: 10px; font-size: 15px; text-decoration: none; ';
     const groups = G.map((g) => ({
       title: g.title,
       hasTitle: !!g.title,
@@ -70,7 +75,7 @@ class Component extends DCLogic {
     }));
     return {
       groups,
-      rootStyle: 'width: 264px; height: ' + h + 'px; box-sizing: border-box; background: #0A2A5E; padding: 20px 14px; display: flex; flex-direction: column; gap: 22px; font-family: "Readex Pro", system-ui, sans-serif; color: #ffffff'
+      rootStyle: 'width: 264px; height: ' + h + 'px; box-sizing: border-box; background: #0A2A5E; padding: 20px 14px; display: flex; flex-direction: column; gap: 18px; font-family: "Readex Pro", system-ui, sans-serif; color: #ffffff'
     };
   }
 }

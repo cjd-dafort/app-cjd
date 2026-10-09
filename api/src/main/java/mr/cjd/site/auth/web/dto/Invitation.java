@@ -4,12 +4,12 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import mr.cjd.site.auth.domaine.Role;
+import mr.cjd.site.auth.domain.Role;
 
 public record Invitation(
         @NotBlank(message = "Saisissez le nom du membre")
         @Size(max = 100, message = "Le nom ne doit pas dépasser 100 caractères")
-        String nom,
+        String name,
 
         @NotBlank(message = "Saisissez l'adresse e-mail") @Email(message = "Adresse e-mail invalide")
         String email,
@@ -18,7 +18,7 @@ public record Invitation(
 
     /** Espaces autour du nom et de l'adresse retirés avant la validation. */
     public Invitation {
-        nom = nom == null ? null : nom.strip();
+        name = name == null ? null : name.strip();
         email = email == null ? null : email.strip();
     }
 }

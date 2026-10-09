@@ -1,4 +1,4 @@
-@if (!enErreur()) {
+@if (!enError()) {
   <picture>
     @if (image().srcsetWebp) {
       <source type="image/webp" [attr.srcset]="image().srcsetWebp" [attr.sizes]="sizes()" />
@@ -7,25 +7,25 @@
       [attr.src]="image().src"
       [attr.srcset]="image().srcsetJpeg || null"
       [attr.sizes]="image().srcsetJpeg ? sizes() : null"
-      [attr.width]="image().largeur || null"
-      [attr.height]="image().hauteur || null"
+      [attr.width]="image().width || null"
+      [attr.height]="image().height || null"
       [attr.alt]="image().alt"
-      [attr.loading]="priorite() ? 'eager' : 'lazy'"
-      [attr.fetchpriority]="priorite() ? 'high' : null"
+      [attr.loading]="priority() ? 'eager' : 'lazy'"
+      [attr.fetchpriority]="priority() ? 'high' : null"
       decoding="async"
       class="h-auto w-full"
-      (error)="enErreur.set(true)"
+      (error)="enError.set(true)"
     />
   </picture>
 } @else {
   <div
-    class="w-full bg-bord"
+    class="w-full bg-line"
     [attr.role]="image().alt ? 'img' : null"
     [attr.aria-label]="image().alt || null"
     [attr.aria-hidden]="image().alt ? null : 'true'"
     [style.aspect-ratio]="ratio()"
   ></div>
 }
-@if (image().altAbsente && libelleDescriptionAbsente()) {
-  <p class="text-sm text-alerte">{{ libelleDescriptionAbsente() }}</p>
+@if (image().missingAlt && labelDescriptionMissing()) {
+  <p class="text-sm text-warning">{{ labelDescriptionMissing() }}</p>
 }
