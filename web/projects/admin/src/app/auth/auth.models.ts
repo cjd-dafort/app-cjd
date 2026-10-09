@@ -1,25 +1,25 @@
 /** Types alignés sur specs/001-auth-utilisateurs/contracts/auth-api.yaml. */
-export type Role = 'ADMIN' | 'EDITEUR';
+export type Role = 'ADMIN' | 'EDITOR';
 
-export interface Moi {
+export interface Me {
   id: string;
-  nom: string;
-  initiales: string;
+  name: string;
+  initials: string;
   role: Role;
-  aMotDePasse: boolean;
+  hasPassword: boolean;
 }
 
-export type Destination = 'TABLEAU_DE_BORD' | 'MOT_DE_PASSE';
+export type Destination = 'DASHBOARD' | 'PASSWORD';
 
-export interface ConnexionReussie {
-  utilisateur: Moi;
+export interface LoginSucceeded {
+  user: Me;
   destination: Destination;
 }
 
 /** Corps d'erreur RFC 9457 renvoyé par l'API. */
-export interface Probleme {
+export interface Problem {
   status?: number;
   title?: string;
   detail?: string;
-  erreurs?: { champ: string; message: string }[];
+  errors?: { field: string; message: string }[];
 }

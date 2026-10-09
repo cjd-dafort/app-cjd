@@ -1,8 +1,8 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { EvenementEnvoi, Media } from './media.models';
-import { MediaService, estPanneReseau, messageErreur } from './media.service';
+import { EventUpload, Media } from './media.models';
+import { MediaService, isOutageNetwork, messageError } from './media.service';
 
 const media = { id: 'abc', version: 0 } as Media;
 
@@ -21,61 +21,63 @@ describe('MediaService', () => {
   afterEach(() => http.verify());
 
   it('envoie le fichier et l’emplacement en multipart', () => {
-    const evenements: EvenementEnvoi[] = [];
+    const events: EventUpload[] = [];
     service
-      .envoyer(new Blob(['x'], { type: 'image/jpeg' }), 'photo.jpg', 'ACTION')
-      .subscribe((e) => evenements.push(e));
+      .send(new Blob(['x'], { type: 'image/jpeg' }), 'photo.jpg', 'ACTION')
+      .subscribe((e) => events.push(e));
 
-    const requete = http.expectOne('/api/admin/medias');
-    expect(requete.request.method).toBe('POST');
-    const corps = requete.request.body as FormData;
-    expect(corps.get('emplacement')).toBe('ACTION');
-    expect((corps.get('fichier') as File).name).toBe('photo.jpg');
-    expect(requete.request.reportProgress).toBe(true);
+    const httpRequest = http.expectOne('/api/admin/media');
+    expect(httpRequest.request.method).toBe('POST');
+    const body = httpRequest.request.body as FormData;
+    expect(body.get('slot')).toBe('ACTION');
+    expect((body.get('file') as File).name).toBe('photo.jpg');
+    expect(httpRequest.request.reportProgress).toBe(true);
   });
 
   it('émet la progression puis le média créé', () => {
-    const evenements: EvenementEnvoi[] = [];
-    service.envoyer(new Blob(['x']), 'photo.jpg', 'ACTION').subscribe((e) => evenements.push(e));
-    const requete = http.expectOne('/api/admin/medias');
+    const events: EventUpload[] = [];
+    service.send(new Blob(['x']), 'photo.jpg', 'ACTION').subscribe((e) => events.push(e));
+    const httpRequest = http.expectOne('/api/admin/media');
 
-    requete.event({ type: 1, loaded: 50, total: 200 }); // HttpEventType.UploadProgress
-    requete.flush(media);
+    httpRequest.event({ type: 1, loaded: 50, total: 200 }); // HttpEventType.UploadProgress
+    httpRequest.flush(media);
 
-    expect(evenements).toEqual([
-      { type: 'progression', pourcent: 25 },
-      { type: 'termine', media },
+    expect(events).toEqual([
+      { type: 'progress', percent: 25 },
+      { type: 'finished', media },
     ]);
   });
 
   it('lit, modifie avec la version et supprime', async () => {
-    const lecture = service.lire('abc');
-    http.expectOne('/api/admin/medias/abc').flush(media);
-    expect(await lecture).toEqual(media);
+    const read = service.read('abc');
+    http.expectOne('/api/admin/media/abc').flush(media);
+    expect(await read).toEqual(media);
 
-    const modification = service.modifier('abc', { version: 3, altFr: 'Les jeunes' });
-    const patch = http.expectOne('/api/admin/medias/abc');
+    const modification = service.modify('abc', { version: 3, altFr: 'Les jeunes' });
+    const patch = http.expectOne('/api/admin/media/abc');
     expect(patch.request.method).toBe('PATCH');
     expect(patch.request.body).toEqual({ version: 3, altFr: 'Les jeunes' });
     patch.flush(media);
     await modification;
 
-    const suppression = service.supprimer('abc');
-    const suppr = http.expectOne('/api/admin/medias/abc');
+    const deletion = service.delete('abc');
+    const suppr = http.expectOne('/api/admin/media/abc');
     expect(suppr.request.method).toBe('DELETE');
     suppr.flush(null);
-    await suppression;
+    await deletion;
   });
 
   it('montre le détail français de l’API, sinon un texte adapté à la panne', () => {
-    const refus = new HttpErrorResponse({
+    const refusal = new HttpErrorResponse({
       status: 415,
       error: { detail: 'Ce fichier n’est pas une image acceptée (JPEG, PNG, WebP).' },
     });
-    expect(messageErreur(refus)).toBe('Ce fichier n’est pas une image acceptée (JPEG, PNG, WebP).');
-    expect(messageErreur(new HttpErrorResponse({ status: 0 }))).toContain('connexion');
-    expect(estPanneReseau(new HttpErrorResponse({ status: 0 }))).toBe(true);
-    expect(estPanneReseau(new HttpErrorResponse({ status: 503 }))).toBe(true);
-    expect(estPanneReseau(refus)).toBe(false);
+    expect(messageError(refusal)).toBe(
+      'Ce fichier n’est pas une image acceptée (JPEG, PNG, WebP).',
+    );
+    expect(messageError(new HttpErrorResponse({ status: 0 }))).toContain('connexion');
+    expect(isOutageNetwork(new HttpErrorResponse({ status: 0 }))).toBe(true);
+    expect(isOutageNetwork(new HttpErrorResponse({ status: 503 }))).toBe(true);
+    expect(isOutageNetwork(refusal)).toBe(false);
   });
 });

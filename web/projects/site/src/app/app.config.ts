@@ -4,7 +4,7 @@ import { provideClientHydration, withIncrementalHydration } from '@angular/platf
 import { provideHttpClient, withFetch } from '@angular/common/http';
 import { provideTransloco } from '@jsverse/transloco';
 import { routes } from './app.routes';
-import { DictionnaireLoader } from './transloco-loader';
+import { DictionaryLoader } from './transloco-loader';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -19,7 +19,7 @@ export const appConfig: ApplicationConfig = {
         reRenderOnLangChange: true,
         prodMode: !isDevMode(),
       },
-      loader: DictionnaireLoader,
+      loader: DictionaryLoader,
     }),
   ],
 };

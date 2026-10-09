@@ -2,15 +2,15 @@ import { provideHttpClient } from '@angular/common/http';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree, provideRouter } from '@angular/router';
-import { Moi } from './auth.models';
-import { connecteGuard, roleGuard } from './role.guard';
+import { Me } from './auth.models';
+import { connectedGuard, roleGuard } from './role.guard';
 import { SessionService } from './session.service';
 
 @Component({ template: '' })
-class Vide {}
+class Empty {}
 
-const editeur: Moi = { id: 'u1', nom: 'A', initiales: 'A', role: 'EDITEUR', aMotDePasse: false };
-const admin: Moi = { ...editeur, role: 'ADMIN' };
+const editor: Me = { id: 'u1', name: 'A', initials: 'A', role: 'EDITOR', hasPassword: false };
+const admin: Me = { ...editor, role: 'ADMIN' };
 
 describe('gardes de route', () => {
   let session: SessionService;
@@ -18,41 +18,43 @@ describe('gardes de route', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: '**', component: Vide }]), provideHttpClient()],
+      providers: [provideRouter([{ path: '**', component: Empty }]), provideHttpClient()],
     });
     session = TestBed.inject(SessionService);
     router = TestBed.inject(Router);
-    session.chargee.set(true); // déjà interrogée : aucun appel réseau
+    session.loaded.set(true); // déjà interrogée : aucun appel réseau
   });
 
-  const executer = (garde: ReturnType<typeof roleGuard>) =>
-    TestBed.runInInjectionContext(() => garde({} as never, {} as never)) as Promise<boolean | UrlTree>;
+  const execute = (guard: ReturnType<typeof roleGuard>) =>
+    TestBed.runInInjectionContext(() => guard({} as never, {} as never)) as Promise<
+      boolean | UrlTree
+    >;
 
-  it('connecteGuard : sans session, renvoie vers /connexion', async () => {
-    const resultat = await executer(connecteGuard);
-    expect(router.serializeUrl(resultat as UrlTree)).toBe('/connexion');
+  it('connectedGuard : sans session, renvoie vers /connexion', async () => {
+    const result = await execute(connectedGuard);
+    expect(router.serializeUrl(result as UrlTree)).toBe('/login');
   });
 
-  it('connecteGuard : avec une session, laisse passer', async () => {
-    session.utilisateur.set(editeur);
-    expect(await executer(connecteGuard)).toBe(true);
+  it('connectedGuard : avec une session, laisse passer', async () => {
+    session.user.set(editor);
+    expect(await execute(connectedGuard)).toBe(true);
   });
 
-  it('roleGuard(ADMIN) : un éditeur est renvoyé à l\'accueil avec le message d\'accès refusé', async () => {
-    session.utilisateur.set(editeur);
-    const resultat = await executer(roleGuard('ADMIN'));
-    expect(router.serializeUrl(resultat as UrlTree)).toBe('/');
-    expect(session.accesRefuse()).toBe('Accès réservé aux administrateurs');
+  it("roleGuard(ADMIN) : un éditeur est renvoyé à l'accueil avec le message d'accès refusé", async () => {
+    session.user.set(editor);
+    const result = await execute(roleGuard('ADMIN'));
+    expect(router.serializeUrl(result as UrlTree)).toBe('/');
+    expect(session.accessRefused()).toBe('Accès réservé aux administrateurs');
   });
 
   it('roleGuard(ADMIN) : un administrateur passe', async () => {
-    session.utilisateur.set(admin);
-    expect(await executer(roleGuard('ADMIN'))).toBe(true);
-    expect(session.accesRefuse()).toBeNull();
+    session.user.set(admin);
+    expect(await execute(roleGuard('ADMIN'))).toBe(true);
+    expect(session.accessRefused()).toBeNull();
   });
 
   it('roleGuard(ADMIN) : sans session, renvoie vers /connexion', async () => {
-    const resultat = await executer(roleGuard('ADMIN'));
-    expect(router.serializeUrl(resultat as UrlTree)).toBe('/connexion');
+    const result = await execute(roleGuard('ADMIN'));
+    expect(router.serializeUrl(result as UrlTree)).toBe('/login');
   });
 });

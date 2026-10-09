@@ -7,8 +7,8 @@ import axe from 'axe-core';
  * jetons, voir specs/001-auth-utilisateurs/tasks.md T060 ; même utilitaire que `admin`) et les règles de page entière (`region`,
  * `landmark-one-main`, `page-has-heading-one`), que la coque de l'application fournit.
  */
-export async function verifierAccessibilite(racine: HTMLElement): Promise<void> {
-  const resultat = await axe.run(racine, {
+export async function verifyAccessibility(root: HTMLElement): Promise<void> {
+  const result = await axe.run(root, {
     runOnly: {
       type: 'tag',
       values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'],
@@ -20,7 +20,7 @@ export async function verifierAccessibilite(racine: HTMLElement): Promise<void> 
       'page-has-heading-one': { enabled: false },
     },
   });
-  const violations = resultat.violations.map(
+  const violations = result.violations.map(
     (v) =>
       `${v.id} (${v.impact}) : ${v.help} → ${v.nodes.map((n) => n.target.join(' ')).join(' ; ')}`,
   );

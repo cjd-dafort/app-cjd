@@ -15,7 +15,7 @@ export default defineConfig({
   workers: 1,
   timeout: 90_000,
   expect: { timeout: 10_000 },
-  reporter: [['list']],
+  defer: [['list']],
   use: {
     baseURL: process.env['E2E_BASE_URL'] ?? 'http://localhost:4300',
     locale: 'fr-FR',
@@ -24,6 +24,6 @@ export default defineConfig({
   projects: [
     // Mobile d'abord (constitution II) : 390 px de large, écran tactile.
     { name: 'mobile', use: { browserName: 'chromium', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
-    { name: 'bureau', use: { browserName: 'chromium', viewport: { width: 1280, height: 800 } } },
+    { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1280, height: 800 } } },
   ],
 });

@@ -1,46 +1,46 @@
 /* Jetons de design C.J.D. — source : docs/design/jetons.md (maquettes claude.ai). */
 @theme {
-  --color-nuit: #0a2a5e; /* bleu nuit : titres, boutons principaux */
-  --color-bleu: #1654a6; /* liens, accents */
-  --color-or: #f5b400; /* appel à l'action, mise en valeur */
-  --color-blanc: #ffffff; /* liseré de l'anneau de focus, fonds de champs */
-  --color-sable: #f4f2ec; /* fond de page */
-  --color-encre: #0b1b33; /* texte */
-  --color-gris: #475467; /* texte secondaire */
-  --color-bord: #e4e0d4; /* bordures de carte */
-  --color-champ: #7a7466; /* bordure des champs (contraste 3:1) */
-  --color-ok-fond: #ecfdf3;
-  --color-ok: #067647;
-  --color-alerte-fond: #fffaeb;
-  --color-alerte: #b54708;
-  --color-erreur: #b42318;
+  --color-navy: #0a2a5e; /* bleu nuit : titres, boutons principaux */
+  --color-blue: #1654a6; /* liens, accents */
+  --color-gold: #f5b400; /* appel à l'action, mise en valeur */
+  --color-white: #ffffff; /* liseré de l'anneau de focus, fonds de champs */
+  --color-sand: #f4f2ec; /* fond de page */
+  --color-ink: #0b1b33; /* texte */
+  --color-gray: #475467; /* texte secondaire */
+  --color-line: #e4e0d4; /* bordures de carte */
+  --color-field: #7a7466; /* bordure des champs (contraste 3:1) */
+  --color-success-bg: #ecfdf3;
+  --color-success: #067647;
+  --color-warning-bg: #fffaeb;
+  --color-warning: #b54708;
+  --color-error: #b42318;
 
-  --font-titre: 'Bricolage Grotesque', system-ui, sans-serif;
-  --font-texte: 'Readex Pro', system-ui, sans-serif;
+  --font-heading: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-body: 'Readex Pro', system-ui, sans-serif;
 
-  --radius-carte: 18px;
-  --radius-champ: 12px;
+  --radius-card: 18px;
+  --radius-field: 12px;
 }
 
 @layer base {
   html {
-    font-family: var(--font-texte);
-    color: var(--color-encre);
-    background: var(--color-sable);
+    font-family: var(--font-body);
+    color: var(--color-ink);
+    background: var(--color-sand);
   }
   h1,
   h2,
   h3 {
-    font-family: var(--font-titre);
+    font-family: var(--font-heading);
   }
   /*
    * Anneau de focus à deux tons : liseré blanc + trait bleu nuit. Il garde plus de 3:1 (WCAG 2.2, 1.4.11) sur le
    * blanc, le sable et les fonds sombres. L'or seul (1,6:1 sur sable) ne suffisait pas.
    */
   :focus-visible {
-    outline: 3px solid var(--color-nuit);
+    outline: 3px solid var(--color-navy);
     outline-offset: 2px;
-    box-shadow: 0 0 0 2px var(--color-blanc);
+    box-shadow: 0 0 0 2px var(--color-white);
   }
   @media (prefers-reduced-motion: reduce) {
     *,

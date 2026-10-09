@@ -1,25 +1,25 @@
 {
   "nav": {
-    "constat": "Le constat",
+    "findings": "Le constat",
     "actions": "Nos actions",
-    "apropos": "Qui sommes-nous ?",
-    "equipe": "L'équipe",
+    "about": "Qui sommes-nous ?",
+    "team": "L'équipe",
     "contact": "Contact",
-    "don": "Faire un don",
-    "langueAutre": "عربي"
+    "donation": "Faire un don",
+    "languageOther": "عربي"
   },
-  "accueil": {
-    "chantier": "Site en construction — squelette du projet."
+  "home": {
+    "construction": "Site en construction — squelette du projet."
   },
-  "don": {
-    "copier": "Copier le numéro",
-    "copie": "Numéro copié"
+  "donation": {
+    "copy": "Copier le numéro",
+    "copied": "Numéro copié"
   },
   "image": {
-    "descriptionAbsente": "[DESCRIPTION À CONFIRMER]"
+    "descriptionMissing": "[DESCRIPTION À CONFIRMER]"
   },
-  "accroche": {
-    "repere": "[À CONFIRMER]",
-    "apercu": "Aperçu — non publié"
+  "hero": {
+    "placeholder": "[À CONFIRMER]",
+    "preview": "Aperçu — non publié"
   }
 }

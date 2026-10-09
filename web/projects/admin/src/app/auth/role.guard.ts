@@ -3,18 +3,18 @@ import { CanActivateFn, Router } from '@angular/router';
 import { Role } from './auth.models';
 import { SessionService } from './session.service';
 
-async function utilisateurCourant(session: SessionService) {
-  if (!session.chargee()) {
-    await session.charger();
+async function userCurrent(session: SessionService) {
+  if (!session.loaded()) {
+    await session.load();
   }
-  return session.utilisateur();
+  return session.user();
 }
 
 /** Exige une session ouverte ; sinon renvoie vers `/connexion`. */
-export const connecteGuard: CanActivateFn = async () => {
+export const connectedGuard: CanActivateFn = async () => {
   const session = inject(SessionService);
   const router = inject(Router);
-  return (await utilisateurCourant(session)) ? true : router.createUrlTree(['/connexion']);
+  return (await userCurrent(session)) ? true : router.createUrlTree(['/login']);
 };
 
 /**
@@ -26,14 +26,14 @@ export const roleGuard =
   async () => {
     const session = inject(SessionService);
     const router = inject(Router);
-    const utilisateur = await utilisateurCourant(session);
-    if (!utilisateur) {
-      return router.createUrlTree(['/connexion']);
+    const user = await userCurrent(session);
+    if (!user) {
+      return router.createUrlTree(['/login']);
     }
-    if (utilisateur.role === role || utilisateur.role === 'ADMIN') {
+    if (user.role === role || user.role === 'ADMIN') {
       return true;
     }
     // Accès direct à une page réservée : retour à l'accueil, avec le message (l'API refuserait aussi, en 403).
-    session.accesRefuse.set('Accès réservé aux administrateurs');
+    session.accessRefused.set('Accès réservé aux administrateurs');
     return router.createUrlTree(['/']);
   };

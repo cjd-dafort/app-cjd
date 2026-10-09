@@ -8,71 +8,76 @@ import { authInterceptor } from './auth.interceptor';
 import { SessionService } from './session.service';
 
 @Component({ template: '' })
-class Vide {}
+class Empty {}
 
 describe('authInterceptor', () => {
   let http: HttpClient;
-  let controleur: HttpTestingController;
+  let controller: HttpTestingController;
   let router: Router;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
-          { path: 'connexion', component: Vide },
-          { path: '', component: Vide },
+          { path: 'login', component: Empty },
+          { path: '', component: Empty },
         ]),
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
       ],
     });
     http = TestBed.inject(HttpClient);
-    controleur = TestBed.inject(HttpTestingController);
+    controller = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
   });
 
-  afterEach(() => controleur.verify());
+  afterEach(() => controller.verify());
 
-  function repondre(url: string, statut: number, corps: object | null = null) {
+  function reply(url: string, status: number, body: object | null = null) {
     http.get(url).subscribe({ error: () => undefined });
-    controleur.expectOne(url).flush(corps, { status: statut, statusText: 'Erreur' });
+    controller.expectOne(url).flush(body, { status: status, statusText: 'Erreur' });
   }
 
-  it('un 401 renvoie vers /connexion et oublie l\'utilisateur', async () => {
+  it("un 401 renvoie vers /connexion et oublie l'utilisateur", async () => {
     const navigation = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
-    TestBed.inject(SessionService).utilisateur.set({
-      id: 'u1', nom: 'A', initiales: 'A', role: 'EDITEUR', aMotDePasse: false,
+    TestBed.inject(SessionService).user.set({
+      id: 'u1',
+      name: 'A',
+      initials: 'A',
+      role: 'EDITOR',
+      hasPassword: false,
     });
-    repondre('/api/admin/utilisateurs', 401);
-    expect(navigation).toHaveBeenCalledWith('/connexion');
-    expect(TestBed.inject(SessionService).utilisateur()).toBeNull();
+    reply('/api/admin/users', 401);
+    expect(navigation).toHaveBeenCalledWith('/login');
+    expect(TestBed.inject(SessionService).user()).toBeNull();
   });
 
   it('le 401 de /api/auth/moi est normal : aucune redirection', () => {
     const navigation = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
-    repondre('/api/auth/moi', 401);
+    reply('/api/auth/me', 401);
     expect(navigation).not.toHaveBeenCalled();
   });
 
   it('pas de boucle : aucune redirection quand on est déjà sur /connexion', async () => {
-    await router.navigateByUrl('/connexion');
+    await router.navigateByUrl('/login');
     const navigation = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
-    repondre('/api/admin/utilisateurs', 401);
+    reply('/api/admin/users', 401);
     expect(navigation).not.toHaveBeenCalled();
   });
 
   it('un 403 affiche « Accès réservé aux administrateurs »', () => {
-    repondre('/api/admin/utilisateurs', 403);
-    expect(TestBed.inject(SessionService).accesRefuse()).toBe('Accès réservé aux administrateurs');
+    reply('/api/admin/users', 403);
+    expect(TestBed.inject(SessionService).accessRefused()).toBe(
+      'Accès réservé aux administrateurs',
+    );
   });
 
-  it('un 403 de requête périmée (CSRF) affiche le message de l\'API, pas « réservé aux administrateurs »', () => {
-    repondre('/api/auth/lien', 403, {
+  it("un 403 de requête périmée (CSRF) affiche le message de l'API, pas « réservé aux administrateurs »", () => {
+    reply('/api/auth/link', 403, {
       detail: 'Votre session a expiré ou la requête est invalide. Rechargez la page.',
     });
-    expect(TestBed.inject(SessionService).accesRefuse()).toBe(
+    expect(TestBed.inject(SessionService).accessRefused()).toBe(
       'Votre session a expiré ou la requête est invalide. Rechargez la page',
     );
   });
 });
-
