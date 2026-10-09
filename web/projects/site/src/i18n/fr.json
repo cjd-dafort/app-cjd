@@ -14,5 +14,8 @@
   "don": {
     "copier": "Copier le numéro",
     "copie": "Numéro copié"
+  },
+  "image": {
+    "descriptionAbsente": "[DESCRIPTION À CONFIRMER]"
   }
 }

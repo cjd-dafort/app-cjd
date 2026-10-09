@@ -24,6 +24,9 @@
     <palantir-java-format.version>2.102.0</palantir-java-format.version>
     <bucket4j.version>8.21.0</bucket4j.version>
     <bouncycastle.version>1.86</bouncycastle.version>
+    <thumbnailator.version>0.4.21</thumbnailator.version>
+    <twelvemonkeys.version>3.15.3</twelvemonkeys.version>
+    <webp-imageio.version>0.1.6</webp-imageio.version>
   </properties>
 
   <dependencyManagement>
@@ -57,7 +60,15 @@
     <!-- SPEC 002 : cache en mémoire du site public (spec technique §7.3), versions gérées par le BOM Spring Boot -->
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-cache</artifactId></dependency>
     <dependency><groupId>com.github.ben-manes.caffeine</groupId><artifactId>caffeine</artifactId></dependency>
-    <!-- Ajoutées par les specs suivantes : springdoc (socle), thumbnailator + twelvemonkeys (003), shedlock (010). -->
+    <!-- SPEC 003 : traitement d'images (spec technique §4.1). webp-imageio : libwebp embarquée, seul encodeur WebP libre
+         (accord du bureau, plan.md « Dépendances à valider », R-01) ; l'image API doit rester basée sur glibc. -->
+    <dependency><groupId>net.coobird</groupId><artifactId>thumbnailator</artifactId><version>${thumbnailator.version}</version></dependency>
+    <dependency><groupId>com.twelvemonkeys.imageio</groupId><artifactId>imageio-jpeg</artifactId><version>${twelvemonkeys.version}</version></dependency>
+    <!-- Revue sécurité (B1) : le décodeur natif de webp-imageio embarque une libwebp de 2020 (CVE-2023-4863). Tout WebP
+         reçu est donc décodé par ce lecteur en Java pur ; le natif ne sert qu'à ÉCRIRE du WebP (LecteursSurs). -->
+    <dependency><groupId>com.twelvemonkeys.imageio</groupId><artifactId>imageio-webp</artifactId><version>${twelvemonkeys.version}</version></dependency>
+    <dependency><groupId>org.sejda.imageio</groupId><artifactId>webp-imageio</artifactId><version>${webp-imageio.version}</version></dependency>
+    <!-- Ajoutées par les specs suivantes : springdoc (socle), shedlock (010). -->
 
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc-test</artifactId><scope>test</scope></dependency>

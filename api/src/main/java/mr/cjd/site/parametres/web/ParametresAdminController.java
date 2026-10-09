@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import mr.cjd.site.auth.api.NomsUtilisateurs;
 import mr.cjd.site.auth.api.UtilisateurActuel;
 import mr.cjd.site.commun.ErreurApi;
+import mr.cjd.site.commun.LimitesFichiers;
 import mr.cjd.site.parametres.domaine.GroupeParametre;
 import mr.cjd.site.parametres.domaine.NormaliseurTelephone;
 import mr.cjd.site.parametres.domaine.Parametre;
@@ -88,6 +89,10 @@ class ParametresAdminController {
     @PostMapping(path = "/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ParametreAdmin televerserLogo(
             @AuthenticationPrincipal UtilisateurActuel acteur, @RequestParam("fichier") MultipartFile fichier) {
+        // La limite multipart générale (15 Mo, SPEC 003) ne protège plus le logo : contrôle explicite à 2 Mo.
+        if (fichier.getSize() > LimitesFichiers.LOGO.toBytes()) {
+            throw ErreurApi.fichierTropGros(LimitesFichiers.LOGO);
+        }
         try {
             return versDto(List.of(service.remplacerLogo(fichier.getBytes(), acteur.id())))
                     .get(0);

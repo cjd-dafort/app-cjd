@@ -127,6 +127,20 @@ class LogoTests extends ParametresIntegrationTest {
     }
 
     @Test
+    void unLogoDeTroisMoEstRefuse() throws Exception {
+        var admin = admin();
+        var gros = new byte[3 * 1024 * 1024];
+        System.arraycopy(image("png", 10, 10), 0, gros, 0, 8);
+
+        var reponse = admin.postFichier("/api/admin/parametres/logo", "fichier", "gros.png", "image/png", gros);
+
+        assertStatut(reponse, HttpStatus.CONTENT_TOO_LARGE);
+        // Le message reste « 2 Mo » pour le logo, même si la limite générale des médias est de 15 Mo.
+        assertThat(reponse.corps()).contains("Le fichier dépasse 2 Mo");
+        assertThat(cleDuLogo()).isNull();
+    }
+
+    @Test
     void uneImageAuxTresNombreusPixelsEstRefuseeAvantDecodage() throws Exception {
         var admin = admin();
         // 4100 × 4100 = 16,8 millions de pixels : très compressible (quelques Ko) mais refusée.

@@ -1,12 +1,15 @@
 package mr.cjd.site.commun;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.util.unit.DataSize;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -23,6 +26,7 @@ class ErreursHandler {
         if (!erreur.erreurs().isEmpty()) {
             probleme.setProperty("erreurs", erreur.erreurs());
         }
+        erreur.proprietes().forEach(probleme::setProperty);
         var reponse = ResponseEntity.status(erreur.statut()).contentType(MediaType.APPLICATION_PROBLEM_JSON);
         if (erreur.reessayerDansSecondes() != null) {
             reponse = reponse.header(HttpHeaders.RETRY_AFTER, String.valueOf(erreur.reessayerDansSecondes()));
@@ -43,14 +47,18 @@ class ErreursHandler {
                 .body(probleme);
     }
 
+    private final DataSize limiteGenerale;
+
+    ErreursHandler(@Value("${spring.servlet.multipart.max-file-size}") DataSize limiteGenerale) {
+        this.limiteGenerale = limiteGenerale;
+    }
+
+    /** La limite annoncée est celle de la route : 2 Mo pour le logo des paramètres, la limite générale sinon. */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    ResponseEntity<ProblemDetail> fichierTropLourd(MaxUploadSizeExceededException exception) {
-        var probleme = ProblemDetail.forStatusAndDetail(
-                HttpStatus.CONTENT_TOO_LARGE, "Le fichier est trop lourd (2 Mo au maximum).");
-        probleme.setTitle("Fichier trop lourd");
-        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
-                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
-                .body(probleme);
+    ResponseEntity<ProblemDetail> fichierTropLourd(HttpServletRequest requete) {
+        var limite =
+                LimitesFichiers.CHEMIN_LOGO.equals(requete.getRequestURI()) ? LimitesFichiers.LOGO : limiteGenerale;
+        return erreurApi(ErreurApi.fichierTropGros(limite));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

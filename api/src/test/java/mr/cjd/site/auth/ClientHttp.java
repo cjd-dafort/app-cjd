@@ -38,6 +38,27 @@ public class ClientHttp {
         return envoyer(HttpRequest.newBuilder(URI.create(base + chemin)).GET());
     }
 
+    /** Réponse binaire (image) : statut, octets et en-têtes. */
+    public record ReponseOctets(int statut, byte[] octets, java.net.http.HttpHeaders entetes) {
+        public String entete(String nom) {
+            return entetes.firstValue(nom).orElse(null);
+        }
+    }
+
+    public ReponseOctets getOctets(String chemin) {
+        try {
+            var reponse = client.send(
+                    HttpRequest.newBuilder(URI.create(base + chemin)).GET().build(),
+                    HttpResponse.BodyHandlers.ofByteArray());
+            return new ReponseOctets(reponse.statusCode(), reponse.body(), reponse.headers());
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
     public Reponse post(String chemin, String json) {
         return ecrire("POST", chemin, json);
     }
@@ -70,6 +91,32 @@ public class ClientHttp {
                 .header("Content-Type", "multipart/form-data; boundary=" + frontiere)
                 .header("X-XSRF-TOKEN", jetonCsrf())
                 .POST(HttpRequest.BodyPublishers.ofByteArray(corps)));
+    }
+
+    /** POST multipart avec des champs texte en plus du fichier (ex. l'emplacement d'un média), avec jeton CSRF. */
+    public Reponse postFichier(
+            String chemin,
+            java.util.Map<String, String> champs,
+            String champFichier,
+            String nomFichier,
+            String typeMime,
+            byte[] contenu) {
+        var frontiere = "----cjd" + System.nanoTime();
+        var sortie = new java.io.ByteArrayOutputStream();
+        for (var champ : champs.entrySet()) {
+            sortie.writeBytes(("--" + frontiere + "\r\nContent-Disposition: form-data; name=\"" + champ.getKey()
+                            + "\"\r\n\r\n" + champ.getValue() + "\r\n")
+                    .getBytes(StandardCharsets.UTF_8));
+        }
+        sortie.writeBytes(("--" + frontiere + "\r\nContent-Disposition: form-data; name=\"" + champFichier
+                        + "\"; filename=\"" + nomFichier + "\"\r\nContent-Type: " + typeMime + "\r\n\r\n")
+                .getBytes(StandardCharsets.UTF_8));
+        sortie.writeBytes(contenu);
+        sortie.writeBytes(("\r\n--" + frontiere + "--\r\n").getBytes(StandardCharsets.UTF_8));
+        return envoyer(HttpRequest.newBuilder(URI.create(base + chemin))
+                .header("Content-Type", "multipart/form-data; boundary=" + frontiere)
+                .header("X-XSRF-TOKEN", jetonCsrf())
+                .POST(HttpRequest.BodyPublishers.ofByteArray(sortie.toByteArray())));
     }
 
     /** POST sans jeton CSRF, pour vérifier que l'API le refuse. */

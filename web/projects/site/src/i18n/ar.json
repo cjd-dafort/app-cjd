@@ -14,5 +14,8 @@
   "don": {
     "copier": "نسخ الرقم",
     "copie": "تم نسخ الرقم"
+  },
+  "image": {
+    "descriptionAbsente": "[الوصف بانتظار التأكيد]"
   }
 }

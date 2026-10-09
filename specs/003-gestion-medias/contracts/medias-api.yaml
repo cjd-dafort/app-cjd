@@ -1,0 +1,204 @@
+openapi: 3.1.0
+info:
+  title: C.J.D. — API des médias
+  version: 0.1.0
+  description: |
+    Contrat de la SPEC 003. Mêmes conventions que les SPEC 001 et 002 : sessions serveur (cookie `SESSION`), CSRF par
+    `X-XSRF-TOKEN`, erreurs RFC 9457 en français avec `erreurs[]` par champ. Toute route répond 401 sans session.
+    Aucune route n'est réservée à l'administrateur : l'Éditeur peut envoyer, modifier et supprimer des médias, à une exception près : envoyer un média à l'emplacement `LOGO_CLUB` (logo du club, écran des paramètres) répond 403 à un Éditeur.
+    Il n'existe pas de route publique : les fichiers sont servis directement par le proxy sous `/media/…`
+    (cache d'un an, `immutable`) ; `/media/prive/…` répond toujours 404.
+servers:
+  - url: /
+paths:
+  /api/admin/medias:
+    post:
+      summary: Envoyer une photo ou un logo
+      description: |
+        Multipart, 15 Mo maximum. Le type est détecté sur le contenu, pas sur `Content-Type` ni l'extension.
+        Traitement synchrone : l'original est redressé et débarrassé de ses métadonnées (conservé en privé), les versions
+        sont fabriquées avec un recadrage centré par défaut. Au plus 20 envois par minute et par utilisateur.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [fichier, emplacement]
+              properties:
+                fichier: { type: string, format: binary }
+                emplacement: { $ref: '#/components/schemas/Emplacement' }
+      responses:
+        '201':
+          description: Média créé
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Media' }
+        '401': { $ref: '#/components/responses/Probleme' }
+        '403': { $ref: '#/components/responses/Probleme' }
+        '413': { $ref: '#/components/responses/Probleme' }
+        '415': { $ref: '#/components/responses/Probleme' }
+        '422': { $ref: '#/components/responses/Probleme' }
+        '429': { $ref: '#/components/responses/Probleme' }
+  /api/admin/medias/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Lire un média (aperçu du picker)
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Média
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Media' }
+        '401': { $ref: '#/components/responses/Probleme' }
+        '404': { $ref: '#/components/responses/Probleme' }
+    patch:
+      summary: Recadrer et/ou décrire
+      description: |
+        Les champs absents ne sont pas modifiés. Un nouveau recadrage fabrique de nouvelles versions (révision + 1) à
+        partir de l'original, puis supprime les anciennes. `version` est celle lue avec le média (verrou optimiste).
+        `recadrage: null` rétablit le recadrage centré. Interdit pour un SVG (aucun recadrage ; descriptions permises).
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModificationMedia' }
+      responses:
+        '200':
+          description: Média modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Media' }
+        '401': { $ref: '#/components/responses/Probleme' }
+        '404': { $ref: '#/components/responses/Probleme' }
+        '409': { $ref: '#/components/responses/Probleme' }
+        '422': { $ref: '#/components/responses/Probleme' }
+    delete:
+      summary: Supprimer un média inutilisé
+      description: |
+        Supprime la ligne, l'original et toutes les versions. Refusé (409) tant qu'au moins un contenu l'utilise ;
+        le corps liste ces contenus.
+      security: [{ session: [] }]
+      responses:
+        '204': { description: Supprimé }
+        '401': { $ref: '#/components/responses/Probleme' }
+        '404': { $ref: '#/components/responses/Probleme' }
+        '409':
+          description: Média utilisé
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemeMediaUtilise' }
+  /api/admin/medias/{id}/apercu:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Photo entière en JPEG de 960 px, pour choisir la zone du recadrage
+      description: |
+        Réservé aux utilisateurs connectés (`Cache-Control: private`). L'aperçu est stocké en privé comme l'original :
+        une zone écartée du recadrage ne devient jamais publique. 404 pour un SVG (le SVG lui-même est public).
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Image JPEG
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/Probleme' }
+        '404': { $ref: '#/components/responses/Probleme' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: SESSION }
+  responses:
+    Probleme:
+      description: Erreur (RFC 9457)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Probleme' }
+  schemas:
+    Emplacement:
+      type: string
+      enum: [ACCROCHE, ACTION, ACTUALITE, PORTRAIT, LOGO_CLUB, LOGO_PARTENAIRE]
+    Recadrage:
+      type: object
+      required: [x, y, l, h]
+      description: Zone visible, en pixels de l'original redressé. Doit rester dans l'image et respecter le ratio de l'emplacement.
+      properties:
+        x: { type: integer, minimum: 0 }
+        y: { type: integer, minimum: 0 }
+        l: { type: integer, minimum: 32 }
+        h: { type: integer, minimum: 1 }
+    Variante:
+      type: object
+      required: [largeur, hauteur, format, url, poids]
+      properties:
+        largeur: { type: integer }
+        hauteur: { type: integer }
+        format: { type: string, enum: [webp, jpg, svg] }
+        url: { type: string, description: 'Adresse publique relative, ex. /media/2026/10/…-r1-960.webp' }
+        poids: { type: integer }
+    Media:
+      type: object
+      required: [id, nomOrigine, typeMime, emplacement, largeur, hauteur, poids, revision, variantes, version]
+      properties:
+        id: { type: string, format: uuid }
+        nomOrigine: { type: string }
+        typeMime: { type: string }
+        emplacement: { $ref: '#/components/schemas/Emplacement' }
+        ratio: { type: string, enum: ['3:2', '1:1'], description: Ratio imposé par l'emplacement }
+        largeur: { type: integer, description: Largeur de l'original redressé }
+        hauteur: { type: integer }
+        poids: { type: integer }
+        recadrage: { oneOf: [{ $ref: '#/components/schemas/Recadrage' }, { type: 'null' }] }
+        revision: { type: integer }
+        variantes: { type: array, items: { $ref: '#/components/schemas/Variante' } }
+        apercu: { type: string, description: "URL publique de la plus grande version JPEG jusqu'à 960 px (résultat recadré, pour l'aperçu du sélecteur)" }
+        apercuComplet: { type: [string, 'null'], description: 'Route authentifiée de la photo entière en 960 px (écran de recadrage) ; absente pour un SVG' }
+        altFr: { type: [string, 'null'] }
+        altAr: { type: [string, 'null'] }
+        descriptionFrManquante: { type: boolean }
+        descriptionArManquante: { type: boolean }
+        televersePar: { type: string, description: Nom d'affichage }
+        televerseLe: { type: string, format: date-time }
+        version: { type: integer }
+    ModificationMedia:
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer }
+        recadrage: { oneOf: [{ $ref: '#/components/schemas/Recadrage' }, { type: 'null' }] }
+        altFr: { type: [string, 'null'], maxLength: 300 }
+        altAr: { type: [string, 'null'], maxLength: 300 }
+    Probleme:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        erreurs:
+          type: array
+          items:
+            type: object
+            properties:
+              champ: { type: string }
+              message: { type: string }
+        modifiePar: { type: string }
+        modifieLe: { type: string, format: date-time }
+    ProblemeMediaUtilise:
+      allOf:
+        - $ref: '#/components/schemas/Probleme'
+        - type: object
+          properties:
+            usages:
+              type: array
+              items:
+                type: object
+                properties:
+                  type: { type: string, description: 'ACTION, MEMBRE, PARTENAIRE, ACTUALITE, ACCROCHE, PARAMETRE' }
+                  contenuId: { type: string }
+                  libelle: { type: string }

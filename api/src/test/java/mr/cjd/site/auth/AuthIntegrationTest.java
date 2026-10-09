@@ -47,6 +47,8 @@ public abstract class AuthIntegrationTest {
         registre.add("spring.datasource.username", POSTGRES::getUsername);
         registre.add("spring.datasource.password", POSTGRES::getPassword);
         registre.add("cjd.medias.racine", MEDIAS::toString);
+        // SPEC 003 : l'API sert /media comme le fait Caddy en production (mode développement), pour tester les URL.
+        registre.add("cjd.medias.servir-localement", () -> "true");
         registre.add("spring.mail.host", MAILPIT::getHost);
         registre.add("spring.mail.port", () -> MAILPIT.getMappedPort(1025));
     }
@@ -79,6 +81,8 @@ public abstract class AuthIntegrationTest {
         jdbc.update("delete from spring_session");
         // SPEC 002 : parametre.modifie_par référence utilisateur ; on vide les valeurs et les auteurs.
         jdbc.update("update parametre set valeur = null, modifie_par = null, modifie_le = null");
+        // SPEC 003 : media.televerse_par et updated_by référencent utilisateur.
+        jdbc.update("delete from media");
         // La base est remise à zéro hors de l'application : le cache public ne le sait pas, on le vide ici.
         caches.getCacheNames().forEach(nom -> caches.getCache(nom).clear());
         jdbc.update("delete from utilisateur");

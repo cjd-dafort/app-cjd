@@ -1,0 +1,26 @@
+<main class="mx-auto flex max-w-xl flex-col gap-8 p-4">
+  <h1 class="text-2xl font-bold text-nuit">Essai des médias</h1>
+  <p class="text-gris">
+    Page de développement : chaque emplacement reçoit une photo ; le résultat s’affiche comme sur le
+    site.
+  </p>
+
+  @for (essai of essais; track essai.emplacement) {
+    <section class="flex flex-col gap-3" [attr.data-emplacement]="essai.emplacement">
+      <cjd-media-picker
+        [emplacement]="essai.emplacement"
+        [libelle]="essai.libelle"
+        [media]="media(essai.emplacement)"
+        (mediaChange)="choisir(essai.emplacement, $event)"
+      />
+      @if (media(essai.emplacement); as m) {
+        <div class="flex flex-col gap-1">
+          <h2 class="font-medium text-gris">Rendu sur le site</h2>
+          <div class="max-w-xs" data-testid="rendu">
+            <cjd-image [image]="image(m)" />
+          </div>
+        </div>
+      }
+    </section>
+  }
+</main>

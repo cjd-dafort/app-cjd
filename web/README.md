@@ -7,7 +7,8 @@
 | `projects/ui` | Jetons de design et composants partagés | `npx ng build ui` |
 
 - `npm run build` construit les trois projets, `npm test` lance les tests (Vitest).
-- Les appels `/api` et `/media` sont redirigés vers l'API locale (`proxy.conf.json`, port 8080).
+- Les appels `/api` et `/media` sont redirigés vers l'API locale (`proxy.conf.json`, port 8080). En production c'est Caddy qui sert `/media` : pour voir les aperçus de photos en local, lancer l'API avec `CJD_MEDIAS_SERVIR=true` (SPEC 003).
+- Page d'essai du sélecteur de médias : http://localhost:4300/admin/essai-medias (développement seulement, absente en production).
 - Node.js ≥ 24.15 requis (Angular CLI 22).
 - Règles de code : voir `web/CLAUDE.md`.
 

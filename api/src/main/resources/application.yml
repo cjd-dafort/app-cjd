@@ -17,8 +17,8 @@ spring:
     time-zone: Africa/Nouakchott
   servlet:
     multipart:
-      max-file-size: 2MB      # logo de l'association (SPEC 002)
-      max-request-size: 3MB
+      max-file-size: 15MB     # médias (SPEC 003, FR-001) ; le logo des paramètres garde son propre plafond de 2 Mo
+      max-request-size: 16MB
   cache:
     type: caffeine
     cache-names: parametres-public   # vidé à chaque enregistrement de paramètres (SPEC 002, R-04)
@@ -39,6 +39,8 @@ spring:
 
 server:
   port: 8080
+  tomcat:
+    max-swallow-size: 20MB   # vide le corps d'un envoi trop lourd : sans cela le client coupe avant de lire le 413 (SPEC 003)
   shutdown: graceful
   # Derrière Caddy. « native » (valve Tomcat) ne croit X-Forwarded-For que s'il vient d'un proxy interne (réseaux
   # privés, dont celui de Docker) : un client direct ne peut pas usurper son adresse pour contourner les limites.
@@ -79,3 +81,10 @@ cjd:
   medias:
     racine: ${CJD_MEDIAS_RACINE:./data/media}
     url-base: ${CJD_MEDIAS_URL_BASE:/media}   # préfixe public des médias (servi par Caddy, ADR-0003)
+    servir-localement: ${CJD_MEDIAS_SERVIR:false}   # développement seulement : l'API sert /media (Caddy le fait en production)
+    pixels-max: 40000000      # au-delà : image refusée avant décodage (mémoire du tas, R-06)
+    qualite-webp: 75
+    qualite-jpeg: 78
+    qualite-original: 95
+    delai-nettoyage: 30d      # un média sans usage est supprimé après ce délai (FR-016)
+    envois-par-minute: 20     # par utilisateur
