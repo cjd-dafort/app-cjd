@@ -1,0 +1,119 @@
+package mr.cjd.site.auth;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+/** Droits par rôle : US3.2, SC-002 (401 sans session partout) et SC-003 (rien de réservé pour un éditeur). */
+class AuthorizationsTests extends AuthIntegrationTest {
+
+    /**
+     * Routes `/api/admin/**` qu'un éditeur peut atteindre ({id} = un identifiant). Une spec qui ouvre une route aux
+     * éditeurs l'ajoute ici, volontairement. SPEC 003 : les médias sont ouverts aux éditeurs (FR-012).
+     */
+    private static final List<String> ROUTES_OPEN_TO_EDITORS = List.of(
+            "POST /api/admin/media",
+            "GET /api/admin/media/{id}",
+            "GET /api/admin/media/{id}/preview",
+            "PATCH /api/admin/media/{id}",
+            "DELETE /api/admin/media/{id}");
+
+    /** « GET /api/admin/medias/<uuid> » devient « GET /api/admin/medias/{id} » pour la comparer à la liste. */
+    private static String model(Route route) {
+        return route.method() + " " + route.path().replaceAll("[0-9a-f-]{36}", "{id}");
+    }
+
+    private record Route(String method, String path) {}
+
+    @Autowired
+    @Qualifier("requestMappingHandlerMapping")
+    private RequestMappingHandlerMapping mappings;
+
+    /** Toutes les routes `/api/admin/**` réellement enregistrées, avec leurs méthodes HTTP. */
+    private List<Route> routesAdmin() {
+        var routes = new ArrayList<Route>();
+        mappings.getHandlerMethods().keySet().forEach(info -> {
+            var methods = info.getMethodsCondition().getMethods();
+            for (var reason : info.getPathPatternsCondition().getPatternValues()) {
+                if (reason.startsWith("/api/admin/")) {
+                    var path = reason.replaceAll("\\{[^}]+}", UUID.randomUUID().toString());
+                    (methods.isEmpty() ? java.util.Set.of(RequestMethod.GET) : methods)
+                            .forEach(m -> routes.add(new Route(m.name(), path)));
+                }
+            }
+        });
+        return routes;
+    }
+
+    @Test
+    void adminRoutesAreProperlyListed() {
+        var paths = routesAdmin().stream()
+                .map(r -> r.method() + " " + r.path().replaceAll("[0-9a-f-]{36}", "{id}"))
+                .toList();
+        assertThat(paths)
+                .contains(
+                        "GET /api/admin/users",
+                        "POST /api/admin/users",
+                        "PATCH /api/admin/users/{id}",
+                        "POST /api/admin/users/{id}/invitation");
+    }
+
+    @Test
+    void allAdminRoutesRejectRequestWithoutSession() {
+        var routes = routesAdmin();
+        assertThat(routes).hasSizeGreaterThanOrEqualTo(5);
+        var browser = browser();
+        for (var route : routes) {
+            var response = browser.call(route.method(), route.path(), "{}");
+            assertThat(response.status())
+                    .as("%s %s sans session", route.method(), route.path())
+                    .isEqualTo(401);
+        }
+    }
+
+    @Test
+    void editorCannotAccessReservedRoutes() {
+        var editor = openSession("EDITOR");
+        var target = createUser(address(), "EDITOR", "ACTIVE");
+
+        var list = editor.browser().get("/api/admin/users");
+        var invitation = editor.browser().post("/api/admin/users", invitation("X", address(), "EDITOR"));
+        var modification = editor.browser().patch("/api/admin/users/" + target, "{\"status\":\"DISABLED\"}");
+        var resend = editor.browser().post("/api/admin/users/" + target + "/invitation", "{}");
+
+        for (var response : List.of(list, invitation, modification, resend)) {
+            assertThat(response.status()).isEqualTo(403);
+            assertThat(response.body()).contains("Accès réservé aux administrateurs");
+        }
+        // Rien n'a été modifié ni envoyé.
+        assertThat(jdbc.queryForObject("select status from users where id = ?", String.class, target))
+                .isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void editorReachesNoAdminOnlyFunction() {
+        var editor = openSession("EDITOR");
+        for (var route : routesAdmin()) {
+            if (ROUTES_OPEN_TO_EDITORS.contains(model(route))) {
+                continue;
+            }
+            var response = editor.browser().call(route.method(), route.path(), "{}");
+            assertThat(response.status())
+                    .as("%s %s pour un éditeur", route.method(), route.path())
+                    .isEqualTo(403);
+        }
+    }
+
+    @Test
+    void adminAccessesManagementRoutes() {
+        var admin = openSession("ADMIN");
+        assertThat(admin.browser().get("/api/admin/users").status()).isEqualTo(200);
+    }
+}

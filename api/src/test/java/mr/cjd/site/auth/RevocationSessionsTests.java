@@ -16,37 +16,37 @@ class RevocationSessionsTests extends AuthIntegrationTest {
     private FindByIndexNameSessionRepository<?> sessions;
 
     @Test
-    void revoquerToutesFermeToutesLesSessionsDeLUtilisateur() {
-        var email = adresse();
-        var id = creerUtilisateur(email, "EDITEUR", "ACTIF");
-        var telephone = navigateur();
-        var ordinateur = navigateur();
-        connecter(telephone, email);
-        connecter(ordinateur, email);
+    void revokeAllClosesAllUserSessions() {
+        var email = address();
+        var id = createUser(email, "EDITOR", "ACTIVE");
+        var phone = browser();
+        var computer = browser();
+        connect(phone, email);
+        connect(computer, email);
         assertThat(sessions.findByPrincipalName(id.toString())).hasSize(2);
 
-        revocation.revoquerToutes(id);
+        revocation.revokeAll(id);
 
-        assertThat(telephone.get("/api/auth/moi").statut()).isEqualTo(401);
-        assertThat(ordinateur.get("/api/auth/moi").statut()).isEqualTo(401);
+        assertThat(phone.get("/api/auth/me").status()).isEqualTo(401);
+        assertThat(computer.get("/api/auth/me").status()).isEqualTo(401);
     }
 
     @Test
-    void revoquerSautLaSessionCouranteLaisseCelleCiOuverte() {
-        var email = adresse();
-        var id = creerUtilisateur(email, "EDITEUR", "ACTIF");
-        var telephone = navigateur();
-        var ordinateur = navigateur();
-        connecter(telephone, email);
-        connecter(ordinateur, email);
+    void revokeExceptSkipsCurrentSessionAndLeavesItOpen() {
+        var email = address();
+        var id = createUser(email, "EDITOR", "ACTIVE");
+        var phone = browser();
+        var computer = browser();
+        connect(phone, email);
+        connect(computer, email);
 
-        var conservee =
+        var kept =
                 sessions.findByPrincipalName(id.toString()).keySet().iterator().next();
-        revocation.revoquerSauf(id, conservee);
+        revocation.revokeExcept(id, kept);
 
-        var ouvertes = (telephone.get("/api/auth/moi").statut() == 200 ? 1 : 0)
-                + (ordinateur.get("/api/auth/moi").statut() == 200 ? 1 : 0);
-        assertThat(ouvertes).isEqualTo(1);
-        assertThat(sessions.findByPrincipalName(id.toString())).containsOnlyKeys(conservee);
+        var open = (phone.get("/api/auth/me").status() == 200 ? 1 : 0)
+                + (computer.get("/api/auth/me").status() == 200 ? 1 : 0);
+        assertThat(open).isEqualTo(1);
+        assertThat(sessions.findByPrincipalName(id.toString())).containsOnlyKeys(kept);
     }
 }

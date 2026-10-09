@@ -17,13 +17,13 @@
 	import securite
 	# SPEC 003 : un envoi de média fait 15 Mo au plus (+ champs du formulaire) ; au-delà, Caddy refuse avant l'API.
 	# Logo des paramètres (SPEC 002) : 2 Mo au plus ; la limite multipart de l'API est de 15 Mo depuis la SPEC 003.
-	handle /api/admin/parametres/logo {
+	handle /api/admin/settings/logo {
 		request_body {
 			max_size 3MB
 		}
 		reverse_proxy api:8080
 	}
-	handle /api/admin/medias* {
+	handle /api/admin/media* {
 		request_body {
 			max_size 17MB
 		}
@@ -32,8 +32,8 @@
 	handle /api/* {
 		reverse_proxy api:8080
 	}
-	# SPEC 003 : les originaux et aperçus complets (dossier prive/) ne sont jamais servis (R-04).
-	handle /media/prive/* {
+	# SPEC 003 : les originaux et aperçus complets (dossier private/) ne sont jamais servis (R-04).
+	handle /media/private/* {
 		respond 404
 	}
 	handle /media/* {

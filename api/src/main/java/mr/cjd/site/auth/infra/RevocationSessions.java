@@ -16,14 +16,14 @@ public class RevocationSessions {
     }
 
     /** Supprime toutes les sessions de l'utilisateur. */
-    public void revoquerToutes(UUID utilisateurId) {
-        revoquerSauf(utilisateurId, null);
+    public void revokeAll(UUID userId) {
+        revokeExcept(userId, null);
     }
 
     /** Supprime les sessions de l'utilisateur sauf la session courante (si connue). */
-    public void revoquerSauf(UUID utilisateurId, String sessionCouranteId) {
-        sessions.findByPrincipalName(utilisateurId.toString()).keySet().stream()
-                .filter(id -> !id.equals(sessionCouranteId))
+    public void revokeExcept(UUID userId, String currentSessionId) {
+        sessions.findByPrincipalName(userId.toString()).keySet().stream()
+                .filter(id -> !id.equals(currentSessionId))
                 .forEach(sessions::deleteById);
     }
 }

@@ -15,23 +15,23 @@ import java.util.regex.Pattern;
 public class Mailpit {
 
     private static final Pattern ID = Pattern.compile("\"ID\":\"([^\"]+)\"");
-    private static final Pattern LIEN = Pattern.compile("/connexion/lien/([A-Za-z0-9_-]{43})");
+    private static final Pattern LINK = Pattern.compile("/login/link/([A-Za-z0-9_-]{43})");
 
     private final String base;
     private final HttpClient client = HttpClient.newHttpClient();
 
-    public Mailpit(String hote, int portHttp) {
-        this.base = "http://" + hote + ":" + portHttp;
+    public Mailpit(String host, int portHttp) {
+        this.base = "http://" + host + ":" + portHttp;
     }
 
-    public void toutSupprimer() {
-        envoyer(HttpRequest.newBuilder(URI.create(base + "/api/v1/messages")).DELETE());
+    public void deleteAll() {
+        send(HttpRequest.newBuilder(URI.create(base + "/api/v1/messages")).DELETE());
     }
 
     /** Identifiants des messages envoyés à cette adresse, du plus récent au plus ancien. */
-    public List<String> messagesPour(String adresse) {
-        var requete = URLEncoder.encode("to:\"" + adresse + "\"", StandardCharsets.UTF_8);
-        var json = envoyer(HttpRequest.newBuilder(URI.create(base + "/api/v1/search?query=" + requete))
+    public List<String> messagesFor(String address) {
+        var httpRequest = URLEncoder.encode("to:\"" + address + "\"", StandardCharsets.UTF_8);
+        var json = send(HttpRequest.newBuilder(URI.create(base + "/api/v1/search?query=" + httpRequest))
                 .GET());
         var ids = new ArrayList<String>();
         var m = ID.matcher(json);
@@ -41,55 +41,55 @@ public class Mailpit {
         return ids;
     }
 
-    /** Attend (au plus 10 s) d'avoir reçu {@code attendus} messages pour cette adresse. */
-    public List<String> attendre(String adresse, int attendus) {
-        var limite = System.nanoTime() + 10_000_000_000L;
+    /** Attend (au plus 10 s) d'avoir reçu {@code expected} messages pour cette adresse. */
+    public List<String> wait(String address, int expected) {
+        var limit = System.nanoTime() + 10_000_000_000L;
         List<String> ids;
         do {
-            ids = messagesPour(adresse);
-            if (ids.size() >= attendus) {
+            ids = messagesFor(address);
+            if (ids.size() >= expected) {
                 return ids;
             }
             pause(100);
-        } while (System.nanoTime() < limite);
-        throw new AssertionError("Attendu %d e-mail(s) pour %s, reçu %d".formatted(attendus, adresse, ids.size()));
+        } while (System.nanoTime() < limit);
+        throw new AssertionError("Attendu %d e-mail(s) pour %s, reçu %d".formatted(expected, address, ids.size()));
     }
 
     /** Vérifie qu'aucun e-mail n'arrive (attente courte : l'envoi est asynchrone). */
-    public void verifierAucun(String adresse) {
+    public void verifyNone(String address) {
         pause(1500);
-        var ids = messagesPour(adresse);
+        var ids = messagesFor(address);
         if (!ids.isEmpty()) {
-            throw new AssertionError("Aucun e-mail attendu pour %s, reçu %d".formatted(adresse, ids.size()));
+            throw new AssertionError("Aucun e-mail attendu pour %s, reçu %d".formatted(address, ids.size()));
         }
     }
 
-    public String contenu(String id) {
-        return envoyer(HttpRequest.newBuilder(URI.create(base + "/api/v1/message/" + id))
+    public String content(String id) {
+        return send(HttpRequest.newBuilder(URI.create(base + "/api/v1/message/" + id))
                 .GET());
     }
 
     /** Jeton du lien contenu dans un message. */
-    public String jeton(String id) {
-        var m = LIEN.matcher(contenu(id));
+    public String token(String id) {
+        var m = LINK.matcher(content(id));
         if (!m.find()) {
             throw new AssertionError("Aucun lien de connexion dans le message " + id);
         }
         return m.group(1);
     }
 
-    private String envoyer(HttpRequest.Builder requete) {
+    private String send(HttpRequest.Builder httpRequest) {
         try {
-            return client.send(requete.build(), HttpResponse.BodyHandlers.ofString())
+            return client.send(httpRequest.build(), HttpResponse.BodyHandlers.ofString())
                     .body();
         } catch (IOException | InterruptedException e) {
             throw new IllegalStateException(e);
         }
     }
 
-    private static void pause(long millisecondes) {
+    private static void pause(long milliseconds) {
         try {
-            Thread.sleep(millisecondes);
+            Thread.sleep(milliseconds);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }

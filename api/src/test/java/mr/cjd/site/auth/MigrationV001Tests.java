@@ -11,43 +11,42 @@ import org.springframework.dao.DataIntegrityViolationException;
 class MigrationV001Tests extends AuthIntegrationTest {
 
     @Test
-    void laMigrationCreeLesTablesDeLaSpec() {
+    void migrationCreatesSpecTables() {
         var tables = jdbc.queryForList(
                 "select table_name from information_schema.tables where table_schema = 'public'", String.class);
-        assertThat(tables)
-                .contains("utilisateur", "jeton_connexion", "journal", "spring_session", "spring_session_attributes");
+        assertThat(tables).contains("users", "login_token", "audit_log", "spring_session", "spring_session_attributes");
     }
 
     @Test
-    void unEmailNonNormaliseEstRefuse() {
-        assertThatThrownBy(() -> creerUtilisateur("Membre@Exemple.test", "EDITEUR", "ACTIF"))
+    void nonNormalizedEmailIsRejected() {
+        assertThatThrownBy(() -> createUser("Membre@Exemple.test", "EDITOR", "ACTIVE"))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> creerUtilisateur(" membre@exemple.test", "EDITEUR", "ACTIF"))
-                .isInstanceOf(DataIntegrityViolationException.class);
-    }
-
-    @Test
-    void unRoleOuUnStatutInconnuEstRefuse() {
-        assertThatThrownBy(() -> creerUtilisateur(adresse(), "SUPERVISEUR", "ACTIF"))
-                .isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> creerUtilisateur(adresse(), "ADMIN", "SUSPENDU"))
+        assertThatThrownBy(() -> createUser(" membre@exemple.test", "EDITOR", "ACTIVE"))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
-    void unEmailEstUnique() {
-        var email = adresse();
-        creerUtilisateur(email, "EDITEUR", "ACTIF");
-        assertThatThrownBy(() -> creerUtilisateur(email, "ADMIN", "ACTIF"))
+    void unknownRoleOrStatusIsRejected() {
+        assertThatThrownBy(() -> createUser(address(), "SUPERVISEUR", "ACTIVE"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> createUser(address(), "ADMIN", "SUSPENDU"))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
-    void unTypeDeJetonInconnuEstRefuse() {
-        var id = creerUtilisateur(adresse(), "EDITEUR", "ACTIF");
+    void emailIsUnique() {
+        var email = address();
+        createUser(email, "EDITOR", "ACTIVE");
+        assertThatThrownBy(() -> createUser(email, "ADMIN", "ACTIVE"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void unknownTokenTypeIsRejected() {
+        var id = createUser(address(), "EDITOR", "ACTIVE");
         assertThatThrownBy(() -> jdbc.update(
-                        "insert into jeton_connexion (id, utilisateur_id, jeton_hash, type, expire_le, created_at)"
-                                + " values (?, ?, ?, 'AUTRE', now(), now())",
+                        "insert into login_token (id, user_id, token_hash, type, expires_at, created_at)"
+                                + " values (?, ?, ?, 'OTHER', now(), now())",
                         UUID.randomUUID(),
                         id,
                         new byte[] {1, 2, 3}))
