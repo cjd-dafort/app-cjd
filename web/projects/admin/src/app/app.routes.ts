@@ -1,5 +1,18 @@
+import { isDevMode } from '@angular/core';
 import { Routes } from '@angular/router';
 import { connecteGuard, roleGuard } from './auth/role.guard';
+
+/** Page d'essai du sélecteur de médias (SPEC 003) : jamais servie en production. */
+const routesDeveloppement: Routes = isDevMode()
+  ? [
+      {
+        path: 'essai-medias',
+        title: 'Essai des médias · Backoffice C.J.D.',
+        canActivate: [connecteGuard],
+        loadComponent: () => import('./pages/essai-medias/essai-medias').then((m) => m.EssaiMedias),
+      },
+    ]
+  : [];
 
 export const routes: Routes = [
   {
@@ -40,5 +53,6 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/parametres/utilisateurs/utilisateurs').then((m) => m.Utilisateurs),
   },
+  ...routesDeveloppement,
   { path: '**', redirectTo: '' },
 ];

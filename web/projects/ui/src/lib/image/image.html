@@ -1,0 +1,31 @@
+@if (!enErreur()) {
+  <picture>
+    @if (image().srcsetWebp) {
+      <source type="image/webp" [attr.srcset]="image().srcsetWebp" [attr.sizes]="sizes()" />
+    }
+    <img
+      [attr.src]="image().src"
+      [attr.srcset]="image().srcsetJpeg || null"
+      [attr.sizes]="image().srcsetJpeg ? sizes() : null"
+      [attr.width]="image().largeur || null"
+      [attr.height]="image().hauteur || null"
+      [attr.alt]="image().alt"
+      [attr.loading]="priorite() ? 'eager' : 'lazy'"
+      [attr.fetchpriority]="priorite() ? 'high' : null"
+      decoding="async"
+      class="h-auto w-full"
+      (error)="enErreur.set(true)"
+    />
+  </picture>
+} @else {
+  <div
+    class="w-full bg-bord"
+    [attr.role]="image().alt ? 'img' : null"
+    [attr.aria-label]="image().alt || null"
+    [attr.aria-hidden]="image().alt ? null : 'true'"
+    [style.aspect-ratio]="ratio()"
+  ></div>
+}
+@if (image().altAbsente && libelleDescriptionAbsente()) {
+  <p class="text-sm text-alerte">{{ libelleDescriptionAbsente() }}</p>
+}

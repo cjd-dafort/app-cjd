@@ -53,6 +53,8 @@ export function creerCompte(email: string, role: 'ADMIN' | 'EDITEUR', nom: strin
 export function nettoyerComptes(): void {
   sql(`
     update parametre set modifie_par = null where modifie_par in (select id from utilisateur where email like 'e2e-%');
+    delete from media where televerse_par in (select id from utilisateur where email like 'e2e-%')
+      or updated_by in (select id from utilisateur where email like 'e2e-%');
     delete from spring_session where principal_name in (select id::text from utilisateur where email like 'e2e-%');
     delete from journal where utilisateur_id in (select id from utilisateur where email like 'e2e-%');
     delete from utilisateur where email like 'e2e-%';
