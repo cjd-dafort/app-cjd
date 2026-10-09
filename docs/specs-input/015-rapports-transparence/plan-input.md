@@ -1,0 +1,9 @@
+## Contexte technique propre à la spec
+- Nouveau module Spring Modulith `rapports`, en lecture seule sur `caisse` et `membres` (requêtes agrégées via leurs interfaces publiques), propriétaire des tables `subvention`, `rattachement_operation` et `synthese_publique`. Le rattachement est une table à part pour ne jamais modifier une ligne `operation` validée (ADR-0007).
+- Migration Flyway dédiée ; `synthese_publique` suit le modèle publié / brouillon `jsonb` du §3.4 ; « Publier » fige les chiffres agrégés au moment du clic, dans une transaction.
+- Endpoints : `GET|POST /api/admin/subventions`, `GET|PUT /api/admin/subventions/{id}`, `PUT /api/admin/operations/{id}/rattachement`, `GET /api/admin/rapports/bilan?exercice=`, `GET /api/admin/rapports/subvention/{id}`, `GET /api/admin/rapports/cotisations?exercice=`, `…/export.csv`, `GET|PUT /api/admin/transparence`, `POST /api/admin/transparence/publier`, `POST /api/admin/transparence/depublier`, `GET /api/public/transparence?lang=`.
+- Agrégats : requêtes SQL `GROUP BY` sur les opérations validées et non annulées (ni contre-passation, ni originale annulée) ; index sur `(exercice, statut, categorie_id)`.
+- Impression : feuille de style `@media print` dédiée aux écrans de rapport ; **aucune bibliothèque PDF** (toute dépendance serait à justifier dans `plan.md` et à valider avec le bureau).
+- Site public : la SPEC 008 rend la section « Transparence » côté serveur uniquement si l'API répond 200 ; textes de chiffres via les fichiers de traduction `fr.json` / `ar.json`, jamais en dur.
+- Écrans (maquettes « BO Rapports » et section « Transparence » du site) : sélecteur d'exercice, cartes de totaux, tableaux défilants horizontalement sur mobile avec propriétés CSS logiques.
+- Tests : totaux = somme des opérations validées, neutralisation des annulations, synthèse figée après modification des opérations, aucune donnée nominative dans l'API publique ni le HTML rendu, section absente sans publication.

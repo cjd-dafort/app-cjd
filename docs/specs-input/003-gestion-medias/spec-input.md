@@ -29,6 +29,7 @@
 - **FR-003** : Le système DOIT supprimer les métadonnées EXIF et corriger l'orientation.
 - **FR-004** : Le système DOIT conserver le recadrage choisi (coordonnées) sans altérer l'original.
 - **FR-005** : Les médias DOIVENT être servis avec un cache navigateur d'un an (noms de fichiers versionnés).
+- **FR-006** : Les justificatifs financiers (SPEC 013) DOIVENT être stockés dans un espace privé, jamais servi publiquement.
 
 **Key Entities**
 - **Média** : identifiant, nom d'origine, type MIME, largeur, hauteur, poids, recadrage (x, y, l, h), variantes, téléversé par, le.

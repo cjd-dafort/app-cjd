@@ -23,6 +23,6 @@
 **Performance Goals**: LCP < 2,5 s en 4G lente ; accueil < 1 Mo ; API p95 < 200 ms
 **Constraints**: FR/AR + RTL ; WCAG 2.2 AA ; aucun cookie ni traceur sur le site public ;
   fonctionne sans JavaScript côté site public ; un seul VPS
-**Scale/Scope**: ~5 000 visites/mois, < 10 comptes backoffice, ~12 écrans backoffice,
+**Scale/Scope**: ~5 000 visites/mois, < 10 comptes backoffice, ~18 écrans backoffice (3 rôles : administrateur, éditeur, trésorier),
   1 page publique bilingue + pages d'actualités
 ```

@@ -5,7 +5,7 @@
 | Version | 1.0 — octobre 2026 |
 | Auteur | Fodiye Camara |
 | Statut | Proposition à valider |
-| Document lié | `specification-fonctionnelle-cjd.md` (SPEC 001 à 012) |
+| Document lié | `specification-fonctionnelle-cjd.md` (SPEC 001 à 015) |
 | Méthode | Spec-driven development avec GitHub Spec Kit + Claude Code |
 
 > Ce document **remplace le §3 « Socle technique commun »** de la spécification fonctionnelle. En cas d'écart, c'est lui qui fait foi pour les choix techniques.
@@ -61,7 +61,7 @@
 **Performance Goals**: LCP < 2,5 s en 4G lente ; accueil < 1 Mo ; API p95 < 200 ms
 **Constraints**: FR/AR + RTL ; WCAG 2.2 AA ; aucun cookie ni traceur sur le site public ;
   fonctionne sans JavaScript côté site public ; un seul VPS
-**Scale/Scope**: ~5 000 visites/mois, < 10 comptes backoffice, ~12 écrans backoffice,
+**Scale/Scope**: ~5 000 visites/mois, < 10 comptes backoffice, ~18 écrans backoffice (3 rôles : administrateur, éditeur, trésorier),
   1 page publique bilingue + pages d'actualités
 ```
 

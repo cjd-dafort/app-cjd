@@ -8,7 +8,7 @@ Méthode : **spec-driven development avec GitHub Spec Kit**. On ne code rien qui
 
 1. `.specify/memory/constitution.md` — principes non négociables (après `/speckit-constitution`).
 2. `specs/NNN-*/spec.md`, `plan.md`, `tasks.md` — la spec en cours.
-3. `docs/reference/specification-fonctionnelle-cjd.md` — les 12 specs d'origine (SPEC 001 à 012).
+3. `docs/reference/specification-fonctionnelle-cjd.md` — les 15 specs d'origine (SPEC 001 à 015, version 1.1 : module Finances 013 à 015).
 4. `docs/reference/specification-technique-cjd.md` + `docs/adr/` — choix techniques. En cas de conflit avec la spec fonctionnelle, **la spec technique gagne** pour la technique.
 5. `docs/design/` — maquettes et jetons de design. Maquette vivante : https://claude.ai/artifact/YFL9PSt9dtQCKgJ1QmHkz4
    (lisible avec l'outil Artifact quand la session est connectée avec `/login` au compte claude.ai propriétaire ; sinon utiliser les copies de `docs/design/`).
@@ -19,7 +19,7 @@ Ne lis pas ces documents en entier par réflexe : ouvre la section de la spec co
 
 `/speckit-specify` (entrée : `docs/specs-input/NNN-*/spec-input.md`) → `/speckit-clarify` → `/speckit-plan` (entrée : §2 de la spec technique + `docs/specs-input/NNN-*/plan-input.md`) → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement`.
 Spec Kit est installé en *skills* (`.claude/skills/speckit-*`), d'où les tirets : les docs plus anciennes écrivent `/speckit.xxx`, c'est la même commande.
-Ordre des specs : 012 (en parallèle), 001, 002, 003, 004, 005, 006, 007, 008, 009, puis 010, 011.
+Ordre des specs : 012 (en parallèle), 001, 002, 003, 004, 005, 006, 007, 008, 009, puis 010, 011. Module Finances : 013 → 014 → 015, qui peut démarrer dès que 001 à 003 sont livrées (indépendant de la mise en ligne du site).
 
 ## Commandes
 

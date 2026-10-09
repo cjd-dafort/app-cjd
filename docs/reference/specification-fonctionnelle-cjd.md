@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.0 — 8 octobre 2026 |
+| Version | 1.1 — 9 octobre 2026 (ajout du module Finances : SPEC 013 à 015) |
 | Auteur | Fodiye Camara |
 | Statut | Brouillon à valider par le bureau |
 | Méthode | Spec-driven development avec GitHub Spec Kit + Claude Code |
@@ -85,12 +85,14 @@ Le Club des Jeunes de Dafort (C.J.D.) est une association d'étudiants créée l
 1. **Convaincre** : présenter le constat, les actions et les résultats chiffrés à quatre publics — grand public et diaspora, ONG et bailleurs de fonds, entreprises privées, institutions publiques.
 2. **Faire agir** : don par mobile (Bankily, Masrvi), contact (WhatsApp, e-mail, formulaire), bénévolat, partenariat.
 3. **Rendre le bureau autonome** : tous les contenus du site sont modifiables en FR et AR depuis un backoffice utilisable surtout sur téléphone, sans développeur.
+4. **Tenir les finances** : caisse multi-comptes, cotisations des membres, dons et subventions, dépenses justifiées et validées, bilans pour l'AG et les bailleurs, transparence publique.
 
 ### 1.3 Hors périmètre (version 1)
 
 - Paiement en ligne : les dons sont **affichés** (numéros et bénéficiaire), jamais encaissés par le site.
 - Traduction automatique : la saisie AR est **manuelle**.
-- Espace membre, adhésions, cartes de membre, newsletter.
+- Espace membre en ligne (les membres ne se connectent pas), cartes de membre, newsletter.
+- Comptabilité générale en partie double et plan comptable normalisé : la caisse est une comptabilité de trésorerie ; ses exports permettent à un comptable de reprendre les données (ADR-0007).
 - Application mobile native.
 
 ### 1.4 Acteurs
@@ -98,8 +100,9 @@ Le Club des Jeunes de Dafort (C.J.D.) est une association d'étudiants créée l
 | Acteur | Description | Accès |
 |---|---|---|
 | Visiteur | Toute personne qui consulte le site public, en FR ou AR, surtout sur mobile | Site public |
-| Administrateur | Membre du bureau responsable du site | Tout le backoffice, y compris paramètres, comptes et suppression |
+| Administrateur | Membre du bureau responsable du site | Tout le backoffice, y compris paramètres, comptes, suppression et validation des dépenses |
 | Éditeur | Membre du bureau qui publie des contenus | Actions, actualités, bureau, partenaires, messages |
+| Trésorier | Membre du bureau qui tient les finances | Caisse, cotisations, rapports (saisie et lecture) ; ne valide pas ses propres dépenses |
 | Système de messagerie | Serveur SMTP qui envoie liens de connexion et copies de messages | — |
 
 ### 1.5 Glossaire
@@ -112,6 +115,10 @@ Le Club des Jeunes de Dafort (C.J.D.) est une association d'étudiants créée l
 | Résultat chiffré | Couple « admis / candidats » avec un libellé, ex. 11 / 34 |
 | Repère provisoire | Texte entre crochets affiché quand une information manque, ex. `[NUMÉRO BANKILY]` |
 | Version publiée / version de travail | Ce que voit le visiteur / ce que le bureau modifie avant de publier |
+| Compte de trésorerie | Un endroit où se trouve l'argent du club : espèces, Bankily, Masrvi, banque |
+| Opération | Une recette, une dépense ou un transfert entre comptes, avec son justificatif |
+| Exercice | Période des comptes, alignée sur l'année scolaire (hypothèse) |
+| MRU | Ouguiya mauritanienne, seule devise gérée |
 
 ---
 
@@ -183,11 +190,11 @@ Domaine : `[NEEDS CLARIFICATION: nom de domaine du site]`.
 
 *Proposition d'implémentation* : colonnes publiées + colonne `draft jsonb` pour la version de travail. « Publier » copie le brouillon dans les colonnes publiées, dans une transaction.
 
-Le bureau et les partenaires sont publiés **immédiatement** (pas de brouillon), comme dans les maquettes.
+Le bureau et les partenaires sont publiés **immédiatement** (pas de brouillon), comme dans les maquettes. Les opérations de caisse suivent leurs propres règles (SPEC 013, ADR-0007) ; seule la synthèse publique de transparence (SPEC 015) suit le cycle brouillon / publié.
 
 **Complétude de la traduction.** Pour chaque contenu, l'API calcule `completude_ar = champs AR remplis / champs FR remplis`. Elle alimente les pastilles « Complet », « 3 / 4 champs », « AR incomplet ».
 
-**Journal d'activité.** Table `journal` (`id, utilisateur_id, action, type_contenu, contenu_id, libelle, cree_le`). Écrit par l'API à chaque création, modification, publication, suppression et connexion.
+**Journal d'activité.** Table `journal` (`id, utilisateur_id, action, type_contenu, contenu_id, libelle, cree_le`). Écrit par l'API à chaque création, modification, publication, suppression, connexion et export.
 
 **Médias.** Voir SPEC 003.
 
@@ -220,8 +227,11 @@ Le bureau et les partenaires sont publiés **immédiatement** (pas de brouillon)
 | 010 | Actualités | P2 | 001, 003, 008 | BO Actualités |
 | 011 | Tableau de bord et journal d'activité | P2 | 001 à 010 | BO Accueil, Tableau de bord |
 | 012 | Déploiement, sauvegarde et exploitation | P1 | — (en parallèle) | — |
+| 013 | Caisse : comptes et opérations | P1 (Finances) | 001, 002, 003 | BO Caisse, Nouvelle opération, Validation |
+| 014 | Membres et cotisations | P1 (Finances) | 001, 013 | BO Cotisations |
+| 015 | Rapports, subventions et transparence | P2 (Finances) | 013, 014, 008 | BO Rapports, section Transparence du site |
 
-**MVP mis en ligne** = 001 à 009 + 012. Les specs 010 et 011 suivent.
+**MVP mis en ligne** = 001 à 009 + 012. Les specs 010 et 011 suivent. Le module Finances (013 → 014 → 015) peut démarrer dès que 001 à 003 sont livrées : il sert au bureau même avant la mise en ligne du site.
 
 ---
 
@@ -259,8 +269,9 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 
 1. **Quand** l'administrateur invite une adresse avec un nom et un rôle, **alors** un compte « Invité » est créé et un e-mail d'invitation (lien valable 7 jours) est envoyé.
 2. **Étant donné** un Éditeur connecté, **quand** il ouvre une URL réservée à l'administrateur, **alors** l'API répond 403 et l'interface affiche « Accès réservé aux administrateurs ».
-3. **Quand** l'administrateur désactive un compte, **alors** les sessions ouvertes de ce compte sont fermées immédiatement.
-4. **Étant donné** un seul administrateur actif, **quand** on essaie de le désactiver ou de le rétrograder, **alors** l'action est refusée.
+3. **Étant donné** un Trésorier connecté, **quand** il ouvre les actions ou les paramètres, **alors** l'accès est refusé (403) ; **étant donné** un Éditeur, **quand** il ouvre la caisse, **alors** l'accès est refusé (403).
+4. **Quand** l'administrateur désactive un compte, **alors** les sessions ouvertes de ce compte sont fermées immédiatement.
+5. **Étant donné** un seul administrateur actif, **quand** on essaie de le désactiver ou de le rétrograder, **alors** l'action est refusée.
 
 **US4 — Se déconnecter et gérer son compte (P2)**
 1. **Quand** je clique « Se déconnecter », **alors** ma session est détruite et j'arrive sur l'écran de connexion.
@@ -278,7 +289,7 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 - **FR-002** : Le système DOIT permettre la connexion par e-mail + mot de passe pour les comptes qui en ont défini un.
 - **FR-003** : Le système NE DOIT PAS révéler si une adresse correspond à un compte.
 - **FR-004** : Le système DOIT limiter les tentatives : 5 échecs / 15 min par adresse et par IP ; 3 demandes de lien / 15 min par adresse.
-- **FR-005** : Le système DOIT gérer deux rôles : **Administrateur** (tout) et **Éditeur** (actions, actualités, bureau, partenaires, messages).
+- **FR-005** : Le système DOIT gérer trois rôles : **Administrateur** (tout, y compris la validation des dépenses), **Éditeur** (actions, actualités, bureau, partenaires, messages) et **Trésorier** (finances : SPEC 013 à 015). Un compte a un seul rôle.
 - **FR-006** : Seul un administrateur DOIT pouvoir inviter, modifier le rôle, désactiver ou réactiver un compte.
 - **FR-007** : Le système DOIT garantir qu'il reste au moins un administrateur actif.
 - **FR-008** : La liste des utilisateurs DOIT afficher : nom, e-mail, rôle, méthode de connexion (lien / mot de passe), dernière activité.
@@ -293,7 +304,7 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 #### Success Criteria
 - **SC-001** : Un membre se connecte au téléphone en moins de 1 minute, ouverture de l'e-mail comprise.
 - **SC-002** : 100 % des routes `/api/admin/**` refusent une requête sans session valide (test automatisé sur toutes les routes).
-- **SC-003** : Un Éditeur ne peut atteindre aucune fonction réservée à l'administrateur, ni par l'interface ni par l'API.
+- **SC-003** : Un Éditeur ne peut atteindre aucune fonction réservée à l'administrateur, ni par l'interface ni par l'API ; un Trésorier ne peut atteindre aucune fonction de contenu ou de paramètres, et un Éditeur aucune fonction de finances.
 
 #### Points ouverts
 - `[NEEDS CLARIFICATION: le lien magique doit-il ouvrir la session dans le navigateur où il est cliqué, même s'il diffère de celui de la demande ? — hypothèse retenue : oui]`
@@ -400,6 +411,7 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 - **FR-003** : Le système DOIT supprimer les métadonnées EXIF et corriger l'orientation.
 - **FR-004** : Le système DOIT conserver le recadrage choisi (coordonnées) sans altérer l'original.
 - **FR-005** : Les médias DOIVENT être servis avec un cache navigateur d'un an (noms de fichiers versionnés).
+- **FR-006** : Les justificatifs financiers (SPEC 013) DOIVENT être stockés dans un espace privé, jamais servi publiquement.
 
 **Key Entities**
 - **Média** : identifiant, nom d'origine, type MIME, largeur, hauteur, poids, recadrage (x, y, l, h), variantes, téléversé par, le.
@@ -414,6 +426,7 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 - Nettoyage SVG : bibliothèque d'assainissement (ex. OWASP Java HTML Sanitizer adapté au SVG) ou rastérisation en PNG.
 - Endpoints : `POST /api/admin/medias` (multipart), `PATCH /api/admin/medias/{id}` (recadrage, textes alternatifs), `DELETE /api/admin/medias/{id}`.
 - Composant Angular partagé `cjd-media-picker` (aperçu, progression, recadrage).
+- Justificatifs financiers (SPEC 013) : enregistrés sous `prive/justificatifs/{aaaa}/{uuid}.{ext}`, jamais routés par Caddy ; lecture par `GET /api/admin/caisse/justificatifs/{id}` après contrôle du rôle (ADR-0003). Formats : images et PDF.
 <!-- /SPEC -->
 
 <!-- SPEC:004-page-accueil -->
@@ -611,7 +624,7 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 <!-- SPEC:008-site-public -->
 ### SPEC 008 — Site public (landing page FR / AR)
 
-**Branche** `008-site-public` · **Priorité** P1 · **Dépend de** 002 à 007
+**Branche** `008-site-public` · **Priorité** P1 · **Dépend de** 002 à 007 (la section transparence n'apparaît qu'une fois la SPEC 015 livrée : elle ne bloque pas le MVP)
 
 #### User Scenarios & Testing
 
@@ -647,8 +660,8 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 
 #### Requirements
 - **FR-001** : Le site DOIT exister en deux versions, `/fr` et `/ar`, avec `lang` et `dir` corrects, balises `hreflang` réciproques et un sélecteur de langue qui conserve la section en cours.
-- **FR-002** : Le site DOIT afficher les sections : en-tête (logo, navigation, langue, « Faire un don »), accroche, constat, actions, qui sommes-nous (texte, vision, missions, fiche : création, siège, récépissé, zone d'action), équipe, nous soutenir (dons, publics cibles, « Proposer un partenariat »), partenaires, contact, pied de page (réseaux, liens, mentions).
-- **FR-003** : Tous les contenus DOIVENT venir de l'API publique (SPEC 002 à 007, 010) ; seuls les libellés d'interface (navigation, boutons fixes) sont dans les fichiers de traduction Angular.
+- **FR-002** : Le site DOIT afficher les sections : en-tête (logo, navigation, langue, « Faire un don »), accroche, constat, actions, qui sommes-nous (texte, vision, missions, fiche : création, siège, récépissé, zone d'action), équipe, nous soutenir (dons, publics cibles, « Proposer un partenariat »), transparence (si un bilan est publié, SPEC 015), partenaires, contact, pied de page (réseaux, liens, mentions).
+- **FR-003** : Tous les contenus DOIVENT venir de l'API publique (SPEC 002 à 007, 010, 015) ; seuls les libellés d'interface (navigation, boutons fixes) sont dans les fichiers de traduction Angular.
 - **FR-004** : Les animations d'apparition au défilement et les compteurs DOIVENT être désactivés si `prefers-reduced-motion: reduce`.
 - **FR-005** : Le site DOIT fournir : titre et description par langue, balises Open Graph et Twitter, `sitemap.xml`, `robots.txt`, données structurées `NGO` (schema.org).
 - **FR-006** : La section « Qui sommes-nous » `[NEEDS CLARIFICATION: texte, vision et missions modifiables dans le backoffice (nouvelle spec) ou fixes en V1 ? — hypothèse : modifiables, ajoutés à la SPEC 004 comme bloc « À propos »]`.
@@ -666,6 +679,7 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 - Polices auto-hébergées (sous-ensembles latin et arabe), `font-display: swap`, préchargement de la police des titres.
 - Images : `NgOptimizedImage` avec `srcset` (SPEC 003), photo d'accroche en `priority`.
 - Cache : réponses SSR `Cache-Control: public, max-age=60, stale-while-revalidate=600`.
+- Section « Transparence » : rendue seulement si `GET /api/public/transparence?lang=` renvoie un bilan publié (SPEC 015) ; absente du plan du site et du `sitemap.xml` sinon.
 <!-- /SPEC -->
 
 <!-- SPEC:009-contact-messagerie -->
@@ -790,8 +804,11 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
    - les contenus publiés avec traduction AR incomplète ;
    - les brouillons et modifications non publiées ;
    - les paramètres manquants (repères provisoires) ;
-   - les chiffres « à confirmer ».
-2. **Étant donné** que je suis Éditeur, **alors** je ne vois pas les éléments réservés à l'administrateur (paramètres).
+   - les chiffres « à confirmer » ;
+   - pour l'administrateur : les dépenses à valider (SPEC 013) ;
+   - pour le trésorier : les dépenses rejetées à corriger et les cotisations en retard (SPEC 014).
+2. **Étant donné** que je suis Éditeur, **alors** je ne vois pas les éléments réservés à l'administrateur (paramètres) ni ceux de la finance.
+   **Étant donné** que je suis Trésorier, **alors** je ne vois que les éléments de finance (SPEC 013 à 015).
 3. **Étant donné** rien à faire, **alors** le message « Tout est à jour » s'affiche.
 
 **US2 — Suivre l'activité de l'équipe (P2)**
@@ -803,7 +820,7 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 #### Requirements
 - **FR-001** : Le tableau de bord DOIT calculer la liste « À faire » à partir de l'état réel des données, filtrée selon le rôle.
 - **FR-002** : Le tableau de bord PC DOIT afficher en plus : actions de l'année en cours (statut, langues, date de modification) et messages récents.
-- **FR-003** : Le journal DOIT conserver toutes les activités 24 mois et être consultable par l'administrateur.
+- **FR-003** : Le journal DOIT conserver toutes les activités 24 mois et être consultable par l'administrateur. Les activités financières (opérations, validations, exports) ne sont pas purgées à 24 mois `[NEEDS CLARIFICATION: durée de conservation des écritures financières — hypothèse : 10 ans, à confirmer par le bureau]`.
 - **FR-004** : Les dates relatives DOIVENT être en français : « il y a 2 h », « hier à 18:40 », « lundi », puis date complète au-delà de 7 jours.
 
 #### Success Criteria
@@ -813,6 +830,7 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 - Endpoint agrégé `GET /api/admin/tableau-de-bord` (à faire, compteurs, activité, actions récentes, messages récents).
 - Écran mobile : barre d'onglets Accueil / Actions / Actualités / Messages / Plus (maquettes `BoTabbar`).
 - Écran PC : menu latéral (maquette `BoSidebar`).
+- Le tableau de bord filtre chaque rubrique « À faire » par rôle côté API (l'API reste la seule autorité) ; les compteurs financiers viennent des modules `caisse` et `membres` via leur interface publique Modulith.
 <!-- /SPEC -->
 
 <!-- SPEC:012-deploiement-exploitation -->
@@ -843,11 +861,296 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 #### Success Criteria
 - **SC-001** : Une mise en production prend moins de 10 minutes, sans coupure de plus de 30 s.
 - **SC-002** : Note A ou A+ sur securityheaders.com et SSL Labs.
+- **SC-003** : Le test de restauration sur une machine vierge retrouve la base, une photo recadrable et un justificatif financier lisible (par un administrateur ou un trésorier uniquement).
 
 #### Contexte technique (pour /speckit.plan)
 - CI : GitHub Actions (build Maven + tests Testcontainers, build Angular + tests, Lighthouse CI, images vers GHCR).
 - Images : `eclipse-temurin:25-jre` (API), `node:lts-alpine` (SSR), `caddy:2` (proxy + fichiers du backoffice).
 - Le VPS héberge déjà d'autres services `[NEEDS CLARIFICATION: le VPS utilise-t-il déjà un reverse proxy (Traefik, Nginx) ou Kubernetes ? Le site doit-il s'y intégrer plutôt qu'avoir son propre Caddy ?]`.
+<!-- /SPEC -->
+
+<!-- SPEC:013-caisse -->
+### SPEC 013 — Caisse : comptes et opérations
+
+**Branche** `013-caisse` · **Priorité** P1 (Finances) · **Dépend de** 001, 002, 003
+
+Module Finances : permet au trésorier de tenir la caisse du club (espèces, mobile money, banque) avec un justificatif pour chaque dépense, validée par l'administrateur. Il sert au bureau même avant la mise en ligne du site. La caisse est une comptabilité de **trésorerie** (ADR-0007), pas une comptabilité en partie double.
+
+#### User Scenarios & Testing
+
+**US1 — Tenir les comptes de trésorerie (P1, administrateur et trésorier)**
+Le club garde son argent à plusieurs endroits : espèces, Bankily, Masrvi, banque. Chaque endroit est un compte de trésorerie avec son solde.
+*Test indépendant* : créer le compte « Espèces » avec un solde d'ouverture de 5 000 MRU ; l'écran Caisse affiche ce solde.
+
+1. **Quand** je crée un compte (nom, type espèces / Bankily / Masrvi / banque, solde d'ouverture), **alors** il apparaît dans la liste avec son solde.
+2. **Étant donné** que les numéros Bankily et Masrvi sont renseignés dans les paramètres (SPEC 002), **quand** je crée le compte correspondant, **alors** le numéro est rappelé à titre d'information et n'est pas ressaisi.
+3. **Quand** j'ouvre l'écran Caisse, **alors** je vois le solde de chaque compte et le solde total en MRU.
+4. **Quand** je désactive un compte qui a des opérations, **alors** il disparaît des choix de saisie mais reste dans l'historique ; un compte sans opération peut être supprimé.
+
+**US2 — Enregistrer une recette (P1, trésorier)**
+*Test indépendant* : enregistrer un don de 2 000 MRU reçu sur Bankily ; le solde du compte Bankily augmente de 2 000.
+
+1. **Quand** je saisis une recette (date, montant en MRU, compte, catégorie : don, cotisation, subvention, autre, libellé, justificatif facultatif), **alors** elle est enregistrée et le solde du compte augmente.
+2. **Étant donné** un montant nul, négatif ou avec décimales, **quand** j'enregistre, **alors** l'enregistrement est refusé avec le message « Le montant doit être un nombre entier de MRU supérieur à 0 ».
+3. **Étant donné** une date future, **quand** j'enregistre, **alors** l'enregistrement est refusé.
+4. **Étant donné** une recette de catégorie « cotisation », **alors** elle est créée par la SPEC 014 (paiement d'un membre) et non saisie ici.
+
+**US3 — Enregistrer une dépense avec justificatif (P1, trésorier)**
+*Test indépendant* : depuis un téléphone, photographier un reçu et enregistrer une dépense de 1 500 MRU ; elle apparaît « À valider ».
+
+1. **Quand** je saisis une dépense (date, montant, compte, catégorie, libellé, bénéficiaire) et joins un justificatif (photo ou PDF), **alors** la dépense est enregistrée avec le statut « À valider » et le solde du compte n'est pas encore diminué.
+2. **Étant donné** une dépense sans justificatif, **quand** j'enregistre, **alors** l'enregistrement est refusé avec le message « Joignez un justificatif ».
+3. **Étant donné** une connexion qui coupe pendant l'envoi du justificatif, **alors** un bouton « Réessayer » apparaît et la saisie n'est pas perdue.
+4. **Étant donné** un visiteur du site public, **quand** il tente d'ouvrir l'adresse d'un justificatif, **alors** il reçoit 404 ou 403 (jamais le fichier).
+
+**US4 — Valider ou rejeter une dépense (P1, administrateur)**
+*Test indépendant* : le trésorier saisit une dépense, l'administrateur la valide, le solde baisse.
+
+1. **Quand** l'administrateur ouvre « Validation », **alors** il voit les dépenses « À valider » avec le justificatif affichable sans quitter l'écran.
+2. **Quand** il valide, **alors** la dépense passe à « Validée », le solde du compte diminue, et son nom et la date sont enregistrés.
+3. **Quand** il rejette, **alors** il doit saisir un motif ; la dépense passe à « Rejetée », sans effet sur le solde, et le trésorier la voit avec le motif.
+4. **Étant donné** une dépense saisie par l'administrateur lui-même, **quand** il tente de la valider, **alors** l'action est refusée (« Une autre personne doit valider »). `[NEEDS CLARIFICATION: si l'administrateur est le seul à pouvoir valider et qu'il est aussi le seul à saisir, comment procéder ? — hypothèse : un second administrateur actif est requis pour valider ses propres saisies ; à défaut, la dépense reste « À valider »]`
+5. **Étant donné** un Trésorier, **quand** il ouvre l'écran Validation, **alors** il voit la liste mais aucun bouton de validation ; l'API répond 403 s'il essaie.
+
+**US5 — Transférer entre deux comptes (P1, trésorier)**
+*Test indépendant* : transférer 10 000 MRU de « Espèces » vers « Banque » ; la somme des soldes ne change pas.
+
+1. **Quand** je saisis un transfert (date, montant, compte source, compte destination), **alors** le solde source diminue et le solde destination augmente du même montant, dans une même transaction.
+2. **Étant donné** une source identique à la destination, **alors** l'enregistrement est refusé.
+3. **Étant donné** un transfert qui rend le solde source négatif, **alors** un avertissement s'affiche et l'enregistrement reste possible après confirmation. `[NEEDS CLARIFICATION: solde négatif — avertir ou bloquer ? Hypothèse : avertir]`
+
+**US6 — Consulter le journal de caisse et l'exporter (P1)**
+1. **Quand** j'ouvre le journal, **alors** je vois les opérations de la plus récente à la plus ancienne, avec filtres : période, compte, catégorie, type (recette, dépense, transfert), statut.
+2. **Quand** je touche une opération, **alors** je vois son détail, son justificatif et son historique (qui a fait quoi, quand).
+3. **Quand** j'exporte, **alors** je télécharge un fichier CSV des opérations filtrées, et l'export est inscrit au journal d'activité.
+
+**US7 — Corriger une erreur sans rien effacer (P2)**
+*Test indépendant* : annuler une recette de 2 000 MRU validée ; le solde revient à sa valeur d'avant, les deux lignes restent visibles.
+
+1. **Quand** j'annule une opération validée en indiquant un motif, **alors** le système crée une opération inverse (contre-passation) liée à l'originale ; l'originale reste visible, marquée « Annulée ».
+2. **Étant donné** une opération validée, **quand** j'essaie de la modifier ou de la supprimer, **alors** c'est impossible, ni par l'interface ni par l'API.
+3. **Étant donné** une dépense « À valider » ou « Rejetée », **quand** son auteur la modifie, **alors** elle repasse « À valider ».
+
+#### Edge Cases
+- Justificatif de plus de 15 Mo ou de format non accepté (hors images et PDF) : refusé avec un message clair.
+- Photo de justificatif : orientation EXIF corrigée et position GPS supprimée (SPEC 003) ; le PDF est conservé tel quel.
+- Même opération saisie deux fois (date, montant, compte, libellé identiques) : avertissement de doublon, sans blocage.
+- Deux personnes valident la même dépense en même temps : une seule validation est prise en compte (verrou optimiste), l'autre voit « Déjà traitée ».
+- Compte désactivé : plus aucune saisie possible dessus.
+- Exercice : les opérations sont rattachées à l'exercice de leur date. `[NEEDS CLARIFICATION: exercice = année scolaire (hypothèse, date de bascule alignée sur la SPEC 006) ou année civile ?]`
+- Une catégorie utilisée ne peut pas être supprimée, seulement désactivée.
+
+#### Requirements
+- **FR-001** : Le système DOIT gérer des comptes de trésorerie (nom, type, solde d'ouverture, actif) et calculer leur solde à partir des opérations validées.
+- **FR-002** : Les montants DOIVENT être des entiers en MRU, sans décimale ; seule cette devise est gérée.
+- **FR-003** : Le système DOIT gérer trois types d'opérations : recette, dépense, transfert entre deux comptes.
+- **FR-004** : Une dépense DOIT avoir un justificatif (image ou PDF, 15 Mo maximum) ; elle ne diminue le solde qu'une fois validée.
+- **FR-005** : Seul un administrateur DOIT pouvoir valider ou rejeter une dépense ; un utilisateur NE DOIT PAS valider une dépense qu'il a saisie. Un rejet DOIT avoir un motif.
+- **FR-006** : Une opération validée DOIT être immuable : ni modification ni suppression ; toute correction DOIT passer par une contre-passation liée à l'originale et motivée (ADR-0007).
+- **FR-007** : Les justificatifs DOIVENT être stockés dans l'espace privé (SPEC 003, FR-006) et lus uniquement par un administrateur ou un trésorier.
+- **FR-008** : L'accès à la caisse DOIT être réservé aux rôles Administrateur et Trésorier ; un Éditeur reçoit 403 sur toutes les routes de la caisse.
+- **FR-009** : Le système DOIT gérer une liste de catégories de recettes et de dépenses, modifiable par l'administrateur. `[NEEDS CLARIFICATION: liste initiale des catégories — à fournir par le trésorier]`
+- **FR-010** : Le journal de caisse DOIT permettre les filtres période, compte, catégorie, type, statut, et l'export CSV.
+- **FR-011** : Chaque création, validation, rejet, annulation, transfert et export DOIT être inscrit au journal d'activité (qui, quoi, quand, montant), sans le contenu des justificatifs.
+- **FR-012** : Cette spec DOIT introduire le rôle **Trésorier** dans l'application (évolution de la SPEC 001 déjà livrée : migration, droits, invitation, garde de route Angular).
+- **FR-013** : Aucune donnée de la caisse NE DOIT être exposée par `/api/public/**` (la publication de bilans agrégés relève de la SPEC 015).
+
+**Key Entities**
+- **Compte de trésorerie** : nom, type (`ESPECES`, `BANKILY`, `MASRVI`, `BANQUE`), solde d'ouverture, actif, créé par, le.
+- **Opération** : type (`RECETTE`, `DEPENSE`, `TRANSFERT`), date, montant (entier MRU), compte (source et destination pour un transfert), catégorie, libellé, bénéficiaire (dépenses), statut (`A_VALIDER`, `VALIDEE`, `REJETEE`, `ANNULEE`), saisi par, validé ou rejeté par, le, motif, opération annulée (contre-passation), exercice.
+- **Catégorie d'opération** : nom FR / AR, sens (recette ou dépense), actif.
+- **Justificatif** : fichier privé, type MIME, poids, opération, téléversé par, le.
+
+#### Success Criteria
+- **SC-001** : Un trésorier enregistre une dépense avec la photo de son reçu, au téléphone, en moins de 2 minutes.
+- **SC-002** : À tout moment, solde d'un compte = solde d'ouverture + recettes validées − dépenses validées ± transferts (contrôle automatisé sur un jeu d'opérations aléatoires).
+- **SC-003** : 100 % des routes `/api/admin/caisse/**` refusent un Éditeur (403) et une requête sans session (401) ; aucun justificatif n'est lisible sans session de rôle autorisé (test automatisé).
+- **SC-004** : Aucune opération validée ne peut être modifiée ni supprimée, y compris par appel direct à l'API (test automatisé).
+
+#### Points ouverts
+- `[NEEDS CLARIFICATION: validation de toute dépense, ou seulement au-dessus d'un seuil en MRU ? — hypothèse : toute dépense est validée, sans seuil]`
+- `[NEEDS CLARIFICATION: les dons reçus par Bankily/Masrvi sont-ils saisis à la main ou importés d'un relevé ? — hypothèse : saisis à la main en V1, pas d'import]`
+
+#### Contexte technique (pour /speckit.plan)
+- Nouveau module Spring Modulith `caisse` (paquet `…caisse`) ; il dépend des modules `utilisateurs` (rôles), `parametres` (rappel des numéros) et `medias` (stockage privé) par leurs interfaces publiques. ADR-0007 : trésorerie, entiers MRU, opérations immuables, contre-passation.
+- Montants : `long` en base (`BIGINT`) et en Java, jamais `double`/`BigDecimal` pour de l'ouguiya entière. Le solde d'un compte est **calculé** (somme des opérations validées), jamais stocké en dur, ou alors mis en cache et contrôlé par un test d'invariant.
+- Tables (migration Flyway dédiée, ne jamais modifier une migration commitée) : `compte_tresorerie`, `categorie_operation`, `operation`, `justificatif`. Contraintes : `montant > 0`, source ≠ destination pour un transfert, pas de `UPDATE`/`DELETE` sur `operation` validée (déclencheur SQL en plus du contrôle Java).
+- Rôle **Trésorier** : nouvelle migration sur la table `utilisateur` (valeur `TRESORIER` du rôle), mise à jour de la liste des utilisateurs et de l'invitation (SPEC 001), du `SecurityFilterChain` : `/api/admin/caisse/**` → `ADMIN` ou `TRESORIER` ; validation → `ADMIN` seulement. Le garde de route Angular par rôle est étendu ; l'API reste la seule autorité.
+- Justificatifs : `POST /api/admin/caisse/operations/{id}/justificatif` (multipart), lecture `GET /api/admin/caisse/justificatifs/{id}` avec contrôle de rôle et `Cache-Control: private, no-store`, stockés sous `prive/justificatifs/` (SPEC 003, ADR-0003) ; jamais exposés par Caddy.
+- Endpoints : `GET|POST /api/admin/caisse/comptes`, `PATCH /api/admin/caisse/comptes/{id}`, `GET|POST /api/admin/caisse/operations`, `GET /api/admin/caisse/operations/{id}`, `POST /api/admin/caisse/operations/{id}/valider`, `…/rejeter`, `…/annuler`, `GET /api/admin/caisse/operations/export.csv`, `GET|POST|PATCH /api/admin/caisse/categories`, `GET /api/admin/caisse/soldes`.
+- Verrou optimiste `@Version` sur `operation` (validations concurrentes → 409).
+- Export CSV : écrit en flux, UTF-8 avec BOM pour Excel, séparateur `;`, aucun nouveau paquet.
+- Écrans (maquettes « BO Caisse », « Nouvelle opération », « Validation ») : liste des comptes et journal ; formulaire d'opération mobile en une colonne avec prise de photo (`<input type="file" accept="image/*,application/pdf" capture>`) ; file de validation avec aperçu du justificatif.
+- Tests : invariants de solde (propriétés), immutabilité, 403 Éditeur / 401 anonyme sur toutes les routes, justificatif inaccessible sans rôle, double validation concurrente ; Playwright : saisie d'une dépense au format mobile 390 px puis validation.
+<!-- /SPEC -->
+
+<!-- SPEC:014-membres-cotisations -->
+### SPEC 014 — Membres et cotisations
+
+**Branche** `014-membres-cotisations` · **Priorité** P1 (Finances) · **Dépend de** 001, 013
+
+Module Finances : le trésorier tient le registre des membres du club et suit le paiement de leur cotisation. Les membres **ne se connectent pas** (pas d'espace membre, pas de carte de membre en V1) : ce registre est un outil interne du bureau.
+
+#### User Scenarios & Testing
+
+**US1 — Tenir le registre des membres (P1, trésorier)**
+*Test indépendant* : ajouter « Aminetou » avec son téléphone ; elle apparaît dans la liste des membres actifs.
+
+1. **Quand** j'ajoute un membre (nom, téléphone, e-mail facultatif, date d'adhésion), **alors** il apparaît dans la liste avec le statut « Actif ».
+2. **Étant donné** un téléphone ou un e-mail déjà utilisé par un autre membre, **quand** j'enregistre, **alors** un avertissement de doublon propose d'ouvrir la fiche existante.
+3. **Quand** je recherche par nom ou par téléphone, **alors** la liste est filtrée sans recharger la page.
+4. **Quand** je marque un membre « Ancien », **alors** il sort des cotisations à venir et reste dans l'historique.
+5. **Étant donné** un membre qui a des paiements, **quand** je tente de le supprimer, **alors** c'est refusé (on le passe en « Ancien »).
+
+**US2 — Fixer le barème de cotisation (P1, administrateur)**
+1. **Quand** je définis, pour un exercice, le montant de la cotisation en MRU `[À CONFIRMER]`, **alors** il s'applique à tous les membres actifs de l'exercice.
+2. **Étant donné** qu'aucun montant n'est défini pour l'exercice, **alors** l'écran Cotisations affiche le repère `[MONTANT DE LA COTISATION À CONFIRMER]` et aucun statut « en retard » n'est calculé.
+3. **Étant donné** une cotisation différente pour un membre (réduction, exonération), **quand** je la saisis avec un motif, **alors** elle remplace le barème pour ce membre.
+
+**US3 — Enregistrer le paiement d'une cotisation (P1, trésorier)**
+*Test indépendant* : enregistrer un paiement complet pour un membre ; son statut passe à « À jour » et le solde du compte choisi augmente.
+
+1. **Quand** j'enregistre un paiement (membre, exercice, montant, date, compte de trésorerie), **alors** une recette de catégorie « cotisation » est créée dans la caisse (SPEC 013) et rattachée au membre.
+2. **Étant donné** un paiement inférieur au montant dû, **alors** le statut du membre est « Partiel » et le reste à payer est affiché.
+3. **Étant donné** un paiement supérieur au montant dû, **alors** un avertissement propose de le lier à l'exercice suivant (paiement d'avance).
+4. **Quand** j'annule un paiement, **alors** la contre-passation de la caisse est créée (SPEC 013, US7) et le statut du membre est recalculé.
+
+**US4 — Suivre qui est à jour et relancer (P1, trésorier)**
+*Test indépendant* : avec 10 membres actifs dont 3 sans paiement, l'écran affiche « 7 à jour · 3 en retard ».
+
+1. **Quand** j'ouvre l'écran Cotisations, **alors** je vois pour l'exercice courant : le nombre de membres à jour, partiels et en retard, le total encaissé et le total attendu, et la liste filtrable.
+2. **Quand** je touche « Relancer » à côté d'un membre en retard, **alors** WhatsApp s'ouvre vers son numéro avec un message prérempli (en français), sans envoi automatique.
+3. **Quand** j'exporte, **alors** je télécharge un CSV (membre, statut, montant dû, payé, reste), et l'export est inscrit au journal d'activité.
+
+**US5 — Consulter l'historique d'un membre (P2)**
+1. **Quand** j'ouvre la fiche d'un membre, **alors** je vois ses paiements par exercice, avec leur lien vers l'opération de caisse.
+
+#### Edge Cases
+- Un membre qui rejoint en cours d'exercice : cotisation due en totalité `[NEEDS CLARIFICATION: ou au prorata ? — hypothèse : en totalité]`.
+- Numéro de téléphone saisi avec espaces, tirets ou indicatif : normalisé (8 chiffres, comme la SPEC 002) ; pour un numéro étranger, saisie libre avec indicatif.
+- Nom avec accents ou écriture arabe : accepté, recherche insensible à la casse et aux accents.
+- Un membre ajouté, puis retiré par erreur : suppression possible tant qu'il n'a aucun paiement.
+- Changement de barème après des paiements : les paiements déjà enregistrés ne changent pas, seul le reste à payer est recalculé.
+
+#### Requirements
+- **FR-001** : Le système DOIT gérer un registre de membres : nom, téléphone, e-mail (facultatif), date d'adhésion, statut (`ACTIF`, `ANCIEN`), notes internes (facultatif).
+- **FR-002** : L'accès au registre et aux cotisations DOIT être réservé aux rôles Administrateur et Trésorier ; seul l'administrateur DOIT fixer le barème. Un Éditeur reçoit 403.
+- **FR-003** : Le système DOIT gérer une cotisation par membre et par exercice, avec un montant par défaut (barème) et une exception motivée possible.
+- **FR-004** : Tout paiement de cotisation DOIT créer une recette dans la caisse de la SPEC 013 ; il NE DOIT PAS exister de paiement de cotisation sans opération de caisse.
+- **FR-005** : Le système DOIT calculer le statut de chaque membre pour chaque exercice : « À jour » (payé ≥ dû), « Partiel » (0 < payé < dû), « En retard » (payé = 0 après la date limite du barème) `[NEEDS CLARIFICATION: date limite de paiement de la cotisation — hypothèse : 30 jours après le début de l'exercice]`.
+- **FR-006** : La relance DOIT passer par un lien WhatsApp prérempli ; le système NE DOIT PAS envoyer de message automatiquement.
+- **FR-007** : Les données des membres sont des données personnelles : elles DOIVENT être limitées au strict nécessaire, ne jamais apparaître sur le site public ni dans les journaux applicatifs, et être exportables ou supprimables sur demande d'un membre `[NEEDS CLARIFICATION: durée de conservation d'un ancien membre — hypothèse : 3 ans après son départ]`.
+- **FR-008** : Chaque ajout, modification, paiement, annulation et export DOIT être inscrit au journal d'activité.
+
+**Key Entities**
+- **Membre** : nom, téléphone, e-mail (facultatif), date d'adhésion, statut, notes, créé par, le.
+- **Barème de cotisation** : exercice, montant (entier MRU), date limite.
+- **Cotisation** : membre, exercice, montant dû (barème ou exception), motif d'exception.
+- **Paiement de cotisation** : cotisation, opération de caisse (SPEC 013), montant, date.
+
+#### Success Criteria
+- **SC-001** : Un trésorier enregistre un paiement de cotisation au téléphone en moins de 1 minute.
+- **SC-002** : Le total « encaissé » de l'écran Cotisations est égal à la somme des recettes de catégorie « cotisation » de l'exercice dans la caisse (contrôle automatisé).
+- **SC-003** : 100 % des routes `/api/admin/membres/**` et `/api/admin/cotisations/**` refusent un Éditeur (403) ; aucune donnée de membre n'est présente dans `/api/public/**` (test automatisé).
+- **SC-004** : Le registre de 200 membres se charge et se filtre en moins de 1 s sur mobile.
+
+#### Points ouverts
+- `[NEEDS CLARIFICATION: le club a-t-il plusieurs catégories de membres (étudiant, actif, bienfaiteur) avec des cotisations différentes ? — hypothèse : une seule cotisation par exercice, exceptions au cas par cas]`
+
+#### Contexte technique (pour /speckit.plan)
+- Nouveau module Spring Modulith `membres`, dépendant du module `caisse` par son interface publique : l'enregistrement d'un paiement appelle `caisse.enregistrerRecette(...)` dans la **même transaction** ; une opération de caisse de catégorie « cotisation » ne peut être créée que par ce module (SPEC 013, US2.4).
+- Tables (nouvelle migration Flyway) : `membre`, `bareme_cotisation`, `cotisation`, `paiement_cotisation` (clé étrangère vers `operation`).
+- Statut « À jour / Partiel / En retard » : calculé à la lecture par une requête agrégée (pas de colonne dénormalisée), un seul appel pour les compteurs de l'écran.
+- Endpoints : `GET|POST /api/admin/membres`, `GET|PATCH /api/admin/membres/{id}`, `GET|PUT /api/admin/cotisations/bareme/{exercice}`, `GET /api/admin/cotisations?exercice=&statut=`, `POST /api/admin/cotisations/{id}/paiements`, `POST /api/admin/cotisations/paiements/{id}/annuler`, `GET /api/admin/cotisations/export.csv`.
+- Recherche : normalisation sans accents (`unaccent` de PostgreSQL) ; index sur le nom et le téléphone normalisés.
+- Lien WhatsApp : `https://wa.me/{numéro}?text=` encodé, message prérempli dans un fichier de traduction du backoffice (aucune chaîne en dur).
+- Écran Cotisations (maquette « BO Cotisations ») : bandeau des compteurs, filtres en pastilles, liste en cartes sur mobile, tableau sur PC.
+- Tests : statut recalculé après paiement partiel / complet / annulé, égalité total encaissé = recettes « cotisation », 403 Éditeur, absence de données membres dans l'API publique et les journaux.
+<!-- /SPEC -->
+
+<!-- SPEC:015-rapports-transparence -->
+### SPEC 015 — Rapports, subventions et transparence
+
+**Branche** `015-rapports-transparence` · **Priorité** P2 (Finances) · **Dépend de** 013, 014, 008 (006 pour le rattachement à une action)
+
+Module Finances : produire les bilans demandés par l'assemblée générale et par les bailleurs, suivre les subventions, et publier si le bureau le souhaite une synthèse chiffrée sur le site. La publication est **toujours volontaire** et **agrégée**.
+
+#### User Scenarios & Testing
+
+**US1 — Suivre une subvention ou un don d'un bailleur (P2, trésorier)**
+*Test indépendant* : créer la subvention « Bailleur X » de 500 000 MRU, y rattacher une recette de 250 000 MRU et une dépense de 80 000 MRU ; l'écran affiche reçu 250 000, utilisé 80 000.
+
+1. **Quand** je crée une subvention (bailleur, intitulé, montant accordé, période, référence de la convention, action concernée facultative), **alors** elle apparaît dans la liste avec reçu, utilisé et reste.
+2. **Quand** je saisis ou ouvre une opération de la caisse (SPEC 013), **alors** je peux la rattacher à une subvention et/ou à une action (SPEC 006) ; une opération validée peut être rattachée après coup sans être modifiée sur ses autres champs.
+3. **Étant donné** des dépenses rattachées qui dépassent le montant accordé, **alors** un avertissement « Dépassement de N MRU » s'affiche.
+4. **Quand** je joins la convention (PDF), **alors** elle est stockée dans l'espace privé (SPEC 003) et lisible seulement par l'administrateur et le trésorier.
+
+**US2 — Produire le bilan de l'exercice (P2, trésorier et administrateur)**
+*Test indépendant* : sur un jeu d'opérations connu, le total des recettes, des dépenses et le solde final correspondent à ceux calculés à la main.
+
+1. **Quand** j'ouvre « Rapports › Bilan d'exercice » et choisis un exercice, **alors** je vois : soldes d'ouverture et de clôture par compte, recettes et dépenses par catégorie, résultat de l'exercice (recettes − dépenses), nombre d'opérations.
+2. **Étant donné** des dépenses « À valider » dans l'exercice, **alors** elles sont signalées et exclues des totaux.
+3. **Quand** j'exporte, **alors** je télécharge un CSV, et je peux imprimer une version mise en page (CSS d'impression) pour l'assemblée générale ; l'export est inscrit au journal d'activité.
+
+**US3 — Produire un rapport pour un bailleur (P2)**
+1. **Quand** je choisis une subvention, **alors** je vois la liste des opérations rattachées avec leurs justificatifs, les totaux par catégorie et le solde de la subvention.
+2. **Quand** j'exporte, **alors** je télécharge un CSV et une version imprimable avec la liste des justificatifs référencés.
+
+**US4 — État des cotisations de l'exercice (P2)**
+1. **Quand** j'ouvre « Rapports › Cotisations », **alors** je vois le nombre de membres à jour / partiels / en retard, le total encaissé et attendu, sans les noms si je choisis « Version publique ».
+
+**US5 — Publier une synthèse sur le site (P2, administrateur)**
+*Test indépendant* : publier le bilan, ouvrir `/fr` et `/ar`, voir la section « Transparence » ; la dépublier, elle disparaît.
+
+1. **Quand** je prépare la synthèse publique d'un exercice, **alors** elle reprend des chiffres **agrégés** (total des recettes et des dépenses, répartition par grande catégorie en pourcentage, nombre de membres) et un texte d'explication FR / AR modifiable.
+2. **Quand** je clique « Aperçu », **alors** j'ouvre la section avec la version de travail, signalée par un bandeau « Aperçu — non publié ».
+3. **Quand** je clique « Publier », **alors** la section « Transparence » apparaît dans la minute sur le site, sur le cycle Enregistrer / Aperçu / Publier du §3.4.
+4. **Étant donné** que le site n'a aucune synthèse publiée, **alors** la section n'apparaît pas et aucun lien n'y mène.
+5. **Étant donné** qu'une synthèse est publiée, **quand** les opérations de l'exercice changent ensuite, **alors** la synthèse publiée **ne change pas** tant qu'on ne la republie pas.
+6. **Étant donné** une synthèse sans texte AR, **alors** elle est masquée sur le site arabe (comme le reste du site, SPEC 008).
+
+#### Edge Cases
+- Subvention en plusieurs versements : plusieurs recettes rattachées, le « reçu » est leur somme.
+- Une opération annulée (SPEC 013, US7) et sa contre-passation se neutralisent dans tous les rapports ; l'originale reste listée avec la mention « Annulée ».
+- Exercice en cours : le bilan est provisoire et le dit (« Exercice non clôturé »). `[NEEDS CLARIFICATION: la clôture d'un exercice est-elle un acte explicite qui verrouille la saisie ? — hypothèse : non en V1, bilan toujours recalculable]`
+- Un montant en MRU très élevé : affichage avec séparateur de milliers (« 1 250 000 MRU »), en chiffres occidentaux sur les deux langues `[NEEDS CLARIFICATION: chiffres arabes orientaux ou occidentaux sur /ar ? — hypothèse : occidentaux, comme dans le reste du site]`.
+- Le texte d'explication ne doit jamais contenir de nom de donateur ou de membre : un avertissement rappelle la règle à l'enregistrement.
+
+#### Requirements
+- **FR-001** : L'accès aux rapports et aux subventions DOIT être réservé aux rôles Administrateur et Trésorier ; seul l'administrateur DOIT publier ou dépublier la synthèse publique. Un Éditeur reçoit 403.
+- **FR-002** : Le système DOIT gérer des subventions (bailleur, intitulé, montant accordé, période, référence, convention privée, action facultative) et calculer reçu, utilisé et reste à partir des opérations validées rattachées.
+- **FR-003** : Le rattachement d'une opération à une subvention ou à une action DOIT pouvoir être ajouté ou changé sans modifier le montant, la date, le compte ni le justificatif d'une opération validée (la règle d'immuabilité de la SPEC 013 reste respectée) et DOIT être tracé.
+- **FR-004** : Le système DOIT fournir : le bilan d'exercice, le rapport par subvention, l'état des cotisations ; chacun exportable en CSV (UTF-8 avec BOM, séparateur `;`) et imprimable.
+- **FR-005** : Les totaux des rapports DOIVENT être calculés uniquement à partir des opérations validées et non annulées.
+- **FR-006** : La synthèse publique DOIT suivre le cycle version de travail / version publiée du §3.4 ; son contenu publié est une copie figée (chiffres agrégés + texte FR / AR), indépendante des opérations ultérieures.
+- **FR-007** : La synthèse publique NE DOIT contenir aucune donnée nominative (membres, donateurs, bénéficiaires de dépenses) ni aucun justificatif ; elle NE DOIT PAS exposer de montant individuel d'une opération.
+- **FR-008** : L'API publique DOIT exposer la synthèse publiée par `GET /api/public/transparence?lang=` (cache 60 s) ; elle renvoie 404 lorsqu'aucune synthèse n'est publiée.
+- **FR-009** : Chaque création, modification et rattachement de subvention, chaque export et chaque publication ou dépublication DOIT être inscrit au journal d'activité.
+
+**Key Entities**
+- **Subvention** : bailleur, intitulé, montant accordé (entier MRU), début, fin, référence de convention, convention (fichier privé), action (facultative), statut (`EN_COURS`, `CLOTUREE`).
+- **Rattachement d'opération** : opération, subvention (facultative), action (facultative), modifié par, le.
+- **Synthèse publique** : exercice, chiffres agrégés figés, texte FR / AR, version de travail, version publiée, statut.
+
+#### Success Criteria
+- **SC-001** : Le bilan d'un exercice de 500 opérations se génère en moins de 3 s et ses totaux sont égaux à la somme des opérations validées (contrôle automatisé).
+- **SC-002** : Un administrateur publie la synthèse publique au téléphone en moins de 3 minutes une fois le texte rédigé.
+- **SC-003** : Aucune réponse de `/api/public/**` ni aucune page publique ne contient de nom de membre, de donateur ou de justificatif (test automatisé sur le HTML rendu et le JSON).
+- **SC-004** : Sans synthèse publiée, le site ne contient ni section « Transparence » ni entrée dans le `sitemap.xml` (test automatisé).
+
+#### Points ouverts
+- `[NEEDS CLARIFICATION: format du rapport pour les bailleurs — CSV + impression suffisent-ils, ou faut-il un PDF généré par le serveur (nouvelle dépendance à justifier) ? — hypothèse : CSV et impression en V1]`
+- `[NEEDS CLARIFICATION: les bailleurs imposent-ils un modèle de rapport financier propre ? — hypothèse : non, rapport générique]`
+
+#### Contexte technique (pour /speckit.plan)
+- Nouveau module Spring Modulith `rapports`, en lecture seule sur `caisse` et `membres` (requêtes agrégées via leurs interfaces publiques), propriétaire des tables `subvention`, `rattachement_operation` et `synthese_publique`. Le rattachement est une table à part pour ne jamais modifier une ligne `operation` validée (ADR-0007).
+- Migration Flyway dédiée ; `synthese_publique` suit le modèle publié / brouillon `jsonb` du §3.4 ; « Publier » fige les chiffres agrégés au moment du clic, dans une transaction.
+- Endpoints : `GET|POST /api/admin/subventions`, `GET|PUT /api/admin/subventions/{id}`, `PUT /api/admin/operations/{id}/rattachement`, `GET /api/admin/rapports/bilan?exercice=`, `GET /api/admin/rapports/subvention/{id}`, `GET /api/admin/rapports/cotisations?exercice=`, `…/export.csv`, `GET|PUT /api/admin/transparence`, `POST /api/admin/transparence/publier`, `POST /api/admin/transparence/depublier`, `GET /api/public/transparence?lang=`.
+- Agrégats : requêtes SQL `GROUP BY` sur les opérations validées et non annulées (ni contre-passation, ni originale annulée) ; index sur `(exercice, statut, categorie_id)`.
+- Impression : feuille de style `@media print` dédiée aux écrans de rapport ; **aucune bibliothèque PDF** (toute dépendance serait à justifier dans `plan.md` et à valider avec le bureau).
+- Site public : la SPEC 008 rend la section « Transparence » côté serveur uniquement si l'API répond 200 ; textes de chiffres via les fichiers de traduction `fr.json` / `ar.json`, jamais en dur.
+- Écrans (maquettes « BO Rapports » et section « Transparence » du site) : sélecteur d'exercice, cartes de totaux, tableaux défilants horizontalement sur mobile avec propriétés CSS logiques.
+- Tests : totaux = somme des opérations validées, neutralisation des annulations, synthèse figée après modification des opérations, aucune donnée nominative dans l'API publique ni le HTML rendu, section absente sans publication.
 <!-- /SPEC -->
 
 ---
@@ -874,6 +1177,19 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 | 14 | 012 | Canal d'alerte en cas de panne | E-mail |
 | 15 | 012 | Destination de la copie hors VPS des sauvegardes | À définir |
 | 16 | 012 | Intégration au reverse proxy existant du VPS | Caddy dédié |
+| 17 | 013 | Exercice comptable | Année scolaire (bascule alignée sur la SPEC 006) |
+| 18 | 013 | Validation de toute dépense ou au-dessus d'un seuil | Toute dépense, sans seuil |
+| 19 | 013 | Solde négatif d'un compte | Avertissement, pas de blocage |
+| 20 | 013 | Administrateur seul : valider ses propres saisies | Un second administrateur actif est requis |
+| 21 | 013 | Liste initiale des catégories d'opérations | À fournir par le trésorier |
+| 22 | 013 | Saisie ou import des dons Bankily / Masrvi | Saisie à la main en V1 |
+| 23 | 011, 013 | Durée de conservation des écritures financières | 10 ans |
+| 24 | 014 | Montant de la cotisation, date limite, prorata | `[À CONFIRMER]` ; 30 jours ; en totalité |
+| 25 | 014 | Catégories de membres (étudiant, actif, bienfaiteur) | Une seule cotisation, exceptions motivées |
+| 26 | 014 | Conservation des données d'un ancien membre | 3 ans après le départ |
+| 27 | 015 | Rapport bailleur : PDF serveur ou CSV + impression | CSV + impression (aucune nouvelle dépendance) |
+| 28 | 015 | Clôture explicite d'un exercice | Non en V1 |
+| 29 | 015 | Chiffres arabes orientaux ou occidentaux sur `/ar` | Occidentaux |
 
 ---
 
@@ -892,3 +1208,6 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 | BO mobile · Actualité, BO PC · Actualités | 010 |
 | BO mobile · Accueil, BO PC · Tableau de bord, BO mobile · Plus | 011 |
 | Composants Menu latéral PC, Barre d'onglets mobile | 011 (navigation commune) |
+| BO · Caisse, Nouvelle opération, Validation | 013 |
+| BO · Cotisations | 014 |
+| BO · Rapports, section Transparence du site | 015 (+ 008 pour l'affichage) |
