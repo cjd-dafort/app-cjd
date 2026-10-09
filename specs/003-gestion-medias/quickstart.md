@@ -83,18 +83,20 @@ Exécution automatisée sur la branche `003-gestion-medias` (JDK 25.0.4, Node 24
 
 | Contrôle | Résultat |
 |---|---|
-| `./mvnw verify` (API) | **321 tests**, 0 échec (dont intégration Testcontainers PostgreSQL 18, Modulith, SVG piégés, métadonnées GPS) |
-| `npm test` (front) | **170 tests** : `ui` 52 (picker, recadrage, descriptions, suppression, `cjd-image`, axe), `site` 102, `admin` 16 |
+| `./mvnw verify` (API) | **329 tests**, 0 échec (dont intégration Testcontainers PostgreSQL 18, Modulith, SVG piégés, métadonnées GPS) |
+| `npm test` (front) | **175 tests** : `ui` 57 (picker, recadrage, descriptions, suppression, `cjd-image`, axe, contrat), `site` 102, `admin` 16 |
 | `npm run build` | 3 projets construits sans erreur ni avertissement |
 | Playwright (mobile 390 px et bureau) | **18 parcours** (dont 6 des médias : photo de plusieurs Mo, refus, coupure + « Réessayer », SC-003) ; axe-core dans le vrai navigateur, contrastes compris |
 | SC-001 | `PoidsMobileTests` : version 960 px WebP et JPEG < 150 Ko pour une photo de 12 Mpx de plus de 4 Mo |
 | SC-002 | `TraitementImageTests`, `EnvoiMediasTests` : aucun fichier stocké (original, aperçu, versions) ne contient d'EXIF ni de GPS, en JPEG, PNG et WebP |
 | SC-003 | Playwright : envoyer et décrire une photo en ~5 s (seuil : 2 min) |
 | SC-005 | `AssainisseurSvgTests`, `SvgMediasTests` : 10 SVG piégés + attaques XML, aucun code actif servi |
-| Parcours 11 (Caddy) | `caddy validate` : configuration valide ; instance Caddy jetable : **15 chemins détournés** vers `/media/prive/` (`//`, `/./`, `..`, `%70rive`, `%2e%2e`, `PRIVE`…) → 404 ou 400, aucune fuite |
+| Parcours 11 (Caddy) | `Caddyfile` du dépôt dans un Caddy jetable avec un faux amont : `Cache-Control: public, max-age=31536000, immutable` ; `/media/prive/*` → 404 (**15 chemins détournés**, `//`, `/./`, `..`, `%70rive`, `%2e%2e`, `PRIVE`…, aucune fuite) ; CSP stricte (`sandbox; default-src 'none'`) sur les `.svg` seulement, CSP générale et HSTS ailleurs ; envoi de 16 Mo accepté et de 18 Mo → **413** ; logo de 2 Mo accepté et de 4 Mo → **413** |
+| Parcours 4 (image Docker) | `eclipse-temurin:25-jre`, linux x86-64 : la libwebp native écrit un WebP, le lecteur en Java pur le relit |
+| Contrat (T070) | `ContratMediasTests` (routes et champs réels) et `media.contrat.spec.ts` (types TypeScript) comparent le contrat YAML au code |
 
 **Non vérifié** (à faire en recette sur un vrai environnement) :
-- fonctionnement de la libwebp native dans l'image Docker `eclipse-temurin:25-jre` et en arm64 (le jar ne fournit que linux x86-64) ;
-- en-têtes `Cache-Control` et `Content-Security-Policy` d'un `.svg` servis par un Caddy complet (la configuration est valide et l'ordre des règles vérifié avec `caddy adapt`) ;
+- libwebp native en **arm64** (le jar ne fournit que linux x86-64) ;
 - photo réelle d'iPhone (profil Display P3, HEIC converti par Safari) ;
-- sauvegarde de `prive/` (service `backup` absent tant que la SPEC 012 n'est pas livrée).
+- sauvegarde de `prive/` (service `backup` absent tant que la SPEC 012 n'est pas livrée) ;
+- un `./mvnw verify` a échoué une fois sans cause identifiée (journal non conservé) ; deux relances consécutives sont passées.

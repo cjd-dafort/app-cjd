@@ -253,3 +253,26 @@ Constats de `revue-securite` et réponse apportée dans le code :
   casse en développement) : corrigés et testés. **M4** : un 500 n'expose jamais le message (Spring Boot ne l'inclut pas) ;
   rien à changer.
 
+## Suites de la revue de conformité (2026-10-09)
+
+- **Orientation EXIF des PNG et WebP (FR-004, SC-004)** : Thumbnailator ne redresse que les JPEG. `OrientationExif` lit
+  l'orientation dans le bloc `eXIf` (PNG) ou `EXIF` (WebP) et applique la transformation avant de supprimer les
+  métadonnées. Toute donnée tronquée ou mensongère donne l'orientation normale : la photo n'est jamais refusée pour cela.
+  Test : les 8 orientations en PNG et en WebP donnent le même résultat qu'en JPEG (`TraitementImageTests`).
+- **Reprise après un échec de suppression de fichier** : testée (`NettoyageMediasTests.unEchecDeSuppressionDeFichierEstRepris`) :
+  la ligne disparaît, les fichiers restent, le balayage de la nuit suivante les supprime.
+- **Contrat vérifié automatiquement** (tant que springdoc n'est pas au socle) : `ContratMediasTests` compare le contrat YAML aux
+  routes et aux réponses réelles de l'API ; `media.contrat.spec.ts` le compare aux types TypeScript (liste exhaustive
+  vérifiée par le compilateur).
+- **Caddy vérifié en vrai** avec le `Caddyfile` du dépôt (instance jetable, faux amont) :
+  - `Cache-Control: public, max-age=31536000, immutable` sur les versions ;
+  - `/media/prive/*` : 404, aucune fuite ;
+  - envoi de 18 Mo → **413** (16 Mo passent), logo de 4 Mo → **413** (2 Mo passent) ;
+  - **défaut trouvé et corrigé** : la CSP stricte des `.svg` (`sandbox; default-src 'none'`) n'était pas appliquée, car la CSP
+    générale du snippet `securite` l'emportait. Le snippet exclut désormais les `.svg` de sa CSP (`@pasSvg not path *.svg`).
+- **libwebp dans l'image `eclipse-temurin:25-jre` (x86-64)** : écriture par la bibliothèque native et lecture par le lecteur en
+  Java pur fonctionnent. Le JDK signale que le chargement natif sera bloqué sans `--enable-native-access` : ajouté au
+  `ENTRYPOINT` de `api/Dockerfile`. **arm64 non pris en charge** par le jar.
+- **Fichier sans type MIME** (certains navigateurs Android) : accepté d'après l'extension (`.jpg`, `.jpeg`, `.png`, `.webp`) ;
+  le serveur contrôle de toute façon les octets.
+

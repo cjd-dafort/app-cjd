@@ -27,7 +27,8 @@ et description, contrôle « description FR présente ») aux specs 004 à 010. 
   - API : Spring Boot 4.1 — Web MVC, Security, Data JPA, Validation, Modulith, Flyway, Bucket4j (déjà au `pom.xml`).
     *Ajoutées par cette spec* (déjà prévues par la spec technique §4.1 sauf la dernière, voir « Dépendances à valider ») :
     `net.coobird:thumbnailator`, `com.twelvemonkeys.imageio:imageio-jpeg` (+ `imageio-core`), et
-    `org.sejda.imageio:webp-imageio` (lecture **et écriture** WebP, bibliothèque native libwebp embarquée).
+    `com.twelvemonkeys.imageio:imageio-webp` (lecture du WebP reçu, Java pur) et `org.sejda.imageio:webp-imageio`
+    (**écriture** du WebP, bibliothèque native libwebp embarquée ; son lecteur natif est désenregistré, voir research.md).
   - Front : Angular 22 (standalone, signals, zoneless), Reactive Forms typés, Tailwind CSS 4, Angular CDK (déjà
     prévu). **Aucune dépendance front ajoutée** : le recadrage est un composant maison (pas de bibliothèque de
     recadrage, règle des 20 ko).
@@ -137,6 +138,8 @@ infra/Caddyfile              # + 404 sur /media/prive/*, en-tête CSP sandbox su
 | FR-007 côté site | `cjd-image` + noms de fichiers versionnés + en-têtes Caddy | SPEC 004, 006, 007, 008 : utiliser `cjd-image` |
 | Logo du club (SPEC 002) | Le picker accepte l'emplacement `LOGO_CLUB` (SVG compris) | **Reprise ultérieure** : brancher l'écran des paramètres sur le picker et migrer l'actuel `logo/<uuid>.png`. Hors de cette spec (aucune modification du module `parametres`). |
 | Contrôle de la taille du logo | — | **À corriger ici** : voir « Effets sur la SPEC 002 » |
+| Service local de `/media` (développement) | `ServiceMediasLocal`, désactivé par défaut (`CJD_MEDIAS_SERVIR`), `prive/` toujours refusé | — (jamais en production : Caddy sert `/media`) |
+| Test de garde sur les usages | `FournisseurUsageMedias` | **SPEC 004, 006, 007, 010 : chaque module de contenu DOIT fournir son bean et le tester**, sinon le nettoyage supprimerait au bout de 30 jours des médias réellement utilisés |
 
 ### Effets sur la SPEC 002
 

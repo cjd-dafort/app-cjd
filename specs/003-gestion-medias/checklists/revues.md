@@ -4,7 +4,7 @@
 |---|---|---|---|
 | `revue-securite` | terminée | 1 bloquant, 4 importants, 5 mineurs | tous traités (voir ci-dessous) |
 | `revue-a11y-rtl` | terminée | 2 bloquants, 6 à corriger, remarques | tous traités sauf 2 remarques mineures |
-| `revue-spec` | **arrêtée avant la fin** (interrompue côté utilisateur) | — | **à relancer** avant la fusion |
+| `revue-spec` | terminée (relancée) | aucun bloquant ; 5 points à corriger, remarques | points 1 à 5 traités (voir ci-dessous) |
 
 ## Sécurité
 
@@ -35,3 +35,17 @@
 | 8 | Repli de `cjd-image` avec `aria-label` vide | `role`/`aria-label` seulement s'il y a une description, sinon `aria-hidden` |
 | Remarques | `aria-describedby` du cadre, `aria-valuetext` du zoom, aide mentionnant Échap, défilement du fond verrouillé | faits |
 | Remarques non traitées | annonce de la position du cadre dans une région `aria-live` ; trait intérieur contre les photos très claires (partiellement couvert par le liseré) | à évaluer en recette |
+
+## Conformité à la spec
+
+Verdict : FR-001 à FR-017 et SC-001 à SC-007 couverts ; aucun écart bloquant.
+
+| # | Constat | Réponse |
+|---|---|---|
+| 1 | FR-004 / SC-004 : orientation EXIF redressée seulement pour les JPEG | `OrientationExif` : PNG (`eXIf`) et WebP (`EXIF`) ; 8 orientations testées contre le chemin JPEG |
+| 2 | T060 cochée sans le test `unEchecDeSuppressionDeFichierEstRepris` | Test ajouté (dossier en lecture seule, puis balayage de la nuit suivante) |
+| 3 | T070 cochée sans vérification automatique du contrat | `ContratMediasTests` (Java) et `media.contrat.spec.ts` (TypeScript) |
+| 4 | T072 : contrôles Caddy et image Docker non faits | Faits avec le vrai `Caddyfile` et l'image `eclipse-temurin:25-jre` ; **a révélé et fait corriger** une CSP des SVG non appliquée |
+| 5 | T075 : revue à consigner | Ce document |
+| Remarques | `ServiceMediasLocal` hors tâches ; `imageio-webp` absente de T001 ; message du logo ; fichier sans type MIME ; risque des usages | `plan.md` « Périmètre » (service local, garde des fournisseurs d'usage), T001 et T003 annotées, extension acceptée sans type MIME |
+| Remarque non traitée | La traduction arabe du repère reste à valider par le bureau | — |

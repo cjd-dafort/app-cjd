@@ -1,12 +1,15 @@
 (securite) {
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		-Server
 	}
+	# CSP générale partout sauf sur les logos SVG (SPEC 003), qui reçoivent une CSP bien plus stricte dans /media/* :
+	# deux « header » sur le même champ ne s'écrasent pas de façon fiable.
+	@pasSvg not path *.svg
+	header @pasSvg Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 }
 
 {$DOMAINE} {
