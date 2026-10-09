@@ -433,7 +433,7 @@ Le package racine `mr.cjd.site` suppose un domaine en `.mr` ; à ajuster selon l
 flowchart TB
   publique --> contenus & equipe & parametres
   tableaudebord --> contenus & messages & parametres & commun
-  contenus --> medias & commun
+  contenus --> medias & auth & commun
   equipe --> medias & commun
   messages --> parametres & commun
   auth --> commun
