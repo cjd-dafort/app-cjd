@@ -53,7 +53,7 @@ Décisions et alternatives : [research.md](research.md).
 | Principe / règle | Verdict | Justification |
 |---|---|---|
 | I. Bilingue à égalité | ✅ | Nom et siège en paires FR / AR ; « Copier le numéro » et sa confirmation dans `fr.json` **et** `ar.json`. Backoffice en français seulement (§9.2). |
-| II. Mobile d'abord | ✅ | Sections repliables à 390 px, un seul bouton « Enregistrer » collant en bas, zones tactiles ≥ 44 px. |
+| II. Mobile et desktop à égalité | ⚠️ | Sections repliables à 390 px, un seul bouton « Enregistrer » collant en bas, zones tactiles ≥ 44 px. Écart v1.2 : parité desktop (1440 px, défilement 360-1920 px) à traiter par les specs 017 et 019. |
 | III. Sobre en données | ✅ | Réponse publique < 2 Ko, mise en cache ; logo réduit à 1024 px max ; aucune dépendance front. |
 | IV. Accessible (WCAG 2.2 AA) | ✅ | Libellé et aide par champ, erreurs liées au champ (`aria-describedby`) et focus sur la première en erreur, test axe. |
 | V. Rien d'inventé | ✅ | Catalogue sans valeur par défaut ; repère affiché tant que vide ; compteur des repères restants (FR-005). |

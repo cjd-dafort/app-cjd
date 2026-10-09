@@ -22,7 +22,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    // Mobile d'abord (constitution II) : 390 px de large, écran tactile.
+    // Mobile et desktop à égalité (constitution II) : mobile 390 px tactile (desktop → 1440 px, spec 019).
     { name: 'mobile', use: { browserName: 'chromium', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
     { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1280, height: 800 } } },
   ],

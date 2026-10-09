@@ -1,0 +1,1 @@
+Réutiliser `ui-*` et `bo-*` existants (voir `ui/src/public-api.ts`) ; utilitaires Tailwind `lg:` (bascule 1024 px, cohérente avec la coque 016) ; propriétés logiques uniquement. Glisser-déposer : API HTML5 native / CDK (déjà au projet), aucune nouvelle dépendance. Tests : projets Playwright « desktop » (1440) de la spec 019 ; axe à 390 et 1440 px.

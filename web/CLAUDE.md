@@ -6,7 +6,7 @@ Référence : spec technique §9, ADR-0005, maquettes `docs/design/`.
 ## Projets
 
 - `projects/site` : site public, **rendu serveur (SSR)**. Routes `/:lang` (fr|ar). La langue et `dir` sont posés par `LangueService` dans le résolveur de route, pour que le HTML serveur soit déjà correct.
-- `projects/admin` : backoffice SPA servi sous `/admin/`, pensé d'abord pour le téléphone (barre d'onglets en bas < 1024 px, menu latéral au-delà).
+- `projects/admin` : backoffice SPA servi sous `/admin/`, mobile et desktop à égalité (barre d'onglets en bas < 1024 px, menu latéral et colonnes au-delà).
 - `projects/ui` : jetons de design (`src/styles/tokens.css`) et composants partagés (préfixe `ui-` : `ui-image`, `ui-media-picker`, `ui-media-crop`, `ui-counted-field`).
 
 ## Règles

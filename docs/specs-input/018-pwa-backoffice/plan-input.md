@@ -1,0 +1,1 @@
+Angular service worker (`@angular/service-worker`, déjà dans l'écosystème Angular : à justifier dans `plan.md`) ou manifeste seul ; `ngsw-config.json` limité aux assets de la coque ; icônes générées depuis le logo (spec 002). Caddy : servir `manifest.webmanifest` et `ngsw-worker.js` sans cache long. Voir spec technique §9.

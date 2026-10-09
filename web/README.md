@@ -21,7 +21,7 @@
 
 ## Tests E2E (Playwright)
 
-Un parcours par user story P1, sur Chromium **mobile (390 px)** et **bureau**, avec contrôle d'accessibilité axe-core (contrastes compris) dans le vrai navigateur. Ils tournent contre la pile de développement **déjà lancée** : PostgreSQL + Mailpit (`docker compose -f infra/compose.dev.yml up -d`), l'API (`CJD_COOKIE_SECURE=false ./mvnw spring-boot:run`) et le backoffice (`npm run start:admin`).
+Un parcours par user story P1, sur Chromium **mobile (390 px)** et **desktop** (à égalité, constitution II), avec contrôle d'accessibilité axe-core (contrastes compris) dans le vrai navigateur. Ils tournent contre la pile de développement **déjà lancée** : PostgreSQL + Mailpit (`docker compose -f infra/compose.dev.yml up -d`), l'API (`CJD_COOKIE_SECURE=false ./mvnw spring-boot:run`) et le backoffice (`npm run start:admin`).
 
 ```bash
 cd web

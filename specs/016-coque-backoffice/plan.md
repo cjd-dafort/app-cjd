@@ -46,7 +46,7 @@ Aucun changement d'API, de base ni de dépendance. Décisions et alternatives : 
 | Principe / règle | Verdict | Justification |
 |---|---|---|
 | I. Bilingue à égalité | ✅ | Hors périmètre : le backoffice est en français seul (spec technique §9.2). Aucune chaîne n'entre dans `site`. |
-| II. Mobile d'abord | ✅ | Conçu à 390 px (barre d'onglets, « Plus ») puis élargi (menu latéral) ; zones ≥ 44 px. |
+| II. Mobile et desktop à égalité | ⚠️ | Conçu à 390 px (barre d'onglets, « Plus ») puis élargi (menu latéral) ; zones ≥ 44 px. Écart v1.2 : parité desktop (1440 px, défilement 360-1920 px) à traiter par les specs 017 et 019. |
 | III. Sobre en données | ✅ | Aucune dépendance, icônes SVG en ligne, aucune requête ajoutée. |
 | IV. Accessible (WCAG 2.2 AA) | ✅ | Régions `nav` nommées, `aria-current`, lien d'évitement, focus visible, contrastes du menu sombre vérifiés, test axe. |
 | V. Rien d'inventé | ✅ | Pas de lien vers un écran inexistant ; pas de donnée de démonstration de la maquette. |

@@ -1,6 +1,6 @@
 # CLAUDE.md — Site et backoffice du Club des Jeunes de Dafort (C.J.D.)
 
-Site public bilingue FR/AR (mobile d'abord) et backoffice pour le bureau de l'association.
+Site public bilingue FR/AR (mobile et desktop à égalité) et backoffice pour le bureau de l'association.
 Monorepo : `api/` (Spring Boot 4.1, Java 25), `web/` (Angular 22 : `site` SSR, `admin`, `ui`), `infra/` (Docker Compose, Caddy).
 Méthode : **spec-driven development avec GitHub Spec Kit**. On ne code rien qui ne soit pas dans une spec.
 
@@ -8,7 +8,7 @@ Méthode : **spec-driven development avec GitHub Spec Kit**. On ne code rien qui
 
 1. `.specify/memory/constitution.md` — principes non négociables (après `/speckit-constitution`).
 2. `specs/NNN-*/spec.md`, `plan.md`, `tasks.md` — la spec en cours.
-3. `docs/reference/specification-fonctionnelle-cjd.md` — les 15 specs d'origine (SPEC 001 à 015, version 1.1 : module Finances 013 à 015).
+3. `docs/reference/specification-fonctionnelle-cjd.md` — les 15 specs d'origine (SPEC 001 à 015, version 1.2 : mobile et desktop à égalité ; module Finances 013 à 015).
 4. `docs/reference/specification-technique-cjd.md` + `docs/adr/` — choix techniques. En cas de conflit avec la spec fonctionnelle, **la spec technique gagne** pour la technique.
 5. Maquette vivante (**source primaire**) : https://claude.ai/artifact/YFL9PSt9dtQCKgJ1QmHkz4 ; `docs/design/` = jetons de design et copie de secours des planches (peut être en retard).
    (lisible avec l'outil Artifact quand la session est connectée avec `/login` au compte claude.ai propriétaire ; sinon utiliser les copies de `docs/design/`).
@@ -36,6 +36,7 @@ Avant de déclarer une tâche finie : `./mvnw verify` et/ou `npm run build && np
 
 - **Bilingue à égalité** : tout texte visible du site existe en FR et AR. Aucun texte d'interface codé en dur dans `site` : dictionnaires `web/projects/site/src/i18n/*.json` ; contenus éditoriaux en paires `*_fr` / `*_ar`.
 - **RTL** : uniquement des propriétés CSS logiques (`ms-*`, `pe-*`, `text-start`, `inset-inline-*`). Jamais `left`/`right`/`ml-*`/`mr-*`.
+- **Mobile et desktop à égalité** (constitution II, spec v1.2) : chaque écran a une maquette mobile (390 px, `BO-Mobile-*`) ET desktop (1440 px, `BO-PC-*`), livrées, testées et acceptées ensemble ; bascule à 1024 px ; aucun défilement horizontal de 360 à 1920 px ; E2E Playwright en format mobile ET desktop ; Lighthouse « mobile 4G lente » ET « desktop » (LCP < 2,5 s, accessibilité ≥ 95) ; backoffice installable (PWA). Un écran n'est fini que dans les deux formats.
 - **Rien d'inventé** : une donnée manquante s'affiche en repère `[À CONFIRMER]`. N'invente ni chiffres, ni noms, ni numéros de téléphone ou de don.
 - **Langue du code : anglais** (ADR-0008). Tous les identifiants sont en anglais : classes, méthodes, variables, fichiers, paquets, sélecteurs, routes du backoffice, chemins REST (`/api/admin/news`), tables et colonnes SQL, champs JSON, valeurs d'énumération, clés Transloco, noms de méthodes de test. Traduction des termes métier : `docs/glossary.md` (une seule traduction par terme, l'ajouter avant de coder). Restent en français : commentaires, messages utilisateur, libellés du backoffice, documentation, specs, commits. Les URL publiques du site (`/fr/…`, `/ar/…`) sont du contenu, pas du code.
 - **Composants réutilisables** : tout motif d'interface présent sur deux écrans de la maquette (ou déjà deux fois dans le code) devient un composant Angular de `web/projects/ui`. Vérifier `ui/src/public-api.ts` avant d'en créer un. Détail : `web/CLAUDE.md`.
