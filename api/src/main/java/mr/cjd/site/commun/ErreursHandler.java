@@ -10,6 +10,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /** Erreurs au format RFC 9457, libellés en français, détail par champ de formulaire. */
 @RestControllerAdvice
@@ -38,6 +39,16 @@ class ErreursHandler {
         probleme.setTitle("Requête invalide");
         probleme.setProperty("erreurs", erreurs);
         return ResponseEntity.badRequest()
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(probleme);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ProblemDetail> fichierTropLourd(MaxUploadSizeExceededException exception) {
+        var probleme = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONTENT_TOO_LARGE, "Le fichier est trop lourd (2 Mo au maximum).");
+        probleme.setTitle("Fichier trop lourd");
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(probleme);
     }

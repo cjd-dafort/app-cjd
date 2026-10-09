@@ -28,7 +28,15 @@ public abstract class AuthIntegrationTest {
     static final GenericContainer<?> MAILPIT =
             new GenericContainer<>("axllent/mailpit:latest").withExposedPorts(1025, 8025);
 
+    /** Racine des médias propre aux tests (le logo téléversé y est écrit, jamais dans `api/data`). */
+    protected static final java.nio.file.Path MEDIAS;
+
     static {
+        try {
+            MEDIAS = java.nio.file.Files.createTempDirectory("cjd-medias-test");
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
         POSTGRES.start();
         MAILPIT.start();
     }
@@ -38,6 +46,7 @@ public abstract class AuthIntegrationTest {
         registre.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registre.add("spring.datasource.username", POSTGRES::getUsername);
         registre.add("spring.datasource.password", POSTGRES::getPassword);
+        registre.add("cjd.medias.racine", MEDIAS::toString);
         registre.add("spring.mail.host", MAILPIT::getHost);
         registre.add("spring.mail.port", () -> MAILPIT.getMappedPort(1025));
     }
@@ -54,6 +63,9 @@ public abstract class AuthIntegrationTest {
     private LimiteurTentatives limiteur;
 
     @Autowired
+    private org.springframework.cache.CacheManager caches;
+
+    @Autowired
     protected PasswordEncoder encodeur;
 
     protected final Mailpit mailpit = new Mailpit(MAILPIT.getHost(), MAILPIT.getMappedPort(8025));
@@ -65,6 +77,10 @@ public abstract class AuthIntegrationTest {
         jdbc.update("delete from journal");
         jdbc.update("delete from jeton_connexion");
         jdbc.update("delete from spring_session");
+        // SPEC 002 : parametre.modifie_par référence utilisateur ; on vide les valeurs et les auteurs.
+        jdbc.update("update parametre set valeur = null, modifie_par = null, modifie_le = null");
+        // La base est remise à zéro hors de l'application : le cache public ne le sait pas, on le vide ici.
+        caches.getCacheNames().forEach(nom -> caches.getCache(nom).clear());
         jdbc.update("delete from utilisateur");
     }
 
