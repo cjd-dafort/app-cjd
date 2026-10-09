@@ -5,3 +5,4 @@
 - Polices auto-hébergées (sous-ensembles latin et arabe), `font-display: swap`, préchargement de la police des titres.
 - Images : `NgOptimizedImage` avec `srcset` (SPEC 003), photo d'accroche en `priority`.
 - Cache : réponses SSR `Cache-Control: public, max-age=60, stale-while-revalidate=600`.
+- Section « Transparence » : rendue seulement si `GET /api/public/transparence?lang=` renvoie un bilan publié (SPEC 015) ; absente du plan du site et du `sitemap.xml` sinon.

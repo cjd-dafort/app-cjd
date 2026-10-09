@@ -1,0 +1,28 @@
+# ADR-0007 — Modèle de la caisse (module Finances)
+
+**Statut** : Proposé
+
+**Contexte.** Le bureau veut tenir la caisse du club (espèces, Bankily, Masrvi, banque), suivre les cotisations et produire des bilans pour l'assemblée générale et les bailleurs (SPEC 013 à 015). L'association est petite : quelques dizaines d'opérations par mois, une seule devise (MRU, sans décimale en pratique). Les chiffres doivent être fiables et auditables par un tiers.
+
+**Options.**
+
+| Critère | Trésorerie simple (journal d'opérations) | Comptabilité en partie double |
+|---|---|---|
+| Adapté à la taille du club | Oui | Disproportionné |
+| Lisible par un trésorier non comptable | Oui | Non |
+| Reprise par un comptable | Par export CSV | Natif |
+| Coût de réalisation | Faible | Élevé (plan comptable, écritures, clôtures) |
+
+**Décision.**
+- La caisse est une **comptabilité de trésorerie** : un journal d'opérations (recette, dépense, transfert) sur des comptes de trésorerie. Pas de partie double, pas de plan comptable normalisé (hors périmètre V1) ; les exports CSV permettent à un comptable de reprendre les données.
+- Les montants sont des **entiers en MRU** (`BIGINT` / `long`), jamais des flottants. Le solde d'un compte se **calcule** à partir des opérations validées.
+- Une opération validée est **immuable** (contrôle Java et déclencheur SQL). Toute correction passe par une **contre-passation** liée à l'originale, avec un motif ; rien n'est supprimé.
+- Une dépense exige un **justificatif** stocké dans l'espace privé (ADR-0003) et la **validation d'un administrateur** autre que son auteur.
+- Les rapports ne comptent que les opérations validées et non annulées.
+
+**Conséquences.**
+- Le solde ne dérive jamais d'un champ saisi à la main ; un test d'invariant le vérifie.
+- L'historique complet est conservé, y compris les erreurs corrigées : durée de conservation à confirmer par le bureau (SPEC 011, FR-003).
+- Si le club devait un jour tenir une comptabilité légale en partie double, ce modèle se prolongerait par un module d'export comptable, sans réécrire le journal.
+
+_Source : docs/reference/specification-fonctionnelle-cjd.md §1.3, §3.4 et SPEC 013._

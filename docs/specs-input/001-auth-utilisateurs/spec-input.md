@@ -29,8 +29,9 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 
 1. **Quand** l'administrateur invite une adresse avec un nom et un rôle, **alors** un compte « Invité » est créé et un e-mail d'invitation (lien valable 7 jours) est envoyé.
 2. **Étant donné** un Éditeur connecté, **quand** il ouvre une URL réservée à l'administrateur, **alors** l'API répond 403 et l'interface affiche « Accès réservé aux administrateurs ».
-3. **Quand** l'administrateur désactive un compte, **alors** les sessions ouvertes de ce compte sont fermées immédiatement.
-4. **Étant donné** un seul administrateur actif, **quand** on essaie de le désactiver ou de le rétrograder, **alors** l'action est refusée.
+3. **Étant donné** un Trésorier connecté, **quand** il ouvre les actions ou les paramètres, **alors** l'accès est refusé (403) ; **étant donné** un Éditeur, **quand** il ouvre la caisse, **alors** l'accès est refusé (403).
+4. **Quand** l'administrateur désactive un compte, **alors** les sessions ouvertes de ce compte sont fermées immédiatement.
+5. **Étant donné** un seul administrateur actif, **quand** on essaie de le désactiver ou de le rétrograder, **alors** l'action est refusée.
 
 **US4 — Se déconnecter et gérer son compte (P2)**
 1. **Quand** je clique « Se déconnecter », **alors** ma session est détruite et j'arrive sur l'écran de connexion.
@@ -48,7 +49,7 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 - **FR-002** : Le système DOIT permettre la connexion par e-mail + mot de passe pour les comptes qui en ont défini un.
 - **FR-003** : Le système NE DOIT PAS révéler si une adresse correspond à un compte.
 - **FR-004** : Le système DOIT limiter les tentatives : 5 échecs / 15 min par adresse et par IP ; 3 demandes de lien / 15 min par adresse.
-- **FR-005** : Le système DOIT gérer deux rôles : **Administrateur** (tout) et **Éditeur** (actions, actualités, bureau, partenaires, messages).
+- **FR-005** : Le système DOIT gérer trois rôles : **Administrateur** (tout, y compris la validation des dépenses), **Éditeur** (actions, actualités, bureau, partenaires, messages) et **Trésorier** (finances : SPEC 013 à 015). Un compte a un seul rôle.
 - **FR-006** : Seul un administrateur DOIT pouvoir inviter, modifier le rôle, désactiver ou réactiver un compte.
 - **FR-007** : Le système DOIT garantir qu'il reste au moins un administrateur actif.
 - **FR-008** : La liste des utilisateurs DOIT afficher : nom, e-mail, rôle, méthode de connexion (lien / mot de passe), dernière activité.
@@ -63,7 +64,7 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 #### Success Criteria
 - **SC-001** : Un membre se connecte au téléphone en moins de 1 minute, ouverture de l'e-mail comprise.
 - **SC-002** : 100 % des routes `/api/admin/**` refusent une requête sans session valide (test automatisé sur toutes les routes).
-- **SC-003** : Un Éditeur ne peut atteindre aucune fonction réservée à l'administrateur, ni par l'interface ni par l'API.
+- **SC-003** : Un Éditeur ne peut atteindre aucune fonction réservée à l'administrateur, ni par l'interface ni par l'API ; un Trésorier ne peut atteindre aucune fonction de contenu ou de paramètres, et un Éditeur aucune fonction de finances.
 
 #### Points ouverts
 - `[NEEDS CLARIFICATION: le lien magique doit-il ouvrir la session dans le navigateur où il est cliqué, même s'il diffère de celui de la demande ? — hypothèse retenue : oui]`

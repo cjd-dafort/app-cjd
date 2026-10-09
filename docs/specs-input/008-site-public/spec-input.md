@@ -1,6 +1,6 @@
 ### SPEC 008 — Site public (landing page FR / AR)
 
-**Branche** `008-site-public` · **Priorité** P1 · **Dépend de** 002 à 007
+**Branche** `008-site-public` · **Priorité** P1 · **Dépend de** 002 à 007 (la section transparence n'apparaît qu'une fois la SPEC 015 livrée : elle ne bloque pas le MVP)
 
 #### User Scenarios & Testing
 
@@ -36,8 +36,8 @@
 
 #### Requirements
 - **FR-001** : Le site DOIT exister en deux versions, `/fr` et `/ar`, avec `lang` et `dir` corrects, balises `hreflang` réciproques et un sélecteur de langue qui conserve la section en cours.
-- **FR-002** : Le site DOIT afficher les sections : en-tête (logo, navigation, langue, « Faire un don »), accroche, constat, actions, qui sommes-nous (texte, vision, missions, fiche : création, siège, récépissé, zone d'action), équipe, nous soutenir (dons, publics cibles, « Proposer un partenariat »), partenaires, contact, pied de page (réseaux, liens, mentions).
-- **FR-003** : Tous les contenus DOIVENT venir de l'API publique (SPEC 002 à 007, 010) ; seuls les libellés d'interface (navigation, boutons fixes) sont dans les fichiers de traduction Angular.
+- **FR-002** : Le site DOIT afficher les sections : en-tête (logo, navigation, langue, « Faire un don »), accroche, constat, actions, qui sommes-nous (texte, vision, missions, fiche : création, siège, récépissé, zone d'action), équipe, nous soutenir (dons, publics cibles, « Proposer un partenariat »), transparence (si un bilan est publié, SPEC 015), partenaires, contact, pied de page (réseaux, liens, mentions).
+- **FR-003** : Tous les contenus DOIVENT venir de l'API publique (SPEC 002 à 007, 010, 015) ; seuls les libellés d'interface (navigation, boutons fixes) sont dans les fichiers de traduction Angular.
 - **FR-004** : Les animations d'apparition au défilement et les compteurs DOIVENT être désactivés si `prefers-reduced-motion: reduce`.
 - **FR-005** : Le site DOIT fournir : titre et description par langue, balises Open Graph et Twitter, `sitemap.xml`, `robots.txt`, données structurées `NGO` (schema.org).
 - **FR-006** : La section « Qui sommes-nous » `[NEEDS CLARIFICATION: texte, vision et missions modifiables dans le backoffice (nouvelle spec) ou fixes en V1 ? — hypothèse : modifiables, ajoutés à la SPEC 004 comme bloc « À propos »]`.
