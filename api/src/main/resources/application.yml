@@ -21,7 +21,7 @@ spring:
       max-request-size: 16MB
   cache:
     type: caffeine
-    cache-names: parametres-public   # vidé à chaque enregistrement de paramètres (SPEC 002, R-04)
+    cache-names: parametres-public,accroche-public   # vidés après chaque enregistrement de paramètres (SPEC 002, R-04) et chaque publication de l'accroche (SPEC 004, R-09)
     caffeine:
       spec: expireAfterWrite=30s     # borne la durée d'une valeur périmée si une lecture croise un enregistrement
   session:
@@ -78,6 +78,9 @@ cjd:
     entrees-max: 10000        # taille maximale de la table des compteurs (éviction du plus ancien)
     hachages-simultanes: 4    # connexions par mot de passe vérifiées en même temps (Argon2 coûte ~16 Mo chacune)
     pas-derniere-activite: 5m
+  apercu:
+    duree: 10m                       # validité d'un lien d'aperçu de l'accroche (SPEC 004, R-04)
+    secret: ${CJD_APERCU_SECRET:}    # clé de signature (>= 32 octets) ; jamais de valeur par défaut (R-05)
   medias:
     racine: ${CJD_MEDIAS_RACINE:./data/media}
     url-base: ${CJD_MEDIAS_URL_BASE:/media}   # préfixe public des médias (servi par Caddy, ADR-0003)

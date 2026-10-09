@@ -1,6 +1,7 @@
 package mr.cjd.site.medias.api;
 
 import java.util.Collection;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import mr.cjd.site.commun.Langue;
@@ -14,6 +15,12 @@ public interface MediasApi {
      * @throws IllegalArgumentException si le média n'existe pas
      */
     ImagePublique image(UUID mediaId, Langue langue);
+
+    /**
+     * Nom de l'emplacement d'un média ({@code ACCROCHE}, {@code ACTION}, {@code PORTRAIT}…), ou vide s'il n'existe pas.
+     * Un contenu s'en sert pour refuser une photo prévue pour une autre place (format de recadrage différent).
+     */
+    Optional<String> emplacementDe(UUID mediaId);
 
     /**
      * Parmi ces médias, ceux dont la description française est vide (FR-009). Un contenu qui en référence au moins un

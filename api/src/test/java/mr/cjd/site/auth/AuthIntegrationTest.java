@@ -81,6 +81,11 @@ public abstract class AuthIntegrationTest {
         jdbc.update("delete from spring_session");
         // SPEC 002 : parametre.modifie_par référence utilisateur ; on vide les valeurs et les auteurs.
         jdbc.update("update parametre set valeur = null, modifie_par = null, modifie_le = null");
+        // SPEC 004 : l'accroche (ligne unique) référence utilisateur et media ; on la remet à l'état initial.
+        jdbc.update("update accroche set titre_fr = null, titre_ar = null, mot_valeur_fr = null, mot_valeur_ar = null,"
+                + " intro_fr = null, intro_ar = null, bouton1_fr = null, bouton1_ar = null, bouton2_fr = null,"
+                + " bouton2_ar = null, photo_id = null, brouillon = null, statut = 'BROUILLON', version = 0,"
+                + " modifie_par = null, modifie_le = null, publie_par = null, publie_le = null where id = 1");
         // SPEC 003 : media.televerse_par et updated_by référencent utilisateur.
         jdbc.update("delete from media");
         // La base est remise à zéro hors de l'application : le cache public ne le sait pas, on le vide ici.

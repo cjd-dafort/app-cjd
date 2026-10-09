@@ -3,6 +3,7 @@ package mr.cjd.site.medias.domaine;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -43,6 +44,12 @@ class MediasApiImpl implements MediasApi {
         var repli = jpeg.get(jpeg.size() / 2); // JPEG médian : 960 px quand trois largeurs existent
         return new ImagePublique(
                 url(repli), srcset(webp), srcset(jpeg), repli.largeur(), repli.hauteur(), alt, absente);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<String> emplacementDe(UUID mediaId) {
+        return medias.findById(mediaId).map(media -> media.getEmplacement().name());
     }
 
     @Override
