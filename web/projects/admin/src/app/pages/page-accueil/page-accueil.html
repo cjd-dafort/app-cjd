@@ -1,0 +1,280 @@
+<main class="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-6 pb-28 lg:max-w-6xl">
+  <a routerLink="/" class="flex min-h-11 items-center gap-1 text-[15px] font-semibold text-bleu">
+    <span aria-hidden="true">←</span> Retour
+  </a>
+
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-col gap-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="font-titre text-[22px] font-extrabold text-encre">Page d’accueil</h1>
+        @if (statut(); as s) {
+          <span
+            id="pastille-statut"
+            class="rounded-full px-3 py-1 text-sm font-semibold"
+            [class]="s.classe"
+            >{{ s.libelle }}</span
+          >
+        }
+      </div>
+      @if (accroche()) {
+        <p id="ligne-modification" class="text-sm text-gris">
+          {{ ligneModification() ?? 'Aucune modification enregistrée.' }}
+        </p>
+      }
+    </div>
+  </header>
+
+  <!-- Régions annoncées présentes en permanence : seul leur contenu change. -->
+  <div role="status" class="empty:hidden">
+    @if (message(); as texte) {
+      <p class="rounded-champ bg-ok-fond p-3 text-sm text-ok">{{ texte }}</p>
+    } @else if (chargement()) {
+      <p class="text-gris">Chargement…</p>
+    }
+  </div>
+  <div role="alert" class="empty:hidden">
+    @if (erreur(); as texte) {
+      <p class="rounded-champ bg-alerte-fond p-3 text-sm text-erreur">{{ texte }}</p>
+    }
+    @if (conflit(); as c) {
+      <div class="flex flex-col gap-2 rounded-champ bg-alerte-fond p-3 text-sm text-erreur">
+        <p>
+          {{ c.detail }}
+          @if (c.modifiePar) {
+            <span> Dernière modification par {{ c.modifiePar }}.</span>
+          }
+        </p>
+        <button
+          id="bouton-recharger"
+          type="button"
+          class="min-h-11 self-start rounded-champ border border-nuit bg-white px-4 font-bold text-nuit"
+          (click)="recharger()"
+        >
+          Recharger la page
+        </button>
+      </div>
+    }
+  </div>
+  <div
+    role="status"
+    class="flex flex-col gap-1 rounded-champ bg-alerte-fond p-3 text-sm text-alerte empty:hidden"
+  >
+    @if (restauration(); as texte) {
+      <p>{{ texte }}</p>
+    }
+    @for (a of avertissements(); track a.champ) {
+      <p>{{ a.message }}</p>
+    }
+  </div>
+
+  @if (jamaisPubliee()) {
+    <p
+      id="encadre-reperes"
+      role="note"
+      class="rounded-champ border border-or bg-alerte-fond p-3 text-sm text-alerte"
+    >
+      Le site affiche encore des repères à la place de l’accroche : renseignez-la puis publiez.
+    </p>
+  }
+
+  @if (!chargement() && accroche()) {
+    <form
+      id="formulaire-accroche"
+      class="flex flex-col gap-4"
+      novalidate
+      (submit)="enregistrer($event)"
+    >
+      <!-- Onglets de langue sur téléphone ; sur PC les deux colonnes sont affichées côte à côte. -->
+      <div
+        role="tablist"
+        aria-label="Langue de saisie"
+        class="grid grid-cols-2 gap-1 rounded-carte bg-bord p-1 lg:hidden"
+        (keydown)="toucheOnglet($event)"
+      >
+        @for (langue of langues; track langue) {
+          <button
+            type="button"
+            role="tab"
+            [id]="'onglet-' + langue"
+            [attr.lang]="langue"
+            [attr.aria-selected]="langueActive() === langue"
+            [attr.aria-controls]="'panneau-' + langue"
+            [attr.tabindex]="langueActive() === langue ? 0 : -1"
+            class="min-h-11 rounded-champ px-4 text-base font-bold"
+            [class]="langueActive() === langue ? 'bg-nuit text-white' : 'text-nuit'"
+            (click)="choisirLangue(langue)"
+          >
+            {{ langue === 'fr' ? 'Français' : 'العربية' }}
+          </button>
+        }
+      </div>
+
+      @if (completudeArabe(); as c) {
+        <p>
+          <span
+            id="pastille-arabe"
+            class="inline-block rounded-full px-3 py-1 text-sm font-semibold"
+            [class]="c.classe"
+            >{{ c.libelle }}</span
+          >
+        </p>
+      }
+
+      <div
+        class="flex flex-col gap-4 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-6"
+      >
+        <!-- Photo principale : commune aux deux langues (maquettes), à gauche sur PC. -->
+        <section
+          aria-labelledby="titre-photo"
+          class="flex flex-col gap-3 rounded-carte border border-bord bg-white p-4"
+          data-testid="photo-principale"
+        >
+          <h2 id="titre-photo" class="font-titre text-[18px] font-extrabold text-encre">
+            Photo principale
+          </h2>
+          <cjd-media-picker
+            emplacement="ACCROCHE"
+            libelle="Photo"
+            idBase="accroche-photo"
+            [media]="media()"
+            (mediaChange)="choisirPhoto($event)"
+          />
+          <p class="text-sm text-gris">Commune aux deux langues.</p>
+          @if (erreurs()['photoId']; as texteErreur) {
+            <p id="erreur-photoId" role="alert" class="text-sm text-erreur">{{ texteErreur }}</p>
+          }
+          @if (photoEnLigne()) {
+            <p
+              id="avertissement-photo-en-ligne"
+              role="note"
+              class="rounded-champ bg-alerte-fond p-3 text-sm text-alerte"
+            >
+              Cette photo est en ligne : les changements de description ou de recadrage s’appliquent
+              tout de suite, sans publication.
+            </p>
+          }
+        </section>
+
+        <div
+          class="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-0 lg:rounded-carte lg:border lg:border-bord lg:bg-white"
+        >
+          @for (langue of langues; track langue) {
+            <section
+              [attr.role]="enOnglets() ? 'tabpanel' : 'group'"
+              [id]="'panneau-' + langue"
+              [attr.aria-labelledby]="enOnglets() ? 'onglet-' + langue : 'titre-langue-' + langue"
+              class="flex-col gap-3 rounded-carte border border-bord bg-white p-4 lg:flex lg:rounded-none lg:border-0"
+              [class]="langueActive() === langue ? 'flex' : 'hidden'"
+              [class.lg:border-s]="langue === 'ar'"
+              (focusin)="choisirLangue(langue)"
+            >
+              <h2
+                [id]="'titre-langue-' + langue"
+                class="hidden font-titre text-[18px] font-extrabold text-encre lg:block"
+                [attr.lang]="langue"
+              >
+                {{ langue === 'fr' ? 'Français' : 'العربية' }}
+              </h2>
+              @for (p of presentations; track p.champ) {
+                <bo-champ-compteur
+                  [identifiant]="identifiant(p.champ, langue)"
+                  [libelle]="p.libelle"
+                  [controle]="controle(p.champ, langue)"
+                  [limite]="limites[p.champ]"
+                  [multiligne]="p.multiligne"
+                  [lignes]="p.lignes"
+                  [arabe]="langue === 'ar'"
+                  [erreur]="erreurDe(p.champ, langue)"
+                  [aide]="p.aide"
+                />
+              }
+            </section>
+          }
+        </div>
+      </div>
+
+      <p class="text-sm text-gris">
+        Les liens des boutons (dons, contact) sont fixes : seuls les libellés se modifient ici.
+      </p>
+    </form>
+  }
+
+  <!-- Confirmation native : focus piégé, Échap ferme, le fond est inerte (US4-5). -->
+
+  <!-- Barre d'actions : après le formulaire dans le DOM (ordre de tabulation, WCAG 2.4.3), collée en bas de l'écran. -->
+  <div
+    role="group"
+    aria-label="Actions sur l’accroche"
+    class="fixed inset-x-0 bottom-0 z-10 flex gap-2 border-t border-bord bg-sable px-4 py-3 lg:justify-end lg:px-8"
+  >
+    <button
+      id="bouton-apercu"
+      type="button"
+      class="min-h-12 flex-1 rounded-champ border border-nuit bg-white px-4 text-base font-bold text-nuit aria-disabled:opacity-60 lg:flex-none"
+      [attr.aria-disabled]="enCours() || chargement() ? 'true' : null"
+      (click)="apercu()"
+    >
+      Aperçu
+    </button>
+    <button
+      id="bouton-enregistrer"
+      type="submit"
+      form="formulaire-accroche"
+      class="min-h-12 flex-1 rounded-champ border border-bord bg-white px-4 text-base font-bold text-nuit aria-disabled:opacity-60 lg:flex-none"
+      [attr.aria-disabled]="enCours() || chargement() ? 'true' : null"
+    >
+      Enregistrer
+    </button>
+    <button
+      id="bouton-publier"
+      type="button"
+      class="min-h-12 flex-1 rounded-champ bg-or px-4 text-base font-bold text-nuit aria-disabled:opacity-60 lg:flex-none"
+      [attr.aria-disabled]="enCours() || chargement() ? 'true' : null"
+      (click)="publier()"
+    >
+      Publier
+    </button>
+  </div>
+
+  <dialog
+    #confirmation
+    id="confirmation-arabe"
+    aria-labelledby="titre-confirmation"
+    aria-describedby="texte-confirmation"
+    class="m-auto w-[calc(100%-2rem)] max-w-md rounded-carte border border-bord bg-white p-5 text-encre backdrop:bg-nuit/50"
+    (close)="confirmationFermee()"
+  >
+    @if (confirmationOuverte()) {
+      <h2 id="titre-confirmation" class="font-titre text-[20px] font-extrabold">
+        Version arabe incomplète
+      </h2>
+      <p id="texte-confirmation" class="mt-2 text-gris">
+        Ces champs sont remplis en français mais vides en arabe. Le site arabe affichera un repère à
+        la place :
+      </p>
+      <ul class="mt-2 list-disc ps-5">
+        @for (libelle of champsArVides(); track libelle) {
+          <li>{{ libelle }}</li>
+        }
+      </ul>
+      <div class="mt-4 flex flex-col gap-2">
+        <button
+          id="bouton-publier-quand-meme"
+          type="button"
+          class="min-h-12 rounded-champ bg-or px-4 text-base font-bold text-nuit"
+          (click)="publierQuandMeme()"
+        >
+          Publier quand même
+        </button>
+        <button
+          id="bouton-completer-arabe"
+          type="button"
+          class="min-h-12 rounded-champ border border-nuit bg-white px-4 text-base font-bold text-nuit"
+          (click)="completerArabe()"
+        >
+          Compléter l’arabe
+        </button>
+      </div>
+    }
+  </dialog>
+</main>

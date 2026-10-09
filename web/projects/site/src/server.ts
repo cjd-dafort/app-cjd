@@ -5,6 +5,7 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
+import { estApercu } from './app/accroche/apercu-url';
 import { join } from 'node:path';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
@@ -49,7 +50,19 @@ app.use(
 app.use((req, res, next) => {
   angularApp
     .handle(req)
-    .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
+    .then((response) => {
+      if (!response) {
+        return next();
+      }
+      // Aperçu de l'accroche (SPEC 004, R-04) : jamais mis en cache, jamais indexé, même par un intermédiaire.
+      if (estApercu(req.url)) {
+        response.headers.set('Cache-Control', 'private, no-store');
+        response.headers.set('X-Robots-Tag', 'noindex');
+        // Le jeton est dans l'adresse : il ne doit pas partir dans l'en-tête Referer vers les médias (revue sécurité).
+        response.headers.set('Referrer-Policy', 'no-referrer');
+      }
+      return writeResponseToNodeResponse(response, res);
+    })
     .catch(next);
 });
 

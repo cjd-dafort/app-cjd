@@ -49,9 +49,42 @@ export function creerCompte(email: string, role: 'ADMIN' | 'EDITEUR', nom: strin
   );
 }
 
+/** Colonnes de l'accroche (SPEC 004) sauvegardées puis restaurées autour d'un parcours. */
+const COLONNES_ACCROCHE = [
+  'titre_fr', 'titre_ar', 'mot_valeur_fr', 'mot_valeur_ar', 'intro_fr', 'intro_ar', 'bouton1_fr', 'bouton1_ar',
+  'bouton2_fr', 'bouton2_ar', 'photo_id', 'brouillon', 'statut', 'version', 'modifie_par', 'modifie_le', 'publie_par',
+  'publie_le',
+];
+
+/** Instantané JSON de l'accroche, à restaurer après un parcours qui la modifie. */
+export function instantaneAccroche(): string {
+  return lireSql('select row_to_json(accroche) from accroche where id = 1;');
+}
+
+/** Remet l'accroche dans l'état de l'instantané (sans passer par l'API ni par le journal). */
+export function restaurerAccroche(instantane: string): void {
+  const affectations = COLONNES_ACCROCHE.map((c) => `${c} = r.${c}`).join(', ');
+  sql(
+    `update accroche set ${affectations} from json_populate_record(null::accroche, '${instantane.replace(/'/g, "''")}') r
+     where accroche.id = 1;`,
+  );
+}
+
+/** Accroche vide et jamais publiée : le site affiche des repères. */
+export function reinitialiserAccroche(): void {
+  const vides = COLONNES_ACCROCHE.filter((c) => c !== 'statut' && c !== 'version')
+    .map((c) => `${c} = null`)
+    .join(', ');
+  sql(`update accroche set ${vides}, statut = 'BROUILLON', version = 0 where id = 1;`);
+}
+
 /** Supprime les comptes `e2e-*` et tout ce qui s'y rattache (sessions, journal, jetons). */
 export function nettoyerComptes(): void {
   sql(`
+    update accroche set modifie_par = null where modifie_par in (select id from utilisateur where email like 'e2e-%');
+    update accroche set publie_par = null where publie_par in (select id from utilisateur where email like 'e2e-%');
+    update accroche set photo_id = null, brouillon = null
+      where photo_id in (select id from media where televerse_par in (select id from utilisateur where email like 'e2e-%'));
     update parametre set modifie_par = null where modifie_par in (select id from utilisateur where email like 'e2e-%');
     delete from media where televerse_par in (select id from utilisateur where email like 'e2e-%')
       or updated_by in (select id from utilisateur where email like 'e2e-%');
