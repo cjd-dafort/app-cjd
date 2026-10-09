@@ -39,7 +39,9 @@ const DESKTOP = '(min-width: 64rem)';
       @for (group of navigation.moreGroups(); track $index) {
         <section [attr.aria-label]="group.title">
           <h2 class="mx-1 mb-2 text-[13.5px] font-semibold text-gray">{{ group.title }}</h2>
-          <ul class="m-0 list-none overflow-hidden rounded-2xl border border-line bg-white p-0">
+          <ul
+            class="m-0 list-none overflow-hidden [&_a:focus-visible]:outline-offset-[-3px] [&_button:focus-visible]:outline-offset-[-3px] rounded-2xl border border-line bg-white p-0"
+          >
             @for (entry of group.items; track entry.id) {
               <li class="border-b border-line-soft last:border-b-0">
                 <a
@@ -64,19 +66,21 @@ const DESKTOP = '(min-width: 64rem)';
         </section>
       }
 
-      <ul class="m-0 list-none overflow-hidden rounded-2xl border border-line bg-white p-0">
+      <ul
+        class="m-0 list-none overflow-hidden [&_a:focus-visible]:outline-offset-[-3px] [&_button:focus-visible]:outline-offset-[-3px] rounded-2xl border border-line bg-white p-0"
+      >
         <li class="border-b border-line-soft">
           <a
             href="/"
             target="_blank"
-            rel="noopener"
+            rel="noopener noreferrer"
             class="flex min-h-14 items-center gap-3 px-3.5 text-base text-ink no-underline"
           >
             <span
               class="flex size-[34px] shrink-0 items-center justify-center rounded-[10px] bg-blue-soft text-blue"
               ><ui-icon name="eye" [size]="18"
             /></span>
-            Voir le site
+            Voir le site<span class="sr-only"> (nouvel onglet)</span>
           </a>
         </li>
         <li>

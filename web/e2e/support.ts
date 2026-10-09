@@ -186,3 +186,15 @@ export async function verifyAccessibility(page: Page, context: string): Promise<
   });
   expect(violations, `Accessibilité : ${context}`).toEqual([]);
 }
+
+/**
+ * Page « Plus » (téléphone) ou menu latéral (ordinateur) : renvoie le conteneur où se trouvent « Se déconnecter »
+ * et les liens de compte, pour que les parcours restent valables aux deux largeurs (SPEC 016).
+ */
+export async function openAccountMenu(page: Page): Promise<void> {
+  const tabBar = page.getByRole('navigation', { name: 'Navigation du backoffice' });
+  if (await tabBar.isVisible()) {
+    await tabBar.getByRole('link', { name: 'Plus' }).click();
+    await expect(page).toHaveURL(/\/admin\/more$/);
+  }
+}

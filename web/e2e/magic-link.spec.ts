@@ -6,6 +6,7 @@ import {
   ipFake,
   cleanAccounts,
   verifyAccessibility,
+  openAccountMenu,
 } from './support';
 
 /**
@@ -43,6 +44,7 @@ test("un membre se connecte par lien magique en moins d'une minute", async ({ pa
 
   // Arrivée sur l'accueil, connecté, sans le jeton dans l'adresse.
   await expect(page).toHaveURL(/\/admin\/$/);
+  await openAccountMenu(page);
   await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Mon mot de passe' })).toBeVisible();
   expect(Date.now() - start, "SC-001 : moins d'une minute").toBeLessThan(60_000);

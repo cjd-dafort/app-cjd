@@ -8,6 +8,7 @@ import {
   readSetting,
   cleanAccounts,
   verifyAccessibility,
+  openAccountMenu,
 } from './support';
 
 /**
@@ -51,6 +52,7 @@ test("l'administrateur renseigne les numéros de don", async ({ browser, request
   const start = Date.now();
   const page = await connectAdmin(browser, request);
 
+  await openAccountMenu(page);
   await page.getByRole('link', { name: 'Paramètres du site' }).click();
   await expect(page).toHaveURL(/\/admin\/settings$/);
   await expect(page.getByRole('heading', { name: 'Paramètres du site' })).toBeVisible();
