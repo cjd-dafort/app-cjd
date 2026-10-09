@@ -1,0 +1,73 @@
+# Glossaire FR → EN des identifiants
+
+Règle (ADR-0008) : tous les identifiants du code sont en anglais. **Une seule traduction par terme métier** :
+l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et commits restent en français.
+
+## Domaine
+
+| Français | Anglais | Notes |
+|---|---|---|
+| Accroche (page d'accueil) | `Hero` | `/api/admin/hero`, table `hero` |
+| Actualité | `News` | invariable : `NewsItem` pour un élément |
+| Action | `Action` | |
+| Bureau (équipe) | `Board` | paquet `team` pour le module |
+| Partenaire | `Partner` | |
+| Constat et résultats | `Findings` | |
+| Caisse | `CashBook` | |
+| Opération (de caisse) | `Transaction` | |
+| Cotisation | `Due` | |
+| Membre | `Member` | |
+| Rapport | `Report` | |
+| Paramètres (du site) | `Settings` | |
+| Média | `Media` | invariable |
+| Utilisateur | `User` | |
+| Message (formulaire de contact) | `Message` | |
+| Tableau de bord | `Dashboard` | |
+| Journal (d'activité) | `AuditLog` | |
+| Page d'accueil (écran du backoffice) | `HomePage` | |
+
+## Rôles et statuts
+
+| Français | Anglais |
+|---|---|
+| Administrateur | `ADMIN` |
+| Éditeur | `EDITOR` |
+| Trésorier | `TREASURER` |
+| Brouillon | `DRAFT` |
+| Publié | `PUBLISHED` |
+| Nouveau / Traité (message) | `NEW` / `HANDLED` |
+
+## Technique
+
+| Français | Anglais |
+|---|---|
+| Jeton | `Token` |
+| Lien magique | `MagicLink` (chemin `link`) |
+| Connexion / Déconnexion | `login` / `logout` |
+| Moi (utilisateur courant) | `me` / `CurrentUser` |
+| Mot de passe | `password` |
+| Publier | `publish` |
+| Aperçu | `preview` |
+| Résumé | `summary` |
+| Langue | `Locale` |
+| Texte bilingue | `BilingualText` |
+| Recadrage | `Crop` |
+| Emplacement (d'un média) | `Slot` |
+| Erreurs (champ de formulaire) | `errors` |
+| Modifié par / le | `updatedBy` / `updatedAt` |
+| Barre d'onglets | `TabBar` |
+| Menu latéral | `Sidebar` |
+| « Plus » (écran mobile) | `More` |
+| Coque (layout du backoffice) | `Shell` |
+
+## Paquets API
+
+`mr.cjd.site.{auth, settings, media, content, messages, team, dashboard, publicsite, common}` ; sous-paquets
+`api`, `domain`, `infra`, `web`.
+
+## Exceptions (restent en français)
+
+- URL publiques du site (`/fr/…`, `/ar/…`) : contenu, suivent la spec fonctionnelle.
+- Clés de fichiers déjà stockées sur disque : données, pas code.
+- Commentaires, messages utilisateur, libellés du backoffice, documentation, specs, commits.
+- `@DisplayName` des tests (le nom de méthode, lui, est en anglais).

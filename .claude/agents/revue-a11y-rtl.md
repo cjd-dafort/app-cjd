@@ -14,7 +14,8 @@ Sur le diff (`git diff main...HEAD -- web/`) :
    Commande utile : `git diff main...HEAD -- web/ | grep -nE "\b(ml|mr|pl|pr|left|right)-|text-(left|right)|margin-(left|right)"`.
 3. **Accessibilité** : libellé associé à chaque champ ; erreurs reliées (`aria-describedby`) ; zones tactiles ≥ 44 px ; focus visible ; ordre de tabulation logique ; images avec `alt` (FR/AR) ; contrastes conformes aux jetons ; animations désactivées sous `prefers-reduced-motion`.
 4. **SSR** : pas d'accès à `window` / `document` hors `afterNextRender` dans `projects/site`.
-5. **Maquettes** : couleurs et polices via les jetons uniquement ; libellés conformes aux maquettes (`docs/design/`).
+5. **Maquettes** : comparer à l'artifact distant (outil Artifact, voir `CLAUDE.md`), `docs/design/` en secours ; couleurs et polices via les jetons uniquement ; libellés conformes.
+6. **Composants** : motif répété sur deux écrans non extrait dans `projects/ui` ; composant `ui` sans test axe ; identifiants français (voir `docs/glossary.md`).
 
 Si un serveur local tourne, tu peux lancer `npx playwright test` ou axe sur `/fr` et `/ar`.
 Rends les constats classés bloquant / à corriger / remarque, avec fichier:ligne et correction proposée.

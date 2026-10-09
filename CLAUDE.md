@@ -10,7 +10,7 @@ Méthode : **spec-driven development avec GitHub Spec Kit**. On ne code rien qui
 2. `specs/NNN-*/spec.md`, `plan.md`, `tasks.md` — la spec en cours.
 3. `docs/reference/specification-fonctionnelle-cjd.md` — les 15 specs d'origine (SPEC 001 à 015, version 1.1 : module Finances 013 à 015).
 4. `docs/reference/specification-technique-cjd.md` + `docs/adr/` — choix techniques. En cas de conflit avec la spec fonctionnelle, **la spec technique gagne** pour la technique.
-5. `docs/design/` — maquettes et jetons de design. Maquette vivante : https://claude.ai/artifact/YFL9PSt9dtQCKgJ1QmHkz4
+5. Maquette vivante (**source primaire**) : https://claude.ai/artifact/YFL9PSt9dtQCKgJ1QmHkz4 ; `docs/design/` = jetons de design et copie de secours des planches (peut être en retard).
    (lisible avec l'outil Artifact quand la session est connectée avec `/login` au compte claude.ai propriétaire ; sinon utiliser les copies de `docs/design/`).
 
 Ne lis pas ces documents en entier par réflexe : ouvre la section de la spec concernée.
@@ -37,7 +37,9 @@ Avant de déclarer une tâche finie : `./mvnw verify` et/ou `npm run build && np
 - **Bilingue à égalité** : tout texte visible du site existe en FR et AR. Aucun texte d'interface codé en dur dans `site` : dictionnaires `web/projects/site/src/i18n/*.json` ; contenus éditoriaux en paires `*_fr` / `*_ar`.
 - **RTL** : uniquement des propriétés CSS logiques (`ms-*`, `pe-*`, `text-start`, `inset-inline-*`). Jamais `left`/`right`/`ml-*`/`mr-*`.
 - **Rien d'inventé** : une donnée manquante s'affiche en repère `[À CONFIRMER]`. N'invente ni chiffres, ni noms, ni numéros de téléphone ou de don.
-- **Langue du code** : noms métier en français (`Action`, `publier()`, `/api/admin/actualites`) ; mots-clés techniques en anglais (`Repository`, `Controller`). Commentaires et messages utilisateur en français.
+- **Langue du code : anglais** (ADR-0008). Tous les identifiants sont en anglais : classes, méthodes, variables, fichiers, paquets, sélecteurs, routes du backoffice, chemins REST (`/api/admin/news`), tables et colonnes SQL, champs JSON, valeurs d'énumération, clés Transloco, noms de méthodes de test. Traduction des termes métier : `docs/glossary.md` (une seule traduction par terme, l'ajouter avant de coder). Restent en français : commentaires, messages utilisateur, libellés du backoffice, documentation, specs, commits. Les URL publiques du site (`/fr/…`, `/ar/…`) sont du contenu, pas du code.
+- **Composants réutilisables** : tout motif d'interface présent sur deux écrans de la maquette (ou déjà deux fois dans le code) devient un composant Angular de `web/projects/ui`. Vérifier `ui/src/public-api.ts` avant d'en créer un. Détail : `web/CLAUDE.md`.
+- **Maquette : l'artifact distant fait foi.** Avant tout travail d'écran, lire la ou les planches concernées avec l'outil Artifact (`action: list, scope: files` pour voir les planches, puis `read` de `project/<Planche>.dc.html`). `docs/design/` n'est qu'une copie de secours, possiblement en retard : ne coder depuis elle que si l'artifact est illisible, et le signaler. Ne jamais modifier l'artifact sans demande explicite.
 - **Dépendances** : n'en ajoute aucune qui ne soit pas listée dans la spec technique sans le justifier dans `plan.md` et me le demander.
 - **Migrations Flyway** : une nouvelle migration par changement ; ne modifie jamais une migration déjà commitée (un hook le bloque).
 - **Secrets** : jamais de mot de passe, clé ou `.env` dans le dépôt ni dans les journaux.

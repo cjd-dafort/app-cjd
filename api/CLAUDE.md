@@ -17,7 +17,7 @@ Spring Boot 4.1, Java 25, PostgreSQL 18. Référence : spec technique §7 (archi
 - Règles métier dans les entités (`action.publier(horloge, auteur)`), pas dans les contrôleurs.
 - Champs bilingues : `@Embeddable TexteBilingue(fr, ar)` → colonnes `xxx_fr`, `xxx_ar`.
 - Publication : statut + `brouillon jsonb` + `@Version` (spec technique §7.3).
-- Erreurs : `ProblemDetail` (RFC 9457) avec libellés français et `erreurs[]` par champ.
+- Erreurs : `ProblemDetail` (RFC 9457) avec libellés français et `errors[]` par champ.
 - Heure : injecter `Clock` ; fuseau `Africa/Nouakchott`.
 - Routes : `/api/public/**` (sans session, cache 60 s), `/api/admin/**` (session ; `@PreAuthorize("hasRole('ADMIN')")` si réservé), `/api/auth/**`.
 - Sécurité : sessions JDBC + cookie `HttpOnly`, CSRF `XSRF-TOKEN` (ADR-0002). Pas de JWT.
@@ -33,4 +33,4 @@ Spring Boot 4.1, Java 25, PostgreSQL 18. Référence : spec technique §7 (archi
 
 - `./mvnw verify` : unitaires + intégration Testcontainers (`postgres:18`, Docker requis) + Modulith.
 - Pour chaque route `/api/admin/**` : un test « 401 sans session », et « 403 pour un éditeur » si réservée à l'administrateur.
-- Nommer les tests en français : `unEditeurNePeutPasSupprimerUneAction()`.
+- Nommer les méthodes de test en anglais : `editorCannotDeleteAction()` ; `@DisplayName` en français autorisé.

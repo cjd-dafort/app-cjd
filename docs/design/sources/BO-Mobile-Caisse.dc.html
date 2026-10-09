@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Backoffice — Caisse (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F4F2EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-decoration:none}
+::selection{background:#F5B400;color:#0A2A5E}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+.num{font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:#475467}
+.lbl{font-size:14px;font-weight:500;color:#344054}
+.card{background:#ffffff;border:1px solid #E4E0D4;border-radius:18px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.ok{background:#ECFDF3;color:#067647}.warn{background:#FFFAEB;color:#B54708}.err{background:#FEF3F2;color:#B42318}.neutre{background:#EEF0F3;color:#344054}
+
+.acc{border:1.5px solid #E4E0D4;background:#ffffff;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px;text-align:start;font-family:inherit;color:#0B1B33;cursor:pointer;min-height:96px}
+.acc[aria-pressed="true"]{border-color:#0A2A5E;box-shadow:inset 0 0 0 1px #0A2A5E}
+.qa{height:52px;border-radius:14px;font-family:inherit;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid #0A2A5E;background:#ffffff;color:#0A2A5E}
+.qa.p{background:#0A2A5E;color:#ffffff}
+.op{min-height:64px;padding:10px 14px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #EFECE3;color:#0B1B33}
+.dot{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+</style>
+</helmet>
+<div style="width: 390px; height: 1240px; position: relative; overflow: hidden; background: #F4F2EC; display: flex; flex-direction: column">
+<header style="padding: 18px 16px 6px; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px">Caisse</h1><span class="hint">Exercice 2026-2027 · octobre</span></div>
+<span aria-label="Dialla Camara, trésorière" style="width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #FFF4CC; color: #7A5A00; font-weight: 700; font-size: 15px">DC</span>
+</header>
+<main style="padding: 10px 16px 100px; display: flex; flex-direction: column; gap: 18px">
+
+<section aria-label="Total disponible" style="background: #0A2A5E; color: #ffffff; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; color: #C9D6EC">Disponible sur les 4 comptes</span>
+<span class="num" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 36px; line-height: 1.1">217 950 <span style="font-size: 18px; font-weight: 700; color: #C9D6EC">MRU</span></span></div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; border-top: 1px solid rgba(255,255,255,0.14); padding-top: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12.5px; color: #C9D6EC">Recettes du mois</span><span class="num" style="font-weight: 700; font-size: 17px">+62 500</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12.5px; color: #C9D6EC">Dépenses du mois</span><span class="num" style="font-weight: 700; font-size: 17px">−28 900</span></div>
+</div>
+</section>
+
+<a href="BO-Mobile-Validation.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #FFFAEB; border: 1px solid #FEDF89; color: #0B1B33">
+<span class="dot" style="background: #FEF0C7; color: #B54708"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3zM12 10v4M12 17h.01"></path></svg></span>
+<span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15px">2 dépenses à valider</span><span style="font-size: 13px; color: #475467">20 500 MRU · par un administrateur</span></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B3" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></a>
+
+<section aria-labelledby="cpt" style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><h2 id="cpt" style="margin: 0; font-size: 16px; font-weight: 600">Comptes</h2>
+<sc-if value="{{filtre}}" hint-placeholder-val="{{ false }}"><button onClick="{{tous}}" style="border: none; background: none; color: #1654A6; font-family: inherit; font-size: 14px; font-weight: 500; min-height: 36px; cursor: pointer">Tous les comptes</button></sc-if></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{comptes}}" as="c" hint-placeholder-count="4">
+<button class="acc" aria-pressed="{{c.on}}" onClick="{{c.pick}}">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: #344054"><span style="{{c.puce}}"></span>{{c.nom}}</span>
+<span class="num" style="font-weight: 700; font-size: 19px">{{c.solde}} <span style="font-size: 12.5px; font-weight: 500; color: #475467">MRU</span></span>
+<span style="font-size: 12.5px; color: #475467">{{c.note}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<div style="display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px">
+<a href="BO-Mobile-Operation.dc.html" class="qa"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>Recette</a>
+<a href="BO-Mobile-Operation.dc.html" class="qa p"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path></svg>Dépense</a>
+<a href="BO-Mobile-Operation.dc.html" class="qa"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-3-3M20 16H6l3 3"></path></svg>Transfert</a>
+</div>
+
+<section aria-labelledby="ops" style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><h2 id="ops" style="margin: 0; font-size: 16px; font-weight: 600">Dernières opérations</h2><span class="hint">{{titreListe}}</span></div>
+<ul style="margin: 0; padding: 0; list-style: none; background: #ffffff; border: 1px solid #E4E0D4; border-radius: 18px; overflow: hidden">
+<sc-for list="{{ops}}" as="o" hint-placeholder-count="6">
+<li><a href="{{o.href}}" class="op">
+<span class="dot" style="{{o.dotStyle}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{o.d}}"></path></svg></span>
+<span style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15px; line-height: 1.3">{{o.libelle}}</span><span style="font-size: 13px; color: #475467">{{o.meta}}</span></span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0"><span class="num" style="{{o.mStyle}}">{{o.montant}}</span><sc-if value="{{o.aValider}}" hint-placeholder-val="{{ false }}"><span class="pill warn">À valider</span></sc-if></span>
+</a></li>
+</sc-for>
+</ul>
+<sc-if value="{{vide}}" hint-placeholder-val="{{ false }}"><p class="hint" style="margin: 0; text-align: center">Aucune opération ce mois-ci sur ce compte.</p></sc-if>
+</section>
+</main>
+<div style="position: absolute; left: 0; bottom: 0"><dc-import name="BoTabbar" active="caisse" role="tresorier" hint-size="390px,76px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 1240}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { compte: null }; }
+  renderVals() {
+    const f = (n) => n.toLocaleString("fr-FR");
+    const puce = (c) => "width: 10px; height: 10px; border-radius: 3px; background: " + c;
+    const C = [
+      { id: "esp", nom: "Espèces", solde: 18400, note: "Compté le 30 sept.", c: "#0A2A5E" },
+      { id: "bk", nom: "Bankily", solde: 112550, note: "Mobile money", c: "#1654A6" },
+      { id: "ms", nom: "Masrvi", solde: 45000, note: "Mobile money", c: "#C98700" },
+      { id: "bq", nom: "Compte bancaire", solde: 42000, note: "[Banque à confirmer]", c: "#B0466E" }
+    ];
+    const R = { d: "M12 19V5M6 11l6-6 6 6", st: "background: #ECFDF3; color: #067647" };
+    const D = { d: "M12 5v14M6 13l6 6 6-6", st: "background: #EEF0F3; color: #344054" };
+    const T = { d: "M4 8h14l-3-3M20 16H6l3 3", st: "background: #EAF1FB; color: #1654A6" };
+    const O = [
+      { k: D, libelle: "Cahiers et stylos — cours de vacances", meta: "Aujourd’hui · Espèces", m: -8500, cpt: ["esp"], av: true },
+      { k: R, libelle: "Don — diaspora (anonyme)", meta: "6 oct. · Bankily", m: 25000, cpt: ["bk"] },
+      { k: R, libelle: "Cotisations d’octobre — 6 membres", meta: "5 oct. · Espèces", m: 3000, cpt: ["esp"] },
+      { k: D, libelle: "Location salle — journée d’orientation", meta: "4 oct. · Bankily", m: -12000, cpt: ["bk"], av: true },
+      { k: D, libelle: "Taxi des enseignants", meta: "4 oct. · Espèces", m: -1200, cpt: ["esp"] },
+      { k: T, libelle: "Retrait Bankily → Espèces", meta: "1er oct. · Transfert", m: 20000, cpt: ["bk", "esp"], tr: true },
+      { k: D, libelle: "Frais de retrait", meta: "1er oct. · Bankily", m: -100, cpt: ["bk"] }
+    ];
+    const sel = this.state.compte;
+    const ops = O.filter((o) => !sel || o.cpt.includes(sel)).map((o) => ({
+      libelle: o.libelle, meta: o.meta, d: o.k.d, dotStyle: o.k.st, aValider: !!o.av,
+      href: o.av ? "BO-Mobile-Validation.dc.html" : "#",
+      montant: o.tr ? "↔ " + f(o.m) : (o.m > 0 ? "+" : "−") + f(Math.abs(o.m)),
+      mStyle: "font-weight: 700; font-size: 15px; white-space: nowrap; color: " + (o.tr ? "#475467" : (o.m > 0 ? "#067647" : "#0B1B33"))
+    }));
+    return {
+      comptes: C.map((c) => ({ nom: c.nom, solde: f(c.solde), note: c.note, puce: puce(c.c), on: sel === c.id ? "true" : "false", pick: () => this.setState({ compte: sel === c.id ? null : c.id }) })),
+      filtre: !!sel, tous: () => this.setState({ compte: null }),
+      titreListe: sel ? C.find((c) => c.id === sel).nom : "Octobre 2026",
+      ops, vide: ops.length === 0
+    };
+  }
+}
+</script>
+</body>
+</html>

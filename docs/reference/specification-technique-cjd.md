@@ -467,8 +467,8 @@ Règles :
 | Publication | Classe de base `ContenuPubliable` : `statut`, `brouillon jsonb`, `publie_le`, `publie_par`, `@Version` ; méthodes `enregistrerBrouillon()`, `publier()`, `depublier()` |
 | Complétude AR | Calculée à la lecture à partir des `TexteBilingue` non vides |
 | Journal | Événement `ActiviteEffectuee` publié par chaque module, enregistré par un écouteur transactionnel |
-| Erreurs | `@RestControllerAdvice` → `ProblemDetail` (RFC 9457), libellés FR, champ `erreurs[]` par champ de formulaire |
-| Concurrence | `@Version` → 409 avec `modifiePar` et `modifieLe` |
+| Erreurs | `@RestControllerAdvice` → `ProblemDetail` (RFC 9457), libellés FR, champ `errors[]` par champ de formulaire |
+| Concurrence | `@Version` → 409 avec `updatedBy` et `updatedAt` |
 | Cache public | Cache Spring en mémoire (Caffeine) `page-publique`, vidé sur `ContenuPublie` |
 | Heure | `Clock` injectée (testable), fuseau `Africa/Nouakchott` |
 
@@ -477,9 +477,9 @@ Règles :
 - `/api/public/**` : lecture seule, sans session, `Cache-Control: public, max-age=60`.
 - `/api/admin/**` : session obligatoire, `@PreAuthorize("hasRole('ADMIN')")` sur les routes réservées.
 - `/api/auth/**` : connexion, lien magique, déconnexion.
-- Noms de ressources en français, au pluriel : `/actions`, `/actualites`, `/membres`.
-- Actions métier en sous-ressources verbales : `POST /actions/{id}/publier`.
-- Pagination `?page=0&size=20`, tri `?sort=modifieLe,desc`.
+- Noms de ressources en anglais (ADR-0008, `docs/glossary.md`), au pluriel : `/actions`, `/news`, `/members`.
+- Actions métier en sous-ressources verbales : `POST /actions/{id}/publish`.
+- Pagination `?page=0&size=20`, tri `?sort=updatedAt,desc`.
 - Contrat OpenAPI exporté à la construction (`api/target/openapi.json`) → types TypeScript générés dans `web/projects/ui/src/api/`.
 
 ---
@@ -907,19 +907,22 @@ Correspondance Compose → Kubernetes :
 
 ## 16. Correspondance specs → modules
 
+> Identifiants en anglais depuis l'ADR-0008 (`docs/glossary.md`). Les migrations V000 à V004 gardent leur nom d'origine ; V004.1 renomme le schéma.
+
 | Spec | Module API | Front | Migration |
 |---|---|---|---|
-| 001 Authentification | `auth` | `admin/connexion`, `admin/parametres/utilisateurs` | `V001__auth.sql` |
-| 002 Paramètres | `parametres` | `admin/parametres` | `V002__parametres.sql` |
-| 003 Médias | `medias` | `ui/media-picker` | `V003__medias.sql` |
-| 004 Accroche | `contenus` | `admin/page`, `site/accroche` | `V004__accroche.sql` |
-| 005 Constat | `contenus` | `admin/constat`, `site/constat` | `V005__constat.sql` |
-| 006 Actions | `contenus` | `admin/actions`, `site/actions` | `V006__actions.sql` |
-| 007 Bureau et partenaires | `equipe` | `admin/bureau`, `site/equipe`, `site/partenaires` | `V007__equipe.sql` |
-| 008 Site public | `publique` | `site` | — |
+| 001 Authentification | `auth` | `admin/login`, `admin/settings/users` | `V001__auth.sql` |
+| 002 Paramètres | `settings` | `admin/settings` | `V002__settings.sql` |
+| 003 Médias | `media` | `ui/media-picker` | `V003__media.sql` |
+| 004 Accroche | `content` | `admin/home-page`, `site/hero` | `V004__hero.sql` |
+| 005 Constat | `content` | `admin/findings`, `site/findings` | `V005__findings.sql` |
+| 006 Actions | `content` | `admin/actions`, `site/actions` | `V006__actions.sql` |
+| 007 Bureau et partenaires | `team` | `admin/board`, `site/team`, `site/partners` | `V007__team.sql` |
+| 008 Site public | `publicsite` | `site` | — |
 | 009 Contact et messages | `messages` | `site/contact`, `admin/messages` | `V009__messages.sql` |
-| 010 Actualités | `contenus` | `admin/actualites`, `site/actualites` | `V010__actualites.sql` |
-| 011 Tableau de bord | `tableaudebord` | `admin/accueil` | `V011__journal.sql` |
+| 010 Actualités | `content` | `admin/news`, `site/news` | `V010__news.sql` |
+| 011 Tableau de bord | `dashboard` | `admin/dashboard` | `V011__audit_log.sql` |
+| 016 Coque du backoffice | — | `admin/layout`, `ui` | — |
 | 012 Déploiement | — | — | `infra/`, `.github/workflows/` |
 
 ---
