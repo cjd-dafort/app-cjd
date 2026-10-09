@@ -55,6 +55,23 @@ public class ClientHttp {
         return ecrire(methode, chemin, json);
     }
 
+    /** POST multipart (un seul fichier), avec jeton CSRF : téléversement d'un fichier comme le fait le navigateur. */
+    public Reponse postFichier(String chemin, String champ, String nomFichier, String typeMime, byte[] contenu) {
+        var frontiere = "----cjd" + System.nanoTime();
+        var tete = ("--" + frontiere + "\r\nContent-Disposition: form-data; name=\"" + champ + "\"; filename=\""
+                        + nomFichier + "\"\r\nContent-Type: " + typeMime + "\r\n\r\n")
+                .getBytes(StandardCharsets.UTF_8);
+        var queue = ("\r\n--" + frontiere + "--\r\n").getBytes(StandardCharsets.UTF_8);
+        var corps = new byte[tete.length + contenu.length + queue.length];
+        System.arraycopy(tete, 0, corps, 0, tete.length);
+        System.arraycopy(contenu, 0, corps, tete.length, contenu.length);
+        System.arraycopy(queue, 0, corps, tete.length + contenu.length, queue.length);
+        return envoyer(HttpRequest.newBuilder(URI.create(base + chemin))
+                .header("Content-Type", "multipart/form-data; boundary=" + frontiere)
+                .header("X-XSRF-TOKEN", jetonCsrf())
+                .POST(HttpRequest.BodyPublishers.ofByteArray(corps)));
+    }
+
     /** POST sans jeton CSRF, pour vérifier que l'API le refuse. */
     public Reponse postSansCsrf(String chemin, String json) {
         return envoyer(HttpRequest.newBuilder(URI.create(base + chemin))

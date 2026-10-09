@@ -15,6 +15,15 @@ spring:
     locations: classpath:db/migration
   jackson:
     time-zone: Africa/Nouakchott
+  servlet:
+    multipart:
+      max-file-size: 2MB      # logo de l'association (SPEC 002)
+      max-request-size: 3MB
+  cache:
+    type: caffeine
+    cache-names: parametres-public   # vidé à chaque enregistrement de paramètres (SPEC 002, R-04)
+    caffeine:
+      spec: expireAfterWrite=30s     # borne la durée d'une valeur périmée si une lecture croise un enregistrement
   session:
     jdbc:
       initialize-schema: never   # tables créées par Flyway (V001__auth.sql)
@@ -69,3 +78,4 @@ cjd:
     pas-derniere-activite: 5m
   medias:
     racine: ${CJD_MEDIAS_RACINE:./data/media}
+    url-base: ${CJD_MEDIAS_URL_BASE:/media}   # préfixe public des médias (servi par Caddy, ADR-0003)

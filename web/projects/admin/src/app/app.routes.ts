@@ -26,6 +26,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/mot-de-passe/mot-de-passe').then((m) => m.MotDePasse),
   },
   {
+    // Paramètres du site (SPEC 002) : administrateurs seulement ; l'API reste l'autorité.
+    path: 'parametres',
+    title: 'Paramètres · Backoffice C.J.D.',
+    canActivate: [roleGuard('ADMIN')],
+    loadComponent: () => import('./pages/parametres/parametres').then((m) => m.Parametres),
+  },
+  {
     // Réservé aux administrateurs : la garde sert l'ergonomie, l'API reste l'autorité (R-15).
     path: 'parametres/utilisateurs',
     title: 'Utilisateurs · Backoffice C.J.D.',

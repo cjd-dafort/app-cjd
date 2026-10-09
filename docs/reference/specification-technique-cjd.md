@@ -437,7 +437,7 @@ flowchart TB
   equipe --> medias & commun
   messages --> parametres & commun
   auth --> commun
-  parametres --> commun
+  parametres --> medias & auth & commun
   medias --> commun
 ```
 
@@ -519,9 +519,14 @@ erDiagram
   }
   PARAMETRE {
     text cle PK
-    text valeur
     text groupe
+    text type
     boolean obligatoire
+    boolean sensible
+    text repere
+    text valeur
+    uuid modifie_par FK
+    timestamptz modifie_le
   }
   MEDIA {
     uuid id PK
