@@ -34,6 +34,15 @@ describe('Accueil', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Paramètres');
   });
 
+  it("un administrateur voit l'entrée Page d'accueil (SPEC 004), un éditeur non", async () => {
+    const admin = await creer();
+    admin.session.utilisateur.set({ id: 'u1', nom: 'A', initiales: 'A', role: 'ADMIN', aMotDePasse: false });
+    await admin.fixture.whenStable();
+    admin.fixture.detectChanges();
+    const lien: HTMLAnchorElement = admin.fixture.nativeElement.querySelector('nav a[href="/page-accueil"]');
+    expect(lien.textContent).toContain('Page d’accueil');
+  });
+
   it("un administrateur voit l'entrée Paramètres · Utilisateurs", async () => {
     const { fixture, session } = await creer();
     session.utilisateur.set({

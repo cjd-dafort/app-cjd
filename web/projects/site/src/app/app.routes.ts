@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanMatchFn, ResolveFn, Routes, UrlSegment } from '@angular/router';
 import { TranslocoService, Translation } from '@jsverse/transloco';
 import { Observable } from 'rxjs';
+import { accrocheResolver } from './accroche/accroche.resolver';
 import { estLangue, Langue, LangueService } from './langue';
 
 const langueValide: CanMatchFn = (_route, segments: UrlSegment[]) => estLangue(segments[0]?.path);
@@ -24,7 +25,7 @@ export const routes: Routes = [
   {
     path: ':lang',
     canMatch: [langueValide],
-    resolve: { i18n: langueResolver },
+    resolve: { i18n: langueResolver, accroche: accrocheResolver },
     loadComponent: () => import('./pages/accueil/accueil').then((m) => m.Accueil),
   },
   {

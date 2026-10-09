@@ -7,6 +7,7 @@ import {
   linkedSignal,
   model,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
@@ -51,9 +52,20 @@ export class MediaPicker {
   protected readonly erreur = signal<string | null>(null);
   protected readonly peutReessayer = signal(false);
 
-  /** Descriptions saisies (texte alternatif, FR / AR) : reprennent la valeur du média quand il change. */
-  protected readonly altFr = linkedSignal(() => this.media()?.altFr ?? '');
-  protected readonly altAr = linkedSignal(() => this.media()?.altAr ?? '');
+  /**
+   * Descriptions saisies (texte alternatif, FR / AR). Elles reprennent la valeur du média **seulement quand la photo
+   * change** (autre identifiant), jamais quand la même photo est mise à jour : sinon la réponse de l'enregistrement
+   * d'un champ effacerait ce qu'on est en train de taper dans l'autre (SPEC 004, T058).
+   */
+  private readonly idMedia = computed(() => this.media()?.id);
+  protected readonly altFr = linkedSignal({
+    source: this.idMedia, // un `computed` compare ses valeurs : une même photo mise à jour ne réinitialise rien
+    computation: () => untracked(() => this.media()?.altFr ?? ''),
+  });
+  protected readonly altAr = linkedSignal({
+    source: this.idMedia,
+    computation: () => untracked(() => this.media()?.altAr ?? ''),
+  });
   protected readonly longueurMax = 300;
   protected readonly recadrageOuvert = signal(false);
   protected readonly confirmerSuppression = signal(false);
@@ -126,8 +138,39 @@ export class MediaPicker {
     }
   }
 
+  /**
+   * Termine ce qui est en cours : enregistre une description tapée mais pas encore validée (le focus n'a pas quitté le
+   * champ) et attend les enregistrements en vol. Le formulaire parent l'attend avant de publier ou de prévisualiser,
+   * sinon une description tout juste saisie pourrait arriver après la demande de publication.
+   */
+  async terminer(): Promise<void> {
+    await this.enregistrerDescription('altFr');
+    await this.enregistrerDescription('altAr');
+    await this.file;
+  }
+
+  /**
+   * File d'attente des enregistrements du média (descriptions, recadrage) : ils partent un par un, chacun avec la
+   * version rendue par le précédent. En parallèle, le second partirait avec une version périmée et serait refusé (409).
+   */
+  private file: Promise<void> = Promise.resolve();
+  private enregistrementsEnVol = 0;
+
+  private enfiler(travail: () => Promise<void>): Promise<void> {
+    // File vide : on démarre tout de suite (la requête part dans le geste de l'utilisateur) ; sinon on attend son tour.
+    const lancement = this.enregistrementsEnVol === 0 ? travail() : this.file.then(travail);
+    this.enregistrementsEnVol++;
+    const suite = lancement.finally(() => this.enregistrementsEnVol--);
+    this.file = suite.catch(() => undefined);
+    return suite;
+  }
+
   /** Enregistre le recadrage choisi (ou `null` : retour au recadrage automatique) avec la version du média. */
-  protected async enregistrerRecadrage(zone: Recadrage | null): Promise<void> {
+  protected enregistrerRecadrage(zone: Recadrage | null): Promise<void> {
+    return this.enfiler(() => this.enregistrerRecadrageMaintenant(zone));
+  }
+
+  private async enregistrerRecadrageMaintenant(zone: Recadrage | null): Promise<void> {
     const media = this.media();
     if (!media) {
       return;
@@ -151,8 +194,12 @@ export class MediaPicker {
    * Enregistre une description à la sortie du champ, avec la version du média (verrou optimiste). Ne touche jamais au
    * formulaire parent ; en cas de refus, la saisie reste dans le champ et l'erreur s'affiche dessous.
    */
-  protected async enregistrerDescription(champ: 'altFr' | 'altAr'): Promise<void> {
-    const media = this.media();
+  protected enregistrerDescription(champ: 'altFr' | 'altAr'): Promise<void> {
+    return this.enfiler(() => this.enregistrerDescriptionMaintenant(champ));
+  }
+
+  private async enregistrerDescriptionMaintenant(champ: 'altFr' | 'altAr'): Promise<void> {
+    const media = this.media(); // lue au moment de l'envoi : la version est celle du dernier enregistrement
     if (!media) {
       return;
     }

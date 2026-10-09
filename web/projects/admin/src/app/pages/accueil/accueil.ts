@@ -28,6 +28,12 @@ import { ParametresService } from '../parametres/parametres.service';
       @if (session.estAdministrateur()) {
         <nav aria-label="Administration" class="mt-6 flex flex-col gap-2">
           <a
+            routerLink="/page-accueil"
+            class="flex min-h-12 items-center rounded-champ border border-bord bg-white px-4 font-semibold text-nuit"
+          >
+            Page d’accueil
+          </a>
+          <a
             routerLink="/parametres"
             class="flex min-h-12 items-center rounded-champ border border-bord bg-white px-4 font-semibold text-nuit"
           >

@@ -34,6 +34,8 @@ services:
       CJD_MEDIAS_RACINE: /data/media
       CJD_SITE_URL: https://${DOMAINE}
       CJD_ADMIN_URL: https://${DOMAINE}/admin   # base des liens des e-mails de connexion (SPEC 001)
+      SPRING_PROFILES_ACTIVE: prod              # SPEC 004 : refuse de démarrer sans clé d'aperçu
+      CJD_APERCU_SECRET: ${CJD_APERCU_SECRET:?définir CJD_APERCU_SECRET (openssl rand -hex 32)}   # SPEC 004, R-05
     volumes: [media:/data/media]
     depends_on:
       db: { condition: service_healthy }

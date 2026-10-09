@@ -37,6 +37,19 @@ class MediasApiTests extends MediasIntegrationTest {
     }
 
     @Test
+    void emplacementDeRenvoieLEmplacementDuMediaOuVideSiInconnu() {
+        var navigateur = sessionOuverte("EDITEUR").navigateur();
+        var accroche = idDe(
+                envoyerPhoto(navigateur, FabriqueImages.jpeg(FabriqueImages.photoRealiste(1200, 800)), "ACCROCHE"));
+        var portrait =
+                idDe(envoyerPhoto(navigateur, FabriqueImages.jpeg(FabriqueImages.photoRealiste(800, 800)), "PORTRAIT"));
+
+        assertThat(api.emplacementDe(accroche)).contains("ACCROCHE");
+        assertThat(api.emplacementDe(portrait)).contains("PORTRAIT");
+        assertThat(api.emplacementDe(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
     void unMediaInconnuLeveUneExceptionClaire() {
         assertThatThrownBy(() -> api.image(UUID.randomUUID(), Langue.FR))
                 .isInstanceOf(IllegalArgumentException.class)

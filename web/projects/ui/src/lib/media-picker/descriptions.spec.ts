@@ -93,6 +93,97 @@ describe('MediaPicker — descriptions', () => {
     expect(fixture.nativeElement.textContent).toContain('Lue par les personnes');
   });
 
+  it('ne perd pas la description arabe tapée pendant l’enregistrement de la française', async () => {
+    await ouvrir({ ...base, altFr: null, altAr: null });
+    const fr = champ('alt-fr');
+    fr.value = 'Les jeunes du club';
+    fr.dispatchEvent(new Event('input'));
+    fr.dispatchEvent(new Event('blur'));
+    await attendre(fixture);
+    const enCours = http.expectOne('/api/admin/medias/abc'); // l'enregistrement du français est en vol
+
+    const ar = champ('alt-ar');
+    ar.value = 'شباب النادي'; // on passe au champ suivant sans attendre
+    ar.dispatchEvent(new Event('input'));
+    enCours.flush({ ...base, altFr: 'Les jeunes du club', altAr: null, version: 5 });
+    await attendre(fixture);
+
+    expect(champ('alt-ar').value).toBe('شباب النادي'); // la réponse du serveur ne réinitialise pas l'autre champ
+    expect(champ('alt-fr').value).toBe('Les jeunes du club');
+    // Puis la sortie du champ arabe l'enregistre avec la nouvelle version.
+    ar.dispatchEvent(new Event('blur'));
+    await attendre(fixture);
+    const suite = http.expectOne('/api/admin/medias/abc');
+    expect(suite.request.body).toEqual({ version: 5, altAr: 'شباب النادي' });
+    suite.flush({ ...base, altFr: 'Les jeunes du club', altAr: 'شباب النادي', version: 6 });
+    await attendre(fixture);
+  });
+
+  it('enchaîne deux descriptions : la seconde part avec la version rendue par la première', async () => {
+    await ouvrir({ ...base, altFr: null, altAr: null });
+    const fr = champ('alt-fr');
+    const ar = champ('alt-ar');
+    fr.value = 'Français';
+    fr.dispatchEvent(new Event('input'));
+    fr.dispatchEvent(new Event('blur'));
+    ar.value = 'عربي';
+    ar.dispatchEvent(new Event('input'));
+    ar.dispatchEvent(new Event('blur')); // sans attendre la réponse du français
+    await attendre(fixture);
+
+    const premiere = http.expectOne('/api/admin/medias/abc');
+    expect(premiere.request.body).toEqual({ version: 4, altFr: 'Français' });
+    premiere.flush({ ...base, altFr: 'Français', altAr: null, version: 5 });
+    await new Promise((resolve) => setTimeout(resolve, 0)); // la file lance l'enregistrement suivant
+    await attendre(fixture);
+
+    const seconde = http.expectOne('/api/admin/medias/abc');
+    expect(seconde.request.body).toEqual({ version: 5, altAr: 'عربي' }); // jamais la version 4 périmée (409)
+    seconde.flush({ ...base, altFr: 'Français', altAr: 'عربي', version: 6 });
+    await attendre(fixture);
+    expect(fixture.componentInstance.choisi()?.version).toBe(6);
+  });
+
+  it('terminer() attend les enregistrements en vol et enregistre une description pas encore validée', async () => {
+    await ouvrir({ ...base, altFr: null, altAr: null });
+    const selecteur = fixture.debugElement.children[0].componentInstance as MediaPicker;
+    const fr = champ('alt-fr');
+    fr.value = 'Français';
+    fr.dispatchEvent(new Event('input')); // le focus n'a pas encore quitté le champ : pas d'enregistrement
+
+    let fini = false;
+    const attente = selecteur.terminer().then(() => (fini = true));
+    await attendre(fixture);
+    const requete = http.expectOne('/api/admin/medias/abc');
+    expect(requete.request.body).toEqual({ version: 4, altFr: 'Français' });
+    expect(fini).toBe(false); // l'enregistrement est en vol : on attend
+
+    requete.flush({ ...base, altFr: 'Français', altAr: null, version: 5 });
+    await attente;
+
+    expect(fini).toBe(true);
+    expect(fixture.componentInstance.choisi()?.altFr).toBe('Français');
+  });
+
+  it('terminer() ne fait rien quand tout est déjà enregistré', async () => {
+    await ouvrir({ ...base, altFr: 'Déjà', altAr: 'جاهز' });
+    const selecteur = fixture.debugElement.children[0].componentInstance as MediaPicker;
+
+    await selecteur.terminer();
+
+    http.expectNone('/api/admin/medias/abc');
+  });
+
+  it('reprend les descriptions du nouveau média quand la photo change', async () => {
+    await ouvrir({ ...base, altFr: 'Première', altAr: 'الأولى' });
+
+    fixture.componentInstance.choisi.set({ ...base, id: 'autre', altFr: 'Seconde', altAr: null });
+    await attendre(fixture);
+
+    expect(champ('alt-fr').value).toBe('Seconde');
+    expect(champ('alt-ar').value).toBe('');
+  });
+
   it('n’envoie rien quand la description n’a pas changé', async () => {
     await ouvrir({ ...base, altFr: 'Déjà décrite', altAr: null });
 
