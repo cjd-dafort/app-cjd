@@ -1,6 +1,7 @@
 import { isDevMode } from '@angular/core';
 import { Routes } from '@angular/router';
 import { connectedGuard, roleGuard } from './auth/role.guard';
+import { BoShell } from './layout/bo-shell';
 
 /** Page d'essai du sélecteur de médias (SPEC 003) : jamais servie en production. */
 const routesDevelopment: Routes = isDevMode()
@@ -8,7 +9,6 @@ const routesDevelopment: Routes = isDevMode()
       {
         path: 'trial-media',
         title: 'Essai des médias · Backoffice C.J.D.',
-        canActivate: [connectedGuard],
         loadComponent: () =>
           import('./pages/media-playground/media-playground').then((m) => m.MediaPlayground),
       },
@@ -16,12 +16,6 @@ const routesDevelopment: Routes = isDevMode()
   : [];
 
 export const routes: Routes = [
-  {
-    path: '',
-    title: 'Accueil · Backoffice C.J.D.',
-    canActivate: [connectedGuard],
-    loadComponent: () => import('./pages/home/home').then((m) => m.Home),
-  },
   {
     path: 'login',
     title: 'Connexion · Backoffice C.J.D.',
@@ -34,32 +28,49 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/link/link').then((m) => m.Link),
   },
   {
-    path: 'password',
-    title: 'Mon mot de passe · Backoffice C.J.D.',
+    // Coque du backoffice (SPEC 016) : menu latéral ou barre d'onglets autour de toutes les pages protégées.
+    path: '',
+    component: BoShell,
     canActivate: [connectedGuard],
-    loadComponent: () => import('./pages/password/password').then((m) => m.Password),
+    children: [
+      {
+        path: '',
+        title: 'Accueil · Backoffice C.J.D.',
+        loadComponent: () => import('./pages/home/home').then((m) => m.Home),
+      },
+      {
+        path: 'more',
+        title: 'Plus · Backoffice C.J.D.',
+        loadComponent: () => import('./pages/more/more').then((m) => m.More),
+      },
+      {
+        path: 'password',
+        title: 'Mon mot de passe · Backoffice C.J.D.',
+        loadComponent: () => import('./pages/password/password').then((m) => m.Password),
+      },
+      {
+        // Accroche de la page d'accueil (SPEC 004) : administrateurs seulement ; l'API reste l'autorité.
+        path: 'home-page',
+        title: 'Page d’accueil · Backoffice C.J.D.',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () => import('./pages/home-page/home-page').then((m) => m.HomePage),
+      },
+      {
+        // Paramètres du site (SPEC 002) : administrateurs seulement ; l'API reste l'autorité.
+        path: 'settings',
+        title: 'Paramètres · Backoffice C.J.D.',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () => import('./pages/settings/settings').then((m) => m.Settings),
+      },
+      {
+        // Réservé aux administrateurs : la garde sert l'ergonomie, l'API reste l'autorité (R-15).
+        path: 'settings/users',
+        title: 'Utilisateurs · Backoffice C.J.D.',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () => import('./pages/settings/users/users').then((m) => m.Users),
+      },
+      ...routesDevelopment,
+    ],
   },
-  {
-    // Accroche de la page d'accueil (SPEC 004) : administrateurs seulement ; l'API reste l'autorité.
-    path: 'home-page',
-    title: 'Page d’accueil · Backoffice C.J.D.',
-    canActivate: [roleGuard('ADMIN')],
-    loadComponent: () => import('./pages/home-page/home-page').then((m) => m.HomePage),
-  },
-  {
-    // Paramètres du site (SPEC 002) : administrateurs seulement ; l'API reste l'autorité.
-    path: 'settings',
-    title: 'Paramètres · Backoffice C.J.D.',
-    canActivate: [roleGuard('ADMIN')],
-    loadComponent: () => import('./pages/settings/settings').then((m) => m.Settings),
-  },
-  {
-    // Réservé aux administrateurs : la garde sert l'ergonomie, l'API reste l'autorité (R-15).
-    path: 'settings/users',
-    title: 'Utilisateurs · Backoffice C.J.D.',
-    canActivate: [roleGuard('ADMIN')],
-    loadComponent: () => import('./pages/settings/users/users').then((m) => m.Users),
-  },
-  ...routesDevelopment,
   { path: '**', redirectTo: '' },
 ];

@@ -217,16 +217,14 @@ describe('HomePage', () => {
     enter(fixture, 'field-highlightedWord-fr', 'absent');
 
     await click(fixture, 'button-preview');
-    http
-      .expectOne('/api/admin/hero')
-      .flush(
-        {
-          errors: [
-            { field: 'highlightedWord.fr', message: 'Doit apparaître tel quel dans le titre' },
-          ],
-        },
-        { status: 422, statusText: 'Unprocessable Content' },
-      );
+    http.expectOne('/api/admin/hero').flush(
+      {
+        errors: [
+          { field: 'highlightedWord.fr', message: 'Doit apparaître tel quel dans le titre' },
+        ],
+      },
+      { status: 422, statusText: 'Unprocessable Content' },
+    );
     await wait(fixture);
 
     http.expectNone('/api/admin/hero/preview?lang=fr');

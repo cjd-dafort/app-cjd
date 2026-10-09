@@ -1,0 +1,118 @@
+import { Component, computed, input } from '@angular/core';
+
+/** Forme d'une icône : tracé, cercle ou rectangle (grille 24 × 24, trait). */
+type Shape =
+  | { d: string }
+  | { cx: number; cy: number; r: number }
+  | { x: number; y: number; width: number; height: number; rx: number };
+
+/** Tracés repris des maquettes du backoffice (planches BoSidebar, BoTabbar, BO · Mobile · Plus). */
+const ICONS = {
+  home: [{ d: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' }],
+  book: [
+    {
+      d: 'M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5zM12 6v13.5',
+    },
+  ],
+  news: [
+    {
+      d: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 8h10M7 12h10M7 16h6',
+    },
+  ],
+  mail: [
+    { d: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 7l9 6 9-6' },
+  ],
+  more: [{ d: 'M5 12h.01M12 12h.01M19 12h.01' }],
+  cash: [{ d: 'M3 7h18v12H3zM3 7l2-3h14l2 3M16 13h2' }],
+  'member-check': [{ d: 'M9 8a3 3 0 1 0 0-.01M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5M16 11l2 2 4-4' }],
+  chart: [{ d: 'M4 20V10M10 20V4M16 20v-7M22 20H2' }],
+  settings: [
+    { d: 'M4 7h10M18 7h2M4 17h4M12 17h8' },
+    { cx: 16, cy: 7, r: 2 },
+    { cx: 10, cy: 17, r: 2 },
+  ],
+  user: [{ cx: 12, cy: 8, r: 4 }, { d: 'M4 21c1-4 4-6 8-6s7 2 8 6' }],
+  users: [
+    { cx: 9, cy: 8, r: 3.5 },
+    { d: 'M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5' },
+    { d: 'M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.1 2.4 3.5 5.2' },
+  ],
+  building: [
+    { x: 4, y: 3, width: 16, height: 18, rx: 1 },
+    { d: 'M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2' },
+  ],
+  eye: [{ d: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z' }, { cx: 12, cy: 12, r: 3 }],
+  logout: [{ d: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10' }],
+  plus: [{ d: 'M12 5v14M5 12h14' }],
+  chevron: [{ d: 'M9 6l6 6-6 6' }],
+  search: [{ cx: 11, cy: 11, r: 7 }, { d: 'M20 20l-3.5-3.5' }],
+} satisfies Record<string, Shape[]>;
+
+export type UiIconName = keyof typeof ICONS;
+
+/**
+ * Icône décorative en SVG : la couleur vient du texte (`currentColor`) et l'icône est cachée aux lecteurs d'écran
+ * (le libellé voisin porte le sens). `flip` retourne l'icône en écriture de droite à gauche (chevrons).
+ */
+@Component({
+  selector: 'ui-icon',
+  template: `
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      [attr.width]="size()"
+      [attr.height]="size()"
+      [attr.stroke-width]="strokeWidth()"
+      [class]="flip() ? 'rtl:-scale-x-100' : ''"
+    >
+      @for (shape of shapes(); track $index) {
+        @if (asCircle(shape); as c) {
+          <circle [attr.cx]="c.cx" [attr.cy]="c.cy" [attr.r]="c.r" />
+        } @else if (asRect(shape); as r) {
+          <rect
+            [attr.x]="r.x"
+            [attr.y]="r.y"
+            [attr.width]="r.width"
+            [attr.height]="r.height"
+            [attr.rx]="r.rx"
+          />
+        } @else {
+          <path [attr.d]="asPath(shape)" />
+        }
+      }
+    </svg>
+  `,
+  host: { class: 'inline-flex shrink-0' },
+})
+export class UiIcon {
+  readonly name = input.required<UiIconName>();
+  readonly size = input(22);
+  /** Épaisseur du trait ; « more » (trois points) est tracé plus gras. */
+  readonly weight = input<number | null>(null);
+  /** Retourne l'icône quand la page est écrite de droite à gauche. */
+  readonly flip = input(false);
+
+  protected readonly shapes = computed<readonly Shape[]>(() => ICONS[this.name()] ?? []);
+  protected readonly strokeWidth = computed(
+    () => this.weight() ?? (this.name() === 'more' ? 3.5 : 1.8),
+  );
+
+  protected asCircle(shape: Shape): { cx: number; cy: number; r: number } | null {
+    return 'cx' in shape ? shape : null;
+  }
+
+  protected asRect(
+    shape: Shape,
+  ): { x: number; y: number; width: number; height: number; rx: number } | null {
+    return 'width' in shape ? shape : null;
+  }
+
+  protected asPath(shape: Shape): string {
+    return 'd' in shape ? shape.d : '';
+  }
+}
