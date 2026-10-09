@@ -79,16 +79,14 @@ describe('Password', () => {
   it("affiche l'erreur de l'API", async () => {
     enter('0123456789');
     await validate();
-    http
-      .expectOne('/api/auth/me/password')
-      .flush(
-        {
-          errors: [
-            { field: 'password', message: 'Le mot de passe doit contenir au moins 10 caractères' },
-          ],
-        },
-        { status: 400, statusText: 'Bad Request' },
-      );
+    http.expectOne('/api/auth/me/password').flush(
+      {
+        errors: [
+          { field: 'password', message: 'Le mot de passe doit contenir au moins 10 caractères' },
+        ],
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
     await wait(fixture);
 
     expect(page.querySelector('[role=alert]')!.textContent).toContain('au moins 10 caractères');

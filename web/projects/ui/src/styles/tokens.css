@@ -14,6 +14,11 @@
   --color-warning-bg: #fffaeb;
   --color-warning: #b54708;
   --color-error: #b42318;
+  --color-error-bg: #fef3f2;
+  --color-navy-text: #c9d6ec; /* texte courant sur navy (menu du backoffice) : contraste 9:1 */
+  --color-navy-muted: #8fa6cc; /* texte atténué sur navy : contraste 5,4:1 */
+  --color-line-soft: #efece3; /* séparateurs de listes */
+  --color-blue-soft: #eaf1fb; /* fond des pastilles d'icônes */
 
   --font-heading: 'Bricolage Grotesque', system-ui, sans-serif;
   --font-body: 'Readex Pro', system-ui, sans-serif;

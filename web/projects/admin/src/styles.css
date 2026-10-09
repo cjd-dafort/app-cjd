@@ -5,3 +5,13 @@
 html {
   scroll-padding-bottom: 6rem;
 }
+
+/* Hauteur de la barre d'onglets du téléphone (SPEC 016) : les barres collantes se posent au-dessus. */
+:root {
+  --tabbar-h: 4.75rem;
+}
+@media (min-width: 64rem) {
+  :root {
+    --tabbar-h: 0rem;
+  }
+}
