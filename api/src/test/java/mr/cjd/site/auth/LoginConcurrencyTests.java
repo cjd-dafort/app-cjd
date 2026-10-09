@@ -18,7 +18,7 @@ class LoginConcurrencyTests extends AuthIntegrationTest {
         definePassword(email, "un-bon-mot-de-passe");
         var executor = Executors.newFixedThreadPool(24);
         var start = new CountDownLatch(1);
-        var statuts = new ArrayList<Integer>();
+        var statuses = new ArrayList<Integer>();
         try {
             var tasks = new ArrayList<java.util.concurrent.Future<Integer>>();
             for (int i = 0; i < 24; i++) {
@@ -32,16 +32,16 @@ class LoginConcurrencyTests extends AuthIntegrationTest {
             }
             start.countDown();
             for (var task : tasks) {
-                statuts.add(task.get());
+                statuses.add(task.get());
             }
         } finally {
             executor.shutdownNow();
         }
 
         // Même depuis 24 adresses IP différentes, le compteur de l'adresse e-mail limite à 5 essais.
-        assertThat(statuts.stream().filter(s -> s == 401).count()).isEqualTo(5);
-        assertThat(statuts.stream().filter(s -> s == 429).count()).isEqualTo(19);
-        assertThat(statuts).containsOnly(401, 429);
+        assertThat(statuses.stream().filter(s -> s == 401).count()).isEqualTo(5);
+        assertThat(statuses.stream().filter(s -> s == 429).count()).isEqualTo(19);
+        assertThat(statuses).containsOnly(401, 429);
     }
 
     @Test
@@ -51,13 +51,13 @@ class LoginConcurrencyTests extends AuthIntegrationTest {
         definePassword(email, "un-bon-mot-de-passe");
 
         // 12 connexions réussies de suite : la limite de 5 ne compte que les échecs.
-        List<Integer> statuts = new ArrayList<>();
+        List<Integer> statuses = new ArrayList<>();
         for (int i = 0; i < 12; i++) {
-            statuts.add(browser()
+            statuses.add(browser()
                     .post("/api/auth/login", identifiers(email, "un-bon-mot-de-passe"))
                     .status());
         }
-        assertThat(statuts).containsOnly(200);
+        assertThat(statuses).containsOnly(200);
     }
 
     @Test

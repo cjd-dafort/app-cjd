@@ -63,10 +63,10 @@ class MagicLinkTests extends AuthIntegrationTest {
         var token = mailpit.token(mailpit.wait(email, 1).get(0));
 
         assertThat(browser().post("/api/auth/link/" + token, "{}").status()).isEqualTo(200);
-        var seconde = browser().post("/api/auth/link/" + token, "{}");
+        var second = browser().post("/api/auth/link/" + token, "{}");
 
-        assertThat(seconde.status()).isEqualTo(410);
-        assertThat(seconde.body()).contains("Demandez un nouveau lien");
+        assertThat(second.status()).isEqualTo(410);
+        assertThat(second.body()).contains("Demandez un nouveau lien");
     }
 
     @Test

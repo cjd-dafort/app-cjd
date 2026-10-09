@@ -5,7 +5,7 @@ package mr.cjd.site.media.domain;
  * présente vide le champ (descriptions) ou rétablit le recadrage centré. {@code version} est celle lue avec le média :
  * elle sert au verrou optimiste (409 si quelqu'un d'autre est passé entre-temps).
  */
-public record ModificationMedia(
+public record MediaModification(
         int version, boolean withCrop, Crop crop, boolean withAltFr, String altFr, boolean withAltAr, String altAr) {
 
     /** Longueur maximale d'une description (data-model.md, contrat OpenAPI). */

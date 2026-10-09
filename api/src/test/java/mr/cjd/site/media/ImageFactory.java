@@ -32,7 +32,7 @@ public final class ImageFactory {
         return realisticPhoto(width, height, 5);
     }
 
-    /** {@code bruit} : amplitude du grain de capteur ; il pèse sur le fichier d'origine, peu sur les versions réduites. */
+    /** {@code noise} : amplitude du grain de capteur ; il pèse sur le fichier d'origine, peu sur les versions réduites. */
     public static BufferedImage realisticPhoto(int width, int height, int bruit) {
         var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         var random = new Random(42);

@@ -148,7 +148,7 @@ public class MediaService {
      * sinon quelqu'un d'autre l'a modifié entre-temps (409 avec son nom et l'heure).
      */
     @Transactional
-    public Media modifier(UUID id, ModificationMedia modification, CurrentUser actor) {
+    public Media update(UUID id, MediaModification modification, CurrentUser actor) {
         var media = read(id);
         requireRightsOn(media, actor);
         if (media.getVersion() != modification.version()) {
@@ -273,10 +273,10 @@ public class MediaService {
             return null;
         }
         var crop = text.strip();
-        if (crop.length() > ModificationMedia.DESCRIPTION_MAX) {
+        if (crop.length() > MediaModification.DESCRIPTION_MAX) {
             errors.add(new ApiError.FieldError(
                     field,
-                    "La description ne doit pas dépasser " + ModificationMedia.DESCRIPTION_MAX + " caractères."));
+                    "La description ne doit pas dépasser " + MediaModification.DESCRIPTION_MAX + " caractères."));
         }
         return crop;
     }

@@ -97,7 +97,7 @@ public class UserManagementService {
      * simultanées : le système ne peut jamais se retrouver sans administrateur actif (FR-007, R-12).
      */
     @Transactional
-    public User modifier(UUID actor, UUID id, Role newRole, UserStatus newStatus) {
+    public User update(UUID actor, UUID id, Role newRole, UserStatus newStatus) {
         var now = clock.instant();
         var adminsActive = users.findWithLock(Role.ADMIN, UserStatus.ACTIVE);
         var target = find(id);

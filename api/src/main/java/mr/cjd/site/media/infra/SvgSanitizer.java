@@ -271,7 +271,7 @@ public class SvgSanitizer {
         output.append("</").append(name).append('>');
     }
 
-    /** Lien {@code href} ou {@code xlink:href} qui désigne un élément du même fichier ({@code #identifiant}). */
+    /** Lien {@code href} ou {@code xlink:href} qui désigne un élément du même fichier ({@code #identifier}). */
     private static String internalLink(Element element) {
         for (var value :
                 new String[] {element.getAttributeNS(NS_XLINK, "href"), element.getAttributeNS(null, "href")}) {

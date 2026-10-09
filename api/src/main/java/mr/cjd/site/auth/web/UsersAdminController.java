@@ -46,7 +46,7 @@ class UsersAdminController {
     }
 
     @PatchMapping("/{id}")
-    UserDto modifier(
+    UserDto update(
             @AuthenticationPrincipal CurrentUser actor, @PathVariable UUID id, @RequestBody UserUpdate modification) {
         if (modification.role() == null && modification.status() == null) {
             throw new ApiError(HttpStatus.BAD_REQUEST, "Requête invalide", "Indiquez le rôle ou le statut à modifier.");
@@ -55,7 +55,7 @@ class UsersAdminController {
             throw new ApiError(
                     HttpStatus.BAD_REQUEST, "Requête invalide", "Le statut « Invité » ne peut pas être demandé.");
         }
-        return UserDto.since(management.modifier(actor.id(), id, modification.role(), modification.status()));
+        return UserDto.since(management.update(actor.id(), id, modification.role(), modification.status()));
     }
 
     @PostMapping("/{id}/invitation")

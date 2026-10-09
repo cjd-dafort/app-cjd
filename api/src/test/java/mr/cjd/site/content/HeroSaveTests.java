@@ -139,10 +139,10 @@ class HeroSaveTests extends HeroIntegrationTest {
         var first = save(admin, frenchInput().version(0));
         var version = json(first).get("version").asInt();
 
-        var seconde = save(admin, frenchInput().version(version));
+        var second = save(admin, frenchInput().version(version));
 
-        expected(seconde, HttpStatus.OK);
-        assertThat(json(seconde).get("version").asInt()).isEqualTo(version);
-        assertThat(json(seconde).get("updatedAt")).isEqualTo(json(first).get("updatedAt"));
+        expected(second, HttpStatus.OK);
+        assertThat(json(second).get("version").asInt()).isEqualTo(version);
+        assertThat(json(second).get("updatedAt")).isEqualTo(json(first).get("updatedAt"));
     }
 }

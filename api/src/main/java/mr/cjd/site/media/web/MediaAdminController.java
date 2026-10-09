@@ -12,9 +12,9 @@ import mr.cjd.site.common.ApiError;
 import mr.cjd.site.media.api.MediaStorage;
 import mr.cjd.site.media.domain.Crop;
 import mr.cjd.site.media.domain.Media;
+import mr.cjd.site.media.domain.MediaModification;
 import mr.cjd.site.media.domain.MediaService;
 import mr.cjd.site.media.domain.MediaVariant;
-import mr.cjd.site.media.domain.ModificationMedia;
 import mr.cjd.site.media.domain.Slot;
 import mr.cjd.site.media.web.dto.MediaAdmin;
 import org.springframework.http.CacheControl;
@@ -67,11 +67,11 @@ class MediaAdminController {
      * modifié, un champ {@code null} vide la valeur (ce qu'un {@code record} ne sait pas distinguer).
      */
     @PatchMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    MediaAdmin modifier(@AuthenticationPrincipal CurrentUser actor, @PathVariable UUID id, @RequestBody JsonNode body) {
-        return toDto(service.modifier(id, readModification(body), actor));
+    MediaAdmin update(@AuthenticationPrincipal CurrentUser actor, @PathVariable UUID id, @RequestBody JsonNode body) {
+        return toDto(service.update(id, readModification(body), actor));
     }
 
-    private static ModificationMedia readModification(JsonNode body) {
+    private static MediaModification readModification(JsonNode body) {
         if (body == null
                 || !body.isObject()
                 || !body.has("version")
@@ -83,7 +83,7 @@ class MediaAdminController {
                     null,
                     List.of(new ApiError.FieldError("version", "La version du média est obligatoire.")));
         }
-        return new ModificationMedia(
+        return new MediaModification(
                 body.get("version").intValue(),
                 body.has("crop"),
                 readCrop(body.get("crop")),

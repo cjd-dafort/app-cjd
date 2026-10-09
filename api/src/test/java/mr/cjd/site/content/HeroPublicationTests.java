@@ -103,10 +103,10 @@ class HeroPublicationTests extends HeroIntegrationTest {
         var first = publish(admin, version);
         expected(first, HttpStatus.OK);
 
-        var seconde = publish(admin, json(first).get("hero").get("version").asInt());
+        var second = publish(admin, json(first).get("hero").get("version").asInt());
 
-        expected(seconde, HttpStatus.CONFLICT);
-        assertThat(json(seconde).get("detail").asText()).isEqualTo("Aucune modification à publier");
+        expected(second, HttpStatus.CONFLICT);
+        assertThat(json(second).get("detail").asText()).isEqualTo("Aucune modification à publier");
     }
 
     @Test

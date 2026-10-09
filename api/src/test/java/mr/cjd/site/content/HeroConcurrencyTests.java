@@ -81,9 +81,9 @@ class HeroConcurrencyTests extends HeroIntegrationTest {
                         .status();
             });
 
-            var statuts = java.util.List.of(a.get(30, TimeUnit.SECONDS), b.get(30, TimeUnit.SECONDS));
+            var statuses = java.util.List.of(a.get(30, TimeUnit.SECONDS), b.get(30, TimeUnit.SECONDS));
 
-            assertThat(statuts).containsExactlyInAnyOrder(HttpStatus.OK.value(), HttpStatus.CONFLICT.value());
+            assertThat(statuses).containsExactlyInAnyOrder(HttpStatus.OK.value(), HttpStatus.CONFLICT.value());
         } finally {
             executor.shutdownNow();
         }

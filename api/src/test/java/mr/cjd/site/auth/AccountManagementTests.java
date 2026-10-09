@@ -97,7 +97,7 @@ class AccountManagementTests extends AuthIntegrationTest {
                 tasks.add(executor.submit(() -> {
                     barrier.await();
                     try {
-                        management.modifier(a, target, null, UserStatus.DISABLED);
+                        management.update(a, target, null, UserStatus.DISABLED);
                         return "ok";
                     } catch (ApiError e) {
                         return e.status().value();
