@@ -204,7 +204,9 @@ export class MediaPicker {
       this.echec('Le format SVG est réservé aux logos.', false);
       return;
     }
-    if (!fichier.type.startsWith('image/') && !estHeic(fichier) && !svg) {
+    // Certains navigateurs (Android) ne donnent aucun type : on se fie alors à l'extension ; le serveur contrôle les octets.
+    const extensionImage = fichier.type === '' && /\.(jpe?g|png|webp)$/i.test(fichier.name);
+    if (!fichier.type.startsWith('image/') && !estHeic(fichier) && !svg && !extensionImage) {
       this.echec('Ce fichier n’est pas une image acceptée (JPEG, PNG, WebP).', false);
       return;
     }

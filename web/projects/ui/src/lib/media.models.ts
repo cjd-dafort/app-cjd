@@ -82,3 +82,34 @@ export interface ImagePublique {
   alt: string;
   altAbsente: boolean;
 }
+
+/**
+ * Champs d'un `Media`, dans le même ordre que le contrat OpenAPI. Le type ci-dessous échoue à la compilation si un champ
+ * de l'interface manque ici ; `media.contrat.spec.ts` compare cette liste au contrat `medias-api.yaml`.
+ */
+export const CHAMPS_MEDIA = [
+  'id',
+  'nomOrigine',
+  'typeMime',
+  'emplacement',
+  'ratio',
+  'largeur',
+  'hauteur',
+  'poids',
+  'recadrage',
+  'revision',
+  'variantes',
+  'apercu',
+  'apercuComplet',
+  'altFr',
+  'altAr',
+  'descriptionFrManquante',
+  'descriptionArManquante',
+  'televersePar',
+  'televerseLe',
+  'version',
+] as const satisfies readonly (keyof Media)[];
+
+/** Vaut `never` (erreur de compilation) si `CHAMPS_MEDIA` oublie un champ de `Media`. */
+export type ChampsMediaOublies = Exclude<keyof Media, (typeof CHAMPS_MEDIA)[number]>;
+export const aucunChampOublie: ChampsMediaOublies extends never ? true : false = true;

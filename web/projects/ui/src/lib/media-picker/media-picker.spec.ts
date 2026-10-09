@@ -155,6 +155,44 @@ describe('MediaPicker', () => {
   });
 });
 
+describe('MediaPicker — fichier sans type MIME', () => {
+  it('envoie une photo dont le navigateur ne donne pas le type, d’après son extension', async () => {
+    TestBed.configureTestingModule({
+      imports: [Parent],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(Parent);
+    const http = TestBed.inject(HttpTestingController);
+    await attendre(fixture);
+
+    choisir(fixture, new File([new Uint8Array(10)], 'IMG_0007.JPG', { type: '' }));
+    await attendre(fixture);
+
+    const requete = http.expectOne('/api/admin/medias');
+    expect(((requete.request.body as FormData).get('fichier') as File).name).toBe('IMG_0007.JPG');
+    http.verify();
+  });
+
+  it('refuse toujours un fichier sans type ni extension d’image', async () => {
+    TestBed.configureTestingModule({
+      imports: [Parent],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(Parent);
+    const http = TestBed.inject(HttpTestingController);
+    await attendre(fixture);
+
+    choisir(fixture, new File([new Uint8Array(10)], 'document.pdf', { type: '' }));
+    await attendre(fixture);
+
+    http.expectNone('/api/admin/medias');
+    expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain(
+      'n’est pas une image acceptée',
+    );
+    http.verify();
+  });
+});
+
 describe('MediaPicker — SVG', () => {
   it('n’accepte le SVG que pour les logos', async () => {
     TestBed.configureTestingModule({
