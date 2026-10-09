@@ -16,6 +16,26 @@ function sql(requete: string): void {
   execFileSync(PSQL[0], [...PSQL.slice(1), '-v', 'ON_ERROR_STOP=1', '-q'], { input: requete, stdio: ['pipe', 'ignore', 'inherit'] });
 }
 
+/** Exécute une requête et renvoie sa sortie brute (une valeur par ligne, sans en-tête). */
+function lireSql(requete: string): string {
+  return execFileSync(PSQL[0], [...PSQL.slice(1), '-v', 'ON_ERROR_STOP=1', '-q', '-t', '-A'], {
+    input: requete,
+    stdio: ['pipe', 'pipe', 'inherit'],
+  }).toString().trim();
+}
+
+/** Valeur actuelle d'un paramètre du site (`null` si vide). Sert à restaurer la base de développement après un parcours. */
+export function lireParametre(cle: string): string | null {
+  const valeur = lireSql(`select coalesce(valeur, '<<vide>>') from parametre where cle = '${cle.replace(/'/g, "''")}';`);
+  return valeur === '<<vide>>' ? null : valeur;
+}
+
+/** Remet un paramètre à une valeur donnée (ou le vide), sans passer par l'API ni par le journal. */
+export function ecrireParametre(cle: string, valeur: string | null): void {
+  const texte = valeur === null ? 'null' : `'${valeur.replace(/'/g, "''")}'`;
+  sql(`update parametre set valeur = ${texte} where cle = '${cle.replace(/'/g, "''")}';`);
+}
+
 /** Adresse fictive, unique pour un parcours : les comptes de test se reconnaissent à leur préfixe `e2e-`. */
 export function adresseUnique(): string {
   return `e2e-${randomUUID().slice(0, 8)}@exemple.test`;
@@ -32,6 +52,7 @@ export function creerCompte(email: string, role: 'ADMIN' | 'EDITEUR', nom: strin
 /** Supprime les comptes `e2e-*` et tout ce qui s'y rattache (sessions, journal, jetons). */
 export function nettoyerComptes(): void {
   sql(`
+    update parametre set modifie_par = null where modifie_par in (select id from utilisateur where email like 'e2e-%');
     delete from spring_session where principal_name in (select id::text from utilisateur where email like 'e2e-%');
     delete from journal where utilisateur_id in (select id from utilisateur where email like 'e2e-%');
     delete from utilisateur where email like 'e2e-%';

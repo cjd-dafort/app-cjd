@@ -1,0 +1,195 @@
+<main class="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-6 pb-0">
+  <a routerLink="/" class="flex min-h-11 items-center gap-1 text-[15px] font-semibold text-bleu">
+    <span aria-hidden="true">←</span> Retour
+  </a>
+
+  <header class="flex flex-wrap items-center justify-between gap-2">
+    <h1 class="font-titre text-[22px] font-extrabold text-encre">Paramètres du site</h1>
+    <!-- Région annoncée présente en permanence : seul son contenu change. -->
+    <p role="status" class="empty:hidden">
+      @if (texteBadge(); as texte) {
+        <span
+          id="badge-a-completer"
+          class="rounded-full bg-alerte-fond px-3 py-1 text-sm font-semibold text-alerte"
+          >{{ texte }}</span
+        >
+      }
+    </p>
+  </header>
+
+  <div role="status" class="empty:hidden">
+    @if (message(); as texte) {
+      <p class="rounded-champ bg-ok-fond p-3 text-sm text-ok">{{ texte }}</p>
+    } @else if (chargement()) {
+      <p class="text-gris">Chargement…</p>
+    }
+  </div>
+  <div role="alert" class="empty:hidden">
+    @if (erreur(); as texte) {
+      <p class="rounded-champ bg-alerte-fond p-3 text-sm text-erreur">{{ texte }}</p>
+    }
+  </div>
+  <!-- Région annoncée présente en permanence : seul son contenu change (sinon certains lecteurs la manquent). -->
+  <div
+    role="status"
+    class="flex flex-col gap-1 rounded-champ bg-alerte-fond p-3 text-sm text-alerte empty:hidden"
+  >
+    @for (a of avertissements(); track a.champ) {
+      <p>{{ texte(a.champ).libelle }} : {{ a.message }}</p>
+    }
+  </div>
+
+  @if (!chargement() && groupes().length > 0) {
+    <form
+      id="formulaire-parametres"
+      class="flex flex-col gap-4"
+      novalidate
+      (submit)="enregistrer($event)"
+    >
+      @for (g of groupes(); track g.groupe) {
+        <section
+          class="rounded-carte border bg-white pb-2"
+          [class]="groupeACompleter(g) ? 'border-or' : 'border-bord'"
+          [attr.aria-labelledby]="'titre-' + g.groupe"
+        >
+          <h2
+            [id]="'titre-' + g.groupe"
+            class="m-0 flex items-center justify-between gap-2 px-4 pt-4 font-titre text-[18px] font-extrabold text-encre"
+          >
+            <button
+              type="button"
+              class="flex min-h-11 grow items-center justify-between gap-2 text-start"
+              [attr.aria-expanded]="!repliees().has(g.groupe)"
+              [attr.aria-controls]="'champs-' + g.groupe"
+              (click)="basculer(g.groupe)"
+            >
+              <span>{{ titre(g.groupe) }}</span>
+              <span class="flex items-center gap-2">
+                @if (groupeACompleter(g)) {
+                  <span
+                    class="rounded-full bg-alerte-fond px-2.5 py-1 text-xs font-semibold text-alerte"
+                    >À compléter</span
+                  >
+                }
+                <span aria-hidden="true" class="text-gris">{{
+                  repliees().has(g.groupe) ? '▾' : '▴'
+                }}</span>
+              </span>
+            </button>
+          </h2>
+
+          @if (!repliees().has(g.groupe)) {
+            <div [id]="'champs-' + g.groupe" class="flex flex-col gap-3 px-4 pt-2 pb-3">
+              @for (p of g.parametres; track p.cle) {
+                @if (p.type === 'IMAGE') {
+                  <div class="flex flex-col gap-1.5">
+                    <label for="champ-logo" class="font-medium text-gris">{{
+                      texte(p.cle).libelle
+                    }}</label>
+                    @if (urlLogo(p); as url) {
+                      <img
+                        [src]="url"
+                        alt="Logo actuel de l’association"
+                        class="max-h-24 w-auto self-start rounded-champ border border-bord bg-white p-2"
+                      />
+                    }
+                    <input
+                      id="champ-logo"
+                      type="file"
+                      accept="image/png,image/jpeg"
+                      class="min-h-12 rounded-champ border bg-white px-3 py-2 text-base text-encre"
+                      [class]="
+                        erreurLogo()
+                          ? 'border-erreur'
+                          : p.aCompleter
+                            ? 'border-or bg-alerte-fond'
+                            : 'border-champ'
+                      "
+                      [attr.aria-invalid]="erreurLogo() ? 'true' : null"
+                      [attr.aria-describedby]="erreurLogo() ? 'erreur-logo aide-logo' : 'aide-logo'"
+                      [attr.aria-disabled]="envoiLogo() ? 'true' : null"
+                      (change)="choisirLogo($event)"
+                    />
+                    <p id="aide-logo" class="text-sm text-gris">
+                      PNG ou JPEG, 2 Mo au plus. Le logo est remplacé dès que vous choisissez le
+                      fichier.
+                    </p>
+                    @if (envoiLogo()) {
+                      <p class="text-sm text-gris">Envoi du logo…</p>
+                    }
+                    @if (erreurLogo(); as texteErreur) {
+                      <p id="erreur-logo" class="text-sm text-erreur">{{ texteErreur }}</p>
+                    }
+                    @if (p.aCompleter && p.repere) {
+                      <p id="repere-logo" class="text-sm text-alerte">
+                        Vide : le site affiche « {{ p.repere }} ».
+                      </p>
+                    }
+                  </div>
+                } @else {
+                  <div class="flex flex-col gap-1.5">
+                    <label [for]="'champ-' + p.cle" class="font-medium text-gris">
+                      {{ texte(p.cle).libelle }}
+                      @if (texte(p.cle).facultatif) {
+                        <span class="font-normal">(facultatif)</span>
+                      }
+                    </label>
+                    <input
+                      [id]="'champ-' + p.cle"
+                      [type]="typeSaisie(p)"
+                      [attr.inputmode]="p.type === 'TELEPHONE' ? 'tel' : null"
+                      [attr.dir]="texte(p.cle).arabe ? 'rtl' : null"
+                      [attr.lang]="texte(p.cle).arabe ? 'ar' : null"
+                      autocomplete="off"
+                      class="min-h-12 rounded-champ border bg-white px-4 text-base text-encre"
+                      [class]="
+                        erreurs()[p.cle]
+                          ? 'border-erreur'
+                          : p.aCompleter
+                            ? 'border-or bg-alerte-fond'
+                            : 'border-champ'
+                      "
+                      [placeholder]="texte(p.cle).exemple ?? ''"
+                      [formControl]="controle(p.cle)"
+                      [attr.aria-invalid]="erreurs()[p.cle] ? 'true' : null"
+                      [attr.aria-describedby]="decrit(p)"
+                    />
+                    @if (erreurs()[p.cle]; as texteErreur) {
+                      <p [id]="'erreur-' + p.cle" class="text-sm text-erreur">{{ texteErreur }}</p>
+                    }
+                    @if (texte(p.cle).aide; as aide) {
+                      <p [id]="'aide-' + p.cle" class="text-sm text-gris">{{ aide }}</p>
+                    }
+                    @if (p.aCompleter && p.repere) {
+                      <p [id]="'repere-' + p.cle" class="text-sm text-alerte">
+                        Vide : le site affiche « {{ p.repere }} ».
+                      </p>
+                    }
+                  </div>
+                }
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <a
+        routerLink="/parametres/utilisateurs"
+        class="flex min-h-12 items-center justify-between rounded-carte border border-bord bg-white px-4 font-semibold text-nuit"
+      >
+        Utilisateurs <span aria-hidden="true">→</span>
+      </a>
+
+      <!-- Un seul bouton « Enregistrer », collant en bas de l'écran (plan-input). -->
+      <div class="sticky bottom-0 -mx-4 border-t border-bord bg-sable px-4 py-3">
+        <button
+          type="submit"
+          class="min-h-12 w-full rounded-champ bg-or px-4 text-base font-bold text-nuit aria-disabled:opacity-60"
+          [attr.aria-disabled]="enCours() ? 'true' : null"
+        >
+          Enregistrer
+        </button>
+      </div>
+    </form>
+  }
+</main>

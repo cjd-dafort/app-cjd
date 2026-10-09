@@ -10,5 +10,9 @@
   },
   "accueil": {
     "chantier": "Site en construction — squelette du projet."
+  },
+  "don": {
+    "copier": "Copier le numéro",
+    "copie": "Numéro copié"
   }
 }
