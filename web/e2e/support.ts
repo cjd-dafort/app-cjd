@@ -115,6 +115,44 @@ export function resetHero(): void {
   sql(`update hero set ${empty}, status = 'DRAFT', version = 0 where id = 1;`);
 }
 
+/** Colonnes du constat (SPEC 005) sauvegardées puis restaurées autour d'un parcours. */
+const COLUMNS_FINDINGS = [
+  'title_fr',
+  'title_ar',
+  'explanation_fr',
+  'explanation_ar',
+  'key_figures',
+  'exam_results',
+  'draft',
+  'status',
+  'version',
+  'updated_by',
+  'updated_at',
+  'published_by',
+  'published_at',
+];
+
+/** Instantané JSON du constat, à restaurer après un parcours qui le modifie. */
+export function instantFindings(): string {
+  return readSql('select row_to_json(findings) from findings where id = 1;');
+}
+
+/** Remet le constat dans l'état de l'instantané (sans passer par l'API ni par le journal). */
+export function restoreFindings(instant: string): void {
+  const assignments = COLUMNS_FINDINGS.map((c) => `${c} = r.${c}`).join(', ');
+  sql(
+    `update findings set ${assignments} from json_populate_record(null::findings, '${instant.replace(/'/g, "''")}') r
+     where findings.id = 1;`,
+  );
+}
+
+/** Constat vide et jamais publié : le site affiche des repères. */
+export function resetFindings(): void {
+  sql(`update findings set title_fr = null, title_ar = null, explanation_fr = null, explanation_ar = null,
+       key_figures = '[]'::jsonb, exam_results = '[]'::jsonb, draft = null, status = 'DRAFT', version = 0,
+       updated_by = null, updated_at = null, published_by = null, published_at = null where id = 1;`);
+}
+
 /** Supprime les comptes `e2e-*` et tout ce qui s'y rattache (sessions, journal, jetons). */
 export function cleanAccounts(): void {
   sql(`
@@ -122,6 +160,8 @@ export function cleanAccounts(): void {
     update hero set published_by = null where published_by in (select id from users where email like 'e2e-%');
     update hero set photo_id = null, draft = null
       where photo_id in (select id from media where uploaded_by in (select id from users where email like 'e2e-%'));
+    update findings set updated_by = null where updated_by in (select id from users where email like 'e2e-%');
+    update findings set published_by = null where published_by in (select id from users where email like 'e2e-%');
     update setting set updated_by = null where updated_by in (select id from users where email like 'e2e-%');
     delete from media where uploaded_by in (select id from users where email like 'e2e-%')
       or updated_by in (select id from users where email like 'e2e-%');
