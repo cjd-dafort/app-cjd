@@ -35,6 +35,7 @@ npm run e2e
 - Formats : `mobile` (390×844, tactile) et `desktop` (**1440×900**) pour chaque parcours ; `site-mobile` / `site-desktop` pour `/fr` et `/ar` du site public (`E2E_SITE_URL`, défaut `http://localhost:4200`) ; `widths` balaie 360, 390, 768, 1024, 1440 et 1920 px (NFR-07 : aucun défilement horizontal de la page).
 - Avant les parcours, `e2e/global-setup.ts` vérifie la pile (API, backoffice 4300, site 4200, Mailpit) et affiche les commandes à lancer si un service manque. Cause fréquente : un port (5432, 8080) pris par un autre projet.
 - Pile locale : base et Mailpit (`docker compose -f ../infra/compose.dev.yml up -d`), API avec `CJD_COOKIE_SECURE=false CJD_MEDIA_SERVE=true ./mvnw spring-boot:run` (le second réglage fait servir `/media` par l'API : sans lui, les aperçus de photo restent vides), puis `npm run start:admin` et `npm run start:site`. Node ≥ 24 et JDK 25 requis.
+- Mises en page desktop (spec 017) : connexion et lien magique (`bo-auth-shell`), paramètres en deux colonnes, utilisateurs en tableau, glisser-déposer du sélecteur de média ; les parcours `magic-link`, `settings`, `invitation` et `media` contrôlent les deux formats.
 - Un écart connu (écran sans mise en page desktop) est déclaré avec `test.fixme('spec 017: …')` ; il n'est jamais supprimé.
 
 ## Mesures Lighthouse

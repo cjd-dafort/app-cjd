@@ -1,2 +1,4 @@
 @import 'tailwindcss';
+/* Le site public ne contient aucune classe du backoffice : ne pas les embarquer (poids du CSS, constitution III). */
+@source not "../../admin";
 @import '../../ui/src/styles/tokens.css';

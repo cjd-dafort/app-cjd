@@ -91,9 +91,9 @@ description: "Tâches de la SPEC 017 — Parité desktop des écrans livrés"
 
 ## Phase 7: Polish & transverse
 
-- [ ] T027 [P] Mettre à jour `specs/002-parametres-site/spec.md` et `specs/003-gestion-medias/spec.md` : critères « au téléphone comme sur ordinateur » (SC-001 de la 017 et SC-002) ; ligne « II » des plans 001 à 004 de ⚠️ à ✅ une fois les écarts résorbés
-- [ ] T028 [P] Mettre à jour `web/README.md` (tests de mise en page desktop) et `web/CLAUDE.md` (composant `bo-auth-shell`, règle `lg:` pour la bascule)
-- [ ] T029 Exécuter `quickstart.md` de bout en bout ; `cd web && npm run build && npm test` verts ; `npx playwright test` (deux formats + balayage) vert ; `npm run lighthouse` sans régression
+- [X] T027 [P] (SC mis à jour ; ligne « II » des plans laissée en ⚠️ tant que T031 n'est pas validé) Mettre à jour `specs/002-parametres-site/spec.md` et `specs/003-gestion-medias/spec.md` : critères « au téléphone comme sur ordinateur » (SC-001 de la 017 et SC-002) ; ligne « II » des plans 001 à 004 de ⚠️ à ✅ une fois les écarts résorbés
+- [X] T028 [P] Mettre à jour `web/README.md` (tests de mise en page desktop) et `web/CLAUDE.md` (composant `bo-auth-shell`, règle `lg:` pour la bascule)
+- [X] T029 Exécuter `quickstart.md` de bout en bout ; `cd web && npm run build && npm test` verts ; `npx playwright test` (deux formats + balayage) vert ; `npm run lighthouse` sans régression
 - [ ] T030 Lancer `revue-spec`, `revue-a11y-rtl` et `revue-securite` (téléversement par glisser-déposer) sur le diff ; consigner dans `specs/017-parite-desktop-ecrans/checklists/revues.md`
 - [ ] T031 Obtenir la validation de la personne qui tient les maquettes pour l'écart consigné dans `plan.md` (Complexity Tracking : lien magique, invitation, mot de passe, média sans planche propre) et reporter sa réponse dans `checklists/revues.md` ; sans réponse, ne pas fusionner T008 ni T009
 

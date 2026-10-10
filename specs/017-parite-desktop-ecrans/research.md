@@ -59,3 +59,8 @@
 - Recadrage : touches `+`, `=`, `-`, `_` (Maj : pas de 0,5) ajoutées ; 2 tests Vitest ; parcours Playwright au clavier seul.
 - Piège : le serveur de développement du backoffice sert `dist/ui` ; après toute modification de `ui`, lancer `npx ng build ui` puis relancer `start:admin` (et `start:site`).
 - Arrondi : un zoom + puis − déplace le cadre d'un pixel au plus (recentrage), comme le curseur.
+
+### Régression Lighthouse corrigée en cours de route (T029)
+- Après US1 et US2, `npm run lighthouse` a échoué en mobile (LCP 2 552 ms pour 2 500, poids 366 Ko pour 363 Ko). Cause : Tailwind scanne tout l'espace de travail, donc les classes ajoutées côté backoffice (`560px`, `size-22`, `grid-cols-2`…) se retrouvaient dans le CSS du **site public** (30 Ko). Aucun code de `ui` ni d'`admin` n'était dans le JavaScript du site (vérifié : `guardPage`, `dropzone`… absents).
+- Correction : `@source not "../../admin";` dans `projects/site/src/styles.css`. CSS du site : 30,1 Ko → 18,8 Ko (4,1 Ko compressés) ; poids de la page 363 → 354 Ko ; LCP mobile 2 458 à 2 467 ms (seuil 2 500) ; accessibilité 1,00. Marge LCP toujours étroite (sans photo ni Caddy).
+- À retenir : ne jamais lancer `ng build ui` pendant que `start:admin` tourne (le serveur plante) ; le relancer ensuite.
