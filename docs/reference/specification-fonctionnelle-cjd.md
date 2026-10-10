@@ -1206,8 +1206,10 @@ Module Finances : produire les bilans demandés par l'assemblée générale et p
 | BO mobile/PC · Page d'accueil | 004 |
 | BO mobile/PC · Constat et résultats | 005 |
 | BO mobile · Modifier une action, BO PC · Actions | 006 |
+| BO PC · Modifier une action (`BO-PC-Action`) — **planche à concevoir** | 006 |
 | BO mobile/PC · Bureau et partenaires | 007 |
 | BO mobile · Messages, Détail d'un message, BO PC · Messages | 009 |
+| BO PC · Détail d'un message (`BO-PC-Message`) — **planche à concevoir** | 009 |
 | BO mobile · Actualité, BO PC · Actualités | 010 |
 | BO mobile · Accueil, BO PC · Tableau de bord, BO mobile · Plus | 011 |
 | Composants Menu latéral PC, Barre d'onglets mobile | 011 (navigation commune) |

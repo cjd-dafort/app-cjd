@@ -24,8 +24,8 @@ description: "Tâches de la SPEC 017 — Parité desktop des écrans livrés"
 ## Phase 1: Setup
 
 - [X] T001 Relire sur l'artifact distant les planches `BO-PC-Connexion`, `BO-PC-Parametres`, `BO-Mobile-Connexion`, `BO-Mobile-Parametres`, `BO-Mobile-Plus` ; noter dans `specs/017-parite-desktop-ecrans/research.md` la version lue et tout écart nouveau
-- [ ] T002 [P] Ajouter à `web/projects/ui/src/styles/tokens.css` (et à `docs/design/jetons.md`) tout jeton absent des planches desktop (ex. fond du panneau d'accroche, bordure d'avertissement) ; aucune couleur en dur
-- [ ] T003 [P] Ajouter les termes `AuthShell`, `Dropzone` à `docs/glossary.md` s'ils manquent
+- [X] T002 (aucun jeton nouveau nécessaire : `border-line-soft`, `text-navy-text`, `text-navy-muted`, `bg-sand/60` existent) [P] Ajouter à `web/projects/ui/src/styles/tokens.css` (et à `docs/design/jetons.md`) tout jeton absent des planches desktop (ex. fond du panneau d'accroche, bordure d'avertissement) ; aucune couleur en dur
+- [X] T003 [P] Ajouter les termes `AuthShell`, `Dropzone` à `docs/glossary.md` s'ils manquent
 
 ## Phase 2: Foundational (bloquant)
 
@@ -85,9 +85,9 @@ description: "Tâches de la SPEC 017 — Parité desktop des écrans livrés"
 
 **Independent Test**: l'artifact et la spec fonctionnelle listent `BO-PC-Action` et `BO-PC-Message`.
 
-- [ ] T024 [US4] Ajouter à `docs/reference/specification-fonctionnelle-cjd.md` (§7, traçabilité) `BO-PC-Action` → spec 006 et `BO-PC-Message` → spec 009, et les marquer « planche à concevoir » tant qu'elles n'existent pas dans l'artifact
-- [ ] T025 [P] [US4] Mettre à jour `docs/design/README.md` : liste des planches mobile/desktop par écran et écarts connus (`BO-PC-Action`, `BO-PC-Message` absentes ; planches caisse/rapports présentes dans l'artifact mais pas dans `docs/design/ecrans/`)
-- [ ] T026 [P] [US4] Créer `docs/specs-input/017-parite-desktop-ecrans/planches-a-concevoir.md` (livrable d'US4) : demande de conception pour `BO-PC-Action` et `BO-PC-Message` (contenu des planches mobiles correspondantes à décliner en 1440 px), à transmettre à la personne qui tient l'artifact ; ne jamais modifier l'artifact sans demande explicite
+- [X] T024 [US4] Ajouter à `docs/reference/specification-fonctionnelle-cjd.md` (§7, traçabilité) `BO-PC-Action` → spec 006 et `BO-PC-Message` → spec 009, et les marquer « planche à concevoir » tant qu'elles n'existent pas dans l'artifact
+- [X] T025 [P] [US4] Mettre à jour `docs/design/README.md` : liste des planches mobile/desktop par écran et écarts connus (`BO-PC-Action`, `BO-PC-Message` absentes ; planches caisse/rapports présentes dans l'artifact mais pas dans `docs/design/ecrans/`)
+- [X] T026 [P] [US4] Créer `docs/specs-input/017-parite-desktop-ecrans/planches-a-concevoir.md` (livrable d'US4) : demande de conception pour `BO-PC-Action` et `BO-PC-Message` (contenu des planches mobiles correspondantes à décliner en 1440 px), à transmettre à la personne qui tient l'artifact ; ne jamais modifier l'artifact sans demande explicite
 
 ## Phase 7: Polish & transverse
 
