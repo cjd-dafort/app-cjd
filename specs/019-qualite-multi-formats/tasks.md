@@ -22,7 +22,7 @@ description: "Tâches de la SPEC 019 — Qualité multi-formats"
 
 ## Phase 1: Setup
 
-- [ ] T001 **(après validation explicite de la dépendance)** Ajouter `@lhci/cli` en `devDependencies` de `web/package.json` (justification : spec technique §13, `research.md` R-03) et les scripts `lighthouse` (mobile puis desktop) ; mettre à jour `web/package-lock.json`
+- [ ] T001 **(dépendance validée le 2026-10-10)** Ajouter `@lhci/cli` en `devDependencies` de `web/package.json` (justification : spec technique §13, `research.md` R-03) et les scripts `lighthouse` (mobile puis desktop) ; mettre à jour `web/package-lock.json`
 - [ ] T002 [P] Ajouter à `web/e2e/support.ts` les constantes `FORMATS` (mobile 390×844 tactile, desktop 1440×900), `WIDTHS` (360, 390, 768, 1024, 1440, 1920) et `SITE_URL` (`E2E_SITE_URL`, défaut http://localhost:4200)
 - [ ] T003 [P] Ajouter à `web/e2e/support.ts` le helper `expectNoHorizontalScroll(page, label)` : `document.documentElement.scrollWidth <= window.innerWidth`, message d'échec « écran @ largeur » (R-02)
 

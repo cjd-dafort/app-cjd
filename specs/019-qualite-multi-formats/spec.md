@@ -1,6 +1,6 @@
 # Feature Specification: Qualité multi-formats
 
-**Feature Branch**: `017-parite-mobile-desktop` (spec `019-qualite-multi-formats`)
+**Feature Branch**: `019-qualite-multi-formats`
 
 **Created**: 2026-10-10
 

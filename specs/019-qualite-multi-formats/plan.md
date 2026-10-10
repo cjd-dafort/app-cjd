@@ -1,6 +1,6 @@
 # Implementation Plan: Qualité multi-formats
 
-**Branch**: `017-parite-mobile-desktop` (spec `019-qualite-multi-formats` ; branche dédiée à trancher avant l'implémentation) | **Date**: 2026-10-10 | **Spec**: [spec.md](spec.md)
+**Branch**: `019-qualite-multi-formats` | **Date**: 2026-10-10 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `/specs/019-qualite-multi-formats/spec.md` ; entrées : §13 de la spec technique, `docs/specs-input/019-qualite-multi-formats/plan-input.md`.
 
