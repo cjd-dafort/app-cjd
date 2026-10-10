@@ -70,8 +70,11 @@ test("l'administrateur invite un éditeur qui n'accède pas aux paramètres", as
   await expect(
     pageAdmin.getByRole('status').filter({ hasText: 'Invitation envoyée.' }),
   ).toBeVisible();
+  // Au téléphone, la ligne est un bouton ; sur ordinateur, une ligne de tableau (spec 017).
   await expect(
-    pageAdmin.getByRole('button', { name: /Éditeur de test.*Invitation envoyée/s }),
+    test.info().project.name === 'desktop'
+      ? pageAdmin.getByRole('row', { name: /Éditeur de test.*Invitation envoyée/s })
+      : pageAdmin.getByRole('button', { name: /Éditeur de test.*Invitation envoyée/s }),
   ).toBeVisible();
   await expect(pageAdmin.getByRole('button', { name: '+ Inviter un membre' })).toBeFocused();
 

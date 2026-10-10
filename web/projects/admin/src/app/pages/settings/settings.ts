@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
+  DestroyRef,
   Injector,
   OnInit,
   afterNextRender,
@@ -36,6 +37,22 @@ export class Settings implements OnInit {
   readonly errors = signal<Record<string, string>>({});
   /** Sections repliées (toutes ouvertes au départ). */
   readonly collapsed = signal<ReadonlySet<SettingGroup>>(new Set());
+  /**
+   * Écran de 1024 px ou plus (`BO-PC-Parametres`) : sections toujours ouvertes en deux colonnes, « Enregistrer »
+   * dans l'en-tête. Les classes `lg:` font la mise en page ; ce signal ne sert qu'à ce qui n'est pas du CSS (l'attribut
+   * `aria-expanded`, la place du bouton), pour ne jamais annoncer « replié » une section visible.
+   */
+  protected readonly wide = signal(false);
+
+  constructor() {
+    if (typeof matchMedia === 'function') {
+      const query = matchMedia('(min-width: 64rem)');
+      this.wide.set(query.matches);
+      const listener = (event: { matches: boolean }) => this.wide.set(event.matches);
+      query.addEventListener('change', listener);
+      inject(DestroyRef).onDestroy(() => query.removeEventListener('change', listener));
+    }
+  }
 
   /** Téléversement du logo en cours, et son erreur propre (le logo a sa route, hors du bouton « Enregistrer »). */
   readonly uploadLogo = signal(false);

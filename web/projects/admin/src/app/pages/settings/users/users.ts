@@ -1,5 +1,7 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
+  DestroyRef,
   Injector,
   OnInit,
   afterNextRender,
@@ -17,7 +19,7 @@ import { UsersService } from './users.service';
 /** Paramètres · Utilisateurs (maquette BO mobile · Paramètres, section « Utilisateurs ») — administrateur. */
 @Component({
   selector: 'bo-users',
-  imports: [RouterLink],
+  imports: [RouterLink, NgTemplateOutlet],
   templateUrl: './users.html',
 })
 export class Users implements OnInit {
@@ -29,6 +31,11 @@ export class Users implements OnInit {
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly enCours = signal(false);
+  /**
+   * Écran de 1024 px ou plus : tableau (`BO-PC-Parametres`) au lieu de la liste, bouton d'invitation dans l'en-tête de
+   * carte. Un seul des deux balisages est dans le DOM à la fois ; les actions et les identifiants sont les mêmes.
+   */
+  protected readonly wide = signal(false);
 
   readonly formOpen = signal(false);
   readonly name = signal('');
@@ -47,6 +54,16 @@ export class Users implements OnInit {
     const n = this.users().length;
     return n === 1 ? '1 compte' : `${n} comptes`;
   });
+
+  constructor() {
+    if (typeof matchMedia === 'function') {
+      const query = matchMedia('(min-width: 64rem)');
+      this.wide.set(query.matches);
+      const listener = (event: { matches: boolean }) => this.wide.set(event.matches);
+      query.addEventListener('change', listener);
+      inject(DestroyRef).onDestroy(() => query.removeEventListener('change', listener));
+    }
+  }
 
   async ngOnInit(): Promise<void> {
     await this.load();
@@ -76,6 +93,22 @@ export class Users implements OnInit {
     }
     const method = u.loginMethod === 'PASSWORD' ? 'Mot de passe' : 'Lien par e-mail';
     return `${method} · ${since(u.lastActivity)}`;
+  }
+
+  /** Colonne « Connexion » du tableau : « Lien par e-mail », « Mot de passe » ou l'état du compte. */
+  methodConnection(u: User): string {
+    if (u.status === 'INVITED') {
+      return 'Invitation envoyée';
+    }
+    if (u.status === 'DISABLED') {
+      return 'Compte désactivé';
+    }
+    return u.loginMethod === 'PASSWORD' ? 'Mot de passe' : 'Lien par e-mail';
+  }
+
+  /** Colonne « Dernière activité » du tableau (« — » pour une invitation en attente). */
+  activity(u: User): string {
+    return u.status === 'INVITED' ? '—' : since(u.lastActivity);
   }
 
   classAvatar(u: User): string {
