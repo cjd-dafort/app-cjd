@@ -108,6 +108,35 @@ describe('MediaCrop', () => {
     expect(save().x).toBe(640); // 1040 − 10 % de 4000
   });
 
+  it('zoome au clavier avec + et − (spec 017) en gardant le ratio, et reste dans les bornes', () => {
+    open('3:2');
+    const cursor = fixture.nativeElement.querySelector('input[type=range]') as HTMLInputElement;
+
+    frame().dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
+    fixture.detectChanges();
+    expect(Number(cursor.value)).toBeCloseTo(1.1, 5);
+    const zoomed = save();
+    expect(zoomed.w).toBeLessThan(4000);
+    expect(Math.abs(zoomed.h - (zoomed.w * 2) / 3)).toBeLessThanOrEqual(1);
+
+    frame().dispatchEvent(new KeyboardEvent('keydown', { key: '-' }));
+    frame().dispatchEvent(new KeyboardEvent('keydown', { key: '-' })); // sous 1 : reste à 1
+    fixture.detectChanges();
+    expect(Number(cursor.value)).toBe(1);
+    const back = save();
+    expect(back).toMatchObject({ x: 0, w: 4000, h: 2667 });
+    expect(Math.abs(back.y - 167)).toBeLessThanOrEqual(1); // arrondi du recentrage
+  });
+
+  it('annonce la zone choisie aux lecteurs d’écran après chaque commande', () => {
+    open('3:2');
+    const live = fixture.nativeElement.querySelector('[aria-live=polite]') as HTMLElement;
+    expect(live.textContent).toContain('Zone choisie');
+    frame().dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
+    fixture.detectChanges();
+    expect(live.textContent).toContain(`${save().w} × ${save().h} px`);
+  });
+
   it('se déplace aussi avec les boutons de direction, sans jamais sortir de l’image', () => {
     open('3:2', { x: 0, y: 0, w: 2000, h: 1333 });
 

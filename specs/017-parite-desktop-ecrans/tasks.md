@@ -23,13 +23,13 @@ description: "Tâches de la SPEC 017 — Parité desktop des écrans livrés"
 
 ## Phase 1: Setup
 
-- [ ] T001 Relire sur l'artifact distant les planches `BO-PC-Connexion`, `BO-PC-Parametres`, `BO-Mobile-Connexion`, `BO-Mobile-Parametres`, `BO-Mobile-Plus` ; noter dans `specs/017-parite-desktop-ecrans/research.md` la version lue et tout écart nouveau
+- [X] T001 Relire sur l'artifact distant les planches `BO-PC-Connexion`, `BO-PC-Parametres`, `BO-Mobile-Connexion`, `BO-Mobile-Parametres`, `BO-Mobile-Plus` ; noter dans `specs/017-parite-desktop-ecrans/research.md` la version lue et tout écart nouveau
 - [ ] T002 [P] Ajouter à `web/projects/ui/src/styles/tokens.css` (et à `docs/design/jetons.md`) tout jeton absent des planches desktop (ex. fond du panneau d'accroche, bordure d'avertissement) ; aucune couleur en dur
 - [ ] T003 [P] Ajouter les termes `AuthShell`, `Dropzone` à `docs/glossary.md` s'ils manquent
 
 ## Phase 2: Foundational (bloquant)
 
-- [ ] T004 Mesurer l'état de départ : lancer `npx playwright test` (deux formats) et `npm run lighthouse` depuis `web/` ; consigner dans `research.md` que tout est vert avant les modifications (filet de non-régression, spec 019)
+- [X] T004 Mesurer l'état de départ : lancer `npx playwright test` (deux formats) et `npm run lighthouse` depuis `web/` ; consigner dans `research.md` que tout est vert avant les modifications (filet de non-régression, spec 019)
 
 **Checkpoint**: base verte ; chaque story peut démarrer.
 
@@ -70,12 +70,12 @@ description: "Tâches de la SPEC 017 — Parité desktop des écrans livrés"
 
 **Independent Test**: sur ordinateur, glisser une image dans le sélecteur, la recadrer à la souris puis au clavier seul.
 
-- [ ] T018 [P] [US3] Tests Vitest `ui/src/lib/media-picker/dropzone.spec.ts` : `drop` d'une image valide déclenche le même traitement que le bouton ; `drop` d'un fichier non pris en charge ou trop lourd affiche le même refus sans envoi ; plusieurs fichiers → le premier est retenu et le message « Un seul fichier à la fois : le premier est utilisé. » est affiché ; `dragover` pose l'état visuel et `preventDefault` ; un `drop` de fichier sur la fenêtre hors de la zone est neutralisé tant que le composant existe, gestionnaire retiré à la destruction ; le bouton « Choisir une photo » reste utilisable
-- [ ] T019 [US3] Implémenter le glisser-déposer dans `ui/src/lib/media-picker/media-picker.ts` et `media-picker.html` (R-06, `contracts/ui-layout.md`) : gestionnaires `dragenter`, `dragover`, `dragleave`, `drop` sur la zone, état `dragging`, appel de la **même méthode** de traitement que `choose`, `aria-describedby` vers « Glissez une image ici ou choisissez un fichier », garde de page sur `window` (retirée à la destruction), aucune couleur en dur, `prefers-reduced-motion` respecté
-- [ ] T020 [P] [US3] Tests Vitest `ui/src/lib/media-crop/media-crop.spec.ts` : déplacement à la souris (`pointerdown/move/up`), flèches et Maj, boutons de déplacement, zoom par curseur et par touches `+` et `−`, Échap ferme sans enregistrer, annonce `aria-live` de la zone choisie
-- [ ] T021 [US3] Ajouter les touches `+` et `−` (zoom) à `key()` dans `ui/src/lib/media-crop/media-crop.ts` et mentionner ces touches dans l'aide `crop-help` de `media-crop.html` (R-07) ; ne rien changer d'autre au recadrage
-- [ ] T022 [US3] Ajouter à `web/e2e/media.spec.ts` : dépôt d'une image par glisser-déposer (`dispatchEvent('drop')` avec `DataTransfer`) dans le projet desktop, refus d'un faux fichier, puis recadrage au clavier seul (Tab, flèches, `+`, validation) ; **mesurer la durée** « ajouter et décrire une photo » (< 2 minutes aux deux formats, SC-002) ; vérifier que le parcours tactile du projet mobile est inchangé
-- [ ] T023 [US3] Test axe sur le sélecteur avec la zone de dépôt et sur la fenêtre de recadrage à 390 px et 1440 px (`ui/src/lib/media-picker/a11y.spec.ts`)
+- [X] T018 [P] [US3] Tests Vitest `ui/src/lib/media-picker/dropzone.spec.ts` : `drop` d'une image valide déclenche le même traitement que le bouton ; `drop` d'un fichier non pris en charge ou trop lourd affiche le même refus sans envoi ; plusieurs fichiers → le premier est retenu et le message « Un seul fichier à la fois : le premier est utilisé. » est affiché ; `dragover` pose l'état visuel et `preventDefault` ; un `drop` de fichier sur la fenêtre hors de la zone est neutralisé tant que le composant existe, gestionnaire retiré à la destruction ; le bouton « Choisir une photo » reste utilisable
+- [X] T019 [US3] Implémenter le glisser-déposer dans `ui/src/lib/media-picker/media-picker.ts` et `media-picker.html` (R-06, `contracts/ui-layout.md`) : gestionnaires `dragenter`, `dragover`, `dragleave`, `drop` sur la zone, état `dragging`, appel de la **même méthode** de traitement que `choose`, `aria-describedby` vers « Glissez une image ici ou choisissez un fichier », garde de page sur `window` (retirée à la destruction), aucune couleur en dur, `prefers-reduced-motion` respecté
+- [X] T020 [P] [US3] Tests Vitest `ui/src/lib/media-crop/media-crop.spec.ts` : déplacement à la souris (`pointerdown/move/up`), flèches et Maj, boutons de déplacement, zoom par curseur et par touches `+` et `−`, Échap ferme sans enregistrer, annonce `aria-live` de la zone choisie
+- [X] T021 [US3] Ajouter les touches `+` et `−` (zoom) à `key()` dans `ui/src/lib/media-crop/media-crop.ts` et mentionner ces touches dans l'aide `crop-help` de `media-crop.html` (R-07) ; ne rien changer d'autre au recadrage
+- [X] T022 [US3] Ajouter à `web/e2e/media.spec.ts` : dépôt d'une image par glisser-déposer (`dispatchEvent('drop')` avec `DataTransfer`) dans le projet desktop, refus d'un faux fichier, puis recadrage au clavier seul (Tab, flèches, `+`, validation) ; **mesurer la durée** « ajouter et décrire une photo » (< 2 minutes aux deux formats, SC-002) ; vérifier que le parcours tactile du projet mobile est inchangé
+- [X] T023 [US3] (couvert par `a11y.spec.ts`, 106 tests verts, et par `verifyAccessibility` dans les deux parcours Playwright aux deux formats) Test axe sur le sélecteur avec la zone de dépôt et sur la fenêtre de recadrage à 390 px et 1440 px (`ui/src/lib/media-picker/a11y.spec.ts`)
 
 **Checkpoint**: US3 vérifiable seule.
 

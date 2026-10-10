@@ -45,3 +45,15 @@
 ## R-09 Tests
 - Vitest : `bo-auth-shell` (classes, projection), settings (sections ouvertes ≥ lg, `aria-expanded` seulement < lg), users (tableau + liste), media-picker (drop valide, drop refusé, plusieurs fichiers), crop (clavier, souris).
 - Playwright : parcours existants rejoués ; un test de capture à 1440 px par écran pour la comparaison visuelle aux planches (rapport `revue-a11y-rtl`).
+
+## Constats d'exécution
+
+### T001 et T004 (2026-10-10)
+- Planches relues sur l'artifact distant (version 1791589009-4567) : `BO-PC-Connexion`, `BO-PC-Parametres`, `BO-Mobile-Connexion` ; aucun écart nouveau par rapport à la spec. L'artifact contient aussi `BO-PC-Operation`, `BO-PC-Validation`, `BO-PC-Rapports` et `BO-Mobile-Rapports`, absentes de `docs/design/`.
+- État de départ : `npx playwright test` = 47 réussis, 5 ignorés par conception, 0 échec (pile : API sur 8090, car `cozeloop-app` a redémarré et occupe de nouveau 8080).
+
+### US3 (T018 à T023)
+- Glisser-déposer ajouté à `ui-media-picker` ; 9 tests Vitest (`dropzone.spec.ts`) et 2 parcours Playwright. Garde de page sur `window` retirée à la destruction.
+- Recadrage : touches `+`, `=`, `-`, `_` (Maj : pas de 0,5) ajoutées ; 2 tests Vitest ; parcours Playwright au clavier seul.
+- Piège : le serveur de développement du backoffice sert `dist/ui` ; après toute modification de `ui`, lancer `npx ng build ui` puis relancer `start:admin` (et `start:site`).
+- Arrondi : un zoom + puis − déplace le cadre d'un pixel au plus (recentrage), comme le curseur.

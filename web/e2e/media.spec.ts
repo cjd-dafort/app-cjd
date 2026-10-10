@@ -175,3 +175,108 @@ test('SC-003 : ajouter et décrire une photo depuis le téléphone prend moins d
 
   expect(Date.now() - start).toBeLessThan(2 * 60 * 1000);
 });
+
+/** Petite image JPEG fabriquée dans le navigateur, déposée par un vrai `DataTransfer`. */
+async function dropHandle(page: Page, name: string, type: string) {
+  return page.evaluateHandle(
+    async ({ name, type }) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 800;
+      canvas.height = 600;
+      const context = canvas.getContext('2d')!;
+      context.fillStyle = '#3a6ea5';
+      context.fillRect(0, 0, 800, 600);
+      const blob: Blob = await new Promise((resolve) =>
+        canvas.toBlob((b) => resolve(b!), 'image/jpeg', 0.9),
+      );
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([blob], name, { type }));
+      return transfer;
+    },
+    { name, type },
+  );
+}
+
+test('spec 017 : glisser-déposer une image dans le sélecteur, refus d’un faux fichier', async ({
+  browser,
+  request,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'le glisser-déposer est un geste de souris');
+  const page = await connectEditor(browser, request);
+  await page.goto('/admin/trial-media');
+  const section = page.locator('[data-slot="ACTION"]');
+  const zone = section.getByTestId('dropzone');
+  await expect(section.getByText('Glissez une image ici ou choisissez un fichier.')).toBeVisible();
+
+  // Un faux fichier est refusé comme par le bouton, sans rien envoyer.
+  let calls = 0;
+  await page.route('**/api/admin/media', (route) => {
+    calls++;
+    return route.continue();
+  });
+  await zone.dispatchEvent('drop', {
+    dataTransfer: await dropHandle(page, 'note.pdf', 'application/pdf'),
+  });
+  await expect(section.getByRole('alert')).toContainText('n’est pas une image acceptée');
+  expect(calls).toBe(0);
+  await page.unroute('**/api/admin/media');
+
+  // Une image déposée est envoyée et affichée comme si elle avait été choisie.
+  await zone.dispatchEvent('dragover', {
+    dataTransfer: await dropHandle(page, 'photo.jpg', 'image/jpeg'),
+  });
+  await expect(zone).toHaveAttribute('data-dragging', 'true');
+  await zone.dispatchEvent('drop', {
+    dataTransfer: await dropHandle(page, 'photo.jpg', 'image/jpeg'),
+  });
+  await expect(section.getByLabel('Description de la photo (français)')).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(zone).toHaveAttribute('data-dragging', 'false');
+  await verifyAccessibility(page, 'essai des médias, photo déposée');
+});
+
+test('spec 017 : recadrer la photo au clavier seul (flèches, + et −, validation)', async ({
+  browser,
+  request,
+}) => {
+  const page = await connectEditor(browser, request);
+  await page.goto('/admin/trial-media');
+  const section = page.locator('[data-slot="ACTION"]');
+  await section
+    .locator('input[type=file]')
+    .setInputFiles({
+      name: 'IMG_0003.jpg',
+      mimeType: 'image/jpeg',
+      buffer: await photoDePhone(page),
+    });
+  await expect(section.getByLabel('Description de la photo (français)')).toBeVisible({
+    timeout: 60_000,
+  });
+
+  await section.getByRole('button', { name: 'Recadrer' }).press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Recadrer la photo' });
+  await expect(dialog).toBeVisible();
+
+  // Tout se fait au clavier : le cadre reçoit le focus, les touches déplacent et zooment.
+  const frame = dialog.getByTestId('frame');
+  await frame.focus();
+  const zoom = dialog.getByLabel('Zoom');
+  await frame.press('+');
+  await frame.press('+');
+  await expect(zoom).toHaveValue('1.2');
+  await frame.press('ArrowRight');
+  await frame.press('Shift+ArrowDown');
+  await frame.press('-');
+  await expect(zoom).toHaveValue('1.1');
+  await expect(dialog.getByText(/Zone choisie : \d+ × \d+ px/)).toBeVisible();
+  await verifyAccessibility(page, 'recadrage au clavier');
+
+  // Validation au clavier : le cadrage est enregistré (requête de recadrage) et la fenêtre se ferme.
+  const saved = page.waitForResponse(
+    (r) => r.url().includes('/api/admin/media/') && r.request().method() === 'PATCH',
+  );
+  await dialog.getByRole('button', { name: 'Enregistrer' }).press('Enter');
+  expect((await saved).ok()).toBe(true);
+  await expect(dialog).toBeHidden();
+});

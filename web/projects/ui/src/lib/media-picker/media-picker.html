@@ -2,8 +2,15 @@
   <span class="font-medium text-gray" [id]="idBase() + '-label'">{{ label() }}</span>
 
   <div
-    class="relative w-full overflow-hidden rounded-(--radius-carte) border border-line bg-white"
-    [class]="classRatio()"
+    class="relative w-full overflow-hidden rounded-(--radius-carte) border bg-white"
+    [class]="classRatio() + (dragging() ? ' border-gold border-2' : ' border-line')"
+    data-testid="dropzone"
+    [attr.data-dragging]="dragging()"
+    [attr.aria-describedby]="idBase() + '-help'"
+    (dragenter)="dragOver($event)"
+    (dragover)="dragOver($event)"
+    (dragleave)="dragLeave()"
+    (drop)="drop($event)"
   >
     @if (media(); as m) {
       <img
@@ -78,16 +85,21 @@
     (change)="choose($event)"
   />
 
-  <p class="text-sm text-gray" aria-live="polite">
+  <p class="text-sm text-gray" aria-live="polite" [id]="idBase() + '-help'">
     @if (state() === 'upload') {
       Envoi en cours…
       <span aria-hidden="true">{{ progress() }} %</span>
     } @else if (media() && weightMobile(); as ko) {
       Compressée automatiquement (≈ {{ ko }} Ko). Commune aux deux langues.
     } @else {
+      <span class="hidden lg:inline">Glissez une image ici ou choisissez un fichier. </span>
       {{ helpFormats() }}
     }
   </p>
+
+  @if (notice(); as text) {
+    <p class="text-sm text-gray" role="status">{{ text }}</p>
+  }
 
   @if (error(); as text) {
     <div class="flex flex-wrap items-center gap-3 text-sm text-error" role="alert">

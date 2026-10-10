@@ -101,10 +101,15 @@ export class MediaCrop implements OnInit {
   // ------------------------------------------------------------------ zoom
 
   protected changeZoom(event: Event): void {
+    this.applyZoom(Number((event.target as HTMLInputElement).value));
+  }
+
+  /** Le zoom reste entre 1 et le maximum de l'image, quelle que soit la commande (curseur ou clavier). */
+  private applyZoom(value: number): void {
     const before = this.zone();
     const centerX = before.x + before.w / 2;
     const centerY = before.y + before.h / 2;
-    this.zoom.set(Number((event.target as HTMLInputElement).value));
+    this.zoom.set(Math.min(this.zoomMax(), Math.max(1, Number(value.toFixed(2)))));
     const after = computeZone(this.width(), this.height(), this.ratio(), this.zoom(), 0, 0);
     // Le zoom se fait autour du centre du cadre.
     this.origin.set({ x: centerX - after.w / 2, y: centerY - after.h / 2 });
@@ -133,6 +138,14 @@ export class MediaCrop implements OnInit {
     if (direction) {
       event.preventDefault();
       this.move(direction[0], direction[1]);
+      return;
+    }
+    // Zoom au clavier (spec 017, WCAG 2.5.7) : + / = agrandit, − / _ réduit ; Maj accélère, comme pour le déplacement.
+    const step = event.shiftKey ? 0.5 : 0.1;
+    const zoomStep = { '+': step, '=': step, '-': -step, _: -step }[event.key];
+    if (zoomStep !== undefined) {
+      event.preventDefault();
+      this.applyZoom(this.zoom() + zoomStep);
     }
   }
 
