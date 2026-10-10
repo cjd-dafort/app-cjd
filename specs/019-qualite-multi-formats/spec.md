@@ -111,8 +111,8 @@ Une personne qui livre une évolution voit, à chaque intégration, les mesures 
 ### Measurable Outcomes
 
 - **SC-001**: 100 % des parcours P1 existants passent dans les deux formats.
-- **SC-002**: 0 écran livré avec défilement horizontal aux six largeurs, en français et en arabe.
-- **SC-003**: Les pages publiques et les écrans du backoffice mesurent au moins 95 en accessibilité, et la page d'accueil s'affiche en moins de 2,5 s dans les deux profils.
+- **SC-002**: 0 défilement horizontal non référencé aux six largeurs, en français et en arabe ; chaque écart connu (écran sans version desktop) est marqué comme attendu et renvoie à la spec 017, qui le résorbe.
+- **SC-003**: Les pages publiques et l'écran de connexion du backoffice mesurent au moins 95 en accessibilité à la mesure de performance, les autres écrans du backoffice étant contrôlés par le contrôle d'accessibilité automatique des parcours ; la page d'accueil s'affiche en moins de 2,5 s dans les deux profils.
 - **SC-004**: Une personne qui livre une évolution sait en moins de 15 minutes si elle a cassé la version mobile ou desktop d'un écran.
 - **SC-005**: Toute régression de largeur ou de performance bloque l'intégration (0 régression fusionnée sans alerte).
 
@@ -120,7 +120,9 @@ Une personne qui livre une évolution voit, à chaque intégration, les mesures 
 
 - Les écrans à couvrir sont ceux déjà livrés (specs 001 à 004 et 016) ; les écrans des specs suivantes rejoignent la vérification à leur livraison.
 - La spec 017 (parité desktop des écrans) suit celle-ci : les contrôles de largeur peuvent échouer tant que 017 n'est pas livrée, et c'est le comportement attendu (filet de sécurité).
-- Les écrans du backoffice sont mesurés avec un compte de test dédié de la pile de développement.
+- Les écrans du backoffice sont balayés avec un compte Administrateur de test (vue la plus large) ; les autres rôles rejoignent le balayage quand leurs écrans sont livrés.
+- La mesure de performance du backoffice ne porte que sur l'écran de connexion (les autres exigent une session).
+- Pas de résorption des écarts dans cette spec : un parcours ou un écran cassé en 1440 px est marqué comme attendu avec renvoi à la 017, le code applicatif n'est pas modifié ici.
 - La mesure de performance concerne la page d'accueil (NFR-01, NFR-02) ; la mesure d'accessibilité concerne les pages publiques et les écrans du backoffice (NFR-03).
 - Le format desktop passe de 1280 à 1440 px de large, conforme à la maquette desktop.
 - Détail d'outillage et choix de dépendances renvoyés au `plan.md` (voir `docs/specs-input/019-qualite-multi-formats/plan-input.md`).
