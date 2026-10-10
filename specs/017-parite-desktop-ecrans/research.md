@@ -1,0 +1,47 @@
+# Research — Parité desktop des écrans livrés
+
+## R-01 Un composant de mise en page pour l'authentification
+- **Decision** : `bo-auth-shell` (`admin/layout`) : au-dessous de `lg`, l'en-tête bleu actuel ; à partir de `lg`, grille `560 px | 1fr` avec le panneau d'accroche (logo, texte, mention) à gauche et le contenu centré (440 px) à droite. Il projette le contenu de chaque page (`<ng-content>`).
+- **Rationale** : connexion, lien magique, invitation et mot de passe partagent la même mise en page desktop ; quatre copies de balisage violeraient la règle « motif sur deux écrans = composant ».
+- **Alternatives** : copier le balisage (dette) ; mettre le composant dans `ui` (il contient du texte propre au backoffice, la règle l'interdit).
+- Texte du panneau : repris des planches (« Le site du club, entre les mains du bureau. », etc.), c'est du libellé d'interface, pas une donnée.
+
+## R-02 Paramètres : colonnes ≥ lg, sections repliables < lg
+- **Decision** : sous `lg`, comportement actuel (bouton de section avec `aria-expanded`). À partir de `lg`, toutes les sections sont ouvertes et en deux colonnes ; le bouton de section ne replie plus. Obtenu sans JavaScript de mise en page : la section reste dans le DOM, les classes `lg:` imposent l'affichage ouvert et le bouton perd son rôle replié (`lg:pointer-events-none`, indicateur ▾ masqué). Le composant n'expose `aria-expanded` que sous `lg` (lecture de `matchMedia` par un signal).
+- **Rationale** : `aria-expanded="false"` sur une section visible serait faux pour un lecteur d'écran ; il faut donc un signal de viewport pour le seul attribut ARIA, pas pour la mise en page.
+- **Alternatives** : `<details>` (pas de contrôle fin du clavier mobile existant) ; deux balisages distincts (duplication).
+- « Enregistrer » : dans l'en-tête de page à partir de `lg` (bouton lié au formulaire par `form="form-settings"`) ; collant en bas sous `lg` (inchangé). Un seul des deux est visible à la fois.
+
+## R-03 Lien magique, invitation, mot de passe : pas de planche desktop
+- **Decision** : reprendre `bo-auth-shell` (R-01). Si la personne qui conçoit publie une planche différente, on ajuste avant implémentation.
+- **Alternatives** : laisser ces écrans en une colonne étroite sur grand écran (contraire à la v1.2).
+
+## R-04 Utilisateurs : page séparée ou section de Paramètres ?
+- **Constat** : la planche `BO-PC-Parametres` place les utilisateurs dans la page Paramètres (`#utilisateurs`) ; le code et la navigation de la spec 016 ont deux écrans (`/settings`, `/settings/users`) avec deux entrées de menu.
+- **Decision** : conserver deux routes (aucun changement de navigation, de lien profond ni de test) et donner à `/settings/users` la présentation de la section de la planche (carte pleine largeur, tableau, pied de rôles). L'écart de structure avec la planche est assumé.
+- **À valider par l'équipe** : fusionner les deux écrans serait un changement de navigation (spec 016) et de parcours (spec 001), donc une spec à part si souhaité.
+- **Alternatives** : intégrer la section dans Paramètres (change la navigation et les tests d'invitation).
+
+## R-05 Tableau des utilisateurs : un balisage ou deux ?
+- **Decision** : `<table>` (en-têtes `<th scope="col">`) à partir de `lg` et la liste actuelle en dessous, affichés par `hidden lg:block` / `lg:hidden` ; les deux sont alimentés par le même `@for`. Le contenu masqué par `display: none` est ignoré par les technologies d'assistance.
+- **Rationale** : un tableau natif est le plus accessible sur desktop ; transformer un tableau en cartes en CSS pur dégrade la sémantique.
+- **Alternatives** : tableau unique en CSS « cartes » (sémantique perdue) ; liste seule (contraire à la planche).
+- **Coût** : les tests Playwright doivent cibler l'élément visible ; les noms accessibles des boutons sont identiques dans les deux balisages.
+
+## R-06 Glisser-déposer dans `ui-media-picker`
+- **Constat** : aucun gestionnaire `dragover`/`drop` dans `media-picker.ts` ni `.html` (recherche faite le 2026-10-10).
+- **Decision** : la zone du sélecteur écoute `dragenter`/`dragover` (survol visible, `preventDefault`) et `drop` ; le premier fichier est traité par la **même méthode** que le choix par bouton (mêmes contrôles, mêmes erreurs). Plusieurs fichiers : le premier est retenu avec un message. Un fichier lâché hors zone n'est pas géré par l'application mais l'ouverture par le navigateur est bloquée dans la zone seulement. Alternative clavier = le bouton « Choisir une photo » existant (WCAG 2.5.7).
+- **Alternatives** : zone de dépôt sur toute la page (risque de dépôts involontaires) ; bibliothèque tierce (interdit sans justification).
+
+## R-07 Recadrage : déjà accessible à la souris et au clavier
+- **Constat** : `media-crop.html` offre déjà la zone déplaçable (`pointerdown/move/up`), les flèches (Maj pour aller plus vite), quatre boutons de déplacement, le curseur de zoom, Échap, `aria-live` sur la zone choisie et `cdkTrapFocus`. L'audit initial (« tactile seul ») était inexact.
+- **Decision** : FR-005 est **déjà satisfait** ; le travail se limite à des **tests** (Vitest : clavier et souris ; Playwright : recadrage au clavier seul) et à vérifier que les touches `+` et `−` du zoom existent, sinon à les ajouter (une ligne dans `key()`).
+- **Alternatives** : réécrire le recadrage (inutile).
+
+## R-08 Traçabilité des planches manquantes
+- **Decision** : ajouter `BO-PC-Action` (spec 006) et `BO-PC-Message` (spec 009) à la table de traçabilité de la spec fonctionnelle ; la **conception** des planches revient à la personne qui tient l'artifact. Cette spec ne modifie pas l'artifact (règle du projet).
+- Les planches de la caisse existent déjà côté artifact (`BO-PC-Operation`, `BO-PC-Validation`, `BO-PC-Rapports`, `BO-Mobile-Rapports`) alors que `docs/design/` est en retard : mise à jour de la copie de secours listée comme tâche annexe.
+
+## R-09 Tests
+- Vitest : `bo-auth-shell` (classes, projection), settings (sections ouvertes ≥ lg, `aria-expanded` seulement < lg), users (tableau + liste), media-picker (drop valide, drop refusé, plusieurs fichiers), crop (clavier, souris).
+- Playwright : parcours existants rejoués ; un test de capture à 1440 px par écran pour la comparaison visuelle aux planches (rapport `revue-a11y-rtl`).
