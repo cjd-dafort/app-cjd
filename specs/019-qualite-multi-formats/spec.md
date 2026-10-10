@@ -110,7 +110,7 @@ Une personne qui livre une évolution voit, à chaque intégration, les mesures 
 
 ### Measurable Outcomes
 
-- **SC-001**: 100 % des parcours P1 existants passent dans les deux formats, à une exception actée : le premier parcours de la spec 004 (publication de l'accroche) est désactivé (`test.fixme`) tant que l'identifiant `accroche-photo` de l'écran n'est pas renommé en `hero-photo` (ADR-0008) ; ce renommage relève du code applicatif, hors périmètre de cette spec.
+- **SC-001**: 100 % des parcours P1 existants passent dans les deux formats.
 - **SC-002**: 0 défilement horizontal non référencé aux six largeurs, en français et en arabe ; chaque écart connu (écran sans version desktop) est marqué comme attendu et renvoie à la spec 017, qui le résorbe.
 - **SC-003**: Les pages publiques (`/fr`, `/ar`) mesurent au moins 95 en accessibilité à la mesure de performance, et tous les écrans du backoffice, connexion comprise, sont contrôlés par le contrôle d'accessibilité automatique des parcours ; la page d'accueil s'affiche en moins de 2,5 s dans les deux profils.
 - **SC-004**: Une personne qui livre une évolution sait en moins de 15 minutes si elle a cassé la version mobile ou desktop d'un écran.

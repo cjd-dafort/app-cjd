@@ -1,7 +1,7 @@
 # Bilan des vérifications — SPEC 019 (2026-10-10)
 
 ## Exécution réelle
-- `npx playwright test` : 45 réussis, 7 ignorés (parcours propres à un format, `fixme` de `hero`), 0 échec, 2 min 48.
+- `npx playwright test` : 45 réussis, 7 ignorés (parcours propres à un format, `fixme` de `hero` à l'époque), 0 échec, 2 min 48 ; depuis, le parcours `hero` est rétabli et vert (6 sur 6).
 - `npm run build` et `npm test` : verts (63 + 192 + 95 tests).
 - `npm run lighthouse` : seuils tenus aux deux profils (valeurs dans `research.md`).
 
@@ -22,7 +22,7 @@
 - Spec : SC-001 (exception 004 actée), SC-003 et FR-005 réconciliés avec ce qui est mesuré.
 
 ### Écarts conservés, signalés
-- **Parcours 004 en `fixme`** : une ligne de code applicatif (`home-page.html`, `idBase`) à corriger, décision laissée à l'équipe.
+- ~~Parcours 004 en `fixme`~~ : résolu (`idBase` renommé en `hero-photo`, assertion corrigée), parcours vert.
 - **CI non exécutée** (jobs `e2e` et `lighthouse`) : à valider à la première pull request.
 - **Marge LCP mobile étroite** : 2 403 à 2 450 ms pour 2 500 ms, sans photo ni Caddy.
 - **1023 px** non ajouté au balayage (la spec fixe six largeurs) ; la bascule est couverte par `navigation.spec.ts`.

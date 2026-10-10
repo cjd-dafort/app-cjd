@@ -49,7 +49,7 @@ Site servi par `serve:ssr:site` sans adresse d'API de production (repères `[À 
 ## Constats d'exécution (T006 à T015)
 
 - **Balayage de largeurs** : 0 défilement horizontal sur tous les écrans livrés du backoffice, la connexion, `/fr` et `/ar`, aux six largeurs. Aucun `fixme` de largeur n'a été nécessaire : l'écart de la spec 017 porte donc sur la **mise en page** desktop (colonnes), pas sur un débordement.
-- **Parcours de la 004 (`hero.spec.ts`, premier test)** : `test.fixme`. `home-page.html` garde `idBase="accroche-photo"` alors que le parcours attend `#hero-photo-*` (renommage ADR-0008 incomplet dans le code). Hors périmètre de la 019 (aucune modification du code applicatif) : une ligne à corriger puis retirer le `fixme`.
+- **Parcours de la 004 (`hero.spec.ts`, premier test)** : mis en `fixme`, puis rétabli après correction du renommage ADR-0008 incomplet : `home-page.html` (`idBase="hero-photo"`, seule modification de code applicatif de cette spec, validée par l'utilisateur) et une assertion de test qui attendait encore `accroche-mot-valeur`. Six parcours verts dans les deux formats.
 - **`invitation.spec.ts`** : le lien « Paramètres · Utilisateurs » n'existe plus depuis la coque 016 (« Utilisateurs », derrière « Plus » au téléphone) : test corrigé.
 - **Prérequis découverts** : l'API doit tourner avec `CJD_MEDIA_SERVE=true` (sinon aucun aperçu de photo) ; des serveurs `ng serve` hérités d'une session précédente pointaient vers un autre port d'API (8090) et faisaient échouer tous les parcours de connexion.
 - **Instabilité** : `settings.spec.ts` (desktop) a échoué une fois dans la suite complète puis passé 6 fois sur 6 isolément et lors de la suite suivante ; à surveiller.
