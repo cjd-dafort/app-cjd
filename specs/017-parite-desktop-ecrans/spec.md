@@ -65,7 +65,7 @@ Un administrateur modifie les paramètres du site et gère les comptes sur ordin
 
 Un membre du bureau ajoute une photo depuis son ordinateur en la glissant dans la zone du sélecteur, puis la recadre à la souris ou au clavier, sans dépendre du geste tactile.
 
-**Why this priority**: la v1.2 exige glisser-déposer, souris et clavier sur desktop ; le recadrage actuel n'est utilisable qu'au doigt, ce qui exclut aussi les personnes qui ne peuvent pas faire de geste de glissement (WCAG 2.5.7).
+**Why this priority**: la v1.2 exige glisser-déposer, souris et clavier sur desktop. Le glisser-déposer du sélecteur n'existe pas encore ; le recadrage est déjà utilisable à la souris et au clavier (vérifié dans le code le 2026-10-10) et doit seulement être prouvé par des tests, avec les touches de zoom ajoutées (WCAG 2.5.7).
 
 **Independent Test**: sur ordinateur, glisser une image dans le sélecteur d'une action, la recadrer avec la souris, puis refaire l'opération au clavier seul.
 
@@ -85,11 +85,11 @@ La personne qui conçoit les écrans suivants (actions, messages) dispose, pour 
 
 **Why this priority**: les planches `BO-PC-Action` et `BO-PC-Message` manquent ; sans elles, les specs 006 et 009 ne pourront pas respecter la règle « deux maquettes par écran ». Les planches sont un travail de conception, pas de code.
 
-**Independent Test**: l'artifact des maquettes contient `BO-PC-Action` et `BO-PC-Message`, listées dans `docs/design/` et dans la table de traçabilité de la spec fonctionnelle.
+**Independent Test**: la table de traçabilité de la spec fonctionnelle et `docs/design/README.md` listent `BO-PC-Action` (spec 006) et `BO-PC-Message` (spec 009) comme planches à concevoir, et une demande de conception détaillée est remise à la personne qui tient l'artifact. L'artifact lui-même n'est pas modifié par cette spec.
 
 **Acceptance Scenarios**:
 
-1. **Given** l'artifact des maquettes, **When** je le consulte, **Then** chaque planche mobile d'écran de détail a sa planche desktop.
+1. **Given** la traçabilité et la demande de conception, **When** je les consulte, **Then** chaque planche mobile d'écran de détail sans planche desktop y figure avec l'écran et la spec qui l'attendent ; l'ajout effectif des planches dans l'artifact relève de la personne qui conçoit et conditionne la livraison des specs 006 et 009.
 2. **Given** la spec fonctionnelle, **When** je consulte la traçabilité maquettes → specs, **Then** `BO-PC-Action` figure en spec 006 et `BO-PC-Message` en spec 009.
 
 ---
@@ -97,9 +97,9 @@ La personne qui conçoit les écrans suivants (actions, messages) dispose, pour 
 ### Edge Cases
 
 - Fenêtre redimensionnée de 1023 à 1024 px avec un formulaire à moitié rempli : aucune saisie perdue (déjà exigé par la spec 016 pour la coque, étendu à ces écrans).
-- Arabe (droite à gauche) en desktop : le panneau d'accroche, le tableau et les cartes se retournent ; les champs en arabe des cartes (Siège, Nom) gardent `dir` et `lang` arabes comme sur la maquette.
+- Droite à gauche : le backoffice est en français seul (spec technique §9.2) ; seuls les champs arabes des cartes (Siège, Nom) gardent `dir="rtl"` et `lang="ar"` comme sur la maquette, et la mise en page utilise uniquement des propriétés logiques, de sorte qu'elle se retournerait sans modification si l'interface devenait bilingue.
 - 360 px et 1920 px : aucun défilement horizontal (NFR-07, déjà contrôlé par la spec 019) ; à 1920 px, le contenu garde une largeur lisible et ne s'étire pas.
-- Glisser un fichier sur la page en dehors de la zone : le navigateur n'ouvre pas le fichier à la place de l'application.
+- Glisser un fichier sur la page en dehors de la zone : tant qu'un sélecteur de média est affiché, le navigateur n'ouvre pas le fichier à la place de l'application ; sur les écrans sans sélecteur, le comportement du navigateur est inchangé.
 - Plusieurs fichiers glissés d'un coup : un seul est retenu, avec un message qui le dit.
 - Recadrage au clavier avec un lecteur d'écran : la position et le niveau de zoom sont annoncés après chaque commande.
 - Données de démonstration des planches (noms, e-mails, numéros de téléphone) : jamais reprises comme contenu ; repères `[À CONFIRMER]` pour toute donnée absente.
@@ -112,9 +112,9 @@ La personne qui conçoit les écrans suivants (actions, messages) dispose, pour 
 - **FR-002**: L'écran Paramètres du site DOIT avoir une mise en page desktop conforme à `BO-PC-Parametres` à partir de 1024 px (cartes en deux colonnes, sans sections repliées, titre, pastille et « Enregistrer » dans l'en-tête de page), et conserver le comportement mobile en dessous.
 - **FR-003**: La liste des utilisateurs DOIT s'afficher en tableau à partir de 1024 px (personne et e-mail, rôle, connexion, dernière activité, action) avec le rappel des trois rôles, et en cartes ou liste compacte en dessous.
 - **FR-004**: Le sélecteur de média DOIT accepter le glisser-déposer d'un fichier sur sa zone, avec les mêmes contrôles et messages que le choix par bouton.
-- **FR-005**: Le recadrage DOIT être utilisable à la souris et au clavier seul, avec des commandes nommées et la position annoncée aux technologies d'assistance, en plus du geste tactile existant.
+- **FR-005**: Le recadrage DOIT rester utilisable à la souris et au clavier seul (déplacement, zoom par curseur et par touches plus et moins, validation, annulation), avec des commandes nommées et la position annoncée aux technologies d'assistance, en plus du geste tactile existant. Ces capacités existent déjà, hors les touches de zoom ; elles sont à démontrer par test.
 - **FR-006**: Les pastilles, libellés et textes de ces écrans DOIVENT être identiques en mobile et en desktop ; aucune fonction n'existe dans un seul format.
-- **FR-007**: Chaque écran concerné DOIT passer le contrôle d'accessibilité automatique à 390 px et à 1440 px, en français et, quand l'écran existe en arabe, en arabe.
+- **FR-007**: Chaque écran concerné DOIT passer le contrôle d'accessibilité automatique à 390 px et à 1440 px ; les champs arabes des cartes sont contrôlés avec leur direction.
 - **FR-008**: Les planches `BO-PC-Action` et `BO-PC-Message` DOIVENT être ajoutées à l'artifact des maquettes et à la traçabilité de la spec fonctionnelle (travail de conception, pas de code).
 - **FR-009**: Le contrôle de non-régression de la spec 019 (parcours dans les deux formats, six largeurs) DOIT rester vert après cette spec.
 
@@ -129,14 +129,14 @@ La personne qui conçoit les écrans suivants (actions, messages) dispose, pour 
 ### Measurable Outcomes
 
 - **SC-001**: Un administrateur renseigne les deux numéros de don en moins de 2 minutes sur ordinateur comme au téléphone (mise à jour de la spec 002).
-- **SC-002**: Un membre du bureau ajoute et décrit une photo en moins de 1 minute sur ordinateur comme au téléphone, par glisser-déposer ou par choix de fichier (mise à jour de la spec 003).
+- **SC-002**: Un membre du bureau ajoute et décrit une photo en moins de 2 minutes sur ordinateur comme au téléphone, par glisser-déposer ou par choix de fichier (même seuil que la spec 003, mis à jour pour couvrir l'ordinateur).
 - **SC-003**: 100 % des écrans livrés ont leurs deux planches et passent leurs parcours dans les deux formats.
 - **SC-004**: 0 violation d'accessibilité automatique sur ces écrans à 390 px et à 1440 px ; le recadrage est faisable sans souris ni écran tactile.
 - **SC-005**: 0 information présente dans un format et absente dans l'autre sur ces écrans.
 
 ## Assumptions
 
-- Les trois écrans sans planche desktop propre (lien magique, invitation, mot de passe) reprennent la mise en page de `BO-PC-Connexion` ; si la personne qui conçoit préfère une autre planche, elle la publie avant l'implémentation.
+- Les écrans sans planche desktop propre (lien magique, invitation, mot de passe) reprennent la mise en page de `BO-PC-Connexion`. C'est un écart à la règle « deux maquettes par écran » : il est consigné dans le plan (Complexity Tracking) et doit être validé par la personne qui tient les maquettes avant la fusion ; si elle préfère une autre planche, elle la publie avant l'implémentation.
 - Le sélecteur de média et son recadrage n'ont pas de planche desktop : ils s'insèrent dans les écrans qui les utilisent et leur composition est fixée par les planches de ces écrans ; seule l'interaction (glisser-déposer, souris, clavier) est ajoutée.
 - L'écran « Plus » reste réservé au mobile (redirection vers le tableau de bord à partir de 1024 px, spec 016) : aucune planche desktop n'est attendue.
 - Les données de démonstration des planches (noms, e-mails, téléphones) ne sont pas du contenu ; les valeurs affichées viennent de l'API ou sont des repères `[À CONFIRMER]`.

@@ -42,7 +42,7 @@ Aucun changement d'API, de base ni de dépendance. Décisions et alternatives : 
 | Principe / règle | Verdict | Justification |
 |---|---|---|
 | I. Bilingue à égalité | ✅ | Backoffice en français seul (spec technique §9.2) ; champs arabes des planches (`dir="rtl"`, `lang="ar"`) conservés ; aucune chaîne n'entre dans `site`. |
-| II. Mobile et desktop à égalité | ✅ | Objet de la spec : planches mobile **et** desktop lues, bascule à 1024 px, mêmes textes dans les deux formats, parcours dans les deux formats (spec 019). Écart assumé : pas de planche desktop pour lien magique, invitation, mot de passe, média (reprise de `BO-PC-Connexion`, voir spec Assumptions). |
+| II. Mobile et desktop à égalité | ⚠️ | Objet de la spec : planches mobile **et** desktop lues, bascule à 1024 px, mêmes textes dans les deux formats, parcours dans les deux formats (spec 019). Écart à la règle « chaque écran livré a ses deux maquettes » : pas de planche desktop pour lien magique, invitation, mot de passe ni média ; justifié et à valider ci-dessous (Complexity Tracking). |
 | III. Sobre en données | ✅ | Aucune dépendance, aucun JavaScript supplémentaire de mise en page. |
 | IV. Accessible (WCAG 2.2 AA) | ✅ | Ordre de tabulation = ordre visuel, tableau avec en-têtes de colonne, glisser-déposer avec alternative au bouton, recadrage clavier (2.5.7), axe à 390 et 1440 px. |
 | V. Rien d'inventé | ✅ | Noms, e-mails et téléphones des planches non repris ; repères `[À CONFIRMER]`. |
@@ -96,4 +96,7 @@ docs/design/ , docs/reference/specification-fonctionnelle-cjd.md   # traçabilit
 
 ## Complexity Tracking
 
-Aucune violation à justifier.
+| Écart | Pourquoi c'est nécessaire | Alternative écartée | Validation |
+|---|---|---|---|
+| Écrans lien magique, invitation et mot de passe en desktop sans planche propre : mise en page reprise de `BO-PC-Connexion` | Ces écrans sont des états du même parcours de connexion ; leur donner une autre mise en page romprait la cohérence. Ils existent déjà et la v1.2 interdit de les laisser en colonne mobile étirée. | Attendre trois planches dédiées (bloque la parité sans bénéfice) | **À obtenir** de la personne qui tient l'artifact avant la fusion ; sinon planches à publier avant l'implémentation de T008 et T009 |
+| Sélecteur de média et recadrage : aucune planche desktop propre | Ce sont des composants intégrés à des écrans qui, eux, ont leurs planches ; seule l'interaction change | Planche dédiée (sans objet : pas de mise en page propre) | Idem |

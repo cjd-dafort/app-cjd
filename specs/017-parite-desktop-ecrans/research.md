@@ -7,7 +7,7 @@
 - Texte du panneau : repris des planches (« Le site du club, entre les mains du bureau. », etc.), c'est du libellé d'interface, pas une donnée.
 
 ## R-02 Paramètres : colonnes ≥ lg, sections repliables < lg
-- **Decision** : sous `lg`, comportement actuel (bouton de section avec `aria-expanded`). À partir de `lg`, toutes les sections sont ouvertes et en deux colonnes ; le bouton de section ne replie plus. Obtenu sans JavaScript de mise en page : la section reste dans le DOM, les classes `lg:` imposent l'affichage ouvert et le bouton perd son rôle replié (`lg:pointer-events-none`, indicateur ▾ masqué). Le composant n'expose `aria-expanded` que sous `lg` (lecture de `matchMedia` par un signal).
+- **Decision** : sous `lg`, comportement actuel (bouton de section avec `aria-expanded`). À partir de `lg`, toutes les sections sont ouvertes et en deux colonnes ; le bouton de section ne replie plus. Obtenu sans JavaScript de mise en page : la section reste dans le DOM, les classes `lg:` imposent l'affichage ouvert et le bouton perd son rôle replié (bouton rendu non focusable à `lg` avec `tabindex="-1"`, `lg:pointer-events-none`, indicateur ▾ masqué). Le composant n'expose `aria-expanded` que sous `lg` (lecture de `matchMedia` par un signal).
 - **Rationale** : `aria-expanded="false"` sur une section visible serait faux pour un lecteur d'écran ; il faut donc un signal de viewport pour le seul attribut ARIA, pas pour la mise en page.
 - **Alternatives** : `<details>` (pas de contrôle fin du clavier mobile existant) ; deux balisages distincts (duplication).
 - « Enregistrer » : dans l'en-tête de page à partir de `lg` (bouton lié au formulaire par `form="form-settings"`) ; collant en bas sous `lg` (inchangé). Un seul des deux est visible à la fois.
@@ -30,7 +30,7 @@
 
 ## R-06 Glisser-déposer dans `ui-media-picker`
 - **Constat** : aucun gestionnaire `dragover`/`drop` dans `media-picker.ts` ni `.html` (recherche faite le 2026-10-10).
-- **Decision** : la zone du sélecteur écoute `dragenter`/`dragover` (survol visible, `preventDefault`) et `drop` ; le premier fichier est traité par la **même méthode** que le choix par bouton (mêmes contrôles, mêmes erreurs). Plusieurs fichiers : le premier est retenu avec un message. Un fichier lâché hors zone n'est pas géré par l'application mais l'ouverture par le navigateur est bloquée dans la zone seulement. Alternative clavier = le bouton « Choisir une photo » existant (WCAG 2.5.7).
+- **Decision** : la zone du sélecteur écoute `dragenter`/`dragover` (survol visible, `preventDefault`) et `drop` ; le premier fichier est traité par la **même méthode** que le choix par bouton (mêmes contrôles, mêmes erreurs). Plusieurs fichiers : le premier est retenu avec un message. Tant qu'un sélecteur est affiché, un `dragover` et un `drop` de fichiers sur la fenêtre sont neutralisés (`preventDefault` sur `window`) pour que le navigateur n'ouvre pas le fichier à la place de l'application ; le gestionnaire est retiré avec le composant (aucun effet sur les écrans sans sélecteur). Alternative clavier = le bouton « Choisir une photo » existant (WCAG 2.5.7).
 - **Alternatives** : zone de dépôt sur toute la page (risque de dépôts involontaires) ; bibliothèque tierce (interdit sans justification).
 
 ## R-07 Recadrage : déjà accessible à la souris et au clavier

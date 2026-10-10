@@ -24,4 +24,12 @@
 - Événements : `dragenter`, `dragover` (survol, `preventDefault`), `dragleave`, `drop`.
 - Sortie : même `output` que le choix par bouton ; aucun nouvel `input()` obligatoire.
 - Refus : fichier non image, trop lourd, ou plusieurs fichiers → message existant ou « Un seul fichier à la fois : le premier est utilisé. »
+- Garde de page : tant que le composant existe, `dragover` et `drop` de fichiers sur `window` sont neutralisés hors de la zone ; retrait à la destruction.
 - Accessibilité : la zone ne remplace jamais le bouton ; elle porte `aria-describedby` vers l'aide (« Glissez une image ici ou choisissez un fichier »).
+
+## Liste de contrôle de la comparaison visuelle (T011, T017)
+Cocher pour chaque écran, à 1440 px et à 390 px, contre la planche :
+- Connexion : panneau d'accroche de 560 px à gauche, formulaire de 440 px centré, logo, accroche, mention de réservation ; « Mot de passe oublié ? » sur la ligne de l'étiquette (desktop).
+- Paramètres : titre, pastille « N champs à compléter » et « Enregistrer » dans l'en-tête ; quatre cartes en deux colonnes ; carte « Dons par mobile » en bordure d'avertissement quand incomplète ; section Utilisateurs pleine largeur.
+- Utilisateurs : colonnes Personne, Rôle, Connexion, Dernière activité, action ; pied des trois rôles sur trois colonnes.
+- Tous : mêmes textes et mêmes pastilles qu'en mobile ; contenu non étiré à 1920 px (largeur maximale) ; aucune donnée de démonstration (noms, e-mails, téléphones).
