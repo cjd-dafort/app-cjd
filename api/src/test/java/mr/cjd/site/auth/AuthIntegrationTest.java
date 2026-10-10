@@ -87,6 +87,11 @@ public abstract class AuthIntegrationTest {
                         + " intro_fr = null, intro_ar = null, button1_fr = null, button1_ar = null, button2_fr = null,"
                         + " button2_ar = null, photo_id = null, draft = null, status = 'DRAFT', version = 0,"
                         + " updated_by = null, updated_at = null, published_by = null, published_at = null where id = 1");
+        // SPEC 005 : le constat (ligne unique) référence users ; on le remet à l'état initial.
+        jdbc.update(
+                "update findings set title_fr = null, title_ar = null, explanation_fr = null, explanation_ar = null,"
+                        + " key_figures = '[]'::jsonb, exam_results = '[]'::jsonb, draft = null, status = 'DRAFT', version = 0,"
+                        + " updated_by = null, updated_at = null, published_by = null, published_at = null where id = 1");
         // SPEC 003 : media.televerse_par et updated_by référencent utilisateur.
         jdbc.update("delete from media");
         // La base est remise à zéro hors de l'application : le cache public ne le sait pas, on le vide ici.

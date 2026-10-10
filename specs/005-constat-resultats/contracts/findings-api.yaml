@@ -154,11 +154,14 @@ components:
         keyFigures: { type: array, maxItems: 2, items: { $ref: '#/components/schemas/KeyFigure' } }
         examResults: { type: array, maxItems: 8, items: { $ref: '#/components/schemas/ExamResult' } }
     FindingsInput:
-      allOf:
-        - { $ref: '#/components/schemas/FindingsContent' }
-        - type: object
-          required: [version]
-          properties: { version: { type: integer } }
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer }
+        title: { $ref: '#/components/schemas/BilingualText' }
+        explanation: { $ref: '#/components/schemas/BilingualText' }
+        keyFigures: { type: array, maxItems: 2, items: { $ref: '#/components/schemas/KeyFigure' } }
+        examResults: { type: array, maxItems: 8, items: { $ref: '#/components/schemas/ExamResult' } }
     FindingsAdmin:
       type: object
       required: [version, status, working, emptyArFields, toConfirmCount]
@@ -205,6 +208,7 @@ components:
         title: { type: string }
         status: { type: integer }
         detail: { type: string }
+        instance: { type: string }
         errors:
           type: array
           items:
