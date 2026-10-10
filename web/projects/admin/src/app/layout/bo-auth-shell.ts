@@ -17,6 +17,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
     >
       <aside
         data-testid="auth-panel"
+        aria-label="Présentation du backoffice"
         class="relative bg-navy px-6 pb-9 pt-10 lg:flex lg:flex-col lg:justify-between lg:overflow-hidden lg:p-14"
       >
         <!-- Décor : petits carrés de la charte (maquettes), sans valeur pour les lecteurs d'écran. -->

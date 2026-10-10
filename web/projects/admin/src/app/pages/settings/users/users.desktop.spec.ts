@@ -39,6 +39,8 @@ const invited: User = {
   lastActivity: null,
 };
 
+let resizeScreen: (matches: boolean) => void = () => undefined;
+
 function simulateScreen(wide: boolean) {
   const listeners = new Set<(e: { matches: boolean }) => void>();
   const query = {
@@ -48,6 +50,10 @@ function simulateScreen(wide: boolean) {
     removeEventListener: (_: string, l: (e: { matches: boolean }) => void) => listeners.delete(l),
   };
   vi.stubGlobal('matchMedia', () => query);
+  resizeScreen = (matches: boolean) => {
+    query.matches = matches;
+    listeners.forEach((l) => l({ matches }));
+  };
 }
 
 describe('Utilisateurs : mise en page desktop', () => {
@@ -135,6 +141,26 @@ describe('Utilisateurs : mise en page desktop', () => {
     await open(false);
     expect(page.querySelector('table')).toBeNull();
     expect(page.querySelectorAll('li')).toHaveLength(3);
+  });
+
+  it('suit le redimensionnement : tableau, liste, tableau, avec la ligne ouverte conservée', async () => {
+    await open(true);
+    page.querySelector<HTMLButtonElement>('#line-u2')!.click();
+    await wait();
+    expect(page.querySelector('#actions-u2')).not.toBeNull();
+
+    resizeScreen(false);
+    await wait();
+    expect(page.querySelector('table')).toBeNull();
+    expect(page.querySelectorAll('li')).toHaveLength(3);
+    expect(page.querySelector('#actions-u2')).not.toBeNull(); // même ligne ouverte en liste
+    expect(page.querySelector('#line-u2')!.getAttribute('aria-expanded')).toBe('true');
+
+    resizeScreen(true);
+    await wait();
+    expect(page.querySelector('table')).not.toBeNull();
+    expect(page.querySelector('ul')).toBeNull();
+    expect(page.querySelector('#actions-u2')).not.toBeNull();
   });
 
   it('est accessible (axe) en tableau', async () => {

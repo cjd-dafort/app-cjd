@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+# Droits minimaux du jeton : la CI ne fait que lire le dépôt.
+permissions:
+  contents: read
+
 jobs:
   api:
     runs-on: ubuntu-latest

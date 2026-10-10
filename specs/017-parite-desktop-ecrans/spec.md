@@ -17,7 +17,8 @@ Source de vérité : l'artifact des maquettes (lu le 2026-10-10). Chaque écran 
 | Connexion (lien ou mot de passe, état « lien envoyé ») | `BO-Mobile-Connexion` | `BO-PC-Connexion` |
 | Paramètres du site et Utilisateurs | `BO-Mobile-Parametres` | `BO-PC-Parametres` (section `#utilisateurs`) |
 | Plus | `BO-Mobile-Plus` | sans objet : redirige vers le tableau de bord (spec 016) |
-| Lien magique, invitation, mot de passe | à rapprocher de `BO-Mobile-Connexion` | **aucune planche** : reprend la mise en page de `BO-PC-Connexion` (voir Assumptions) |
+| Lien magique et invitation (page hors coque) | à rapprocher de `BO-Mobile-Connexion` | **aucune planche** : reprend la mise en page de `BO-PC-Connexion` (voir Assumptions) |
+| Mon mot de passe (page protégée, dans la coque) | — | **aucune planche** : carte centrée dans la coque, comme les autres pages protégées (voir Assumptions) |
 | Sélecteur de média et recadrage | — | **aucune planche** (voir Assumptions) |
 | Actions (détail), Message (détail) | `BO-Mobile-Action`, `BO-Mobile-Message` | **aucune planche** `BO-PC-Action` / `BO-PC-Message` (à fournir avant les specs 006 et 009) |
 
@@ -33,13 +34,13 @@ Un membre du bureau ouvre le backoffice sur ordinateur et se connecte (lien par 
 
 **Why this priority**: la connexion est la porte d'entrée de tout le backoffice ; une demande de lien sur ordinateur suivie d'une ouverture au téléphone est un cas courant (spec 001).
 
-**Independent Test**: à 1440 px, parcourir connexion par lien, état « Vérifiez votre boîte e-mail », ouverture du lien, connexion par mot de passe, mot de passe oublié ; comparer à `BO-PC-Connexion`.
+**Independent Test**: à 1440 px, parcourir connexion par lien, état « Vérifiez votre boîte e-mail », ouverture du lien, connexion par mot de passe, mot de passe oublié ; comparer à `BO-PC-Connexion`. Puis, une fois connecté, ouvrir « Mon mot de passe » et le comparer aux autres pages protégées.
 
 **Acceptance Scenarios**:
 
 1. **Given** un écran de 1024 px ou plus, **When** j'ouvre la connexion, **Then** je vois le panneau d'accroche à gauche et le formulaire à droite comme sur la maquette desktop ; en dessous de 1024 px, la mise en page mobile s'affiche.
 2. **Given** l'écran de connexion desktop, **When** je demande un lien puis que je bascule en mot de passe, **Then** les trois états (lien, lien envoyé, mot de passe) s'affichent comme sur la maquette, avec le même texte que sur mobile.
-3. **Given** les pages d'ouverture du lien magique, d'invitation et de changement de mot de passe, **When** je les ouvre à 1440 px, **Then** elles reprennent la mise en page de la connexion desktop, sans écran « étiré » du mobile.
+3. **Given** les pages d'ouverture du lien magique et d'invitation (hors coque), **When** je les ouvre à 1440 px, **Then** elles reprennent la mise en page de la connexion desktop, sans écran « étiré » du mobile ; **Given** l'écran « Mon mot de passe » (dans la coque), **When** je l'ouvre à 1440 px, **Then** son formulaire est dans une carte centrée à côté du menu latéral, avec le même contenu qu'au téléphone.
 4. **Given** l'usage du clavier seul, **When** je parcours ces écrans, **Then** l'ordre de tabulation suit l'ordre visuel et le focus reste visible.
 
 ---
@@ -108,7 +109,7 @@ La personne qui conçoit les écrans suivants (actions, messages) dispose, pour 
 
 ### Functional Requirements
 
-- **FR-001**: Les écrans de connexion, d'ouverture de lien magique, d'invitation et de changement de mot de passe DOIVENT avoir une mise en page desktop conforme à `BO-PC-Connexion` à partir de 1024 px, et la mise en page mobile en dessous.
+- **FR-001**: Les écrans de connexion, d'ouverture de lien magique et d'invitation DOIVENT avoir une mise en page desktop conforme à `BO-PC-Connexion` à partir de 1024 px, et la mise en page mobile en dessous ; l'écran « Mon mot de passe », situé dans la coque, DOIT présenter son formulaire dans une carte centrée à partir de 1024 px.
 - **FR-002**: L'écran Paramètres du site DOIT avoir une mise en page desktop conforme à `BO-PC-Parametres` à partir de 1024 px (cartes en deux colonnes, sans sections repliées, titre, pastille et « Enregistrer » dans l'en-tête de page), et conserver le comportement mobile en dessous.
 - **FR-003**: La liste des utilisateurs DOIT s'afficher en tableau à partir de 1024 px (personne et e-mail, rôle, connexion, dernière activité, action) avec le rappel des trois rôles, et en cartes ou liste compacte en dessous.
 - **FR-004**: Le sélecteur de média DOIT accepter le glisser-déposer d'un fichier sur sa zone, avec les mêmes contrôles et messages que le choix par bouton.
@@ -136,7 +137,8 @@ La personne qui conçoit les écrans suivants (actions, messages) dispose, pour 
 
 ## Assumptions
 
-- Les écrans sans planche desktop propre (lien magique, invitation, mot de passe) reprennent la mise en page de `BO-PC-Connexion`. C'est un écart à la règle « deux maquettes par écran » : il est consigné dans le plan (Complexity Tracking) et doit être validé par la personne qui tient les maquettes avant la fusion ; si elle préfère une autre planche, elle la publie avant l'implémentation.
+- Les écrans sans planche desktop propre reprennent : pour le lien magique et l'invitation (hors coque), la mise en page de `BO-PC-Connexion` ; pour « Mon mot de passe » (dans la coque), une carte centrée comme les autres pages protégées. C'est un écart à la règle « deux maquettes par écran » : il est consigné dans le plan (Complexity Tracking) et doit être validé par la personne qui tient les maquettes avant la fusion ; si elle préfère une autre planche, elle la publie avant l'implémentation.
+- Exceptions assumées à l'égalité des textes (SC-005) : l'aide « Glissez une image ici ou choisissez un fichier. » n'existe qu'à partir de 1024 px (le glisser-déposer est un geste de souris, le bouton reste la voie commune) ; le texte du panneau d'accroche de la connexion desktop est propre à la planche desktop (l'en-tête mobile affiche son propre texte).
 - Le sélecteur de média et son recadrage n'ont pas de planche desktop : ils s'insèrent dans les écrans qui les utilisent et leur composition est fixée par les planches de ces écrans ; seule l'interaction (glisser-déposer, souris, clavier) est ajoutée.
 - L'écran « Plus » reste réservé au mobile (redirection vers le tableau de bord à partir de 1024 px, spec 016) : aucune planche desktop n'est attendue.
 - Les données de démonstration des planches (noms, e-mails, téléphones) ne sont pas du contenu ; les valeurs affichées viennent de l'API ou sont des repères `[À CONFIRMER]`.

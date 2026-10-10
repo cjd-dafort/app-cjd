@@ -3,7 +3,7 @@
 
   <div
     class="relative w-full overflow-hidden rounded-(--radius-carte) border bg-white"
-    [class]="classRatio() + (dragging() ? ' border-gold border-2' : ' border-line')"
+    [class]="classRatio() + (dragging() ? ' border-gold ring-2 ring-gold' : ' border-line')"
     data-testid="dropzone"
     [attr.data-dragging]="dragging()"
     [attr.aria-describedby]="idBase() + '-help'"
@@ -97,9 +97,12 @@
     }
   </p>
 
-  @if (notice(); as text) {
-    <p class="text-sm text-gray" role="status">{{ text }}</p>
-  }
+  <!-- Région annoncée présente en permanence : seul son contenu change. -->
+  <div role="status" class="empty:hidden">
+    @if (notice(); as text) {
+      <p class="text-sm text-gray">{{ text }}</p>
+    }
+  </div>
 
   @if (error(); as text) {
     <div class="flex flex-wrap items-center gap-3 text-sm text-error" role="alert">

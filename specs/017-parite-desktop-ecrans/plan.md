@@ -84,7 +84,7 @@ web/projects/
 │   └── pages/
 │       ├── login/login.html|ts         # utilise bo-auth-shell
 │       ├── link/link.html|ts           # idem
-│       ├── password/password.html|ts   # idem
+│       ├── password/password.html|ts   # carte centrée à ≥ lg (reste dans la coque)
 │       └── settings/
 │           ├── settings.html|ts        # cartes en 2 colonnes ≥ lg, en-tête avec « Enregistrer »
 │           └── users/users.html|ts     # tableau ≥ lg, liste < lg
@@ -98,5 +98,8 @@ docs/design/ , docs/reference/specification-fonctionnelle-cjd.md   # traçabilit
 
 | Écart | Pourquoi c'est nécessaire | Alternative écartée | Validation |
 |---|---|---|---|
-| Écrans lien magique, invitation et mot de passe en desktop sans planche propre : mise en page reprise de `BO-PC-Connexion` | Ces écrans sont des états du même parcours de connexion ; leur donner une autre mise en page romprait la cohérence. Ils existent déjà et la v1.2 interdit de les laisser en colonne mobile étirée. | Attendre trois planches dédiées (bloque la parité sans bénéfice) | **À obtenir** de la personne qui tient l'artifact avant la fusion ; sinon planches à publier avant l'implémentation de T008 et T009 |
+| Écrans lien magique et invitation (hors coque) sans planche propre : mise en page reprise de `BO-PC-Connexion` ; « Mon mot de passe » (dans la coque) : carte centrée | Ces écrans sont des états du parcours de connexion ou des pages protégées ; leur donner une autre mise en page romprait la cohérence. Ils existent déjà et la v1.2 interdit de les laisser en colonne mobile étirée. | Attendre trois planches dédiées (bloque la parité sans bénéfice) | **À obtenir** de la personne qui tient l'artifact avant la fusion ; sinon planches à publier avant l'implémentation de T008 et T009 |
 | Sélecteur de média et recadrage : aucune planche desktop propre | Ce sont des composants intégrés à des écrans qui, eux, ont leurs planches ; seule l'interaction change | Planche dédiée (sans objet : pas de mise en page propre) | Idem |
+
+## Ajout en cours de route : CSS du site public
+`web/projects/site/src/styles.css` : `@source not "../../admin";`. Tailwind scannait aussi les sources du backoffice, ce qui gonflait le CSS du site (30 → 18,8 Ko) et a fait passer le LCP mobile au-dessus de 2,5 s après US1 et US2. Voir `research.md` (T029).

@@ -44,6 +44,20 @@ Captures Playwright à 1440 px et 390 px comparées à `BO-PC-Parametres` (copie
 ### Hors périmètre, constaté
 - Menu latéral (spec 016) : la pastille « 15 à compléter » de « Paramètres du site » est rognée à 264 px quand l'entrée est active.
 
-## Exécutions
-- `ng test admin` : 208 tests verts ; `ng test ui` : 106 verts.
-- `playwright test magic-link invitation navigation` : 20 réussis, 6 ignorés (par format).
+## Revues T030 (2026-10-10, sous-agents `revue-spec`, `revue-a11y-rtl`, `revue-securite`)
+
+### Corrigé après revue
+- **Sécurité** : aucun bloquant. `permissions: contents: read` ajouté à la CI.
+- **Accessibilité** : tableau nommé (`aria-labelledby`), bouton de section sans effet en desktop (`toggle()` ne replie plus), liseré de survol en anneau (pas de décalage), région d'annonce persistante pour le message « un seul fichier », `aside` nommé, `min-w-0` sur les champs de la grille, cible de « Mot de passe oublié ? » portée à 32 px.
+- **Conformité** : spec, plan et tâches alignés sur la décision R-03 (« Mon mot de passe » dans la coque, carte centrée) ; tests ajoutés (page de lien, « Mon mot de passe », redimensionnement de la liste des utilisateurs, durée du glisser-déposer) ; couverture réelle des tâches T007 à T023 reformulée dans `tasks.md` ; exceptions SC-005 consignées dans la spec ; correctif CSS du site tracé (T032).
+
+### Écarts conservés, à valider (T031)
+- Utilisateurs en page séparée, logo en champ fichier, ordre des cartes, étiquettes de rôle, libellé de bascule, phrases ajoutées au mobile : voir sections US1 et US2.
+- « Trésorier » dans le rappel des rôles : conforme à la planche v1.2 de l'artifact (trois rôles) et à la spec 013 ; la copie locale `docs/design/ecrans/` n'en montre que deux (en retard).
+- Verrou pendant une conversion HEIC (second dépôt concurrent) : même comportement que le bouton, sans enjeu de sécurité ; non traité ici.
+- Flèches `→` et `←` figées (« Utilisateurs », « Retour ») non inversées en RTL : antérieures à la spec, backoffice en français seul.
+
+## Exécutions finales (état commité)
+- `npm run build` vert ; `npm test` : 63 (site) + 209 (admin) + 106 (ui) verts.
+- `npx playwright test` (deux formats, site, balayage 360–1920 px) : **61 réussis, 7 ignorés par format, 0 échec**.
+- `npm run lighthouse` : seuils tenus (poids 354 Ko, LCP mobile 2 458 à 2 467 ms, desktop ≈ 530 ms, accessibilité 1,00).

@@ -106,7 +106,7 @@
             >
               @for (p of g.settings; track p.key) {
                 @if (p.type === 'IMAGE') {
-                  <div class="flex flex-col gap-1.5 lg:col-span-2">
+                  <div class="flex min-w-0 flex-col gap-1.5 lg:col-span-2">
                     <label for="field-logo" class="font-medium text-gray">{{
                       text(p.key).label
                     }}</label>
@@ -152,7 +152,7 @@
                   </div>
                 } @else {
                   <div
-                    class="flex flex-col gap-1.5"
+                    class="flex min-w-0 flex-col gap-1.5"
                     [class.lg:col-span-1]="text(p.key).half"
                     [class.lg:col-span-2]="!text(p.key).half"
                   >

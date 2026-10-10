@@ -131,6 +131,9 @@ export class Settings implements OnInit {
   }
 
   toggle(group: SettingGroup): void {
+    if (this.wide()) {
+      return; // desktop : sections toujours ouvertes, rien à replier (aussi pour un lecteur d'écran)
+    }
     this.collapsed.update((current) => {
       const next = new Set(current);
       if (!next.delete(group)) {

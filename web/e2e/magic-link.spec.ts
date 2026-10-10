@@ -7,6 +7,7 @@ import {
   cleanAccounts,
   verifyAccessibility,
   openAccountMenu,
+  signIn,
 } from './support';
 
 /**
@@ -136,4 +137,44 @@ test('à 1920 px, le formulaire de connexion garde une largeur lisible', async (
   expect(form!.width).toBeLessThanOrEqual(440);
   const panel = await page.getByTestId('auth-panel').boundingBox();
   expect(Math.round(panel!.width)).toBe(560);
+});
+
+test('la page d’ouverture du lien suit la planche du format (lien invalide)', async ({
+  page,
+}, testInfo) => {
+  const desktop = testInfo.project.name === 'desktop';
+  await page.goto('/admin/login/link/jeton-invalide-de-test');
+  await expect(
+    page.getByRole('heading', { name: 'Lien expiré ou déjà utilisé', level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Demander un nouveau lien' })).toBeVisible();
+  const tagline = page.getByText('Le site du club, entre les mains du bureau.');
+  if (desktop) {
+    await expect(tagline).toBeVisible();
+    expect(Math.round((await page.getByTestId('auth-panel').boundingBox())!.width)).toBe(560);
+  } else {
+    await expect(tagline).toBeHidden();
+  }
+  await verifyAccessibility(page, `lien invalide (${testInfo.project.name})`);
+});
+
+test('« Mon mot de passe » : carte centrée dans la coque en desktop, même contenu en mobile', async ({
+  page,
+  request,
+}, testInfo) => {
+  const desktop = testInfo.project.name === 'desktop';
+  await signIn(page, request, 'ADMIN');
+  await page.goto('/admin/password');
+  await expect(page.getByRole('heading', { name: 'Votre mot de passe', level: 1 })).toBeVisible();
+  await expect(page.getByLabel('Nouveau mot de passe')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enregistrer le mot de passe' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Plus tard' })).toBeVisible();
+  const card = (await page.locator('main').boundingBox())!;
+  if (desktop) {
+    await expect(page.getByRole('navigation', { name: 'Menu du backoffice' })).toBeVisible();
+    expect(card.width).toBeLessThanOrEqual(448);
+    // Centrée dans la zone de contenu, à droite du menu latéral de 264 px.
+    expect(card.x).toBeGreaterThan(264);
+  }
+  await verifyAccessibility(page, `mot de passe (${testInfo.project.name})`);
 });

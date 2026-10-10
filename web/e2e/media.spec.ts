@@ -202,6 +202,7 @@ test('spec 017 : glisser-déposer une image dans le sélecteur, refus d’un fau
   request,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'le glisser-déposer est un geste de souris');
+  const start = Date.now();
   const page = await connectEditor(browser, request);
   await page.goto('/admin/trial-media');
   const section = page.locator('[data-slot="ACTION"]');
@@ -234,6 +235,8 @@ test('spec 017 : glisser-déposer une image dans le sélecteur, refus d’un fau
   });
   await expect(zone).toHaveAttribute('data-dragging', 'false');
   await verifyAccessibility(page, 'essai des médias, photo déposée');
+  // SC-002 : ajouter une photo par glisser-déposer tient largement dans les 2 minutes.
+  expect(Date.now() - start).toBeLessThan(2 * 60 * 1000);
 });
 
 test('spec 017 : recadrer la photo au clavier seul (flèches, + et −, validation)', async ({
@@ -243,13 +246,11 @@ test('spec 017 : recadrer la photo au clavier seul (flèches, + et −, validati
   const page = await connectEditor(browser, request);
   await page.goto('/admin/trial-media');
   const section = page.locator('[data-slot="ACTION"]');
-  await section
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'IMG_0003.jpg',
-      mimeType: 'image/jpeg',
-      buffer: await photoDePhone(page),
-    });
+  await section.locator('input[type=file]').setInputFiles({
+    name: 'IMG_0003.jpg',
+    mimeType: 'image/jpeg',
+    buffer: await photoDePhone(page),
+  });
   await expect(section.getByLabel('Description de la photo (français)')).toBeVisible({
     timeout: 60_000,
   });
