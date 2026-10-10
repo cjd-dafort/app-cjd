@@ -118,7 +118,7 @@ français de `plan-input.md`.
 ## R-11 — Journal, cache, concurrence
 
 - Journal : `ActivityPerformed(actor, "findings.saved" | "findings.published", "FINDINGS", "1", libellé, instant)` ;
-  libellés « Constat et résultats : version de travail enregistrée » / « … : publiée », sans contenu.
+  libellés « Constat et résultats : version de travail enregistrée » / « Constat et résultats : publiés », sans contenu.
 - Cache : `findings-public` (Caffeine, une entrée par langue), vidé **après** validation de la transaction de
   publication (`PublishedFindings`, `@TransactionalEventListener(AFTER_COMMIT)`) ; 30 s de `Cache-Control` public,
   jamais pour un aperçu. Publication visible en < 60 s (même calcul que la 004).
