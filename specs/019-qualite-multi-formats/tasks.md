@@ -78,7 +78,7 @@ description: "Tâches de la SPEC 019 — Qualité multi-formats"
 
 **Independent Test**: `npm run build && npm run lighthouse` → rapports mobile et desktop, sortie ≠ 0 si seuil non tenu.
 
-- [X] T018 [P] [US4] Créer `web/lighthouserc.mobile.json` : profil « mobile 4G lente », `startServerCommand` = `npm run serve:ssr:site` (après `npm run build`, API publique joignable) avec attente du port 4200, URLs `/fr`, `/ar` et `/admin/connexion` (servie par `start:admin` ou le build admin), 3 exécutions (médiane), assertions de `contracts/quality-gates.md` (LCP ≤ 2500 ms, `total-byte-weight` ≤ 1 048 576, accessibilité ≥ 0,95 ; perf ≥ 0,9 et SEO ≥ 0,95 sur le site)
+- [X] T018 [P] [US4] Créer `web/lighthouserc.mobile.json` : profil « mobile 4G lente », `startServerCommand` = `npm run serve:ssr:site` (après `npm run build`, API publique joignable) avec attente du port 4200, URLs `/fr`, `/ar` et `/admin/connexion` (servie par `start:admin` ou le build admin), 3 exécutions (médiane), assertions de `contracts/quality-gates.md` (LCP ≤ 2500 ms, `total-byte-weight` ≤ 1 048 576, accessibilité ≥ 0,95 ; perf ≥ 0,9 et SEO ≥ 0,95 sur le site) **Écart assumé** : `/admin/connexion` non mesuré (aucun serveur statique du backoffice avant la spec 012) ; mesuré seulement `/fr` et `/ar`.
 - [X] T019 [P] [US4] Créer `web/lighthouserc.desktop.json` : préréglage `desktop`, mêmes URLs, mêmes seuils
 - [X] T020 [US4] Exécuter `npm run lighthouse`, consigner les valeurs mesurées dans `research.md` (section « Mesures de référence ») ; remplacer la note « Lighthouse à rejouer » de `specs/004-page-accueil/tasks.md` (T066) et `checklists/revues.md` par ces mesures
 
@@ -86,12 +86,12 @@ description: "Tâches de la SPEC 019 — Qualité multi-formats"
 
 ## Phase 7: Polish & transverse
 
-- [X] T021 Ajouter à `.github/workflows/ci.yml` un job `e2e` (services PostgreSQL et Mailpit, API en tâche de fond, `start:admin` et `start:site`, `npx playwright install --with-deps chromium`, `npm run e2e`) avec rapport Playwright en artefact (FR-006, R-06)
-- [X] T022 Ajouter à `.github/workflows/ci.yml` un job `lighthouse` (PostgreSQL + API pour l'API publique, build du site et du backoffice, `npm run lighthouse`) avec les rapports en artefact
+- [X] T021 Ajouter à `.github/workflows/ci.yml` un job `e2e` (services PostgreSQL et Mailpit, API en tâche de fond, `start:admin` et `start:site`, `npx playwright install --with-deps chromium`, `npm run e2e`) avec rapport Playwright en artefact (FR-006, R-06) **Non exécuté en CI à ce jour** : à valider à la première pull request.
+- [X] T022 Ajouter à `.github/workflows/ci.yml` un job `lighthouse` (PostgreSQL + API pour l'API publique, build du site et du backoffice, `npm run lighthouse`) avec les rapports en artefact **Non exécuté en CI à ce jour** : à valider à la première pull request.
 - [X] T023 [P] Mettre à jour `web/README.md` : commande unique, formats, largeurs balayées, variables `E2E_*`, cas des ports occupés (FR-008)
 - [X] T024 [P] Mettre à jour `web/CLAUDE.md` (commandes `npm run e2e`, `npm run lighthouse`) et la ligne « II » du Constitution Check de `specs/019-qualite-multi-formats/plan.md` si l'écart est résolu
 - [X] T025 Dérouler `quickstart.md` de bout en bout ; vérifier FR-007 (arrêter l'API, constater le message de `global-setup`) ; relever la durée de `npm run e2e` et la confronter à SC-004 (< 15 min en CI) ; `cd web && npm run build && npm test` verts
-- [ ] T026 Lancer `revue-spec` et `revue-a11y-rtl` sur le diff, consigner dans `specs/019-qualite-multi-formats/checklists/revues.md`
+- [X] T026 Lancer `revue-spec` et `revue-a11y-rtl` sur le diff, consigner dans `specs/019-qualite-multi-formats/checklists/revues.md`
 
 ## Dépendances
 

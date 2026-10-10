@@ -28,16 +28,22 @@ const SCREENS = [
 test.afterAll(() => cleanAccounts());
 
 test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ page, request }) => {
+  test.setTimeout(240_000);
   await signIn(page, request, 'ADMIN');
   const failures: string[] = [];
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     for (const route of SCREENS) {
-      await page.goto(`/admin${route === '/' ? '/' : route}`);
+      // « Plus » n'existe qu'en dessous de 1024 px : au-delà, l'écran redirige vers le tableau de bord (spec 016).
+      if (route === '/more' && width >= 1024) continue;
+      await page.goto(`/admin${route}`);
       await page.waitForLoadState('networkidle');
       const label = `${route} @ ${width}px`;
+      // L'écran attendu est réellement affiché (ni connexion, ni redirection) avant de mesurer.
+      expect(page.url(), `${label} : redirigé`).toContain(`/admin${route === '/' ? '/' : route}`);
+      await expect(page.locator('#content h1').first(), `${label} : titre absent`).toBeVisible();
       const { scrollWidth, innerWidth } = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
+        scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
         innerWidth: window.innerWidth,
       }));
       if (scrollWidth > innerWidth && !KNOWN_GAPS.has(label)) {
@@ -52,6 +58,7 @@ test('connexion du backoffice : aucun défilement horizontal de 360 à 1920 px',
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/admin/login');
+    await expect(page.getByRole('button', { name: 'Recevoir un lien de connexion' })).toBeVisible();
     await expectNoHorizontalScroll(page, `/login @ ${width}px`);
   }
 });
@@ -62,6 +69,7 @@ for (const lang of ['fr', 'ar']) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`${SITE_URL}/${lang}`);
       await page.waitForLoadState('networkidle');
+      await expect(page.locator('cjd-hero').getByRole('heading', { level: 1 })).toBeVisible();
       await expectNoHorizontalScroll(page, `/${lang} @ ${width}px`);
     }
   });

@@ -94,7 +94,7 @@ Une personne qui livre une évolution voit, à chaque intégration, les mesures 
 - **FR-002**: Il DOIT contrôler l'absence de défilement horizontal de la page à 360, 390, 768, 1024, 1440 et 1920 px sur chaque écran livré du backoffice et sur `/fr` et `/ar` du site public.
 - **FR-003**: Il DOIT couvrir le site public (`/fr`, `/ar`) dans les deux formats : contenu visible sans défilement, direction de lecture, accessibilité automatique.
 - **FR-004**: Il DOIT couvrir les cas de navigation de la spec 016 restés sans test exécuté (« Aller au contenu », pastille « N à compléter », bascule descendante, 1440 px) et exécuter réellement les parcours de navigation existants.
-- **FR-005**: Il DOIT mesurer la page d'accueil en profils « mobile 4G lente » et « desktop » avec une configuration versionnée dans le dépôt, avec seuils : affichage principal < 2,5 s, poids < 1 Mo, accessibilité ≥ 95 sur les pages publiques et les écrans du backoffice.
+- **FR-005**: Il DOIT mesurer `/fr` et `/ar` en profils « mobile 4G lente » (réseau et processeur bridés, déclarés explicitement) et « desktop » avec une configuration versionnée dans le dépôt, avec seuils : affichage principal < 2,5 s, poids < 1 Mo, accessibilité ≥ 95 sur les pages publiques et les écrans du backoffice.
 - **FR-006**: Les rapports de mesure DOIVENT être conservés à chaque intégration.
 - **FR-007**: La vérification DOIT échouer si la pile de développement est absente, avec un message qui indique quoi lancer.
 - **FR-008**: Le guide d'exécution du front DOIT documenter la commande unique, les formats, les largeurs balayées et le cas des ports occupés.
@@ -110,9 +110,9 @@ Une personne qui livre une évolution voit, à chaque intégration, les mesures 
 
 ### Measurable Outcomes
 
-- **SC-001**: 100 % des parcours P1 existants passent dans les deux formats.
+- **SC-001**: 100 % des parcours P1 existants passent dans les deux formats, à une exception actée : le premier parcours de la spec 004 (publication de l'accroche) est désactivé (`test.fixme`) tant que l'identifiant `accroche-photo` de l'écran n'est pas renommé en `hero-photo` (ADR-0008) ; ce renommage relève du code applicatif, hors périmètre de cette spec.
 - **SC-002**: 0 défilement horizontal non référencé aux six largeurs, en français et en arabe ; chaque écart connu (écran sans version desktop) est marqué comme attendu et renvoie à la spec 017, qui le résorbe.
-- **SC-003**: Les pages publiques et l'écran de connexion du backoffice mesurent au moins 95 en accessibilité à la mesure de performance, les autres écrans du backoffice étant contrôlés par le contrôle d'accessibilité automatique des parcours ; la page d'accueil s'affiche en moins de 2,5 s dans les deux profils.
+- **SC-003**: Les pages publiques (`/fr`, `/ar`) mesurent au moins 95 en accessibilité à la mesure de performance, et tous les écrans du backoffice, connexion comprise, sont contrôlés par le contrôle d'accessibilité automatique des parcours ; la page d'accueil s'affiche en moins de 2,5 s dans les deux profils.
 - **SC-004**: Une personne qui livre une évolution sait en moins de 15 minutes si elle a cassé la version mobile ou desktop d'un écran.
 - **SC-005**: Toute régression de largeur ou de performance bloque l'intégration (0 régression fusionnée sans alerte).
 

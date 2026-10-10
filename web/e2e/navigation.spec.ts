@@ -11,7 +11,10 @@ import {
 /**
  * SPEC 016 — Coque du backoffice : connexion par lien, navigation au téléphone (barre d'onglets → « Plus » →
  * « Paramètres du site »), navigation sur ordinateur (menu latéral), rôles et déconnexion. Les deux projets Playwright
- * (390 px et 1280 px) servent de largeurs de référence ; chaque parcours ne s'exécute qu'à la largeur qui le concerne.
+ * (390 px et 1440 px) servent de largeurs de référence ; chaque parcours ne s'exécute qu'à la largeur qui le concerne.
+ * Limites volontaires : « téléphone » (barre d'onglets, « Plus »), « ordinateur » (menu latéral) et les bascules ne
+ * s'exécutent que dans le projet concerné (`test.skip` par format) ; la pastille, « Aller au contenu » et le contrôle
+ * des rôles tournent dans les deux.
  */
 test.afterAll(() => cleanAccounts());
 
@@ -182,9 +185,11 @@ test('la bascule 1440 → 1023 px conserve la page courante', async ({ page, req
   test.skip(testInfo.project.name !== 'desktop', 'redimensionnement');
   await connect(page, request, 'ADMIN');
   await page.goto('/admin/settings');
+  await page.getByLabel('Numéro Bankily').fill('4455');
   await page.setViewportSize({ width: 1023, height: 800 });
   await expect(page.getByRole('navigation', { name: 'Navigation du backoffice' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Menu du backoffice' })).toBeHidden();
+  await expect(page.getByLabel('Numéro Bankily')).toHaveValue('4455');
   await expect(page).toHaveURL(/\/admin\/settings$/);
   await expect(page.getByRole('heading', { name: 'Paramètres du site' })).toBeVisible();
 });

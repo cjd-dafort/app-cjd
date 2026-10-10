@@ -216,8 +216,9 @@ export async function openAccountMenu(page: Page): Promise<void> {
  * le message d'échec nomme l'écran et la largeur.
  */
 export async function expectNoHorizontalScroll(page: Page, label: string): Promise<void> {
+  // `html` et `body` : un `overflow-x` posé plus tard sur l'un d'eux ne doit pas masquer un débordement.
   const { scrollWidth, innerWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
+    scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
     innerWidth: window.innerWidth,
   }));
   expect(
