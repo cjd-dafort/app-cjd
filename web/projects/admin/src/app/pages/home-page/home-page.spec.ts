@@ -607,7 +607,7 @@ describe('HomePage', () => {
       http.expectNone('/api/admin/hero/publish'); // rien n'est publié avant la confirmation
       const dialog = root(fixture).querySelector('#confirmation-arabic') as HTMLDialogElement;
       expect(dialog.hasAttribute('open')).toBe(true);
-      expect(dialog.getAttribute('aria-labelledby')).toBe('title-confirmation');
+      expect(dialog.getAttribute('aria-labelledby')).toBe('confirmation-arabic-title');
       const list = [...dialog.querySelectorAll('li')].map((li) => li.textContent?.trim());
       expect(list).toEqual(['Texte d’introduction', 'Bouton principal']);
       expect(document.activeElement?.id).toBe('button-publish-when-same');

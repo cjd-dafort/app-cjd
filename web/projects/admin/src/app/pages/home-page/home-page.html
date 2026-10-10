@@ -3,26 +3,12 @@
     <span aria-hidden="true">←</span> Retour
   </a>
 
-  <header class="flex flex-wrap items-center justify-between gap-3">
-    <div class="flex flex-col gap-1">
-      <div class="flex flex-wrap items-center gap-2">
-        <h1 class="font-heading text-[22px] font-extrabold text-ink">Page d’accueil</h1>
-        @if (status(); as s) {
-          <span
-            id="badge-status"
-            class="rounded-full px-3 py-1 text-sm font-semibold"
-            [class]="s.clazz"
-            >{{ s.label }}</span
-          >
-        }
-      </div>
-      @if (hero()) {
-        <p id="line-modification" class="text-sm text-gray">
-          {{ lineModification() ?? 'Aucune modification enregistrée.' }}
-        </p>
-      }
-    </div>
-  </header>
+  <bo-publication-header
+    heading="Page d’accueil"
+    [status]="hero()?.status ?? null"
+    [updatedBy]="hero()?.updatedBy ?? null"
+    [updatedAt]="hero()?.updatedAt ?? null"
+  />
 
   <!-- Régions annoncées présentes en permanence : seul leur contenu change. -->
   <div role="status" class="empty:hidden">
@@ -194,82 +180,35 @@
     </form>
   }
 
-  <!-- Confirmation native : focus piégé, Échap ferme, le fond est inerte (US4-5). -->
-
   <!-- Barre d'actions : après le formulaire dans le DOM (ordre de tabulation, WCAG 2.4.3), collée en bas de l'écran. -->
-  <div
-    role="group"
-    aria-label="Actions sur l’accroche"
-    class="fixed inset-x-0 bottom-[var(--tabbar-h)] z-10 flex gap-2 border-t border-line bg-sand px-4 py-3 lg:justify-end lg:px-8"
-  >
-    <button
-      id="button-preview"
-      type="button"
-      class="min-h-12 flex-1 rounded-field border border-navy bg-white px-4 text-base font-bold text-navy aria-disabled:opacity-60 lg:flex-none"
-      [attr.aria-disabled]="enCours() || loading() ? 'true' : null"
-      (click)="preview()"
-    >
-      Aperçu
-    </button>
-    <button
-      id="button-save"
-      type="submit"
-      form="form-hero"
-      class="min-h-12 flex-1 rounded-field border border-line bg-white px-4 text-base font-bold text-navy aria-disabled:opacity-60 lg:flex-none"
-      [attr.aria-disabled]="enCours() || loading() ? 'true' : null"
-    >
-      Enregistrer
-    </button>
-    <button
-      id="button-publish"
-      type="button"
-      class="min-h-12 flex-1 rounded-field bg-gold px-4 text-base font-bold text-navy aria-disabled:opacity-60 lg:flex-none"
-      [attr.aria-disabled]="enCours() || loading() ? 'true' : null"
-      (click)="publish()"
-    >
-      Publier
-    </button>
-  </div>
+  <bo-publish-bar
+    label="Actions sur l’accroche"
+    formId="form-hero"
+    [busy]="enCours() || loading()"
+    (preview)="preview()"
+    (publish)="publish()"
+  />
 
-  <dialog
-    #confirmation
-    id="confirmation-arabic"
-    aria-labelledby="title-confirmation"
-    aria-describedby="text-confirmation"
-    class="m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-line bg-white p-5 text-ink backdrop:bg-navy/50"
-    (close)="confirmationClosed()"
+  <!-- Confirmation native : focus piégé, Échap ferme, le fond est inerte (US4-5). -->
+  <bo-confirm-dialog
+    dialogId="confirmation-arabic"
+    heading="Version arabe incomplète"
+    confirmLabel="Publier quand même"
+    confirmId="button-publish-when-same"
+    cancelLabel="Compléter l’arabe"
+    cancelId="button-complete-arabic"
+    returnFocusId="button-publish"
+    (confirm)="publishWhenSame()"
+    (cancel)="completeArabic()"
   >
-    @if (confirmationOpen()) {
-      <h2 id="title-confirmation" class="font-heading text-[20px] font-extrabold">
-        Version arabe incomplète
-      </h2>
-      <p id="text-confirmation" class="mt-2 text-gray">
-        Ces champs sont remplis en français mais vides en arabe. Le site arabe affichera un repère à
-        la place :
-      </p>
-      <ul class="mt-2 list-disc ps-5">
-        @for (label of emptyArFields(); track label) {
-          <li>{{ label }}</li>
-        }
-      </ul>
-      <div class="mt-4 flex flex-col gap-2">
-        <button
-          id="button-publish-when-same"
-          type="button"
-          class="min-h-12 rounded-field bg-gold px-4 text-base font-bold text-navy"
-          (click)="publishWhenSame()"
-        >
-          Publier quand même
-        </button>
-        <button
-          id="button-complete-arabic"
-          type="button"
-          class="min-h-12 rounded-field border border-navy bg-white px-4 text-base font-bold text-navy"
-          (click)="completeArabic()"
-        >
-          Compléter l’arabe
-        </button>
-      </div>
-    }
-  </dialog>
+    <p>
+      Ces champs sont remplis en français mais vides en arabe. Le site arabe affichera un repère à
+      la place :
+    </p>
+    <ul class="mt-2 list-disc ps-5 text-ink">
+      @for (label of emptyArFields(); track label) {
+        <li>{{ label }}</li>
+      }
+    </ul>
+  </bo-confirm-dialog>
 </main>
