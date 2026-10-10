@@ -21,5 +21,11 @@
   "hero": {
     "placeholder": "[À CONFIRMER]",
     "preview": "Aperçu — non publié"
+  },
+  "findings": {
+    "placeholder": "[À CONFIRMER]",
+    "resultsTitle": "Les premiers résultats",
+    "seeActions": "Voir toutes nos actions",
+    "toConfirm": "nombre à confirmer"
   }
 }
