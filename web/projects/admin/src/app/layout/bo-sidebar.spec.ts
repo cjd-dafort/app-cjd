@@ -47,6 +47,7 @@ describe('BoSidebar', () => {
     expect(labels).toEqual([
       'Tableau de bord',
       'Page d’accueil',
+      'Constat et résultats',
       'Paramètres du site',
       'Utilisateurs',
     ]);

@@ -26,11 +26,16 @@ const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', {
     <header class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-col gap-1">
         <div class="flex flex-wrap items-center gap-2">
-          <h1 class="font-heading text-[22px] font-extrabold text-ink lg:text-[26px]">{{ heading() }}</h1>
+          <h1 class="font-heading text-[22px] font-extrabold text-ink lg:text-[26px]">
+            {{ heading() }}
+          </h1>
           @if (badge(); as s) {
-            <span id="badge-status" class="rounded-full px-3 py-1 text-sm font-semibold" [class]="s.clazz">{{
-              s.label
-            }}</span>
+            <span
+              id="badge-status"
+              class="rounded-full px-3 py-1 text-sm font-semibold"
+              [class]="s.clazz"
+              >{{ s.label }}</span
+            >
           }
           <ng-content />
         </div>

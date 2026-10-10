@@ -29,7 +29,9 @@ import {
       (close)="closed()"
     >
       @if (isOpen()) {
-        <h2 [id]="dialogId() + '-title'" class="font-heading text-[20px] font-extrabold">{{ heading() }}</h2>
+        <h2 [id]="dialogId() + '-title'" class="font-heading text-[20px] font-extrabold">
+          {{ heading() }}
+        </h2>
         <div [id]="dialogId() + '-text'" class="mt-2 text-gray"><ng-content /></div>
         <div class="mt-4 flex flex-col gap-2">
           <button
@@ -81,7 +83,9 @@ export class BoConfirmDialog {
       () => {
         const dialog = this.dialog().nativeElement;
         if (!dialog.open) {
-          typeof dialog.showModal === 'function' ? dialog.showModal() : dialog.setAttribute('open', '');
+          typeof dialog.showModal === 'function'
+            ? dialog.showModal()
+            : dialog.setAttribute('open', '');
         }
         document.getElementById(this.confirmId())?.focus();
       },

@@ -67,8 +67,8 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Constat et résultats',
         route: '/findings',
         icon: 'chart',
-        roles: ALL,
-        delivered: false,
+        roles: ADMIN,
+        delivered: true,
       },
       {
         id: 'actions',

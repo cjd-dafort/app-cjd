@@ -1,0 +1,728 @@
+<main class="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-6 pb-28 lg:max-w-6xl">
+  <a routerLink="/" class="flex min-h-11 items-center gap-1 text-[15px] font-semibold text-blue">
+    <span aria-hidden="true">←</span> Retour
+  </a>
+
+  <bo-publication-header
+    heading="Constat et résultats"
+    [status]="findings()?.status ?? null"
+    [updatedBy]="findings()?.updatedBy ?? null"
+    [updatedAt]="findings()?.updatedAt ?? null"
+  >
+    @if (toConfirmCount() > 0) {
+      <span
+        id="badge-to-confirm"
+        class="rounded-full bg-warning-bg px-3 py-1 text-sm font-semibold text-warning"
+        >{{ toConfirmCount() }}
+        {{ toConfirmCount() > 1 ? 'chiffres à confirmer' : 'chiffre à confirmer' }}</span
+      >
+    }
+  </bo-publication-header>
+
+  <!-- Régions annoncées présentes en permanence : seul leur contenu change. -->
+  <div role="status" class="empty:hidden">
+    @if (message(); as text) {
+      <p class="rounded-field bg-success-bg p-3 text-sm text-success">{{ text }}</p>
+    } @else if (loading()) {
+      <p class="text-gray">Chargement…</p>
+    }
+  </div>
+  <div role="alert" class="empty:hidden">
+    @if (error(); as text) {
+      <p class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
+    }
+    @if (conflict(); as c) {
+      <div class="flex flex-col gap-2 rounded-field bg-warning-bg p-3 text-sm text-error">
+        <p>
+          {{ c.detail }}
+          @if (c.updatedBy) {
+            <span> Dernière modification par {{ c.updatedBy }}.</span>
+          }
+        </p>
+        <button
+          id="button-reload"
+          type="button"
+          class="min-h-11 self-start rounded-field border border-navy bg-white px-4 font-bold text-navy"
+          (click)="reload()"
+        >
+          Recharger la page
+        </button>
+      </div>
+    }
+  </div>
+  <div
+    role="status"
+    class="flex flex-col gap-1 rounded-field bg-warning-bg p-3 text-sm text-warning empty:hidden"
+  >
+    @for (w of warnings(); track w.field) {
+      <p>{{ w.message }}</p>
+    }
+  </div>
+  <p id="findings-announcement" class="sr-only" aria-live="polite">{{ announcement() }}</p>
+
+  @if (neverPublished()) {
+    <p
+      id="framed-placeholders"
+      role="note"
+      class="rounded-field border border-gold bg-warning-bg p-3 text-sm text-warning"
+    >
+      Le site affiche encore des repères à la place du constat : renseignez-le puis publiez.
+    </p>
+  }
+
+  @if (!loading() && findings()) {
+    <form
+      id="form-findings"
+      class="flex flex-col gap-6"
+      novalidate
+      [formGroup]="form"
+      (submit)="save($event)"
+    >
+      @if (!wide()) {
+        <!-- Téléphone : la langue des libellés se choisit par onglets (maquette BO-Mobile-Constat). -->
+        <div
+          role="tablist"
+          aria-label="Langue des libellés"
+          class="grid grid-cols-2 gap-1 rounded-card bg-line p-1"
+          (keydown)="keyTab($event)"
+        >
+          @for (language of languages; track language) {
+            <button
+              type="button"
+              role="tab"
+              [id]="'findings-tab-' + language"
+              [attr.lang]="language"
+              [attr.aria-selected]="languageActive() === language"
+              aria-controls="findings-panel"
+              [attr.tabindex]="languageActive() === language ? 0 : -1"
+              class="min-h-11 rounded-field px-4 text-base font-bold"
+              [class]="languageActive() === language ? 'bg-navy text-white' : 'text-navy'"
+              (click)="chooseLanguage(language)"
+            >
+              {{ language === 'fr' ? 'Français' : 'العربية' }}
+            </button>
+          }
+        </div>
+      }
+
+      <div
+        [attr.id]="wide() ? null : 'findings-panel'"
+        [attr.role]="wide() ? null : 'tabpanel'"
+        [attr.aria-labelledby]="wide() ? null : 'findings-tab-' + languageActive()"
+        class="flex flex-col gap-6"
+      >
+        <!-- Titre et texte d'explication -->
+        @if (wide()) {
+          @for (field of ['title', 'explanation']; track field) {
+            <section
+              class="rounded-card border border-line bg-white"
+              [attr.aria-labelledby]="'findings-heading-' + field"
+            >
+              <h2
+                [id]="'findings-heading-' + field"
+                class="border-b border-line-soft px-5 py-4 text-[17px] font-semibold"
+              >
+                {{ field === 'title' ? 'Titre de la section' : 'Texte d’explication' }}
+              </h2>
+              <div class="grid grid-cols-2 gap-5 px-5 py-4">
+                @for (language of languages; track language) {
+                  <ui-counted-field
+                    [identifier]="id(field + '.' + language)"
+                    [label]="language === 'fr' ? 'Français' : 'العربية'"
+                    [check]="text($any(field), language)"
+                    [limit]="field === 'title' ? limits.title : limits.explanation"
+                    [multiline]="true"
+                    [rows]="field === 'title' ? 2 : 4"
+                    [arabic]="language === 'ar'"
+                    [error]="errorOf(field + '.' + language)"
+                  />
+                }
+              </div>
+            </section>
+          }
+        } @else {
+          <div class="flex flex-col gap-4">
+            <ui-counted-field
+              [identifier]="id('title.' + languageActive())"
+              [label]="languageActive() === 'fr' ? 'Titre de la section' : 'عنوان القسم'"
+              [check]="text('title', languageActive())"
+              [limit]="limits.title"
+              [multiline]="true"
+              [rows]="2"
+              [arabic]="languageActive() === 'ar'"
+              [error]="errorOf('title.' + languageActive())"
+            />
+            <ui-counted-field
+              [identifier]="id('explanation.' + languageActive())"
+              [label]="languageActive() === 'fr' ? 'Texte d’explication' : 'نص التوضيح'"
+              [check]="text('explanation', languageActive())"
+              [limit]="limits.explanation"
+              [multiline]="true"
+              [rows]="4"
+              [arabic]="languageActive() === 'ar'"
+              [error]="errorOf('explanation.' + languageActive())"
+            />
+          </div>
+        }
+
+        <!-- Chiffres de départ -->
+        <section
+          aria-labelledby="findings-heading-keyFigures"
+          class="flex flex-col gap-3 lg:gap-0 lg:rounded-card lg:border lg:border-line lg:bg-white"
+          formArrayName="keyFigures"
+        >
+          <div
+            class="flex items-baseline justify-between gap-3 lg:border-b lg:border-line-soft lg:px-5 lg:py-4"
+          >
+            <h2 id="findings-heading-keyFigures" class="text-base font-semibold lg:text-[17px]">
+              Chiffres de départ
+            </h2>
+            <span id="findings-hint-keyFigures" class="text-sm text-gray">
+              {{ wide() ? 'Affichés en très grand, 2 maximum' : '2 maximum' }}
+            </span>
+          </div>
+          @if (errorOf('keyFigures'); as e) {
+            <p id="findings-keyFigures-error" class="text-sm text-error lg:px-5">{{ e }}</p>
+          }
+
+          @if (wide()) {
+            @if (keyFigureRows().length > 0) {
+              <table class="w-full border-collapse">
+                <thead>
+                  <tr class="text-start text-sm font-medium text-gray">
+                    <th scope="col" class="w-32 px-2 py-2.5 ps-5 text-start font-medium">Valeur</th>
+                    <th scope="col" class="px-2 py-2.5 text-start font-medium">Libellé français</th>
+                    <th scope="col" class="px-2 py-2.5 text-start font-medium">Libellé arabe</th>
+                    <th scope="col" class="w-40 px-2 py-2.5 pe-5">
+                      <span class="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of keyFigureRows(); track row; let i = $index) {
+                    <tr [formGroupName]="i" class="border-t border-line-soft align-top">
+                      <td class="px-2 py-2 ps-5">
+                        <input
+                          [id]="id('keyFigures[' + i + '].value')"
+                          formControlName="value"
+                          [attr.aria-label]="'Valeur du chiffre ' + (i + 1)"
+                          [attr.aria-invalid]="
+                            errorOf('keyFigures[' + i + '].value') ? 'true' : null
+                          "
+                          [attr.aria-describedby]="describedBy('keyFigures[' + i + '].value')"
+                          class="min-h-11 w-full rounded-field border border-field bg-white px-3 text-center font-bold tabular-nums"
+                        />
+                        <ng-container
+                          *ngTemplateOutlet="
+                            fieldError;
+                            context: { path: 'keyFigures[' + i + '].value' }
+                          "
+                        />
+                      </td>
+                      @for (language of languages; track language) {
+                        <td class="px-2 py-2" [attr.dir]="language === 'ar' ? 'rtl' : null">
+                          <input
+                            [id]="id('keyFigures[' + i + '].label.' + language)"
+                            [formControlName]="language === 'fr' ? 'labelFr' : 'labelAr'"
+                            [attr.lang]="language"
+                            [attr.aria-label]="
+                              (language === 'fr' ? 'Libellé français' : 'Libellé arabe') +
+                              ' du chiffre ' +
+                              (i + 1)
+                            "
+                            [attr.aria-invalid]="
+                              errorOf('keyFigures[' + i + '].label.' + language) ? 'true' : null
+                            "
+                            [attr.aria-describedby]="
+                              describedBy('keyFigures[' + i + '].label.' + language)
+                            "
+                            class="min-h-11 w-full rounded-field border border-field bg-white px-3"
+                          />
+                          <ng-container
+                            *ngTemplateOutlet="
+                              fieldError;
+                              context: { path: 'keyFigures[' + i + '].label.' + language }
+                            "
+                          />
+                        </td>
+                      }
+                      <td class="px-2 py-2 pe-5">
+                        <ng-container
+                          *ngTemplateOutlet="
+                            rowActions;
+                            context: {
+                              kind: 'keyFigures',
+                              i: i,
+                              count: keyFigureRows().length,
+                              noun: 'le chiffre',
+                            }
+                          "
+                        />
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          } @else {
+            @for (row of keyFigureRows(); track row; let i = $index) {
+              <div
+                [formGroupName]="i"
+                class="flex flex-col gap-3 rounded-card border border-line bg-white p-3.5"
+                [attr.data-testid]="'keyFigure-card-' + i"
+              >
+                <div class="grid grid-cols-[6rem_minmax(0,1fr)] items-end gap-2.5">
+                  <div class="flex flex-col gap-1.5">
+                    <label
+                      [for]="id('keyFigures[' + i + '].value')"
+                      class="text-sm font-medium text-gray"
+                      >Valeur</label
+                    >
+                    <input
+                      [id]="id('keyFigures[' + i + '].value')"
+                      formControlName="value"
+                      [attr.aria-invalid]="errorOf('keyFigures[' + i + '].value') ? 'true' : null"
+                      [attr.aria-describedby]="describedBy('keyFigures[' + i + '].value')"
+                      class="min-h-12 w-full rounded-field border border-field bg-white px-3 text-center font-bold tabular-nums"
+                    />
+                  </div>
+                  <div
+                    class="flex flex-col gap-1.5"
+                    [attr.dir]="languageActive() === 'ar' ? 'rtl' : null"
+                  >
+                    <label
+                      [for]="id('keyFigures[' + i + '].label.' + languageActive())"
+                      class="text-sm font-medium text-gray"
+                      >{{ languageActive() === 'fr' ? 'Libellé' : 'النص' }}</label
+                    >
+                    <input
+                      [id]="id('keyFigures[' + i + '].label.' + languageActive())"
+                      [formControl]="
+                        languageActive() === 'fr' ? row.controls.labelFr : row.controls.labelAr
+                      "
+                      [attr.lang]="languageActive()"
+                      [attr.aria-invalid]="
+                        errorOf('keyFigures[' + i + '].label.' + languageActive()) ? 'true' : null
+                      "
+                      [attr.aria-describedby]="
+                        describedBy('keyFigures[' + i + '].label.' + languageActive())
+                      "
+                      class="min-h-12 w-full rounded-field border border-field bg-white px-3"
+                    />
+                  </div>
+                </div>
+                <ng-container
+                  *ngTemplateOutlet="fieldError; context: { path: 'keyFigures[' + i + '].value' }"
+                />
+                <ng-container
+                  *ngTemplateOutlet="
+                    fieldError;
+                    context: { path: 'keyFigures[' + i + '].label.' + languageActive() }
+                  "
+                />
+                <ng-container
+                  *ngTemplateOutlet="
+                    rowActions;
+                    context: {
+                      kind: 'keyFigures',
+                      i: i,
+                      count: keyFigureRows().length,
+                      noun: 'le chiffre',
+                    }
+                  "
+                />
+              </div>
+            }
+          }
+
+          <div class="lg:px-5 lg:py-4">
+            <button
+              id="findings-add-keyFigure"
+              type="button"
+              class="min-h-12 w-full rounded-field border border-dashed border-field bg-transparent px-4 font-medium text-navy aria-disabled:opacity-60 lg:w-auto"
+              [attr.aria-disabled]="canAddKeyFigure() ? null : 'true'"
+              aria-describedby="findings-hint-keyFigures"
+              (click)="addKeyFigure()"
+            >
+              <span aria-hidden="true">+ </span>Ajouter un chiffre
+            </button>
+          </div>
+        </section>
+
+        <!-- Premiers résultats -->
+        <section
+          aria-labelledby="findings-heading-examResults"
+          class="flex flex-col gap-3 lg:gap-0 lg:rounded-card lg:border lg:border-line lg:bg-white"
+          formArrayName="examResults"
+        >
+          <div
+            class="flex items-baseline justify-between gap-3 lg:border-b lg:border-line-soft lg:px-5 lg:py-4"
+          >
+            <h2 id="findings-heading-examResults" class="text-base font-semibold lg:text-[17px]">
+              Premiers résultats
+            </h2>
+            <span id="findings-hint-examResults" class="text-sm text-gray">
+              {{
+                wide()
+                  ? 'Glissez pour réordonner · 8 maximum · les nombres s’animent sur le site'
+                  : 'Maintenez pour réordonner · 8 maximum'
+              }}
+            </span>
+          </div>
+          @if (errorOf('examResults'); as e) {
+            <p id="findings-examResults-error" class="text-sm text-error lg:px-5">{{ e }}</p>
+          }
+
+          @if (wide()) {
+            @if (examResultRows().length > 0) {
+              <table class="w-full border-collapse">
+                <thead>
+                  <tr class="text-sm text-gray">
+                    <th scope="col" class="w-11 ps-4"><span class="sr-only">Déplacer</span></th>
+                    <th scope="col" class="w-24 px-2 py-2.5 text-start font-medium">Admis</th>
+                    <th scope="col" class="w-24 px-2 py-2.5 text-start font-medium">Sur</th>
+                    <th scope="col" class="px-2 py-2.5 text-start font-medium">Libellé français</th>
+                    <th scope="col" class="px-2 py-2.5 text-start font-medium">Libellé arabe</th>
+                    <th scope="col" class="w-24 px-2 py-2.5 text-start font-medium">À confirmer</th>
+                    <th scope="col" class="w-40 px-2 py-2.5 pe-5">
+                      <span class="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody cdkDropList cdkDropListLockAxis="y" (cdkDropListDropped)="dropped($event)">
+                  @for (row of examResultRows(); track row; let i = $index) {
+                    <tr
+                      cdkDrag
+                      [formGroupName]="i"
+                      class="border-t border-line-soft bg-white align-top"
+                      [attr.data-testid]="'examResult-row-' + i"
+                    >
+                      <td class="ps-4 pt-4">
+                        <span
+                          cdkDragHandle
+                          class="flex cursor-grab text-gray"
+                          aria-hidden="true"
+                          title="Déplacer"
+                        >
+                          <ui-icon name="grip" [size]="20" />
+                        </span>
+                      </td>
+                      @for (n of ['admitted', 'total']; track n) {
+                        <td class="px-2 py-2">
+                          <input
+                            [id]="id('examResults[' + i + '].' + n)"
+                            [formControlName]="n"
+                            inputmode="numeric"
+                            [attr.aria-label]="
+                              (n === 'admitted' ? 'Nombre d’admis' : 'Nombre total') +
+                              ' du résultat ' +
+                              (i + 1)
+                            "
+                            [attr.aria-invalid]="
+                              errorOf('examResults[' + i + '].' + n) ? 'true' : null
+                            "
+                            [attr.aria-describedby]="describedBy('examResults[' + i + '].' + n)"
+                            class="min-h-11 w-full rounded-field border bg-white px-3 text-center font-bold tabular-nums"
+                            [class]="
+                              n === 'admitted' && row.controls.toConfirm.value
+                                ? 'border-warning bg-warning-bg'
+                                : 'border-field'
+                            "
+                          />
+                          <ng-container
+                            *ngTemplateOutlet="
+                              fieldError;
+                              context: { path: 'examResults[' + i + '].' + n }
+                            "
+                          />
+                        </td>
+                      }
+                      @for (language of languages; track language) {
+                        <td class="px-2 py-2" [attr.dir]="language === 'ar' ? 'rtl' : null">
+                          <textarea
+                            [id]="id('examResults[' + i + '].label.' + language)"
+                            [formControlName]="language === 'fr' ? 'labelFr' : 'labelAr'"
+                            rows="2"
+                            [attr.lang]="language"
+                            [attr.aria-label]="
+                              (language === 'fr' ? 'Libellé français' : 'Libellé arabe') +
+                              ' du résultat ' +
+                              (i + 1)
+                            "
+                            [attr.aria-invalid]="
+                              errorOf('examResults[' + i + '].label.' + language) ? 'true' : null
+                            "
+                            [attr.aria-describedby]="
+                              describedBy('examResults[' + i + '].label.' + language)
+                            "
+                            class="block min-h-11 w-full resize-none rounded-field border border-field bg-white px-3 py-2 leading-snug"
+                          ></textarea>
+                          <ng-container
+                            *ngTemplateOutlet="
+                              fieldError;
+                              context: { path: 'examResults[' + i + '].label.' + language }
+                            "
+                          />
+                        </td>
+                      }
+                      <td class="px-2 py-2">
+                        <label class="flex min-h-11 items-center justify-center">
+                          <input
+                            type="checkbox"
+                            [id]="id('examResults[' + i + '].toConfirm')"
+                            formControlName="toConfirm"
+                            class="size-5 accent-warning"
+                          />
+                          <span class="sr-only"
+                            >Nombre d’admis du résultat {{ i + 1 }} à confirmer</span
+                          >
+                        </label>
+                      </td>
+                      <td class="px-2 py-2 pe-5">
+                        <ng-container
+                          *ngTemplateOutlet="
+                            rowActions;
+                            context: {
+                              kind: 'examResults',
+                              i: i,
+                              count: examResultRows().length,
+                              noun: 'le résultat',
+                            }
+                          "
+                        />
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+              @for (row of examResultRows(); track row; let i = $index) {
+                @if (row.controls.toConfirm.value) {
+                  <p class="flex items-center gap-2 px-5 pt-2 text-[13.5px] text-warning">
+                    <span aria-hidden="true">ⓘ</span>
+                    {{ row.controls.labelFr.value || 'Résultat ' + (i + 1) }} : nombre d’admis à
+                    confirmer avant publication.
+                  </p>
+                }
+              }
+            }
+          } @else {
+            <div
+              cdkDropList
+              cdkDropListLockAxis="y"
+              class="flex flex-col gap-3"
+              (cdkDropListDropped)="dropped($event)"
+            >
+              @for (row of examResultRows(); track row; let i = $index) {
+                <div
+                  cdkDrag
+                  [cdkDragStartDelay]="400"
+                  [formGroupName]="i"
+                  class="flex flex-col gap-3 rounded-card border bg-white p-3.5"
+                  [class]="row.controls.toConfirm.value ? 'border-warning' : 'border-line'"
+                  [attr.data-testid]="'examResult-card-' + i"
+                >
+                  <div class="grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] items-end gap-2">
+                    @for (n of ['admitted', 'total']; track n; let last = $last) {
+                      <div class="flex flex-col gap-1.5" [class.col-start-3]="last">
+                        <label
+                          [for]="id('examResults[' + i + '].' + n)"
+                          class="text-sm font-medium text-gray"
+                          >{{ n === 'admitted' ? 'Admis' : 'Sur' }}</label
+                        >
+                        <input
+                          [id]="id('examResults[' + i + '].' + n)"
+                          [formControlName]="n"
+                          inputmode="numeric"
+                          [attr.aria-invalid]="
+                            errorOf('examResults[' + i + '].' + n) ? 'true' : null
+                          "
+                          [attr.aria-describedby]="describedBy('examResults[' + i + '].' + n)"
+                          class="min-h-12 w-full rounded-field border bg-white px-3 text-center font-bold tabular-nums"
+                          [class]="
+                            n === 'admitted' && row.controls.toConfirm.value
+                              ? 'border-warning bg-warning-bg'
+                              : 'border-field'
+                          "
+                        />
+                      </div>
+                      @if (!last) {
+                        <span
+                          aria-hidden="true"
+                          class="flex h-12 items-center justify-center text-lg text-gray"
+                          >/</span
+                        >
+                      }
+                    }
+                  </div>
+                  <ng-container
+                    *ngTemplateOutlet="
+                      fieldError;
+                      context: { path: 'examResults[' + i + '].admitted' }
+                    "
+                  />
+                  <ng-container
+                    *ngTemplateOutlet="
+                      fieldError;
+                      context: { path: 'examResults[' + i + '].total' }
+                    "
+                  />
+                  <div
+                    class="flex flex-col gap-1.5"
+                    [attr.dir]="languageActive() === 'ar' ? 'rtl' : null"
+                  >
+                    <label
+                      [for]="id('examResults[' + i + '].label.' + languageActive())"
+                      class="text-sm font-medium text-gray"
+                      >{{ languageActive() === 'fr' ? 'Libellé' : 'النص' }}</label
+                    >
+                    <textarea
+                      [id]="id('examResults[' + i + '].label.' + languageActive())"
+                      [formControl]="
+                        languageActive() === 'fr' ? row.controls.labelFr : row.controls.labelAr
+                      "
+                      rows="3"
+                      [attr.lang]="languageActive()"
+                      [attr.aria-invalid]="
+                        errorOf('examResults[' + i + '].label.' + languageActive()) ? 'true' : null
+                      "
+                      [attr.aria-describedby]="
+                        describedBy('examResults[' + i + '].label.' + languageActive())
+                      "
+                      class="min-h-12 w-full rounded-field border border-field bg-white px-3.5 py-3 leading-relaxed"
+                    ></textarea>
+                  </div>
+                  <ng-container
+                    *ngTemplateOutlet="
+                      fieldError;
+                      context: { path: 'examResults[' + i + '].label.' + languageActive() }
+                    "
+                  />
+                  <label class="flex min-h-11 items-center gap-3 text-[15px]">
+                    <input
+                      type="checkbox"
+                      [id]="id('examResults[' + i + '].toConfirm')"
+                      formControlName="toConfirm"
+                      class="size-5 accent-warning"
+                    />
+                    À confirmer
+                  </label>
+                  @if (row.controls.toConfirm.value) {
+                    <p class="text-[13px] text-warning">
+                      Nombre d’admis à confirmer avant publication.
+                    </p>
+                  }
+                  <ng-container
+                    *ngTemplateOutlet="
+                      rowActions;
+                      context: {
+                        kind: 'examResults',
+                        i: i,
+                        count: examResultRows().length,
+                        noun: 'le résultat',
+                      }
+                    "
+                  />
+                </div>
+              }
+            </div>
+          }
+
+          <div class="lg:flex lg:justify-end lg:px-5 lg:py-4">
+            <button
+              id="findings-add-examResult"
+              type="button"
+              class="min-h-12 w-full rounded-field border border-dashed border-field bg-transparent px-4 font-medium text-navy aria-disabled:opacity-60 lg:w-auto"
+              [attr.aria-disabled]="canAddExamResult() ? null : 'true'"
+              aria-describedby="findings-hint-examResults"
+              (click)="addExamResult()"
+            >
+              <span aria-hidden="true">+ </span>Ajouter un résultat
+            </button>
+            @if (!canAddExamResult()) {
+              <p class="mt-1 text-sm text-gray lg:ms-3 lg:mt-0 lg:self-center">8 maximum</p>
+            }
+          </div>
+        </section>
+      </div>
+    </form>
+  }
+
+  <bo-publish-bar
+    label="Actions sur le constat"
+    formId="form-findings"
+    [busy]="busy() || loading()"
+    (preview)="preview()"
+    (publish)="publish()"
+  />
+
+  <bo-confirm-dialog
+    dialogId="confirmation-findings"
+    heading="Avant de publier"
+    confirmLabel="Publier quand même"
+    confirmId="button-publish-anyway"
+    cancelLabel="Revenir à la saisie"
+    cancelId="button-back-to-input"
+    returnFocusId="button-publish"
+    (confirm)="publishAnyway()"
+    (cancel)="backToInput()"
+  >
+    @if (toConfirmLabels().length > 0) {
+      <p>Ces nombres d’admis sont à confirmer ; le site les affichera entre crochets :</p>
+      <ul class="mt-2 list-disc ps-5 text-ink">
+        @for (label of toConfirmLabels(); track label) {
+          <li>{{ label }}</li>
+        }
+      </ul>
+    }
+    @if (emptyArLabels().length > 0) {
+      <p class="mt-3">
+        Ces champs sont vides en arabe : le site arabe affichera un repère ou masquera l’élément :
+      </p>
+      <ul class="mt-2 list-disc ps-5 text-ink">
+        @for (label of emptyArLabels(); track label) {
+          <li>{{ label }}</li>
+        }
+      </ul>
+    }
+  </bo-confirm-dialog>
+</main>
+
+<ng-template #fieldError let-path="path">
+  @if (errorOf(path); as e) {
+    <p [id]="id(path) + '-error'" class="mt-1 text-sm text-error">{{ e }}</p>
+  }
+</ng-template>
+
+<ng-template #rowActions let-kind="kind" let-i="i" let-count="count" let-noun="noun">
+  <div class="flex items-center justify-end gap-1">
+    <button
+      type="button"
+      [id]="'findings-' + kind + '-' + i + '-up'"
+      class="flex size-11 items-center justify-center rounded-field text-navy aria-disabled:opacity-40"
+      [attr.aria-label]="'Monter ' + noun + ' ' + (i + 1)"
+      [attr.aria-disabled]="i === 0 ? 'true' : null"
+      (click)="move(kind, i, -1)"
+    >
+      <ui-icon name="arrow-up" [size]="18" />
+    </button>
+    <button
+      type="button"
+      [id]="'findings-' + kind + '-' + i + '-down'"
+      class="flex size-11 items-center justify-center rounded-field text-navy aria-disabled:opacity-40"
+      [attr.aria-label]="'Descendre ' + noun + ' ' + (i + 1)"
+      [attr.aria-disabled]="i === count - 1 ? 'true' : null"
+      (click)="move(kind, i, 1)"
+    >
+      <ui-icon name="arrow-down" [size]="18" />
+    </button>
+    <button
+      type="button"
+      [id]="'findings-' + kind + '-' + i + '-remove'"
+      class="flex size-11 items-center justify-center rounded-field text-error"
+      [attr.aria-label]="'Supprimer ' + noun + ' ' + (i + 1)"
+      (click)="remove(kind, i)"
+    >
+      <ui-icon name="trash" [size]="18" />
+    </button>
+  </div>
+</ng-template>

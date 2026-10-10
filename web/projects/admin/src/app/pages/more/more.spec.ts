@@ -42,7 +42,7 @@ describe('More', () => {
     const { page } = await create();
     expect(page.textContent).not.toContain('Finances');
     expect(page.textContent).not.toContain('Caisse');
-    expect(page.textContent).not.toContain('Constat');
+    expect(page.textContent).not.toContain('Actions');
   });
 
   it('un éditeur ne voit ni paramètres ni utilisateurs', async () => {
