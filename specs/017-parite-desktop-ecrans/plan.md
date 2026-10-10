@@ -7,7 +7,7 @@
 ## Summary
 
 Donner une mise en page desktop (≥ 1024 px, planches 1440 px) aux écrans livrés qui n'en ont pas, **sans changer leur logique** :
-(1) un composant de mise en page `bo-auth-shell` (panneau d'accroche + formulaire) partagé par connexion, lien magique, invitation et mot de passe ;
+(1) un composant de mise en page `bo-auth-shell` (panneau d'accroche + formulaire) partagé par la connexion et la page de lien magique (invitation comprise) ; « Mon mot de passe », page protégée de la coque, reçoit une carte centrée avec en-tête de page ;
 (2) l'écran Paramètres passe en deux colonnes de cartes à partir de `lg`, sections repliables seulement sous `lg`, « Enregistrer » dans l'en-tête ;
 (3) l'écran Utilisateurs affiche un tableau à partir de `lg` et la liste actuelle en dessous ;
 (4) le sélecteur de média reçoit le **glisser-déposer** (seule fonction réellement absente) ;

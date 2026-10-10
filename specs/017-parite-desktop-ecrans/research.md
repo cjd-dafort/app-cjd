@@ -4,7 +4,7 @@
 - **Decision** : `bo-auth-shell` (`admin/layout`) : au-dessous de `lg`, l'en-tête bleu actuel ; à partir de `lg`, grille `560 px | 1fr` avec le panneau d'accroche (logo, texte, mention) à gauche et le contenu centré (440 px) à droite. Il projette le contenu de chaque page (`<ng-content>`).
 - **Rationale** : connexion, lien magique, invitation et mot de passe partagent la même mise en page desktop ; quatre copies de balisage violeraient la règle « motif sur deux écrans = composant ».
 - **Alternatives** : copier le balisage (dette) ; mettre le composant dans `ui` (il contient du texte propre au backoffice, la règle l'interdit).
-- Texte du panneau : repris des planches (« Le site du club, entre les mains du bureau. », etc.), c'est du libellé d'interface, pas une donnée.
+- Marque : cercle « CJD » (voir R-03) ; texte du panneau : repris des planches (« Le site du club, entre les mains du bureau. », etc.), c'est du libellé d'interface, pas une donnée.
 
 ## R-02 Paramètres : colonnes ≥ lg, sections repliables < lg
 - **Decision** : sous `lg`, comportement actuel (bouton de section avec `aria-expanded`). À partir de `lg`, toutes les sections sont ouvertes et en deux colonnes ; le bouton de section ne replie plus. Obtenu sans JavaScript de mise en page : la section reste dans le DOM, les classes `lg:` imposent l'affichage ouvert et le bouton perd son rôle replié (bouton rendu non focusable à `lg` avec `tabindex="-1"`, `lg:pointer-events-none`, indicateur ▾ masqué). Le composant n'expose `aria-expanded` que sous `lg` (lecture de `matchMedia` par un signal).
@@ -13,7 +13,9 @@
 - « Enregistrer » : dans l'en-tête de page à partir de `lg` (bouton lié au formulaire par `form="form-settings"`) ; collant en bas sous `lg` (inchangé). Un seul des deux est visible à la fois.
 
 ## R-03 Lien magique, invitation, mot de passe : pas de planche desktop
-- **Decision** : reprendre `bo-auth-shell` (R-01). Si la personne qui conçoit publie une planche différente, on ajuste avant implémentation.
+- **Constat (2026-10-10, en lisant `app.routes.ts`)** : la connexion et la page d'ouverture du lien (qui sert aussi à l'invitation) sont **hors** de la coque ; l'écran « Mon mot de passe » est une page **protégée à l'intérieur** de la coque (menu latéral ou barre d'onglets).
+- **Decision (corrigée)** : `bo-auth-shell` sert la connexion et la page de lien. « Mon mot de passe » garde la coque et, à partir de `lg`, présente son formulaire dans une carte centrée sous un en-tête de page (`bo-page-header`), comme les autres pages protégées ; il ne reprend donc pas le panneau d'accroche. Si la personne qui conçoit publie une planche différente, on ajuste avant implémentation.
+- **Logo** : les planches affichent le logo du club ; le dépôt n'en contient pas (il se téléverse dans les paramètres, spec 002) et la connexion n'a pas d'appel public pour le lire. Le panneau affiche donc la marque « CJD » en cercle, comme le menu latéral, jusqu'à ce que le logo soit exposé publiquement (écart consigné).
 - **Alternatives** : laisser ces écrans en une colonne étroite sur grand écran (contraire à la v1.2).
 
 ## R-04 Utilisateurs : page séparée ou section de Paramètres ?

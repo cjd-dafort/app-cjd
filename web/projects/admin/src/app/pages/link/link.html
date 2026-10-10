@@ -1,4 +1,4 @@
-<main class="mx-auto flex w-full max-w-md flex-col justify-center gap-5 px-5 py-7">
+<bo-auth-shell>
   @if (error(); as message) {
     <h1 class="font-heading text-[26px] font-extrabold text-ink">Lien expiré ou déjà utilisé</h1>
     <p class="text-[15px] leading-relaxed text-gray">{{ message }}</p>
@@ -16,4 +16,4 @@
   <div role="status" class="sr-only">
     {{ error() ? 'Le lien est invalide : ' + error() : 'Connexion en cours' }}
   </div>
-</main>
+</bo-auth-shell>

@@ -1,3 +1,4 @@
+import { BoAuthShell } from '../../layout/bo-auth-shell';
 import { Component, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { messageError } from '../../auth/errors';
@@ -6,6 +7,7 @@ import { SessionService } from '../../auth/session.service';
 /** Écran « Connexion » (maquette BO mobile · Connexion) : lien magique ou mot de passe. */
 @Component({
   selector: 'bo-login',
+  imports: [BoAuthShell],
   templateUrl: './login.html',
 })
 export class Login {

@@ -1,117 +1,110 @@
-<div class="flex min-h-dvh flex-col bg-sand">
-  <header class="relative bg-navy px-6 pb-9 pt-10">
-    <div aria-hidden="true" class="absolute end-6 top-8 grid grid-cols-3 gap-[5px]">
-      <span class="size-2.5 bg-gold"></span><span class="size-2.5"></span
-      ><span class="size-2.5 bg-blue"></span> <span class="size-2.5 bg-blue"></span
-      ><span class="size-2.5 bg-gold"></span><span class="size-2.5"></span>
-    </div>
-    <p class="font-heading text-[28px] font-extrabold leading-tight text-white">
-      Backoffice du C.J.D
-    </p>
-    <p class="mt-4 text-[15px] leading-normal text-white/80">
-      Accès réservé aux membres du bureau.
-    </p>
-  </header>
-
-  <main class="mx-auto flex w-full max-w-md flex-col gap-5 px-5 py-7">
+<bo-auth-shell>
+  <div class="flex flex-col gap-1.5">
     <h1 class="font-heading text-[26px] font-extrabold text-ink">Connexion</h1>
+    <p class="text-base text-gray">Utilisez l’adresse e-mail enregistrée par l’administrateur.</p>
+  </div>
 
-    <!-- Région annoncée présente en permanence : seul son contenu change (sinon certains lecteurs d'écran la manquent). -->
-    <div role="status" id="confirmation-upload" tabindex="-1" class="outline-offset-4">
-      @if (sent()) {
-        <div class="flex flex-col gap-2.5 rounded-card border border-line bg-white p-5">
-          <span class="text-lg font-semibold text-ink">Vérifiez votre boîte e-mail</span>
-          <span class="text-[15px] leading-relaxed text-gray">
-            Si l'adresse correspond à un compte, un lien de connexion vient d'être envoyé. Il est
-            valable 15 minutes.
-          </span>
+  <!-- Région annoncée présente en permanence : seul son contenu change (sinon certains lecteurs d'écran la manquent). -->
+  <div role="status" id="confirmation-upload" tabindex="-1" class="outline-offset-4">
+    @if (sent()) {
+      <div class="flex flex-col gap-2.5 rounded-card border border-line bg-white p-5">
+        <span class="text-lg font-semibold text-ink">Vérifiez votre boîte e-mail</span>
+        <span class="text-[15px] leading-relaxed text-gray">
+          Si l'adresse correspond à un compte, un lien de connexion vient d'être envoyé. Il est
+          valable 15 minutes.
+        </span>
+        <button
+          type="button"
+          class="min-h-11 self-start text-[15px] font-semibold text-blue"
+          (click)="otherAddress()"
+        >
+          Utiliser une autre adresse
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (!sent()) {
+    <form class="flex flex-col gap-4" novalidate (submit)="send($event)">
+      <div class="flex flex-col gap-1.5">
+        <label for="email" class="font-medium text-gray">Adresse e-mail</label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          inputmode="email"
+          placeholder="prenom@exemple.com"
+          class="min-h-12 rounded-field border border-field bg-white px-4 text-base text-ink placeholder:text-gray"
+          [value]="email()"
+          [attr.aria-invalid]="errorEmail() ? 'true' : null"
+          [attr.aria-describedby]="errorEmail() ? 'email-error' : null"
+          (input)="enterEmail($event)"
+        />
+        @if (errorEmail()) {
+          <p id="email-error" class="text-sm text-error">{{ errorEmail() }}</p>
+        }
+      </div>
+
+      @if (mode() === 'password') {
+        <div class="relative flex flex-col gap-1.5">
+          <label for="password" class="font-medium text-gray">Mot de passe</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            class="min-h-12 rounded-field border border-field bg-white px-4 text-base text-ink"
+            [value]="password()"
+            [attr.aria-invalid]="errorPassword() ? 'true' : null"
+            [attr.aria-describedby]="errorPassword() ? 'password-error' : null"
+            (input)="enterPassword($event)"
+          />
+          @if (errorPassword()) {
+            <p id="password-error" class="text-sm text-error">{{ errorPassword() }}</p>
+          }
           <button
             type="button"
-            class="min-h-11 self-start text-[15px] font-semibold text-blue"
-            (click)="otherAddress()"
+            class="flex min-h-11 items-center self-end text-sm font-medium text-blue lg:absolute lg:end-0 lg:top-0 lg:min-h-6 lg:self-auto"
+            [attr.aria-disabled]="enCours() ? 'true' : null"
+            (click)="passwordForgotten()"
           >
-            Utiliser une autre adresse
+            Mot de passe oublié ?
           </button>
         </div>
       }
-    </div>
 
-    @if (!sent()) {
-      <form class="flex flex-col gap-4" novalidate (submit)="send($event)">
-        <div class="flex flex-col gap-1.5">
-          <label for="email" class="font-medium text-gray">Adresse e-mail</label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autocomplete="email"
-            inputmode="email"
-            placeholder="prenom@exemple.com"
-            class="min-h-12 rounded-field border border-field bg-white px-4 text-base text-ink placeholder:text-gray"
-            [value]="email()"
-            [attr.aria-invalid]="errorEmail() ? 'true' : null"
-            [attr.aria-describedby]="errorEmail() ? 'email-error' : null"
-            (input)="enterEmail($event)"
-          />
-          @if (errorEmail()) {
-            <p id="email-error" class="text-sm text-error">{{ errorEmail() }}</p>
-          }
-        </div>
-
-        @if (mode() === 'password') {
-          <div class="flex flex-col gap-1.5">
-            <label for="password" class="font-medium text-gray">Mot de passe</label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autocomplete="current-password"
-              class="min-h-12 rounded-field border border-field bg-white px-4 text-base text-ink"
-              [value]="password()"
-              [attr.aria-invalid]="errorPassword() ? 'true' : null"
-              [attr.aria-describedby]="errorPassword() ? 'password-error' : null"
-              (input)="enterPassword($event)"
-            />
-            @if (errorPassword()) {
-              <p id="password-error" class="text-sm text-error">{{ errorPassword() }}</p>
-            }
-            <button
-              type="button"
-              class="flex min-h-11 items-center self-end text-sm font-medium text-blue"
-              [attr.aria-disabled]="enCours() ? 'true' : null"
-              (click)="passwordForgotten()"
-            >
-              Mot de passe oublié ?
-            </button>
-          </div>
+      <!-- Erreur générale (identifiants refusés, trop d'essais, panne) : région persistante, contenu variable. -->
+      <div role="alert" id="login-error">
+        @if (errorGeneral()) {
+          <p class="text-sm text-error">{{ errorGeneral() }}</p>
         }
-
-        <!-- Erreur générale (identifiants refusés, trop d'essais, panne) : région persistante, contenu variable. -->
-        <div role="alert" id="login-error">
-          @if (errorGeneral()) {
-            <p class="text-sm text-error">{{ errorGeneral() }}</p>
-          }
-        </div>
-
-        <button
-          type="submit"
-          class="min-h-12 rounded-field bg-navy px-4 text-base font-semibold text-white aria-disabled:opacity-60"
-          [attr.aria-disabled]="enCours() ? 'true' : null"
-        >
-          {{ mode() === 'password' ? 'Se connecter' : 'Recevoir un lien de connexion' }}
-        </button>
-      </form>
-
-      <div class="flex items-center gap-3 text-sm text-gray">
-        <span class="h-px grow bg-line"></span>ou<span class="h-px grow bg-line"></span>
       </div>
+
       <button
-        type="button"
-        class="min-h-12 rounded-field border border-line bg-white px-4 text-base font-semibold text-navy"
-        (click)="toggle()"
+        type="submit"
+        class="min-h-12 rounded-field bg-navy px-4 text-base font-semibold text-white aria-disabled:opacity-60"
+        [attr.aria-disabled]="enCours() ? 'true' : null"
       >
-        {{ mode() === 'password' ? 'Recevoir un lien par e-mail' : 'Utiliser un mot de passe' }}
+        {{ mode() === 'password' ? 'Se connecter' : 'Recevoir un lien de connexion' }}
       </button>
-    }
-  </main>
-</div>
+
+      @if (mode() === 'link') {
+        <p class="text-sm text-gray">
+          Pas de mot de passe à retenir : vous recevez un lien de connexion par e-mail.
+        </p>
+      }
+    </form>
+
+    <div class="flex items-center gap-3 text-sm text-gray">
+      <span class="h-px grow bg-line"></span>ou<span class="h-px grow bg-line"></span>
+    </div>
+    <button
+      type="button"
+      class="min-h-12 rounded-field border border-line bg-white px-4 text-base font-semibold text-navy"
+      (click)="toggle()"
+    >
+      {{ mode() === 'password' ? 'Recevoir un lien par e-mail' : 'Utiliser un mot de passe' }}
+    </button>
+  }
+</bo-auth-shell>

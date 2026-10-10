@@ -75,3 +75,65 @@ test('une adresse inconnue reçoit le même écran, sans e-mail', async ({ page,
   );
   expect(((await search.json()) as { messages: unknown[] }).messages).toHaveLength(0);
 });
+
+/**
+ * Spec 017, US1 — mise en page de la connexion dans les deux formats (planches `BO-Mobile-Connexion` et
+ * `BO-PC-Connexion`) : panneau d'accroche à partir de 1024 px, mêmes fonctions et mêmes libellés partout.
+ */
+test('la connexion suit la planche du format : panneau d’accroche en desktop, en-tête en mobile', async ({
+  page,
+}, testInfo) => {
+  const desktop = testInfo.project.name === 'desktop';
+  await page.goto('/admin/login');
+  const tagline = page.getByText('Le site du club, entre les mains du bureau.');
+  const mobileTitle = page.getByText('Backoffice du C.J.D', { exact: true });
+  if (desktop) {
+    await expect(tagline).toBeVisible();
+    await expect(mobileTitle).toBeHidden();
+    const panel = await page.getByTestId('auth-panel').boundingBox();
+    expect(Math.round(panel!.width)).toBe(560);
+  } else {
+    await expect(mobileTitle).toBeVisible();
+    await expect(tagline).toBeHidden();
+  }
+
+  // Mêmes fonctions et mêmes libellés dans les deux formats (SC-005).
+  await expect(page.getByRole('heading', { name: 'Connexion', level: 1 })).toBeVisible();
+  await expect(page.getByLabel('Adresse e-mail')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Recevoir un lien de connexion' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Utiliser un mot de passe' })).toBeVisible();
+  await verifyAccessibility(page, `connexion, lien (${testInfo.project.name})`);
+
+  // L'ordre de tabulation suit l'ordre visuel : e-mail, envoi, bascule.
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Adresse e-mail')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Recevoir un lien de connexion' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Utiliser un mot de passe' })).toBeFocused();
+
+  // Mode mot de passe : « Mot de passe oublié ? » sur la ligne de l'étiquette en desktop, sous le champ en mobile.
+  await page.getByRole('button', { name: 'Utiliser un mot de passe' }).click();
+  const label = await page.getByText('Mot de passe', { exact: true }).boundingBox();
+  const forgotten = await page.getByRole('button', { name: 'Mot de passe oublié ?' }).boundingBox();
+  const field = await page.getByLabel('Mot de passe', { exact: true }).boundingBox();
+  if (desktop) {
+    expect(Math.abs(forgotten!.y - label!.y)).toBeLessThan(12);
+    expect(forgotten!.x).toBeGreaterThan(field!.x + field!.width / 2); // à l'extrémité de la ligne
+  } else {
+    expect(forgotten!.y).toBeGreaterThan(field!.y + field!.height - 1);
+  }
+  await verifyAccessibility(page, `connexion, mot de passe (${testInfo.project.name})`);
+});
+
+test('à 1920 px, le formulaire de connexion garde une largeur lisible', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'grand écran');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/admin/login');
+  const form = await page.locator('main').boundingBox();
+  expect(form!.width).toBeLessThanOrEqual(440);
+  const panel = await page.getByTestId('auth-panel').boundingBox();
+  expect(Math.round(panel!.width)).toBe(560);
+});
