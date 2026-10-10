@@ -3,6 +3,18 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 
+/** Formats de référence (constitution II, spec 019) : même priorité, acceptés ensemble. */
+export const FORMATS = {
+  mobile: { width: 390, height: 844, touch: true },
+  desktop: { width: 1440, height: 900, touch: false },
+} as const;
+
+/** Largeurs balayées pour NFR-07 (aucun défilement horizontal de 360 à 1920 px). */
+export const WIDTHS = [360, 390, 768, 1024, 1440, 1920] as const;
+
+/** Site public (SSR), qui joint la même API que le backoffice. */
+export const SITE_URL = process.env['E2E_SITE_URL'] ?? 'http://localhost:4200';
+
 const MAILPIT = process.env['E2E_MAILPIT_URL'] ?? 'http://localhost:8025';
 
 /**
@@ -197,4 +209,35 @@ export async function openAccountMenu(page: Page): Promise<void> {
     await tabBar.getByRole('link', { name: 'Plus' }).click();
     await expect(page).toHaveURL(/\/admin\/more$/);
   }
+}
+
+/**
+ * NFR-07 : la page ne défile pas horizontalement. Un tableau large défile dans son conteneur, jamais dans la page ;
+ * le message d'échec nomme l'écran et la largeur.
+ */
+export async function expectNoHorizontalScroll(page: Page, label: string): Promise<void> {
+  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(
+    scrollWidth,
+    `${label} : défilement horizontal (${scrollWidth} > ${innerWidth} px)`,
+  ).toBeLessThanOrEqual(innerWidth);
+}
+
+/** Connecte un compte de test par lien magique (même parcours que les autres specs). */
+export async function signIn(
+  page: Page,
+  request: APIRequestContext,
+  role: 'ADMIN' | 'EDITOR',
+): Promise<void> {
+  const email = addressUnique();
+  createAccount(email, role, role === 'ADMIN' ? 'Administrateur de test' : 'Éditeur de test');
+  await page.context().setExtraHTTPHeaders({ 'X-Forwarded-For': ipFake() });
+  await page.goto('/admin/login');
+  await page.getByLabel('Adresse e-mail').fill(email);
+  await page.getByRole('button', { name: 'Recevoir un lien de connexion' }).click();
+  await page.goto((await lastEmail(request, email)).link);
+  await expect(page).toHaveURL(/\/admin\/$/);
 }

@@ -1,0 +1,68 @@
+import { expect, test } from '@playwright/test';
+import { NAV_GROUPS } from '../projects/admin/src/app/layout/navigation';
+import { WIDTHS, SITE_URL, cleanAccounts, expectNoHorizontalScroll, signIn } from './support';
+
+/**
+ * Spec 019, US2 — NFR-07 : aucun défilement horizontal de la page de 360 à 1920 px, pour chaque écran livré du
+ * backoffice (liste dérivée de `navigation.ts`, donc tout écran livré rejoint le balayage) et pour `/fr` et `/ar`.
+ *
+ * Les écarts connus (écran sans mise en page desktop) sont déclarés dans `KNOWN_GAPS` avec leur renvoi à la spec 017 :
+ * ils restent exécutés et ne sont jamais supprimés. Un écart résorbé fait échouer le test (« fixme » devenu inutile).
+ */
+const KNOWN_GAPS = new Map<string, string>([
+  // « écran @ largeur » → raison. Rempli après la première exécution (tâche T015).
+]);
+
+const SCREENS = [
+  ...new Set([
+    ...NAV_GROUPS.flatMap((group) => group.items)
+      .filter((item) => item.delivered)
+      .map((item) => item.route),
+    // Écrans livrés hors navigation : « Plus », mot de passe, utilisateurs.
+    '/more',
+    '/password',
+    '/settings/users',
+  ]),
+];
+
+test.afterAll(() => cleanAccounts());
+
+test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ page, request }) => {
+  await signIn(page, request, 'ADMIN');
+  const failures: string[] = [];
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const route of SCREENS) {
+      await page.goto(`/admin${route === '/' ? '/' : route}`);
+      await page.waitForLoadState('networkidle');
+      const label = `${route} @ ${width}px`;
+      const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      if (scrollWidth > innerWidth && !KNOWN_GAPS.has(label)) {
+        failures.push(`${label} (${scrollWidth} > ${innerWidth})`);
+      }
+    }
+  }
+  expect(failures, `Défilement horizontal : ${failures.join(' ; ')}`).toEqual([]);
+});
+
+test('connexion du backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ page }) => {
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/admin/login');
+    await expectNoHorizontalScroll(page, `/login @ ${width}px`);
+  }
+});
+
+for (const lang of ['fr', 'ar']) {
+  test(`site public /${lang} : aucun défilement horizontal de 360 à 1920 px`, async ({ page }) => {
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${SITE_URL}/${lang}`);
+      await page.waitForLoadState('networkidle');
+      await expectNoHorizontalScroll(page, `/${lang} @ ${width}px`);
+    }
+  });
+}

@@ -40,4 +40,4 @@ Référence : spec technique §9, ADR-0005, maquettes `docs/design/`.
 
 ## Commandes
 
-`npm run start:site`, `npm run start:admin`, `npm run build`, `npm test`, `npm run format`.
+`npm run start:site`, `npm run start:admin`, `npm run build`, `npm test`, `npm run format`, `npm run e2e` (Playwright, mobile + desktop 1440 px + balayage 360–1920 px), `npm run lighthouse` (deux profils). Voir `web/README.md`.

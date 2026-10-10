@@ -121,7 +121,7 @@ Une personne qui livre une évolution voit, à chaque intégration, les mesures 
 - Les écrans à couvrir sont ceux déjà livrés (specs 001 à 004 et 016) ; les écrans des specs suivantes rejoignent la vérification à leur livraison.
 - La spec 017 (parité desktop des écrans) suit celle-ci : les contrôles de largeur peuvent échouer tant que 017 n'est pas livrée, et c'est le comportement attendu (filet de sécurité).
 - Les écrans du backoffice sont balayés avec un compte Administrateur de test (vue la plus large) ; les autres rôles rejoignent le balayage quand leurs écrans sont livrés.
-- La mesure de performance du backoffice ne porte que sur l'écran de connexion (les autres exigent une session).
+- Le contrôle de performance du backoffice (écran de connexion) attend un serveur statique du backoffice (spec 012) ; d'ici là, l'accessibilité de tous les écrans, connexion comprise, est contrôlée par les parcours.
 - Pas de résorption des écarts dans cette spec : un parcours ou un écran cassé en 1440 px est marqué comme attendu avec renvoi à la 017, le code applicatif n'est pas modifié ici.
 - La mesure de performance concerne la page d'accueil (NFR-01, NFR-02) ; la mesure d'accessibilité concerne les pages publiques et les écrans du backoffice (NFR-03).
 - Le format desktop passe de 1280 à 1440 px de large, conforme à la maquette desktop.

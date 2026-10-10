@@ -109,7 +109,7 @@ description: "Tâches de la SPEC 016 — Coque du backoffice"
 
 ## Phase 8: Polish & cross-cutting
 
-- [~] T032 [P] Parcours Playwright `web/e2e/navigation.spec.ts` (écrit et compilé, NON exécuté : ports 5432/8080 pris par d'autres projets ; à lancer avec la pile de dev) : connexion par lien, navigation mobile (Accueil → Plus → Paramètres), navigation PC (menu), déconnexion
+- [X] T032 [P] Parcours Playwright `web/e2e/navigation.spec.ts` (exécuté le 2026-10-10 dans les formats mobile et desktop 1440 px, spec 019 : verts, avec « Aller au contenu », pastille « N à compléter », bascule descendante et 1440 px) : connexion par lien, navigation mobile (Accueil → Plus → Paramètres), navigation PC (menu), déconnexion
 - [X] T033 [P] Mettre à jour `web/CLAUDE.md` et `docs/specs-input/` si une règle a changé ; mettre à jour `README` de `projects/ui` (nouveaux composants)
 - [X] T034 Comparer chaque écran de la coque aux planches distantes (390 px et 1440 px) ; consigner les écarts dans `research.md`
 - [X] T035 `cd web && npm run build && npm test` verts ; lancer les sous-agents `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff et consigner le bilan dans `checklists/revues.md`
@@ -130,4 +130,4 @@ MVP = Phase 1 + 2 + US1 (barre d'onglets, « Plus », coque, routes). Puis US2 (
 
 - `bo-page-header` n'est adopté que par le tableau de bord et « Plus » : les écrans existants (SPEC 002, 004, 001) gardent leur en-tête jusqu'à leur refonte à la maquette.
 - Les deux navigations ont des noms distincts (« Menu du backoffice », « Navigation du backoffice ») : axe refuse deux repères identiques.
-- Reste à faire : parcours Playwright `navigation.spec.ts` (T032), comparaison visuelle (T034), revues (T035).
+- Reste à faire : comparaison visuelle (T034), revues (T035).

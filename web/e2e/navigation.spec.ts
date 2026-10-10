@@ -139,3 +139,52 @@ test('la bascule 1023 → 1024 px conserve la page courante et la saisie', async
   await expect(page).toHaveURL(/\/admin\/settings$/);
   await expect(page.getByLabel('Numéro Bankily')).toHaveValue('2233');
 });
+
+test('« Aller au contenu » déplace le focus sur la zone principale', async ({ page, request }) => {
+  await connect(page, request, 'ADMIN');
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Aller au contenu' });
+  await expect(skip).toBeFocused();
+  await page.keyboard.press('Enter');
+  // La coque intercepte le clic (pas de changement d'URL) et déplace le focus sur la zone principale.
+  await expect(page.locator('#content')).toBeFocused();
+});
+
+test('la pastille « N à compléter » accompagne « Paramètres du site »', async ({
+  page,
+  request,
+}, testInfo) => {
+  await connect(page, request, 'ADMIN');
+  // Sur téléphone l'entrée se trouve dans « Plus » ; sur ordinateur, dans le menu latéral.
+  if (testInfo.project.name === 'mobile') {
+    await page.getByRole('link', { name: 'Plus' }).tap();
+  }
+  const entry = page.getByRole('link', { name: /Paramètres du site/ });
+  await expect(entry).toBeVisible();
+  await expect(entry).toContainText(/\d+ à compléter/);
+});
+
+test('à 1440 px, le menu de 264 px est visible et la barre d’onglets absente', async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'format desktop de référence (1440 px)');
+  await connect(page, request, 'ADMIN');
+  expect(page.viewportSize()?.width).toBe(1440);
+  const menu = page.getByRole('complementary');
+  await expect(menu).toBeVisible();
+  expect((await menu.boundingBox())?.width).toBeCloseTo(264, 0);
+  await expect(page.getByRole('navigation', { name: 'Navigation du backoffice' })).toBeHidden();
+  await verifyAccessibility(page, 'coque à 1440 px');
+});
+
+test('la bascule 1440 → 1023 px conserve la page courante', async ({ page, request }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'redimensionnement');
+  await connect(page, request, 'ADMIN');
+  await page.goto('/admin/settings');
+  await page.setViewportSize({ width: 1023, height: 800 });
+  await expect(page.getByRole('navigation', { name: 'Navigation du backoffice' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Menu du backoffice' })).toBeHidden();
+  await expect(page).toHaveURL(/\/admin\/settings$/);
+  await expect(page.getByRole('heading', { name: 'Paramètres du site' })).toBeVisible();
+});

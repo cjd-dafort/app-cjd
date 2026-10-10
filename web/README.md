@@ -32,5 +32,18 @@ npm run e2e
 - Les comptes de test (`e2e-*@exemple.test`) sont créés puis supprimés par les tests ; aucune adresse réelle n'est utilisée.
 - Variables : `E2E_BASE_URL` (défaut `http://localhost:4300`), `E2E_MAILPIT_URL` (défaut `http://localhost:8025`), `E2E_PSQL` (commande `psql` vers la base ; défaut : `docker compose -f ../infra/compose.dev.yml exec -T db psql -U cjd -d cjd`). Pile lancée avec des ports décalés ? Voir `docs/demarrage.md` (étape 4) et adapter `E2E_PSQL`, par ex. `E2E_PSQL="docker exec -i <conteneur-db> psql -U cjd -d cjd"`.
 - Chaque parcours simule un visiteur différent (en-tête `X-Forwarded-For`) pour ne pas se heurter aux limites par IP de l'API.
-- Pas encore branchés dans la CI (`.github/workflows/ci.yml`) : il faudrait lancer l'API et la base dans le job ; à faire avec la spec d'exploitation.
+- Formats : `mobile` (390×844, tactile) et `desktop` (**1440×900**) pour chaque parcours ; `site-mobile` / `site-desktop` pour `/fr` et `/ar` du site public (`E2E_SITE_URL`, défaut `http://localhost:4200`) ; `widths` balaie 360, 390, 768, 1024, 1440 et 1920 px (NFR-07 : aucun défilement horizontal de la page).
+- Avant les parcours, `e2e/global-setup.ts` vérifie la pile (API, backoffice 4300, site 4200, Mailpit) et affiche les commandes à lancer si un service manque. Cause fréquente : un port (5432, 8080) pris par un autre projet.
+- Pile locale : base et Mailpit (`docker compose -f ../infra/compose.dev.yml up -d`), API avec `CJD_COOKIE_SECURE=false CJD_MEDIA_SERVE=true ./mvnw spring-boot:run` (le second réglage fait servir `/media` par l'API : sans lui, les aperçus de photo restent vides), puis `npm run start:admin` et `npm run start:site`. Node ≥ 24 et JDK 25 requis.
+- Un écart connu (écran sans mise en page desktop) est déclaré avec `test.fixme('spec 017: …')` ; il n'est jamais supprimé.
+
+## Mesures Lighthouse
+
+```bash
+cd web
+npm run build
+npm run lighthouse   # profils « mobile 4G lente » puis « desktop », 3 exécutions, médiane ; CHROME_PATH si Chrome n'est pas détecté
+```
+
+Seuils (`lighthouserc.mobile.json`, `lighthouserc.desktop.json`) : LCP ≤ 2 500 ms, poids ≤ 1 Mo, accessibilité ≥ 0,95, performance ≥ 0,9, SEO ≥ 0,95 sur `/fr` et `/ar`. Rapports dans `.lighthouseci/` (ignoré par git). L'écran de connexion du backoffice n'est pas mesuré par Lighthouse (aucun serveur statique du backoffice avant la spec 012) : son accessibilité est contrôlée par axe dans les parcours.
 
