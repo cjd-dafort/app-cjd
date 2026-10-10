@@ -155,13 +155,11 @@ test("l'administrateur téléverse le logo, et un faux fichier est refusé", asy
   await page.goto('/admin/settings');
 
   // Un fichier texte renommé en .png : refusé, message clair, rien ne change.
-  await page
-    .getByLabel('Logo')
-    .setInputFiles({
-      name: 'fake.png',
-      mimeType: 'image/png',
-      buffer: Buffer.from('pas une image'),
-    });
+  await page.getByLabel('Logo').setInputFiles({
+    name: 'fake.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('pas une image'),
+  });
   await expect(page.getByText('Le logo doit être une image PNG ou JPEG.')).toBeVisible();
   expect(readSetting('logo')).toBe(initials['logo']);
 
@@ -175,4 +173,96 @@ test("l'administrateur téléverse le logo, et un faux fichier est refusé", asy
   expect(key).toMatch(/^logo\/[0-9a-f-]{36}\.png$/);
   const { logo } = await publicItem(request, 'fr');
   expect(logo).toEqual({ value: `/media/${key}` });
+});
+
+/**
+ * Spec 017, US2 — mise en page des paramètres et des utilisateurs dans les deux formats (planches `BO-PC-Parametres`
+ * et `BO-Mobile-Parametres`) : deux colonnes et « Enregistrer » en en-tête sur ordinateur, sections repliables et
+ * bouton collant au téléphone ; tableau des comptes sur ordinateur.
+ */
+test('spec 017 : paramètres en deux colonnes sur ordinateur, sections repliables au téléphone', async ({
+  browser,
+  request,
+}, testInfo) => {
+  const desktop = testInfo.project.name === 'desktop';
+  const page = await connectAdmin(browser, request);
+  await page.goto('/admin/settings');
+  await expect(page.getByRole('heading', { name: 'Paramètres du site', level: 1 })).toBeVisible();
+  const sections = page.locator('form section');
+  const first = (await sections.nth(0).boundingBox())!;
+  const second = (await sections.nth(1).boundingBox())!;
+  const save = page.getByRole('button', { name: 'Enregistrer' });
+
+  if (desktop) {
+    // Deux colonnes : les deux premières cartes sont sur la même ligne, la seconde à droite.
+    expect(Math.abs(second.y - first.y)).toBeLessThan(4);
+    expect(second.x).toBeGreaterThan(first.x + first.width / 2);
+    // Sections toujours ouvertes : aucun bouton de repli, « Enregistrer » dans l'en-tête, pas de « Retour ».
+    await expect(page.locator('h2 button[aria-expanded]')).toHaveCount(0);
+    await expect(page.locator('header').getByRole('button', { name: 'Enregistrer' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Retour' })).toBeHidden();
+    await verifyAccessibility(page, 'paramètres, desktop');
+
+    // La saisie survit au passage sous 1024 px et au retour.
+    await page.getByLabel('Numéro Bankily').fill('2233');
+    await page.setViewportSize({ width: 1023, height: 900 });
+    await expect(page.locator('h2 button[aria-expanded]').first()).toBeVisible();
+    await expect(
+      page.locator('.sticky').getByRole('button', { name: 'Enregistrer' }),
+    ).toBeVisible();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.getByLabel('Numéro Bankily')).toHaveValue('2233');
+    await expect(page.locator('h2 button[aria-expanded]')).toHaveCount(0);
+
+    // Grand écran : le contenu garde une largeur lisible (≤ 1152 px) et les deux colonnes subsistent.
+    await page.setViewportSize({ width: 1920, height: 1000 });
+    const wide = (await page.locator('main').boundingBox())!;
+    expect(wide.width).toBeLessThanOrEqual(1152);
+    expect(await page.getByRole('link', { name: 'Retour' }).isHidden()).toBe(true);
+  } else {
+    // Téléphone : sections empilées et repliables, « Enregistrer » collant.
+    expect(second.y).toBeGreaterThan(first.y + first.height - 1);
+    const toggle = page.locator('h2 button[aria-expanded]').first();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(
+      page.locator('.sticky').getByRole('button', { name: 'Enregistrer' }),
+    ).toBeVisible();
+    await expect(save).toHaveCount(1);
+    await verifyAccessibility(page, 'paramètres, mobile');
+  }
+});
+
+test('spec 017 : les utilisateurs en tableau sur ordinateur, en liste au téléphone', async ({
+  browser,
+  request,
+}, testInfo) => {
+  const desktop = testInfo.project.name === 'desktop';
+  const page = await connectAdmin(browser, request);
+  await page.goto('/admin/settings/users');
+  await expect(page.getByRole('heading', { name: /Utilisateurs/, level: 1 })).toBeVisible();
+
+  if (desktop) {
+    const table = page.getByRole('table');
+    await expect(table).toBeVisible();
+    for (const column of ['Personne', 'Rôle', 'Connexion', 'Dernière activité', 'Action']) {
+      await expect(table.getByRole('columnheader', { name: column })).toBeVisible();
+    }
+    await expect(
+      page.locator('header').getByRole('button', { name: '+ Inviter un membre' }),
+    ).toBeVisible();
+    await expect(page.getByText('Trésorier', { exact: false }).first()).toBeVisible();
+    // « Gérer » ouvre les actions du compte, comme la liste du téléphone.
+    await table
+      .getByRole('button', { name: /^Gérer / })
+      .first()
+      .click();
+    await expect(page.getByRole('button', { name: 'Désactiver le compte' }).first()).toBeVisible();
+    await verifyAccessibility(page, 'utilisateurs, desktop');
+  } else {
+    await expect(page.getByRole('table')).toHaveCount(0);
+    await expect(page.getByRole('list').first()).toBeVisible();
+    await verifyAccessibility(page, 'utilisateurs, mobile');
+  }
 });

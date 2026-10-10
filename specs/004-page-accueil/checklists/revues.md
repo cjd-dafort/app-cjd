@@ -9,7 +9,7 @@ Toutes les exigences FR-001 à FR-018 et SC-001 à SC-007 sont couvertes ; chaqu
 
 | Constat | Suite donnée |
 |---|---|
-| T066 cochée alors que Lighthouse n'a pas été lancé | Tâche reformulée : mesure faite avec le profil « 4G lente » émulé par DevTools (481 Ko, LCP 1,9 s) ; **Lighthouse à rejouer sur le VPS avec Caddy** (`quickstart.md`) |
+| T066 cochée alors que Lighthouse n'a pas été lancé | Tâche reformulée : mesure faite avec le profil « 4G lente » émulé par DevTools (481 Ko, LCP 1,9 s) ; **Lighthouse rejoué le 2026-10-10 par la spec 019 (mobile 4G lente : LCP 2,4 à 2,5 s, 363 Ko, sans photo) ; à remesurer avec photo sur le VPS avec Caddy** (`quickstart.md`) |
 | T070 (parcours manuel, chronométrage SC-001) | **Laissée ouverte** : le parcours est couvert par l'E2E (11 interactions, limite 14) ; le chronométrage manuel au téléphone reste à faire à la recette |
 | Documentation d'un « cache côté site » qui n'existe pas | `research.md` R-09 et `docs/exploitation.md` corrigés : 30 s au plus aujourd'hui |
 | Boutons `#don` et `#contact` sans cible tant que la SPEC 008 n'est pas livrée | **Reporté à la SPEC 008** (elle pose les `id` des sections) ; boutons inertes d'ici là |

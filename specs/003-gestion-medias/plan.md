@@ -60,7 +60,7 @@ et description, contrôle « description FR présente ») aux specs 004 à 010. 
 | Principe / règle | Verdict | Justification |
 |---|---|---|
 | I. Bilingue à égalité | ✅ | Descriptions `alt_fr` / `alt_ar` par média ; description arabe absente → repère visible sur la version AR, jamais inventée. Le backoffice reste en français seulement (§9.2). Textes de `cjd-image` (repère de description manquante) dans `fr.json` **et** `ar.json`. |
-| II. Mobile d'abord | ✅ | Picker et recadrage conçus à 390 px : appui, glisser au doigt, curseur de zoom, zones ≥ 44 px ; HEIC des iPhone converti en JPEG avant envoi. |
+| II. Mobile et desktop à égalité | ⚠️ | Picker et recadrage conçus à 390 px : appui, glisser au doigt, curseur de zoom, zones ≥ 44 px ; HEIC des iPhone converti en JPEG avant envoi. Écart v1.2 : parité desktop (1440 px, défilement 360-1920 px) à traiter par les specs 017 et 019. |
 | III. Sobre en données | ✅ | Versions 480 / 960 / 1600 px en WebP et JPEG, qualité réglée pour SC-001 ; jamais d'agrandissement ; `<picture>` + `srcset` ; aucune dépendance front. |
 | IV. Accessible (WCAG 2.2 AA) | ✅ | Description alternative obligatoire (FR), progression annoncée (`role="progressbar"`), recadrage utilisable au clavier (flèches + curseur) et pas seulement au glisser (WCAG 2.5.7), test axe. |
 | V. Rien d'inventé | ✅ | Aucune description générée automatiquement ; description arabe manquante signalée par un repère. |

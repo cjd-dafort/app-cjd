@@ -59,6 +59,8 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Menu latéral | `Sidebar` |
 | « Plus » (écran mobile) | `More` |
 | Coque (layout du backoffice) | `Shell` |
+| Mise en page des écrans hors coque (connexion, lien) | `AuthShell` | composant `bo-auth-shell` (spec 017) |
+| Zone de dépôt (glisser-déposer d'une image) | `Dropzone` | `data-testid="dropzone"` du `ui-media-picker` (spec 017) |
 
 ## Paquets API
 

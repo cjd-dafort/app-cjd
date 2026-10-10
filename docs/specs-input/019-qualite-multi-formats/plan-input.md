@@ -1,0 +1,1 @@
+Playwright déjà présent (`web/playwright.config.ts`, 1280 → 1440). Lighthouse CI : `@lhci/cli` en devDependency (à justifier dans `plan.md`, aucune incidence sur le bundle). Balayage de largeurs : helper partagé dans `web/e2e/support.ts`. Ports : documenter dans `web/README.md` le conflit de ports rencontré en 016.

@@ -47,7 +47,7 @@ Argon2id pour les mots de passe ; Bucket4j en mémoire ; module Modulith `auth` 
 | Principe / règle | Verdict | Justification |
 |---|---|---|
 | I. Bilingue à égalité | ✅ avec réserve | Concerne le site public. Le backoffice est en français seulement (spec technique §9.2 et clarification 2) ; aucun texte d'interface n'est ajouté à `site`. |
-| II. Mobile d'abord | ✅ | Écrans conçus à 390 px, zones tactiles ≥ 44 px, lien magique ouvert au téléphone. |
+| II. Mobile et desktop à égalité | ⚠️ | Écrans conçus à 390 px, zones tactiles ≥ 44 px, lien magique ouvert au téléphone. Écart v1.2 : parité desktop (1440 px, défilement 360-1920 px) à traiter par les specs 017 et 019. |
 | III. Sobre en données | ✅ | Aucun impact sur le site public. |
 | IV. Accessible (WCAG 2.2 AA) | ✅ | Libellés de champs, focus visible, messages d'erreur annoncés, test axe sur chaque écran. |
 | V. Rien d'inventé | ✅ | Aucune adresse réelle dans le dépôt ; le premier administrateur est inséré à la main. |

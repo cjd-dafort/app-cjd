@@ -145,7 +145,7 @@ Le bureau peut établir, après coup, qui a modifié un paramètre, quand, et qu
 
 ### Measurable Outcomes
 
-- **SC-001**: Un administrateur renseigne les deux numéros de don depuis un téléphone en moins de 2 minutes.
+- **SC-001**: Un administrateur renseigne les deux numéros de don en moins de 2 minutes, depuis un téléphone comme depuis un ordinateur (v1.2, spec 017).
 - **SC-002**: Une fois tous les paramètres obligatoires renseignés, le site public ne contient plus aucun repère `[…]` lié aux paramètres (contrôle automatisé sur le HTML rendu des pages publiques).
 - **SC-003**: Toute modification enregistrée est visible sur le site public en moins de 60 secondes dans 100 % des cas.
 - **SC-004**: 100 % des enregistrements qui modifient au moins un paramètre produisent une entrée au journal, et 0 % de ceux qui ne modifient rien.

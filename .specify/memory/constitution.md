@@ -10,9 +10,12 @@ Chaque texte visible du site existe en FR et en AR. L'AR s'affiche de droite à 
 (`dir="rtl"`, mise en page miroir) avec une police adaptée (Readex Pro). Aucune chaîne n'est codée
 en dur dans l'interface publique : tout vient des contenus ou des fichiers de traduction.
 
-### II. Mobile d'abord
-Le site public et le backoffice sont conçus à 390 px de large, puis élargis. Toute fonction du
-backoffice MUST être réalisable au téléphone. Les zones tactiles font au moins 44 × 44 px.
+### II. Mobile et desktop à égalité
+Chaque écran du site public et du backoffice a une maquette mobile (390 px) et une maquette desktop
+(1440 px), livrées, testées et acceptées ensemble ; la mise en page bascule à 1024 px. Toute fonction
+MUST être réalisable au téléphone comme sur ordinateur. Zones tactiles d'au moins 44 × 44 px sur
+mobile ; clavier, souris et glisser-déposer pris en charge sur desktop. Aucun défilement horizontal
+entre 360 et 1920 px de large.
 
 ### III. Sobre en données
 Les visiteurs sont souvent sur réseau mobile lent. La page d'accueil pèse moins de 1 Mo au premier
@@ -42,12 +45,12 @@ la base et des médias.
 
 ### IX. Testé avant d'être livré
 Chaque scénario d'acceptation devient un test automatisé. Back : JUnit + Testcontainers. Front :
-tests de composants + un test E2E Playwright par parcours P1.
+tests de composants + un test E2E Playwright par parcours P1, exécuté en format mobile et en format desktop.
 
 ### X. Fidèle aux maquettes
 Palette (bleu nuit `#0A2A5E`, bleu `#1654A6`, or `#F5B400`, fond `#F4F2EC`), typographies (Bricolage
 Grotesque pour les titres, Readex Pro pour le texte), composants et libellés suivent l'artifact de
-maquettes.
+maquettes, dans ses versions mobile et desktop.
 
 ## Règles vérifiables
 
@@ -57,6 +60,9 @@ Contrôle de constitution (spec technique §13), vérifié par `/speckit-analyze
 - Aucune propriété CSS physique (`left`, `right`, `margin-left`…) dans `site` et `ui`.
 - Chaque route `/api/admin/**` a un test « 401 sans session » et, si elle est réservée, un test
   « 403 pour un éditeur ».
+- Chaque écran livré a ses deux maquettes (mobile et desktop), un parcours E2E dans les deux formats et
+  aucun défilement horizontal de 360 à 1920 px.
+- Lighthouse en profils « mobile 4G lente » et « desktop » : LCP < 2,5 s, accessibilité ≥ 95.
 - Chaque migration Flyway est rejouée sur base vide en CI.
 - Aucune dépendance front ajoutée sans justification dans le `plan.md` (poids du site).
 - Tous les identifiants du code sont en anglais, selon `docs/glossary.md` (ADR-0008).
@@ -91,4 +97,4 @@ technique, la spec technique (`docs/reference/specification-technique-cjd.md`) e
   complexité ou dérogation doit être justifiée par écrit.
 - **Guide d'exécution** : `CLAUDE.md` (racine) et ceux de `api/`, `web/`, `infra/`.
 
-**Version**: 1.1.0 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-10-09
+**Version**: 1.2.0 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-10-10

@@ -184,7 +184,7 @@ test('un administrateur enregistre, prévisualise puis publie l’accroche', asy
   const published = await htmlDuSite(request, '/fr');
   expect(published).toContain('Faire un don');
   expect(published).toContain('href="#donation"');
-  expect(published).toContain('id="accroche-mot-valeur"');
+  expect(published).toContain('id="hero-highlighted-word"');
   expect(published).toContain('<picture');
   expect(published).toContain(`alt="Les membres du club ${unique}"`);
   expect(await htmlDuSite(request, '/ar')).toContain('alt="أعضاء النادي مع التلاميذ"'); // la description arabe, pas la française

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.1 — 9 octobre 2026 (ajout du module Finances : SPEC 013 à 015) |
+| Version | 1.2 — 10 octobre 2026 (mobile et desktop à égalité ; 1.1 : module Finances, SPEC 013 à 015) |
 | Auteur | Fodiye Camara |
 | Statut | Brouillon à valider par le bureau |
 | Méthode | Spec-driven development avec GitHub Spec Kit + Claude Code |
@@ -74,6 +74,8 @@ EOF
 
 ---
 
+Maquettes de référence : chaque spec liste ses écrans en version mobile (390 px) et desktop (1440 px) ; les deux ont la même priorité et sont acceptées ensemble. Sources : `docs/design/sources/BO-Mobile-*` et `BO-PC-*`.
+
 ## 1. Contexte et vision
 
 ### 1.1 L'association
@@ -84,7 +86,7 @@ Le Club des Jeunes de Dafort (C.J.D.) est une association d'étudiants créée l
 
 1. **Convaincre** : présenter le constat, les actions et les résultats chiffrés à quatre publics — grand public et diaspora, ONG et bailleurs de fonds, entreprises privées, institutions publiques.
 2. **Faire agir** : don par mobile (Bankily, Masrvi), contact (WhatsApp, e-mail, formulaire), bénévolat, partenariat.
-3. **Rendre le bureau autonome** : tous les contenus du site sont modifiables en FR et AR depuis un backoffice utilisable surtout sur téléphone, sans développeur.
+3. **Rendre le bureau autonome** : tous les contenus du site sont modifiables en FR et AR depuis un backoffice utilisable aussi bien au téléphone que sur ordinateur, sans développeur.
 4. **Tenir les finances** : caisse multi-comptes, cotisations des membres, dons et subventions, dépenses justifiées et validées, bilans pour l'AG et les bailleurs, transparence publique.
 
 ### 1.3 Hors périmètre (version 1)
@@ -127,15 +129,15 @@ Le Club des Jeunes de Dafort (C.J.D.) est une association d'étudiants créée l
 > À coller dans `/speckit.constitution`. Ces principes s'imposent à toutes les specs, plans et tâches.
 
 1. **Bilingue à égalité.** Chaque texte visible du site existe en FR et en AR. L'AR s'affiche de droite à gauche (`dir="rtl"`, mise en page miroir), avec une police adaptée (Readex Pro). Aucune chaîne n'est codée en dur dans l'interface publique : tout vient des contenus ou des fichiers de traduction.
-2. **Mobile d'abord.** Le site public et le backoffice sont conçus à 390 px de large puis élargis. Toute fonction du backoffice est réalisable au téléphone. Les zones tactiles font au moins 44 × 44 px.
+2. **Mobile et desktop à égalité.** Chaque écran du site et du backoffice a une maquette mobile (390 px) et une maquette desktop (1440 px), livrées, testées et acceptées ensemble ; la mise en page bascule à 1024 px. Toute fonction est réalisable au téléphone comme sur ordinateur. Zones tactiles d'au moins 44 × 44 px sur mobile ; clavier, souris et glisser-déposer pris en charge sur desktop.
 3. **Sobre en données.** Les visiteurs sont souvent sur réseau mobile lent. La page d'accueil pèse moins de 1 Mo au premier chargement, images comprises, et s'affiche sans JavaScript (rendu serveur).
 4. **Accessible.** Niveau WCAG 2.2 AA : contrastes, libellés de champs, navigation au clavier, focus visible, `prefers-reduced-motion` respecté pour toutes les animations.
 5. **Rien d'inventé.** Une donnée manquante s'affiche comme repère provisoire visible (`[À CONFIRMER]`), jamais comme une valeur plausible. Le backoffice signale chaque repère restant.
 6. **Le bureau garde la main.** Un contenu publié ne change sur le site que lorsqu'un membre clique sur « Publier ». Toute modification est tracée (qui, quoi, quand).
 7. **Sécurité par défaut.** Pas d'inscription publique au backoffice, comptes créés par invitation. Mots de passe hachés (Argon2id ou bcrypt), sessions en cookie `HttpOnly; Secure; SameSite=Lax`, protection CSRF, limitation de débit sur la connexion et le formulaire public. Les données personnelles des messages sont minimisées.
 8. **Simple à exploiter.** Un seul VPS, `docker compose up -d` suffit à tout démarrer. Sauvegarde quotidienne automatique de la base et des médias.
-9. **Testé avant d'être livré.** Chaque scénario d'acceptation devient un test automatisé (back : JUnit + Testcontainers ; front : tests de composants + un test E2E Playwright par parcours P1).
-10. **Fidèle aux maquettes.** Palette (bleu nuit `#0A2A5E`, bleu `#1654A6`, or `#F5B400`, fond `#F4F2EC`), typographies (Bricolage Grotesque pour les titres, Readex Pro pour le texte), composants et libellés suivent l'artifact de maquettes.
+9. **Testé avant d'être livré.** Chaque scénario d'acceptation devient un test automatisé (back : JUnit + Testcontainers ; front : tests de composants + un test E2E Playwright par parcours P1, exécuté en format mobile et en format desktop).
+10. **Fidèle aux maquettes.** Palette (bleu nuit `#0A2A5E`, bleu `#1654A6`, or `#F5B400`, fond `#F4F2EC`), typographies (Bricolage Grotesque pour les titres, Readex Pro pour le texte), composants et libellés suivent l'artifact de maquettes, dans ses versions mobile et desktop.
 
 ---
 
@@ -150,7 +152,7 @@ Le Club des Jeunes de Dafort (C.J.D.) est une association d'étudiants créée l
 | API | Java 25, Spring Boot 4.1 (Web, Security, Data JPA, Validation, Mail), Spring Modulith, Flyway |
 | Base de données | PostgreSQL 18 |
 | Site public | Angular 22 avec rendu serveur (SSR) et hydratation (ADR-0005) |
-| Backoffice | Angular, application séparée (SPA), installable sur l'écran d'accueil du téléphone (manifeste web) |
+| Backoffice | Angular, application séparée (SPA) : barre d'onglets sur mobile, menu latéral et colonnes sur desktop ; installable sur le téléphone (manifeste web) |
 | Organisation du code | *Proposition* : un dépôt avec `api/` (Maven) et `web/` (espace de travail Angular avec deux applications `site` et `admin`, plus une bibliothèque partagée `ui`) |
 | Hébergement | VPS personnel, Docker Compose en V1 puis Kubernetes + ArgoCD en V2 (ADR-0006) |
 | Reverse proxy | *Proposition* : Caddy (HTTPS Let's Encrypt automatique) |
@@ -202,12 +204,13 @@ Le bureau et les partenaires sont publiés **immédiatement** (pas de brouillon)
 
 | ID | Exigence |
 |---|---|
-| NFR-01 | LCP < 2,5 s sur la page d'accueil, en profil « 4G lente » de Lighthouse |
+| NFR-01 | LCP < 2,5 s sur la page d'accueil, profils Lighthouse « mobile 4G lente » et « desktop » |
 | NFR-02 | Poids de la page d'accueil < 1 Mo au premier chargement |
 | NFR-03 | Score Lighthouse Accessibilité ≥ 95 sur les pages publiques et les écrans du backoffice |
 | NFR-04 | Navigateurs : Chrome Android, Safari iOS, Samsung Internet, Firefox et Chrome desktop (deux dernières versions) |
 | NFR-05 | Restauration complète depuis la sauvegarde en moins de 30 minutes, procédure écrite et testée |
 | NFR-06 | Aucun secret dans le dépôt : configuration par fichier `.env` non versionné |
+| NFR-07 | Chaque écran est conforme à ses deux maquettes (mobile et desktop) ; aucun défilement horizontal entre 360 et 1920 px de large |
 
 ---
 
@@ -668,7 +671,7 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 - **FR-007** : Le site NE DOIT déposer aucun cookie et ne charger aucun traceur tiers ; mesure d'audience `[NEEDS CLARIFICATION: aucune, ou un outil sans cookie type Plausible / Umami auto-hébergé ?]`.
 
 #### Success Criteria
-- **SC-001** : NFR-01 à NFR-03 respectés sur `/fr` et `/ar` (Lighthouse en intégration continue).
+- **SC-001** : NFR-01 à NFR-03 et NFR-07 respectés sur `/fr` et `/ar`, en mobile et en desktop (Lighthouse et Playwright en intégration continue).
 - **SC-002** : Un visiteur trouve un numéro de don en un geste depuis le haut de la page.
 - **SC-003** : 0 erreur axe-core sur les deux langues.
 
@@ -1203,8 +1206,10 @@ Module Finances : produire les bilans demandés par l'assemblée générale et p
 | BO mobile/PC · Page d'accueil | 004 |
 | BO mobile/PC · Constat et résultats | 005 |
 | BO mobile · Modifier une action, BO PC · Actions | 006 |
+| BO PC · Modifier une action (`BO-PC-Action`) — **planche à concevoir** | 006 |
 | BO mobile/PC · Bureau et partenaires | 007 |
 | BO mobile · Messages, Détail d'un message, BO PC · Messages | 009 |
+| BO PC · Détail d'un message (`BO-PC-Message`) — **planche à concevoir** | 009 |
 | BO mobile · Actualité, BO PC · Actualités | 010 |
 | BO mobile · Accueil, BO PC · Tableau de bord, BO mobile · Plus | 011 |
 | Composants Menu latéral PC, Barre d'onglets mobile | 011 (navigation commune) |

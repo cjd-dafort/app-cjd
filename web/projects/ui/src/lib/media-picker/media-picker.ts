@@ -36,6 +36,12 @@ let counter = 0;
   selector: 'ui-media-picker',
   imports: [MediaCrop],
   templateUrl: './media-picker.html',
+  // Garde de page (spec 017, R-06) : tant qu'un sélecteur est affiché, un fichier lâché à côté de la zone ne doit pas
+  // faire naviguer le navigateur vers l'image. Les écouteurs de fenêtre disparaissent avec le composant.
+  host: {
+    '(window:dragover)': 'guardPage($event)',
+    '(window:drop)': 'guardPage($event)',
+  },
 })
 export class MediaPicker {
   private readonly service = inject(MediaService);
@@ -48,6 +54,8 @@ export class MediaPicker {
   readonly idBase = input(`media-${++counter}`);
 
   protected readonly state = signal<State>('rest');
+  protected readonly dragging = signal(false);
+  protected readonly notice = signal<string | null>(null);
   protected readonly progress = signal(0);
   protected readonly error = signal<string | null>(null);
   protected readonly canRetry = signal(false);
@@ -234,6 +242,51 @@ export class MediaPicker {
     const field = event.target as HTMLInputElement;
     const file = field.files?.item(0) ?? null;
     field.value = ''; // permet de rechoisir le même fichier après une erreur
+    this.notice.set(null);
+    await this.handle(file);
+  }
+
+  /** Les glissements de fichiers seulement : le texte ou un lien déposé garde le comportement du navigateur. */
+  private static hasFiles(event: DragEvent): boolean {
+    return event.dataTransfer?.types?.includes('Files') ?? false;
+  }
+
+  protected guardPage(event: DragEvent): void {
+    if (MediaPicker.hasFiles(event)) {
+      event.preventDefault();
+    }
+  }
+
+  protected dragOver(event: DragEvent): void {
+    if (!MediaPicker.hasFiles(event)) {
+      return;
+    }
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = this.state() === 'upload' ? 'none' : 'copy';
+    }
+    this.dragging.set(this.state() !== 'upload');
+  }
+
+  protected dragLeave(): void {
+    this.dragging.set(false);
+  }
+
+  /** Même chemin que le bouton : mêmes contrôles (poids, type, SVG, HEIC) et mêmes messages d'erreur. */
+  protected async drop(event: DragEvent): Promise<void> {
+    event.preventDefault();
+    this.dragging.set(false);
+    const files = event.dataTransfer?.files;
+    if (!files || files.length === 0 || this.state() === 'upload') {
+      return;
+    }
+    this.notice.set(
+      files.length > 1 ? 'Un seul fichier à la fois : le premier est utilisé.' : null,
+    );
+    await this.handle(files.item(0));
+  }
+
+  private async handle(file: File | null): Promise<void> {
     if (!file) {
       return;
     }

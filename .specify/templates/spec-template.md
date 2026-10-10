@@ -8,6 +8,10 @@
 
 **Input**: User description: "$ARGUMENTS"
 
+## Maquettes de référence *(mandatory for UI features)*
+
+<!-- Une planche mobile (390 px, BO-Mobile-*) ET une planche desktop (1440 px, BO-PC-*) par écran ; même priorité, acceptées ensemble. NFR-07 : aucun défilement horizontal de 360 à 1920 px. -->
+
 ## User Scenarios & Testing *(mandatory)*
 
 <!--

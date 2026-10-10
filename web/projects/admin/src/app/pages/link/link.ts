@@ -1,3 +1,4 @@
+import { BoAuthShell } from '../../layout/bo-auth-shell';
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { messageError } from '../../auth/errors';
@@ -9,7 +10,7 @@ import { SessionService } from '../../auth/session.service';
  */
 @Component({
   selector: 'bo-link',
-  imports: [RouterLink],
+  imports: [BoAuthShell, RouterLink],
   templateUrl: './link.html',
 })
 export class Link implements OnInit {

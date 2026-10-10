@@ -42,6 +42,8 @@
 
 [Gates determined based on constitution file]
 
+<!-- Gate constitution II : maquettes mobile ET desktop présentes, parcours E2E dans les deux formats, aucun défilement horizontal 360-1920 px. -->
+
 ## Project Structure
 
 ### Documentation (this feature)

@@ -40,8 +40,15 @@ test("l'administrateur invite un éditeur qui n'accède pas aux paramètres", as
   await pageAdmin.goto((await lastEmail(request, admin)).link);
   await expect(pageAdmin).toHaveURL(/\/admin\/$/);
 
-  // --- Il ouvre « Paramètres · Utilisateurs » et invite un éditeur.
-  await pageAdmin.getByRole('link', { name: /Paramètres · Utilisateurs/ }).click();
+  // --- Il ouvre « Utilisateurs » (menu de la coque, spec 016) et invite un éditeur.
+  // Au téléphone, l'entrée se trouve derrière l'onglet « Plus » ; sur ordinateur, dans le menu latéral.
+  if (test.info().project.name === 'mobile') {
+    await pageAdmin
+      .getByRole('navigation', { name: 'Navigation du backoffice' })
+      .getByRole('link', { name: 'Plus' })
+      .tap();
+  }
+  await pageAdmin.getByRole('link', { name: 'Utilisateurs', exact: true }).click();
   await expect(pageAdmin).toHaveURL(/\/admin\/settings\/users$/);
   await expect(pageAdmin).toHaveTitle(/Utilisateurs/);
   // La base de développement contient déjà d'autres comptes : on compte avant et après, sans chiffre absolu.
@@ -63,8 +70,11 @@ test("l'administrateur invite un éditeur qui n'accède pas aux paramètres", as
   await expect(
     pageAdmin.getByRole('status').filter({ hasText: 'Invitation envoyée.' }),
   ).toBeVisible();
+  // Au téléphone, la ligne est un bouton ; sur ordinateur, une ligne de tableau (spec 017).
   await expect(
-    pageAdmin.getByRole('button', { name: /Éditeur de test.*Invitation envoyée/s }),
+    test.info().project.name === 'desktop'
+      ? pageAdmin.getByRole('row', { name: /Éditeur de test.*Invitation envoyée/s })
+      : pageAdmin.getByRole('button', { name: /Éditeur de test.*Invitation envoyée/s }),
   ).toBeVisible();
   await expect(pageAdmin.getByRole('button', { name: '+ Inviter un membre' })).toBeFocused();
 

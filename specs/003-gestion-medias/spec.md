@@ -133,7 +133,7 @@ Un membre du bureau supprime un média qui n'est plus utile, sans jamais casser 
 - **FR-011**: Le système DOIT interdire la suppression d'un média utilisé par un contenu et DOIT indiquer quels contenus l'utilisent.
 - **FR-012**: Le système DOIT réserver l'ajout, la modification (recadrage, descriptions) et la suppression de médias aux utilisateurs authentifiés du backoffice selon leur rôle (SPEC 001) ; l'emplacement « logo du club », qui relève de l'écran des paramètres, est réservé aux administrateurs.
 - **FR-013**: Le système DOIT enregistrer pour chaque média : nom d'origine, type, dimensions, poids, recadrage, versions produites, auteur de l'envoi et date.
-- **FR-014**: Le sélecteur de média DOIT être un composant unique réutilisable par tous les écrans de contenu, utilisable au toucher sur téléphone.
+- **FR-014**: Le sélecteur de média DOIT être un composant unique réutilisable par tous les écrans de contenu, utilisable au toucher sur téléphone et, sur ordinateur, au clavier, à la souris et par glisser-déposer (v1.2, spec 017).
 - **FR-015**: Les médias DOIVENT être inclus dans la sauvegarde quotidienne de la plateforme.
 - **FR-016**: Le système DOIT supprimer automatiquement, avec toutes ses versions, tout média qui n'est plus utilisé par aucun contenu depuis 30 jours, et DOIT annuler ce délai si le média est de nouveau utilisé avant son échéance.
 - **FR-017**: Le système DOIT conserver la photo d'origine en privé : elle n'est jamais servie au public, et elle est débarrassée de ses métadonnées (dont la position GPS) et redressée dès l'enregistrement.
@@ -151,7 +151,7 @@ Un membre du bureau supprime un média qui n'est plus utile, sans jamais casser 
 
 - **SC-001**: Une photo de téléphone de 5 Mo est servie sur mobile en moins de 150 Ko.
 - **SC-002**: Aucune image publiée ne contient de coordonnées GPS (vérifié par un test automatisé sur tous les formats que reçoit le serveur : JPEG, PNG et WebP ; le HEIC est converti en JPEG avant l'envoi, FR-001).
-- **SC-003**: Un membre du bureau ajoute et décrit une photo depuis son téléphone en moins de 2 minutes, sans aide.
+- **SC-003**: Un membre du bureau ajoute et décrit une photo en moins de 2 minutes, sans aide, depuis un téléphone comme depuis un ordinateur (v1.2, spec 017).
 - **SC-004**: 100 % des photos portrait prises au téléphone s'affichent dans le bon sens.
 - **SC-005**: Aucun SVG servi par le site ne contient de code actif (vérifié par un test automatisé avec des fichiers piégés).
 - **SC-006**: Aucun média utilisé par un contenu publié ne peut être supprimé : 0 image cassée sur le site public après toute suppression.

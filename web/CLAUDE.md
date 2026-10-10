@@ -6,7 +6,7 @@ Référence : spec technique §9, ADR-0005, maquettes `docs/design/`.
 ## Projets
 
 - `projects/site` : site public, **rendu serveur (SSR)**. Routes `/:lang` (fr|ar). La langue et `dir` sont posés par `LangueService` dans le résolveur de route, pour que le HTML serveur soit déjà correct.
-- `projects/admin` : backoffice SPA servi sous `/admin/`, pensé d'abord pour le téléphone (barre d'onglets en bas < 1024 px, menu latéral au-delà).
+- `projects/admin` : backoffice SPA servi sous `/admin/`, mobile et desktop à égalité (barre d'onglets en bas < 1024 px, menu latéral et colonnes au-delà).
 - `projects/ui` : jetons de design (`src/styles/tokens.css`) et composants partagés (préfixe `ui-` : `ui-image`, `ui-media-picker`, `ui-media-crop`, `ui-counted-field`).
 
 ## Règles
@@ -28,6 +28,7 @@ Référence : spec technique §9, ADR-0005, maquettes `docs/design/`.
 - Trois niveaux : `projects/ui` (préfixe `ui-`, purement présentationnels : pas d'`HttpClient`, pas de service métier, `input()` / `output()`, projection de contenu, `ChangeDetectionStrategy.OnPush`) ; `admin/src/app/layout/` et `admin/src/app/shared/` (préfixe `bo-`) ; `site/src/app/components/` (préfixe `cjd-`).
 - Avant d'écrire du balisage, vérifier `ui/src/public-api.ts`. Un motif présent sur deux écrans de la maquette devient un composant `ui` ; ne pas dupliquer des classes Tailwind d'un écran à l'autre.
 - Chaque composant `ui` : export dans `public-api.ts`, test Vitest, test axe (`ui/src/lib/testing/axe.ts`), aucune couleur en dur.
+- Mise en page des écrans hors coque (connexion, lien magique) : `bo-auth-shell` (`admin/src/app/layout/`). Écrans à deux mises en page (mobile < 1024 px, desktop ≥ 1024 px) : classes `lg:` ; un signal `matchMedia('(min-width: 64rem)')` (`wide`) seulement quand le balisage ou un attribut ARIA diffère (ex. `aria-expanded`, tableau ou liste), jamais pour un simple style.
 - Navigation du backoffice : une seule source, `admin/src/app/layout/navigation.ts` ; chaque spec qui livre un écran y ajoute son entrée.
 
 ## Intégration de la maquette
@@ -40,4 +41,4 @@ Référence : spec technique §9, ADR-0005, maquettes `docs/design/`.
 
 ## Commandes
 
-`npm run start:site`, `npm run start:admin`, `npm run build`, `npm test`, `npm run format`.
+`npm run start:site`, `npm run start:admin`, `npm run build`, `npm test`, `npm run format`, `npm run e2e` (Playwright, mobile + desktop 1440 px + balayage 360–1920 px), `npm run lighthouse` (deux profils). Voir `web/README.md`.

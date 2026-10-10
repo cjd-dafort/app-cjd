@@ -79,3 +79,21 @@ Si la maquette vivante change, régénérer les captures (demander à Claude : �
 | Autres `.jpg` | Photos des actions, de l'accroche et portraits du bureau |
 
 Ces photos sont celles de l'association : elles servent de **données de démonstration** (migration `R__demo.sql` en profil `dev`), pas de contenu figé dans le code.
+
+## Parité mobile / desktop (spec 017, constat du 2026-10-10)
+
+La spec fonctionnelle v1.2 demande, pour chaque écran, une planche mobile (390 px) **et** une planche desktop (1440 px).
+
+| Écran | Mobile | Desktop | État |
+|---|---|---|---|
+| Connexion | `BO-Mobile-Connexion` | `BO-PC-Connexion` | complet |
+| Paramètres et utilisateurs | `BO-Mobile-Parametres` | `BO-PC-Parametres` | complet |
+| Page d'accueil (accroche) | `BO-Mobile-Page` | `BO-PC-Page` | complet |
+| Constat, Bureau, Actualités, Messages, Accueil | `BO-Mobile-*` | `BO-PC-*` | complet |
+| Actions (liste) | — | `BO-PC-Actions` | planche mobile de la liste absente (détail : `BO-Mobile-Action`) |
+| **Modifier une action** | `BO-Mobile-Action` | **`BO-PC-Action` absente** | à concevoir (spec 006) |
+| **Détail d'un message** | `BO-Mobile-Message` | **`BO-PC-Message` absente** | à concevoir (spec 009) |
+| Lien magique, invitation, mot de passe | — | — | aucune planche propre ; reprennent `BO-PC-Connexion` (à valider) |
+| Caisse, Opération, Validation, Cotisations, Rapports | `BO-Mobile-*` | `BO-PC-*` | présentes dans l'artifact ; **captures et sources à resynchroniser** dans `docs/design/` (copie en retard) |
+
+Demande de conception : `docs/specs-input/017-parite-desktop-ecrans/planches-a-concevoir.md`.

@@ -5,7 +5,7 @@ Lecture de code uniquement ; ni Playwright ni axe en navigateur n'ont tourné (p
 ## revue-spec
 Aucun bloquant. FR-001 à FR-010 conformes. Écarts :
 - **T024 partiel** : `bo-page-header` n'est utilisé que par `home` et `more` ; `settings`, `home-page`, `users`, `password` gardent leur `h1` propre (tâche rouverte, `[~]`).
-- **T032 non exécuté** : parcours écrit, compilé, jamais lancé. Il ne couvre pas « Aller au contenu », la pastille « N à compléter », la bascule descendante ni 1440 px.
+- ~~T032 non exécuté~~ : exécuté et complété le 2026-10-10 (spec 019) : « Aller au contenu », pastille « N à compléter », bascule descendante et 1440 px sont couverts et verts.
 - `treasurerTab` déclaré mais inutilisé tant que la SPEC 013 n'existe pas (voulu).
 
 ## revue-securite
