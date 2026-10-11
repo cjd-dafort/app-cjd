@@ -44,6 +44,16 @@ class FindingsPreviewTests extends FindingsIntegrationTest {
     }
 
     @Test
+    void previewLanguageDefaultsToFrench() {
+        var admin = openSession("ADMIN").browser();
+
+        var response = admin.get("/api/admin/findings/preview");
+
+        expected(response, HttpStatus.OK);
+        assertThat(json(response).get("url").asText()).startsWith("http://localhost:4200/fr?preview=");
+    }
+
+    @Test
     void findingsTokenDoesNotOpenHeroDraft() {
         var admin = openSession("ADMIN").browser();
         admin.put("/api/admin/hero", "{\"version\":0,\"title\":{\"fr\":\"Brouillon d'accroche\",\"ar\":null}}");

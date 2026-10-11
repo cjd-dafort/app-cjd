@@ -1,11 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { conflictDe as conflictOf } from '../../shared/api-errors';
+import { conflictOf } from '../../shared/api-errors';
 import { HeroAdmin, LanguageHero, PreviewLink, PublicationResult, HeroInput } from './hero.models';
 
 export type { Conflict } from '../../shared/api-errors';
-export { errorsFields, problemDe } from '../../shared/api-errors';
+export { errorsFields, problemOf as problemDe } from '../../shared/api-errors';
 
 /** Appels de l'accroche (réservés aux administrateurs côté API). */
 @Injectable({ providedIn: 'root' })

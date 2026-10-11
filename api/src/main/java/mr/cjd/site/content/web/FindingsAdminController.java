@@ -63,10 +63,10 @@ class FindingsAdminController {
         return new FindingsPublicationResult(toDto(published), warnings);
     }
 
-    /** Adresse d'aperçu (jeton de 10 minutes) ; jamais mise en cache. {@code lang} : « fr » ou « ar ». */
+    /** Adresse d'aperçu (jeton de 10 minutes) ; jamais mise en cache. {@code lang} : « fr » (par défaut) ou « ar ». */
     @GetMapping("/preview")
     ResponseEntity<PreviewLink> preview(@RequestParam(required = false) String lang) {
-        var link = service.linkPreview(Language.since(lang));
+        var link = service.linkPreview(lang == null ? Language.FR : Language.since(lang));
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(new PreviewLink(link.url(), link.expiresAt()));

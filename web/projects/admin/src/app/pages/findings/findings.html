@@ -13,8 +13,11 @@
       <span
         id="badge-to-confirm"
         class="rounded-full bg-warning-bg px-3 py-1 text-sm font-semibold text-warning"
-        >{{ toConfirmCount() }}
-        {{ toConfirmCount() > 1 ? 'chiffres à confirmer' : 'chiffre à confirmer' }}</span
+        ><span class="lg:hidden">{{ toConfirmCount() }} à confirmer</span
+        ><span class="hidden lg:inline"
+          >{{ toConfirmCount() }}
+          {{ toConfirmCount() > 1 ? 'chiffres à confirmer' : 'chiffre à confirmer' }}</span
+        ></span
       >
     }
   </bo-publication-header>
@@ -76,6 +79,7 @@
       class="flex flex-col gap-6"
       novalidate
       [formGroup]="form"
+      (focusin)="followFocus($event)"
       (submit)="save($event)"
     >
       @if (!wide()) {
@@ -394,7 +398,8 @@
                     <tr
                       cdkDrag
                       [formGroupName]="i"
-                      class="border-t border-line-soft bg-white align-top"
+                      class="border-t border-line-soft align-top"
+                      [class]="row.controls.toConfirm.value ? 'bg-warning-bg' : 'bg-white'"
                       [attr.data-testid]="'examResult-row-' + i"
                     >
                       <td class="ps-4 pt-4">
@@ -690,6 +695,19 @@
 <ng-template #fieldError let-path="path">
   @if (errorOf(path); as e) {
     <p [id]="id(path) + '-error'" class="mt-1 text-sm text-error">{{ e }}</p>
+  }
+  @if (limitOf(path); as limit) {
+    <!-- Compteur (FR-016) : rouge au-delà de la limite, que l'API refuse aussi. -->
+    <p
+      [id]="id(path) + '-counter'"
+      class="mt-1 text-end text-xs tabular-nums"
+      [class]="lengthAt(path) > limit ? 'font-semibold text-error' : 'text-gray'"
+    >
+      <span class="sr-only">Caractères : </span>{{ lengthAt(path) }} / {{ limit }}
+      @if (lengthAt(path) > limit) {
+        <span class="sr-only"> — {{ lengthAt(path) - limit }} en trop</span>
+      }
+    </p>
   }
 </ng-template>
 

@@ -70,11 +70,11 @@ français de `plan-input.md`.
 
 ## R-07 — Animation sur le site
 
-- **Decision** : directive `cjdCountUp` (site) : dans le navigateur seulement (`afterNextRender`), à l'entrée dans
+- **Decision** : directives `cjdCountUp` et `cjdSlam` (site, `components/findings/count-up.ts`) : dans le navigateur seulement (`afterNextRender`), à l'entrée dans
   l'écran (`IntersectionObserver`), compte de 0 à la valeur en 900 ms ; ne fait rien si
   `prefers-reduced-motion: reduce`. Le HTML serveur porte la valeur finale (lisible sans JavaScript, FR-015). Un
   chiffre de départ est compté si sa valeur commence par un entier non nul (`/^(\d+)(.*)$/`) ; sinon (`0 %`, texte),
-  il reçoit l'effet d'impact (`slam`, `@keyframes` CSS sous `motion-safe`). Un résultat à confirmer n'est pas animé
+  il reçoit l'effet d'impact (`slam`, `@keyframes` CSS sous `prefers-reduced-motion: no-preference`, `transform-origin: bottom`, valeur sans côté physique). Un résultat à confirmer n'est pas animé
   et affiche `[57]`. Les lecteurs d'écran lisent la valeur finale (`aria-label` sur le nombre animé).
 - **Alternatives** : bibliothèque d'animation. Rejeté : poids (principe III), une vingtaine de lignes suffit.
 
@@ -100,8 +100,8 @@ français de `plan-input.md`.
   deux fois) : extraction dans `admin/src/app/shared/` :
   - `bo-publish-bar` (barre d'actions collante, trois boutons, `aria-disabled`, sorties `preview` / `publish`,
     bouton « Enregistrer » de type `submit` lié au formulaire) ;
-  - `bo-publication-status` (pastille Brouillon / Publié / Modifications non publiées, ligne de modification,
-    message « le site affiche encore des repères ») ;
+  - `bo-publication-header` (titre de l'écran, pastille Brouillon / Publié / Modifications non publiées, pastilles
+    projetées, ligne de modification ; le message « le site affiche encore des repères » reste propre à chaque écran) ;
   - `bo-confirm-dialog` (`<dialog>` natif, focus piégé et rendu au déclencheur, titre, texte, liste, deux actions).
   `home-page` les adopte en gardant ses identifiants (`button-publish`, `badge-status`, `confirmation-arabic`…) pour
   que ses tests restent verts. Composants du backoffice (préfixe `bo-`, ils connaissent le vocabulaire de

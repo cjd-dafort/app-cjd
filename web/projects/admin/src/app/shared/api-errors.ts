@@ -9,7 +9,7 @@ export interface Conflict {
 }
 
 /** Corps `problem+json` d'une erreur d'API, ou `null`. */
-export function problemDe(error: unknown): (Problem & Record<string, unknown>) | null {
+export function problemOf(error: unknown): (Problem & Record<string, unknown>) | null {
   return error instanceof HttpErrorResponse && error.error && typeof error.error === 'object'
     ? (error.error as Problem & Record<string, unknown>)
     : null;
@@ -19,14 +19,14 @@ export function problemDe(error: unknown): (Problem & Record<string, unknown>) |
  * Détail d'un conflit de version (409 portant `updatedAt`), sinon `null` (autre 409, autre erreur). `fallback` sert si
  * l'API n'a pas donné de détail.
  */
-export function conflictDe(
+export function conflictOf(
   error: unknown,
   fallback = 'Une autre personne a modifié ce contenu. Rechargez la page.',
 ): Conflict | null {
   if (!(error instanceof HttpErrorResponse) || error.status !== 409) {
     return null;
   }
-  const problem = problemDe(error);
+  const problem = problemOf(error);
   if (!problem || !('updatedAt' in problem)) {
     return null;
   }
@@ -43,7 +43,7 @@ export function errorsFields(error: unknown): Record<string, string> {
     return {};
   }
   const result: Record<string, string> = {};
-  for (const e of problemDe(error)?.errors ?? []) {
+  for (const e of problemOf(error)?.errors ?? []) {
     result[e.field] ??= e.message;
   }
   return result;

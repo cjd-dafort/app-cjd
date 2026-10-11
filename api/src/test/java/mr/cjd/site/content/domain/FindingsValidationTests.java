@@ -66,6 +66,26 @@ class FindingsValidationTests {
     }
 
     @Test
+    void invisibleFormatCharactersAreRejectedButArabicMarksAreTolerated() {
+        // Un titre réduit à une espace de largeur nulle s'afficherait vide au lieu du repère (principe V).
+        for (var invisible : new String[] {"\u200B", "\u2060", "\uFEFF", "\u200D"}) {
+            var content = new FindingsContent(text(invisible, null), null, null, null);
+            assertThat(normalizeErrors(content)).as(invisible).containsEntry("title.fr", "Caractères non autorisés");
+        }
+        var arabic = new FindingsContent(text(null, "\u200Fعنوان\u061C"), null, null, null);
+        assertThat(normalizeErrors(arabic)).isEmpty();
+    }
+
+    @Test
+    void oversizedListIsRejectedWithoutWalkingItsElements() {
+        var huge = java.util.Collections.nCopies(100_000, new KeyFigure(null, null));
+
+        var errors = normalizeErrors(new FindingsContent(null, null, huge, null));
+
+        assertThat(errors).containsOnlyKeys("keyFigures");
+    }
+
+    @Test
     void listBounds() {
         var figure = new KeyFigure("1", text("a", "ب"));
         var content = new FindingsContent(

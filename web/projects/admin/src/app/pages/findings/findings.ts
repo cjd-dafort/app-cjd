@@ -15,7 +15,7 @@ import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular
 import { RouterLink } from '@angular/router';
 import { CountedField, UiIcon } from 'ui';
 import { messageError } from '../../auth/errors';
-import { Conflict, conflictDe, errorsFields } from '../../shared/api-errors';
+import { Conflict, conflictOf, errorsFields } from '../../shared/api-errors';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
 import { BoPublicationHeader } from '../../shared/bo-publication-header';
 import { BoPublishBar } from '../../shared/bo-publish-bar';
@@ -208,9 +208,32 @@ export class Findings implements OnInit {
     return this.errors()[path] ?? null;
   }
 
-  /** `aria-describedby` d'un champ en erreur. */
+  /** `aria-describedby` d'un champ : son erreur éventuelle et son compteur s'il en a un. */
   protected describedBy(path: string): string | null {
-    return this.errorOf(path) ? this.id(path) + '-error' : null;
+    const ids = [
+      this.errorOf(path) ? this.id(path) + '-error' : null,
+      this.limitOf(path) ? this.id(path) + '-counter' : null,
+    ].filter((v) => v !== null);
+    return ids.length > 0 ? ids.join(' ') : null;
+  }
+
+  /** Limite d'un champ de liste (valeur 12, libellé de chiffre 80, de résultat 160) ; `null` sans compteur ici. */
+  protected limitOf(path: string): number | null {
+    if (path.endsWith('.value')) return LIMITS.value;
+    if (!/\.label\.(fr|ar)$/.test(path)) return null;
+    return path.startsWith('keyFigures') ? LIMITS.keyFigureLabel : LIMITS.examResultLabel;
+  }
+
+  /** Longueur saisie (points de code, blancs réduits comme le fait l'API) du champ désigné par son chemin. */
+  protected lengthAt(path: string): number {
+    this.revision();
+    const match = /^(keyFigures|examResults)\[(\d+)\]\.(value|label\.(fr|ar))$/.exec(path);
+    if (!match) return 0;
+    const group = this.form.controls[match[1] as ListKind].at(Number(match[2])) as
+      FormGroup | undefined;
+    const key = match[3] === 'value' ? 'value' : match[4] === 'fr' ? 'labelFr' : 'labelAr';
+    const text = clean(group?.get(key)?.value as string | undefined) ?? '';
+    return [...text].length;
   }
 
   protected text(field: 'title' | 'explanation', language: Language): FormControl<string> {
@@ -233,6 +256,14 @@ export class Findings implements OnInit {
 
   protected chooseLanguage(language: Language): void {
     this.languageActive.set(language);
+  }
+
+  /** Sur ordinateur, la langue de l'aperçu suit la colonne où se trouve le focus (comme l'écran de l'accroche). */
+  protected followFocus(event: FocusEvent): void {
+    const id = (event.target as HTMLElement | null)?.id ?? '';
+    if (this.wide() && /-(fr|ar)$/.test(id)) {
+      this.languageActive.set(id.endsWith('-ar') ? 'ar' : 'fr');
+    }
   }
 
   /** Onglets de langue au clavier (motif WAI-ARIA) : flèches, Début et Fin. */
@@ -477,7 +508,7 @@ export class Findings implements OnInit {
   }
 
   private processError(e: unknown, action: 'save' | 'publication' = 'save'): void {
-    const conflict = conflictDe(e, CONFLICT_FALLBACK);
+    const conflict = conflictOf(e, CONFLICT_FALLBACK);
     if (conflict) {
       this.conflict.set(conflict);
       return;

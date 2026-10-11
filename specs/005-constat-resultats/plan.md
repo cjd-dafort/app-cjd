@@ -94,13 +94,13 @@ api/src/main/java/mr/cjd/site/content/
 api/src/main/resources/db/migration/V005__findings.sql ; application.yml (+ cache findings-public)
 api/src/test/java/mr/cjd/site/content/Findings*Tests.java
 
-web/projects/admin/src/app/shared/            bo-publish-bar, bo-publication-status, bo-confirm-dialog (+ specs)
+web/projects/admin/src/app/shared/            bo-publish-bar, bo-publication-header, bo-confirm-dialog, api-errors (+ specs)
 web/projects/admin/src/app/pages/findings/    findings.ts/.html, findings.service.ts, findings.models.ts (+ specs)
 web/projects/admin/src/app/pages/home-page/   adopte les composants partagés
 web/projects/admin/src/app/app.routes.ts      + route findings (roleGuard('ADMIN'))
 web/projects/admin/src/app/layout/navigation.ts  findings : delivered, roles ADMIN
 web/projects/site/src/app/findings/           findings.service.ts, findings.resolver.ts, findings.models.ts
-web/projects/site/src/app/components/findings/   cjd-findings, count-up.directive.ts
+web/projects/site/src/app/components/findings/   cjd-findings, count-up.ts (cjdCountUp, cjdSlam)
 web/projects/site/src/app/pages/home/home.ts  + cjd-findings sous l'accroche ; bandeau d'aperçu si l'un des blocs est en aperçu
 web/projects/site/src/app/app.routes.ts       + resolve findings
 web/projects/site/src/i18n/fr.json, ar.json   + findings.*

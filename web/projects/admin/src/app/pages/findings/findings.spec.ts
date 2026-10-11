@@ -364,6 +364,41 @@ describe('Findings (écran du constat)', () => {
     });
   });
 
+  describe('avertissements et limites', () => {
+    it('arabe incomplet : la confirmation liste les champs arabes vides, puis ramène sur le premier (US4-5)', async () => {
+      const fixture = await open(
+        findings({
+          working: working({ title: { fr: 'Titre', ar: null } }),
+          emptyArFields: ['title', 'examResults[1].label'],
+        }),
+      );
+
+      await click(fixture, 'button-publish');
+      http.expectNone('/api/admin/findings/publish');
+      const dialog = el<HTMLDialogElement>(fixture, 'confirmation-findings');
+      expect(dialog.textContent).toContain('vides en arabe');
+      expect(dialog.textContent).toContain('Titre de la section');
+      expect(dialog.textContent).toContain('Résultat 2');
+
+      await click(fixture, 'button-back-to-input');
+      expect(document.activeElement?.id).toBe('findings-title-ar');
+    });
+
+    it('le compteur d’un libellé passe au rouge au-delà de la limite (FR-016)', async () => {
+      const fixture = await open();
+
+      enter(fixture, 'findings-keyFigures-0-label-fr', 'l'.repeat(81));
+      await wait(fixture);
+
+      const counter = el(fixture, 'findings-keyFigures-0-label-fr-counter');
+      expect(counter.textContent).toContain('81 / 80');
+      expect(counter.className).toContain('text-error');
+      expect(
+        el(fixture, 'findings-keyFigures-0-label-fr').getAttribute('aria-describedby'),
+      ).toContain('findings-keyFigures-0-label-fr-counter');
+    });
+  });
+
   describe('sur ordinateur (colonnes FR | AR, tableaux)', () => {
     it('affiche les deux langues côte à côte et les résultats en tableau', async () => {
       const fixture = await open(findings(), true);
@@ -376,6 +411,20 @@ describe('Findings (écran du constat)', () => {
       expect(el(fixture, 'findings-hint-examResults').textContent).toContain(
         'Glissez pour réordonner',
       );
+    });
+
+    it('l’aperçu suit la langue de la colonne qui a le focus', async () => {
+      const fixture = await open(findings(), true);
+      const popup = { location: { href: '' }, close: vi.fn(), opener: {} };
+      vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+
+      el(fixture, 'findings-title-ar').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      await click(fixture, 'button-preview');
+
+      const link = http.expectOne((r) => r.url === '/api/admin/findings/preview');
+      expect(link.request.params.get('lang')).toBe('ar');
+      link.flush({ url: 'u', expiresAt: 'e' });
+      await wait(fixture);
     });
 
     it('le dépôt d’une ligne glissée réordonne les résultats (US2-2)', async () => {

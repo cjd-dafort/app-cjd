@@ -77,7 +77,8 @@ class FindingsSaveTests extends FindingsIntegrationTest {
 
         var response = save(admin, input.version(0));
 
-        expected(response, HttpStatus.UNPROCESSABLE_CONTENT);
+        // Refusée dès la lecture du corps (@Size), sans parcourir les éléments (revue de sécurité).
+        expected(response, HttpStatus.BAD_REQUEST);
         assertThat(fieldErrors(response))
                 .containsEntry("keyFigures", "2 maximum")
                 .containsEntry("examResults", "8 maximum");

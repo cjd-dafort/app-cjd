@@ -51,9 +51,13 @@ public final class InputNormalizer {
         if (Character.isISOControl(pointDeCode)) {
             return true;
         }
-        // Formatage bidirectionnel invisible : U+202A à U+202E (embeddings, remplacements) et U+2066 à U+2069
-        // (isolats).
-        // Les simples marques U+200E / U+200F sont tolérées : les claviers arabes les insèrent parfois à la saisie.
-        return (pointDeCode >= 0x202A && pointDeCode <= 0x202E) || (pointDeCode >= 0x2066 && pointDeCode <= 0x2069);
+        // Caractères de formatage invisibles (catégorie Cf) : formatage bidirectionnel (U+202A à U+202E, U+2066 à
+        // U+2069), espaces de largeur nulle, U+FEFF, étiquettes… Un texte qui n'en contiendrait que s'afficherait vide
+        // au lieu du repère (principe V). Les simples marques de sens (U+200E, U+200F, U+061C) sont tolérées : les
+        // claviers arabes les insèrent parfois à la saisie.
+        if (pointDeCode == 0x200E || pointDeCode == 0x200F || pointDeCode == 0x061C) {
+            return false;
+        }
+        return Character.getType(pointDeCode) == Character.FORMAT;
     }
 }

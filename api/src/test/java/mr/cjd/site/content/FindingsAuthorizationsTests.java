@@ -72,6 +72,19 @@ class FindingsAuthorizationsTests extends FindingsIntegrationTest {
     }
 
     @Test
+    void withoutCsrfTokenSavingIsRejected() {
+        var admin = openSession("ADMIN").browser();
+
+        assertThat(admin.putWithoutCsrf(
+                                "/api/admin/findings",
+                                publishableInput().version(0).json())
+                        .status())
+                .isEqualTo(403);
+        assertThat(jdbc.queryForObject("select draft is null from findings", Boolean.class))
+                .isTrue();
+    }
+
+    @Test
     void withoutCsrfTokenPublishingIsRejected() {
         var admin = openSession("ADMIN").browser();
 

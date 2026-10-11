@@ -43,23 +43,28 @@ public final class FindingsValidation {
         var title = clean("title", raw.title(), TITLE_MAX, errors);
         var explanation = clean("explanation", raw.explanation(), EXPLANATION_MAX, errors);
 
-        if (raw.keyFigures().size() > KEY_FIGURES_MAX) {
-            errors.add(new FieldError("keyFigures", KEY_FIGURES_MAX + " maximum"));
+        // Une liste trop longue est refusée d'emblée, sans parcourir ses éléments (coût borné, réponse courte).
+        if (raw.keyFigures().size() > KEY_FIGURES_MAX || raw.examResults().size() > EXAM_RESULTS_MAX) {
+            if (raw.keyFigures().size() > KEY_FIGURES_MAX) {
+                errors.add(new FieldError("keyFigures", KEY_FIGURES_MAX + " maximum"));
+            }
+            if (raw.examResults().size() > EXAM_RESULTS_MAX) {
+                errors.add(new FieldError("examResults", EXAM_RESULTS_MAX + " maximum"));
+            }
+            return new Normalization(raw, List.copyOf(errors));
         }
         var keyFigures = new ArrayList<KeyFigure>();
         for (int i = 0; i < raw.keyFigures().size(); i++) {
             var figure = raw.keyFigures().get(i);
             var path = "keyFigures[" + i + "]";
+            var before = errors.size();
             var value = cleanText(path + ".value", figure.value(), VALUE_MAX, errors);
-            if (value == null && errors.stream().noneMatch(e -> e.field().equals(path + ".value"))) {
+            if (value == null && errors.size() == before) {
                 errors.add(new FieldError(path + ".value", VALUE_REQUIRED));
             }
             keyFigures.add(new KeyFigure(value, clean(path + ".label", figure.label(), KEY_FIGURE_LABEL_MAX, errors)));
         }
 
-        if (raw.examResults().size() > EXAM_RESULTS_MAX) {
-            errors.add(new FieldError("examResults", EXAM_RESULTS_MAX + " maximum"));
-        }
         var examResults = new ArrayList<ExamResult>();
         for (int i = 0; i < raw.examResults().size(); i++) {
             var result = raw.examResults().get(i);

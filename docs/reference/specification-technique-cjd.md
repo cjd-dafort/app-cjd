@@ -492,8 +492,6 @@ erDiagram
   UTILISATEUR ||--o{ JETON_CONNEXION : recoit
   UTILISATEUR ||--o{ JOURNAL : effectue
   ACCROCHE }o--|| MEDIA : photo
-  CONSTAT ||--o{ CHIFFRE_DEPART : contient
-  CONSTAT ||--o{ RESULTAT : contient
   ACTION }o--|| MEDIA : photo
   ACTION ||--o{ RESULTAT_ACTION : contient
   ACTUALITE }o--o| MEDIA : couverture
@@ -552,23 +550,11 @@ erDiagram
     int id PK
     bilingue titre
     bilingue texte
+    jsonb chiffres_depart
+    jsonb resultats
     text statut
     jsonb brouillon
     int version
-  }
-  CHIFFRE_DEPART {
-    uuid id PK
-    text valeur
-    bilingue libelle
-    int ordre
-  }
-  RESULTAT {
-    uuid id PK
-    int admis
-    int total
-    bilingue libelle
-    boolean a_confirmer
-    int ordre
   }
   ACTION {
     uuid id PK
@@ -650,8 +636,9 @@ erDiagram
 Conventions :
 - Clés primaires UUID v7 (ordonnées dans le temps), sauf singletons (`id = 1`) et tables de référence.
 - `created_at`, `updated_at`, `updated_by` sur toutes les tables éditoriales.
-- Contrainte `CHECK (admis BETWEEN 0 AND total)` sur les résultats.
+- Contrainte `CHECK (admis BETWEEN 0 AND total)` sur les résultats des actions ; pour le constat, la règle est vérifiée par l'API (au plus 2 chiffres de départ et 8 résultats, bornés aussi en base par `jsonb_array_length`).
 - Les résultats d'une version de travail vivent dans le `brouillon jsonb` du parent ; les tables enfants ne contiennent que la version publiée.
+- Le constat (SPEC 005, research R-01) range ses chiffres de départ et ses résultats publiés dans deux colonnes `jsonb` ordonnées (`key_figures`, `exam_results`) plutôt que dans des tables enfants : 10 éléments au plus, toujours lus et écrits en entier avec la section.
 - Une migration Flyway par spec (`V001__auth.sql`, `V002__parametres.sql`…), jamais modifiée une fois en production.
 
 ---
