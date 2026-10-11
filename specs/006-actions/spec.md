@@ -26,7 +26,7 @@ Réponses prises par défaut (option recommandée, appuyée sur la spec fonction
 
 - Q: Date de bascule de l'année scolaire — 1er septembre ou 1er octobre ? → A: 1er septembre (point ouvert n° 7 de la spec fonctionnelle, valeur par défaut retenue).
 - Q: Nombre maximal de résultats chiffrés : 4 (spec) ou 3 (maquette mobile « 3 maximum ») ? → A: 4, comme FR-002 de la spec fonctionnelle ; le libellé de la maquette est un écart à corriger.
-- Q: Le réordonnancement passe-t-il par le cycle Enregistrer / Publier ? → A: Non : l'ordre et la mise en avant sont des réglages appliqués directement au site (FR-009), comme l'indique la maquette (« Glissez les actions pour changer leur ordre sur le site ») ; la mise en avant se règle pourtant dans le formulaire et prend effet à l'enregistrement.
+- Q: Le réordonnancement passe-t-il par le cycle Enregistrer / Publier ? → A: Non : l'ordre est un réglage de liste appliqué directement au site (FR-009), comme l'indique la maquette (« Glissez les actions pour changer leur ordre sur le site »). La mise en avant, réglée dans le formulaire, suit au contraire le cycle : elle prend effet à la publication de l'action.
 - Q: Un éditeur peut-il supprimer un brouillon jamais publié qu'il a créé ? → A: Non : seule la règle de la spec s'applique (suppression réservée aux administrateurs) ; l'éditeur laisse le brouillon, qui n'est jamais visible sur le site.
 - Q: Combien d'actions au plus par année ? → A: Pas de limite métier ; l'affichage est prévu pour une vingtaine d'actions par année sans pagination.
 
@@ -62,7 +62,7 @@ L'éditeur choisit l'ordre des actions dans une année et met une action en avan
 **Acceptance Scenarios**:
 
 1. **Given** une action publiée, **When** j'active « Mettre en avant », **Then** sur le site elle s'affiche en premier dans son année, en grand format.
-2. **Given** une autre action déjà mise en avant dans la même année, **When** j'en mets une seconde en avant, **Then** la première perd la mise en avant (une seule par année) et un message me l'indique.
+2. **Given** une autre action déjà mise en avant dans la même année, **When** je publie une seconde action mise en avant, **Then** la première perd la mise en avant (une seule par année) et un message me l'indique.
 3. **Given** plusieurs actions dans une année, **When** je les réordonne (glisser-déposer sur ordinateur, boutons « Monter » / « Descendre » au téléphone et au clavier), **Then** le site suit le nouvel ordre, l'action mise en avant restant en tête.
 
 ---
@@ -148,7 +148,7 @@ L'éditeur voit d'un coup d'œil quelles actions ont une version arabe incomplè
 - **FR-005**: La liste DOIT être groupée par année scolaire (compteur par année), filtrable par statut, avec recherche sur le titre, et afficher pour chaque action miniature, titre, statut, complétude AR, auteur et date de dernière modification.
 - **FR-006**: Le système DOIT détecter les modifications concurrentes : un enregistrement ou une publication sur une version périmée DOIT être refusé avec un message nommant l'auteur et l'heure de la modification concurrente, et proposant de recharger.
 - **FR-007**: Le système DOIT refuser un résultat qui ne respecte pas `0 ≤ admis ≤ total` (total ≥ 1) et plus de 4 résultats par action ; l'écran DOIT désactiver l'ajout au-delà de 4 (« 4 maximum »).
-- **FR-008**: Une seule action par année scolaire PEUT être mise en avant ; en mettre une autre en avant DOIT retirer la mise en avant de la précédente. Sur le site, l'action mise en avant s'affiche en premier dans son année, en grand format.
+- **FR-008**: Une seule action publiée par année scolaire PEUT être mise en avant ; publier une autre action mise en avant DOIT retirer la mise en avant de la précédente. Sur le site, l'action mise en avant s'affiche en premier dans son année, en grand format.
 - **FR-009**: L'utilisateur DOIT pouvoir réordonner les actions d'une année par glisser-déposer sur ordinateur et par boutons « Monter » / « Descendre » au toucher et au clavier ; l'ordre s'applique au site sans republier chaque action.
 - **FR-010**: Les années scolaires proposées DOIVENT être générées automatiquement, de 2024-2025 à l'année en cours, avec bascule au 1er septembre ; l'année est préremplie à partir de la date de l'action.
 - **FR-011**: La complétude AR DOIT être calculée sur les quatre champs textuels (titre, lieu, description, mention courte) : un champ compte comme manquant quand son équivalent FR est rempli et lui vide ; l'écran affiche « n / m champs » ou « Complet », et la liste la pastille « AR incomplet ». Les libellés AR de résultats manquants DOIVENT aussi être signalés sur leur ligne.

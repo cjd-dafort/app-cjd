@@ -1,0 +1,176 @@
+openapi: 3.1.0
+info:
+  title: C.J.D. — Actions (SPEC 006)
+  version: 1.0.0
+paths:
+  /api/public/actions:
+    get:
+      summary: Actions publiées, groupées par année scolaire (sans session)
+      parameters:
+        - { name: lang, in: query, required: true, schema: { enum: [fr, ar] } }
+        - { name: preview, in: query, required: false, schema: { type: string }, description: Jeton d'aperçu d'une action }
+      responses:
+        '200':
+          description: Cache-Control public 30 s ; no-store si preview = true
+          content: { application/json: { schema: { $ref: '#/components/schemas/ActionsDisplay' } } }
+        '400': { description: Langue invalide }
+  /api/admin/actions:
+    get:
+      summary: Liste de toutes les actions (ADMIN, EDITOR)
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/ActionList' } } } }
+        '401': {}
+        '403': {}
+    post:
+      summary: Créer une action (brouillon)
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/ActionInput' } } } }
+      responses:
+        '201': { content: { application/json: { schema: { $ref: '#/components/schemas/ActionAdmin' } } } }
+        '422': { description: Erreurs de champ (ApiError.fieldErrors) }
+  /api/admin/actions/order:
+    put:
+      summary: Réordonner les actions d'une année (appliqué directement au site)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [schoolYear, ids]
+              properties:
+                schoolYear: { type: integer }
+                ids: { type: array, items: { type: string, format: uuid } }
+      responses:
+        '204': {}
+        '409': { description: La liste de l'année a changé }
+  /api/admin/actions/{id}:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/ActionAdmin' } } } }
+        '404': {}
+    put:
+      summary: Enregistrer la version de travail
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/ActionInput' } } } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/ActionAdmin' } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': {}
+    delete:
+      summary: Supprimer (ADMIN seulement)
+      responses:
+        '204': {}
+        '403': { description: Éditeur }
+  /api/admin/actions/{id}/publish:
+    post:
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/VersionRequest' } } } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  action: { $ref: '#/components/schemas/ActionAdmin' }
+                  warnings: { type: array, items: { type: object, properties: { field: { type: string }, message: { type: string } } } }
+                  unfeatured: { type: array, items: { type: string }, description: Titres FR des actions qui ont perdu la mise en avant }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { description: Manques pour publier }
+  /api/admin/actions/{id}/unpublish:
+    post:
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/VersionRequest' } } } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/ActionAdmin' } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/actions/{id}/preview:
+    get:
+      parameters: [{ name: lang, in: query, schema: { enum: [fr, ar] } }]
+      responses:
+        '200': { description: '{ url, expiresAt } — no-store' }
+components:
+  responses:
+    Conflict:
+      description: Version périmée ; corps ApiError avec updatedBy (nom) et updatedAt (ISO)
+  schemas:
+    Bilingual: { type: object, properties: { fr: { type: [string, 'null'] }, ar: { type: [string, 'null'] } } }
+    Result:
+      type: object
+      properties:
+        admitted: { type: integer }
+        total: { type: integer }
+        label: { $ref: '#/components/schemas/Bilingual' }
+    ActionInput:
+      type: object
+      required: [date, schoolYear]
+      properties:
+        version: { type: integer, description: Absent à la création }
+        photoId: { type: [string, 'null'], format: uuid }
+        date: { type: string, format: date }
+        schoolYear: { type: integer }
+        place: { $ref: '#/components/schemas/Bilingual' }
+        title: { $ref: '#/components/schemas/Bilingual' }
+        description: { $ref: '#/components/schemas/Bilingual' }
+        shortNote: { $ref: '#/components/schemas/Bilingual' }
+        featured: { type: boolean }
+        results: { type: array, maxItems: 4, items: { $ref: '#/components/schemas/Result' } }
+    VersionRequest: { type: object, required: [version], properties: { version: { type: integer } } }
+    ActionAdmin:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer }
+        status: { enum: [DRAFT, PUBLISHED, PUBLISHED_MODIFIED] }
+        working: { $ref: '#/components/schemas/ActionInput' }
+        photo: { description: Vignette de la photo de travail (url, alt FR), null sinon }
+        updatedBy: { type: [string, 'null'] }
+        updatedAt: { type: [string, 'null'], format: date-time }
+        publishedAt: { type: [string, 'null'], format: date-time }
+        emptyArFields: { type: array, items: { type: string } }
+        completeness: { type: object, properties: { filled: { type: integer }, total: { type: integer } } }
+    ActionList:
+      type: object
+      properties:
+        schoolYears: { type: array, items: { type: object, properties: { start: { type: integer }, label: { type: string } } } }
+        currentSchoolYear: { type: integer }
+        canDelete: { type: boolean }
+        actions:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              title: { type: [string, 'null'] }
+              schoolYear: { type: integer, description: Année de groupe }
+              position: { type: integer }
+              featured: { type: boolean }
+              status: { enum: [DRAFT, PUBLISHED, PUBLISHED_MODIFIED] }
+              arIncomplete: { type: boolean }
+              thumbnail: { type: [string, 'null'] }
+              updatedBy: { type: [string, 'null'] }
+              updatedAt: { type: [string, 'null'], format: date-time }
+    ActionsDisplay:
+      type: object
+      properties:
+        preview: { type: boolean }
+        years:
+          type: array
+          items:
+            type: object
+            properties:
+              schoolYear: { type: integer }
+              label: { type: string, example: 2025-2026 }
+              actions:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string, format: uuid }
+                    date: { type: string, format: date }
+                    place: { type: [string, 'null'] }
+                    title: { type: string }
+                    description: { type: [string, 'null'] }
+                    shortNote: { type: [string, 'null'], description: null si au moins un résultat est affichable }
+                    featured: { type: boolean }
+                    photo: { description: PublicImage du module media }
+                    results:
+                      type: array
+                      items: { type: object, properties: { admitted: { type: integer }, total: { type: integer }, label: { type: string } } }
