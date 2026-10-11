@@ -41,11 +41,24 @@ Avant de déclarer une tâche finie : `./mvnw verify` et/ou `npm run build && np
 - **Langue du code : anglais** (ADR-0008). Tous les identifiants sont en anglais : classes, méthodes, variables, fichiers, paquets, sélecteurs, routes du backoffice, chemins REST (`/api/admin/news`), tables et colonnes SQL, champs JSON, valeurs d'énumération, clés Transloco, noms de méthodes de test. Traduction des termes métier : `docs/glossary.md` (une seule traduction par terme, l'ajouter avant de coder). Restent en français : commentaires, messages utilisateur, libellés du backoffice, documentation, specs, commits. Les URL publiques du site (`/fr/…`, `/ar/…`) sont du contenu, pas du code.
 - **Composants réutilisables** : tout motif d'interface présent sur deux écrans de la maquette (ou déjà deux fois dans le code) devient un composant Angular de `web/projects/ui`. Vérifier `ui/src/public-api.ts` avant d'en créer un. Détail : `web/CLAUDE.md`.
 - **Maquette : l'artifact distant fait foi.** Avant tout travail d'écran, lire la ou les planches concernées avec l'outil Artifact (`action: list, scope: files` pour voir les planches, puis `read` de `project/<Planche>.dc.html`). `docs/design/` n'est qu'une copie de secours, possiblement en retard : ne coder depuis elle que si l'artifact est illisible, et le signaler. Ne jamais modifier l'artifact sans demande explicite.
-- **Dépendances** : n'en ajoute aucune qui ne soit pas listée dans la spec technique sans le justifier dans `plan.md` et me le demander.
+- **Dépendances** : préfère celles de la spec technique. Si une dépendance manque, ajoute-la sans me demander quand elle est standard, maintenue, sous licence permissive et utile à la spec en cours ; justifie-le dans `plan.md` et dans le message de commit. Demande seulement si elle pèse > 20 ko côté front, est sous licence copyleft ou change l'architecture.
 - **Migrations Flyway** : une nouvelle migration par changement ; ne modifie jamais une migration déjà commitée (un hook le bloque).
 - **Secrets** : jamais de mot de passe, clé ou `.env` dans le dépôt ni dans les journaux.
 - **Tests** : chaque scénario d'acceptation d'une spec devient un test (JUnit/Testcontainers côté API, Vitest/Playwright côté front).
 - **Commits** : Conventional Commits en français, avec la spec en portée : `feat(006): publication d'une action`.
+
+## Autonomie
+
+Travaille de bout en bout sans demander de validation pour les décisions courantes :
+
+- **Enchaîne** le déroulé Spec Kit d'une spec (specify → clarify → plan → tasks → analyze → implement) sans pause entre les étapes. Pour `clarify`, réponds toi-même avec l'option recommandée quand la spec, la constitution ou la spec technique tranche ; note l'hypothèse dans la spec. Ne me pose que les questions dont la réponse change le périmètre métier et n'est écrite nulle part.
+- **Corrige-toi** : si `verify`, `build`, `test` ou une revue échoue, diagnostique, corrige et relance jusqu'au vert, sans me demander.
+- **Branches et commits** : crée la branche `NNN-nom` de la spec, commite par tâche ou groupe cohérent (Conventional Commits), sans demander. Ouvre la PR (`gh pr create`) quand la spec est finie et verte.
+- **Revues** : lance toi-même `revue-spec`, `revue-securite`, `revue-a11y-rtl` avant la PR, corrige les points bloquants, puis relance.
+- **Hypothèses plutôt que questions** : en cas de doute mineur (nommage, structure interne, détail visuel conforme à la maquette), choisis, applique, puis liste l'hypothèse dans le compte rendu final.
+- **Compte rendu** : à la fin, résume en quelques lignes ce qui est fait, les hypothèses prises, ce qui reste `[À CONFIRMER]`.
+
+**Reste soumis à ma confirmation** (irréversible ou externe) : `git push --force`, suppression de données ou de branches distantes, toute commande sur le serveur de production, secrets et `.env`, modification de l'artifact de maquette, fusion de PR vers `main`, changement de la constitution.
 
 ## Revue avant fusion
 
