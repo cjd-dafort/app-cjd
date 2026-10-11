@@ -38,9 +38,9 @@ description: "Tâches de la SPEC 007 — Bureau et partenaires"
 - [ ] T010 [US1] `BoardMemberService` (liste par statut, création en dernier rang, modification avec conflit 409 auteur+heure, statut `ACTIVE`/`FORMER`, ordre complet 409 si ensemble changé, suppression, journal) + `BoardMemberTests`
 - [ ] T011 [US1] `BoardMemberAdminController` + DTO (`BoardMemberAdmin`, `BoardMemberInput`, `OrderRequest`) selon le contrat
 - [ ] T012 [US1] `TeamApi`, `TeamDisplay`, `PublicTeamController` (`GET /api/public/team?lang=`, rôle absent si vide dans la langue) + `BoardMemberContractTests`
-- [ ] T013 [US1] `admin/pages/board/board-page` : onglets Bureau/Partenaires (mobile), cartes (desktop), liste ordonnable, « Anciens membres (n) », lien « Voir sur le site »
+- [ ] T013 [US1] `admin/pages/board/board-page` : onglets Bureau/Partenaires (mobile), cartes (desktop), liste ordonnable, « Anciens membres (n) », lien « Voir sur le site », bandeau « Les changements sont publiés immédiatement sur le site » (FR-002)
 - [ ] T014 [US1] `admin/pages/board/board-member-form` (feuille mobile / panneau desktop ; compteurs ; portrait 1:1 via `ui-media-crop`) ; route `/board`, `navigation.ts` : delivered
-- [ ] T015 [US1] `site-web/app/components/team/cjd-team` (portrait ou initiales, `[À CONFIRMER]` sans membre), intégré à la page d'accueil (`id="team"`), clés `team.*` dans `fr.json` et `ar.json` + spec
+- [ ] T015 [US1] `site-web/app/components/team/cjd-team` (portrait avec `alt` = nom, ou initiales `aria-hidden`, `[À CONFIRMER]` sans membre), intégré à la page d'accueil (`id="team"`), clés `team.*` dans `fr.json` et `ar.json` + spec
 - [ ] T016 [US1] `web/e2e/board.spec.ts` (membres, mobile et desktop) + ajout à `widths.spec.ts`
 
 ## Phase 4: US2 — Partenaires (P1)
@@ -50,7 +50,7 @@ description: "Tâches de la SPEC 007 — Bureau et partenaires"
 - [ ] T017 [US2] `PartnerService` + `PartnerTests` (création, modification, `visible`, ordre, suppression, lien invalide)
 - [ ] T018 [US2] `PartnerAdminController` + DTO ; `PartnersApi`, `PartnersDisplay`, `GET /api/public/partners` + contrat
 - [ ] T019 [US2] `admin/pages/board/partner-form` + onglet/carte Partenaires (liste ordonnable, « Pas de lien », « Masqué »)
-- [ ] T020 [US2] `site-web/app/components/team/cjd-partners` (logo cliquable seulement avec lien, `target="_blank" rel="noopener noreferrer"`, `id="partners"`), clés `partners.*` + spec
+- [ ] T020 [US2] `site-web/app/components/team/cjd-partners` (logo avec `alt` = nom du partenaire, cliquable seulement avec lien, `target="_blank" rel="noopener noreferrer"`, `id="partners"`), clés `partners.*` + spec
 - [ ] T021 [US2] E2E partenaires dans `board.spec.ts`
 
 ## Phase 5: US3 — Textes « Devenir partenaire » (P2)
