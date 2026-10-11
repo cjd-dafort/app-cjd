@@ -67,7 +67,7 @@ class HeroPreviewTests extends HeroIntegrationTest {
         var admin = openSession("ADMIN").browser();
         saveAndReadVersion(
                 admin, publishableInput().title("Titre en préparation", "ت").highlightedWord(null, null));
-        var expire = tokens.create(Instant.now().minusSeconds(1));
+        var expire = tokens.create(PreviewToken.HERO, Instant.now().minusSeconds(1));
 
         var response = readPublic("fr", expire);
 
@@ -83,8 +83,7 @@ class HeroPreviewTests extends HeroIntegrationTest {
         saveAndReadVersion(
                 admin, publishableInput().title("Titre en préparation", "ت").highlightedWord(null, null));
         var token = tokenOf(linkPreview(admin, "fr"));
-        var last = token.charAt(token.length() - 1);
-        var forged = token.substring(0, token.length() - 1) + (last == 'A' ? 'B' : 'A');
+        var forged = forge(token);
 
         var response = readPublic("fr", forged);
 
@@ -133,5 +132,15 @@ class HeroPreviewTests extends HeroIntegrationTest {
 
         expected(response, HttpStatus.BAD_REQUEST);
         assertThat(json(response).get("detail").asText()).isEqualTo("La langue demandée doit être « fr » ou « ar ».");
+    }
+
+    /**
+     * Modifie un caractère au milieu de la signature. Pas le dernier : en base64url sans remplissage, ses bits de poids
+     * faible sont ignorés au décodage, et « A » → « B » pourrait donner la même signature (test instable).
+     */
+    private static String forge(String token) {
+        var position = token.length() - 5;
+        var replaced = token.charAt(position) == 'A' ? 'B' : 'A';
+        return token.substring(0, position) + replaced + token.substring(position + 1);
     }
 }

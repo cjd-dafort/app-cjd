@@ -126,6 +126,13 @@ public class TestHttpClient {
                 .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8)));
     }
 
+    /** PUT sans jeton CSRF, pour vérifier que l'API le refuse. */
+    public Reply putWithoutCsrf(String path, String json) {
+        return send(HttpRequest.newBuilder(URI.create(base + path))
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8)));
+    }
+
     private Reply write(String method, String path, String json) {
         var httpRequest = HttpRequest.newBuilder(URI.create(base + path))
                 .header("Content-Type", "application/json")

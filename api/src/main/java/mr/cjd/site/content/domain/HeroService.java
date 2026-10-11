@@ -119,13 +119,15 @@ public class HeroService implements HeroApi {
     /** Adresse d'aperçu de la version de travail, dans la langue demandée, avec un jeton court (R-04). */
     public PreviewLink linkPreview(Language language) {
         var expiration = tokens.expirationFromNow();
-        return new PreviewLink(urlSite + "/" + language.code() + "?preview=" + tokens.create(expiration), expiration);
+        return new PreviewLink(
+                urlSite + "/" + language.code() + "?preview=" + tokens.create(PreviewToken.HERO, expiration),
+                expiration);
     }
 
     @Override
     @Transactional(readOnly = true)
     public HeroDisplay display(Language language, String tokenPreview) {
-        if (tokenPreview != null && tokens.verify(tokenPreview)) {
+        if (tokenPreview != null && tokens.verify(tokenPreview, PreviewToken.HERO)) {
             return build(hero.readUnique().workingVersion(), language, true); // jamais en cache
         }
         return cache.read(language, () -> build(hero.readUnique().contentPublished(), language, false));

@@ -1162,6 +1162,8 @@ Module Finances : produire les bilans demandés par l'assemblée générale et p
 
 À trancher avant ou pendant `/speckit.clarify` :
 
+> **Conflit à trancher avant `/speckit-specify` de la SPEC 013** (constaté le 2026-10-10) : la version en ligne de cette spécification (document Claude « Spécification fonctionnelle — Site et backoffice C.J.D. ») décrit un autre modèle de caisse pour les SPEC 013 à 015 : validation a posteriori des dépenses au-delà de 5 000 MRU, clôture mensuelle, reçus en français, dons en nature hors V1. Le présent document, l'ADR-0007 et `docs/specs-input/013` à `015` retiennent au contraire la validation de toute dépense par un administrateur, sans seuil (points 17 à 29 ci-dessous). Pour les SPEC 001 à 012, les deux versions concordent.
+
 | # | Spec | Question | Hypothèse retenue en attendant |
 |---|---|---|---|
 | 1 | Socle | Nom de domaine du site | `[DOMAINE]` |

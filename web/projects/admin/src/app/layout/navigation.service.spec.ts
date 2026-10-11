@@ -37,12 +37,13 @@ describe('NavigationService', () => {
     expect(ids(navigation.sidebarGroups())).toEqual([
       'dashboard',
       'home-page',
+      'findings',
       'settings',
       'users',
     ]);
   });
 
-  it('un éditeur ne voit ni les paramètres, ni les utilisateurs, ni la page d’accueil', () => {
+  it('un éditeur ne voit ni les paramètres, ni les utilisateurs, ni la page d’accueil, ni le constat', () => {
     const { navigation } = create('EDITOR');
     expect(ids(navigation.sidebarGroups())).toEqual(['dashboard']);
   });
@@ -76,7 +77,7 @@ describe('NavigationService', () => {
   it('« Plus » regroupe ce qui n’est pas dans les onglets, groupe par groupe', () => {
     const { navigation } = create('ADMIN');
     expect(navigation.moreGroups().map((g) => g.title)).toEqual(['Contenu du site', 'Réglages']);
-    expect(ids(navigation.moreGroups())).toEqual(['home-page', 'settings', 'users']);
+    expect(ids(navigation.moreGroups())).toEqual(['home-page', 'findings', 'settings', 'users']);
   });
 
   it('pastille « N à compléter » sur les paramètres d’un administrateur', async () => {

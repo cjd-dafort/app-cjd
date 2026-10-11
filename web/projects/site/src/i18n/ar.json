@@ -21,5 +21,12 @@
   "hero": {
     "placeholder": "[بانتظار التأكيد]",
     "preview": "معاينة — غير منشورة"
+  },
+  "findings": {
+    "placeholder": "[بانتظار التأكيد]",
+    "resultsTitle": "النتائج الأولى",
+    "seeActions": "اطّلع على كل أنشطتنا",
+    "toConfirm": "العدد في انتظار التأكيد",
+    "outOf": "{{admitted}} من {{total}}"
   }
 }

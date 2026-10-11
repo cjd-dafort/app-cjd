@@ -1,7 +1,6 @@
 import {
   Component,
   DestroyRef,
-  ElementRef,
   Injector,
   OnInit,
   afterNextRender,
@@ -14,6 +13,9 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CountedField, Media, MediaPicker, MediaService } from 'ui';
 import { messageError } from '../../auth/errors';
+import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
+import { BoPublicationHeader } from '../../shared/bo-publication-header';
+import { BoPublishBar } from '../../shared/bo-publish-bar';
 import {
   HeroAdmin,
   Warning,
@@ -22,7 +24,6 @@ import {
   HeroContent,
   LIMITS,
   LanguageHero,
-  StatusHero,
   BilingualText,
 } from './hero.models';
 import { HeroService, Conflict, conflictDe, errorsFields } from './hero.service';
@@ -53,19 +54,6 @@ const PRESENTATIONS: readonly Presentation[] = [
 
 const LANGUAGES: readonly LanguageHero[] = ['fr', 'ar'];
 
-/** Pastille d'état de l'en-tête (maquette « BO · Page d'accueil » : « Publié » en vert). */
-const STATUSES: Record<StatusHero, { label: string; clazz: string }> = {
-  DRAFT: { label: 'Brouillon', clazz: 'bg-line text-gray' },
-  PUBLISHED: { label: 'Publié', clazz: 'bg-success-bg text-success' },
-  PUBLISHED_MODIFIED: { label: 'Modifications non publiées', clazz: 'bg-warning-bg text-warning' },
-};
-
-const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', {
-  dateStyle: 'long',
-  timeStyle: 'short',
-  timeZone: 'Africa/Nouakchott',
-});
-
 type ControlsLanguage = Record<LanguageHero, FormControl<string>>;
 
 /** Blancs réduits, NFC, espaces de bord retirés ; vide → `null` (même nettoyage que l'API, pour comparer). */
@@ -80,14 +68,21 @@ function clean(text: string | null | undefined): string | null {
  */
 @Component({
   selector: 'bo-page-home',
-  imports: [ReactiveFormsModule, RouterLink, CountedField, MediaPicker],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    CountedField,
+    MediaPicker,
+    BoPublicationHeader,
+    BoPublishBar,
+    BoConfirmDialog,
+  ],
   templateUrl: './home-page.html',
 })
 export class HomePage implements OnInit {
   private readonly service = inject(HeroService);
   private readonly mediaService = inject(MediaService);
   private readonly injector = inject(Injector);
-  private trigger: HTMLElement | null = null;
   /** Sous 1024 px les deux langues sont des onglets ; au-delà, deux colonnes (le rôle ARIA suit l'affichage). */
   readonly enTabs = signal(true);
 
@@ -108,9 +103,8 @@ export class HomePage implements OnInit {
   readonly errors = signal<Record<string, string>>({});
   /** Langue de l'onglet actif (mobile) ou de la colonne qui a le focus (PC) : sert à l'aperçu. */
   readonly languageActive = signal<LanguageHero>('fr');
-  /** Confirmation avant de publier avec des champs arabes vides (US4-5) : élément `<dialog>` natif. */
-  private readonly confirmation = viewChild<ElementRef<HTMLDialogElement>>('confirmation');
-  readonly confirmationOpen = signal(false);
+  /** Confirmation avant de publier avec des champs arabes vides (US4-5). */
+  private readonly confirmation = viewChild.required(BoConfirmDialog);
   /** Le sélecteur de photo : on attend ses enregistrements en cours avant d'enregistrer, de prévisualiser ou de publier. */
   private readonly selector = viewChild(MediaPicker);
   /** Photo choisie ; elle n'est pas dans le formulaire texte mais fait partie de la saisie. */
@@ -136,21 +130,6 @@ export class HomePage implements OnInit {
       ]),
     ) as Record<FieldHero, FormGroup<ControlsLanguage>>,
   );
-
-  protected readonly status = computed(() => {
-    const a = this.hero();
-    return a ? STATUSES[a.status] : null;
-  });
-
-  /** « Modifié par Aïssata le 9 octobre 2026 à 02:03 » ; `null` tant que rien n'a été enregistré. */
-  protected readonly lineModification = computed(() => {
-    const a = this.hero();
-    if (!a?.updatedAt) {
-      return null;
-    }
-    const when = FORMAT_DATE.format(new Date(a.updatedAt));
-    return a.updatedBy ? `Modifié par ${a.updatedBy} le ${when}` : `Modifié le ${when}`;
-  });
 
   /** Jamais publiée : le site affiche encore des repères à la place de l'accroche (principe V). */
   protected readonly neverPublished = computed(() => {
@@ -339,7 +318,7 @@ export class HomePage implements OnInit {
       // On ne demande confirmation que si la publication a une chance d'aboutir : sinon l'API répond tout de suite par
       // la liste de ce qui manque (français, photo), plus utile qu'un avertissement sur l'arabe.
       if ((this.hero()?.emptyArFields.length ?? 0) > 0 && this.publishable()) {
-        this.openConfirmation(); // arabe incomplet : on demande avant de publier (US4-5)
+        this.confirmation().open(); // arabe incomplet : on demande avant de publier (US4-5)
         return;
       }
       await this.executePublication();
@@ -361,7 +340,7 @@ export class HomePage implements OnInit {
     if (this.enCours()) {
       return;
     }
-    this.closeConfirmation();
+    this.confirmation().close();
     this.enCours.set(true);
     try {
       await this.executePublication();
@@ -372,50 +351,13 @@ export class HomePage implements OnInit {
 
   /** « Compléter l'arabe » : ferme la confirmation et place le focus sur le premier champ arabe vide. */
   protected completeArabic(): void {
-    this.closeConfirmation();
+    this.confirmation().close();
     const first = this.hero()?.emptyArFields[0];
     this.languageActive.set('ar');
     if (first) {
       afterNextRender(() => document.getElementById(this.identifier(first, 'ar'))?.focus(), {
         injector: this.injector,
       });
-    }
-  }
-
-  /** Échap ou fermeture native : la confirmation n'est plus ouverte, le focus revient au bouton « Publier ». */
-  protected confirmationClosed(): void {
-    if (this.confirmationOpen()) {
-      this.confirmationOpen.set(false);
-      // Le dialogue est réellement fermé (événement « close ») : le focus peut revenir à ce qui l'a ouvert.
-      const target = this.trigger ?? document.getElementById('button-publish');
-      afterNextRender(() => target?.focus(), { injector: this.injector });
-    }
-  }
-
-  private openConfirmation(): void {
-    // Safari ne donne pas le focus à un bouton cliqué : on retombe alors sur « Publier ».
-    const active = document.activeElement;
-    this.trigger = active instanceof HTMLElement && active !== document.body ? active : null;
-    this.confirmationOpen.set(true);
-    afterNextRender(
-      () => {
-        const dialog = this.confirmation()?.nativeElement;
-        if (dialog && !dialog.open) {
-          typeof dialog.showModal === 'function'
-            ? dialog.showModal()
-            : dialog.setAttribute('open', '');
-        }
-        document.getElementById('button-publish-when-same')?.focus();
-      },
-      { injector: this.injector },
-    );
-  }
-
-  private closeConfirmation(): void {
-    this.confirmationOpen.set(false);
-    const dialog = this.confirmation()?.nativeElement;
-    if (dialog?.open) {
-      typeof dialog.close === 'function' ? dialog.close() : dialog.removeAttribute('open');
     }
   }
 

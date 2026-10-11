@@ -18,9 +18,11 @@ import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 
 /**
- * Jeton signé (HMAC-SHA256) qui autorise la lecture de la version de travail de l'accroche pendant quelques minutes
- * (R-04). Il est délivré à un administrateur connecté ; le site SSR n'ayant pas sa session, c'est le jeton qui porte
- * l'autorisation. Forme : {@code base64url(finalité|expiration) . base64url(signature)}.
+ * Jeton signé (HMAC-SHA256) qui autorise la lecture d'une version de travail pendant quelques minutes (SPEC 004 R-04,
+ * SPEC 005 R-04). Il est délivré à un administrateur connecté ; le site SSR n'ayant pas sa session, c'est le jeton qui
+ * porte l'autorisation. Forme : {@code base64url(finalité|expiration) . base64url(signature)}. La <b>finalité</b> dit
+ * quel contenu il ouvre ({@link #HERO}, {@link #FINDINGS}) : un jeton du constat n'ouvre pas le brouillon de
+ * l'accroche, et réciproquement.
  *
  * <p>La clé vient de {@code cjd.preview.secret} (32 octets au moins). Vide : en profil {@code prod} l'application refuse
  * de démarrer ; sinon une clé aléatoire est générée (les aperçus ne survivent pas à un redémarrage). La clé n'est
@@ -31,9 +33,14 @@ public class PreviewToken {
 
     private static final Logger AUDIT_LOG = LoggerFactory.getLogger(PreviewToken.class);
     private static final String ALGORITHM = "HmacSHA256";
-    private static final String PURPOSE = "hero";
     private static final int LENGTH_MAX = 512;
     private static final int MIN_BYTES = 32;
+
+    /** Finalité : version de travail de l'accroche (SPEC 004). */
+    public static final String HERO = "hero";
+
+    /** Finalité : version de travail du constat et des résultats (SPEC 005). */
+    public static final String FINDINGS = "findings";
 
     private final SecretKeySpec key;
     private final Duration duration;
@@ -70,14 +77,14 @@ public class PreviewToken {
         return clock.instant().plus(duration);
     }
 
-    /** Jeton valable jusqu'à {@code expiration}. */
-    public String create(Instant expiration) {
-        var payload = (PURPOSE + "|" + expiration.getEpochSecond()).getBytes(StandardCharsets.UTF_8);
+    /** Jeton de finalité {@code purpose}, valable jusqu'à {@code expiration}. */
+    public String create(String purpose, Instant expiration) {
+        var payload = (purpose + "|" + expiration.getEpochSecond()).getBytes(StandardCharsets.UTF_8);
         return encoder(payload) + "." + encoder(sign(payload));
     }
 
-    /** Vrai si le jeton est authentique, de la bonne finalité et non expiré. Jamais d'exception. */
-    public boolean verify(String token) {
+    /** Vrai si le jeton est authentique, de finalité {@code purpose} et non expiré. Jamais d'exception. */
+    public boolean verify(String token, String purpose) {
         if (token == null || token.isEmpty() || token.length() > LENGTH_MAX) {
             return false;
         }
@@ -93,7 +100,7 @@ public class PreviewToken {
                 return false;
             }
             var content = new String(payload, StandardCharsets.UTF_8).split("\\|", -1);
-            if (content.length != 2 || !PURPOSE.equals(content[0])) {
+            if (content.length != 2 || !purpose.equals(content[0])) {
                 return false;
             }
             return Instant.ofEpochSecond(Long.parseLong(content[1])).isAfter(clock.instant());

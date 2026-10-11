@@ -19,6 +19,10 @@ const NAMES: UiIconName[] = [
   'plus',
   'chevron',
   'search',
+  'trash',
+  'arrow-up',
+  'arrow-down',
+  'grip',
 ];
 
 describe('UiIcon', () => {

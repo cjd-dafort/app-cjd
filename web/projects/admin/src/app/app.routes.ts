@@ -56,6 +56,13 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/home-page/home-page').then((m) => m.HomePage),
       },
       {
+        // Constat et résultats (SPEC 005) : administrateurs seulement ; l'API reste l'autorité.
+        path: 'findings',
+        title: 'Constat et résultats · Backoffice C.J.D.',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () => import('./pages/findings/findings').then((m) => m.Findings),
+      },
+      {
         // Paramètres du site (SPEC 002) : administrateurs seulement ; l'API reste l'autorité.
         path: 'settings',
         title: 'Paramètres · Backoffice C.J.D.',

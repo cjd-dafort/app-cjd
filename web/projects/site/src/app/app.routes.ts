@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanMatchFn, ResolveFn, Routes, UrlSegment } from '@angular/router';
 import { TranslocoService, Translation } from '@jsverse/transloco';
 import { Observable } from 'rxjs';
+import { findingsResolver } from './findings/findings.resolver';
 import { heroResolver } from './hero/hero.resolver';
 import { isLanguage, Language, LanguageService } from './language';
 
@@ -25,7 +26,7 @@ export const routes: Routes = [
   {
     path: ':lang',
     canMatch: [languageValid],
-    resolve: { i18n: languageResolver, hero: heroResolver },
+    resolve: { i18n: languageResolver, hero: heroResolver, findings: findingsResolver },
     loadComponent: () => import('./pages/home/home').then((m) => m.Home),
   },
   {

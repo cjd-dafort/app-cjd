@@ -12,7 +12,12 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Action | `Action` | |
 | Bureau (équipe) | `Board` | paquet `team` pour le module |
 | Partenaire | `Partner` | |
-| Constat et résultats | `Findings` | |
+| Constat et résultats | `Findings` | `/api/admin/findings`, table `findings` |
+| Texte d'explication (du constat) | `explanation` | |
+| Chiffre de départ | `KeyFigure` | `keyFigures`, colonne `key_figures` |
+| Résultat (d'examen) | `ExamResult` | `examResults`, colonne `exam_results` |
+| Admis / total (d'un résultat) | `admitted` / `total` | |
+| À confirmer (chiffre) | `toConfirm` | |
 | Caisse | `CashBook` | |
 | Opération (de caisse) | `Transaction` | |
 | Cotisation | `Due` | |
@@ -48,6 +53,9 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Mot de passe | `password` |
 | Publier | `publish` |
 | Aperçu | `preview` |
+| Finalité (d'un jeton) | `purpose` |
+| Valeur / libellé | `value` / `label` |
+| Monter / descendre (réordonner) | `moveUp` / `moveDown` |
 | Résumé | `summary` |
 | Langue | `Locale` |
 | Texte bilingue | `BilingualText` |

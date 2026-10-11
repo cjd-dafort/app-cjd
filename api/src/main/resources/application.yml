@@ -21,7 +21,7 @@ spring:
       max-request-size: 16MB
   cache:
     type: caffeine
-    cache-names: settings-public,hero-public   # vidés après chaque enregistrement de paramètres (SPEC 002, R-04) et chaque publication de l'accroche (SPEC 004, R-09)
+    cache-names: settings-public,hero-public,findings-public   # vidés après chaque enregistrement de paramètres (SPEC 002, R-04), chaque publication de l'accroche (SPEC 004, R-09) et du constat (SPEC 005, R-11)
     caffeine:
       spec: expireAfterWrite=30s     # borne la durée d'une valeur périmée si une lecture croise un enregistrement
   session:

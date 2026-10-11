@@ -46,6 +46,19 @@ const ICONS = {
   plus: [{ d: 'M12 5v14M5 12h14' }],
   chevron: [{ d: 'M9 6l6 6-6 6' }],
   search: [{ cx: 11, cy: 11, r: 7 }, { d: 'M20 20l-3.5-3.5' }],
+  /** Planche BO · PC · Constat : corbeille des lignes. */
+  trash: [{ d: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13' }],
+  'arrow-up': [{ d: 'M12 19V5M6 11l6-6 6 6' }],
+  'arrow-down': [{ d: 'M12 5v14M6 13l6 6 6-6' }],
+  /** Poignée de glisser-déposer (planche BO · PC · Constat). */
+  grip: [
+    { cx: 9, cy: 6, r: 1 },
+    { cx: 15, cy: 6, r: 1 },
+    { cx: 9, cy: 12, r: 1 },
+    { cx: 15, cy: 12, r: 1 },
+    { cx: 9, cy: 18, r: 1 },
+    { cx: 15, cy: 18, r: 1 },
+  ],
 } satisfies Record<string, Shape[]>;
 
 export type UiIconName = keyof typeof ICONS;
