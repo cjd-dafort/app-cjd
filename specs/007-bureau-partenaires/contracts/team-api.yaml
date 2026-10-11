@@ -19,6 +19,7 @@ paths:
     get: {summary: "Liste (?status=ACTIVE|FORMER)", responses: {"200": {description: "[BoardMemberAdmin]"}}}
     post: {summary: Créer (dernier rang des actifs), responses: {"201": {description: BoardMemberAdmin}, "400": {description: Erreurs par champ}}}
   /api/admin/board-members/{id}:
+    get: {summary: Lire un membre, responses: {"200": {description: BoardMemberAdmin}, "404": {description: Introuvable}}}
     put: {summary: "Modifier (version requise ; 409 si périmée : {updatedBy, updatedAt})", responses: {"200": {description: BoardMemberAdmin}, "409": {description: Conflit}}}
     delete: {summary: Supprimer (ADMIN), responses: {"204": {description: Supprimé}, "403": {description: Refusé}}}
   /api/admin/board-members/{id}/status:
@@ -29,6 +30,7 @@ paths:
     get: {responses: {"200": {description: "[PartnerAdmin]"}}}
     post: {responses: {"201": {description: PartnerAdmin}}}
   /api/admin/partners/{id}:
+    get: {summary: Lire un partenaire, responses: {"200": {description: PartnerAdmin}, "404": {description: Introuvable}}}
     put: {summary: "Modifier, y compris visible", responses: {"200": {description: PartnerAdmin}, "409": {description: Conflit}}}
     delete: {summary: Supprimer (ADMIN), responses: {"204": {description: Supprimé}}}
   /api/admin/partners/order:

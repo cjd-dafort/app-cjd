@@ -1,4 +1,4 @@
-package mr.cjd.site.content.domain;
+package mr.cjd.site.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
