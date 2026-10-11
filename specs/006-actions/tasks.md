@@ -72,4 +72,4 @@ description: "Tâches de la SPEC 006 — Actions"
 
 - [X] T028 E2E `web/e2e/actions.spec.ts` (mobile et desktop : créer, publier, voir sur le site FR/AR, réordonner, dépublier) + `widths.spec.ts`
 - [X] T029 `./mvnw spotless:apply verify` ; `npm run format && npm run build && npm test` ; corriger jusqu'au vert
-- [ ] T030 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` ; corrections ; PR
+- [X] T030 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` ; corrections ; PR
