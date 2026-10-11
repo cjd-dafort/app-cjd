@@ -69,7 +69,8 @@
       "Bash(git push origin HEAD:main*)",
       "Bash(git branch -D *)",
       "Bash(git push origin --delete *)"
-    ]
+    ],
+    "blockReadsOutsideWorkingDirectories": true
   },
   "hooks": {
     "PreToolUse": [
