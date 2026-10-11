@@ -66,29 +66,15 @@
   @if (!loading() && hero()) {
     <form id="form-hero" class="flex flex-col gap-4" novalidate (submit)="save($event)">
       <!-- Onglets de langue sur téléphone ; sur PC les deux colonnes sont affichées côte à côte. -->
-      <div
-        role="tablist"
-        aria-label="Langue de saisie"
-        class="grid grid-cols-2 gap-1 rounded-card bg-line p-1 lg:hidden"
-        (keydown)="keyTab($event)"
-      >
-        @for (language of languages; track language) {
-          <button
-            type="button"
-            role="tab"
-            [id]="'tab-' + language"
-            [attr.lang]="language"
-            [attr.aria-selected]="languageActive() === language"
-            [attr.aria-controls]="'panel-' + language"
-            [attr.tabindex]="languageActive() === language ? 0 : -1"
-            class="min-h-11 rounded-field px-4 text-base font-bold"
-            [class]="languageActive() === language ? 'bg-navy text-white' : 'text-navy'"
-            (click)="chooseLanguage(language)"
-          >
-            {{ language === 'fr' ? 'Français' : 'العربية' }}
-          </button>
-        }
-      </div>
+      <ui-segmented-tabs
+        class="lg:hidden"
+        label="Langue de saisie"
+        idPrefix="tab"
+        [tabs]="languageTabs"
+        [selected]="languageActive()"
+        (selectedChange)="chooseLanguage($any($event))"
+        [panelFor]="panelOf"
+      />
 
       @if (completenessArabic(); as c) {
         <p>

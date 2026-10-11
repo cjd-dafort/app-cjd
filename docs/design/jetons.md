@@ -19,6 +19,7 @@ Implémentation : `web/projects/ui/src/styles/tokens.css` (thème Tailwind 4). U
 | `field` (champ) | `#7A7466` | Bordure des champs (contraste 3:1 sur blanc) |
 | `success` / `success-bg` (ok) | `#067647` / `#ECFDF3` | Statut « Publié », « Complet » |
 | `warning` / `warning-bg` (alerte) | `#B54708` / `#FFFAEB` | « À confirmer », « AR incomplet » |
+| `warning-dot` / `warning-field` | `#F79009` / `#FFFCF5` | Pastille « traduction incomplète » (doublée d'un texte), fond d'un champ arabe vide (`BO-*-Action`) ; la bordure de ce champ reste `warning` (contraste 3:1) |
 | `error` (erreur) | `#B42318` | Erreurs, suppression |
 
 Règle : jamais de texte or sur fond bleu (`blue`) — contraste insuffisant. Or (`gold`) sur `navy` uniquement en grande taille (titres, chiffres).

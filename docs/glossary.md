@@ -9,7 +9,14 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 |---|---|---|
 | Accroche (page d'accueil) | `Hero` | `/api/admin/hero`, table `hero` |
 | Actualité | `News` | invariable : `NewsItem` pour un élément |
-| Action | `Action` | |
+| Action | `Action` | `/api/admin/actions`, table `action` |
+| Résultat (d'une action) | `ActionResult` | table `action_result` |
+| Lieu | `place` | |
+| Mention courte | `shortNote` | |
+| Date (d'une action) | `date` | colonne `action_date` |
+| Année scolaire | `SchoolYear` / `schoolYear` | entier de début : `2025` = « 2025-2026 » |
+| Mettre en avant | `featured` | |
+| Ordre (position dans une liste) | `position` | |
 | Bureau (équipe) | `Board` | paquet `team` pour le module |
 | Partenaire | `Partner` | |
 | Constat et résultats | `Findings` | `/api/admin/findings`, table `findings` |
@@ -52,6 +59,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Moi (utilisateur courant) | `me` / `CurrentUser` |
 | Mot de passe | `password` |
 | Publier | `publish` |
+| Dépublier | `unpublish` | |
 | Aperçu | `preview` |
 | Finalité (d'un jeton) | `purpose` |
 | Valeur / libellé | `value` / `label` |

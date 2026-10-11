@@ -48,14 +48,15 @@ describe('BoSidebar', () => {
       'Tableau de bord',
       'Page d’accueil',
       'Constat et résultats',
+      'Actions',
       'Paramètres du site',
       'Utilisateurs',
     ]);
   });
 
-  it('un éditeur ne voit que le tableau de bord', async () => {
+  it('un éditeur ne voit que le tableau de bord et les actions', async () => {
     const { page } = await create('EDITOR');
-    expect(Array.from(page.querySelectorAll('nav a')).length).toBe(1);
+    expect(Array.from(page.querySelectorAll('nav a')).length).toBe(2);
     expect(page.textContent).not.toContain('Paramètres du site');
   });
 

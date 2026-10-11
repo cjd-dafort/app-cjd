@@ -63,6 +63,26 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/findings/findings').then((m) => m.Findings),
       },
       {
+        // Actions (SPEC 006) : éditeurs et administrateurs ; la suppression reste réservée aux administrateurs (API).
+        path: 'actions',
+        title: 'Actions · Backoffice C.J.D.',
+        loadComponent: () => import('./pages/actions/actions-page').then((m) => m.ActionsPage),
+        children: [
+          {
+            path: 'new',
+            title: 'Nouvelle action · Backoffice C.J.D.',
+            loadComponent: () =>
+              import('./pages/actions/action-editor').then((m) => m.ActionEditor),
+          },
+          {
+            path: ':id',
+            title: 'Modifier l’action · Backoffice C.J.D.',
+            loadComponent: () =>
+              import('./pages/actions/action-editor').then((m) => m.ActionEditor),
+          },
+        ],
+      },
+      {
         // Paramètres du site (SPEC 002) : administrateurs seulement ; l'API reste l'autorité.
         path: 'settings',
         title: 'Paramètres · Backoffice C.J.D.',

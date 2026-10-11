@@ -1,0 +1,518 @@
+<section
+  [attr.aria-label]="isNew() ? 'Nouvelle action' : 'Modifier l’action'"
+  class="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-6 pb-28 lg:max-w-none lg:px-7"
+>
+  <a
+    routerLink="/actions"
+    class="flex min-h-11 items-center gap-1 text-[15px] font-semibold text-blue lg:hidden"
+  >
+    <span aria-hidden="true">←</span> Retour aux actions
+  </a>
+
+  <bo-publication-header
+    [heading]="isNew() ? 'Nouvelle action' : 'Modifier l’action'"
+    [status]="action()?.status ?? (isNew() && !loading() ? 'DRAFT' : null)"
+    [updatedBy]="action()?.updatedBy ?? null"
+    [updatedAt]="action()?.updatedAt ?? null"
+  />
+
+  <!-- Régions annoncées présentes en permanence : seul leur contenu change. -->
+  <div role="status" class="empty:hidden">
+    @if (message(); as text) {
+      <p class="rounded-field bg-success-bg p-3 text-sm text-success">{{ text }}</p>
+    } @else if (loading()) {
+      <p class="text-gray">Chargement…</p>
+    }
+  </div>
+  <div role="alert" class="empty:hidden">
+    @if (error(); as text) {
+      <p class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
+    }
+    @if (conflictText(); as text) {
+      <div class="flex flex-col gap-2 rounded-field bg-warning-bg p-3 text-sm text-error">
+        <p id="action-conflict">{{ text }}</p>
+        <button
+          id="button-reload"
+          type="button"
+          class="min-h-11 self-start rounded-field border border-navy bg-white px-4 font-bold text-navy"
+          (click)="reload()"
+        >
+          Recharger
+        </button>
+      </div>
+    }
+  </div>
+  <div
+    role="status"
+    class="flex flex-col gap-1 rounded-field bg-warning-bg p-3 text-sm text-warning empty:hidden"
+  >
+    @for (w of warnings(); track w.field) {
+      <p>{{ w.message }}</p>
+    }
+  </div>
+  <p id="action-announcement" class="sr-only" aria-live="polite">{{ announcement() }}</p>
+
+  @if (!loading()) {
+    <form
+      id="form-action"
+      class="flex flex-col gap-6"
+      novalidate
+      [formGroup]="form"
+      (submit)="save($event)"
+    >
+      <!-- Photo, date, année, mise en avant, résultats : carte du haut sur ordinateur (BO-PC-Actions). -->
+      <div
+        class="flex flex-col gap-6 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5"
+      >
+        <section aria-labelledby="action-photo-heading" class="flex flex-col gap-2">
+          <h2
+            id="action-photo-heading"
+            tabindex="-1"
+            class="font-body text-sm font-medium text-gray"
+          >
+            Photo
+          </h2>
+          <ui-media-picker
+            slot="ACTION"
+            label="Photo de l’action"
+            idBase="action-photo"
+            [media]="media()"
+            (mediaChange)="choosePhoto($event)"
+          />
+          <p class="text-sm text-gray">Commune aux deux langues.</p>
+          @if (errorOf('photoId'); as e) {
+            <p id="action-photoId-error" class="text-sm text-error">{{ e }}</p>
+          }
+        </section>
+
+        <div class="flex flex-col gap-6">
+          <div class="grid grid-cols-2 gap-3 lg:gap-4">
+            <div class="flex flex-col gap-1.5">
+              <label for="action-date" class="font-medium text-gray">Date</label>
+              <input
+                id="action-date"
+                type="date"
+                formControlName="date"
+                [attr.aria-invalid]="errorOf('date') ? 'true' : null"
+                [attr.aria-describedby]="errorOf('date') ? 'action-date-error' : null"
+                class="min-h-12 w-full min-w-0 rounded-field border bg-white px-3 text-base text-ink"
+                [class]="errorOf('date') ? 'border-error' : 'border-field'"
+              />
+              @if (errorOf('date'); as e) {
+                <p id="action-date-error" class="text-sm text-error">{{ e }}</p>
+              }
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="action-schoolYear" class="font-medium text-gray">Année scolaire</label>
+              <select
+                id="action-schoolYear"
+                formControlName="schoolYear"
+                (change)="chooseYear()"
+                [attr.aria-invalid]="errorOf('schoolYear') ? 'true' : null"
+                [attr.aria-describedby]="errorOf('schoolYear') ? 'action-schoolYear-error' : null"
+                class="min-h-12 w-full min-w-0 rounded-field border bg-white px-3 text-base text-ink"
+                [class]="errorOf('schoolYear') ? 'border-error' : 'border-field'"
+              >
+                @for (y of schoolYears(); track y.start) {
+                  <option [value]="'' + y.start">{{ y.label }}</option>
+                }
+              </select>
+              @if (errorOf('schoolYear'); as e) {
+                <p id="action-schoolYear-error" class="text-sm text-error">{{ e }}</p>
+              }
+            </div>
+          </div>
+
+          <!-- Mise en avant (interrupteur, maquette) : une case à cocher native au rôle « switch ». -->
+          <label
+            for="action-featured"
+            class="flex min-h-15 items-center justify-between gap-3 rounded-card border border-line bg-white px-4 py-3 lg:border-0 lg:bg-sand"
+          >
+            <span class="flex flex-col gap-0.5">
+              <span class="text-[15px] font-medium text-ink">Mettre en avant</span>
+              <span id="action-featured-hint" class="text-sm text-gray"
+                >Affichée en premier dans son année</span
+              >
+            </span>
+            <input
+              id="action-featured"
+              type="checkbox"
+              role="switch"
+              formControlName="featured"
+              aria-describedby="action-featured-hint"
+              class="peer sr-only"
+            />
+            <span
+              aria-hidden="true"
+              class="flex h-8 w-13 shrink-0 rounded-full bg-gray p-0.75 transition-colors peer-checked:justify-end peer-checked:bg-success peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold motion-reduce:transition-none"
+              ><span class="size-6.5 rounded-full bg-white shadow"></span
+            ></span>
+          </label>
+
+          <!-- Résultats chiffrés (0 à 4) -->
+          <section aria-labelledby="action-results-heading" class="flex flex-col gap-3">
+            <div class="flex items-baseline justify-between gap-3">
+              <h2 id="action-results-heading" class="font-body text-sm font-medium text-gray">
+                Résultats chiffrés
+              </h2>
+              <span id="action-results-hint" class="text-sm text-gray"
+                >{{ limits.results }} maximum</span
+              >
+            </div>
+            @if (errorOf('results'); as e) {
+              <p id="action-results-error" class="text-sm text-error">{{ e }}</p>
+            }
+            @if (resultRows().length === 0) {
+              <p
+                id="action-results-empty"
+                class="rounded-card border border-line bg-white p-4 text-[14.5px] text-gray lg:border-dashed"
+              >
+                Aucun résultat chiffré pour cette action. La mention courte s’affiche à la place sur
+                le site.
+              </p>
+            }
+            <ol formArrayName="results" class="flex flex-col gap-3">
+              @for (
+                row of resultRows();
+                track row;
+                let i = $index;
+                let first = $first;
+                let last = $last
+              ) {
+                <li
+                  [formGroupName]="i"
+                  class="flex flex-col gap-3 rounded-card border border-line bg-white p-4"
+                  [attr.aria-labelledby]="'action-results-' + i + '-title'"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <h3
+                      [id]="'action-results-' + i + '-title'"
+                      class="font-body text-[15px] font-semibold text-ink"
+                    >
+                      Résultat {{ i + 1 }}
+                    </h3>
+                    <span class="flex">
+                      <button
+                        type="button"
+                        [id]="'action-results-' + i + '-up'"
+                        class="flex size-11 items-center justify-center rounded-field text-navy aria-disabled:opacity-40"
+                        [attr.aria-disabled]="first ? 'true' : null"
+                        [attr.aria-label]="'Monter le résultat ' + (i + 1)"
+                        (click)="moveResult(i, -1)"
+                      >
+                        <ui-icon name="arrow-up" [size]="18" />
+                      </button>
+                      <button
+                        type="button"
+                        [id]="'action-results-' + i + '-down'"
+                        class="flex size-11 items-center justify-center rounded-field text-navy aria-disabled:opacity-40"
+                        [attr.aria-disabled]="last ? 'true' : null"
+                        [attr.aria-label]="'Descendre le résultat ' + (i + 1)"
+                        (click)="moveResult(i, 1)"
+                      >
+                        <ui-icon name="arrow-down" [size]="18" />
+                      </button>
+                      <button
+                        type="button"
+                        [id]="'action-results-' + i + '-remove'"
+                        class="flex size-11 items-center justify-center rounded-field text-error"
+                        [attr.aria-label]="'Supprimer le résultat ' + (i + 1)"
+                        (click)="removeResult(i)"
+                      >
+                        <ui-icon name="trash" [size]="18" />
+                      </button>
+                    </span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-3">
+                    @for (n of ['admitted', 'total']; track n) {
+                      <div class="flex flex-col gap-1.5">
+                        <label
+                          [for]="fieldId('results[' + i + '].' + n)"
+                          class="text-sm font-medium text-gray"
+                          >{{ n === 'admitted' ? 'Admis' : 'Total' }}</label
+                        >
+                        <input
+                          [id]="fieldId('results[' + i + '].' + n)"
+                          [formControlName]="n"
+                          inputmode="numeric"
+                          autocomplete="off"
+                          [attr.aria-invalid]="errorOf('results[' + i + '].' + n) ? 'true' : null"
+                          [attr.aria-describedby]="
+                            errorOf('results[' + i + '].' + n)
+                              ? fieldId('results[' + i + '].' + n) + '-error'
+                              : null
+                          "
+                          class="min-h-12 w-full min-w-0 rounded-field border bg-white px-3 text-base text-ink tabular-nums"
+                          [class]="
+                            errorOf('results[' + i + '].' + n) ? 'border-error' : 'border-field'
+                          "
+                        />
+                        @if (errorOf('results[' + i + '].' + n); as e) {
+                          <p
+                            [id]="fieldId('results[' + i + '].' + n) + '-error'"
+                            class="text-sm text-error"
+                          >
+                            {{ e }}
+                          </p>
+                        }
+                      </div>
+                    }
+                  </div>
+                  @for (language of languages; track language) {
+                    <div
+                      class="flex flex-col gap-1.5"
+                      [attr.dir]="language === 'ar' ? 'rtl' : null"
+                    >
+                      <label
+                        [for]="fieldId('results[' + i + '].label.' + language)"
+                        class="text-sm font-medium text-gray"
+                        [attr.lang]="language"
+                        >{{ language === 'fr' ? 'Libellé français' : 'التسمية بالعربية' }}</label
+                      >
+                      <input
+                        [id]="fieldId('results[' + i + '].label.' + language)"
+                        [formControlName]="language === 'fr' ? 'labelFr' : 'labelAr'"
+                        [attr.lang]="language"
+                        autocomplete="off"
+                        [attr.aria-invalid]="
+                          errorOf('results[' + i + '].label.' + language) ? 'true' : null
+                        "
+                        [attr.aria-describedby]="
+                          errorOf('results[' + i + '].label.' + language)
+                            ? fieldId('results[' + i + '].label.' + language) + '-error'
+                            : language === 'ar' && resultMissingAr(i)
+                              ? fieldId('results[' + i + '].label.ar') + '-help'
+                              : null
+                        "
+                        class="min-h-12 w-full rounded-field border px-3 text-base text-ink"
+                        [class]="
+                          errorOf('results[' + i + '].label.' + language)
+                            ? 'border-error bg-white'
+                            : language === 'ar' && resultMissingAr(i)
+                              ? 'border-warning bg-warning-field'
+                              : 'border-field bg-white'
+                        "
+                      />
+                      @if (language === 'ar' && resultMissingAr(i)) {
+                        <p
+                          [id]="fieldId('results[' + i + '].label.ar') + '-help'"
+                          class="text-sm text-warning"
+                          dir="ltr"
+                          lang="fr"
+                        >
+                          Traduction manquante : ce résultat sera masqué sur le site arabe.
+                        </p>
+                      }
+                      @if (errorOf('results[' + i + '].label.' + language); as e) {
+                        <p
+                          [id]="fieldId('results[' + i + '].label.' + language) + '-error'"
+                          class="text-sm text-error"
+                          dir="ltr"
+                          lang="fr"
+                        >
+                          {{ e }}
+                        </p>
+                      }
+                    </div>
+                  }
+                </li>
+              }
+            </ol>
+            <button
+              id="action-add-result"
+              type="button"
+              class="flex min-h-11 items-center justify-center gap-1.5 rounded-field border-[1.5px] border-dashed border-field font-medium text-navy aria-disabled:opacity-50"
+              [attr.aria-disabled]="canAddResult() ? null : 'true'"
+              aria-describedby="action-results-hint"
+              (click)="addResult()"
+            >
+              <ui-icon name="plus" [size]="17" /> Ajouter un résultat
+            </button>
+          </section>
+        </div>
+      </div>
+
+      <!-- Textes : onglets au téléphone, colonnes FR | AR sur ordinateur. -->
+      @if (wide()) {
+        <section
+          aria-label="Textes en français et en arabe"
+          class="overflow-hidden rounded-card border border-line bg-white"
+        >
+          <div class="grid grid-cols-2 border-b border-line-soft">
+            <div class="flex items-center justify-between border-e border-line-soft px-5 py-3.5">
+              <h2 class="font-body text-[15.5px] font-semibold">Français</h2>
+            </div>
+            <div class="flex items-center justify-between px-5 py-3.5" dir="rtl">
+              <h2 class="font-body text-[15.5px] font-semibold" lang="ar">العربية</h2>
+              <span
+                id="action-completeness"
+                dir="ltr"
+                lang="fr"
+                class="rounded-md px-2.5 py-0.5 text-[12.5px] font-medium"
+                [class]="
+                  completeness().complete
+                    ? 'bg-success-bg text-success'
+                    : 'bg-warning-bg text-warning'
+                "
+                >{{
+                  completeness().complete
+                    ? 'Complet'
+                    : completeness().filled + ' / ' + completeness().total + ' champs'
+                }}</span
+              >
+            </div>
+          </div>
+          <div class="grid grid-cols-2">
+            @for (language of languages; track language) {
+              <div
+                class="flex flex-col gap-4 px-5 py-4"
+                [class.border-e]="language === 'fr'"
+                [class.border-line-soft]="language === 'fr'"
+                [attr.dir]="language === 'ar' ? 'rtl' : null"
+              >
+                @for (field of textFields; track field) {
+                  <ui-counted-field
+                    [identifier]="fieldId(field + '.' + language)"
+                    [label]="labelOf(field, language)"
+                    [check]="text(field, language)"
+                    [limit]="textLabels[field].limit"
+                    [multiline]="textLabels[field].rows > 1"
+                    [rows]="textLabels[field].rows"
+                    [arabic]="language === 'ar'"
+                    [error]="errorOf(field + '.' + language)"
+                    [attention]="language === 'ar' && missingAr(field)"
+                    [help]="
+                      language === 'ar' && missingAr(field)
+                        ? 'Champ vide : la version arabe du site ne l’affichera pas.'
+                        : null
+                    "
+                  />
+                }
+              </div>
+            }
+          </div>
+        </section>
+      } @else {
+        <div class="flex flex-col gap-3">
+          <ui-segmented-tabs
+            label="Langue du contenu"
+            idPrefix="action-tab"
+            [tabs]="languageTabs()"
+            [selected]="languageActive()"
+            (selectedChange)="chooseLanguage($event)"
+            [panelFor]="panelOf"
+          />
+          <p
+            id="action-completeness"
+            class="text-sm"
+            [class]="completeness().complete ? 'text-success' : 'text-warning'"
+          >
+            Arabe :
+            {{
+              completeness().complete
+                ? 'complet'
+                : completeness().filled + ' / ' + completeness().total + ' champs'
+            }}
+          </p>
+        </div>
+        <section
+          id="action-panel"
+          role="tabpanel"
+          [attr.aria-labelledby]="'action-tab-' + languageActive()"
+          [attr.dir]="languageActive() === 'ar' ? 'rtl' : null"
+          class="flex flex-col gap-4"
+        >
+          @for (field of textFields; track field) {
+            <ui-counted-field
+              [identifier]="fieldId(field + '.' + languageActive())"
+              [label]="labelOf(field, languageActive())"
+              [check]="text(field, languageActive())"
+              [limit]="textLabels[field].limit"
+              [multiline]="textLabels[field].rows > 1"
+              [rows]="textLabels[field].rows"
+              [arabic]="languageActive() === 'ar'"
+              [error]="errorOf(field + '.' + languageActive())"
+              [attention]="languageActive() === 'ar' && missingAr(field)"
+              [help]="
+                languageActive() === 'ar' && missingAr(field)
+                  ? 'Traduction manquante : la version arabe du site n’affichera pas ce champ.'
+                  : null
+              "
+            />
+          }
+        </section>
+      }
+
+      @if (online() || canDelete()) {
+        <div class="flex flex-wrap gap-3">
+          @if (online()) {
+            <button
+              id="button-unpublish"
+              type="button"
+              class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy aria-disabled:opacity-60"
+              [attr.aria-disabled]="busy() ? 'true' : null"
+              (click)="unpublish()"
+            >
+              Dépublier
+            </button>
+          }
+          @if (canDelete()) {
+            <button
+              id="button-delete"
+              type="button"
+              class="flex min-h-11 items-center gap-1.5 px-1 font-medium text-error"
+              (click)="askDeletion()"
+            >
+              <ui-icon name="trash" [size]="18" /> Supprimer l’action
+            </button>
+          }
+        </div>
+      }
+    </form>
+
+    <bo-publish-bar
+      label="Actions sur l’action"
+      formId="form-action"
+      [busy]="busy()"
+      (preview)="preview()"
+      (publish)="publish()"
+    />
+  }
+
+  <bo-confirm-dialog
+    #confirmPublication
+    dialogId="confirmation-arabic"
+    heading="Version arabe incomplète"
+    confirmLabel="Publier quand même"
+    confirmId="button-publish-anyway"
+    cancelLabel="Compléter l’arabe"
+    cancelId="button-complete-arabic"
+    returnFocusId="button-publish"
+    (confirm)="publishAnyway()"
+    (cancel)="completeArabic()"
+  >
+    <p>
+      Ces champs sont remplis en français mais vides en arabe ; le site arabe ne les affichera pas :
+    </p>
+    <ul class="mt-2 list-disc ps-5 text-ink">
+      @for (label of emptyArLabels(); track label) {
+        <li>{{ label }}</li>
+      }
+    </ul>
+  </bo-confirm-dialog>
+
+  <bo-confirm-dialog
+    #confirmDeletion
+    dialogId="confirmation-delete"
+    heading="Supprimer cette action ?"
+    confirmLabel="Supprimer définitivement"
+    confirmId="button-delete-confirm"
+    cancelLabel="Annuler"
+    cancelId="button-delete-cancel"
+    returnFocusId="button-delete"
+    (confirm)="deleteAction()"
+    (cancel)="confirmDeletion.close()"
+  >
+    <p>L’action disparaîtra du backoffice et du site. Sa photo reste dans la médiathèque.</p>
+  </bo-confirm-dialog>
+</section>

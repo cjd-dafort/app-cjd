@@ -164,4 +164,20 @@ class PreviewTokenTests {
         var replaced = token.charAt(position) == 'A' ? 'B' : 'A';
         return token.substring(0, position) + replaced + token.substring(position + 1);
     }
+
+    @Test
+    void actionTokenOpensOnlyThatAction() throws Exception {
+        var tokens = token(T0);
+        var id = java.util.UUID.randomUUID();
+        var token = tokens.create(PreviewToken.forAction(id), T0.plusSeconds(600));
+
+        assertThat(tokens.purposeOf(token)).contains("action:" + id);
+        assertThat(tokens.verify(token, PreviewToken.forAction(java.util.UUID.randomUUID())))
+                .isFalse();
+        assertThat(tokens.verify(token, PreviewToken.HERO)).isFalse();
+        assertThat(token(T0.plusSeconds(601)).purposeOf(token)).isEmpty();
+        assertThat(tokens.purposeOf(sign("un-autre-secret-de-32-octets-au-moins!!", "action:x|9999999999")))
+                .isEmpty();
+        assertThat(tokens.purposeOf(null)).isEmpty();
+    }
 }

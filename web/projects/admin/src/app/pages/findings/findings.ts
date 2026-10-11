@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { CountedField, UiIcon } from 'ui';
+import { CountedField, UiIcon, UiSegmentedTabs, UiTab } from 'ui';
 import { messageError } from '../../auth/errors';
 import { Conflict, conflictOf, errorsFields } from '../../shared/api-errors';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
@@ -82,6 +82,7 @@ function textGroup(): TextGroup {
     NgTemplateOutlet,
     CountedField,
     UiIcon,
+    UiSegmentedTabs,
     CdkDropList,
     CdkDrag,
     CdkDragHandle,
@@ -97,6 +98,11 @@ export class Findings implements OnInit {
   private readonly confirmation = viewChild.required(BoConfirmDialog);
 
   protected readonly languages = LANGUAGES;
+  protected readonly languageTabs: UiTab[] = [
+    { value: 'fr', label: 'Français', lang: 'fr' },
+    { value: 'ar', label: 'العربية', lang: 'ar' },
+  ];
+  protected readonly panelOf = () => 'findings-panel';
   protected readonly limits = LIMITS;
 
   /** Au-delà de 1024 px : tableaux et colonnes (le balisage diffère, d'où le signal, voir web/CLAUDE.md). */
@@ -273,24 +279,6 @@ export class Findings implements OnInit {
     if (this.wide() && /-(fr|ar)$/.test(id)) {
       this.languageActive.set(id.endsWith('-ar') ? 'ar' : 'fr');
     }
-  }
-
-  /** Onglets de langue au clavier (motif WAI-ARIA) : flèches, Début et Fin. */
-  protected keyTab(event: KeyboardEvent): void {
-    const current = LANGUAGES.indexOf(this.languageActive());
-    const target = {
-      ArrowRight: (current + 1) % LANGUAGES.length,
-      ArrowLeft: (current + LANGUAGES.length - 1) % LANGUAGES.length,
-      Home: 0,
-      End: LANGUAGES.length - 1,
-    }[event.key];
-    if (target === undefined) {
-      return;
-    }
-    event.preventDefault();
-    const language = LANGUAGES[target];
-    this.chooseLanguage(language);
-    this.focusLater(`findings-tab-${language}`);
   }
 
   // --- Listes -------------------------------------------------------------------------------------------------------

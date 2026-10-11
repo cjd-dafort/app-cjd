@@ -28,5 +28,11 @@
     "seeActions": "اطّلع على كل أنشطتنا",
     "toConfirm": "العدد في انتظار التأكيد",
     "outOf": "{{admitted}} من {{total}}"
+  },
+  "actions": {
+    "title": "أنشطتنا، سنة بعد سنة",
+    "yearsLabel": "السنة الدراسية",
+    "placeholder": "[بانتظار التأكيد]",
+    "resultsLabel": "النتائج"
   }
 }

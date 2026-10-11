@@ -92,6 +92,8 @@ public abstract class AuthIntegrationTest {
                 "update findings set title_fr = null, title_ar = null, explanation_fr = null, explanation_ar = null,"
                         + " key_figures = '[]'::jsonb, exam_results = '[]'::jsonb, draft = null, status = 'DRAFT', version = 0,"
                         + " updated_by = null, updated_at = null, published_by = null, published_at = null where id = 1");
+        // SPEC 006 : les actions référencent users et media (les résultats suivent par cascade).
+        jdbc.update("delete from action");
         // SPEC 003 : media.televerse_par et updated_by référencent utilisateur.
         jdbc.update("delete from media");
         // La base est remise à zéro hors de l'application : le cache public ne le sait pas, on le vide ici.

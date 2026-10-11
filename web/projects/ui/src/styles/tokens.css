@@ -13,6 +13,8 @@
   --color-success: #067647;
   --color-warning-bg: #fffaeb;
   --color-warning: #b54708;
+  --color-warning-dot: #f79009; /* pastille « traduction incomplète », toujours doublée d'un texte (BO-Mobile-Action) */
+  --color-warning-field: #fffcf5; /* fond d'un champ à traduire */
   --color-error: #b42318;
   --color-error-bg: #fef3f2;
   --color-navy-text: #c9d6ec; /* texte courant sur navy (menu du backoffice) : contraste 9:1 */

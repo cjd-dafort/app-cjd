@@ -84,29 +84,14 @@
     >
       @if (!wide()) {
         <!-- Téléphone : la langue des libellés se choisit par onglets (maquette BO-Mobile-Constat). -->
-        <div
-          role="tablist"
-          aria-label="Langue des libellés"
-          class="grid grid-cols-2 gap-1 rounded-card bg-line p-1"
-          (keydown)="keyTab($event)"
-        >
-          @for (language of languages; track language) {
-            <button
-              type="button"
-              role="tab"
-              [id]="'findings-tab-' + language"
-              [attr.lang]="language"
-              [attr.aria-selected]="languageActive() === language"
-              aria-controls="findings-panel"
-              [attr.tabindex]="languageActive() === language ? 0 : -1"
-              class="min-h-11 rounded-field px-4 text-base font-bold"
-              [class]="languageActive() === language ? 'bg-navy text-white' : 'text-navy'"
-              (click)="chooseLanguage(language)"
-            >
-              {{ language === 'fr' ? 'Français' : 'العربية' }}
-            </button>
-          }
-        </div>
+        <ui-segmented-tabs
+          label="Langue des libellés"
+          idPrefix="findings-tab"
+          [tabs]="languageTabs"
+          [selected]="languageActive()"
+          (selectedChange)="chooseLanguage($any($event))"
+          [panelFor]="panelOf"
+        />
       }
 
       <div

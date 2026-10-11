@@ -1,0 +1,434 @@
+package mr.cjd.site.content.domain;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import mr.cjd.site.auth.api.UserNames;
+import mr.cjd.site.common.ActivityPerformed;
+import mr.cjd.site.common.ApiError;
+import mr.cjd.site.common.ApiError.FieldError;
+import mr.cjd.site.common.BilingualText;
+import mr.cjd.site.common.Language;
+import mr.cjd.site.content.api.ActionsApi;
+import mr.cjd.site.content.api.ActionsDisplay;
+import mr.cjd.site.content.infra.ActionRepository;
+import mr.cjd.site.content.infra.ActionsCache;
+import mr.cjd.site.content.infra.PreviewToken;
+import mr.cjd.site.media.api.MediaApi;
+import mr.cjd.site.media.api.PublicImage;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Actions du club : liste, cycle Enregistrer / Aperçu / Publier par action, ordre, affichage public (SPEC 006). */
+@Service
+public class ActionService implements ActionsApi {
+
+    static final String TYPE = "ACTION";
+    static final String PHOTO_FIELD = "photoId";
+    static final String PHOTO_SLOT = "ACTION";
+    static final String MESSAGE_CONFLICT = "Une autre personne a modifié cette action. Rechargez-la.";
+
+    /** Lien d'aperçu : l'adresse complète et l'instant où elle cesse de fonctionner. */
+    public record PreviewLink(String url, Instant expiresAt) {}
+
+    /** Résultat d'une publication : l'action et les titres des actions qui ont perdu la mise en avant. */
+    public record Publication(Action action, List<String> unfeatured) {}
+
+    private final ActionRepository actions;
+    private final ActionsCache cache;
+    private final PreviewToken tokens;
+    private final MediaApi mediaApi;
+    private final UserNames names;
+    private final JdbcClient jdbc;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
+    private final String urlSite;
+
+    ActionService(
+            ActionRepository actions,
+            ActionsCache cache,
+            PreviewToken tokens,
+            MediaApi mediaApi,
+            UserNames names,
+            JdbcClient jdbc,
+            ApplicationEventPublisher events,
+            Clock clock,
+            @Value("${cjd.site-url}") String urlSite) {
+        this.actions = actions;
+        this.cache = cache;
+        this.tokens = tokens;
+        this.mediaApi = mediaApi;
+        this.names = names;
+        this.jdbc = jdbc;
+        this.events = events;
+        this.clock = clock;
+        this.urlSite = urlSite.endsWith("/") ? urlSite.substring(0, urlSite.length() - 1) : urlSite;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Action> list() {
+        return actions.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public Action read(UUID id) {
+        return actions.findById(id).orElseThrow(ActionService::notFound);
+    }
+
+    /** Années proposées, la plus récente d'abord (R-04). */
+    public List<SchoolYear> schoolYears() {
+        return SchoolYear.available(clock);
+    }
+
+    public SchoolYear currentSchoolYear() {
+        return SchoolYear.current(clock);
+    }
+
+    /** Vignette de la photo (version française de la description), ou {@code null}. */
+    @Transactional(readOnly = true)
+    public PublicImage thumbnail(UUID photoId) {
+        return photo(photoId, Language.FR);
+    }
+
+    /** Crée une action brouillon ; le site ne change pas. */
+    @Transactional
+    public Action create(ActionContent raw, UUID actor) {
+        var content = validForSave(raw);
+        var action = Action.create(content, actor, now());
+        var created = actions.saveAndFlush(action);
+        trace(actor, "action.created", created, "créée");
+        return created;
+    }
+
+    /** Enregistre la version de travail ; le site ne change pas. Atomique : une erreur et rien n'est écrit. */
+    @Transactional
+    public Action save(UUID id, int version, ActionContent raw, UUID actor) {
+        var action = readForUpdate(id, version);
+        var content = validForSave(raw);
+        action.saveDraft(content, actor, now());
+        var saved = save(action);
+        trace(actor, "action.saved", saved, "version de travail enregistrée");
+        return saved;
+    }
+
+    /**
+     * Met la version de travail en ligne. Refusée tant que le titre arabe, la photo ou sa description française
+     * manquent (FR-003). Une action mise en avant retire la mise en avant des autres actions de son année (FR-008).
+     */
+    @Transactional
+    public Publication publish(UUID id, int version, UUID actor) {
+        var action = readForUpdate(id, version);
+        if (!action.hasDraft()) {
+            throw new ApiError(HttpStatus.CONFLICT, "Rien à publier", "Aucune modification à publier");
+        }
+        var normalization = ActionValidation.normalize(action.workingVersion(), clock);
+        var errors = new ArrayList<>(normalization.errors());
+        var content = normalization.content();
+        errors.addAll(ActionValidation.forPublication(content));
+        errors.addAll(verifyPhoto(content.photoId()));
+        errors.addAll(verifyPhotoForPublish(content.photoId()));
+        require(errors);
+
+        var unfeatured = new ArrayList<String>();
+        if (content.featured()) {
+            for (var other : actions.findFeatured(content.schoolYear())) {
+                if (!other.getId().equals(id)) {
+                    other.unfeature();
+                    unfeatured.add(other.contentPublished().title().fr());
+                    actions.saveAndFlush(other); // avant la publication : l'index unique est vérifié ligne à ligne
+                }
+            }
+        }
+        int nextPosition = actions.maxPosition(content.schoolYear()) + 1;
+        action.publish(actor, now(), nextPosition);
+        var published = save(action);
+        events.publishEvent(new ActionsChanged());
+        trace(actor, "action.published", published, "publiée");
+        return new Publication(published, unfeatured);
+    }
+
+    /** Retire l'action du site ; elle redevient un brouillon et garde son contenu (FR-013). */
+    @Transactional
+    public Action unpublish(UUID id, int version, UUID actor) {
+        var action = readForUpdate(id, version);
+        if (!action.isOnline()) {
+            throw new ApiError(HttpStatus.CONFLICT, "Déjà hors ligne", "Cette action n'est pas publiée.");
+        }
+        action.unpublish(actor, now());
+        var saved = save(action);
+        events.publishEvent(new ActionsChanged());
+        trace(actor, "action.unpublished", saved, "dépubliée");
+        return saved;
+    }
+
+    /** Supprime définitivement l'action (administrateurs, vérifié aussi par la sécurité d'URL). */
+    @Transactional
+    public void delete(UUID id, UUID actor) {
+        var action = read(id);
+        boolean online = action.isOnline();
+        var title = action.workingVersion().title().fr();
+        actions.delete(action);
+        actions.flush();
+        if (online) {
+            events.publishEvent(new ActionsChanged());
+        }
+        events.publishEvent(new ActivityPerformed(
+                actor, "action.deleted", TYPE, id.toString(), "Action « " + title + " » : supprimée", now()));
+    }
+
+    /**
+     * Nouvel ordre des actions d'une année, appliqué directement au site (R-05). {@code ids} doit contenir exactement les
+     * actions rangées dans cette année ; sinon la liste a changé ailleurs et l'écran doit la recharger.
+     */
+    @Transactional
+    public void reorder(int year, List<UUID> ids, UUID actor) {
+        // Verrou sur les lignes : une création ou un changement d'année concurrent attend la fin du réordonnancement.
+        jdbc.sql("select id from action for update").query(UUID.class).list();
+        var inYear =
+                actions.findAll().stream().filter(a -> a.groupYear() == year).toList();
+        var expected = new HashSet<UUID>();
+        inYear.forEach(a -> expected.add(a.getId()));
+        if (ids.size() != expected.size() || !expected.equals(new HashSet<>(ids))) {
+            throw new ApiError(
+                    HttpStatus.CONFLICT, "Liste périmée", "La liste des actions a changé. Rechargez la page.");
+        }
+        // Mise à jour directe : l'ordre ne change ni la version (pas de conflit avec une édition en cours) ni l'auteur.
+        for (int i = 0; i < ids.size(); i++) {
+            jdbc.sql("update action set position = :position where id = :id")
+                    .param("position", i)
+                    .param("id", ids.get(i))
+                    .update();
+        }
+        events.publishEvent(new ActionsChanged());
+        events.publishEvent(new ActivityPerformed(
+                actor,
+                "action.reordered",
+                TYPE,
+                String.valueOf(year),
+                "Actions " + new SchoolYear(year).label() + " : ordre modifié",
+                now()));
+    }
+
+    /** Adresse d'aperçu de la version de travail d'une action, dans la langue demandée (R-07). */
+    public PreviewLink linkPreview(UUID id, Language language) {
+        read(id);
+        var expiration = tokens.expirationFromNow();
+        return new PreviewLink(
+                urlSite + "/" + language.code() + "?preview=" + tokens.create(PreviewToken.forAction(id), expiration)
+                        + "#actions",
+                expiration);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ActionsDisplay display(Language language, String tokenPreview) {
+        var purpose = tokens.purposeOf(tokenPreview).filter(p -> p.startsWith(PreviewToken.ACTION_PREFIX));
+        if (purpose.isPresent()) {
+            try {
+                var id = UUID.fromString(purpose.get().substring(PreviewToken.ACTION_PREFIX.length()));
+                var previewed = actions.findById(id);
+                if (previewed.isPresent()) {
+                    return build(language, previewed.get()); // jamais en cache
+                }
+            } catch (IllegalArgumentException e) {
+                // finalité mal formée : ignorée comme un jeton invalide
+            }
+        }
+        return cache.read(language, () -> build(language, null));
+    }
+
+    /** Les actions en ligne ; {@code previewed}, s'il est donné, est montré dans sa version de travail. */
+    private ActionsDisplay build(Language language, Action previewed) {
+        record Entry(ActionContent content, int position, UUID id) {}
+        var entries = new ArrayList<Entry>();
+        for (var action : actions.findOnline()) {
+            if (previewed == null || !action.getId().equals(previewed.getId())) {
+                entries.add(new Entry(action.contentPublished(), action.getPosition(), action.getId()));
+            }
+        }
+        if (previewed != null) {
+            var content = previewed.workingVersion();
+            boolean sameYear = previewed.isOnline() && content.schoolYear() == previewed.groupYear();
+            entries.add(new Entry(content, sameYear ? previewed.getPosition() : Integer.MAX_VALUE, previewed.getId()));
+            if (content.featured()) {
+                // En aperçu comme à la publication : une seule action mise en avant par année.
+                for (int i = 0; i < entries.size(); i++) {
+                    var e = entries.get(i);
+                    if (!e.id().equals(previewed.getId())
+                            && e.content().featured()
+                            && e.content().schoolYear().equals(content.schoolYear())) {
+                        entries.set(i, new Entry(unfeatured(e.content()), e.position(), e.id()));
+                    }
+                }
+            }
+        }
+        entries.sort(Comparator.comparing((Entry e) -> -e.content().schoolYear())
+                .thenComparing(e -> !e.content().featured())
+                .thenComparingInt(Entry::position));
+
+        Map<Integer, List<ActionsDisplay.Card>> years = new LinkedHashMap<>();
+        for (var entry : entries) {
+            years.computeIfAbsent(entry.content().schoolYear(), y -> new ArrayList<>())
+                    .add(card(entry.id(), entry.content(), language));
+        }
+        var result = new ArrayList<ActionsDisplay.Year>();
+        years.forEach((year, cards) -> result.add(new ActionsDisplay.Year(year, new SchoolYear(year).label(), cards)));
+        return new ActionsDisplay(result, previewed != null);
+    }
+
+    private ActionsDisplay.Card card(UUID id, ActionContent content, Language language) {
+        var results = new ArrayList<ActionsDisplay.Result>();
+        for (var result : content.results()) {
+            var label = result.label().forLocale(language);
+            if (label != null && result.admitted() != null && result.total() != null) {
+                results.add(new ActionsDisplay.Result(result.admitted(), result.total(), label));
+            }
+        }
+        return new ActionsDisplay.Card(
+                id,
+                content.date(),
+                content.place().forLocale(language),
+                content.title().forLocale(language),
+                content.description().forLocale(language),
+                results.isEmpty() ? content.shortNote().forLocale(language) : null,
+                content.featured(),
+                photo(content.photoId(), language),
+                results);
+    }
+
+    private static ActionContent unfeatured(ActionContent c) {
+        return new ActionContent(
+                c.photoId(),
+                c.date(),
+                c.schoolYear(),
+                c.place(),
+                c.title(),
+                c.description(),
+                c.shortNote(),
+                false,
+                c.results());
+    }
+
+    private ActionContent validForSave(ActionContent raw) {
+        var normalization = ActionValidation.normalize(raw, clock);
+        var errors = new ArrayList<>(normalization.errors());
+        errors.addAll(verifyPhoto(normalization.content().photoId()));
+        require(errors);
+        return normalization.content();
+    }
+
+    /** L'image prête à afficher, ou {@code null} sans photo ou si le média a disparu (jamais d'image cassée). */
+    private PublicImage photo(UUID photoId, Language language) {
+        if (photoId == null || mediaApi.slotOf(photoId).isEmpty()) {
+            return null;
+        }
+        return mediaApi.image(photoId, language);
+    }
+
+    /** La photo choisie existe et est prévue pour une action (format 3:2). Le brouillon peut rester sans photo. */
+    private List<FieldError> verifyPhoto(UUID photoId) {
+        if (photoId == null) {
+            return List.of();
+        }
+        var slot = mediaApi.slotOf(photoId);
+        if (slot.isEmpty()) {
+            return List.of(new FieldError(PHOTO_FIELD, "Photo inconnue"));
+        }
+        if (!PHOTO_SLOT.equals(slot.get())) {
+            return List.of(new FieldError(PHOTO_FIELD, "Cette photo n'est pas prévue pour une action"));
+        }
+        return List.of();
+    }
+
+    /** Pour publier : une photo, avec sa description française (FR-003). */
+    private List<FieldError> verifyPhotoForPublish(UUID photoId) {
+        if (photoId == null) {
+            return List.of(new FieldError(PHOTO_FIELD, ActionValidation.PHOTO_REQUIRED));
+        }
+        if (mediaApi.slotOf(photoId).isEmpty()) {
+            return List.of(); // déjà signalée par verifyPhoto
+        }
+        if (!mediaApi.withoutFrDescription(List.of(photoId)).isEmpty()) {
+            return List.of(new FieldError(PHOTO_FIELD, "Description française de la photo manquante"));
+        }
+        return List.of();
+    }
+
+    private Action readForUpdate(UUID id, int version) {
+        var action = read(id);
+        if (action.getVersion() != version) {
+            throw conflict(id);
+        }
+        return action;
+    }
+
+    private Action save(Action action) {
+        try {
+            return actions.saveAndFlush(action);
+        } catch (OptimisticLockingFailureException e) {
+            throw conflict(action.getId()); // deux enregistrements simultanés : le second est refusé (FR-006)
+        }
+    }
+
+    /** 409 avec l'auteur et l'heure de la dernière modification, relus <b>en base</b> (l'entité peut être périmée). */
+    private ApiError conflict(UUID id) {
+        var line = jdbc.sql("select updated_by, updated_at from action where id = :id")
+                .param("id", id)
+                .query((rs, n) -> new Object[] {rs.getObject("updated_by", UUID.class), rs.getTimestamp("updated_at")})
+                .optional();
+        if (line.isEmpty()) {
+            return notFound();
+        }
+        var author = (UUID) line.get()[0];
+        var name = author == null ? null : names.names(List.of(author)).get(author);
+        var when = line.get()[1] == null
+                ? null
+                : ((java.sql.Timestamp) line.get()[1]).toInstant().toString();
+        return new ApiError(HttpStatus.CONFLICT, "Conflit de version", MESSAGE_CONFLICT)
+                .with("updatedBy", name)
+                .with("updatedAt", when);
+    }
+
+    private static ApiError notFound() {
+        return new ApiError(
+                HttpStatus.NOT_FOUND, "Action introuvable", "Cette action n'existe pas ou a été supprimée.");
+    }
+
+    private static void require(List<FieldError> errors) {
+        if (!errors.isEmpty()) {
+            throw new ApiError(
+                    HttpStatus.UNPROCESSABLE_CONTENT,
+                    "Saisie invalide",
+                    "Certains champs sont invalides ; rien n'a été enregistré.",
+                    null,
+                    errors);
+        }
+    }
+
+    /** Instant tronqué à la microseconde, précision de la base : la réponse reflète ce qui sera relu. */
+    private Instant now() {
+        return clock.instant().truncatedTo(ChronoUnit.MICROS);
+    }
+
+    private void trace(UUID actor, String action, Action content, String what) {
+        var title = titleOf(content.workingVersion().title());
+        events.publishEvent(new ActivityPerformed(
+                actor, action, TYPE, content.getId().toString(), "Action « " + title + " » : " + what, now()));
+    }
+
+    private static String titleOf(BilingualText title) {
+        return title.fr() == null ? "sans titre" : title.fr();
+    }
+}

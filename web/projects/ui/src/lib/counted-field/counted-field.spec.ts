@@ -15,6 +15,7 @@ import { CountedField, lengthInput } from './counted-field';
     [arabic]="arabic"
     [error]="error"
     [help]="help"
+    [attention]="attention"
   />`,
 })
 class Host {
@@ -24,6 +25,7 @@ class Host {
   arabic = false;
   error: string | null = null;
   help: string | null = null;
+  attention = false;
 }
 
 async function render(settings: Partial<Host> = {}) {
@@ -111,5 +113,17 @@ describe('CountedField', () => {
   it('est accessible', async () => {
     const fixture = await render({ help: 'Une aide' });
     await verifyAccessibility(fixture.nativeElement);
+  });
+
+  it('signale un champ à compléter sans le mettre en erreur', async () => {
+    const fixture = await render({ attention: true, help: 'Traduction manquante' });
+    const field = fixture.nativeElement.querySelector('#field') as HTMLElement;
+    expect(field.className).toContain('border-warning');
+    expect(field.className).toContain('bg-warning-field');
+    expect(field.getAttribute('aria-invalid')).toBeNull();
+    expect(field.getAttribute('aria-describedby')).toContain('field-help');
+    expect((fixture.nativeElement.querySelector('#field-help') as HTMLElement).className).toContain(
+      'text-warning',
+    );
   });
 });
