@@ -89,7 +89,10 @@ test('un éditeur crée, publie, réordonne puis dépublie une action', async ({
   expect(await siteHtml(request, '/ar')).toContain(`يوم توجيهي ${unique}`);
   const site = await page.context().newPage();
   await site.goto(`${SITE_URL}/fr#actions`);
-  await expect(site.locator('#actions-year-2025')).toHaveAttribute('aria-selected', 'true');
+  // Les onglets n'apparaissent qu'avec au moins deux années publiées.
+  if ((await site.locator('#actions-year-2025').count()) > 0) {
+    await expect(site.locator('#actions-year-2025')).toHaveAttribute('aria-selected', 'true');
+  }
   await expect(site.locator('#actions article', { hasText: title })).toContainText(
     'Dafort · 4 juillet 2026',
   );
