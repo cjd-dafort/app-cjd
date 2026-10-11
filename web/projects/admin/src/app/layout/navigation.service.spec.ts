@@ -38,6 +38,7 @@ describe('NavigationService', () => {
       'dashboard',
       'home-page',
       'findings',
+      'actions',
       'settings',
       'users',
     ]);
@@ -45,7 +46,7 @@ describe('NavigationService', () => {
 
   it('un éditeur ne voit ni les paramètres, ni les utilisateurs, ni la page d’accueil, ni le constat', () => {
     const { navigation } = create('EDITOR');
-    expect(ids(navigation.sidebarGroups())).toEqual(['dashboard']);
+    expect(ids(navigation.sidebarGroups())).toEqual(['dashboard', 'actions']);
   });
 
   it('personne de connecté : aucune entrée', () => {
@@ -69,7 +70,7 @@ describe('NavigationService', () => {
   it('les onglets sont les entrées à onglet livrées puis « Plus », au plus cinq', () => {
     const { navigation } = create('ADMIN');
     const tabs = navigation.tabs();
-    expect(tabs.map((tab) => tab.id)).toEqual(['dashboard', 'more']);
+    expect(tabs.map((tab) => tab.id)).toEqual(['dashboard', 'actions', 'more']);
     expect(tabs.length).toBeLessThanOrEqual(5);
     expect(tabs[tabs.length - 1].label).toBe('Plus');
   });

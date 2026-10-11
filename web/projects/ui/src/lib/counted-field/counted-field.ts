@@ -39,7 +39,7 @@ export function lengthInput(text: string | null | undefined): number {
           [attr.aria-invalid]="invalid() ? 'true' : null"
           [attr.aria-describedby]="describes()"
           [class]="classes()"
-          class="min-h-12 rounded-field border bg-white px-4 py-3 text-base text-ink"
+          class="min-h-12 rounded-field border px-4 py-3 text-base text-ink"
         ></textarea>
       } @else {
         <input
@@ -52,7 +52,7 @@ export function lengthInput(text: string | null | undefined): number {
           [attr.aria-invalid]="invalid() ? 'true' : null"
           [attr.aria-describedby]="describes()"
           [class]="classes()"
-          class="min-h-12 rounded-field border bg-white px-4 text-base text-ink"
+          class="min-h-12 rounded-field border px-4 text-base text-ink"
         />
       }
       @if (error(); as textError) {
@@ -61,7 +61,13 @@ export function lengthInput(text: string | null | undefined): number {
         </p>
       }
       @if (help(); as textHelp) {
-        <p [id]="identifier() + '-help'" class="text-sm text-gray">{{ textHelp }}</p>
+        <p
+          [id]="identifier() + '-help'"
+          class="text-sm"
+          [class]="attention() ? 'text-warning' : 'text-gray'"
+        >
+          {{ textHelp }}
+        </p>
       }
       <p
         [id]="identifier() + '-counter'"
@@ -87,6 +93,8 @@ export class CountedField {
   readonly arabic = input(false);
   readonly error = input<string | null>(null);
   readonly help = input<string | null>(null);
+  /** Champ à compléter sans être en erreur (traduction arabe manquante, maquette `BO-*-Action`)  : bordure orange foncé (contraste 3:1, la teinte claire de la maquette ne l'atteint pas). */
+  readonly attention = input(false);
 
   private readonly value = toSignal(
     toObservable(this.check).pipe(
@@ -98,7 +106,13 @@ export class CountedField {
   protected readonly length = computed(() => lengthInput(this.value()));
   protected readonly exceeded = computed(() => this.length() > this.limit());
   protected readonly invalid = computed(() => this.exceeded() || !!this.error());
-  protected readonly classes = computed(() => (this.invalid() ? 'border-error' : 'border-field'));
+  protected readonly classes = computed(() =>
+    this.invalid()
+      ? 'border-error bg-white'
+      : this.attention()
+        ? 'border-warning bg-warning-field'
+        : 'border-field bg-white',
+  );
   protected readonly describes = computed(() =>
     [
       this.error() ? this.identifier() + '-error' : null,

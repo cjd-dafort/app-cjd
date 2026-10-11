@@ -76,7 +76,7 @@ export const NAV_GROUPS: NavGroup[] = [
         route: '/actions',
         icon: 'book',
         roles: ALL,
-        delivered: false,
+        delivered: true,
         tab: 2,
       },
       {
