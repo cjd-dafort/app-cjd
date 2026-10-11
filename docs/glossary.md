@@ -59,7 +59,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Moi (utilisateur courant) | `me` / `CurrentUser` |
 | Mot de passe | `password` |
 | Publier | `publish` |
-| Dépublier | `unpublish` |
+| Dépublier | `unpublish` | |
 | Aperçu | `preview` |
 | Finalité (d'un jeton) | `purpose` |
 | Valeur / libellé | `value` / `label` |

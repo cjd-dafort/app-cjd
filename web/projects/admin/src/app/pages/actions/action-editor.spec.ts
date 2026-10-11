@@ -217,4 +217,19 @@ describe('ActionEditor (éditeur d’une action)', () => {
     await wait(f);
     expect(root(f).querySelector('[role="alert"]')!.textContent!.trim()).not.toBe('');
   });
+
+  it('signale un libellé arabe de résultat manquant (FR-011)', async () => {
+    const f = await open(
+      'a1',
+      action({
+        working: working({
+          results: [{ admitted: 11, total: 34, label: { fr: 'admis', ar: null } }],
+        }),
+      }),
+    );
+    expect(el(f, 'action-results-0-label-ar').className).toContain('border-warning');
+    expect(el(f, 'action-results-0-label-ar-help').textContent).toContain(
+      'masqué sur le site arabe',
+    );
+  });
 });

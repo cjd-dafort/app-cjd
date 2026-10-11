@@ -1,4 +1,7 @@
-<main class="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-6 pb-28 lg:max-w-none lg:px-7">
+<section
+  [attr.aria-label]="isNew() ? 'Nouvelle action' : 'Modifier l’action'"
+  class="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-6 pb-28 lg:max-w-none lg:px-7"
+>
   <a
     routerLink="/actions"
     class="flex min-h-11 items-center gap-1 text-[15px] font-semibold text-blue lg:hidden"
@@ -277,15 +280,29 @@
                         [attr.aria-describedby]="
                           errorOf('results[' + i + '].label.' + language)
                             ? fieldId('results[' + i + '].label.' + language) + '-error'
-                            : null
+                            : language === 'ar' && resultMissingAr(i)
+                              ? fieldId('results[' + i + '].label.ar') + '-help'
+                              : null
                         "
-                        class="min-h-12 w-full rounded-field border bg-white px-3 text-base text-ink"
+                        class="min-h-12 w-full rounded-field border px-3 text-base text-ink"
                         [class]="
                           errorOf('results[' + i + '].label.' + language)
-                            ? 'border-error'
-                            : 'border-field'
+                            ? 'border-error bg-white'
+                            : language === 'ar' && resultMissingAr(i)
+                              ? 'border-warning bg-warning-field'
+                              : 'border-field bg-white'
                         "
                       />
+                      @if (language === 'ar' && resultMissingAr(i)) {
+                        <p
+                          [id]="fieldId('results[' + i + '].label.ar') + '-help'"
+                          class="text-sm text-warning"
+                          dir="ltr"
+                          lang="fr"
+                        >
+                          Traduction manquante : ce résultat sera masqué sur le site arabe.
+                        </p>
+                      }
                       @if (errorOf('results[' + i + '].label.' + language); as e) {
                         <p
                           [id]="fieldId('results[' + i + '].label.' + language) + '-error'"
@@ -498,4 +515,4 @@
   >
     <p>L’action disparaîtra du backoffice et du site. Sa photo reste dans la médiathèque.</p>
   </bo-confirm-dialog>
-</main>
+</section>

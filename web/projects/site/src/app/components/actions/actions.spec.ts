@@ -97,10 +97,11 @@ describe('Actions (bloc du site)', () => {
     const articles = root.querySelectorAll('article');
     expect(articles[0].textContent).toContain('Dafort · 4 juillet 2026');
     expect(articles[0].textContent).toContain('Co-organisée avec l’AJDD');
-    const numbers = Array.from(articles[1].querySelectorAll('dd')).map((d) =>
+    const numbers = Array.from(articles[1].querySelectorAll('dd[aria-hidden]')).map((d) =>
       d.textContent!.trim(),
     );
     expect(numbers).toEqual(['11 / 34', '23']);
+    expect(articles[1].querySelector('dd.sr-only')!.textContent!.trim()).toBe('11 sur 34');
   });
 
   it('change d’année au clic', async () => {

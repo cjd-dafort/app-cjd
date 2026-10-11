@@ -50,9 +50,7 @@ import { Language } from '../../language';
             @for (card of y.actions; track card.id) {
               <article
                 class="flex flex-col overflow-hidden rounded-[20px] bg-white lg:rounded-[22px]"
-                [class.lg:col-span-3]="card.featured"
-                [class.lg:grid]="card.featured"
-                [class.lg:grid-cols-2]="card.featured"
+                [class]="card.featured ? 'lg:col-span-3 lg:grid lg:grid-cols-2' : ''"
                 [attr.data-featured]="card.featured ? '' : null"
               >
                 @if (card.photo; as photo) {
@@ -70,7 +68,7 @@ import { Language } from '../../language';
                   <p class="text-sm font-medium text-blue">{{ where(card) }}</p>
                   <h3
                     class="text-[21px] leading-tight font-bold text-ink lg:text-[23px] ltr:font-heading ltr:font-extrabold"
-                    [class.lg:text-[30px]]="card.featured"
+                    [class]="card.featured ? 'lg:text-[30px]' : ''"
                   >
                     {{ card.title }}
                   </h3>
@@ -87,9 +85,17 @@ import { Language } from '../../language';
                           <dt class="text-sm leading-snug text-gray">{{ r.label }}</dt>
                           <dd
                             dir="ltr"
+                            aria-hidden="true"
                             class="font-heading text-[28px] leading-none font-extrabold text-navy tabular-nums lg:text-[32px]"
                           >
                             {{ r.admitted === r.total ? r.admitted : r.admitted + ' / ' + r.total }}
+                          </dd>
+                          <dd class="sr-only">
+                            {{
+                              r.admitted === r.total
+                                ? r.admitted
+                                : t('findings.outOf', { admitted: r.admitted, total: r.total })
+                            }}
                           </dd>
                         </div>
                       }

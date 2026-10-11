@@ -292,6 +292,13 @@ export class ActionEditor {
     return !!clean(group.fr.value) && !clean(group.ar.value);
   }
 
+  /** Libellé arabe d'un résultat vide alors que le français est rempli : signalé en orange (FR-011). */
+  protected resultMissingAr(index: number): boolean {
+    this.revision();
+    const group = this.form.controls.results.at(index)?.controls;
+    return !!group && !!clean(group.labelFr.value) && !clean(group.labelAr.value);
+  }
+
   protected labelOf(field: TextField, language: Language): string {
     const label = TEXT_LABELS[field][language];
     if (this.wide()) {

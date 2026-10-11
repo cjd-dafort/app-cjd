@@ -194,6 +194,8 @@ public class ActionService implements ActionsApi {
      */
     @Transactional
     public void reorder(int year, List<UUID> ids, UUID actor) {
+        // Verrou sur les lignes : une création ou un changement d'année concurrent attend la fin du réordonnancement.
+        jdbc.sql("select id from action for update").query(UUID.class).list();
         var inYear =
                 actions.findAll().stream().filter(a -> a.groupYear() == year).toList();
         var expected = new HashSet<UUID>();

@@ -1,4 +1,4 @@
-<div class="flex min-h-full flex-col lg:grid lg:grid-cols-[380px_minmax(0,1fr)]">
+<main class="flex min-h-full flex-col lg:grid lg:grid-cols-[380px_minmax(0,1fr)]">
   <!-- Liste : toujours visible sur ordinateur ; au téléphone, seulement quand aucun éditeur n'est ouvert. -->
   @if (wide() || !editing()) {
     <section
@@ -21,7 +21,7 @@
       </div>
 
       <label
-        class="flex min-h-11 items-center gap-2 rounded-field border border-line bg-white px-3 text-gray"
+        class="flex min-h-11 items-center gap-2 rounded-field border border-field bg-white px-3 text-gray focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-gold"
       >
         <ui-icon name="search" [size]="17" />
         <span class="sr-only">Rechercher une action</span>
@@ -210,4 +210,4 @@
       </p>
     }
   </div>
-</div>
+</main>

@@ -140,4 +140,21 @@ class ActionPublicationTests extends ActionIntegrationTest {
         var response = create(editor, draftInput("T").schoolYear(2023));
         assertThat(fieldErrors(response)).containsEntry("schoolYear", "Année scolaire inconnue");
     }
+
+    @Test
+    void publicationWarnsAboutMissingArabicFields() {
+        var editor = openSession("EDITOR").browser();
+        var id = createId(
+                editor,
+                publishable("Journée")
+                        .text("description", "Une description.", null)
+                        .result(1, 2, "admis", null));
+
+        var response = publish(editor, id, currentVersion(editor, id));
+
+        expected(response, HttpStatus.OK);
+        var fields = new java.util.ArrayList<String>();
+        json(response).get("warnings").forEach(w -> fields.add(w.get("field").asText()));
+        assertThat(fields).containsExactly("description", "results[0].label");
+    }
 }
