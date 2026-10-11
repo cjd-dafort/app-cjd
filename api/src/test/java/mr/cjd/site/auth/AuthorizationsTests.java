@@ -23,7 +23,17 @@ class AuthorizationsTests extends AuthIntegrationTest {
             "GET /api/admin/media/{id}",
             "GET /api/admin/media/{id}/preview",
             "PATCH /api/admin/media/{id}",
-            "DELETE /api/admin/media/{id}");
+            "DELETE /api/admin/media/{id}",
+            // SPEC 006 : les éditeurs gèrent les actions ; seule la suppression leur est refusée
+            // (ActionAuthorizationsTests).
+            "GET /api/admin/actions",
+            "POST /api/admin/actions",
+            "PUT /api/admin/actions/order",
+            "GET /api/admin/actions/{id}",
+            "PUT /api/admin/actions/{id}",
+            "POST /api/admin/actions/{id}/publish",
+            "POST /api/admin/actions/{id}/unpublish",
+            "GET /api/admin/actions/{id}/preview");
 
     /** « GET /api/admin/medias/<uuid> » devient « GET /api/admin/medias/{id} » pour la comparer à la liste. */
     private static String model(Route route) {

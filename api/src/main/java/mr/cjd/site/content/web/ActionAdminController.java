@@ -1,0 +1,179 @@
+package mr.cjd.site.content.web;
+
+import jakarta.validation.Valid;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.UUID;
+import mr.cjd.site.auth.api.CurrentUser;
+import mr.cjd.site.auth.api.UserNames;
+import mr.cjd.site.common.Language;
+import mr.cjd.site.content.domain.Action;
+import mr.cjd.site.content.domain.ActionContent;
+import mr.cjd.site.content.domain.ActionService;
+import mr.cjd.site.content.web.dto.ActionAdmin;
+import mr.cjd.site.content.web.dto.ActionInput;
+import mr.cjd.site.content.web.dto.ActionList;
+import mr.cjd.site.content.web.dto.ActionPublicationResult;
+import mr.cjd.site.content.web.dto.OrderRequest;
+import mr.cjd.site.content.web.dto.PreviewLink;
+import mr.cjd.site.content.web.dto.PublicationResult;
+import mr.cjd.site.content.web.dto.VersionRequest;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Actions du club, pour les administrateurs et les éditeurs (contrat : contracts/actions-api.yaml). */
+@RestController
+@RequestMapping("/api/admin/actions")
+@PreAuthorize("hasAnyRole('ADMIN', 'EDITOR')")
+class ActionAdminController {
+
+    private final ActionService service;
+    private final UserNames names;
+
+    ActionAdminController(ActionService service, UserNames names) {
+        this.service = service;
+        this.names = names;
+    }
+
+    @GetMapping
+    ActionList list(@AuthenticationPrincipal CurrentUser actor) {
+        var all = service.list();
+        var authors = new HashSet<UUID>();
+        all.forEach(a -> {
+            if (a.getUpdatedBy() != null) {
+                authors.add(a.getUpdatedBy());
+            }
+        });
+        var namesById = names.names(authors);
+        var items = new ArrayList<ActionList.Item>();
+        for (var action : all) {
+            var working = action.workingVersion();
+            var completeness = working.arCompleteness();
+            var thumbnail = service.thumbnail(working.photoId());
+            items.add(new ActionList.Item(
+                    action.getId(),
+                    working.title().fr(),
+                    action.groupYear(),
+                    action.getPosition(),
+                    action.isOnline() && action.contentPublished().featured(),
+                    action.getStatus(),
+                    completeness.filled() < completeness.total()
+                            || !working.emptyArFields().isEmpty(),
+                    thumbnail == null ? null : thumbnail.src(),
+                    action.getUpdatedBy() == null ? null : namesById.get(action.getUpdatedBy()),
+                    action.getUpdatedAt()));
+        }
+        var years = service.schoolYears().stream()
+                .map(y -> new ActionList.Year(y.start(), y.label()))
+                .toList();
+        return new ActionList(years, service.currentSchoolYear().start(), actor.admin(), items);
+    }
+
+    @GetMapping("/{id}")
+    ActionAdmin read(@PathVariable UUID id) {
+        return toDto(service.read(id));
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    ActionAdmin create(@AuthenticationPrincipal CurrentUser actor, @RequestBody ActionInput input) {
+        return toDto(service.create(input.content(), actor.id()));
+    }
+
+    @PutMapping("/{id}")
+    ActionAdmin save(
+            @AuthenticationPrincipal CurrentUser actor, @PathVariable UUID id, @RequestBody ActionInput input) {
+        return toDto(service.save(id, input.version() == null ? -1 : input.version(), input.content(), actor.id()));
+    }
+
+    @PostMapping("/{id}/publish")
+    ActionPublicationResult publish(
+            @AuthenticationPrincipal CurrentUser actor,
+            @PathVariable UUID id,
+            @Valid @RequestBody VersionRequest request) {
+        var publication = service.publish(id, request.version(), actor.id());
+        var warnings = new ArrayList<PublicationResult.Warning>();
+        for (var field : publication.action().workingVersion().emptyArFields()) {
+            warnings.add(new PublicationResult.Warning(
+                    field,
+                    "Version arabe incomplète : « " + ActionContent.labelOf(field) + " » n'a pas de version arabe."));
+        }
+        return new ActionPublicationResult(toDto(publication.action()), warnings, publication.unfeatured());
+    }
+
+    @PostMapping("/{id}/unpublish")
+    ActionAdmin unpublish(
+            @AuthenticationPrincipal CurrentUser actor,
+            @PathVariable UUID id,
+            @Valid @RequestBody VersionRequest request) {
+        return toDto(service.unpublish(id, request.version(), actor.id()));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    ResponseEntity<Void> delete(@AuthenticationPrincipal CurrentUser actor, @PathVariable UUID id) {
+        service.delete(id, actor.id());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/order")
+    ResponseEntity<Void> reorder(@AuthenticationPrincipal CurrentUser actor, @Valid @RequestBody OrderRequest request) {
+        service.reorder(request.schoolYear(), request.ids(), actor.id());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Adresse d'aperçu (jeton de 10 minutes) ; jamais mise en cache. {@code lang} : « fr » ou « ar ». */
+    @GetMapping("/{id}/preview")
+    ResponseEntity<PreviewLink> preview(@PathVariable UUID id, @RequestParam(required = false) String lang) {
+        var link = service.linkPreview(id, Language.since(lang));
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(new PreviewLink(link.url(), link.expiresAt()));
+    }
+
+    private ActionAdmin toDto(Action action) {
+        var updatedBy = action.getUpdatedBy() == null
+                ? null
+                : names.names(List.of(action.getUpdatedBy())).get(action.getUpdatedBy());
+        var working = action.workingVersion();
+        var thumbnail = service.thumbnail(working.photoId());
+        var completeness = working.arCompleteness();
+        return new ActionAdmin(
+                action.getId(),
+                action.getVersion(),
+                action.getStatus(),
+                new ActionInput(
+                        null,
+                        working.photoId(),
+                        working.date(),
+                        working.schoolYear(),
+                        working.place(),
+                        working.title(),
+                        working.description(),
+                        working.shortNote(),
+                        working.featured(),
+                        working.results()),
+                thumbnail == null
+                        ? null
+                        : new ActionAdmin.Photo(thumbnail.src(), thumbnail.missingAlt() ? null : thumbnail.alt()),
+                updatedBy,
+                action.getUpdatedAt(),
+                action.getPublishedAt(),
+                working.emptyArFields(),
+                new ActionAdmin.Completeness(completeness.filled(), completeness.total()));
+    }
+}

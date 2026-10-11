@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
  * Jeton signé (HMAC-SHA256) qui autorise la lecture d'une version de travail pendant quelques minutes (SPEC 004 R-04,
  * SPEC 005 R-04). Il est délivré à un administrateur connecté ; le site SSR n'ayant pas sa session, c'est le jeton qui
  * porte l'autorisation. Forme : {@code base64url(finalité|expiration) . base64url(signature)}. La <b>finalité</b> dit
- * quel contenu il ouvre ({@link #HERO}, {@link #FINDINGS}) : un jeton du constat n'ouvre pas le brouillon de
+ * quel contenu il ouvre ({@link #HERO}, {@link #FINDINGS}, {@link #forAction}) : un jeton du constat n'ouvre pas le brouillon de
  * l'accroche, et réciproquement.
  *
  * <p>La clé vient de {@code cjd.preview.secret} (32 octets au moins). Vide : en profil {@code prod} l'application refuse
@@ -41,6 +41,14 @@ public class PreviewToken {
 
     /** Finalité : version de travail du constat et des résultats (SPEC 005). */
     public static final String FINDINGS = "findings";
+
+    /** Préfixe de finalité : version de travail d'<b>une</b> action (SPEC 006), suivi de son identifiant. */
+    public static final String ACTION_PREFIX = "action:";
+
+    /** Finalité d'aperçu d'une action : un jeton n'ouvre que le brouillon de cette action-là. */
+    public static String forAction(java.util.UUID id) {
+        return ACTION_PREFIX + id;
+    }
 
     private final SecretKeySpec key;
     private final Duration duration;
@@ -106,6 +114,29 @@ public class PreviewToken {
             return Instant.ofEpochSecond(Long.parseLong(content[1])).isAfter(clock.instant());
         } catch (IllegalArgumentException e) {
             return false; // Base64 ou nombre illisible
+        }
+    }
+
+    /**
+     * La finalité portée par un jeton authentique et non expiré, ou vide. Sert quand la finalité attendue dépend du jeton
+     * (aperçu d'une action parmi d'autres) ; la signature est vérifiée comme par {@link #verify}.
+     */
+    public java.util.Optional<String> purposeOf(String token) {
+        if (token == null || token.isEmpty() || token.length() > LENGTH_MAX) {
+            return java.util.Optional.empty();
+        }
+        var parts = token.split("\\.", -1);
+        if (parts.length != 2) {
+            return java.util.Optional.empty();
+        }
+        try {
+            var content = new String(Base64.getUrlDecoder().decode(parts[0]), StandardCharsets.UTF_8).split("\\|", -1);
+            if (content.length != 2) {
+                return java.util.Optional.empty();
+            }
+            return verify(token, content[0]) ? java.util.Optional.of(content[0]) : java.util.Optional.empty();
+        } catch (IllegalArgumentException e) {
+            return java.util.Optional.empty();
         }
     }
 
