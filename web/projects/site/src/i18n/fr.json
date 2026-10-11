@@ -28,5 +28,11 @@
     "seeActions": "Voir toutes nos actions",
     "toConfirm": "nombre à confirmer",
     "outOf": "{{admitted}} sur {{total}}"
+  },
+  "actions": {
+    "title": "Nos actions, année par année",
+    "yearsLabel": "Année scolaire",
+    "placeholder": "[À CONFIRMER]",
+    "resultsLabel": "Résultats"
   }
 }
