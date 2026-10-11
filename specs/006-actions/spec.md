@@ -26,6 +26,9 @@ Réponses prises par défaut (option recommandée, appuyée sur la spec fonction
 
 - Q: Date de bascule de l'année scolaire — 1er septembre ou 1er octobre ? → A: 1er septembre (point ouvert n° 7 de la spec fonctionnelle, valeur par défaut retenue).
 - Q: Nombre maximal de résultats chiffrés : 4 (spec) ou 3 (maquette mobile « 3 maximum ») ? → A: 4, comme FR-002 de la spec fonctionnelle ; le libellé de la maquette est un écart à corriger.
+- Q: Le réordonnancement passe-t-il par le cycle Enregistrer / Publier ? → A: Non : l'ordre et la mise en avant sont des réglages appliqués directement au site (FR-009), comme l'indique la maquette (« Glissez les actions pour changer leur ordre sur le site ») ; la mise en avant se règle pourtant dans le formulaire et prend effet à l'enregistrement.
+- Q: Un éditeur peut-il supprimer un brouillon jamais publié qu'il a créé ? → A: Non : seule la règle de la spec s'applique (suppression réservée aux administrateurs) ; l'éditeur laisse le brouillon, qui n'est jamais visible sur le site.
+- Q: Combien d'actions au plus par année ? → A: Pas de limite métier ; l'affichage est prévu pour une vingtaine d'actions par année sans pagination.
 
 ## User Scenarios & Testing *(mandatory)*
 
