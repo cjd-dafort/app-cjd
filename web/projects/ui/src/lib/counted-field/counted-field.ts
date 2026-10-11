@@ -23,7 +23,12 @@ export function lengthInput(text: string | null | undefined): number {
   imports: [ReactiveFormsModule],
   template: `
     <div class="flex flex-col gap-1.5">
-      <label [for]="identifier()" class="font-medium text-gray">{{ label() }}</label>
+      <label
+        [for]="identifier()"
+        class="font-medium text-gray"
+        [attr.lang]="arabic() ? 'ar' : null"
+        >{{ label() }}</label
+      >
       @if (multiline()) {
         <textarea
           [id]="identifier()"

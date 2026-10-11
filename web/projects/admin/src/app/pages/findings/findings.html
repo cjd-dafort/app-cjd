@@ -132,7 +132,10 @@
                 @for (language of languages; track language) {
                   <ui-counted-field
                     [identifier]="id(field + '.' + language)"
-                    [label]="language === 'fr' ? 'Français' : 'العربية'"
+                    [label]="
+                      (field === 'title' ? 'Titre, ' : 'Texte d’explication, ') +
+                      (language === 'fr' ? 'français' : 'arabe')
+                    "
                     [check]="text($any(field), language)"
                     [limit]="field === 'title' ? limits.title : limits.explanation"
                     [multiline]="true"
@@ -280,7 +283,8 @@
                     <label
                       [for]="id('keyFigures[' + i + '].value')"
                       class="text-sm font-medium text-gray"
-                      >Valeur</label
+                      >{{ languageActive() === 'ar' ? 'القيمة' : 'Valeur'
+                      }}<span class="sr-only"> — chiffre {{ i + 1 }}</span></label
                     >
                     <input
                       [id]="id('keyFigures[' + i + '].value')"
@@ -293,11 +297,13 @@
                   <div
                     class="flex flex-col gap-1.5"
                     [attr.dir]="languageActive() === 'ar' ? 'rtl' : null"
+                    [attr.lang]="languageActive()"
                   >
                     <label
                       [for]="id('keyFigures[' + i + '].label.' + languageActive())"
                       class="text-sm font-medium text-gray"
-                      >{{ languageActive() === 'fr' ? 'Libellé' : 'النص' }}</label
+                      >{{ languageActive() === 'fr' ? 'Libellé' : 'النص'
+                      }}<span class="sr-only" lang="fr"> — n° {{ i + 1 }}</span></label
                     >
                     <input
                       [id]="id('keyFigures[' + i + '].label.' + languageActive())"
@@ -345,7 +351,10 @@
               type="button"
               class="min-h-12 w-full rounded-field border border-dashed border-field bg-transparent px-4 font-medium text-navy aria-disabled:opacity-60 lg:w-auto"
               [attr.aria-disabled]="canAddKeyFigure() ? null : 'true'"
-              aria-describedby="findings-hint-keyFigures"
+              [attr.aria-describedby]="
+                'findings-hint-keyFigures' +
+                (errorOf('keyFigures') ? ' findings-keyFigures-error' : '')
+              "
               (click)="addKeyFigure()"
             >
               <span aria-hidden="true">+ </span>Ajouter un chiffre
@@ -427,11 +436,11 @@
                               errorOf('examResults[' + i + '].' + n) ? 'true' : null
                             "
                             [attr.aria-describedby]="describedBy('examResults[' + i + '].' + n)"
-                            class="min-h-11 w-full rounded-field border bg-white px-3 text-center font-bold tabular-nums"
+                            class="min-h-11 w-full rounded-field border px-3 text-center font-bold tabular-nums"
                             [class]="
                               n === 'admitted' && row.controls.toConfirm.value
                                 ? 'border-warning bg-warning-bg'
-                                : 'border-field'
+                                : 'border-field bg-white'
                             "
                           />
                           <ng-container
@@ -502,7 +511,10 @@
               </table>
               @for (row of examResultRows(); track row; let i = $index) {
                 @if (row.controls.toConfirm.value) {
-                  <p class="flex items-center gap-2 px-5 pt-2 text-[13.5px] text-warning">
+                  <p
+                    [id]="id('examResults[' + i + '].admitted') + '-hint'"
+                    class="flex items-center gap-2 px-5 pt-2 text-[13.5px] text-warning"
+                  >
                     <span aria-hidden="true">ⓘ</span>
                     {{ row.controls.labelFr.value || 'Résultat ' + (i + 1) }} : nombre d’admis à
                     confirmer avant publication.
@@ -526,6 +538,15 @@
                   [class]="row.controls.toConfirm.value ? 'border-warning' : 'border-line'"
                   [attr.data-testid]="'examResult-card-' + i"
                 >
+                  <!-- Poignée : l'appui long ne démarre le déplacement qu'ici, jamais dans un champ (sélection de texte). -->
+                  <span
+                    cdkDragHandle
+                    aria-hidden="true"
+                    class="-mb-2 flex h-6 cursor-grab items-center justify-center text-gray"
+                    title="Maintenir pour déplacer"
+                  >
+                    <ui-icon name="grip" [size]="18" />
+                  </span>
                   <div class="grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] items-end gap-2">
                     @for (n of ['admitted', 'total']; track n; let last = $last) {
                       <div class="flex flex-col gap-1.5" [class.col-start-3]="last">
@@ -542,11 +563,11 @@
                             errorOf('examResults[' + i + '].' + n) ? 'true' : null
                           "
                           [attr.aria-describedby]="describedBy('examResults[' + i + '].' + n)"
-                          class="min-h-12 w-full rounded-field border bg-white px-3 text-center font-bold tabular-nums"
+                          class="min-h-12 w-full rounded-field border px-3 text-center font-bold tabular-nums"
                           [class]="
                             n === 'admitted' && row.controls.toConfirm.value
                               ? 'border-warning bg-warning-bg'
-                              : 'border-field'
+                              : 'border-field bg-white'
                           "
                         />
                       </div>
@@ -574,11 +595,13 @@
                   <div
                     class="flex flex-col gap-1.5"
                     [attr.dir]="languageActive() === 'ar' ? 'rtl' : null"
+                    [attr.lang]="languageActive()"
                   >
                     <label
                       [for]="id('examResults[' + i + '].label.' + languageActive())"
                       class="text-sm font-medium text-gray"
-                      >{{ languageActive() === 'fr' ? 'Libellé' : 'النص' }}</label
+                      >{{ languageActive() === 'fr' ? 'Libellé' : 'النص'
+                      }}<span class="sr-only" lang="fr"> — n° {{ i + 1 }}</span></label
                     >
                     <textarea
                       [id]="id('examResults[' + i + '].label.' + languageActive())"
@@ -638,7 +661,10 @@
               type="button"
               class="min-h-12 w-full rounded-field border border-dashed border-field bg-transparent px-4 font-medium text-navy aria-disabled:opacity-60 lg:w-auto"
               [attr.aria-disabled]="canAddExamResult() ? null : 'true'"
-              aria-describedby="findings-hint-examResults"
+              [attr.aria-describedby]="
+                'findings-hint-examResults' +
+                (errorOf('examResults') ? ' findings-examResults-error' : '')
+              "
               (click)="addExamResult()"
             >
               <span aria-hidden="true">+ </span>Ajouter un résultat

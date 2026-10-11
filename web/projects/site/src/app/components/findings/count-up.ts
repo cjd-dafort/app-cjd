@@ -25,8 +25,8 @@ export function countable(value: string): { number: number; rest: string } | nul
 /**
  * Compte de 0 jusqu'à `cjdCountUp` quand l'élément entre à l'écran (R-07). Le HTML rendu par le serveur porte déjà la
  * valeur finale : sans JavaScript, ou si le visiteur a demandé moins d'animations (`prefers-reduced-motion`), rien ne
- * bouge (FR-015). Le nombre affiché pendant l'animation est caché aux lecteurs d'écran, qui lisent la valeur finale de
- * l'élément parent (`aria-label`).
+ * bouge (FR-015). Le nombre affiché pendant l'animation est caché aux lecteurs d'écran (`aria-hidden` sur son
+ * conteneur), qui lisent la valeur finale dans un texte voisin réservé (`sr-only`).
  */
 @Directive({ selector: '[cjdCountUp]' })
 export class CountUp {

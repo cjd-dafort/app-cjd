@@ -213,8 +213,17 @@ export class Findings implements OnInit {
     const ids = [
       this.errorOf(path) ? this.id(path) + '-error' : null,
       this.limitOf(path) ? this.id(path) + '-counter' : null,
+      this.toConfirmAt(path) ? this.id(path) + '-hint' : null,
     ].filter((v) => v !== null);
     return ids.length > 0 ? ids.join(' ') : null;
+  }
+
+  /** Vrai pour le champ « Admis » d'un résultat coché « à confirmer » (son message lui est relié). */
+  private toConfirmAt(path: string): boolean {
+    const match = /^examResults\[(\d+)\]\.admitted$/.exec(path);
+    return (
+      !!match && !!this.form.controls.examResults.at(Number(match[1]))?.controls.toConfirm.value
+    );
   }
 
   /** Limite d'un champ de liste (valeur 12, libellé de chiffre 80, de résultat 160) ; `null` sans compteur ici. */
@@ -315,7 +324,7 @@ export class Findings implements OnInit {
     const list = this.list(kind);
     list.removeAt(index);
     this.errors.set({});
-    this.announcement.set(`${kind === 'keyFigures' ? 'Chiffre de départ' : 'Résultat'} supprimé.`);
+    this.announce(`${kind === 'keyFigures' ? 'Chiffre de départ' : 'Résultat'} supprimé.`);
     const next = Math.min(index, list.length - 1);
     this.focusLater(
       next >= 0
@@ -351,7 +360,7 @@ export class Findings implements OnInit {
     list.insert(to, control);
     this.errors.set({}); // les chemins d'erreur ne correspondent plus aux lignes
     const noun = kind === 'keyFigures' ? 'Chiffre de départ' : 'Résultat';
-    this.announcement.set(`${noun} déplacé en position ${to + 1} sur ${list.length}.`);
+    this.announce(`${noun} déplacé en position ${to + 1} sur ${list.length}.`);
   }
 
   private list(kind: ListKind): FormArray<KeyFigureGroup> | FormArray<ExamResultGroup> {
@@ -636,6 +645,12 @@ export class Findings implements OnInit {
       labelAr: new FormControl(r.label.ar ?? '', { nonNullable: true }),
       toConfirm: new FormControl(!!r.toConfirm, { nonNullable: true }),
     });
+  }
+
+  /** Vide puis remplit la région annoncée : deux annonces identiques de suite sont bien relues. */
+  private announce(text: string): void {
+    this.announcement.set('');
+    afterNextRender(() => this.announcement.set(text), { injector: this.injector });
   }
 
   private focusLater(id: string): void {

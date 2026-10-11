@@ -103,8 +103,7 @@ import { CountUp, Slam, countable } from './count-up';
                   [class.border-white/15]="!last"
                 >
                   <span class="sr-only"
-                    >{{ result.toConfirm ? '[' + result.admitted + ']' : result.admitted }} /
-                    {{ result.total }}
+                    >{{ t('findings.outOf', { admitted: result.admitted, total: result.total }) }}
                     @if (result.toConfirm) {
                       — {{ t('findings.toConfirm') }}
                     }

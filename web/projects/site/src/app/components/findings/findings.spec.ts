@@ -73,6 +73,7 @@ describe('Constat (bloc du site)', () => {
     expect(number.textContent?.replace(/\s+/g, ' ')).toContain('[57] / 73');
     expect(number.querySelector('[cjdCountUp], .cjd-count')).toBeNull();
     expect(page.textContent).toContain('nombre à confirmer'); // texte pour les lecteurs d'écran
+    expect(page.textContent).toContain('57 sur 73');
   });
 
   it('rien de publié : repères visibles, chiffres et résultats masqués (FR-014)', async () => {

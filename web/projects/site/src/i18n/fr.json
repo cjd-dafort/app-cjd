@@ -26,6 +26,7 @@
     "placeholder": "[À CONFIRMER]",
     "resultsTitle": "Les premiers résultats",
     "seeActions": "Voir toutes nos actions",
-    "toConfirm": "nombre à confirmer"
+    "toConfirm": "nombre à confirmer",
+    "outOf": "{{admitted}} sur {{total}}"
   }
 }

@@ -117,9 +117,17 @@ test('un administrateur saisit, vérifie, réordonne puis publie le constat', as
     page.getByText('Version de travail enregistrée. Le site n’a pas changé.'),
   ).toBeVisible();
   await expectNoHorizontalScroll(page, 'constat du backoffice, saisi');
+  if (isDesktop()) {
+    // Tableaux remplis à la largeur de bascule : le cas le plus étroit pour les 7 colonnes des résultats.
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await expectNoHorizontalScroll(page, 'constat du backoffice, saisi @ 1024 px');
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
   await verifyAccessibility(page, 'constat du backoffice, saisi');
 
   // L'aperçu s'ouvre sur la vraie page, section du constat.
+  // Sur ordinateur, la langue de l'aperçu suit la colonne qui a le focus : on se place côté français.
+  await page.locator('#findings-title-fr').focus();
   const [preview] = await Promise.all([
     page.context().waitForEvent('page'),
     page.locator('#button-preview').click(),
