@@ -17,8 +17,11 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Année scolaire | `SchoolYear` / `schoolYear` | entier de début : `2025` = « 2025-2026 » |
 | Mettre en avant | `featured` | |
 | Ordre (position dans une liste) | `position` | |
-| Bureau (équipe) | `Board` | paquet `team` pour le module |
-| Partenaire | `Partner` | |
+| Bureau (équipe) | `Board` | paquet `team` pour le module ; écran `/board` |
+| Membre du bureau | `BoardMember` | `/api/admin/board-members` ; ne pas confondre avec `Member` (adhérent) |
+| Actif / Ancien (membre du bureau) | `ACTIVE` / `FORMER` | |
+| Partenaire | `Partner` | `/api/admin/partners`, table `partner` |
+| Public cible (« Devenir partenaire ») | `Audience` | 4 lignes fixes : `PUBLIC`, `NGO`, `COMPANY`, `INSTITUTION` |
 | Constat et résultats | `Findings` | `/api/admin/findings`, table `findings` |
 | Texte d'explication (du constat) | `explanation` | |
 | Chiffre de départ | `KeyFigure` | `keyFigures`, colonne `key_figures` |
