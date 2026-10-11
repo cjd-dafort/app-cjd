@@ -72,7 +72,12 @@ function action(remains: Partial<ActionAdmin> = {}): ActionAdmin {
 describe('ActionEditor (éditeur d’une action)', () => {
   let http: HttpTestingController;
 
-  async function open(id: string | undefined, data = action(), wide = false, role: 'ADMIN' | 'EDITOR' = 'ADMIN') {
+  async function open(
+    id: string | undefined,
+    data = action(),
+    wide = false,
+    role: 'ADMIN' | 'EDITOR' = 'ADMIN',
+  ) {
     simulateScreen(wide);
     await TestBed.configureTestingModule({
       imports: [ActionEditor],
@@ -148,7 +153,10 @@ describe('ActionEditor (éditeur d’une action)', () => {
     await submit(f);
     const req = http.expectOne({ method: 'POST', url: '/api/admin/actions' });
     req.flush(
-      { detail: 'Saisie invalide', errors: [{ field: 'title.fr', message: 'Le titre est obligatoire' }] },
+      {
+        detail: 'Saisie invalide',
+        errors: [{ field: 'title.fr', message: 'Le titre est obligatoire' }],
+      },
       { status: 422, statusText: 'Unprocessable' },
     );
     await wait(f);
@@ -171,10 +179,12 @@ describe('ActionEditor (éditeur d’une action)', () => {
     const f = await open('a1');
     enter(f, 'action-title-fr', 'Nouveau titre');
     await submit(f);
-    http.expectOne({ method: 'PUT', url: '/api/admin/actions/a1' }).flush(
-      { detail: 'Conflit', updatedBy: 'Salou', updatedAt: '2026-10-11T18:40:00Z' },
-      { status: 409, statusText: 'Conflict' },
-    );
+    http
+      .expectOne({ method: 'PUT', url: '/api/admin/actions/a1' })
+      .flush(
+        { detail: 'Conflit', updatedBy: 'Salou', updatedAt: '2026-10-11T18:40:00Z' },
+        { status: 409, statusText: 'Conflict' },
+      );
     await wait(f);
     expect(el(f, 'action-conflict').textContent).toContain('modifiée par Salou à 18:40');
   });

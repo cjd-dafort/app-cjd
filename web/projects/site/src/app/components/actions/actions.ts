@@ -58,7 +58,11 @@ import { Language } from '../../language';
                 @if (card.photo; as photo) {
                   <ui-image
                     [image]="photo"
-                    [sizes]="card.featured ? '(max-width: 1024px) 100vw, 600px' : '(max-width: 1024px) 100vw, 400px'"
+                    [sizes]="
+                      card.featured
+                        ? '(max-width: 1024px) 100vw, 600px'
+                        : '(max-width: 1024px) 100vw, 400px'
+                    "
                     [labelDescriptionMissing]="t('image.descriptionMissing')"
                   />
                 }
@@ -91,8 +95,11 @@ import { Language } from '../../language';
                       }
                     </dl>
                   } @else if (card.shortNote) {
-                    <p class="mt-1.5 flex items-center gap-2 text-[15px] font-medium text-navy lg:mt-auto lg:pt-3">
-                      <span aria-hidden="true" class="size-2 shrink-0 bg-gold"></span>{{ card.shortNote }}
+                    <p
+                      class="mt-1.5 flex items-center gap-2 text-[15px] font-medium text-navy lg:mt-auto lg:pt-3"
+                    >
+                      <span aria-hidden="true" class="size-2 shrink-0 bg-gold"></span
+                      >{{ card.shortNote }}
                     </p>
                   }
                 </div>

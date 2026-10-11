@@ -27,7 +27,12 @@ export const routes: Routes = [
   {
     path: ':lang',
     canMatch: [languageValid],
-    resolve: { i18n: languageResolver, hero: heroResolver, findings: findingsResolver, actions: actionsResolver },
+    resolve: {
+      i18n: languageResolver,
+      hero: heroResolver,
+      findings: findingsResolver,
+      actions: actionsResolver,
+    },
     loadComponent: () => import('./pages/home/home').then((m) => m.Home),
   },
   {

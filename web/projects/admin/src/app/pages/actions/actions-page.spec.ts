@@ -117,7 +117,9 @@ describe('ActionsPage (liste des actions)', () => {
     await wait(f);
     http.expectOne('/api/admin/actions').flush(LIST);
     await wait(f);
-    expect(root(f).querySelector('#actions-announcement')!.textContent).toContain('position 2 sur 3');
+    expect(root(f).querySelector('#actions-announcement')!.textContent).toContain(
+      'position 2 sur 3',
+    );
   });
 
   it('est accessible, au téléphone et sur ordinateur', async () => {

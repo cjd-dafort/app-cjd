@@ -59,7 +59,9 @@ describe('UiSegmentedTabs', () => {
   it('suit les flèches, Début et Fin, inversées en arabe', () => {
     const { fixture, root } = create();
     const press = (key: string) => {
-      root.querySelector('[role="tablist"]')!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      root
+        .querySelector('[role="tablist"]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
       fixture.detectChanges();
       return fixture.componentInstance.selected();
     };
@@ -69,7 +71,9 @@ describe('UiSegmentedTabs', () => {
     expect(press('Home')).toBe('fr');
     fixture.componentInstance.dir.set('rtl');
     fixture.detectChanges();
-    tab(root, 'fr').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    tab(root, 'fr').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }),
+    );
     fixture.detectChanges();
     expect(fixture.componentInstance.selected()).toBe('ar');
   });

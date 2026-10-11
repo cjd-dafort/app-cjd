@@ -33,7 +33,10 @@ const PUBLISHED: ActionsDisplay = {
       schoolYear: 2025,
       label: '2025-2026',
       actions: [
-        card('a', 'Journée d’orientation', { featured: true, shortNote: 'Co-organisée avec l’AJDD' }),
+        card('a', 'Journée d’orientation', {
+          featured: true,
+          shortNote: 'Co-organisée avec l’AJDD',
+        }),
         card('b', 'Soutien au bac', {
           results: [
             { admitted: 11, total: 34, label: 'admis au bac' },
@@ -42,7 +45,11 @@ const PUBLISHED: ActionsDisplay = {
         }),
       ],
     },
-    { schoolYear: 2024, label: '2024-2025', actions: [card('c', 'Recensement', { place: null, date: '2025-03-01' })] },
+    {
+      schoolYear: 2024,
+      label: '2024-2025',
+      actions: [card('c', 'Recensement', { place: null, date: '2025-03-01' })],
+    },
   ],
 };
 
@@ -72,11 +79,14 @@ describe('Actions (bloc du site)', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  const titles = (root: HTMLElement) => Array.from(root.querySelectorAll('h3')).map((h) => h.textContent!.trim());
+  const titles = (root: HTMLElement) =>
+    Array.from(root.querySelectorAll('h3')).map((h) => h.textContent!.trim());
 
   it('ouvre l’année la plus récente, mise en avant d’abord, en grand format (US1.3, US2.1)', async () => {
     const root = await create(PUBLISHED);
-    expect(root.querySelector('#actions-title')!.textContent).toContain('Nos actions, année par année');
+    expect(root.querySelector('#actions-title')!.textContent).toContain(
+      'Nos actions, année par année',
+    );
     expect(root.querySelector('#actions-year-2025')!.getAttribute('aria-selected')).toBe('true');
     expect(titles(root)).toEqual(['Journée d’orientation', 'Soutien au bac']);
     expect(root.querySelector('article[data-featured]')!.className).toContain('lg:col-span-3');
@@ -87,7 +97,9 @@ describe('Actions (bloc du site)', () => {
     const articles = root.querySelectorAll('article');
     expect(articles[0].textContent).toContain('Dafort · 4 juillet 2026');
     expect(articles[0].textContent).toContain('Co-organisée avec l’AJDD');
-    const numbers = Array.from(articles[1].querySelectorAll('dd')).map((d) => d.textContent!.trim());
+    const numbers = Array.from(articles[1].querySelectorAll('dd')).map((d) =>
+      d.textContent!.trim(),
+    );
     expect(numbers).toEqual(['11 / 34', '23']);
   });
 

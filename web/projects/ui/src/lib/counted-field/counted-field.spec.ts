@@ -122,6 +122,8 @@ describe('CountedField', () => {
     expect(field.className).toContain('bg-warning-field');
     expect(field.getAttribute('aria-invalid')).toBeNull();
     expect(field.getAttribute('aria-describedby')).toContain('field-help');
-    expect((fixture.nativeElement.querySelector('#field-help') as HTMLElement).className).toContain('text-warning');
+    expect((fixture.nativeElement.querySelector('#field-help') as HTMLElement).className).toContain(
+      'text-warning',
+    );
   });
 });

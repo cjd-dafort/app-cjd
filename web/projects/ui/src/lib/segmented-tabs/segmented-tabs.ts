@@ -37,12 +37,18 @@ export interface UiTab {
           [attr.aria-controls]="panelFor()(tab.value)"
           [attr.tabindex]="selected() === tab.value ? 0 : -1"
           class="flex min-h-11 items-center justify-center gap-2 rounded-field px-3 text-base"
-          [class]="selected() === tab.value ? 'bg-navy font-bold text-white' : 'font-medium text-navy'"
+          [class]="
+            selected() === tab.value ? 'bg-navy font-bold text-white' : 'font-medium text-navy'
+          "
           (click)="selected.set(tab.value)"
         >
           {{ tab.label }}
           @if (tab.marker) {
-            <span class="size-2 shrink-0 rounded-full bg-warning-dot" role="img" [attr.aria-label]="tab.marker"></span>
+            <span
+              class="size-2 shrink-0 rounded-full bg-warning-dot"
+              role="img"
+              [attr.aria-label]="tab.marker"
+            ></span>
           }
         </button>
       }
@@ -63,7 +69,8 @@ export class UiSegmentedTabs {
   protected key(event: KeyboardEvent): void {
     const tabs = this.tabs();
     const current = tabs.findIndex((t) => t.value === this.selected());
-    const rtl = (event.target as HTMLElement | null)?.closest('[dir]')?.getAttribute('dir') === 'rtl';
+    const rtl =
+      (event.target as HTMLElement | null)?.closest('[dir]')?.getAttribute('dir') === 'rtl';
     const next = (current + 1) % tabs.length;
     const previous = (current + tabs.length - 1) % tabs.length;
     const target = {
