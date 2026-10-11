@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, input, output, signal } from '@ang
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CountedField, Media, MediaPicker, MediaService } from 'ui';
 import { messageError } from '../../auth/errors';
-import { conflictOf, errorsFields } from '../../shared/api-errors';
+import { conflictMessage, conflictOf, errorsFields } from '../../shared/api-errors';
 import { BoardMember } from './board.models';
 import { BoardService } from './board.service';
 
@@ -59,6 +59,16 @@ const LIMITS = { name: 80, role: 80 };
           <p class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
         }
       </div>
+      @if (conflicted()) {
+        <button
+          id="reload-conflict"
+          type="button"
+          class="min-h-12 rounded-field border border-navy bg-white px-4 text-base font-semibold text-navy"
+          (click)="reload.emit()"
+        >
+          Recharger
+        </button>
+      }
       <div class="flex flex-col gap-2">
         <button
           id="member-save"
@@ -101,6 +111,9 @@ export class MemberForm implements OnInit {
   readonly member = input<BoardMember | null>(null);
   readonly canDelete = input(false);
   readonly saved = output<void>();
+  /** Demande de rechargement après un conflit de version. */
+  readonly reload = output<void>();
+  protected readonly conflicted = signal(false);
   readonly deletionAsked = output<BoardMember>();
 
   protected readonly limits = LIMITS;
@@ -145,6 +158,7 @@ export class MemberForm implements OnInit {
   protected async save(): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
+    this.conflicted.set(false);
     this.fields.set({});
     const v = this.form.getRawValue();
     const input = {
@@ -189,8 +203,10 @@ export class MemberForm implements OnInit {
   private fail(e: unknown): void {
     const conflict = conflictOf(e, 'Un autre utilisateur a modifié ce membre.');
     if (conflict) {
-      const who = conflict.updatedBy ? ` par ${conflict.updatedBy}` : '';
-      this.error.set(`Ce membre a été modifié${who}. Fermez cette fenêtre et rechargez la liste.`);
+      this.conflicted.set(true);
+      this.error.set(
+        `${conflictMessage(conflict, 'Ce membre')} Rechargez pour voir la dernière version.`,
+      );
       return;
     }
     const fields = errorsFields(e);

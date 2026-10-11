@@ -123,6 +123,14 @@ export class BoardPage {
     this.message.set(`${text} Le site est à jour dans la minute.`);
   }
 
+  /** Après un conflit de version : ferme la fenêtre et relit les listes. */
+  protected reloadAfterConflict(): void {
+    this.editingMember.set(null);
+    this.editingPartner.set(null);
+    this.editingAudience.set(null);
+    this.service.changes.update((n) => n + 1);
+  }
+
   protected memberFormValue(): BoardMember | null {
     const m = this.editingMember();
     return m === 'new' ? null : m;

@@ -223,7 +223,7 @@
                     </span>
                     <span class="flex min-w-0 grow flex-col gap-0.5">
                       <span class="text-[15.5px] font-semibold text-ink">{{ p.name }}</span>
-                      <span class="truncate text-[13.5px] text-gray">{{
+                      <span dir="ltr" class="truncate text-start text-[13.5px] text-gray">{{
                         p.link ?? 'Pas de lien'
                       }}</span>
                       @if (!p.visible) {
@@ -297,6 +297,7 @@
         [member]="memberFormValue()"
         [canDelete]="isAdmin()"
         (saved)="saved('Le bureau est enregistré.')"
+        (reload)="reloadAfterConflict()"
         (deletionAsked)="askDeletion({ kind: 'member', item: $event })"
       />
     }
@@ -315,6 +316,7 @@
         [partner]="partnerFormValue()"
         [canDelete]="isAdmin()"
         (saved)="saved('Le partenaire est enregistré.')"
+        (reload)="reloadAfterConflict()"
         (deletionAsked)="askDeletion({ kind: 'partner', item: $event })"
       />
     }
@@ -327,7 +329,11 @@
     (closed)="editingAudience.set(null)"
   >
     @if (editingAudience(); as audience) {
-      <bo-audience-form [audience]="audience" (saved)="saved('Le texte est enregistré.')" />
+      <bo-audience-form
+        [audience]="audience"
+        (saved)="saved('Le texte est enregistré.')"
+        (reload)="reloadAfterConflict()"
+      />
     }
   </bo-form-dialog>
 

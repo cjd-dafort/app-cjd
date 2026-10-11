@@ -2,7 +2,7 @@ import { Component, OnInit, inject, input, output, signal } from '@angular/core'
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CountedField, Media, MediaPicker, MediaService } from 'ui';
 import { messageError } from '../../auth/errors';
-import { conflictOf, errorsFields } from '../../shared/api-errors';
+import { conflictMessage, conflictOf, errorsFields } from '../../shared/api-errors';
 import { Partner } from './board.models';
 import { BoardService } from './board.service';
 
@@ -49,6 +49,16 @@ const LIMITS = { name: 80, link: 300 };
           <p class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
         }
       </div>
+      @if (conflicted()) {
+        <button
+          id="reload-conflict"
+          type="button"
+          class="min-h-12 rounded-field border border-navy bg-white px-4 text-base font-semibold text-navy"
+          (click)="reload.emit()"
+        >
+          Recharger
+        </button>
+      }
       <div class="flex flex-col gap-2">
         <button
           id="partner-save"
@@ -82,6 +92,9 @@ export class PartnerForm implements OnInit {
   readonly partner = input<Partner | null>(null);
   readonly canDelete = input(false);
   readonly saved = output<void>();
+  /** Demande de rechargement après un conflit de version. */
+  readonly reload = output<void>();
+  protected readonly conflicted = signal(false);
   readonly deletionAsked = output<Partner>();
 
   protected readonly limits = LIMITS;
@@ -113,6 +126,7 @@ export class PartnerForm implements OnInit {
   protected async save(): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
+    this.conflicted.set(false);
     this.fields.set({});
     const v = this.form.getRawValue();
     const input = {
@@ -134,9 +148,9 @@ export class PartnerForm implements OnInit {
       const conflict = conflictOf(e, 'Un autre utilisateur a modifié ce partenaire.');
       const fields = errorsFields(e);
       if (conflict) {
-        const who = conflict.updatedBy ? ` par ${conflict.updatedBy}` : '';
+        this.conflicted.set(true);
         this.error.set(
-          `Ce partenaire a été modifié${who}. Fermez cette fenêtre et rechargez la liste.`,
+          `${conflictMessage(conflict, 'Ce partenaire')} Rechargez pour voir la dernière version.`,
         );
       } else if (Object.keys(fields).length > 0) {
         this.fields.set(fields);

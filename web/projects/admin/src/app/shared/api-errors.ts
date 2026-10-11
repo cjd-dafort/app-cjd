@@ -48,3 +48,16 @@ export function errorsFields(error: unknown): Record<string, string> {
   }
   return result;
 }
+
+const HOUR = new Intl.DateTimeFormat('fr-FR', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Africa/Nouakchott',
+});
+
+/** « Ce membre a été modifié par Salou Camara à 18:40. » (FR-009 de la SPEC 007). */
+export function conflictMessage(conflict: Conflict, noun: string): string {
+  const who = conflict.updatedBy ? ` par ${conflict.updatedBy}` : '';
+  const when = conflict.updatedAt ? ` à ${HOUR.format(new Date(conflict.updatedAt))}` : '';
+  return `${noun} a été modifié${who}${when}.`;
+}

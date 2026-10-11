@@ -33,6 +33,7 @@ import {
             <button
               type="button"
               [id]="dialogId() + '-close'"
+              aria-label="Fermer la fenêtre"
               class="min-h-11 rounded-field border border-navy bg-white px-4 text-base font-semibold text-navy"
               (click)="closed.emit()"
             >

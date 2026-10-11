@@ -79,3 +79,10 @@ description: "Tâches de la SPEC 007 — Bureau et partenaires"
 ## Dépendances
 
 Setup → Foundational → US1 → (US2, US3 en parallèle) → US4 → Polish. MVP = US1.
+
+## Écarts de réalisation (notés à l'implémentation)
+
+- Un seul `TeamService` (membres, partenaires, publics) et une seule interface `TeamApi` (`MemberView`, `PartnerView`, `AudienceView`) remplacent les trois services et les `*Display` prévus : moins de code, mêmes frontières.
+- Composants du site : `Team`, `Partners`, `Audiences` (dossier `components/team/`, sélecteurs `cjd-team`, `cjd-partners`, `cjd-audiences`) ; formulaires : `member-form`, `partner-form`, `audience-form`.
+- T016/T029 : `widths.spec.ts` dérive ses écrans de `navigation.ts` ; `/board` y entre dès qu'il est livré. Le parcours `board.spec.ts` a été écrit mais **n'a pas été exécuté** (pile de développement non lancée) ; axe et Lighthouse non lancés non plus.
+- Écarts de maquette connus : boutons Monter/Descendre à la place de l'appui long (WCAG 2.5.7) ; bureau en liste et non en tableau à en-têtes ; partenaires en liste ; pastille « AR incomplet » à la place des pastilles FR/AR ; troisième onglet « Textes » au téléphone.

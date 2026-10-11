@@ -37,7 +37,7 @@ export interface SortableItem {
     </p>
     <ul
       cdkDropList
-      class="flex flex-col gap-1.5"
+      class="flex flex-col gap-1.5 motion-reduce:[&_.cdk-drag-animating]:transition-none"
       [cdkDropListDisabled]="!dragActive()"
       (cdkDropListDropped)="dropped($event)"
     >
@@ -51,7 +51,7 @@ export interface SortableItem {
           @if (dragActive()) {
             <span
               cdkDragHandle
-              class="flex min-h-11 w-6 shrink-0 cursor-grab items-center justify-center text-gray"
+              class="flex min-h-11 w-11 shrink-0 cursor-grab items-center justify-center text-gray"
               ><ui-icon name="grip" [size]="18" /><span class="sr-only"
                 >Glisser pour déplacer</span
               ></span
