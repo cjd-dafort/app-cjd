@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { CountedField, Media, MediaPicker, MediaService } from 'ui';
+import { CountedField, Media, MediaPicker, MediaService, UiSegmentedTabs, UiTab } from 'ui';
 import { messageError } from '../../auth/errors';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
 import { BoPublicationHeader } from '../../shared/bo-publication-header';
@@ -73,6 +73,7 @@ function clean(text: string | null | undefined): string | null {
     RouterLink,
     CountedField,
     MediaPicker,
+    UiSegmentedTabs,
     BoPublicationHeader,
     BoPublishBar,
     BoConfirmDialog,
@@ -88,6 +89,11 @@ export class HomePage implements OnInit {
 
   protected readonly presentations = PRESENTATIONS;
   protected readonly languages = LANGUAGES;
+  protected readonly languageTabs: UiTab[] = [
+    { value: 'fr', label: 'Français', lang: 'fr' },
+    { value: 'ar', label: 'العربية', lang: 'ar' },
+  ];
+  protected readonly panelOf = (language: string) => 'panel-' + language;
   protected readonly limits = LIMITS;
 
   readonly hero = signal<HeroAdmin | null>(null);
@@ -223,26 +229,6 @@ export class HomePage implements OnInit {
   protected async reload(): Promise<void> {
     this.conflict.set(null);
     await this.load();
-  }
-
-  /** Onglets de langue au clavier (motif WAI-ARIA) : flèches, Début et Fin déplacent la sélection et le focus. */
-  protected keyTab(event: KeyboardEvent): void {
-    const current = LANGUAGES.indexOf(this.languageActive());
-    const target = {
-      ArrowRight: (current + 1) % LANGUAGES.length,
-      ArrowLeft: (current + LANGUAGES.length - 1) % LANGUAGES.length,
-      Home: 0,
-      End: LANGUAGES.length - 1,
-    }[event.key];
-    if (target === undefined) {
-      return;
-    }
-    event.preventDefault();
-    const language = LANGUAGES[target];
-    this.chooseLanguage(language);
-    afterNextRender(() => document.getElementById(`tab-${language}`)?.focus(), {
-      injector: this.injector,
-    });
   }
 
   protected chooseLanguage(language: LanguageHero): void {

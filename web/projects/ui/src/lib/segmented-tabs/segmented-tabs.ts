@@ -1,0 +1,84 @@
+import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+
+/** Un onglet : sa valeur, son libellé, sa langue (« العربية ») et une marque d'alerte facultative. */
+export interface UiTab {
+  value: string;
+  label: string;
+  lang?: string;
+  /** Texte lu par les lecteurs d'écran pour la pastille orange (« Traduction incomplète ») ; aucune pastille si vide. */
+  marker?: string | null;
+}
+
+/**
+ * Sélecteur segmenté à onglets (motif WAI-ARIA « tabs ») : langues de saisie du backoffice (`BO-Mobile-Page`,
+ * `BO-Mobile-Constat`, `BO-Mobile-Action`), années scolaires du backoffice (`BO-PC-Actions`) et du site (`Main`,
+ * `Desktop`). Tabindex itinérant ; flèches gauche / droite selon le sens d'écriture, Début et Fin ; le focus suit la
+ * sélection. Chaque onglet a l'identifiant `idPrefix-valeur` ; `panelFor` donne l'identifiant du panneau contrôlé.
+ */
+@Component({
+  selector: 'ui-segmented-tabs',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block' },
+  template: `
+    <div
+      role="tablist"
+      [attr.aria-label]="label()"
+      class="grid gap-1 rounded-card bg-line p-1"
+      [style.grid-template-columns]="columns()"
+      (keydown)="key($event)"
+    >
+      @for (tab of tabs(); track tab.value) {
+        <button
+          type="button"
+          role="tab"
+          [id]="idPrefix() + '-' + tab.value"
+          [attr.lang]="tab.lang ?? null"
+          [attr.aria-selected]="selected() === tab.value"
+          [attr.aria-controls]="panelFor()(tab.value)"
+          [attr.tabindex]="selected() === tab.value ? 0 : -1"
+          class="flex min-h-11 items-center justify-center gap-2 rounded-field px-3 text-base"
+          [class]="selected() === tab.value ? 'bg-navy font-bold text-white' : 'font-medium text-navy'"
+          (click)="selected.set(tab.value)"
+        >
+          {{ tab.label }}
+          @if (tab.marker) {
+            <span class="size-2 shrink-0 rounded-full bg-warning-dot" role="img" [attr.aria-label]="tab.marker"></span>
+          }
+        </button>
+      }
+    </div>
+  `,
+})
+export class UiSegmentedTabs {
+  readonly tabs = input.required<readonly UiTab[]>();
+  /** Valeur de l'onglet sélectionné (liaison à double sens). */
+  readonly selected = model.required<string>();
+  /** Nom accessible de la liste d'onglets (« Langue de saisie », « Année scolaire »). */
+  readonly label = input.required<string>();
+  readonly idPrefix = input.required<string>();
+  readonly panelFor = input<(value: string) => string | null>(() => null);
+
+  protected readonly columns = computed(() => `repeat(${this.tabs().length}, minmax(0, 1fr))`);
+
+  protected key(event: KeyboardEvent): void {
+    const tabs = this.tabs();
+    const current = tabs.findIndex((t) => t.value === this.selected());
+    const rtl = (event.target as HTMLElement | null)?.closest('[dir]')?.getAttribute('dir') === 'rtl';
+    const next = (current + 1) % tabs.length;
+    const previous = (current + tabs.length - 1) % tabs.length;
+    const target = {
+      ArrowRight: rtl ? previous : next,
+      ArrowLeft: rtl ? next : previous,
+      Home: 0,
+      End: tabs.length - 1,
+    }[event.key];
+    if (target === undefined) {
+      return;
+    }
+    event.preventDefault();
+    const value = tabs[target].value;
+    this.selected.set(value);
+    const list = (event.currentTarget as HTMLElement).ownerDocument;
+    queueMicrotask(() => list.getElementById(`${this.idPrefix()}-${value}`)?.focus());
+  }
+}
