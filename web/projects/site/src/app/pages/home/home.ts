@@ -5,6 +5,10 @@ import { HeroDisplay } from '../../hero/hero.models';
 import { Hero } from '../../components/hero/hero';
 import { Findings } from '../../components/findings/findings';
 import { Actions } from '../../components/actions/actions';
+import { Audiences } from '../../components/team/audiences';
+import { Partners } from '../../components/team/partners';
+import { Team } from '../../components/team/team';
+import { TEAM_EMPTY, TeamDisplay } from '../../team/team.models';
 import { ACTIONS_EMPTY, ActionsDisplay } from '../../actions/actions.models';
 import { FINDINGS_EMPTY, FindingsDisplay } from '../../findings/findings.models';
 import { Language } from '../../language';
@@ -16,7 +20,7 @@ import { Language } from '../../language';
  */
 @Component({
   selector: 'cjd-home',
-  imports: [TranslocoDirective, Hero, Findings, Actions],
+  imports: [TranslocoDirective, Hero, Findings, Actions, Team, Partners, Audiences],
   template: `
     <ng-container *transloco="let t">
       @if (preview()) {
@@ -33,6 +37,9 @@ import { Language } from '../../language';
         <cjd-hero [hero]="hero()" />
         <cjd-findings [findings]="findings()" />
         <cjd-actions [actions]="actions()" [lang]="lang()" />
+        <cjd-team [members]="team().members" />
+        <cjd-audiences [audiences]="team().audiences" />
+        <cjd-partners [partners]="team().partners" />
         <div class="mx-auto max-w-5xl px-4 py-16">
           <p class="text-sm font-semibold text-blue">C.J.D.</p>
           <h2 class="mt-2 text-4xl font-extrabold text-navy">Club des Jeunes de Dafort</h2>
@@ -59,6 +66,8 @@ export class Home {
   readonly findings = input<FindingsDisplay>(FINDINGS_EMPTY);
   /** Lié depuis le résolveur de la route (SPEC 006) ; vide si absent. */
   readonly actions = input<ActionsDisplay>(ACTIONS_EMPTY);
+  /** Lié depuis le résolveur de la route (SPEC 007) ; vide si absent. */
+  readonly team = input<TeamDisplay>(TEAM_EMPTY);
   /** Vrai si l'un des blocs montre sa version de travail. */
   protected readonly preview = computed(
     () => this.hero().preview || this.findings().preview || this.actions().preview,

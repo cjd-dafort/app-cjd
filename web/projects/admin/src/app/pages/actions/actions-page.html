@@ -71,7 +71,6 @@
           <p class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
         }
       </div>
-      <p id="actions-announcement" class="sr-only" aria-live="polite">{{ announcement() }}</p>
 
       <div
         id="actions-panel"
@@ -104,97 +103,56 @@
               }}
             </p>
           } @else {
-            <ul
-              class="flex flex-col gap-1.5"
-              cdkDropList
-              [cdkDropListDisabled]="!wide() || filtered()"
-              (cdkDropListDropped)="dropped($event)"
+            <ui-sortable-list
+              idPrefix="action"
+              announcementId="actions-announcement"
+              itemClass="rounded-card border-[1.5px] border-transparent bg-white p-2 has-[a[aria-current=page]]:border-navy lg:bg-transparent lg:has-[a[aria-current=page]]:bg-white"
+              [items]="visible()"
+              [label]="actionLabel"
+              [dragEnabled]="wide()"
+              [reorderable]="!filtered()"
+              (reordered)="reorderIds($event)"
             >
-              @for (
-                item of visible();
-                track item.id;
-                let i = $index;
-                let first = $first;
-                let last = $last
-              ) {
-                <li
-                  cdkDrag
-                  [cdkDragDisabled]="!wide() || filtered()"
-                  class="flex items-center gap-2 rounded-card border-[1.5px] border-transparent bg-white p-2 has-[a[aria-current=page]]:border-navy lg:bg-transparent lg:has-[a[aria-current=page]]:bg-white"
+              <ng-template let-item>
+                <a
+                  [id]="'action-' + item.id"
+                  [routerLink]="['/actions', item.id]"
+                  routerLinkActive
+                  ariaCurrentWhenActive="page"
+                  class="flex min-h-14 min-w-0 grow items-center gap-3"
                 >
-                  @if (wide() && !filtered()) {
+                  @if (item.thumbnail) {
+                    <img
+                      [src]="item.thumbnail"
+                      alt=""
+                      class="h-10 w-[52px] shrink-0 rounded-lg object-cover"
+                    />
+                  } @else {
                     <span
-                      cdkDragHandle
-                      class="flex min-h-11 w-6 shrink-0 cursor-grab items-center justify-center text-gray"
-                      ><ui-icon name="grip" [size]="18" /><span class="sr-only"
-                        >Glisser pour déplacer</span
-                      ></span
-                    >
+                      class="h-10 w-[52px] shrink-0 rounded-lg bg-line"
+                      aria-hidden="true"
+                    ></span>
                   }
-                  <a
-                    [id]="'action-' + item.id"
-                    [routerLink]="['/actions', item.id]"
-                    routerLinkActive
-                    ariaCurrentWhenActive="page"
-                    class="flex min-h-14 min-w-0 grow items-center gap-3"
-                  >
-                    @if (item.thumbnail) {
-                      <img
-                        [src]="item.thumbnail"
-                        alt=""
-                        class="h-10 w-[52px] shrink-0 rounded-lg object-cover"
-                      />
-                    } @else {
-                      <span
-                        class="h-10 w-[52px] shrink-0 rounded-lg bg-line"
-                        aria-hidden="true"
-                      ></span>
-                    }
-                    <span class="flex min-w-0 flex-col gap-1">
-                      <span data-title class="text-[14.5px] leading-tight font-medium text-ink">{{
-                        item.title ?? 'Sans titre'
-                      }}</span>
-                      <span class="flex flex-wrap items-center gap-1.5">
-                        <ui-badge [tone]="statusTone(item)">{{ statusOf(item) }}</ui-badge>
-                        @if (item.featured) {
-                          <ui-badge tone="gold">Mise en avant</ui-badge>
-                        }
-                        @if (item.arIncomplete) {
-                          <span class="text-xs font-medium text-warning">AR incomplet</span>
-                        }
-                      </span>
-                      @if (modifiedLine(item); as line) {
-                        <span class="text-xs text-gray">{{ line }}</span>
+                  <span class="flex min-w-0 flex-col gap-1">
+                    <span data-title class="text-[14.5px] leading-tight font-medium text-ink">{{
+                      item.title ?? 'Sans titre'
+                    }}</span>
+                    <span class="flex flex-wrap items-center gap-1.5">
+                      <ui-badge [tone]="statusTone(item)">{{ statusOf(item) }}</ui-badge>
+                      @if (item.featured) {
+                        <ui-badge tone="gold">Mise en avant</ui-badge>
+                      }
+                      @if (item.arIncomplete) {
+                        <span class="text-xs font-medium text-warning">AR incomplet</span>
                       }
                     </span>
-                  </a>
-                  @if (!filtered() && yearActions().length > 1) {
-                    <span class="flex shrink-0 flex-col">
-                      <button
-                        type="button"
-                        [id]="'action-' + item.id + '-up'"
-                        class="flex size-11 items-center justify-center rounded-field text-navy aria-disabled:opacity-40"
-                        [attr.aria-disabled]="first ? 'true' : null"
-                        [attr.aria-label]="'Monter « ' + (item.title ?? 'Sans titre') + ' »'"
-                        (click)="move(i, -1)"
-                      >
-                        <ui-icon name="arrow-up" [size]="18" />
-                      </button>
-                      <button
-                        type="button"
-                        [id]="'action-' + item.id + '-down'"
-                        class="flex size-11 items-center justify-center rounded-field text-navy aria-disabled:opacity-40"
-                        [attr.aria-disabled]="last ? 'true' : null"
-                        [attr.aria-label]="'Descendre « ' + (item.title ?? 'Sans titre') + ' »'"
-                        (click)="move(i, 1)"
-                      >
-                        <ui-icon name="arrow-down" [size]="18" />
-                      </button>
-                    </span>
-                  }
-                </li>
-              }
-            </ul>
+                    @if (modifiedLine(item); as line) {
+                      <span class="text-xs text-gray">{{ line }}</span>
+                    }
+                  </span>
+                </a>
+              </ng-template>
+            </ui-sortable-list>
           }
         }
       </div>

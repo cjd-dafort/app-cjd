@@ -1,18 +1,7 @@
-import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
-import {
-  Component,
-  DestroyRef,
-  Injector,
-  afterNextRender,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-} from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { UiBadge, UiIcon, UiSegmentedTabs, UiTab } from 'ui';
+import { UiBadge, UiIcon, UiSegmentedTabs, UiSortableList, UiTab } from 'ui';
 import { messageError } from '../../auth/errors';
 import { PublicationStatus } from '../../shared/bo-publication-header';
 import { ActionList, ActionListItem } from './actions.models';
@@ -46,18 +35,15 @@ const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', {
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
-    CdkDropList,
-    CdkDrag,
-    CdkDragHandle,
     UiBadge,
     UiIcon,
     UiSegmentedTabs,
+    UiSortableList,
   ],
   templateUrl: './actions-page.html',
 })
 export class ActionsPage {
   private readonly service = inject(ActionsService);
-  private readonly injector = inject(Injector);
 
   /** Au-delà de 1024 px : liste et éditeur côte à côte (le balisage diffère, voir web/CLAUDE.md). */
   readonly wide = signal(false);
@@ -70,7 +56,6 @@ export class ActionsPage {
   readonly year = signal<string>('');
   readonly status = signal<StatusFilter>('ALL');
   readonly search = signal('');
-  readonly announcement = signal('');
 
   protected readonly statusLabels = STATUS_LABELS;
   protected readonly panelOf = () => 'actions-panel';
@@ -164,35 +149,14 @@ export class ActionsPage {
 
   // --- Ordre (FR-009) -----------------------------------------------------------------------------------------------
 
-  /** Monter / Descendre : alternative au glisser-déposer, au toucher et au clavier (WCAG 2.5.7). */
-  protected async move(index: number, delta: -1 | 1): Promise<void> {
-    const target = index + delta;
-    if (this.filtered() || target < 0 || target >= this.yearActions().length) {
-      return;
-    }
-    const id = this.yearActions()[index].id;
-    await this.reorder(index, target);
-    afterNextRender(
-      () => document.getElementById(`action-${id}-${delta < 0 ? 'up' : 'down'}`)?.focus(),
-      { injector: this.injector },
-    );
-  }
+  protected readonly actionLabel = (item: ActionListItem) => item.title ?? 'Sans titre';
 
-  protected async dropped(event: CdkDragDrop<unknown>): Promise<void> {
-    if (event.previousIndex !== event.currentIndex) {
-      await this.reorder(event.previousIndex, event.currentIndex);
-    }
-  }
-
-  /** Déplace la ligne puis enregistre l'ordre de l'année ; en cas d'échec, l'ordre précédent revient. */
-  private async reorder(from: number, to: number): Promise<void> {
+  /** Enregistre l'ordre proposé par la liste ; en cas d'échec, l'ordre précédent revient. */
+  protected async reorderIds(ids: string[]): Promise<void> {
     const list = this.list();
     if (!list) {
       return;
     }
-    const ids = this.yearActions().map((a) => a.id);
-    const [moved] = ids.splice(from, 1);
-    ids.splice(to, 0, moved);
     const previous = list;
     this.list.set({
       ...list,
@@ -200,7 +164,6 @@ export class ActionsPage {
         ids.includes(a.id) ? { ...a, position: ids.indexOf(a.id) } : a,
       ),
     });
-    this.announce(`Action déplacée en position ${to + 1} sur ${ids.length}.`);
     this.message.set(null);
     try {
       await this.service.reorder(Number(this.year()), ids);
@@ -211,10 +174,5 @@ export class ActionsPage {
       this.error.set(`L’ordre n’a pas pu être enregistré : ${messageError(e)}`);
       await this.load();
     }
-  }
-
-  private announce(text: string): void {
-    this.announcement.set('');
-    afterNextRender(() => this.announcement.set(text), { injector: this.injector });
   }
 }

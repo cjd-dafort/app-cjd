@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { actionsResolver } from './actions/actions.resolver';
 import { findingsResolver } from './findings/findings.resolver';
 import { heroResolver } from './hero/hero.resolver';
+import { teamResolver } from './team/team.resolver';
 import { isLanguage, Language, LanguageService } from './language';
 
 const languageValid: CanMatchFn = (_route, segments: UrlSegment[]) => isLanguage(segments[0]?.path);
@@ -32,6 +33,7 @@ export const routes: Routes = [
       hero: heroResolver,
       findings: findingsResolver,
       actions: actionsResolver,
+      team: teamResolver,
     },
     loadComponent: () => import('./pages/home/home').then((m) => m.Home),
   },

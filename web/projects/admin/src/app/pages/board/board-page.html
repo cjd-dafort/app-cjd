@@ -1,0 +1,347 @@
+<main class="flex min-h-full flex-col gap-4 px-4 pt-6 pb-28 lg:gap-6 lg:px-8 lg:pb-8">
+  <header class="flex flex-wrap items-end justify-between gap-3">
+    <div class="flex flex-col gap-1">
+      <h1 id="board-heading" class="font-heading text-[26px] font-extrabold text-ink">
+        Bureau et partenaires
+      </h1>
+      <p class="text-sm text-gray">Les changements sont publiés immédiatement sur le site.</p>
+    </div>
+    <a
+      id="board-see-site"
+      href="/fr#team"
+      target="_blank"
+      rel="noopener"
+      class="hidden min-h-11 items-center rounded-field border border-navy bg-white px-4 text-[15px] font-medium text-navy lg:flex"
+      >Voir sur le site<span class="sr-only"> (nouvel onglet)</span></a
+    >
+  </header>
+
+  @if (!wide()) {
+    <ui-segmented-tabs
+      label="Section"
+      idPrefix="board-tab"
+      [tabs]="tabs()"
+      [(selected)]="tab"
+      [panelFor]="panelOf"
+    />
+  }
+
+  <div role="status" class="empty:hidden">
+    @if (message(); as text) {
+      <p id="board-message" class="rounded-field bg-success-bg p-3 text-sm text-success">
+        {{ text }}
+      </p>
+    } @else if (loading()) {
+      <p class="text-gray">Chargement…</p>
+    }
+  </div>
+  <div role="alert" class="empty:hidden">
+    @if (error(); as text) {
+      <p class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
+    }
+  </div>
+
+  <div
+    id="board-panel"
+    [attr.role]="wide() ? null : 'tabpanel'"
+    [attr.aria-labelledby]="wide() ? null : 'board-tab-' + tab()"
+    class="flex flex-col gap-6"
+  >
+    @if (!loading()) {
+      <!-- Bureau -->
+      @if (wide() || tab() === 'board') {
+        <section
+          aria-labelledby="board-members-heading"
+          class="flex flex-col gap-3 rounded-card border border-line bg-white p-4 lg:p-5"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="board-members-heading" class="text-[17px] font-semibold text-ink">
+              Bureau actuel
+              <span class="ms-2 text-sm font-normal text-gray"
+                >{{ members().length }} membre{{ members().length > 1 ? 's' : '' }}</span
+              >
+            </h2>
+            <button
+              id="board-add-member"
+              type="button"
+              class="flex min-h-11 items-center gap-1.5 rounded-field bg-navy px-4 text-[15px] font-semibold text-white"
+              (click)="editingMember.set('new')"
+            >
+              <ui-icon name="plus" [size]="16" /> Ajouter un membre
+            </button>
+          </div>
+          @if (members().length > 1) {
+            <p class="text-sm text-gray">
+              <span class="hidden lg:inline">Glissez les membres ou utilisez les flèches</span
+              ><span class="lg:hidden">Utilisez les flèches</span> pour changer l’ordre d’affichage.
+            </p>
+          }
+          @if (members().length === 0) {
+            <p
+              id="board-members-empty"
+              class="rounded-card border border-dashed border-line p-4 text-gray"
+            >
+              Aucun membre. Le site affiche le repère [À CONFIRMER].
+            </p>
+          } @else {
+            <ui-sortable-list
+              idPrefix="member"
+              [items]="members()"
+              [label]="memberLabel"
+              [dragEnabled]="wide()"
+              (reordered)="reorderMembers($event)"
+            >
+              <ng-template let-m>
+                <button
+                  type="button"
+                  [id]="'member-' + m.id"
+                  class="flex min-h-[60px] w-full items-center gap-3 rounded-card border border-transparent p-1.5 text-start hover:bg-sand"
+                  (click)="editingMember.set(m)"
+                >
+                  @if (m.portraitSrc) {
+                    <img
+                      [src]="m.portraitSrc"
+                      alt=""
+                      class="size-12 shrink-0 rounded-full object-cover"
+                    />
+                  } @else {
+                    <ui-avatar [initials]="initials(m.name)" [name]="m.name" [size]="44" />
+                  }
+                  <span
+                    class="flex min-w-0 grow flex-col gap-0.5 lg:grid lg:grid-cols-3 lg:items-center lg:gap-3"
+                  >
+                    <span class="text-[15.5px] font-semibold text-ink">{{ m.name }}</span>
+                    <span class="text-[13.5px] text-gray">{{ m.role.fr }}</span>
+                    <span lang="ar" dir="rtl" class="text-[13.5px] text-gray lg:text-start">{{
+                      m.role.ar ?? ''
+                    }}</span>
+                  </span>
+                  <ui-badge tone="success" class="max-lg:hidden">Actif</ui-badge>
+                  <ui-icon name="chevron" [size]="18" [flip]="true" />
+                  <span class="sr-only">Modifier {{ m.name }}</span>
+                </button>
+              </ng-template>
+            </ui-sortable-list>
+          }
+          <div class="flex flex-col gap-2 border-t border-line pt-3">
+            <button
+              id="board-former-toggle"
+              type="button"
+              class="flex min-h-11 items-center self-start text-[15px] font-medium text-blue"
+              [attr.aria-expanded]="showFormer()"
+              aria-controls="board-former-list"
+              (click)="showFormer.set(!showFormer())"
+            >
+              Anciens membres ({{ former().length }})
+            </button>
+            <p class="text-sm text-gray lg:hidden">
+              Passez un membre en « Ancien » pour le retirer du site.
+            </p>
+            @if (showFormer()) {
+              <ul id="board-former-list" class="flex flex-col gap-1.5">
+                @for (m of former(); track m.id) {
+                  <li>
+                    <button
+                      type="button"
+                      [id]="'former-' + m.id"
+                      class="flex min-h-11 w-full items-center gap-3 rounded-card p-1.5 text-start hover:bg-sand"
+                      (click)="editingMember.set(m)"
+                    >
+                      <ui-avatar [initials]="initials(m.name)" [name]="m.name" tone="soft" />
+                      <span class="grow text-[15px] text-ink">{{ m.name }}</span>
+                      <span class="text-sm text-gray">{{ m.role.fr }}</span>
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="text-sm text-gray">Aucun ancien membre.</li>
+                }
+              </ul>
+            }
+          </div>
+        </section>
+      }
+
+      <div class="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start">
+        <!-- Partenaires -->
+        @if (wide() || tab() === 'partners') {
+          <section
+            id="partners"
+            aria-labelledby="board-partners-heading"
+            class="flex flex-col gap-3 rounded-card border border-line bg-white p-4 lg:p-5"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h2 id="board-partners-heading" class="text-[17px] font-semibold text-ink">
+                Partenaires
+                <span class="ms-2 text-sm font-normal text-gray"
+                  >{{ partners().length }} logo{{ partners().length > 1 ? 's' : '' }}</span
+                >
+              </h2>
+              <button
+                id="board-add-partner"
+                type="button"
+                class="flex min-h-11 items-center gap-1.5 rounded-field bg-navy px-4 text-[15px] font-semibold text-white"
+                (click)="editingPartner.set('new')"
+              >
+                <ui-icon name="plus" [size]="16" /> Ajouter un partenaire
+              </button>
+            </div>
+            @if (partners().length > 1) {
+              <p class="text-sm text-gray">
+                <span class="hidden lg:inline">Glissez les partenaires ou utilisez les flèches</span
+                ><span class="lg:hidden">Utilisez les flèches</span> pour changer l’ordre
+                d’affichage.
+              </p>
+            }
+            @if (partners().length === 0) {
+              <p
+                id="board-partners-empty"
+                class="rounded-card border border-dashed border-line p-4 text-gray"
+              >
+                Aucun partenaire. Le site affiche le repère [À CONFIRMER].
+              </p>
+            } @else {
+              <ui-sortable-list
+                idPrefix="partner"
+                [items]="partners()"
+                [label]="partnerLabel"
+                [dragEnabled]="wide()"
+                (reordered)="reorderPartners($event)"
+              >
+                <ng-template let-p>
+                  <button
+                    type="button"
+                    [id]="'partner-' + p.id"
+                    class="flex min-h-[72px] w-full items-center gap-3 rounded-card border border-line p-2 text-start hover:bg-sand"
+                    (click)="editingPartner.set(p)"
+                  >
+                    <span
+                      class="flex size-14 shrink-0 items-center justify-center rounded-xl border border-line bg-sand"
+                    >
+                      @if (p.logoSrc) {
+                        <img [src]="p.logoSrc" alt="" class="size-11 object-contain" />
+                      }
+                    </span>
+                    <span class="flex min-w-0 grow flex-col gap-0.5">
+                      <span class="text-[15.5px] font-semibold text-ink">{{ p.name }}</span>
+                      <span class="truncate text-[13.5px] text-gray">{{
+                        p.link ?? 'Pas de lien'
+                      }}</span>
+                      @if (!p.visible) {
+                        <span class="text-xs font-medium text-warning">Masqué</span>
+                      }
+                    </span>
+                    <ui-icon name="chevron" [size]="18" [flip]="true" />
+                    <span class="sr-only">Modifier {{ p.name }}</span>
+                  </button>
+                </ng-template>
+              </ui-sortable-list>
+            }
+          </section>
+        }
+
+        <!-- Textes « Devenir partenaire » -->
+        @if (wide() || tab() === 'audiences') {
+          <section
+            aria-labelledby="board-audiences-heading"
+            class="flex flex-col gap-3 rounded-card border border-line bg-white p-4 lg:p-5"
+          >
+            <h2 id="board-audiences-heading" class="text-[17px] font-semibold text-ink">
+              Textes « Devenir partenaire »
+            </h2>
+            @if (!isAdmin()) {
+              <p class="text-sm text-gray">
+                Seuls les administrateurs peuvent modifier ces textes.
+              </p>
+            }
+            <ul class="flex flex-col">
+              @for (a of audiences(); track a.key) {
+                <li class="flex items-center gap-3 border-b border-line py-3 last:border-b-0">
+                  <span class="flex min-w-0 grow flex-col gap-0.5">
+                    <span class="text-[15px] font-medium text-ink">{{
+                      a.title.fr ?? audienceLabels[a.key]
+                    }}</span>
+                    <span class="text-[13px] leading-snug text-gray">{{
+                      a.text.fr ?? 'Texte à renseigner [À CONFIRMER]'
+                    }}</span>
+                    @if (a.missingArabicFields > 0) {
+                      <span class="text-xs font-medium text-warning">AR incomplet</span>
+                    }
+                  </span>
+                  @if (isAdmin()) {
+                    <button
+                      type="button"
+                      [id]="'audience-' + a.key"
+                      class="min-h-11 shrink-0 rounded-field border border-navy bg-white px-3 text-sm font-semibold text-navy"
+                      (click)="editingAudience.set(a)"
+                    >
+                      Modifier<span class="sr-only"> {{ audienceLabels[a.key] }}</span>
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    }
+  </div>
+
+  <bo-form-dialog
+    dialogId="member-dialog"
+    [heading]="memberFormValue() ? 'Modifier ' + memberFormValue()!.name : 'Ajouter un membre'"
+    [open]="editingMember() !== null"
+    (closed)="editingMember.set(null)"
+  >
+    @if (editingMember() !== null) {
+      <bo-member-form
+        [member]="memberFormValue()"
+        [canDelete]="isAdmin()"
+        (saved)="saved('Le bureau est enregistré.')"
+        (deletionAsked)="askDeletion({ kind: 'member', item: $event })"
+      />
+    }
+  </bo-form-dialog>
+
+  <bo-form-dialog
+    dialogId="partner-dialog"
+    [heading]="
+      partnerFormValue() ? 'Modifier ' + partnerFormValue()!.name : 'Ajouter un partenaire'
+    "
+    [open]="editingPartner() !== null"
+    (closed)="editingPartner.set(null)"
+  >
+    @if (editingPartner() !== null) {
+      <bo-partner-form
+        [partner]="partnerFormValue()"
+        [canDelete]="isAdmin()"
+        (saved)="saved('Le partenaire est enregistré.')"
+        (deletionAsked)="askDeletion({ kind: 'partner', item: $event })"
+      />
+    }
+  </bo-form-dialog>
+
+  <bo-form-dialog
+    dialogId="audience-dialog"
+    heading="Modifier le texte"
+    [open]="editingAudience() !== null"
+    (closed)="editingAudience.set(null)"
+  >
+    @if (editingAudience(); as audience) {
+      <bo-audience-form [audience]="audience" (saved)="saved('Le texte est enregistré.')" />
+    }
+  </bo-form-dialog>
+
+  <bo-confirm-dialog
+    #confirmDeletion
+    dialogId="confirmation-delete-board"
+    heading="Supprimer définitivement ?"
+    confirmLabel="Supprimer définitivement"
+    confirmId="board-delete-confirm"
+    cancelLabel="Annuler"
+    cancelId="board-delete-cancel"
+    (confirm)="confirmDeletionNow()"
+    (cancel)="cancelDeletion()"
+  >
+    <p>« {{ deletionName() }} » sera retiré du site et de la liste. Cette action est définitive.</p>
+  </bo-confirm-dialog>
+</main>

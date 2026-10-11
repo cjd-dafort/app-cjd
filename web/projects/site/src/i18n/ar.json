@@ -34,5 +34,18 @@
     "yearsLabel": "السنة الدراسية",
     "placeholder": "[بانتظار التأكيد]",
     "resultsLabel": "النتائج"
+  },
+  "team": {
+    "title": "الفريق",
+    "placeholder": "[بانتظار التأكيد]"
+  },
+  "partners": {
+    "title": "شركاؤنا في الدعم",
+    "placeholder": "[بانتظار التأكيد]",
+    "newTab": "يُفتح في علامة تبويب جديدة"
+  },
+  "audiences": {
+    "title": "كن شريكًا",
+    "placeholder": "[بانتظار التأكيد]"
   }
 }
