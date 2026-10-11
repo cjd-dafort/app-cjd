@@ -27,16 +27,29 @@
       "WebFetch(domain:angular.dev)",
       "WebFetch(domain:tailwindcss.com)",
       "WebFetch(domain:jsverse.gitbook.io)",
-      "WebFetch(domain:github.com)"
-    ],
-    "ask": [
-      "Bash(git push *)",
+      "WebFetch(domain:github.com)",
+      "Bash(git push origin *)",
+      "Bash(git push -u origin *)",
+      "Bash(git fetch *)",
+      "Bash(git stash *)",
+      "Bash(git merge *)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh pr diff *)",
       "Bash(npm install *)",
       "Bash(npm i *)",
+      "Bash(npx *)",
+      "Bash(./mvnw *)",
+      "WebFetch(domain:npmjs.com)",
+      "WebFetch(domain:developer.mozilla.org)",
+      "WebFetch(domain:docs.github.com)"
+    ],
+    "ask": [
       "Bash(docker compose -f infra/compose.yml *)",
-      "Bash(docker *)",
       "Bash(ssh *)",
-      "Bash(scp *)"
+      "Bash(scp *)",
+      "Bash(gh pr merge *)"
     ],
     "deny": [
       "Read(./.env)",
@@ -51,7 +64,11 @@
       "Bash(git reset --hard *)",
       "Bash(rm -rf *)",
       "Bash(curl *)",
-      "Bash(wget *)"
+      "Bash(wget *)",
+      "Bash(git push origin main*)",
+      "Bash(git push origin HEAD:main*)",
+      "Bash(git branch -D *)",
+      "Bash(git push origin --delete *)"
     ]
   },
   "hooks": {

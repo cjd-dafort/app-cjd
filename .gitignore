@@ -24,3 +24,6 @@ CLAUDE.local.md
 # Playwright (rapports et traces des parcours E2E)
 web/test-results/
 web/playwright-report/
+
+# Documentation générée par les tests Spring Modulith lancés depuis la racine
+/build/
