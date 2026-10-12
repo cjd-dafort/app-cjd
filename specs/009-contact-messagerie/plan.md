@@ -120,6 +120,20 @@ dans `dashboard` (SPEC 011 le complétera) pour que l'onglet « Messages » ait 
 
 Aucune.
 
+## Écarts assumés à l'implémentation
+
+- **Pas de `@defer (hydrate on interaction)`** (R-12) : le formulaire est petit (aucune dépendance) et doit réagir dès le
+  premier geste (focus, compteur, erreurs) ; il s'hydrate avec la page. Lighthouse (T034) vérifie que le LCP ne bouge pas.
+- **Compteur de caractères propre au site** plutôt que `ui-counted-field` : celui-ci contient un texte français fixe
+  (« Caractères : ») inadmissible sur la page arabe, et affiche toujours le compteur ; le formulaire public a ses
+  libellés dans `fr.json` / `ar.json`.
+- **Pas de résumé d'erreurs** : l'erreur est sous chaque champ et le focus va au premier champ fautif (US1.2) ; le résumé
+  `role="alert"` du plan n'ajoutait rien et doublait les annonces des lecteurs d'écran. Seul l'échec d'envoi est une alerte.
+- **Saisie invalide = 422** (convention du projet : `AboutValidation`), et non 400 comme l'indiquait le premier contrat.
+- **Rôle trésorier** : il n'existe pas encore en base (SPEC 013) ; `MessageAuthorizations` n'ouvre qu'à ADMIN et EDITOR,
+  donc il sera refusé sans changement ; le test 403 « trésorier » sera ajouté avec le rôle.
+- **UUID** : `UUID.randomUUID()` comme les autres modules (la consigne UUID v7 de `api/CLAUDE.md` n'est pas appliquée ailleurs).
+
 ## Complexity Tracking
 
 Aucune violation. Écart assumé par rapport à `plan-input.md` : e-mail en texte + HTML construit en Java (comme

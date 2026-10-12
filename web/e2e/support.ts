@@ -125,6 +125,37 @@ export function resetAbout(): void {
   );
 }
 
+/** Supprime les messages de test (ceux dont le nom commence par « E2E ») : à appeler après les parcours de messagerie. */
+export function resetMessages(): void {
+  sql(`delete from message where name like 'E2E %';`);
+}
+
+/**
+ * Attend (au plus 20 s) un e-mail reçu par cette adresse dont le texte contient `contains`, et en renvoie le texte et
+ * le sujet (messagerie, SPEC 009 : copie d'un message du formulaire).
+ */
+export async function waitForMail(
+  httpRequest: APIRequestContext,
+  address: string,
+  contains: string,
+): Promise<{ subject: string; text: string }> {
+  for (let trial = 0; trial < 40; trial++) {
+    const search = await httpRequest.get(`${MAILPIT}/api/v1/search`, {
+      params: { query: `to:"${address}"` },
+    });
+    const { messages } = (await search.json()) as { messages: { ID: string; Subject: string }[] };
+    for (const message of messages) {
+      const detail = await httpRequest.get(`${MAILPIT}/api/v1/message/${message.ID}`);
+      const { Text } = (await detail.json()) as { Text: string };
+      if (Text.includes(contains)) {
+        return { subject: message.Subject, text: Text };
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`Aucun e-mail pour ${address} contenant « ${contains} »`);
+}
+
 /** Colonnes du constat (SPEC 005) sauvegardées puis restaurées autour d'un parcours. */
 const COLUMNS_FINDINGS = [
   'title_fr',
