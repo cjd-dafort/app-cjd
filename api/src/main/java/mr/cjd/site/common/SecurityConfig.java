@@ -75,14 +75,19 @@ class SecurityConfig {
         return http.build();
     }
 
-    /** Force l'écriture du cookie XSRF-TOKEN (le jeton est sinon généré à la demande, donc jamais envoyé). */
+    /**
+     * Force l'écriture du cookie XSRF-TOKEN (le jeton est sinon généré à la demande, donc jamais envoyé), sauf pour
+     * l'API publique et les médias (servis par l'API en développement) : le site public ne dépose aucun cookie
+     * (SPEC 008, FR-007) et ces lectures n'ont pas besoin de jeton.
+     */
     static class CookieCsrfFilter extends OncePerRequestFilter {
         @Override
         protected void doFilterInternal(
                 HttpServletRequest httpRequest, HttpServletResponse response, FilterChain string)
                 throws ServletException, IOException {
             var token = (CsrfToken) httpRequest.getAttribute(CsrfToken.class.getName());
-            if (token != null) {
+            var uri = httpRequest.getRequestURI();
+            if (token != null && !uri.startsWith("/api/public/") && !uri.startsWith("/media/")) {
                 token.getToken();
             }
             string.doFilter(httpRequest, response);

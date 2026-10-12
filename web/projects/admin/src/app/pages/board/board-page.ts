@@ -169,6 +169,9 @@ export class BoardPage {
     try {
       await save();
       this.message.set('Ordre enregistré. Le site le suit dans la minute.');
+      // L'ordre change la version de chaque élément déplacé : on relit les listes, sinon la modification suivante
+      // (statut, nom…) enverrait une version périmée et serait refusée en conflit (409).
+      this.service.changes.update((n) => n + 1);
     } catch (e) {
       undo();
       this.error.set(`L’ordre n’a pas pu être enregistré : ${messageError(e)}`);

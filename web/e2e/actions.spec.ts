@@ -91,6 +91,8 @@ test('un éditeur crée, publie, réordonne puis dépublie une action', async ({
   await site.goto(`${SITE_URL}/fr#actions`);
   // Les onglets n'apparaissent qu'avec au moins deux années publiées.
   if ((await site.locator('#actions-year-2025').count()) > 0) {
+    // Avec d'autres années publiées en base (données locales), l'année la plus récente est affichée d'abord.
+    await site.locator('#actions-year-2025').click();
     await expect(site.locator('#actions-year-2025')).toHaveAttribute('aria-selected', 'true');
   }
   await expect(site.locator('#actions article', { hasText: title })).toContainText(

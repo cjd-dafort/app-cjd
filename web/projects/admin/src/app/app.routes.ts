@@ -90,6 +90,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/board/board-page').then((m) => m.BoardPage),
       },
       {
+        // Qui sommes-nous (SPEC 008) : éditeurs et administrateurs en lecture ; l'écriture est réservée aux administrateurs (API).
+        path: 'about',
+        title: 'Qui sommes-nous · Backoffice C.J.D.',
+        loadComponent: () => import('./pages/about/about-page').then((m) => m.AboutPage),
+      },
+      {
         // Paramètres du site (SPEC 002) : administrateurs seulement ; l'API reste l'autorité.
         path: 'settings',
         title: 'Paramètres · Backoffice C.J.D.',

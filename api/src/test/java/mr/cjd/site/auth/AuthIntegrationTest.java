@@ -99,6 +99,11 @@ public abstract class AuthIntegrationTest {
         jdbc.update("delete from partner");
         jdbc.update("update audience set title_fr = null, title_ar = null, text_fr = null, text_ar = null, version = 0,"
                 + " updated_by = null, updated_at = null");
+        // SPEC 008 : « Qui sommes-nous » (ligne unique, référence users) et ses missions.
+        jdbc.update("delete from about_mission");
+        jdbc.update("update about set title_fr = null, title_ar = null, presentation_fr = null, presentation_ar = null,"
+                + " vision_fr = null, vision_ar = null, action_area_fr = null, action_area_ar = null, version = 0,"
+                + " updated_by = null, updated_at = null where id = 1");
         // SPEC 003 : media.televerse_par et updated_by référencent utilisateur.
         jdbc.update("delete from media");
         // La base est remise à zéro hors de l'application : le cache public ne le sait pas, on le vide ici.

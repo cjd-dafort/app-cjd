@@ -20,3 +20,8 @@ export class LanguageService {
 export function isLanguage(value: string | undefined): value is Language {
   return value === 'fr' || value === 'ar';
 }
+
+/** L'autre langue du site : sert au sélecteur de langue et aux balises `hreflang`. */
+export function otherLanguage(language: Language): Language {
+  return language === 'fr' ? 'ar' : 'fr';
+}

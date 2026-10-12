@@ -153,6 +153,21 @@ describe('BoardPage (bureau et partenaires)', () => {
     req.flush(null);
     await wait(f);
     expect(root(f).textContent).toContain('Ordre enregistré');
+    // L'ordre change la version des éléments déplacés : les listes sont relues, sinon la modification suivante serait
+    // refusée en conflit (409).
+    http
+      .expectOne((r) => r.url === '/api/admin/board-members' && r.params.get('status') === 'ACTIVE')
+      .flush([
+        member('b', 'Salou Camara', { version: 1 }),
+        member('a', 'Cissé Yamodou', { version: 1 }),
+      ]);
+    http
+      .expectOne((r) => r.url === '/api/admin/board-members' && r.params.get('status') === 'FORMER')
+      .flush([]);
+    http.expectOne('/api/admin/partners').flush([]);
+    http.expectOne('/api/admin/audiences').flush(AUDIENCES);
+    await wait(f);
+    expect(root(f).textContent).toContain('Ordre enregistré'); // le message reste affiché après la relecture
   });
 
   it('en cas d’échec, l’ordre précédent revient', async () => {

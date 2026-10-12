@@ -115,6 +115,16 @@ export function resetHero(): void {
   sql(`update hero set ${empty}, status = 'DRAFT', version = 0 where id = 1;`);
 }
 
+/** « Qui sommes-nous » (SPEC 008) vide et ses missions supprimées : à appeler AVANT `cleanAccounts` (clé étrangère vers `users`). */
+export function resetAbout(): void {
+  sql(
+    `delete from about_mission;
+     update about set title_fr = null, title_ar = null, presentation_fr = null, presentation_ar = null,
+       vision_fr = null, vision_ar = null, action_area_fr = null, action_area_ar = null, version = 0,
+       updated_by = null, updated_at = null where id = 1;`,
+  );
+}
+
 /** Colonnes du constat (SPEC 005) sauvegardées puis restaurées autour d'un parcours. */
 const COLUMNS_FINDINGS = [
   'title_fr',
@@ -167,6 +177,12 @@ export function cleanAccounts(): void {
       or photo_id in (select id from media where uploaded_by in (select id from users where email like 'e2e-%'));
     update action set updated_by = null where updated_by in (select id from users where email like 'e2e-%');
     update action set published_by = null where published_by in (select id from users where email like 'e2e-%');
+    delete from board_member where created_by in (select id from users where email like 'e2e-%');
+    update board_member set updated_by = null where updated_by in (select id from users where email like 'e2e-%');
+    delete from partner where created_by in (select id from users where email like 'e2e-%');
+    update partner set updated_by = null where updated_by in (select id from users where email like 'e2e-%');
+    update audience set updated_by = null where updated_by in (select id from users where email like 'e2e-%');
+    update about set updated_by = null where updated_by in (select id from users where email like 'e2e-%');
     delete from media where uploaded_by in (select id from users where email like 'e2e-%')
       or updated_by in (select id from users where email like 'e2e-%');
     delete from spring_session where principal_name in (select id::text from users where email like 'e2e-%');

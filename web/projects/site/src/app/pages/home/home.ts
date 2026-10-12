@@ -1,62 +1,94 @@
 import { Component, computed, effect, inject, input } from '@angular/core';
 import { Meta } from '@angular/platform-browser';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { HeroDisplay } from '../../hero/hero.models';
-import { Hero } from '../../components/hero/hero';
-import { Findings } from '../../components/findings/findings';
+import { About } from '../../components/about/about';
 import { Actions } from '../../components/actions/actions';
-import { Audiences } from '../../components/team/audiences';
+import { Contact } from '../../components/contact/contact';
+import { Findings } from '../../components/findings/findings';
+import { Hero } from '../../components/hero/hero';
+import { Maintenance } from '../../components/maintenance/maintenance';
 import { Partners } from '../../components/team/partners';
+import { SiteFooter } from '../../components/site-footer/site-footer';
+import { SiteHeader } from '../../components/site-header/site-header';
+import { Support } from '../../components/support/support';
 import { Team } from '../../components/team/team';
-import { TEAM_EMPTY, TeamDisplay } from '../../team/team.models';
+import { ABOUT_EMPTY, AboutDisplay } from '../../about/about.models';
 import { ACTIONS_EMPTY, ActionsDisplay } from '../../actions/actions.models';
 import { FINDINGS_EMPTY, FindingsDisplay } from '../../findings/findings.models';
+import { HeroDisplay } from '../../hero/hero.models';
 import { Language } from '../../language';
+import { SeoService } from '../../seo/seo.service';
+import { linkWhatsApp } from '../../settings/formats';
+import { PublicSettings, SETTINGS_EMPTY, valueOf } from '../../settings/settings.models';
+import { ApiHealth } from '../../shared/api-health';
+import { knownWhatsApp } from '../../shared/last-known.interceptor';
+import { TEAM_EMPTY, TeamDisplay } from '../../team/team.models';
+import { footerSections, navSections } from './nav-sections';
 
 /**
- * Page d'accueil. L'accroche (SPEC 004) ouvre la page, le constat (SPEC 005) puis les actions (SPEC 006) la suivent ; les autres sections arrivent avec
- * les SPEC 006 à 009 et leur assemblage avec la SPEC 008. Avec un jeton d'aperçu valide, la page montre la version de
- * travail du bloc concerné sous un bandeau « Aperçu — non publié », et demande aux moteurs de ne pas l'indexer.
+ * Page d'accueil assemblée (SPEC 008, FR-002). Ordre : en-tête, accroche (004), constat (005), actions (006), qui
+ * sommes-nous, équipe (007), nous soutenir (dons, publics), partenaires (007), contact, pied de page. Chaque bloc arrive
+ * par le résolveur de la route (HTML serveur complet) ; une donnée absente est un repère, jamais une valeur inventée.
+ * Avec un jeton d'aperçu valide, un bloc montre sa version de travail sous un bandeau « Aperçu — non publié », et la
+ * page demande aux moteurs de ne pas l'indexer. Si l'API est injoignable sans version en mémoire, la page de
+ * maintenance prend la place (FR-014).
  */
 @Component({
   selector: 'cjd-home',
-  imports: [TranslocoDirective, Hero, Findings, Actions, Team, Partners, Audiences],
+  imports: [
+    TranslocoDirective,
+    SiteHeader,
+    SiteFooter,
+    Hero,
+    Findings,
+    Actions,
+    About,
+    Team,
+    Support,
+    Partners,
+    Contact,
+    Maintenance,
+  ],
   template: `
     <ng-container *transloco="let t">
-      @if (preview()) {
-        <div
-          role="status"
-          class="bg-gold px-4 py-2 text-center text-sm font-bold text-navy"
-          id="banner-preview"
-        >
-          {{ t('hero.preview') }}
-        </div>
-      }
-      <!-- Tout le contenu est dans <main> (repère de la page, WCAG 1.3.1 / 2.4.1) ; le bandeau d'aperçu reste au-dessus. -->
-      <main>
-        <cjd-hero [hero]="hero()" />
-        <cjd-findings [findings]="findings()" />
-        <cjd-actions [actions]="actions()" [lang]="lang()" />
-        <cjd-team [members]="team().members" />
-        <cjd-audiences [audiences]="team().audiences" />
-        <cjd-partners [partners]="team().partners" />
-        <div class="mx-auto max-w-5xl px-4 py-16">
-          <p class="text-sm font-semibold text-blue">C.J.D.</p>
-          <h2 class="mt-2 text-4xl font-extrabold text-navy">Club des Jeunes de Dafort</h2>
-          <p class="mt-4 text-gray">{{ t('home.construction') }}</p>
-          <a
-            [href]="'/' + other()"
-            class="mt-8 inline-flex min-h-11 items-center rounded-xl bg-gold px-5 font-bold text-navy"
+      @if (maintenance()) {
+        <cjd-maintenance [whatsapp]="maintenanceWhatsapp()" />
+      } @else {
+        <span id="top"></span>
+        <cjd-site-header [lang]="lang()" [sections]="sections()" [logo]="logo()" />
+        @if (preview()) {
+          <div
+            role="status"
+            class="bg-gold px-4 py-2 text-center text-sm font-bold text-navy"
+            id="banner-preview"
           >
-            {{ t('nav.languageOther') }}
-          </a>
-        </div>
-      </main>
+            {{ t('hero.preview') }}
+          </div>
+        }
+        <!-- Tout le contenu est dans <main> (repère de la page, WCAG 1.3.1 / 2.4.1) ; le pied de page reste en dehors. -->
+        <main id="main" tabindex="-1" class="outline-none">
+          <cjd-hero [hero]="hero()" />
+          <cjd-findings [findings]="findings()" />
+          <cjd-actions [actions]="actions()" [lang]="lang()" />
+          <cjd-about [about]="about()" [settings]="settings()" [lang]="lang()" />
+          <cjd-team [members]="team().members" />
+          <cjd-support [settings]="settings()" [audiences]="team().audiences" />
+          <cjd-partners [partners]="team().partners" />
+          <cjd-contact [settings]="settings()" />
+        </main>
+        <cjd-site-footer
+          [settings]="settings()"
+          [sections]="footer()"
+          [whatsappMessage]="t('contact.whatsappMessage')"
+        />
+      }
     </ng-container>
   `,
 })
 export class Home {
   private readonly meta = inject(Meta);
+  private readonly seo = inject(SeoService);
+  private readonly health = inject(ApiHealth);
 
   /** Lié depuis le paramètre de route :lang (withComponentInputBinding). */
   readonly lang = input.required<Language>();
@@ -68,11 +100,23 @@ export class Home {
   readonly actions = input<ActionsDisplay>(ACTIONS_EMPTY);
   /** Lié depuis le résolveur de la route (SPEC 007) ; vide si absent. */
   readonly team = input<TeamDisplay>(TEAM_EMPTY);
+  /** Paramètres publics (SPEC 002) : dons, contact, fiche, pied de page ; vides si l'API est injoignable. */
+  readonly settings = input<PublicSettings>(SETTINGS_EMPTY);
+  /** « Qui sommes-nous » (SPEC 008) ; vide si absent. */
+  readonly about = input<AboutDisplay>(ABOUT_EMPTY);
+  /** Un bilan est-il publié ? (SPEC 015) : « Transparence » n'apparaît qu'alors. */
+  readonly transparency = input<boolean>(false);
+
+  /** Vrai uniquement quand ni l'accroche ni les paramètres n'ont pu être lus et qu'aucune version n'est en mémoire. */
+  protected readonly maintenance = computed(() => this.health.unavailable());
+  protected readonly sections = computed(() => navSections(this.transparency()));
+  protected readonly footer = computed(() => footerSections());
+  protected readonly logo = computed(() => valueOf(this.settings(), 'logo'));
+  protected readonly maintenanceWhatsapp = computed(() => linkWhatsApp(knownWhatsApp(this.lang())));
   /** Vrai si l'un des blocs montre sa version de travail. */
   protected readonly preview = computed(
     () => this.hero().preview || this.findings().preview || this.actions().preview,
   );
-  protected readonly other = computed(() => (this.lang() === 'fr' ? 'ar' : 'fr'));
 
   constructor() {
     effect(() => {
@@ -82,5 +126,6 @@ export class Home {
         this.meta.removeTag('name="robots"');
       }
     });
+    effect(() => this.seo.apply(this.lang(), this.hero(), this.settings()));
   }
 }

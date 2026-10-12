@@ -1,0 +1,96 @@
+openapi: 3.1.0
+info:
+  title: SPEC 008 — Qui sommes-nous, sitemap, robots
+  version: 1.0.0
+paths:
+  /api/public/about:
+    get:
+      summary: Bloc « Qui sommes-nous » dans une langue (sans session)
+      parameters:
+        - { name: lang, in: query, required: true, schema: { enum: [fr, ar] } }
+      responses:
+        '200':
+          description: Cache-Control public, max-age=30
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AboutDisplay' }
+        '400': { description: Langue absente ou inconnue (message en français) }
+  /api/admin/about:
+    get:
+      summary: Bloc complet FR et AR (ADMIN ou EDITOR)
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/AboutAdmin' } } } }
+        '401': { description: Non connecté }
+        '403': { description: Rôle insuffisant }
+    put:
+      summary: Remplace le bloc et la liste des missions (ADMIN), publication immédiate
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AboutInput' } } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/AboutAdmin' } } } }
+        '422': { description: Champs invalides, une erreur par champ ; rien n'est enregistré }
+        '403': { description: Rôle insuffisant }
+        '409': { description: Version périmée ; indique l'auteur et l'heure de la dernière modification }
+  /api/public/sitemap.xml:
+    get:
+      summary: Plan du site (routé depuis /sitemap.xml)
+      responses:
+        '200': { description: application/xml ; /fr, /ar et alternatives ; « Transparence » seulement si un bilan est publié }
+  /api/public/robots.txt:
+    get:
+      summary: Consignes d'exploration (routé depuis /robots.txt)
+      responses:
+        '200': { description: text/plain ; Disallow /api/ et /admin ; ligne Sitemap }
+components:
+  schemas:
+    AboutDisplay:
+      type: object
+      required: [title, presentation, vision, actionArea, missions]
+      properties:
+        title: { type: [string, 'null'] }
+        presentation: { type: [string, 'null'] }
+        vision: { type: [string, 'null'] }
+        actionArea: { type: [string, 'null'] }
+        missions: { type: array, maxItems: 8, items: { type: string } }
+    BilingualText:
+      type: object
+      properties:
+        fr: { type: [string, 'null'] }
+        ar: { type: [string, 'null'] }
+    AboutInput:
+      type: object
+      required: [version]
+      description: |
+        Champs bilingues `{fr, ar}`. Limites (caractères) : title 90, presentation 400, vision 220, actionArea 80,
+        mission 80 ; 8 missions au plus, `label.fr` obligatoire. Erreurs 422 par champ : `title.fr`, `missions[0].label.fr`…
+      properties:
+        version: { type: integer }
+        title: { $ref: '#/components/schemas/BilingualText' }
+        presentation: { $ref: '#/components/schemas/BilingualText' }
+        vision: { $ref: '#/components/schemas/BilingualText' }
+        actionArea: { $ref: '#/components/schemas/BilingualText' }
+        missions:
+          type: array
+          maxItems: 8
+          items:
+            type: object
+            properties:
+              label: { $ref: '#/components/schemas/BilingualText' }
+    AboutAdmin:
+      type: object
+      properties:
+        version: { type: integer }
+        title: { $ref: '#/components/schemas/BilingualText' }
+        presentation: { $ref: '#/components/schemas/BilingualText' }
+        vision: { $ref: '#/components/schemas/BilingualText' }
+        actionArea: { $ref: '#/components/schemas/BilingualText' }
+        missions:
+          type: array
+          items:
+            type: object
+            properties:
+              label: { $ref: '#/components/schemas/BilingualText' }
+        missingArabicFields: { type: integer, description: Champs arabes vides alors que le français est rempli }
+        updatedBy: { type: [string, 'null'] }
+        updatedAt: { type: [string, 'null'], format: date-time }

@@ -71,6 +71,11 @@ for (const lang of ['fr', 'ar']) {
       await page.waitForLoadState('networkidle');
       await expect(page.locator('cjd-hero').getByRole('heading', { level: 1 })).toBeVisible();
       await expectNoHorizontalScroll(page, `/${lang} @ ${width}px`);
+      // SPEC 008 : le menu ouvert (sous 1024 px) ne fait pas non plus défiler la page.
+      if (width < 1024) {
+        await page.locator('header button[aria-controls="site-menu"]').click();
+        await expectNoHorizontalScroll(page, `/${lang} menu ouvert @ ${width}px`);
+      }
     }
   });
 }

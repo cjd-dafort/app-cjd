@@ -70,6 +70,13 @@ async function photoDeTest(page: Page): Promise<Buffer> {
   return Buffer.from(base64, 'base64');
 }
 
+/** Le bloc de l'accroche seul : la page assemblée contient d'autres photos (actions, équipe, partenaires). */
+function blocAccroche(html: string): string {
+  const start = html.indexOf('<cjd-hero');
+  const end = html.indexOf('</cjd-hero>');
+  return start >= 0 && end > start ? html.slice(start, end) : html;
+}
+
 async function htmlDuSite(request: APIRequestContext, path: string): Promise<string> {
   return (await request.get(`${SITE}${path}`)).text();
 }
@@ -126,7 +133,7 @@ test('un administrateur enregistre, prévisualise puis publie l’accroche', asy
     page.getByText('Version de travail enregistrée. Le site n’a pas changé.'),
   ).toBeVisible();
   expect(await htmlDuSite(request, '/fr')).not.toContain(unique);
-  expect(await htmlDuSite(request, '/fr')).not.toContain('<picture'); // la photo n'est pas en ligne non plus
+  expect(blocAccroche(await htmlDuSite(request, '/fr'))).not.toContain('<picture'); // la photo n'est pas en ligne non plus
 
   // Aperçu : la vraie page, avec le bandeau, jamais en cache ni indexée ; sans le jeton, la version publiée.
   const [preview] = await Promise.all([
@@ -185,7 +192,7 @@ test('un administrateur enregistre, prévisualise puis publie l’accroche', asy
   expect(published).toContain('Faire un don');
   expect(published).toContain('href="#donation"');
   expect(published).toContain('id="hero-highlighted-word"');
-  expect(published).toContain('<picture');
+  expect(blocAccroche(published)).toContain('<picture');
   expect(published).toContain(`alt="Les membres du club ${unique}"`);
   expect(await htmlDuSite(request, '/ar')).toContain('alt="أعضاء النادي مع التلاميذ"'); // la description arabe, pas la française
   expect(published).not.toContain('banner-preview');

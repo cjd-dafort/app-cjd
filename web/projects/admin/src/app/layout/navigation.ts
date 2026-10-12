@@ -89,6 +89,14 @@ export const NAV_GROUPS: NavGroup[] = [
         tab: 3,
       },
       {
+        id: 'about',
+        label: 'Qui sommes-nous',
+        route: '/about',
+        icon: 'building',
+        roles: ALL,
+        delivered: true,
+      },
+      {
         id: 'board',
         label: 'Bureau',
         route: '/board',

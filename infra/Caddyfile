@@ -29,6 +29,15 @@
 		}
 		reverse_proxy api:8080
 	}
+	# SPEC 008 : plan du site et consignes d'exploration, générés par l'API (adresses absolues, bilan publié ou non).
+	handle /sitemap.xml {
+		rewrite * /api/public/sitemap.xml
+		reverse_proxy api:8080
+	}
+	handle /robots.txt {
+		rewrite * /api/public/robots.txt
+		reverse_proxy api:8080
+	}
 	handle /api/* {
 		reverse_proxy api:8080
 	}

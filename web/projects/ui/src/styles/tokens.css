@@ -22,7 +22,8 @@
   --color-line-soft: #efece3; /* séparateurs de listes */
   --color-blue-soft: #eaf1fb; /* fond des pastilles d'icônes */
 
-  --font-heading: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-heading:
+    'Bricolage Grotesque', 'Readex Pro', system-ui, sans-serif; /* Readex Pro couvre l'arabe */
   --font-body: 'Readex Pro', system-ui, sans-serif;
 
   --radius-card: 18px;

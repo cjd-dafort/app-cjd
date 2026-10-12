@@ -1,0 +1,83 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { navSections } from '../../pages/home/nav-sections';
+import { verifyAccessibility } from '../../testing/axe';
+import { configureTranslation, render, settle } from '../../testing/render';
+import { SiteHeader } from './site-header';
+
+beforeEach(() => configureTranslation());
+
+const INPUTS = { lang: 'fr', sections: navSections(false), logo: null };
+
+describe('SiteHeader', () => {
+  it('propose la navigation, « Faire un don » et le lien d’évitement', async () => {
+    const { page } = await render(SiteHeader, INPUTS);
+    const hrefs = [...page.querySelectorAll('nav a')].map((a) => a.getAttribute('href'));
+    expect(hrefs).toEqual(
+      expect.arrayContaining(['#findings', '#actions', '#about', '#team', '#contact', '#donation']),
+    );
+    expect(page.querySelector('a[href="#main"]')?.textContent).toContain('Aller au contenu');
+    expect(page.querySelector('header a[href="#donation"]')).not.toBeNull();
+  });
+
+  it('n’a aucun lien vers « Transparence » sans bilan publié', async () => {
+    const { page } = await render(SiteHeader, INPUTS);
+    expect(page.querySelector('a[href="#transparency"]')).toBeNull();
+    const withBalance = await render(SiteHeader, { ...INPUTS, sections: navSections(true) });
+    expect(withBalance.page.querySelector('a[href="#transparency"]')).not.toBeNull();
+  });
+
+  it('ouvre et ferme le menu avec l’état déplié (aria-expanded)', async () => {
+    const { fixture, page } = await render(SiteHeader, INPUTS);
+    const button = page.querySelector('button')!;
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(button.getAttribute('aria-controls')).toBe('site-menu');
+    button.click();
+    await settle(fixture);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(page.querySelector('#site-menu')!.classList.contains('hidden')).toBe(false);
+    expect(button.getAttribute('aria-label')).toBe('Fermer le menu');
+  });
+
+  it('ferme le menu par Échap et rend le focus au bouton', async () => {
+    const { fixture, page } = await render(SiteHeader, INPUTS);
+    document.body.appendChild(page);
+    const button = page.querySelector('button')!;
+    button.click();
+    await settle(fixture);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle(fixture);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(button);
+    page.remove();
+  });
+
+  it('ferme le menu au choix d’un lien et au clic extérieur', async () => {
+    const { fixture, page } = await render(SiteHeader, INPUTS);
+    document.body.appendChild(page);
+    const button = page.querySelector('button')!;
+    button.click();
+    await settle(fixture);
+    (page.querySelector('#site-menu a') as HTMLAnchorElement).click();
+    await settle(fixture);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    button.click();
+    await settle(fixture);
+    document.body.click();
+    await settle(fixture);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    page.remove();
+  });
+
+  it('montre le logo quand il existe, sans lui donner de texte alternatif redondant', async () => {
+    const { page } = await render(SiteHeader, { ...INPUTS, logo: '/media/logo.png' });
+    const logo = page.querySelector('img')!;
+    expect(logo.getAttribute('src')).toBe('/media/logo.png');
+    expect(logo.getAttribute('alt')).toBe('');
+  });
+
+  it('est accessible en français et en arabe (axe)', async () => {
+    await verifyAccessibility((await render(SiteHeader, INPUTS)).page);
+    await verifyAccessibility((await render(SiteHeader, { ...INPUTS, lang: 'ar' }, 'ar')).page);
+  });
+});

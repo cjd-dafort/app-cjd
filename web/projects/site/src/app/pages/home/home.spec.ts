@@ -1,100 +1,64 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Meta } from '@angular/platform-browser';
-import { provideTransloco, TranslocoService } from '@jsverse/transloco';
-import { DISPLAY_EMPTY, HeroDisplay } from '../../hero/hero.models';
-import { FINDINGS_EMPTY, FindingsDisplay } from '../../findings/findings.models';
-import { DictionaryLoader } from '../../transloco-loader';
+import { RESPONSE_INIT } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { DISPLAY_EMPTY } from '../../hero/hero.models';
+import { ApiHealth } from '../../shared/api-health';
+import { SITE_URL } from '../../shared/site-url';
+import { configureTranslation, render } from '../../testing/render';
 import { Home } from './home';
 
-async function wait(fixture: ComponentFixture<unknown>) {
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  fixture.detectChanges();
-  await fixture.whenStable();
-}
+describe('Home (assemblage et maintenance)', () => {
+  const response: ResponseInit = { status: 200, headers: new Headers() };
 
-const PUBLISHED: HeroDisplay = {
-  ...DISPLAY_EMPTY,
-  title: 'Titre publié',
-  intro: 'Introduction publiée',
-  button1: 'Faire un don',
-  button2: 'Devenir bénévole',
-};
+  beforeEach(() =>
+    configureTranslation([
+      { provide: RESPONSE_INIT, useValue: response },
+      { provide: SITE_URL, useValue: 'https://exemple.org' },
+    ]),
+  );
 
-describe('Accueil', () => {
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      imports: [Home],
-      providers: [
-        provideTransloco({
-          config: { availableLangs: ['fr', 'ar'], defaultLang: 'fr', reRenderOnLangChange: true },
-          loader: DictionaryLoader,
-        }),
-      ],
+  it('assemble les sections dans l’ordre de FR-002, le pied de page hors de <main>', async () => {
+    const { page } = await render(Home, { lang: 'fr', hero: DISPLAY_EMPTY });
+    const ids = ['findings', 'actions', 'about', 'team', 'donation', 'partners', 'contact'];
+    const positions = ids.map((id) => {
+      const element = page.querySelector(`#${id}`);
+      expect(element, `#${id}`).not.toBeNull();
+      return Array.from(page.querySelectorAll('*')).indexOf(element!);
     });
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(page.querySelectorAll('main').length).toBe(1);
+    expect(page.querySelector('main footer[class*="bg-gold"]')).toBeNull();
+    expect(page.querySelector('cjd-site-footer')).not.toBeNull();
+    expect(page.querySelector('cjd-maintenance')).toBeNull();
+    expect(response.status).toBe(200);
   });
 
-  async function create(
-    hero: HeroDisplay,
-    language: 'fr' | 'ar' = 'fr',
-    findings: FindingsDisplay = FINDINGS_EMPTY,
-  ) {
-    const transloco = TestBed.inject(TranslocoService);
-    transloco.setActiveLang(language);
-    await new Promise<void>((resolve) => transloco.load(language).subscribe(() => resolve()));
-    const fixture = TestBed.createComponent(Home);
-    fixture.componentRef.setInput('lang', language);
-    fixture.componentRef.setInput('hero', hero);
-    fixture.componentRef.setInput('findings', findings);
-    fixture.detectChanges();
-    await wait(fixture);
-    return fixture.nativeElement as HTMLElement;
-  }
-
-  it('affiche l’accroche en tête de page, sans bandeau, pour la version publiée', async () => {
-    const page = await create(PUBLISHED);
-
-    expect(page.querySelector('cjd-hero h1')?.textContent).toContain('Titre publié');
-    expect(page.querySelector('#banner-preview')).toBeNull();
-    expect(TestBed.inject(Meta).getTag('name="robots"')).toBeNull();
-  });
-
-  it('affiche le bandeau « Aperçu — non publié » et demande de ne pas indexer pour un aperçu', async () => {
-    const page = await create({ ...PUBLISHED, title: 'Titre en préparation', preview: true });
-
-    const banner = page.querySelector('#banner-preview') as HTMLElement;
-    expect(banner.textContent?.trim()).toBe('Aperçu — non publié');
-    expect(banner.getAttribute('role')).toBe('status');
-    expect(page.querySelector('cjd-hero h1')?.textContent).toContain('Titre en préparation');
-    expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex');
-  });
-
-  it('affiche le bandeau en arabe pour un aperçu arabe', async () => {
-    const page = await create({ ...PUBLISHED, preview: true }, 'ar');
-
-    expect(page.querySelector('#banner-preview')?.textContent?.trim()).toBe('معاينة — غير منشورة');
-  });
-
-  it('propose toujours l’autre langue', async () => {
-    const page = await create(PUBLISHED);
-
-    expect(page.querySelector('a[href="/ar"]')).not.toBeNull();
-  });
-
-  it('place le constat sous l’accroche (SPEC 005)', async () => {
-    const page = await create(PUBLISHED, 'fr', { ...FINDINGS_EMPTY, title: 'Le constat' });
-
-    const blocks = Array.from(page.querySelectorAll('main > *')).map((e) =>
-      e.tagName.toLowerCase(),
-    );
-    expect(blocks.indexOf('cjd-findings')).toBe(blocks.indexOf('cjd-hero') + 1);
-    expect(page.querySelector('#findings-title')?.textContent).toContain('Le constat');
-  });
-
-  it('affiche le bandeau d’aperçu quand seul le constat est en aperçu (accroche publiée)', async () => {
-    const page = await create(PUBLISHED, 'fr', { ...FINDINGS_EMPTY, preview: true });
-
+  it('met le lien d’évitement avant tout autre élément focalisable, bannière d’aperçu comprise', async () => {
+    const { page } = await render(Home, { lang: 'fr', hero: { ...DISPLAY_EMPTY, preview: true } });
+    const focusable = page.querySelector('a, button')!;
+    expect(focusable.getAttribute('href')).toBe('#main');
     expect(page.querySelector('#banner-preview')).not.toBeNull();
-    expect(page.querySelector('cjd-hero h1')?.textContent).toContain('Titre publié');
-    expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex');
+    expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
+      'noindex',
+    );
+  });
+
+  it('affiche la page de maintenance en 503 quand ni l’accroche ni les paramètres n’ont pu être lus (FR-014)', async () => {
+    const health = TestBed.inject(ApiHealth);
+    health.markFailed('/api/public/settings');
+    health.markFailed('/api/public/hero');
+
+    const { page } = await render(Home, { lang: 'fr', hero: DISPLAY_EMPTY });
+
+    expect(page.querySelector('cjd-maintenance h1')!.textContent).toContain('Site en maintenance');
+    expect(page.querySelector('cjd-site-header')).toBeNull();
+    expect(response.status).toBe(503);
+    expect(new Headers(response.headers).get('Cache-Control')).toBe('no-store');
+  });
+
+  it('une seule lecture en échec ne déclenche pas la maintenance', async () => {
+    TestBed.inject(ApiHealth).markFailed('/api/public/hero');
+    const { page } = await render(Home, { lang: 'fr', hero: DISPLAY_EMPTY });
+    expect(page.querySelector('cjd-maintenance')).toBeNull();
   });
 });

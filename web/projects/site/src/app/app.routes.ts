@@ -6,6 +6,9 @@ import { actionsResolver } from './actions/actions.resolver';
 import { findingsResolver } from './findings/findings.resolver';
 import { heroResolver } from './hero/hero.resolver';
 import { teamResolver } from './team/team.resolver';
+import { aboutResolver } from './about/about.resolver';
+import { settingsResolver } from './settings/settings.resolver';
+import { transparencyResolver } from './transparency/transparency.resolver';
 import { isLanguage, Language, LanguageService } from './language';
 
 const languageValid: CanMatchFn = (_route, segments: UrlSegment[]) => isLanguage(segments[0]?.path);
@@ -34,6 +37,9 @@ export const routes: Routes = [
       findings: findingsResolver,
       actions: actionsResolver,
       team: teamResolver,
+      settings: settingsResolver,
+      about: aboutResolver,
+      transparency: transparencyResolver,
     },
     loadComponent: () => import('./pages/home/home').then((m) => m.Home),
   },
