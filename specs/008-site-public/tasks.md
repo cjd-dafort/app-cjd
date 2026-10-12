@@ -35,11 +35,11 @@ description: "Tâches de la SPEC 008 — Site public (landing page FR / AR)"
 
 - [ ] T007 [P] [US1] `site-web/app/components/site-header/site-header.ts` : logo (paramètres), navigation (R-14 : constat, actions, qui sommes-nous, équipe, contact), bouton « Faire un don » → `#support`, menu mobile accessible (`aria-expanded`, `aria-controls`, Échap, fermeture au choix d'un lien et au clic extérieur, focus rendu), barre visible à partir de 1024 px, lien d'évitement « Aller au contenu » ; propriétés logiques ; + spec et test axe FR et AR
 - [ ] T008 [P] [US1] `site-web/app/components/site-footer/site-footer.ts` : nom de l'association et récépissé (paramètres, repère si vide), réseaux et WhatsApp renseignés seulement, liens (constat, actions, qui sommes-nous, nous soutenir), copyright de l'année en cours (FR-009) + spec et axe
-- [ ] T009 [US1] Navigation selon les sections présentes : `site-web/app/pages/home/nav-sections.ts` (liste calculée ; « Transparence » seulement si présente — FR-013) + spec ; aucune ancre vers une section absente
-- [ ] T010 [US1] `site-web/app/pages/home/home.ts` : assembler dans l'ordre de FR-002 (en-tête, accroche, constat, actions, `support`, `about`, équipe, partenaires, `contact`, pied de page), ids d'ancre `constat`, `actions`, `apropos`, `equipe`, `soutenir`, `contact`, `scroll-margin-top` pour l'en-tête ; retirer le marqueur « Site en construction » et la clé `home.construction`
+- [ ] T009 [US1] Navigation selon les sections présentes : `site-web/app/pages/home/nav-sections.ts` (liste calculée ; « Transparence » seulement si présente — FR-013) + spec ; aucune ancre vers une section absente ; `site-web/app/transparency/transparency.service.ts` : réponse « absente » tant que la SPEC 015 n'est pas livrée (remplacée par `GET /api/public/transparence?lang=` à ce moment-là) + spec
+- [ ] T010 [US1] `site-web/app/pages/home/home.ts` : assembler dans l'ordre de FR-002 (en-tête, accroche, constat, actions, `about`, équipe, `support` (dons, publics, partenariat), partenaires, `contact`, pied de page), avec les ids d'ancre **en anglais** (ADR-0008) : `findings`, `actions`, `about`, `team`, `support`, `partners`, `contact` (ids existants conservés pour ne pas casser les E2E des SPEC 005 à 007), `scroll-margin-top` pour l'en-tête ; retirer le marqueur « Site en construction » et la clé `home.construction`
 - [ ] T011 [US1] Appliquer `cjdReveal` aux sections et aux éléments listés (missions, fiche, cartes) ; vérifier que `count-up` du constat respecte `prefers-reduced-motion` (SPEC 005) + spec
 - [ ] T012 [US1] `site-web/server.ts` : `Cache-Control: public, max-age=60, stale-while-revalidate=600` sur les pages `/fr` et `/ar` rendues (jamais sur aperçu ni 503 — R-06) ; redirection `/` testée (`Accept-Language: ar-MR,ar;q=0.9` → `/ar`, `fr`, `en`, vide → `/fr`) + `server.spec.ts`
-- [ ] T013 [US1] `web/e2e/site.spec.ts` : ordre des sections, ancres, menu, mobile (390 px) **et** desktop (1440 px), FR et AR ; `widths.spec.ts` : aucun défilement horizontal de 360 à 1920 px sur `/fr` et `/ar` ; aucune requête hors origine ni cookie (FR-007, SC-004)
+- [ ] T013 [US1] `web/e2e/site.spec.ts` : ordre des sections, ancres, menu, mobile (390 px) **et** desktop (1440 px), FR et AR ; `widths.spec.ts` : aucun défilement horizontal de 360 à 1920 px sur `/fr` et `/ar` ; aucune requête hors origine ni cookie (FR-007, SC-004) ; `/de` → page « introuvable » ; `/fr#xyz` s'ouvre en haut sans erreur
 
 ## Phase 4: US2 — Changer de langue (P1)
 
@@ -53,7 +53,7 @@ description: "Tâches de la SPEC 008 — Site public (landing page FR / AR)"
 
 **Test indépendant** : depuis le haut, « Faire un don » mène aux numéros ; « Copier » copie et annonce.
 
-- [ ] T017 [US3] `site-web/app/components/support/support.ts` (`id="soutenir"`) : numéros Bankily et Masrvi via `cjd-donation-number` (existant), nom du bénéficiaire, repère si vide sans bouton ; publics cibles (`cjd-audiences`) et bouton « Proposer un partenariat » (lien fixe `#contact`) ; clés `support.*` FR et AR + spec et axe
+- [ ] T017 [US3] `site-web/app/components/support/support.ts` (`id="support"`) : numéros Bankily et Masrvi via `cjd-donation-number` (existant), nom du bénéficiaire, repère si vide sans bouton ; publics cibles (`cjd-audiences`) et bouton « Proposer un partenariat » (lien fixe `#contact`) ; clés `support.*` FR et AR + spec et axe
 - [ ] T018 [US3] `donation-number` : vérifier « Copié » 2 s avec annonce `aria-live`, échec du presse-papiers (numéro sélectionné, pas de « Copié »), sans JavaScript (numéro en texte sélectionnable) ; compléter spec et E2E (`site.spec.ts` : un geste depuis le haut — SC-002)
 
 ## Phase 6: US4 — Parcourir les actions (P1)
@@ -66,7 +66,7 @@ description: "Tâches de la SPEC 008 — Site public (landing page FR / AR)"
 
 **Test indépendant** : « Écrire sur WhatsApp » ouvre `wa.me` avec un message dans la langue.
 
-- [ ] T020 [P] [US5] `site-web/app/components/contact/whatsapp-link.ts` : fonction pure `whatsappUrl(phone, lang, text)` (R-15 : `https://wa.me/222…?text=` encodé ; vide si téléphone vide) + spec (FR, AR, vide, caractères spéciaux)
+- [ ] T020 [P] [US5] `site-web/app/components/contact/whatsapp-link.ts` : fonction pure `whatsappUrl(phone, lang, text)` (R-15 : `https://wa.me/<numéro avec indicatif>?text=` encodé, l'indicatif étant une constante nommée ; vide si téléphone vide) + spec (FR, AR, vide, caractères spéciaux)
 - [ ] T021 [US5] `site-web/app/components/contact/contact.ts` (`id="contact"`) : téléphone (`display`), second téléphone, e-mail public, siège dans la langue, chacun masqué ou en repère selon SPEC 002 ; bouton WhatsApp ; emplacement `id="contact-form"` sans formulaire inactif ni promesse de réponse (SPEC 009) ; clés `contact.*` (dont le message prérempli FR et AR) + spec et axe
 
 ## Phase 8: US6 — Partager le site (P2)
@@ -91,7 +91,7 @@ description: "Tâches de la SPEC 008 — Site public (landing page FR / AR)"
 - [ ] T032 [P] [US7] Front admin : `admin/pages/about/about.models.ts`, `about.service.ts` (+ specs)
 - [ ] T033 [US7] `admin/pages/about/about-page` : onglets FR/AR (mobile), deux colonnes (desktop), titre, présentation, vision, zone d'action avec compteurs (`ui-counted-field`), missions en `ui-sortable-list` (ajout, retrait avec `bo-confirm-dialog`, 8 au plus), lecture seule pour un éditeur, bandeau « Les changements sont publiés immédiatement », erreurs à côté des champs, 409 « recharger la page », lien « Voir sur le site » ; route `/about`, `navigation.ts` : « Qui sommes-nous » delivered (ADMIN en écriture) ; spec ; **signaler l'absence de planche** (R-08)
 - [ ] T034 [P] [US7] Front site : `site-web/app/about/about.models.ts`, `about.service.ts`, `about.resolver.ts` (repli vide, cache de transfert) + specs ; ajouter le résolveur à la route `:lang`
-- [ ] T035 [US7] `site-web/app/components/about/about.ts` (`id="apropos"`) : titre, présentation, vision (citation), missions, fiche (création mise en forme, siège, récépissé depuis les paramètres ; zone d'action depuis `about`) ; repères pour titre/présentation/vision vides ; champs facultatifs vides masqués ; propriétés logiques ; `cjdReveal` ; clés `about.*` FR et AR + spec et axe
+- [ ] T035 [US7] `site-web/app/components/about/about.ts` (`id="about"`) : titre, présentation, vision (citation), missions, fiche (création mise en forme, siège, récépissé depuis les paramètres ; zone d'action depuis `about`) ; repères pour titre/présentation/vision vides ; champs facultatifs vides masqués ; propriétés logiques ; `cjdReveal` ; clés `about.*` FR et AR + spec et axe
 - [ ] T036 [US7] `web/e2e/about.spec.ts` (mobile et desktop) : modification dans le backoffice puis lecture sur le site FR et AR ; limites ; éditeur en lecture seule ; ajouter la page à `widths.spec.ts`
 
 ## Phase 10: Résilience et maintenance (FR-014)

@@ -148,7 +148,7 @@ Un visiteur lit « Qui sommes-nous » : texte de présentation, vision, missions
 
 **Why this priority**: elle rassure les parents et les partenaires ; ses textes changent rarement, ce qui la place après le parcours principal.
 
-**Independent Test**: modifier la vision FR dans le backoffice ; le site `/fr#apropos` la montre dans la minute.
+**Independent Test**: modifier la vision FR dans le backoffice ; le site `/fr#about` la montre dans la minute.
 
 **Acceptance Scenarios**:
 

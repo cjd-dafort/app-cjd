@@ -68,6 +68,6 @@ défense en profondeur ; `/api/public/about`, `/sitemap.xml`, `/robots.txt` sans
 sur ordinateur, barre de navigation visible sans bouton ; ancre cible avec `scroll-margin-top` (en-tête fixe) ; l'état
 courant (`aria-current`) suit la section visible seulement avec JavaScript.
 
-**R-15 Lien WhatsApp.** Décision : `https://wa.me/<numéro à chiffres, indicatif 222>?text=<message encodé>` ; le message est
+**R-15 Lien WhatsApp.** Décision : `https://wa.me/<indicatif pays + numéro à chiffres>?text=<message encodé>` (indicatif : constante nommée) ; le message est
 une clé de dictionnaire (FR et AR), jamais inventé côté code ; masqué si le téléphone est vide (SPEC 002 FR-010). Le numéro
 affiché vient de `display`, le lien du numéro normalisé.
