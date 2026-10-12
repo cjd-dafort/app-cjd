@@ -64,6 +64,13 @@ management:
         enabled: true
 
 cjd:
+  messages:
+    retention-months: 12        # messages traités conservés 12 mois (SPEC 009, R-07 ; à confirmer par le bureau)
+    rate-max: 3                 # envois par IP et par heure glissante (R-04)
+    rate-window: 1h
+    rate-entries-max: 10000     # taille maximale de la table des compteurs (éviction du plus ancien)
+    duplicate-window: 10m       # même contact et même texte dans cet intervalle : doublon (R-04 bis)
+    copy-retries: 1m,5m,15m     # délais avant chacune des trois relances de la copie e-mail (R-06)
   site-url: ${CJD_SITE_URL:http://localhost:4200}
   admin-url: ${CJD_ADMIN_URL:http://localhost:4300/admin}   # base des liens des e-mails d'authentification
   sender: ${CJD_SENDER:noreply@cjd.example.test}

@@ -21,7 +21,7 @@ paths:
       responses:
         '201': { description: Message reçu (ou refusé en silence), content: { application/json: { schema: { $ref: '#/components/schemas/Received' } } } }
         '303': { description: "Envoi classique : redirection vers le site `/{lang}?contact=sent|error#contact-form`" }
-        '400': { description: Champ invalide, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '422': { description: Champ invalide (un `errors[]` par champ), content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
         '415': { description: Type de contenu non pris en charge }
   /admin/messages:
     get:
@@ -54,7 +54,7 @@ paths:
             schema: { $ref: '#/components/schemas/MessagePatch' }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MessageView' } } } }
-        '400': { description: Champ invalide }
+        '422': { description: Champ invalide }
         '401': { description: Non connecté }
         '403': { description: Rôle insuffisant ou CSRF }
         '404': { description: Introuvable }

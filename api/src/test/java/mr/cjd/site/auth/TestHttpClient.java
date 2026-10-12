@@ -119,6 +119,22 @@ public class TestHttpClient {
                 .POST(HttpRequest.BodyPublishers.ofByteArray(output.toByteArray())));
     }
 
+    /** POST d'un formulaire classique (sans JavaScript), sans session ni jeton : le navigateur ne suit pas la redirection. */
+    public Reply postForm(String path, java.util.Map<String, String> fields) {
+        var body = new StringBuilder();
+        for (var field : fields.entrySet()) {
+            if (body.length() > 0) {
+                body.append('&');
+            }
+            body.append(java.net.URLEncoder.encode(field.getKey(), StandardCharsets.UTF_8))
+                    .append('=')
+                    .append(java.net.URLEncoder.encode(field.getValue(), StandardCharsets.UTF_8));
+        }
+        return send(HttpRequest.newBuilder(URI.create(base + path))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8)));
+    }
+
     /** POST sans jeton CSRF, pour vérifier que l'API le refuse. */
     public Reply postWithoutCsrf(String path, String json) {
         return send(HttpRequest.newBuilder(URI.create(base + path))

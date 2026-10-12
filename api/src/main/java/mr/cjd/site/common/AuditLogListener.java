@@ -19,7 +19,7 @@ class AuditLogListener {
     @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void save(ActivityPerformed activity) {
         jdbc.sql("insert into audit_log (user_id, action, content_type, content_id, label, created_at)"
-                        + " values (:actor, :action, :type, :contentId, :label, :when)")
+                        + " values (cast(:actor as uuid), :action, :type, :contentId, :label, :when)")
                 .param("actor", activity.actor())
                 .param("action", activity.action())
                 .param("type", activity.typeContent())

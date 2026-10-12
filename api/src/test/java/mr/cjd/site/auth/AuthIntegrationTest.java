@@ -65,6 +65,9 @@ public abstract class AuthIntegrationTest {
     private AttemptLimiter limiter;
 
     @Autowired
+    private mr.cjd.site.messages.infra.SlidingWindowLimiter messageLimiter;
+
+    @Autowired
     private org.springframework.cache.CacheManager caches;
 
     @Autowired
@@ -75,6 +78,7 @@ public abstract class AuthIntegrationTest {
     @BeforeEach
     void reset() {
         limiter.reset();
+        messageLimiter.reset();
         mailpit.deleteAll();
         jdbc.update("delete from audit_log");
         jdbc.update("delete from login_token");
@@ -104,6 +108,8 @@ public abstract class AuthIntegrationTest {
         jdbc.update("update about set title_fr = null, title_ar = null, presentation_fr = null, presentation_ar = null,"
                 + " vision_fr = null, vision_ar = null, action_area_fr = null, action_area_ar = null, version = 0,"
                 + " updated_by = null, updated_at = null where id = 1");
+        // SPEC 009 : les messages référencent users (traité par, note) ; ils partent avant les comptes.
+        jdbc.update("delete from message");
         // SPEC 003 : media.televerse_par et updated_by référencent utilisateur.
         jdbc.update("delete from media");
         // La base est remise à zéro hors de l'application : le cache public ne le sait pas, on le vide ici.
