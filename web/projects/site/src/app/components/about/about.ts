@@ -30,14 +30,14 @@ import { PublicSettings, displayOf, placeholderOf, valueOf } from '../../setting
           >
             {{ about().title ?? t('about.placeholder') }}
           </h2>
-          <p class="text-[17px] leading-relaxed text-white/90 rtl:leading-loose">
+          <p class="text-[17px] leading-relaxed text-white rtl:leading-loose">
             {{ about().presentation ?? t('about.placeholder') }}
           </p>
           <blockquote class="border-s-4 border-gold ps-4">
             <p class="text-lg leading-relaxed font-semibold">
               {{ about().vision ?? t('about.placeholder') }}
             </p>
-            <footer class="mt-2 text-sm font-bold text-gold">{{ t('about.vision') }}</footer>
+            <footer class="mt-2 text-sm font-bold text-white">{{ t('about.vision') }}</footer>
           </blockquote>
         </div>
 
@@ -64,26 +64,26 @@ import { PublicSettings, displayOf, placeholderOf, valueOf } from '../../setting
             data-testid="fiche"
           >
             <div>
-              <dt class="text-sm text-white/80">{{ t('about.creation') }}</dt>
+              <dt class="text-sm text-white">{{ t('about.creation') }}</dt>
               <dd class="font-semibold">
                 {{ creation() ?? creationPlaceholder() ?? t('about.placeholder') }}
               </dd>
             </div>
             <div>
-              <dt class="text-sm text-white/80">{{ t('about.headquarters') }}</dt>
+              <dt class="text-sm text-white">{{ t('about.headquarters') }}</dt>
               <dd class="font-semibold">
                 {{ headquarters() ?? headquartersPlaceholder() ?? t('about.placeholder') }}
               </dd>
             </div>
             <div>
-              <dt class="text-sm text-white/80">{{ t('about.receipt') }}</dt>
+              <dt class="text-sm text-white">{{ t('about.receipt') }}</dt>
               <dd class="font-semibold" dir="ltr">
                 {{ receipt() ?? receiptPlaceholder() ?? t('about.placeholder') }}
               </dd>
             </div>
             @if (about().actionArea; as area) {
               <div>
-                <dt class="text-sm text-white/80">{{ t('about.actionArea') }}</dt>
+                <dt class="text-sm text-white">{{ t('about.actionArea') }}</dt>
                 <dd class="font-semibold">{{ area }}</dd>
               </div>
             }

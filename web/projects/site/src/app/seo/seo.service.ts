@@ -35,7 +35,10 @@ export class SeoService {
     }
     this.document.documentElement.lang = language;
 
-    this.set('name', 'description', description);
+    // Sans accroche publiée, la description statique de `index.html` reste en place (jamais de balise absente).
+    if (description) {
+      this.set('name', 'description', description);
+    }
     this.set('property', 'og:type', 'website');
     this.set('property', 'og:title', title || null);
     this.set('property', 'og:description', description);

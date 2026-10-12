@@ -4,6 +4,7 @@ import {
   isMainModule,
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
+import compression from 'compression';
 import express from 'express';
 import { isPreview } from './app/hero/preview-url';
 import { isCacheablePage } from './app/shared/page-cache';
@@ -14,6 +15,12 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
+
+/**
+ * Compression des réponses (SPEC 008, SC-001) : le serveur de rendu est mesuré seul par Lighthouse CI (« mobile 4G lente »)
+ * et peut être déployé sans proxy ; derrière Caddy (`encode zstd gzip`), une réponse déjà encodée n'est pas recompressée.
+ */
+app.use(compression());
 
 /**
  * Example Express Rest API endpoints can be defined here.

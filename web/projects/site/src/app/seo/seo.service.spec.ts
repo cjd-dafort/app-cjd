@@ -40,6 +40,8 @@ function meta(key: string): string | null {
 
 describe('SeoService', () => {
   beforeEach(() => {
+    // Le <head> de jsdom est partagé entre les tests : on repart d'une page sans description statique.
+    document.head.querySelectorAll('meta[name="description"]').forEach((tag) => tag.remove());
     TestBed.configureTestingModule({
       providers: [{ provide: SITE_URL, useValue: 'https://exemple.org' }],
     });
@@ -76,7 +78,7 @@ describe('SeoService', () => {
     TestBed.inject(SeoService).apply('fr', DISPLAY_EMPTY, SETTINGS);
     expect(head().title).toBe('Club des Jeunes de Dafort');
     expect(meta('og:image')).toBeNull();
-    expect(meta('description')).toBeNull();
+    expect(meta('description')).toBeNull(); // la description statique d'index.html n'est pas dans ce test
     expect(meta('twitter:card')).toBe('summary');
   });
 

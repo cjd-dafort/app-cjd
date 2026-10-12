@@ -41,8 +41,8 @@ test('un administrateur modifie « Qui sommes-nous » et le site suit', async ({
   await page.locator('#about-action-area-fr').fill(`Zone ${unique}`);
   await page.locator('#about-mission-add').click();
   await page.locator('#about-mission-add').click();
-  await page.locator('[id^="mission-fr-"]').first().fill(`Mission A ${unique}`);
-  await page.locator('[id^="mission-fr-"]').nth(1).fill(`Mission B ${unique}`);
+  await page.locator('input[id^="mission-fr-"]').first().fill(`Mission A ${unique}`);
+  await page.locator('input[id^="mission-fr-"]').nth(1).fill(`Mission B ${unique}`);
 
   // Un champ trop long est refusé à côté du champ ; rien n'est perdu.
   await page.locator('#about-title-fr').fill('x'.repeat(91));
@@ -56,7 +56,7 @@ test('un administrateur modifie « Qui sommes-nous » et le site suit', async ({
   }
   await page.locator('#about-title-ar').fill(`عنوان ${unique}`);
   await page.locator('#about-vision-ar').fill(`رؤية ${unique}`);
-  await page.locator('[id^="mission-ar-"]').first().fill(`مهمة ${unique}`);
+  await page.locator('input[id^="mission-ar-"]').first().fill(`مهمة ${unique}`);
 
   await page.locator('#about-save').click();
   await expect(page.locator('#about-message')).toContainText('Enregistré');

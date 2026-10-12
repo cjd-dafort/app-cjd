@@ -29,12 +29,7 @@ import { LanguageSwitch } from '../language-switch/language-switch';
         >{{ t('nav.skipToContent') }}</a
       >
       <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 lg:px-8">
-        <a
-          href="#top"
-          class="flex min-h-11 items-center gap-3"
-          [attr.aria-label]="t('nav.home')"
-          (click)="close()"
-        >
+        <a href="#top" class="flex min-h-11 items-center gap-3" (click)="close()">
           @if (logo(); as src) {
             <img
               [src]="src"
@@ -48,6 +43,7 @@ import { LanguageSwitch } from '../language-switch/language-switch';
             <span class="font-heading text-lg font-extrabold">{{ t('nav.brand') }}</span>
             <span class="text-xs text-white/80">{{ t('nav.tagline') }}</span>
           </span>
+          <span class="sr-only"> — {{ t('nav.home') }}</span>
         </a>
 
         <nav
@@ -87,7 +83,7 @@ import { LanguageSwitch } from '../language-switch/language-switch';
             [attr.aria-expanded]="open()"
             aria-controls="site-menu"
             [attr.aria-label]="open() ? t('nav.menuClose') : t('nav.menu')"
-            (click)="open.set(!open())"
+            (click)="toggleMenu()"
           >
             <svg
               aria-hidden="true"
@@ -123,6 +119,20 @@ export class SiteHeader {
 
   protected close(): void {
     this.open.set(false);
+  }
+
+  /**
+   * Ouvre ou ferme le menu. À l'ouverture, le focus passe au premier lien : le menu est avant le bouton dans le DOM,
+   * sans cela Tab quitterait le menu au lieu d'y entrer (WCAG 2.4.3).
+   */
+  protected toggleMenu(): void {
+    const opening = !this.open();
+    this.open.set(opening);
+    if (opening) {
+      setTimeout(() =>
+        this.host.nativeElement.querySelector<HTMLAnchorElement>('#site-menu a')?.focus(),
+      );
+    }
   }
 
   @HostListener('document:keydown.escape')

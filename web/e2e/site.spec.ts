@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { Page, expect, test } from '@playwright/test';
 import { SITE_URL, readSetting, verifyAccessibility, writeSetting } from './support';
 
 /**
@@ -81,7 +81,7 @@ for (const lang of ['fr', 'ar'] as const) {
     }
     expect(tops, 'ordre des sections (FR-002)').toEqual([...tops].sort((a, b) => a - b));
     await expect(page.locator('header')).toBeVisible();
-    await expect(page.locator('footer')).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toBeVisible();
     // Une seule landmark `main`, le pied de page est dehors.
     await expect(page.locator('main')).toHaveCount(1);
 
@@ -108,11 +108,18 @@ for (const lang of ['fr', 'ar'] as const) {
         foreign.push(url);
       }
     });
+    const depositing: string[] = [];
+    page.on('response', async (response) => {
+      if ((await response.headerValue('set-cookie')) !== null) {
+        depositing.push(response.url());
+      }
+    });
     await page.goto(`/${lang}`);
     await page.waitForLoadState('networkidle');
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForLoadState('networkidle');
     expect(foreign, 'requêtes vers un autre domaine').toEqual([]);
+    expect(depositing, 'réponses qui déposent un cookie').toEqual([]);
     expect(await context.cookies(), 'cookies').toEqual([]);
   });
 
@@ -143,29 +150,53 @@ test('le sélecteur de langue conserve la section en cours (US2)', async ({ page
   );
 });
 
+/** Charge `/lang` jusqu'à ce que le prédicat soit vrai : une valeur écrite en base n'apparaît qu'après le cache (30 s). */
+async function reloadUntil(
+  page: Page,
+  path: string,
+  read: () => Promise<boolean>,
+  label: string,
+): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        await page.goto(path);
+        return read();
+      },
+      { message: label, timeout: 80_000, intervals: [2_000, 5_000] },
+    )
+    .toBe(true);
+}
+
+/** Lien « Faire un don » de l'en-tête : au téléphone dans le menu déplié, sur ordinateur dans la barre. */
+async function clickDonation(page: Page): Promise<void> {
+  if (page.viewportSize()!.width < 1024) {
+    await page.locator('header button[aria-controls="site-menu"]').click();
+  }
+  await page.locator('header a[href="#donation"]:visible').first().click();
+}
+
 test('« Faire un don » mène aux numéros et « Copier » les copie (US3)', async ({
   page,
   context,
   browserName,
 }) => {
   test.skip(browserName !== 'chromium', 'permissions du presse-papiers : Chromium seulement');
-  const saved = { bankily: readSetting('donation_bankily'), phone: readSetting('main_phone') };
+  test.setTimeout(150_000);
+  const saved = readSetting('donation_bankily');
   writeSetting('donation_bankily', '22334455');
   try {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.goto('/fr');
-    await page
-      .locator('header a[href="#donation"]')
-      .first()
-      .click({ trial: false })
-      .catch(async () => {
-        await page.locator('header button[aria-controls="site-menu"]').click();
-        await page.locator('header nav a[href="#donation"]').click();
-      });
-    await expect(page).toHaveURL(/#donation$/);
     const row = page.getByTestId('donation-bankily');
+    await reloadUntil(
+      page,
+      '/fr',
+      async () => (await row.innerText()).includes('22 33 44 55'),
+      'numéro de don affiché',
+    );
+    await clickDonation(page);
+    await expect(page).toHaveURL(/#donation$/);
     await expect(row).toBeInViewport();
-    await expect(row).toContainText('22 33 44 55');
     const button = row.getByRole('button');
     await button.click();
     await expect(button).toHaveText('Copié');
@@ -173,28 +204,52 @@ test('« Faire un don » mène aux numéros et « Copier » les copie (US3)', as
     await expect(row.getByRole('status')).toContainText('copié');
     await expect(button).toHaveText('Copier le numéro', { timeout: 4000 }); // retour après 2 s
   } finally {
-    writeSetting('donation_bankily', saved.bankily);
+    writeSetting('donation_bankily', saved);
   }
 });
 
 test('« Écrire sur WhatsApp » prérempli dans la langue de la page (US5)', async ({ page }) => {
+  test.setTimeout(200_000);
   const saved = readSetting('main_phone');
   writeSetting('main_phone', '22334455');
   try {
     for (const lang of ['fr', 'ar'] as const) {
-      await page.goto(`/${lang}`);
       const link = page.locator('#contact-whatsapp');
+      await reloadUntil(page, `/${lang}`, async () => (await link.count()) === 1, 'lien WhatsApp');
       const href = (await link.getAttribute('href'))!;
       expect(href).toContain('https://wa.me/22222334455?text=');
       const message = decodeURIComponent(href.split('?text=')[1]);
-      expect(message).toMatch(lang === 'ar' ? /[\u0600-\u06FF]/ : /Bonjour/);
+      expect(message).toMatch(lang === 'ar' ? /[؀-ۿ]/ : /Bonjour/);
     }
     writeSetting('main_phone', null);
-    await page.goto('/fr');
-    await expect(page.locator('#contact-whatsapp')).toHaveCount(0);
+    await reloadUntil(
+      page,
+      '/fr',
+      async () => (await page.locator('#contact-whatsapp').count()) === 0,
+      'lien WhatsApp masqué sans téléphone',
+    );
   } finally {
     writeSetting('main_phone', saved);
   }
+});
+
+test('« / » redirige selon la langue préférée du navigateur (US1)', async ({ playwright }) => {
+  const cases: [string, string][] = [
+    ['ar-MR,ar;q=0.9,fr;q=0.5', '/ar'],
+    ['fr-FR,fr;q=0.9,ar;q=0.5', '/fr'],
+    ['en-US,en;q=0.9', '/fr'],
+    ['', '/fr'],
+  ];
+  const context = await playwright.request.newContext({ baseURL: SITE_URL });
+  for (const [header, expected] of cases) {
+    const response = await context.get('/', {
+      headers: { 'Accept-Language': header },
+      maxRedirects: 0,
+    });
+    expect(response.status(), header).toBe(302);
+    expect(response.headers()['location'], header).toBe(expected);
+  }
+  await context.dispose();
 });
 
 test('animations réduites : aucun contenu masqué (FR-004)', async ({ page }) => {

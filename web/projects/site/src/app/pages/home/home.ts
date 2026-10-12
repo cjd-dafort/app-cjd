@@ -55,6 +55,7 @@ import { footerSections, navSections } from './nav-sections';
         <cjd-maintenance [whatsapp]="maintenanceWhatsapp()" />
       } @else {
         <span id="top"></span>
+        <cjd-site-header [lang]="lang()" [sections]="sections()" [logo]="logo()" />
         @if (preview()) {
           <div
             role="status"
@@ -64,7 +65,6 @@ import { footerSections, navSections } from './nav-sections';
             {{ t('hero.preview') }}
           </div>
         }
-        <cjd-site-header [lang]="lang()" [sections]="sections()" [logo]="logo()" />
         <!-- Tout le contenu est dans <main> (repère de la page, WCAG 1.3.1 / 2.4.1) ; le pied de page reste en dehors. -->
         <main id="main" tabindex="-1" class="outline-none">
           <cjd-hero [hero]="hero()" />

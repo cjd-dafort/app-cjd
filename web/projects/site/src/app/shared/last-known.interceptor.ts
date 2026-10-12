@@ -1,4 +1,4 @@
-import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformServer } from '@angular/common';
 import { catchError, of, tap, throwError } from 'rxjs';
@@ -72,7 +72,10 @@ export const lastKnownInterceptor: HttpInterceptorFn = (request, next) => {
     }),
     catchError((error) => {
       const hit = memory.get(key);
-      if (hit && Date.now() - hit.at <= LAST_KNOWN_TTL_MS) {
+      // Une réponse 4xx (langue inconnue…) est légitime : seule une panne (réseau, 5xx) justifie l'ancienne version.
+      const outage =
+        !(error instanceof HttpErrorResponse) || error.status === 0 || error.status >= 500;
+      if (outage && hit && Date.now() - hit.at <= LAST_KNOWN_TTL_MS) {
         return of(new HttpResponse({ body: hit.body, status: 200, url: request.url }));
       }
       health.markFailed(request.url.slice(request.url.indexOf('/api/public/')).split('?')[0]);

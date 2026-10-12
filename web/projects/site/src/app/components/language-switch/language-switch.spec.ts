@@ -3,7 +3,10 @@ import { verifyAccessibility } from '../../testing/axe';
 import { configureTranslation, render, settle } from '../../testing/render';
 import { LanguageSwitch } from './language-switch';
 
-beforeEach(() => configureTranslation());
+beforeEach(() => {
+  history.replaceState(null, '', location.pathname); // une ancre laissée par un autre test ne doit pas fuiter
+  configureTranslation();
+});
 
 describe('LanguageSwitch', () => {
   afterEach(() => history.replaceState(null, '', location.pathname));

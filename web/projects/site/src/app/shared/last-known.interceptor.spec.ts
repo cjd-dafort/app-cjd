@@ -43,6 +43,32 @@ describe('lastKnownInterceptor (FR-014)', () => {
     expect(await second).toEqual({ title: 'Accroche' });
   });
 
+  it('ne ressert pas l’ancienne version pour une réponse 4xx légitime', async () => {
+    const { http, controller } = setup('server');
+    const first = firstValueFrom(http.get('/api/public/hero?lang=fr'));
+    controller.expectOne('/api/public/hero?lang=fr').flush({ title: 'Accroche' });
+    await first;
+
+    const second = firstValueFrom(http.get('/api/public/hero?lang=fr'));
+    controller
+      .expectOne('/api/public/hero?lang=fr')
+      .flush({ title: 'Langue inconnue' }, { status: 400, statusText: 'Bad Request' });
+    await expect(second).rejects.toBeTruthy();
+  });
+
+  it('ressert l’ancienne version pour une erreur 5xx', async () => {
+    const { http, controller } = setup('server');
+    const first = firstValueFrom(http.get('/api/public/hero?lang=fr'));
+    controller.expectOne('/api/public/hero?lang=fr').flush({ title: 'Accroche' });
+    await first;
+
+    const second = firstValueFrom(http.get('/api/public/hero?lang=fr'));
+    controller
+      .expectOne('/api/public/hero?lang=fr')
+      .flush('boom', { status: 503, statusText: 'Unavailable' });
+    expect(await second).toEqual({ title: 'Accroche' });
+  });
+
   it('propage l’échec et le note dans ApiHealth quand rien n’est en mémoire', async () => {
     const { http, controller, health } = setup('server');
     const result = firstValueFrom(http.get('/api/public/settings?lang=fr'));
