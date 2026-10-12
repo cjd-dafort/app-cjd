@@ -47,7 +47,10 @@ class AuthorizationsTests extends AuthIntegrationTest {
             "GET /api/admin/partners/{id}",
             "PUT /api/admin/partners/{id}",
             "PUT /api/admin/partners/order",
-            "GET /api/admin/audiences");
+            "GET /api/admin/audiences",
+            // SPEC 008 : les éditeurs lisent « Qui sommes-nous » ; l'écriture leur est refusée
+            // (AboutAuthorizationTests).
+            "GET /api/admin/about");
 
     /** « GET /api/admin/medias/<uuid> » devient « GET /api/admin/medias/{id} » pour la comparer à la liste. */
     private static String model(Route route) {
