@@ -53,7 +53,7 @@ site nouveaux, 1 route publique de plus (`/api/public/about`), 2 de référencem
 | V. Rien d'inventé | ✅ | Aucune donnée de la maquette en migration (13 mai 2025, FA 0100003, missions : exemples) ; repères `[À CONFIRMER]` ; la migration crée l'unique ligne `about` **vide**. |
 | VI. Le bureau garde la main | ✅ | Texte « À propos » modifiable par un administrateur ; publication immédiate décidée (spec, Hypothèses) ; journal d'activité. |
 | VII. Sécurité par défaut | ✅ | Écriture ADMIN au niveau URL + `@PreAuthorize` ; CSRF ; texte brut, caractères de contrôle et bidi refusés ; JSON-LD sérialisé sans interprétation HTML ; `sitemap`/`robots` sans donnée privée ; aucun traceur. |
-| VIII. Simple à exploiter | ✅ | Seule nouvelle variable : l'adresse publique du site (`CJD_PUBLIC_URL`, dérivée de `DOMAINE`) ; Caddy route 2 chemins vers l'API. |
+| VIII. Simple à exploiter | ✅ | Seule nouvelle variable : l'adresse publique du site (`CJD_SITE_URL`, déjà existante) ; Caddy route 2 chemins vers l'API. |
 | IX. Testé avant d'être livré | ✅ | Table scénario → test dans `quickstart.md`. |
 | X. Fidèle aux maquettes | ✅ | Écarts listés (R-08). |
 | Composants répétés | ✅ | Titre de section et carte déjà dans `ui` ; le motif « bouton copier » existe (`donation-number`). Aucun nouveau composant `ui` prévu avant l'implémentation ; revérifier `ui/src/public-api.ts`. |
@@ -84,7 +84,7 @@ api/src/main/java/mr/cjd/site/content/
 └── web/     AboutAdminController, PublicAboutController, dto/ (AboutAdmin, AboutInput)
 api/src/main/java/mr/cjd/site/publicsite/
 ├── SitemapService, SitemapController, RobotsController, TransparencyPresence (port ; défaut : absent, SPEC 015)
-api/src/main/resources/db/migration/V008__about.sql ; application.yml (+ cache about-public, cjd.public-url)
+api/src/main/resources/db/migration/V008__about.sql ; application.yml (+ cache about-public, cjd.site-url)
 api/src/test/java/mr/cjd/site/content/About*Tests.java ; publicsite/Sitemap*Tests.java
 
 web/projects/admin/src/app/pages/about/         about-page, about.service, about.models (+ specs)

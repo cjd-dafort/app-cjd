@@ -49,6 +49,7 @@ describe('BoSidebar', () => {
       'Page d’accueil',
       'Constat et résultats',
       'Actions',
+      'Qui sommes-nous',
       'Bureau',
       'Partenaires',
       'Paramètres du site',
@@ -56,9 +57,9 @@ describe('BoSidebar', () => {
     ]);
   });
 
-  it('un éditeur ne voit que le tableau de bord, les actions, le bureau et les partenaires', async () => {
+  it('un éditeur ne voit que le tableau de bord, les actions, qui sommes-nous, le bureau et les partenaires', async () => {
     const { page } = await create('EDITOR');
-    expect(Array.from(page.querySelectorAll('nav a')).length).toBe(4);
+    expect(Array.from(page.querySelectorAll('nav a')).length).toBe(5);
     expect(page.textContent).not.toContain('Paramètres du site');
   });
 

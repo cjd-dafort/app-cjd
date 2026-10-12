@@ -53,32 +53,44 @@ components:
         vision: { type: [string, 'null'] }
         actionArea: { type: [string, 'null'] }
         missions: { type: array, maxItems: 8, items: { type: string } }
+    BilingualText:
+      type: object
+      properties:
+        fr: { type: [string, 'null'] }
+        ar: { type: [string, 'null'] }
     AboutInput:
       type: object
-      required: [version, missions]
+      required: [version]
+      description: |
+        Champs bilingues `{fr, ar}`. Limites (caractères) : title 90, presentation 400, vision 220, actionArea 80,
+        mission 80 ; 8 missions au plus, `label.fr` obligatoire. Erreurs 422 par champ : `title.fr`, `missions[0].label.fr`…
       properties:
-        version: { type: integer, format: int64 }
-        titleFr: { type: string, maxLength: 90 }
-        titleAr: { type: string, maxLength: 90 }
-        presentationFr: { type: string, maxLength: 400 }
-        presentationAr: { type: string, maxLength: 400 }
-        visionFr: { type: string, maxLength: 220 }
-        visionAr: { type: string, maxLength: 220 }
-        actionAreaFr: { type: string, maxLength: 80 }
-        actionAreaAr: { type: string, maxLength: 80 }
+        version: { type: integer }
+        title: { $ref: '#/components/schemas/BilingualText' }
+        presentation: { $ref: '#/components/schemas/BilingualText' }
+        vision: { $ref: '#/components/schemas/BilingualText' }
+        actionArea: { $ref: '#/components/schemas/BilingualText' }
         missions:
           type: array
           maxItems: 8
           items:
             type: object
-            required: [labelFr]
             properties:
-              labelFr: { type: string, minLength: 1, maxLength: 80 }
-              labelAr: { type: string, maxLength: 80 }
+              label: { $ref: '#/components/schemas/BilingualText' }
     AboutAdmin:
-      allOf:
-        - $ref: '#/components/schemas/AboutInput'
-        - type: object
-          properties:
-            updatedAt: { type: string, format: date-time }
-            updatedBy: { type: string }
+      type: object
+      properties:
+        version: { type: integer }
+        title: { $ref: '#/components/schemas/BilingualText' }
+        presentation: { $ref: '#/components/schemas/BilingualText' }
+        vision: { $ref: '#/components/schemas/BilingualText' }
+        actionArea: { $ref: '#/components/schemas/BilingualText' }
+        missions:
+          type: array
+          items:
+            type: object
+            properties:
+              label: { $ref: '#/components/schemas/BilingualText' }
+        missingArabicFields: { type: integer, description: Champs arabes vides alors que le français est rempli }
+        updatedBy: { type: [string, 'null'] }
+        updatedAt: { type: [string, 'null'], format: date-time }

@@ -39,6 +39,7 @@ describe('NavigationService', () => {
       'home-page',
       'findings',
       'actions',
+      'about',
       'board',
       'partners',
       'settings',
@@ -48,7 +49,13 @@ describe('NavigationService', () => {
 
   it('un éditeur ne voit ni les paramètres, ni les utilisateurs, ni la page d’accueil, ni le constat', () => {
     const { navigation } = create('EDITOR');
-    expect(ids(navigation.sidebarGroups())).toEqual(['dashboard', 'actions', 'board', 'partners']);
+    expect(ids(navigation.sidebarGroups())).toEqual([
+      'dashboard',
+      'actions',
+      'about',
+      'board',
+      'partners',
+    ]);
   });
 
   it('personne de connecté : aucune entrée', () => {
@@ -83,6 +90,7 @@ describe('NavigationService', () => {
     expect(ids(navigation.moreGroups())).toEqual([
       'home-page',
       'findings',
+      'about',
       'board',
       'partners',
       'settings',

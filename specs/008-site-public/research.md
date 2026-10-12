@@ -50,7 +50,7 @@ posée d'emblée ; le rendu serveur contient déjà l'état final (aucun contenu
 
 **R-11 Référencement.** Décision : `SeoService` (Title, description, `og:*`, `twitter:*`, `link rel=canonical` et
 `alternate hreflang` y compris `x-default` → `/fr`) et JSON-LD `NGO` (nom, logo, URL, `sameAs` = réseaux renseignés, adresse
-si le siège est renseigné) ; l'URL absolue vient de `CJD_PUBLIC_URL` (jamais codée). Sans accroche publiée : titre = nom de
+si le siège est renseigné) ; l'URL absolue vient de `CJD_SITE_URL` (jamais codée). Sans accroche publiée : titre = nom de
 l'association seul, ni image ni description (Clarifications).
 
 **R-12 `sitemap.xml` et `robots.txt`.** Décision : générés par l'API (spec technique §9.1), exposés en

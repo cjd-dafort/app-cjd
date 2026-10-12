@@ -19,8 +19,8 @@ description: "Tâches de la SPEC 008 — Site public (landing page FR / AR)"
 
 ## Phase 1: Setup
 
-- [ ] T001 Vérifier `docs/glossary.md` (R-02 : `About`, `AboutMission`, `vision`, `presentation`, `actionArea`) — déjà complété
-- [ ] T002 [P] `api/src/main/resources/application.yml` : cache `about-public` ; propriété `cjd.public-url` (variable `CJD_PUBLIC_URL`) ; l'ajouter à `infra/compose.yml` (dérivée de `DOMAINE`) et à `infra/compose.dev.yml` (`http://localhost:4200`) sans secret
+- [X] T001 Vérifier `docs/glossary.md` (R-02 : `About`, `AboutMission`, `vision`, `presentation`, `actionArea`) — déjà complété
+- [X] T002 [P] `api/src/main/resources/application.yml` : cache `about-public` ; l'adresse publique du site est la propriété **existante** `cjd.site-url` (`CJD_SITE_URL`, déjà dans `infra/compose.yml` et `compose.dev.yml`) : aucune variable nouvelle
 - [ ] T003 [P] Auditer les polices et ressources du site (`site-web/index.html`, `site-web/styles.css`) : aucune ressource ni police d'un domaine tiers (R-07, FR-007) ; sinon auto-héberger les sous-ensembles latin et arabe (`font-display: swap`, précharge de la police des titres) et justifier dans le message de commit
 - [ ] T004 [P] Dictionnaires `site-web/i18n/fr.json` et `ar.json` : squelette des clés `nav.*` (existantes, compléter : `transparency`, `menu`, `menuClose`, `skipToContent`), `support.*`, `about.*`, `contact.*`, `footer.*`, `maintenance.*`, `share.*` (test existant d'égalité des clés FR/AR, sinon l'ajouter)
 
@@ -73,7 +73,7 @@ description: "Tâches de la SPEC 008 — Site public (landing page FR / AR)"
 
 **Test indépendant** : l'aperçu de `/ar` donne titre, description et photo en arabe ; `sitemap.xml` et `robots.txt` répondent.
 
-- [ ] T022 [P] [US6] `site/publicsite/TransparencyPresence.java` (port, implémentation par défaut « absent », SPEC 015) ; `SitemapService` (`/fr`, `/ar` + alternatives, « Transparence » seulement si présente ; URL absolues depuis `cjd.public-url`) + `SitemapServiceTests`
+- [ ] T022 [P] [US6] `site/publicsite/TransparencyPresence.java` (port, implémentation par défaut « absent », SPEC 015) ; `SitemapService` (`/fr`, `/ar` + alternatives, « Transparence » seulement si présente ; URL absolues depuis `cjd.site-url`) + `SitemapServiceTests`
 - [ ] T023 [US6] `SitemapController` (`GET /api/public/sitemap.xml`, `application/xml`) et `RobotsController` (`GET /api/public/robots.txt` : tout autoriser, `Disallow: /api/` et `/admin`, ligne `Sitemap:`) ; sans session ; `Cache-Control` court ; retirer `PingController` s'il n'a plus d'usage (sinon le garder) + `SitemapContractTests` ; `test/` : Modulith verify
 - [ ] T024 [US6] `infra/Caddyfile` : `handle /sitemap.xml` et `handle /robots.txt` → réécriture vers `/api/public/...` puis `reverse_proxy api:8080` ; mettre à jour `infra/CLAUDE.md` si une règle y figure
 - [ ] T025 [US6] `site-web/app/seo/seo.service.ts` (partie partage) : `Title`, description, `og:*`, `twitter:*` (carte `summary_large_image`), image = photo d'accroche ; sans accroche publiée, nom de l'association seul ; aperçu : `robots noindex` (existant) ; `seo.service.spec.ts` (FR, AR, sans accroche)
