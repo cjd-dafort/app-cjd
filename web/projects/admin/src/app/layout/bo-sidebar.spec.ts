@@ -40,7 +40,7 @@ describe('BoSidebar', () => {
     const titles = Array.from(page.querySelectorAll('nav [role=group] > span')).map((s) =>
       s.textContent!.trim(),
     );
-    expect(titles).toEqual(['Contenu du site', 'Réglages']);
+    expect(titles).toEqual(['Contenu du site', 'Échanges', 'Réglages']);
     const labels = Array.from(page.querySelectorAll('nav a')).map((a) =>
       a.textContent!.trim().replace(/\s+/g, ' '),
     );
@@ -52,6 +52,7 @@ describe('BoSidebar', () => {
       'Qui sommes-nous',
       'Bureau',
       'Partenaires',
+      'Messages',
       'Paramètres du site',
       'Utilisateurs',
     ]);
@@ -59,7 +60,7 @@ describe('BoSidebar', () => {
 
   it('un éditeur ne voit que le tableau de bord, les actions, qui sommes-nous, le bureau et les partenaires', async () => {
     const { page } = await create('EDITOR');
-    expect(Array.from(page.querySelectorAll('nav a')).length).toBe(5);
+    expect(Array.from(page.querySelectorAll('nav a')).length).toBe(6);
     expect(page.textContent).not.toContain('Paramètres du site');
   });
 

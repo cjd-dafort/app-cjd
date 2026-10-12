@@ -96,6 +96,21 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/about/about-page').then((m) => m.AboutPage),
       },
       {
+        // Messages du formulaire de contact (SPEC 009) : éditeurs et administrateurs ; suppression et export CSV réservés
+        // aux administrateurs (API). Le détail s'ouvre à côté de la liste (ordinateur) ou à sa place (téléphone).
+        path: 'messages',
+        title: 'Messages · Backoffice C.J.D.',
+        loadComponent: () => import('./pages/messages/messages-page').then((m) => m.MessagesPage),
+        children: [
+          {
+            path: ':id',
+            title: 'Message · Backoffice C.J.D.',
+            loadComponent: () =>
+              import('./pages/messages/message-detail').then((m) => m.MessageDetail),
+          },
+        ],
+      },
+      {
         // Paramètres du site (SPEC 002) : administrateurs seulement ; l'API reste l'autorité.
         path: 'settings',
         title: 'Paramètres · Backoffice C.J.D.',

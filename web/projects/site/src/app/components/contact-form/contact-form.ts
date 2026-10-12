@@ -20,7 +20,7 @@ type State = 'idle' | 'sending' | 'sent' | 'failed';
 
 const ORDER: FieldName[] = ['name', 'contact', 'text'];
 const FIELD_CLASSES =
-  'min-h-[50px] w-full rounded-field border-[1.5px] bg-[#FBFAF6] px-3 text-base text-ink lg:min-h-[52px]';
+  'min-h-[50px] w-full rounded-field border-[1.5px] bg-white px-3 text-base text-ink lg:min-h-[52px]';
 
 /**
  * Formulaire de contact (SPEC 009, US1) : nom, e-mail ou téléphone, « Vous êtes », message. Erreur sous le champ avec
@@ -37,7 +37,7 @@ const FIELD_CLASSES =
       @if (state() === 'sent') {
         <div
           role="status"
-          class="flex flex-col items-start gap-3 rounded-[18px] bg-white px-5 py-7 lg:gap-3.5 lg:rounded-3xl lg:px-8 lg:py-10"
+          class="flex flex-col items-start gap-3 rounded-card bg-white px-5 py-7 lg:gap-3.5 lg:rounded-3xl lg:px-8 lg:py-10"
           data-testid="contact-thanks"
         >
           <span
@@ -81,7 +81,7 @@ const FIELD_CLASSES =
           [formGroup]="form"
           (submit)="submit($event)"
           [attr.aria-busy]="state() === 'sending' ? 'true' : null"
-          class="flex flex-col gap-4 rounded-[18px] bg-white p-4 lg:gap-[18px] lg:rounded-3xl lg:p-8"
+          class="flex flex-col gap-4 rounded-card bg-white p-4 lg:gap-[18px] lg:rounded-3xl lg:p-8"
         >
           <div class="flex flex-col gap-1">
             <h3
@@ -151,7 +151,7 @@ const FIELD_CLASSES =
               id="cf-profile"
               name="profile"
               formControlName="profile"
-              class="min-h-[50px] rounded-field border-[1.5px] border-field bg-[#FBFAF6] px-3 text-base text-ink lg:min-h-[52px]"
+              class="min-h-[50px] rounded-field border-[1.5px] border-field bg-white px-3 text-base text-ink lg:min-h-[52px]"
             >
               @for (profile of profiles; track profile) {
                 <option [value]="profile">{{ t('contactForm.profiles.' + profile) }}</option>
@@ -227,7 +227,7 @@ const FIELD_CLASSES =
           <button
             type="submit"
             [disabled]="state() === 'sending'"
-            class="min-h-[54px] cursor-pointer rounded-[14px] bg-navy px-9 text-base font-semibold text-white disabled:cursor-wait disabled:opacity-80 lg:min-h-14 lg:self-start lg:text-[17px]"
+            class="min-h-[54px] cursor-pointer rounded-field bg-navy px-9 text-base font-semibold text-white disabled:cursor-wait disabled:opacity-80 lg:min-h-14 lg:self-start lg:text-[17px]"
           >
             {{ state() === 'sending' ? t('contactForm.sending') : t('contactForm.send') }}
           </button>

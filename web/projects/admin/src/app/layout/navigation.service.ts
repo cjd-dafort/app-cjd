@@ -1,5 +1,6 @@
 import { Injectable, computed, effect, inject } from '@angular/core';
 import { SessionService } from '../auth/session.service';
+import { MessagesCounter } from '../pages/messages/messages-counter';
 import { SettingsService } from '../pages/settings/settings.service';
 import { NAV_GROUPS, NavItem } from './navigation';
 
@@ -26,12 +27,13 @@ const MORE: NavEntry = {
 
 /**
  * Navigation du backoffice (SPEC 016) : filtre la définition unique de `navigation.ts` par rôle et par écrans livrés,
- * et calcule la pastille « N à compléter » des paramètres (SPEC 002).
+ * et calcule les pastilles : « N à compléter » des paramètres (SPEC 002) et messages non lus (SPEC 009).
  */
 @Injectable({ providedIn: 'root' })
 export class NavigationService {
   private readonly session = inject(SessionService);
   private readonly settings = inject(SettingsService);
+  private readonly messages = inject(MessagesCounter);
 
   constructor() {
     effect(() => {
@@ -39,14 +41,27 @@ export class NavigationService {
         void this.settings.summary();
       }
     });
+    // Pastille « Messages » (SPEC 009) : suivie tant qu'un administrateur ou un éditeur est connecté.
+    effect(() => {
+      const role = this.session.user()?.role;
+      if (role === 'ADMIN' || role === 'EDITOR') {
+        this.messages.start();
+      } else {
+        this.messages.stop();
+      }
+    });
   }
 
-  /** Pastille de chaque entrée (aujourd'hui : « N à compléter » sur les paramètres, pour un administrateur). */
+  /** Pastille de chaque entrée : « N à compléter » sur les paramètres (administrateur), messages non lus. */
   private readonly badges = computed<Record<string, string>>(() => {
     const count = this.settings.fieldsToComplete();
     const result: Record<string, string> = {};
     if (this.session.isAdmin() && count !== null && count > 0) {
       result['settings'] = `${count} à compléter`;
+    }
+    const unread = this.messages.unread();
+    if (unread !== null && unread > 0) {
+      result['messages'] = String(unread);
     }
     return result;
   });
