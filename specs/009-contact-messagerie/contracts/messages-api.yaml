@@ -1,0 +1,156 @@
+openapi: 3.1.0
+info:
+  title: C.J.D. — Messages (SPEC 009)
+  version: 1.0.0
+servers:
+  - url: /api
+paths:
+  /public/messages:
+    post:
+      summary: Envoyer un message (visiteur, sans session ni cookie)
+      description: |
+        Succès, refus anti-spam (champ piège rempli, limite de 3 envois par IP et par heure) : même réponse 201 (JSON) ou
+        303 (formulaire classique). Aucun détail sur le refus n'est révélé.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageInput' }
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/MessageInput' }
+      responses:
+        '201': { description: Message reçu (ou refusé en silence), content: { application/json: { schema: { $ref: '#/components/schemas/Received' } } } }
+        '303': { description: "Envoi classique : redirection vers le site `/{lang}?contact=sent|error#contact-form`" }
+        '400': { description: Champ invalide, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '415': { description: Type de contenu non pris en charge }
+  /admin/messages:
+    get:
+      summary: Liste paginée (ADMIN, EDITOR)
+      parameters:
+        - { name: status, in: query, schema: { enum: [UNREAD, HANDLED] }, description: "UNREAD = NEW ; absent = tous" }
+        - { name: q, in: query, schema: { type: string, maxLength: 80 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MessageList' } } } }
+        '401': { description: Non connecté }
+        '403': { description: Rôle insuffisant (trésorier) }
+  /admin/messages/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Détail ; passe un message NEW à READ (ADMIN, EDITOR)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MessageView' } } } }
+        '401': { description: Non connecté }
+        '403': { description: Rôle insuffisant }
+        '404': { description: Introuvable }
+    patch:
+      summary: Changer le statut et/ou la note interne (ADMIN, EDITOR)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessagePatch' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MessageView' } } } }
+        '400': { description: Champ invalide }
+        '401': { description: Non connecté }
+        '403': { description: Rôle insuffisant ou CSRF }
+        '404': { description: Introuvable }
+    delete:
+      summary: Supprimer (ADMIN)
+      responses:
+        '204': { description: Supprimé }
+        '401': { description: Non connecté }
+        '403': { description: Réservé aux administrateurs }
+        '404': { description: Introuvable }
+  /admin/messages/export.csv:
+    get:
+      summary: Export CSV des messages du filtre (ADMIN)
+      parameters:
+        - { name: status, in: query, schema: { enum: [UNREAD, HANDLED] } }
+        - { name: q, in: query, schema: { type: string, maxLength: 80 } }
+      responses:
+        '200': { description: "text/csv; charset=UTF-8, BOM, séparateur `;`, sans note interne", content: { text/csv: { schema: { type: string } } } }
+        '401': { description: Non connecté }
+        '403': { description: Réservé aux administrateurs }
+  /admin/counters:
+    get:
+      summary: Compteurs du backoffice (ADMIN, EDITOR, TREASURER) ; étendu par la SPEC 011
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [unreadMessages], properties: { unreadMessages: { type: integer, minimum: 0 } } } } } }
+        '401': { description: Non connecté }
+components:
+  schemas:
+    Profile:
+      type: string
+      enum: [PARENT_OR_STUDENT, FUTURE_VOLUNTEER, DONOR, NGO_OR_FUNDER, COMPANY, PUBLIC_INSTITUTION]
+    MessageInput:
+      type: object
+      required: [name, contact, profile, text, language]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 80 }
+        contact: { type: string, maxLength: 254, description: e-mail ou téléphone }
+        profile: { $ref: '#/components/schemas/Profile' }
+        text: { type: string, minLength: 10, maxLength: 2000 }
+        language: { enum: [FR, AR] }
+        website: { type: string, description: "Champ piège : doit rester vide" }
+    Received:
+      type: object
+      required: [received]
+      properties:
+        received: { type: boolean, const: true }
+    MessageSummary:
+      type: object
+      required: [id, name, profile, status, receivedAt, preview]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        profile: { $ref: '#/components/schemas/Profile' }
+        status: { enum: [NEW, READ, HANDLED] }
+        receivedAt: { type: string, format: date-time }
+        preview: { type: string, maxLength: 160 }
+    MessageList:
+      type: object
+      required: [items, page, size, total, counts, recipientConfigured]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/MessageSummary' } }
+        page: { type: integer }
+        size: { type: integer }
+        total: { type: integer }
+        counts: { type: object, required: [all, unread, handled], properties: { all: { type: integer }, unread: { type: integer }, handled: { type: integer } } }
+        recipientConfigured: { type: boolean }
+        recipient: { type: [string, 'null'] }
+        copyFailures: { type: integer, description: "Messages dont la copie e-mail est FAILED ou SKIPPED" }
+    MessageView:
+      type: object
+      required: [id, name, contact, contactType, profile, text, language, status, receivedAt, copyStatus]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        contact: { type: string }
+        contactType: { enum: [EMAIL, PHONE] }
+        profile: { $ref: '#/components/schemas/Profile' }
+        text: { type: string }
+        language: { enum: [FR, AR] }
+        status: { enum: [NEW, READ, HANDLED] }
+        receivedAt: { type: string, format: date-time }
+        handledBy: { type: [string, 'null'] }
+        handledAt: { type: [string, 'null'], format: date-time }
+        note: { type: [string, 'null'], maxLength: 2000 }
+        noteUpdatedBy: { type: [string, 'null'] }
+        noteUpdatedAt: { type: [string, 'null'], format: date-time }
+        copyStatus: { enum: [PENDING, SENT, FAILED, SKIPPED] }
+    MessagePatch:
+      type: object
+      minProperties: 1
+      properties:
+        handled: { type: boolean, description: "true = HANDLED ; false = retour à READ" }
+        note: { type: [string, 'null'], maxLength: 2000 }
+    Problem:
+      type: object
+      properties:
+        title: { type: string }
+        detail: { type: string }
+        errors: { type: array, items: { type: object, properties: { field: { type: string }, message: { type: string } } } }
