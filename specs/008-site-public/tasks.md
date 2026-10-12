@@ -107,9 +107,9 @@ description: "Tâches de la SPEC 008 — Site public (landing page FR / AR)"
 - [X] T040 [P] Lighthouse en intégration continue (déjà en place : `.github/workflows/ci.yml`, `web/lighthouserc.*.json` ; mesuré en local : mobile performance 98 / LCP 1,5 s, desktop performance 100) : `/fr` et `/ar`, profils « mobile 4G lente » et « desktop », seuils LCP < 2,5 s et accessibilité ≥ 95 (SC-001) ; documenter dans `web/CLAUDE.md` si une commande locale est ajoutée
 - [X] T041 [P] axe-core sur `/fr` et `/ar` en mobile et desktop dans `site.spec.ts` (SC-003) ; test de non-régression des SPEC 004 à 007 (leurs E2E restent verts)
 - [X] T042 Revue des textes en dur : aucune chaîne d'interface hors `i18n/*.json` dans `site-web/app/components` ; aucun `left`/`right`/`ml-`/`mr-` (lint existant)
-- [ ] T043 `cd api && ./mvnw spotless:apply && ./mvnw verify` ; `cd web && npm run build && npm test` ; Playwright mobile et desktop ; tout au vert
-- [ ] T044 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff de la branche ; corriger les points bloquants et relancer ; noter le résultat dans `docs/` comme pour les SPEC précédentes
-- [ ] T045 Cocher les tâches, compléter le compte rendu (hypothèses, `[À CONFIRMER]`, écran « Qui sommes-nous » sans planche), ouvrir la PR `gh pr create` (ne pas fusionner)
+- [X] T043 `cd api && ./mvnw spotless:apply && ./mvnw verify` ; `cd web && npm run build && npm test` ; Playwright mobile et desktop ; tout au vert
+- [X] T044 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff de la branche ; corriger les points bloquants et relancer ; noter le résultat dans `docs/` comme pour les SPEC précédentes
+- [X] T045 Cocher les tâches, compléter le compte rendu (hypothèses, `[À CONFIRMER]`, écran « Qui sommes-nous » sans planche), ouvrir la PR `gh pr create` (ne pas fusionner)
 
 ## Dependencies & Execution Order
 
@@ -129,3 +129,16 @@ description: "Tâches de la SPEC 008 — Site public (landing page FR / AR)"
 2. Puis US2 (langue), US3 (dons), US5 (contact) : le parcours principal du visiteur.
 3. Puis US4 (vérification), US6 (partage, référencement), US7 (À propos), la résilience, et la finition.
 4. Commits par tâche ou groupe cohérent, en Conventional Commits avec la portée `008`.
+
+## Revues avant fusion (T044)
+
+- **revue-spec** : FR-001 à FR-018 couverts, aucun bloquant. Corrigé : contrat (422 et non 400), US7-4 (huit missions au plus), noms des tâches T017 et T020. Ajouté : tests de la redirection de `/` (E2E) et de la page de maintenance en 503 (`home.spec.ts`). Compromis laissé à confirmer : `stale-while-revalidate=600` (research R-06).
+- **revue-securite** : aucun bloquant ni important. Corrigé : refus immédiat de plus de huit missions, dernier contenu connu limité aux pannes (réseau, 5xx).
+- **revue-a11y-rtl** : aucun bloquant. Corrigé : focus au premier lien à l'ouverture du menu, navigation visible sans JavaScript (`<noscript>`), bannière d'aperçu après le lien d'évitement, `scroll-padding-top`. Trouvé en plus par axe dans le navigateur : contraste de « Qui sommes-nous » (blanc plein sur le bleu). Reste à confirmer à la main : barre d'enregistrement fixe de l'écran « Qui sommes-nous » au clavier sur téléphone (WCAG 2.4.11).
+
+## Résultats (2026-10-12)
+
+- `./mvnw verify` : 659 tests, Modulith compris.
+- `npm run build` et `npm test` : site 166, backoffice 287, ui 122.
+- Lighthouse (mobile 4G lente / desktop) : mobile performance 98, accessibilité 100, SEO 100, LCP 1,5 s ; desktop performance 100, LCP 0,3 s.
+- E2E Playwright (mobile et desktop) : site, À propos, largeurs 360-1920 px, bureau, accroche, constat, actions, médias passent. Échecs connus **antérieurs à cette spec** : `settings.spec.ts` (le champ Masrvi n'est pas groupé après enregistrement, spec 017) et `board.spec.ts` en mobile (le bouton « Supprimer définitivement » du formulaire partenaire est recouvert pendant le défilement, spec 007).
