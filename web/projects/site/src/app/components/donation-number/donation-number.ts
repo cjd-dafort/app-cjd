@@ -20,7 +20,7 @@ import { PublicValue } from '../../settings/settings.models';
           class="inline-flex min-h-11 min-w-11 items-center rounded-xl border border-field bg-white px-4 font-semibold text-navy"
           (click)="copy(n)"
         >
-          {{ t('donation.copy') }}
+          {{ copied() ? t('donation.copiedButton') : t('donation.copy') }}
         </button>
         <span role="status" class="text-sm text-success empty:hidden">
           @if (copied()) {
@@ -57,7 +57,7 @@ export class DonationNumber {
       await navigator.clipboard.writeText(number);
       this.copied.set(true);
       clearTimeout(this.timer);
-      this.timer = setTimeout(() => this.copied.set(false), 3000);
+      this.timer = setTimeout(() => this.copied.set(false), 2000);
     } catch {
       this.copied.set(false); // presse-papiers refusé : le numéro reste affiché et sélectionnable
     }

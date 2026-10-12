@@ -6,14 +6,22 @@
     "team": "L'équipe",
     "contact": "Contact",
     "donation": "Faire un don",
-    "languageOther": "عربي"
-  },
-  "home": {
-    "construction": "Site en construction — squelette du projet."
+    "languageOther": "عربي",
+    "home": "Accueil du site",
+    "transparency": "Transparence",
+    "menu": "Menu",
+    "menuClose": "Fermer le menu",
+    "skipToContent": "Aller au contenu",
+    "main": "Navigation principale",
+    "languageCurrent": "FR",
+    "languageLabel": "Langue",
+    "brand": "C.J.D.",
+    "tagline": "Soutien scolaire"
   },
   "donation": {
     "copy": "Copier le numéro",
-    "copied": "Numéro copié"
+    "copied": "Numéro copié",
+    "copiedButton": "Copié"
   },
   "image": {
     "descriptionMissing": "[DESCRIPTION À CONFIRMER]"
@@ -47,5 +55,52 @@
   "audiences": {
     "title": "Devenir partenaire",
     "placeholder": "[À CONFIRMER]"
+  },
+  "support": {
+    "title": "Chaque session de soutien est financée par des dons.",
+    "mobileTitle": "Faire un don par mobile",
+    "bankily": "Bankily",
+    "masrvi": "Masrvi",
+    "beneficiary": "Bénéficiaire",
+    "partnership": "Proposer un partenariat",
+    "placeholder": "[À CONFIRMER]"
+  },
+  "about": {
+    "placeholder": "[À CONFIRMER]",
+    "vision": "Notre vision",
+    "missions": "Nos missions",
+    "creation": "Création",
+    "headquarters": "Siège",
+    "receipt": "Récépissé",
+    "actionArea": "Zone d'action"
+  },
+  "contact": {
+    "title": "Parents, bénévoles, partenaires : parlons-en.",
+    "phone": "Téléphone",
+    "secondaryPhone": "Second téléphone",
+    "email": "E-mail",
+    "headquarters": "Siège",
+    "whatsapp": "Écrire sur WhatsApp",
+    "whatsappMessage": "Bonjour, je vous écris depuis le site du club.",
+    "newTab": "(s'ouvre dans un nouvel onglet)",
+    "placeholder": "[À CONFIRMER]"
+  },
+  "footer": {
+    "follow": "Suivez-nous",
+    "links": "Liens du pied de page",
+    "support": "Nous soutenir",
+    "receipt": "Récépissé : {{ value }}",
+    "copyright": "© {{ year }} {{ name }}",
+    "placeholder": "[À CONFIRMER]",
+    "facebook": "Facebook",
+    "linkedin": "LinkedIn",
+    "youtube": "YouTube",
+    "whatsapp": "WhatsApp",
+    "email": "E-mail"
+  },
+  "maintenance": {
+    "title": "Site en maintenance",
+    "text": "Le site est momentanément indisponible. Revenez dans quelques minutes.",
+    "whatsapp": "Nous écrire sur WhatsApp"
   }
 }

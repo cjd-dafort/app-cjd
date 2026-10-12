@@ -1,0 +1,101 @@
+import { DOCUMENT } from '@angular/common';
+import { inject, Injectable } from '@angular/core';
+import { Meta, Title } from '@angular/platform-browser';
+import { HeroDisplay } from '../hero/hero.models';
+import { Language, LANGUAGES, otherLanguage } from '../language';
+import { PublicSettings, valueOf } from '../settings/settings.models';
+import { SITE_URL } from '../shared/site-url';
+import { absolute, organizationJsonLd, serializeJsonLd } from './json-ld';
+
+const OG_LOCALE: Record<Language, string> = { fr: 'fr_FR', ar: 'ar_AR' };
+
+/**
+ * Titre, description, partage (Open Graph, Twitter), URL canonique, `hreflang` et données structurées `NGO`
+ * (SPEC 008, FR-001, FR-005). Le titre est le nom de l'association suivi du titre de l'accroche ; la description est le
+ * texte d'introduction ; l'image est la photo de l'accroche. Sans accroche publiée, seul le nom est utilisé : ni image ni
+ * description inventées (Clarifications). Les balises sont posées dans le HTML du serveur, dans la langue de la page.
+ */
+@Injectable({ providedIn: 'root' })
+export class SeoService {
+  private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
+  private readonly document = inject(DOCUMENT);
+  private readonly siteUrl = inject(SITE_URL);
+
+  apply(language: Language, hero: HeroDisplay, settings: PublicSettings): void {
+    const name = valueOf(settings, 'name');
+    const heroTitle = hero.title;
+    const title = [name, heroTitle].filter((part): part is string => !!part).join(' — ');
+    const description = hero.intro;
+    const image = hero.photo ? absolute(hero.photo.src, this.siteUrl) : null;
+    const canonical = `${this.siteUrl}/${language}`;
+
+    if (title) {
+      this.title.setTitle(title);
+    }
+    this.document.documentElement.lang = language;
+
+    this.set('name', 'description', description);
+    this.set('property', 'og:type', 'website');
+    this.set('property', 'og:title', title || null);
+    this.set('property', 'og:description', description);
+    this.set('property', 'og:url', canonical);
+    this.set('property', 'og:image', image);
+    this.set('property', 'og:locale', OG_LOCALE[language]);
+    this.set('property', 'og:locale:alternate', OG_LOCALE[otherLanguage(language)]);
+    this.set('name', 'twitter:card', image ? 'summary_large_image' : 'summary');
+    this.set('name', 'twitter:title', title || null);
+    this.set('name', 'twitter:description', description);
+    this.set('name', 'twitter:image', image);
+
+    this.links(language);
+    this.jsonLd(organizationJsonLd(settings, language, this.siteUrl));
+  }
+
+  /** Pose ou retire une balise `<meta>` ; une valeur absente retire la balise (jamais de valeur inventée). */
+  private set(attribute: 'name' | 'property', key: string, content: string | null): void {
+    const selector = `${attribute}="${key}"`;
+    if (content) {
+      this.meta.updateTag({ [attribute]: key, content }, selector);
+    } else {
+      this.meta.removeTag(selector);
+    }
+  }
+
+  /** Canonique, alternatives réciproques `fr` et `ar`, et `x-default` vers le français. */
+  private links(language: Language): void {
+    this.clear('link[data-seo]');
+    this.link('canonical', `${this.siteUrl}/${language}`);
+    for (const alternative of LANGUAGES) {
+      this.link('alternate', `${this.siteUrl}/${alternative}`, alternative);
+    }
+    this.link('alternate', `${this.siteUrl}/fr`, 'x-default');
+  }
+
+  private link(rel: string, href: string, hreflang?: string): void {
+    const element = this.document.createElement('link');
+    element.setAttribute('rel', rel);
+    element.setAttribute('href', href);
+    if (hreflang) {
+      element.setAttribute('hreflang', hreflang);
+    }
+    element.setAttribute('data-seo', '');
+    this.document.head.appendChild(element);
+  }
+
+  private jsonLd(data: Record<string, unknown> | null): void {
+    this.clear('script[data-seo]');
+    if (!data) {
+      return;
+    }
+    const script = this.document.createElement('script');
+    script.setAttribute('type', 'application/ld+json');
+    script.setAttribute('data-seo', '');
+    script.textContent = serializeJsonLd(data);
+    this.document.head.appendChild(script);
+  }
+
+  private clear(selector: string): void {
+    this.document.head.querySelectorAll(selector).forEach((element) => element.remove());
+  }
+}

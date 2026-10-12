@@ -6,14 +6,22 @@
     "team": "الفريق",
     "contact": "اتصل بنا",
     "donation": "تبرّع",
-    "languageOther": "Français"
-  },
-  "home": {
-    "construction": "الموقع قيد الإنشاء — هيكل المشروع."
+    "languageOther": "Français",
+    "home": "الصفحة الرئيسية للموقع",
+    "transparency": "الشفافية",
+    "menu": "القائمة",
+    "menuClose": "إغلاق القائمة",
+    "skipToContent": "انتقل إلى المحتوى",
+    "main": "التنقل الرئيسي",
+    "languageCurrent": "عربي",
+    "languageLabel": "اللغة",
+    "brand": "C.J.D.",
+    "tagline": "دعم مدرسي"
   },
   "donation": {
     "copy": "نسخ الرقم",
-    "copied": "تم نسخ الرقم"
+    "copied": "تم نسخ الرقم",
+    "copiedButton": "تم النسخ"
   },
   "image": {
     "descriptionMissing": "[الوصف بانتظار التأكيد]"
@@ -47,5 +55,52 @@
   "audiences": {
     "title": "كن شريكًا",
     "placeholder": "[بانتظار التأكيد]"
+  },
+  "support": {
+    "title": "كل حصة دعم يموّلها المتبرعون.",
+    "mobileTitle": "التبرع عبر الهاتف",
+    "bankily": "Bankily",
+    "masrvi": "Masrvi",
+    "beneficiary": "المستفيد",
+    "partnership": "اقترح شراكة",
+    "placeholder": "[بانتظار التأكيد]"
+  },
+  "about": {
+    "placeholder": "[بانتظار التأكيد]",
+    "vision": "رؤيتنا",
+    "missions": "مهامنا",
+    "creation": "التأسيس",
+    "headquarters": "المقر",
+    "receipt": "وصل التسجيل",
+    "actionArea": "مجال العمل"
+  },
+  "contact": {
+    "title": "أولياء الأمور، متطوعون، شركاء: لنتحدث.",
+    "phone": "الهاتف",
+    "secondaryPhone": "هاتف ثانٍ",
+    "email": "البريد الإلكتروني",
+    "headquarters": "المقر",
+    "whatsapp": "راسلنا عبر واتساب",
+    "whatsappMessage": "السلام عليكم، أراسلكم عبر موقع النادي.",
+    "newTab": "(يُفتح في علامة تبويب جديدة)",
+    "placeholder": "[بانتظار التأكيد]"
+  },
+  "footer": {
+    "follow": "تابعونا",
+    "links": "روابط أسفل الصفحة",
+    "support": "ادعمنا",
+    "receipt": "وصل التسجيل: {{ value }}",
+    "copyright": "© {{ year }} {{ name }}",
+    "placeholder": "[بانتظار التأكيد]",
+    "facebook": "Facebook",
+    "linkedin": "LinkedIn",
+    "youtube": "YouTube",
+    "whatsapp": "WhatsApp",
+    "email": "البريد الإلكتروني"
+  },
+  "maintenance": {
+    "title": "الموقع قيد الصيانة",
+    "text": "الموقع غير متاح مؤقتًا. عد بعد بضع دقائق.",
+    "whatsapp": "راسلنا عبر واتساب"
   }
 }

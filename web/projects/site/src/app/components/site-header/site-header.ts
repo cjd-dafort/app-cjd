@@ -1,0 +1,142 @@
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { Language } from '../../language';
+import { NavSection } from '../../pages/home/nav-sections';
+import { LanguageSwitch } from '../language-switch/language-switch';
+
+/**
+ * En-tête du site (FR-002, FR-009, maquettes `Main`, `Desktop`, `Mobile-AR`, `Desktop-AR`) : lien d'évitement, logo et
+ * nom, navigation, sélecteur de langue et « Faire un don ». Sous 1024 px, la navigation s'ouvre dans un menu (bouton
+ * avec état déplié, fermeture par Échap, au choix d'un lien et au clic extérieur, focus rendu au bouton) ; au-delà, la
+ * barre est toujours visible. Aucune propriété physique : le même gabarit sert le français et l'arabe.
+ */
+@Component({
+  selector: 'cjd-site-header',
+  imports: [TranslocoDirective, LanguageSwitch],
+  template: `
+    <header *transloco="let t" class="sticky top-0 z-30 bg-navy text-white">
+      <a
+        href="#main"
+        class="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-40 focus:rounded-lg focus:bg-gold focus:px-4 focus:py-3 focus:font-bold focus:text-navy"
+        >{{ t('nav.skipToContent') }}</a
+      >
+      <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 lg:px-8">
+        <a
+          href="#top"
+          class="flex min-h-11 items-center gap-3"
+          [attr.aria-label]="t('nav.home')"
+          (click)="close()"
+        >
+          @if (logo(); as src) {
+            <img
+              [src]="src"
+              alt=""
+              width="40"
+              height="40"
+              class="size-10 rounded-lg object-contain"
+            />
+          }
+          <span class="flex flex-col leading-tight">
+            <span class="font-heading text-lg font-extrabold">{{ t('nav.brand') }}</span>
+            <span class="text-xs text-white/80">{{ t('nav.tagline') }}</span>
+          </span>
+        </a>
+
+        <nav
+          id="site-menu"
+          [attr.aria-label]="t('nav.main')"
+          class="absolute inset-x-0 top-16 flex-col gap-1 bg-navy px-4 pt-2 pb-5 shadow-lg lg:static lg:flex lg:flex-row lg:items-center lg:gap-1 lg:bg-transparent lg:p-0 lg:shadow-none"
+          [class.hidden]="!open()"
+          [class.flex]="open()"
+        >
+          @for (section of sections(); track section.id) {
+            <a
+              [href]="'#' + section.id"
+              class="inline-flex min-h-11 items-center rounded-lg px-3 font-medium text-white hover:bg-white/10"
+              (click)="close()"
+              >{{ t(section.labelKey) }}</a
+            >
+          }
+          <a
+            href="#donation"
+            class="mt-2 inline-flex min-h-11 items-center justify-center rounded-xl bg-gold px-5 font-bold text-navy lg:hidden"
+            (click)="close()"
+            >{{ t('nav.donation') }}</a
+          >
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <a
+            href="#donation"
+            class="hidden min-h-11 items-center rounded-xl bg-gold px-5 font-bold text-navy lg:inline-flex"
+            >{{ t('nav.donation') }}</a
+          >
+          <cjd-language-switch [lang]="lang()" />
+          <button
+            #toggle
+            type="button"
+            class="inline-flex size-11 items-center justify-center rounded-lg border border-white/60 lg:hidden"
+            [attr.aria-expanded]="open()"
+            aria-controls="site-menu"
+            [attr.aria-label]="open() ? t('nav.menuClose') : t('nav.menu')"
+            (click)="open.set(!open())"
+          >
+            <svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              @if (open()) {
+                <path d="M6 6l12 12M18 6L6 18" />
+              } @else {
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              }
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+  `,
+})
+export class SiteHeader {
+  readonly lang = input.required<Language>();
+  readonly sections = input.required<NavSection[]>();
+  /** URL du logo (paramètres) ; sans logo, seul le nom s'affiche. */
+  readonly logo = input<string | null>(null);
+
+  protected readonly open = signal(false);
+  private readonly toggle = viewChild<ElementRef<HTMLButtonElement>>('toggle');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  protected close(): void {
+    this.open.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    if (this.open()) {
+      this.close();
+      this.toggle()?.nativeElement.focus();
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  protected onDocumentClick(event: Event): void {
+    if (this.open() && !this.host.nativeElement.contains(event.target as Node)) {
+      this.close();
+    }
+  }
+}

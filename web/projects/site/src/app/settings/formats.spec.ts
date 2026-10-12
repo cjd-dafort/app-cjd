@@ -21,6 +21,14 @@ describe('formats des paramètres', () => {
     expect(linkWhatsApp('22 33 44 55')).toBe('https://wa.me/22222334455');
   });
 
+  it('préremplit le message WhatsApp, encodé, dans la langue de la page', () => {
+    expect(linkWhatsApp('22334455', 'Bonjour & merci')).toBe(
+      'https://wa.me/22222334455?text=Bonjour%20%26%20merci',
+    );
+    expect(linkWhatsApp('22334455', 'السلام عليكم')).toContain('?text=%D8%A7');
+    expect(linkWhatsApp('', 'Bonjour')).toBeNull();
+  });
+
   it('masque le lien WhatsApp quand le téléphone est vide ou incomplet', () => {
     expect(linkWhatsApp(null)).toBeNull();
     expect(linkWhatsApp(undefined)).toBeNull();

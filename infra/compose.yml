@@ -15,6 +15,7 @@ services:
     image: ghcr.io/${GHCR_COMPTE}/cjd-site:${VERSION}
     environment:
       API_INTERNAL_URL: http://api:8080
+      SITE_URL: https://${DOMAINE}   # URL absolues (canonique, hreflang, Open Graph) — SPEC 008
       NG_ALLOWED_HOSTS: ${DOMAINE}
     restart: unless-stopped
 

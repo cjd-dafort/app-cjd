@@ -60,6 +60,23 @@ describe('DonationNumber', () => {
 
     expect(written).toEqual(['22334455']);
     expect(page.querySelector('[role="status"]')!.textContent).toContain('Numéro copié');
+    expect(page.querySelector('button')!.textContent).toContain('Copié');
+  });
+
+  it('revient à « Copier le numéro » après 2 s', async () => {
+    const { fixture, page } = await create({ value: '22334455', display: '22 33 44 55' });
+    vi.useFakeTimers();
+    try {
+      page.querySelector('button')!.click();
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.detectChanges();
+      expect(page.querySelector('button')!.textContent).toContain('Copié');
+      await vi.advanceTimersByTimeAsync(2000);
+      fixture.detectChanges();
+      expect(page.querySelector('button')!.textContent).toContain('Copier le numéro');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('formate lui-même un numéro quand « affichage » est absent', async () => {

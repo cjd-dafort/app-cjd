@@ -6,6 +6,8 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { isPreview } from './app/hero/preview-url';
+import { isCacheablePage } from './app/shared/page-cache';
+import { preferredLanguage } from './app/shared/preferred-language';
 import { join } from 'node:path';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
@@ -29,8 +31,7 @@ const angularApp = new AngularNodeAppEngine();
  * « / » : redirige vers /ar si le navigateur préfère l'arabe, sinon vers /fr (SPEC 008, US1).
  */
 app.get('/', (req, res) => {
-  const preferredArabic = /^ar\b/i.test(req.headers['accept-language'] ?? '');
-  res.redirect(302, preferredArabic ? '/ar' : '/fr');
+  res.redirect(302, `/${preferredLanguage(req.headers['accept-language'])}`);
 });
 
 /**
@@ -60,6 +61,9 @@ app.use((req, res, next) => {
         response.headers.set('X-Robots-Tag', 'noindex');
         // Le jeton est dans l'adresse : il ne doit pas partir dans l'en-tête Referer vers les médias (revue sécurité).
         response.headers.set('Referrer-Policy', 'no-referrer');
+      } else if (isCacheablePage(req.url, response.status, response.headers)) {
+        // Pages /fr et /ar rendues avec succès (SPEC 008, R-06) : une minute de cache, puis revalidation en arrière-plan.
+        response.headers.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600');
       }
       return writeResponseToNodeResponse(response, res);
     })
