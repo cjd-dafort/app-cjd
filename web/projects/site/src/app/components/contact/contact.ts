@@ -1,6 +1,8 @@
 import { Component, computed, input } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { Language } from '../../language';
 import { Reveal } from '../../shared/reveal';
+import { ContactForm } from '../contact-form/contact-form';
 import { linkWhatsApp } from '../../settings/formats';
 import { PublicSettings, displayOf, placeholderOf, valueOf } from '../../settings/settings.models';
 
@@ -8,11 +10,11 @@ import { PublicSettings, displayOf, placeholderOf, valueOf } from '../../setting
  * « Contact » (SPEC 008, US5) : coordonnées des paramètres (téléphone, second téléphone, e-mail, siège dans la langue
  * de la page) et « Écrire sur WhatsApp » vers le téléphone principal, avec un message prérempli dans la langue de la
  * page. Un champ obligatoire vide affiche son repère ; un champ facultatif vide est masqué ; le lien WhatsApp est masqué
- * sans téléphone. L'emplacement `contact-form` est réservé au formulaire de la SPEC 009 : rien n'y est affiché d'ici là.
+ * sans téléphone. Le formulaire de contact (SPEC 009) occupe l'emplacement `contact-form`.
  */
 @Component({
   selector: 'cjd-contact',
-  imports: [TranslocoDirective, Reveal],
+  imports: [TranslocoDirective, Reveal, ContactForm],
   template: `
     <section
       *transloco="let t"
@@ -69,14 +71,18 @@ import { PublicSettings, displayOf, placeholderOf, valueOf } from '../../setting
             >
           }
         </div>
-        <!-- Emplacement du formulaire de contact (SPEC 009) : volontairement vide tant qu'il n'est pas livré. -->
-        <div id="contact-form" class="lg:flex-1 empty:hidden"></div>
+        <!-- Formulaire de contact (SPEC 009) : l'ancre contact-form est celle de la redirection sans JavaScript. -->
+        <div id="contact-form" class="scroll-mt-16 lg:flex-1">
+          <cjd-contact-form [lang]="lang()" [whatsapp]="whatsapp(t('contact.whatsappMessage'))" />
+        </div>
       </div>
     </section>
   `,
 })
 export class Contact {
   readonly settings = input.required<PublicSettings>();
+  /** Langue de la page : enregistrée avec chaque message du formulaire. */
+  readonly lang = input.required<Language>();
 
   protected readonly phone = computed(() => displayOf(this.settings(), 'main_phone'));
   protected readonly secondaryPhone = computed(() => displayOf(this.settings(), 'secondary_phone'));

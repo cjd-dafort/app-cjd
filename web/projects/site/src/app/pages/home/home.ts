@@ -74,7 +74,7 @@ import { footerSections, navSections } from './nav-sections';
           <cjd-team [members]="team().members" />
           <cjd-support [settings]="settings()" [audiences]="team().audiences" />
           <cjd-partners [partners]="team().partners" />
-          <cjd-contact [settings]="settings()" />
+          <cjd-contact [settings]="settings()" [lang]="lang()" />
         </main>
         <cjd-site-footer
           [settings]="settings()"
