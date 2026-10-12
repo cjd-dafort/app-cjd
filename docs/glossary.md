@@ -22,6 +22,9 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Actif / Ancien (membre du bureau) | `ACTIVE` / `FORMER` | |
 | Partenaire | `Partner` | `/api/admin/partners`, table `partner` |
 | Public cible (« Devenir partenaire ») | `Audience` | 4 lignes fixes : `PUBLIC`, `NGO`, `COMPANY`, `INSTITUTION` |
+| Qui sommes-nous (bloc) | `About` | `/api/admin/about`, table `about` ; écran `/about` |
+| Mission (du bloc) | `AboutMission` | table `about_mission` |
+| Vision / Présentation / Zone d'action | `vision` / `presentation` / `actionArea` | |
 | Constat et résultats | `Findings` | `/api/admin/findings`, table `findings` |
 | Texte d'explication (du constat) | `explanation` | |
 | Chiffre de départ | `KeyFigure` | `keyFigures`, colonne `key_figures` |

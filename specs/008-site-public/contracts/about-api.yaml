@@ -1,0 +1,84 @@
+openapi: 3.1.0
+info:
+  title: SPEC 008 — Qui sommes-nous, sitemap, robots
+  version: 1.0.0
+paths:
+  /api/public/about:
+    get:
+      summary: Bloc « Qui sommes-nous » dans une langue (sans session)
+      parameters:
+        - { name: lang, in: query, required: true, schema: { enum: [fr, ar] } }
+      responses:
+        '200':
+          description: Cache-Control public, max-age=30
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AboutDisplay' }
+        '400': { description: Langue absente ou inconnue (message en français) }
+  /api/admin/about:
+    get:
+      summary: Bloc complet FR et AR (ADMIN ou EDITOR)
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/AboutAdmin' } } } }
+        '401': { description: Non connecté }
+        '403': { description: Rôle insuffisant }
+    put:
+      summary: Remplace le bloc et la liste des missions (ADMIN), publication immédiate
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AboutInput' } } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/AboutAdmin' } } } }
+        '400': { description: Champs invalides, une erreur par champ ; rien n'est enregistré }
+        '403': { description: Rôle insuffisant }
+        '409': { description: Version périmée ; indique l'auteur et l'heure de la dernière modification }
+  /api/public/sitemap.xml:
+    get:
+      summary: Plan du site (routé depuis /sitemap.xml)
+      responses:
+        '200': { description: application/xml ; /fr, /ar et alternatives ; « Transparence » seulement si un bilan est publié }
+  /api/public/robots.txt:
+    get:
+      summary: Consignes d'exploration (routé depuis /robots.txt)
+      responses:
+        '200': { description: text/plain ; Disallow /api/ et /admin ; ligne Sitemap }
+components:
+  schemas:
+    AboutDisplay:
+      type: object
+      required: [title, presentation, vision, actionArea, missions]
+      properties:
+        title: { type: [string, 'null'] }
+        presentation: { type: [string, 'null'] }
+        vision: { type: [string, 'null'] }
+        actionArea: { type: [string, 'null'] }
+        missions: { type: array, maxItems: 8, items: { type: string } }
+    AboutInput:
+      type: object
+      required: [version, missions]
+      properties:
+        version: { type: integer, format: int64 }
+        titleFr: { type: string, maxLength: 90 }
+        titleAr: { type: string, maxLength: 90 }
+        presentationFr: { type: string, maxLength: 400 }
+        presentationAr: { type: string, maxLength: 400 }
+        visionFr: { type: string, maxLength: 220 }
+        visionAr: { type: string, maxLength: 220 }
+        actionAreaFr: { type: string, maxLength: 80 }
+        actionAreaAr: { type: string, maxLength: 80 }
+        missions:
+          type: array
+          maxItems: 8
+          items:
+            type: object
+            required: [labelFr]
+            properties:
+              labelFr: { type: string, minLength: 1, maxLength: 80 }
+              labelAr: { type: string, maxLength: 80 }
+    AboutAdmin:
+      allOf:
+        - $ref: '#/components/schemas/AboutInput'
+        - type: object
+          properties:
+            updatedAt: { type: string, format: date-time }
+            updatedBy: { type: string }
