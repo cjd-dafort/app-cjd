@@ -1,4 +1,4 @@
-package mr.cjd.site.content.domain;
+package mr.cjd.site.common;
 
 import java.text.Normalizer;
 import java.util.regex.Pattern;

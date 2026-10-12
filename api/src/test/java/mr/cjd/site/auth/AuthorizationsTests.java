@@ -33,7 +33,21 @@ class AuthorizationsTests extends AuthIntegrationTest {
             "PUT /api/admin/actions/{id}",
             "POST /api/admin/actions/{id}/publish",
             "POST /api/admin/actions/{id}/unpublish",
-            "GET /api/admin/actions/{id}/preview");
+            "GET /api/admin/actions/{id}/preview",
+            // SPEC 007 : les éditeurs gèrent le bureau et les partenaires et lisent les publics ; la suppression et
+            // l'écriture des publics leur sont refusées (TeamAuthorizationTests).
+            "GET /api/admin/board-members",
+            "POST /api/admin/board-members",
+            "GET /api/admin/board-members/{id}",
+            "PUT /api/admin/board-members/{id}",
+            "PUT /api/admin/board-members/{id}/status",
+            "PUT /api/admin/board-members/order",
+            "GET /api/admin/partners",
+            "POST /api/admin/partners",
+            "GET /api/admin/partners/{id}",
+            "PUT /api/admin/partners/{id}",
+            "PUT /api/admin/partners/order",
+            "GET /api/admin/audiences");
 
     /** « GET /api/admin/medias/<uuid> » devient « GET /api/admin/medias/{id} » pour la comparer à la liste. */
     private static String model(Route route) {

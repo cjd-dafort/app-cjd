@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import mr.cjd.site.common.ApiError.FieldError;
 import mr.cjd.site.common.BilingualText;
+import mr.cjd.site.common.InputNormalizer;
 
 /**
  * Règles de saisie et de publication de l'accroche (data-model.md « Règles de validation »). Ces règles protègent le

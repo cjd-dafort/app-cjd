@@ -107,7 +107,7 @@ test('un éditeur crée, publie, réordonne puis dépublie une action', async ({
   const up = row.locator('[id$="-up"]');
   if ((await up.count()) > 0 && (await up.getAttribute('aria-disabled')) !== 'true') {
     await up.click();
-    await expect(page.locator('#actions-announcement')).toContainText('Action déplacée');
+    await expect(page.locator('#actions-announcement')).toContainText('déplacé en position');
   }
   await expectNoHorizontalScroll(page, 'liste des actions');
 

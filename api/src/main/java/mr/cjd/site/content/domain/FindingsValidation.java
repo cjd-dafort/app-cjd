@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import mr.cjd.site.common.ApiError.FieldError;
 import mr.cjd.site.common.BilingualText;
+import mr.cjd.site.common.InputNormalizer;
 
 /**
  * Règles de saisie et de publication du constat (data-model.md « Règles de validation », R-05). L'API est l'autorité :

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import mr.cjd.site.common.ApiError.FieldError;
 import mr.cjd.site.common.BilingualText;
+import mr.cjd.site.common.InputNormalizer;
 
 /**
  * Règles de saisie et de publication d'une action (research.md R-11). L'API est l'autorité : ces règles protègent le

@@ -83,6 +83,13 @@ export const routes: Routes = [
         ],
       },
       {
+        // Bureau et partenaires (SPEC 007) : éditeurs et administrateurs ; suppression et textes « Devenir partenaire »
+        // réservés aux administrateurs (API).
+        path: 'board',
+        title: 'Bureau et partenaires · Backoffice C.J.D.',
+        loadComponent: () => import('./pages/board/board-page').then((m) => m.BoardPage),
+      },
+      {
         // Paramètres du site (SPEC 002) : administrateurs seulement ; l'API reste l'autorité.
         path: 'settings',
         title: 'Paramètres · Backoffice C.J.D.',

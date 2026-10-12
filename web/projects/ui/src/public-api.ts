@@ -13,3 +13,4 @@ export * from './lib/icon/icon';
 export * from './lib/badge/badge';
 export * from './lib/avatar/avatar';
 export * from './lib/segmented-tabs/segmented-tabs';
+export * from './lib/sortable-list/sortable-list';

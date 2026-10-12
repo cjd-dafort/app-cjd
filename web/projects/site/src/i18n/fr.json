@@ -34,5 +34,18 @@
     "yearsLabel": "Année scolaire",
     "placeholder": "[À CONFIRMER]",
     "resultsLabel": "Résultats"
+  },
+  "team": {
+    "title": "L'équipe",
+    "placeholder": "[À CONFIRMER]"
+  },
+  "partners": {
+    "title": "Ils nous accompagnent",
+    "placeholder": "[À CONFIRMER]",
+    "newTab": "s'ouvre dans un nouvel onglet"
+  },
+  "audiences": {
+    "title": "Devenir partenaire",
+    "placeholder": "[À CONFIRMER]"
   }
 }

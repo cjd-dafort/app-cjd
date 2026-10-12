@@ -1,0 +1,413 @@
+package mr.cjd.site.team.domain;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.HashSet;
+import java.util.List;
+import java.util.UUID;
+import mr.cjd.site.auth.api.UserNames;
+import mr.cjd.site.common.ActivityPerformed;
+import mr.cjd.site.common.ApiError;
+import mr.cjd.site.common.ApiError.FieldError;
+import mr.cjd.site.common.Language;
+import mr.cjd.site.media.api.MediaApi;
+import mr.cjd.site.media.api.PublicImage;
+import mr.cjd.site.team.api.TeamApi;
+import mr.cjd.site.team.infra.AudienceRepository;
+import mr.cjd.site.team.infra.BoardMemberRepository;
+import mr.cjd.site.team.infra.PartnerRepository;
+import mr.cjd.site.team.infra.TeamCache;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Bureau, partenaires et publics « Devenir partenaire » (SPEC 007). Tout changement est publié immédiatement (FR-002) :
+ * le cache public est vidé après validation et l'action est journalisée.
+ */
+@Service
+public class TeamService implements TeamApi {
+
+    static final String MEMBER_TYPE = "BOARD_MEMBER";
+    static final String PARTNER_TYPE = "PARTNER";
+    static final String AUDIENCE_TYPE = "AUDIENCE";
+    static final String PORTRAIT_SLOT = "PORTRAIT";
+    static final String LOGO_SLOT = "PARTNER_LOGO";
+
+    /** Saisie d'un membre, déjà nettoyée par {@link #cleanMember}. */
+    public record MemberInput(String name, String roleFr, String roleAr, UUID portraitId) {}
+
+    public record PartnerInput(String name, UUID logoId, String link, boolean visible) {}
+
+    public record AudienceInput(String titleFr, String titleAr, String textFr, String textAr) {}
+
+    private final BoardMemberRepository members;
+    private final PartnerRepository partners;
+    private final AudienceRepository audiences;
+    private final TeamCache cache;
+    private final MediaApi mediaApi;
+    private final UserNames names;
+    private final JdbcClient jdbc;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
+
+    TeamService(
+            BoardMemberRepository members,
+            PartnerRepository partners,
+            AudienceRepository audiences,
+            TeamCache cache,
+            MediaApi mediaApi,
+            UserNames names,
+            JdbcClient jdbc,
+            ApplicationEventPublisher events,
+            Clock clock) {
+        this.members = members;
+        this.partners = partners;
+        this.audiences = audiences;
+        this.cache = cache;
+        this.mediaApi = mediaApi;
+        this.names = names;
+        this.jdbc = jdbc;
+        this.events = events;
+        this.clock = clock;
+    }
+
+    // ---------- Membres du bureau ----------
+
+    @Transactional(readOnly = true)
+    public List<BoardMember> members(BoardMember.Status status) {
+        return members.findByStatusOrderByPositionAsc(status);
+    }
+
+    @Transactional(readOnly = true)
+    public BoardMember member(UUID id) {
+        return members.findById(id).orElseThrow(() -> notFound("Membre introuvable"));
+    }
+
+    @Transactional
+    public BoardMember createMember(String name, String roleFr, String roleAr, UUID portraitId, UUID actor) {
+        var input = cleanMember(name, roleFr, roleAr, portraitId);
+        var member = BoardMember.create(
+                input.name(),
+                input.roleFr(),
+                input.roleAr(),
+                input.portraitId(),
+                members.maxPosition(BoardMember.Status.ACTIVE) + 1,
+                actor,
+                now());
+        var saved = members.saveAndFlush(member);
+        changed(
+                actor,
+                "board-member.created",
+                MEMBER_TYPE,
+                saved.getId(),
+                "Membre « " + saved.getName() + " » : ajouté");
+        return saved;
+    }
+
+    @Transactional
+    public BoardMember editMember(
+            UUID id, int version, String name, String roleFr, String roleAr, UUID portraitId, UUID actor) {
+        var member = member(id);
+        checkVersion(member.getVersion(), version, "board_member", id);
+        var input = cleanMember(name, roleFr, roleAr, portraitId);
+        member.edit(input.name(), input.roleFr(), input.roleAr(), input.portraitId(), actor, now());
+        var saved = flush(() -> members.saveAndFlush(member), "board_member", id);
+        changed(actor, "board-member.edited", MEMBER_TYPE, id, "Membre « " + saved.getName() + " » : modifié");
+        return saved;
+    }
+
+    /** Archive (« Ancien ») ou réactive (« Actif », dernière place) un membre (FR-007). */
+    @Transactional
+    public BoardMember changeMemberStatus(UUID id, int version, BoardMember.Status status, UUID actor) {
+        var member = member(id);
+        checkVersion(member.getVersion(), version, "board_member", id);
+        if (member.getStatus() == status) {
+            return member;
+        }
+        member.changeStatus(status, members.maxPosition(status) + 1, actor, now());
+        var saved = flush(() -> members.saveAndFlush(member), "board_member", id);
+        changed(
+                actor,
+                "board-member.status",
+                MEMBER_TYPE,
+                id,
+                "Membre « " + saved.getName() + " » : "
+                        + (status == BoardMember.Status.FORMER ? "passé en ancien" : "remis actif"));
+        return saved;
+    }
+
+    @Transactional
+    public void deleteMember(UUID id, UUID actor) {
+        var member = member(id);
+        members.delete(member);
+        members.flush();
+        changed(actor, "board-member.deleted", MEMBER_TYPE, id, "Membre « " + member.getName() + " » : supprimé");
+    }
+
+    /** Ordre complet des membres actifs ; refusé si la liste a changé ailleurs (R-06). */
+    @Transactional
+    public void reorderMembers(List<UUID> ids, UUID actor) {
+        jdbc.sql("select id from board_member for update").query(UUID.class).list();
+        var active = members.findByStatusOrderByPositionAsc(BoardMember.Status.ACTIVE);
+        requireSameSet(active.stream().map(BoardMember::getId).toList(), ids);
+        for (int i = 0; i < ids.size(); i++) {
+            int position = i;
+            active.stream()
+                    .filter(m -> m.getId().equals(ids.get(position)))
+                    .findFirst()
+                    .orElseThrow()
+                    .moveTo(position);
+        }
+        members.flush();
+        changed(actor, "board-member.reordered", MEMBER_TYPE, null, "Bureau : ordre modifié");
+    }
+
+    // ---------- Partenaires ----------
+
+    @Transactional(readOnly = true)
+    public List<Partner> partners() {
+        return partners.findAllByOrderByPositionAsc();
+    }
+
+    @Transactional(readOnly = true)
+    public Partner partner(UUID id) {
+        return partners.findById(id).orElseThrow(() -> notFound("Partenaire introuvable"));
+    }
+
+    @Transactional
+    public Partner createPartner(String name, UUID logoId, String link, boolean visible, UUID actor) {
+        var input = cleanPartner(name, logoId, link, visible);
+        var partner = Partner.create(
+                input.name(), input.logoId(), input.link(), input.visible(), partners.maxPosition() + 1, actor, now());
+        var saved = partners.saveAndFlush(partner);
+        changed(
+                actor,
+                "partner.created",
+                PARTNER_TYPE,
+                saved.getId(),
+                "Partenaire « " + saved.getName() + " » : ajouté");
+        return saved;
+    }
+
+    @Transactional
+    public Partner editPartner(
+            UUID id, int version, String name, UUID logoId, String link, boolean visible, UUID actor) {
+        var partner = partner(id);
+        checkVersion(partner.getVersion(), version, "partner", id);
+        var input = cleanPartner(name, logoId, link, visible);
+        partner.edit(input.name(), input.logoId(), input.link(), input.visible(), actor, now());
+        var saved = flush(() -> partners.saveAndFlush(partner), "partner", id);
+        changed(actor, "partner.edited", PARTNER_TYPE, id, "Partenaire « " + saved.getName() + " » : modifié");
+        return saved;
+    }
+
+    @Transactional
+    public void deletePartner(UUID id, UUID actor) {
+        var partner = partner(id);
+        partners.delete(partner);
+        partners.flush();
+        changed(actor, "partner.deleted", PARTNER_TYPE, id, "Partenaire « " + partner.getName() + " » : supprimé");
+    }
+
+    @Transactional
+    public void reorderPartners(List<UUID> ids, UUID actor) {
+        jdbc.sql("select id from partner for update").query(UUID.class).list();
+        var all = partners.findAllByOrderByPositionAsc();
+        requireSameSet(all.stream().map(Partner::getId).toList(), ids);
+        for (int i = 0; i < ids.size(); i++) {
+            int position = i;
+            all.stream()
+                    .filter(p -> p.getId().equals(ids.get(position)))
+                    .findFirst()
+                    .orElseThrow()
+                    .moveTo(position);
+        }
+        partners.flush();
+        changed(actor, "partner.reordered", PARTNER_TYPE, null, "Partenaires : ordre modifié");
+    }
+
+    // ---------- Publics « Devenir partenaire » ----------
+
+    @Transactional(readOnly = true)
+    public List<Audience> audiences() {
+        return audiences.findAllByOrderByPositionAsc();
+    }
+
+    @Transactional
+    public Audience editAudience(String key, int version, AudienceInput raw, UUID actor) {
+        var audience = audiences.findById(key).orElseThrow(() -> notFound("Public introuvable"));
+        checkVersion(audience.getVersion(), version, "audience", key);
+        var errors = new TeamValidation.Errors();
+        var titleFr = TeamValidation.text("title.fr", raw.titleFr(), TeamValidation.TITLE_MAX, errors);
+        var titleAr = TeamValidation.text("title.ar", raw.titleAr(), TeamValidation.TITLE_MAX, errors);
+        var textFr = TeamValidation.text("text.fr", raw.textFr(), TeamValidation.TEXT_MAX, errors);
+        var textAr = TeamValidation.text("text.ar", raw.textAr(), TeamValidation.TEXT_MAX, errors);
+        errors.raise();
+        audience.edit(titleFr, titleAr, textFr, textAr, actor, now());
+        var saved = flush(() -> audiences.saveAndFlush(audience), "audience", key);
+        events.publishEvent(new TeamChanged());
+        events.publishEvent(new ActivityPerformed(
+                actor, "audience.edited", AUDIENCE_TYPE, key, "Public « " + key + " » : texte modifié", now()));
+        return saved;
+    }
+
+    // ---------- Affichage public ----------
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TeamApi.MemberView> team(Language language) {
+        return cache.read(
+                "team-" + language.code(),
+                () -> members.findByStatusOrderByPositionAsc(BoardMember.Status.ACTIVE).stream()
+                        .map(m -> new TeamApi.MemberView(
+                                m.getId(),
+                                m.getName(),
+                                language == Language.AR ? m.getRoleAr() : m.getRoleFr(),
+                                image(m.getPortraitId(), language)))
+                        .toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TeamApi.PartnerView> visiblePartners() {
+        return cache.read(
+                "partners",
+                () -> partners.findByVisibleTrueOrderByPositionAsc().stream()
+                        .map(p -> new TeamApi.PartnerView(
+                                p.getId(), p.getName(), image(p.getLogoId(), Language.FR), p.getLink()))
+                        .toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TeamApi.AudienceView> audiences(Language language) {
+        return cache.read(
+                "audiences-" + language.code(),
+                () -> audiences.findAllByOrderByPositionAsc().stream()
+                        .map(a -> new TeamApi.AudienceView(
+                                a.getKey(),
+                                language == Language.AR ? a.getTitleAr() : a.getTitleFr(),
+                                language == Language.AR ? a.getTextAr() : a.getTextFr()))
+                        .toList());
+    }
+
+    // ---------- Utilitaires ----------
+
+    /** Nom du dernier auteur d'une modification, pour l'écran (jamais l'adresse e-mail). */
+    public String authorName(UUID id) {
+        return id == null ? null : names.names(List.of(id)).get(id);
+    }
+
+    public PublicImage thumbnail(UUID mediaId) {
+        return image(mediaId, Language.FR);
+    }
+
+    private MemberInput cleanMember(String name, String roleFr, String roleAr, UUID portraitId) {
+        var errors = new TeamValidation.Errors();
+        var cleanName =
+                TeamValidation.required("name", name, TeamValidation.NAME_MAX, TeamValidation.NAME_REQUIRED, errors);
+        var cleanRoleFr = TeamValidation.required(
+                "role.fr", roleFr, TeamValidation.ROLE_MAX, TeamValidation.ROLE_REQUIRED, errors);
+        var cleanRoleAr = TeamValidation.text("role.ar", roleAr, TeamValidation.ROLE_MAX, errors);
+        errors.addAll(verifyMedia(
+                "portraitId", portraitId, PORTRAIT_SLOT, "Portrait inconnu", "Ce média n'est pas un portrait"));
+        errors.raise();
+        return new MemberInput(cleanName, cleanRoleFr, cleanRoleAr, portraitId);
+    }
+
+    private PartnerInput cleanPartner(String name, UUID logoId, String link, boolean visible) {
+        var errors = new TeamValidation.Errors();
+        var cleanName =
+                TeamValidation.required("name", name, TeamValidation.NAME_MAX, TeamValidation.NAME_REQUIRED, errors);
+        var cleanLink = TeamValidation.link("link", link, errors);
+        if (logoId == null) {
+            errors.add("logoId", TeamValidation.LOGO_REQUIRED);
+        } else {
+            errors.addAll(verifyMedia(
+                    "logoId", logoId, LOGO_SLOT, "Logo inconnu", "Ce média n'est pas un logo de partenaire"));
+        }
+        errors.raise();
+        return new PartnerInput(cleanName, logoId, cleanLink, visible);
+    }
+
+    private List<FieldError> verifyMedia(String field, UUID mediaId, String slot, String unknown, String wrong) {
+        if (mediaId == null) {
+            return List.of();
+        }
+        var actual = mediaApi.slotOf(mediaId);
+        if (actual.isEmpty()) {
+            return List.of(new FieldError(field, unknown));
+        }
+        return slot.equals(actual.get()) ? List.of() : List.of(new FieldError(field, wrong));
+    }
+
+    /** L'image prête à afficher, ou {@code null} sans média ou s'il a disparu (jamais d'image cassée). */
+    private PublicImage image(UUID mediaId, Language language) {
+        if (mediaId == null || mediaApi.slotOf(mediaId).isEmpty()) {
+            return null;
+        }
+        return mediaApi.image(mediaId, language);
+    }
+
+    private void changed(UUID actor, String action, String type, UUID id, String label) {
+        events.publishEvent(new TeamChanged());
+        events.publishEvent(new ActivityPerformed(actor, action, type, id == null ? "-" : id.toString(), label, now()));
+    }
+
+    private static void requireSameSet(List<UUID> expected, List<UUID> ids) {
+        if (ids.size() != expected.size() || !new HashSet<>(expected).equals(new HashSet<>(ids))) {
+            throw new ApiError(HttpStatus.CONFLICT, "Liste périmée", "La liste a changé. Rechargez la page.");
+        }
+    }
+
+    private void checkVersion(int actual, int expected, String table, Object id) {
+        if (actual != expected) {
+            throw conflict(table, id);
+        }
+    }
+
+    private <T> T flush(java.util.function.Supplier<T> save, String table, Object id) {
+        try {
+            return save.get();
+        } catch (OptimisticLockingFailureException e) {
+            throw conflict(table, id);
+        }
+    }
+
+    /** 409 avec l'auteur et l'heure de la dernière modification, relus <b>en base</b> (l'entité peut être périmée). */
+    private ApiError conflict(String table, Object id) {
+        var column = table.equals("audience") ? "key" : "id";
+        var param = table.equals("audience") ? id : (Object) id;
+        var line = jdbc.sql("select updated_by, updated_at from " + table + " where " + column + " = :id")
+                .param("id", param)
+                .query((rs, n) -> new Object[] {rs.getObject("updated_by", UUID.class), rs.getTimestamp("updated_at")})
+                .optional();
+        if (line.isEmpty()) {
+            return notFound("Élément introuvable");
+        }
+        var author = (UUID) line.get()[0];
+        var name = author == null ? null : names.names(List.of(author)).get(author);
+        var when = line.get()[1] == null
+                ? null
+                : ((java.sql.Timestamp) line.get()[1]).toInstant().toString();
+        return new ApiError(
+                        HttpStatus.CONFLICT,
+                        "Conflit de version",
+                        "Un autre utilisateur a modifié cet élément. Rechargez-le.")
+                .with("updatedBy", name)
+                .with("updatedAt", when);
+    }
+
+    private static ApiError notFound(String title) {
+        return new ApiError(HttpStatus.NOT_FOUND, title, "Cet élément n'existe pas ou a été supprimé.");
+    }
+
+    private Instant now() {
+        return clock.instant().truncatedTo(ChronoUnit.MICROS);
+    }
+}

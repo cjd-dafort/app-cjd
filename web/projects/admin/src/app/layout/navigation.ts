@@ -94,7 +94,7 @@ export const NAV_GROUPS: NavGroup[] = [
         route: '/board',
         icon: 'users',
         roles: ALL,
-        delivered: false,
+        delivered: true,
       },
       {
         id: 'partners',
@@ -103,7 +103,7 @@ export const NAV_GROUPS: NavGroup[] = [
         fragment: 'partners',
         icon: 'building',
         roles: ALL,
-        delivered: false,
+        delivered: true,
       },
     ],
   },
