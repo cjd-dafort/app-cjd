@@ -77,9 +77,9 @@ paths:
         '403': { description: Réservé aux administrateurs }
   /admin/counters:
     get:
-      summary: Compteurs du backoffice (ADMIN, EDITOR, TREASURER) ; étendu par la SPEC 011
+      summary: Compteurs du backoffice (tout compte connecté ; `unreadMessages` réservé à ADMIN et EDITOR) ; étendu par la SPEC 011
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: object, required: [unreadMessages], properties: { unreadMessages: { type: integer, minimum: 0 } } } } } }
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { unreadMessages: { type: integer, minimum: 0, description: absent pour le trésorier } } } } } }
         '401': { description: Non connecté }
 components:
   schemas:

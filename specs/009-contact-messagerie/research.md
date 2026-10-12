@@ -36,6 +36,11 @@ journal `WARN` « message refusé (limite) » avec l'IP tronquée au /24 (IPv4) 
 Instance unique : compteurs perdus au redémarrage (accepté). **Alternatives** : Bucket4j (refill glouton, pas une fenêtre
 glissante exacte) ; table en base (écriture par requête publique).
 
+## R-04 bis — Doublons
+**Décision** : avant l'enregistrement, `MessageService.receive` cherche un message de même `contact` et de même `text`
+(après normalisation) reçu depuis moins de 10 minutes (`cjd.messages.duplicate-window`). S'il existe : réponse de succès,
+rien d'enregistré ni d'envoyé, journal `INFO` sans contenu. L'envoi compte dans la limite par IP (R-04).
+
 ## R-05 — Minimisation et journalisation
 **Décision** : l'IP n'est jamais stockée avec le message ; les journaux applicatifs ne contiennent ni nom, ni contact,
 ni texte (seulement l'identifiant et le résultat). Journal d'activité (`ActivityPerformed`) : création n'en émet pas

@@ -137,7 +137,7 @@ Les données personnelles ne sont pas gardées au-delà du nécessaire.
 - **Message de plus de 2 000 caractères** : refusé, avec un compteur de caractères visible pendant la saisie ; moins de 10 caractères refusé aussi ; nom de moins de 2 ou plus de 80 caractères refusé.
 - **Espaces seuls** : un champ qui ne contient que des espaces est considéré comme vide.
 - **Caractères de contrôle ou d'inversion du sens d'écriture** dans un champ : refusés (même règle que SPEC 008 FR-017).
-- **Double envoi** (double clic, bouton « Envoi… ») : un seul message est enregistré.
+- **Double envoi** (double clic, bouton « Envoi… », rechargement après envoi) : un seul message est enregistré. Côté serveur, un message de même contact et de même texte reçu dans les 10 minutes qui suivent un message identique est traité comme un doublon : le visiteur voit « Merci », rien n'est enregistré ni envoyé.
 - **Échec de la copie e-mail** : le message est quand même enregistré ; trois nouveaux essais automatiques ; l'échec définitif est visible dans le backoffice.
 - **JavaScript désactivé** : le formulaire reste lisible et son envoi fonctionne par une soumission classique, avec le même écran « Merci » ou les mêmes erreurs. Les compteurs et l'état « Envoi… » sont des améliorations.
 - **API indisponible à l'envoi** : le texte saisi est conservé ; le message d'échec propose WhatsApp.
