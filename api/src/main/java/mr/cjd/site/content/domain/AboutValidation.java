@@ -45,7 +45,8 @@ public final class AboutValidation {
         var missions = new ArrayList<AboutContent.Mission>();
         var rawMissions = raw.missions() == null ? List.<RawMission>of() : raw.missions();
         if (rawMissions.size() > MISSIONS_COUNT_MAX) {
-            errors.add(new FieldError("missions", MISSIONS_COUNT_MAX + " missions au maximum"));
+            // Refus immédiat : on ne nettoie pas des milliers de libellés pour finir par tout refuser.
+            throw invalid(List.of(new FieldError("missions", MISSIONS_COUNT_MAX + " missions au maximum")));
         }
         for (int i = 0; i < rawMissions.size(); i++) {
             var mission = rawMissions.get(i);
@@ -67,14 +68,18 @@ public final class AboutValidation {
                 text("actionArea.ar", raw.actionAreaAr(), ACTION_AREA_MAX, errors),
                 List.copyOf(missions));
         if (!errors.isEmpty()) {
-            throw new ApiError(
-                    HttpStatus.UNPROCESSABLE_CONTENT,
-                    "Saisie invalide",
-                    "Certains champs sont invalides ; rien n'a été enregistré.",
-                    null,
-                    List.copyOf(errors));
+            throw invalid(errors);
         }
         return content;
+    }
+
+    private static ApiError invalid(List<FieldError> errors) {
+        return new ApiError(
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                "Saisie invalide",
+                "Certains champs sont invalides ; rien n'a été enregistré.",
+                null,
+                List.copyOf(errors));
     }
 
     private static boolean hasError(List<FieldError> errors, String field) {

@@ -29,7 +29,7 @@ paths:
         content: { application/json: { schema: { $ref: '#/components/schemas/AboutInput' } } }
       responses:
         '200': { content: { application/json: { schema: { $ref: '#/components/schemas/AboutAdmin' } } } }
-        '400': { description: Champs invalides, une erreur par champ ; rien n'est enregistré }
+        '422': { description: Champs invalides, une erreur par champ ; rien n'est enregistré }
         '403': { description: Rôle insuffisant }
         '409': { description: Version périmée ; indique l'auteur et l'heure de la dernière modification }
   /api/public/sitemap.xml:

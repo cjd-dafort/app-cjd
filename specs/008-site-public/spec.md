@@ -155,7 +155,7 @@ Un visiteur lit « Qui sommes-nous » : texte de présentation, vision, missions
 1. **Given** la section « Qui sommes-nous » publiée, **When** elle s'affiche, **Then** elle montre un titre, un texte de présentation, la vision, la liste des missions et la fiche (création, siège, récépissé, zone d'action).
 2. **Given** l'écran « Qui sommes-nous » du backoffice (administrateur), **When** je modifie le titre, le texte, la vision, les missions ou la zone d'action, en FR et AR, et que j'enregistre, **Then** le site reflète le changement dans la minute.
 3. **Given** un éditeur (non administrateur), **When** il ouvre l'écran, **Then** les textes sont visibles en lecture seule.
-4. **Given** les missions, **When** j'en ajoute, retire ou réordonne, **Then** la liste du site suit ; aucune limite métier, l'affichage est prévu pour huit missions au plus.
+4. **Given** les missions, **When** j'en ajoute, retire ou réordonne, **Then** la liste du site suit ; huit missions au plus (au-delà, l'enregistrement est refusé).
 5. **Given** la création, le siège et le récépissé, **Then** ils proviennent des paramètres (SPEC 002) et ne sont pas ressaisis ici ; la zone d'action est un texte FR / AR de cet écran.
 6. **Given** un champ vide dans la langue affichée, **Then** un repère provisoire apparaît pour les champs obligatoires (titre, texte, vision), et les champs facultatifs vides (zone d'action, mission sans traduction AR) sont masqués, jamais remplacés par l'autre langue.
 

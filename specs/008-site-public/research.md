@@ -25,12 +25,13 @@ l'API échoue. Si aucune page n'a pu être construite (ni réponse ni mémoire p
 composant « Site en maintenance » avec le statut 503 (`Retry-After: 60`, `Cache-Control: no-store`) ; le lien WhatsApp
 n'apparaît que si le téléphone est en mémoire. Alternative écartée : cache disque ou Redis (exploitation plus lourde).
 
-**R-06 Cache des pages.** Décision : le serveur ajoute `Cache-Control: public, max-age=60, stale-while-revalidate=600` aux
+**R-06 Cache des pages.** _(Compromis à confirmer : `stale-while-revalidate=600` vient de plan-input ; il peut faire voir une page vieille de plus d'une minute dans un navigateur avant la revalidation. Aucun cache partagé n'existe en V1 (Caddy ne met rien en cache). Réduire à 60 si le bureau veut la garantie stricte de FR-015.)_ Décision : le serveur ajoute `Cache-Control: public, max-age=60, stale-while-revalidate=600` aux
 pages `/fr` et `/ar` rendues avec succès (jamais aux aperçus, déjà `private, no-store`, ni au 503). Raison : plan-input ;
 cohérent avec « visible en moins de 60 s ».
 
-**R-07 Polices.** Décision : auto-hébergées (sous-ensembles latin et arabe), `font-display: swap`, précharge de la police
-des titres seulement. État à vérifier au début de l'implémentation : si des polices sont encore chargées depuis un
+**R-07 Polices.** Décision : auto-hébergées (sous-ensembles latin et arabe), `font-display: swap`. La précharge de la police
+des titres, prévue par plan-input, a été **retirée** : mesurée avec Lighthouse « mobile 4G lente », elle faisait passer le LCP
+de 3,0 à 3,3 s (41 ko de plus en concurrence avec le CSS). État à vérifier au début de l'implémentation : si des polices sont encore chargées depuis un
 domaine tiers, c'est un défaut à corriger ici (FR-007, SC-004).
 
 **R-08 Écarts maquette.** (a) Écran d'administration « Qui sommes-nous » : pas de planche → composé comme « Bureau » (deux
@@ -71,3 +72,13 @@ courant (`aria-current`) suit la section visible seulement avec JavaScript.
 **R-15 Lien WhatsApp.** Décision : `https://wa.me/<indicatif pays + numéro à chiffres>?text=<message encodé>` (indicatif : constante nommée) ; le message est
 une clé de dictionnaire (FR et AR), jamais inventé côté code ; masqué si le téléphone est vide (SPEC 002 FR-010). Le numéro
 affiché vient de `display`, le lien du numéro normalisé.
+
+**R-16 Cache de transfert et adresse de l'API.** Décision : côté serveur, `ApiBaseBackend` (sous tous les intercepteurs)
+remplace l'origine des appels `/api/…` par `API_INTERNAL_URL`. Le cache de transfert d'Angular voit donc la même adresse
+relative des deux côtés et le navigateur ne refait aucun appel. Constat de mesure : avec une adresse absolue côté serveur,
+les clés différaient (8 appels en double, LCP mobile 3,3 s au lieu de 2,4 s). `HTTP_TRANSFER_CACHE_ORIGIN_MAP` n'est pas
+utilisable ici : Angular ignore une origine de correspondance vide. L'adresse interne n'apparaît pas non plus dans le HTML.
+
+**R-17 Compression.** Décision : le serveur de rendu compresse ses réponses (`compression`). Lighthouse CI mesure ce
+serveur seul : sans compression, 624 ko (JS 314 ko) et LCP mobile 3,0 à 3,3 s ; avec, 286 ko et 1,5 s. Derrière Caddy
+(`encode zstd gzip`), une réponse déjà encodée n'est pas recompressée.

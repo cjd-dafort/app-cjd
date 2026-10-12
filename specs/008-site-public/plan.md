@@ -21,7 +21,9 @@ tierce. Décisions : [research.md](research.md).
 **Language/Version**: Java 25 (API) ; TypeScript 6, Angular 22 SSR (front)
 
 **Primary Dependencies**: Spring Boot 4.1 (Web MVC, Security, Data JPA, Validation, Modulith, Flyway, Caffeine) ;
-Angular 22 (`@angular/ssr`, Express), Reactive Forms typés, Tailwind CSS 4, Transloco. **Aucune dépendance ajoutée.**
+Angular 22 (`@angular/ssr`, Express), Reactive Forms typés, Tailwind CSS 4, Transloco. **Une dépendance ajoutée** (serveur de
+rendu seulement, aucun octet côté navigateur) : `compression` 1.8 (licence MIT, mainteneurs d'Express, déjà présente en
+dépendance transitive) + `@types/compression` ; justification : R-17.
 
 **Storage**: PostgreSQL 18 — tables `about`, `about_mission` ; migration `V008__about.sql`
 
