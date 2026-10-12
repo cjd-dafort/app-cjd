@@ -128,6 +128,7 @@
                     <span class="flex items-baseline justify-between gap-2">
                       <span
                         data-name
+                        dir="auto"
                         class="truncate text-[15px]"
                         [class]="isNew(item) ? 'font-bold' : 'font-medium'"
                         >{{ item.name }}</span
@@ -145,7 +146,7 @@
                         <ui-badge tone="success">Traité</ui-badge>
                       }
                     </span>
-                    <span class="line-clamp-2 text-sm leading-snug text-gray">{{
+                    <span dir="auto" class="line-clamp-2 text-sm leading-snug text-gray">{{
                       item.preview
                     }}</span>
                   </span>

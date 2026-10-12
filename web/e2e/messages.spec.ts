@@ -201,6 +201,33 @@ test('un éditeur traite un message : Nouveau, Lu, WhatsApp, note, Traité', asy
   await expect(page.locator('a', { hasText: name })).toHaveCount(0);
 });
 
+test('sans JavaScript, le formulaire s’envoie quand même, sans aucun cookie', async ({
+  browser,
+  request,
+}) => {
+  const name = `E2E Sans script ${randomUUID().slice(0, 6)}`;
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: isDesktop() ? 1440 : 390, height: 844 },
+    extraHTTPHeaders: { 'X-Forwarded-For': ipFake() },
+  });
+  const page = await context.newPage();
+  await page.goto(`${SITE_URL}/fr`);
+  await page.locator('#cf-name').fill(name);
+  await page.locator('#cf-contact').fill('sans-script@exemple.test');
+  await page.locator('#cf-text').fill('Bonjour, ce message est envoyé sans JavaScript.');
+  await page.locator('#contact-form button[type="submit"]').click();
+
+  await expect(page).toHaveURL(/\/fr\?contact=sent/);
+  await expect(page.getByTestId('contact-thanks')).toContainText(
+    'Merci, votre message est envoyé.',
+  );
+  await waitForMail(request, RECIPIENT, name);
+  // Aucun cookie déposé par le site ni par l'envoi (FR-015, SC-005).
+  expect(await context.cookies()).toEqual([]);
+  await context.close();
+});
+
 test('un message dont le contact est un e-mail se répond par e-mail', async ({ page, request }) => {
   const name = `E2E Partenaire ${randomUUID().slice(0, 6)}`;
   await deposit(request, name, 'partenaire@exemple.test', 'FR');

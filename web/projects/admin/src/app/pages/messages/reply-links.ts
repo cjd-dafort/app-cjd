@@ -32,7 +32,7 @@ export function mailtoLink(message: Replyable, association: string): string | nu
   const subject =
     message.language === 'AR' ? `رسالتك إلى ${association}` : `Votre message à ${association}`;
   return (
-    `mailto:${message.contact}?subject=${encodeURIComponent(subject)}` +
+    `mailto:${message.contact.replace(/[%?&,;]/g, encodeURIComponent)}?subject=${encodeURIComponent(subject)}` +
     `&body=${encodeURIComponent(greeting(message, association))}`
   );
 }

@@ -207,7 +207,7 @@ describe('ContactForm', () => {
 
     const button = page.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     expect(button.textContent!.trim()).toBe('Envoi…');
-    expect(button.disabled).toBe(true);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
     expect(page.querySelector('form')!.getAttribute('aria-busy')).toBe('true');
     expect(send).toHaveBeenCalledTimes(1);
   });

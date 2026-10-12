@@ -154,7 +154,6 @@ describe('MessageDetail (détail d’un message)', () => {
     await open();
     const button = q<HTMLButtonElement>('#message-handled-mobile');
     expect(button.textContent!.trim()).toBe('Marquer comme traité');
-    expect(button.getAttribute('aria-pressed')).toBe('false');
     button.click();
     await wait(fixture);
     const patch = http.expectOne({ method: 'PATCH', url: '/api/admin/messages/m1' });
@@ -169,7 +168,6 @@ describe('MessageDetail (détail d’un message)', () => {
     http.match('/api/admin/counters').forEach((r) => r.flush({ unreadMessages: 0 }));
 
     expect(q('#message-handled-mobile').textContent!.trim()).toBe('Traité · annuler');
-    expect(q('#message-handled-mobile').getAttribute('aria-pressed')).toBe('true');
     expect(root().textContent).toContain('Traité par');
 
     q<HTMLButtonElement>('#message-handled-mobile').click();

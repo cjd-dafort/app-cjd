@@ -73,6 +73,9 @@ class MessageValidationTests {
         assertThat(fieldsInError(valid("123"))).containsExactly("contact");
         assertThat(fieldsInError(valid("a@b"))).containsExactly("contact");
         assertThat(fieldsInError(valid("a@@b.test"))).containsExactly("contact");
+        assertThat(fieldsInError(valid("x,boss@cjd.mr"))).containsExactly("contact");
+        assertThat(fieldsInError(valid("a?cc=x@b.mr"))).containsExactly("contact");
+        assertThat(fieldsInError(valid("\"a\"@b.mr"))).containsExactly("contact");
         assertThat(fieldsInError(valid("+1234567890123456"))).containsExactly("contact");
     }
 

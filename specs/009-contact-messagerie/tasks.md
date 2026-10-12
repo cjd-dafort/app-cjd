@@ -87,8 +87,8 @@ description: "Tâches de la SPEC 009 — Formulaire de contact et messagerie"
 - [X] T033 [P] axe-core sur `/fr#contact` et `/ar#contact` (formulaire, erreurs, « Merci », échec) et sur `/messages`, liste et détail, mobile et desktop (SC-005) ; aucun `left`/`right`/`ml-`/`mr-` ; aucun texte en dur dans `site-web/app/components/contact-form`
 - [X] T034 [P] Lighthouse en intégration continue (`/fr` et `/ar`, mobile 4G lente et desktop) : LCP < 2,5 s, accessibilité ≥ 95 avec le formulaire hydraté à l'interaction (constitution III)
 - [X] T035 `cd api && ./mvnw spotless:apply && ./mvnw verify` ; `cd web && npm run build && npm test` ; Playwright mobile et desktop ; tout au vert ; corriger jusqu'au vert
-- [ ] T036 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff de la branche ; corriger les points bloquants et relancer ; noter le résultat dans ce fichier comme pour les SPEC précédentes
-- [ ] T037 Cocher les tâches, compléter le compte rendu (hypothèses : conservation 12 mois, délai `[DÉLAI À CONFIRMER]`, formule arabe à relire, repli sans JavaScript sans détail de champ), ouvrir la PR `gh pr create` (ne pas fusionner)
+- [X] T036 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff de la branche ; corriger les points bloquants et relancer ; noter le résultat dans ce fichier comme pour les SPEC précédentes
+- [X] T037 Cocher les tâches, compléter le compte rendu (hypothèses : conservation 12 mois, délai `[DÉLAI À CONFIRMER]`, formule arabe à relire, repli sans JavaScript sans détail de champ), ouvrir la PR `gh pr create` (ne pas fusionner)
 
 ## Dependencies & Execution Order
 
@@ -110,3 +110,16 @@ description: "Tâches de la SPEC 009 — Formulaire de contact et messagerie"
 2. Puis US3 (copie e-mail) et US2 (traitement) : le parcours P1 complet.
 3. Puis US4 (recherche, export) et US5 (suppression, purge), puis la finition.
 4. Commits par tâche ou groupe cohérent, en Conventional Commits avec la portée `009`.
+
+## Revues avant fusion (T036)
+
+- **revue-spec** : aucun écart de comportement bloquant. Corrigé : glossaire (`READ`, copie e-mail, profils, types de contact), E2E sans JavaScript et sans cookie, note sur le repli dégradé, `inputmode`.
+- **revue-securite** : aucun bloquant. Corrigé : clé IPv6 en /64 et plafond global de 100 envois par heure, adresse e-mail restreinte (liste d'adresses et paramètres de `mailto:` impossibles) et contact encodé dans `mailto:`, corps limité à 16 Ko (Caddy et formulaire Tomcat). Conservé tel que la spec le demande : refus silencieux au-delà de la limite (risque du partage d'adresse IP expliqué dans plan.md).
+- **revue-a11y-rtl** : aucun bloquant. Corrigé : `dir="auto"` sur les textes des visiteurs, plus de `aria-pressed` avec un libellé qui change, `aria-required` et `novalidate`, `dir="auto"` du champ contact, `aria-disabled` pendant l'envoi.
+
+## Résultats (2026-10-12)
+
+- `./mvnw verify` : 729 tests, Modulith compris (un test de la SPEC 006, `ActionOrderTests`, a échoué une fois par délai d'attente de Mailpit et passe à la relance).
+- `npm run build` et `npm test` : site 191, backoffice 330, ui 122.
+- Lighthouse (mobile 4G lente / desktop) : LCP 0,3 à 0,5 s, performance 100, accessibilité 100 sur `/fr` et `/ar`.
+- E2E Playwright (mobile et desktop) : messagerie 12 parcours verts (axe, aucun cookie, sans JavaScript) ; suite complète 110 verts. Échecs **antérieurs à cette spec** : `settings.spec` (champ Masrvi, connu depuis la SPEC 008) et `board.spec` en mobile (le bouton « Enregistrer » du formulaire des partenaires, SPEC 007, recouvre « Supprimer »).

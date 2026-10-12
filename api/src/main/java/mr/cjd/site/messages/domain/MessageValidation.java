@@ -29,7 +29,7 @@ public final class MessageValidation {
     public static final String REQUIRED = "Ce champ est obligatoire";
     public static final String FORBIDDEN = "Ce texte contient des caractères interdits";
 
-    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+$");
+    private static final Pattern EMAIL = Pattern.compile("^[A-Za-z0-9._%+\\-]+@[A-Za-z0-9\\-]+(\\.[A-Za-z0-9\\-]+)+$");
     private static final Pattern PHONE_CHARACTERS = Pattern.compile("[ .\\-()\\u00A0]");
     private static final Pattern LOCAL_PHONE = Pattern.compile("^\\d{8}$");
     private static final Pattern INTERNATIONAL_PHONE = Pattern.compile("^\\+\\d{8,15}$");

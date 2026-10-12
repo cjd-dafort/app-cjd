@@ -130,6 +130,13 @@ Aucune.
 - **Pas de résumé d'erreurs** : l'erreur est sous chaque champ et le focus va au premier champ fautif (US1.2) ; le résumé
   `role="alert"` du plan n'ajoutait rien et doublait les annonces des lecteurs d'écran. Seul l'échec d'envoi est une alerte.
 - **Saisie invalide = 422** (convention du projet : `AboutValidation`), et non 400 comme l'indiquait le premier contrat.
+- **Repli sans JavaScript dégradé** (R-01) : en cas de saisie invalide, le visiteur est ramené au formulaire avec un message
+  général d'échec et le lien WhatsApp, sans le détail du champ ni son texte ; l'envoi valide est complet. Les contrôles
+  d'attributs HTML étant désactivés (`novalidate`), seul le serveur valide dans ce mode.
+- **Limite par IP silencieuse** (spec, cas limites) : conservée telle quelle. Risque à connaître du bureau : les opérateurs
+  mobiles partagent une même adresse publique entre de nombreux abonnés (CGNAT) ; un seuil trop bas peut faire perdre un
+  message légitime sans que le visiteur le sache. Seuil : 3 par heure et par IP (/64 en IPv6), plafond global de 100 par
+  heure ; à relever si le journal du serveur montre des refus. Le journal ne contient ni contenu ni adresse complète.
 - **Rôle trésorier** : il n'existe pas encore en base (SPEC 013) ; `MessageAuthorizations` n'ouvre qu'à ADMIN et EDITOR,
   donc il sera refusé sans changement ; le test 403 « trésorier » sera ajouté avec le rôle.
 - **UUID** : `UUID.randomUUID()` comme les autres modules (la consigne UUID v7 de `api/CLAUDE.md` n'est pas appliquée ailleurs).

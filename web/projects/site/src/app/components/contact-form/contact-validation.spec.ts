@@ -11,7 +11,16 @@ describe('contactKind', () => {
   });
 
   it('refuse tout le reste', () => {
-    for (const value of ['pas un contact', '123', 'a@b', 'a@@b.test', '+1234567890123456', '']) {
+    for (const value of [
+      'pas un contact',
+      '123',
+      'a@b',
+      'a@@b.test',
+      'x,boss@cjd.mr',
+      'a?cc=x@b.mr',
+      '+1234567890123456',
+      '',
+    ]) {
       expect(contactKind(value)).toBeNull();
     }
   });

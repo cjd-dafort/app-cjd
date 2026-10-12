@@ -36,7 +36,7 @@ class SlidingWindowLimiterTests {
     }
 
     private final Hand clock = new Hand();
-    private final SlidingWindowLimiter limiter = new SlidingWindowLimiter(clock, 3, Duration.ofHours(1), 100);
+    private final SlidingWindowLimiter limiter = new SlidingWindowLimiter(clock, 3, 100, Duration.ofHours(1), 100);
 
     @Test
     void fourthSendInTheHourIsRefused() {
@@ -68,13 +68,34 @@ class SlidingWindowLimiterTests {
     }
 
     @Test
+    void ipv6AddressesOfTheSameSlash64ShareTheirLimit() {
+        for (int i = 0; i < 3; i++) {
+            assertThat(limiter.tryAcquire("2001:db8:1:2:aaaa:bbbb:cccc:" + i)).isTrue();
+        }
+
+        assertThat(limiter.tryAcquire("2001:db8:1:2:ffff:ffff:ffff:ffff")).isFalse();
+        assertThat(limiter.tryAcquire("2001:db8:1:3::1")).isTrue();
+    }
+
+    @Test
+    void globalCeilingStopsAllAddresses() {
+        var small = new SlidingWindowLimiter(clock, 3, 4, Duration.ofHours(1), 100);
+        for (int i = 0; i < 4; i++) {
+            assertThat(small.tryAcquire("10.0.0." + i)).isTrue();
+        }
+
+        assertThat(small.tryAcquire("10.0.0.99")).isFalse();
+    }
+
+    @Test
     void tableIsBoundedByEvictingTheLeastRecentlyUsed() {
-        var small = new SlidingWindowLimiter(clock, 1, Duration.ofHours(1), 2);
+        var small = new SlidingWindowLimiter(clock, 1, 100, Duration.ofHours(1), 4);
         small.tryAcquire("a");
         small.tryAcquire("b");
-        small.tryAcquire("c"); // évince « a »
+        small.tryAcquire("c");
+        small.tryAcquire("d"); // la table (4 entrées, dont le compteur global) évince « a »
 
         assertThat(small.tryAcquire("a")).isTrue();
-        assertThat(small.tryAcquire("c")).isFalse();
+        assertThat(small.tryAcquire("d")).isFalse();
     }
 }

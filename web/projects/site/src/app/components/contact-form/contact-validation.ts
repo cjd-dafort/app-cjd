@@ -5,7 +5,7 @@ export const NAME_MAX = 80;
 export const TEXT_MIN = 10;
 export const TEXT_MAX = 2000;
 
-const EMAIL = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/;
+const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 
 /** Longueur telle que l'API la compte : NFC, espaces de bord retirés, points de code. */
 export function lengthOf(text: string): number {

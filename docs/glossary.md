@@ -53,7 +53,10 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Trésorier | `TREASURER` |
 | Brouillon | `DRAFT` |
 | Publié | `PUBLISHED` |
-| Nouveau / Traité (message) | `NEW` / `HANDLED` |
+| Nouveau / Lu / Traité (message) | `NEW` / `READ` / `HANDLED` |
+| Type de contact (e-mail / téléphone) | `EMAIL` / `PHONE` (`ContactType`) |
+| Profil « Vous êtes » : parent ou élève, futur bénévole, donateur, ONG ou bailleur de fonds, entreprise, institution publique | `PARENT_OR_STUDENT`, `FUTURE_VOLUNTEER`, `DONOR`, `NGO_OR_FUNDER`, `COMPANY`, `PUBLIC_INSTITUTION` (`Profile`) |
+| Copie e-mail (à envoyer / envoyée / échec / non tentée) | `PENDING` / `SENT` / `FAILED` / `SKIPPED` (`CopyStatus`) |
 
 ## Technique
 

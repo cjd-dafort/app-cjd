@@ -42,7 +42,7 @@
       <div class="flex items-center gap-3">
         <ui-avatar [initials]="initials()" [name]="m.name" [size]="44" tone="soft" />
         <div class="flex flex-col gap-1">
-          <h2 id="message-title" class="text-[17px] font-semibold text-ink lg:text-xl">
+          <h2 id="message-title" dir="auto" class="text-[17px] font-semibold text-ink lg:text-xl">
             {{ m.name }}
           </h2>
           <span class="flex flex-wrap items-center gap-1.5">
@@ -58,7 +58,6 @@
       <button
         id="message-handled-desktop"
         type="button"
-        [attr.aria-pressed]="handled()"
         [disabled]="busy()"
         class="hidden min-h-11 cursor-pointer items-center rounded-field border-[1.5px] px-4 text-[15px] font-semibold lg:flex"
         [class]="
@@ -73,7 +72,7 @@
     <p id="message-received" class="text-[13px] text-gray">{{ received() }}</p>
 
     <div class="flex flex-col gap-3 rounded-card border border-line bg-white p-4 lg:p-5">
-      <p id="message-text" class="text-base leading-[1.7] whitespace-pre-line text-ink">
+      <p id="message-text" dir="auto" class="text-base leading-[1.7] whitespace-pre-line text-ink">
         {{ m.text }}
       </p>
       <dl class="grid gap-2.5 border-t border-line-soft pt-3.5 lg:grid-cols-2">
@@ -86,7 +85,7 @@
         <div class="flex flex-col-reverse gap-0.5">
           <dt class="text-[13px] text-gray">Langue du site</dt>
           <dd class="text-[15px] text-ink">
-            {{ languageLabels[m.language] === 'arabe' ? 'Arabe' : 'Français' }}
+            {{ m.language === 'AR' ? 'Arabe' : 'Français' }}
           </dd>
         </div>
         @if (m.handledBy) {
@@ -168,6 +167,7 @@
       >
       <textarea
         id="message-note"
+        dir="auto"
         rows="3"
         class="rounded-field border-[1.5px] bg-white px-3.5 py-3 text-base leading-normal text-ink"
         [class]="noteTooLong() ? 'border-error' : 'border-field'"
@@ -215,7 +215,6 @@
     <button
       id="message-handled-mobile"
       type="button"
-      [attr.aria-pressed]="handled()"
       [disabled]="busy()"
       class="min-h-[52px] w-full cursor-pointer rounded-field border-[1.5px] text-[15.5px] font-bold lg:hidden"
       [class]="

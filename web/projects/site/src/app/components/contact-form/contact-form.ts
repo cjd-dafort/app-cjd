@@ -78,6 +78,7 @@ const FIELD_CLASSES =
           method="post"
           action="/api/public/messages"
           aria-labelledby="contact-form-title"
+          novalidate
           [formGroup]="form"
           (submit)="submit($event)"
           [attr.aria-busy]="state() === 'sending' ? 'true' : null"
@@ -104,6 +105,7 @@ const FIELD_CLASSES =
                 name="name"
                 type="text"
                 autocomplete="name"
+                aria-required="true"
                 formControlName="name"
                 (blur)="touch('name')"
                 [placeholder]="t('contactForm.namePlaceholder')"
@@ -125,15 +127,15 @@ const FIELD_CLASSES =
                 id="cf-contact"
                 name="contact"
                 type="text"
-                inputmode="email"
                 autocomplete="email"
-                dir="ltr"
+                dir="auto"
+                aria-required="true"
                 formControlName="contact"
                 (blur)="touch('contact')"
                 [placeholder]="t('contactForm.contactPlaceholder')"
                 [attr.aria-invalid]="invalid('contact') ? 'true' : null"
                 [attr.aria-describedby]="invalid('contact') ? 'cf-contact-error' : null"
-                [class]="fieldClasses('contact') + ' text-start rtl:text-end'"
+                [class]="fieldClasses('contact') + ' text-start'"
               />
               @if (invalid('contact'); as key) {
                 <p id="cf-contact-error" class="text-sm text-error">
@@ -167,6 +169,7 @@ const FIELD_CLASSES =
               id="cf-text"
               name="text"
               rows="5"
+              aria-required="true"
               formControlName="text"
               (blur)="touch('text')"
               [placeholder]="t('contactForm.textPlaceholder')"
@@ -226,8 +229,8 @@ const FIELD_CLASSES =
 
           <button
             type="submit"
-            [disabled]="state() === 'sending'"
-            class="min-h-[54px] cursor-pointer rounded-field bg-navy px-9 text-base font-semibold text-white disabled:cursor-wait disabled:opacity-80 lg:min-h-14 lg:self-start lg:text-[17px]"
+            [attr.aria-disabled]="state() === 'sending' ? 'true' : null"
+            class="min-h-[54px] cursor-pointer rounded-field bg-navy px-9 text-base font-semibold text-white aria-disabled:cursor-wait aria-disabled:opacity-80 lg:min-h-14 lg:self-start lg:text-[17px]"
           >
             {{ state() === 'sending' ? t('contactForm.sending') : t('contactForm.send') }}
           </button>
