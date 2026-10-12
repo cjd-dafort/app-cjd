@@ -81,7 +81,7 @@ description: "Tâches de la SPEC 008 — Site public (landing page FR / AR)"
 
 ## Phase 9: US7 — Qui sommes-nous (P2)
 
-**Test indépendant** : modifier la vision FR dans le backoffice ; `/fr#apropos` la montre en moins d'une minute.
+**Test indépendant** : modifier la vision FR dans le backoffice ; `/fr#about` la montre en moins d'une minute.
 
 - [ ] T027 [US7] Migration `V008__about.sql` (data-model.md : `about` à ligne unique `CHECK (id = 1)` créée **vide** ; `about_mission` ; CHECK de longueur verbatim : titre 90, présentation 400, vision 220, zone d'action 80, mission 80, position 0 à 7) + `test/content/MigrationV008Tests.java`
 - [ ] T028 [US7] `site/content/domain/AboutValidation.java` (texte brut ; caractères de contrôle et bidi refusés — `InputNormalizer` ; longueurs ci-dessus ; 8 missions au plus ; libellé FR de mission obligatoire) + `AboutValidationTests`
