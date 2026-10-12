@@ -20,7 +20,7 @@ export function messageError(error: unknown): string {
     if (error.status === 410) {
       return problem?.detail ?? 'Ce lien a déjà été utilisé ou a expiré. Demandez un nouveau lien.';
     }
-    if (error.status === 400) {
+    if (error.status === 400 || error.status === 422) {
       return problem?.errors?.[0]?.message ?? 'Les informations saisies sont invalides.';
     }
   }

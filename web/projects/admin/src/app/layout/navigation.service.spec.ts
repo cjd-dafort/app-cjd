@@ -42,6 +42,7 @@ describe('NavigationService', () => {
       'about',
       'board',
       'partners',
+      'messages',
       'settings',
       'users',
     ]);
@@ -55,6 +56,7 @@ describe('NavigationService', () => {
       'about',
       'board',
       'partners',
+      'messages',
     ]);
   });
 
@@ -79,7 +81,7 @@ describe('NavigationService', () => {
   it('les onglets sont les entrées à onglet livrées puis « Plus », au plus cinq', () => {
     const { navigation } = create('ADMIN');
     const tabs = navigation.tabs();
-    expect(tabs.map((tab) => tab.id)).toEqual(['dashboard', 'actions', 'more']);
+    expect(tabs.map((tab) => tab.id)).toEqual(['dashboard', 'actions', 'messages', 'more']);
     expect(tabs.length).toBeLessThanOrEqual(5);
     expect(tabs[tabs.length - 1].label).toBe('Plus');
   });
@@ -103,6 +105,7 @@ describe('NavigationService', () => {
     navigation.sidebarGroups();
     TestBed.tick();
     http.expectOne('/api/admin/settings/summary').flush({ fieldsToComplete: 3 });
+    http.expectOne('/api/admin/counters').flush({ unreadMessages: 0 });
     await Promise.resolve();
     await new Promise((resolve) => setTimeout(resolve));
     const settings = navigation
@@ -111,6 +114,39 @@ describe('NavigationService', () => {
       .find((i) => i.id === 'settings')!;
     expect(settings.badge).toBe('3 à compléter');
     http.verify();
+  });
+
+  it('pastille du nombre de messages non lus pour un administrateur et un éditeur (SPEC 009)', async () => {
+    for (const role of ['ADMIN', 'EDITOR'] as const) {
+      TestBed.resetTestingModule();
+      const { navigation, http } = create(role);
+      navigation.sidebarGroups();
+      TestBed.tick();
+      http.match('/api/admin/settings/summary').forEach((r) => r.flush({ fieldsToComplete: 0 }));
+      http.expectOne('/api/admin/counters').flush({ unreadMessages: 3 });
+      await new Promise((resolve) => setTimeout(resolve));
+      const messages = navigation
+        .sidebarGroups()
+        .flatMap((g) => g.items)
+        .find((i) => i.id === 'messages')!;
+      expect(messages.badge).toBe('3');
+      expect(navigation.tabs().find((t) => t.id === 'messages')!.badge).toBe('3');
+    }
+  });
+
+  it('aucune pastille de messages à zéro, ni de demande du compteur sans compte', async () => {
+    const { navigation, http } = create('ADMIN');
+    navigation.sidebarGroups();
+    TestBed.tick();
+    http.match('/api/admin/settings/summary').forEach((r) => r.flush({ fieldsToComplete: 0 }));
+    http.expectOne('/api/admin/counters').flush({ unreadMessages: 0 });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(
+      navigation
+        .sidebarGroups()
+        .flatMap((g) => g.items)
+        .find((i) => i.id === 'messages')!.badge,
+    ).toBeNull();
   });
 
   it('pas de pastille à zéro, ni de demande du compteur pour un éditeur', () => {

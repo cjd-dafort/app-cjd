@@ -34,6 +34,40 @@ public final class InputNormalizer {
         return new Result(own.isEmpty() ? null : own, false);
     }
 
+    /**
+     * Comme {@link #normalize} mais conserve les retours à la ligne (message de plusieurs lignes) : fins de ligne
+     * ramenées à {@code \n}, espaces de bord de chaque ligne retirés, plus d'une ligne vide d'affilée ramenée à une.
+     */
+    public static Result normalizeMultiline(String text) {
+        if (text == null) {
+            return new Result(null, false);
+        }
+        var nfc = Normalizer.normalize(text, Normalizer.Form.NFC);
+        for (int i = 0; i < nfc.length(); ) {
+            int pointDeCode = nfc.codePointAt(i);
+            if (isForbidden(pointDeCode)) {
+                return new Result(null, true);
+            }
+            i += Character.charCount(pointDeCode);
+        }
+        var lines = nfc.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1);
+        var result = new StringBuilder();
+        int emptyLines = 0;
+        for (var line : lines) {
+            var clean = BLANKS.matcher(line).replaceAll(" ").strip();
+            if (clean.isEmpty()) {
+                emptyLines++;
+                continue;
+            }
+            if (result.length() > 0) {
+                result.append(emptyLines > 0 ? "\n\n" : "\n");
+            }
+            emptyLines = 0;
+            result.append(clean);
+        }
+        return new Result(result.length() == 0 ? null : result.toString(), false);
+    }
+
     /** Longueur en points de code (une lettre hors plan de base compte pour un). */
     public static int length(String text) {
         return text == null ? 0 : text.codePointCount(0, text.length());

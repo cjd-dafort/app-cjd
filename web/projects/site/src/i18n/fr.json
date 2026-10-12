@@ -85,6 +85,44 @@
     "newTab": "(s'ouvre dans un nouvel onglet)",
     "placeholder": "[À CONFIRMER]"
   },
+  "contactForm": {
+    "title": "Envoyer un message",
+    "allRequired": "Tous les champs sont obligatoires.",
+    "name": "Nom complet",
+    "namePlaceholder": "ex. Aminata Camara",
+    "contact": "E-mail ou téléphone",
+    "contactPlaceholder": "ex. 22 22 22 22",
+    "profile": "Vous êtes",
+    "profiles": {
+      "PARENT_OR_STUDENT": "Parent ou élève",
+      "FUTURE_VOLUNTEER": "Futur bénévole",
+      "DONOR": "Donateur",
+      "NGO_OR_FUNDER": "ONG ou bailleur de fonds",
+      "COMPANY": "Entreprise",
+      "PUBLIC_INSTITUTION": "Institution publique"
+    },
+    "text": "Message",
+    "textPlaceholder": "Votre question ou votre proposition",
+    "counter": "{{ count }} / {{ max }} caractères",
+    "privacy": "Vos données servent uniquement à vous répondre : seuls les membres du bureau lisent ce message, et il est supprimé au plus tard 12 mois après son traitement.",
+    "send": "Envoyer le message",
+    "sending": "Envoi…",
+    "errors": {
+      "nameRequired": "Indiquez votre nom pour que nous sachions à qui répondre.",
+      "nameLength": "Votre nom doit avoir entre 2 et 80 caractères.",
+      "contactRequired": "Ajoutez un e-mail ou un numéro de téléphone pour recevoir notre réponse.",
+      "contactInvalid": "Cette adresse e-mail ou ce numéro de téléphone n'est pas valide.",
+      "textRequired": "Écrivez votre message avant de l'envoyer.",
+      "textLength": "Votre message doit avoir entre 10 et 2 000 caractères.",
+      "invalid": "Ce champ contient une valeur non acceptée."
+    },
+    "failed": "L'envoi a échoué. Réessayez ou écrivez-nous sur WhatsApp.",
+    "sent": {
+      "title": "Merci, votre message est envoyé.",
+      "text": "Un membre du bureau vous répondra sous [DÉLAI À CONFIRMER]. Pour une réponse plus rapide, écrivez-nous sur WhatsApp.",
+      "another": "Envoyer un autre message"
+    }
+  },
   "footer": {
     "follow": "Suivez-nous",
     "links": "Liens du pied de page",

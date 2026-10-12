@@ -50,7 +50,14 @@ class AuthorizationsTests extends AuthIntegrationTest {
             "GET /api/admin/audiences",
             // SPEC 008 : les éditeurs lisent « Qui sommes-nous » ; l'écriture leur est refusée
             // (AboutAuthorizationTests).
-            "GET /api/admin/about");
+            "GET /api/admin/about",
+            // SPEC 009 : les éditeurs lisent et traitent les messages ; la suppression et l'export CSV leur sont
+            // refusés
+            // (MessageAuthorizationTests). Le compteur est ouvert à tout compte connecté.
+            "GET /api/admin/messages",
+            "GET /api/admin/messages/{id}",
+            "PATCH /api/admin/messages/{id}",
+            "GET /api/admin/counters");
 
     /** « GET /api/admin/medias/<uuid> » devient « GET /api/admin/medias/{id} » pour la comparer à la liste. */
     private static String model(Route route) {

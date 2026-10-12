@@ -124,7 +124,7 @@ export const NAV_GROUPS: NavGroup[] = [
         route: '/messages',
         icon: 'mail',
         roles: ALL,
-        delivered: false,
+        delivered: true,
         tab: 4,
       },
     ],

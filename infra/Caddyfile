@@ -38,6 +38,13 @@
 		rewrite * /api/public/robots.txt
 		reverse_proxy api:8080
 	}
+	# SPEC 009 : un message fait 2 000 caractères au plus ; un corps plus gros est refusé avant l'API.
+	handle /api/public/messages {
+		request_body {
+			max_size 16KB
+		}
+		reverse_proxy api:8080
+	}
 	handle /api/* {
 		reverse_proxy api:8080
 	}

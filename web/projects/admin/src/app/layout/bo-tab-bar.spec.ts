@@ -19,13 +19,13 @@ describe('BoTabBar', () => {
     return { fixture, page: fixture.nativeElement as HTMLElement, session };
   }
 
-  it('est une navigation nommée, masquée dès 1024 px, avec Accueil, Actions puis Plus', async () => {
+  it('est une navigation nommée, masquée dès 1024 px, avec Accueil, Actions, Messages puis Plus', async () => {
     const { page } = await create();
     const nav = page.querySelector('nav')!;
     expect(nav.getAttribute('aria-label')).toBe('Navigation du backoffice');
     expect(nav.className).toContain('lg:hidden');
     const labels = Array.from(nav.querySelectorAll('a')).map((a) => a.textContent!.trim());
-    expect(labels).toEqual(['Accueil', 'Actions', 'Plus']);
+    expect(labels).toEqual(['Accueil', 'Actions', 'Messages', 'Plus']);
   });
 
   it('marque l’onglet courant avec aria-current et un indicateur or', async () => {

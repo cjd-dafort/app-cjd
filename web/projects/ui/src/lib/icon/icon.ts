@@ -48,6 +48,13 @@ const ICONS = {
   search: [{ cx: 11, cy: 11, r: 7 }, { d: 'M20 20l-3.5-3.5' }],
   /** Planche BO · PC · Constat : corbeille des lignes. */
   trash: [{ d: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13' }],
+  /** Planche BO · Mobile · Message : réponse WhatsApp (bulle) et appel. */
+  chat: [{ d: 'M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z' }],
+  phone: [
+    {
+      d: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z',
+    },
+  ],
   'arrow-up': [{ d: 'M12 19V5M6 11l6-6 6 6' }],
   'arrow-down': [{ d: 'M12 5v14M6 13l6 6 6-6' }],
   /** Poignée de glisser-déposer (planche BO · PC · Constat). */
