@@ -29,6 +29,7 @@ Ordre des specs : 012 (en parallèle), 001, 002, 003, 004, 005, 006, 007, 008, 0
 | API : lancer / tester / formater | `cd api && ./mvnw spring-boot:run` · `./mvnw verify` · `./mvnw spotless:apply` |
 | Site / backoffice | `cd web && npm run start:site` (4200) · `npm run start:admin` (4300) |
 | Front : construire / tester | `cd web && npm run build` · `npm test` |
+| Données de démonstration (dev / recette) | `node scripts/seed-demo.mjs` (`CJD_API_URL`, rejouable ; jamais en production) |
 
 Avant de déclarer une tâche finie : `./mvnw verify` et/ou `npm run build && npm test` passent.
 

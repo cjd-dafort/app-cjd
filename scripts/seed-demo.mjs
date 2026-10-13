@@ -1,0 +1,194 @@
+#!/usr/bin/env node
+// Charge le contenu de la maquette dans un environnement de développement ou de recette (spec 020).
+//
+//   node scripts/seed-demo.mjs                       # API locale http://localhost:8080
+//   CJD_API_URL=http://localhost:8090 node scripts/seed-demo.mjs
+//
+// Variables : CJD_API_URL, CJD_MAILPIT_URL (http://localhost:8025), CJD_SEED_EMAIL (admin@cjd.local),
+// CJD_SEED_PASSWORD (connexion par mot de passe au lieu du lien Mailpit),
+// CJD_SEED_FORBIDDEN_HOSTS (domaines refusés, séparés par des virgules). Rejouable ; jamais en production.
+import { fileURLToPath } from 'node:url';
+import { createClient, signIn, ApiError } from './lib/client.mjs';
+import * as d from './demo/data.mjs';
+
+const apiUrl = (process.env.CJD_API_URL ?? 'http://localhost:8080').replace(/\/$/, '');
+const mailpit = (process.env.CJD_MAILPIT_URL ?? 'http://localhost:8025').replace(/\/$/, '');
+const email = process.env.CJD_SEED_EMAIL ?? 'admin@cjd.local';
+
+// FR-005 : aucune donnée de démonstration en production.
+const forbidden = (process.env.CJD_SEED_FORBIDDEN_HOSTS ?? '').split(',').map((h) => h.trim()).filter(Boolean);
+const host = new URL(apiUrl).hostname;
+if (process.env.CJD_ENV === 'production' || forbidden.includes(host)) {
+  console.error(`Refus : ${host} est un environnement de production. Aucune donnée de démonstration n'y est chargée.`);
+  process.exit(1);
+}
+
+const api = createClient(apiUrl);
+const file = (name) => fileURLToPath(new URL(name, d.IMAGES));
+const log = (...a) => console.log('·', ...a);
+const bi = (t) => ({ fr: t.fr, ar: t.ar });
+
+/** Réutilise le média déjà en place s'il porte le même nom d'origine, sinon le téléverse (FR-002). */
+async function ensureMedia(slot, name, { altFr, altAr } = {}, currentId = null) {
+  let media = null;
+  if (currentId) media = await api.get(`/api/admin/media/${currentId}`).catch(() => null);
+  if (!media || media.originalName !== name) media = await api.upload('/api/admin/media', file(name), { slot });
+  if ((altFr ?? null) !== media.altFr || (altAr ?? null) !== media.altAr) {
+    media = await api.patch(`/api/admin/media/${media.id}`, { version: media.version, altFr: altFr ?? null, altAr: altAr ?? null });
+  }
+  return media.id;
+}
+
+/** Publie ; un contenu déjà publié et inchangé répond 409 « Rien à publier » : c'est le cas normal d'un second passage. */
+async function publish(path, version) {
+  try {
+    await api.post(path, { version });
+  } catch (e) {
+    if (!(e instanceof ApiError && e.status === 409 && e.body?.title === 'Rien à publier')) throw e;
+  }
+}
+
+async function settings() {
+  const summary = await api.get('/api/admin/settings');
+  const current = Object.fromEntries(summary.groups.flatMap((g) => g.settings.map((s) => [s.key, s])));
+  await api.put('/api/admin/settings', { values: d.settings });
+  if (!current.logo?.value) await api.upload('/api/admin/settings/logo', file(d.logo));
+  log('paramètres');
+}
+
+async function hero() {
+  const cur = await api.get('/api/admin/hero');
+  const photoId = await ensureMedia('HERO', d.hero.photo.file, d.hero.photo, cur.working.photoId);
+  const saved = await api.put('/api/admin/hero', {
+    version: cur.version,
+    title: bi(d.hero.title),
+    highlightedWord: bi(d.hero.highlightedWord),
+    intro: bi(d.hero.intro),
+    button1: bi(d.hero.button1),
+    button2: bi(d.hero.button2),
+    photoId,
+  });
+  await publish('/api/admin/hero/publish', saved.version);
+  log('accroche publiée');
+}
+
+async function findings() {
+  const cur = await api.get('/api/admin/findings');
+  const saved = await api.put('/api/admin/findings', {
+    version: cur.version,
+    title: bi(d.findings.title),
+    explanation: bi(d.findings.explanation),
+    keyFigures: d.findings.keyFigures,
+    examResults: d.findings.examResults,
+  });
+  await publish('/api/admin/findings/publish', saved.version);
+  log('constat publié');
+}
+
+async function actions() {
+  const list = await api.get('/api/admin/actions');
+  const byTitle = new Map();
+  for (const a of list.actions) {
+    const full = await api.get(`/api/admin/actions/${a.id}`);
+    byTitle.set(full.working.title.fr, full);
+  }
+  // Les actions en vedette sont publiées en dernier : une vedette remplace celle de la même année (R-08).
+  for (const a of [...d.actions].sort((x, y) => Number(x.featured) - Number(y.featured))) {
+    const existing = byTitle.get(a.title.fr);
+    const photoId = await ensureMedia('ACTION', a.photo.file, a.photo, existing?.working.photoId);
+    const input = {
+      version: existing?.version,
+      photoId,
+      date: a.date,
+      schoolYear: a.schoolYear,
+      place: bi(a.place),
+      title: bi(a.title),
+      description: bi(a.description),
+      shortNote: a.shortNote ? bi(a.shortNote) : { fr: null, ar: null },
+      featured: a.featured,
+      results: a.results.map((r) => ({ admitted: r.admitted, total: r.total, label: bi(r.label) })),
+    };
+    const saved = existing
+      ? await api.put(`/api/admin/actions/${existing.id}`, input)
+      : await api.post('/api/admin/actions', input);
+    await publish(`/api/admin/actions/${saved.id}/publish`, saved.version);
+    log('action publiée :', a.title.fr);
+  }
+}
+
+async function about() {
+  const cur = await api.get('/api/admin/about');
+  await api.put('/api/admin/about', {
+    version: cur.version,
+    title: bi(d.about.title),
+    presentation: bi(d.about.presentation),
+    vision: bi(d.about.vision),
+    actionArea: bi(d.about.actionArea),
+    missions: d.about.missions.map((m) => ({ label: bi(m) })),
+  });
+  log('« Qui sommes-nous »');
+}
+
+async function team() {
+  const existing = new Map((await api.get('/api/admin/board-members')).map((m) => [m.name, m]));
+  const ids = [];
+  for (const m of d.members) {
+    const cur = existing.get(m.name);
+    const portraitId = await ensureMedia('PORTRAIT', m.photo, { altFr: `Portrait de ${m.name}`, altAr: `صورة ${m.name}` }, cur?.portraitId);
+    const input = { version: cur?.version, name: m.name, role: bi(m.role), portraitId };
+    const saved = cur ? await api.put(`/api/admin/board-members/${cur.id}`, input) : await api.post('/api/admin/board-members', input);
+    ids.push(saved.id);
+  }
+  // Les membres déjà présents mais absents de la maquette gardent leur place, après les six du bureau.
+  const others = [...existing.values()].filter((m) => !d.members.some((x) => x.name === m.name)).map((m) => m.id);
+  await api.put('/api/admin/board-members/order', { ids: [...ids, ...others] });
+  log('bureau :', ids.length, 'membres');
+}
+
+async function partners() {
+  const existing = new Map((await api.get('/api/admin/partners')).map((p) => [p.name, p]));
+  const ids = [];
+  for (const p of d.partners) {
+    const cur = existing.get(p.name);
+    const logoId = await ensureMedia('PARTNER_LOGO', p.logo, { altFr: `Logo ${p.name}`, altAr: `شعار ${p.name}` }, cur?.logoId);
+    const input = { version: cur?.version, name: p.name, logoId, link: null, visible: true };
+    const saved = cur ? await api.put(`/api/admin/partners/${cur.id}`, input) : await api.post('/api/admin/partners', input);
+    ids.push(saved.id);
+  }
+  const others = [...existing.values()].filter((p) => !d.partners.some((x) => x.name === p.name)).map((p) => p.id);
+  await api.put('/api/admin/partners/order', { ids: [...ids, ...others] });
+  log('partenaires :', ids.length);
+}
+
+async function audiences() {
+  for (const a of await api.get('/api/admin/audiences')) {
+    const v = d.audiences[a.key];
+    if (v) await api.put(`/api/admin/audiences/${a.key}`, { version: a.version, title: bi(v.title), text: bi(v.text) });
+  }
+  log('textes « Devenir partenaire »');
+}
+
+async function messages() {
+  const page = await api.get('/api/admin/messages');
+  if (JSON.stringify(page).includes('[TEST]')) return log('messages de test déjà présents');
+  for (const m of d.messages) await api.post('/api/public/messages', { ...m, website: '' });
+  log('messages de test :', d.messages.length);
+}
+
+console.log(`Chargement des données de démonstration → ${apiUrl} (connexion : ${email})`);
+try {
+  await signIn(api, { email, mailpit, password: process.env.CJD_SEED_PASSWORD });
+  await settings();
+  await hero();
+  await findings();
+  await actions();
+  await about();
+  await team();
+  await partners();
+  await audiences();
+  await messages();
+  console.log('Terminé. Restent à confirmer : numéros Bankily et Masrvi, bénéficiaire, e-mail de réception des messages.');
+} catch (e) {
+  console.error(e instanceof ApiError ? e.message : e);
+  process.exit(1);
+}
