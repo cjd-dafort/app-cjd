@@ -99,5 +99,9 @@
         ]
       }
     ]
+  },
+  "env": {
+    "JAVA_HOME": "/home/fodiye/.sdkman/candidates/java/25-tem",
+    "PATH": "/home/fodiye/.nvm/versions/node/v24.21.0/bin:/home/fodiye/.sdkman/candidates/java/25-tem/bin:/home/fodiye/.opencode/bin:/home/fodiye/.local/bin:/home/fodiye/.local/bin:/home/fodiye/.local/share/pnpm:/home/fodiye/.kubectx:/home/fodiye/.kubectx:/home/fodiye/.sdkman/candidates/springboot/current/bin:/home/fodiye/.sdkman/candidates/maven/current/bin:/home/fodiye/.sdkman/candidates/java/current/bin:/home/fodiye/.nvm/versions/node/v18.19.1/bin:~/Bureau/mobile-developpemnt/flutter/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin:/home/fodiye/.fzf/bin"
   }
 }
