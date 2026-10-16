@@ -1,0 +1,41 @@
+openapi: 3.1.0
+info: {title: CJD — Bureau et partenaires (SPEC 007), version: 1.0.0}
+paths:
+  /api/public/team:
+    get:
+      summary: Membres actifs, dans l'ordre
+      parameters: [{name: lang, in: query, required: true, schema: {enum: [fr, ar]}}]
+      responses: {"200": {description: "[{id, name, role, portrait:{src,srcset}|null}] ; role absent si vide dans la langue"}}
+  /api/public/partners:
+    get:
+      summary: Partenaires visibles, dans l'ordre
+      responses: {"200": {description: "[{id, name, logo:{src,srcset}, link|null}]"}}
+  /api/public/audiences:
+    get:
+      summary: Les quatre publics
+      parameters: [{name: lang, in: query, required: true, schema: {enum: [fr, ar]}}]
+      responses: {"200": {description: "[{key, title|null, text|null}]"}}
+  /api/admin/board-members:
+    get: {summary: "Liste (?status=ACTIVE|FORMER)", responses: {"200": {description: "[BoardMemberAdmin]"}}}
+    post: {summary: Créer (dernier rang des actifs), responses: {"201": {description: BoardMemberAdmin}, "400": {description: Erreurs par champ}}}
+  /api/admin/board-members/{id}:
+    get: {summary: Lire un membre, responses: {"200": {description: BoardMemberAdmin}, "404": {description: Introuvable}}}
+    put: {summary: "Modifier (version requise ; 409 si périmée : {updatedBy, updatedAt})", responses: {"200": {description: BoardMemberAdmin}, "409": {description: Conflit}}}
+    delete: {summary: Supprimer (ADMIN), responses: {"204": {description: Supprimé}, "403": {description: Refusé}}}
+  /api/admin/board-members/{id}/status:
+    put: {summary: "Corps {status, version} : ACTIVE ou FORMER", responses: {"200": {description: BoardMemberAdmin}}}
+  /api/admin/board-members/order:
+    put: {summary: "Corps {ids:[uuid]} = tous les membres actifs ; 409 si l'ensemble a changé", responses: {"204": {description: Appliqué}}}
+  /api/admin/partners:
+    get: {responses: {"200": {description: "[PartnerAdmin]"}}}
+    post: {responses: {"201": {description: PartnerAdmin}}}
+  /api/admin/partners/{id}:
+    get: {summary: Lire un partenaire, responses: {"200": {description: PartnerAdmin}, "404": {description: Introuvable}}}
+    put: {summary: "Modifier, y compris visible", responses: {"200": {description: PartnerAdmin}, "409": {description: Conflit}}}
+    delete: {summary: Supprimer (ADMIN), responses: {"204": {description: Supprimé}}}
+  /api/admin/partners/order:
+    put: {summary: "Corps {ids:[uuid]} = tous les partenaires", responses: {"204": {description: Appliqué}}}
+  /api/admin/audiences:
+    get: {responses: {"200": {description: "[AudienceAdmin] (4 lignes, avec complétude AR)"}}}
+  /api/admin/audiences/{key}:
+    put: {summary: "Modifier (ADMIN seulement ; version requise)", responses: {"200": {description: AudienceAdmin}, "403": {description: Éditeur}, "409": {description: Conflit}}}

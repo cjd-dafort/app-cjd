@@ -1,0 +1,125 @@
+<div
+  class="fixed inset-0 z-50 flex items-end justify-center bg-navy/70 sm:items-center"
+  (keydown.escape)="cancel.emit()"
+>
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="crop-title"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+    class="flex max-h-full w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-t-(--radius-carte) bg-sand p-4 sm:rounded-(--radius-carte)"
+  >
+    <h2 id="crop-title" class="text-xl font-bold text-navy">Recadrer la photo</h2>
+    <p id="crop-help" class="text-sm text-gray">
+      Format {{ ratio() }} : déplacez le cadre avec le doigt, la souris ou les flèches du clavier
+      (Maj pour aller plus vite), puis réglez le zoom avec le curseur ou les touches + et −. Échap
+      ferme la fenêtre sans rien enregistrer.
+    </p>
+
+    <!-- Les coordonnées de l'image vont de la gauche vers la droite quelle que soit la langue : scène en LTR. -->
+    <div
+      #scene
+      dir="ltr"
+      class="relative w-full touch-none select-none overflow-hidden rounded-(--radius-champ) bg-navy"
+      [style.aspect-ratio]="width() + ' / ' + height()"
+      data-testid="scene"
+    >
+      <img
+        [src]="source()"
+        [alt]="alt()"
+        class="absolute inset-0 h-full w-full"
+        draggable="false"
+      />
+      <div
+        tabindex="0"
+        role="group"
+        aria-label="Zone visible. Utilisez les flèches du clavier pour la déplacer."
+        aria-describedby="crop-help"
+        class="absolute cursor-move border-2 border-gold shadow-[0_0_0_9999px_rgba(10,42,94,0.55)] ring-1 ring-inset ring-white focus-visible:outline-offset-[-4px]"
+        [style]="style()"
+        data-testid="frame"
+        (keydown)="key($event)"
+        (pointerdown)="startDrag($event)"
+        (pointermove)="drag($event, scene)"
+        (pointerup)="endDrag()"
+        (pointercancel)="endDrag()"
+      ></div>
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="crop-zoom" class="font-medium text-gray">Zoom</label>
+      <input
+        id="crop-zoom"
+        type="range"
+        min="1"
+        step="0.05"
+        class="min-h-11 w-full"
+        [max]="zoomMax()"
+        [value]="zoom()"
+        [attr.aria-valuetext]="'Zoom ' + (zoom() * 100).toFixed(0) + ' %'"
+        (input)="changeZoom($event)"
+      />
+      <p class="text-sm text-gray" aria-live="polite">Zone choisie : {{ dimensionsDisplayed() }}</p>
+    </div>
+
+    <div class="grid grid-cols-4 gap-2" role="group" aria-label="Déplacer la zone visible">
+      <button
+        type="button"
+        class="min-h-11 rounded-(--radius-champ) border border-navy bg-white font-medium text-navy"
+        aria-label="Déplacer vers la gauche"
+        (click)="move(-0.02, 0)"
+      >
+        ←
+      </button>
+      <button
+        type="button"
+        class="min-h-11 rounded-(--radius-champ) border border-navy bg-white font-medium text-navy"
+        aria-label="Déplacer vers le haut"
+        (click)="move(0, -0.02)"
+      >
+        ↑
+      </button>
+      <button
+        type="button"
+        class="min-h-11 rounded-(--radius-champ) border border-navy bg-white font-medium text-navy"
+        aria-label="Déplacer vers le bas"
+        (click)="move(0, 0.02)"
+      >
+        ↓
+      </button>
+      <button
+        type="button"
+        class="min-h-11 rounded-(--radius-champ) border border-navy bg-white font-medium text-navy"
+        aria-label="Déplacer vers la droite"
+        (click)="move(0.02, 0)"
+      >
+        →
+      </button>
+    </div>
+
+    <div class="flex flex-wrap justify-end gap-2">
+      <button
+        type="button"
+        class="min-h-11 rounded-(--radius-champ) px-4 font-medium text-blue underline"
+        (click)="automatic()"
+      >
+        Recadrage automatique
+      </button>
+      <button
+        type="button"
+        class="min-h-11 rounded-(--radius-champ) border border-navy bg-white px-4 font-medium text-navy"
+        (click)="cancel.emit()"
+      >
+        Annuler
+      </button>
+      <button
+        type="button"
+        class="min-h-11 rounded-(--radius-champ) bg-gold px-4 font-bold text-navy"
+        (click)="save()"
+      >
+        Enregistrer
+      </button>
+    </div>
+  </div>
+</div>

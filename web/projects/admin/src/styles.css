@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+@import '../../ui/src/styles/tokens.css';
+
+/* Le bouton « Enregistrer » collant (SPEC 002) ne doit pas masquer le champ qui reçoit le focus (WCAG 2.2, 2.4.11). */
+html {
+  scroll-padding-bottom: calc(6rem + var(--tabbar-h));
+}
+
+/* Hauteur de la barre d'onglets du téléphone (SPEC 016) : les barres collantes se posent au-dessus. */
+:root {
+  --tabbar-h: 4.75rem;
+}
+@media (min-width: 64rem) {
+  :root {
+    --tabbar-h: 0rem;
+  }
+}

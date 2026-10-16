@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Backoffice — Messages (PC)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F4F2EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-decoration:none}
+::selection{background:#F5B400;color:#0A2A5E}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+.lbl{font-size:14px;font-weight:500;color:#344054}
+.hint{font-size:13px;color:#475467}
+.in{border-radius:12px;border:1.5px solid #7A7466;padding:12px 14px;font-family:inherit;font-size:15px;background:#ffffff;color:#0B1B33;width:100%;resize:vertical;line-height:1.5}
+.card{background:#ffffff;border:1px solid #E4E0D4;border-radius:18px}
+.btn{height:44px;padding:0 16px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:1.5px solid #D5D0C2;background:#ffffff;color:#0A2A5E}
+.btn-p{background:#0A2A5E;border-color:#0A2A5E;color:#ffffff;font-weight:600}
+.btn-o{border-color:#0A2A5E}
+.tag{white-space:nowrap;padding:2px 8px;border-radius:6px;background:#EAF1FB;color:#0A2A5E;font-size:12.5px}
+</style>
+</helmet>
+<div style="width: 1440px; height: 960px; display: grid; grid-template-columns: 264px 400px minmax(0, 1fr); background: #F4F2EC; overflow: hidden">
+<dc-import name="BoSidebar" active="messages" h="960" hint-size="264px,960px"></dc-import>
+
+<section aria-labelledby="inbox" style="border-right: 1px solid #E4E0D4; background: #FAF9F5; display: flex; flex-direction: column">
+<div style="padding: 22px 20px 14px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between"><h1 id="inbox" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px">Messages</h1><button class="btn" style="height: 38px; font-size: 14px">Export CSV</button></div>
+<label style="height: 42px; border-radius: 10px; background: #ffffff; border: 1px solid #E4E0D4; display: flex; align-items: center; gap: 8px; padding: 0 12px; color: #475467"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input aria-label="Rechercher un message" placeholder="Rechercher un nom, un mot…" style="border: none; background: transparent; font-family: inherit; font-size: 15px; flex-grow: 1; outline: none"></label>
+<div role="group" aria-label="Filtrer" style="display: flex; gap: 6px">
+<button aria-pressed="true" style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1.5px solid #0A2A5E; background: #0A2A5E; color: #ffffff; font-family: inherit; font-size: 13.5px; cursor: pointer">Tous (5)</button>
+<button aria-pressed="false" style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1.5px solid #D5D0C2; background: #ffffff; color: #0B1B33; font-family: inherit; font-size: 13.5px; cursor: pointer">{{unreadLabel}}</button>
+<button aria-pressed="false" style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1.5px solid #D5D0C2; background: #ffffff; color: #0B1B33; font-family: inherit; font-size: 13.5px; cursor: pointer">Traités</button>
+</div>
+</div>
+<ul style="margin: 0; padding: 0 12px; list-style: none; display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{list}}" as="m" hint-placeholder-count="5">
+<li><a href="#" aria-current="{{m.current}}" style="{{m.rowStyle}}">
+<span style="{{m.dot}}"></span>
+<span style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; justify-content: space-between; gap: 8px"><span style="{{m.nameStyle}}">{{m.name}}</span><span class="hint" style="font-size: 12.5px; flex-shrink: 0">{{m.time}}</span></span>
+<span style="display: flex; gap: 6px"><span class="tag">{{m.profile}}</span><sc-if value="{{m.done}}" hint-placeholder-val="{{ false }}"><span class="tag" style="background: #ECFDF3; color: #067647">Traité</span></sc-if></span>
+<span style="font-size: 13.5px; color: #475467; line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical">{{m.preview}}</span>
+</span>
+</a></li>
+</sc-for>
+</ul>
+</section>
+
+<section aria-labelledby="msg-t" style="display: flex; flex-direction: column; min-width: 0">
+<header style="padding: 20px 28px 16px; display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; border-bottom: 1px solid #E4E0D4">
+<div style="display: flex; align-items: center; gap: 14px">
+<span style="width: 48px; height: 48px; border-radius: 50%; background: #EAF1FB; color: #1654A6; font-weight: 700; display: flex; align-items: center; justify-content: center">MS</span>
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="msg-t" style="margin: 0; font-size: 20px; font-weight: 600">Mariem S.</h2><span style="display: flex; gap: 8px; align-items: center"><span class="tag">Parent ou élève</span><span class="hint">Reçu aujourd'hui à 10:24 · copie envoyée à clubjd2025@gmail.com</span></span></div>
+</div>
+<button onClick="{{toggleDone}}" aria-pressed="{{donePressed}}" style="{{doneStyle}}">{{doneLabel}}</button>
+</header>
+
+<div style="padding: 24px 28px; display: flex; flex-direction: column; gap: 20px; max-width: 820px">
+<div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 16px; line-height: 1.7">Bonjour, les cours de vacances sont-ils ouverts aux élèves de 5AF ? Mon fils voudrait participer. Il faut s'inscrire où, et y a-t-il des frais ?</p>
+<dl style="margin: 0; padding-top: 14px; border-top: 1px solid #EFECE3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="display: flex; flex-direction: column-reverse; gap: 2px"><dt class="hint">Téléphone</dt><dd style="margin: 0; font-size: 15px">[numéro indiqué]</dd></div>
+<div style="display: flex; flex-direction: column-reverse; gap: 2px"><dt class="hint">Langue du site</dt><dd style="margin: 0; font-size: 15px">Arabe</dd></div>
+</dl>
+</div>
+
+<div style="display: flex; gap: 10px">
+<a href="#" class="btn btn-p"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"></path></svg>Répondre sur WhatsApp</a>
+<a href="#" class="btn btn-o"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg>Répondre par e-mail</a>
+<button class="btn" style="border: none; color: #B42318; margin-left: auto"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Supprimer</button>
+</div>
+<span class="hint">Le bouton choisit automatiquement WhatsApp ou e-mail selon le contact laissé par la personne.</span>
+
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="note" class="lbl">Note interne <span style="font-weight: 400; color: #475467">(visible seulement par l'équipe)</span></label><textarea id="note" class="in" rows="3" placeholder="ex. Rappelée le 30/09, inscription transmise à Dado."></textarea></div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { done: false };
+  }
+  renderVals() {
+    const d = this.state.done;
+    const all = [
+      { name: 'Mariem S.', time: '10:24', profile: 'Parent ou élève', preview: 'Bonjour, les cours de vacances sont-ils ouverts aux élèves de 5AF ?', unread: false, sel: true, done: d },
+      { name: '[Nom de l’ONG]', time: 'Hier', profile: 'ONG ou bailleur', preview: 'Nous aimerions en savoir plus sur votre recensement scolaire.', unread: true },
+      { name: 'Oumar D.', time: 'Hier', profile: 'Futur bénévole', preview: 'Je suis étudiant en maths à Nouakchott, je peux aider pour le bac.', unread: true },
+      { name: 'Aïcha K.', time: 'Lun.', profile: 'Donateur', preview: 'J’ai fait un don Bankily, pouvez-vous confirmer la réception ?', unread: false },
+      { name: '[Nom de l’entreprise]', time: '12 sept.', profile: 'Entreprise', preview: 'Proposition de fournitures scolaires pour la rentrée.', unread: false, done: true }
+    ];
+    const list = all.map((m) => ({
+      name: m.name, time: m.time, profile: m.profile, preview: m.preview, done: !!m.done,
+      current: m.sel ? 'true' : 'false',
+      rowStyle: 'padding: 12px; border-radius: 12px; display: flex; gap: 10px; color: #0B1B33; ' + (m.sel ? 'background: #ffffff; border: 1.5px solid #0A2A5E; box-shadow: 0 4px 14px rgba(10,42,94,0.08)' : 'border: 1.5px solid transparent'),
+      dot: 'width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; flex-shrink: 0; background: ' + (m.unread ? '#1654A6' : 'transparent'),
+      nameStyle: 'font-size: 15px; font-weight: ' + (m.unread ? '700' : '500') + '; overflow: hidden; text-overflow: ellipsis; white-space: nowrap'
+    }));
+    return {
+      list,
+      unreadLabel: 'Non lus (2)',
+      donePressed: d ? 'true' : 'false',
+      doneLabel: d ? 'Traité · annuler' :'Marquer comme traité',
+      toggleDone: () => this.setState({ done: !this.state.done }),
+      doneStyle: 'height: 44px; padding: 0 16px; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; flex-shrink: 0; ' + (d ? 'border: 1.5px solid #067647; background: #ECFDF3; color: #067647' : 'border: 1.5px solid #F5B400; background: #F5B400; color: #0A2A5E')
+    };
+  }
+}
+</script>
+</body>
+</html>

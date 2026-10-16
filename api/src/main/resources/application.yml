@@ -1,0 +1,102 @@
+spring:
+  application:
+    name: cjd-api
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/cjd}
+    username: ${SPRING_DATASOURCE_USERNAME:cjd}
+    password: ${SPRING_DATASOURCE_PASSWORD:cjd}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # le schéma vient uniquement de Flyway
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+  jackson:
+    time-zone: Africa/Nouakchott
+  servlet:
+    multipart:
+      max-file-size: 15MB     # médias (SPEC 003, FR-001) ; le logo des paramètres garde son propre plafond de 2 Mo
+      max-request-size: 16MB
+  cache:
+    type: caffeine
+    cache-names: settings-public,hero-public,findings-public,actions-public,team-public,about-public   # vidés après chaque enregistrement de paramètres (SPEC 002, R-04), chaque publication de l'accroche (SPEC 004, R-09), du constat (SPEC 005, R-11) des actions (SPEC 006, R-08) et du bloc « Qui sommes-nous » (SPEC 008, R-03)
+    caffeine:
+      spec: expireAfterWrite=30s     # borne la durée d'une valeur périmée si une lecture croise un enregistrement
+  session:
+    jdbc:
+      initialize-schema: never   # tables créées par Flyway (V001__auth.sql)
+    timeout: 30d                 # expiration après 30 jours d'inactivité (ADR-0002, FR-009)
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}   # dev : Mailpit (ADR-0004)
+    port: ${SPRING_MAIL_PORT:1025}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${CJD_SMTP_AUTH:false}               # dev (Mailpit) : sans authentification
+      mail.smtp.starttls.enable: ${CJD_SMTP_STARTTLS:false}
+
+server:
+  port: 8080
+  tomcat:
+    max-http-form-post-size: 16KB   # formulaire de contact sans JavaScript (SPEC 009)
+    max-swallow-size: 20MB   # vide le corps d'un envoi trop lourd : sans cela le client coupe avant de lire le 413 (SPEC 003)
+  shutdown: graceful
+  # Derrière Caddy. « native » (valve Tomcat) ne croit X-Forwarded-For que s'il vient d'un proxy interne (réseaux
+  # privés, dont celui de Docker) : un client direct ne peut pas usurper son adresse pour contourner les limites.
+  forward-headers-strategy: native
+  servlet:
+    session:
+      cookie:
+        name: SESSION
+        http-only: true
+        same-site: lax
+        secure: ${CJD_COOKIE_SECURE:true}   # false seulement en développement HTTP (localhost)
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+cjd:
+  messages:
+    retention-months: 12        # messages traités conservés 12 mois (SPEC 009, R-07 ; à confirmer par le bureau)
+    rate-max: 3                 # envois par IP et par heure glissante (R-04)
+    rate-window: 1h
+    rate-global-max: 100        # envois par heure, toutes IP confondues : plafond contre un /64 IPv6 ou un réseau de robots
+    rate-entries-max: 10000     # taille maximale de la table des compteurs (éviction du plus ancien)
+    duplicate-window: 10m       # même contact et même texte dans cet intervalle : doublon (R-04 bis)
+    copy-retries: 1m,5m,15m     # délais avant chacune des trois relances de la copie e-mail (R-06)
+  site-url: ${CJD_SITE_URL:http://localhost:4200}
+  admin-url: ${CJD_ADMIN_URL:http://localhost:4300/admin}   # base des liens des e-mails d'authentification
+  sender: ${CJD_SENDER:noreply@cjd.example.test}
+  auth:
+    duration-link-login: 15m
+    duration-invitation: 7d
+    failures-max: 5
+    links-max: 3
+    window-limit: 15m
+    links-ip-max: 20          # demandes de lien par IP et par fenêtre
+    openings-ip-max: 30     # ouvertures de lien par IP et par fenêtre
+    entries-max: 10000        # taille maximale de la table des compteurs (éviction du plus ancien)
+    hashes-concurrent: 4    # connexions par mot de passe vérifiées en même temps (Argon2 coûte ~16 Mo chacune)
+    last-activity-interval: 5m
+  preview:
+    duration: 10m                       # validité d'un lien d'aperçu de l'accroche (SPEC 004, R-04)
+    secret: ${CJD_PREVIEW_SECRET:}    # clé de signature (>= 32 octets) ; jamais de valeur par défaut (R-05)
+  media:
+    root: ${CJD_MEDIA_ROOT:./data/media}
+    url-base: ${CJD_MEDIA_URL_BASE:/media}   # préfixe public des médias (servi par Caddy, ADR-0003)
+    serve-locally: ${CJD_MEDIA_SERVE:false}   # développement seulement : l'API sert /media (Caddy le fait en production)
+    pixels-max: 40000000      # au-delà : image refusée avant décodage (mémoire du tas, R-06)
+    quality-webp: 75
+    quality-jpeg: 78
+    quality-original: 95
+    delay-cleanup: 30d      # un média sans usage est supprimé après ce délai (FR-016)
+    uploads-by-minute: 20     # par utilisateur

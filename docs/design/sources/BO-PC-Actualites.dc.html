@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Backoffice — Actualités (PC)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F4F2EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-decoration:none}
+::selection{background:#F5B400;color:#0A2A5E}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+.lbl{font-size:14px;font-weight:500;color:#344054}
+.hint{font-size:13px;color:#475467}
+.f{display:flex;flex-direction:column;gap:6px}
+.in{height:46px;border-radius:12px;border:1.5px solid #7A7466;padding:0 14px;font-family:inherit;font-size:15.5px;background:#ffffff;color:#0B1B33;width:100%}
+textarea.in{height:auto;padding:12px 14px;resize:vertical;line-height:1.6}
+.in:focus{border-color:#1654A6}
+.card{background:#ffffff;border:1px solid #E4E0D4;border-radius:18px}
+.btn{height:44px;padding:0 16px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:1.5px solid #D5D0C2;background:#ffffff;color:#0A2A5E}
+.btn-p{background:#0A2A5E;border-color:#0A2A5E;color:#ffffff;font-weight:600}
+.btn-g{background:#F5B400;border-color:#F5B400;color:#0A2A5E;font-weight:700}
+.btn-o{border-color:#0A2A5E}
+.pill{padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:500}
+.ok{background:#ECFDF3;color:#067647}.warn{background:#FFFAEB;color:#B54708}.draft{background:#EEF0F3;color:#344054}.sched{background:#EAF1FB;color:#1654A6}
+.tb{display:flex;gap:2px;padding:4px;border:1.5px solid #7A7466;border-bottom:none;border-radius:12px 12px 0 0;background:#FAF9F5}
+.tb button{width:36px;height:34px;border:none;border-radius:8px;background:transparent;color:#344054;font-family:inherit;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.tb button:hover{background:#EFECE3}
+.rt{border-radius:0 0 12px 12px !important}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1150px; display: grid; grid-template-columns: 264px 360px minmax(0, 1fr); background: #F4F2EC; overflow: hidden">
+<dc-import name="BoSidebar" active="news" h="1150" hint-size="264px,1150px"></dc-import>
+
+<section aria-labelledby="liste" style="border-right: 1px solid #E4E0D4; background: #FAF9F5; display: flex; flex-direction: column">
+<div style="padding: 22px 20px 14px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between"><h1 id="liste" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px">Actualités</h1><button class="btn btn-p" style="height: 40px; font-size: 14px">+ Nouvelle</button></div>
+<label style="height: 42px; border-radius: 10px; background: #ffffff; border: 1px solid #E4E0D4; display: flex; align-items: center; gap: 8px; padding: 0 12px; color: #475467"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input aria-label="Rechercher une actualité" placeholder="Rechercher" style="border: none; background: transparent; font-family: inherit; font-size: 15px; flex-grow: 1; outline: none"></label>
+</div>
+<ul style="margin: 0; padding: 0 12px; list-style: none; display: flex; flex-direction: column; gap: 6px">
+<li><a href="#" style="padding: 12px; border-radius: 12px; display: flex; gap: 12px; border: 1.5px solid transparent; color: #0B1B33"><span style="width: 56px; height: 44px; border-radius: 8px; background: #E7E3D6; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #98A2B3"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="1.5"></circle><path d="M21 16l-5-5-8 8"></path></svg></span><span style="display: flex; flex-direction: column; gap: 5px"><span style="font-size: 14.5px; font-weight: 500; line-height: 1.3">[Titre de l'actualité de rentrée]</span><span style="display: flex; gap: 6px; align-items: center"><span class="pill draft">Brouillon</span><span class="hint" style="font-size: 12.5px">Pas de date</span></span></span></a></li>
+<li><a href="#" aria-current="true" style="padding: 12px; border-radius: 12px; display: flex; gap: 12px; background: #ffffff; border: 1.5px solid #0A2A5E; box-shadow: 0 4px 14px rgba(10,42,94,0.08); color: #0B1B33"><img src="/_blob/2c2a3fabcaced5bec8a1e3979c77174b" alt="" style="width: 56px; height: 44px; border-radius: 8px; object-fit: cover; flex-shrink: 0"><span style="display: flex; flex-direction: column; gap: 5px"><span style="font-size: 14.5px; font-weight: 500; line-height: 1.3">Les cours de vacances ont démarré à Dafort</span><span style="display: flex; gap: 6px; align-items: center"><span class="pill ok">Publié</span><span class="hint" style="font-size: 12.5px">24 août 2026</span></span></span></a></li>
+<li><a href="#" style="padding: 12px; border-radius: 12px; display: flex; gap: 12px; border: 1.5px solid transparent; color: #0B1B33"><img src="/_blob/229eaf60a7c5eaa6b6e6f826e26139b0" alt="" style="width: 56px; height: 44px; border-radius: 8px; object-fit: cover; flex-shrink: 0"><span style="display: flex; flex-direction: column; gap: 5px"><span style="font-size: 14.5px; font-weight: 500; line-height: 1.3">Retour sur la journée « Après mon bac »</span><span style="display: flex; gap: 6px; align-items: center"><span class="pill ok">Publié</span><span class="hint" style="font-size: 12.5px">5 juillet 2026</span></span></span></a></li>
+</ul>
+</section>
+
+<section aria-labelledby="ed" style="display: flex; flex-direction: column; min-width: 0">
+<header style="padding: 20px 28px 16px; display: flex; flex-direction: column; gap: 14px; border-bottom: 1px solid #E4E0D4">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="ed" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 24px; line-height: 1.2">Les cours de vacances ont démarré à Dafort</h2><span class="hint">Modifié par Dialla Camara · lundi</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px">
+<div role="radiogroup" aria-label="Statut de publication" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #E7E3D6">
+<sc-for list="{{statuses}}" as="s" hint-placeholder-count="3"><button role="radio" aria-checked="{{s.checked}}" onClick="{{s.pick}}" style="{{s.style}}">{{s.label}}</button></sc-for>
+</div>
+<div style="display: flex; gap: 8px"><a href="#" class="btn btn-o">Aperçu</a><button class="btn">Enregistrer</button><button class="btn btn-g">{{publishLabel}}</button></div>
+</div>
+</header>
+
+<div style="padding: 22px 28px 28px; display: flex; flex-direction: column; gap: 20px">
+<div class="card" style="padding: 18px; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 20px">
+<div class="f"><span class="lbl">Image de couverture</span><img src="/_blob/2c2a3fabcaced5bec8a1e3979c77174b" alt="Couverture actuelle" style="width: 260px; height: 150px; object-fit: cover; border-radius: 12px"><div style="display: flex; gap: 8px"><button class="btn" style="height: 38px; font-size: 14px">Remplacer</button><button class="btn" style="height: 38px; font-size: 14px">Recadrer</button></div></div>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div class="f"><label for="n-date" class="lbl">{{dateLabel}}</label><input id="n-date" class="in" type="{{dateType}}" value="{{dateValue}}"></div>
+<div class="f"><span class="lbl">Aperçu du partage (WhatsApp, Facebook)</span>
+<div style="display: flex; gap: 12px; padding: 10px; border-radius: 12px; background: #E9F5EE; border: 1px solid #CDE6D6">
+<img src="/_blob/2c2a3fabcaced5bec8a1e3979c77174b" alt="" style="width: 72px; height: 72px; border-radius: 8px; object-fit: cover; flex-shrink: 0">
+<span style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="font-size: 14px; font-weight: 600">Les cours de vacances ont démarré à Dafort</span><span style="font-size: 13px; color: #475467; line-height: 1.4">Élèves de 6AF et 4AS : renforcer le niveau et préparer la rentrée.</span><span style="font-size: 12px; color: #067647">[domaine du site]</span></span>
+</div></div>
+</div>
+</div>
+
+<div class="card" style="overflow: hidden">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid #EFECE3">
+<div style="padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; border-right: 1px solid #EFECE3"><span style="font-weight: 600">Français</span><span class="pill ok">Complet</span></div>
+<div dir="rtl" lang="ar" style="padding: 14px 20px; display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 600">العربية</span><span class="pill ok" dir="ltr" lang="fr">Complet</span></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<div style="padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; border-right: 1px solid #EFECE3">
+<div class="f"><label for="nt-fr" class="lbl">Titre</label><textarea id="nt-fr" class="in" rows="2">Les cours de vacances ont démarré à Dafort</textarea></div>
+<div class="f"><label for="ns-fr" class="lbl">Résumé <span style="font-weight: 400; color: #475467">(liste et partage)</span></label><textarea id="ns-fr" class="in" rows="2">Élèves de 6AF et 4AS : renforcer le niveau et préparer la rentrée.</textarea></div>
+<div class="f"><label for="nb-fr" class="lbl">Texte</label>
+<div><div class="tb" role="toolbar" aria-label="Mise en forme"><button aria-label="Gras" style="font-weight: 700">B</button><button aria-label="Italique" style="font-style: italic; font-family: Georgia, serif">I</button><button aria-label="Liste"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"></path></svg></button><button aria-label="Lien"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg></button></div>
+<textarea id="nb-fr" class="in rt" rows="11">Le 24 août 2026, le Club des Jeunes de Dafort a lancé les cours de vacances destinés aux élèves de 6AF et de 4AS.
+
+Objectifs :
+• renforcer le niveau des élèves ;
+• préparer la prochaine rentrée scolaire ;
+• combler les difficultés rencontrées pendant l'année.</textarea></div></div>
+</div>
+<div dir="rtl" lang="ar" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 16px">
+<div class="f"><label for="nt-ar" class="lbl">العنوان</label><textarea id="nt-ar" class="in" rows="2">انطلاق دروس العطلة في دافورت</textarea></div>
+<div class="f"><label for="ns-ar" class="lbl">الملخص</label><textarea id="ns-ar" class="in" rows="2">تلاميذ السادسة أساسي والرابعة إعدادي: تقوية المستوى والتحضير للدخول المدرسي.</textarea></div>
+<div class="f"><label for="nb-ar" class="lbl">النص</label>
+<div><div class="tb" role="toolbar" aria-label="التنسيق"><button aria-label="Gras" style="font-weight: 700">B</button><button aria-label="Italique" style="font-style: italic; font-family: Georgia, serif">I</button><button aria-label="Liste"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 6H4M15 12H4M15 18H4M20 6h.01M20 12h.01M20 18h.01"></path></svg></button><button aria-label="Lien"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg></button></div>
+<textarea id="nb-ar" class="in rt" rows="11">في 24 أغسطس 2026، أطلق نادي شباب دافورت دروس العطلة لتلاميذ السادسة أساسي والرابعة إعدادي.
+
+الأهداف:
+• تقوية مستوى التلاميذ؛
+• التحضير للدخول المدرسي القادم؛
+• تدارك الصعوبات التي واجهوها خلال السنة.</textarea></div></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { status: 'published' };
+  }
+  renderVals() {
+    const s = this.state.status;
+    const on = 'height: 36px; padding: 0 14px; border: none; border-radius: 9px; background: #0A2A5E; color: #ffffff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer';
+    const off = 'height: 36px; padding: 0 14px; border: none; border-radius: 9px; background: transparent; color: #0A2A5E; font-family: inherit; font-size: 14px; cursor: pointer';
+    const statuses = [{ id: 'draft', label: 'Brouillon' }, { id: 'scheduled', label: 'Programmé' }, { id: 'published', label: 'Publié' }].map((x) => ({
+      label: x.label, checked: s === x.id ? 'true' : 'false', style: s === x.id ? on : off, pick: () => this.setState({ status: x.id })
+    }));
+    return {
+      statuses,
+      publishLabel: s === 'scheduled' ? 'Programmer' : (s === 'draft' ? 'Publier maintenant' : 'Publier'),
+      dateLabel: s === 'scheduled' ? 'Date et heure de publication' : 'Date affichée',
+      dateType: s === 'scheduled' ? 'datetime-local' : 'date',
+      dateValue: s === 'scheduled' ? '2026-10-05T09:00' : '2026-08-24'
+    };
+  }
+}
+</script>
+</body>
+</html>

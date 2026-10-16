@@ -1,0 +1,86 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { LoginSucceeded, Me } from './auth.models';
+
+/**
+ * Session du backoffice. L'API reste la seule autorité : l'état local sert à l'affichage et aux gardes de route.
+ */
+@Injectable({ providedIn: 'root' })
+export class SessionService {
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+
+  readonly user = signal<Me | null>(null);
+  readonly loaded = signal(false);
+  readonly isAdmin = computed(() => this.user()?.role === 'ADMIN');
+  /** Message à afficher quand l'API répond 403 (voir l'intercepteur). */
+  readonly accessRefused = signal<string | null>(null);
+
+  /**
+   * Interroge la session au démarrage. Cet appel pose aussi le cookie XSRF-TOKEN ; un 401 signifie « non connecté »
+   * et n'est pas une erreur (R-09).
+   */
+  async load(): Promise<void> {
+    try {
+      this.user.set(await firstValueFrom(this.http.get<Me>('/api/auth/me')));
+    } catch {
+      this.user.set(null);
+    } finally {
+      this.loaded.set(true);
+    }
+  }
+
+  /** Demande un lien par e-mail : de connexion, ou de réinitialisation (« Mot de passe oublié ? »). */
+  async requestLink(email: string, reason: 'LOGIN' | 'PASSWORD_RESET' = 'LOGIN'): Promise<void> {
+    await firstValueFrom(
+      this.http.post('/api/auth/link', reason === 'LOGIN' ? { email } : { email, reason }),
+    );
+  }
+
+  /** Connexion par e-mail et mot de passe ; l'API ouvre la session. */
+  async connect(email: string, password: string): Promise<LoginSucceeded> {
+    const response = await firstValueFrom(
+      this.http.post<LoginSucceeded>('/api/auth/login', { email, password }),
+    );
+    this.user.set(response.user);
+    this.loaded.set(true);
+    return response;
+  }
+
+  /** Définit ou change son mot de passe ; la session reste ouverte. */
+  async changePassword(password: string): Promise<void> {
+    await firstValueFrom(this.http.put('/api/auth/me/password', { password }));
+    const current = this.user();
+    if (current) {
+      this.user.set({ ...current, hasPassword: true });
+    }
+  }
+
+  /** Consomme le lien reçu par e-mail ; l'API ouvre la session sur cet appareil. */
+  async consumeLink(token: string): Promise<LoginSucceeded> {
+    const response = await firstValueFrom(
+      this.http.post<LoginSucceeded>(`/api/auth/link/${encodeURIComponent(token)}`, {}),
+    );
+    this.user.set(response.user);
+    this.loaded.set(true);
+    return response;
+  }
+
+  /**
+   * Se déconnecte : l'API détruit la session. Quoi qu'il arrive (même si la session était déjà expirée), l'état
+   * local est vidé et l'on revient à l'écran de connexion.
+   */
+  async logout(): Promise<void> {
+    try {
+      await firstValueFrom(this.http.post('/api/auth/logout', {}));
+    } catch {
+      // Session déjà fermée côté serveur : rien d'autre à faire.
+    } finally {
+      this.user.set(null);
+      this.accessRefused.set(null);
+      await this.router.navigateByUrl('/login');
+    }
+  }
+}

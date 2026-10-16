@@ -1,0 +1,70 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import {
+  ActionAdmin,
+  ActionInput,
+  ActionList,
+  ActionPublicationResult,
+  Language,
+  PreviewLink,
+} from './actions.models';
+
+/** Appels des actions (éditeurs et administrateurs ; suppression réservée aux administrateurs côté API). */
+@Injectable({ providedIn: 'root' })
+export class ActionsService {
+  private readonly http = inject(HttpClient);
+
+  /** Incrémenté après chaque changement fait dans l'éditeur : la liste se recharge. */
+  readonly changes = signal(0);
+
+  list(): Promise<ActionList> {
+    return firstValueFrom(this.http.get<ActionList>('/api/admin/actions'));
+  }
+
+  read(id: string): Promise<ActionAdmin> {
+    return firstValueFrom(this.http.get<ActionAdmin>(`/api/admin/actions/${id}`));
+  }
+
+  create(input: ActionInput): Promise<ActionAdmin> {
+    return firstValueFrom(this.http.post<ActionAdmin>('/api/admin/actions', input));
+  }
+
+  save(id: string, input: ActionInput): Promise<ActionAdmin> {
+    return firstValueFrom(this.http.put<ActionAdmin>(`/api/admin/actions/${id}`, input));
+  }
+
+  publish(id: string, version: number): Promise<ActionPublicationResult> {
+    return firstValueFrom(
+      this.http.post<ActionPublicationResult>(`/api/admin/actions/${id}/publish`, { version }),
+    );
+  }
+
+  unpublish(id: string, version: number): Promise<ActionAdmin> {
+    return firstValueFrom(
+      this.http.post<ActionAdmin>(`/api/admin/actions/${id}/unpublish`, { version }),
+    );
+  }
+
+  delete(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`/api/admin/actions/${id}`));
+  }
+
+  reorder(schoolYear: number, ids: string[]): Promise<void> {
+    return firstValueFrom(this.http.put<void>('/api/admin/actions/order', { schoolYear, ids }));
+  }
+
+  /** Adresse d'aperçu (jeton de 10 minutes), ouverte sur la section des actions, dans la langue choisie. */
+  linkPreview(id: string, language: Language): Promise<PreviewLink> {
+    return firstValueFrom(
+      this.http.get<PreviewLink>(`/api/admin/actions/${id}/preview`, {
+        params: { lang: language },
+      }),
+    );
+  }
+
+  /** Signale à la liste qu'une action a changé. */
+  notifyChange(): void {
+    this.changes.update((n) => n + 1);
+  }
+}

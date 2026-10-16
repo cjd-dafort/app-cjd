@@ -1,0 +1,64 @@
+# Production V1 (ADR-0006). Versions d'images à figer via VERSION dans .env.
+services:
+  proxy:
+    image: ghcr.io/${GHCR_COMPTE}/cjd-proxy:${VERSION}   # Caddy + backoffice (web/Dockerfile, cible proxy)
+    ports: ["80:80", "443:443"]
+    environment: { DOMAINE: "${DOMAINE}" }
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - media:/srv/media:ro
+    depends_on: [site, api]
+    restart: unless-stopped
+
+  site:
+    image: ghcr.io/${GHCR_COMPTE}/cjd-site:${VERSION}
+    environment:
+      API_INTERNAL_URL: http://api:8080
+      SITE_URL: https://${DOMAINE}   # URL absolues (canonique, hreflang, Open Graph) — SPEC 008
+      NG_ALLOWED_HOSTS: ${DOMAINE}
+    restart: unless-stopped
+
+  api:
+    image: ghcr.io/${GHCR_COMPTE}/cjd-api:${VERSION}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/cjd
+      SPRING_DATASOURCE_USERNAME: cjd
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SPRING_MAIL_HOST: mail
+      SPRING_MAIL_PORT: 587
+      SPRING_MAIL_USERNAME: ${MAIL_USER}
+      SPRING_MAIL_PASSWORD: ${MAIL_PASSWORD}
+      CJD_SMTP_AUTH: "true"        # ADR-0004 : port 587 authentifié
+      CJD_SMTP_STARTTLS: "true"
+      CJD_SENDER: ${MAIL_USER}
+      CJD_MEDIA_ROOT: /data/media
+      CJD_SITE_URL: https://${DOMAINE}
+      CJD_ADMIN_URL: https://${DOMAINE}/admin   # base des liens des e-mails de connexion (SPEC 001)
+      SPRING_PROFILES_ACTIVE: prod              # SPEC 004 : refuse de démarrer sans clé d'aperçu
+      CJD_PREVIEW_SECRET: ${CJD_PREVIEW_SECRET:?définir CJD_PREVIEW_SECRET (openssl rand -hex 32)}   # SPEC 004, R-05
+    volumes: [media:/data/media]
+    depends_on:
+      db: { condition: service_healthy }
+    deploy: { resources: { limits: { memory: 1G } } }   # SPEC 003 : décodage d'une photo de 40 Mpx
+    restart: unless-stopped
+
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: cjd
+      POSTGRES_USER: cjd
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "cjd"], interval: 10s }
+    restart: unless-stopped
+
+  mail:
+    image: stalwartlabs/stalwart:${STALWART_VERSION}   # ADR-0004
+    ports: ["25:25", "465:465", "993:993"]
+    volumes: [mail_data:/opt/stalwart]
+    restart: unless-stopped
+
+  # backup : ajouté par la SPEC 012 (pg_dump + archives + age + rclone)
+
+volumes: { pgdata: {}, media: {}, mail_data: {}, caddy_data: {} }

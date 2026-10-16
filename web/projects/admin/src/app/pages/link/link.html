@@ -1,0 +1,19 @@
+<bo-auth-shell>
+  @if (error(); as message) {
+    <h1 class="font-heading text-[26px] font-extrabold text-ink">Lien expiré ou déjà utilisé</h1>
+    <p class="text-[15px] leading-relaxed text-gray">{{ message }}</p>
+    <a
+      routerLink="/login"
+      class="flex min-h-12 items-center justify-center rounded-field bg-navy px-4 text-base font-semibold text-white"
+    >
+      Demander un nouveau lien
+    </a>
+  } @else {
+    <h1 class="font-heading text-[26px] font-extrabold text-ink">Connexion en cours…</h1>
+    <p class="text-[15px] text-gray">Un instant, nous ouvrons votre session.</p>
+  }
+  <!-- Région annoncée présente en permanence : seul son contenu change. -->
+  <div role="status" class="sr-only">
+    {{ error() ? 'Le lien est invalide : ' + error() : 'Connexion en cours' }}
+  </div>
+</bo-auth-shell>

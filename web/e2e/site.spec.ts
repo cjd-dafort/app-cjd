@@ -1,0 +1,294 @@
+import { Page, expect, test } from '@playwright/test';
+import { SITE_URL, readSetting, verifyAccessibility, writeSetting } from './support';
+
+/**
+ * Spec 019, US3 — Site public de bout en bout, en mobile et en desktop (projets `site-mobile` et `site-desktop`).
+ * Le contenu vient de l'API publique ; une donnée absente s'affiche en repère `[À CONFIRMER]`, jamais inventée.
+ */
+for (const lang of ['fr', 'ar'] as const) {
+  test(`/${lang} : l'accroche, la photo et les boutons sont visibles sans défilement`, async ({
+    page,
+  }) => {
+    await page.goto(`/${lang}`);
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('lang', lang);
+    await expect(html).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+    // Contenu dans la bonne langue : arabe sur /ar (caractères arabes ou repère), français sur /fr.
+    const text = await page.locator('cjd-hero').innerText();
+    if (lang === 'ar') {
+      expect(text, 'aucun texte arabe sur /ar').toMatch(/[\u0600-\u06FF]|\[À CONFIRMER\]/);
+    } else {
+      expect(text, 'texte arabe inattendu sur /fr').not.toMatch(/[\u0600-\u06FF]/);
+    }
+
+    const viewport = page.viewportSize()!;
+    const hero = page.locator('cjd-hero');
+    const title = hero.getByRole('heading', { level: 1 });
+    await expect(title).toBeVisible();
+    // La photo est celle de l'API ; sans photo publiée, le repère [À CONFIRMER] tient sa place (rien d'inventé).
+    const photo = hero.getByTestId('photo-hero');
+    await expect(photo).toBeVisible();
+    // Les deux boutons d'action du premier écran (SPEC 004), au premier plan, sans avoir à défiler.
+    const buttons = hero.getByRole('link');
+    await expect(buttons).toHaveCount(2);
+    // Zones tactiles d'au moins 44 px sur mobile (constitution II).
+    if (viewport.width < 1024) {
+      for (const index of [0, 1]) {
+        expect((await buttons.nth(index).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+    }
+
+    for (const element of [title, photo, buttons.nth(0), buttons.nth(1)]) {
+      const box = (await element.boundingBox())!;
+      expect(box.y + box.height, 'élément sous la ligne de flottaison').toBeLessThanOrEqual(
+        viewport.height,
+      );
+    }
+  });
+
+  test(`/${lang} : accessibilité sans violation`, async ({ page }) => {
+    await page.goto(`/${lang}`);
+    await page.waitForLoadState('networkidle');
+    await verifyAccessibility(page, `site /${lang}`);
+  });
+}
+
+/**
+ * SPEC 008 — la page assemblée, de bout en bout, en mobile ET en desktop, en français et en arabe.
+ */
+const SECTIONS = [
+  'findings',
+  'actions',
+  'about',
+  'team',
+  'donation',
+  'partners',
+  'contact',
+] as const;
+
+for (const lang of ['fr', 'ar'] as const) {
+  test(`/${lang} : les sections sont dans l'ordre et chaque lien de navigation mène à la sienne (US1)`, async ({
+    page,
+  }) => {
+    await page.goto(`/${lang}`);
+    const tops: number[] = [];
+    for (const id of SECTIONS) {
+      const section = page.locator(`#${id}`);
+      await expect(section, `section #${id}`).toHaveCount(1);
+      tops.push(
+        (await section.evaluate((e) => e.getBoundingClientRect().top + window.scrollY)) as number,
+      );
+    }
+    expect(tops, 'ordre des sections (FR-002)').toEqual([...tops].sort((a, b) => a - b));
+    await expect(page.locator('header')).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toBeVisible();
+    // Une seule landmark `main`, le pied de page est dehors.
+    await expect(page.locator('main')).toHaveCount(1);
+
+    const viewport = page.viewportSize()!;
+    for (const id of ['findings', 'actions', 'about', 'team', 'contact']) {
+      if (viewport.width < 1024) {
+        await page.locator('header button[aria-controls="site-menu"]').click();
+      }
+      await page.locator(`header nav a[href="#${id}"]`).click();
+      await expect(page).toHaveURL(new RegExp(`#${id}$`));
+      await expect(page.locator(`#${id}`)).toBeInViewport({ ratio: 0.01 });
+    }
+  });
+
+  test(`/${lang} : aucun cookie, aucune requête hors du site (FR-007)`, async ({
+    page,
+    context,
+  }) => {
+    const origin = new URL(SITE_URL).origin;
+    const foreign: string[] = [];
+    page.on('request', (request) => {
+      const url = request.url();
+      if (!url.startsWith(origin) && !url.startsWith('data:') && !url.startsWith('blob:')) {
+        foreign.push(url);
+      }
+    });
+    const depositing: string[] = [];
+    page.on('response', async (response) => {
+      if ((await response.headerValue('set-cookie')) !== null) {
+        depositing.push(response.url());
+      }
+    });
+    await page.goto(`/${lang}`);
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForLoadState('networkidle');
+    expect(foreign, 'requêtes vers un autre domaine').toEqual([]);
+    expect(depositing, 'réponses qui déposent un cookie').toEqual([]);
+    expect(await context.cookies(), 'cookies').toEqual([]);
+  });
+
+  test(`/${lang} : le balisage de référencement et de partage est dans le HTML (US6)`, async ({
+    request,
+  }) => {
+    const html = await (await request.get(`${SITE_URL}/${lang}`)).text();
+    expect(html).toContain(`<html lang="${lang}"`);
+    expect(html).toMatch(/rel="canonical" href="[^"]+\/(fr|ar)"/);
+    expect(html).toContain('hreflang="fr"');
+    expect(html).toContain('hreflang="ar"');
+    expect(html).toContain('hreflang="x-default"');
+    expect(html).toContain('property="og:locale"');
+    expect(html).toContain('name="twitter:card"');
+  });
+}
+
+test('le sélecteur de langue conserve la section en cours (US2)', async ({ page }) => {
+  await page.goto('/fr#actions');
+  const link = page.locator('header').getByRole('link', { name: 'عربي' });
+  await expect(link).toHaveAttribute('href', '/ar#actions');
+  await link.click();
+  await expect(page).toHaveURL(/\/ar#actions$/);
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('header').getByRole('link', { name: 'Français' })).toHaveAttribute(
+    'href',
+    '/fr#actions',
+  );
+});
+
+/** Charge `/lang` jusqu'à ce que le prédicat soit vrai : une valeur écrite en base n'apparaît qu'après le cache (30 s). */
+async function reloadUntil(
+  page: Page,
+  path: string,
+  read: () => Promise<boolean>,
+  label: string,
+): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        await page.goto(path);
+        return read();
+      },
+      { message: label, timeout: 80_000, intervals: [2_000, 5_000] },
+    )
+    .toBe(true);
+}
+
+/** Lien « Faire un don » de l'en-tête : au téléphone dans le menu déplié, sur ordinateur dans la barre. */
+async function clickDonation(page: Page): Promise<void> {
+  if (page.viewportSize()!.width < 1024) {
+    await page.locator('header button[aria-controls="site-menu"]').click();
+  }
+  await page.locator('header a[href="#donation"]:visible').first().click();
+}
+
+test('« Faire un don » mène aux numéros et « Copier » les copie (US3)', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'permissions du presse-papiers : Chromium seulement');
+  test.setTimeout(150_000);
+  const saved = readSetting('donation_bankily');
+  writeSetting('donation_bankily', '22334455');
+  try {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const row = page.getByTestId('donation-bankily');
+    await reloadUntil(
+      page,
+      '/fr',
+      async () => (await row.innerText()).includes('22 33 44 55'),
+      'numéro de don affiché',
+    );
+    await clickDonation(page);
+    await expect(page).toHaveURL(/#donation$/);
+    await expect(row).toBeInViewport();
+    const button = row.getByRole('button');
+    await button.click();
+    await expect(button).toHaveText('Copié');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('22334455');
+    await expect(row.getByRole('status')).toContainText('copié');
+    await expect(button).toHaveText('Copier le numéro', { timeout: 4000 }); // retour après 2 s
+  } finally {
+    writeSetting('donation_bankily', saved);
+  }
+});
+
+test('« Écrire sur WhatsApp » prérempli dans la langue de la page (US5)', async ({ page }) => {
+  test.setTimeout(200_000);
+  const saved = readSetting('main_phone');
+  writeSetting('main_phone', '22334455');
+  try {
+    for (const lang of ['fr', 'ar'] as const) {
+      const link = page.locator('#contact-whatsapp');
+      await reloadUntil(page, `/${lang}`, async () => (await link.count()) === 1, 'lien WhatsApp');
+      const href = (await link.getAttribute('href'))!;
+      expect(href).toContain('https://wa.me/22222334455?text=');
+      const message = decodeURIComponent(href.split('?text=')[1]);
+      expect(message).toMatch(lang === 'ar' ? /[؀-ۿ]/ : /Bonjour/);
+    }
+    writeSetting('main_phone', null);
+    await reloadUntil(
+      page,
+      '/fr',
+      async () => (await page.locator('#contact-whatsapp').count()) === 0,
+      'lien WhatsApp masqué sans téléphone',
+    );
+  } finally {
+    writeSetting('main_phone', saved);
+  }
+});
+
+test('« / » redirige selon la langue préférée du navigateur (US1)', async ({ playwright }) => {
+  const cases: [string, string][] = [
+    ['ar-MR,ar;q=0.9,fr;q=0.5', '/ar'],
+    ['fr-FR,fr;q=0.9,ar;q=0.5', '/fr'],
+    ['en-US,en;q=0.9', '/fr'],
+    ['', '/fr'],
+  ];
+  const context = await playwright.request.newContext({ baseURL: SITE_URL });
+  for (const [header, expected] of cases) {
+    const response = await context.get('/', {
+      headers: { 'Accept-Language': header },
+      maxRedirects: 0,
+    });
+    expect(response.status(), header).toBe(302);
+    expect(response.headers()['location'], header).toBe(expected);
+  }
+  await context.dispose();
+});
+
+test('animations réduites : aucun contenu masqué (FR-004)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/fr');
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(page.locator('.cjd-pending')).toHaveCount(0);
+});
+
+test('une langue inconnue donne la page « introuvable » et une ancre inconnue ne casse rien', async ({
+  page,
+}) => {
+  const response = await page.goto('/de');
+  expect(response?.status()).toBe(404);
+  await page.goto('/fr#xyz');
+  await expect(page.locator('cjd-hero').getByRole('heading', { level: 1 })).toBeVisible();
+});
+
+test('plan du site et consignes d’exploration (US6)', async ({ request }) => {
+  const sitemap = await request.get(`${SITE_URL}/api/public/sitemap.xml`);
+  expect(sitemap.status()).toBe(200);
+  expect(await sitemap.text()).toContain('hreflang="ar"');
+  const robots = await request.get(`${SITE_URL}/api/public/robots.txt`);
+  expect(await robots.text()).toContain('Disallow: /api/');
+});
+
+test.describe('sans JavaScript (cas limite)', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('tout le contenu reste lisible dans le HTML du serveur', async ({ page }) => {
+    await page.goto('/fr');
+    await expect(page.locator('cjd-hero').getByRole('heading', { level: 1 })).toBeVisible();
+    for (const id of SECTIONS) {
+      await expect(page.locator(`#${id}`)).toHaveCount(1);
+    }
+    // Le lien de langue mène (au moins) à l'autre page.
+    await expect(page.locator('header').getByRole('link', { name: 'عربي' })).toHaveAttribute(
+      'href',
+      /^\/ar/,
+    );
+  });
+});

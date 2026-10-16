@@ -1,0 +1,66 @@
+package mr.cjd.site.auth.web;
+
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
+import mr.cjd.site.auth.api.CurrentUser;
+import mr.cjd.site.auth.domain.UserManagementService;
+import mr.cjd.site.auth.domain.UserStatus;
+import mr.cjd.site.auth.web.dto.Invitation;
+import mr.cjd.site.auth.web.dto.UserDto;
+import mr.cjd.site.auth.web.dto.UserUpdate;
+import mr.cjd.site.common.ApiError;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Gestion des utilisateurs, réservée aux administrateurs (contrat : contracts/auth-api.yaml). */
+@RestController
+@RequestMapping("/api/admin/users")
+@PreAuthorize("hasRole('ADMIN')")
+class UsersAdminController {
+
+    private final UserManagementService management;
+
+    UsersAdminController(UserManagementService management) {
+        this.management = management;
+    }
+
+    @GetMapping
+    List<UserDto> list() {
+        return management.list().stream().map(UserDto::since).toList();
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    UserDto invite(@AuthenticationPrincipal CurrentUser actor, @Valid @RequestBody Invitation invitation) {
+        return UserDto.since(management.invite(actor.id(), invitation.name(), invitation.email(), invitation.role()));
+    }
+
+    @PatchMapping("/{id}")
+    UserDto update(
+            @AuthenticationPrincipal CurrentUser actor, @PathVariable UUID id, @RequestBody UserUpdate modification) {
+        if (modification.role() == null && modification.status() == null) {
+            throw new ApiError(HttpStatus.BAD_REQUEST, "Requête invalide", "Indiquez le rôle ou le statut à modifier.");
+        }
+        if (modification.status() == UserStatus.INVITED) {
+            throw new ApiError(
+                    HttpStatus.BAD_REQUEST, "Requête invalide", "Le statut « Invité » ne peut pas être demandé.");
+        }
+        return UserDto.since(management.update(actor.id(), id, modification.role(), modification.status()));
+    }
+
+    @PostMapping("/{id}/invitation")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void returnInvitation(@AuthenticationPrincipal CurrentUser actor, @PathVariable UUID id) {
+        management.returnInvitation(actor.id(), id);
+    }
+}

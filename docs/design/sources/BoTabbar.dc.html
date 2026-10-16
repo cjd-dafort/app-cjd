@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Composant — Barre d'onglets mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<nav aria-label="Navigation du backoffice" style="width: 390px; height: 76px; box-sizing: border-box; background: #ffffff; border-top: 1px solid #E4E0D4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px 12px; font-family: 'Readex Pro', system-ui, sans-serif">
+<sc-for list="{{items}}" as="it" hint-placeholder-count="5">
+<a href="{{it.href}}" aria-current="{{it.current}}" style="{{it.style}}">
+<sc-if value="{{it.active}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; top: 0; width: 6px; height: 6px; background: #F5B400"></span></sc-if>
+<sc-if value="{{it.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 2px; left: 50%; margin-left: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #B42318; color: #ffffff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{it.badge}}</span></sc-if>
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{it.sw}}" stroke-linecap="round" stroke-linejoin="round"><path d="{{it.d}}"></path></svg>{{it.label}}</a>
+</sc-for>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["accueil","actions","news","messages","caisse","cotisations","rapports","plus"],"default":"accueil"},"role":{"editor":"enum","options":["bureau","tresorier"],"default":"bureau"},"$preview":{"width":390,"height":76}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.active ?? 'accueil';
+    const I = [
+      { id: 'accueil', label: 'Accueil', href: 'BO-Mobile-Accueil.dc.html', d: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' },
+      { id: 'actions', label: 'Actions', href: 'BO-Mobile-Action.dc.html', d: 'M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5zM12 6v13.5' },
+      { id: 'news', label: 'Actualités', href: 'BO-Mobile-Actualite.dc.html', d: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 8h10M7 12h10M7 16h6' },
+      { id: 'messages', label: 'Messages', href: 'BO-Mobile-Messages.dc.html', d: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 7l9 6 9-6', badge: '3' },
+      { id: 'plus', label: 'Plus', href: 'BO-Mobile-Plus.dc.html', d: 'M5 12h.01M12 12h.01M19 12h.01', dots: true }
+    ];
+    // Un trésorier voit ses écrans financiers dans la barre ; le reste passe par « Plus ».
+    const T = [
+      I[0],
+      { id: 'caisse', label: 'Caisse', href: 'BO-Mobile-Caisse.dc.html', d: 'M3 7h18v12H3zM3 7l2-3h14l2 3M16 13h2', badge: '2' },
+      { id: 'cotisations', label: 'Cotisations', href: 'BO-Mobile-Cotisations.dc.html', d: 'M9 8a3 3 0 1 0 0-.01M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5M16 11l2 2 4-4' },
+      { id: 'rapports', label: 'Rapports', href: 'BO-PC-Rapports.dc.html', d: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+      I[4]
+    ];
+    const liste = (this.props.role ?? 'bureau') === 'tresorier' ? T : I;
+    const items = liste.map((it) => {
+      const on = it.id === active;
+      return {
+        label: it.label, href: it.href, d: it.d,
+        sw: it.dots ? '3.5' : (on ? '2' : '1.8'),
+        badge: it.badge || '', hasBadge: !!it.badge,
+        active: on, current: on ? 'page' : 'false',
+        style: 'position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; text-decoration: none; ' + (on ? 'color: #0A2A5E; font-weight: 600' : 'color: #475467')
+      };
+    });
+    return { items };
+  }
+}
+</script>
+</body>
+</html>

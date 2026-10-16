@@ -1,0 +1,335 @@
+import { APIRequestContext, Page, expect } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+
+/** Formats de référence (constitution II, spec 019) : même priorité, acceptés ensemble. */
+export const FORMATS = {
+  mobile: { width: 390, height: 844, touch: true },
+  desktop: { width: 1440, height: 900, touch: false },
+} as const;
+
+/** Largeurs balayées pour NFR-07 (aucun défilement horizontal de 360 à 1920 px). */
+export const WIDTHS = [360, 390, 768, 1024, 1440, 1920] as const;
+
+/** Site public (SSR), qui joint la même API que le backoffice. */
+export const SITE_URL = process.env['E2E_SITE_URL'] ?? 'http://localhost:4200';
+
+const MAILPIT = process.env['E2E_MAILPIT_URL'] ?? 'http://localhost:8025';
+
+/**
+ * Commande psql vers la base de développement. Par défaut, le service `db` de `infra/compose.dev.yml` ; avec une pile
+ * lancée autrement, la fournir en entier (ex. `docker exec -i mon-conteneur psql -U cjd -d cjd`).
+ */
+const PSQL = (
+  process.env['E2E_PSQL'] ??
+  'docker compose -f ../infra/compose.dev.yml exec -T db psql -U cjd -d cjd'
+).split(/\s+/);
+
+function sql(httpRequest: string): void {
+  // La requête passe par l'entrée standard : aucun problème de guillemets, et aucune donnée saisie par un utilisateur.
+  execFileSync(PSQL[0], [...PSQL.slice(1), '-v', 'ON_ERROR_STOP=1', '-q'], {
+    input: httpRequest,
+    stdio: ['pipe', 'ignore', 'inherit'],
+  });
+}
+
+/** Exécute une requête et renvoie sa sortie brute (une valeur par ligne, sans en-tête). */
+function readSql(httpRequest: string): string {
+  return execFileSync(PSQL[0], [...PSQL.slice(1), '-v', 'ON_ERROR_STOP=1', '-q', '-t', '-A'], {
+    input: httpRequest,
+    stdio: ['pipe', 'pipe', 'inherit'],
+  })
+    .toString()
+    .trim();
+}
+
+/** Valeur actuelle d'un paramètre du site (`null` si vide). Sert à restaurer la base de développement après un parcours. */
+export function readSetting(key: string): string | null {
+  const value = readSql(
+    `select coalesce(value, '<<vide>>') from setting where key = '${key.replace(/'/g, "''")}';`,
+  );
+  return value === '<<vide>>' ? null : value;
+}
+
+/** Remet un paramètre à une valeur donnée (ou le vide), sans passer par l'API ni par le journal. */
+export function writeSetting(key: string, value: string | null): void {
+  const text = value === null ? 'null' : `'${value.replace(/'/g, "''")}'`;
+  sql(`update setting set value = ${text} where key = '${key.replace(/'/g, "''")}';`);
+}
+
+/** Adresse fictive, unique pour un parcours : les comptes de test se reconnaissent à leur préfixe `e2e-`. */
+export function addressUnique(): string {
+  return `e2e-${randomUUID().slice(0, 8)}@exemple.test`;
+}
+
+/** Crée un compte actif directement en base (comme l'amorçage du premier administrateur, docs/exploitation.md). */
+export function createAccount(email: string, role: 'ADMIN' | 'EDITOR', name: string): void {
+  sql(
+    `insert into users (id, email, name, role, status, created_at, updated_at)
+     values (uuidv7(), '${email}', '${name.replace(/'/g, "''")}', '${role}', 'ACTIVE', now(), now());`,
+  );
+}
+
+/** Colonnes de l'accroche (SPEC 004) sauvegardées puis restaurées autour d'un parcours. */
+const COLUMNS_HERO = [
+  'title_fr',
+  'title_ar',
+  'highlighted_word_fr',
+  'highlighted_word_ar',
+  'intro_fr',
+  'intro_ar',
+  'button1_fr',
+  'button1_ar',
+  'button2_fr',
+  'button2_ar',
+  'photo_id',
+  'draft',
+  'status',
+  'version',
+  'updated_by',
+  'updated_at',
+  'published_by',
+  'published_at',
+];
+
+/** Instantané JSON de l'accroche, à restaurer après un parcours qui la modifie. */
+export function instantHero(): string {
+  return readSql('select row_to_json(hero) from hero where id = 1;');
+}
+
+/** Remet l'accroche dans l'état de l'instantané (sans passer par l'API ni par le journal). */
+export function restoreHero(instant: string): void {
+  const assignments = COLUMNS_HERO.map((c) => `${c} = r.${c}`).join(', ');
+  sql(
+    `update hero set ${assignments} from json_populate_record(null::hero, '${instant.replace(/'/g, "''")}') r
+     where hero.id = 1;`,
+  );
+}
+
+/** Accroche vide et jamais publiée : le site affiche des repères. */
+export function resetHero(): void {
+  const empty = COLUMNS_HERO.filter((c) => c !== 'status' && c !== 'version')
+    .map((c) => `${c} = null`)
+    .join(', ');
+  sql(`update hero set ${empty}, status = 'DRAFT', version = 0 where id = 1;`);
+}
+
+/** « Qui sommes-nous » (SPEC 008) vide et ses missions supprimées : à appeler AVANT `cleanAccounts` (clé étrangère vers `users`). */
+export function resetAbout(): void {
+  sql(
+    `delete from about_mission;
+     update about set title_fr = null, title_ar = null, presentation_fr = null, presentation_ar = null,
+       vision_fr = null, vision_ar = null, action_area_fr = null, action_area_ar = null, version = 0,
+       updated_by = null, updated_at = null where id = 1;`,
+  );
+}
+
+/** Supprime les messages de test (ceux dont le nom commence par « E2E ») : à appeler après les parcours de messagerie. */
+export function resetMessages(): void {
+  sql(`delete from message where name like 'E2E %';`);
+}
+
+/**
+ * Attend (au plus 20 s) un e-mail reçu par cette adresse dont le texte contient `contains`, et en renvoie le texte et
+ * le sujet (messagerie, SPEC 009 : copie d'un message du formulaire).
+ */
+export async function waitForMail(
+  httpRequest: APIRequestContext,
+  address: string,
+  contains: string,
+): Promise<{ subject: string; text: string }> {
+  for (let trial = 0; trial < 40; trial++) {
+    const search = await httpRequest.get(`${MAILPIT}/api/v1/search`, {
+      params: { query: `to:"${address}"` },
+    });
+    const { messages } = (await search.json()) as { messages: { ID: string; Subject: string }[] };
+    for (const message of messages) {
+      const detail = await httpRequest.get(`${MAILPIT}/api/v1/message/${message.ID}`);
+      const { Text } = (await detail.json()) as { Text: string };
+      if (Text.includes(contains)) {
+        return { subject: message.Subject, text: Text };
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`Aucun e-mail pour ${address} contenant « ${contains} »`);
+}
+
+/** Colonnes du constat (SPEC 005) sauvegardées puis restaurées autour d'un parcours. */
+const COLUMNS_FINDINGS = [
+  'title_fr',
+  'title_ar',
+  'explanation_fr',
+  'explanation_ar',
+  'key_figures',
+  'exam_results',
+  'draft',
+  'status',
+  'version',
+  'updated_by',
+  'updated_at',
+  'published_by',
+  'published_at',
+];
+
+/** Instantané JSON du constat, à restaurer après un parcours qui le modifie. */
+export function instantFindings(): string {
+  return readSql('select row_to_json(findings) from findings where id = 1;');
+}
+
+/** Remet le constat dans l'état de l'instantané (sans passer par l'API ni par le journal). */
+export function restoreFindings(instant: string): void {
+  const assignments = COLUMNS_FINDINGS.map((c) => `${c} = r.${c}`).join(', ');
+  sql(
+    `update findings set ${assignments} from json_populate_record(null::findings, '${instant.replace(/'/g, "''")}') r
+     where findings.id = 1;`,
+  );
+}
+
+/** Constat vide et jamais publié : le site affiche des repères. */
+export function resetFindings(): void {
+  sql(`update findings set title_fr = null, title_ar = null, explanation_fr = null, explanation_ar = null,
+       key_figures = '[]'::jsonb, exam_results = '[]'::jsonb, draft = null, status = 'DRAFT', version = 0,
+       updated_by = null, updated_at = null, published_by = null, published_at = null where id = 1;`);
+}
+
+/** Supprime les comptes `e2e-*` et tout ce qui s'y rattache (sessions, journal, jetons). */
+export function cleanAccounts(): void {
+  sql(`
+    update hero set updated_by = null where updated_by in (select id from users where email like 'e2e-%');
+    update hero set published_by = null where published_by in (select id from users where email like 'e2e-%');
+    update hero set photo_id = null, draft = null
+      where photo_id in (select id from media where uploaded_by in (select id from users where email like 'e2e-%'));
+    update findings set updated_by = null where updated_by in (select id from users where email like 'e2e-%');
+    update findings set published_by = null where published_by in (select id from users where email like 'e2e-%');
+    update setting set updated_by = null where updated_by in (select id from users where email like 'e2e-%');
+    delete from action where created_by in (select id from users where email like 'e2e-%')
+      or photo_id in (select id from media where uploaded_by in (select id from users where email like 'e2e-%'));
+    update action set updated_by = null where updated_by in (select id from users where email like 'e2e-%');
+    update action set published_by = null where published_by in (select id from users where email like 'e2e-%');
+    delete from board_member where created_by in (select id from users where email like 'e2e-%');
+    update board_member set updated_by = null where updated_by in (select id from users where email like 'e2e-%');
+    delete from partner where created_by in (select id from users where email like 'e2e-%');
+    update partner set updated_by = null where updated_by in (select id from users where email like 'e2e-%');
+    update audience set updated_by = null where updated_by in (select id from users where email like 'e2e-%');
+    update about set updated_by = null where updated_by in (select id from users where email like 'e2e-%');
+    delete from media where uploaded_by in (select id from users where email like 'e2e-%')
+      or updated_by in (select id from users where email like 'e2e-%');
+    delete from spring_session where principal_name in (select id::text from users where email like 'e2e-%');
+    delete from audit_log where user_id in (select id from users where email like 'e2e-%');
+    delete from users where email like 'e2e-%';
+  `);
+}
+
+/** Adresse IP fictive propre à chaque parcours, pour ne pas partager les limites par IP entre les exécutions. */
+export function ipFake(): string {
+  return `203.0.113.${1 + Math.floor(Math.random() * 250)}`;
+}
+
+/** Attend (au plus 20 s) le dernier e-mail reçu par cette adresse et en renvoie le sujet et le lien du backoffice. */
+export async function lastEmail(
+  httpRequest: APIRequestContext,
+  address: string,
+): Promise<{ subject: string; link: string }> {
+  let last = '';
+  for (let trial = 0; trial < 40; trial++) {
+    const search = await httpRequest.get(`${MAILPIT}/api/v1/search`, {
+      params: { query: `to:"${address}"` },
+    });
+    const { messages } = (await search.json()) as { messages: { ID: string; Subject: string }[] };
+    if (messages.length > 0) {
+      const detail = await httpRequest.get(`${MAILPIT}/api/v1/message/${messages[0].ID}`);
+      const { Text } = (await detail.json()) as { Text: string };
+      const link = /https?:\/\/\S+\/login\/link\/\S+/.exec(Text)?.[0];
+      if (link) {
+        return { subject: messages[0].Subject, link };
+      }
+      last = Text;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(
+    `Aucun e-mail avec un lien de connexion pour ${address} (dernier texte : ${last.slice(0, 80)})`,
+  );
+}
+
+/**
+ * Contrôle d'accessibilité WCAG 2.2 AA par axe-core **dans le vrai navigateur** : contrairement aux tests Vitest
+ * (jsdom), il calcule les contrastes de couleur.
+ */
+export async function verifyAccessibility(page: Page, context: string): Promise<void> {
+  const source = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf-8');
+  await page.evaluate(source);
+  const violations = await page.evaluate(async () => {
+    const axe = (
+      window as unknown as {
+        axe: {
+          run: (
+            c: unknown,
+            o: unknown,
+          ) => Promise<{
+            violations: {
+              id: string;
+              impact: string;
+              help: string;
+              nodes: { target: string[] }[];
+            }[];
+          }>;
+        };
+      }
+    ).axe;
+    const result = await axe.run(document, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+    });
+    return result.violations.map(
+      (v) =>
+        `${v.id} (${v.impact}) : ${v.help} → ${v.nodes.map((n) => n.target.join(' ')).join(' ; ')}`,
+    );
+  });
+  expect(violations, `Accessibilité : ${context}`).toEqual([]);
+}
+
+/**
+ * Page « Plus » (téléphone) ou menu latéral (ordinateur) : renvoie le conteneur où se trouvent « Se déconnecter »
+ * et les liens de compte, pour que les parcours restent valables aux deux largeurs (SPEC 016).
+ */
+export async function openAccountMenu(page: Page): Promise<void> {
+  const tabBar = page.getByRole('navigation', { name: 'Navigation du backoffice' });
+  if (await tabBar.isVisible()) {
+    await tabBar.getByRole('link', { name: 'Plus' }).click();
+    await expect(page).toHaveURL(/\/admin\/more$/);
+  }
+}
+
+/**
+ * NFR-07 : la page ne défile pas horizontalement. Un tableau large défile dans son conteneur, jamais dans la page ;
+ * le message d'échec nomme l'écran et la largeur.
+ */
+export async function expectNoHorizontalScroll(page: Page, label: string): Promise<void> {
+  // `html` et `body` : un `overflow-x` posé plus tard sur l'un d'eux ne doit pas masquer un débordement.
+  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+    scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+    innerWidth: window.innerWidth,
+  }));
+  expect(
+    scrollWidth,
+    `${label} : défilement horizontal (${scrollWidth} > ${innerWidth} px)`,
+  ).toBeLessThanOrEqual(innerWidth);
+}
+
+/** Connecte un compte de test par lien magique (même parcours que les autres specs). */
+export async function signIn(
+  page: Page,
+  request: APIRequestContext,
+  role: 'ADMIN' | 'EDITOR',
+): Promise<void> {
+  const email = addressUnique();
+  createAccount(email, role, role === 'ADMIN' ? 'Administrateur de test' : 'Éditeur de test');
+  await page.context().setExtraHTTPHeaders({ 'X-Forwarded-For': ipFake() });
+  await page.goto('/admin/login');
+  await page.getByLabel('Adresse e-mail').fill(email);
+  await page.getByRole('button', { name: 'Recevoir un lien de connexion' }).click();
+  await page.goto((await lastEmail(request, email)).link);
+  await expect(page).toHaveURL(/\/admin\/$/);
+}

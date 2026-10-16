@@ -1,0 +1,29 @@
+# Secrets
+.env
+infra/.env
+*.pem
+*.key
+
+# Java
+api/target/
+api/data/
+
+# Node / Angular
+web/node_modules/
+web/dist/
+web/.angular/
+
+# Outils
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Playwright (rapports et traces des parcours E2E)
+web/test-results/
+web/playwright-report/
+
+# Documentation générée par les tests Spring Modulith lancés depuis la racine
+/build/

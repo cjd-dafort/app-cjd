@@ -1,0 +1,306 @@
+openapi: 3.1.0
+info:
+  title: API de l'accroche (SPEC 004)
+  version: 1.0.0
+  description: >
+    Accroche de la page d'accueil : version publiée (publique) et version de travail (administrateurs).
+    Les erreurs suivent la RFC 9457 (`application/problem+json`, libellés en français, `errors[]` par champ).
+servers:
+  - url: /
+paths:
+  /api/public/hero:
+    get:
+      summary: Accroche à afficher sur le site
+      description: >
+        Sans `preview`, renvoie la version publiée (tous les champs à `null` tant que rien n'est publié).
+        Avec un jeton d'aperçu valide, renvoie la version de travail, `preview: true` et `Cache-Control: no-store`.
+        Un jeton invalide ou expiré est ignoré : la version publiée est renvoyée (jamais d'erreur).
+      security: []
+      parameters:
+        - name: lang
+          in: query
+          required: true
+          schema: { type: string, enum: [fr, ar] }
+        - name: preview
+          in: query
+          required: false
+          schema: { type: string, maxLength: 512 }
+      responses:
+        '200':
+          description: Accroche dans la langue demandée
+          headers:
+            Cache-Control:
+              schema: { type: string }
+              description: "`public, max-age=30` ; `no-store` pour un aperçu valide"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HeroDisplay' }
+        '400':
+          description: Langue inconnue
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /api/admin/hero:
+    get:
+      summary: Version de travail, état et complétude (administrateurs)
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Accroche telle que l'éditeur la voit
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HeroAdmin' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      summary: Enregistrer la version de travail (le site ne change pas)
+      description: >
+        Remplace la version de travail par la saisie. Les champs vides sont acceptés ; les limites de longueur et la règle
+        du mot mis en valeur sont vérifiées. Atomique : une seule erreur et rien n'est enregistré.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HeroInput' }
+      responses:
+        '200':
+          description: Version de travail enregistrée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HeroAdmin' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/InvalidInput' }
+
+  /api/admin/hero/publish:
+    post:
+      summary: Publier la version de travail
+      description: >
+        Copie la version de travail dans la version publiée (transaction), vide le cache public et journalise.
+        Refusée tant que les champs français et la photo (avec ses descriptions FR et AR) ne sont pas complets.
+        Les champs arabes de texte vides n'empêchent pas la publication : ils sont rappelés dans `warnings`.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version: { type: integer, minimum: 0 }
+      responses:
+        '200':
+          description: Accroche publiée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicationResult' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: >
+            Version périmée (`updatedBy`, `updatedAt`) ou aucune modification à publier
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/InvalidInput' }
+
+  /api/admin/hero/preview:
+    get:
+      summary: Adresse d'aperçu de la version de travail
+      description: >
+        Renvoie l'adresse de la page d'accueil du site dans la langue demandée, avec un jeton signé valable 10 minutes.
+        Le jeton ouvre uniquement la lecture de l'accroche en version de travail.
+      security: [{ session: [] }]
+      parameters:
+        - name: lang
+          in: query
+          required: true
+          schema: { type: string, enum: [fr, ar] }
+      responses:
+        '200':
+          description: Adresse d'aperçu
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PreviewLink' }
+        '400':
+          description: Langue inconnue
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: SESSION
+      description: Cookie de session ; les requêtes qui modifient l'état exigent aussi l'en-tête `X-XSRF-TOKEN`.
+
+  responses:
+    Unauthenticated:
+      description: Pas de session
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Réservé aux administrateurs (un Éditeur reçoit ce refus avant même la lecture du corps)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: >
+        Une autre personne a modifié l'accroche depuis le chargement de l'écran ; rien n'est écrasé.
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - { $ref: '#/components/schemas/Problem' }
+              - type: object
+                properties:
+                  updatedBy: { type: string, description: Name d'affichage, jamais l'address e-mail }
+                  updatedAt: { type: string, format: date-time }
+    InvalidInput:
+      description: Au moins un champ invalide ; rien n'est enregistré ni publié
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Problem:
+      type: object
+      required: [title, status, detail]
+      properties:
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field:
+                type: string
+                description: >
+                  `title.fr`, `title.ar`, `highlightedWord.fr`, `highlightedWord.ar`, `intro.fr`, `intro.ar`, `button1.fr`,
+                  `button1.ar`, `button2.fr`, `button2.ar`, `photoId`
+              message: { type: string }
+
+    BilingualText:
+      type: object
+      properties:
+        fr: { type: [string, 'null'] }
+        ar: { type: [string, 'null'] }
+
+    HeroInput:
+      type: object
+      required: [version, title, highlightedWord, intro, button1, button2]
+      properties:
+        version: { type: integer, minimum: 0, description: Version read au chargement de l'écran }
+        title: { $ref: '#/components/schemas/BilingualText' }
+        highlightedWord: { $ref: '#/components/schemas/BilingualText' }
+        intro: { $ref: '#/components/schemas/BilingualText' }
+        button1: { $ref: '#/components/schemas/BilingualText' }
+        button2: { $ref: '#/components/schemas/BilingualText' }
+        photoId: { type: [string, 'null'], format: uuid }
+      description: >
+        Limites (points de code) : titre ≤ 90, motValeur ≤ 90, intro ≤ 220, bouton1 et bouton2 ≤ 24.
+        Un texte vide ou blanc vaut « vide ».
+
+    HeroAdmin:
+      type: object
+      required: [version, status, working, emptyArFields, arCompleteness]
+      properties:
+        version: { type: integer }
+        status: { type: string, enum: [DRAFT, PUBLISHED, PUBLISHED_MODIFIED] }
+        working:
+          description: Version de travail effective (brouillon, sinon version publiée)
+          type: object
+          required: [title, highlightedWord, intro, button1, button2]
+          properties:
+            title: { $ref: '#/components/schemas/BilingualText' }
+            highlightedWord: { $ref: '#/components/schemas/BilingualText' }
+            intro: { $ref: '#/components/schemas/BilingualText' }
+            button1: { $ref: '#/components/schemas/BilingualText' }
+            button2: { $ref: '#/components/schemas/BilingualText' }
+            photoId: { type: [string, 'null'], format: uuid }
+        publishedPhotoId:
+          type: [string, 'null']
+          format: uuid
+          description: >
+            Photo de la version publiée. Quand elle égale `working.photoId`, modifier sa description ou son recadrage
+            (SPEC 003) prend effet sur le site sans publication (FR-018).
+        updatedBy: { type: [string, 'null'] }
+        updatedAt: { type: [string, 'null'], format: date-time }
+        publishedBy: { type: [string, 'null'] }
+        publishedAt: { type: [string, 'null'], format: date-time }
+        emptyArFields:
+          type: array
+          description: Champs arabes vides alors que le français est rempli (avertissement de publication)
+          items: { type: string, enum: [title, highlightedWord, intro, button1, button2] }
+        arCompleteness:
+          type: object
+          required: [filled, total]
+          properties:
+            filled: { type: integer }
+            total: { type: integer }
+
+    PublicationResult:
+      type: object
+      required: [hero, warnings]
+      properties:
+        hero: { $ref: '#/components/schemas/HeroAdmin' }
+        warnings:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
+
+    PreviewLink:
+      type: object
+      required: [url, expiresAt]
+      properties:
+        url: { type: string, format: uri, description: "`<site>/<lang>?preview=<token>`" }
+        expiresAt: { type: string, format: date-time }
+
+    PublicImage:
+      description: Défini par la SPEC 003 (`MediaApi.image`), repris tel quel
+      type: object
+      required: [src, srcsetWebp, srcsetJpeg, width, height, alt, missingAlt]
+      properties:
+        src: { type: string }
+        srcsetWebp: { type: string }
+        srcsetJpeg: { type: string }
+        width: { type: integer }
+        height: { type: integer }
+        alt: { type: string }
+        missingAlt: { type: boolean }
+
+    HeroDisplay:
+      type: object
+      required: [title, highlightedWord, intro, button1, button2, photo, preview]
+      properties:
+        title: { type: [string, 'null'] }
+        highlightedWord: { type: [string, 'null'] }
+        intro: { type: [string, 'null'] }
+        button1: { type: [string, 'null'] }
+        button2: { type: [string, 'null'] }
+        photo:
+          oneOf:
+            - { $ref: '#/components/schemas/PublicImage' }
+            - { type: 'null' }
+        preview:
+          type: boolean
+          description: Vrai uniquement pour la version de travail servie avec un jeton valide

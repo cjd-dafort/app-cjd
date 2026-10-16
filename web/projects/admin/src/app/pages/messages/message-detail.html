@@ -1,0 +1,245 @@
+<!-- Barre du détail au téléphone : retour à la liste, titre, suppression (administrateurs). -->
+<header class="flex h-[60px] items-center gap-1 border-b border-line bg-white ps-1 pe-2 lg:hidden">
+  <a
+    id="message-back"
+    routerLink="/messages"
+    aria-label="Retour aux messages"
+    class="flex size-11 items-center justify-center text-ink"
+  >
+    <ui-icon name="chevron" [size]="22" class="rotate-180 rtl:rotate-0" />
+  </a>
+  <p class="grow text-[17px] font-semibold text-ink">Message</p>
+  @if (isAdmin() && message()) {
+    <button
+      id="message-delete-mobile"
+      type="button"
+      aria-label="Supprimer le message"
+      class="flex size-11 cursor-pointer items-center justify-center text-error"
+      (click)="askDeletion()"
+    >
+      <ui-icon name="trash" [size]="20" />
+    </button>
+  }
+</header>
+
+@if (loading()) {
+  <p role="status" class="px-4 pt-6 text-gray lg:px-7">Chargement…</p>
+} @else if (missing()) {
+  <div class="flex flex-col items-start gap-3 px-4 pt-6 lg:px-7">
+    <p id="message-missing" role="alert" class="rounded-field bg-warning-bg p-3 text-warning">
+      Ce message n’existe plus.
+    </p>
+    <a routerLink="/messages" class="font-semibold text-blue underline">Retour à la liste</a>
+  </div>
+} @else if (message(); as m) {
+  <article
+    aria-labelledby="message-title"
+    class="flex flex-col gap-5 px-4 pt-5 pb-28 lg:px-7 lg:pt-6 lg:pb-10"
+  >
+    <header
+      class="flex flex-wrap items-start justify-between gap-4 lg:border-b lg:border-line lg:pb-4"
+    >
+      <div class="flex items-center gap-3">
+        <ui-avatar [initials]="initials()" [name]="m.name" [size]="44" tone="soft" />
+        <div class="flex flex-col gap-1">
+          <h2 id="message-title" dir="auto" class="text-[17px] font-semibold text-ink lg:text-xl">
+            {{ m.name }}
+          </h2>
+          <span class="flex flex-wrap items-center gap-1.5">
+            <span class="rounded-md bg-blue-soft px-2 py-0.5 text-[13px] text-navy">{{
+              profileLabels[m.profile]
+            }}</span>
+            @if (handled()) {
+              <ui-badge tone="success">Traité</ui-badge>
+            }
+          </span>
+        </div>
+      </div>
+      <button
+        id="message-handled-desktop"
+        type="button"
+        [disabled]="busy()"
+        class="hidden min-h-11 cursor-pointer items-center rounded-field border-[1.5px] px-4 text-[15px] font-semibold lg:flex"
+        [class]="
+          handled() ? 'border-success bg-success-bg text-success' : 'border-gold bg-gold text-navy'
+        "
+        (click)="toggleHandled()"
+      >
+        {{ handled() ? 'Traité · annuler' : 'Marquer comme traité' }}
+      </button>
+    </header>
+
+    <p id="message-received" class="text-[13px] text-gray">{{ received() }}</p>
+
+    <div class="flex flex-col gap-3 rounded-card border border-line bg-white p-4 lg:p-5">
+      <p id="message-text" dir="auto" class="text-base leading-[1.7] whitespace-pre-line text-ink">
+        {{ m.text }}
+      </p>
+      <dl class="grid gap-2.5 border-t border-line-soft pt-3.5 lg:grid-cols-2">
+        <div class="flex flex-col-reverse gap-0.5">
+          <dt class="text-[13px] text-gray">
+            {{ m.contactType === 'PHONE' ? 'Téléphone' : 'E-mail' }}
+          </dt>
+          <dd id="message-contact" class="text-[15px] text-ink" dir="ltr">{{ m.contact }}</dd>
+        </div>
+        <div class="flex flex-col-reverse gap-0.5">
+          <dt class="text-[13px] text-gray">Langue du site</dt>
+          <dd class="text-[15px] text-ink">
+            {{ m.language === 'AR' ? 'Arabe' : 'Français' }}
+          </dd>
+        </div>
+        @if (m.handledBy) {
+          <div class="flex flex-col-reverse gap-0.5">
+            <dt class="text-[13px] text-gray">Traité par</dt>
+            <dd class="text-[15px] text-ink">{{ m.handledBy }}</dd>
+          </div>
+        }
+      </dl>
+    </div>
+
+    @if (m.copyStatus === 'FAILED') {
+      <p
+        id="message-copy-failed"
+        role="status"
+        class="rounded-field bg-warning-bg p-3 text-sm text-warning"
+      >
+        La copie par e-mail de ce message n’a pas pu être envoyée.
+      </p>
+    } @else if (m.copyStatus === 'SKIPPED') {
+      <p
+        id="message-copy-skipped"
+        role="status"
+        class="rounded-field bg-warning-bg p-3 text-sm text-warning"
+      >
+        Aucune copie par e-mail n’a été envoyée : l’adresse de réception n’était pas renseignée.
+      </p>
+    }
+
+    <div class="flex flex-col gap-2.5 lg:flex-row">
+      @if (whatsapp(); as href) {
+        <a
+          id="message-reply-whatsapp"
+          [href]="href"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex min-h-[52px] items-center justify-center gap-2 rounded-field border-[1.5px] border-navy bg-navy px-4 text-[15.5px] font-semibold text-white lg:min-h-11"
+        >
+          <ui-icon name="chat" [size]="19" />
+          Répondre sur WhatsApp<span class="sr-only"> (s’ouvre dans un nouvel onglet)</span>
+        </a>
+      }
+      @if (mail(); as href) {
+        <a
+          id="message-reply-mail"
+          [href]="href"
+          class="flex min-h-[52px] items-center justify-center gap-2 rounded-field border-[1.5px] border-navy bg-navy px-4 text-[15.5px] font-semibold text-white lg:min-h-11"
+        >
+          <ui-icon name="mail" [size]="19" />
+          Répondre par e-mail
+        </a>
+      }
+      @if (call(); as href) {
+        <a
+          id="message-call"
+          [href]="href"
+          class="flex min-h-[52px] items-center justify-center gap-2 rounded-field border-[1.5px] border-navy bg-white px-4 text-[15.5px] font-semibold text-navy lg:hidden"
+        >
+          <ui-icon name="phone" [size]="19" />
+          Appeler
+        </a>
+      }
+      @if (isAdmin()) {
+        <button
+          id="message-delete-desktop"
+          type="button"
+          class="hidden min-h-11 cursor-pointer items-center gap-2 rounded-field px-4 text-[15px] font-medium text-error lg:ms-auto lg:flex"
+          (click)="askDeletion()"
+        >
+          <ui-icon name="trash" [size]="18" />
+          Supprimer
+        </button>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="message-note" class="text-sm font-medium text-gray"
+        >Note interne <span class="font-normal">(visible seulement par l’équipe)</span></label
+      >
+      <textarea
+        id="message-note"
+        dir="auto"
+        rows="3"
+        class="rounded-field border-[1.5px] bg-white px-3.5 py-3 text-base leading-normal text-ink"
+        [class]="noteTooLong() ? 'border-error' : 'border-field'"
+        [attr.aria-invalid]="noteTooLong() ? 'true' : null"
+        aria-describedby="message-note-help"
+        placeholder="ex. Rappelée le 30/09, inscription transmise."
+        [ngModel]="draft()"
+        (ngModelChange)="draft.set($event); notice.set(null)"
+      ></textarea>
+      <p
+        id="message-note-help"
+        class="flex flex-wrap items-center justify-between gap-2 text-[13px]"
+        [class]="noteTooLong() ? 'text-error' : 'text-gray'"
+      >
+        <span>
+          @if (noteLine(); as line) {
+            {{ line }}
+          }
+        </span>
+        <span class="tabular-nums">{{ draft().length }} / {{ noteMax }}</span>
+      </p>
+      <button
+        id="message-note-save"
+        type="button"
+        class="min-h-11 cursor-pointer self-start rounded-field border-[1.5px] border-navy bg-white px-4 text-[15px] font-semibold text-navy disabled:cursor-default disabled:opacity-50"
+        [disabled]="!noteChanged() || noteTooLong() || busy()"
+        (click)="saveNote()"
+      >
+        Enregistrer la note
+      </button>
+    </div>
+
+    <div role="status" class="empty:hidden">
+      @if (notice(); as text) {
+        <p class="rounded-field bg-success-bg p-3 text-sm text-success">{{ text }}</p>
+      }
+    </div>
+    <div role="alert" class="empty:hidden">
+      @if (error(); as text) {
+        <p class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
+      }
+    </div>
+
+    <!-- Pied du détail au téléphone : « Marquer comme traité » (le bouton de bureau est dans l'en-tête). -->
+    <button
+      id="message-handled-mobile"
+      type="button"
+      [disabled]="busy()"
+      class="min-h-[52px] w-full cursor-pointer rounded-field border-[1.5px] text-[15.5px] font-bold lg:hidden"
+      [class]="
+        handled() ? 'border-success bg-success-bg text-success' : 'border-gold bg-gold text-navy'
+      "
+      (click)="toggleHandled()"
+    >
+      {{ handled() ? 'Traité · annuler' : 'Marquer comme traité' }}
+    </button>
+  </article>
+}
+
+<bo-confirm-dialog
+  #confirmDeletion
+  dialogId="confirmation-delete-message"
+  heading="Supprimer ce message ?"
+  confirmLabel="Supprimer définitivement"
+  confirmId="message-delete-confirm"
+  cancelLabel="Annuler"
+  cancelId="message-delete-cancel"
+  [returnFocusId]="'message-title'"
+  (confirm)="confirmDeletionNow()"
+  (cancel)="cancelDeletion()"
+>
+  <p>
+    Ce message sera supprimé définitivement, avec sa note interne. Cette action est irréversible.
+  </p>
+</bo-confirm-dialog>

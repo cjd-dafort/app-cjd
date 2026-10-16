@@ -1,0 +1,62 @@
+/* Jetons de design C.J.D. — source : docs/design/jetons.md (maquettes claude.ai). */
+@theme {
+  --color-navy: #0a2a5e; /* bleu nuit : titres, boutons principaux */
+  --color-blue: #1654a6; /* liens, accents */
+  --color-gold: #f5b400; /* appel à l'action, mise en valeur */
+  --color-white: #ffffff; /* liseré de l'anneau de focus, fonds de champs */
+  --color-sand: #f4f2ec; /* fond de page */
+  --color-ink: #0b1b33; /* texte */
+  --color-gray: #475467; /* texte secondaire */
+  --color-line: #e4e0d4; /* bordures de carte */
+  --color-field: #7a7466; /* bordure des champs (contraste 3:1) */
+  --color-success-bg: #ecfdf3;
+  --color-success: #067647;
+  --color-warning-bg: #fffaeb;
+  --color-warning: #b54708;
+  --color-warning-dot: #f79009; /* pastille « traduction incomplète », toujours doublée d'un texte (BO-Mobile-Action) */
+  --color-warning-field: #fffcf5; /* fond d'un champ à traduire */
+  --color-error: #b42318;
+  --color-error-bg: #fef3f2;
+  --color-navy-text: #c9d6ec; /* texte courant sur navy (menu du backoffice) : contraste 9:1 */
+  --color-navy-muted: #8fa6cc; /* texte atténué sur navy : contraste 5,4:1 */
+  --color-line-soft: #efece3; /* séparateurs de listes */
+  --color-blue-soft: #eaf1fb; /* fond des pastilles d'icônes */
+
+  --font-heading:
+    'Bricolage Grotesque', 'Readex Pro', system-ui, sans-serif; /* Readex Pro couvre l'arabe */
+  --font-body: 'Readex Pro', system-ui, sans-serif;
+
+  --radius-card: 18px;
+  --radius-field: 12px;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    color: var(--color-ink);
+    background: var(--color-sand);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+  }
+  /*
+   * Anneau de focus à deux tons : liseré blanc + trait bleu nuit. Il garde plus de 3:1 (WCAG 2.2, 1.4.11) sur le
+   * blanc, le sable et les fonds sombres. L'or seul (1,6:1 sur sable) ne suffisait pas.
+   */
+  :focus-visible {
+    outline: 3px solid var(--color-navy);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-white);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

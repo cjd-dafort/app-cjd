@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Backoffice — Bureau et partenaires (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F4F2EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-decoration:none}
+::selection{background:#F5B400;color:#0A2A5E}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+.hint{font-size:13px;color:#475467}
+.grp{margin:0;padding:0;list-style:none;background:#ffffff;border:1px solid #E4E0D4;border-radius:16px;overflow:hidden}
+.add{height:52px;border-radius:14px;border:1.5px dashed #7A7466;background:transparent;color:#0A2A5E;font-family:inherit;font-size:15.5px;font-weight:500;cursor:pointer;width:100%}
+</style>
+</helmet>
+<div style="width: 390px; height: 1000px; position: relative; overflow: hidden; background: #F4F2EC; display: flex; flex-direction: column">
+<header style="height: 60px; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 4px; background: #ffffff; border-bottom: 1px solid #E4E0D4; flex-shrink: 0">
+<a href="BO-Mobile-Plus.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #0B1B33"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<h1 style="margin: 0; flex-grow: 1; font-size: 17px; font-weight: 600">Bureau et partenaires</h1>
+</header>
+<div role="tablist" aria-label="Section" style="margin: 16px 16px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 5px; background: #E7E3D6; border-radius: 14px">
+<button role="tab" aria-selected="{{bSel}}" onClick="{{pickB}}" style="{{bStyle}}">Bureau · 6</button>
+<button role="tab" aria-selected="{{pSel}}" onClick="{{pickP}}" style="{{pStyle}}">Partenaires · 3</button>
+</div>
+<main style="padding: 16px 16px 40px; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{isB}}" hint-placeholder-val="{{ true }}">
+<span class="hint">Maintenez une ligne pour changer l'ordre d'affichage.</span>
+<ul class="grp">
+<sc-for list="{{team}}" as="m" hint-placeholder-count="6">
+<li><a href="#" style="min-height: 72px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; color: #0B1B33; border-bottom: 1px solid #EFECE3">
+<img src="{{m.img}}" alt="" style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex-shrink: 0">
+<span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15.5px">{{m.name}}</span><span style="font-size: 13.5px; color: #475467">{{m.role}}</span><span lang="ar" dir="rtl" style="font-size: 13.5px; color: #475467; text-align: left">{{m.ar}}</span></span>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B3" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></a></li>
+</sc-for>
+</ul>
+<button class="add">+ Ajouter un membre</button>
+<a href="#" style="align-self: center; min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 500">Anciens membres (0)</a>
+</sc-if>
+<sc-if value="{{isP}}" hint-placeholder-val="{{ false }}">
+<ul class="grp">
+<sc-for list="{{partners}}" as="p" hint-placeholder-count="3">
+<li><a href="#" style="min-height: 76px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; color: #0B1B33; border-bottom: 1px solid #EFECE3">
+<span style="width: 56px; height: 56px; border-radius: 12px; background: #FAF9F5; border: 1px solid #EFECE3; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><img src="{{p.img}}" alt="" style="width: 44px; height: 44px; object-fit: contain"></span>
+<span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15.5px">{{p.name}}</span><span style="font-size: 13.5px; color: #475467">Pas de lien</span></span>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B3" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></a></li>
+</sc-for>
+</ul>
+<button class="add">+ Ajouter un partenaire</button>
+<span class="hint">Logo PNG ou SVG sur fond transparent, carré de préférence.</span>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 'b' }; }
+  renderVals() {
+    const B = '/_blob/';
+    const on = 'height: 46px; border: none; border-radius: 10px; background: #0A2A5E; color: #ffffff; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer';
+    const off = 'height: 46px; border: none; border-radius: 10px; background: transparent; color: #0A2A5E; font-family: inherit; font-size: 15px; cursor: pointer';
+    const b = this.state.tab === 'b';
+    return {
+      isB: b, isP: !b, bSel: b ? 'true' : 'false', pSel: b ? 'false' : 'true', bStyle: b ? on : off, pStyle: b ? off : on,
+      pickB: () => this.setState({ tab: 'b' }), pickP: () => this.setState({ tab: 'p' }),
+      team: [
+        { name: 'Cissé Yamodou', role: 'Président', ar: 'الرئيس', img: B + 'f8d44f1db73558e543a455f723b853c2' },
+        { name: 'Fatoumata N’Diaye', role: 'Vice-présidente', ar: 'نائبة الرئيس', img: B + 'cf6d4d9867f5a50197732f32605c3d3d' },
+        { name: 'Salou Camara', role: 'Secrétaire général', ar: 'الأمين العام', img: B + 'a72217f085ede9917f312415113b0061' },
+        { name: 'Dado Camara', role: 'Secrétaire générale adjointe', ar: 'الأمينة العامة المساعدة', img: B + '0f92b72d409f0a274135386640d1b8aa' },
+        { name: 'Dialla Camara', role: 'Trésorière', ar: 'أمينة الخزينة', img: B + 'b55622123e36965ee706424a8c9b02c1' },
+        { name: 'Boubou Camara', role: 'Trésorier adjoint', ar: 'أمين الخزينة المساعد', img: B + '1c8c647d71ae3c687dedcb041187504d' }
+      ],
+      partners: [
+        { name: 'AJDD', img: B + 'c9b11789dc852735b1c882bb8963ac3d' },
+        { name: 'UDDS', img: B + '9a448363430fe25f788828394fb8ff07' },
+        { name: 'UJDG', img: B + '4421a458514ffaa740793f8b2b78c5a6' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

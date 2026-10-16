@@ -1,0 +1,144 @@
+{
+  "nav": {
+    "findings": "Le constat",
+    "actions": "Nos actions",
+    "about": "Qui sommes-nous ?",
+    "team": "L'équipe",
+    "contact": "Contact",
+    "donation": "Faire un don",
+    "languageOther": "عربي",
+    "home": "Accueil du site",
+    "transparency": "Transparence",
+    "menu": "Menu",
+    "menuClose": "Fermer le menu",
+    "skipToContent": "Aller au contenu",
+    "main": "Navigation principale",
+    "languageCurrent": "FR",
+    "languageLabel": "Langue",
+    "brand": "C.J.D.",
+    "tagline": "Soutien scolaire"
+  },
+  "donation": {
+    "copy": "Copier le numéro",
+    "copied": "Numéro copié",
+    "copiedButton": "Copié"
+  },
+  "image": {
+    "descriptionMissing": "[DESCRIPTION À CONFIRMER]"
+  },
+  "hero": {
+    "placeholder": "[À CONFIRMER]",
+    "preview": "Aperçu — non publié"
+  },
+  "findings": {
+    "placeholder": "[À CONFIRMER]",
+    "resultsTitle": "Les premiers résultats",
+    "seeActions": "Voir toutes nos actions",
+    "toConfirm": "nombre à confirmer",
+    "outOf": "{{admitted}} sur {{total}}"
+  },
+  "actions": {
+    "title": "Nos actions, année par année",
+    "yearsLabel": "Année scolaire",
+    "placeholder": "[À CONFIRMER]",
+    "resultsLabel": "Résultats"
+  },
+  "team": {
+    "title": "L'équipe",
+    "placeholder": "[À CONFIRMER]"
+  },
+  "partners": {
+    "title": "Ils nous accompagnent",
+    "placeholder": "[À CONFIRMER]",
+    "newTab": "s'ouvre dans un nouvel onglet"
+  },
+  "audiences": {
+    "title": "Devenir partenaire",
+    "placeholder": "[À CONFIRMER]"
+  },
+  "support": {
+    "title": "Chaque session de soutien est financée par des dons.",
+    "mobileTitle": "Faire un don par mobile",
+    "bankily": "Bankily",
+    "masrvi": "Masrvi",
+    "beneficiary": "Bénéficiaire",
+    "partnership": "Proposer un partenariat",
+    "placeholder": "[À CONFIRMER]"
+  },
+  "about": {
+    "placeholder": "[À CONFIRMER]",
+    "vision": "Notre vision",
+    "missions": "Nos missions",
+    "creation": "Création",
+    "headquarters": "Siège",
+    "receipt": "Récépissé",
+    "actionArea": "Zone d'action"
+  },
+  "contact": {
+    "title": "Parents, bénévoles, partenaires : parlons-en.",
+    "phone": "Téléphone",
+    "secondaryPhone": "Second téléphone",
+    "email": "E-mail",
+    "headquarters": "Siège",
+    "whatsapp": "Écrire sur WhatsApp",
+    "whatsappMessage": "Bonjour, je vous écris depuis le site du club.",
+    "newTab": "(s'ouvre dans un nouvel onglet)",
+    "placeholder": "[À CONFIRMER]"
+  },
+  "contactForm": {
+    "title": "Envoyer un message",
+    "allRequired": "Tous les champs sont obligatoires.",
+    "name": "Nom complet",
+    "namePlaceholder": "ex. Aminata Camara",
+    "contact": "E-mail ou téléphone",
+    "contactPlaceholder": "ex. 22 22 22 22",
+    "profile": "Vous êtes",
+    "profiles": {
+      "PARENT_OR_STUDENT": "Parent ou élève",
+      "FUTURE_VOLUNTEER": "Futur bénévole",
+      "DONOR": "Donateur",
+      "NGO_OR_FUNDER": "ONG ou bailleur de fonds",
+      "COMPANY": "Entreprise",
+      "PUBLIC_INSTITUTION": "Institution publique"
+    },
+    "text": "Message",
+    "textPlaceholder": "Votre question ou votre proposition",
+    "counter": "{{ count }} / {{ max }} caractères",
+    "privacy": "Vos données servent uniquement à vous répondre : seuls les membres du bureau lisent ce message, et il est supprimé au plus tard 12 mois après son traitement.",
+    "send": "Envoyer le message",
+    "sending": "Envoi…",
+    "errors": {
+      "nameRequired": "Indiquez votre nom pour que nous sachions à qui répondre.",
+      "nameLength": "Votre nom doit avoir entre 2 et 80 caractères.",
+      "contactRequired": "Ajoutez un e-mail ou un numéro de téléphone pour recevoir notre réponse.",
+      "contactInvalid": "Cette adresse e-mail ou ce numéro de téléphone n'est pas valide.",
+      "textRequired": "Écrivez votre message avant de l'envoyer.",
+      "textLength": "Votre message doit avoir entre 10 et 2 000 caractères.",
+      "invalid": "Ce champ contient une valeur non acceptée."
+    },
+    "failed": "L'envoi a échoué. Réessayez ou écrivez-nous sur WhatsApp.",
+    "sent": {
+      "title": "Merci, votre message est envoyé.",
+      "text": "Un membre du bureau vous répondra sous [DÉLAI À CONFIRMER]. Pour une réponse plus rapide, écrivez-nous sur WhatsApp.",
+      "another": "Envoyer un autre message"
+    }
+  },
+  "footer": {
+    "follow": "Suivez-nous",
+    "links": "Liens du pied de page",
+    "support": "Nous soutenir",
+    "receipt": "Récépissé : {{ value }}",
+    "copyright": "© {{ year }} {{ name }}",
+    "placeholder": "[À CONFIRMER]",
+    "facebook": "Facebook",
+    "linkedin": "LinkedIn",
+    "youtube": "YouTube",
+    "whatsapp": "WhatsApp",
+    "email": "E-mail"
+  },
+  "maintenance": {
+    "title": "Site en maintenance",
+    "text": "Le site est momentanément indisponible. Revenez dans quelques minutes.",
+    "whatsapp": "Nous écrire sur WhatsApp"
+  }
+}

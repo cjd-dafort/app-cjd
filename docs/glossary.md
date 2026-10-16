@@ -1,0 +1,100 @@
+# Glossaire FR → EN des identifiants
+
+Règle (ADR-0008) : tous les identifiants du code sont en anglais. **Une seule traduction par terme métier** :
+l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et commits restent en français.
+
+## Domaine
+
+| Français | Anglais | Notes |
+|---|---|---|
+| Accroche (page d'accueil) | `Hero` | `/api/admin/hero`, table `hero` |
+| Actualité | `News` | invariable : `NewsItem` pour un élément |
+| Action | `Action` | `/api/admin/actions`, table `action` |
+| Résultat (d'une action) | `ActionResult` | table `action_result` |
+| Lieu | `place` | |
+| Mention courte | `shortNote` | |
+| Date (d'une action) | `date` | colonne `action_date` |
+| Année scolaire | `SchoolYear` / `schoolYear` | entier de début : `2025` = « 2025-2026 » |
+| Mettre en avant | `featured` | |
+| Ordre (position dans une liste) | `position` | |
+| Bureau (équipe) | `Board` | paquet `team` pour le module ; écran `/board` |
+| Membre du bureau | `BoardMember` | `/api/admin/board-members` ; ne pas confondre avec `Member` (adhérent) |
+| Actif / Ancien (membre du bureau) | `ACTIVE` / `FORMER` | |
+| Partenaire | `Partner` | `/api/admin/partners`, table `partner` |
+| Public cible (« Devenir partenaire ») | `Audience` | 4 lignes fixes : `PUBLIC`, `NGO`, `COMPANY`, `INSTITUTION` |
+| Qui sommes-nous (bloc) | `About` | `/api/admin/about`, table `about` ; écran `/about` |
+| Mission (du bloc) | `AboutMission` | table `about_mission` |
+| Vision / Présentation / Zone d'action | `vision` / `presentation` / `actionArea` | |
+| Constat et résultats | `Findings` | `/api/admin/findings`, table `findings` |
+| Texte d'explication (du constat) | `explanation` | |
+| Chiffre de départ | `KeyFigure` | `keyFigures`, colonne `key_figures` |
+| Résultat (d'examen) | `ExamResult` | `examResults`, colonne `exam_results` |
+| Admis / total (d'un résultat) | `admitted` / `total` | |
+| À confirmer (chiffre) | `toConfirm` | |
+| Caisse | `CashBook` | |
+| Opération (de caisse) | `Transaction` | |
+| Cotisation | `Due` | |
+| Membre | `Member` | |
+| Rapport | `Report` | |
+| Paramètres (du site) | `Settings` | |
+| Média | `Media` | invariable |
+| Utilisateur | `User` | |
+| Message (formulaire de contact) | `Message` | |
+| Tableau de bord | `Dashboard` | |
+| Journal (d'activité) | `AuditLog` | |
+| Page d'accueil (écran du backoffice) | `HomePage` | |
+
+## Rôles et statuts
+
+| Français | Anglais |
+|---|---|
+| Administrateur | `ADMIN` |
+| Éditeur | `EDITOR` |
+| Trésorier | `TREASURER` |
+| Brouillon | `DRAFT` |
+| Publié | `PUBLISHED` |
+| Nouveau / Lu / Traité (message) | `NEW` / `READ` / `HANDLED` |
+| Type de contact (e-mail / téléphone) | `EMAIL` / `PHONE` (`ContactType`) |
+| Profil « Vous êtes » : parent ou élève, futur bénévole, donateur, ONG ou bailleur de fonds, entreprise, institution publique | `PARENT_OR_STUDENT`, `FUTURE_VOLUNTEER`, `DONOR`, `NGO_OR_FUNDER`, `COMPANY`, `PUBLIC_INSTITUTION` (`Profile`) |
+| Copie e-mail (à envoyer / envoyée / échec / non tentée) | `PENDING` / `SENT` / `FAILED` / `SKIPPED` (`CopyStatus`) |
+
+## Technique
+
+| Français | Anglais |
+|---|---|
+| Jeton | `Token` |
+| Lien magique | `MagicLink` (chemin `link`) |
+| Connexion / Déconnexion | `login` / `logout` |
+| Moi (utilisateur courant) | `me` / `CurrentUser` |
+| Mot de passe | `password` |
+| Publier | `publish` |
+| Dépublier | `unpublish` | |
+| Aperçu | `preview` |
+| Finalité (d'un jeton) | `purpose` |
+| Valeur / libellé | `value` / `label` |
+| Monter / descendre (réordonner) | `moveUp` / `moveDown` |
+| Résumé | `summary` |
+| Langue | `Locale` |
+| Texte bilingue | `BilingualText` |
+| Recadrage | `Crop` |
+| Emplacement (d'un média) | `Slot` |
+| Erreurs (champ de formulaire) | `errors` |
+| Modifié par / le | `updatedBy` / `updatedAt` |
+| Barre d'onglets | `TabBar` |
+| Menu latéral | `Sidebar` |
+| « Plus » (écran mobile) | `More` |
+| Coque (layout du backoffice) | `Shell` |
+| Mise en page des écrans hors coque (connexion, lien) | `AuthShell` | composant `bo-auth-shell` (spec 017) |
+| Zone de dépôt (glisser-déposer d'une image) | `Dropzone` | `data-testid="dropzone"` du `ui-media-picker` (spec 017) |
+
+## Paquets API
+
+`mr.cjd.site.{auth, settings, media, content, messages, team, dashboard, publicsite, common}` ; sous-paquets
+`api`, `domain`, `infra`, `web`.
+
+## Exceptions (restent en français)
+
+- URL publiques du site (`/fr/…`, `/ar/…`) : contenu, suivent la spec fonctionnelle.
+- Clés de fichiers déjà stockées sur disque : données, pas code.
+- Commentaires, messages utilisateur, libellés du backoffice, documentation, specs, commits.
+- `@DisplayName` des tests (le nom de méthode, lui, est en anglais).

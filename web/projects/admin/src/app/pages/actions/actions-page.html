@@ -1,0 +1,171 @@
+<main class="flex min-h-full flex-col lg:grid lg:grid-cols-[380px_minmax(0,1fr)]">
+  <!-- Liste : toujours visible sur ordinateur ; au téléphone, seulement quand aucun éditeur n'est ouvert. -->
+  @if (wide() || !editing()) {
+    <section
+      aria-labelledby="actions-heading"
+      class="flex flex-col gap-3 px-4 pt-6 pb-28 lg:border-e lg:border-line lg:bg-sand lg:px-5 lg:pb-8"
+    >
+      <div class="flex items-center justify-between gap-3">
+        <h1 id="actions-heading" class="font-heading text-[26px] font-extrabold text-ink">
+          Actions
+        </h1>
+        <a
+          id="button-new-action"
+          routerLink="/actions/new"
+          class="flex min-h-11 items-center gap-1.5 rounded-field bg-navy px-4 text-[15px] font-semibold text-white"
+        >
+          <ui-icon name="plus" [size]="16" />
+          <span class="lg:hidden">Nouvelle action</span
+          ><span class="hidden lg:inline">Nouvelle</span>
+        </a>
+      </div>
+
+      <label
+        class="flex min-h-11 items-center gap-2 rounded-field border border-field bg-white px-3 text-gray focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-gold"
+      >
+        <ui-icon name="search" [size]="17" />
+        <span class="sr-only">Rechercher une action</span>
+        <input
+          id="actions-search"
+          type="search"
+          placeholder="Rechercher"
+          class="min-h-10 grow bg-transparent text-base text-ink outline-none"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+      </label>
+
+      @if (yearTabs().length > 0) {
+        <ui-segmented-tabs
+          label="Année scolaire"
+          idPrefix="actions-year"
+          [tabs]="yearTabs()"
+          [(selected)]="year"
+          [panelFor]="panelOf"
+        />
+      }
+
+      <label class="flex flex-col gap-1 text-sm font-medium text-gray">
+        Statut
+        <select
+          id="actions-status"
+          class="min-h-11 rounded-field border border-field bg-white px-3 text-base text-ink"
+          [ngModel]="status()"
+          (ngModelChange)="status.set($event)"
+        >
+          @for (option of statusOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+
+      <div role="status" class="empty:hidden">
+        @if (message(); as text) {
+          <p class="rounded-field bg-success-bg p-3 text-sm text-success">{{ text }}</p>
+        } @else if (loading()) {
+          <p class="text-gray">Chargement…</p>
+        }
+      </div>
+      <div role="alert" class="empty:hidden">
+        @if (error(); as text) {
+          <p class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
+        }
+      </div>
+
+      <div
+        id="actions-panel"
+        role="tabpanel"
+        [attr.aria-labelledby]="'actions-year-' + year()"
+        class="flex flex-col gap-2"
+      >
+        @if (!loading()) {
+          @if (filtered()) {
+            <p class="text-sm text-gray">
+              Effacez la recherche et le filtre pour changer l’ordre des actions.
+            </p>
+          } @else if (yearActions().length > 1) {
+            <p class="text-sm text-gray">
+              <span class="hidden lg:inline">Glissez les actions ou utilisez les flèches</span
+              ><span class="lg:hidden">Utilisez les flèches</span> pour changer leur ordre sur le
+              site.
+            </p>
+          }
+
+          @if (visible().length === 0) {
+            <p
+              id="actions-empty"
+              class="rounded-card border border-dashed border-line p-4 text-gray"
+            >
+              {{
+                yearActions().length === 0
+                  ? 'Aucune action pour cette année.'
+                  : 'Aucune action ne correspond.'
+              }}
+            </p>
+          } @else {
+            <ui-sortable-list
+              idPrefix="action"
+              announcementId="actions-announcement"
+              itemClass="rounded-card border-[1.5px] border-transparent bg-white p-2 has-[a[aria-current=page]]:border-navy lg:bg-transparent lg:has-[a[aria-current=page]]:bg-white"
+              [items]="visible()"
+              [label]="actionLabel"
+              [dragEnabled]="wide()"
+              [reorderable]="!filtered()"
+              (reordered)="reorderIds($event)"
+            >
+              <ng-template let-item>
+                <a
+                  [id]="'action-' + item.id"
+                  [routerLink]="['/actions', item.id]"
+                  routerLinkActive
+                  ariaCurrentWhenActive="page"
+                  class="flex min-h-14 min-w-0 grow items-center gap-3"
+                >
+                  @if (item.thumbnail) {
+                    <img
+                      [src]="item.thumbnail"
+                      alt=""
+                      class="h-10 w-[52px] shrink-0 rounded-lg object-cover"
+                    />
+                  } @else {
+                    <span
+                      class="h-10 w-[52px] shrink-0 rounded-lg bg-line"
+                      aria-hidden="true"
+                    ></span>
+                  }
+                  <span class="flex min-w-0 flex-col gap-1">
+                    <span data-title class="text-[14.5px] leading-tight font-medium text-ink">{{
+                      item.title ?? 'Sans titre'
+                    }}</span>
+                    <span class="flex flex-wrap items-center gap-1.5">
+                      <ui-badge [tone]="statusTone(item)">{{ statusOf(item) }}</ui-badge>
+                      @if (item.featured) {
+                        <ui-badge tone="gold">Mise en avant</ui-badge>
+                      }
+                      @if (item.arIncomplete) {
+                        <span class="text-xs font-medium text-warning">AR incomplet</span>
+                      }
+                    </span>
+                    @if (modifiedLine(item); as line) {
+                      <span class="text-xs text-gray">{{ line }}</span>
+                    }
+                  </span>
+                </a>
+              </ng-template>
+            </ui-sortable-list>
+          }
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Éditeur : à côté de la liste sur ordinateur, à la place de la liste au téléphone. -->
+  <div class="min-w-0" [class.hidden]="!wide() && !editing()">
+    <router-outlet (activate)="editing.set(true)" (deactivate)="editing.set(false)" />
+    @if (wide() && !editing()) {
+      <p id="actions-choose" class="px-8 pt-24 text-center text-gray">
+        Choisissez une action dans la liste, ou créez-en une nouvelle.
+      </p>
+    }
+  </div>
+</main>

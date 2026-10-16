@@ -1,0 +1,225 @@
+<main
+  class="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-6 pb-0 lg:max-w-6xl lg:px-8 lg:pb-8 lg:pt-5"
+>
+  <a
+    routerLink="/"
+    class="flex min-h-11 items-center gap-1 text-[15px] font-semibold text-blue lg:hidden"
+  >
+    <span aria-hidden="true">←</span> Retour
+  </a>
+
+  <header class="flex flex-wrap items-center justify-between gap-2 lg:gap-6">
+    <div class="flex flex-wrap items-center justify-between gap-2 grow lg:flex-col lg:items-start">
+      <h1 class="font-heading text-[22px] font-extrabold text-ink">Paramètres du site</h1>
+      <!-- Région annoncée présente en permanence : seul son contenu change. -->
+      <p role="status" class="empty:hidden">
+        @if (textBadge(); as text) {
+          <span
+            id="badge-a-complete"
+            class="rounded-full bg-warning-bg px-3 py-1 text-sm font-semibold text-warning"
+            >{{ text }}</span
+          >
+        }
+      </p>
+    </div>
+    @if (wide()) {
+      <!-- Desktop : « Enregistrer » dans l'en-tête de page (planche BO-PC-Parametres), lié au formulaire plus bas. -->
+      <button
+        type="submit"
+        form="form-settings"
+        class="min-h-11 rounded-field bg-gold px-4 font-bold text-navy aria-disabled:opacity-60"
+        [attr.aria-disabled]="enCours() ? 'true' : null"
+      >
+        Enregistrer
+      </button>
+    }
+  </header>
+
+  <div role="status" class="empty:hidden">
+    @if (message(); as text) {
+      <p class="rounded-field bg-success-bg p-3 text-sm text-success">{{ text }}</p>
+    } @else if (loading()) {
+      <p class="text-gray">Chargement…</p>
+    }
+  </div>
+  <div role="alert" class="empty:hidden">
+    @if (error(); as text) {
+      <p class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
+    }
+  </div>
+  <!-- Région annoncée présente en permanence : seul son contenu change (sinon certains lecteurs la manquent). -->
+  <div
+    role="status"
+    class="flex flex-col gap-1 rounded-field bg-warning-bg p-3 text-sm text-warning empty:hidden"
+  >
+    @for (a of warnings(); track a.field) {
+      <p>{{ text(a.field).label }} : {{ a.message }}</p>
+    }
+  </div>
+
+  @if (!loading() && groups().length > 0) {
+    <form
+      id="form-settings"
+      class="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6"
+      novalidate
+      (submit)="save($event)"
+    >
+      @for (g of groups(); track g.group) {
+        <section
+          class="rounded-card border bg-white pb-2"
+          [class]="groupAComplete(g) ? 'border-gold' : 'border-line'"
+          [attr.aria-labelledby]="'title-' + g.group"
+        >
+          <h2
+            [id]="'title-' + g.group"
+            class="m-0 flex items-center justify-between gap-2 px-4 pt-4 font-heading text-[18px] font-extrabold text-ink"
+          >
+            <button
+              type="button"
+              class="flex min-h-11 grow items-center justify-between gap-2 text-start lg:pointer-events-none"
+              [attr.aria-expanded]="wide() ? null : !collapsed().has(g.group)"
+              [attr.aria-controls]="wide() ? null : 'fields-' + g.group"
+              [attr.tabindex]="wide() ? -1 : null"
+              (click)="toggle(g.group)"
+            >
+              <span>{{ title(g.group) }}</span>
+              <span class="flex items-center gap-2">
+                @if (groupAComplete(g)) {
+                  <span
+                    class="rounded-full bg-warning-bg px-2.5 py-1 text-xs font-semibold text-warning"
+                    >À compléter</span
+                  >
+                }
+                @if (!wide()) {
+                  <span aria-hidden="true" class="text-gray">{{
+                    collapsed().has(g.group) ? '▾' : '▴'
+                  }}</span>
+                }
+              </span>
+            </button>
+          </h2>
+
+          @if (wide() || !collapsed().has(g.group)) {
+            <div
+              [id]="'fields-' + g.group"
+              class="flex flex-col gap-3 px-4 pt-2 pb-3 lg:grid lg:grid-cols-2 lg:gap-x-3.5 lg:gap-y-4 lg:px-5"
+            >
+              @for (p of g.settings; track p.key) {
+                @if (p.type === 'IMAGE') {
+                  <div class="flex min-w-0 flex-col gap-1.5 lg:col-span-2">
+                    <label for="field-logo" class="font-medium text-gray">{{
+                      text(p.key).label
+                    }}</label>
+                    @if (urlLogo(p); as url) {
+                      <img
+                        [src]="url"
+                        alt="Logo actuel de l’association"
+                        class="max-h-24 w-auto self-start rounded-field border border-line bg-white p-2"
+                      />
+                    }
+                    <input
+                      id="field-logo"
+                      type="file"
+                      accept="image/png,image/jpeg"
+                      class="min-h-12 rounded-field border bg-white px-3 py-2 text-base text-ink"
+                      [class]="
+                        errorLogo()
+                          ? 'border-error'
+                          : p.toComplete
+                            ? 'border-gold bg-warning-bg'
+                            : 'border-field'
+                      "
+                      [attr.aria-invalid]="errorLogo() ? 'true' : null"
+                      [attr.aria-describedby]="errorLogo() ? 'error-logo help-logo' : 'help-logo'"
+                      [attr.aria-disabled]="uploadLogo() ? 'true' : null"
+                      (change)="chooseLogo($event)"
+                    />
+                    <p id="help-logo" class="text-sm text-gray">
+                      PNG ou JPEG, 2 Mo au plus. Le logo est remplacé dès que vous choisissez le
+                      fichier.
+                    </p>
+                    @if (uploadLogo()) {
+                      <p class="text-sm text-gray">Envoi du logo…</p>
+                    }
+                    @if (errorLogo(); as textError) {
+                      <p id="error-logo" class="text-sm text-error">{{ textError }}</p>
+                    }
+                    @if (p.toComplete && p.placeholder) {
+                      <p id="placeholder-logo" class="text-sm text-warning">
+                        Vide : le site affiche « {{ p.placeholder }} ».
+                      </p>
+                    }
+                  </div>
+                } @else {
+                  <div
+                    class="flex min-w-0 flex-col gap-1.5"
+                    [class.lg:col-span-1]="text(p.key).half"
+                    [class.lg:col-span-2]="!text(p.key).half"
+                  >
+                    <label [for]="'field-' + p.key" class="font-medium text-gray">
+                      {{ text(p.key).label }}
+                      @if (text(p.key).optional) {
+                        <span class="font-normal">(facultatif)</span>
+                      }
+                    </label>
+                    <input
+                      [id]="'field-' + p.key"
+                      [type]="typeInput(p)"
+                      [attr.inputmode]="p.type === 'PHONE' ? 'phone' : null"
+                      [attr.dir]="text(p.key).arabic ? 'rtl' : null"
+                      [attr.lang]="text(p.key).arabic ? 'ar' : null"
+                      autocomplete="off"
+                      class="min-h-12 rounded-field border bg-white px-4 text-base text-ink"
+                      [class]="
+                        errors()[p.key]
+                          ? 'border-error'
+                          : p.toComplete
+                            ? 'border-gold bg-warning-bg'
+                            : 'border-field'
+                      "
+                      [placeholder]="text(p.key).example ?? ''"
+                      [formControl]="check(p.key)"
+                      [attr.aria-invalid]="errors()[p.key] ? 'true' : null"
+                      [attr.aria-describedby]="describes(p)"
+                    />
+                    @if (errors()[p.key]; as textError) {
+                      <p [id]="'error-' + p.key" class="text-sm text-error">{{ textError }}</p>
+                    }
+                    @if (text(p.key).help; as help) {
+                      <p [id]="'help-' + p.key" class="text-sm text-gray">{{ help }}</p>
+                    }
+                    @if (p.toComplete && p.placeholder) {
+                      <p [id]="'placeholder-' + p.key" class="text-sm text-warning">
+                        Vide : le site affiche « {{ p.placeholder }} ».
+                      </p>
+                    }
+                  </div>
+                }
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <a
+        routerLink="/settings/users"
+        class="flex min-h-12 items-center justify-between rounded-card border border-line bg-white px-4 font-semibold text-navy lg:col-span-2"
+      >
+        Utilisateurs <span aria-hidden="true">→</span>
+      </a>
+
+      <!-- Un seul bouton « Enregistrer » : collant en bas de l'écran au téléphone, dans l'en-tête en desktop. -->
+      @if (!wide()) {
+        <div class="sticky bottom-[var(--tabbar-h)] -mx-4 border-t border-line bg-sand px-4 py-3">
+          <button
+            type="submit"
+            class="min-h-12 w-full rounded-field bg-gold px-4 text-base font-bold text-navy aria-disabled:opacity-60"
+            [attr.aria-disabled]="enCours() ? 'true' : null"
+          >
+            Enregistrer
+          </button>
+        </div>
+      }
+    </form>
+  }
+</main>

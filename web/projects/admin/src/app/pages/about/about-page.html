@@ -1,0 +1,255 @@
+<main class="flex min-h-full flex-col gap-4 px-4 pt-6 pb-28 lg:gap-6 lg:px-8 lg:pb-8">
+  <header class="flex flex-wrap items-end justify-between gap-3">
+    <div class="flex flex-col gap-1">
+      <h1 id="about-heading" class="font-heading text-[26px] font-extrabold text-ink">
+        Qui sommes-nous
+      </h1>
+      <p class="text-sm text-gray">Les changements sont publiés immédiatement sur le site.</p>
+      @if (updated(); as text) {
+        <p id="about-updated" class="text-sm text-gray">{{ text }}</p>
+      }
+    </div>
+    <a
+      id="about-see-site"
+      href="/fr#about"
+      target="_blank"
+      rel="noopener"
+      class="hidden min-h-11 items-center rounded-field border border-navy bg-white px-4 text-[15px] font-medium text-navy lg:flex"
+      >Voir sur le site<span class="sr-only"> (nouvel onglet)</span></a
+    >
+  </header>
+
+  @if (!isAdmin()) {
+    <p id="about-readonly" class="rounded-field bg-sand p-3 text-sm text-gray">
+      Lecture seule : seuls les administrateurs peuvent modifier ces textes.
+    </p>
+  }
+
+  @if (!wide()) {
+    <ui-segmented-tabs
+      label="Langue du contenu"
+      idPrefix="about-tab"
+      [tabs]="tabs()"
+      [(selected)]="lang"
+      [panelFor]="panelOf"
+    />
+  }
+
+  <div role="status" class="empty:hidden">
+    @if (message(); as text) {
+      <p id="about-message" class="rounded-field bg-success-bg p-3 text-sm text-success">
+        {{ text }}
+      </p>
+    } @else if (loading()) {
+      <p class="text-gray">Chargement…</p>
+    }
+  </div>
+  <div role="alert" class="empty:hidden">
+    @if (error(); as text) {
+      <p id="about-error" class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
+    }
+  </div>
+
+  @if (!loading()) {
+    <div
+      id="about-panel"
+      [attr.role]="wide() ? null : 'tabpanel'"
+      [attr.aria-labelledby]="wide() ? null : 'about-tab-' + lang()"
+    >
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate class="flex flex-col gap-6">
+        <div class="grid gap-6 lg:grid-cols-2">
+          @if (wide() || lang() === 'fr') {
+            <section
+              aria-labelledby="about-fr-heading"
+              class="flex flex-col gap-4 rounded-card border border-line bg-white p-4 lg:p-5"
+            >
+              <h2 id="about-fr-heading" class="text-[17px] font-semibold text-ink">Français</h2>
+              <ui-counted-field
+                identifier="about-title-fr"
+                label="Titre"
+                [check]="form.controls.titleFr"
+                [limit]="limits.title"
+                [error]="errorOf('title.fr')"
+              />
+              <ui-counted-field
+                identifier="about-presentation-fr"
+                label="Présentation"
+                [check]="form.controls.presentationFr"
+                [limit]="limits.presentation"
+                [multiline]="true"
+                [rows]="5"
+                [error]="errorOf('presentation.fr')"
+              />
+              <ui-counted-field
+                identifier="about-vision-fr"
+                label="Vision"
+                [check]="form.controls.visionFr"
+                [limit]="limits.vision"
+                [multiline]="true"
+                [rows]="3"
+                [error]="errorOf('vision.fr')"
+              />
+              <ui-counted-field
+                identifier="about-action-area-fr"
+                label="Zone d’action (facultatif)"
+                [check]="form.controls.actionAreaFr"
+                [limit]="limits.actionArea"
+                [error]="errorOf('actionArea.fr')"
+              />
+            </section>
+          }
+          @if (wide() || lang() === 'ar') {
+            <section
+              aria-labelledby="about-ar-heading"
+              class="flex flex-col gap-4 rounded-card border border-line bg-white p-4 lg:p-5"
+            >
+              <h2
+                id="about-ar-heading"
+                class="text-[17px] font-semibold text-ink"
+                lang="ar"
+                dir="rtl"
+              >
+                العربية
+              </h2>
+              <ui-counted-field
+                identifier="about-title-ar"
+                label="العنوان"
+                [check]="form.controls.titleAr"
+                [limit]="limits.title"
+                [arabic]="true"
+                [error]="errorOf('title.ar')"
+              />
+              <ui-counted-field
+                identifier="about-presentation-ar"
+                label="التقديم"
+                [check]="form.controls.presentationAr"
+                [limit]="limits.presentation"
+                [multiline]="true"
+                [rows]="5"
+                [arabic]="true"
+                [error]="errorOf('presentation.ar')"
+              />
+              <ui-counted-field
+                identifier="about-vision-ar"
+                label="الرؤية"
+                [check]="form.controls.visionAr"
+                [limit]="limits.vision"
+                [multiline]="true"
+                [rows]="3"
+                [arabic]="true"
+                [error]="errorOf('vision.ar')"
+              />
+              <ui-counted-field
+                identifier="about-action-area-ar"
+                label="مجال العمل (اختياري)"
+                [check]="form.controls.actionAreaAr"
+                [limit]="limits.actionArea"
+                [arabic]="true"
+                [error]="errorOf('actionArea.ar')"
+              />
+            </section>
+          }
+        </div>
+
+        <section
+          aria-labelledby="about-missions-heading"
+          class="flex flex-col gap-3 rounded-card border border-line bg-white p-4 lg:p-5"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="about-missions-heading" class="text-[17px] font-semibold text-ink">
+              Missions
+              <span class="ms-2 text-sm font-normal text-gray"
+                >{{ missions().length }} / {{ limits.missions }}</span
+              >
+            </h2>
+            @if (isAdmin()) {
+              <button
+                id="about-mission-add"
+                type="button"
+                class="inline-flex min-h-11 items-center gap-2 rounded-field border border-navy bg-white px-4 text-[15px] font-medium text-navy aria-disabled:opacity-40"
+                [attr.aria-disabled]="canAdd() ? null : 'true'"
+                (click)="addMission()"
+              >
+                <ui-icon name="plus" [size]="18" /> Ajouter une mission
+              </button>
+            }
+          </div>
+          @if (!canAdd() && isAdmin()) {
+            <p class="text-sm text-gray">Huit missions au plus : retirez-en une pour en ajouter.</p>
+          }
+          @if (missions().length === 0) {
+            <p id="about-missions-empty" class="text-gray">Aucune mission pour le moment.</p>
+          } @else {
+            <ui-sortable-list
+              idPrefix="mission"
+              [items]="missions()"
+              [label]="missionLabel"
+              [dragEnabled]="wide() && isAdmin()"
+              [reorderable]="isAdmin()"
+              (reordered)="reorder($event)"
+            >
+              <ng-template let-m let-index="index">
+                <div class="grid gap-3 rounded-card border border-line p-3 lg:grid-cols-2">
+                  @if (wide() || lang() === 'fr') {
+                    <ui-counted-field
+                      [identifier]="'mission-fr-' + m.id"
+                      [label]="'Mission ' + (index + 1) + ' (français)'"
+                      [check]="m.fr"
+                      [limit]="limits.mission"
+                      [error]="missionError(index, 'fr')"
+                    />
+                  }
+                  @if (wide() || lang() === 'ar') {
+                    <ui-counted-field
+                      [identifier]="'mission-ar-' + m.id"
+                      [label]="'المهمة ' + (index + 1)"
+                      [check]="m.ar"
+                      [limit]="limits.mission"
+                      [arabic]="true"
+                      [error]="missionError(index, 'ar')"
+                    />
+                  }
+                  @if (isAdmin()) {
+                    <button
+                      type="button"
+                      [id]="'mission-remove-' + m.id"
+                      class="min-h-11 self-start rounded-field border border-line bg-white px-4 text-[15px] font-medium text-error"
+                      (click)="removeMission(m.id)"
+                    >
+                      Retirer la mission {{ index + 1 }}
+                    </button>
+                  }
+                </div>
+              </ng-template>
+            </ui-sortable-list>
+          }
+        </section>
+
+        @if (isAdmin()) {
+          <div
+            class="fixed inset-x-0 bottom-16 z-10 flex flex-wrap items-center gap-3 border-t border-line bg-white p-3 lg:static lg:border-0 lg:bg-transparent lg:p-0"
+          >
+            @if (conflicted()) {
+              <button
+                id="about-reload"
+                type="button"
+                class="min-h-12 rounded-field border border-navy bg-white px-4 text-base font-semibold text-navy"
+                (click)="reload()"
+              >
+                Recharger
+              </button>
+            }
+            <button
+              id="about-save"
+              type="submit"
+              class="min-h-12 grow rounded-field bg-navy px-6 text-base font-bold text-white lg:grow-0"
+              [disabled]="busy()"
+            >
+              Enregistrer
+            </button>
+          </div>
+        }
+      </form>
+    </div>
+  }
+</main>
