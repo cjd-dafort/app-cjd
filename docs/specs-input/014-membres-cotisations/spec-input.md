@@ -2,7 +2,7 @@
 
 **Branche** `014-membres-cotisations` · **Priorité** P1 (Finances) · **Dépend de** 001, 013
 
-Module Finances : le trésorier tient le registre des membres du club et suit le paiement de leur cotisation. Les membres **ne se connectent pas** (pas d'espace membre, pas de carte de membre en V1) : ce registre est un outil interne du bureau.
+Module Finances : le trésorier tient le registre des membres du club et suit le paiement de leur cotisation. Les membres **ne se connectent pas** (pas d'espace membre ; les cartes de membre sont traitées à part, en SPEC 021) : ce registre est un outil interne du bureau.
 
 #### User Scenarios & Testing
 
