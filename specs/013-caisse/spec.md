@@ -1,0 +1,193 @@
+# Feature Specification: Caisse : comptes et opérations
+
+**Feature Branch**: `013-caisse`
+
+**Created**: 2026-11-01
+
+**Status**: Draft
+
+**Input**: `docs/specs-input/013-caisse/spec-input.md` (SPEC 013, priorité P1 du module Finances, dépend de SPEC 001, 002, 003). Décisions de modèle : ADR-0007 (trésorerie, entiers MRU, opérations immuables, contre-passation).
+
+## Maquettes de référence *(mandatory for UI features)*
+
+Une planche mobile (390 px, `BO-Mobile-*`) ET une planche desktop (1440 px, `BO-PC-*`) par écran ; même priorité, acceptées ensemble. Écrans : « BO Caisse » (comptes et journal), « Nouvelle opération » (formulaire mobile en une colonne avec prise de photo) et « Validation » (file avec aperçu du justificatif). Planches à lire dans l'artifact de maquette avant de coder ; si elles restent illisibles, le signaler et ne rien inventer.
+
+## Contexte
+
+Module Finances : le trésorier tient la caisse du club (espèces, mobile money, banque) avec un justificatif pour chaque dépense ; l'administrateur valide. La caisse sert au bureau même avant la mise en ligne du site. C'est une comptabilité de **trésorerie**, pas une comptabilité en partie double.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Tenir les comptes de trésorerie (Priority: P1)
+
+Le club garde son argent à plusieurs endroits : espèces, Bankily, Masrvi, banque. Chaque endroit est un compte avec son solde.
+
+**Why this priority**: tout le module repose sur les comptes.
+
+**Independent Test**: créer le compte « Espèces » avec un solde d'ouverture de 5 000 MRU ; l'écran Caisse affiche ce solde.
+
+**Acceptance Scenarios**:
+
+1. **Given** je crée un compte (nom, type espèces / Bankily / Masrvi / banque, solde d'ouverture), **When** j'enregistre, **Then** il apparaît dans la liste avec son solde.
+2. **Given** les numéros Bankily et Masrvi renseignés dans les paramètres (SPEC 002), **When** je crée le compte correspondant, **Then** le numéro est rappelé à titre d'information et n'est pas ressaisi.
+3. **Given** plusieurs comptes, **When** j'ouvre l'écran Caisse, **Then** je vois le solde de chaque compte et le solde total en MRU.
+4. **Given** un compte qui a des opérations, **When** je le désactive, **Then** il disparaît des choix de saisie mais reste dans l'historique ; un compte sans opération peut être supprimé.
+
+---
+
+### User Story 2 - Enregistrer une recette (Priority: P1)
+
+Le trésorier enregistre un don de 2 000 MRU reçu sur Bankily ; le solde du compte augmente de 2 000.
+
+**Why this priority**: sans recettes, la caisse ne reflète pas l'argent reçu.
+
+**Independent Test**: enregistrer ce don ; le solde Bankily augmente de 2 000 MRU.
+
+**Acceptance Scenarios**:
+
+1. **Given** une recette (date, montant en MRU, compte, catégorie, libellé, justificatif facultatif), **When** j'enregistre, **Then** elle est enregistrée et le solde du compte augmente.
+2. **Given** un montant nul, négatif ou avec décimales, **When** j'enregistre, **Then** l'enregistrement est refusé avec le message « Le montant doit être un nombre entier de MRU supérieur à 0 ».
+3. **Given** une date future, **When** j'enregistre, **Then** l'enregistrement est refusé.
+4. **Given** une recette de catégorie « cotisation », **When** je veux la saisir ici, **Then** ce n'est pas possible : elle est créée par la SPEC 014 lors du paiement d'un membre.
+
+---
+
+### User Story 3 - Enregistrer une dépense avec justificatif (Priority: P1)
+
+Depuis mon téléphone, je photographie un reçu et j'enregistre une dépense de 1 500 MRU ; elle apparaît « À valider ».
+
+**Why this priority**: c'est le cœur du contrôle des dépenses demandé par le bureau.
+
+**Independent Test**: photographier un reçu et enregistrer la dépense ; son statut est « À valider » et le solde n'a pas bougé.
+
+**Acceptance Scenarios**:
+
+1. **Given** une dépense (date, montant, compte, catégorie, libellé, bénéficiaire) avec un justificatif (photo ou PDF), **When** j'enregistre, **Then** la dépense est enregistrée « À valider » et le solde du compte n'est pas encore diminué.
+2. **Given** une dépense sans justificatif, **When** j'enregistre, **Then** l'enregistrement est refusé avec le message « Joignez un justificatif ».
+3. **Given** une connexion qui coupe pendant l'envoi du justificatif, **When** l'envoi échoue, **Then** un bouton « Réessayer » apparaît et la saisie n'est pas perdue.
+4. **Given** un visiteur non connecté, **When** il tente d'ouvrir l'adresse d'un justificatif, **Then** il reçoit 404 ou 403, jamais le fichier.
+
+---
+
+### User Story 4 - Valider ou rejeter une dépense (Priority: P1)
+
+Le trésorier saisit une dépense ; l'administrateur la valide ; le solde baisse.
+
+**Why this priority**: sans validation, le contrôle interne n'existe pas.
+
+**Independent Test**: le trésorier saisit une dépense, l'administrateur la valide ; le solde baisse du montant.
+
+**Acceptance Scenarios**:
+
+1. **Given** l'administrateur ouvre « Validation », **When** la file s'affiche, **Then** il voit les dépenses « À valider » et leur justificatif sans quitter l'écran.
+2. **Given** une dépense « À valider », **When** l'administrateur la valide, **Then** elle passe « Validée », le solde diminue, et son nom et la date sont enregistrés.
+3. **Given** une dépense « À valider », **When** l'administrateur la rejette, **Then** il doit saisir un motif ; la dépense passe « Rejetée », sans effet sur le solde, et le trésorier voit le motif.
+4. **Given** une dépense saisie par l'administrateur lui-même, **When** il tente de la valider, **Then** l'action est refusée : « Une autre personne doit valider ».
+5. **Given** un trésorier, **When** il ouvre « Validation », **Then** il voit la liste sans bouton de validation, et l'API répond 403 s'il tente de valider.
+
+---
+
+### User Story 5 - Transférer entre deux comptes (Priority: P1)
+
+Le trésorier transfère 10 000 MRU de « Espèces » vers « Banque » ; la somme des soldes ne change pas.
+
+**Why this priority**: les mouvements internes sont fréquents (dépôt à la banque).
+
+**Independent Test**: effectuer ce transfert ; le solde source baisse, le solde destination monte, le total reste le même.
+
+**Acceptance Scenarios**:
+
+1. **Given** un transfert (date, montant, compte source, compte destination), **When** j'enregistre, **Then** le solde source diminue et le solde destination augmente du même montant, dans une seule transaction.
+2. **Given** une source identique à la destination, **When** j'enregistre, **Then** l'enregistrement est refusé.
+3. **Given** un transfert qui rend le solde source négatif, **When** je le saisis, **Then** un avertissement s'affiche et l'enregistrement reste possible après confirmation.
+
+---
+
+### User Story 6 - Consulter le journal de caisse et l'exporter (Priority: P1)
+
+Le trésorier consulte les opérations de la plus récente à la plus ancienne, les filtre et exporte le résultat.
+
+**Why this priority**: c'est la base de la transparence interne et des bilans.
+
+**Independent Test**: filtrer le journal sur un compte et une période, exporter ; le CSV contient exactement les lignes affichées.
+
+**Acceptance Scenarios**:
+
+1. **Given** le journal ouvert, **When** je l'affiche, **Then** les opérations sont classées de la plus récente à la plus ancienne, filtrables par période, compte, catégorie, type (recette, dépense, transfert) et statut.
+2. **Given** une opération, **When** je l'ouvre, **Then** je vois son détail, son justificatif et son historique (qui a fait quoi, quand).
+3. **Given** des filtres actifs, **When** j'exporte, **Then** je télécharge un CSV des opérations filtrées, et l'export est inscrit au journal d'activité.
+
+---
+
+### User Story 7 - Corriger une erreur sans rien effacer (Priority: P2)
+
+Une recette de 2 000 MRU a été validée par erreur. J'annule l'opération : le solde revient à sa valeur d'avant et les deux lignes restent visibles.
+
+**Why this priority**: il faut pouvoir corriger, sans jamais effacer la trace.
+
+**Independent Test**: annuler une recette validée ; le solde revient à sa valeur précédente, l'original est marqué « Annulée ».
+
+**Acceptance Scenarios**:
+
+1. **Given** une opération validée, **When** je l'annule avec un motif, **Then** le système crée une opération inverse liée à l'originale ; l'originale reste visible, marquée « Annulée ».
+2. **Given** une opération validée, **When** je tente de la modifier ou de la supprimer, **Then** c'est impossible, ni dans l'interface ni par l'API.
+3. **Given** une dépense « À valider » ou « Rejetée », **When** son auteur la modifie, **Then** elle repasse « À valider ».
+
+---
+
+### Edge Cases
+
+- Justificatif de plus de 15 Mo ou de format non accepté (hors images et PDF) : refusé avec un message clair.
+- Photo de justificatif : orientation EXIF corrigée et position GPS supprimée (SPEC 003) ; le PDF est conservé tel quel.
+- Même opération saisie deux fois (date, montant, compte, libellé identiques) : avertissement de doublon, sans blocage.
+- Deux personnes valident la même dépense en même temps : une seule validation est prise en compte, l'autre voit « Déjà traitée ».
+- Compte désactivé : plus aucune saisie possible dessus.
+- Une catégorie déjà utilisée ne peut pas être supprimée, seulement désactivée.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: Le système DOIT gérer des comptes de trésorerie (nom, type, solde d'ouverture, actif) et calculer leur solde à partir des opérations validées.
+- **FR-002**: Les montants DOIVENT être des entiers en MRU, sans décimale ; seule cette devise est gérée.
+- **FR-003**: Le système DOIT gérer trois types d'opérations : recette, dépense, transfert entre deux comptes.
+- **FR-004**: Une dépense DOIT avoir un justificatif (image ou PDF, 15 Mo au maximum) ; elle ne diminue le solde qu'une fois validée.
+- **FR-005**: Seul un administrateur DOIT pouvoir valider ou rejeter une dépense ; un utilisateur NE DOIT PAS valider une dépense qu'il a saisie. Un rejet DOIT avoir un motif.
+- **FR-006**: Une opération validée DOIT être immuable : ni modification ni suppression. Toute correction DOIT passer par une contre-passation liée à l'originale et motivée (ADR-0007).
+- **FR-007**: Les justificatifs DOIVENT être stockés dans l'espace privé (SPEC 003) et lus uniquement par un administrateur ou un trésorier.
+- **FR-008**: L'accès à la caisse DOIT être réservé aux rôles Administrateur et Trésorier ; un Éditeur reçoit 403 sur toutes les routes de la caisse.
+- **FR-009**: Le système DOIT gérer une liste de catégories de recettes et de dépenses, modifiable par l'administrateur. Liste initiale : repère `[À CONFIRMER]` (à fournir par le trésorier).
+- **FR-010**: Le journal de caisse DOIT permettre les filtres période, compte, catégorie, type, statut, et l'export CSV.
+- **FR-011**: Chaque création, validation, rejet, annulation, transfert et export DOIT être inscrit au journal d'activité (qui, quoi, quand, montant), sans le contenu des justificatifs.
+- **FR-012**: Cette spec DOIT introduire le rôle **Trésorier** dans l'application (évolution de la SPEC 001 déjà livrée : migration, droits, invitation, garde de route).
+- **FR-013**: Aucune donnée de la caisse NE DOIT être exposée par `/api/public/**` ; la publication de bilans agrégés relève de la SPEC 015.
+
+### Key Entities
+
+- **Compte de trésorerie**: nom, type (`ESPECES`, `BANKILY`, `MASRVI`, `BANQUE`), solde d'ouverture, actif, créé par, date.
+- **Opération**: type (`RECETTE`, `DEPENSE`, `TRANSFERT`), date, montant (entier MRU), compte (source et destination pour un transfert), catégorie, libellé, bénéficiaire (dépenses), statut (`A_VALIDER`, `VALIDEE`, `REJETEE`, `ANNULEE`), saisi par, validé ou rejeté par, date, motif, opération annulée (contre-passation), exercice.
+- **Catégorie d'opération**: nom FR et AR, sens (recette ou dépense), actif.
+- **Justificatif**: fichier privé, type, poids, opération, téléversé par, date.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: Un trésorier enregistre une dépense avec la photo de son reçu, au téléphone, en moins de 2 minutes.
+- **SC-002**: À tout moment, solde d'un compte = solde d'ouverture + recettes validées − dépenses validées ± transferts (contrôle automatisé sur un jeu d'opérations aléatoires).
+- **SC-003**: 100 % des routes `/api/admin/caisse/**` refusent un Éditeur (403) et une requête sans session (401) ; aucun justificatif n'est lisible sans session d'un rôle autorisé (test automatisé).
+- **SC-004**: Aucune opération validée ne peut être modifiée ni supprimée, y compris par appel direct à l'API (test automatisé).
+
+## Assumptions
+
+- **Validation (hypothèse)** : toute dépense est validée, sans seuil en MRU.
+- **Double validation (hypothèse)** : un administrateur ne valide pas ses propres saisies ; s'il est le seul administrateur actif, la dépense reste « À valider » jusqu'à l'arrivée d'un second administrateur.
+- **Solde négatif (hypothèse)** : avertir, sans bloquer, après confirmation.
+- **Exercice (hypothèse)** : année scolaire, date de bascule alignée sur la SPEC 006 ; à confirmer par le bureau.
+- **Dons Bankily et Masrvi (hypothèse)** : saisis à la main en V1, sans import de relevé.
+- **Doublons** : signalés par un avertissement, sans blocage.
+- Les montants sont en MRU uniquement.
+
+## Dependencies
+
+- SPEC 001 (comptes et rôles), SPEC 002 (numéros Bankily et Masrvi), SPEC 003 (stockage privé des justificatifs). Débloque les SPEC 014 et 015.
