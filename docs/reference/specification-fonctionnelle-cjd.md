@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.2 — 10 octobre 2026 (mobile et desktop à égalité ; 1.1 : module Finances, SPEC 013 à 015) |
+| Version | 1.3 — mobile et desktop à égalité ; 1.3 : cartes de membre vérifiables (SPEC 021) ; 1.2 : mobile et desktop à égalité ; 1.1 : module Finances, SPEC 013 à 015 |
 | Auteur | Fodiye Camara |
 | Statut | Brouillon à valider par le bureau |
 | Méthode | Spec-driven development avec GitHub Spec Kit + Claude Code |
@@ -87,13 +87,13 @@ Le Club des Jeunes de Dafort (C.J.D.) est une association d'étudiants créée l
 1. **Convaincre** : présenter le constat, les actions et les résultats chiffrés à quatre publics — grand public et diaspora, ONG et bailleurs de fonds, entreprises privées, institutions publiques.
 2. **Faire agir** : don par mobile (Bankily, Masrvi), contact (WhatsApp, e-mail, formulaire), bénévolat, partenariat.
 3. **Rendre le bureau autonome** : tous les contenus du site sont modifiables en FR et AR depuis un backoffice utilisable aussi bien au téléphone que sur ordinateur, sans développeur.
-4. **Tenir les finances** : caisse multi-comptes, cotisations des membres, dons et subventions, dépenses justifiées et validées, bilans pour l'AG et les bailleurs, transparence publique.
+4. **Tenir les finances** : caisse multi-comptes, cotisations des membres, dons et subventions, dépenses justifiées et validées, bilans pour l'AG et les bailleurs, transparence publique, cartes de membre vérifiables par QR code.
 
 ### 1.3 Hors périmètre (version 1)
 
 - Paiement en ligne : les dons sont **affichés** (numéros et bénéficiaire), jamais encaissés par le site.
 - Traduction automatique : la saisie AR est **manuelle**.
-- Espace membre en ligne (les membres ne se connectent pas), cartes de membre, newsletter.
+- Espace membre en ligne (les membres ne se connectent pas), newsletter. Les cartes de membre sont générées par le bureau (SPEC 021), sans compte membre.
 - Comptabilité générale en partie double et plan comptable normalisé : la caisse est une comptabilité de trésorerie ; ses exports permettent à un comptable de reprendre les données (ADR-0007).
 - Application mobile native.
 
@@ -233,6 +233,7 @@ Le bureau et les partenaires sont publiés **immédiatement** (pas de brouillon)
 | 013 | Caisse : comptes et opérations | P1 (Finances) | 001, 002, 003 | BO Caisse, Nouvelle opération, Validation |
 | 014 | Membres et cotisations | P1 (Finances) | 001, 013 | BO Cotisations |
 | 015 | Rapports, subventions et transparence | P2 (Finances) | 013, 014, 008 | BO Rapports, section Transparence du site |
+| 021 | Cartes de membre vérifiables | P2 (Finances) | 001, 003, 014, 008 | BO Cartes, Carte d'un membre, carte recto-verso, page de vérification (site) |
 
 **MVP mis en ligne** = 001 à 009 + 012. Les specs 010 et 011 suivent. Le module Finances (013 → 014 → 015) peut démarrer dès que 001 à 003 sont livrées : il sert au bureau même avant la mise en ligne du site.
 
@@ -292,7 +293,7 @@ L'administrateur invite un membre, choisit son rôle, peut le désactiver.
 - **FR-002** : Le système DOIT permettre la connexion par e-mail + mot de passe pour les comptes qui en ont défini un.
 - **FR-003** : Le système NE DOIT PAS révéler si une adresse correspond à un compte.
 - **FR-004** : Le système DOIT limiter les tentatives : 5 échecs / 15 min par adresse et par IP ; 3 demandes de lien / 15 min par adresse.
-- **FR-005** : Le système DOIT gérer trois rôles : **Administrateur** (tout, y compris la validation des dépenses), **Éditeur** (actions, actualités, bureau, partenaires, messages) et **Trésorier** (finances : SPEC 013 à 015). Un compte a un seul rôle.
+- **FR-005** : Le système DOIT gérer trois rôles : **Administrateur** (tout, y compris la validation des dépenses), **Éditeur** (actions, actualités, bureau, partenaires, messages) et **Trésorier** (finances et cartes de membre : SPEC 013 à 015 et 021). Un compte a un seul rôle.
 - **FR-006** : Seul un administrateur DOIT pouvoir inviter, modifier le rôle, désactiver ou réactiver un compte.
 - **FR-007** : Le système DOIT garantir qu'il reste au moins un administrateur actif.
 - **FR-008** : La liste des utilisateurs DOIT afficher : nom, e-mail, rôle, méthode de connexion (lien / mot de passe), dernière activité.
@@ -1155,6 +1156,14 @@ Module Finances : produire les bilans demandés par l'assemblée générale et p
 - Écrans (maquettes « BO Rapports » et section « Transparence » du site) : sélecteur d'exercice, cartes de totaux, tableaux défilants horizontalement sur mobile avec propriétés CSS logiques.
 - Tests : totaux = somme des opérations validées, neutralisation des annulations, synthèse figée après modification des opérations, aucune donnée nominative dans l'API publique ni le HTML rendu, section absente sans publication.
 <!-- /SPEC -->
+
+---
+
+### SPEC 021 — Cartes de membre vérifiables
+
+**Branche** `021-cartes-membre` · **Priorité** P2 (Finances) · **Dépend de** 001, 003, 014, 008
+
+Cartes de membre générées par le bureau (sans compte membre), avec QR code vers une page publique de vérification. Numéro d'origine « 016 » dans la v1.3 en ligne, renuméroté 021 car 016 à 020 sont déjà pris dans le dépôt. Écrans : BO Cartes, Carte d'un membre (aperçu, envoi, révocation), carte recto-verso, page de vérification (site), en mobile 390 px et desktop 1440 px. Le corps détaillé (scénarios, FR, SC) est à rédiger : `docs/specs-input/021-cartes-membre/spec-input.md`.
 
 ---
 
