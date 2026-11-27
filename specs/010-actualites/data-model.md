@@ -15,7 +15,7 @@
 | draft | jsonb NULL | version de travail d'une actualité publiée (NULL si identique à la version publiée) — constitution VI, spec technique `brouillon` |
 | published_by | uuid NULL FK `users` | dernier publieur (ou celui qui a programmé) |
 | scheduled_for | timestamptz NULL | non nul ssi `SCHEDULED` |
-| published_at | timestamptz NULL | non nul ssi `PUBLISHED` |
+| published_at | timestamptz NULL | non nul ssi `PUBLISHED` ou `PUBLISHED_MODIFIED` |
 | first_published_at | timestamptz NULL | fige le slug |
 | author_id | uuid NOT NULL FK `users` | créateur |
 | version | integer NOT NULL DEFAULT 0 | verrou optimiste |

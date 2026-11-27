@@ -6,7 +6,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Lire avec l'outil Artifact les planches « Actualités » (BO-Mobile-*, BO-PC-*, section et page du site) et noter dans `specs/010-actualites/research.md` (section R9) les écarts ; à défaut, utiliser `docs/design/` et le signaler
+- [ ] T001 Lire avec l'outil Artifact les planches « Actualités » (BO-Mobile-*, BO-PC-*, section et page du site) et noter dans `specs/010-actualites/research.md` (section R10) les écarts ; à défaut, utiliser `docs/design/` et le signaler
 - [ ] T002 [P] Ajouter au glossaire `docs/glossary.md` : Programmé → `SCHEDULED`, Programmer → `schedule`, Slug → `slug`, Couverture → `cover`, Date affichée → `displayDate`, Aperçu de partage → `sharePreview`
 - [ ] T003 [P] Ajouter la dépendance `org.commonmark:commonmark` (BSD-2) dans `api/pom.xml`, justification dans le message de commit (research R2)
 
