@@ -1,0 +1,98 @@
+openapi: 3.1.0
+info:
+  title: C.J.D. — Actualités (SPEC 010)
+  version: 1.0.0
+paths:
+  /api/public/news:
+    get:
+      summary: Actualités publiées (sans session), ordre display_date desc
+      parameters:
+        - { name: lang, in: query, required: true, schema: { enum: [fr, ar] } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 50, default: 3 } }
+      responses:
+        '200': { description: Cache-Control public 30 s, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/NewsCard' } } } } }
+        '400': { description: Langue invalide }
+  /api/public/news/{slug}:
+    get:
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: lang, in: query, required: true, schema: { enum: [fr, ar] } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/NewsPage' } } } }
+        '404': { description: Inconnue, non publiée, dépubliée, ou AR incomplet en lang=ar }
+  /api/admin/news:
+    get:
+      summary: Toutes les actualités (ADMIN, EDITOR)
+      responses: { '200': { content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/NewsAdmin' } } } } }, '401': {}, '403': {} }
+    post:
+      summary: Créer (DRAFT, auteur = utilisateur connecté)
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/NewsInput' } } } }
+      responses: { '201': { content: { application/json: { schema: { $ref: '#/components/schemas/NewsAdmin' } } } }, '422': { description: ApiError.fieldErrors } }
+  /api/admin/news/{id}:
+    get: { responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/NewsAdmin' } } } }, '404': {} } }
+    put:
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/NewsInput' } } } }
+      responses: { '200': {}, '409': { description: Version obsolète }, '422': {} }
+    delete: { summary: Supprimer (DRAFT uniquement), responses: { '204': {}, '409': {} } }
+  /api/admin/news/{id}/publish:
+    post: { requestBody: { $ref: '#/components/requestBodies/Version' }, responses: { '200': {}, '409': {}, '422': { description: Champs FR manquants } } }
+  /api/admin/news/{id}/schedule:
+    post:
+      requestBody:
+        content: { application/json: { schema: { type: object, required: [version, scheduledFor], properties: { version: { type: integer }, scheduledFor: { type: string, format: date-time } } } } }
+      responses: { '200': {}, '409': {}, '422': { description: Date passée ou champs FR manquants } }
+  /api/admin/news/{id}/unschedule:
+    post: { requestBody: { $ref: '#/components/requestBodies/Version' }, responses: { '200': {}, '409': {} } }
+  /api/admin/news/{id}/unpublish:
+    post: { requestBody: { $ref: '#/components/requestBodies/Version' }, responses: { '200': {}, '409': {} } }
+  /api/admin/news/{id}/share-preview:
+    get:
+      parameters: [ { name: lang, in: query, required: true, schema: { enum: [fr, ar] } } ]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/SharePreview' } } } } }
+  /api/admin/news/preview-body:
+    post:
+      summary: Rendu HTML nettoyé d'un Markdown (aperçu de l'éditeur)
+      requestBody: { content: { application/json: { schema: { type: object, properties: { markdown: { type: string, maxLength: 20000 } } } } } }
+      responses: { '200': { content: { application/json: { schema: { type: object, properties: { html: { type: string } } } } } } }
+components:
+  requestBodies:
+    Version: { content: { application/json: { schema: { type: object, required: [version], properties: { version: { type: integer } } } } } }
+  schemas:
+    PublicImage: { description: Celui du module media (SPEC 003) }
+    NewsCard:
+      type: object
+      properties: { slug: { type: string }, displayDate: { type: string, format: date }, title: { type: string }, summary: { type: string }, cover: { $ref: '#/components/schemas/PublicImage' } }
+    NewsPage:
+      allOf:
+        - $ref: '#/components/schemas/NewsCard'
+        - type: object
+          properties: { bodyHtml: { type: string, description: HTML nettoyé (p, strong, em, ul, ol, li, a, br) }, ogImage: { type: string, format: uri, nullable: true }, hasArabic: { type: boolean } }
+    NewsInput:
+      type: object
+      required: [version, displayDate, titleFr]
+      properties:
+        version: { type: integer }
+        displayDate: { type: string, format: date }
+        titleFr: { type: string, maxLength: 100 }
+        titleAr: { type: string, maxLength: 100 }
+        summaryFr: { type: string, maxLength: 200 }
+        summaryAr: { type: string, maxLength: 200 }
+        bodyFr: { type: string, maxLength: 20000 }
+        bodyAr: { type: string, maxLength: 20000 }
+        coverMediaId: { type: string, format: uuid, nullable: true }
+    NewsAdmin:
+      allOf:
+        - $ref: '#/components/schemas/NewsInput'
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            slug: { type: string }
+            slugLocked: { type: boolean }
+            status: { enum: [DRAFT, SCHEDULED, PUBLISHED] }
+            scheduledFor: { type: string, format: date-time, nullable: true }
+            publishedAt: { type: string, format: date-time, nullable: true }
+            author: { type: object, properties: { id: { type: string }, displayName: { type: string } } }
+            missingArabic: { type: boolean }
+    SharePreview:
+      type: object
+      properties: { url: { type: string, format: uri }, title: { type: string }, description: { type: string }, image: { type: string, format: uri, nullable: true }, siteName: { type: string } }
