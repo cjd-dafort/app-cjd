@@ -1,9 +1,9 @@
 # Research — SPEC 010 Actualités
 
 ## R1 — Publication programmée
-- **Decision** : `NewsPublisher` avec `@Scheduled(cron = "0 * * * * *", zone = "Africa/Nouakchott")` ; requête `UPDATE … SET status='PUBLISHED', published_at=scheduled_for WHERE status='SCHEDULED' AND scheduled_for <= now()` dans une transaction, puis événement `NewsChanged` (invalidation du cache public). Idempotent : rejouer ne republie rien.
+- **Decision** : `NewsPublisher` avec `@Scheduled(cron = "0 * * * * *", zone = "Africa/Nouakchott")` ; requête `UPDATE … SET status='PUBLISHED', published_at=scheduled_for WHERE status='SCHEDULED' AND scheduled_for <= now()` dans une transaction, puis événement `NewsChanged` (invalidation du cache public). Idempotent : rejouer ne republie rien. Chaque publication automatique est inscrite au journal d'audit au nom de l'utilisateur qui a programmé.
 - **Rationale** : planificateur déjà activé (`common/SchedulingConfig`) ; une seule instance d'API (spec technique) → pas de verrou distribué.
-- **Alternatives** : publication « paresseuse » à la lecture (filtre `scheduled_for <= now()`) — rejetée seule car le statut affiché au backoffice resterait faux ; on garde néanmoins ce filtre en lecture publique pour une exactitude à la seconde entre deux passages.
+- **Alternatives** : publication « paresseuse » à la lecture (filtre `scheduled_for <= now()`) — rejetée : le site et le backoffice divergeraient. La lecture publique ne montre que `PUBLISHED` / `PUBLISHED_MODIFIED` (version publiée) ; une actualité `SCHEDULED` reste masquée jusqu'au passage du planificateur (≤ 60 s, SC-003).
 
 ## R2 — Markdown restreint
 - **Decision** : stocker du Markdown dans `body_fr/body_ar` ; rendu côté API avec **commonmark-java** : `escapeHtml(true)`, `sanitizeUrls(true)`, extensions désactivées ; un `NodeRenderer`/`AttributeProvider` n'émet que `p, strong, em, ul, ol, li, a, br` ; les liens non `https:` sont rendus en texte ; `rel="noopener nofollow" target="_blank"`. Titres, images, code, tableaux → rendus en paragraphe texte. L'API renvoie `bodyHtml` déjà nettoyé ; le site l'injecte via `[innerHTML]` (sanitizer Angular en seconde barrière).
@@ -28,4 +28,9 @@
 - **Decision** : dépubliée → 404 bilingue (hypothèse de la spec). AR incomplet (titre, résumé ou texte AR vide) → absente de `/ar`, 404 sur `/ar/actualites/<slug>`, et `NewsApi.missingArabic()` exposé pour le tableau de bord (SPEC 011).
 
 ## R8 — Date dans le passé
-- **Decision** : `schedule` refusé (422, `scheduledFor` « doit être dans le futur ») si `scheduledFor <= now() + 1 min` arrondi à la minute.
+- **Decision** : `schedule` refusé (422, `scheduledFor` « doit être dans le futur ») si `scheduledFor`, tronquée à la minute, n'est pas strictement postérieure à la minute courante (`truncate(scheduledFor) <= truncate(now)`). Même règle partout (spec, contrat, T032).
+
+## R9 — Version de travail et journal (constitution VI)
+- **Decision** : modifier une actualité publiée écrit dans `draft` (statut `PUBLISHED_MODIFIED`) ; le site garde la version publiée jusqu'à « Publier ». « Abandonner les modifications » vide `draft`. Toutes les opérations passent par le journal d'audit existant (comme `ActionAuditLogTests`).
+- **Rationale** : principe VI et modèle `ACTUALITE.brouillon` de la spec technique ; même mécanique que les actions (SPEC 006).
+- **Alternatives** : modification directe de la version publiée — rejetée (violation de VI).

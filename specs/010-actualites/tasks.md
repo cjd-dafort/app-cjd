@@ -12,9 +12,9 @@
 
 ## Phase 2: Foundational
 
-- [ ] T004 Créer `api/src/main/resources/db/migration/V010__news.sql` : table `news` (id uuid PK, slug text UNIQUE NOT NULL, display_date date NOT NULL, title_fr/title_ar text `char_length ≤ 100` avec title_fr NOT NULL, summary_fr/summary_ar `≤ 200`, body_fr/body_ar text, cover_media_id uuid NULL FK media, status CHECK IN ('DRAFT','SCHEDULED','PUBLISHED'), scheduled_for timestamptz NULL, published_at timestamptz NULL, first_published_at timestamptz NULL, author_id uuid NOT NULL FK users, version int DEFAULT 0, created_at/updated_at) ; CHECK `(status='SCHEDULED') = (scheduled_for IS NOT NULL)` et `(status='PUBLISHED') = (published_at IS NOT NULL)` ; index `(status, display_date DESC, published_at DESC)` et `(status, scheduled_for)` ; aucune ligne insérée
+- [ ] T004 Créer `api/src/main/resources/db/migration/V010__news.sql` : table `news` (id uuid PK, slug text UNIQUE NOT NULL, display_date date NOT NULL, title_fr/title_ar text `char_length ≤ 100` avec title_fr NOT NULL, summary_fr/summary_ar `≤ 200`, body_fr/body_ar text, cover_media_id uuid NULL FK media, status CHECK IN ('DRAFT','SCHEDULED','PUBLISHED','PUBLISHED_MODIFIED'), draft jsonb NULL, published_by uuid NULL FK users, scheduled_for timestamptz NULL, published_at timestamptz NULL, first_published_at timestamptz NULL, author_id uuid NOT NULL FK users, version int DEFAULT 0, created_at/updated_at) ; CHECK `(status='SCHEDULED') = (scheduled_for IS NOT NULL)` et `(status IN ('PUBLISHED','PUBLISHED_MODIFIED')) = (published_at IS NOT NULL)` et `(status='PUBLISHED_MODIFIED') = (draft IS NOT NULL)` ; index `(status, display_date DESC, published_at DESC)` et `(status, scheduled_for)` ; aucune ligne insérée
 - [ ] T005 [P] Entité `NewsItem` + énumération `NewsStatus` dans `api/src/main/java/mr/cjd/site/content/domain/NewsItem.java` (verrou optimiste `version`, `missingArabic()` = titre, résumé ou texte AR vide)
-- [ ] T006 [P] `NewsRepository` dans `api/src/main/java/mr/cjd/site/content/infra/NewsRepository.java` (publiées triées `display_date DESC, published_at DESC`, filtre AR complet, par slug, dues `status='SCHEDULED' AND scheduled_for <= now`)
+- [ ] T006 [P] `NewsRepository` dans `api/src/main/java/mr/cjd/site/content/infra/NewsRepository.java` (publiées triées `display_date DESC, published_at DESC`, filtre AR complet, par slug, dues `status='SCHEDULED' AND scheduled_for <= now` ; lecture publique limitée à `PUBLISHED`/`PUBLISHED_MODIFIED`, version publiée)
 - [ ] T007 [P] `Slugs` dans `api/src/main/java/mr/cjd/site/content/domain/Slugs.java` (translittération ASCII, minuscules, tirets, ≤ 80 caractères, suffixe `-2`, `-3` en collision) + `SlugsTest` dans `api/src/test/java/mr/cjd/site/content/SlugsTest.java`
 - [ ] T008 [P] `NewsAuthorizations` (ADMIN, EDITOR) dans `api/src/main/java/mr/cjd/site/content/infra/NewsAuthorizations.java` + `NewsAuthorizationsTests`
 - [ ] T009 Déclarer l'usage du média de couverture (modèle `ActionMediaUsage`) dans `api/src/main/java/mr/cjd/site/content/domain/NewsMediaUsage.java`
@@ -27,15 +27,15 @@
 - [ ] T011 [P] [US1] `NewsMarkdownTest` dans `api/src/test/java/mr/cjd/site/content/NewsMarkdownTest.java` : gras, italique, listes, liens `https` rendus ; `<script>`, HTML brut, titres, images, liens `http:`/`javascript:` rendus en texte
 - [ ] T012 [P] [US1] `NewsIntegrationTest` (Testcontainers) dans `api/src/test/java/mr/cjd/site/content/NewsIntegrationTest.java` : CRUD, publish (422 si title_fr/summary_fr/body_fr manquant), slug figé après première publication, unpublish → 404 public, `limit=3`, AR incomplet absent de `lang=ar` et `missingArabic=true`, 409 sur version obsolète, titre > 100 et résumé > 200 → 422
 - [ ] T013 [US1] `NewsMarkdown` (commonmark, `escapeHtml`, `sanitizeUrls`, balises autorisées `p, strong, em, ul, ol, li, a, br`, `rel="noopener nofollow"`) dans `api/src/main/java/mr/cjd/site/content/domain/NewsMarkdown.java`
-- [ ] T014 [US1] `NewsValidation` + `NewsService` (create, update, delete DRAFT, publish, unpublish, slug recalculé tant que `first_published_at IS NULL`) dans `api/src/main/java/mr/cjd/site/content/domain/`
+- [ ] T014 [US1] `NewsValidation` + `NewsService` (create, update — sur une publiée écrit dans `draft` et passe à `PUBLISHED_MODIFIED` sans changer le site —, publish (applique `draft`), discard-draft, delete DRAFT uniquement, unpublish, slug recalculé tant que `first_published_at IS NULL`) dans `api/src/main/java/mr/cjd/site/content/domain/`
 - [ ] T015 [US1] DTO `NewsInput`, `NewsAdmin` (selon `contracts/news-api.yaml`) dans `api/src/main/java/mr/cjd/site/content/web/dto/`
-- [ ] T016 [US1] `NewsAdminController` (`/api/admin/news`, `/{id}`, `/{id}/publish`, `/{id}/unpublish`, `/preview-body`) dans `api/src/main/java/mr/cjd/site/content/web/NewsAdminController.java`
+- [ ] T016 [US1] `NewsAdminController` (`/api/admin/news`, `/{id}`, `/{id}/publish`, `/{id}/discard-draft`, `/{id}/unpublish`, `/preview-body`) dans `api/src/main/java/mr/cjd/site/content/web/NewsAdminController.java`
 - [ ] T017 [US1] `NewsApi`/`NewsDisplay` + `PublicNewsController` (`/api/public/news?lang&limit`, `/api/public/news/{slug}?lang`, Cache-Control public 30 s) dans `api/src/main/java/mr/cjd/site/content/api/` et `web/PublicNewsController.java`
 - [ ] T018 [P] [US1] Service et modèles admin dans `web/projects/admin/src/app/pages/news/news.service.ts`
 - [ ] T019 [US1] Liste des actualités (statut, AR manquant) dans `web/projects/admin/src/app/pages/news/news-list.ts` (mobile + desktop selon planches)
 - [ ] T020 [US1] Édition FR/AR (date, titre ≤ 100, résumé ≤ 200 avec compteur, couverture via `media-picker`, éditeur Markdown : barre Gras/Italique/Liste/Lien + aperçu rendu par l'API) dans `web/projects/admin/src/app/pages/news/news-edit.ts` ; route `news` dans la coque admin
 - [ ] T021 [P] [US1] Tests Vitest de l'éditeur (insertion Markdown, compteurs) dans `web/projects/admin/src/app/pages/news/news-edit.spec.ts`
-- [ ] T022 [US1] Section accueil (3 dernières, masquée si vide) dans `web/projects/site/src/app/news/news-section.ts` + intégration dans la page d'accueil
+- [ ] T022 [US1] Section accueil (3 dernières, masquée si vide ; images en petite variante, `loading="lazy"`, accueil < 1 Mo) dans `web/projects/site/src/app/news/news-section.ts` + intégration dans la page d'accueil
 - [ ] T023 [US1] Page `/:lang/actualites/:slug` (SSR, `bodyHtml`, 404 bilingue) dans `web/projects/site/src/app/news/news-page.ts` + `app.routes.ts` / `app.routes.server.ts`
 - [ ] T024 [P] [US1] Libellés FR et AR dans `web/projects/site/src/i18n/fr.json`, `ar.json` et dictionnaires admin
 - [ ] T025 [US1] E2E `web/e2e/news.spec.ts` mobile ET desktop : créer, publier, voir sur l'accueil et la page ; aucune publiée → section absente ; dépubliée → 404
@@ -47,29 +47,33 @@
 - [ ] T026 [P] [US3] Variante `og` 1200 × 630 (JPEG recadré centré, qualité 82, rattrapage à la demande) et `MediaApi.ogImage(mediaId)` dans `api/src/main/java/mr/cjd/site/media/` + test `MediaOgVariantTests`
 - [ ] T027 [US3] `ogImage` absolu dans `NewsPage` et endpoint `GET /api/admin/news/{id}/share-preview?lang` (`SharePreview`) dans `NewsAdminController` + `SharePreviewTests`
 - [ ] T028 [US3] `SeoService.forNews(item, lang)` (`og:type=article`, `og:title`, `og:description`, `og:image` + width/height si couverture, sinon pas d'image et `twitter:card=summary`, `og:url`, `og:locale`, `hreflang`) dans `web/projects/site/src/app/seo/seo.service.ts` + `seo.service.spec.ts`
-- [ ] T029 [US3] Composant carte d'aperçu de partage dans `web/projects/admin/src/app/pages/news/share-preview.ts` (promu dans `web/projects/ui` seulement s'il apparaît sur deux planches) + spec Vitest
+- [ ] T029 [US3] Composant carte d'aperçu de partage dans `web/projects/admin/src/app/pages/news/share-preview.ts` (promu dans `web/projects/ui` seulement s'il apparaît sur deux planches, avec alors un test axe) + spec Vitest
 - [ ] T030 [US3] E2E SSR dans `web/e2e/news.spec.ts` : la réponse HTML de `/fr/actualites/<slug>` contient `og:title`, `og:description`, `og:image` et correspond à l'aperçu
 
 ## Phase 5: US2 — Programmer une publication (P2)
 
 **Test indépendant** : programmer à maintenant + 2 min ; publiée sans intervention.
 
-- [ ] T031 [P] [US2] `NewsPublisherTests` (horloge fixe) dans `api/src/test/java/mr/cjd/site/content/NewsPublisherTests.java` : publie les dues, idempotent ; schedule dans le passé → 422 ; lecture publique masque `SCHEDULED`
-- [ ] T032 [US2] `schedule` / `unschedule` dans `NewsService` (refus si `scheduledFor <= now` arrondi à la minute) et endpoints `/{id}/schedule`, `/{id}/unschedule`
+- [ ] T031 [P] [US2] `NewsPublisherTests` (horloge fixe) dans `api/src/test/java/mr/cjd/site/content/NewsPublisherTests.java` : publie les dues, idempotent ; schedule dans le passé → 422 ; lecture publique masque `SCHEDULED` même après l'heure tant que le planificateur n'est pas passé ; publication automatique inscrite au journal au nom de celui qui a programmé
+- [ ] T032 [US2] `schedule` / `unschedule` dans `NewsService` (refus si `truncate(scheduledFor, minute) <= truncate(now, minute)`) et endpoints `/{id}/schedule`, `/{id}/unschedule`
 - [ ] T033 [US2] `NewsPublisher` `@Scheduled(cron = "0 * * * * *", zone = "Africa/Nouakchott")` dans `api/src/main/java/mr/cjd/site/content/domain/NewsPublisher.java` (publish_at = scheduled_for, `NewsChanged`)
 - [ ] T034 [US2] Choix « Programmé » + date/heure dans `news-edit.ts`, statut affiché dans la liste ; E2E de refus de date passée dans `web/e2e/news.spec.ts`
 
 ## Phase 6: Polish
 
-- [ ] T035 [P] Exposer `NewsApi.missingArabic()` pour le tableau de bord (SPEC 011) et ajouter les pages d'actualités au `sitemap.xml`
+- [ ] T040 [US1] Version de travail : `NewsDraftTests` dans `api/src/test/java/mr/cjd/site/content/NewsDraftTests.java` (modifier une publiée ne change pas `/api/public/news/{slug}` ; « Publier » applique ; « Abandonner » restaure) + badge « Modifiée, non publiée » et boutons « Publier les modifications » / « Abandonner » dans `news-list.ts` et `news-edit.ts`
+- [ ] T041 Journal d'audit (qui, quoi, quand) pour create, update, publish, discard-draft, schedule, unschedule, unpublish, delete et publication automatique, via le journal existant, + `NewsAuditLogTests` dans `api/src/test/java/mr/cjd/site/content/NewsAuditLogTests.java`
+- [ ] T042 [P] `NewsAdminAccessTests` dans `api/src/test/java/mr/cjd/site/content/NewsAdminAccessTests.java` : chaque route `/api/admin/news/**` de `contracts/news-api.yaml` → 401 sans session, 403 sans rôle ADMIN/EDITOR
+
+- [ ] T035 [P] Exposer `NewsApi.missingArabic()` pour le tableau de bord (affichage réalisé par SPEC 011) et ajouter les pages d'actualités au `sitemap.xml`
 - [ ] T036 [P] Données de démo `scripts/seed-demo.mjs` (marquées démo, jamais en production)
 - [ ] T037 Vérifier RTL (propriétés logiques), a11y, aucun défilement horizontal 360–1920 px dans `web/e2e/widths.spec.ts`
-- [ ] T038 `./mvnw verify`, `npm run build && npm test`, Playwright mobile + desktop, scénarios de `quickstart.md`
+- [ ] T038 `./mvnw verify`, `npm run build && npm test`, Playwright mobile + desktop, Lighthouse « mobile 4G lente » et « desktop » sur l'accueil et une page d'actualité (LCP < 2,5 s, accessibilité ≥ 95, accueil < 1 Mo), scénarios de `quickstart.md` (dont SC-001 chronométré au téléphone)
 - [ ] T039 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` ; corriger ; PR
 
 ## Dependencies
 
-Setup → Foundational → US1 (MVP) → US3 (dépend de la page US1) et US2 (dépend du service US1), US2 et US3 parallélisables → Polish.
+Setup → Foundational → US1 (MVP, inclut T040–T042 qui sont à faire avec US1 malgré leur numéro) → US3 (dépend de la page US1) et US2 (dépend du service US1), US2 et US3 parallélisables → Polish.
 
 ## Parallel examples
 

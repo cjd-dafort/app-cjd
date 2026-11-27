@@ -14,5 +14,7 @@ Prérequis : `docker compose -f infra/compose.dev.yml up -d` ; `cd api && ./mvnw
 | 8 | Dépublier puis ouvrir la page | 404 bilingue | `PublicNewsControllerIT` |
 | 9 | Slug après publication, titre FR modifié | Slug inchangé | `SlugsTest` |
 | 10 | AR vide, publiée | Absente de `/ar`, signalée (`missingArabic`) | `NewsPublicationIT` |
+| 11 | Modifier une actualité publiée sans republier | Site inchangé, statut « Modifiée » ; après « Publier », site à jour ; journal : 2 entrées | `NewsDraftTests`, `NewsAuditLogTests` |
+| 12 | SC-001 : chronométrer la publication complète au téléphone (390 px) | < 5 min | manuel |
 
 Fin : `cd api && ./mvnw verify` ; `cd web && npm run build && npm test` ; Playwright mobile ET desktop.

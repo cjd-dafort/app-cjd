@@ -94,10 +94,15 @@ Un éditeur voit dans le backoffice l'aperçu de partage tel qu'il apparaîtra s
 
 - Une actualité dépubliée renvoie 404 : c'est le choix par défaut (le point ouvert « 410 ou redirection » du brouillon est tranché ainsi, à confirmer par le bureau).
 - La publication programmée est déclenchée par une tâche planifiée qui s'exécute chaque minute.
-- Le rendu Markdown est fait côté serveur (SSR) avec une liste blanche de balises.
+- Le rendu Markdown est fait par l'API avec une liste blanche de balises ; le site (SSR) affiche le HTML nettoyé.
+- Modifier une actualité publiée crée une version de travail : le site ne change qu'au clic sur « Publier » (constitution VI). Toute opération est tracée (qui, quoi, quand).
+- Seule une actualité en brouillon peut être supprimée ; une actualité publiée se dépublie d'abord.
+- La date programmée doit être postérieure à la minute courante.
+- L'affichage du signalement « AR incomplet » au tableau de bord est réalisé par SPEC 011 ; SPEC 010 expose l'information.
 - L'image Open Graph 1200 × 630 est produite à partir de l'image de couverture par le module médias (SPEC 003).
 - Les textes d'interface du backoffice et du site sont en FR et AR (dictionnaires de traduction).
 
 ## Dependencies
 
+- SPEC 011 (affichage du signalement FR-006 au tableau de bord).
 - SPEC 001 (rôles et connexion des éditeurs), SPEC 003 (images et variantes), SPEC 008 (section « Actualités » du site).

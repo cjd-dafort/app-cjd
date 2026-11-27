@@ -1,5 +1,6 @@
 openapi: 3.1.0
 info:
+  description: Toutes les routes /api/admin/** répondent 401 sans session et 403 sans rôle ADMIN ou EDITOR.
   title: C.J.D. — Actualités (SPEC 010)
   version: 1.0.0
 paths:
@@ -32,10 +33,13 @@ paths:
     get: { responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/NewsAdmin' } } } }, '404': {} } }
     put:
       requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/NewsInput' } } } }
+      description: Sur une actualité publiée, enregistre la version de travail (draft) sans changer le site (PUBLISHED_MODIFIED). Les champs renvoyés sont ceux de la version de travail.
       responses: { '200': {}, '409': { description: Version obsolète }, '422': {} }
     delete: { summary: Supprimer (DRAFT uniquement), responses: { '204': {}, '409': {} } }
   /api/admin/news/{id}/publish:
-    post: { requestBody: { $ref: '#/components/requestBodies/Version' }, responses: { '200': {}, '409': {}, '422': { description: Champs FR manquants } } }
+    post: { summary: Publier (DRAFT/SCHEDULED) ou publier les modifications (PUBLISHED_MODIFIED), requestBody: { $ref: '#/components/requestBodies/Version' }, responses: { '200': {}, '409': {}, '422': { description: Champs FR manquants } } }
+  /api/admin/news/{id}/discard-draft:
+    post: { summary: Abandonner les modifications non publiées, requestBody: { $ref: '#/components/requestBodies/Version' }, responses: { '200': {}, '409': {} } }
   /api/admin/news/{id}/schedule:
     post:
       requestBody:
@@ -88,7 +92,8 @@ components:
             id: { type: string, format: uuid }
             slug: { type: string }
             slugLocked: { type: boolean }
-            status: { enum: [DRAFT, SCHEDULED, PUBLISHED] }
+            status: { enum: [DRAFT, SCHEDULED, PUBLISHED, PUBLISHED_MODIFIED] }
+            hasDraft: { type: boolean, description: Modifications non publiées en attente }
             scheduledFor: { type: string, format: date-time, nullable: true }
             publishedAt: { type: string, format: date-time, nullable: true }
             author: { type: object, properties: { id: { type: string }, displayName: { type: string } } }
