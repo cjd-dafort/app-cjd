@@ -57,7 +57,7 @@ test('un éditeur rédige, publie, modifie puis dépublie une actualité', async
   await tab(page, 'fr');
   await expect(page.locator('#news-body-fr')).toHaveValue('Objectifs : **texte en gras**');
 
-  await page.locator('#news-mode-PUBLISHED').click();
+  await page.locator('label:has(#news-mode-PUBLISHED)').click();
   await page.locator('#button-publish').click();
   await expect(page.locator('#news-message')).toContainText('Actualité publiée');
   await expect(page.locator('#badge-status')).toHaveText('Publié');
@@ -84,7 +84,7 @@ test('un éditeur rédige, publie, modifie puis dépublie une actualité', async
   await expect(page.locator('#badge-status')).toHaveText('Publié');
 
   // Dépublication : la page renvoie 404.
-  await page.locator('#news-mode-DRAFT').click();
+  await page.locator('label:has(#news-mode-DRAFT)').click();
   await page.locator('#button-publish').click();
   await page.locator('#button-unpublish-confirm').click();
   await expect(page.locator('#badge-status')).toHaveText('Brouillon');
@@ -102,7 +102,7 @@ test('une date de programmation passée est refusée', async ({ page, request })
   await page.locator('#news-title-fr').fill(`Rentrée ${unique}`);
   await page.locator('#news-summary-fr').fill('Résumé.');
   await page.locator('#news-body-fr').fill('Texte.');
-  await page.locator('#news-mode-SCHEDULED').click();
+  await page.locator('label:has(#news-mode-SCHEDULED)').click();
   await page.locator('#news-scheduled').fill('2020-01-01T09:00');
   await page.locator('#button-publish').click();
   await expect(page.locator('#news-scheduled-error')).toHaveText(

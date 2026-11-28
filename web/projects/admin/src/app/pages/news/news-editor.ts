@@ -150,6 +150,32 @@ export class NewsEditor {
     this.media.set(media);
   }
 
+  /** Sous 1024 px seulement, les textes sont des onglets (sinon deux colonnes). */
+  readonly wide = signal(
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(min-width: 64rem)').matches
+      : false,
+  );
+
+  /** Flèches, Début et Fin entre les onglets de langue (motif ARIA « tabs »). */
+  protected tabKey(event: KeyboardEvent): void {
+    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (!keys.includes(event.key)) {
+      return;
+    }
+    event.preventDefault();
+    const next: Language =
+      event.key === 'Home'
+        ? 'fr'
+        : event.key === 'End'
+          ? 'ar'
+          : this.language() === 'fr'
+            ? 'ar'
+            : 'fr';
+    this.language.set(next);
+    queueMicrotask(() => document.getElementById(`news-tab-${next}`)?.focus());
+  }
+
   protected chooseMode(mode: Mode): void {
     this.mode.set(mode);
     this.message.set(null);

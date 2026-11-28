@@ -153,6 +153,7 @@
     "copied": "Lien copié",
     "copiedMessage": "Le lien est copié : collez-le où vous voulez.",
     "support": "Nous soutenir",
-    "others": "Autres actualités"
+    "others": "Autres actualités",
+    "copyFailed": "Copie impossible : copiez l’adresse de la page dans la barre du navigateur."
   }
 }

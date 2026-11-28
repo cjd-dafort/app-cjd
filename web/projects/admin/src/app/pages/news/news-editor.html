@@ -41,25 +41,24 @@
   >
     <fieldset class="flex flex-col gap-1.5">
       <legend class="mb-1.5 text-sm font-medium text-gray">Statut</legend>
-      <div
-        role="radiogroup"
-        aria-label="Statut de publication"
-        class="grid grid-cols-3 gap-1 rounded-field bg-line p-1 lg:inline-grid lg:w-fit"
-      >
+      <div class="grid grid-cols-3 gap-1 rounded-field bg-line p-1 lg:inline-grid lg:w-fit">
         @for (m of modes; track m.value) {
-          <button
-            type="button"
-            role="radio"
-            [id]="'news-mode-' + m.value"
-            [attr.aria-checked]="mode() === m.value"
-            class="min-h-11 rounded-[10px] px-3.5 text-sm"
+          <label
+            class="flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] px-3.5 text-sm has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold"
             [class]="
               mode() === m.value ? 'bg-navy font-semibold text-white' : 'bg-transparent text-navy'
             "
-            (click)="chooseMode(m.value)"
           >
-            {{ m.label }}
-          </button>
+            <input
+              type="radio"
+              name="news-mode"
+              class="sr-only"
+              [id]="'news-mode-' + m.value"
+              [value]="m.value"
+              [checked]="mode() === m.value"
+              (change)="chooseMode(m.value)"
+            />{{ m.label }}
+          </label>
         }
       </div>
       @if (news()?.status === 'PUBLISHED_MODIFIED') {
@@ -175,7 +174,9 @@
           role="tab"
           [id]="'news-tab-' + l"
           [attr.aria-selected]="language() === l"
-          aria-controls="news-texts"
+          [attr.tabindex]="language() === l ? 0 : -1"
+          [attr.aria-controls]="'news-panel-' + l"
+          (keydown)="tabKey($event)"
           [attr.lang]="l"
           class="min-h-11 rounded-[10px] text-[15px]"
           [class]="
@@ -194,6 +195,9 @@
     >
       @for (l of languages; track l) {
         <div
+          [id]="'news-panel-' + l"
+          [attr.role]="wide() ? null : 'tabpanel'"
+          [attr.aria-labelledby]="wide() ? null : 'news-tab-' + l"
           [attr.dir]="l === 'ar' ? 'rtl' : null"
           [attr.lang]="l"
           class="flex-col gap-4 lg:flex lg:p-5"
@@ -269,16 +273,18 @@
                     [attr.maxlength]="limits.body"
                     class="block w-full resize-y rounded-b-field border-[1.5px] border-field bg-white px-3.5 py-3 text-base leading-relaxed text-ink"
                     [attr.aria-invalid]="errorOf('body.' + l) ? 'true' : null"
-                    [attr.aria-describedby]="'news-body-help-' + l"
+                    [attr.aria-describedby]="
+                      'news-body-help-' + l + (errorOf('body.' + l) ? ' news-body-error-' + l : '')
+                    "
                   ></textarea>
                 </div>
                 <p [id]="'news-body-help-' + l" class="text-xs text-gray" lang="fr" dir="ltr">
                   Gras, italique, listes et liens https seulement. Une ligne vide sépare les
                   paragraphes.
-                  @if (errorOf('body.' + l); as e) {
-                    <span class="text-error">{{ e }}</span>
-                  }
                 </p>
+                @if (errorOf('body.' + l); as e) {
+                  <p [id]="'news-body-error-' + l" class="text-sm text-error">{{ e }}</p>
+                }
               </div>
             }
           }

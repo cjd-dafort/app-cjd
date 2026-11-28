@@ -46,7 +46,7 @@ import { footerSections, navSections } from '../home/nav-sections';
                       t('news.home')
                     }}</a>
                   </li>
-                  <li aria-hidden="true">›</li>
+                  <li aria-hidden="true">{{ lang() === 'ar' ? '‹' : '›' }}</li>
                   <li>
                     <a
                       [href]="home() + '#news'"
@@ -75,7 +75,7 @@ import { footerSections, navSections } from '../home/nav-sections';
                   [image]="cover"
                   [priority]="true"
                   sizes="(max-width: 1200px) 100vw, 1200px"
-                  [labelDescriptionMissing]="''"
+                  [labelDescriptionMissing]="t('image.descriptionMissing')"
                 />
               </div>
             }
@@ -117,7 +117,7 @@ import { footerSections, navSections } from '../home/nav-sections';
                     }
                   </div>
                   <span role="status" class="min-h-[18px] text-sm text-success">{{
-                    copied() ? t('news.copiedMessage') : ''
+                    copied() ? t('news.copiedMessage') : copyFailed() ? t('news.copyFailed') : ''
                   }}</span>
                 </div>
                 <a
@@ -198,6 +198,7 @@ export class NewsPage {
   protected readonly sections = navSections(false);
   protected readonly footer = footerSections();
   protected readonly copied = signal(false);
+  protected readonly copyFailed = signal(false);
   protected readonly home = computed(() => `/${this.lang()}`);
   protected readonly logo = computed(() => valueOf(this.settings(), 'logo'));
   protected readonly date = computed(() => {
@@ -228,8 +229,10 @@ export class NewsPage {
     try {
       await navigator.clipboard.writeText(this.url());
       this.copied.set(true);
+      this.copyFailed.set(false);
     } catch {
       this.copied.set(false);
+      this.copyFailed.set(true);
     }
   }
 }
