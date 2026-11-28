@@ -85,7 +85,7 @@ export const NAV_GROUPS: NavGroup[] = [
         route: '/news',
         icon: 'news',
         roles: ALL,
-        delivered: false,
+        delivered: true,
         tab: 3,
       },
       {

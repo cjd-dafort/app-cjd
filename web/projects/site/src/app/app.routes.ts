@@ -3,6 +3,7 @@ import { CanMatchFn, ResolveFn, Routes, UrlSegment } from '@angular/router';
 import { TranslocoService, Translation } from '@jsverse/transloco';
 import { Observable } from 'rxjs';
 import { actionsResolver } from './actions/actions.resolver';
+import { newsPageResolver, newsResolver } from './news/news.resolver';
 import { findingsResolver } from './findings/findings.resolver';
 import { heroResolver } from './hero/hero.resolver';
 import { teamResolver } from './team/team.resolver';
@@ -36,12 +37,19 @@ export const routes: Routes = [
       hero: heroResolver,
       findings: findingsResolver,
       actions: actionsResolver,
+      news: newsResolver,
       team: teamResolver,
       settings: settingsResolver,
       about: aboutResolver,
       transparency: transparencyResolver,
     },
     loadComponent: () => import('./pages/home/home').then((m) => m.Home),
+  },
+  {
+    path: ':lang/actualites/:slug',
+    canMatch: [languageValid],
+    resolve: { i18n: languageResolver, news: newsPageResolver, settings: settingsResolver },
+    loadComponent: () => import('./pages/news/news-page').then((m) => m.NewsPage),
   },
   {
     path: '**',

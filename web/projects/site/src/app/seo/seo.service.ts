@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { HeroDisplay } from '../hero/hero.models';
+import { NewsPage } from '../news/news.models';
 import { Language, LANGUAGES, otherLanguage } from '../language';
 import { PublicSettings, valueOf } from '../settings/settings.models';
 import { SITE_URL } from '../shared/site-url';
@@ -53,6 +54,54 @@ export class SeoService {
 
     this.links(language);
     this.jsonLd(organizationJsonLd(settings, language, this.siteUrl));
+  }
+
+  /**
+   * Page d'une actualité (SPEC 010, FR-005, US3) : `og:type=article`, titre et résumé de l'actualité, image de partage
+   * 1200 × 630 avec ses dimensions. Sans couverture, aucune image (jamais une image inventée). Les valeurs sont celles de
+   * l'aperçu de partage du backoffice.
+   */
+  applyNews(language: Language, news: NewsPage, settings: PublicSettings): void {
+    const name = valueOf(settings, 'name');
+    const title = [news.title, name].filter((part): part is string => !!part).join(' — ');
+    const path = `/actualites/${news.slug}`;
+    const canonical = `${this.siteUrl}/${language}${path}`;
+    const image = news.shareImage ? absolute(news.shareImage.url, this.siteUrl) : null;
+
+    this.title.setTitle(title);
+    this.document.documentElement.lang = language;
+    this.set('name', 'description', news.summary);
+    this.set('property', 'og:type', 'article');
+    this.set('property', 'og:title', news.title);
+    this.set('property', 'og:description', news.summary);
+    this.set('property', 'og:url', canonical);
+    this.set('property', 'og:image', image);
+    this.set('property', 'og:image:width', news.shareImage ? String(news.shareImage.width) : null);
+    this.set(
+      'property',
+      'og:image:height',
+      news.shareImage ? String(news.shareImage.height) : null,
+    );
+    this.set('property', 'og:site_name', name);
+    this.set('property', 'og:locale', OG_LOCALE[language]);
+    this.set(
+      'property',
+      'og:locale:alternate',
+      news.hasArabic ? OG_LOCALE[otherLanguage(language)] : null,
+    );
+    this.set('name', 'twitter:card', image ? 'summary_large_image' : 'summary');
+    this.set('name', 'twitter:title', news.title);
+    this.set('name', 'twitter:description', news.summary);
+    this.set('name', 'twitter:image', image);
+
+    this.clear('link[data-seo]');
+    this.link('canonical', canonical);
+    const languages = news.hasArabic ? LANGUAGES : (['fr'] as const);
+    for (const alternative of languages) {
+      this.link('alternate', `${this.siteUrl}/${alternative}${path}`, alternative);
+    }
+    this.link('alternate', `${this.siteUrl}/fr${path}`, 'x-default');
+    this.jsonLd(null);
   }
 
   /** Pose ou retire une balise `<meta>` ; une valeur absente retire la balise (jamais de valeur inventée). */

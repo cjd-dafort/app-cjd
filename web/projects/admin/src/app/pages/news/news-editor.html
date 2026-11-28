@@ -1,0 +1,391 @@
+<section
+  aria-labelledby="news-editor-heading"
+  class="flex flex-col gap-5 px-4 pt-4 pb-48 lg:px-7 lg:pt-5 lg:pb-32"
+>
+  <a
+    routerLink="/news"
+    class="inline-flex min-h-11 items-center gap-1 text-[15px] text-navy lg:hidden"
+  >
+    <ui-icon name="chevron" [size]="20" class="rotate-180 rtl:rotate-0" />Retour aux actualités
+  </a>
+  <div id="news-editor-heading">
+    <bo-publication-header
+      [heading]="isNew() ? 'Nouvelle actualité' : 'Modifier l’actualité'"
+      [status]="news()?.status ?? (isNew() ? 'DRAFT' : null)"
+      [updatedBy]="news()?.updatedBy ?? null"
+      [updatedAt]="news()?.updatedAt ?? null"
+    />
+  </div>
+
+  <div role="status" class="empty:hidden">
+    @if (message(); as text) {
+      <p id="news-message" class="rounded-field bg-success-bg p-3 text-sm text-success">
+        {{ text }}
+      </p>
+    } @else if (loading()) {
+      <p class="text-gray">Chargement…</p>
+    }
+  </div>
+  <div role="alert" class="empty:hidden">
+    @if (error(); as text) {
+      <p id="news-error" class="rounded-field bg-error-bg p-3 text-sm text-error">{{ text }}</p>
+    }
+  </div>
+
+  <form
+    id="form-news"
+    class="flex flex-col gap-5"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+    novalidate
+  >
+    <fieldset class="flex flex-col gap-1.5">
+      <legend class="mb-1.5 text-sm font-medium text-gray">Statut</legend>
+      <div
+        role="radiogroup"
+        aria-label="Statut de publication"
+        class="grid grid-cols-3 gap-1 rounded-field bg-line p-1 lg:inline-grid lg:w-fit"
+      >
+        @for (m of modes; track m.value) {
+          <button
+            type="button"
+            role="radio"
+            [id]="'news-mode-' + m.value"
+            [attr.aria-checked]="mode() === m.value"
+            class="min-h-11 rounded-[10px] px-3.5 text-sm"
+            [class]="
+              mode() === m.value ? 'bg-navy font-semibold text-white' : 'bg-transparent text-navy'
+            "
+            (click)="chooseMode(m.value)"
+          >
+            {{ m.label }}
+          </button>
+        }
+      </div>
+      @if (news()?.status === 'PUBLISHED_MODIFIED') {
+        <p class="text-sm text-warning">
+          Des modifications ne sont pas encore en ligne : le site montre la version publiée.
+        </p>
+      }
+      @if (news()?.slug; as slug) {
+        <p class="text-sm text-gray">
+          Adresse : <span dir="ltr">/fr/actualites/{{ slug }}</span>
+          @if (news()?.slugLocked) {
+            <span> (figée depuis la première publication)</span>
+          }
+        </p>
+      }
+    </fieldset>
+
+    <div
+      class="flex flex-col gap-5 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-5 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-4.5"
+    >
+      <div class="flex flex-col gap-1.5">
+        <ui-media-picker
+          slot="NEWS"
+          label="Image de couverture (facultative)"
+          idBase="news-cover"
+          [media]="media()"
+          (mediaChange)="chooseCover($event)"
+        />
+        @if (errorOf('coverId'); as e) {
+          <p class="text-sm text-error">{{ e }}</p>
+        }
+      </div>
+
+      <div class="flex flex-col gap-4">
+        @if (mode() === 'SCHEDULED') {
+          <div class="flex flex-col gap-1.5">
+            <label for="news-scheduled" class="text-sm font-medium text-gray"
+              >Date et heure de publication (heure de Nouakchott)</label
+            >
+            <input
+              id="news-scheduled"
+              type="datetime-local"
+              formControlName="scheduledFor"
+              class="min-h-12 rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
+              [attr.aria-invalid]="errorOf('scheduledFor') ? 'true' : null"
+              [attr.aria-describedby]="errorOf('scheduledFor') ? 'news-scheduled-error' : null"
+            />
+            @if (errorOf('scheduledFor'); as e) {
+              <p id="news-scheduled-error" class="text-sm text-error">{{ e }}</p>
+            }
+          </div>
+        }
+        <div class="flex flex-col gap-1.5">
+          <label for="news-date" class="text-sm font-medium text-gray">Date affichée</label>
+          <input
+            id="news-date"
+            type="date"
+            formControlName="displayDate"
+            class="min-h-12 rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
+            [attr.aria-invalid]="errorOf('displayDate') ? 'true' : null"
+            [attr.aria-describedby]="errorOf('displayDate') ? 'news-date-error' : null"
+          />
+          @if (errorOf('displayDate'); as e) {
+            <p id="news-date-error" class="text-sm text-error">{{ e }}</p>
+          }
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <span id="share-label" class="text-sm font-medium text-gray"
+            >Aperçu du partage (WhatsApp, Facebook)</span
+          >
+          @if (share(); as p) {
+            <div
+              id="share-preview"
+              aria-labelledby="share-label"
+              role="group"
+              class="flex gap-3 rounded-field border border-success-bg bg-success-bg/60 p-2.5"
+            >
+              @if (p.image; as image) {
+                <img [src]="image.url" alt="" class="size-18 shrink-0 rounded-lg object-cover" />
+              }
+              <span class="flex min-w-0 flex-col gap-0.5">
+                <span class="text-sm font-semibold text-ink">{{
+                  p.title ?? '[Titre manquant]'
+                }}</span>
+                <span class="text-[13px] leading-snug text-gray">{{
+                  p.description ?? '[Résumé manquant]'
+                }}</span>
+                <span dir="ltr" class="truncate text-xs text-success">{{ p.url }}</span>
+              </span>
+            </div>
+            @if (!p.image) {
+              <p class="text-xs text-gray">
+                Sans image de couverture, le partage n’affiche que le titre et le résumé.
+              </p>
+            }
+          } @else {
+            <p class="text-sm text-gray">L’aperçu apparaît après le premier enregistrement.</p>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Langues : onglets au téléphone, deux colonnes sur ordinateur. -->
+    <div
+      role="tablist"
+      aria-label="Langue du contenu"
+      class="grid grid-cols-2 gap-1.5 rounded-[14px] bg-line p-1.5 lg:hidden"
+    >
+      @for (l of languages; track l) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'news-tab-' + l"
+          [attr.aria-selected]="language() === l"
+          aria-controls="news-texts"
+          [attr.lang]="l"
+          class="min-h-11 rounded-[10px] text-[15px]"
+          [class]="
+            language() === l ? 'bg-navy font-semibold text-white' : 'bg-transparent text-navy'
+          "
+          (click)="language.set(l)"
+        >
+          {{ l === 'fr' ? 'Français' : 'العربية' }}
+        </button>
+      }
+    </div>
+
+    <div
+      id="news-texts"
+      class="grid grid-cols-1 lg:grid-cols-2 lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-white"
+    >
+      @for (l of languages; track l) {
+        <div
+          [attr.dir]="l === 'ar' ? 'rtl' : null"
+          [attr.lang]="l"
+          class="flex-col gap-4 lg:flex lg:p-5"
+          [class]="
+            (language() === l ? 'flex' : 'hidden') +
+            (l === 'fr' ? ' lg:border-e lg:border-line-soft' : '')
+          "
+        >
+          <h2 class="hidden font-semibold lg:block">{{ l === 'fr' ? 'Français' : 'العربية' }}</h2>
+          @for (t of texts; track t) {
+            @if (t !== 'body') {
+              <ui-counted-field
+                [identifier]="'news-' + t + '-' + l"
+                [label]="label(t, l)"
+                [check]="control(t, l)"
+                [limit]="limits[t]"
+                [multiline]="true"
+                [rows]="2"
+                [arabic]="l === 'ar'"
+                [error]="errorOf(t + '.' + l)"
+              />
+            } @else {
+              <div class="flex flex-col gap-1.5">
+                <label [for]="'news-body-' + l" class="text-sm font-medium text-gray">{{
+                  label('body', l)
+                }}</label>
+                <div>
+                  <div
+                    role="toolbar"
+                    [attr.aria-label]="l === 'ar' ? 'التنسيق' : 'Mise en forme'"
+                    [attr.aria-controls]="'news-body-' + l"
+                    class="flex gap-0.5 rounded-t-field border-[1.5px] border-b-0 border-field bg-sand p-1"
+                  >
+                    <button
+                      type="button"
+                      aria-label="Gras"
+                      class="size-11 rounded-lg font-bold text-ink hover:bg-line-soft"
+                      (click)="format(l, 'bold')"
+                    >
+                      B
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Italique"
+                      class="size-11 rounded-lg font-serif italic text-ink hover:bg-line-soft"
+                      (click)="format(l, 'italic')"
+                    >
+                      I
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Liste"
+                      class="flex size-11 items-center justify-center rounded-lg text-ink hover:bg-line-soft"
+                      (click)="format(l, 'list')"
+                    >
+                      <ui-icon name="list" [size]="18" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Lien"
+                      class="flex size-11 items-center justify-center rounded-lg text-ink hover:bg-line-soft"
+                      (click)="format(l, 'link')"
+                    >
+                      <ui-icon name="link" [size]="18" />
+                    </button>
+                  </div>
+                  <textarea
+                    #bodyArea
+                    [id]="'news-body-' + l"
+                    [attr.data-language]="l"
+                    rows="10"
+                    [formControl]="control('body', l)"
+                    [attr.maxlength]="limits.body"
+                    class="block w-full resize-y rounded-b-field border-[1.5px] border-field bg-white px-3.5 py-3 text-base leading-relaxed text-ink"
+                    [attr.aria-invalid]="errorOf('body.' + l) ? 'true' : null"
+                    [attr.aria-describedby]="'news-body-help-' + l"
+                  ></textarea>
+                </div>
+                <p [id]="'news-body-help-' + l" class="text-xs text-gray" lang="fr" dir="ltr">
+                  Gras, italique, listes et liens https seulement. Une ligne vide sépare les
+                  paragraphes.
+                  @if (errorOf('body.' + l); as e) {
+                    <span class="text-error">{{ e }}</span>
+                  }
+                </p>
+              </div>
+            }
+          }
+        </div>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <button
+        type="button"
+        id="button-body-preview"
+        class="min-h-11 w-fit rounded-field border border-line bg-white px-4 text-sm font-semibold text-navy"
+        (click)="previewBody()"
+      >
+        Voir le texte comme sur le site
+      </button>
+      @if (bodyPreview(); as html) {
+        <div
+          id="body-preview"
+          [attr.dir]="language() === 'ar' ? 'rtl' : null"
+          class="news-preview rounded-card border border-line bg-white p-4 text-base leading-relaxed"
+          [innerHTML]="html"
+        ></div>
+      }
+    </div>
+
+    @if (!isNew()) {
+      <div
+        role="group"
+        aria-label="Autres actions"
+        class="flex flex-wrap gap-2 border-t border-line pt-4"
+      >
+        @if (news()?.status === 'PUBLISHED_MODIFIED') {
+          <button
+            type="button"
+            id="button-discard"
+            class="min-h-11 rounded-field border border-line bg-white px-4 text-sm font-semibold text-navy"
+            (click)="discard()"
+          >
+            Abandonner les modifications
+          </button>
+        }
+        @if (news()?.status === 'SCHEDULED') {
+          <button
+            type="button"
+            id="button-unschedule"
+            class="min-h-11 rounded-field border border-line bg-white px-4 text-sm font-semibold text-navy"
+            (click)="unschedule()"
+          >
+            Déprogrammer
+          </button>
+        }
+        @if (news()?.status === 'DRAFT') {
+          <button
+            type="button"
+            id="button-delete"
+            class="min-h-11 rounded-field border border-error px-4 text-sm font-semibold text-error"
+            (click)="askDelete()"
+          >
+            Supprimer le brouillon
+          </button>
+        }
+      </div>
+    }
+  </form>
+
+  @if (!loading()) {
+    <bo-publish-bar
+      label="Actions sur l’actualité"
+      formId="form-news"
+      [busy]="busy()"
+      [publishLabel]="publishLabel()"
+      (preview)="previewBody()"
+      (publish)="primary()"
+    />
+  }
+
+  <bo-confirm-dialog
+    #confirmUnpublish
+    dialogId="confirmation-unpublish"
+    heading="Retirer cette actualité du site ?"
+    confirmLabel="Dépublier"
+    confirmId="button-unpublish-confirm"
+    cancelLabel="Annuler"
+    cancelId="button-unpublish-cancel"
+    returnFocusId="button-publish"
+    (confirm)="unpublish()"
+    (cancel)="confirmUnpublish.close()"
+  >
+    <p>
+      Sa page ne sera plus accessible (les liens déjà partagés mèneront à « Page introuvable »). Le
+      contenu est gardé comme brouillon.
+    </p>
+  </bo-confirm-dialog>
+
+  <bo-confirm-dialog
+    #confirmDelete
+    dialogId="confirmation-delete"
+    heading="Supprimer ce brouillon ?"
+    confirmLabel="Supprimer définitivement"
+    confirmId="button-delete-confirm"
+    cancelLabel="Annuler"
+    cancelId="button-delete-cancel"
+    returnFocusId="button-delete"
+    (confirm)="remove()"
+    (cancel)="confirmDelete.close()"
+  >
+    <p>L’actualité disparaîtra du backoffice. Son image reste dans la médiathèque.</p>
+  </bo-confirm-dialog>
+</section>

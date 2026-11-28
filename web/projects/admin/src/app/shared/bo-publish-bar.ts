@@ -41,7 +41,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
         [attr.aria-disabled]="busy() ? 'true' : null"
         (click)="publish.emit()"
       >
-        Publier
+        {{ publishLabel() }}
       </button>
     </div>
   `,
@@ -52,6 +52,8 @@ export class BoPublishBar {
   /** Identifiant du formulaire que « Enregistrer » soumet. */
   readonly formId = input.required<string>();
   readonly busy = input(false);
+  /** Libellé du bouton principal : « Publier », ou « Programmer » pour une actualité programmée (SPEC 010). */
+  readonly publishLabel = input('Publier');
   readonly preview = output<void>();
   readonly publish = output<void>();
 }

@@ -83,6 +83,24 @@ export const routes: Routes = [
         ],
       },
       {
+        // Actualités (SPEC 010) : éditeurs et administrateurs.
+        path: 'news',
+        title: 'Actualités · Backoffice C.J.D.',
+        loadComponent: () => import('./pages/news/news-page').then((m) => m.NewsPage),
+        children: [
+          {
+            path: 'new',
+            title: 'Nouvelle actualité · Backoffice C.J.D.',
+            loadComponent: () => import('./pages/news/news-editor').then((m) => m.NewsEditor),
+          },
+          {
+            path: ':id',
+            title: 'Modifier l’actualité · Backoffice C.J.D.',
+            loadComponent: () => import('./pages/news/news-editor').then((m) => m.NewsEditor),
+          },
+        ],
+      },
+      {
         // Bureau et partenaires (SPEC 007) : éditeurs et administrateurs ; suppression et textes « Devenir partenaire »
         // réservés aux administrateurs (API).
         path: 'board',

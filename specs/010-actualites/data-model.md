@@ -2,30 +2,27 @@
 
 ## Table `news` (`V010__news.sql`)
 
+Comme `action` (SPEC 006) : les colonnes portent la **version publiée**, `draft jsonb` la **version de travail** (titre, résumé, texte, couverture, date affichée), `NULL` quand elle est identique à la version publiée. Une actualité jamais publiée (brouillon, programmée) n'a que sa version de travail.
+
 | Colonne | Type | Règle |
 |---|---|---|
-| id | uuid PK | |
-| slug | text UNIQUE NOT NULL | R4 ; figé si `first_published_at` non nul |
-| display_date | date NOT NULL | date affichée |
-| title_fr / title_ar | text | ≤ 100 ; `title_fr` obligatoire |
-| summary_fr / summary_ar | text | ≤ 200 ; `summary_fr` obligatoire pour publier |
-| body_fr / body_ar | text | Markdown restreint ; `body_fr` obligatoire pour publier |
-| cover_media_id | uuid NULL FK `media` | facultative |
-| status | text CHECK IN ('DRAFT','SCHEDULED','PUBLISHED','PUBLISHED_MODIFIED') | |
-| draft | jsonb NULL | version de travail d'une actualité publiée (NULL si identique à la version publiée) — constitution VI, spec technique `brouillon` |
-| published_by | uuid NULL FK `users` | dernier publieur (ou celui qui a programmé) |
-| scheduled_for | timestamptz NULL | non nul ssi `SCHEDULED` |
-| published_at | timestamptz NULL | non nul ssi `PUBLISHED` ou `PUBLISHED_MODIFIED` |
+| id | uuid PK (v7) | |
+| slug | text UNIQUE NOT NULL | `^[a-z0-9]+(-[a-z0-9]+)*$`, ≤ 90 ; suit le titre FR tant que `first_published_at IS NULL`, figé ensuite (R4) |
+| cover_id | uuid NULL FK `media` | couverture publiée ; emplacement `NEWS` (3:2) + variante `og` 1200 × 630 |
+| display_date | date NULL | date affichée publiée |
+| title_fr / title_ar | text NULL | ≤ 100, non vide |
+| summary_fr / summary_ar | text NULL | ≤ 200, non vide |
+| body_fr / body_ar | text NULL | Markdown restreint, ≤ 20 000 |
+| draft | jsonb NULL | `{coverId, displayDate, title, summary, body}` |
+| status | text | `DRAFT`, `SCHEDULED`, `PUBLISHED`, `PUBLISHED_MODIFIED` |
+| scheduled_for / scheduled_by | timestamptz / uuid NULL | renseignés ssi `SCHEDULED` (contrainte `news_scheduled`) |
 | first_published_at | timestamptz NULL | fige le slug |
-| author_id | uuid NOT NULL FK `users` | créateur |
-| version | integer NOT NULL DEFAULT 0 | verrou optimiste |
-| created_at / updated_at | timestamptz | |
+| version | integer | verrou optimiste |
+| created_by (auteur, FR-001), created_at, updated_by, updated_at, published_by, published_at | | `published_at` non nul ssi en ligne |
 
-Contraintes : `CHECK ((status='SCHEDULED') = (scheduled_for IS NOT NULL))`, `CHECK ((status IN ('PUBLISHED','PUBLISHED_MODIFIED')) = (published_at IS NOT NULL))`, `CHECK ((status='PUBLISHED_MODIFIED') = (draft IS NOT NULL))`, `char_length` sur titres/résumés.
-Index : `(status, display_date DESC, published_at DESC)` ; `(status, scheduled_for)`.
-Aucune donnée insérée (rien d'inventé).
+Contraintes : en ligne ⇒ `display_date`, `title_fr`, `summary_fr`, `body_fr` non nuls (`news_online_complete`) ; `PUBLISHED_MODIFIED` ⇒ `draft` non nul. Index : `(status, display_date DESC, published_at DESC)`, `(scheduled_for) WHERE status = 'SCHEDULED'`. Aucune donnée insérée.
 
-L'usage du média de couverture est déclaré au module `media` (comme `ActionMediaUsage`) pour bloquer sa suppression.
+L'usage de la couverture (publiée ou de travail) est déclaré au module `media` (`NewsMediaUsage`).
 
 ## Transitions
 

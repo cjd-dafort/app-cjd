@@ -46,6 +46,14 @@ const ICONS = {
   plus: [{ d: 'M12 5v14M5 12h14' }],
   chevron: [{ d: 'M9 6l6 6-6 6' }],
   search: [{ cx: 11, cy: 11, r: 7 }, { d: 'M20 20l-3.5-3.5' }],
+  /** Planches BO · Actualités : image absente, outils « Liste » et « Lien » de l'éditeur de texte. */
+  image: [{ d: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01' }],
+  list: [{ d: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01' }],
+  link: [
+    {
+      d: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+    },
+  ],
   /** Planche BO · PC · Constat : corbeille des lignes. */
   trash: [{ d: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13' }],
   /** Planche BO · Mobile · Message : réponse WhatsApp (bulle) et appel. */

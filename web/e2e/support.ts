@@ -208,6 +208,12 @@ export function cleanAccounts(): void {
       or photo_id in (select id from media where uploaded_by in (select id from users where email like 'e2e-%'));
     update action set updated_by = null where updated_by in (select id from users where email like 'e2e-%');
     update action set published_by = null where published_by in (select id from users where email like 'e2e-%');
+    delete from news where created_by in (select id from users where email like 'e2e-%')
+      or cover_id in (select id from media where uploaded_by in (select id from users where email like 'e2e-%'));
+    update news set updated_by = null, published_by = null, scheduled_by = null
+      where updated_by in (select id from users where email like 'e2e-%')
+        or published_by in (select id from users where email like 'e2e-%')
+        or scheduled_by in (select id from users where email like 'e2e-%');
     delete from board_member where created_by in (select id from users where email like 'e2e-%');
     update board_member set updated_by = null where updated_by in (select id from users where email like 'e2e-%');
     delete from partner where created_by in (select id from users where email like 'e2e-%');

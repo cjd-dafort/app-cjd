@@ -18,7 +18,7 @@
 - **Decision** : généré depuis `title_fr` (translittération ASCII, minuscules, tirets, ≤ 80 car.) ; collision → suffixe `-2`, `-3`… ; recalculé tant que `first_published_at IS NULL`, figé ensuite ; contrainte `UNIQUE`. Slug identique en AR.
 
 ## R5 — Image Open Graph 1200 × 630
-- **Decision** : ajouter au module `media` une variante `og` (JPEG, recadrage centré 1200 × 630, qualité 82) générée à l'import et, en rattrapage, à la demande pour les médias existants ; exposée par `MediaApi.ogImage(mediaId)`. Sans image de couverture : aucune balise `og:image`, `twitter:card=summary` (pas d'image inventée).
+- **Decision** : la couverture garde l'emplacement `NEWS` (3:2, maquettes) ; le module `media` génère en plus, pour cet emplacement seulement, une variante `og` (JPEG, bande centrée 1200:630 prise dans la zone recadrée, 1200 px au plus, jamais agrandie), hors `srcset`, régénérée à chaque recadrage ; exposée par `MediaApi.shareImage(mediaId)` (repli : plus grand JPEG pour un média sans variante `og`). Sans image de couverture : aucune balise `og:image`, `twitter:card=summary` (pas d'image inventée).
 - **Rationale** : WhatsApp exige une URL absolue, < 300 ko, ratio ~1,91:1 (SC-002).
 
 ## R6 — Balises OG et SSR
@@ -34,3 +34,9 @@
 - **Decision** : modifier une actualité publiée écrit dans `draft` (statut `PUBLISHED_MODIFIED`) ; le site garde la version publiée jusqu'à « Publier ». « Abandonner les modifications » vide `draft`. Toutes les opérations passent par le journal d'audit existant (comme `ActionAuditLogTests`).
 - **Rationale** : principe VI et modèle `ACTUALITE.brouillon` de la spec technique ; même mécanique que les actions (SPEC 006).
 - **Alternatives** : modification directe de la version publiée — rejetée (violation de VI).
+
+## R10 — Maquettes (T001, lues dans l'artifact distant le 2026-11-28)
+Planches lues : `BO-Mobile-Actualites`, `BO-Mobile-Actualite`, `BO-PC-Actualites`, `Site-Actualites`, `Site-Actualites-Desktop`, `Site-Article`, `Site-Article-Desktop`.
+- Backoffice : sélecteur de statut Brouillon / Programmé / Publié ; « Programmé » affiche « Date et heure de publication » (`datetime-local`) ; aperçu de partage WhatsApp / Facebook dans l'éditeur ; filtres Toutes / Publiées / Brouillons ; onglets FR / AR au téléphone, deux colonnes sur ordinateur ; barre B / I / Liste / Lien.
+- Écarts assumés : la maquette n'a pas d'état « Modifications non publiées » (ajouté pour la constitution VI, boutons « Publier les modifications » / « Abandonner les modifications ») ; l'heure saisie est celle de Nouakchott (UTC toute l'année) ; « Recadrer » passe par le sélecteur de média existant.
+- Site : section « Actualités » (titre, phrase d'introduction, 1ʳᵉ carte en grand puis lignes compactes au téléphone, 3 cartes sur ordinateur) ; page article avec fil d'Ariane, date, titre, résumé, image, texte, partage WhatsApp / Facebook / copie du lien, « Nous soutenir », « Autres actualités » (2). La mention de lieu (« · Dafort ») de la maquette n'est pas un champ de la spec : non reprise.

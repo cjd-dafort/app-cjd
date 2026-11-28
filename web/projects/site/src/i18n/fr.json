@@ -140,5 +140,19 @@
     "title": "Site en maintenance",
     "text": "Le site est momentanément indisponible. Revenez dans quelques minutes.",
     "whatsapp": "Nous écrire sur WhatsApp"
+  },
+  "news": {
+    "title": "Actualités",
+    "intro": "Les dernières nouvelles du club et de nos élèves.",
+    "read": "Lire l’actualité",
+    "breadcrumb": "Fil d’Ariane",
+    "home": "Accueil",
+    "share": "Partager cette actualité",
+    "newWindow": "s’ouvre dans un nouvel onglet",
+    "copy": "Copier le lien",
+    "copied": "Lien copié",
+    "copiedMessage": "Le lien est copié : collez-le où vous voulez.",
+    "support": "Nous soutenir",
+    "others": "Autres actualités"
   }
 }

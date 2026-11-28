@@ -166,3 +166,32 @@ export const messages = [
   { name: '[TEST] متبرع', contact: 'donateur.test@example.test', profile: 'DONOR', language: 'AR', text: 'السلام عليكم، كيف يمكنني دعم النادي من الخارج عبر بنكيلي؟ شكرًا لكم.' },
   { name: '[TEST] ONG partenaire', contact: '+222 22 33 44 55', profile: 'NGO_OR_FUNDER', language: 'FR', text: 'Nous souhaitons échanger sur un partenariat autour du soutien scolaire à Dafort.' },
 ];
+
+// SPEC 010 : actualités des planches Site-Actualites, Site-Article et BO-PC-Actualites. Seule la première a un texte
+// arabe dans la maquette ; les autres restent sans arabe (absentes du site arabe, signalées au backoffice).
+export const news = [
+  {
+    displayDate: '2025-09-08',
+    cover: { file: '1b9989b1e4fb9e18c3f56be18c0264ff.jpg', altFr: 'Banderole de la Journée de sensibilisation « Éducation pour tous à Dafort »', altAr: 'لافتة اليوم التحسيسي «التعليم للجميع في دافورت»' },
+    title: { fr: 'Journée « Éducation pour tous » à Dafort', ar: null },
+    summary: { fr: 'Présentation des résultats du recensement, théâtres éducatifs et prix pour les trois meilleurs élèves de chaque classe.', ar: null },
+    body: { fr: 'Présentation des résultats du recensement, théâtres éducatifs et prix pour les trois meilleurs élèves de chaque classe.', ar: null },
+  },
+  {
+    displayDate: '2026-07-05',
+    cover: { file: '229eaf60a7c5eaa6b6e6f826e26139b0.jpg', altFr: 'Bacheliers et doyens du village réunis pour la journée d’orientation', altAr: 'حملة الباكالوريا وأعيان القرية خلال اليوم التوجيهي' },
+    title: { fr: 'Retour sur la journée « Après mon bac »', ar: null },
+    summary: { fr: 'Organisée avec l’AJDD, en présence des bacheliers accompagnés pendant l’année et de plusieurs doyens du village.', ar: null },
+    body: { fr: 'Organisée avec l’AJDD, en présence des bacheliers accompagnés pendant l’année et de plusieurs doyens du village.', ar: null },
+  },
+  {
+    displayDate: '2026-08-24',
+    cover: { file: '2c2a3fabcaced5bec8a1e3979c77174b.jpg', altFr: 'Élèves pendant les cours de vacances à Dafort', altAr: 'تلاميذ خلال دروس العطلة في دافورت' },
+    title: { fr: 'Les cours de vacances ont démarré à Dafort', ar: 'انطلاق دروس العطلة في دافورت' },
+    summary: { fr: 'Élèves de 6AF et 4AS : renforcer le niveau et préparer la rentrée.', ar: 'تلاميذ السادسة أساسي والرابعة إعدادي: تقوية المستوى والتحضير للدخول المدرسي.' },
+    body: {
+      fr: 'Le 24 août 2026, le Club des Jeunes de Dafort a lancé les cours de vacances destinés aux élèves de 6AF et de 4AS.\n\n**Objectifs :**\n\n- renforcer le niveau des élèves ;\n- préparer la prochaine rentrée scolaire ;\n- combler les difficultés rencontrées pendant l’année.',
+      ar: 'في 24 أغسطس 2026، أطلق نادي شباب دافورت دروس العطلة لتلاميذ السادسة أساسي والرابعة إعدادي.\n\n**الأهداف:**\n\n- تقوية مستوى التلاميذ؛\n- التحضير للدخول المدرسي القادم؛\n- تدارك الصعوبات التي واجهوها خلال السنة.',
+    },
+  },
+];
