@@ -34,6 +34,19 @@ class AuthorizationsTests extends AuthIntegrationTest {
             "POST /api/admin/actions/{id}/publish",
             "POST /api/admin/actions/{id}/unpublish",
             "GET /api/admin/actions/{id}/preview",
+            // SPEC 010 : les éditeurs gèrent toutes les actualités, suppression des brouillons comprise
+            "GET /api/admin/news",
+            "POST /api/admin/news",
+            "POST /api/admin/news/preview-body",
+            "GET /api/admin/news/{id}",
+            "PUT /api/admin/news/{id}",
+            "DELETE /api/admin/news/{id}",
+            "POST /api/admin/news/{id}/publish",
+            "POST /api/admin/news/{id}/schedule",
+            "POST /api/admin/news/{id}/unschedule",
+            "POST /api/admin/news/{id}/discard-draft",
+            "POST /api/admin/news/{id}/unpublish",
+            "GET /api/admin/news/{id}/share-preview",
             // SPEC 007 : les éditeurs gèrent le bureau et les partenaires et lisent les publics ; la suppression et
             // l'écriture des publics leur sont refusées (TeamAuthorizationTests).
             "GET /api/admin/board-members",

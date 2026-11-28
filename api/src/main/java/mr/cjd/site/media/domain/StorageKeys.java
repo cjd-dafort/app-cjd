@@ -25,7 +25,8 @@ public class StorageKeys {
 
     /** {@code 2026/10/<uuid>-r1-960.webp} */
     public String version(UUID id, Instant upload, int revision, int width, String format) {
-        return folder(upload) + "/" + id + "-r" + revision + "-" + width + "." + format;
+        var extension = MediaVariant.OG.equals(format) ? "og.jpg" : format; // l'image de partage reste un .jpg
+        return folder(upload) + "/" + id + "-r" + revision + "-" + width + "." + extension;
     }
 
     /** {@code 2026/10/<uuid>-r1.svg} : un SVG n'a ni largeur ni recadrage. */

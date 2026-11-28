@@ -229,7 +229,7 @@ public class MediaService {
             throw new java.io.UncheckedIOException(e);
         }
         var zoneEffective = zone != null ? zone : Crop.center(media.getSlot(), media.getWidth(), media.getHeight());
-        var generated = processing.regenerate(original, zoneEffective);
+        var generated = processing.regenerate(original, zoneEffective, media.getSlot());
         int revision = media.getRevision() + 1;
         var old = media.getVariants().stream().map(MediaVariant::key).toList();
         var fresh = new ArrayList<MediaVariant>();

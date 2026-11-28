@@ -25,6 +25,7 @@
     <bucket4j.version>8.21.0</bucket4j.version>
     <bouncycastle.version>1.86</bouncycastle.version>
     <thumbnailator.version>0.4.21</thumbnailator.version>
+    <commonmark.version>0.24.0</commonmark.version>
     <twelvemonkeys.version>3.15.3</twelvemonkeys.version>
     <webp-imageio.version>0.1.6</webp-imageio.version>
   </properties>
@@ -62,6 +63,9 @@
     <dependency><groupId>com.github.ben-manes.caffeine</groupId><artifactId>caffeine</artifactId></dependency>
     <!-- SPEC 003 : traitement d'images (spec technique §4.1). webp-imageio : libwebp embarquée, seul encodeur WebP libre
          (accord du bureau, plan.md « Dépendances à valider », R-01) ; l'image API doit rester basée sur glibc. -->
+    <!-- SPEC 010 : Markdown restreint des actualités, rendu côté API avec HTML échappé (research.md R2). BSD-2, sans
+         dépendance transitive ; aucun poids côté site. -->
+    <dependency><groupId>org.commonmark</groupId><artifactId>commonmark</artifactId><version>${commonmark.version}</version></dependency>
     <dependency><groupId>net.coobird</groupId><artifactId>thumbnailator</artifactId><version>${thumbnailator.version}</version></dependency>
     <dependency><groupId>com.twelvemonkeys.imageio</groupId><artifactId>imageio-jpeg</artifactId><version>${twelvemonkeys.version}</version></dependency>
     <!-- Revue sécurité (B1) : le décodeur natif de webp-imageio embarque une libwebp de 2020 (CVE-2023-4863). Tout WebP

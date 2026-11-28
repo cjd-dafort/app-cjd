@@ -53,6 +53,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Trésorier | `TREASURER` |
 | Brouillon | `DRAFT` |
 | Publié | `PUBLISHED` |
+| Programmé (actualité) | `SCHEDULED` |
 | Nouveau / Lu / Traité (message) | `NEW` / `READ` / `HANDLED` |
 | Type de contact (e-mail / téléphone) | `EMAIL` / `PHONE` (`ContactType`) |
 | Profil « Vous êtes » : parent ou élève, futur bénévole, donateur, ONG ou bailleur de fonds, entreprise, institution publique | `PARENT_OR_STUDENT`, `FUTURE_VOLUNTEER`, `DONOR`, `NGO_OR_FUNDER`, `COMPANY`, `PUBLIC_INSTITUTION` (`Profile`) |
@@ -69,6 +70,13 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Mot de passe | `password` |
 | Publier | `publish` |
 | Dépublier | `unpublish` | |
+| Programmer / déprogrammer | `schedule` / `unschedule` |
+| Abandonner les modifications | `discardDraft` (chemin `discard-draft`) |
+| Slug (adresse lisible) | `slug` |
+| Couverture (image) | `cover` |
+| Date affichée | `displayDate` |
+| Aperçu de partage | `sharePreview` |
+| Image de partage (Open Graph) | `ShareImage` |
 | Aperçu | `preview` |
 | Finalité (d'un jeton) | `purpose` |
 | Valeur / libellé | `value` / `label` |

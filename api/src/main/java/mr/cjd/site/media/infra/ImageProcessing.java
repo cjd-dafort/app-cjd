@@ -18,6 +18,7 @@ import mr.cjd.site.common.ApiError;
 import mr.cjd.site.media.domain.Crop;
 import mr.cjd.site.media.domain.FileType;
 import mr.cjd.site.media.domain.MediaErrors;
+import mr.cjd.site.media.domain.MediaVariant;
 import mr.cjd.site.media.domain.Slot;
 import net.coobird.thumbnailator.Thumbnails;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,6 +37,9 @@ public class ImageProcessing {
 
     /** Largeurs servies, en pixels (FR-003). */
     static final int[] WIDTHS = {480, 960, 1600};
+
+    static final int OG_WIDTH = 1200;
+    static final int OG_HEIGHT = 630;
 
     /** Un fichier servi : ses octets et ses dimensions réelles. */
     public record GeneratedVariant(int width, int height, String format, byte[] bytes) {}
@@ -78,7 +82,7 @@ public class ImageProcessing {
             boolean transparency = image.getColorModel().hasAlpha();
             var original = transparency ? write(image, "png", -1f, false) : write(image, "jpg", qualityOriginal, false);
             var zone = Crop.center(slot, image.getWidth(), image.getHeight());
-            var variants = build(image, zone);
+            var variants = build(image, zone, slot);
             return new Processed(
                     original,
                     previewComplete(image),
@@ -96,14 +100,14 @@ public class ImageProcessing {
     }
 
     /** Refabrique les versions d'un recadrage à partir de l'original conservé (US3, jamais depuis une ancienne version). */
-    public List<GeneratedVariant> regenerate(byte[] original, Crop zone) {
+    public List<GeneratedVariant> regenerate(byte[] original, Crop zone, Slot slot) {
         return exclusive(() -> {
             try {
                 var image = ImageIO.read(new ByteArrayInputStream(original));
                 if (image == null) {
                     throw MediaErrors.imageUnreadable();
                 }
-                return build(toSrgb(image), zone);
+                return build(toSrgb(image), zone, slot);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
@@ -155,7 +159,7 @@ public class ImageProcessing {
 
     // ------------------------------------------------------------------ versions
 
-    private List<GeneratedVariant> build(BufferedImage image, Crop zone) {
+    private List<GeneratedVariant> build(BufferedImage image, Crop zone, Slot slot) {
         var cut = image.getSubimage(zone.x(), zone.y(), zone.w(), zone.h());
         var widths = new ArrayList<Integer>();
         for (int width : WIDTHS) {
@@ -177,7 +181,26 @@ public class ImageProcessing {
                     "jpg",
                     write(withoutTransparency(reduced), "jpg", qualityJpeg, true)));
         }
+        if (slot == Slot.NEWS) {
+            variants.add(shareImage(cut));
+        }
         return variants;
+    }
+
+    /**
+     * Image de partage d'une couverture d'actualité (SPEC 010, R5) : bande centrée au ratio 1200:630 prise dans la zone
+     * recadrée, ramenée à 1200 px de large au plus (jamais agrandie), en JPEG.
+     */
+    private GeneratedVariant shareImage(BufferedImage cut) {
+        int h = Math.min(cut.getHeight(), (int) Math.round(cut.getWidth() * (double) OG_HEIGHT / OG_WIDTH));
+        int w = Math.min(cut.getWidth(), (int) Math.round(h * (double) OG_WIDTH / OG_HEIGHT));
+        var band = cut.getSubimage((cut.getWidth() - w) / 2, (cut.getHeight() - h) / 2, w, h);
+        var reduced = w > OG_WIDTH ? resize(band, OG_WIDTH) : band;
+        return new GeneratedVariant(
+                reduced.getWidth(),
+                reduced.getHeight(),
+                MediaVariant.OG,
+                write(withoutTransparency(reduced), "jpg", qualityJpeg, true));
     }
 
     private static BufferedImage resize(BufferedImage image, int width) {

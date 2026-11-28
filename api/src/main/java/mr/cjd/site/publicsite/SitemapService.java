@@ -2,6 +2,7 @@ package mr.cjd.site.publicsite;
 
 import java.util.ArrayList;
 import mr.cjd.site.common.Language;
+import mr.cjd.site.content.api.NewsApi;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -14,10 +15,12 @@ public class SitemapService {
 
     private final String siteUrl;
     private final TransparencyPresence transparency;
+    private final NewsApi news;
 
-    SitemapService(@Value("${cjd.site-url}") String siteUrl, TransparencyPresence transparency) {
+    SitemapService(@Value("${cjd.site-url}") String siteUrl, TransparencyPresence transparency, NewsApi news) {
         this.siteUrl = siteUrl.replaceAll("/+$", "");
         this.transparency = transparency;
+        this.news = news;
     }
 
     public String sitemap() {
@@ -33,7 +36,9 @@ public class SitemapService {
             link(xml, "x-default", "/fr");
             xml.append("  </url>\n");
         }
-        for (var page : new ArrayList<>(transparency.pages())) {
+        var pages = new ArrayList<>(transparency.pages());
+        pages.addAll(news.publicPaths()); // pages d'actualité en ligne (SPEC 010)
+        for (var page : pages) {
             xml.append("  <url>\n    <loc>").append(escape(siteUrl + page)).append("</loc>\n  </url>\n");
         }
         return xml.append("</urlset>\n").toString();
