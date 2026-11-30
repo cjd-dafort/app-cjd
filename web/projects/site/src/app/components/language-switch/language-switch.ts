@@ -42,9 +42,11 @@ import { Language, otherLanguage } from '../../language';
 })
 export class LanguageSwitch {
   readonly lang = input.required<Language>();
+  /** Chemin de la page courante sous la langue (`/actualites/<slug>`) ; vide pour l'accueil. */
+  readonly path = input('');
   protected readonly other = computed(() => otherLanguage(this.lang()));
   private readonly hash = signal('');
-  protected readonly href = computed(() => `/${this.other()}${this.hash()}`);
+  protected readonly href = computed(() => `/${this.other()}${this.path()}${this.hash()}`);
 
   constructor() {
     const destroyRef = inject(DestroyRef);

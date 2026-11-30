@@ -139,6 +139,7 @@ class HeroContractTests extends HeroIntegrationTest {
 
         assertThat(status)
                 .containsExactlyInAnyOrder(java.util.Arrays.stream(PublicationStatus.values())
+                        .filter(s -> s != PublicationStatus.SCHEDULED) // propre aux actualités (SPEC 010)
                         .map(Enum::name)
                         .toArray(String[]::new));
     }

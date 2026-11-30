@@ -116,6 +116,20 @@ async function actions() {
   }
 }
 
+/** Actualités (SPEC 010), de la plus ancienne à la plus récente ; retrouvées par leur titre français. */
+async function news() {
+  const list = await api.get('/api/admin/news');
+  const byTitle = new Map(list.map((n) => [n.working.title.fr, n]));
+  for (const n of d.news) {
+    const existing = byTitle.get(n.title.fr);
+    const coverId = await ensureMedia('NEWS', n.cover.file, n.cover, existing?.working.coverId);
+    const input = { version: existing?.version, coverId, displayDate: n.displayDate, title: bi(n.title), summary: bi(n.summary), body: bi(n.body) };
+    const saved = existing ? await api.put(`/api/admin/news/${existing.id}`, input) : await api.post('/api/admin/news', input);
+    await publish(`/api/admin/news/${saved.id}/publish`, saved.version);
+    log('actualité publiée :', n.title.fr);
+  }
+}
+
 async function about() {
   const cur = await api.get('/api/admin/about');
   await api.put('/api/admin/about', {
@@ -182,6 +196,7 @@ try {
   await hero();
   await findings();
   await actions();
+  await news();
   await about();
   await team();
   await partners();

@@ -11,6 +11,7 @@ import mr.cjd.site.common.Language;
 import mr.cjd.site.media.api.MediaApi;
 import mr.cjd.site.media.api.MediaStorage;
 import mr.cjd.site.media.api.PublicImage;
+import mr.cjd.site.media.api.ShareImage;
 import mr.cjd.site.media.infra.MediaRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,6 +61,20 @@ class MediaApiImpl implements MediaApi {
                 .filter(m -> m.getAltFr() == null || m.getAltFr().isBlank())
                 .map(Media::getId)
                 .collect(Collectors.toSet());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<ShareImage> shareImage(UUID mediaId) {
+        return mediaRepository.findById(mediaId).flatMap(media -> {
+            var og = media.getVariants().stream()
+                    .filter(v -> v.format().equals(MediaVariant.OG))
+                    .findFirst();
+            var chosen = og.or(() -> media.getVariants().stream()
+                    .filter(v -> v.format().equals("jpg"))
+                    .max(Comparator.comparingInt(MediaVariant::width)));
+            return chosen.map(v -> new ShareImage(url(v), v.width(), v.height()));
+        });
     }
 
     private static List<MediaVariant> byFormat(List<MediaVariant> variants, String format) {

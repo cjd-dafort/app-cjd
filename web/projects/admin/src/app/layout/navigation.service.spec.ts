@@ -39,6 +39,7 @@ describe('NavigationService', () => {
       'home-page',
       'findings',
       'actions',
+      'news',
       'about',
       'board',
       'partners',
@@ -53,6 +54,7 @@ describe('NavigationService', () => {
     expect(ids(navigation.sidebarGroups())).toEqual([
       'dashboard',
       'actions',
+      'news',
       'about',
       'board',
       'partners',
@@ -81,7 +83,7 @@ describe('NavigationService', () => {
   it('les onglets sont les entrées à onglet livrées puis « Plus », au plus cinq', () => {
     const { navigation } = create('ADMIN');
     const tabs = navigation.tabs();
-    expect(tabs.map((tab) => tab.id)).toEqual(['dashboard', 'actions', 'messages', 'more']);
+    expect(tabs.map((tab) => tab.id)).toEqual(['dashboard', 'actions', 'news', 'messages', 'more']);
     expect(tabs.length).toBeLessThanOrEqual(5);
     expect(tabs[tabs.length - 1].label).toBe('Plus');
   });

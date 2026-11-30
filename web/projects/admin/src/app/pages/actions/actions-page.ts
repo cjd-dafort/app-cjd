@@ -13,6 +13,7 @@ const STATUS_LABELS: Record<PublicationStatus, string> = {
   DRAFT: 'Brouillon',
   PUBLISHED: 'Publié',
   PUBLISHED_MODIFIED: 'Modifications non publiées',
+  SCHEDULED: 'Programmé', // actualités seulement (SPEC 010)
 };
 
 const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', {

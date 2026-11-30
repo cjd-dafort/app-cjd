@@ -7,7 +7,7 @@ package mr.cjd.site.media.domain;
 public enum Slot {
     HERO(3, 2, false, false),
     ACTION(3, 2, false, false),
-    /** Couverture d'actualité : ratio 3:2 par hypothèse (research.md R-08), à confirmer par la SPEC 010. */
+    /** Couverture d'actualité : 3:2 (maquettes SPEC 010), plus une image de partage 1200 × 630 tirée de la zone. */
     NEWS(3, 2, false, false),
     PORTRAIT(1, 1, false, false),
     CLUB_LOGO(1, 1, true, true),

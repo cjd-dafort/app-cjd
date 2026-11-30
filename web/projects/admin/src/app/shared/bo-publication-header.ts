@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-export type PublicationStatus = 'DRAFT' | 'PUBLISHED' | 'PUBLISHED_MODIFIED';
+/** `SCHEDULED` n'existe que pour les actualités (SPEC 010). */
+export type PublicationStatus = 'DRAFT' | 'PUBLISHED' | 'PUBLISHED_MODIFIED' | 'SCHEDULED';
 
 /** Pastille d'état (maquettes : « Publié » en vert). */
 const STATUSES: Record<PublicationStatus, { label: string; clazz: string }> = {
   DRAFT: { label: 'Brouillon', clazz: 'bg-line text-gray' },
   PUBLISHED: { label: 'Publié', clazz: 'bg-success-bg text-success' },
   PUBLISHED_MODIFIED: { label: 'Modifications non publiées', clazz: 'bg-warning-bg text-warning' },
+  SCHEDULED: { label: 'Programmé', clazz: 'bg-blue-soft text-blue' },
 };
 
 const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', {

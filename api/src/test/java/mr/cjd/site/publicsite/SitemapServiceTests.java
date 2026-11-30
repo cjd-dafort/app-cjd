@@ -3,13 +3,54 @@ package mr.cjd.site.publicsite;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Optional;
+import mr.cjd.site.common.Language;
+import mr.cjd.site.content.api.NewsApi;
+import mr.cjd.site.content.api.NewsDisplay;
 import org.junit.jupiter.api.Test;
 
 /** US6, FR-005, FR-013 : plan du site et consignes d'exploration. */
 class SitemapServiceTests {
 
     private static SitemapService service(String siteUrl, List<String> transparencyPages) {
-        return new SitemapService(siteUrl, () -> transparencyPages);
+        return service(siteUrl, transparencyPages, List.of());
+    }
+
+    private static SitemapService service(String siteUrl, List<String> transparencyPages, List<String> newsPages) {
+        return new SitemapService(siteUrl, () -> transparencyPages, new FixedNews(newsPages));
+    }
+
+    /** Actualités en ligne figées : seules leurs adresses servent au plan du site. */
+    private record FixedNews(List<String> paths) implements NewsApi {
+        @Override
+        public List<NewsDisplay.Card> latest(Language language, int limit) {
+            return List.of();
+        }
+
+        @Override
+        public Optional<NewsDisplay.Page> page(String slug, Language language) {
+            return Optional.empty();
+        }
+
+        @Override
+        public List<String> missingArabic() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> publicPaths() {
+            return paths;
+        }
+    }
+
+    @Test
+    void listsOnlinePagesOfNews() {
+        var xml = service("https://exemple.org", List.of(), List.of("/fr/actualites/rentree", "/ar/actualites/rentree"))
+                .sitemap();
+
+        assertThat(xml)
+                .contains("<loc>https://exemple.org/fr/actualites/rentree</loc>")
+                .contains("<loc>https://exemple.org/ar/actualites/rentree</loc>");
     }
 
     @Test

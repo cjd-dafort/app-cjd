@@ -29,7 +29,7 @@ import { LanguageSwitch } from '../language-switch/language-switch';
         >{{ t('nav.skipToContent') }}</a
       >
       <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 lg:px-8">
-        <a href="#top" class="flex min-h-11 items-center gap-3" (click)="close()">
+        <a [href]="home() + '#top'" class="flex min-h-11 items-center gap-3" (click)="close()">
           @if (logo(); as src) {
             <img
               [src]="src"
@@ -55,14 +55,14 @@ import { LanguageSwitch } from '../language-switch/language-switch';
         >
           @for (section of sections(); track section.id) {
             <a
-              [href]="'#' + section.id"
+              [href]="home() + '#' + section.id"
               class="inline-flex min-h-11 items-center rounded-lg px-3 font-medium text-white hover:bg-white/10"
               (click)="close()"
               >{{ t(section.labelKey) }}</a
             >
           }
           <a
-            href="#donation"
+            [href]="home() + '#donation'"
             class="mt-2 inline-flex min-h-11 items-center justify-center rounded-xl bg-gold px-5 font-bold text-navy lg:hidden"
             (click)="close()"
             >{{ t('nav.donation') }}</a
@@ -71,11 +71,11 @@ import { LanguageSwitch } from '../language-switch/language-switch';
 
         <div class="flex items-center gap-2">
           <a
-            href="#donation"
+            [href]="home() + '#donation'"
             class="hidden min-h-11 items-center rounded-xl bg-gold px-5 font-bold text-navy lg:inline-flex"
             >{{ t('nav.donation') }}</a
           >
-          <cjd-language-switch [lang]="lang()" />
+          <cjd-language-switch [lang]="lang()" [path]="otherPath()" />
           <button
             #toggle
             type="button"
@@ -112,6 +112,10 @@ export class SiteHeader {
   readonly sections = input.required<NavSection[]>();
   /** URL du logo (paramètres) ; sans logo, seul le nom s'affiche. */
   readonly logo = input<string | null>(null);
+  /** Page d'accueil des ancres : vide sur l'accueil, `/fr` ailleurs (page d'une actualité, SPEC 010). */
+  readonly home = input('');
+  /** Chemin de la même page dans l'autre langue (`/actualites/<slug>`), vide pour l'accueil. */
+  readonly otherPath = input('');
 
   protected readonly open = signal(false);
   private readonly toggle = viewChild<ElementRef<HTMLButtonElement>>('toggle');

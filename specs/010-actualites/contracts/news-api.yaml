@@ -1,0 +1,114 @@
+openapi: 3.1.0
+info:
+  description: Toutes les routes /api/admin/** répondent 401 sans session et 403 sans rôle ADMIN ou EDITOR.
+  title: C.J.D. — Actualités (SPEC 010)
+  version: 1.0.0
+paths:
+  /api/public/news:
+    get:
+      summary: Actualités publiées (sans session), ordre display_date desc
+      parameters:
+        - { name: lang, in: query, required: true, schema: { enum: [fr, ar] } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 50, default: 3 } }
+      responses:
+        '200': { description: Cache-Control public 30 s, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/NewsCard' } } } } }
+        '400': { description: Langue invalide }
+  /api/public/news/{slug}:
+    get:
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: lang, in: query, required: true, schema: { enum: [fr, ar] } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/NewsPage' } } } }
+        '404': { description: Inconnue, non publiée, dépubliée, ou AR incomplet en lang=ar }
+  /api/admin/news:
+    get:
+      summary: Toutes les actualités (ADMIN, EDITOR)
+      responses: { '200': { content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/NewsAdmin' } } } } }, '401': {}, '403': {} }
+    post:
+      summary: Créer (DRAFT, auteur = utilisateur connecté)
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/NewsInput' } } } }
+      responses: { '201': { content: { application/json: { schema: { $ref: '#/components/schemas/NewsAdmin' } } } }, '422': { description: ApiError.fieldErrors } }
+  /api/admin/news/{id}:
+    get: { responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/NewsAdmin' } } } }, '404': {} } }
+    put:
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/NewsInput' } } } }
+      description: Sur une actualité publiée, enregistre la version de travail (draft) sans changer le site (PUBLISHED_MODIFIED). Les champs renvoyés sont ceux de la version de travail.
+      responses: { '200': {}, '409': { description: Version obsolète }, '422': {} }
+    delete: { summary: Supprimer (DRAFT uniquement ; ADMIN et EDITOR), responses: { '204': {}, '409': {} } }
+  /api/admin/news/{id}/publish:
+    post: { summary: Publier (DRAFT/SCHEDULED) ou publier les modifications (PUBLISHED_MODIFIED), requestBody: { $ref: '#/components/requestBodies/Version' }, responses: { '200': {}, '409': {}, '422': { description: Champs FR manquants } } }
+  /api/admin/news/{id}/discard-draft:
+    post: { summary: Abandonner les modifications non publiées, requestBody: { $ref: '#/components/requestBodies/Version' }, responses: { '200': {}, '409': {} } }
+  /api/admin/news/{id}/schedule:
+    post:
+      requestBody:
+        content: { application/json: { schema: { type: object, required: [version, scheduledFor], properties: { version: { type: integer }, scheduledFor: { type: string, format: date-time } } } } }
+      responses: { '200': {}, '409': {}, '422': { description: Date passée ou champs FR manquants } }
+  /api/admin/news/{id}/unschedule:
+    post: { requestBody: { $ref: '#/components/requestBodies/Version' }, responses: { '200': {}, '409': {} } }
+  /api/admin/news/{id}/unpublish:
+    post: { requestBody: { $ref: '#/components/requestBodies/Version' }, responses: { '200': {}, '409': {} } }
+  /api/admin/news/{id}/share-preview:
+    get:
+      parameters: [ { name: lang, in: query, required: true, schema: { enum: [fr, ar] } } ]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/SharePreview' } } } } }
+  /api/admin/news/preview-body:
+    post:
+      summary: Rendu HTML nettoyé d'un Markdown (aperçu de l'éditeur)
+      requestBody: { content: { application/json: { schema: { type: object, properties: { markdown: { type: string, maxLength: 20000 } } } } } }
+      responses: { '200': { content: { application/json: { schema: { type: object, properties: { html: { type: string } } } } } } }
+components:
+  requestBodies:
+    Version: { content: { application/json: { schema: { type: object, required: [version], properties: { version: { type: integer } } } } } }
+  schemas:
+    PublicImage: { description: Celui du module media (SPEC 003) }
+    BilingualText:
+      type: object
+      properties: { fr: { type: string, nullable: true }, ar: { type: string, nullable: true } }
+    ShareImage:
+      type: object
+      properties: { url: { type: string, format: uri }, width: { type: integer }, height: { type: integer } }
+    NewsCard:
+      type: object
+      properties: { slug: { type: string }, displayDate: { type: string, format: date }, title: { type: string }, summary: { type: string, nullable: true }, cover: { $ref: '#/components/schemas/PublicImage' } }
+    NewsPage:
+      allOf:
+        - $ref: '#/components/schemas/NewsCard'
+        - type: object
+          properties:
+            bodyHtml: { type: string, description: HTML nettoyé (p, strong, em, ul, ol, li, a, br) }
+            shareImage: { $ref: '#/components/schemas/ShareImage' }
+            hasArabic: { type: boolean }
+            others: { type: array, maxItems: 2, items: { $ref: '#/components/schemas/NewsCard' } }
+    NewsInput:
+      type: object
+      required: [title]
+      description: title.fr obligatoire (≤ 100) ; summary ≤ 200 ; body ≤ 20000 (Markdown restreint). Pour publier ou programmer, displayDate, summary.fr et body.fr aussi.
+      properties:
+        version: { type: integer, nullable: true, description: Absente à la création }
+        coverId: { type: string, format: uuid, nullable: true, description: Média de l'emplacement NEWS }
+        displayDate: { type: string, format: date, nullable: true }
+        title: { $ref: '#/components/schemas/BilingualText' }
+        summary: { $ref: '#/components/schemas/BilingualText' }
+        body: { $ref: '#/components/schemas/BilingualText' }
+    NewsAdmin:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer }
+        status: { enum: [DRAFT, SCHEDULED, PUBLISHED, PUBLISHED_MODIFIED] }
+        slug: { type: string }
+        slugLocked: { type: boolean }
+        hasDraft: { type: boolean, description: Modifications non publiées en attente }
+        working: { $ref: '#/components/schemas/NewsInput' }
+        cover: { type: object, nullable: true, properties: { src: { type: string }, alt: { type: string, nullable: true } } }
+        scheduledFor: { type: string, format: date-time, nullable: true }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        author: { type: string, nullable: true }
+        updatedBy: { type: string, nullable: true }
+        updatedAt: { type: string, format: date-time, nullable: true }
+        emptyArFields: { type: array, items: { enum: [title, summary, body] } }
+    SharePreview:
+      type: object
+      properties: { url: { type: string, format: uri }, title: { type: string }, description: { type: string }, image: { $ref: '#/components/schemas/ShareImage' } }

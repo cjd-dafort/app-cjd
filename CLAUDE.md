@@ -59,6 +59,8 @@ Travaille de bout en bout sans demander de validation pour les décisions couran
 - **Hypothèses plutôt que questions** : en cas de doute mineur (nommage, structure interne, détail visuel conforme à la maquette), choisis, applique, puis liste l'hypothèse dans le compte rendu final.
 - **Compte rendu** : à la fin, résume en quelques lignes ce qui est fait, les hypothèses prises, ce qui reste `[À CONFIRMER]`.
 
+Mise ajour de ticket : Met a jour le bord trello apres chaque lancement de : speckit.clarify , ... tasks
+
 **Reste soumis à ma confirmation** (irréversible ou externe) : `git push --force`, suppression de données ou de branches distantes, toute commande sur le serveur de production, secrets et `.env`, modification de l'artifact de maquette, fusion de PR vers `main`, changement de la constitution.
 
 ## Revue avant fusion

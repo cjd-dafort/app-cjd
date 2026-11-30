@@ -50,7 +50,7 @@ import { PublicSettings, displayOf, placeholderOf, valueOf } from '../../setting
             @for (section of sections(); track section.id) {
               <li>
                 <a
-                  [href]="'#' + section.id"
+                  [href]="home() + '#' + section.id"
                   class="inline-flex min-h-11 items-center font-medium underline"
                   >{{ t(section.labelKey) }}</a
                 >
@@ -70,6 +70,8 @@ export class SiteFooter {
   readonly sections = input.required<NavSection[]>();
   /** Message WhatsApp prérempli, dans la langue de la page. */
   readonly whatsappMessage = input<string>('');
+  /** Page d'accueil des ancres : vide sur l'accueil, `/fr` ailleurs (SPEC 010). */
+  readonly home = input('');
 
   /** Année en cours au moment du rendu : jamais figée dans le code. */
   protected readonly year = new Date().getFullYear();

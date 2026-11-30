@@ -190,7 +190,7 @@ class ImageProcessingTests {
         var processed = processing.process(
                 ImageFactory.jpeg(ImageFactory.realisticPhoto(2000, 1500)), FileType.JPEG, Slot.ACTION);
 
-        var versions = processing.regenerate(processed.original(), new Crop(100, 50, 1500, 1000));
+        var versions = processing.regenerate(processed.original(), new Crop(100, 50, 1500, 1000), Slot.ACTION);
 
         assertThat(versions).isNotEmpty();
         for (var v : versions) {
@@ -278,5 +278,40 @@ class ImageProcessingTests {
                 .as("décalage de l'IFD hors limites")
                 .isEqualTo(1);
         assertThat(OrientationExif.read(new byte[] {1, 2, 3}, FileType.WEBP)).isEqualTo(1);
+    }
+
+    @Test
+    void newsCoverAlsoGetsA1200x630ShareImage() {
+        var processed = processing.process(
+                ImageFactory.jpeg(ImageFactory.realisticPhoto(2400, 1600)), FileType.JPEG, Slot.NEWS);
+
+        var share = processed.variants().stream()
+                .filter(v -> v.format().equals("og"))
+                .toList();
+        assertThat(share).hasSize(1);
+        assertThat(share.get(0).width()).isEqualTo(1200);
+        assertThat(share.get(0).height()).isBetween(629, 631);
+        assertThat(share.get(0).bytes()).hasSizeLessThan(300 * 1024); // WhatsApp ignore les images trop lourdes
+    }
+
+    @Test
+    void smallNewsCoverGetsAShareImageNeverEnlarged() {
+        var processed =
+                processing.process(ImageFactory.jpeg(ImageFactory.realisticPhoto(900, 600)), FileType.JPEG, Slot.NEWS);
+
+        var share = processed.variants().stream()
+                .filter(v -> v.format().equals("og"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(share.width()).isEqualTo(900);
+        assertThat((double) share.width() / share.height()).isBetween(1.89, 1.92);
+    }
+
+    @Test
+    void otherSlotsGetNoShareImage() {
+        var processed = processing.process(
+                ImageFactory.jpeg(ImageFactory.realisticPhoto(2400, 1600)), FileType.JPEG, Slot.ACTION);
+
+        assertThat(processed.variants()).noneMatch(v -> v.format().equals("og"));
     }
 }

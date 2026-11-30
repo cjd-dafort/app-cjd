@@ -27,4 +27,10 @@ public interface MediaApi {
      * ne peut pas être publié. Les identifiants inconnus sont ignorés.
      */
     Set<UUID> withoutFrDescription(Collection<UUID> mediaIds);
+
+    /**
+     * L'image de partage 1200 × 630 d'un média de couverture d'actualité ; à défaut (média antérieur, autre
+     * emplacement) le plus grand JPEG. Vide si le média n'existe pas ou n'a pas de JPEG (SVG).
+     */
+    Optional<ShareImage> shareImage(UUID mediaId);
 }

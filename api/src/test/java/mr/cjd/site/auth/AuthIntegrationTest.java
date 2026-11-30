@@ -110,6 +110,8 @@ public abstract class AuthIntegrationTest {
                 + " updated_by = null, updated_at = null where id = 1");
         // SPEC 009 : les messages référencent users (traité par, note) ; ils partent avant les comptes.
         jdbc.update("delete from message");
+        // SPEC 010 : les actualités référencent users et media.
+        jdbc.update("delete from news");
         // SPEC 003 : media.televerse_par et updated_by référencent utilisateur.
         jdbc.update("delete from media");
         // La base est remise à zéro hors de l'application : le cache public ne le sait pas, on le vide ici.

@@ -3,6 +3,8 @@ import { Meta } from '@angular/platform-browser';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { About } from '../../components/about/about';
 import { Actions } from '../../components/actions/actions';
+import { News } from '../../components/news/news';
+import { NewsCard } from '../../news/news.models';
 import { Contact } from '../../components/contact/contact';
 import { Findings } from '../../components/findings/findings';
 import { Hero } from '../../components/hero/hero';
@@ -26,7 +28,7 @@ import { TEAM_EMPTY, TeamDisplay } from '../../team/team.models';
 import { footerSections, navSections } from './nav-sections';
 
 /**
- * Page d'accueil assemblée (SPEC 008, FR-002). Ordre : en-tête, accroche (004), constat (005), actions (006), qui
+ * Page d'accueil assemblée (SPEC 008, FR-002). Ordre : en-tête, accroche (004), constat (005), actions (006), actualités (010), qui
  * sommes-nous, équipe (007), nous soutenir (dons, publics), partenaires (007), contact, pied de page. Chaque bloc arrive
  * par le résolveur de la route (HTML serveur complet) ; une donnée absente est un repère, jamais une valeur inventée.
  * Avec un jeton d'aperçu valide, un bloc montre sa version de travail sous un bandeau « Aperçu — non publié », et la
@@ -42,6 +44,7 @@ import { footerSections, navSections } from './nav-sections';
     Hero,
     Findings,
     Actions,
+    News,
     About,
     Team,
     Support,
@@ -70,6 +73,7 @@ import { footerSections, navSections } from './nav-sections';
           <cjd-hero [hero]="hero()" />
           <cjd-findings [findings]="findings()" />
           <cjd-actions [actions]="actions()" [lang]="lang()" />
+          <cjd-news [news]="news()" [lang]="lang()" />
           <cjd-about [about]="about()" [settings]="settings()" [lang]="lang()" />
           <cjd-team [members]="team().members" />
           <cjd-support [settings]="settings()" [audiences]="team().audiences" />
@@ -98,6 +102,8 @@ export class Home {
   readonly findings = input<FindingsDisplay>(FINDINGS_EMPTY);
   /** Lié depuis le résolveur de la route (SPEC 006) ; vide si absent. */
   readonly actions = input<ActionsDisplay>(ACTIONS_EMPTY);
+  /** Lié depuis le résolveur de la route (SPEC 010) : les 3 dernières actualités ; vide, la section est masquée. */
+  readonly news = input<NewsCard[]>([]);
   /** Lié depuis le résolveur de la route (SPEC 007) ; vide si absent. */
   readonly team = input<TeamDisplay>(TEAM_EMPTY);
   /** Paramètres publics (SPEC 002) : dons, contact, fiche, pied de page ; vides si l'API est injoignable. */

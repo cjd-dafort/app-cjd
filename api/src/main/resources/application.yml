@@ -21,7 +21,7 @@ spring:
       max-request-size: 16MB
   cache:
     type: caffeine
-    cache-names: settings-public,hero-public,findings-public,actions-public,team-public,about-public   # vidés après chaque enregistrement de paramètres (SPEC 002, R-04), chaque publication de l'accroche (SPEC 004, R-09), du constat (SPEC 005, R-11) des actions (SPEC 006, R-08) et du bloc « Qui sommes-nous » (SPEC 008, R-03)
+    cache-names: settings-public,hero-public,findings-public,actions-public,news-public,team-public,about-public   # vidés après chaque enregistrement de paramètres (SPEC 002, R-04), chaque publication de l'accroche (SPEC 004, R-09), du constat (SPEC 005, R-11) des actions (SPEC 006, R-08), du bloc « Qui sommes-nous » (SPEC 008, R-03) et des actualités (SPEC 010)
     caffeine:
       spec: expireAfterWrite=30s     # borne la durée d'une valeur périmée si une lecture croise un enregistrement
   session:
