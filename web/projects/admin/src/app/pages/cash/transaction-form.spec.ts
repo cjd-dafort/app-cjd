@@ -95,7 +95,7 @@ describe('TransactionForm (saisie d’une opération)', () => {
     await submit();
     expect(root().textContent).toContain('Indiquez à qui la dépense a été payée');
     expect(root().textContent).toContain('Joignez un justificatif');
-    expect(q<HTMLInputElement>('#receipt-file').getAttribute('capture')).toBe('environment');
+    expect(q<HTMLInputElement>('#receipt-file').hasAttribute('capture')).toBe(false);
     expect(q<HTMLInputElement>('#receipt-file').accept).toBe('image/*,application/pdf');
   });
 

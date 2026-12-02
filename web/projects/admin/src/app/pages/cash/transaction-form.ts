@@ -344,7 +344,7 @@ export class TransactionForm {
 
   protected async submit(event?: Event, confirmed = false): Promise<void> {
     event?.preventDefault();
-    if (this.busy()) {
+    if (this.busy() || this.receipt().kind === 'uploading') {
       return;
     }
     const errors = this.check();

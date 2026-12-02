@@ -443,7 +443,7 @@
               <div
                 class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[14px] text-gray lg:px-5"
               >
-                <p id="journal-footer">
+                <p id="journal-footer" role="status">
                   {{ countLabel() }} · Solde de la sélection
                   <ui-amount class="font-semibold" [value]="selectionBalance()" />
                 </p>
@@ -451,18 +451,18 @@
                   <div class="flex items-center gap-2">
                     <button
                       type="button"
-                      class="min-h-11 rounded-field border border-line px-3 text-navy disabled:opacity-50"
-                      [disabled]="page() === 0"
-                      (click)="page.set(page() - 1)"
+                      class="min-h-11 rounded-field border border-line px-3 text-navy aria-disabled:opacity-50"
+                      [attr.aria-disabled]="page() === 0 ? 'true' : null"
+                      (click)="page() > 0 && page.set(page() - 1)"
                     >
                       Précédentes
                     </button>
                     <span>Page {{ page() + 1 }} / {{ pages() }}</span>
                     <button
                       type="button"
-                      class="min-h-11 rounded-field border border-line px-3 text-navy disabled:opacity-50"
-                      [disabled]="page() + 1 >= pages()"
-                      (click)="page.set(page() + 1)"
+                      class="min-h-11 rounded-field border border-line px-3 text-navy aria-disabled:opacity-50"
+                      [attr.aria-disabled]="page() + 1 >= pages() ? 'true' : null"
+                      (click)="page() + 1 < pages() && page.set(page() + 1)"
                     >
                       Suivantes
                     </button>

@@ -41,6 +41,12 @@ export class TransactionDetail {
   readonly reason = signal('');
   readonly reasonError = signal<string | null>(null);
   readonly warnings = signal<CashWarning[] | null>(null);
+
+  /** « Ne pas valider » : la barre de décision revient, le focus aussi. */
+  protected dismissWarnings(): void {
+    this.warnings.set(null);
+    setTimeout(() => document.getElementById('transaction-validate')?.focus());
+  }
   readonly zoomed = signal(false);
 
   protected readonly typeLabels = TYPE_LABELS;

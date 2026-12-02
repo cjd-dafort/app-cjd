@@ -79,7 +79,7 @@ web/projects/admin/src/app/
 ├── layout/navigation.ts                                  # entrée « Caisse » livrée, rôles ADMIN + TREASURER
 ├── pages/settings/users/                                 # inviter / changer le rôle « Trésorier »
 └── pages/cash/  cash-page (aperçu + journal), transaction-form, transaction-detail (détail + validation),
-                 validation-queue, accounts-dialog, categories-dialog, cash.service, cash.models
+                 accounts-dialog, categories-dialog, cash.service, cash.models
 web/projects/ui/src/lib/  amount/, status-pill/, choice-chips/   # + public-api.ts
 web/e2e/cash.spec.ts                                      # mobile 390 px et desktop 1440 px
 ```

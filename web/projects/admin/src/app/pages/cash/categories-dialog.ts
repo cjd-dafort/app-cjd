@@ -29,6 +29,7 @@ export class CategoriesDialog {
   readonly open = input(false);
   readonly closed = output<void>();
 
+  readonly toDelete = signal<Category | null>(null);
   readonly categories = signal<Category[]>([]);
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
@@ -101,9 +102,11 @@ export class CategoriesDialog {
   }
 
   protected cancelForm(): void {
+    const editing = this.editing();
     this.formOpen.set(false);
     this.editing.set(null);
     this.errors.set({});
+    this.focus(editing ? 'category-edit-' + editing.id : 'category-create');
   }
 
   protected async save(event: Event): Promise<void> {
@@ -151,10 +154,28 @@ export class CategoriesDialog {
     });
   }
 
-  protected async remove(c: Category): Promise<void> {
+  protected askDelete(c: Category): void {
+    this.toDelete.set(c);
+    this.focus('category-delete-cancel');
+  }
+
+  protected keep(): void {
+    const c = this.toDelete();
+    this.toDelete.set(null);
+    if (c) {
+      this.focus('category-delete-' + c.id);
+    }
+  }
+
+  protected async confirmDelete(): Promise<void> {
+    const c = this.toDelete();
+    if (!c) {
+      return;
+    }
     await this.run(async () => {
       await this.service.deleteCategory(c.id);
       this.message.set(`Catégorie « ${c.nameFr} » supprimée.`);
+      this.toDelete.set(null);
       this.focus('category-create');
     });
   }

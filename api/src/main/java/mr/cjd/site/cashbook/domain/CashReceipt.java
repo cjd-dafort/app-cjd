@@ -38,6 +38,10 @@ public class CashReceipt {
     @Column(name = "transaction_id")
     private UUID transactionId;
 
+    /** Opération dont ce justificatif a été retiré (remplacé) : il est conservé, jamais purgé (V013_1). */
+    @Column(name = "replaced_from")
+    private UUID replacedFrom;
+
     protected CashReceipt() {}
 
     public CashReceipt(String storageKey, String contentType, long size, UUID uploadedBy, Instant uploadedAt) {
@@ -57,7 +61,12 @@ public class CashReceipt {
     }
 
     public void detach() {
+        this.replacedFrom = transactionId;
         this.transactionId = null;
+    }
+
+    public boolean isUploadedBy(UUID user) {
+        return uploadedBy.equals(user);
     }
 
     public UUID getId() {

@@ -11,5 +11,5 @@ public interface CashReceiptRepository extends JpaRepository<CashReceipt, UUID> 
 
     Optional<CashReceipt> findByTransactionId(UUID transactionId);
 
-    List<CashReceipt> findByTransactionIdIsNullAndUploadedAtBefore(Instant limit);
+    List<CashReceipt> findByTransactionIdIsNullAndReplacedFromIsNullAndUploadedAtBefore(Instant limit);
 }

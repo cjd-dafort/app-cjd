@@ -91,10 +91,20 @@ export class AccountsDialog {
   }
 
   protected cancelForm(): void {
+    const editing = this.editing();
     this.formOpen.set(false);
     this.editing.set(null);
     this.toDelete.set(null);
     this.errors.set({});
+    this.focus(editing ? 'account-edit-' + editing.id : 'account-create');
+  }
+
+  protected keep(): void {
+    const account = this.toDelete();
+    this.toDelete.set(null);
+    if (account) {
+      this.focus('account-delete-' + account.id);
+    }
   }
 
   protected async save(event: Event): Promise<void> {

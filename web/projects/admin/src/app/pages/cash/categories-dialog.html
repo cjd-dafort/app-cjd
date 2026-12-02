@@ -73,6 +73,7 @@
         <button
           id="category-save"
           type="submit"
+          [attr.aria-disabled]="busy() ? 'true' : null"
           class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
         >
           Enregistrer
@@ -95,6 +96,38 @@
     >
       Ajouter une catégorie
     </button>
+  }
+
+  @if (toDelete(); as d) {
+    <div
+      role="group"
+      aria-labelledby="category-delete-title"
+      class="flex flex-col gap-3 rounded-card border border-error/40 bg-error-bg p-4"
+    >
+      <p id="category-delete-title" class="font-semibold text-error">
+        Supprimer la catégorie « {{ d.nameFr }} » ?
+      </p>
+      <p class="text-ink">Elle n’a jamais été utilisée. La suppression est définitive.</p>
+      <div class="flex flex-wrap gap-2">
+        <button
+          id="category-delete-cancel"
+          type="button"
+          class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy"
+          (click)="keep()"
+        >
+          Garder la catégorie
+        </button>
+        <button
+          id="category-delete-confirm"
+          type="button"
+          class="min-h-11 rounded-field bg-error px-4 font-semibold text-white"
+          [attr.aria-disabled]="busy() ? 'true' : null"
+          (click)="confirmDelete()"
+        >
+          Supprimer
+        </button>
+      </div>
+    </div>
   }
 
   @for (g of groups(); track g.direction) {
@@ -136,7 +169,7 @@
                     type="button"
                     [id]="'category-delete-' + c.id"
                     class="min-h-11 font-medium text-error"
-                    (click)="remove(c)"
+                    (click)="askDelete(c)"
                   >
                     Supprimer<span class="sr-only"> {{ c.nameFr }}</span>
                   </button>

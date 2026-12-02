@@ -35,7 +35,7 @@ public final class CashErrors {
         return new ApiError(
                 HttpStatus.CONFLICT,
                 ALREADY_HANDLED,
-                "Déjà traitée : cette dépense a été validée ou rejetée entre-temps.");
+                "Déjà traitée : cette opération a été validée, rejetée ou annulée entre-temps.");
     }
 
     public static ApiError forbidden(String detail) {

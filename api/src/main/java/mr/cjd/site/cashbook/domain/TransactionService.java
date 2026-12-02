@@ -104,8 +104,9 @@ public class TransactionService {
     /** Passage nocturne : un justificatif jamais rattaché depuis plus de 24 h est supprimé (fichier puis ligne). */
     @Transactional
     public int purgeUnattachedReceipts(Duration age) {
-        var old = receipts.findByTransactionIdIsNullAndUploadedAtBefore(
+        var old = receipts.findByTransactionIdIsNullAndReplacedFromIsNullAndUploadedAtBefore(
                 clock.instant().minus(age));
+        int deleted = 0;
         for (var receipt : old) {
             try {
                 documents.delete(receipt.getStorageKey());
@@ -114,8 +115,9 @@ public class TransactionService {
                 continue;
             }
             receipts.delete(receipt);
+            deleted++;
         }
-        return old.size();
+        return deleted;
     }
 
     // ------------------------------------------------------------------ saisie
@@ -126,7 +128,7 @@ public class TransactionService {
             throw CashErrors.field("type", "Choisissez recette, dépense ou transfert");
         }
         var fields = check(input);
-        var receipt = receiptFor(input);
+        var receipt = receiptFor(input.type(), input.receiptId(), author, null);
         var warnings = new ArrayList<Warning>();
         if (queries.duplicateExists(
                 fields.type(),
@@ -174,7 +176,8 @@ public class TransactionService {
                 input.receiptId(),
                 input.confirmedWarnings(),
                 input.version()));
-        var receipt = receiptFor(input);
+        // Le type est celui de l'opération en base, jamais celui envoyé par le client (revue de sécurité).
+        var receipt = receiptFor(transaction.getType(), input.receiptId(), author, id);
         var warnings = new ArrayList<Warning>();
         if (queries.duplicateExists(
                 fields.type(),
@@ -190,7 +193,7 @@ public class TransactionService {
         transaction.edit(fields, author, clock.instant());
         var previous = receipts.findByTransactionId(id).orElse(null);
         if (previous != null && (receipt == null || !previous.getId().equals(receipt.getId()))) {
-            previous.detach(); // supprimé par le passage nocturne
+            previous.detach(); // conservé : un justificatif remplacé n'est jamais purgé (V013_1)
             receipts.flush();
         }
         if (receipt != null) {
@@ -399,12 +402,18 @@ public class TransactionService {
         return account;
     }
 
-    private CashReceipt receiptFor(Input input) {
-        if (input.receiptId() == null || input.type() == TransactionType.TRANSFER) {
+    /** Justificatif joint ; seule la personne qui l'a envoyé peut le joindre (revue de sécurité). */
+    private CashReceipt receiptFor(TransactionType type, UUID receiptId, UUID author, UUID editing) {
+        if (receiptId == null || type == TransactionType.TRANSFER) {
             return null;
         }
-        return receipts.findById(input.receiptId())
+        var receipt = receipts.findById(receiptId)
                 .orElseThrow(() -> CashErrors.field("receiptId", "Justificatif introuvable : renvoyez le fichier"));
+        var alreadyHere = editing != null && editing.equals(receipt.getTransactionId());
+        if (!receipt.isUploadedBy(author) && !alreadyHere) {
+            throw CashErrors.field("receiptId", "Justificatif introuvable : renvoyez le fichier");
+        }
+        return receipt;
     }
 
     private static void requireConfirmed(List<Warning> warnings, Set<Warning> confirmed) {
@@ -426,7 +435,9 @@ public class TransactionService {
 
     private static void requireVersion(CashTransaction transaction, Integer version) {
         if (version != null && version != transaction.getVersion()) {
-            throw CashErrors.alreadyHandled();
+            throw transaction.getStatus() == TransactionStatus.PENDING
+                    ? CashErrors.conflict("Cette opération vient d'être modifiée. Rechargez-la avant de décider.")
+                    : CashErrors.alreadyHandled();
         }
     }
 

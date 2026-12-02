@@ -206,6 +206,10 @@ Une recette de 2 000 MRU a été validée par erreur. J'annule l'opération : le
 - **Dons Bankily et Masrvi (hypothèse)** : saisis à la main en V1, sans import de relevé.
 - **Doublons** : signalés par un avertissement, sans blocage.
 - Les montants sont en MRU uniquement.
+- **Refus (hypothèse, revue)** : comme la validation, le refus d'une dépense est fait par un administrateur autre que son auteur.
+- **Total disponible (hypothèse, revue)** : le « solde total » additionne les comptes actifs ; un compte désactivé garde son solde, visible sur sa carte.
+- **Justificatifs (revue de sécurité)** : seule la personne qui a envoyé un justificatif peut le joindre ; un justificatif remplacé lors d'une correction est conservé (jamais purgé) ; celui d'une opération validée ou annulée ne se retire pas. Les métadonnées des PDF sont conservées (seules les photos sont nettoyées).
+- **Maquettes desktop `[À CONFIRMER]`** : les planches BO-PC de « Nouvelle opération » et « Validation » n'ont pas pu être lues (maquette distante inaccessible, absentes de `docs/design/`). Le desktop affiche saisie et détail dans un panneau à droite du journal ; à faire valider par le bureau. Les libellés de BO-PC-Caisse non repris (« Exporter en Excel », « Solde du mois », panneau « À valider » latéral) relèvent du même point.
 
 ## Dependencies
 

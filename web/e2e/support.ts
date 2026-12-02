@@ -209,7 +209,7 @@ export function resetCash(): void {
 /** Utilisateurs `e2e-*` cités par la caisse : gardés (désactivés) car une écriture comptable ne perd pas son auteur. */
 const CASH_AUTHORS = `select id from (
   select created_by from cash_account union select updated_by from cash_account
-  union select created_by from cash_category union select updated_by from cash_category
+  union select updated_by from cash_category
   union select created_by from cash_transaction union select updated_by from cash_transaction
   union select decided_by from cash_transaction union select cancelled_by from cash_transaction
   union select uploaded_by from cash_receipt) authors(id) where id is not null`;

@@ -190,6 +190,6 @@ export const HISTORY_LABELS: Record<string, string> = {
   'cash.transaction.created': 'Saisie',
   'cash.transaction.updated': 'Modifiée',
   'cash.transaction.validated': 'Validée',
-  'cash.transaction.rejected': 'Refusée',
+  'cash.transaction.rejected': 'Rejetée',
   'cash.transaction.cancelled': 'Annulée',
 };

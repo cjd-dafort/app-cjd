@@ -47,9 +47,11 @@ import org.springframework.web.bind.annotation.RestController;
 class TransactionController {
 
     private final TransactionService service;
+    private final java.time.Clock clock;
 
-    TransactionController(TransactionService service) {
+    TransactionController(TransactionService service, java.time.Clock clock) {
         this.service = service;
+        this.clock = clock;
     }
 
     @GetMapping
@@ -92,7 +94,7 @@ class TransactionController {
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment()
-                                .filename("caisse-" + LocalDate.now() + ".csv")
+                                .filename("caisse-" + LocalDate.now(clock) + ".csv")
                                 .build()
                                 .toString())
                 .body(csv);

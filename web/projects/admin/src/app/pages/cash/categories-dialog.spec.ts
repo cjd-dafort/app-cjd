@@ -72,4 +72,23 @@ describe('CategoriesDialog (catégories, administrateur)', () => {
     http.expectOne('/api/admin/cashbook/categories').flush(CATEGORIES);
     await wait(fixture);
   });
+
+  it('demande confirmation avant de supprimer une catégorie jamais utilisée', async () => {
+    q<HTMLButtonElement>('#category-delete-c3').click();
+    await wait(fixture);
+    http.expectNone((r) => r.method === 'DELETE');
+    expect(q('#category-delete-title').textContent).toContain('Supprimer la catégorie');
+    q<HTMLButtonElement>('#category-delete-cancel').click();
+    await wait(fixture);
+    expect(root().querySelector('#category-delete-title')).toBeNull();
+
+    q<HTMLButtonElement>('#category-delete-c3').click();
+    await wait(fixture);
+    q<HTMLButtonElement>('#category-delete-confirm').click();
+    await wait(fixture);
+    http.expectOne((r) => r.method === 'DELETE' && r.url.endsWith('/categories/c3')).flush(null);
+    await wait(fixture);
+    http.expectOne('/api/admin/cashbook/categories').flush(CATEGORIES);
+    await wait(fixture);
+  });
 });

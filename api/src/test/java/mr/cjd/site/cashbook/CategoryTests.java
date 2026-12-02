@@ -53,5 +53,8 @@ class CategoryTests extends CashBookIntegrationTest {
         expected(admin.patch(BASE + "/categories/" + DONATION, "{\"active\":false}"), HttpStatus.OK);
         expected(admin.post(BASE + "/transactions", body(income(cash, 100, "Don 2"))), HttpStatus.BAD_REQUEST);
         expected(admin.call("DELETE", BASE + "/categories/" + DUE, ""), HttpStatus.CONFLICT);
+        // « Cotisation » appartient aux cotisations (SPEC 014) : ni renommée ni désactivée ici.
+        expected(admin.patch(BASE + "/categories/" + DUE, "{\"active\":false}"), HttpStatus.CONFLICT);
+        expected(admin.patch(BASE + "/categories/" + DUE, "{\"nameFr\":\"Adhésion\"}"), HttpStatus.CONFLICT);
     }
 }

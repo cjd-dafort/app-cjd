@@ -98,4 +98,61 @@ class ReceiptTests extends CashBookIntegrationTest {
         expected(treasurer.get(BASE + "/receipts/" + orphan), HttpStatus.NOT_FOUND);
         expected(treasurer.get(BASE + "/receipts/" + attached), HttpStatus.OK);
     }
+
+    @Test
+    void editCannotDropTheReceiptByChangingTheType() {
+        var treasurer = openSession("TREASURER").browser();
+        var cash = account(treasurer, "Espèces", "CASH", 5000);
+        var receipt = receipt(treasurer);
+        var expense = id(record(treasurer, expense(cash, 1500, "Cahiers", receipt)));
+
+        var forged = with(
+                with(expense(cash, 1500, "Cahiers", null), "type", "TRANSFER"),
+                "receiptId",
+                java.util.UUID.randomUUID().toString());
+        expected(treasurer.put(BASE + "/transactions/" + expense, body(forged)), HttpStatus.BAD_REQUEST);
+        assertThat(json(treasurer.get(BASE + "/transactions/" + expense))
+                        .get("receipt")
+                        .get("id")
+                        .asString())
+                .isEqualTo(receipt.toString());
+    }
+
+    @Test
+    void someoneElsesReceiptCannotBeAttached() {
+        var treasurer = openSession("TREASURER").browser();
+        var other = openSession("TREASURER").browser();
+        var cash = account(treasurer, "Espèces", "CASH", 5000);
+        var foreign = receipt(other);
+        expected(
+                treasurer.post(BASE + "/transactions", body(expense(cash, 900, "Stylos", foreign))),
+                HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void replacedReceiptIsKeptAndNeverPurged() {
+        var treasurer = openSession("TREASURER").browser();
+        var admin = openSession("ADMIN").browser();
+        var cash = account(treasurer, "Espèces", "CASH", 5000);
+        var first = receipt(treasurer);
+        var expense = id(record(treasurer, expense(cash, 1500, "Cahiers", first)));
+        admin.post(BASE + "/transactions/" + expense + "/reject", "{\"reason\":\"Reçu illisible\"}");
+        var second = receipt(treasurer);
+        expected(
+                treasurer.put(BASE + "/transactions/" + expense, body(expense(cash, 1500, "Cahiers", second))),
+                HttpStatus.OK);
+        jdbc.update(
+                "update cash_receipt set uploaded_at = ?",
+                java.sql.Timestamp.from(Instant.now().minus(Duration.ofDays(3))));
+
+        assertThat(service.purgeUnattachedReceipts(Duration.ofHours(24))).isZero();
+        assertThat(jdbc.queryForObject(
+                        "select replaced_from from cash_receipt where id = ?::uuid",
+                        java.util.UUID.class,
+                        first.toString()))
+                .isEqualTo(expense);
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> jdbc.update("delete from cash_receipt where id = ?::uuid", first.toString()))
+                .isInstanceOf(org.springframework.dao.DataAccessException.class);
+    }
 }

@@ -67,7 +67,9 @@
           formControlName="openingBalance"
           class="min-h-11 rounded-field border-[1.5px] border-field px-3 tabular-nums"
           [attr.aria-invalid]="fieldError('openingBalance') ? 'true' : null"
-          aria-describedby="account-opening-hint"
+          [attr.aria-describedby]="
+            'account-opening-hint' + (fieldError('openingBalance') ? ' account-opening-error' : '')
+          "
         />
         <p id="account-opening-hint" class="text-[13px] text-gray">
           @if (editing()?.hasTransactions) {
@@ -77,7 +79,7 @@
           }
         </p>
         @if (fieldError('openingBalance'); as e) {
-          <p class="text-[13.5px] text-error">{{ e }}</p>
+          <p id="account-opening-error" class="text-[13.5px] text-error">{{ e }}</p>
         }
       </div>
       <div class="flex flex-wrap gap-2">
@@ -111,7 +113,7 @@
 
   @if (toDelete(); as d) {
     <div
-      role="alertdialog"
+      role="group"
       aria-labelledby="account-delete-title"
       class="flex flex-col gap-3 rounded-card border border-error/40 bg-error-bg p-4"
     >
@@ -124,7 +126,7 @@
           id="account-delete-cancel"
           type="button"
           class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy"
-          (click)="toDelete.set(null)"
+          (click)="keep()"
         >
           Garder le compte
         </button>
