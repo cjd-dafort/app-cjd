@@ -63,7 +63,7 @@ Chemins : `API = api/src/main/java/mr/cjd/site`, `TEST = api/src/test/java/mr/cj
 - [x] T029 [P] [US3] Test `TEST/cashbook/ReceiptTests.java` : `POST /receipts` (photo, PDF) → 201 ; lecture `GET /receipts/{id}` avec `Cache-Control: private, no-store`, `nosniff` ; sans session 401, éditeur 403 ; non rattaché depuis 24 h → supprimé par `ReceiptCleanup` ; rattaché → conservé
 - [x] T030 [P] [US3] Test `TEST/cashbook/ExpenseTests.java` : dépense avec `receiptId` → `PENDING`, solde inchangé ; sans `receiptId` → 400 « Joignez un justificatif » ; bénéficiaire 1–100 obligatoire ; justificatif déjà rattaché à une autre opération → 400
 - [x] T031 [US3] `API/cashbook/web/ReceiptController.java`, `API/cashbook/infra/ReceiptCleanup.java` (`@Scheduled`, nuit), rattachement dans `CashBookService`
-- [x] T032 [US3] Formulaire : mode Dépense, champ « Payé à », justificatif obligatoire : `<input type="file" accept="image/*,application/pdf" capture="environment">`, envoi immédiat avec progression, vignette, « Reprendre » / « Retirer », en cas d'échec réseau message + bouton « Réessayer » sans perdre la saisie ; test `transaction-form.spec.ts` (échec simulé puis réessai)
+- [x] T032 [US3] Formulaire : mode Dépense, champ « Payé à », justificatif obligatoire : `<input type="file" accept="image/*,application/pdf" (sans `capture`, pour laisser choisir un PDF : revue a11y)>`, envoi immédiat avec progression, vignette, « Reprendre » / « Retirer », en cas d'échec réseau message + bouton « Réessayer » sans perdre la saisie ; test `transaction-form.spec.ts` (échec simulé puis réessai)
 
 ## Phase 6 : US4 — Valider ou rejeter une dépense (P1)
 
@@ -110,6 +110,16 @@ Chemins : `API = api/src/main/java/mr/cjd/site`, `TEST = api/src/test/java/mr/cj
 - [x] T050 Vérifier `ModulesTests` (frontières Modulith), `./mvnw spotless:apply`, `./mvnw verify`, `npm run format`, `npm run build && npm test`
 - [x] T051 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff ; corriger les points bloquants
 - [ ] T052 Dérouler `quickstart.md` ; compte rendu (hypothèses, `[À CONFIRMER]`, maquette lue en copie de secours)
+
+### Suite des revues et des clarifications du 2026-12-02
+
+- [x] T053 [P] [US3] Justificatifs (revue de sécurité) : migration `api/src/main/resources/db/migration/V013_1__cash_receipt_retention.sql` (colonne `replaced_from` uuid null FK `cash_transaction` ; déclencheur `cash_receipt_guard` : « `DELETE` refusé dès que `transaction_id` ou `replaced_from` est renseigné ; changement de `transaction_id` refusé si l'opération liée est `VALIDATED` ou `CANCELLED` ») ; `TransactionService.receiptFor` avec le type en base et `uploaded_by` = auteur ; purge qui compte les suppressions réelles ; tests `ReceiptTests` (type forgé, justificatif d'autrui, justificatif remplacé conservé)
+- [x] T054 [P] Catégorie système `DUE` non modifiable par `PATCH /categories/{id}` (409) dans `api/src/main/java/mr/cjd/site/cashbook/domain/CategoryService.java` ; test `CategoryTests`
+- [x] T055 [P] Limite `request_body max_size 17MB` sur `/api/admin/cashbook/receipts` dans `infra/Caddyfile`
+- [x] T056 [P] Accessibilité (revue a11y) dans `web/projects/admin/src/app/pages/cash/` : barre de décision à `bottom-[var(--tabbar-h)]`, erreur du solde d'ouverture reliée par `aria-describedby`, confirmation avant suppression d'une catégorie (test `categories-dialog.spec.ts`), focus restitué à la fermeture des blocs, pagination en `aria-disabled`, `role="status"` sur `#journal-footer`, envoi bloqué pendant le téléversement, statut « Rejetée » partout
+- [ ] T057 [P] [US2] Test du cas limite « opération datée d'un exercice passé : acceptée, rattachée à l'exercice de sa date » dans `api/src/test/java/mr/cjd/site/cashbook/IncomeAndExpenseTests.java` (revue spec, mineur 6)
+- [ ] T058 Exécuter `npm run e2e -- --grep caisse` (`web/e2e/cash.spec.ts`) sur la pile de développement, en 390 px et 1440 px ; ajouter `/cash/new` au balayage `web/e2e/widths.spec.ts` (revue a11y, point 9)
+- [ ] T059 [À CONFIRMER] Planches desktop « Nouvelle opération » et « Validation » : relire l'artifact quand il est accessible et aligner `web/projects/admin/src/app/pages/cash/cash-page.html` (panneau latéral) ; libellés BO-PC-Caisse non repris (spec, *Assumptions*)
 
 ## Dépendances
 
