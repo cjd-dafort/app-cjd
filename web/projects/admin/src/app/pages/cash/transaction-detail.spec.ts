@@ -39,6 +39,7 @@ describe('TransactionDetail (détail et validation)', () => {
     expect(q('#detail-title').textContent).toContain('Dépense à valider');
     expect(root().textContent).toContain('À valider');
     expect(root().textContent).toContain('Librairie [essai]');
+    expect(root().textContent).toContain('2026-2027');
     expect(root().textContent).toContain('Espèces');
     const image = q<HTMLImageElement>('#receipt-zoom img');
     expect(image.getAttribute('src')).toBe('/api/admin/cashbook/receipts/r1');

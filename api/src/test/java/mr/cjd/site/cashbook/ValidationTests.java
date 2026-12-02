@@ -71,6 +71,15 @@ class ValidationTests extends CashBookIntegrationTest {
         var refused = admin.post(BASE + "/transactions/" + expense + "/validate", "{}");
         expected(refused, HttpStatus.FORBIDDEN);
         assertThat(refused.body()).contains("Une autre personne doit valider");
+        // Le rejet suit la même règle (clarification du 2026-12-02) ; tant qu'aucun autre administrateur
+        // ne décide, la dépense reste « À valider ».
+        expected(
+                admin.post(BASE + "/transactions/" + expense + "/reject", "{\"reason\":\"Erreur de saisie\"}"),
+                HttpStatus.FORBIDDEN);
+        assertThat(json(admin.get(BASE + "/transactions/" + expense))
+                        .get("status")
+                        .asString())
+                .isEqualTo("PENDING");
 
         expected(other.post(BASE + "/transactions/" + expense + "/validate", "{}"), HttpStatus.OK);
     }

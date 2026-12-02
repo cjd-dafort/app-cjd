@@ -44,6 +44,22 @@ class IncomeAndExpenseTests extends CashBookIntegrationTest {
     }
 
     @Test
+    void pastFiscalYearIsAcceptedAndBelongsToItsOwnYear() {
+        var treasurer = openSession("TREASURER").browser();
+        var cash = account(treasurer, "Espèces", "CASH", 0);
+        // Rattrapage : une recette du 15 juin de l'exercice précédent (exercice qui change le 1er septembre).
+        var today = LocalDate.now();
+        int previousStart = (today.getMonthValue() >= 9 ? today.getYear() : today.getYear() - 1) - 1;
+        var lateDate = LocalDate.of(previousStart + 1, 6, 15);
+
+        var created = record(treasurer, with(income(cash, 700, "Don oublié"), "date", lateDate.toString()));
+
+        assertThat(created.get("status").asString()).isEqualTo("VALIDATED");
+        assertThat(created.get("fiscalYear").asString()).isEqualTo(previousStart + "-" + (previousStart + 1));
+        assertThat(balance(treasurer, cash)).isEqualTo(700);
+    }
+
+    @Test
     void dueCategoryIsNotEnteredHere() {
         var treasurer = openSession("TREASURER").browser();
         var cash = account(treasurer, "Espèces", "CASH", 0);

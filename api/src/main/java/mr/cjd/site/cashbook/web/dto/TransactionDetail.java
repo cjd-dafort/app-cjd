@@ -11,6 +11,8 @@ public record TransactionDetail(
         UUID id,
         TransactionType type,
         LocalDate date,
+        /** Exercice de la date (1er septembre), par exemple « 2025-2026 ». */
+        String fiscalYear,
         long amount,
         long signedAmount,
         String label,

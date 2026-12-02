@@ -134,6 +134,8 @@ export interface TransactionDetail {
   id: string;
   type: TransactionType;
   date: string;
+  /** Exercice de la date, par exemple « 2025-2026 ». */
+  fiscalYear: string;
   amount: number;
   signedAmount: number;
   label: string;

@@ -44,7 +44,7 @@ Chemins : `API = api/src/main/java/mr/cjd/site`, `TEST = api/src/test/java/mr/cj
 **Objectif** : créer, renommer, désactiver ou supprimer les comptes et voir les soldes. **Test indépendant** : « Espèces » à 5 000 MRU affiché.
 
 - [x] T022 [P] [US1] Test `TEST/cashbook/CashAccountTests.java` : création (nom 1–60, unique, type, solde d'ouverture ≥ 0) visible avec son solde ; rappel du numéro Bankily/Masrvi ; total ; désactivation d'un compte avec opérations ; suppression refusée (409) avec opérations et permise sans ; solde d'ouverture figé après la première opération (FR-016)
-- [x] T023 [US1] `API/cashbook/domain/CashBookService.java` (partie comptes) et `API/cashbook/web/AccountController.java` + `dto/` : `GET|POST /accounts`, `PATCH|DELETE /accounts/{id}`, `ActivityPerformed` (`CASH_ACCOUNT`)
+- [x] T023 [US1] `API/cashbook/domain/AccountService.java` et `API/cashbook/web/AccountController.java` + `dto/` : `GET|POST /accounts`, `PATCH|DELETE /accounts/{id}`, `ActivityPerformed` (`CASH_ACCOUNT`)
 - [x] T024 [US1] Écran `ADMIN/pages/cash/cash-page.{ts,html}` : en-tête « Caisse » + exercice, carte « Disponible au total », comptes (mobile : grille 2 colonnes filtrante, `aria-pressed` ; desktop : rangée d'indicateurs), bannière « N dépenses à valider », boutons Recette / Dépense / Transfert (planches BO-Mobile-Caisse, BO-PC-Caisse)
 - [x] T025 [US1] `ADMIN/pages/cash/accounts-dialog.{ts,html}` (`bo-form-dialog`) : créer et modifier un compte, désactiver, supprimer avec confirmation, numéro des paramètres en lecture seule ; tests `cash-page.spec.ts`, `accounts-dialog.spec.ts`
 
@@ -52,17 +52,17 @@ Chemins : `API = api/src/main/java/mr/cjd/site`, `TEST = api/src/test/java/mr/cj
 
 **Test indépendant** : don de 2 000 sur Bankily → solde +2 000.
 
-- [x] T026 [P] [US2] Test `TEST/cashbook/IncomeTests.java` : recette `VALIDATED` à la création, solde augmenté ; montant 0, négatif ou décimal (`12.5` dans le JSON) → 400 « Le montant doit être un nombre entier de MRU supérieur à 0 » ; date future → 400 ; catégorie « Cotisation » (`DUE`) ou de sens dépense → 400 ; compte inactif → 400 ; doublon → 409 `DUPLICATE`, accepté avec `confirmedWarnings`
-- [x] T027 [US2] `CashBookService` (création d'opération) + `API/cashbook/web/TransactionController.java` (`POST /transactions`) + `dto/TransactionInput` (montant lu en `long` strict : décimal refusé) + avertissements (R-07) + `ActivityPerformed`
-- [x] T028 [US2] `ADMIN/pages/cash/transaction-form.{ts,html}` : formulaire en une colonne (BO-Mobile-Operation) : type (segmenté, `radiogroup`), montant en grand avec `inputmode="numeric"`, date, compte (`ui-choice-chips`), catégorie (catégories `selectable` du sens), libellé, payeur facultatif, justificatif facultatif ; bouton fixe « Enregistrer la recette » ; desktop : panneau latéral ; boîte de confirmation pour les avertissements ; erreurs sous les champs, focus sur la première ; test `transaction-form.spec.ts`
+- [x] T026 [P] [US2] Test `TEST/cashbook/IncomeAndExpenseTests.java` (recettes) : recette `VALIDATED` à la création, solde augmenté ; montant 0, négatif ou décimal (`12.5` dans le JSON) → 400 « Le montant doit être un nombre entier de MRU supérieur à 0 » ; date future → 400 ; catégorie « Cotisation » (`DUE`) ou de sens dépense → 400 ; compte inactif → 400 ; doublon → 409 `DUPLICATE`, accepté avec `confirmedWarnings`
+- [x] T027 [US2] `API/cashbook/domain/TransactionService.java` (création d'opération) + `API/cashbook/web/TransactionController.java` (`POST /transactions`) + `dto/TransactionInput` (montant lu en `long` strict : décimal refusé) + avertissements (R-07) + `ActivityPerformed`
+- [x] T028 [US2] `ADMIN/pages/cash/transaction-form.{ts,html}` : formulaire en une colonne (BO-Mobile-Operation) : type (puces `ui-choice-chips`, `radiogroup`), montant en grand avec `inputmode="numeric"`, date, compte (`ui-choice-chips`), catégorie (catégories `selectable` du sens), libellé, payeur facultatif, justificatif facultatif ; bouton fixe « Enregistrer la recette » ; desktop : panneau latéral ; boîte de confirmation pour les avertissements ; erreurs sous les champs, focus sur la première ; test `transaction-form.spec.ts`
 
 ## Phase 5 : US3 — Dépense avec justificatif (P1)
 
 **Test indépendant** : photo d'un reçu + dépense de 1 500 → « À valider », solde inchangé.
 
 - [x] T029 [P] [US3] Test `TEST/cashbook/ReceiptTests.java` : `POST /receipts` (photo, PDF) → 201 ; lecture `GET /receipts/{id}` avec `Cache-Control: private, no-store`, `nosniff` ; sans session 401, éditeur 403 ; non rattaché depuis 24 h → supprimé par `ReceiptCleanup` ; rattaché → conservé
-- [x] T030 [P] [US3] Test `TEST/cashbook/ExpenseTests.java` : dépense avec `receiptId` → `PENDING`, solde inchangé ; sans `receiptId` → 400 « Joignez un justificatif » ; bénéficiaire 1–100 obligatoire ; justificatif déjà rattaché à une autre opération → 400
-- [x] T031 [US3] `API/cashbook/web/ReceiptController.java`, `API/cashbook/infra/ReceiptCleanup.java` (`@Scheduled`, nuit), rattachement dans `CashBookService`
+- [x] T030 [P] [US3] Test `TEST/cashbook/IncomeAndExpenseTests.java` (dépenses) : dépense avec `receiptId` → `PENDING`, solde inchangé ; sans `receiptId` → 400 « Joignez un justificatif » ; bénéficiaire 1–100 obligatoire ; justificatif déjà rattaché à une autre opération → 400
+- [x] T031 [US3] `API/cashbook/web/ReceiptController.java`, `API/cashbook/infra/ReceiptCleanup.java` (`@Scheduled`, nuit), rattachement dans `TransactionService`
 - [x] T032 [US3] Formulaire : mode Dépense, champ « Payé à », justificatif obligatoire : `<input type="file" accept="image/*,application/pdf" (sans `capture`, pour laisser choisir un PDF : revue a11y)>`, envoi immédiat avec progression, vignette, « Reprendre » / « Retirer », en cas d'échec réseau message + bouton « Réessayer » sans perdre la saisie ; test `transaction-form.spec.ts` (échec simulé puis réessai)
 
 ## Phase 6 : US4 — Valider ou rejeter une dépense (P1)
@@ -72,14 +72,14 @@ Chemins : `API = api/src/main/java/mr/cjd/site`, `TEST = api/src/test/java/mr/cj
 - [x] T033 [P] [US4] Test `TEST/cashbook/ValidationTests.java` : validation par un admin → `VALIDATED`, solde diminué, `decided_by`/`decided_at` ; rejet sans motif → 400, avec motif → `REJECTED`, solde inchangé, motif lu par le trésorier ; auteur admin → 403 « Une autre personne doit valider » ; trésorier → 403 ; solde rendu négatif → 409 `NEGATIVE_BALANCE` puis accepté confirmé
 - [x] T034 [P] [US4] Test `TEST/cashbook/CashConcurrencyTests.java` : deux validations simultanées → une seule réussit, l'autre 409 « Déjà traitée »
 - [x] T035 [US4] `POST /transactions/{id}/validate`, `…/reject` dans `TransactionController` + service ; `ActivityPerformed` ; traduction de `ObjectOptimisticLockingFailureException` en 409 « Déjà traitée »
-- [x] T036 [US4] `ADMIN/pages/cash/transaction-detail.{ts,html}` (BO-Mobile-Validation) : montant, libellé, lignes de détail, justificatif affiché sans quitter l'écran (image agrandissable, PDF dans un cadre), barre d'actions Refuser / Valider pour `canDecide`, motif obligatoire au refus, bandeaux d'état « Validée par… » / « Refusée » avec motif ; desktop : colonne de droite ; file « À valider » = journal filtré `PENDING` depuis le bandeau `#pending-banner` (pas d'écran `validation-queue` séparé) ; tests `transaction-detail.spec.ts`, `cash-page.spec.ts`
+- [x] T036 [US4] `ADMIN/pages/cash/transaction-detail.{ts,html}` (BO-Mobile-Validation) : montant, libellé, lignes de détail, justificatif affiché sans quitter l'écran (image agrandissable, PDF dans un cadre), barre d'actions Refuser / Valider pour `canDecide`, motif obligatoire au refus, bandeaux d'état « Validée par… » / « Rejetée » avec motif ; desktop : colonne de droite ; file « À valider » = journal filtré `PENDING` depuis le bandeau `#pending-banner` (pas d'écran `validation-queue` séparé) ; tests `transaction-detail.spec.ts`, `cash-page.spec.ts`
 
 ## Phase 7 : US5 — Transfert entre deux comptes (P1)
 
 **Test indépendant** : 10 000 d'Espèces vers Banque, total inchangé.
 
 - [x] T037 [P] [US5] Test `TEST/cashbook/TransferTests.java` : transfert `VALIDATED`, source −, destination +, total inchangé, une transaction ; source = destination → 400 ; solde source négatif → 409 puis accepté confirmé ; compte inactif → 400
-- [x] T038 [US5] Transfert dans `CashBookService` (sans catégorie, `targetAccountId` obligatoire) ; formulaire : mode Transfert avec « Depuis » / « Vers » (`ui-choice-chips`, compte source exclu de la destination) ; test `transaction-form.spec.ts`
+- [x] T038 [US5] Transfert dans `TransactionService` (sans catégorie, `targetAccountId` obligatoire) ; formulaire : mode Transfert avec « Depuis » / « Vers » (`ui-choice-chips`, compte source exclu de la destination) ; test `transaction-form.spec.ts`
 
 ## Phase 8 : US6 — Journal et export (P1)
 
@@ -105,7 +105,7 @@ Chemins : `API = api/src/main/java/mr/cjd/site`, `TEST = api/src/test/java/mr/cj
 ## Phase 11 : Finitions
 
 - [x] T047 [P] E2E `web/e2e/cash.spec.ts` (mobile 390 px ET desktop 1440 px) : le trésorier crée un compte, saisit une dépense avec photo, l'administrateur la valide, le solde baisse ; transfert ; export ; aucun défilement horizontal de 360 à 1920 px — écrit ; **à exécuter** sur la pile de développement (non lancé dans la session d’implémentation)
-- [ ] T048 [P] Lighthouse `/admin/cash` en profils « mobile 4G lente » et « desktop » : LCP < 2,5 s, accessibilité ≥ 95 (`npm run lighthouse`, constitution) — **reste à faire** : le Lighthouse du projet n’audite que le site public ; il faut scripter la connexion au backoffice
+- [ ] T048 [P] Lighthouse `/admin/cash` en profils « mobile 4G lente » et « desktop » : LCP < 2,5 s, accessibilité ≥ 95 (`npm run lighthouse`, constitution) — audit prêt : `web/e2e/admin-lighthouse.spec.ts` (`npm run lighthouse:admin`, session ouverte par Playwright) ; **reste à l'exécuter** sur la pile de développement
 - [x] T049 [P] Données de démonstration : comptes et opérations de démo dans `scripts/seed-demo.mjs` (libellés visiblement fictifs, jamais en production)
 - [x] T050 Vérifier `ModulesTests` (frontières Modulith), `./mvnw spotless:apply`, `./mvnw verify`, `npm run format`, `npm run build && npm test`
 - [x] T051 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff ; corriger les points bloquants
@@ -117,8 +117,8 @@ Chemins : `API = api/src/main/java/mr/cjd/site`, `TEST = api/src/test/java/mr/cj
 - [x] T054 [P] Catégorie système `DUE` non modifiable par `PATCH /categories/{id}` (409) dans `api/src/main/java/mr/cjd/site/cashbook/domain/CategoryService.java` ; test `CategoryTests`
 - [x] T055 [P] Limite `request_body max_size 17MB` sur `/api/admin/cashbook/receipts` dans `infra/Caddyfile`
 - [x] T056 [P] Accessibilité (revue a11y) dans `web/projects/admin/src/app/pages/cash/` : barre de décision à `bottom-[var(--tabbar-h)]`, erreur du solde d'ouverture reliée par `aria-describedby`, confirmation avant suppression d'une catégorie (test `categories-dialog.spec.ts`), focus restitué à la fermeture des blocs, pagination en `aria-disabled`, `role="status"` sur `#journal-footer`, envoi bloqué pendant le téléversement, statut « Rejetée » partout
-- [ ] T057 [P] [US2] Test du cas limite « opération datée d'un exercice passé : acceptée, rattachée à l'exercice de sa date » dans `api/src/test/java/mr/cjd/site/cashbook/IncomeAndExpenseTests.java` (revue spec, mineur 6)
-- [ ] T058 Exécuter `npm run e2e -- --grep caisse` (`web/e2e/cash.spec.ts`) sur la pile de développement, en 390 px et 1440 px ; ajouter `/cash/new` au balayage `web/e2e/widths.spec.ts` (revue a11y, point 9)
+- [x] T057 [P] [US2] Test du cas limite « opération datée d'un exercice passé : acceptée, rattachée à l'exercice de sa date » dans `api/src/test/java/mr/cjd/site/cashbook/IncomeAndExpenseTests.java` (revue spec, mineur 6) ; exercice exposé dans le détail (`fiscalYear`, ligne « Exercice »)
+- [ ] T058 Exécuter `npm run e2e -- --grep caisse` (`web/e2e/cash.spec.ts`) sur la pile de développement, en 390 px et 1440 px ; `/cash/new` ajouté au balayage `web/e2e/widths.spec.ts` (fait) ; mesure SC-001 (< 2 min) ajoutée au parcours ; **reste l'exécution** (revue a11y, point 9)
 - [ ] T059 [À CONFIRMER] Planches desktop « Nouvelle opération » et « Validation » : relire l'artifact quand il est accessible et aligner `web/projects/admin/src/app/pages/cash/cash-page.html` (panneau latéral) ; libellés BO-PC-Caisse non repris (spec, *Assumptions*)
 
 ## Dépendances

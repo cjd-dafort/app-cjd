@@ -107,6 +107,10 @@
         <dt class="text-gray">Type</dt>
         <dd class="text-end font-medium">{{ typeLabels[t.type] }}</dd>
       </div>
+      <div class="flex justify-between gap-4 p-3">
+        <dt class="text-gray">Exercice</dt>
+        <dd class="text-end font-medium">{{ t.fiscalYear }}</dd>
+      </div>
       @if (t.categoryName) {
         <div class="flex justify-between gap-4 p-3">
           <dt class="text-gray">Catégorie</dt>

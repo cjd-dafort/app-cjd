@@ -116,6 +116,7 @@ export function detail(partial: Partial<TransactionDetail> = {}): TransactionDet
     id: 't1',
     type: 'EXPENSE',
     date: '2026-10-07',
+    fiscalYear: '2026-2027',
     amount: 8500,
     signedAmount: -8500,
     label: 'Cahiers et stylos (essai)',

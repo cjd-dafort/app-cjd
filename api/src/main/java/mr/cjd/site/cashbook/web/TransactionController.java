@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.cashbook.domain.CashTransaction;
+import mr.cjd.site.cashbook.domain.FiscalYear;
 import mr.cjd.site.cashbook.domain.TransactionService;
 import mr.cjd.site.cashbook.domain.TransactionStatus;
 import mr.cjd.site.cashbook.domain.TransactionType;
@@ -168,6 +169,7 @@ class TransactionController {
                 t.getId(),
                 t.getType(),
                 t.getDate(),
+                FiscalYear.of(t.getDate()).label(),
                 t.getAmount(),
                 sign * t.getAmount(),
                 t.getLabel(),

@@ -267,6 +267,7 @@ components:
         - $ref: '#/components/schemas/TransactionSummary'
         - type: object
           properties:
+            fiscalYear: { type: string, description: 'Exercice de la date, par exemple « 2025-2026 »' }
             accountId: { type: string, format: uuid }
             targetAccountId: { type: [string, 'null'], format: uuid }
             categoryId: { type: [string, 'null'], format: uuid }

@@ -18,10 +18,12 @@ const SCREENS = [
     ...NAV_GROUPS.flatMap((group) => group.items)
       .filter((item) => item.delivered)
       .map((item) => item.route),
-    // Écrans livrés hors navigation : « Plus », mot de passe, utilisateurs.
+    // Écrans livrés hors navigation : « Plus », mot de passe, utilisateurs, saisie de caisse (SPEC 013, panneau
+    // latéral à côté du journal au-delà de 1024 px).
     '/more',
     '/password',
     '/settings/users',
+    '/cash/new?type=EXPENSE',
   ]),
 ];
 

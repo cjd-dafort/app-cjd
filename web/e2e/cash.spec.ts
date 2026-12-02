@@ -88,7 +88,8 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
   await createCashAccount(page, bank, 'BANK', '0');
   await expect(accountCard(page, cash)).toContainText(/5\s000/);
 
-  // 2. Dépense avec photo : en attente, solde inchangé.
+  // 2. Dépense avec photo : en attente, solde inchangé. SC-001 : moins de 2 minutes au téléphone.
+  const started = Date.now();
   await openNew(page, 'Dépense');
   await page.getByLabel('Montant').fill('1500');
   await page.getByRole('radio', { name: new RegExp(cash) }).click();
@@ -104,6 +105,10 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
   await page.getByRole('button', { name: 'Enregistrer la dépense' }).click();
   await expect(page).toHaveURL(/\/admin\/cash\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { name: 'Dépense à valider' })).toBeVisible();
+  expect(
+    Date.now() - started,
+    'SC-001 : saisie d’une dépense justifiée en moins de 2 min',
+  ).toBeLessThan(120_000);
   const expenseUrl = new URL(page.url()).pathname;
   // Le trésorier ne décide pas.
   await expect(page.getByRole('button', { name: 'Valider', exact: true })).toHaveCount(0);
