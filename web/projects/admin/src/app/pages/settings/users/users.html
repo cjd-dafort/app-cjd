@@ -48,14 +48,16 @@
           </button>
         }
         @if (u.status !== 'DISABLED') {
-          <button
-            type="button"
-            class="flex min-h-11 items-center text-start font-semibold text-blue"
-            [attr.aria-disabled]="enCours() ? 'true' : null"
-            (click)="changeRole(u)"
-          >
-            {{ u.role === 'ADMIN' ? 'Passer en éditeur' : 'Passer en administrateur' }}
-          </button>
+          @for (target of otherRoles(u); track target) {
+            <button
+              type="button"
+              class="flex min-h-11 items-center text-start font-semibold text-blue"
+              [attr.aria-disabled]="enCours() ? 'true' : null"
+              (click)="changeRole(u, target)"
+            >
+              {{ switchLabel(target) }}
+            </button>
+          }
           <button
             type="button"
             [id]="'disable-' + u.id"
@@ -159,7 +161,7 @@
                 <td class="px-3 py-3">
                   <span
                     class="rounded-full px-2.5 py-1 text-xs font-semibold"
-                    [class]="u.role === 'ADMIN' ? 'bg-navy text-white' : 'bg-blue/10 text-blue'"
+                    [class]="pillClass(u.role)"
                     >{{ labelRole(u.role) }}</span
                   >
                 </td>
@@ -229,7 +231,7 @@
                 </span>
                 <span
                   class="rounded-full px-2.5 py-1 text-xs font-semibold"
-                  [class]="u.role === 'ADMIN' ? 'bg-navy text-white' : 'bg-blue/10 text-blue'"
+                  [class]="pillClass(u.role)"
                   >{{ labelRole(u.role) }}</span
                 >
               </button>
@@ -291,6 +293,7 @@
               (change)="chooseRole($event)"
             >
               <option value="EDITOR" [selected]="role() === 'EDITOR'">Éditeur</option>
+              <option value="TREASURER" [selected]="role() === 'TREASURER'">Trésorier</option>
               <option value="ADMIN" [selected]="role() === 'ADMIN'">Administrateur</option>
             </select>
           </div>

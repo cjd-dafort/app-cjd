@@ -65,6 +65,13 @@ const ICONS = {
   ],
   'arrow-up': [{ d: 'M12 19V5M6 11l6-6 6 6' }],
   'arrow-down': [{ d: 'M12 5v14M6 13l6 6 6-6' }],
+  transfer: [{ d: 'M4 8h14l-3-3M20 16H6l3 3' }], // BO-Mobile-Caisse
+  paperclip: [
+    {
+      d: 'M20 11.5l-8.1 8.1a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L15 7',
+    },
+  ],
+  camera: [{ d: 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7' }],
   /** Poignée de glisser-déposer (planche BO · PC · Constat). */
   grip: [
     { cx: 9, cy: 6, r: 1 },

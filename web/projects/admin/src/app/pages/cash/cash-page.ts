@@ -1,0 +1,269 @@
+import { DestroyRef, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink, RouterOutlet } from '@angular/router';
+import { UiAmount, UiIcon, UiIconName, UiStatusPill, statusLabel } from 'ui';
+import { SessionService } from '../../auth/session.service';
+import { AccountsDialog } from './accounts-dialog';
+import { CategoriesDialog } from './categories-dialog';
+import {
+  AccountList,
+  Category,
+  JournalFilter,
+  TransactionPage,
+  TransactionStatus,
+  TransactionSummary,
+  TransactionType,
+  TYPE_LABELS,
+  accountTypeLabel,
+  fiscalYearLabel,
+} from './cash.models';
+import { CashService, cashError } from './cash.service';
+import { shortDate } from './dates';
+
+/** Période du journal : mois en cours, mois précédent, exercice en cours ou tout. */
+export type Period = 'MONTH' | 'PREVIOUS_MONTH' | 'FISCAL_YEAR' | 'ALL';
+
+const MONTHS = [
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre',
+];
+
+function iso(date: Date): string {
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${m}-${d}`;
+}
+
+/** Bornes de la période, calculées à la date du jour (l'exercice commence le 1er septembre). */
+export function periodRange(
+  period: Period,
+  today: Date,
+): { from: string | null; to: string | null } {
+  const y = today.getFullYear();
+  const m = today.getMonth();
+  switch (period) {
+    case 'MONTH':
+      return { from: iso(new Date(y, m, 1)), to: iso(new Date(y, m + 1, 0)) };
+    case 'PREVIOUS_MONTH':
+      return { from: iso(new Date(y, m - 1, 1)), to: iso(new Date(y, m, 0)) };
+    case 'FISCAL_YEAR': {
+      const start = m >= 8 ? y : y - 1;
+      return { from: iso(new Date(start, 8, 1)), to: iso(new Date(start + 1, 7, 31)) };
+    }
+    default:
+      return { from: null, to: null };
+  }
+}
+
+/**
+ * Caisse (SPEC 013, planches BO-Mobile-Caisse et BO-PC-Caisse) : total disponible, comptes, dépenses à valider et
+ * journal filtré. La saisie et le détail s'ouvrent à côté du journal sur ordinateur, à sa place au téléphone.
+ */
+@Component({
+  selector: 'bo-cash-page',
+  imports: [
+    FormsModule,
+    RouterLink,
+    RouterOutlet,
+    UiAmount,
+    UiIcon,
+    UiStatusPill,
+    AccountsDialog,
+    CategoriesDialog,
+  ],
+  templateUrl: './cash-page.html',
+})
+export class CashPage {
+  private readonly service = inject(CashService);
+  protected readonly isAdmin = inject(SessionService).isAdmin;
+
+  /** Au-delà de 1024 px : tableau du journal et panneau latéral (le balisage diffère). */
+  readonly wide = signal(false);
+  /** Une saisie ou un détail est ouvert dans le `router-outlet`. */
+  readonly child = signal(false);
+
+  readonly overview = signal<AccountList | null>(null);
+  readonly journal = signal<TransactionPage | null>(null);
+  readonly categories = signal<Category[]>([]);
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
+
+  readonly period = signal<Period>('MONTH');
+  readonly accountId = signal<string | null>(null);
+  readonly categoryId = signal<string | null>(null);
+  readonly type = signal<TransactionType | null>(null);
+  readonly status = signal<TransactionStatus | null>(null);
+  readonly page = signal(0);
+
+  readonly accountsOpen = signal(false);
+  readonly categoriesOpen = signal(false);
+
+  protected readonly typeLabels = TYPE_LABELS;
+  protected readonly accountTypeLabel = accountTypeLabel;
+  protected readonly statusLabel = statusLabel;
+  protected readonly shortDate = shortDate;
+  protected readonly types: TransactionType[] = ['INCOME', 'EXPENSE', 'TRANSFER'];
+  protected readonly statuses: TransactionStatus[] = [
+    'PENDING',
+    'VALIDATED',
+    'REJECTED',
+    'CANCELLED',
+  ];
+
+  protected readonly filter = computed<JournalFilter>(() => ({
+    ...periodRange(this.period(), new Date()),
+    accountId: this.accountId(),
+    categoryId: this.categoryId(),
+    type: this.type(),
+    status: this.status(),
+  }));
+
+  protected readonly exportAddress = computed(() => this.service.exportAddress(this.filter()));
+
+  protected readonly fiscalYear = computed(() => {
+    const o = this.overview();
+    return o ? fiscalYearLabel(o.fiscalYear) : '';
+  });
+
+  /** « Octobre 2026 », « Exercice 2026-2027 », ou le nom du compte choisi (BO-Mobile-Caisse). */
+  protected readonly periodLabel = computed(() => {
+    const today = new Date();
+    switch (this.period()) {
+      case 'MONTH':
+        return this.monthName(today);
+      case 'PREVIOUS_MONTH':
+        return this.monthName(new Date(today.getFullYear(), today.getMonth() - 1, 1));
+      case 'FISCAL_YEAR':
+        return `Exercice ${this.fiscalYear()}`;
+      default:
+        return 'Toutes les dates';
+    }
+  });
+
+  protected readonly selectedAccountName = computed(
+    () => this.overview()?.accounts.find((a) => a.id === this.accountId())?.name ?? null,
+  );
+
+  protected readonly activeCount = computed(
+    () => this.overview()?.accounts.filter((a) => a.active).length ?? 0,
+  );
+
+  protected readonly pages = computed(() => {
+    const j = this.journal();
+    return j ? Math.max(1, Math.ceil(j.total / j.size)) : 1;
+  });
+
+  protected readonly countLabel = computed(() => {
+    const n = this.journal()?.total ?? 0;
+    return n === 1 ? '1 opération' : `${n} opérations`;
+  });
+
+  constructor() {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      const query = window.matchMedia('(min-width: 64rem)');
+      const follow = (e: { matches: boolean }) => this.wide.set(e.matches);
+      follow(query);
+      query.addEventListener('change', follow);
+      inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
+    }
+    // Comptes et catégories : au chargement et après chaque changement.
+    effect(() => {
+      this.service.changes();
+      untracked(() => void this.loadOverview());
+    });
+    // Journal : à chaque filtre, page ou changement.
+    effect(() => {
+      this.filter();
+      this.page();
+      this.service.changes();
+      untracked(() => void this.loadJournal());
+    });
+  }
+
+  private monthName(date: Date): string {
+    const name = MONTHS[date.getMonth()];
+    return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${date.getFullYear()}`;
+  }
+
+  protected async loadOverview(): Promise<void> {
+    try {
+      const [overview, categories] = await Promise.all([
+        this.service.accounts(),
+        this.service.categories(),
+      ]);
+      this.overview.set(overview);
+      this.categories.set(categories);
+    } catch (error) {
+      this.error.set(cashError(error));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  protected async loadJournal(): Promise<void> {
+    try {
+      this.journal.set(await this.service.journal(this.filter(), this.page()));
+      this.error.set(null);
+    } catch (error) {
+      this.error.set(cashError(error));
+    }
+  }
+
+  /** Carte de compte : filtre le journal sur ce compte ; un second appui retire le filtre. */
+  protected toggleAccount(id: string): void {
+    this.accountId.update((current) => (current === id ? null : id));
+    this.page.set(0);
+  }
+
+  protected showPending(): void {
+    this.status.set('PENDING');
+    this.period.set('ALL');
+    this.page.set(0);
+    queueMicrotask(() => document.getElementById('journal-heading')?.focus());
+  }
+
+  protected resetFilters(): void {
+    this.period.set('MONTH');
+    this.accountId.set(null);
+    this.categoryId.set(null);
+    this.type.set(null);
+    this.status.set(null);
+    this.page.set(0);
+  }
+
+  protected changed<T>(target: { set(value: T): void }, value: T): void {
+    target.set(value);
+    this.page.set(0);
+  }
+
+  protected icon(t: TransactionSummary): UiIconName {
+    return t.type === 'TRANSFER' ? 'transfer' : t.signedAmount >= 0 ? 'arrow-up' : 'arrow-down';
+  }
+
+  protected dotClass(t: TransactionSummary): string {
+    return t.type === 'TRANSFER'
+      ? 'bg-blue-soft text-blue'
+      : t.signedAmount >= 0
+        ? 'bg-success-bg text-success'
+        : 'bg-line text-ink';
+  }
+
+  protected accountsOf(t: TransactionSummary): string {
+    return t.targetAccountName ? `${t.accountName} → ${t.targetAccountName}` : t.accountName;
+  }
+
+  protected selectionBalance(): number {
+    const j = this.journal();
+    return j ? j.incomeTotal - j.expenseTotal : 0;
+  }
+}

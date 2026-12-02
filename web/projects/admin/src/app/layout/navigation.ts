@@ -31,8 +31,13 @@ export interface NavGroup {
   items: NavItem[];
 }
 
+/** Contenus du site : administrateurs et éditeurs. */
 const ALL: Role[] = ['ADMIN', 'EDITOR'];
 const ADMIN: Role[] = ['ADMIN'];
+/** Finances (SPEC 013 à 015) : administrateurs et trésorier. */
+const FINANCE: Role[] = ['ADMIN', 'TREASURER'];
+/** Tout le monde (tableau de bord). */
+const EVERYONE: Role[] = ['ADMIN', 'EDITOR', 'TREASURER'];
 
 export const NAV_GROUPS: NavGroup[] = [
   {
@@ -44,7 +49,7 @@ export const NAV_GROUPS: NavGroup[] = [
         tabLabel: 'Accueil',
         route: '/',
         icon: 'home',
-        roles: ALL,
+        roles: EVERYONE,
         delivered: true,
         tab: 1,
         treasurerTab: 1,
@@ -137,8 +142,8 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Caisse',
         route: '/cash',
         icon: 'cash',
-        roles: ADMIN,
-        delivered: false,
+        roles: FINANCE,
+        delivered: true,
         treasurerTab: 2,
       },
       {
@@ -186,5 +191,5 @@ export const NAV_GROUPS: NavGroup[] = [
 
 /** Libellé français d'un rôle (carte de la personne connectée). */
 export function roleLabel(role: Role): string {
-  return role === 'ADMIN' ? 'Administrateur' : 'Éditeur';
+  return { ADMIN: 'Administrateur', EDITOR: 'Éditeur', TREASURER: 'Trésorier' }[role];
 }

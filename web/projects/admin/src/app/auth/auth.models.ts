@@ -1,5 +1,6 @@
 /** Types alignés sur specs/001-auth-utilisateurs/contracts/auth-api.yaml. */
-export type Role = 'ADMIN' | 'EDITOR';
+/** `TREASURER` : rôle de la SPEC 013 (caisse), sans accès aux contenus du site. */
+export type Role = 'ADMIN' | 'EDITOR' | 'TREASURER';
 
 export interface Me {
   id: string;

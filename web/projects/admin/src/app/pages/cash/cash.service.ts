@@ -1,0 +1,202 @@
+import { HttpClient, HttpErrorResponse, HttpEventType, HttpParams } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { firstValueFrom, lastValueFrom, tap } from 'rxjs';
+import {
+  AccountInput,
+  AccountList,
+  AccountPatch,
+  Account,
+  CashWarning,
+  Category,
+  CategoryInput,
+  JournalFilter,
+  Receipt,
+  TransactionDetail,
+  TransactionInput,
+  TransactionPage,
+  WarningCode,
+} from './cash.models';
+
+const BASE = '/api/admin/cashbook';
+
+/** Avertissements renvoyés par l'API (409) : l'écran les fait confirmer puis renvoie la requête. */
+export function warningsOf(error: unknown): CashWarning[] | null {
+  if (error instanceof HttpErrorResponse && error.status === 409) {
+    const warnings = (error.error as { warnings?: CashWarning[] } | null)?.warnings;
+    return warnings && warnings.length > 0 ? warnings : null;
+  }
+  return null;
+}
+
+/** Erreurs par champ d'un 400 (`errors[]` du ProblemDetail). */
+export function fieldErrors(error: unknown): Record<string, string> {
+  const result: Record<string, string> = {};
+  if (error instanceof HttpErrorResponse && error.status === 400) {
+    const errors = (error.error as { errors?: { field: string; message: string }[] } | null)
+      ?.errors;
+    for (const e of errors ?? []) {
+      result[e.field] ??= e.message;
+    }
+  }
+  return result;
+}
+
+/** Message français d'une erreur de la caisse, sans détail technique. */
+export function cashError(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    const problem = error.error as {
+      detail?: string;
+      errors?: { message: string }[];
+    } | null;
+    if (error.status === 0) {
+      return 'Connexion perdue. Vérifiez le réseau puis réessayez.';
+    }
+    if (error.status === 413) {
+      return 'Fichier trop lourd (15 Mo au plus).';
+    }
+    if (error.status === 403) {
+      return problem?.detail?.replace(/\.$/, '') ?? 'Accès réservé aux administrateurs';
+    }
+    if (problem?.errors?.[0]?.message) {
+      return problem.errors[0].message;
+    }
+    if (problem?.detail) {
+      return problem.detail;
+    }
+  }
+  return 'Une erreur est survenue. Réessayez dans un instant.';
+}
+
+/** Appels de la caisse (trésorier et administrateurs ; décisions et catégories réservées aux administrateurs, API). */
+@Injectable({ providedIn: 'root' })
+export class CashService {
+  private readonly http = inject(HttpClient);
+
+  /** Incrémenté après chaque changement (saisie, décision, compte) : l'écran recharge soldes et journal. */
+  readonly changes = signal(0);
+
+  changed(): void {
+    this.changes.update((n) => n + 1);
+  }
+
+  accounts(): Promise<AccountList> {
+    return firstValueFrom(this.http.get<AccountList>(`${BASE}/accounts`));
+  }
+
+  createAccount(input: AccountInput): Promise<Account> {
+    return firstValueFrom(this.http.post<Account>(`${BASE}/accounts`, input));
+  }
+
+  updateAccount(id: string, patch: AccountPatch): Promise<Account> {
+    return firstValueFrom(this.http.patch<Account>(`${BASE}/accounts/${id}`, patch));
+  }
+
+  async deleteAccount(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${BASE}/accounts/${id}`));
+  }
+
+  categories(): Promise<Category[]> {
+    return firstValueFrom(this.http.get<Category[]>(`${BASE}/categories`));
+  }
+
+  createCategory(input: CategoryInput): Promise<Category> {
+    return firstValueFrom(this.http.post<Category>(`${BASE}/categories`, input));
+  }
+
+  updateCategory(
+    id: string,
+    patch: Partial<CategoryInput> & { active?: boolean },
+  ): Promise<Category> {
+    return firstValueFrom(this.http.patch<Category>(`${BASE}/categories/${id}`, patch));
+  }
+
+  async deleteCategory(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${BASE}/categories/${id}`));
+  }
+
+  /** Envoie un justificatif dès qu'il est choisi ; `progress` reçoit le pourcentage envoyé. */
+  uploadReceipt(file: Blob, name: string, progress: (percent: number) => void): Promise<Receipt> {
+    const form = new FormData();
+    form.append('file', file, name);
+    let result: Receipt | null = null;
+    return lastValueFrom(
+      this.http
+        .post<Receipt>(`${BASE}/receipts`, form, { reportProgress: true, observe: 'events' })
+        .pipe(
+          tap((event) => {
+            if (event.type === HttpEventType.UploadProgress && event.total) {
+              progress(Math.round((100 * event.loaded) / event.total));
+            } else if (event.type === HttpEventType.Response) {
+              result = event.body;
+            }
+          }),
+        ),
+    ).then(() => {
+      if (!result) {
+        throw new Error('Réponse vide');
+      }
+      return result;
+    });
+  }
+
+  /** Adresse du justificatif, lue avec la session (jamais publique). */
+  receiptAddress(id: string): string {
+    return `${BASE}/receipts/${id}`;
+  }
+
+  journal(filter: JournalFilter, page = 0, size = 50): Promise<TransactionPage> {
+    return firstValueFrom(
+      this.http.get<TransactionPage>(`${BASE}/transactions`, {
+        params: this.params(filter).set('page', page).set('size', size),
+      }),
+    );
+  }
+
+  exportAddress(filter: JournalFilter): string {
+    const query = this.params(filter).toString();
+    return `${BASE}/transactions/export.csv` + (query ? `?${query}` : '');
+  }
+
+  read(id: string): Promise<TransactionDetail> {
+    return firstValueFrom(this.http.get<TransactionDetail>(`${BASE}/transactions/${id}`));
+  }
+
+  create(input: TransactionInput): Promise<TransactionDetail> {
+    return firstValueFrom(this.http.post<TransactionDetail>(`${BASE}/transactions`, input));
+  }
+
+  edit(id: string, input: TransactionInput): Promise<TransactionDetail> {
+    return firstValueFrom(this.http.put<TransactionDetail>(`${BASE}/transactions/${id}`, input));
+  }
+
+  validate(id: string, version: number, confirmed: WarningCode[] = []): Promise<TransactionDetail> {
+    return firstValueFrom(
+      this.http.post<TransactionDetail>(`${BASE}/transactions/${id}/validate`, {
+        version,
+        confirmedWarnings: confirmed,
+      }),
+    );
+  }
+
+  reject(id: string, version: number, reason: string): Promise<TransactionDetail> {
+    return firstValueFrom(
+      this.http.post<TransactionDetail>(`${BASE}/transactions/${id}/reject`, { version, reason }),
+    );
+  }
+
+  cancel(id: string, version: number, reason: string): Promise<TransactionDetail> {
+    return firstValueFrom(
+      this.http.post<TransactionDetail>(`${BASE}/transactions/${id}/cancel`, { version, reason }),
+    );
+  }
+
+  private params(filter: JournalFilter): HttpParams {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(filter)) {
+      if (value) {
+        params = params.set(key, value);
+      }
+    }
+    return params;
+  }
+}

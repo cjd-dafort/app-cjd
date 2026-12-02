@@ -1,0 +1,196 @@
+<bo-form-dialog
+  dialogId="accounts-dialog"
+  heading="Comptes de la caisse"
+  [open]="open()"
+  (closed)="closed.emit()"
+>
+  <div role="status" class="empty:hidden">
+    @if (message(); as m) {
+      <p class="rounded-field bg-success-bg p-3 text-success">{{ m }}</p>
+    }
+  </div>
+  <div role="alert" class="empty:hidden">
+    @if (error(); as e) {
+      <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+    }
+  </div>
+
+  @if (formOpen()) {
+    <form
+      class="flex flex-col gap-4 rounded-card border border-line p-4"
+      novalidate
+      [formGroup]="form"
+      (submit)="save($event)"
+    >
+      <h3 class="text-[17px] font-semibold">
+        {{ editing() ? 'Modifier le compte' : 'Nouveau compte' }}
+      </h3>
+      <div class="flex flex-col gap-1">
+        <label for="account-name" class="font-medium text-gray">Nom du compte</label>
+        <input
+          id="account-name"
+          type="text"
+          formControlName="name"
+          maxlength="60"
+          autocomplete="off"
+          class="min-h-11 rounded-field border-[1.5px] border-field px-3"
+          [attr.aria-invalid]="fieldError('name') ? 'true' : null"
+          [attr.aria-describedby]="fieldError('name') ? 'account-name-error' : null"
+        />
+        @if (fieldError('name'); as e) {
+          <p id="account-name-error" class="text-[13.5px] text-error">{{ e }}</p>
+        }
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="account-type" class="font-medium text-gray">Type</label>
+        <select
+          id="account-type"
+          formControlName="type"
+          class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2"
+        >
+          @for (t of types; track t.value) {
+            <option [value]="t.value">{{ t.label }}</option>
+          }
+        </select>
+        @if (editing()) {
+          <p class="text-[13px] text-gray">Le type d’un compte ne change pas.</p>
+        }
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="account-opening" class="font-medium text-gray">Solde d’ouverture (MRU)</label>
+        <input
+          id="account-opening"
+          type="number"
+          inputmode="numeric"
+          min="0"
+          step="1"
+          formControlName="openingBalance"
+          class="min-h-11 rounded-field border-[1.5px] border-field px-3 tabular-nums"
+          [attr.aria-invalid]="fieldError('openingBalance') ? 'true' : null"
+          aria-describedby="account-opening-hint"
+        />
+        <p id="account-opening-hint" class="text-[13px] text-gray">
+          @if (editing()?.hasTransactions) {
+            Figé : ce compte a déjà des opérations.
+          } @else {
+            Somme présente sur le compte au premier jour de la caisse.
+          }
+        </p>
+        @if (fieldError('openingBalance'); as e) {
+          <p class="text-[13.5px] text-error">{{ e }}</p>
+        }
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button
+          id="account-save"
+          type="submit"
+          class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
+          [attr.aria-disabled]="busy() ? 'true' : null"
+        >
+          Enregistrer
+        </button>
+        <button
+          type="button"
+          class="min-h-11 rounded-field border border-navy px-4 font-semibold text-navy"
+          (click)="cancelForm()"
+        >
+          Annuler
+        </button>
+      </div>
+    </form>
+  } @else {
+    <button
+      id="account-create"
+      type="button"
+      class="min-h-11 self-start rounded-field bg-navy px-4 font-semibold text-white"
+      (click)="startCreate()"
+    >
+      Ajouter un compte
+    </button>
+  }
+
+  @if (toDelete(); as d) {
+    <div
+      role="alertdialog"
+      aria-labelledby="account-delete-title"
+      class="flex flex-col gap-3 rounded-card border border-error/40 bg-error-bg p-4"
+    >
+      <p id="account-delete-title" class="font-semibold text-error">
+        Supprimer le compte « {{ d.name }} » ?
+      </p>
+      <p class="text-ink">Ce compte n’a aucune opération. La suppression est définitive.</p>
+      <div class="flex flex-wrap gap-2">
+        <button
+          id="account-delete-cancel"
+          type="button"
+          class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy"
+          (click)="toDelete.set(null)"
+        >
+          Garder le compte
+        </button>
+        <button
+          id="account-delete-confirm"
+          type="button"
+          class="min-h-11 rounded-field bg-error px-4 font-semibold text-white"
+          (click)="confirmDelete()"
+        >
+          Supprimer
+        </button>
+      </div>
+    </div>
+  }
+
+  <ul class="flex flex-col divide-y divide-line-soft rounded-card border border-line">
+    @for (a of accounts(); track a.id) {
+      <li class="flex flex-col gap-2 p-3">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex min-w-0 flex-col">
+            <span class="font-semibold">{{ a.name }}</span>
+            <span class="text-[13px] text-gray">
+              {{ typeLabel(a.type) }}{{ a.active ? '' : ' · désactivé' }}
+              @if (a.type === 'BANKILY' || a.type === 'MASRVI') {
+                · numéro des paramètres :
+                @if (a.settingsNumber) {
+                  <bdi dir="ltr">{{ a.settingsNumber }}</bdi>
+                } @else {
+                  [À CONFIRMER]
+                }
+              }
+            </span>
+          </div>
+          <ui-amount kind="plain" class="font-semibold" [value]="a.balance" />
+        </div>
+        <div class="flex flex-wrap gap-x-3">
+          <button
+            type="button"
+            [id]="'account-edit-' + a.id"
+            class="min-h-11 font-medium text-blue"
+            (click)="startEdit(a)"
+          >
+            Modifier<span class="sr-only"> {{ a.name }}</span>
+          </button>
+          <button
+            type="button"
+            [id]="'account-toggle-' + a.id"
+            class="min-h-11 font-medium text-blue"
+            (click)="toggleActive(a)"
+          >
+            {{ a.active ? 'Désactiver' : 'Réactiver' }}<span class="sr-only"> {{ a.name }}</span>
+          </button>
+          @if (!a.hasTransactions) {
+            <button
+              type="button"
+              [id]="'account-delete-' + a.id"
+              class="min-h-11 font-medium text-error"
+              (click)="askDelete(a)"
+            >
+              Supprimer<span class="sr-only"> {{ a.name }}</span>
+            </button>
+          }
+        </div>
+      </li>
+    } @empty {
+      <li class="p-3 text-gray">Aucun compte.</li>
+    }
+  </ul>
+</bo-form-dialog>

@@ -40,7 +40,7 @@ describe('BoSidebar', () => {
     const titles = Array.from(page.querySelectorAll('nav [role=group] > span')).map((s) =>
       s.textContent!.trim(),
     );
-    expect(titles).toEqual(['Contenu du site', 'Échanges', 'Réglages']);
+    expect(titles).toEqual(['Contenu du site', 'Échanges', 'Finances', 'Réglages']);
     const labels = Array.from(page.querySelectorAll('nav a')).map((a) =>
       a.textContent!.trim().replace(/\s+/g, ' '),
     );
@@ -54,6 +54,7 @@ describe('BoSidebar', () => {
       'Bureau',
       'Partenaires',
       'Messages',
+      'Caisse',
       'Paramètres du site',
       'Utilisateurs',
     ]);

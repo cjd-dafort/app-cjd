@@ -1,0 +1,195 @@
+import { UiStatus } from 'ui';
+
+/** Types alignés sur specs/013-caisse/contracts/cashbook-api.yaml. */
+export type AccountType = 'CASH' | 'BANKILY' | 'MASRVI' | 'BANK';
+export type TransactionType = 'INCOME' | 'EXPENSE' | 'TRANSFER';
+export type TransactionStatus = UiStatus;
+export type CategoryDirection = 'INCOME' | 'EXPENSE';
+export type WarningCode = 'DUPLICATE' | 'NEGATIVE_BALANCE';
+
+export const ACCOUNT_TYPES: { value: AccountType; label: string }[] = [
+  { value: 'CASH', label: 'Espèces' },
+  { value: 'BANKILY', label: 'Bankily' },
+  { value: 'MASRVI', label: 'Masrvi' },
+  { value: 'BANK', label: 'Compte bancaire' },
+];
+
+export function accountTypeLabel(type: AccountType): string {
+  return ACCOUNT_TYPES.find((t) => t.value === type)!.label;
+}
+
+export const TYPE_LABELS: Record<TransactionType, string> = {
+  INCOME: 'Recette',
+  EXPENSE: 'Dépense',
+  TRANSFER: 'Transfert',
+};
+
+export interface Account {
+  id: string;
+  name: string;
+  type: AccountType;
+  openingBalance: number;
+  balance: number;
+  active: boolean;
+  hasTransactions: boolean;
+  /** Numéro Bankily ou Masrvi des paramètres du site, rappelé en lecture seule. */
+  settingsNumber: string | null;
+  version: number;
+}
+
+export interface AccountList {
+  accounts: Account[];
+  total: number;
+  pendingCount: number;
+  pendingAmount: number;
+  /** Première année de l'exercice (du 1er septembre au 31 août). */
+  fiscalYear: number;
+  canValidate: boolean;
+}
+
+export interface AccountInput {
+  name: string;
+  type: AccountType;
+  openingBalance: number;
+}
+
+export interface AccountPatch {
+  name?: string;
+  active?: boolean;
+  openingBalance?: number;
+  version?: number;
+}
+
+export interface Category {
+  id: string;
+  nameFr: string;
+  nameAr: string;
+  direction: CategoryDirection;
+  active: boolean;
+  /** Proposée à la saisie (active et hors « Cotisation », saisie par la SPEC 014). */
+  selectable: boolean;
+  used: boolean;
+}
+
+export interface CategoryInput {
+  nameFr: string;
+  nameAr: string;
+  direction: CategoryDirection;
+}
+
+export interface Receipt {
+  id: string;
+  contentType: string;
+  size: number;
+}
+
+export interface TransactionInput {
+  type: TransactionType;
+  date: string;
+  /** Entier de MRU ; envoyé tel que saisi pour que l'API refuse elle-même une virgule. */
+  amount: number;
+  accountId: string;
+  targetAccountId?: string | null;
+  categoryId?: string | null;
+  label: string;
+  payee?: string | null;
+  receiptId?: string | null;
+  confirmedWarnings?: WarningCode[];
+  version?: number;
+}
+
+export interface TransactionSummary {
+  id: string;
+  type: TransactionType;
+  date: string;
+  amount: number;
+  signedAmount: number;
+  label: string;
+  payee: string | null;
+  categoryName: string | null;
+  accountName: string;
+  targetAccountName: string | null;
+  status: TransactionStatus;
+  reversal: boolean;
+  hasReceipt: boolean;
+  createdBy: string | null;
+}
+
+export interface TransactionPage {
+  items: TransactionSummary[];
+  page: number;
+  size: number;
+  total: number;
+  incomeTotal: number;
+  expenseTotal: number;
+}
+
+export interface HistoryEntry {
+  action: string;
+  by: string | null;
+  at: string;
+}
+
+export interface TransactionDetail {
+  id: string;
+  type: TransactionType;
+  date: string;
+  amount: number;
+  signedAmount: number;
+  label: string;
+  payee: string | null;
+  categoryId: string | null;
+  categoryName: string | null;
+  accountId: string;
+  accountName: string;
+  targetAccountId: string | null;
+  targetAccountName: string | null;
+  status: TransactionStatus;
+  reversal: boolean;
+  reversalOfId: string | null;
+  reversedById: string | null;
+  receipt: Receipt | null;
+  createdBy: string | null;
+  createdAt: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  rejectReason: string | null;
+  cancelledBy: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  history: HistoryEntry[];
+  canEdit: boolean;
+  canDecide: boolean;
+  canCancel: boolean;
+  version: number;
+}
+
+/** Filtres du journal ; chaque critère vide est ignoré. */
+export interface JournalFilter {
+  from?: string | null;
+  to?: string | null;
+  accountId?: string | null;
+  categoryId?: string | null;
+  type?: TransactionType | null;
+  status?: TransactionStatus | null;
+}
+
+/** Avertissement à confirmer (409 avec `warnings`, research R-07). */
+export interface CashWarning {
+  code: WarningCode;
+  message: string;
+}
+
+/** « 2026-2027 » pour l'exercice commencé le 1er septembre 2026. */
+export function fiscalYearLabel(startYear: number): string {
+  return `${startYear}-${startYear + 1}`;
+}
+
+/** Libellés des actions de l'historique d'une opération (journal d'activité). */
+export const HISTORY_LABELS: Record<string, string> = {
+  'cash.transaction.created': 'Saisie',
+  'cash.transaction.updated': 'Modifiée',
+  'cash.transaction.validated': 'Validée',
+  'cash.transaction.rejected': 'Refusée',
+  'cash.transaction.cancelled': 'Annulée',
+};

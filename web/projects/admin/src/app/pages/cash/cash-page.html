@@ -1,0 +1,487 @@
+<main
+  class="flex min-h-full flex-col"
+  [class]="child() ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_460px]' : ''"
+>
+  <!-- Journal : toujours visible sur ordinateur ; au téléphone, seulement quand rien n'est ouvert. -->
+  @if (wide() || !child()) {
+    <div class="flex min-w-0 flex-col">
+      <header
+        class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line bg-sand px-4 py-4 lg:min-h-[76px] lg:px-8"
+      >
+        <div class="flex flex-col">
+          <h1 class="font-heading text-[26px] font-extrabold text-ink">Caisse</h1>
+          @if (overview()) {
+            <p class="text-[13px] text-gray">
+              Exercice {{ fiscalYear() }} · visible par le trésorier et les administrateurs
+            </p>
+          }
+        </div>
+        <div class="hidden flex-wrap items-center gap-3 lg:flex">
+          <a
+            id="new-transfer"
+            routerLink="new"
+            [queryParams]="{ type: 'TRANSFER' }"
+            class="flex min-h-11 items-center gap-2 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
+          >
+            <ui-icon name="transfer" [size]="18" /> Transfert
+          </a>
+          <a
+            id="new-income"
+            routerLink="new"
+            [queryParams]="{ type: 'INCOME' }"
+            class="flex min-h-11 items-center gap-2 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
+          >
+            <ui-icon name="arrow-up" [size]="18" /> Recette
+          </a>
+          <a
+            id="new-expense"
+            routerLink="new"
+            [queryParams]="{ type: 'EXPENSE' }"
+            class="flex min-h-11 items-center gap-2 rounded-field bg-navy px-4 font-semibold text-white"
+          >
+            <ui-icon name="arrow-down" [size]="18" /> Dépense
+          </a>
+        </div>
+      </header>
+
+      <div class="flex flex-col gap-5 px-4 pt-5 pb-28 lg:px-8 lg:pb-10">
+        <div role="alert" class="empty:hidden">
+          @if (error(); as message) {
+            <p class="rounded-field bg-error-bg p-3 text-error">{{ message }}</p>
+          }
+        </div>
+
+        @if (loading()) {
+          <p role="status" class="text-gray">Chargement…</p>
+        } @else if (overview(); as o) {
+          <!-- Total et comptes -->
+          <section aria-labelledby="accounts-heading" class="flex flex-col gap-3">
+            <div
+              class="flex flex-col gap-1 rounded-card bg-navy p-4 text-white lg:flex-row lg:items-end lg:justify-between lg:p-5"
+            >
+              <div class="flex flex-col gap-1">
+                <p class="text-[13.5px] text-navy-text">
+                  Disponible sur
+                  {{ activeCount() === 1 ? 'le compte' : 'les ' + activeCount() + ' comptes' }}
+                </p>
+                <p id="cash-total" class="font-heading text-[32px] font-extrabold">
+                  <ui-amount kind="plain" [value]="o.total" class="text-white" />
+                </p>
+              </div>
+              @if (journal(); as j) {
+                <p class="text-[13.5px] text-navy-text">
+                  {{ periodLabel() }} : +{{ j.incomeTotal.toLocaleString('fr-FR') }} / −{{
+                    j.expenseTotal.toLocaleString('fr-FR')
+                  }}
+                </p>
+              }
+            </div>
+
+            @if (o.pendingCount > 0) {
+              <button
+                id="pending-banner"
+                type="button"
+                class="flex min-h-11 items-center justify-between gap-3 rounded-card border border-warning/30 bg-warning-bg px-4 py-3 text-start text-warning"
+                (click)="showPending()"
+              >
+                <span class="flex flex-col">
+                  <span class="font-semibold">
+                    {{
+                      o.pendingCount === 1
+                        ? '1 dépense à valider'
+                        : o.pendingCount + ' dépenses à valider'
+                    }}
+                  </span>
+                  <span class="text-[13px]">
+                    <ui-amount kind="plain" [value]="o.pendingAmount" /> · par un administrateur
+                  </span>
+                </span>
+                <ui-icon name="chevron" [size]="18" [flip]="true" />
+              </button>
+            }
+
+            <div class="flex items-center justify-between gap-3">
+              <h2 id="accounts-heading" class="text-[17px] font-semibold text-ink">Comptes</h2>
+              <div class="flex items-center gap-1">
+                @if (accountId()) {
+                  <button
+                    type="button"
+                    class="min-h-11 px-2 font-medium text-blue"
+                    (click)="toggleAccount(accountId()!)"
+                  >
+                    Tous les comptes
+                  </button>
+                }
+                <button
+                  id="manage-accounts"
+                  type="button"
+                  class="min-h-11 px-2 font-medium text-blue"
+                  (click)="accountsOpen.set(true)"
+                >
+                  Gérer
+                </button>
+              </div>
+            </div>
+            @if (o.accounts.length === 0) {
+              <p class="rounded-card border border-line bg-white p-4 text-gray">
+                Aucun compte pour l’instant. Créez le premier avec « Gérer ».
+              </p>
+            } @else {
+              <ul class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                @for (a of o.accounts; track a.id) {
+                  <li class="min-w-0">
+                    <button
+                      type="button"
+                      [id]="'account-' + a.id"
+                      [attr.aria-pressed]="accountId() === a.id"
+                      class="flex min-h-24 w-full flex-col gap-1.5 rounded-card border-[1.5px] bg-white p-3 text-start"
+                      [class]="
+                        accountId() === a.id
+                          ? 'border-navy ring-1 ring-navy ring-inset'
+                          : 'border-line'
+                      "
+                      (click)="toggleAccount(a.id)"
+                    >
+                      <span class="truncate font-medium text-ink">{{ a.name }}</span>
+                      <span class="font-heading text-[18px] font-bold text-ink">
+                        <ui-amount kind="plain" [value]="a.balance" />
+                      </span>
+                      <span class="truncate text-[12.5px] text-gray">
+                        {{ a.active ? accountTypeLabel(a.type) : 'Désactivé' }}
+                        @if (a.settingsNumber) {
+                          · <bdi dir="ltr">{{ a.settingsNumber }}</bdi>
+                        }
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          <!-- Saisie rapide au téléphone (BO-Mobile-Caisse) -->
+          <div class="grid grid-cols-3 gap-2 lg:hidden">
+            <a
+              id="quick-income"
+              routerLink="new"
+              [queryParams]="{ type: 'INCOME' }"
+              class="flex min-h-13 items-center justify-center gap-1.5 rounded-card border-[1.5px] border-navy bg-white font-semibold text-navy"
+            >
+              <ui-icon name="arrow-up" [size]="18" /> Recette
+            </a>
+            <a
+              id="quick-expense"
+              routerLink="new"
+              [queryParams]="{ type: 'EXPENSE' }"
+              class="flex min-h-13 items-center justify-center gap-1.5 rounded-card bg-navy font-semibold text-white"
+            >
+              <ui-icon name="arrow-down" [size]="18" /> Dépense
+            </a>
+            <a
+              id="quick-transfer"
+              routerLink="new"
+              [queryParams]="{ type: 'TRANSFER' }"
+              class="flex min-h-13 items-center justify-center gap-1.5 rounded-card border-[1.5px] border-navy bg-white font-semibold text-navy"
+            >
+              <ui-icon name="transfer" [size]="18" /> Transfert
+            </a>
+          </div>
+
+          <!-- Journal -->
+          <section
+            aria-labelledby="journal-heading"
+            class="flex flex-col rounded-card border border-line bg-white"
+          >
+            <div
+              class="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-4 py-3 lg:px-5"
+            >
+              <h2 id="journal-heading" tabindex="-1" class="text-[17px] font-semibold text-ink">
+                {{ wide() ? 'Opérations' : 'Dernières opérations' }}
+                <span class="text-[14px] font-normal text-gray">
+                  · {{ selectedAccountName() ?? periodLabel() }}
+                </span>
+              </h2>
+              <div class="flex flex-wrap items-center gap-1">
+                @if (isAdmin()) {
+                  <button
+                    id="manage-categories"
+                    type="button"
+                    class="min-h-11 px-2 font-medium text-blue"
+                    (click)="categoriesOpen.set(true)"
+                  >
+                    Catégories
+                  </button>
+                }
+                <a
+                  id="export-csv"
+                  [href]="exportAddress()"
+                  download
+                  class="flex min-h-11 items-center px-2 font-medium text-blue"
+                >
+                  Exporter (CSV)
+                </a>
+              </div>
+            </div>
+
+            <!-- Filtres (FR-010) -->
+            <div
+              class="grid grid-cols-2 gap-2 border-b border-line-soft px-4 py-3 lg:flex lg:flex-wrap lg:px-5"
+            >
+              <label class="flex flex-col gap-1 text-[13px] text-gray">
+                Période
+                <select
+                  id="filter-period"
+                  class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
+                  [ngModel]="period()"
+                  (ngModelChange)="changed(period, $event)"
+                >
+                  <option value="MONTH">Ce mois-ci</option>
+                  <option value="PREVIOUS_MONTH">Mois précédent</option>
+                  <option value="FISCAL_YEAR">Exercice en cours</option>
+                  <option value="ALL">Toutes les dates</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1 text-[13px] text-gray">
+                Compte
+                <select
+                  id="filter-account"
+                  class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
+                  [ngModel]="accountId() ?? ''"
+                  (ngModelChange)="changed(accountId, $event || null)"
+                >
+                  <option value="">Tous les comptes</option>
+                  @for (a of o.accounts; track a.id) {
+                    <option [value]="a.id">{{ a.name }}</option>
+                  }
+                </select>
+              </label>
+              <label class="flex flex-col gap-1 text-[13px] text-gray">
+                Catégorie
+                <select
+                  id="filter-category"
+                  class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
+                  [ngModel]="categoryId() ?? ''"
+                  (ngModelChange)="changed(categoryId, $event || null)"
+                >
+                  <option value="">Toutes catégories</option>
+                  @for (c of categories(); track c.id) {
+                    <option [value]="c.id">
+                      {{ c.nameFr }} ({{ c.direction === 'INCOME' ? 'recette' : 'dépense' }})
+                    </option>
+                  }
+                </select>
+              </label>
+              <label class="flex flex-col gap-1 text-[13px] text-gray">
+                Type
+                <select
+                  id="filter-type"
+                  class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
+                  [ngModel]="type() ?? ''"
+                  (ngModelChange)="changed(type, $event || null)"
+                >
+                  <option value="">Tous types</option>
+                  @for (t of types; track t) {
+                    <option [value]="t">{{ typeLabels[t] }}</option>
+                  }
+                </select>
+              </label>
+              <label class="col-span-2 flex flex-col gap-1 text-[13px] text-gray lg:col-span-1">
+                Statut
+                <select
+                  id="filter-status"
+                  class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
+                  [ngModel]="status() ?? ''"
+                  (ngModelChange)="changed(status, $event || null)"
+                >
+                  <option value="">Tous statuts</option>
+                  @for (s of statuses; track s) {
+                    <option [value]="s">{{ statusLabel(s) }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+
+            @if (journal(); as j) {
+              @if (j.items.length === 0) {
+                <div class="flex flex-col items-start gap-2 px-4 py-6 lg:px-5">
+                  <p id="journal-empty" class="text-gray">Aucune opération pour ces critères.</p>
+                  <button
+                    type="button"
+                    class="min-h-11 font-medium text-blue"
+                    (click)="resetFilters()"
+                  >
+                    Retirer les filtres
+                  </button>
+                </div>
+              } @else if (wide()) {
+                <div class="overflow-x-auto">
+                  <table class="w-full">
+                    <caption class="sr-only">
+                      Opérations de caisse,
+                      {{
+                        countLabel()
+                      }}
+                    </caption>
+                    <thead>
+                      <tr class="text-[13px] text-gray">
+                        <th
+                          scope="col"
+                          class="px-3 py-2.5 text-start font-medium whitespace-nowrap lg:ps-5"
+                        >
+                          Date
+                        </th>
+                        <th scope="col" class="px-3 py-2.5 text-start font-medium">Libellé</th>
+                        <th scope="col" class="px-3 py-2.5 text-start font-medium">
+                          Catégorie · compte
+                        </th>
+                        <th scope="col" class="px-3 py-2.5 text-end font-medium whitespace-nowrap">
+                          Montant (MRU)
+                        </th>
+                        <th scope="col" class="px-3 py-2.5 text-start font-medium">Statut</th>
+                        <th scope="col" class="px-3 py-2.5 text-start font-medium lg:pe-5">
+                          <span class="sr-only">Justificatif</span>
+                          <ui-icon name="paperclip" [size]="16" aria-hidden="true" />
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (t of j.items; track t.id) {
+                        <tr
+                          class="border-t border-line-soft text-[14.5px]"
+                          [class.bg-warning-field]="t.status === 'PENDING'"
+                        >
+                          <td class="px-3 py-2.5 whitespace-nowrap text-gray lg:ps-5">
+                            {{ shortDate(t.date) }}
+                          </td>
+                          <td class="px-3 py-2.5">
+                            <a
+                              [routerLink]="t.id"
+                              [id]="'row-' + t.id"
+                              class="font-medium text-ink underline-offset-2 hover:underline"
+                            >
+                              {{ t.label }}
+                            </a>
+                            @if (t.payee) {
+                              <span class="block text-[13px] text-gray">{{ t.payee }}</span>
+                            }
+                          </td>
+                          <td class="px-3 py-2.5">
+                            <span class="block">{{ t.categoryName ?? typeLabels[t.type] }}</span>
+                            <span class="block text-[13px] text-gray">{{ accountsOf(t) }}</span>
+                          </td>
+                          <td class="px-3 py-2.5 text-end font-semibold">
+                            <ui-amount
+                              [kind]="t.type === 'TRANSFER' ? 'transfer' : 'signed'"
+                              [value]="t.signedAmount"
+                              [unit]="false"
+                            />
+                          </td>
+                          <td class="px-3 py-2.5">
+                            <ui-status-pill
+                              [status]="t.status"
+                              [text]="t.reversal ? 'Contre-passation' : null"
+                            />
+                          </td>
+                          <td class="px-3 py-2.5 lg:pe-5">
+                            @if (t.hasReceipt) {
+                              <ui-icon
+                                name="paperclip"
+                                [size]="16"
+                                class="text-gray"
+                                aria-hidden="true"
+                              />
+                              <span class="sr-only">Justificatif joint</span>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <ul>
+                  @for (t of j.items; track t.id) {
+                    <li>
+                      <a
+                        [routerLink]="t.id"
+                        [id]="'row-' + t.id"
+                        class="flex min-h-16 items-center gap-3 border-b border-line-soft px-4 py-2.5 text-ink"
+                      >
+                        <span
+                          class="flex size-10 shrink-0 items-center justify-center rounded-field"
+                          [class]="dotClass(t)"
+                          aria-hidden="true"
+                        >
+                          <ui-icon [name]="icon(t)" [size]="18" />
+                        </span>
+                        <span class="flex min-w-0 grow flex-col">
+                          <span class="truncate font-medium">{{ t.label }}</span>
+                          <span class="truncate text-[13px] text-gray">
+                            {{ shortDate(t.date) }} · {{ accountsOf(t) }}
+                          </span>
+                        </span>
+                        <span class="flex shrink-0 flex-col items-end gap-1">
+                          <ui-amount
+                            class="text-[15px] font-bold"
+                            [kind]="t.type === 'TRANSFER' ? 'transfer' : 'signed'"
+                            [value]="t.signedAmount"
+                            [unit]="false"
+                          />
+                          @if (t.status !== 'VALIDATED' || t.reversal) {
+                            <ui-status-pill
+                              [status]="t.status"
+                              [text]="t.reversal ? 'Contre-passation' : null"
+                            />
+                          }
+                        </span>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              }
+
+              <div
+                class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[14px] text-gray lg:px-5"
+              >
+                <p id="journal-footer">
+                  {{ countLabel() }} · Solde de la sélection
+                  <ui-amount class="font-semibold" [value]="selectionBalance()" />
+                </p>
+                @if (pages() > 1) {
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      class="min-h-11 rounded-field border border-line px-3 text-navy disabled:opacity-50"
+                      [disabled]="page() === 0"
+                      (click)="page.set(page() - 1)"
+                    >
+                      Précédentes
+                    </button>
+                    <span>Page {{ page() + 1 }} / {{ pages() }}</span>
+                    <button
+                      type="button"
+                      class="min-h-11 rounded-field border border-line px-3 text-navy disabled:opacity-50"
+                      [disabled]="page() + 1 >= pages()"
+                      (click)="page.set(page() + 1)"
+                    >
+                      Suivantes
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="min-w-0 lg:border-s lg:border-line lg:bg-white" [class.hidden]="!child()">
+    <router-outlet (activate)="child.set(true)" (deactivate)="child.set(false)" />
+  </div>
+</main>
+
+<bo-accounts-dialog [open]="accountsOpen()" (closed)="accountsOpen.set(false)" />
+@if (isAdmin()) {
+  <bo-categories-dialog [open]="categoriesOpen()" (closed)="categoriesOpen.set(false)" />
+}

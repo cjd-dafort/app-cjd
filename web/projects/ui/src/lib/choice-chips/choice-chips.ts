@@ -1,0 +1,112 @@
+import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
+
+/** Une puce : sa valeur, son libellé et une précision facultative (ex. le solde d'un compte). */
+export interface UiChoice {
+  value: string;
+  label: string;
+  hint?: string | null;
+  disabled?: boolean;
+}
+
+/**
+ * Choix unique en puces (BO-Mobile-Operation : compte, catégorie, « Depuis » / « Vers ») : motif WAI-ARIA
+ * `radiogroup`, puces d'au moins 44 px, tabindex itinérant, flèches selon le sens d'écriture, Début et Fin, Espace
+ * pour choisir. Chaque puce a l'identifiant `idPrefix-valeur`.
+ */
+@Component({
+  selector: 'ui-choice-chips',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block' },
+  template: `
+    <div
+      role="radiogroup"
+      [attr.aria-labelledby]="labelledBy()"
+      [attr.aria-invalid]="invalid() ? 'true' : null"
+      [attr.aria-describedby]="describedBy()"
+      class="flex flex-wrap gap-2"
+      (keydown)="key($event)"
+    >
+      @for (choice of choices(); track choice.value; let i = $index) {
+        <button
+          type="button"
+          role="radio"
+          [id]="idPrefix() + '-' + choice.value"
+          [attr.aria-checked]="selected() === choice.value"
+          [attr.aria-disabled]="choice.disabled ? 'true' : null"
+          [attr.tabindex]="tabIndex(choice, i)"
+          class="flex min-h-11 flex-col items-start justify-center rounded-field border-[1.5px] px-3 py-1.5 text-start text-[15px]"
+          [class]="
+            selected() === choice.value
+              ? 'border-navy bg-blue-soft font-semibold text-navy'
+              : choice.disabled
+                ? 'border-line bg-white text-gray'
+                : 'border-line bg-white text-ink'
+          "
+          (click)="pick(choice)"
+        >
+          <span>{{ choice.label }}</span>
+          @if (choice.hint) {
+            <span class="text-[12.5px] font-normal text-gray">{{ choice.hint }}</span>
+          }
+        </button>
+      }
+    </div>
+  `,
+})
+export class UiChoiceChips {
+  readonly choices = input.required<readonly UiChoice[]>();
+  /** Valeur choisie, ou `null` (liaison à double sens). */
+  readonly selected = model<string | null>(null);
+  /** Identifiant de l'élément qui nomme le groupe (son libellé visible). */
+  readonly labelledBy = input.required<string>();
+  readonly idPrefix = input.required<string>();
+  readonly invalid = input(false);
+  readonly describedBy = input<string | null>(null);
+
+  protected tabIndex(choice: UiChoice, index: number): number {
+    const selected = this.selected();
+    const enabled = this.choices().filter((c) => !c.disabled);
+    if (selected !== null && enabled.some((c) => c.value === selected)) {
+      return choice.value === selected ? 0 : -1;
+    }
+    // Rien de choisi : la première puce disponible reçoit le focus au clavier.
+    return enabled[0]?.value === choice.value && index >= 0 ? 0 : -1;
+  }
+
+  protected pick(choice: UiChoice): void {
+    if (!choice.disabled) {
+      this.selected.set(choice.value);
+    }
+  }
+
+  protected key(event: KeyboardEvent): void {
+    const enabled = this.choices().filter((c) => !c.disabled);
+    if (enabled.length === 0) {
+      return;
+    }
+    const current = Math.max(
+      0,
+      enabled.findIndex((c) => c.value === this.selected()),
+    );
+    const rtl =
+      (event.target as HTMLElement | null)?.closest('[dir]')?.getAttribute('dir') === 'rtl';
+    const next = (current + 1) % enabled.length;
+    const previous = (current + enabled.length - 1) % enabled.length;
+    const target = {
+      ArrowRight: rtl ? previous : next,
+      ArrowDown: next,
+      ArrowLeft: rtl ? next : previous,
+      ArrowUp: previous,
+      Home: 0,
+      End: enabled.length - 1,
+    }[event.key];
+    if (target === undefined) {
+      return;
+    }
+    event.preventDefault();
+    const value = enabled[target].value;
+    this.selected.set(value);
+    const root = (event.currentTarget as HTMLElement).ownerDocument;
+    queueMicrotask(() => root.getElementById(`${this.idPrefix()}-${value}`)?.focus());
+  }
+}

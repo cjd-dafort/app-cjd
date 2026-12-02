@@ -66,6 +66,7 @@ export const routes: Routes = [
         // Actions (SPEC 006) : éditeurs et administrateurs ; la suppression reste réservée aux administrateurs (API).
         path: 'actions',
         title: 'Actions · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
         loadComponent: () => import('./pages/actions/actions-page').then((m) => m.ActionsPage),
         children: [
           {
@@ -86,6 +87,7 @@ export const routes: Routes = [
         // Actualités (SPEC 010) : éditeurs et administrateurs.
         path: 'news',
         title: 'Actualités · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
         loadComponent: () => import('./pages/news/news-page').then((m) => m.NewsPage),
         children: [
           {
@@ -105,12 +107,14 @@ export const routes: Routes = [
         // réservés aux administrateurs (API).
         path: 'board',
         title: 'Bureau et partenaires · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
         loadComponent: () => import('./pages/board/board-page').then((m) => m.BoardPage),
       },
       {
         // Qui sommes-nous (SPEC 008) : éditeurs et administrateurs en lecture ; l'écriture est réservée aux administrateurs (API).
         path: 'about',
         title: 'Qui sommes-nous · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
         loadComponent: () => import('./pages/about/about-page').then((m) => m.AboutPage),
       },
       {
@@ -118,6 +122,7 @@ export const routes: Routes = [
         // aux administrateurs (API). Le détail s'ouvre à côté de la liste (ordinateur) ou à sa place (téléphone).
         path: 'messages',
         title: 'Messages · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
         loadComponent: () => import('./pages/messages/messages-page').then((m) => m.MessagesPage),
         children: [
           {
@@ -125,6 +130,34 @@ export const routes: Routes = [
             title: 'Message · Backoffice C.J.D.',
             loadComponent: () =>
               import('./pages/messages/message-detail').then((m) => m.MessageDetail),
+          },
+        ],
+      },
+      {
+        // Caisse (SPEC 013) : trésorier et administrateurs ; validation, refus, annulation et catégories réservés aux
+        // administrateurs (API). Le détail d'une opération s'ouvre à côté du journal (ordinateur) ou à sa place (téléphone).
+        path: 'cash',
+        title: 'Caisse · Backoffice C.J.D.',
+        canActivate: [roleGuard('TREASURER')],
+        loadComponent: () => import('./pages/cash/cash-page').then((m) => m.CashPage),
+        children: [
+          {
+            path: 'new',
+            title: 'Nouvelle opération · Backoffice C.J.D.',
+            loadComponent: () =>
+              import('./pages/cash/transaction-form').then((m) => m.TransactionForm),
+          },
+          {
+            path: ':id/edit',
+            title: 'Modifier l’opération · Backoffice C.J.D.',
+            loadComponent: () =>
+              import('./pages/cash/transaction-form').then((m) => m.TransactionForm),
+          },
+          {
+            path: ':id',
+            title: 'Opération · Backoffice C.J.D.',
+            loadComponent: () =>
+              import('./pages/cash/transaction-detail').then((m) => m.TransactionDetail),
           },
         ],
       },

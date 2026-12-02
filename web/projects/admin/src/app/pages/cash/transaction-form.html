@@ -1,0 +1,352 @@
+<!-- Barre du formulaire : retour au journal et titre (BO-Mobile-Operation). -->
+<header class="flex h-[60px] items-center gap-1 border-b border-line bg-white ps-1 pe-2 lg:ps-4">
+  <a
+    id="transaction-close"
+    routerLink="/cash"
+    aria-label="Fermer et revenir à la caisse"
+    class="flex size-11 items-center justify-center text-ink"
+  >
+    <ui-icon name="chevron" [size]="22" class="rotate-180 rtl:rotate-0" />
+  </a>
+  <h2 id="transaction-title" class="grow text-[17px] font-semibold text-ink">{{ title() }}</h2>
+</header>
+
+@if (loading()) {
+  <p role="status" class="px-4 pt-6 text-gray">Chargement…</p>
+} @else {
+  <form
+    novalidate
+    aria-labelledby="transaction-title"
+    class="flex flex-col gap-5 px-4 pt-5 pb-28 lg:px-6 lg:pb-10"
+    [formGroup]="form"
+    (submit)="submit($event)"
+  >
+    <div role="alert" class="empty:hidden">
+      @if (error(); as e) {
+        <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+      }
+    </div>
+
+    @if (!editId()) {
+      <div class="flex flex-col gap-2">
+        <p id="transaction-type-label" class="font-medium text-gray">Type d’opération</p>
+        <ui-choice-chips
+          idPrefix="type"
+          labelledBy="transaction-type-label"
+          [choices]="typeChoices"
+          [selected]="type()"
+          (selectedChange)="chooseType($event)"
+        />
+      </div>
+    }
+
+    <div class="flex flex-col gap-1">
+      <label for="transaction-amount" class="font-medium text-gray">Montant</label>
+      <div class="flex items-baseline gap-2 border-b-2 border-navy pb-1">
+        <input
+          id="transaction-amount"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          formControlName="amount"
+          placeholder="0"
+          class="w-full min-w-0 bg-transparent font-heading text-[34px] font-extrabold text-ink tabular-nums outline-offset-4"
+          [attr.aria-invalid]="fieldError('amount') ? 'true' : null"
+          [attr.aria-describedby]="fieldError('amount') ? 'transaction-amount-error' : null"
+        />
+        <span class="text-[17px] font-semibold text-gray">MRU</span>
+      </div>
+      @if (fieldError('amount'); as e) {
+        <p id="transaction-amount-error" class="text-[13.5px] text-error">{{ e }}</p>
+      }
+      @if (type() === 'EXPENSE') {
+        <p class="text-[13px] text-gray">
+          Toute dépense est validée par un administrateur avant d’entrer dans les soldes.
+        </p>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="transaction-date" class="font-medium text-gray">Date</label>
+      <input
+        id="transaction-date"
+        type="date"
+        formControlName="date"
+        [max]="maxDate"
+        class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3"
+        [attr.aria-invalid]="fieldError('date') ? 'true' : null"
+        [attr.aria-describedby]="fieldError('date') ? 'transaction-date-error' : null"
+      />
+      @if (fieldError('date'); as e) {
+        <p id="transaction-date-error" class="text-[13.5px] text-error">{{ e }}</p>
+      }
+    </div>
+
+    @if (accountChoices().length === 0) {
+      <p class="rounded-field bg-warning-bg p-3 text-warning">
+        Aucun compte actif. Créez d’abord un compte depuis la caisse (« Gérer »).
+      </p>
+    }
+
+    <div class="flex flex-col gap-2">
+      <p id="transaction-account-label" class="font-medium text-gray">
+        {{ type() === 'TRANSFER' ? 'Depuis' : 'Compte' }}
+      </p>
+      <ui-choice-chips
+        idPrefix="account"
+        labelledBy="transaction-account-label"
+        [choices]="accountChoices()"
+        [selected]="accountId()"
+        [invalid]="!!fieldError('accountId')"
+        [describedBy]="fieldError('accountId') ? 'transaction-account-error' : null"
+        (selectedChange)="chooseSource($event)"
+      />
+      @if (fieldError('accountId'); as e) {
+        <p id="transaction-account-error" class="text-[13.5px] text-error">{{ e }}</p>
+      }
+    </div>
+
+    @if (type() === 'TRANSFER') {
+      <div class="flex flex-col gap-2">
+        <p id="transaction-target-label" class="font-medium text-gray">Vers</p>
+        <ui-choice-chips
+          idPrefix="target"
+          labelledBy="transaction-target-label"
+          [choices]="targetChoices()"
+          [selected]="targetAccountId()"
+          [invalid]="!!fieldError('targetAccountId')"
+          [describedBy]="fieldError('targetAccountId') ? 'transaction-target-error' : null"
+          (selectedChange)="targetAccountId.set($event)"
+        />
+        @if (fieldError('targetAccountId'); as e) {
+          <p id="transaction-target-error" class="text-[13.5px] text-error">{{ e }}</p>
+        }
+      </div>
+    } @else {
+      <div class="flex flex-col gap-2">
+        <p id="transaction-category-label" class="font-medium text-gray">Catégorie</p>
+        <ui-choice-chips
+          idPrefix="category"
+          labelledBy="transaction-category-label"
+          [choices]="categoryChoices()"
+          [selected]="categoryId()"
+          [invalid]="!!fieldError('categoryId')"
+          [describedBy]="fieldError('categoryId') ? 'transaction-category-error' : null"
+          (selectedChange)="categoryId.set($event)"
+        />
+        @if (fieldError('categoryId'); as e) {
+          <p id="transaction-category-error" class="text-[13.5px] text-error">{{ e }}</p>
+        }
+      </div>
+    }
+
+    <div class="flex flex-col gap-1">
+      <label for="transaction-label" class="font-medium text-gray">
+        Libellé{{ type() === 'TRANSFER' ? ' (facultatif)' : '' }}
+      </label>
+      <input
+        id="transaction-label"
+        type="text"
+        maxlength="140"
+        formControlName="label"
+        class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3"
+        [attr.aria-invalid]="fieldError('label') ? 'true' : null"
+        [attr.aria-describedby]="fieldError('label') ? 'transaction-label-error' : null"
+      />
+      @if (fieldError('label'); as e) {
+        <p id="transaction-label-error" class="text-[13.5px] text-error">{{ e }}</p>
+      }
+    </div>
+
+    @if (type() !== 'TRANSFER') {
+      <div class="flex flex-col gap-1">
+        <label for="transaction-payee" class="font-medium text-gray">
+          {{ type() === 'EXPENSE' ? 'Payé à' : 'Donateur ou payeur (facultatif)' }}
+        </label>
+        <input
+          id="transaction-payee"
+          type="text"
+          maxlength="100"
+          formControlName="payee"
+          class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3"
+          [attr.aria-invalid]="fieldError('payee') ? 'true' : null"
+          [attr.aria-describedby]="fieldError('payee') ? 'transaction-payee-error' : null"
+        />
+        @if (fieldError('payee'); as e) {
+          <p id="transaction-payee-error" class="text-[13.5px] text-error">{{ e }}</p>
+        }
+      </div>
+    }
+
+    <!-- Justificatif (FR-004) -->
+    <div class="flex flex-col gap-2">
+      <p id="receipt-label" class="font-medium text-gray">
+        Justificatif
+        <span class="font-normal">{{
+          type() === 'EXPENSE' ? '(obligatoire)' : '(conseillé : capture du transfert)'
+        }}</span>
+      </p>
+      <input
+        #fileInput
+        id="receipt-file"
+        type="file"
+        accept="image/*,application/pdf"
+        capture="environment"
+        class="sr-only"
+        tabindex="-1"
+        aria-labelledby="receipt-label"
+        (change)="pickFile($event)"
+      />
+      @switch (receipt().kind) {
+        @case ('none') {
+          <button
+            id="receipt-add"
+            type="button"
+            class="flex min-h-14 items-center justify-center gap-2 rounded-card border-[1.5px] border-dashed border-field bg-white font-semibold text-navy"
+            [attr.aria-describedby]="fieldError('receiptId') ? 'receipt-error' : null"
+            (click)="fileInput.click()"
+          >
+            <ui-icon name="camera" [size]="20" /> Ajouter une photo ou un PDF
+          </button>
+        }
+        @case ('uploading') {
+          @if (receipt(); as r) {
+            @if (r.kind === 'uploading') {
+              <div
+                class="flex flex-col gap-2 rounded-card border border-line bg-white p-3"
+                role="status"
+              >
+                <span class="truncate">Envoi de {{ r.name }}… {{ r.percent }} %</span>
+                <progress
+                  class="w-full"
+                  max="100"
+                  [value]="r.percent"
+                  aria-label="Envoi du justificatif"
+                ></progress>
+              </div>
+            }
+          }
+        }
+        @case ('failed') {
+          @if (receipt(); as r) {
+            @if (r.kind === 'failed') {
+              <div class="flex flex-col gap-2 rounded-card border border-error/40 bg-error-bg p-3">
+                <p id="receipt-failure" role="alert" class="text-error">{{ r.message }}</p>
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    id="receipt-retry"
+                    type="button"
+                    class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
+                    (click)="retry()"
+                  >
+                    Réessayer
+                  </button>
+                  <button
+                    type="button"
+                    class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy"
+                    (click)="fileInput.click()"
+                  >
+                    Choisir un autre fichier
+                  </button>
+                </div>
+              </div>
+            }
+          }
+        }
+        @case ('done') {
+          @if (receipt(); as r) {
+            @if (r.kind === 'done') {
+              <div class="flex items-center gap-3 rounded-card border border-line bg-white p-3">
+                @if (r.preview) {
+                  <img
+                    [src]="r.preview"
+                    alt=""
+                    class="size-16 shrink-0 rounded-field object-cover"
+                  />
+                } @else {
+                  <span
+                    class="flex size-16 shrink-0 items-center justify-center rounded-field bg-blue-soft text-blue"
+                    aria-hidden="true"
+                  >
+                    <ui-icon name="paperclip" [size]="22" />
+                  </span>
+                }
+                <span class="flex min-w-0 grow flex-col">
+                  <span id="receipt-name" class="truncate font-medium">{{ r.name }}</span>
+                  <span class="text-[13px] text-gray">
+                    {{ r.receipt.contentType === 'application/pdf' ? 'PDF' : 'Photo' }} ·
+                    {{ receiptSize(r.receipt.size) }}
+                  </span>
+                </span>
+                <span class="flex shrink-0 flex-col">
+                  <button
+                    id="receipt-retake"
+                    type="button"
+                    class="min-h-11 px-2 font-medium text-blue"
+                    (click)="fileInput.click()"
+                  >
+                    Reprendre
+                  </button>
+                  <button
+                    id="receipt-remove"
+                    type="button"
+                    class="min-h-11 px-2 font-medium text-error"
+                    (click)="removeReceipt()"
+                  >
+                    Retirer
+                  </button>
+                </span>
+              </div>
+            }
+          }
+        }
+      }
+      @if (fieldError('receiptId'); as e) {
+        <p id="receipt-error" class="text-[13.5px] text-error">{{ e }}</p>
+      }
+    </div>
+
+    @if (warnings(); as list) {
+      <div
+        id="warnings"
+        role="alertdialog"
+        aria-labelledby="warnings-title"
+        aria-describedby="warnings-list"
+        class="flex flex-col gap-3 rounded-card border border-warning/40 bg-warning-bg p-4"
+      >
+        <p id="warnings-title" class="font-semibold text-warning">Vérifiez avant d’enregistrer</p>
+        <ul id="warnings-list" class="list-disc ps-5 text-ink">
+          @for (w of list; track w.code) {
+            <li>{{ w.message }}</li>
+          }
+        </ul>
+        <div class="flex flex-wrap gap-2">
+          <button
+            id="warnings-confirm"
+            type="button"
+            class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
+            (click)="submit(undefined, true)"
+          >
+            Enregistrer quand même
+          </button>
+          <button
+            type="button"
+            class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy"
+            (click)="cancelWarnings()"
+          >
+            Corriger
+          </button>
+        </div>
+      </div>
+    }
+
+    <button
+      id="transaction-submit"
+      type="submit"
+      class="min-h-13 rounded-card bg-gold px-4 text-[16px] font-bold text-navy"
+      [attr.aria-disabled]="busy() || receipt().kind === 'uploading' ? 'true' : null"
+    >
+      {{ busy() ? 'Enregistrement…' : button() }}
+    </button>
+  </form>
+}

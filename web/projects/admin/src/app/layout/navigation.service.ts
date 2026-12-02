@@ -20,7 +20,7 @@ const MORE: NavEntry = {
   label: 'Plus',
   route: '/more',
   icon: 'more',
-  roles: ['ADMIN', 'EDITOR'],
+  roles: ['ADMIN', 'EDITOR', 'TREASURER'],
   delivered: true,
   badge: null,
 };
@@ -89,12 +89,17 @@ export class NavigationService {
     })),
   );
 
-  /** Barre d'onglets : les entrées à onglet visibles (au plus quatre), puis « Plus ». */
+  /**
+   * Barre d'onglets : les entrées à onglet visibles (au plus quatre), puis « Plus ». Le trésorier a son propre jeu
+   * d'onglets (`treasurerTab`, SPEC 013).
+   */
   readonly tabs = computed<NavEntry[]>(() => {
+    const rank = (item: NavItem) =>
+      this.session.user()?.role === 'TREASURER' ? item.treasurerTab : item.tab;
     const items = this.visible()
       .flatMap((group) => group.items)
-      .filter((item) => item.tab !== undefined)
-      .sort((a, b) => (a.tab ?? 0) - (b.tab ?? 0))
+      .filter((item) => rank(item) !== undefined)
+      .sort((a, b) => (rank(a) ?? 0) - (rank(b) ?? 0))
       .slice(0, 4);
     return [...items.map((item) => this.entry(item)), MORE];
   });
