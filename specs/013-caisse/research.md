@@ -31,6 +31,7 @@ Entrées : `spec.md` (avec *Clarifications* du 2026-12-02), `docs/specs-input/01
 - **Décision** : `POST /api/admin/cashbook/receipts` (multipart) stocke le fichier et renvoie un `receiptId` non rattaché ; la création ou la modification d'une opération référence ce `receiptId`. Une dépense sans `receiptId` est refusée (« Joignez un justificatif »). Un justificatif non rattaché depuis plus de 24 h est supprimé par un passage nocturne.
 - **Pourquoi** : US3 scénario 3 (« Réessayer » sans perdre la saisie) : seul le fichier est renvoyé, le formulaire reste en mémoire ; et la règle « dépense sans justificatif refusée » reste vraie à la création. `plan-input` proposait `POST /operations/{id}/justificatif`, qui obligeait à créer d'abord une dépense sans pièce.
 - Lecture : `GET /api/admin/cashbook/receipts/{id}` (ADMIN, TREASURER), `Cache-Control: private, no-store`, `Content-Disposition: inline`, `X-Content-Type-Options: nosniff`.
+- **Complément après revue de sécurité** : un justificatif remplacé lors d'une correction n'est plus détaché « nu » (il aurait été purgé la nuit suivante) : il garde `replaced_from` et n'est jamais purgé ; seule la personne qui l'a envoyé peut le joindre ; garde SQL `cash_receipt_guard` (V013_1). Caddy limite le corps de `POST /receipts` à 17 Mo, comme les médias. Les métadonnées des PDF sont conservées (seules les photos sont réencodées).
 
 ## R-06 — Stockage privé et traitement des photos
 

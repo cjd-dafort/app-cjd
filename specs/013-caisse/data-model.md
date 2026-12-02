@@ -42,7 +42,10 @@ Une catégorie utilisée ne se supprime pas : seulement `active = false`. Donné
 | `content_type` | text | `image/jpeg` ou `application/pdf` |
 | `size` | bigint | ≤ 15 Mo |
 | `uploaded_by`, `uploaded_at` | | |
-| `transaction_id` | uuid null FK | rattachement ; non rattaché > 24 h → supprimé (fichier et ligne) |
+| `transaction_id` | uuid null FK | rattachement ; jamais rattaché depuis > 24 h → supprimé (fichier et ligne) |
+| `replaced_from` | uuid null FK `cash_transaction` | (V013_1) opération dont il a été retiré lors d'une correction : conservé, jamais purgé |
+
+Règles (revue de sécurité) : seul `uploaded_by` peut joindre un justificatif non rattaché ; en modification, le contrôle « dépense ⇒ justificatif » utilise le type **en base**, jamais celui envoyé. Déclencheur `cash_receipt_guard` (V013_1) : `DELETE` refusé dès que `transaction_id` ou `replaced_from` est renseigné ; changement de `transaction_id` refusé si l'opération liée est `VALIDATED` ou `CANCELLED`.
 
 ## `cash_transaction` — Opération
 
@@ -77,7 +80,7 @@ EXPENSE          : (création) → PENDING → VALIDATED → CANCELLED
 Contre-passation : (création par l'annulation) → VALIDATED (jamais annulable)
 ```
 
-- Valider / rejeter : rôle ADMIN, `decided_by ≠ created_by`.
+- Valider / rejeter : rôle ADMIN, `decided_by ≠ created_by` (le refus suit la règle du double contrôle, clarification du 2026-12-02).
 - Modifier : `PENDING` ou `REJECTED`, par son auteur seulement ; repasse `PENDING`.
 - Annuler : rôle ADMIN, statut `VALIDATED`, pas une contre-passation, motif obligatoire.
 
@@ -94,6 +97,8 @@ balance(compte) = opening_balance
           TRANSFER −1 sur account, +1 sur target_account ;
           inversé si reversal_of_id n'est pas nul.
 ```
+
+Solde total de l'écran Caisse : somme des soldes des comptes **actifs** (clarification du 2026-12-02) ; un compte désactivé garde son solde sur sa carte.
 
 Exercice d'une opération : `FiscalYear.of(transaction_date)` (1er septembre).
 

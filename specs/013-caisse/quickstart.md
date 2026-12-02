@@ -29,6 +29,9 @@ Deux comptes : un administrateur A, un trésorier T (inviter T depuis Réglages 
 | 13 | A annule la recette du point 3 avec un motif | Original « Annulée », contre-passation visible, solde revenu à l'avant | US7-1 |
 | 14 | Un éditeur ouvre `/admin/cash` ou appelle `/api/admin/cashbook/accounts` | Redirigé avec « accès refusé » ; API 403 | FR-008 |
 | 15 | Ouvrir `/api/admin/cashbook/receipts/{id}` sans session | 401 ; aucun fichier sous `/media/private/…` | US3-4, FR-007 |
+| 16 | A tente de rejeter une dépense qu'il a lui-même saisie | 403 « Une autre personne doit valider » | FR-005 (clarification) |
+| 17 | Désactiver un compte qui a un solde | Le solde total baisse de ce solde ; la carte du compte le garde | US1-3 (clarification) |
+| 18 | T corrige une dépense rejetée avec un nouveau justificatif, puis le passage nocturne tourne | L'ancien justificatif est conservé (`replaced_from`), jamais supprimé | R-05 (revue) |
 
 ## Tests automatisés
 
@@ -38,4 +41,4 @@ cd web && npm run build && npm test        # Vitest
 cd web && npm run e2e -- --grep caisse     # Playwright, 390 px et 1440 px
 ```
 
-Contrôles à surveiller : `CashBookAuthorizationTests` (401/403 sur toutes les routes), `CashBalancePropertyTests` (invariant de solde, SC-002), `CashImmutabilityTests` (UPDATE/DELETE SQL directs refusés, SC-004), `CashConcurrencyTests` (double validation → une seule).
+Contrôles à surveiller : `CashBookAuthorizationTests` (401/403 sur toutes les routes), `CashBalancePropertyTests` (invariant de solde, SC-002), `CashImmutabilityTests` (UPDATE/DELETE SQL directs refusés, SC-004), `CashConcurrencyTests` (double validation → une seule), `ReceiptTests` (justificatif conservé, envoyeur seul, type pris en base).

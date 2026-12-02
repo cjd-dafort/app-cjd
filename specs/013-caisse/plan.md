@@ -32,7 +32,7 @@ Nouveau module `cashbook` : comptes de trésorerie (espèces, Bankily, Masrvi, b
 | VII. Sécurité | Rôles au niveau URL (`CashBookAuthorizations`) + `@PreAuthorize` ; CSRF ; justificatifs privés, `no-store`, `nosniff` ; type réel vérifié par signature ; photos réencodées (EXIF/GPS retirés) |
 | IX. Testé | Chaque scénario d'acceptation → test ; 401/403 sur chaque route |
 | Code en anglais | OK : termes ajoutés au glossaire avant de coder |
-| Migrations immuables | OK : nouvelle `V013__cashbook.sql` ; `out-of-order` activé (R-13) |
+| Migrations immuables | OK : nouvelle `V013__cashbook.sql`, puis `V013_1__cash_receipt_retention.sql` pour les corrections de revue (V013 déjà commitée, non modifiée) ; `out-of-order` activé (R-13) |
 | Composants réutilisables | Montant MRU, pastille de statut et sélecteur à puces réutilisés sur plusieurs écrans → composants `ui` (`ui-amount`, `ui-status-pill`, `ui-choice-chips`) ; `ui-badge` existant vérifié d'abord |
 
 Re-vérification après la phase 1 : aucune violation non justifiée (voir *Complexity Tracking*).
@@ -42,6 +42,7 @@ Re-vérification après la phase 1 : aucune violation non justifiée (voir *Comp
 - `plan-input.md` écrit les identifiants en français (`caisse`, `compte_tresorerie`, `/valider`, `TRESORIER`) : ADR-0008 l'emporte (R-01).
 - Justificatif envoyé **avant** l'opération (`POST /receipts`), et non `POST /operations/{id}/justificatif` (R-05).
 - `SecurityFilterChain` : pas de modification de `common.SecurityConfig`, une `SecurityCustomization` du module (motif déjà utilisé partout).
+- Revues (2026-12-02) : corrections intégrées sans changer le périmètre : justificatif conservé quand il est remplacé et joint seulement par son envoyeur (V013_1, R-05), « Cotisation » non modifiable par l'API, limite Caddy de 17 Mo sur `/api/admin/cashbook/receipts`. Clarifications : refus par un administrateur autre que l'auteur ; solde total = comptes actifs.
 - L'interface publique « enregistrer une recette de cotisation » pour la SPEC 014 n'est pas créée ici (pas d'exigence en 013) ; la catégorie système `DUE` est prête.
 
 ## Project Structure

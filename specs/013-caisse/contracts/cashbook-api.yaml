@@ -36,7 +36,7 @@ paths:
       summary: Supprimer un compte sans opération
       responses:
         '204': { description: Supprimé }
-        '409': { description: « Ce compte a des opérations : désactivez-le plutôt. » }
+        '409': { description: "« Ce compte a des opérations : désactivez-le plutôt. »" }
   /categories:
     get:
       summary: Catégories (actives et inactives)
@@ -54,11 +54,12 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CategoryPatch' } } } }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Category' } } } }
+        '409': { description: « Cotisation » (catégorie système DUE) ne se modifie pas ici }
     delete:
       summary: Supprimer une catégorie jamais utilisée (ADMIN seulement)
       responses:
         '204': { description: Supprimée }
-        '409': { description: « Catégorie utilisée : désactivez-la plutôt. » }
+        '409': { description: "« Catégorie utilisée : désactivez-la plutôt. »" }
   /receipts:
     post:
       summary: Envoyer un justificatif (photo ou PDF, 15 Mo) ; renvoie un identifiant à rattacher à une opération
@@ -136,6 +137,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Reason' } } } }
       responses:
         '200': { description: Rejetée, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionDetail' } } } }
+        '403': { description: Trésorier, ou « Une autre personne doit valider » (l'auteur ne rejette pas sa dépense) }
         '409': { description: Déjà traitée }
   /transactions/{id}/cancel:
     post:
@@ -225,7 +227,7 @@ components:
         categoryId: { type: [string, 'null'], format: uuid }
         label: { type: string, maxLength: 140 }
         payee: { type: [string, 'null'], maxLength: 100 }
-        receiptId: { type: [string, 'null'], format: uuid, description: Obligatoire pour une dépense }
+        receiptId: { type: [string, 'null'], format: uuid, description: "Obligatoire pour une dépense ; envoyé par la personne qui saisit (sinon 400 « Justificatif introuvable »). En modification, le type pris en compte est celui en base." }
         confirmedWarnings: { type: array, items: { $ref: '#/components/schemas/Warning' } }
         version: { type: integer, description: Pour PUT }
     TransactionSummary:
