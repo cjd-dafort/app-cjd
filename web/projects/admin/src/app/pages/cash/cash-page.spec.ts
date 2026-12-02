@@ -7,7 +7,15 @@ import { SessionService } from '../../auth/session.service';
 import { verifyAccessibility } from '../../testing/axe';
 import { CashPage, periodRange } from './cash-page';
 import { AccountList, TransactionPage } from './cash.models';
-import { CATEGORIES, overview, page, stubMatchMedia, wait } from './cash.testing';
+import { CATEGORIES, overview, page, wait } from './cash.testing';
+
+function stubMatchMedia(matches: boolean): void {
+  vi.stubGlobal('matchMedia', () => ({
+    matches,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
 
 describe('CashPage (caisse)', () => {
   let http: HttpTestingController;

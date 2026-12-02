@@ -64,7 +64,11 @@ export function addressUnique(): string {
 }
 
 /** Crée un compte actif directement en base (comme l'amorçage du premier administrateur, docs/exploitation.md). */
-export function createAccount(email: string, role: 'ADMIN' | 'EDITOR', name: string): void {
+export function createAccount(
+  email: string,
+  role: 'ADMIN' | 'EDITOR' | 'TREASURER',
+  name: string,
+): void {
   sql(
     `insert into users (id, email, name, role, status, created_at, updated_at)
      values (uuidv7(), '${email}', '${name.replace(/'/g, "''")}', '${role}', 'ACTIVE', now(), now());`,
@@ -194,6 +198,22 @@ export function resetFindings(): void {
        updated_by = null, updated_at = null, published_by = null, published_at = null where id = 1;`);
 }
 
+/**
+ * Caisse (SPEC 013) : les opérations ne se suppriment jamais, même en base de développement. Les comptes de caisse
+ * « E2E … » sont seulement désactivés : ils ne comptent plus dans le total.
+ */
+export function resetCash(): void {
+  sql(`update cash_account set active = false where name like 'E2E %';`);
+}
+
+/** Utilisateurs `e2e-*` cités par la caisse : gardés (désactivés) car une écriture comptable ne perd pas son auteur. */
+const CASH_AUTHORS = `select id from (
+  select created_by from cash_account union select updated_by from cash_account
+  union select created_by from cash_category union select updated_by from cash_category
+  union select created_by from cash_transaction union select updated_by from cash_transaction
+  union select decided_by from cash_transaction union select cancelled_by from cash_transaction
+  union select uploaded_by from cash_receipt) authors(id) where id is not null`;
+
 /** Supprime les comptes `e2e-*` et tout ce qui s'y rattache (sessions, journal, jetons). */
 export function cleanAccounts(): void {
   sql(`
@@ -223,8 +243,11 @@ export function cleanAccounts(): void {
     delete from media where uploaded_by in (select id from users where email like 'e2e-%')
       or updated_by in (select id from users where email like 'e2e-%');
     delete from spring_session where principal_name in (select id::text from users where email like 'e2e-%');
-    delete from audit_log where user_id in (select id from users where email like 'e2e-%');
-    delete from users where email like 'e2e-%';
+    update users set status = 'DISABLED'
+      where email like 'e2e-%' and id in (${CASH_AUTHORS});
+    delete from audit_log where user_id in (select id from users where email like 'e2e-%')
+      and user_id not in (${CASH_AUTHORS});
+    delete from users where email like 'e2e-%' and id not in (${CASH_AUTHORS});
   `);
 }
 
@@ -328,10 +351,15 @@ export async function expectNoHorizontalScroll(page: Page, label: string): Promi
 export async function signIn(
   page: Page,
   request: APIRequestContext,
-  role: 'ADMIN' | 'EDITOR',
+  role: 'ADMIN' | 'EDITOR' | 'TREASURER',
 ): Promise<void> {
   const email = addressUnique();
-  createAccount(email, role, role === 'ADMIN' ? 'Administrateur de test' : 'Éditeur de test');
+  const names = {
+    ADMIN: 'Administrateur de test',
+    EDITOR: 'Éditeur de test',
+    TREASURER: 'Trésorier de test',
+  };
+  createAccount(email, role, names[role]);
   await page.context().setExtraHTTPHeaders({ 'X-Forwarded-For': ipFake() });
   await page.goto('/admin/login');
   await page.getByLabel('Adresse e-mail').fill(email);

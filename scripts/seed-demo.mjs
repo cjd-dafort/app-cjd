@@ -189,6 +189,34 @@ async function messages() {
   log('messages de test :', d.messages.length);
 }
 
+/**
+ * Caisse (SPEC 013) : deux comptes et quelques opérations visiblement fictives (« [DÉMO] »). Rejouable : rien n'est
+ * ajouté si les comptes de démonstration existent déjà (une opération ne se supprime jamais).
+ */
+async function cashbook() {
+  const overview = await api.get('/api/admin/cashbook/accounts');
+  if (overview.accounts.some((a) => a.name.startsWith('[DÉMO]'))) return log('caisse de démonstration déjà présente');
+  const cash = await api.post('/api/admin/cashbook/accounts', { name: '[DÉMO] Espèces', type: 'CASH', openingBalance: 10000 });
+  const mobile = await api.post('/api/admin/cashbook/accounts', { name: '[DÉMO] Bankily', type: 'BANKILY', openingBalance: 0 });
+  const categories = await api.get('/api/admin/cashbook/categories');
+  const pick = (direction) => categories.find((c) => c.direction === direction && c.selectable).id;
+  const today = new Date().toISOString().slice(0, 10);
+  const base = { date: today, confirmedWarnings: ['DUPLICATE', 'NEGATIVE_BALANCE'] };
+  await api.post('/api/admin/cashbook/transactions', {
+    ...base, type: 'INCOME', amount: 2500, accountId: mobile.id, categoryId: pick('INCOME'), label: '[DÉMO] Don fictif',
+  });
+  await api.post('/api/admin/cashbook/transactions', {
+    ...base, type: 'TRANSFER', amount: 1000, accountId: mobile.id, targetAccountId: cash.id, label: '[DÉMO] Retrait fictif',
+  });
+  // Dépense avec justificatif : saisie par l'administrateur de démonstration, elle attend un autre administrateur.
+  const receipt = await api.upload('/api/admin/cashbook/receipts', file(d.logo));
+  await api.post('/api/admin/cashbook/transactions', {
+    ...base, type: 'EXPENSE', amount: 1500, accountId: cash.id, categoryId: pick('EXPENSE'),
+    label: '[DÉMO] Fournitures fictives', payee: '[DÉMO] Fournisseur fictif', receiptId: receipt.id,
+  });
+  log('caisse : 2 comptes, 3 opérations');
+}
+
 console.log(`Chargement des données de démonstration → ${apiUrl} (connexion : ${email})`);
 try {
   await signIn(api, { email, mailpit, password: process.env.CJD_SEED_PASSWORD });
@@ -202,6 +230,7 @@ try {
   await partners();
   await audiences();
   await messages();
+  await cashbook();
   console.log('Terminé. Restent à confirmer : numéros Bankily et Masrvi, bénéficiaire, e-mail de réception des messages.');
 } catch (e) {
   console.error(e instanceof ApiError ? e.message : e);

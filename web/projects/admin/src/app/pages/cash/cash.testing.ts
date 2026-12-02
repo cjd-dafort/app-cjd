@@ -157,11 +157,3 @@ export async function wait(fixture: ComponentFixture<unknown>): Promise<void> {
     await fixture.whenStable();
   }
 }
-
-export function stubMatchMedia(matches: boolean): void {
-  vi.stubGlobal('matchMedia', () => ({
-    matches,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }));
-}
