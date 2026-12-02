@@ -16,6 +16,18 @@ Une planche mobile (390 px, `BO-Mobile-*`) ET une planche desktop (1440 px, `BO-
 
 Module Finances : le trésorier tient la caisse du club (espèces, mobile money, banque) avec un justificatif pour chaque dépense ; l'administrateur valide. La caisse sert au bureau même avant la mise en ligne du site. C'est une comptabilité de **trésorerie**, pas une comptabilité en partie double.
 
+## Clarifications
+
+### Session 2026-12-02
+
+Questions tranchées par l'agent (option recommandée, conforme à la spec fonctionnelle, à ADR-0007 et au code livré) ; le bureau peut les revoir.
+
+- Q: Une recette ou un transfert doit-il être validé par un administrateur avant de compter dans le solde ? → A: Non. Seules les dépenses passent par « À valider » ; une recette ou un transfert est « Validé » dès son enregistrement, donc immuable aussitôt.
+- Q: Qui peut annuler (contre-passer) une opération validée ? → A: L'administrateur seulement, avec un motif obligatoire ; le trésorier voit l'annulation et son motif.
+- Q: L'exercice suit-il l'année scolaire ou l'année civile ? → A: L'année scolaire, bascule au 1er septembre (même règle que les actions, SPEC 006) ; l'exercice d'une opération se déduit de sa date.
+- Q: Quelles catégories existent au démarrage ? → A: Recettes : « Don », « Cotisation », « Subvention », « Autre » (liste de l'US2) ; dépenses : « Autre » seulement, les autres sont créées par l'administrateur (liste du trésorier `[À CONFIRMER]`). « Cotisation » est réservée aux paiements de membres (SPEC 014) et n'est pas proposée à la saisie.
+- Q: Le solde d'ouverture d'un compte peut-il être modifié ? → A: Oui tant que le compte n'a aucune opération ; ensuite il est figé.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Tenir les comptes de trésorerie (Priority: P1)
@@ -143,6 +155,9 @@ Une recette de 2 000 MRU a été validée par erreur. J'annule l'opération : le
 - Deux personnes valident la même dépense en même temps : une seule validation est prise en compte, l'autre voit « Déjà traitée ».
 - Compte désactivé : plus aucune saisie possible dessus.
 - Une catégorie déjà utilisée ne peut pas être supprimée, seulement désactivée.
+- Validation d'une dépense qui rend le solde du compte négatif : même avertissement que pour un transfert, validation possible après confirmation.
+- Dépense « Rejetée » : elle n'est jamais supprimée ; son auteur peut la corriger (elle repasse « À valider ») ou la laisser rejetée.
+- Opération datée d'un exercice passé : acceptée (rattrapage), rattachée à l'exercice de sa date.
 
 ## Requirements *(mandatory)*
 
@@ -156,11 +171,14 @@ Une recette de 2 000 MRU a été validée par erreur. J'annule l'opération : le
 - **FR-006**: Une opération validée DOIT être immuable : ni modification ni suppression. Toute correction DOIT passer par une contre-passation liée à l'originale et motivée (ADR-0007).
 - **FR-007**: Les justificatifs DOIVENT être stockés dans l'espace privé (SPEC 003) et lus uniquement par un administrateur ou un trésorier.
 - **FR-008**: L'accès à la caisse DOIT être réservé aux rôles Administrateur et Trésorier ; un Éditeur reçoit 403 sur toutes les routes de la caisse.
-- **FR-009**: Le système DOIT gérer une liste de catégories de recettes et de dépenses, modifiable par l'administrateur. Liste initiale : repère `[À CONFIRMER]` (à fournir par le trésorier).
+- **FR-009**: Le système DOIT gérer une liste de catégories de recettes et de dépenses, modifiable par l'administrateur. Liste initiale : voir *Clarifications* ; catégories de dépenses du club `[À CONFIRMER]` (à fournir par le trésorier).
 - **FR-010**: Le journal de caisse DOIT permettre les filtres période, compte, catégorie, type, statut, et l'export CSV.
 - **FR-011**: Chaque création, validation, rejet, annulation, transfert et export DOIT être inscrit au journal d'activité (qui, quoi, quand, montant), sans le contenu des justificatifs.
 - **FR-012**: Cette spec DOIT introduire le rôle **Trésorier** dans l'application (évolution de la SPEC 001 déjà livrée : migration, droits, invitation, garde de route).
 - **FR-013**: Aucune donnée de la caisse NE DOIT être exposée par `/api/public/**` ; la publication de bilans agrégés relève de la SPEC 015.
+- **FR-014**: Une recette ou un transfert DOIT être « Validé » dès son enregistrement ; seule une dépense passe par « À valider ».
+- **FR-015**: Seul un administrateur DOIT pouvoir annuler une opération validée ; le motif est obligatoire.
+- **FR-016**: Le solde d'ouverture d'un compte NE DOIT être modifiable que tant que le compte n'a aucune opération.
 
 ### Key Entities
 
@@ -183,7 +201,7 @@ Une recette de 2 000 MRU a été validée par erreur. J'annule l'opération : le
 - **Validation (hypothèse)** : toute dépense est validée, sans seuil en MRU.
 - **Double validation (hypothèse)** : un administrateur ne valide pas ses propres saisies ; s'il est le seul administrateur actif, la dépense reste « À valider » jusqu'à l'arrivée d'un second administrateur.
 - **Solde négatif (hypothèse)** : avertir, sans bloquer, après confirmation.
-- **Exercice (hypothèse)** : année scolaire, date de bascule alignée sur la SPEC 006 ; à confirmer par le bureau.
+- **Exercice** : année scolaire, bascule au 1er septembre (comme la SPEC 006) ; voir *Clarifications*.
 - **Dons Bankily et Masrvi (hypothèse)** : saisis à la main en V1, sans import de relevé.
 - **Doublons** : signalés par un avertissement, sans blocage.
 - Les montants sont en MRU uniquement.
