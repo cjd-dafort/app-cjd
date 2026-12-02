@@ -1,54 +1,95 @@
 # Implementation Plan: Caisse : comptes et opérations
 
-**Branch**: `013-caisse` | **Date**: 2026-11-01 | **Spec**: `specs/013-caisse/spec.md`
+**Branch**: `013-caisse` | **Date**: 2026-12-02 | **Spec**: `specs/013-caisse/spec.md`
+**Input**: spec (avec *Clarifications* du 2026-12-02) + §2 de la spec technique + `docs/specs-input/013-caisse/plan-input.md` + ADR-0007
 
 ## Summary
 
-Un module `caisse` tient les comptes de trésorerie, les recettes, dépenses et transferts en entiers MRU. Les dépenses ne diminuent le solde qu'après validation par un administrateur. Les opérations validées sont immuables ; toute correction passe par une contre-passation. Le rôle Trésorier est introduit.
+Nouveau module `cashbook` : comptes de trésorerie (espèces, Bankily, Masrvi, banque), recettes, dépenses et transferts en entiers MRU. Une dépense exige un justificatif privé et la validation d'un administrateur autre que son auteur ; recettes et transferts comptent dès leur enregistrement. Le solde est toujours calculé ; une opération validée est immuable (contrôle Java + déclencheur SQL) et se corrige par contre-passation. Le rôle Trésorier est introduit. Écrans `/cash` du backoffice (aperçu, saisie mobile avec photo, validation, journal filtrable et export CSV), mobile et desktop.
 
 ## Technical Context
 
-**Language/Version**: Java 25, Spring Boot 4.1 ; TypeScript, Angular 22
-
-**Primary Dependencies**: Spring Data JPA, Flyway, Spring Modulith ; aucune bibliothèque d'export (CSV écrit en flux)
-
-**Storage**: PostgreSQL (`compte_tresorerie`, `categorie_operation`, `operation`, `justificatif`) ; justificatifs dans `prive/justificatifs/` (SPEC 003)
-
-**Testing**: JUnit et Testcontainers (invariants de solde, immuabilité, rôles), tests de propriétés pour le solde, Playwright (saisie mobile 390 px puis validation)
-
-**Target Platform**: backoffice mobile et desktop
-
-**Project Type**: web (monorepo `api/` et `web/`)
-
-**Performance Goals**: saisie d'une dépense avec photo en moins de 2 minutes (SC-001)
-
-**Constraints**: montants en `BIGINT` MRU, jamais de `double` ; aucune donnée caisse dans `/api/public/**` (FR-013) ; justificatifs jamais servis par Caddy
-
-**Scale/Scope**: quelques milliers d'opérations par an
+**Language/Version**: Java 25, Spring Boot 4.1 ; TypeScript, Angular 22 (`admin`, `ui`)
+**Primary Dependencies**: Spring Data JPA, Flyway, Spring Modulith, Spring Security (existants). **Aucune dépendance nouvelle** (CSV écrit à la main, R-10).
+**Storage**: PostgreSQL : `cash_account`, `cash_category`, `cash_transaction`, `cash_receipt` (`V013__cashbook.sql`) ; justificatifs sous `private/receipts/` via la nouvelle interface `media.api.PrivateDocuments` (R-06)
+**Testing**: JUnit 5 + Testcontainers (règles, rôles, immuabilité SQL, concurrence, invariant de solde sur jeux aléatoires) ; Vitest (composants, services) ; Playwright mobile 390 px ET desktop 1440 px
+**Target Platform**: backoffice PWA, téléphone et ordinateur
+**Project Type**: web (monorepo `api/` + `web/`)
+**Performance Goals**: saisie d'une dépense avec photo en moins de 2 minutes au téléphone (SC-001) ; photo réduite côté API, pas de compression côté navigateur
+**Constraints**: entiers MRU (`long`, jamais `double`) ; rien sous `/api/public/**` (FR-013) ; justificatifs jamais servis par Caddy ni par `/media/` ; code en anglais (ADR-0008)
+**Scale/Scope**: quelques dizaines d'opérations par mois
 
 ## Constitution Check
 
-- Maquettes « BO Caisse », « Nouvelle opération » et « Validation » : mobile et desktop livrés ensemble.
-- Rôles : nouvelle migration sur `utilisateur` (valeur `TRESORIER`) ; API seule autorité, garde Angular en complément.
-- Migrations : une migration dédiée à ce module.
-- Aucune dépendance nouvelle (export CSV et impression sans bibliothèque).
+| Principe | Statut |
+|---|---|
+| Spec d'abord | OK : FR-001 à FR-016. Éléments de maquette hors spec écartés (seuil, clôture, contrôle des espèces, frais de transfert, don anonyme) : décision du 2026-12-02 |
+| II. Mobile et desktop à égalité | OK avec réserve : planches BO-Mobile-Caisse, BO-PC-Caisse, BO-Mobile-Operation, BO-Mobile-Validation lues **dans la copie de secours** (artifact distant illisible, R-14) ; formats desktop de la saisie et de la validation dérivés de BO-PC-Caisse ; E2E dans les deux formats |
+| I. Bilingue | Sans objet pour le backoffice (français) ; catégories en paires `name_fr` / `name_ar` pour la SPEC 015 |
+| IV. Accessible | Champs étiquetés, zones tactiles ≥ 44 px, `role="radiogroup"` pour type et compte, focus sur la première erreur, axe sur les composants `ui` |
+| V. Rien d'inventé | Catégories de dépenses du club `[À CONFIRMER]` ; aucune opération ni compte insérés par migration ; numéros Bankily/Masrvi lus dans les paramètres |
+| VI. Tracé | Chaque action financière publie `ActivityPerformed` (FR-011) ; historique par opération |
+| VII. Sécurité | Rôles au niveau URL (`CashBookAuthorizations`) + `@PreAuthorize` ; CSRF ; justificatifs privés, `no-store`, `nosniff` ; type réel vérifié par signature ; photos réencodées (EXIF/GPS retirés) |
+| IX. Testé | Chaque scénario d'acceptation → test ; 401/403 sur chaque route |
+| Code en anglais | OK : termes ajoutés au glossaire avant de coder |
+| Migrations immuables | OK : nouvelle `V013__cashbook.sql` ; `out-of-order` activé (R-13) |
+| Composants réutilisables | Montant MRU, pastille de statut et sélecteur à puces réutilisés sur plusieurs écrans → composants `ui` (`ui-amount`, `ui-status-pill`, `ui-choice-chips`) ; `ui-badge` existant vérifié d'abord |
+
+Re-vérification après la phase 1 : aucune violation non justifiée (voir *Complexity Tracking*).
+
+## Écarts tranchés
+
+- `plan-input.md` écrit les identifiants en français (`caisse`, `compte_tresorerie`, `/valider`, `TRESORIER`) : ADR-0008 l'emporte (R-01).
+- Justificatif envoyé **avant** l'opération (`POST /receipts`), et non `POST /operations/{id}/justificatif` (R-05).
+- `SecurityFilterChain` : pas de modification de `common.SecurityConfig`, une `SecurityCustomization` du module (motif déjà utilisé partout).
+- L'interface publique « enregistrer une recette de cotisation » pour la SPEC 014 n'est pas créée ici (pas d'exigence en 013) ; la catégorie système `DUE` est prête.
 
 ## Project Structure
 
+### Documentation
+
 ```text
-api/src/main/java/mr/cjd/site/caisse/
-├── api/                 # interface publique : enregistrer une recette « cotisation » (SPEC 014)
-└── internal/            # comptes, opérations, validation, contre-passation, export CSV
-api/src/main/resources/db/migration/V0NN__caisse.sql          # tables et déclencheur d'immuabilité
-api/src/main/resources/db/migration/V0NN__role_tresorier.sql  # valeur TRESORIER
-web/projects/admin/src/app/pages/caisse/                       # comptes, journal, saisie, validation
-web/projects/admin/src/app/guards/                             # garde de rôle étendue au Trésorier
+specs/013-caisse/
+├── spec.md  plan.md  research.md  data-model.md  quickstart.md
+├── contracts/cashbook-api.yaml
+├── checklists/requirements.md
+└── tasks.md
 ```
 
-**Structure Decision** : un module `caisse` avec une interface publique, consommé par `membres` (SPEC 014) et `rapports` (SPEC 015).
+### Source Code
+
+```text
+api/src/main/java/mr/cjd/site/
+├── cashbook/
+│   ├── package-info.java                     # module Modulith ; dépend de auth::api, settings::api, media::api, common
+│   ├── domain/  CashAccount, AccountType, CashCategory, CategoryDirection, CashTransaction, TransactionType,
+│   │            TransactionStatus, CashReceipt, FiscalYear, Warning, CashBookService, TransactionRules, Balances
+│   ├── infra/   *Repository, TransactionQueries (journal, soldes), CashBookAuthorizations, ReceiptCleanup (@Scheduled)
+│   └── web/     AccountController, CategoryController, ReceiptController, TransactionController, dto/*
+├── media/api/PrivateDocuments.java, StoredDocument.java   # + implémentation dans media/infra
+├── settings/api/SettingsApi.java                         # + donationNumber(type)
+├── auth/domain/Role.java                                 # + TREASURER
+└── common/CsvWriter.java                                 # extrait de MessageCsvWriter
+api/src/main/resources/db/migration/V013__cashbook.sql
+api/src/main/resources/application.yml                    # spring.flyway.out-of-order: true
+api/src/test/java/mr/cjd/site/cashbook/                   # Authorization, Account, Transaction, Validation, Transfer,
+                                                          # Journal/Export, Cancel, Immutability, BalanceProperty, Concurrency, Receipt
+web/projects/admin/src/app/
+├── auth/auth.models.ts, role.guard.ts                    # TREASURER
+├── layout/navigation.ts                                  # entrée « Caisse » livrée, rôles ADMIN + TREASURER
+├── pages/settings/users/                                 # inviter / changer le rôle « Trésorier »
+└── pages/cash/  cash-page (aperçu + journal), transaction-form, transaction-detail (détail + validation),
+                 validation-queue, accounts-dialog, categories-dialog, cash.service, cash.models
+web/projects/ui/src/lib/  amount/, status-pill/, choice-chips/   # + public-api.ts
+web/e2e/cash.spec.ts                                      # mobile 390 px et desktop 1440 px
+```
+
+**Structure Decision** : un module `cashbook` isolé, consommé plus tard par `members` (SPEC 014) et `reports` (SPEC 015). Le traitement des justificatifs reste dans `media` (une seule implémentation de la vérification des fichiers et de l'EXIF).
 
 ## Complexity Tracking
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
-| Déclencheur SQL en plus du contrôle Java | Garantir l'immuabilité même par accès direct à la base | Un contrôle Java seul ne protège pas contre une requête directe (SC-004) |
+| Déclencheur SQL en plus du contrôle Java | Immuabilité même par accès direct à la base (SC-004, ADR-0007) | Un contrôle Java seul ne protège pas d'une requête SQL directe |
+| `spring.flyway.out-of-order: true` | V013 livrée avant V011 (ordre des specs) | Renuméroter casserait la convention « une migration par spec » |
+| Nouvelle interface `media.api.PrivateDocuments` | Réutiliser la vérification de type et le traitement EXIF de la SPEC 003 sans importer les internes de `media` | Recopier `FileCheck`/`OrientationExif` dans `cashbook` dupliquerait du code sensible |

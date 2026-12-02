@@ -1,0 +1,41 @@
+# Quickstart : vérifier la caisse (SPEC 013)
+
+## Prérequis
+
+```bash
+docker compose -f infra/compose.dev.yml up -d      # PostgreSQL, Mailpit
+cd api && ./mvnw spring-boot:run                   # applique V013__cashbook.sql
+cd web && npm run start:admin                      # http://localhost:4300/admin/
+```
+
+Deux comptes : un administrateur A, un trésorier T (inviter T depuis Réglages › Utilisateurs avec le rôle « Trésorier »), et un second administrateur B pour valider les saisies de A.
+
+## Parcours à vérifier
+
+| # | Action | Résultat attendu | Réf. |
+|---|---|---|---|
+| 1 | T crée le compte « Espèces » (type espèces, solde d'ouverture 5 000) | La Caisse affiche 5 000 MRU sur Espèces et au total | US1 |
+| 2 | T crée le compte Bankily | Le numéro Bankily des paramètres est rappelé (ou rien s'il est au repère) | US1-2 |
+| 3 | T enregistre une recette « Don » de 2 000 sur Bankily | Solde Bankily +2 000, statut « Validée » | US2, FR-014 |
+| 4 | T saisit 12,5 / 0 / −3 ou une date de demain | Refus avec le message de la spec | US2-2, US2-3 |
+| 5 | T, au téléphone (390 px), photographie un reçu et enregistre une dépense de 1 500 | « À valider », solde inchangé | US3, SC-001 |
+| 6 | Couper le réseau pendant l'envoi de la photo | « Réessayer » apparaît, le formulaire reste rempli | US3-3 |
+| 7 | T ouvre « Validation » | Liste visible, aucun bouton de décision ; `POST …/validate` → 403 | US4-5 |
+| 8 | A valide la dépense | « Validée », solde −1 500, nom et date enregistrés | US4-2 |
+| 9 | A saisit une dépense puis tente de la valider | « Une autre personne doit valider » ; B peut la valider | US4-4 |
+| 10 | A rejette une dépense sans motif, puis avec motif | Refus sans motif ; ensuite « Rejetée », motif visible par T ; T la corrige → « À valider » | US4-3, US7-3 |
+| 11 | T transfère 10 000 d'Espèces vers Banque alors qu'Espèces a 5 000 | Avertissement solde négatif, enregistrement après confirmation ; total inchangé | US5 |
+| 12 | Journal : filtrer sur Bankily et le mois, exporter | Le CSV contient les lignes affichées ; l'export figure au journal d'activité | US6, FR-011 |
+| 13 | A annule la recette du point 3 avec un motif | Original « Annulée », contre-passation visible, solde revenu à l'avant | US7-1 |
+| 14 | Un éditeur ouvre `/admin/cash` ou appelle `/api/admin/cashbook/accounts` | Redirigé avec « accès refusé » ; API 403 | FR-008 |
+| 15 | Ouvrir `/api/admin/cashbook/receipts/{id}` sans session | 401 ; aucun fichier sous `/media/private/…` | US3-4, FR-007 |
+
+## Tests automatisés
+
+```bash
+cd api && ./mvnw verify                    # JUnit + Testcontainers + Modulith (dont CashBook*Tests)
+cd web && npm run build && npm test        # Vitest
+cd web && npm run e2e -- --grep caisse     # Playwright, 390 px et 1440 px
+```
+
+Contrôles à surveiller : `CashBookAuthorizationTests` (401/403 sur toutes les routes), `CashBalancePropertyTests` (invariant de solde, SC-002), `CashImmutabilityTests` (UPDATE/DELETE SQL directs refusés, SC-004), `CashConcurrencyTests` (double validation → une seule).

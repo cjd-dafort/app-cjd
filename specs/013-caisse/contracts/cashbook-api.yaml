@@ -1,0 +1,305 @@
+openapi: 3.1.0
+info:
+  title: API de la caisse (SPEC 013)
+  version: 1.0.0
+  description: |
+    Toutes les routes exigent une session (401 sinon) et le rôle ADMIN ou TREASURER (403 pour un éditeur).
+    Les routes marquées « ADMIN seulement » répondent 403 à un trésorier.
+    Les requêtes qui modifient l'état exigent l'en-tête X-XSRF-TOKEN (ADR-0002).
+    Erreurs : ProblemDetail (RFC 9457), libellés en français, `errors[]` par champ.
+servers:
+  - url: /api/admin/cashbook
+paths:
+  /accounts:
+    get:
+      summary: Comptes avec leur solde, et total
+      parameters:
+        - { name: includeInactive, in: query, schema: { type: boolean, default: true } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AccountList' } } } }
+    post:
+      summary: Créer un compte
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AccountInput' } } } }
+      responses:
+        '201': { description: Créé, content: { application/json: { schema: { $ref: '#/components/schemas/Account' } } } }
+        '400': { description: Champ invalide }
+        '409': { description: Nom déjà utilisé }
+  /accounts/{id}:
+    parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+    patch:
+      summary: Renommer, (dés)activer, changer le solde d'ouverture (seulement sans opération)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AccountPatch' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Account' } } } }
+        '409': { description: Solde d'ouverture figé (le compte a des opérations) ou conflit de version }
+    delete:
+      summary: Supprimer un compte sans opération
+      responses:
+        '204': { description: Supprimé }
+        '409': { description: « Ce compte a des opérations : désactivez-le plutôt. » }
+  /categories:
+    get:
+      summary: Catégories (actives et inactives)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Category' } } } } }
+    post:
+      summary: Créer une catégorie (ADMIN seulement)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CategoryInput' } } } }
+      responses:
+        '201': { description: Créée, content: { application/json: { schema: { $ref: '#/components/schemas/Category' } } } }
+  /categories/{id}:
+    parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+    patch:
+      summary: Renommer ou (dés)activer (ADMIN seulement)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CategoryPatch' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Category' } } } }
+    delete:
+      summary: Supprimer une catégorie jamais utilisée (ADMIN seulement)
+      responses:
+        '204': { description: Supprimée }
+        '409': { description: « Catégorie utilisée : désactivez-la plutôt. » }
+  /receipts:
+    post:
+      summary: Envoyer un justificatif (photo ou PDF, 15 Mo) ; renvoie un identifiant à rattacher à une opération
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
+      responses:
+        '201': { description: Stocké, content: { application/json: { schema: { $ref: '#/components/schemas/Receipt' } } } }
+        '413': { description: Plus de 15 Mo }
+        '415': { description: Format refusé (ni JPEG, PNG, WebP ni PDF) }
+  /receipts/{id}:
+    get:
+      summary: Lire un justificatif (Cache-Control private, no-store ; inline ; nosniff)
+      parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: Le fichier, content: { image/jpeg: {}, application/pdf: {} } }
+        '404': { description: Inconnu }
+  /transactions:
+    get:
+      summary: Journal, du plus récent au plus ancien, filtré et paginé
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: accountId, in: query, schema: { type: string, format: uuid } }
+        - { name: categoryId, in: query, schema: { type: string, format: uuid } }
+        - { name: type, in: query, schema: { $ref: '#/components/schemas/TransactionType' } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/TransactionStatus' } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 50, maximum: 200 } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionPage' } } } }
+    post:
+      summary: Enregistrer une recette, une dépense (PENDING) ou un transfert
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionInput' } } } }
+      responses:
+        '201': { description: Enregistrée, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionDetail' } } } }
+        '400': { description: « Le montant doit être un nombre entier de MRU supérieur à 0 », « Joignez un justificatif », date future, compte inactif, source = destination, catégorie « Cotisation »… }
+        '409': { description: Avertissements à confirmer, content: { application/problem+json: { schema: { $ref: '#/components/schemas/WarningProblem' } } } }
+  /transactions/export.csv:
+    get:
+      summary: Export CSV des opérations filtrées (mêmes filtres que la liste, sans pagination) ; inscrit au journal d'activité
+      responses:
+        '200': { description: CSV UTF-8 avec BOM, séparateur « ; », content: { text/csv: {} } }
+  /transactions/{id}:
+    parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      summary: Détail, justificatif et historique
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionDetail' } } } }
+    put:
+      summary: Modifier une dépense PENDING ou REJECTED (son auteur seulement) ; repasse PENDING
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionInput' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionDetail' } } } }
+        '409': { description: Opération validée (immuable) ou avertissements à confirmer }
+    delete:
+      summary: Jamais permis
+      responses:
+        '405': { description: Une opération ne se supprime pas }
+  /transactions/{id}/validate:
+    post:
+      summary: Valider une dépense (ADMIN seulement, pas son auteur)
+      parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/Decision' } } } }
+      responses:
+        '200': { description: Validée, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionDetail' } } } }
+        '403': { description: Trésorier, ou « Une autre personne doit valider » }
+        '409': { description: « Déjà traitée » ou avertissement solde négatif à confirmer }
+  /transactions/{id}/reject:
+    post:
+      summary: Rejeter une dépense avec un motif (ADMIN seulement, pas son auteur)
+      parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Reason' } } } }
+      responses:
+        '200': { description: Rejetée, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionDetail' } } } }
+        '409': { description: Déjà traitée }
+  /transactions/{id}/cancel:
+    post:
+      summary: Annuler une opération validée par contre-passation (ADMIN seulement)
+      parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Reason' } } } }
+      responses:
+        '200': { description: Annulée ; renvoie l'originale avec le lien vers la contre-passation, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionDetail' } } } }
+        '409': { description: Pas validée, déjà annulée, ou contre-passation }
+components:
+  schemas:
+    AccountType: { type: string, enum: [CASH, BANKILY, MASRVI, BANK] }
+    TransactionType: { type: string, enum: [INCOME, EXPENSE, TRANSFER] }
+    TransactionStatus: { type: string, enum: [PENDING, VALIDATED, REJECTED, CANCELLED] }
+    Warning: { type: string, enum: [DUPLICATE, NEGATIVE_BALANCE] }
+    Account:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { $ref: '#/components/schemas/AccountType' }
+        openingBalance: { type: integer, format: int64 }
+        balance: { type: integer, format: int64 }
+        active: { type: boolean }
+        hasTransactions: { type: boolean }
+        settingsNumber: { type: [string, 'null'], description: Numéro Bankily ou Masrvi des paramètres, lecture seule }
+        version: { type: integer }
+    AccountList:
+      type: object
+      properties:
+        accounts: { type: array, items: { $ref: '#/components/schemas/Account' } }
+        total: { type: integer, format: int64, description: Somme des soldes des comptes actifs }
+        pendingCount: { type: integer }
+        pendingAmount: { type: integer, format: int64 }
+        fiscalYear: { type: integer, description: 'Année de début : 2026 = « 2026-2027 »' }
+        canValidate: { type: boolean, description: Vrai pour un administrateur }
+    AccountInput:
+      type: object
+      required: [name, type, openingBalance]
+      properties:
+        name: { type: string, maxLength: 60 }
+        type: { $ref: '#/components/schemas/AccountType' }
+        openingBalance: { type: integer, format: int64, minimum: 0 }
+    AccountPatch:
+      type: object
+      required: [version]
+      properties:
+        name: { type: string }
+        active: { type: boolean }
+        openingBalance: { type: integer, format: int64, minimum: 0 }
+        version: { type: integer }
+    Category:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        nameFr: { type: string }
+        nameAr: { type: string }
+        direction: { type: string, enum: [INCOME, EXPENSE] }
+        active: { type: boolean }
+        selectable: { type: boolean, description: Faux pour « Cotisation » (SPEC 014) et les catégories inactives }
+        used: { type: boolean }
+    CategoryInput:
+      type: object
+      required: [nameFr, nameAr, direction]
+      properties:
+        nameFr: { type: string, maxLength: 60 }
+        nameAr: { type: string, maxLength: 60 }
+        direction: { type: string, enum: [INCOME, EXPENSE] }
+    CategoryPatch:
+      type: object
+      properties: { nameFr: { type: string }, nameAr: { type: string }, active: { type: boolean } }
+    Receipt:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        contentType: { type: string }
+        size: { type: integer, format: int64 }
+    TransactionInput:
+      type: object
+      required: [type, date, amount, accountId]
+      properties:
+        type: { $ref: '#/components/schemas/TransactionType' }
+        date: { type: string, format: date }
+        amount: { type: integer, format: int64, minimum: 1, description: Entier MRU ; une valeur décimale est refusée }
+        accountId: { type: string, format: uuid }
+        targetAccountId: { type: [string, 'null'], format: uuid }
+        categoryId: { type: [string, 'null'], format: uuid }
+        label: { type: string, maxLength: 140 }
+        payee: { type: [string, 'null'], maxLength: 100 }
+        receiptId: { type: [string, 'null'], format: uuid, description: Obligatoire pour une dépense }
+        confirmedWarnings: { type: array, items: { $ref: '#/components/schemas/Warning' } }
+        version: { type: integer, description: Pour PUT }
+    TransactionSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/TransactionType' }
+        date: { type: string, format: date }
+        amount: { type: integer, format: int64 }
+        signedAmount: { type: integer, format: int64, description: Effet sur le compte principal ; un transfert est positif }
+        label: { type: string }
+        payee: { type: [string, 'null'] }
+        categoryName: { type: [string, 'null'] }
+        accountName: { type: string }
+        targetAccountName: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/TransactionStatus' }
+        reversal: { type: boolean }
+        hasReceipt: { type: boolean }
+    TransactionPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/TransactionSummary' } }
+        page: { type: integer }
+        size: { type: integer }
+        total: { type: integer }
+        incomeTotal: { type: integer, format: int64, description: Recettes validées de la sélection }
+        expenseTotal: { type: integer, format: int64, description: Dépenses validées de la sélection }
+    HistoryEntry:
+      type: object
+      properties:
+        action: { type: string, enum: [CREATED, UPDATED, VALIDATED, REJECTED, CANCELLED] }
+        by: { type: string, description: Nom affiché, jamais l'e-mail }
+        at: { type: string, format: date-time }
+        reason: { type: [string, 'null'] }
+    TransactionDetail:
+      allOf:
+        - $ref: '#/components/schemas/TransactionSummary'
+        - type: object
+          properties:
+            accountId: { type: string, format: uuid }
+            targetAccountId: { type: [string, 'null'], format: uuid }
+            categoryId: { type: [string, 'null'], format: uuid }
+            receipt: { oneOf: [ { $ref: '#/components/schemas/Receipt' }, { type: 'null' } ] }
+            createdBy: { type: string }
+            createdAt: { type: string, format: date-time }
+            rejectReason: { type: [string, 'null'] }
+            reversalOfId: { type: [string, 'null'], format: uuid }
+            reversedById: { type: [string, 'null'], format: uuid }
+            history: { type: array, items: { $ref: '#/components/schemas/HistoryEntry' } }
+            canEdit: { type: boolean }
+            canDecide: { type: boolean, description: Administrateur qui n'est pas l'auteur, dépense PENDING }
+            canCancel: { type: boolean }
+            version: { type: integer }
+    Decision:
+      type: object
+      properties:
+        version: { type: integer }
+        confirmedWarnings: { type: array, items: { $ref: '#/components/schemas/Warning' } }
+    Reason:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
+        version: { type: integer }
+    WarningProblem:
+      type: object
+      properties:
+        type: { type: string, const: 'https://cjd.mr/problems/warnings' }
+        title: { type: string }
+        status: { type: integer, const: 409 }
+        warnings:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { $ref: '#/components/schemas/Warning' }
+              message: { type: string }
