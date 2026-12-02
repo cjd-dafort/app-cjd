@@ -28,11 +28,11 @@ Chemins : `API = api/src/main/java/mr/cjd/site`, `TEST = api/src/test/java/mr/cj
 - [ ] T011 [P] Test `TEST/media/PrivateDocumentsTests.java` : photo avec EXIF GPS → JPEG sans GPS et orientée ; PDF conservé ; SVG et 16 Mo refusés ; `MediaCleanup` ne supprime pas `private/receipts/…`
 - [ ] T012 Entités et dépôts : `API/cashbook/domain/{CashAccount,AccountType,CashCategory,CategoryDirection,CashTransaction,TransactionType,TransactionStatus,CashReceipt,FiscalYear,Warning}.java`, `API/cashbook/infra/{CashAccountRepository,CashCategoryRepository,CashTransactionRepository,CashReceiptRepository}.java` ; règles dans les entités (`validate(actor, clock)`, `reject`, `cancel`, `edit`), `@Version`
 - [ ] T013 `API/cashbook/infra/CashBookAuthorizations.java` (`SecurityCustomization`) : `/api/admin/cashbook/**` → `ADMIN` ou `TREASURER` ; `…/transactions/*/validate`, `…/reject`, `…/cancel`, `POST|PATCH|DELETE …/categories/**` → `ADMIN`
-- [ ] T014 [P] Test `TEST/cashbook/CashBookAuthorizationTests.java` : chaque route du contrat → 401 sans session, 403 pour un éditeur ; routes ADMIN → 403 pour un trésorier (SC-003)
+- [ ] T014 [P] Test `TEST/cashbook/CashBookAuthorizationTests.java` : chaque route du contrat → 401 sans session, 403 pour un éditeur ; routes ADMIN → 403 pour un trésorier (SC-003) ; aucune route `/api/public/**` ne renvoie de donnée de caisse (FR-013)
 - [ ] T015 `API/cashbook/infra/TransactionQueries.java` : soldes par compte (formule de `data-model.md`), total des comptes actifs, nombre et montant des dépenses `PENDING`
 - [ ] T016 [P] Test d'invariant `TEST/cashbook/CashBalancePropertyTests.java` : jeux aléatoires d'opérations (recettes, dépenses validées/rejetées/en attente, transferts, annulations) → solde = ouverture + recettes − dépenses ± transferts (SC-002)
 - [ ] T017 [P] Front : `Role` étendu à `'TREASURER'` dans `ADMIN/auth/auth.models.ts` ; `roleGuard` (`ADMIN/auth/role.guard.ts`) : un administrateur passe toujours ; tests `role.guard.spec.ts`
-- [ ] T018 Front : `roleGuard('EDITOR')` sur les routes éditoriales de `ADMIN/app.routes.ts` (accroche, constat, actions, actualités, bureau, à propos, messages) pour qu'un trésorier n'y entre pas ; libellé du rôle dans `ADMIN/layout/navigation.ts` (`Trésorier`) ; tests `navigation.service.spec.ts` (barre d'onglets du trésorier : Accueil, Caisse, Plus)
+- [ ] T018 Front : `roleGuard('EDITOR')` sur les routes éditoriales de `ADMIN/app.routes.ts` (accroche, constat, actions, actualités, bureau, à propos, messages) pour qu'un trésorier n'y entre pas ; libellé du rôle dans `ADMIN/layout/navigation.ts` (`Trésorier`) ; tests `navigation.service.spec.ts` (barre d'onglets du trésorier : Accueil, Caisse, Plus) ; l'accueil (`ADMIN/pages/home/`) n'appelle aucune API éditoriale pour un trésorier (aucun 403 affiché) et lui propose l'accès à la caisse
 - [ ] T019 Front : `ADMIN/pages/settings/users/` : choix « Trésorier » à l'invitation et au changement de rôle (menu de rôle au lieu du simple basculement admin/éditeur), pastille de rôle ; tests `users.*.spec.ts`
 - [ ] T020 [P] Composants `UI/amount/` (`ui-amount` : entier formaté « 12 500 MRU », signe et couleur selon le sens, `tabular-nums`), `UI/status-pill/` (`ui-status-pill` : À valider, Validée, Rejetée, Annulée, jetons de couleur existants), `UI/choice-chips/` (`ui-choice-chips` : `role="radiogroup"`, puces ≥ 44 px, clavier flèches) ; exports `web/projects/ui/src/public-api.ts` ; tests Vitest + axe
 - [ ] T021 Front : `ADMIN/pages/cash/cash.models.ts` et `cash.service.ts` (appels du contrat, gestion du 409 `warnings`) ; test `cash.service.spec.ts` ; entrée `cash` livrée dans `navigation.ts` (rôles `ADMIN`, `TREASURER`) ; route `/cash` avec `roleGuard('TREASURER')` dans `app.routes.ts`
@@ -105,10 +105,11 @@ Chemins : `API = api/src/main/java/mr/cjd/site`, `TEST = api/src/test/java/mr/cj
 ## Phase 11 : Finitions
 
 - [ ] T047 [P] E2E `web/e2e/cash.spec.ts` (mobile 390 px ET desktop 1440 px) : le trésorier crée un compte, saisit une dépense avec photo, l'administrateur la valide, le solde baisse ; transfert ; export ; aucun défilement horizontal de 360 à 1920 px
-- [ ] T048 [P] Données de démonstration : comptes et opérations de démo dans `scripts/seed-demo.mjs` (libellés visiblement fictifs, jamais en production)
-- [ ] T049 Vérifier `ModulesTests` (frontières Modulith), `./mvnw spotless:apply`, `./mvnw verify`, `npm run format`, `npm run build && npm test`
-- [ ] T050 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff ; corriger les points bloquants
-- [ ] T051 Dérouler `quickstart.md` ; compte rendu (hypothèses, `[À CONFIRMER]`, maquette lue en copie de secours)
+- [ ] T048 [P] Lighthouse `/admin/cash` en profils « mobile 4G lente » et « desktop » : LCP < 2,5 s, accessibilité ≥ 95 (`npm run lighthouse`, constitution)
+- [ ] T049 [P] Données de démonstration : comptes et opérations de démo dans `scripts/seed-demo.mjs` (libellés visiblement fictifs, jamais en production)
+- [ ] T050 Vérifier `ModulesTests` (frontières Modulith), `./mvnw spotless:apply`, `./mvnw verify`, `npm run format`, `npm run build && npm test`
+- [ ] T051 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff ; corriger les points bloquants
+- [ ] T052 Dérouler `quickstart.md` ; compte rendu (hypothèses, `[À CONFIRMER]`, maquette lue en copie de secours)
 
 ## Dépendances
 

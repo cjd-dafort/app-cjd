@@ -183,8 +183,8 @@ Une recette de 2 000 MRU a été validée par erreur. J'annule l'opération : le
 
 ### Key Entities
 
-- **Compte de trésorerie**: nom, type (`ESPECES`, `BANKILY`, `MASRVI`, `BANQUE`), solde d'ouverture, actif, créé par, date.
-- **Opération**: type (`RECETTE`, `DEPENSE`, `TRANSFERT`), date, montant (entier MRU), compte (source et destination pour un transfert), catégorie, libellé, bénéficiaire (dépenses), statut (`A_VALIDER`, `VALIDEE`, `REJETEE`, `ANNULEE`), saisi par, validé ou rejeté par, date, motif, opération annulée (contre-passation), exercice.
+- **Compte de trésorerie**: nom, type (espèces `CASH`, `BANKILY`, `MASRVI`, banque `BANK`), solde d'ouverture, actif, créé par, date.
+- **Opération**: type (recette `INCOME`, dépense `EXPENSE`, transfert `TRANSFER`), date, montant (entier MRU), compte (source et destination pour un transfert), catégorie, libellé, bénéficiaire (dépenses), statut (À valider `PENDING`, Validée `VALIDATED`, Rejetée `REJECTED`, Annulée `CANCELLED`), saisi par, validé ou rejeté par, date, motif, opération annulée (contre-passation), exercice.
 - **Catégorie d'opération**: nom FR et AR, sens (recette ou dépense), actif.
 - **Justificatif**: fichier privé, type, poids, opération, téléversé par, date.
 
@@ -194,7 +194,7 @@ Une recette de 2 000 MRU a été validée par erreur. J'annule l'opération : le
 
 - **SC-001**: Un trésorier enregistre une dépense avec la photo de son reçu, au téléphone, en moins de 2 minutes.
 - **SC-002**: À tout moment, solde d'un compte = solde d'ouverture + recettes validées − dépenses validées ± transferts (contrôle automatisé sur un jeu d'opérations aléatoires).
-- **SC-003**: 100 % des routes `/api/admin/caisse/**` refusent un Éditeur (403) et une requête sans session (401) ; aucun justificatif n'est lisible sans session d'un rôle autorisé (test automatisé).
+- **SC-003**: 100 % des routes `/api/admin/cashbook/**` refusent un Éditeur (403) et une requête sans session (401) ; aucun justificatif n'est lisible sans session d'un rôle autorisé (test automatisé).
 - **SC-004**: Aucune opération validée ne peut être modifiée ni supprimée, y compris par appel direct à l'API (test automatisé).
 
 ## Assumptions
