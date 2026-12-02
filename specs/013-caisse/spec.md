@@ -28,6 +28,8 @@ Questions tranchées par l'agent (option recommandée, conforme à la spec fonct
 - Q: Quelles catégories existent au démarrage ? → A: Recettes : « Don », « Cotisation », « Subvention », « Autre » (liste de l'US2) ; dépenses : « Autre » seulement, les autres sont créées par l'administrateur (liste du trésorier `[À CONFIRMER]`). « Cotisation » est réservée aux paiements de membres (SPEC 014) et n'est pas proposée à la saisie.
 - Q: Faut-il suivre la maquette (validation au-delà de 5 000 MRU seulement, clôture mensuelle, contrôle des espèces) ou la spec (toute dépense validée) ? → A: La spec, décision du porteur de projet le 2026-12-02 (conflit noté au §6 de la spec fonctionnelle). Toute dépense passe par « À valider ». Les éléments de la maquette qui en découlent sont hors périmètre de la SPEC 013 : mention du seuil, clôture mensuelle, contrôle des espèces, frais de transfert saisis avec le transfert (ils se saisissent comme une dépense distincte), options « don anonyme » et « nom cité dans le bilan public » (à reprendre, le cas échéant, avec la SPEC 015).
 - Q: Le solde d'ouverture d'un compte peut-il être modifié ? → A: Oui tant que le compte n'a aucune opération ; ensuite il est figé.
+- Q: L'auteur d'une dépense peut-il la rejeter lui-même ? → A: Non. Le rejet suit la même règle que la validation (double contrôle) : un administrateur autre que l'auteur ; l'auteur corrige sa dépense au lieu de la rejeter.
+- Q: Le solde total de l'écran Caisse inclut-il les comptes désactivés ? → A: Non, il additionne les comptes actifs (l'argent disponible) ; un compte désactivé garde son solde, visible sur sa carte et dans le journal.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -43,7 +45,7 @@ Le club garde son argent à plusieurs endroits : espèces, Bankily, Masrvi, banq
 
 1. **Given** je crée un compte (nom, type espèces / Bankily / Masrvi / banque, solde d'ouverture), **When** j'enregistre, **Then** il apparaît dans la liste avec son solde.
 2. **Given** les numéros Bankily et Masrvi renseignés dans les paramètres (SPEC 002), **When** je crée le compte correspondant, **Then** le numéro est rappelé à titre d'information et n'est pas ressaisi.
-3. **Given** plusieurs comptes, **When** j'ouvre l'écran Caisse, **Then** je vois le solde de chaque compte et le solde total en MRU.
+3. **Given** plusieurs comptes, **When** j'ouvre l'écran Caisse, **Then** je vois le solde de chaque compte et le solde total des comptes actifs en MRU.
 4. **Given** un compte qui a des opérations, **When** je le désactive, **Then** il disparaît des choix de saisie mais reste dans l'historique ; un compte sans opération peut être supprimé.
 
 ---
@@ -168,7 +170,7 @@ Une recette de 2 000 MRU a été validée par erreur. J'annule l'opération : le
 - **FR-002**: Les montants DOIVENT être des entiers en MRU, sans décimale ; seule cette devise est gérée.
 - **FR-003**: Le système DOIT gérer trois types d'opérations : recette, dépense, transfert entre deux comptes.
 - **FR-004**: Une dépense DOIT avoir un justificatif (image ou PDF, 15 Mo au maximum) ; elle ne diminue le solde qu'une fois validée.
-- **FR-005**: Seul un administrateur DOIT pouvoir valider ou rejeter une dépense ; un utilisateur NE DOIT PAS valider une dépense qu'il a saisie. Un rejet DOIT avoir un motif.
+- **FR-005**: Seul un administrateur DOIT pouvoir valider ou rejeter une dépense ; un utilisateur NE DOIT NI valider NI rejeter une dépense qu'il a saisie. Un rejet DOIT avoir un motif.
 - **FR-006**: Une opération validée DOIT être immuable : ni modification ni suppression. Toute correction DOIT passer par une contre-passation liée à l'originale et motivée (ADR-0007).
 - **FR-007**: Les justificatifs DOIVENT être stockés dans l'espace privé (SPEC 003) et lus uniquement par un administrateur ou un trésorier.
 - **FR-008**: L'accès à la caisse DOIT être réservé aux rôles Administrateur et Trésorier ; un Éditeur reçoit 403 sur toutes les routes de la caisse.
@@ -206,8 +208,6 @@ Une recette de 2 000 MRU a été validée par erreur. J'annule l'opération : le
 - **Dons Bankily et Masrvi (hypothèse)** : saisis à la main en V1, sans import de relevé.
 - **Doublons** : signalés par un avertissement, sans blocage.
 - Les montants sont en MRU uniquement.
-- **Refus (hypothèse, revue)** : comme la validation, le refus d'une dépense est fait par un administrateur autre que son auteur.
-- **Total disponible (hypothèse, revue)** : le « solde total » additionne les comptes actifs ; un compte désactivé garde son solde, visible sur sa carte.
 - **Justificatifs (revue de sécurité)** : seule la personne qui a envoyé un justificatif peut le joindre ; un justificatif remplacé lors d'une correction est conservé (jamais purgé) ; celui d'une opération validée ou annulée ne se retire pas. Les métadonnées des PDF sont conservées (seules les photos sont nettoyées).
 - **Maquettes desktop `[À CONFIRMER]`** : les planches BO-PC de « Nouvelle opération » et « Validation » n'ont pas pu être lues (maquette distante inaccessible, absentes de `docs/design/`). Le desktop affiche saisie et détail dans un panneau à droite du journal ; à faire valider par le bureau. Les libellés de BO-PC-Caisse non repris (« Exporter en Excel », « Solde du mois », panneau « À valider » latéral) relèvent du même point.
 
