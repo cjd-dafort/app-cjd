@@ -229,7 +229,7 @@ components:
         payee: { type: [string, 'null'], maxLength: 100 }
         receiptId: { type: [string, 'null'], format: uuid, description: "Obligatoire pour une dépense ; envoyé par la personne qui saisit (sinon 400 « Justificatif introuvable »). En modification, le type pris en compte est celui en base." }
         confirmedWarnings: { type: array, items: { $ref: '#/components/schemas/Warning' } }
-        version: { type: integer, description: Pour PUT }
+        version: { type: integer, description: "Obligatoire pour PUT (absente → 400, périmée → 409)" }
     TransactionSummary:
       type: object
       properties:
@@ -284,15 +284,16 @@ components:
             version: { type: integer }
     Decision:
       type: object
+      required: [version]
       properties:
-        version: { type: integer }
+        version: { type: integer, description: Version lue ; absente → 400, périmée → 409 }
         confirmedWarnings: { type: array, items: { $ref: '#/components/schemas/Warning' } }
     Reason:
       type: object
-      required: [reason]
+      required: [reason, version]
       properties:
         reason: { type: string, minLength: 1, maxLength: 500 }
-        version: { type: integer }
+        version: { type: integer, description: Version lue ; absente → 400, périmée → 409 }
     WarningProblem:
       type: object
       properties:

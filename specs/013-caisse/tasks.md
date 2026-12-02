@@ -120,6 +120,7 @@ Chemins : `API = api/src/main/java/mr/cjd/site`, `TEST = api/src/test/java/mr/cj
 - [x] T057 [P] [US2] Test du cas limite « opération datée d'un exercice passé : acceptée, rattachée à l'exercice de sa date » dans `api/src/test/java/mr/cjd/site/cashbook/IncomeAndExpenseTests.java` (revue spec, mineur 6) ; exercice exposé dans le détail (`fiscalYear`, ligne « Exercice »)
 - [ ] T058 Exécuter `npm run e2e -- --grep caisse` (`web/e2e/cash.spec.ts`) sur la pile de développement, en 390 px et 1440 px ; `/cash/new` ajouté au balayage `web/e2e/widths.spec.ts` (fait) ; mesure SC-001 (< 2 min) ajoutée au parcours ; **reste l'exécution** (revue a11y, point 9)
 - [ ] T059 [À CONFIRMER] Planches desktop « Nouvelle opération » et « Validation » : relire l'artifact quand il est accessible et aligner `web/projects/admin/src/app/pages/cash/cash-page.html` (panneau latéral) ; libellés BO-PC-Caisse non repris (spec, *Assumptions*)
+- [x] T060 [P] [US4] Version obligatoire pour valider, rejeter, annuler (`Decision`, `Reason`) et modifier (`PUT /transactions/{id}`) dans `api/src/main/java/mr/cjd/site/cashbook/domain/TransactionService.java` : absente → 400 « rechargez-la », périmée → 409 ; test `ValidationTests.decisionWithoutVersionIsRefused` ; aide `versioned()` dans `CashBookIntegrationTest`
 
 ## Dépendances
 

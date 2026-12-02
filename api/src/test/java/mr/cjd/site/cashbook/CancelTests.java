@@ -17,10 +17,12 @@ class CancelTests extends CashBookIntegrationTest {
         assertThat(balance(admin, cash)).isEqualTo(3000);
 
         expected(
-                admin.post(BASE + "/transactions/" + donation + "/cancel", "{\"reason\":\"\"}"),
+                admin.post(BASE + "/transactions/" + donation + "/cancel", versioned(donation, "{\"reason\":\"\"}")),
                 HttpStatus.BAD_REQUEST);
         var cancelled = json(expected(
-                admin.post(BASE + "/transactions/" + donation + "/cancel", body(Map.of("reason", "Doublon"))),
+                admin.post(
+                        BASE + "/transactions/" + donation + "/cancel",
+                        versioned(donation, body(Map.of("reason", "Doublon")))),
                 HttpStatus.OK));
 
         assertThat(cancelled.get("status").asString()).isEqualTo("CANCELLED");
@@ -32,8 +34,12 @@ class CancelTests extends CashBookIntegrationTest {
         assertThat(balance(admin, cash)).isEqualTo(1000);
         assertThat(json(admin.get(BASE + "/transactions")).get("items")).hasSize(2);
         // la contre-passation ne s'annule pas, l'originale non plus une seconde fois
-        expected(admin.post(BASE + "/transactions/" + reversal + "/cancel", "{\"reason\":\"x\"}"), HttpStatus.CONFLICT);
-        expected(admin.post(BASE + "/transactions/" + donation + "/cancel", "{\"reason\":\"x\"}"), HttpStatus.CONFLICT);
+        expected(
+                admin.post(BASE + "/transactions/" + reversal + "/cancel", versioned(reversal, "{\"reason\":\"x\"}")),
+                HttpStatus.CONFLICT);
+        expected(
+                admin.post(BASE + "/transactions/" + donation + "/cancel", versioned(donation, "{\"reason\":\"x\"}")),
+                HttpStatus.CONFLICT);
         assertThat(auditActions()).contains("cash.transaction.cancelled");
     }
 
@@ -43,7 +49,9 @@ class CancelTests extends CashBookIntegrationTest {
         var cash = account(admin, "Espèces", "CASH", 0);
         var donation = id(record(admin, income(cash, 2000, "Don")));
 
-        expected(admin.put(BASE + "/transactions/" + donation, body(income(cash, 9000, "Don"))), HttpStatus.CONFLICT);
+        expected(
+                admin.put(BASE + "/transactions/" + donation, versioned(donation, body(income(cash, 9000, "Don")))),
+                HttpStatus.CONFLICT);
         expected(admin.call("DELETE", BASE + "/transactions/" + donation, ""), HttpStatus.METHOD_NOT_ALLOWED);
         assertThat(balance(admin, cash)).isEqualTo(2000);
     }
@@ -54,7 +62,9 @@ class CancelTests extends CashBookIntegrationTest {
         var admin = openSession("ADMIN").browser();
         var cash = account(treasurer, "Espèces", "CASH", 5000);
         var expense = id(record(treasurer, expense(cash, 1500, "Cahiers", receipt(treasurer))));
-        expected(admin.post(BASE + "/transactions/" + expense + "/cancel", "{\"reason\":\"x\"}"), HttpStatus.CONFLICT);
+        expected(
+                admin.post(BASE + "/transactions/" + expense + "/cancel", versioned(expense, "{\"reason\":\"x\"}")),
+                HttpStatus.CONFLICT);
     }
 
     @Test
@@ -65,13 +75,19 @@ class CancelTests extends CashBookIntegrationTest {
         var cash = account(treasurer, "Espèces", "CASH", 5000);
         var receipt = receipt(treasurer);
         var expense = id(record(treasurer, expense(cash, 1500, "Cahiers", receipt)));
-        admin.post(BASE + "/transactions/" + expense + "/reject", "{\"reason\":\"Quantité manquante\"}");
+        admin.post(
+                BASE + "/transactions/" + expense + "/reject",
+                versioned(expense, "{\"reason\":\"Quantité manquante\"}"));
 
         expected(
-                other.put(BASE + "/transactions/" + expense, body(expense(cash, 1400, "Cahiers (20)", receipt))),
+                other.put(
+                        BASE + "/transactions/" + expense,
+                        versioned(expense, body(expense(cash, 1400, "Cahiers (20)", receipt)))),
                 HttpStatus.FORBIDDEN);
         var edited = json(expected(
-                treasurer.put(BASE + "/transactions/" + expense, body(expense(cash, 1400, "Cahiers (20)", receipt))),
+                treasurer.put(
+                        BASE + "/transactions/" + expense,
+                        versioned(expense, body(expense(cash, 1400, "Cahiers (20)", receipt)))),
                 HttpStatus.OK));
 
         assertThat(edited.get("status").asString()).isEqualTo("PENDING");
@@ -85,7 +101,8 @@ class CancelTests extends CashBookIntegrationTest {
         var cash = account(treasurer, "Espèces", "CASH", 0);
         var donation = id(record(treasurer, income(cash, 2000, "Don")));
         expected(
-                treasurer.post(BASE + "/transactions/" + donation + "/cancel", "{\"reason\":\"x\"}"),
+                treasurer.post(
+                        BASE + "/transactions/" + donation + "/cancel", versioned(donation, "{\"reason\":\"x\"}")),
                 HttpStatus.FORBIDDEN);
     }
 }

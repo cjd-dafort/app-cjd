@@ -135,4 +135,16 @@ public abstract class CashBookIntegrationTest extends AuthIntegrationTest {
     protected List<String> auditActions() {
         return jdbc.queryForList("select action from audit_log order by id", String.class);
     }
+
+    /** Ajoute au corps JSON la version actuelle de l'opération (obligatoire pour décider ou modifier). */
+    protected String versioned(Object transactionId, String json) {
+        var versions = jdbc.queryForList(
+                "select version from cash_transaction where id = ?::uuid", Integer.class, transactionId.toString());
+        if (versions.isEmpty()) {
+            return json;
+        }
+        var version = "\"version\":" + versions.getFirst();
+        var body = json.strip();
+        return body.equals("{}") ? "{" + version + "}" : "{" + version + "," + body.substring(1);
+    }
 }

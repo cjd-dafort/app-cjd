@@ -53,7 +53,7 @@ class JournalTests extends CashBookIntegrationTest {
         var admin = openSession("ADMIN").browser();
         var cash = account(treasurer.browser(), "Espèces", "CASH", 5000);
         var expense = id(record(treasurer.browser(), expense(cash, 1500, "Cahiers", receipt(treasurer.browser()))));
-        admin.post(BASE + "/transactions/" + expense + "/validate", "{}");
+        admin.post(BASE + "/transactions/" + expense + "/validate", versioned(expense, "{}"));
 
         var detail = admin.get(BASE + "/transactions/" + expense);
         var history = json(detail).get("history");

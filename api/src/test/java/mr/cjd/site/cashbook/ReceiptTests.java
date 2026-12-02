@@ -110,7 +110,9 @@ class ReceiptTests extends CashBookIntegrationTest {
                 with(expense(cash, 1500, "Cahiers", null), "type", "TRANSFER"),
                 "receiptId",
                 java.util.UUID.randomUUID().toString());
-        expected(treasurer.put(BASE + "/transactions/" + expense, body(forged)), HttpStatus.BAD_REQUEST);
+        expected(
+                treasurer.put(BASE + "/transactions/" + expense, versioned(expense, body(forged))),
+                HttpStatus.BAD_REQUEST);
         assertThat(json(treasurer.get(BASE + "/transactions/" + expense))
                         .get("receipt")
                         .get("id")
@@ -136,10 +138,13 @@ class ReceiptTests extends CashBookIntegrationTest {
         var cash = account(treasurer, "Espèces", "CASH", 5000);
         var first = receipt(treasurer);
         var expense = id(record(treasurer, expense(cash, 1500, "Cahiers", first)));
-        admin.post(BASE + "/transactions/" + expense + "/reject", "{\"reason\":\"Reçu illisible\"}");
+        admin.post(
+                BASE + "/transactions/" + expense + "/reject", versioned(expense, "{\"reason\":\"Reçu illisible\"}"));
         var second = receipt(treasurer);
         expected(
-                treasurer.put(BASE + "/transactions/" + expense, body(expense(cash, 1500, "Cahiers", second))),
+                treasurer.put(
+                        BASE + "/transactions/" + expense,
+                        versioned(expense, body(expense(cash, 1500, "Cahiers", second)))),
                 HttpStatus.OK);
         jdbc.update(
                 "update cash_receipt set uploaded_at = ?",

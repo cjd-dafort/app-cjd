@@ -46,12 +46,14 @@ class CashBalancePropertyTests extends CashBookIntegrationTest {
                         expected(
                                 admin.post(
                                         BASE + "/transactions/" + expense + "/validate",
-                                        "{\"confirmedWarnings\":[\"NEGATIVE_BALANCE\"]}"),
+                                        versioned(expense, "{\"confirmedWarnings\":[\"NEGATIVE_BALANCE\"]}")),
                                 HttpStatus.OK);
                         expected.merge(account, -amount, Long::sum);
                         validated.add(expense);
                     } else if (decision == 1) {
-                        admin.post(BASE + "/transactions/" + expense + "/reject", "{\"reason\":\"non\"}");
+                        admin.post(
+                                BASE + "/transactions/" + expense + "/reject",
+                                versioned(expense, "{\"reason\":\"non\"}"));
                     } // sinon : reste en attente, sans effet
                 }
                 case 2 -> {
@@ -69,7 +71,8 @@ class CashBalancePropertyTests extends CashBookIntegrationTest {
                         var detail = json(admin.get(BASE + "/transactions/" + victim));
                         expected(
                                 admin.post(
-                                        BASE + "/transactions/" + victim + "/cancel", body(Map.of("reason", "test"))),
+                                        BASE + "/transactions/" + victim + "/cancel",
+                                        versioned(victim, body(Map.of("reason", "test")))),
                                 HttpStatus.OK);
                         undo(detail, expected);
                     }

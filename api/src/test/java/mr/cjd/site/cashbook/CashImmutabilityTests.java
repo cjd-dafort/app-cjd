@@ -33,7 +33,8 @@ class CashImmutabilityTests extends CashBookIntegrationTest {
         var admin = openSession("ADMIN").browser();
         var cash = account(admin, "Espèces", "CASH", 0);
         var donation = id(record(admin, income(cash, 2000, "Don")));
-        admin.post(BASE + "/transactions/" + donation + "/cancel", body(Map.of("reason", "Erreur")));
+        admin.post(
+                BASE + "/transactions/" + donation + "/cancel", versioned(donation, body(Map.of("reason", "Erreur"))));
 
         assertThatThrownBy(() -> jdbc.update(
                         "update cash_transaction set status = 'VALIDATED', cancelled_by = null, cancelled_at = null,"

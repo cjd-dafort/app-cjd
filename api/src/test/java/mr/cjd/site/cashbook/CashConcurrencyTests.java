@@ -25,7 +25,7 @@ class CashConcurrencyTests extends CashBookIntegrationTest {
             for (var admin : new mr.cjd.site.auth.TestHttpClient[] {first, second}) {
                 results.add(pool.submit(() -> {
                     start.await();
-                    return admin.post(BASE + "/transactions/" + expense + "/validate", "{}")
+                    return admin.post(BASE + "/transactions/" + expense + "/validate", versioned(expense, "{}"))
                             .status();
                 }));
             }

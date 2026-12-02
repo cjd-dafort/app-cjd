@@ -156,7 +156,8 @@ public class TransactionService {
     @Transactional
     public CashTransaction edit(UUID id, Input input, UUID author) {
         var transaction = find(id);
-        if (input.version() != null && input.version() != transaction.getVersion()) {
+        requirePresent(input.version());
+        if (input.version() != transaction.getVersion()) {
             throw CashErrors.conflict(
                     "Cette opération vient d'être modifiée par quelqu'un d'autre. Rechargez la page.");
         }
@@ -433,8 +434,19 @@ public class TransactionService {
         }
     }
 
+    /**
+     * Version obligatoire (revue de sécurité, décision du 2026-12-02) : une décision ou une modification porte sur la
+     * version que la personne a vue ; sans elle, un montant changé entre-temps serait validé sans avoir été lu.
+     */
+    private static void requirePresent(Integer version) {
+        if (version == null) {
+            throw CashErrors.field("version", "Version de l'opération manquante : rechargez-la avant d'agir.");
+        }
+    }
+
     private static void requireVersion(CashTransaction transaction, Integer version) {
-        if (version != null && version != transaction.getVersion()) {
+        requirePresent(version);
+        if (version != transaction.getVersion()) {
             throw transaction.getStatus() == TransactionStatus.PENDING
                     ? CashErrors.conflict("Cette opération vient d'être modifiée. Rechargez-la avant de décider.")
                     : CashErrors.alreadyHandled();
