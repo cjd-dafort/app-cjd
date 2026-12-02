@@ -13,6 +13,8 @@ spring:
       hibernate.jdbc.time_zone: UTC
   flyway:
     locations: classpath:db/migration
+    # Les migrations sont numérotées par spec, livrées hors ordre (V013 avant V011) : research R-13 de la SPEC 013.
+    out-of-order: true
   jackson:
     time-zone: Africa/Nouakchott
   servlet:
