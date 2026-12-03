@@ -71,6 +71,7 @@ export function cashError(error: unknown): string {
 @Injectable({ providedIn: 'root' })
 export class CashService {
   private readonly http = inject(HttpClient);
+  private readonly inflight = new Map<string, Promise<unknown>>();
 
   /** Incrémenté après chaque changement (saisie, décision, compte) : l'écran recharge soldes et journal. */
   readonly changes = signal(0);
@@ -80,7 +81,9 @@ export class CashService {
   }
 
   accounts(): Promise<AccountList> {
-    return firstValueFrom(this.http.get<AccountList>(`${BASE}/accounts`));
+    return this.shared(`${BASE}/accounts`, () =>
+      firstValueFrom(this.http.get<AccountList>(`${BASE}/accounts`)),
+    );
   }
 
   createAccount(input: AccountInput): Promise<Account> {
@@ -96,7 +99,24 @@ export class CashService {
   }
 
   categories(): Promise<Category[]> {
-    return firstValueFrom(this.http.get<Category[]>(`${BASE}/categories`));
+    return this.shared(`${BASE}/categories`, () =>
+      firstValueFrom(this.http.get<Category[]>(`${BASE}/categories`)),
+    );
+  }
+
+  /**
+   * Partage une lecture déjà en cours : au téléphone, la caisse et la saisie qui s'ouvre par-dessus demandent les
+   * mêmes comptes et catégories au même moment ; la saisie reçoit la réponse de la première demande au lieu d'en
+   * attendre une seconde (T061). Rien n'est gardé une fois la réponse reçue : la lecture suivante interroge l'API.
+   */
+  private shared<T>(key: string, read: () => Promise<T>): Promise<T> {
+    const pending = this.inflight.get(key) as Promise<T> | undefined;
+    if (pending) {
+      return pending;
+    }
+    const request = read().finally(() => this.inflight.delete(key));
+    this.inflight.set(key, request);
+    return request;
   }
 
   createCategory(input: CategoryInput): Promise<Category> {

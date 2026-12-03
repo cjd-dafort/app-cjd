@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cleanAccounts, signIn } from './support';
+import { cleanAccounts, resetCash, signIn } from './support';
 
 /**
  * Lighthouse des écrans du backoffice qui exigent une session (constitution II, CLAUDE.md : « mobile 4G lente » ET
@@ -36,7 +36,55 @@ const RUNS = Number(process.env['LH_RUNS'] ?? 3);
 
 type LighthouseResult = { finalDisplayedUrl?: string; audits: Record<string, any> };
 
-test.afterAll(() => cleanAccounts());
+test.afterAll(() => {
+  resetCash();
+  cleanAccounts();
+});
+
+/**
+ * Caisse dans un état réaliste (deux comptes, une recette) : sans compte, l'écran mesuré serait l'écran vide
+ * (« Aucun compte actif »), qui n'est pas celui du trésorier. Les comptes « E2E … » sont désactivés à la fin.
+ */
+async function seedCash(page: import('@playwright/test').Page): Promise<void> {
+  const failed = await page.evaluate(async (suffix) => {
+    const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+    const post = async (url: string, body: unknown) => {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+        body: JSON.stringify(body),
+      });
+      return response.ok
+        ? response.json()
+        : Promise.reject(new Error(`${url} : ${response.status}`));
+    };
+    try {
+      const cash = await post('/api/admin/cashbook/accounts', {
+        name: `E2E Espèces ${suffix}`,
+        type: 'CASH',
+        openingBalance: 5000,
+      });
+      await post('/api/admin/cashbook/accounts', {
+        name: `E2E Banque ${suffix}`,
+        type: 'BANK',
+        openingBalance: 20000,
+      });
+      const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+      await post('/api/admin/cashbook/transactions', {
+        type: 'INCOME',
+        date: yesterday,
+        amount: 2000,
+        accountId: cash.id,
+        categoryId: '00000000-0000-7013-8000-000000000001',
+        label: 'E2E Don (Lighthouse)',
+      });
+      return null;
+    } catch (error) {
+      return String(error);
+    }
+  }, String(Date.now()));
+  expect(failed, 'données de caisse pour Lighthouse').toBeNull();
+}
 
 test('backoffice : Lighthouse de la caisse en mobile 4G lente et desktop', async ({
   page,
@@ -45,6 +93,7 @@ test('backoffice : Lighthouse de la caisse en mobile 4G lente et desktop', async
 }) => {
   test.setTimeout(1_800_000);
   await signIn(page, request, 'TREASURER');
+  await seedCash(page);
   const cookie = (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join('; ');
   const lighthouse = join(__dirname, '..', 'node_modules', 'lighthouse', 'cli', 'index.js');
   const out = mkdtempSync(join(tmpdir(), 'cjd-lh-'));
