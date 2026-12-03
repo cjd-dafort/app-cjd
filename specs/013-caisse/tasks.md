@@ -105,11 +105,11 @@ Chemins : `API = api/src/main/java/mr/cjd/site`, `TEST = api/src/test/java/mr/cj
 ## Phase 11 : Finitions
 
 - [x] T047 [P] E2E `web/e2e/cash.spec.ts` (mobile 390 px ET desktop 1440 px) : le trésorier crée un compte, saisit une dépense avec photo, l'administrateur la valide, le solde baisse ; transfert ; export ; aucun défilement horizontal de 360 à 1920 px — écrit ; **à exécuter** sur la pile de développement (non lancé dans la session d’implémentation)
-- [ ] T048 [P] Lighthouse `/admin/cash` en profils « mobile 4G lente » et « desktop » : LCP < 2,5 s, accessibilité ≥ 95 (`npm run lighthouse`, constitution) — audit prêt : `web/e2e/admin-lighthouse.spec.ts` (`npm run lighthouse:admin`, session ouverte par Playwright) ; **reste à l'exécuter** sur la pile de développement
+- [ ] T048 [P] Lighthouse `/admin/cash` en profils « mobile 4G lente » et « desktop » : LCP < 2,5 s, accessibilité ≥ 95 (`npm run lighthouse`, constitution) — audit prêt : `web/e2e/admin-lighthouse.spec.ts` (`npm run lighthouse:admin`, session ouverte par Playwright) ; **reste à l'exécuter** sur la pile de développement — mesuré le 2026-12-03 : accessibilité 100, LCP desktop ≈ 0,7 s ; LCP mobile 2,9 s (> 2,5 s) → T061
 - [x] T049 [P] Données de démonstration : comptes et opérations de démo dans `scripts/seed-demo.mjs` (libellés visiblement fictifs, jamais en production)
 - [x] T050 Vérifier `ModulesTests` (frontières Modulith), `./mvnw spotless:apply`, `./mvnw verify`, `npm run format`, `npm run build && npm test`
 - [x] T051 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff ; corriger les points bloquants
-- [ ] T052 Dérouler `quickstart.md` ; compte rendu (hypothèses, `[À CONFIRMER]`, maquette lue en copie de secours)
+- [x] T052 Dérouler `quickstart.md` ; compte rendu (hypothèses, `[À CONFIRMER]`, maquette lue en copie de secours) — fait le 2026-12-03 (voir `quickstart.md`, « Exécution »)
 
 ### Suite des revues et des clarifications du 2026-12-02
 
@@ -118,9 +118,10 @@ Chemins : `API = api/src/main/java/mr/cjd/site`, `TEST = api/src/test/java/mr/cj
 - [x] T055 [P] Limite `request_body max_size 17MB` sur `/api/admin/cashbook/receipts` dans `infra/Caddyfile`
 - [x] T056 [P] Accessibilité (revue a11y) dans `web/projects/admin/src/app/pages/cash/` : barre de décision à `bottom-[var(--tabbar-h)]`, erreur du solde d'ouverture reliée par `aria-describedby`, confirmation avant suppression d'une catégorie (test `categories-dialog.spec.ts`), focus restitué à la fermeture des blocs, pagination en `aria-disabled`, `role="status"` sur `#journal-footer`, envoi bloqué pendant le téléversement, statut « Rejetée » partout
 - [x] T057 [P] [US2] Test du cas limite « opération datée d'un exercice passé : acceptée, rattachée à l'exercice de sa date » dans `api/src/test/java/mr/cjd/site/cashbook/IncomeAndExpenseTests.java` (revue spec, mineur 6) ; exercice exposé dans le détail (`fiscalYear`, ligne « Exercice »)
-- [ ] T058 Exécuter `npm run e2e -- --grep caisse` (`web/e2e/cash.spec.ts`) sur la pile de développement, en 390 px et 1440 px ; `/cash/new` ajouté au balayage `web/e2e/widths.spec.ts` (fait) ; mesure SC-001 (< 2 min) ajoutée au parcours ; **reste l'exécution** (revue a11y, point 9)
+- [x] T058 Exécuter `npm run e2e -- --grep caisse` (`web/e2e/cash.spec.ts`) sur la pile de développement, en 390 px et 1440 px ; `/cash/new` ajouté au balayage `web/e2e/widths.spec.ts` (fait) ; mesure SC-001 (< 2 min) ajoutée au parcours ; **reste l'exécution** (revue a11y, point 9) — exécuté le 2026-12-03 : 4/4 en 390 et 1440 px ; balayage vert après ajout d'un `h1` « Caisse » réservé aux lecteurs d'écran quand la saisie remplace le journal au téléphone
 - [ ] T059 [À CONFIRMER] Planches desktop « Nouvelle opération » et « Validation » : relire l'artifact quand il est accessible et aligner `web/projects/admin/src/app/pages/cash/cash-page.html` (panneau latéral) ; libellés BO-PC-Caisse non repris (spec, *Assumptions*)
 - [x] T060 [P] [US4] Version obligatoire pour valider, rejeter, annuler (`Decision`, `Reason`) et modifier (`PUT /transactions/{id}`) dans `api/src/main/java/mr/cjd/site/cashbook/domain/TransactionService.java` : absente → 400 « rechargez-la », périmée → 409 ; test `ValidationTests.decisionWithoutVersionIsRefused` ; aide `versioned()` dans `CashBookIntegrationTest`
+- [ ] T061 Réduire le LCP « mobile 4G lente » du backoffice sous 2,5 s sur `/cash` (2,9 s) : 84 % de délai de rendu (travail du thread principal 1,2 s contre 0,8 s pour le tableau de bord) ; pistes : différer le journal et les comptes après le premier rendu, alléger le morceau `cash-page` ; tableau de bord existant déjà à 2,4 s (marge faible pour tout le backoffice)
 
 ## Dépendances
 

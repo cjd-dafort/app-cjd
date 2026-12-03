@@ -42,3 +42,30 @@ cd web && npm run e2e -- --grep caisse     # Playwright, 390 px et 1440 px
 ```
 
 Contrôles à surveiller : `CashBookAuthorizationTests` (401/403 sur toutes les routes), `CashBalancePropertyTests` (invariant de solde, SC-002), `CashImmutabilityTests` (UPDATE/DELETE SQL directs refusés, SC-004), `CashConcurrencyTests` (double validation → une seule), `ReceiptTests` (justificatif conservé, envoyeur seul, type pris en base).
+
+## Exécution du 2026-12-03 (T052)
+
+Pile de développement locale (PostgreSQL et Mailpit en conteneurs, API, backoffice, site). Chaque parcours est couvert par un test automatisé passé ce jour : `./mvnw verify` (vert), `npm test` (375 tests verts), E2E `cash.spec.ts` en 390 px et 1440 px (4/4), balayage des largeurs 360 à 1920 px (vert, `/cash/new` compris).
+
+| # | Couvert par | Résultat |
+|---|---|---|
+| 1 | `CashAccountTests.createdAccountShowsItsOpeningBalanceAndTheTotal`, E2E | OK |
+| 2 | `CashAccountTests.bankilyAccountRecallsTheNumberOfTheSettings`, `DonationNumberTests` | OK |
+| 3 | `IncomeAndExpenseTests.incomeIsValidatedAtOnceAndRaisesTheBalance` | OK |
+| 4 | `IncomeAndExpenseTests.amountMustBeAWholeNumberAboveZero`, `futureDateIsRefused` | OK |
+| 5 | E2E mobile (photo, « À valider », solde inchangé, mesure SC-001 < 2 min), `expenseWithReceiptWaitsForValidation` | OK |
+| 6 | `transaction-form.spec.ts` (« Réessayer » sans perte de saisie) | OK |
+| 7 | `ValidationTests.treasurerSeesTheQueueWithoutDecisionButtons`, E2E (aucun bouton « Valider » pour le trésorier) | OK |
+| 8 | `ValidationTests.adminValidatesAndTheBalanceDrops`, E2E (5 000 → 3 500) | OK |
+| 9 | `ValidationTests.adminCannotValidateTheirOwnExpense` | OK |
+| 10 | `ValidationTests.rejectNeedsAReasonAndLeavesTheBalance`, `CancelTests` (correction → « À valider ») | OK |
+| 11 | `TransferTests`, E2E (transfert, deux soldes) | OK |
+| 12 | `JournalTests.exportContainsTheFilteredRowsAndIsLogged`, E2E (filtre compte, CSV) | OK |
+| 13 | `CancelTests` | OK |
+| 14 | `CashBookAuthorizationTests.editorIsRefusedEverywhere`, E2E (éditeur redirigé) | OK |
+| 15 | `ReceiptTests.photoAndPdfAreStoredPrivatelyAndReadWithoutCache` | OK |
+| 16 | `ValidationTests.adminCannotValidateTheirOwnExpense` (rejet par l'auteur → 403) | OK |
+| 17 | `CashAccountTests.accountWithTransactionsIsDeactivatedNotDeleted` (total diminué, carte inchangée) | OK |
+| 18 | `ReceiptTests.replacedReceiptIsKeptAndNeverPurged` | OK |
+
+Lighthouse du backoffice (`npm run lighthouse:admin`, build de production servi par `npm run serve:admin-dist`) : accessibilité 100 partout ; LCP desktop 0,6 à 0,7 s (OK) ; LCP « mobile 4G lente » 2,9 s sur `/cash` et `/cash/new` (objectif 2,5 s non atteint ; tableau de bord existant : 2,4 s). Le délai est surtout du rendu (travail du processeur ralenti × 4), pas du réseau : voir T061.

@@ -10,11 +10,12 @@ import { cleanAccounts, signIn } from './support';
  * « desktop », LCP < 2,5 s, accessibilité ≥ 95). `npm run lighthouse` n'audite que le site public, sans session :
  * ici, Playwright ouvre la session (lien de connexion lu dans Mailpit), puis Lighthouse est lancé avec le cookie.
  *
- * Lancement : `npm run lighthouse:admin`, pile de développement démarrée (voir playwright.config.ts). Pour des
- * chiffres représentatifs, pointer `E2E_BASE_URL` sur le backoffice construit (`ng build admin`, servi par Caddy) :
- * le serveur de développement d'Angular n'est pas minifié et gonfle le LCP.
+ * Lancement : API et Mailpit démarrés, puis le backoffice **construit** servi comme en production (minifié et
+ * compressé) : `npm run build && npm run serve:admin-dist` (port 4300), enfin `npm run lighthouse:admin`. Le serveur
+ * de développement d'Angular (`npm run start:admin`) n'est ni minifié ni compressé : ses mesures sont fausses.
+ * Variables : `LH_SCREENS` (adresses séparées par des virgules), `LH_DETAILS=1` (requêtes, phases du LCP).
  */
-const SCREENS = ['/cash', '/cash/new?type=EXPENSE'];
+const SCREENS = (process.env['LH_SCREENS'] ?? '/cash,/cash/new?type=EXPENSE').split(',');
 
 /** Même réglage que `lighthouserc.mobile.json` : RTT 150 ms, 1,6 Mb/s, processeur ralenti × 4. */
 const MOBILE = [
@@ -72,6 +73,32 @@ test('backoffice : Lighthouse de la caisse en mobile 4G lente et desktop', async
         }
         const lcp = result.audits['largest-contentful-paint'].numericValue as number;
         const a11y = result.categories.accessibility.score as number;
+        if (process.env['LH_DETAILS']) {
+          const items = (result.audits['network-requests']?.details?.items ?? []) as {
+            url: string;
+            transferSize: number;
+            resourceSize: number;
+            networkRequestTime: number;
+            networkEndTime: number;
+          }[];
+          for (const i of items) {
+            console.log(
+              `  ${Math.round(i.networkRequestTime)}→${Math.round(i.networkEndTime)} ms, ${Math.round(i.transferSize / 1024)} ko : ${i.url.replace(/\?.*/, '')}`,
+            );
+          }
+          for (const key of [
+            'first-contentful-paint',
+            'total-blocking-time',
+            'bootup-time',
+            'mainthread-work-breakdown',
+          ]) {
+            console.log(`  ${key} : ${result.audits[key]?.displayValue ?? '?'}`);
+          }
+          const lcpItem = result.audits['largest-contentful-paint-element']?.details?.items?.[0];
+          console.log('  élément LCP :', JSON.stringify(lcpItem).slice(0, 400));
+          const phases = result.audits['largest-contentful-paint-element']?.details?.items?.[1];
+          console.log('  phases LCP :', JSON.stringify(phases?.items ?? phases).slice(0, 600));
+        }
         console.log(
           `${profile} ${screen} : LCP ${Math.round(lcp)} ms, accessibilité ${Math.round(a11y * 100)}`,
         );

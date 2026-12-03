@@ -38,12 +38,15 @@ class CashAccountTests extends CashBookIntegrationTest {
         var used = account(treasurer, "Espèces", "CASH", 0);
         var unused = account(treasurer, "Vide", "BANK", 0);
         record(treasurer, income(used, 2000, "Don"));
+        long totalBefore = total(treasurer);
 
         expected(treasurer.call("DELETE", BASE + "/accounts/" + used, ""), HttpStatus.CONFLICT);
         expected(treasurer.call("DELETE", BASE + "/accounts/" + unused, ""), HttpStatus.NO_CONTENT);
         var patched = json(expected(treasurer.patch(BASE + "/accounts/" + used, "{\"active\":false}"), HttpStatus.OK));
         assertThat(patched.get("active").asBoolean()).isFalse();
         assertThat(patched.get("balance").asLong()).isEqualTo(2000);
+        // Clarification du 2026-12-02 : le solde total ne compte que les comptes actifs ; la carte garde son solde.
+        assertThat(total(treasurer)).isEqualTo(totalBefore - 2000);
 
         // un compte désactivé ne reçoit plus de saisie
         expected(treasurer.post(BASE + "/transactions", body(income(used, 100, "Don"))), HttpStatus.BAD_REQUEST);

@@ -18,7 +18,7 @@ import {
   fiscalYearLabel,
 } from './cash.models';
 import { CashService, cashError } from './cash.service';
-import { shortDate } from './dates';
+import { shortDate, today } from './dates';
 
 /** Période du journal : mois en cours, mois précédent, exercice en cours ou tout. */
 export type Period = 'MONTH' | 'PREVIOUS_MONTH' | 'FISCAL_YEAR' | 'ALL';
@@ -130,9 +130,17 @@ export class CashPage {
 
   protected readonly exportAddress = computed(() => this.service.exportAddress(this.filter()));
 
+  /**
+   * Exercice affiché dès le premier rendu (calculé sur la date du jour à Nouakchott, bascule au 1er septembre) puis
+   * celui de l'API : l'en-tête n'attend pas le réseau (LCP mobile, T048).
+   */
   protected readonly fiscalYear = computed(() => {
     const o = this.overview();
-    return o ? fiscalYearLabel(o.fiscalYear) : '';
+    if (o) {
+      return fiscalYearLabel(o.fiscalYear);
+    }
+    const [year, month] = today().split('-').map(Number);
+    return fiscalYearLabel(month >= 9 ? year : year - 1);
   });
 
   /** « Octobre 2026 », « Exercice 2026-2027 », ou le nom du compte choisi (BO-Mobile-Caisse). */

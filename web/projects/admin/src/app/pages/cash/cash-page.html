@@ -10,11 +10,9 @@
       >
         <div class="flex flex-col">
           <h1 class="font-heading text-[26px] font-extrabold text-ink">Caisse</h1>
-          @if (overview()) {
-            <p class="text-[13px] text-gray">
-              Exercice {{ fiscalYear() }} · visible par le trésorier et les administrateurs
-            </p>
-          }
+          <p class="text-[13px] text-gray">
+            Exercice {{ fiscalYear() }} · visible par le trésorier et les administrateurs
+          </p>
         </div>
         <div class="hidden flex-wrap items-center gap-3 lg:flex">
           <a
@@ -477,6 +475,10 @@
   }
 
   <div class="min-w-0 lg:border-s lg:border-line lg:bg-white" [class.hidden]="!child()">
+    <!-- Au téléphone, la saisie ou le détail remplace le journal : la page garde son titre de niveau 1. -->
+    @if (!wide() && child()) {
+      <h1 class="sr-only">Caisse</h1>
+    }
     <router-outlet (activate)="child.set(true)" (deactivate)="child.set(false)" />
   </div>
 </main>
