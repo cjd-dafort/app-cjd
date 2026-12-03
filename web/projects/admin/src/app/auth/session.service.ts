@@ -18,11 +18,18 @@ export class SessionService {
   /** Message à afficher quand l'API répond 403 (voir l'intercepteur). */
   readonly accessRefused = signal<string | null>(null);
 
+  private loading: Promise<void> | null = null;
+
   /**
    * Interroge la session au démarrage. Cet appel pose aussi le cookie XSRF-TOKEN ; un 401 signifie « non connecté »
-   * et n'est pas une erreur (R-09).
+   * et n'est pas une erreur (R-09). Un seul appel par chargement de l'application : l'initialiseur le lance sans
+   * l'attendre (le routeur démarre et télécharge l'écran en parallèle, T061), les gardes et les envois l'attendent.
    */
-  async load(): Promise<void> {
+  load(): Promise<void> {
+    return (this.loading ??= this.fetchSession());
+  }
+
+  private async fetchSession(): Promise<void> {
     try {
       this.user.set(await firstValueFrom(this.http.get<Me>('/api/auth/me')));
     } catch {
@@ -60,6 +67,7 @@ export class SessionService {
 
   /** Consomme le lien reçu par e-mail ; l'API ouvre la session sur cet appareil. */
   async consumeLink(token: string): Promise<LoginSucceeded> {
+    await this.load(); // cookie XSRF-TOKEN posé avant l'envoi
     const response = await firstValueFrom(
       this.http.post<LoginSucceeded>(`/api/auth/link/${encodeURIComponent(token)}`, {}),
     );

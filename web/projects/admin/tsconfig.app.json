@@ -3,7 +3,12 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "types": []
+    "types": [],
+    // Sources de « ui » plutôt que le paquet construit (un seul fichier) : chaque composant suit l'écran qui
+    // l'utilise au lieu d'entrer tout entier dans le bundle initial avec cdk/drag-drop et forms (T061, LCP mobile).
+    "paths": {
+      "ui": ["../ui/src/public-api.ts"]
+    }
   },
   "include": ["src/**/*.ts"],
   "exclude": ["src/**/*.spec.ts", "src/app/testing/**"]

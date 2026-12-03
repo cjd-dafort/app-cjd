@@ -1,5 +1,4 @@
 import { DestroyRef, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { UiAmount, UiIcon, UiIconName, UiStatusPill, statusLabel } from 'ui';
 import { SessionService } from '../../auth/session.service';
@@ -72,7 +71,6 @@ export function periodRange(
 @Component({
   selector: 'bo-cash-page',
   imports: [
-    FormsModule,
     RouterLink,
     RouterOutlet,
     UiAmount,
@@ -249,7 +247,35 @@ export class CashPage {
     this.page.set(0);
   }
 
-  protected changed<T>(target: { set(value: T): void }, value: T): void {
+  /**
+   * Valeur choisie dans une liste de filtres. Listes natives plutôt que `ngModel` : la page n'embarque pas
+   * `@angular/forms` (53 ko) dans son premier rendu (T061, LCP mobile).
+   */
+  private selected(event: Event): string {
+    return (event.target as HTMLSelectElement).value;
+  }
+
+  protected filterPeriod(event: Event): void {
+    this.changed(this.period, this.selected(event) as Period);
+  }
+
+  protected filterAccount(event: Event): void {
+    this.changed(this.accountId, this.selected(event) || null);
+  }
+
+  protected filterCategory(event: Event): void {
+    this.changed(this.categoryId, this.selected(event) || null);
+  }
+
+  protected filterType(event: Event): void {
+    this.changed(this.type, (this.selected(event) || null) as TransactionType | null);
+  }
+
+  protected filterStatus(event: Event): void {
+    this.changed(this.status, (this.selected(event) || null) as TransactionStatus | null);
+  }
+
+  private changed<T>(target: { set(value: T): void }, value: T): void {
     target.set(value);
     this.page.set(0);
   }

@@ -230,13 +230,16 @@
                 <select
                   id="filter-period"
                   class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
-                  [ngModel]="period()"
-                  (ngModelChange)="changed(period, $event)"
+                  (change)="filterPeriod($event)"
                 >
-                  <option value="MONTH">Ce mois-ci</option>
-                  <option value="PREVIOUS_MONTH">Mois précédent</option>
-                  <option value="FISCAL_YEAR">Exercice en cours</option>
-                  <option value="ALL">Toutes les dates</option>
+                  <option value="MONTH" [selected]="period() === 'MONTH'">Ce mois-ci</option>
+                  <option value="PREVIOUS_MONTH" [selected]="period() === 'PREVIOUS_MONTH'">
+                    Mois précédent
+                  </option>
+                  <option value="FISCAL_YEAR" [selected]="period() === 'FISCAL_YEAR'">
+                    Exercice en cours
+                  </option>
+                  <option value="ALL" [selected]="period() === 'ALL'">Toutes les dates</option>
                 </select>
               </label>
               <label class="flex flex-col gap-1 text-[13px] text-gray">
@@ -244,12 +247,11 @@
                 <select
                   id="filter-account"
                   class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
-                  [ngModel]="accountId() ?? ''"
-                  (ngModelChange)="changed(accountId, $event || null)"
+                  (change)="filterAccount($event)"
                 >
-                  <option value="">Tous les comptes</option>
+                  <option value="" [selected]="!accountId()">Tous les comptes</option>
                   @for (a of o.accounts; track a.id) {
-                    <option [value]="a.id">{{ a.name }}</option>
+                    <option [value]="a.id" [selected]="a.id === accountId()">{{ a.name }}</option>
                   }
                 </select>
               </label>
@@ -258,12 +260,11 @@
                 <select
                   id="filter-category"
                   class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
-                  [ngModel]="categoryId() ?? ''"
-                  (ngModelChange)="changed(categoryId, $event || null)"
+                  (change)="filterCategory($event)"
                 >
-                  <option value="">Toutes catégories</option>
+                  <option value="" [selected]="!categoryId()">Toutes catégories</option>
                   @for (c of categories(); track c.id) {
-                    <option [value]="c.id">
+                    <option [value]="c.id" [selected]="c.id === categoryId()">
                       {{ c.nameFr }} ({{ c.direction === 'INCOME' ? 'recette' : 'dépense' }})
                     </option>
                   }
@@ -274,12 +275,11 @@
                 <select
                   id="filter-type"
                   class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
-                  [ngModel]="type() ?? ''"
-                  (ngModelChange)="changed(type, $event || null)"
+                  (change)="filterType($event)"
                 >
-                  <option value="">Tous types</option>
+                  <option value="" [selected]="!type()">Tous types</option>
                   @for (t of types; track t) {
-                    <option [value]="t">{{ typeLabels[t] }}</option>
+                    <option [value]="t" [selected]="t === type()">{{ typeLabels[t] }}</option>
                   }
                 </select>
               </label>
@@ -288,12 +288,11 @@
                 <select
                   id="filter-status"
                   class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
-                  [ngModel]="status() ?? ''"
-                  (ngModelChange)="changed(status, $event || null)"
+                  (change)="filterStatus($event)"
                 >
-                  <option value="">Tous statuts</option>
+                  <option value="" [selected]="!status()">Tous statuts</option>
                   @for (s of statuses; track s) {
-                    <option [value]="s">{{ statusLabel(s) }}</option>
+                    <option [value]="s" [selected]="s === status()">{{ statusLabel(s) }}</option>
                   }
                 </select>
               </label>
@@ -483,7 +482,12 @@
   </div>
 </main>
 
-<bo-accounts-dialog [open]="accountsOpen()" (closed)="accountsOpen.set(false)" />
+<!-- Dialogues chargés à la première ouverture (préchargés au repos) : ils ne retardent pas le premier rendu (T061). -->
+@defer (when accountsOpen(); prefetch on idle) {
+  <bo-accounts-dialog [open]="accountsOpen()" (closed)="accountsOpen.set(false)" />
+}
 @if (isAdmin()) {
-  <bo-categories-dialog [open]="categoriesOpen()" (closed)="categoriesOpen.set(false)" />
+  @defer (when categoriesOpen(); prefetch on idle) {
+    <bo-categories-dialog [open]="categoriesOpen()" (closed)="categoriesOpen.set(false)" />
+  }
 }

@@ -56,6 +56,9 @@ describe('SessionService', () => {
 
   it("consomme le lien par POST et enregistre l'utilisateur", async () => {
     const consumption = service.consumeLink('abc-123');
+    // Le POST attend l'interrogation de la session, qui pose le cookie XSRF-TOKEN (T061).
+    http.expectOne('/api/auth/me').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await new Promise((resolve) => setTimeout(resolve));
     const httpRequest = http.expectOne('/api/auth/link/abc-123');
     expect(httpRequest.request.method).toBe('POST');
     httpRequest.flush({ user: me, destination: 'DASHBOARD' });

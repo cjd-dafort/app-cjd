@@ -13,7 +13,8 @@ import { cleanAccounts, signIn } from './support';
  * Lancement : API et Mailpit démarrés, puis le backoffice **construit** servi comme en production (minifié et
  * compressé) : `npm run build && npm run serve:admin-dist` (port 4300), enfin `npm run lighthouse:admin`. Le serveur
  * de développement d'Angular (`npm run start:admin`) n'est ni minifié ni compressé : ses mesures sont fausses.
- * Variables : `LH_SCREENS` (adresses séparées par des virgules), `LH_DETAILS=1` (requêtes, phases du LCP).
+ * Variables : `LH_SCREENS` (adresses séparées par des virgules), `LH_RUNS` (3 par défaut, médiane retenue),
+ * `LH_DETAILS=1` (requêtes, travail du processeur, phases du LCP du passage médian).
  */
 const SCREENS = (process.env['LH_SCREENS'] ?? '/cash,/cash/new?type=EXPENSE').split(',');
 
@@ -30,6 +31,10 @@ const MOBILE = [
   '--screenEmulation.deviceScaleFactor=1.75',
 ];
 const DESKTOP = ['--preset=desktop'];
+/** Passages par écran et par profil (`numberOfRuns` de `lighthouserc.*.json`) ; `LH_RUNS=1` pour un essai rapide. */
+const RUNS = Number(process.env['LH_RUNS'] ?? 3);
+
+type LighthouseResult = { finalDisplayedUrl?: string; audits: Record<string, any> };
 
 test.afterAll(() => cleanAccounts());
 
@@ -38,7 +43,7 @@ test('backoffice : Lighthouse de la caisse en mobile 4G lente et desktop', async
   request,
   baseURL,
 }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(1_800_000);
   await signIn(page, request, 'TREASURER');
   const cookie = (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join('; ');
   const lighthouse = join(__dirname, '..', 'node_modules', 'lighthouse', 'cli', 'index.js');
@@ -50,27 +55,41 @@ test('backoffice : Lighthouse de la caisse en mobile 4G lente et desktop', async
       ['desktop', DESKTOP],
     ] as const) {
       for (const screen of SCREENS) {
-        const report = join(out, `${profile}-${screen.replace(/\W+/g, '_')}.json`);
-        execFileSync(
-          process.execPath,
-          [
-            lighthouse,
-            `${baseURL}/admin${screen}`,
-            ...flags,
-            '--only-categories=performance,accessibility',
-            `--extra-headers=${JSON.stringify({ Cookie: cookie })}`,
-            '--chrome-flags=--headless=new --no-sandbox',
-            '--output=json',
-            `--output-path=${report}`,
-            '--quiet',
-          ],
-          { env: { ...process.env, CHROME_PATH: chromium.executablePath() }, stdio: 'inherit' },
-        );
-        const result = JSON.parse(readFileSync(report, 'utf8'));
-        if (result.finalDisplayedUrl?.includes('/login')) {
+        // Comme `lighthouserc.*.json` : trois passages, on garde le passage médian (LCP), pas le meilleur.
+        const runs: LighthouseResult[] = [];
+        let refused = false;
+        for (let run = 1; run <= RUNS; run++) {
+          const report = join(out, `${profile}-${screen.replace(/\W+/g, '_')}-${run}.json`);
+          execFileSync(
+            process.execPath,
+            [
+              lighthouse,
+              `${baseURL}/admin${screen}`,
+              ...flags,
+              '--only-categories=performance,accessibility',
+              `--extra-headers=${JSON.stringify({ Cookie: cookie })}`,
+              '--chrome-flags=--headless=new --no-sandbox',
+              '--output=json',
+              `--output-path=${report}`,
+              '--quiet',
+            ],
+            { env: { ...process.env, CHROME_PATH: chromium.executablePath() }, stdio: 'inherit' },
+          );
+          const run_ = JSON.parse(readFileSync(report, 'utf8')) as LighthouseResult;
+          if (run_.finalDisplayedUrl?.includes('/login')) {
+            refused = true;
+            break;
+          }
+          runs.push(run_);
+        }
+        if (refused) {
           failures.push(`${profile} ${screen} : session refusée, page de connexion auditée`);
           continue;
         }
+        const lcpOf = (r: LighthouseResult) =>
+          r.audits['largest-contentful-paint'].numericValue as number;
+        runs.sort((a, b) => lcpOf(a) - lcpOf(b));
+        const result: any = runs[Math.floor(runs.length / 2)];
         const lcp = result.audits['largest-contentful-paint'].numericValue as number;
         const a11y = result.categories.accessibility.score as number;
         if (process.env['LH_DETAILS']) {
@@ -94,13 +113,17 @@ test('backoffice : Lighthouse de la caisse en mobile 4G lente et desktop', async
           ]) {
             console.log(`  ${key} : ${result.audits[key]?.displayValue ?? '?'}`);
           }
+          for (const key of ['bootup-time', 'mainthread-work-breakdown', 'long-tasks']) {
+            const rows = (result.audits[key]?.details?.items ?? []) as Record<string, unknown>[];
+            console.log(`  ${key} :`, JSON.stringify(rows.slice(0, 8)).slice(0, 900));
+          }
           const lcpItem = result.audits['largest-contentful-paint-element']?.details?.items?.[0];
           console.log('  élément LCP :', JSON.stringify(lcpItem).slice(0, 400));
           const phases = result.audits['largest-contentful-paint-element']?.details?.items?.[1];
           console.log('  phases LCP :', JSON.stringify(phases?.items ?? phases).slice(0, 600));
         }
         console.log(
-          `${profile} ${screen} : LCP ${Math.round(lcp)} ms, accessibilité ${Math.round(a11y * 100)}`,
+          `${profile} ${screen} : LCP ${Math.round(lcp)} ms (médiane de ${runs.map((r) => Math.round(lcpOf(r))).join(' / ')}), accessibilité ${Math.round(a11y * 100)}`,
         );
         if (lcp >= 2500)
           failures.push(`${profile} ${screen} : LCP ${Math.round(lcp)} ms (≥ 2 500)`);
