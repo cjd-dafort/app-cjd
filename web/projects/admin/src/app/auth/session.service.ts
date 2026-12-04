@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -30,17 +30,26 @@ export class SessionService {
   }
 
   private async fetchSession(): Promise<void> {
+    let me: Me | null = null;
     try {
-      this.user.set(await firstValueFrom(this.http.get<Me>('/api/auth/me')));
-    } catch {
-      this.user.set(null);
+      me = await firstValueFrom(this.http.get<Me>('/api/auth/me'));
+    } catch (error) {
+      // Réseau coupé (statut 0) : le prochain appel réessaiera, sinon aucun cookie XSRF-TOKEN avant un rechargement.
+      if (error instanceof HttpErrorResponse && error.status === 0) {
+        this.loading = null;
+      }
     } finally {
+      // Une connexion ouverte entre-temps (`connect`, `consumeLink`) n'est pas écrasée par une réponse plus ancienne.
+      if (!this.user()) {
+        this.user.set(me);
+      }
       this.loaded.set(true);
     }
   }
 
   /** Demande un lien par e-mail : de connexion, ou de réinitialisation (« Mot de passe oublié ? »). */
   async requestLink(email: string, reason: 'LOGIN' | 'PASSWORD_RESET' = 'LOGIN'): Promise<void> {
+    await this.load(); // cookie XSRF-TOKEN posé avant l'envoi
     await firstValueFrom(
       this.http.post('/api/auth/link', reason === 'LOGIN' ? { email } : { email, reason }),
     );
@@ -48,6 +57,7 @@ export class SessionService {
 
   /** Connexion par e-mail et mot de passe ; l'API ouvre la session. */
   async connect(email: string, password: string): Promise<LoginSucceeded> {
+    await this.load(); // cookie XSRF-TOKEN posé avant l'envoi
     const response = await firstValueFrom(
       this.http.post<LoginSucceeded>('/api/auth/login', { email, password }),
     );
