@@ -114,19 +114,43 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
   await expect(page.getByRole('button', { name: 'Valider', exact: true })).toHaveCount(0);
   await page.goto('/admin/cash');
   await expect(accountCard(page, cash)).toContainText(/5\s000/);
-  await expect(page.locator('#pending-banner')).toBeVisible();
+  // Téléphone : bandeau ; ordinateur : panneau « À valider » (FR-018), sans décision pour le trésorier.
+  const expenseId = expenseUrl.split('/').pop()!;
+  if (isDesktop()) {
+    await expect(page.locator('#pending-banner')).toHaveCount(0);
+    await expect(page.locator(`#pending-open-${expenseId}`)).toBeVisible();
+    await expect(page.locator(`#pending-validate-${expenseId}`)).toHaveCount(0);
+  } else {
+    await expect(page.locator('#pending-banner')).toBeVisible();
+  }
   await verifyAccessibility(page, `caisse (${test.info().project.name})`);
   await expectNoHorizontalScroll(page, 'caisse');
 
   // 3. Administrateur : voit le justificatif sans quitter l'écran et valide.
   const admin = await newSession(browser, 'ADMIN');
-  await admin.goto(expenseUrl);
+  if (isDesktop()) {
+    // Depuis le panneau « À valider » : le détail s'ouvre en page entière (FR-017, FR-018).
+    await admin.goto('/admin/cash');
+    await admin.locator(`#pending-validate-${expenseId}`).click();
+    await expect(admin).toHaveURL(new RegExp(`${expenseUrl}$`));
+    await expect(admin.locator('#journal-heading')).toHaveCount(0);
+    await expect(admin.getByRole('link', { name: /Ouvrir en grand/ })).toBeVisible();
+  } else {
+    await admin.goto(expenseUrl);
+  }
   await expect(admin.getByRole('img', { name: 'Justificatif de l’opération' })).toBeVisible();
   await verifyAccessibility(admin, `dépense à valider (${test.info().project.name})`);
-  await admin.getByRole('button', { name: 'Valider', exact: true }).click();
+  await expectNoHorizontalScroll(admin, 'dépense à valider');
+  await admin
+    .getByRole('button', { name: isDesktop() ? 'Valider la dépense' : 'Valider', exact: true })
+    .click();
   await expect(admin.getByText(/Validée par Administrateur de test/)).toBeVisible();
   await admin.goto('/admin/cash');
   await expect(accountCard(admin, cash)).toContainText(/3\s500/);
+  // FR-019 : la dépense validée entre dans le solde du mois du compte.
+  await accountCard(admin, cash).click();
+  await expect(admin.locator('#journal-footer')).toContainText(/Solde du mois\s*−1\s500/);
+  await accountCard(admin, cash).click();
 
   // 4. Transfert entre les deux comptes : deux soldes modifiés.
   await openNew(admin, 'Transfert');
@@ -162,6 +186,25 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
     await expect(admin.locator('table')).toHaveCount(0);
   }
   await admin.context().close();
+});
+
+test('sur ordinateur, la saisie s’ouvre en page entière ; « Annuler » ramène au journal (FR-017)', async ({
+  page,
+  request,
+}) => {
+  test.skip(!isDesktop(), 'pages entières : format ordinateur');
+  await signIn(page, request, 'TREASURER');
+  await page.goto('/admin/cash');
+  await openNew(page, 'Dépense');
+  await expect(page.locator('#journal-heading')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Fil d’Ariane' })).toContainText('Caisse');
+  await expect(page.getByText('Glissez une image ou un PDF ici')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Effet sur le compte' })).toBeVisible();
+  await verifyAccessibility(page, 'saisie (desktop)');
+  await expectNoHorizontalScroll(page, 'saisie (desktop)');
+  await page.locator('#transaction-cancel').click();
+  await expect(page).toHaveURL(/\/admin\/cash$/);
+  await expect(page.locator('#journal-heading')).toBeFocused();
 });
 
 test('un éditeur n’entre pas dans la caisse ; un trésorier n’entre pas dans les contenus', async ({

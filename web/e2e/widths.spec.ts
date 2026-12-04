@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { NAV_GROUPS } from '../projects/admin/src/app/layout/navigation';
-import { WIDTHS, SITE_URL, cleanAccounts, expectNoHorizontalScroll, signIn } from './support';
+import {
+  WIDTHS,
+  SITE_URL,
+  cleanAccounts,
+  expectNoHorizontalScroll,
+  latestCashTransaction,
+  signIn,
+} from './support';
 
 /**
  * Spec 019, US2 — NFR-07 : aucun défilement horizontal de la page de 360 à 1920 px, pour chaque écran livré du
@@ -18,19 +25,30 @@ const SCREENS = [
     ...NAV_GROUPS.flatMap((group) => group.items)
       .filter((item) => item.delivered)
       .map((item) => item.route),
-    // Écrans livrés hors navigation : « Plus », mot de passe, utilisateurs, saisie de caisse (SPEC 013, panneau
-    // latéral à côté du journal au-delà de 1024 px).
+    // Écrans livrés hors navigation : « Plus », mot de passe, utilisateurs, saisie et détail de caisse (SPEC 013,
+    // pages entières au-delà de 1024 px, FR-017).
     '/more',
     '/password',
     '/settings/users',
     '/cash/new?type=EXPENSE',
   ]),
 ];
+// Détail d'une opération : la plus récente de la base de développement (le parcours `cash.spec.ts` en crée).
+const transaction = latestCashTransaction();
+if (transaction) {
+  SCREENS.push(`/cash/${transaction}`);
+}
 
 test.afterAll(() => cleanAccounts());
 
 test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ page, request }) => {
   test.setTimeout(240_000);
+  if (!transaction) {
+    test.info().annotations.push({
+      type: 'écart',
+      description: 'caisse vide : détail /cash/<id> non mesuré (lancer cash.spec.ts avant)',
+    });
+  }
   await signIn(page, request, 'ADMIN');
   const failures: string[] = [];
   for (const width of WIDTHS) {

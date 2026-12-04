@@ -202,6 +202,11 @@ export function resetFindings(): void {
  * Caisse (SPEC 013) : les opérations ne se suppriment jamais, même en base de développement. Les comptes de caisse
  * « E2E … » sont seulement désactivés : ils ne comptent plus dans le total.
  */
+/** Une opération de caisse existante (la plus récente), pour mesurer son détail ; `null` si la caisse est vide. */
+export function latestCashTransaction(): string | null {
+  return readSql('select id from cash_transaction order by created_at desc limit 1;') || null;
+}
+
 export function resetCash(): void {
   sql(`update cash_account set active = false where name like 'E2E %';`);
 }

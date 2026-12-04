@@ -80,3 +80,5 @@ Lighthouse du backoffice (`npm run lighthouse:admin`, build de production servi 
 
 Couvert par `cash-page.spec.ts`, `transaction-form.spec.ts`, `transaction-detail.spec.ts` (Vitest et axe à 390 et 1440 px) et `web/e2e/cash.spec.ts`.
 
+Lighthouse remesuré le 2026-12-04 après FR-017 à FR-019 (T073, mêmes conditions) : accessibilité 100 partout ; LCP « mobile 4G lente » 2,20 s (`/cash`, panneau et totaux du mois compris) et 2,11 s (`/cash/new`) ; desktop 0,57 s et 0,52 s. E2E `cash.spec.ts` verts en 390 et 1440 px (dont la saisie en page entière et la validation depuis le panneau) ; balayage 360–1920 px vert, `/cash/<id>` compris (T072).
+
