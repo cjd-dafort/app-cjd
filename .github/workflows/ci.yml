@@ -57,6 +57,9 @@ jobs:
         run: ./mvnw -B -q spring-boot:run > ../api.log 2>&1 &
       - working-directory: web
         run: npm ci && npx playwright install --with-deps chromium
+      - name: Bibliothèque ui (le site la résout depuis dist/ui)
+        working-directory: web
+        run: npx ng build ui
       - name: Backoffice et site en tâche de fond
         working-directory: web
         run: |
