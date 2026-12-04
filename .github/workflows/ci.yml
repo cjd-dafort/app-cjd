@@ -35,7 +35,7 @@ jobs:
     needs: [api, web]
     services:
       db:
-        image: postgres:17
+        image: postgres:18
         env: { POSTGRES_USER: cjd, POSTGRES_PASSWORD: cjd, POSTGRES_DB: cjd }
         ports: ['5432:5432']
         options: >-
@@ -93,7 +93,7 @@ jobs:
     # Le rendu serveur du site appelle l'API : sans elle, il sert la page de maintenance (HTTP 503).
     services:
       db:
-        image: postgres:17
+        image: postgres:18
         env: { POSTGRES_USER: cjd, POSTGRES_PASSWORD: cjd, POSTGRES_DB: cjd }
         ports: ['5432:5432']
         options: >-
