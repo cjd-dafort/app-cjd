@@ -25,11 +25,19 @@ Questions tranchées par l'agent (option recommandée, conforme à la spec fonct
 - Q: Une recette ou un transfert doit-il être validé par un administrateur avant de compter dans le solde ? → A: Non. Seules les dépenses passent par « À valider » ; une recette ou un transfert est « Validé » dès son enregistrement, donc immuable aussitôt.
 - Q: Qui peut annuler (contre-passer) une opération validée ? → A: L'administrateur seulement, avec un motif obligatoire ; le trésorier voit l'annulation et son motif.
 - Q: L'exercice suit-il l'année scolaire ou l'année civile ? → A: L'année scolaire, bascule au 1er septembre (même règle que les actions, SPEC 006) ; l'exercice d'une opération se déduit de sa date.
-- Q: Quelles catégories existent au démarrage ? → A: Recettes : « Don », « Cotisation », « Subvention », « Autre » (liste de l'US2) ; dépenses : « Autre » seulement, les autres sont créées par l'administrateur (liste du trésorier `[À CONFIRMER]`). « Cotisation » est réservée aux paiements de membres (SPEC 014) et n'est pas proposée à la saisie.
+- Q: Quelles catégories existent au démarrage ? → A: Recettes : « Don », « Cotisation », « Subvention », « Autre » (liste de l'US2) ; dépenses : « Autre » seulement, les autres sont créées par l'administrateur (complété le 2026-12-04, voir ci-dessous). « Cotisation » est réservée aux paiements de membres (SPEC 014) et n'est pas proposée à la saisie.
 - Q: Faut-il suivre la maquette (validation au-delà de 5 000 MRU seulement, clôture mensuelle, contrôle des espèces) ou la spec (toute dépense validée) ? → A: La spec, décision du porteur de projet le 2026-12-02 (conflit noté au §6 de la spec fonctionnelle). Toute dépense passe par « À valider ». Les éléments de la maquette qui en découlent sont hors périmètre de la SPEC 013 : mention du seuil, clôture mensuelle, contrôle des espèces, frais de transfert saisis avec le transfert (ils se saisissent comme une dépense distincte), options « don anonyme » et « nom cité dans le bilan public » (à reprendre, le cas échéant, avec la SPEC 015).
 - Q: Le solde d'ouverture d'un compte peut-il être modifié ? → A: Oui tant que le compte n'a aucune opération ; ensuite il est figé.
 - Q: L'auteur d'une dépense peut-il la rejeter lui-même ? → A: Non. Le rejet suit la même règle que la validation (double contrôle) : un administrateur autre que l'auteur ; l'auteur corrige sa dépense au lieu de la rejeter.
 - Q: Le solde total de l'écran Caisse inclut-il les comptes désactivés ? → A: Non, il additionne les comptes actifs (l'argent disponible) ; un compte désactivé garde son solde, visible sur sa carte et dans le journal.
+
+### Session 2026-12-04
+
+Planches BO-PC-Operation, BO-PC-Validation et BO-PC-Caisse lues dans la maquette distante (désormais accessible) ; questions posées au porteur de projet.
+
+- Q: Sur ordinateur, « Nouvelle opération » et « Dépense à valider » s'ouvrent-elles en pages entières (maquette) ou dans un panneau à droite du journal (code livré) ? → A: Pages entières, comme la maquette (décision du porteur de projet, 2026-12-04) : titre et actions en en-tête, formulaire ou détail à gauche, colonne de droite avec le justificatif et l'« Effet sur le compte » (solde avant et après). Le téléphone ne change pas.
+- Q: Faut-il créer dès l'installation les catégories de dépenses proposées par la maquette ? → A: Oui (décision du porteur de projet, 2026-12-04) : « Cours et fournitures », « Transport », « Restauration », « Communication », « Frais financiers », « Fonctionnement », en plus de « Autre » déjà présente (équivalent de « Autres dépenses »). Noms arabes fournis comme pour les recettes, relus par le bureau ; l'administrateur peut renommer ou désactiver chaque catégorie.
+- Q: Quels éléments de BO-PC-Caisse non repris faut-il ajouter sur ordinateur ? → A: Le panneau latéral « À valider » et le « Solde du mois » ; l'export reste en CSV (FR-010), libellé « Exporter (CSV, Excel) » (décision du porteur de projet, 2026-12-04). Clôture mensuelle, contrôle des espèces et mention du seuil restent hors périmètre.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -81,6 +89,7 @@ Depuis mon téléphone, je photographie un reçu et j'enregistre une dépense de
 2. **Given** une dépense sans justificatif, **When** j'enregistre, **Then** l'enregistrement est refusé avec le message « Joignez un justificatif ».
 3. **Given** une connexion qui coupe pendant l'envoi du justificatif, **When** l'envoi échoue, **Then** un bouton « Réessayer » apparaît et la saisie n'est pas perdue.
 4. **Given** un visiteur non connecté, **When** il tente d'ouvrir l'adresse d'un justificatif, **Then** il reçoit 404 ou 403, jamais le fichier.
+5. **Given** un écran d'ordinateur (≥ 1024 px), **When** j'ouvre « Dépense », **Then** la saisie occupe toute la page (journal masqué) avec « Annuler » et « Enregistrer la dépense » en en-tête, le justificatif se dépose par glisser-déposer, et la carte « Effet sur le compte » montre le solde avant et après (FR-017).
 
 ---
 
@@ -99,6 +108,7 @@ Le trésorier saisit une dépense ; l'administrateur la valide ; le solde baisse
 3. **Given** une dépense « À valider », **When** l'administrateur la rejette, **Then** il doit saisir un motif ; la dépense passe « Rejetée », sans effet sur le solde, et le trésorier voit le motif.
 4. **Given** une dépense saisie par l'administrateur lui-même, **When** il tente de la valider, **Then** l'action est refusée : « Une autre personne doit valider ».
 5. **Given** un trésorier, **When** il ouvre « Validation », **Then** il voit la liste sans bouton de validation, et l'API répond 403 s'il tente de valider.
+6. **Given** un écran d'ordinateur et des dépenses « À valider », **When** l'administrateur ouvre la Caisse, **Then** le panneau « À valider » liste ces dépenses avec leur nombre et leur total ; « Valider » ouvre la dépense en page entière, où il la valide ; sur une dépense qu'il a saisie, seuls « Pièce » et « Voir » lui sont proposés (FR-017, FR-018).
 
 ---
 
@@ -131,6 +141,7 @@ Le trésorier consulte les opérations de la plus récente à la plus ancienne, 
 1. **Given** le journal ouvert, **When** je l'affiche, **Then** les opérations sont classées de la plus récente à la plus ancienne, filtrables par période, compte, catégorie, type (recette, dépense, transfert) et statut.
 2. **Given** une opération, **When** je l'ouvre, **Then** je vois son détail, son justificatif et son historique (qui a fait quoi, quand).
 3. **Given** des filtres actifs, **When** j'exporte, **Then** je télécharge un CSV des opérations filtrées, et l'export est inscrit au journal d'activité.
+4. **Given** le journal filtré sur un mois, **When** je l'affiche, **Then** son pied indique « Solde du mois » = recettes validées − dépenses validées de ce mois, transferts exclus ; sur toute autre période, le libellé devient « Solde de la période » (FR-019).
 
 ---
 
@@ -174,7 +185,7 @@ Une recette de 2 000 MRU a été validée par erreur. J'annule l'opération : le
 - **FR-006**: Une opération validée DOIT être immuable : ni modification ni suppression. Toute correction DOIT passer par une contre-passation liée à l'originale et motivée (ADR-0007).
 - **FR-007**: Les justificatifs DOIVENT être stockés dans l'espace privé (SPEC 003) et lus uniquement par un administrateur ou un trésorier.
 - **FR-008**: L'accès à la caisse DOIT être réservé aux rôles Administrateur et Trésorier ; un Éditeur reçoit 403 sur toutes les routes de la caisse.
-- **FR-009**: Le système DOIT gérer une liste de catégories de recettes et de dépenses, modifiable par l'administrateur. Liste initiale : voir *Clarifications* ; catégories de dépenses du club `[À CONFIRMER]` (à fournir par le trésorier).
+- **FR-009**: Le système DOIT gérer une liste de catégories de recettes et de dépenses, modifiable par l'administrateur. Liste initiale : voir *Clarifications* (recettes : Don, Cotisation, Subvention, Autre ; dépenses : Cours et fournitures, Transport, Restauration, Communication, Frais financiers, Fonctionnement, Autre).
 - **FR-010**: Le journal de caisse DOIT permettre les filtres période, compte, catégorie, type, statut, et l'export CSV.
 - **FR-011**: Chaque création, validation, rejet, annulation, transfert et export DOIT être inscrit au journal d'activité (qui, quoi, quand, montant), sans le contenu des justificatifs.
 - **FR-012**: Cette spec DOIT introduire le rôle **Trésorier** dans l'application (évolution de la SPEC 001 déjà livrée : migration, droits, invitation, garde de route).
@@ -182,6 +193,9 @@ Une recette de 2 000 MRU a été validée par erreur. J'annule l'opération : le
 - **FR-014**: Une recette ou un transfert DOIT être « Validé » dès son enregistrement ; seule une dépense passe par « À valider ».
 - **FR-015**: Seul un administrateur DOIT pouvoir annuler une opération validée ; le motif est obligatoire.
 - **FR-016**: Le solde d'ouverture d'un compte NE DOIT être modifiable que tant que le compte n'a aucune opération.
+- **FR-017**: Sur ordinateur (≥ 1024 px), la saisie (« Nouvelle recette / dépense / transfert ») et le détail d'une opération (« Dépense à valider ») DOIVENT être des pages entières conformes à BO-PC-Operation et BO-PC-Validation : fil « Caisse › … », actions dans l'en-tête (Annuler / Enregistrer ; Refuser / Valider la dépense), colonne de droite avec le justificatif (zone « Glissez une image ou un PDF ici » en saisie, « Ouvrir en grand » en consultation) et la carte « Effet sur le compte » (solde du compte avant et après l'opération) en saisie.
+- **FR-018**: Sur ordinateur, l'écran Caisse DOIT afficher à côté du journal un panneau « À valider » : nombre et total des dépenses en attente, et pour chacune libellé, compte, auteur, date et montant, avec « Pièce » (ouvre le justificatif ; absent si la dépense n'en a pas), « Refuser » et « Valider » qui ouvrent le détail de la dépense (motif et version exigés, FR-005). « Refuser » et « Valider » ne sont proposés qu'à un administrateur autre que l'auteur, droit calculé par le serveur pour chaque dépense de la liste (sinon « Voir ») ; sans dépense en attente, le panneau l'indique. Au téléphone, le bandeau « N dépenses à valider » reste seul.
+- **FR-019**: Le pied du journal DOIT afficher, à côté du nombre d'opérations, le solde de la période filtrée : recettes validées − dépenses validées, transferts exclus (« Solde du mois » quand la période filtrée est un mois — « Ce mois-ci » ou « Mois précédent » —, « Solde de la période » pour toute autre période : exercice, toutes dates). Le bouton d'export DOIT s'intituler « Exporter (CSV, Excel) ».
 
 ### Key Entities
 
@@ -210,7 +224,7 @@ Une recette de 2 000 MRU a été validée par erreur. J'annule l'opération : le
 - Les montants sont en MRU uniquement.
 - **Version obligatoire (décision du porteur de projet, 2026-12-02)** : valider, rejeter, annuler ou modifier une opération exige la version affichée ; sans elle la demande est refusée, et une version périmée renvoie « Rechargez ». Personne ne décide ainsi sur un montant changé entre-temps.
 - **Justificatifs (revue de sécurité)** : seule la personne qui a envoyé un justificatif peut le joindre ; un justificatif remplacé lors d'une correction est conservé (jamais purgé) ; celui d'une opération validée ou annulée ne se retire pas. Les métadonnées des PDF sont conservées (seules les photos sont nettoyées).
-- **Maquettes desktop `[À CONFIRMER]`** : les planches BO-PC de « Nouvelle opération » et « Validation » n'ont pas pu être lues (maquette distante inaccessible, absentes de `docs/design/`). Le desktop affiche saisie et détail dans un panneau à droite du journal ; à faire valider par le bureau. Les libellés de BO-PC-Caisse non repris (« Exporter en Excel », « Solde du mois », panneau « À valider » latéral) relèvent du même point.
+- **Maquettes desktop** : BO-PC-Operation et BO-PC-Validation lues le 2026-12-04 ; voir *Clarifications* et FR-017. Les éléments de ces planches qui découlent du seuil de 5 000 MRU, des frais de transfert ou des options de don restent hors périmètre (clarification du 2026-12-02). Éléments de BO-PC-Caisse : panneau « À valider » et « Solde du mois » repris (FR-018, FR-019) ; export CSV conservé ; clôture et contrôle des espèces hors périmètre.
 
 ## Dependencies
 
