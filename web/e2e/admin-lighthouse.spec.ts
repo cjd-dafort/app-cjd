@@ -11,7 +11,8 @@ import { cleanAccounts, resetCash, signIn } from './support';
  * ici, Playwright ouvre la session (lien de connexion lu dans Mailpit), puis Lighthouse est lancé avec le cookie.
  *
  * Lancement : API et Mailpit démarrés, puis le backoffice **construit** servi comme en production (minifié et
- * compressé) : `npm run build && npm run serve:admin-dist` (port 4300), enfin `npm run lighthouse:admin`. Le serveur
+ * compressé, HTTP/2 + TLS comme Caddy) : `npm run build && npm run serve:admin-dist` (4300 pour la session, 4443 en
+ * HTTP/2 pour la mesure), enfin `npm run lighthouse:admin`. Le serveur
  * de développement d'Angular (`npm run start:admin`) n'est ni minifié ni compressé : ses mesures sont fausses.
  * Variables : `LH_SCREENS` (adresses séparées par des virgules), `LH_RUNS` (3 par défaut, médiane retenue),
  * `LH_DETAILS=1` (requêtes, travail du processeur, phases du LCP du passage médian).
@@ -31,6 +32,14 @@ const MOBILE = [
   '--screenEmulation.deviceScaleFactor=1.75',
 ];
 const DESKTOP = ['--preset=desktop'];
+/**
+ * Origine mesurée : le serveur HTTP/2 + TLS de `serve-admin-dist.mjs`, comme Caddy en production (T061).
+ * `LH_ORIGIN=http` mesure l'écoute HTTP/1.1 de la pile E2E (4300).
+ */
+const ORIGIN =
+  process.env['LH_ORIGIN'] === 'http'
+    ? undefined
+    : (process.env['LH_ORIGIN'] ?? 'https://localhost:4443');
 /** Passages par écran et par profil (`numberOfRuns` de `lighthouserc.*.json`) ; `LH_RUNS=1` pour un essai rapide. */
 const RUNS = Number(process.env['LH_RUNS'] ?? 3);
 
@@ -113,11 +122,12 @@ test('backoffice : Lighthouse de la caisse en mobile 4G lente et desktop', async
             process.execPath,
             [
               lighthouse,
-              `${baseURL}/admin${screen}`,
+              `${ORIGIN ?? baseURL}/admin${screen}`,
               ...flags,
               '--only-categories=performance,accessibility',
               `--extra-headers=${JSON.stringify({ Cookie: cookie })}`,
-              '--chrome-flags=--headless=new --no-sandbox',
+              // Certificat auto-signé du serveur local (voir serve-admin-dist.mjs).
+              '--chrome-flags=--headless=new --no-sandbox --ignore-certificate-errors',
               '--output=json',
               `--output-path=${report}`,
               '--quiet',

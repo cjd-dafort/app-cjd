@@ -68,4 +68,4 @@ Pile de développement locale (PostgreSQL et Mailpit en conteneurs, API, backoff
 | 17 | `CashAccountTests.accountWithTransactionsIsDeactivatedNotDeleted` (total diminué, carte inchangée) | OK |
 | 18 | `ReceiptTests.replacedReceiptIsKeptAndNeverPurged` | OK |
 
-Lighthouse du backoffice (`npm run lighthouse:admin`, build de production servi par `npm run serve:admin-dist`) : accessibilité 100 partout ; LCP desktop 0,6 à 0,7 s (OK) ; LCP « mobile 4G lente » 2,9 s sur `/cash` et `/cash/new` (objectif 2,5 s non atteint ; tableau de bord existant : 2,4 s). Le délai est surtout du rendu (travail du processeur ralenti × 4), pas du réseau : voir T061.
+Lighthouse du backoffice (`npm run lighthouse:admin`, build de production servi par `npm run serve:admin-dist` en HTTP/2 + TLS + zstd comme Caddy, caisse avec deux comptes et une recette, médiane de 3 passages), mis à jour le 2026-12-04 : accessibilité 100 partout ; LCP « mobile 4G lente » 1,72 s (`/cash`) et 1,96 s (`/cash/new`) ; desktop 0,47 s (T048, T061).
