@@ -1,9 +1,11 @@
 import {
   ApplicationConfig,
   inject,
+  isDevMode,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
+import { provideServiceWorker } from '@angular/service-worker';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import {
   provideHttpClient,
@@ -27,5 +29,9 @@ export const appConfig: ApplicationConfig = {
     ),
     // Interroge la session au démarrage : pose le cookie XSRF-TOKEN et sait si l'on est déjà connecté.
     provideAppInitializer(() => inject(SessionService).load()),
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      registrationStrategy: 'registerImmediately',
+    }),
   ],
 };

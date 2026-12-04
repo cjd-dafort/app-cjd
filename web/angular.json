@@ -105,7 +105,8 @@
             "styles": [
               "projects/admin/src/styles.css"
             ],
-            "baseHref": "/admin/"
+            "baseHref": "/admin/",
+            "serviceWorker": "ngsw-config.json"
           },
           "configurations": {
             "production": {

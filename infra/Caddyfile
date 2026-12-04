@@ -61,6 +61,8 @@
 		header @svg Content-Security-Policy "sandbox; default-src 'none'; style-src 'unsafe-inline'"
 		file_server
 	}
+	@pwa path /admin/manifest.webmanifest /admin/ngsw-worker.js /admin/ngsw.json
+	header @pwa Cache-Control "no-store"
 	handle /admin* {
 		uri strip_prefix /admin
 		root * /srv/admin
