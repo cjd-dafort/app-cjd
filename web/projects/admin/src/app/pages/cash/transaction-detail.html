@@ -27,11 +27,17 @@
       <nav aria-label="Fil d’Ariane" class="flex items-center gap-1.5 text-[13px] text-gray">
         <a routerLink="/cash" class="text-blue">Caisse</a> ›
         @if (transaction(); as t) {
-          <ui-status-pill [status]="t.status" />
+          <ui-status-pill id="decision-status" tabindex="-1" [status]="t.status" />
         }
       </nav>
     }
   </div>
+  <!-- Au téléphone, la pastille de statut termine la barre (BO-Mobile-Validation). -->
+  @if (!wide()) {
+    @if (transaction(); as t) {
+      <ui-status-pill id="decision-status" tabindex="-1" [status]="t.status" />
+    }
+  }
   <div class="flex items-center gap-2">
     @if (transaction()?.canEdit) {
       <a
@@ -93,8 +99,7 @@
       <div
         class="flex flex-col items-start gap-2 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-6"
       >
-        <ui-status-pill id="decision-status" tabindex="-1" [status]="t.status" />
-        <p class="font-heading text-[32px] font-extrabold">
+        <p class="font-heading text-[38px] leading-tight font-extrabold">
           <ui-amount
             [kind]="t.type === 'TRANSFER' ? 'transfer' : 'signed'"
             [value]="t.signedAmount"
@@ -380,7 +385,7 @@
       <button
         id="transaction-reject"
         type="button"
-        class="min-h-12 rounded-field border-[1.5px] border-error bg-white font-semibold text-error"
+        class="min-h-13 rounded-card border-[1.5px] border-error bg-white font-semibold text-error"
         (click)="ask('REJECT')"
       >
         Refuser
@@ -388,11 +393,11 @@
       <button
         id="transaction-validate"
         type="button"
-        class="min-h-12 rounded-field bg-success font-semibold text-white"
+        class="flex min-h-13 items-center justify-center gap-2 rounded-card bg-navy font-semibold text-white"
         [attr.aria-disabled]="busy() ? 'true' : null"
         (click)="validate()"
       >
-        Valider
+        <ui-icon name="check" [size]="18" /> Valider
       </button>
     </div>
   }

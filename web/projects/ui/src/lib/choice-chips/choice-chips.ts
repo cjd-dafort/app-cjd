@@ -11,7 +11,8 @@ export interface UiChoice {
 /**
  * Choix unique en puces (BO-Mobile-Operation : compte, catégorie, « Depuis » / « Vers ») : motif WAI-ARIA
  * `radiogroup`, puces d'au moins 44 px, tabindex itinérant, flèches selon le sens d'écriture, Début et Fin, Espace
- * pour choisir. Chaque puce a l'identifiant `idPrefix-valeur`.
+ * pour choisir. Chaque puce a l'identifiant `idPrefix-valeur`. Variante `segmented` : colonnes égales sur une piste,
+ * le choix en bleu nuit (type d'opération, BO-Mobile-Operation et BO-PC-Operation) ; même comportement au clavier.
  */
 @Component({
   selector: 'ui-choice-chips',
@@ -23,7 +24,11 @@ export interface UiChoice {
       [attr.aria-labelledby]="labelledBy()"
       [attr.aria-invalid]="invalid() ? 'true' : null"
       [attr.aria-describedby]="describedBy()"
-      class="flex flex-wrap gap-2"
+      [class]="
+        variant() === 'segmented'
+          ? 'grid auto-cols-fr grid-flow-col gap-1 rounded-card bg-line p-1'
+          : 'flex flex-wrap gap-2'
+      "
       (keydown)="key($event)"
     >
       @for (choice of choices(); track choice.value; let i = $index) {
@@ -34,14 +39,7 @@ export interface UiChoice {
           [attr.aria-checked]="selected() === choice.value"
           [attr.aria-disabled]="choice.disabled ? 'true' : null"
           [attr.tabindex]="tabIndex(choice, i)"
-          class="flex min-h-11 flex-col items-start justify-center rounded-field border-[1.5px] px-3 py-1.5 text-start text-[15px]"
-          [class]="
-            selected() === choice.value
-              ? 'border-navy bg-blue-soft font-semibold text-navy'
-              : choice.disabled
-                ? 'border-line bg-white text-gray'
-                : 'border-line bg-white text-ink'
-          "
+          [class]="chipClass(choice)"
           (click)="pick(choice)"
         >
           <span>{{ choice.label }}</span>
@@ -62,6 +60,26 @@ export class UiChoiceChips {
   readonly idPrefix = input.required<string>();
   readonly invalid = input(false);
   readonly describedBy = input<string | null>(null);
+  /** `chips` : puces à la ligne ; `segmented` : sélecteur segmenté sur toute la largeur. */
+  readonly variant = input<'chips' | 'segmented'>('chips');
+
+  protected chipClass(choice: UiChoice): string {
+    const on = this.selected() === choice.value;
+    if (this.variant() === 'segmented') {
+      return (
+        'flex min-h-11 items-center justify-center rounded-field px-2 text-[15px] ' +
+        (on ? 'bg-navy font-semibold text-white' : 'text-navy')
+      );
+    }
+    return (
+      'flex min-h-11 flex-col items-start justify-center rounded-field border-[1.5px] px-3 py-1.5 text-start text-[15px] ' +
+      (on
+        ? 'border-navy bg-blue-soft font-semibold text-navy'
+        : choice.disabled
+          ? 'border-line bg-white text-gray'
+          : 'border-line bg-white text-ink')
+    );
+  }
 
   protected tabIndex(choice: UiChoice, index: number): number {
     const selected = this.selected();

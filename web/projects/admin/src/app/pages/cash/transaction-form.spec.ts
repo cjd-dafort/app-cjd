@@ -50,6 +50,11 @@ describe('TransactionForm (saisie d’une opération)', () => {
     input.value = value;
     input.dispatchEvent(new Event('input'));
   };
+  const category = (value: string) => {
+    const select = q<HTMLSelectElement>('#transaction-category');
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+  };
   const submit = async () => {
     q<HTMLFormElement>('form').dispatchEvent(new Event('submit'));
     await wait(fixture);
@@ -64,10 +69,10 @@ describe('TransactionForm (saisie d’une opération)', () => {
     await open({ type: 'INCOME' });
     expect(q('#transaction-title').textContent).toContain('Nouvelle recette');
     // « Cotisation » n'est pas proposée : elle est saisie par les cotisations.
-    expect(root().querySelector('#category-c2')).toBeNull();
+    expect(root().querySelector('#transaction-category option[value="c2"]')).toBeNull();
     type('#transaction-amount', '2000');
     q<HTMLButtonElement>('#account-a2').click();
-    q<HTMLButtonElement>('#category-c1').click();
+    category('c1');
     type('#transaction-label', 'Don pour les cours (essai)');
     await submit();
 
@@ -102,7 +107,7 @@ describe('TransactionForm (saisie d’une opération)', () => {
     await open({ type: 'EXPENSE' });
     type('#transaction-amount', '1500');
     q<HTMLButtonElement>('#account-a1').click();
-    q<HTMLButtonElement>('#category-c3').click();
+    category('c3');
     type('#transaction-label', 'Cahiers (essai)');
     await submit();
     expect(root().textContent).toContain('Indiquez à qui la dépense a été payée');
@@ -141,7 +146,7 @@ describe('TransactionForm (saisie d’une opération)', () => {
 
   it('transfert : « Depuis » et « Vers », la source est exclue de la destination (US5)', async () => {
     await open({ type: 'TRANSFER' });
-    expect(root().querySelector('#transaction-category-label')).toBeNull();
+    expect(root().querySelector('#transaction-category')).toBeNull();
     q<HTMLButtonElement>('#account-a1').click();
     await wait(fixture);
     expect(q('#target-a1').getAttribute('aria-disabled')).toBe('true');
@@ -208,7 +213,7 @@ describe('TransactionForm (saisie d’une opération)', () => {
     await open({ type: 'INCOME' });
     type('#transaction-amount', '100');
     q<HTMLButtonElement>('#account-a1').click();
-    q<HTMLButtonElement>('#category-c1').click();
+    category('c1');
     type('#transaction-label', 'Don (essai)');
     await submit();
     http

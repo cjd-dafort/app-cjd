@@ -189,12 +189,13 @@ export class CashPage {
     return j ? Math.max(1, Math.ceil(j.total / j.size)) : 1;
   });
 
-  /** FR-019 : « Solde du mois » pour un mois, « Solde de la période » pour toute autre période. */
-  protected readonly balanceLabel = computed(() =>
-    this.period() === 'MONTH' || this.period() === 'PREVIOUS_MONTH'
-      ? 'Solde du mois'
-      : 'Solde de la période',
+  /** « du mois » pour un mois (« Ce mois-ci », « Mois précédent »), sinon « de la période ». */
+  protected readonly periodWord = computed(() =>
+    this.period() === 'MONTH' || this.period() === 'PREVIOUS_MONTH' ? 'du mois' : 'de la période',
   );
+
+  /** FR-019 : « Solde du mois » pour un mois, « Solde de la période » pour toute autre période. */
+  protected readonly balanceLabel = computed(() => `Solde ${this.periodWord()}`);
 
   protected readonly countLabel = computed(() => {
     const n = this.journal()?.total ?? 0;

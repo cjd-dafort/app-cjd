@@ -93,7 +93,7 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
   await openNew(page, 'Dépense');
   await page.getByLabel('Montant').fill('1500');
   await page.getByRole('radio', { name: new RegExp(cash) }).click();
-  await page.getByRole('radiogroup', { name: 'Catégorie' }).getByRole('radio').first().click();
+  await page.getByLabel('Catégorie').selectOption({ index: 1 });
   await page.getByLabel('Libellé').fill(`E2E cahiers ${id}`);
   await page.getByLabel('Payé à').fill('Librairie [essai]');
   await page.locator('#receipt-file').setInputFiles({

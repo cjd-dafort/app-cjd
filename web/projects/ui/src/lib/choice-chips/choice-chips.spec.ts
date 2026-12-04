@@ -13,12 +13,14 @@ import { UiChoice, UiChoiceChips } from './choice-chips';
         labelledBy="account-label"
         [choices]="choices"
         [(selected)]="selected"
+        [variant]="variant()"
       />
     </div>
   `,
 })
 class Host {
   readonly dir = signal('ltr');
+  readonly variant = signal<'chips' | 'segmented'>('chips');
   readonly selected = signal<string | null>(null);
   readonly choices: UiChoice[] = [
     { value: 'cash', label: 'Espèces', hint: '18 400 MRU' },
@@ -79,6 +81,20 @@ describe('UiChoiceChips', () => {
 
   it('est accessible (axe)', async () => {
     const { root } = await create();
+    await verifyAccessibility(root);
+  });
+
+  it('variante segmentée : piste sur toute la largeur, choix en bleu nuit, mêmes règles et aucune violation axe', async () => {
+    const { fixture, root, host } = await create();
+    host.variant.set('segmented');
+    fixture.detectChanges();
+    const group = root.querySelector('[role=radiogroup]')!;
+    expect(group.className).toContain('grid');
+    radio(root, 'bankily').click();
+    fixture.detectChanges();
+    expect(radio(root, 'bankily').className).toContain('bg-navy');
+    expect(radio(root, 'bankily').getAttribute('aria-checked')).toBe('true');
+    expect(radio(root, 'cash').className).not.toContain('bg-navy');
     await verifyAccessibility(root);
   });
 });

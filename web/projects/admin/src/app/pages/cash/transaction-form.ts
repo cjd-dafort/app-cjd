@@ -234,6 +234,11 @@ export class TransactionForm {
     }
   }
 
+  /** Liste native plutôt que des puces : la liste des catégories peut être longue (BO-Mobile-Operation). */
+  protected chooseCategory(event: Event): void {
+    this.categoryId.set((event.target as HTMLSelectElement).value || null);
+  }
+
   protected chooseSource(value: string | null): void {
     this.accountId.set(value);
     if (this.targetAccountId() === value) {
@@ -387,7 +392,7 @@ export class TransactionForm {
       date: 'transaction-date',
       accountId: 'transaction-account-label',
       targetAccountId: 'transaction-target-label',
-      categoryId: 'transaction-category-label',
+      categoryId: 'transaction-category',
       label: 'transaction-label',
       payee: 'transaction-payee',
       receiptId: 'receipt-add',

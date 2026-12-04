@@ -66,6 +66,9 @@ const ICONS = {
   'arrow-up': [{ d: 'M12 19V5M6 11l6-6 6 6' }],
   'arrow-down': [{ d: 'M12 5v14M6 13l6 6 6-6' }],
   transfer: [{ d: 'M4 8h14l-3-3M20 16H6l3 3' }], // BO-Mobile-Caisse
+  minus: [{ d: 'M5 12h14' }], // BO-Mobile-Caisse, « Dépense »
+  check: [{ d: 'M5 12l5 5L20 7' }], // BO-Mobile-Validation, « Valider »
+  warning: [{ d: 'M12 3l9 16H3zM12 10v4M12 17h.01' }], // BO-Mobile-Caisse, dépenses à valider
   paperclip: [
     {
       d: 'M20 11.5l-8.1 8.1a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L15 7',

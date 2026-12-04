@@ -24,16 +24,17 @@ Nouveau module `cashbook` : comptes de trésorerie (espèces, Bankily, Masrvi, b
 | Principe | Statut |
 |---|---|
 | Spec d'abord | OK : FR-001 à FR-016. Éléments de maquette hors spec écartés (seuil, clôture, contrôle des espèces, frais de transfert, don anonyme) : décision du 2026-12-02 |
-| II. Mobile et desktop à égalité | OK avec réserve : planches BO-Mobile-Caisse, BO-PC-Caisse, BO-Mobile-Operation, BO-Mobile-Validation lues **dans la copie de secours** (artifact distant illisible, R-14) ; formats desktop de la saisie et de la validation dérivés de BO-PC-Caisse ; E2E dans les deux formats |
+| II. Mobile et desktop à égalité | OK : planches BO-Mobile-Caisse, BO-Mobile-Operation, BO-Mobile-Validation, BO-PC-Caisse, BO-PC-Operation et BO-PC-Validation lues **dans l'artifact distant** le 2026-12-04 (R-14) ; chaque écran livré dans les deux formats (pages entières sur ordinateur, FR-017) ; Vitest et axe à 390 et 1440 px, E2E dans les deux formats |
 | I. Bilingue | Sans objet pour le backoffice (français) ; catégories en paires `name_fr` / `name_ar` pour la SPEC 015 |
 | IV. Accessible | Champs étiquetés, zones tactiles ≥ 44 px, `role="radiogroup"` pour type et compte, focus sur la première erreur, axe sur les composants `ui` |
-| V. Rien d'inventé | Catégories de dépenses du club `[À CONFIRMER]` ; aucune opération ni compte insérés par migration ; numéros Bankily/Masrvi lus dans les paramètres |
+| V. Rien d'inventé | Catégories de dépenses reprises de la maquette (clarification du 2026-12-04, `V013_3`, noms arabes à relire par le bureau) ; aucune opération ni compte insérés par migration ; numéros Bankily/Masrvi lus dans les paramètres |
 | VI. Tracé | Chaque action financière publie `ActivityPerformed` (FR-011) ; historique par opération |
 | VII. Sécurité | Rôles au niveau URL (`CashBookAuthorizations`) + `@PreAuthorize` ; CSRF ; justificatifs privés, `no-store`, `nosniff` ; type réel vérifié par signature ; photos réencodées (EXIF/GPS retirés) |
 | IX. Testé | Chaque scénario d'acceptation → test ; 401/403 sur chaque route |
 | Code en anglais | OK : termes ajoutés au glossaire avant de coder |
 | Migrations immuables | OK : nouvelle `V013__cashbook.sql`, puis `V013_1__cash_receipt_retention.sql` pour les corrections de revue (V013 déjà commitée, non modifiée) ; `out-of-order` activé (R-13) |
-| Composants réutilisables | Montant MRU, pastille de statut et sélecteur à puces réutilisés sur plusieurs écrans → composants `ui` (`ui-amount`, `ui-status-pill`, `ui-choice-chips`) ; `ui-badge` existant vérifié d'abord |
+| Composants réutilisables | Montant MRU, pastille de statut et sélecteur à puces réutilisés sur plusieurs écrans → composants `ui` (`ui-amount`, `ui-status-pill`, `ui-choice-chips`, variante `segmented` pour le type d'opération des deux planches Operation) ; icônes `minus`, `warning`, `check` ajoutées à `ui-icon` ; `ui-badge` existant vérifié d'abord |
+| X. Fidélité à la maquette | OK : écrans comparés à l'artifact distant le 2026-12-04 (T077) ; écarts gardés listés en R-14 |
 
 Re-vérification après la phase 1 : aucune violation non justifiée (voir *Complexity Tracking*).
 
@@ -49,6 +50,12 @@ Re-vérification après la phase 1 : aucune violation non justifiée (voir *Comp
   - écrans de la caisse préchargés par `canMatch` (code seulement, le rôle reste vérifié par `roleGuard` et l'API) ; dialogues en `@defer` ; filtres du journal en listes natives ; lectures de comptes et catégories partagées tant qu'elles sont en cours ;
   - Lighthouse du backoffice mesuré comme en production (HTTP/2 + TLS + zstd, `web/e2e/serve-admin-dist.mjs`), médiane de 3 passages, caisse avec données ; `lighthouse` déclaré en dépendance de développement.
 - Revues (2026-12-04) : version absente ou périmée testée sur valider, rejeter, annuler et modifier ; justificatif remplacé non réutilisable ; garde SQL du contenu d'un justificatif (V013_2) ; focus rendu au téléphone quand la saisie ou le détail remplace le journal.
+- Maquettes desktop lues dans l'artifact distant (clarifications du 2026-12-04) :
+  - pages entières sur ordinateur pour la saisie et le détail (FR-017), au lieu du panneau latéral à côté du journal ;
+  - panneau « À valider » à côté du journal (FR-018), 5 dépenses au plus, « Voir les N dépenses » vers le journal filtré ; il remplace sur ordinateur le bandeau du téléphone ;
+  - pied du journal « Solde du mois » / « Solde de la période » et export « CSV, Excel » (FR-019 ; un seul fichier CSV, lisible par Excel) ;
+  - champs `canDecide` et `receiptId` dans la liste des opérations (calculés par le serveur ; « Pièce » ouvre le justificatif lu avec la session) ;
+  - catégories de dépenses de la maquette créées par `V013_3` (noms arabes à relire par le bureau) ; le script de démonstration n'en crée pas.
 - L'interface publique « enregistrer une recette de cotisation » pour la SPEC 014 n'est pas créée ici (pas d'exigence en 013) ; la catégorie système `DUE` est prête.
 
 ## Project Structure

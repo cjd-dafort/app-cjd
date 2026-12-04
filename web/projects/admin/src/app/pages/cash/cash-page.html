@@ -64,11 +64,24 @@
                 </p>
               </div>
               @if (journal(); as j) {
-                <p class="text-[13.5px] text-navy-text">
-                  {{ periodLabel() }} : +{{ j.incomeTotal.toLocaleString('fr-FR') }} / −{{
-                    j.expenseTotal.toLocaleString('fr-FR')
-                  }}
-                </p>
+                <!-- Recettes et dépenses validées de la période (BO-Mobile-Caisse) -->
+                <dl
+                  id="cash-period-totals"
+                  class="mt-2 grid grid-cols-2 gap-2.5 border-t border-white/15 pt-3 lg:mt-0 lg:flex lg:gap-8 lg:border-0 lg:pt-0"
+                >
+                  <div class="flex flex-col gap-0.5">
+                    <dt class="text-[12.5px] text-navy-text">Recettes {{ periodWord() }}</dt>
+                    <dd class="text-[17px] font-bold tabular-nums">
+                      <bdi dir="ltr">+{{ j.incomeTotal.toLocaleString('fr-FR') }}</bdi>
+                    </dd>
+                  </div>
+                  <div class="flex flex-col gap-0.5">
+                    <dt class="text-[12.5px] text-navy-text">Dépenses {{ periodWord() }}</dt>
+                    <dd class="text-[17px] font-bold tabular-nums">
+                      <bdi dir="ltr">−{{ j.expenseTotal.toLocaleString('fr-FR') }}</bdi>
+                    </dd>
+                  </div>
+                </dl>
               }
             </div>
 
@@ -76,22 +89,28 @@
               <button
                 id="pending-banner"
                 type="button"
-                class="flex min-h-11 items-center justify-between gap-3 rounded-card border border-warning/30 bg-warning-bg px-4 py-3 text-start text-warning"
+                class="flex min-h-11 items-center gap-3 rounded-card border border-warning/30 bg-warning-bg px-3.5 py-3 text-start text-ink"
                 (click)="showPending()"
               >
-                <span class="flex flex-col">
-                  <span class="font-semibold">
+                <span
+                  class="flex size-10 shrink-0 items-center justify-center rounded-field bg-warning/10 text-warning"
+                  aria-hidden="true"
+                >
+                  <ui-icon name="warning" [size]="20" />
+                </span>
+                <span class="flex grow flex-col">
+                  <span class="text-[15px] font-semibold">
                     {{
                       o.pendingCount === 1
                         ? '1 dépense à valider'
                         : o.pendingCount + ' dépenses à valider'
                     }}
                   </span>
-                  <span class="text-[13px]">
+                  <span class="text-[13px] text-gray">
                     <ui-amount kind="plain" [value]="o.pendingAmount" /> · par un administrateur
                   </span>
                 </span>
-                <ui-icon name="chevron" [size]="18" [flip]="true" />
+                <ui-icon name="chevron" [size]="18" [flip]="true" class="text-gray" />
               </button>
             }
 
@@ -155,14 +174,14 @@
           </section>
 
           <!-- Saisie rapide au téléphone (BO-Mobile-Caisse) -->
-          <div class="grid grid-cols-3 gap-2 lg:hidden">
+          <div class="grid grid-cols-[1fr_1.25fr_1fr] gap-2 lg:hidden">
             <a
               id="quick-income"
               routerLink="new"
               [queryParams]="{ type: 'INCOME' }"
               class="flex min-h-13 items-center justify-center gap-1.5 rounded-card border-[1.5px] border-navy bg-white font-semibold text-navy"
             >
-              <ui-icon name="arrow-up" [size]="18" /> Recette
+              <ui-icon name="plus" [size]="18" /> Recette
             </a>
             <a
               id="quick-expense"
@@ -170,7 +189,7 @@
               [queryParams]="{ type: 'EXPENSE' }"
               class="flex min-h-13 items-center justify-center gap-1.5 rounded-card bg-navy font-semibold text-white"
             >
-              <ui-icon name="arrow-down" [size]="18" /> Dépense
+              <ui-icon name="minus" [size]="18" /> Dépense
             </a>
             <a
               id="quick-transfer"

@@ -61,7 +61,7 @@ Entrées : `spec.md` (avec *Clarifications* du 2026-12-02), `docs/specs-input/01
 
 ## R-11 — Catégories initiales
 
-- **Décision** (Clarifications) : migration qui insère « Don », « Cotisation » (code système `DUE`, non proposée à la saisie, réservée à la SPEC 014), « Subvention », « Autre » en recettes, « Autre » en dépenses. Noms arabes : تبرع، اشتراك، منحة، أخرى (à relire par le bureau). Les autres catégories de dépenses du club restent `[À CONFIRMER]` : l'administrateur les crée. Les catégories de démonstration de la maquette ne sont pas recopiées (règle `web/CLAUDE.md`).
+- **Décision** (Clarifications) : migration qui insère « Don », « Cotisation » (code système `DUE`, non proposée à la saisie, réservée à la SPEC 014), « Subvention », « Autre » en recettes, « Autre » en dépenses. Noms arabes : تبرع، اشتراك، منحة، أخرى (à relire par le bureau). ~~Les autres catégories de dépenses du club restent `[À CONFIRMER]`~~ : **remplacé le 2026-12-04** (clarification FR-009) : `V013_3` crée les catégories de dépenses de la maquette (Cours et fournitures, Transport, Restauration, Communication, Frais financiers, Fonctionnement ; noms arabes à relire par le bureau) ; l'administrateur peut les renommer ou les désactiver.
 
 ## R-12 — Rappel des numéros Bankily et Masrvi
 
@@ -75,6 +75,14 @@ Entrées : `spec.md` (avec *Clarifications* du 2026-12-02), `docs/specs-input/01
 
 ## R-14 — Maquettes
 
-- L'artifact distant n'est pas lisible depuis la session (2026-12-02, « not found ») : écrans faits d'après `docs/design/sources/BO-Mobile-Caisse`, `BO-PC-Caisse`, `BO-Mobile-Operation`, `BO-Mobile-Validation` (copie de secours, possiblement en retard). **À signaler à la revue.**
-- Planches absentes : saisie et validation au format desktop, gestion des comptes et des catégories (mobile et desktop). Desktop : formulaire d'opération en panneau latéral et détail/validation dans la colonne de droite (même motif que l'aside « À valider » de `BO-PC-Caisse` et que la messagerie liste/détail) ; comptes et catégories en `bo-form-dialog`, motif déjà utilisé.
+- 2026-12-02 : l'artifact distant n'était pas lisible (« not found ») ; premiers écrans faits d'après la copie de secours `docs/design/sources/`.
+- 2026-12-04 : artifact distant lu (BO-Mobile-Caisse, BO-Mobile-Operation, BO-Mobile-Validation, BO-PC-Caisse, BO-PC-Operation, BO-PC-Validation). Les sources mobiles de la copie de secours sont à jour (mêmes lignes) ; **BO-PC-Operation et BO-PC-Validation n'y sont pas encore copiées** (chaque lecture de l'artifact, qui appartient à une autre organisation, demande un accord : à synchroniser lors de la prochaine mise à jour de `docs/design/`).
+- ~~Desktop : formulaire d'opération en panneau latéral et détail/validation dans la colonne de droite~~ : **remplacé le 2026-12-04** par FR-017 (pages entières, BO-PC-Operation et BO-PC-Validation). Comptes et catégories restent en `bo-form-dialog` (aucune planche).
+- Fidélité mobile (T077, 2026-12-04) : corrigés d'après les planches — total avec « Recettes du mois » / « Dépenses du mois » en deux colonnes, boutons rapides + / − (Dépense plus large), bandeau « à valider » avec icône d'alerte ; type d'opération en sélecteur segmenté, montant centré en 44 px, catégorie en liste déroulante, bouton d'enregistrement en barre fixée en bas ; pastille de statut dans la barre du détail, montant en 38 px, « Valider » en bleu nuit avec coche.
+- Écarts gardés (mobile) :
+  - sous-titre « Exercice … · visible par le trésorier et les administrateurs » (la maquette écrit « · octobre » ; la période est déjà dans le titre du journal) ;
+  - lignes « Type » et « Exercice » en plus dans le détail (FR-012, exercice affiché) ;
+  - « Ajouter une photo ou un PDF » (la maquette écrit « Ajouter une photo » ; le PDF est accepté, FR-004) ; « Donateur ou payeur (facultatif) » au lieu de « Donateur » ;
+  - rappel « une dépense ne peut pas être validée par la personne qui l'a saisie » sans le seuil de 5 000 MRU (hors périmètre) ;
+  - message vide « Aucune opération pour ces critères » (le journal a plus de filtres que la maquette).
 - Éléments de maquette hors périmètre (décision du 2026-12-02) : seuil 5 000 MRU, clôture mensuelle, contrôle des espèces, frais de transfert, don anonyme / nom dans le bilan public.

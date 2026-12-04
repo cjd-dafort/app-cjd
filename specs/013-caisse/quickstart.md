@@ -69,3 +69,14 @@ Pile de développement locale (PostgreSQL et Mailpit en conteneurs, API, backoff
 | 18 | `ReceiptTests.replacedReceiptIsKeptAndNeverPurged` | OK |
 
 Lighthouse du backoffice (`npm run lighthouse:admin`, build de production servi par `npm run serve:admin-dist` en HTTP/2 + TLS + zstd comme Caddy, caisse avec deux comptes et une recette, médiane de 3 passages), mis à jour le 2026-12-04 : accessibilité 100 partout ; LCP « mobile 4G lente » 1,72 s (`/cash`) et 1,96 s (`/cash/new`) ; desktop 0,47 s (T048, T061).
+
+## Écrans sur ordinateur (2026-12-04, FR-017 à FR-019)
+
+À 1440 px, en administrateur autre que l'auteur d'une dépense en attente :
+
+1. `/cash` : panneau « À valider » à droite du journal (pastille « N · total MRU », « Pièce », « Refuser », « Valider ») ; pied « Solde du mois » ; export « Exporter (CSV, Excel) ».
+2. « Valider » du panneau : le détail s'ouvre en page entière (fil « Caisse › À valider », « Refuser » / « Valider la dépense » dans l'en-tête, justificatif à droite avec « Ouvrir en grand ») ; valider ramène la pastille à « Validée » et met à jour le solde.
+3. « Dépense » : la saisie s'ouvre en page entière (« Annuler » / « Enregistrer la dépense » dans l'en-tête, zone « Glissez une image ou un PDF ici », carte « Effet sur le compte ») ; « Annuler » ramène au journal, le focus sur son titre.
+
+Couvert par `cash-page.spec.ts`, `transaction-form.spec.ts`, `transaction-detail.spec.ts` (Vitest et axe à 390 et 1440 px) et `web/e2e/cash.spec.ts`.
+
