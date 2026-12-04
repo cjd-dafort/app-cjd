@@ -76,7 +76,8 @@ export function periodRange(
 
 /**
  * Caisse (SPEC 013, planches BO-Mobile-Caisse et BO-PC-Caisse) : total disponible, comptes, dépenses à valider et
- * journal filtré. La saisie et le détail s'ouvrent à côté du journal sur ordinateur, à sa place au téléphone.
+ * journal filtré. La saisie et le détail remplacent le journal, en page entière (FR-017, BO-PC-Operation et
+ * BO-PC-Validation) ; sur ordinateur, le panneau « À valider » accompagne le journal (FR-018).
  */
 @Component({
   selector: 'bo-cash-page',
@@ -95,17 +96,21 @@ export class CashPage {
   private readonly service = inject(CashService);
   protected readonly isAdmin = inject(SessionService).isAdmin;
 
-  /** Au-delà de 1024 px : tableau du journal et panneau latéral (le balisage diffère). */
+  /** Au-delà de 1024 px : tableau du journal et panneau « À valider » (le balisage diffère). */
   readonly wide = signal(false);
   /** Une saisie ou un détail est ouvert dans le `router-outlet`. */
   readonly child = signal(false);
   private readonly injector = inject(Injector);
   private readonly route = inject(ActivatedRoute);
-  /** Opération ouverte par-dessus le journal (téléphone), pour y rendre le focus au retour. */
+  /** Opération ouverte à la place du journal, pour y rendre le focus au retour. */
   private openedId: string | null = null;
 
   readonly overview = signal<AccountList | null>(null);
   readonly journal = signal<TransactionPage | null>(null);
+  /** Dépenses en attente, toutes dates, pour le panneau « À valider » (ordinateur, FR-018). */
+  readonly pending = signal<TransactionPage | null>(null);
+  /** Lignes affichées dans le panneau ; au-delà, lien vers le journal filtré. */
+  protected readonly pendingShown = 5;
   readonly categories = signal<Category[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -184,6 +189,13 @@ export class CashPage {
     return j ? Math.max(1, Math.ceil(j.total / j.size)) : 1;
   });
 
+  /** FR-019 : « Solde du mois » pour un mois, « Solde de la période » pour toute autre période. */
+  protected readonly balanceLabel = computed(() =>
+    this.period() === 'MONTH' || this.period() === 'PREVIOUS_MONTH'
+      ? 'Solde du mois'
+      : 'Solde de la période',
+  );
+
   protected readonly countLabel = computed(() => {
     const n = this.journal()?.total ?? 0;
     return n === 1 ? '1 opération' : `${n} opérations`;
@@ -208,6 +220,14 @@ export class CashPage {
       this.page();
       this.service.changes();
       untracked(() => void this.loadJournal());
+    });
+    // Panneau « À valider » : sur ordinateur seulement, au chargement et après chaque changement.
+    effect(() => {
+      if (!this.wide()) {
+        return;
+      }
+      this.service.changes();
+      untracked(() => void this.loadPending());
     });
   }
 
@@ -240,6 +260,21 @@ export class CashPage {
     }
   }
 
+  protected async loadPending(): Promise<void> {
+    try {
+      this.pending.set(
+        await this.service.journal({ status: 'PENDING', type: 'EXPENSE' }, 0, this.pendingShown),
+      );
+    } catch {
+      // Le panneau reste vide ; le journal et son message d'erreur restent la source.
+      this.pending.set(null);
+    }
+  }
+
+  protected receiptAddress(id: string): string {
+    return this.service.receiptAddress(id);
+  }
+
   /** Carte de compte : filtre le journal sur ce compte ; un second appui retire le filtre. */
   protected toggleAccount(id: string): void {
     this.accountId.update((current) => (current === id ? null : id));
@@ -263,44 +298,40 @@ export class CashPage {
   }
 
   /**
-   * Valeur choisie dans une liste de filtres. Listes natives plutôt que `ngModel` : la page n'embarque pas
-   * `@angular/forms` (53 ko) dans son premier rendu (T061, LCP mobile).
-   */
-  /**
-   * Au téléphone, la saisie ou le détail remplace le journal : le focus passe à son titre, sinon il tomberait sur
-   * la page (WCAG 2.4.3). Sur ordinateur, l'écran s'ouvre à côté et le focus reste où il est.
+   * La saisie ou le détail remplace le journal (téléphone et ordinateur, FR-017) : le focus passe à son titre, sinon
+   * il tomberait sur la page (WCAG 2.4.3).
    */
   protected childOpened(): void {
     this.child.set(true);
     this.openedId = this.route.firstChild?.snapshot.paramMap.get('id') ?? null;
-    if (!this.wide()) {
-      afterNextRender(
-        () =>
-          (
-            document.getElementById('transaction-title') ?? document.getElementById('detail-title')
-          )?.focus({ preventScroll: true }),
-        { injector: this.injector },
-      );
-    }
+    afterNextRender(
+      () =>
+        (
+          document.getElementById('transaction-title') ?? document.getElementById('detail-title')
+        )?.focus({ preventScroll: true }),
+      { injector: this.injector },
+    );
   }
 
-  /** Au retour au journal (téléphone), le focus revient sur la ligne quittée, sinon sur le titre du journal. */
+  /** Au retour au journal, le focus revient sur la ligne quittée, sinon sur le titre du journal. */
   protected childClosed(): void {
     this.child.set(false);
     const id = this.openedId;
     this.openedId = null;
-    if (!this.wide()) {
-      afterNextRender(
-        () =>
-          (
-            (id && document.getElementById(`row-${id}`)) ||
-            document.getElementById('journal-heading')
-          )?.focus(),
-        { injector: this.injector },
-      );
-    }
+    afterNextRender(
+      () =>
+        (
+          (id && document.getElementById(`row-${id}`)) ||
+          document.getElementById('journal-heading')
+        )?.focus(),
+      { injector: this.injector },
+    );
   }
 
+  /**
+   * Valeur choisie dans une liste de filtres. Listes natives plutôt que `ngModel` : la page n'embarque pas
+   * `@angular/forms` (53 ko) dans son premier rendu (T061, LCP mobile).
+   */
   private selected(event: Event): string {
     return (event.target as HTMLSelectElement).value;
   }

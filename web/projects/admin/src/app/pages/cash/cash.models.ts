@@ -112,6 +112,7 @@ export interface TransactionSummary {
   status: TransactionStatus;
   reversal: boolean;
   hasReceipt: boolean;
+  receiptId: string | null;
   createdBy: string | null;
   /** Dépense en attente que l'utilisateur peut valider ou rejeter (calculé par l'API, FR-018). */
   canDecide: boolean;

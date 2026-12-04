@@ -110,6 +110,11 @@ class ValidationTests extends CashBookIntegrationTest {
         assertThat(right.apply(author, pending)).isFalse();
         assertThat(right.apply(treasurer, pending)).isFalse();
         assertThat(right.apply(other, decided)).isFalse();
+        // « Pièce » du panneau : l'identifiant du justificatif est donné avec la ligne.
+        for (var row : json(other.get(BASE + "/transactions")).get("items")) {
+            assertThat(row.get("hasReceipt").asBoolean()).isTrue();
+            expected(other.get(BASE + "/receipts/" + row.get("receiptId").asString()), HttpStatus.OK);
+        }
     }
 
     @Test

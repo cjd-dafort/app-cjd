@@ -113,12 +113,16 @@ public class TransactionQueries {
             String targetAccountName,
             TransactionStatus status,
             UUID reversalOfId,
-            boolean hasReceipt,
+            UUID receiptId,
             UUID createdBy,
             Instant createdAt,
             UUID decidedBy,
             String rejectReason,
             String cancelReason) {
+
+        public boolean hasReceipt() {
+            return receiptId != null;
+        }
 
         public boolean reversal() {
             return reversalOfId != null;
@@ -184,7 +188,7 @@ public class TransactionQueries {
     private static final String SELECT = "SELECT t.id, t.type, t.transaction_date, t.amount, t.label, t.payee,"
             + " c.name_fr AS category_name, t.account_id, a.name AS account_name, ta.name AS target_account_name,"
             + " t.status, t.reversal_of_id, t.created_by, t.created_at, t.decided_by, t.reject_reason,"
-            + " t.cancel_reason, EXISTS (SELECT 1 FROM cash_receipt r WHERE r.transaction_id = t.id) AS has_receipt"
+            + " t.cancel_reason, (SELECT r.id FROM cash_receipt r WHERE r.transaction_id = t.id) AS receipt_id"
             + " FROM cash_transaction t"
             + " JOIN cash_account a ON a.id = t.account_id"
             + " LEFT JOIN cash_account ta ON ta.id = t.target_account_id"
@@ -241,7 +245,7 @@ public class TransactionQueries {
                 rs.getString("target_account_name"),
                 TransactionStatus.valueOf(rs.getString("status")),
                 rs.getObject("reversal_of_id", UUID.class),
-                rs.getBoolean("has_receipt"),
+                rs.getObject("receipt_id", UUID.class),
                 rs.getObject("created_by", UUID.class),
                 rs.getTimestamp("created_at").toInstant(),
                 rs.getObject("decided_by", UUID.class),

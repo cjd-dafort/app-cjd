@@ -6,11 +6,20 @@ import { verifyAccessibility } from '../../testing/axe';
 import { TransactionForm } from './transaction-form';
 import { CATEGORIES, detail, overview, wait } from './cash.testing';
 
+function stubMatchMedia(matches: boolean): void {
+  vi.stubGlobal('matchMedia', () => ({
+    matches,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
 describe('TransactionForm (saisie d’une opération)', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<TransactionForm>;
 
-  async function open(inputs: { type?: string; id?: string } = {}) {
+  async function open(inputs: { type?: string; id?: string; wide?: boolean } = {}) {
+    stubMatchMedia(inputs.wide ?? false);
     await TestBed.configureTestingModule({
       imports: [TransactionForm],
       providers: [
@@ -46,7 +55,10 @@ describe('TransactionForm (saisie d’une opération)', () => {
     await wait(fixture);
   };
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    vi.unstubAllGlobals();
+  });
 
   it('recette : montant, compte, catégorie et libellé, envoyés tels quels (US2)', async () => {
     await open({ type: 'INCOME' });
@@ -210,8 +222,72 @@ describe('TransactionForm (saisie d’une opération)', () => {
     expect(new HttpErrorResponse({ status: 400 })).toBeTruthy();
   });
 
-  it('est accessible (axe)', async () => {
+  it('sur ordinateur : page entière, fil d’Ariane et actions dans l’en-tête (FR-017)', async () => {
+    await open({ type: 'EXPENSE', wide: true });
+    expect(root().querySelector('#transaction-close')).toBeNull();
+    expect(q('nav[aria-label="Fil d’Ariane"]').textContent).toContain('nouvelle opération');
+    const save = q<HTMLButtonElement>('#transaction-submit');
+    expect(save.closest('header')).toBeTruthy();
+    expect(save.getAttribute('form')).toBe('transaction-form');
+    expect(save.textContent).toContain('Enregistrer la dépense');
+    expect(q('#transaction-cancel').getAttribute('href')).toBe('/cash');
+    expect(q('#receipt-label').textContent).toContain('Obligatoire');
+    expect(root().querySelectorAll('#transaction-submit')).toHaveLength(1);
+  });
+
+  it('sur ordinateur : un fichier déposé part comme un fichier choisi ; un autre format est refusé', async () => {
+    await open({ type: 'EXPENSE', wide: true });
+    const zone = q('#receipt-drop');
+    expect(zone.textContent).toContain('Glissez une image ou un PDF ici');
+    const drop = (file: File) => {
+      const event = new Event('drop', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'dataTransfer', { value: { files: [file] } });
+      zone.dispatchEvent(event);
+    };
+    drop(new File(['texte'], 'notes.txt', { type: 'text/plain' }));
+    await wait(fixture);
+    expect(q('#receipt-error').textContent).toContain('image ou un PDF');
+    drop(new File(['%PDF-1.4'], 'facture.pdf', { type: 'application/pdf' }));
+    await wait(fixture);
+    http
+      .expectOne('/api/admin/cashbook/receipts')
+      .flush({ id: 'r1', contentType: 'application/pdf', size: 2048 });
+    await wait(fixture);
+    expect(q('#receipt-name').textContent).toContain('facture.pdf');
+    expect(q('#receipt-retake').textContent).toContain('Remplacer');
+    expect(root().querySelector('#receipt-error')).toBeNull();
+  });
+
+  it('sur ordinateur : « Effet sur le compte » suit le compte et le montant', async () => {
+    await open({ type: 'EXPENSE', wide: true });
+    const effect = () => q('#account-effect').textContent!.replace(/\s/g, ' ');
+    expect(effect()).toContain('Choisissez le compte et le montant');
+    expect(q('#account-effect [aria-live="polite"]')).toBeTruthy();
+    type('#transaction-amount', '1500');
+    q<HTMLButtonElement>('#account-a1').click();
+    await wait(fixture);
+    expect(effect()).toContain('Espèces aujourd’hui');
+    expect(effect()).toContain('18 400');
+    expect(effect()).toContain('16 900');
+    expect(effect()).toContain('une fois la dépense validée');
+    q<HTMLButtonElement>('#type-INCOME').click();
+    await wait(fixture);
+    expect(effect()).toContain('19 900');
+    // Transfert : le compte de départ baisse du montant.
+    q<HTMLButtonElement>('#type-TRANSFER').click();
+    await wait(fixture);
+    expect(effect()).toContain('16 900');
+    expect(effect()).not.toContain('une fois la dépense validée');
+  });
+
+  it('est accessible (axe), au téléphone et sur ordinateur', async () => {
     await open({ type: 'EXPENSE' });
+    await verifyAccessibility(root());
+    TestBed.resetTestingModule();
+    await open({ type: 'EXPENSE', wide: true });
+    type('#transaction-amount', '1500');
+    q<HTMLButtonElement>('#account-a1').click();
+    await wait(fixture);
     await verifyAccessibility(root());
   });
 });

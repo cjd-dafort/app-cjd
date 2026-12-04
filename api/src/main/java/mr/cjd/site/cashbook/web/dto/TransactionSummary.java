@@ -20,6 +20,7 @@ public record TransactionSummary(
         TransactionStatus status,
         boolean reversal,
         boolean hasReceipt,
+        UUID receiptId,
         String createdBy,
         boolean canDecide) {
 
@@ -42,6 +43,7 @@ public record TransactionSummary(
                 row.status(),
                 row.reversal(),
                 row.hasReceipt(),
+                row.receiptId(),
                 createdBy,
                 canDecide);
     }

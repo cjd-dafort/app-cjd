@@ -8,9 +8,10 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { UiChoice, UiChoiceChips, UiIcon, formatMru } from 'ui';
+import { UiAmount, UiChoice, UiChoiceChips, UiIcon, formatMru } from 'ui';
 import {
   Account,
   CashWarning,
@@ -42,15 +43,22 @@ const BUTTONS: Record<TransactionType, string> = {
   TRANSFER: 'Enregistrer le transfert',
 };
 
+/** Formats acceptés pour un justificatif (FR-004) ; le glisser-déposer ne passe pas par l'attribut `accept`. */
+function acceptedReceipt(file: File): boolean {
+  return file.type.startsWith('image/') || file.type === 'application/pdf';
+}
+
 /**
- * Saisie d'une opération (US2, US3, US5 ; planche BO-Mobile-Operation) en une colonne : type, montant, date, compte,
- * catégorie, libellé, payeur ou bénéficiaire, justificatif (photo ou PDF, obligatoire pour une dépense). Le
- * justificatif part dès qu'il est choisi ; un échec réseau garde la saisie et propose « Réessayer ». La route
- * `:id/edit` reprend une dépense en attente ou refusée de son auteur.
+ * Saisie d'une opération (US2, US3, US5) : type, montant, date, compte, catégorie, libellé, payeur ou bénéficiaire,
+ * justificatif (photo ou PDF, obligatoire pour une dépense). Au téléphone, une colonne (BO-Mobile-Operation) ; sur
+ * ordinateur, page entière en deux colonnes avec actions dans l'en-tête, dépôt du justificatif par glisser-déposer
+ * et « Effet sur le compte » (BO-PC-Operation, FR-017). Le justificatif part dès qu'il est choisi ; un échec réseau
+ * garde la saisie et propose « Réessayer ». La route `:id/edit` reprend une dépense en attente ou refusée de son
+ * auteur.
  */
 @Component({
   selector: 'bo-transaction-form',
-  imports: [ReactiveFormsModule, RouterLink, UiChoiceChips, UiIcon],
+  imports: [ReactiveFormsModule, RouterLink, UiAmount, UiChoiceChips, UiIcon],
   templateUrl: './transaction-form.html',
 })
 export class TransactionForm {
@@ -71,6 +79,10 @@ export class TransactionForm {
   readonly busy = signal(false);
   readonly warnings = signal<CashWarning[] | null>(null);
   readonly receipt = signal<ReceiptState>({ kind: 'none' });
+  /** Au-delà de 1024 px : actions dans l'en-tête et zone de dépôt (le balisage diffère). */
+  readonly wide = signal(false);
+  /** Un fichier est glissé au-dessus de la zone de dépôt. */
+  readonly dragging = signal(false);
 
   /** Opération reprise (modification d'une dépense non validée). */
   readonly editId = signal<string | null>(null);
@@ -111,6 +123,25 @@ export class TransactionForm {
     this.accountChoices().map((c) => ({ ...c, disabled: c.value === this.accountId() })),
   );
 
+  private readonly amountText = toSignal(this.form.controls.amount.valueChanges, {
+    initialValue: '',
+  });
+
+  /**
+   * « Effet sur le compte » (BO-PC-Operation) : solde actuel du compte choisi (le compte de départ pour un transfert)
+   * et solde après l'opération. Une dépense ne le change qu'une fois validée (FR-004).
+   */
+  protected readonly accountEffect = computed(() => {
+    const account = this.accounts().find((a) => a.id === this.accountId());
+    const text = this.amountText().trim();
+    if (!account || !/^\d+$/.test(text) || Number(text) <= 0) {
+      return null;
+    }
+    const amount = Number(text);
+    const delta = this.type() === 'INCOME' ? amount : -amount;
+    return { name: account.name, before: account.balance, after: account.balance + delta };
+  });
+
   protected readonly categoryChoices = computed<UiChoice[]>(() => {
     const direction = this.type() === 'INCOME' ? 'INCOME' : 'EXPENSE';
     return this.categories()
@@ -121,6 +152,13 @@ export class TransactionForm {
   constructor() {
     const destroy = inject(DestroyRef);
     destroy.onDestroy(() => this.revokePreview());
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      const query = window.matchMedia('(min-width: 64rem)');
+      const follow = (e: { matches: boolean }) => this.wide.set(e.matches);
+      follow(query);
+      query.addEventListener('change', follow);
+      destroy.onDestroy(() => query.removeEventListener('change', follow));
+    }
     // Type demandé par la barre d'actions (« Recette », « Dépense », « Transfert ») ; suivi si on rappuie dessus.
     effect(() => {
       const type = this.initialType();
@@ -213,6 +251,30 @@ export class TransactionForm {
       this.lastFile = file;
       void this.upload(file);
     }
+  }
+
+  /** Glisser-déposer (ordinateur, constitution II) : même envoi que le choix de fichier. */
+  protected dragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.dragging.set(true);
+  }
+
+  protected dropFile(event: DragEvent): void {
+    event.preventDefault();
+    this.dragging.set(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (!file) {
+      return;
+    }
+    if (!acceptedReceipt(file)) {
+      this.errors.update((e) => ({
+        ...e,
+        receiptId: 'Format non accepté : déposez une image ou un PDF',
+      }));
+      return;
+    }
+    this.lastFile = file;
+    void this.upload(file);
   }
 
   protected retry(): void {

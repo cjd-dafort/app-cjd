@@ -1,9 +1,6 @@
-<main
-  class="flex min-h-full flex-col"
-  [class]="child() ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_460px]' : ''"
->
-  <!-- Journal : toujours visible sur ordinateur ; au téléphone, seulement quand rien n'est ouvert. -->
-  @if (wide() || !child()) {
+<main class="flex min-h-full flex-col">
+  <!-- Journal : remplacé par la saisie ou le détail, en page entière (FR-017). -->
+  @if (!child()) {
     <div class="flex min-w-0 flex-col">
       <header
         class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line bg-sand px-4 py-4 lg:min-h-[76px] lg:px-8"
@@ -75,7 +72,7 @@
               }
             </div>
 
-            @if (o.pendingCount > 0) {
+            @if (o.pendingCount > 0 && !wide()) {
               <button
                 id="pending-banner"
                 type="button"
@@ -185,297 +182,413 @@
             </a>
           </div>
 
-          <!-- Journal -->
-          <section
-            aria-labelledby="journal-heading"
-            class="flex flex-col rounded-card border border-line bg-white"
+          <div
+            class="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start"
           >
-            <div
-              class="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-4 py-3 lg:px-5"
+            <!-- Journal -->
+            <section
+              aria-labelledby="journal-heading"
+              class="flex min-w-0 flex-col rounded-card border border-line bg-white"
             >
-              <h2 id="journal-heading" tabindex="-1" class="text-[17px] font-semibold text-ink">
-                {{ wide() ? 'Opérations' : 'Dernières opérations' }}
-                <span class="text-[14px] font-normal text-gray">
-                  · {{ selectedAccountName() ?? periodLabel() }}
-                </span>
-              </h2>
-              <div class="flex flex-wrap items-center gap-1">
-                @if (isAdmin()) {
-                  <button
-                    id="manage-categories"
-                    type="button"
-                    class="min-h-11 px-2 font-medium text-blue"
-                    (click)="categoriesOpen.set(true)"
+              <div
+                class="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-4 py-3 lg:px-5"
+              >
+                <h2 id="journal-heading" tabindex="-1" class="text-[17px] font-semibold text-ink">
+                  {{ wide() ? 'Opérations' : 'Dernières opérations' }}
+                  <span class="text-[14px] font-normal text-gray">
+                    · {{ selectedAccountName() ?? periodLabel() }}
+                  </span>
+                </h2>
+                <div class="flex flex-wrap items-center gap-1">
+                  @if (isAdmin()) {
+                    <button
+                      id="manage-categories"
+                      type="button"
+                      class="min-h-11 px-2 font-medium text-blue"
+                      (click)="categoriesOpen.set(true)"
+                    >
+                      Catégories
+                    </button>
+                  }
+                  <a
+                    id="export-csv"
+                    [href]="exportAddress()"
+                    download
+                    class="flex min-h-11 items-center px-2 font-medium text-blue"
                   >
-                    Catégories
-                  </button>
-                }
-                <a
-                  id="export-csv"
-                  [href]="exportAddress()"
-                  download
-                  class="flex min-h-11 items-center px-2 font-medium text-blue"
-                >
-                  Exporter (CSV)
-                </a>
-              </div>
-            </div>
-
-            <!-- Filtres (FR-010) -->
-            <div
-              class="grid grid-cols-2 gap-2 border-b border-line-soft px-4 py-3 lg:flex lg:flex-wrap lg:px-5"
-            >
-              <label class="flex flex-col gap-1 text-[13px] text-gray">
-                Période
-                <select
-                  id="filter-period"
-                  class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
-                  (change)="filterPeriod($event)"
-                >
-                  <option value="MONTH" [selected]="period() === 'MONTH'">Ce mois-ci</option>
-                  <option value="PREVIOUS_MONTH" [selected]="period() === 'PREVIOUS_MONTH'">
-                    Mois précédent
-                  </option>
-                  <option value="FISCAL_YEAR" [selected]="period() === 'FISCAL_YEAR'">
-                    Exercice en cours
-                  </option>
-                  <option value="ALL" [selected]="period() === 'ALL'">Toutes les dates</option>
-                </select>
-              </label>
-              <label class="flex flex-col gap-1 text-[13px] text-gray">
-                Compte
-                <select
-                  id="filter-account"
-                  class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
-                  (change)="filterAccount($event)"
-                >
-                  <option value="" [selected]="!accountId()">Tous les comptes</option>
-                  @for (a of o.accounts; track a.id) {
-                    <option [value]="a.id" [selected]="a.id === accountId()">{{ a.name }}</option>
-                  }
-                </select>
-              </label>
-              <label class="flex flex-col gap-1 text-[13px] text-gray">
-                Catégorie
-                <select
-                  id="filter-category"
-                  class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
-                  (change)="filterCategory($event)"
-                >
-                  <option value="" [selected]="!categoryId()">Toutes catégories</option>
-                  @for (c of categories(); track c.id) {
-                    <option [value]="c.id" [selected]="c.id === categoryId()">
-                      {{ c.nameFr }} ({{ c.direction === 'INCOME' ? 'recette' : 'dépense' }})
-                    </option>
-                  }
-                </select>
-              </label>
-              <label class="flex flex-col gap-1 text-[13px] text-gray">
-                Type
-                <select
-                  id="filter-type"
-                  class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
-                  (change)="filterType($event)"
-                >
-                  <option value="" [selected]="!type()">Tous types</option>
-                  @for (t of types; track t) {
-                    <option [value]="t" [selected]="t === type()">{{ typeLabels[t] }}</option>
-                  }
-                </select>
-              </label>
-              <label class="col-span-2 flex flex-col gap-1 text-[13px] text-gray lg:col-span-1">
-                Statut
-                <select
-                  id="filter-status"
-                  class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
-                  (change)="filterStatus($event)"
-                >
-                  <option value="" [selected]="!status()">Tous statuts</option>
-                  @for (s of statuses; track s) {
-                    <option [value]="s" [selected]="s === status()">{{ statusLabel(s) }}</option>
-                  }
-                </select>
-              </label>
-            </div>
-
-            @if (journal(); as j) {
-              @if (j.items.length === 0) {
-                <div class="flex flex-col items-start gap-2 px-4 py-6 lg:px-5">
-                  <p id="journal-empty" class="text-gray">Aucune opération pour ces critères.</p>
-                  <button
-                    type="button"
-                    class="min-h-11 font-medium text-blue"
-                    (click)="resetFilters()"
-                  >
-                    Retirer les filtres
-                  </button>
+                    Exporter (CSV, Excel)
+                  </a>
                 </div>
-              } @else if (wide()) {
-                <div class="overflow-x-auto">
-                  <table class="w-full">
-                    <caption class="sr-only">
-                      Opérations de caisse,
-                      {{
-                        countLabel()
-                      }}
-                    </caption>
-                    <thead>
-                      <tr class="text-[13px] text-gray">
-                        <th
-                          scope="col"
-                          class="px-3 py-2.5 text-start font-medium whitespace-nowrap lg:ps-5"
+              </div>
+
+              <!-- Filtres (FR-010) -->
+              <div
+                class="grid grid-cols-2 gap-2 border-b border-line-soft px-4 py-3 lg:flex lg:flex-wrap lg:px-5"
+              >
+                <label class="flex flex-col gap-1 text-[13px] text-gray">
+                  Période
+                  <select
+                    id="filter-period"
+                    class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
+                    (change)="filterPeriod($event)"
+                  >
+                    <option value="MONTH" [selected]="period() === 'MONTH'">Ce mois-ci</option>
+                    <option value="PREVIOUS_MONTH" [selected]="period() === 'PREVIOUS_MONTH'">
+                      Mois précédent
+                    </option>
+                    <option value="FISCAL_YEAR" [selected]="period() === 'FISCAL_YEAR'">
+                      Exercice en cours
+                    </option>
+                    <option value="ALL" [selected]="period() === 'ALL'">Toutes les dates</option>
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1 text-[13px] text-gray">
+                  Compte
+                  <select
+                    id="filter-account"
+                    class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
+                    (change)="filterAccount($event)"
+                  >
+                    <option value="" [selected]="!accountId()">Tous les comptes</option>
+                    @for (a of o.accounts; track a.id) {
+                      <option [value]="a.id" [selected]="a.id === accountId()">{{ a.name }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1 text-[13px] text-gray">
+                  Catégorie
+                  <select
+                    id="filter-category"
+                    class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
+                    (change)="filterCategory($event)"
+                  >
+                    <option value="" [selected]="!categoryId()">Toutes catégories</option>
+                    @for (c of categories(); track c.id) {
+                      <option [value]="c.id" [selected]="c.id === categoryId()">
+                        {{ c.nameFr }} ({{ c.direction === 'INCOME' ? 'recette' : 'dépense' }})
+                      </option>
+                    }
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1 text-[13px] text-gray">
+                  Type
+                  <select
+                    id="filter-type"
+                    class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
+                    (change)="filterType($event)"
+                  >
+                    <option value="" [selected]="!type()">Tous types</option>
+                    @for (t of types; track t) {
+                      <option [value]="t" [selected]="t === type()">{{ typeLabels[t] }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="col-span-2 flex flex-col gap-1 text-[13px] text-gray lg:col-span-1">
+                  Statut
+                  <select
+                    id="filter-status"
+                    class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2 text-[14.5px] text-ink"
+                    (change)="filterStatus($event)"
+                  >
+                    <option value="" [selected]="!status()">Tous statuts</option>
+                    @for (s of statuses; track s) {
+                      <option [value]="s" [selected]="s === status()">{{ statusLabel(s) }}</option>
+                    }
+                  </select>
+                </label>
+              </div>
+
+              @if (journal(); as j) {
+                @if (j.items.length === 0) {
+                  <div class="flex flex-col items-start gap-2 px-4 py-6 lg:px-5">
+                    <p id="journal-empty" class="text-gray">Aucune opération pour ces critères.</p>
+                    <button
+                      type="button"
+                      class="min-h-11 font-medium text-blue"
+                      (click)="resetFilters()"
+                    >
+                      Retirer les filtres
+                    </button>
+                  </div>
+                } @else if (wide()) {
+                  <div class="overflow-x-auto">
+                    <table class="w-full">
+                      <caption class="sr-only">
+                        Opérations de caisse,
+                        {{
+                          countLabel()
+                        }}
+                      </caption>
+                      <thead>
+                        <tr class="text-[13px] text-gray">
+                          <th
+                            scope="col"
+                            class="px-3 py-2.5 text-start font-medium whitespace-nowrap lg:ps-5"
+                          >
+                            Date
+                          </th>
+                          <th scope="col" class="px-3 py-2.5 text-start font-medium">Libellé</th>
+                          <th scope="col" class="px-3 py-2.5 text-start font-medium">
+                            Catégorie · compte
+                          </th>
+                          <th
+                            scope="col"
+                            class="px-3 py-2.5 text-end font-medium whitespace-nowrap"
+                          >
+                            Montant (MRU)
+                          </th>
+                          <th scope="col" class="px-3 py-2.5 text-start font-medium">Statut</th>
+                          <th scope="col" class="px-3 py-2.5 text-start font-medium lg:pe-5">
+                            <span class="sr-only">Justificatif</span>
+                            <ui-icon name="paperclip" [size]="16" aria-hidden="true" />
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (t of j.items; track t.id) {
+                          <tr
+                            class="border-t border-line-soft text-[14.5px]"
+                            [class.bg-warning-field]="t.status === 'PENDING'"
+                          >
+                            <td class="px-3 py-2.5 whitespace-nowrap text-gray lg:ps-5">
+                              {{ shortDate(t.date) }}
+                            </td>
+                            <td class="px-3 py-2.5">
+                              <a
+                                [routerLink]="t.id"
+                                [id]="'row-' + t.id"
+                                class="font-medium text-ink underline-offset-2 hover:underline"
+                              >
+                                {{ t.label }}
+                              </a>
+                              @if (t.payee) {
+                                <span class="block text-[13px] text-gray">{{ t.payee }}</span>
+                              }
+                            </td>
+                            <td class="px-3 py-2.5">
+                              <span class="block">{{ t.categoryName ?? typeLabels[t.type] }}</span>
+                              <span class="block text-[13px] text-gray">{{ accountsOf(t) }}</span>
+                            </td>
+                            <td class="px-3 py-2.5 text-end font-semibold">
+                              <ui-amount
+                                [kind]="t.type === 'TRANSFER' ? 'transfer' : 'signed'"
+                                [value]="t.signedAmount"
+                                [unit]="false"
+                              />
+                            </td>
+                            <td class="px-3 py-2.5">
+                              <ui-status-pill
+                                [status]="t.status"
+                                [text]="t.reversal ? 'Contre-passation' : null"
+                              />
+                            </td>
+                            <td class="px-3 py-2.5 lg:pe-5">
+                              @if (t.hasReceipt) {
+                                <ui-icon
+                                  name="paperclip"
+                                  [size]="16"
+                                  class="text-gray"
+                                  aria-hidden="true"
+                                />
+                                <span class="sr-only">Justificatif joint</span>
+                              }
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                } @else {
+                  <ul>
+                    @for (t of j.items; track t.id) {
+                      <li>
+                        <a
+                          [routerLink]="t.id"
+                          [id]="'row-' + t.id"
+                          class="flex min-h-16 items-center gap-3 border-b border-line-soft px-4 py-2.5 text-ink"
                         >
-                          Date
-                        </th>
-                        <th scope="col" class="px-3 py-2.5 text-start font-medium">Libellé</th>
-                        <th scope="col" class="px-3 py-2.5 text-start font-medium">
-                          Catégorie · compte
-                        </th>
-                        <th scope="col" class="px-3 py-2.5 text-end font-medium whitespace-nowrap">
-                          Montant (MRU)
-                        </th>
-                        <th scope="col" class="px-3 py-2.5 text-start font-medium">Statut</th>
-                        <th scope="col" class="px-3 py-2.5 text-start font-medium lg:pe-5">
-                          <span class="sr-only">Justificatif</span>
-                          <ui-icon name="paperclip" [size]="16" aria-hidden="true" />
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (t of j.items; track t.id) {
-                        <tr
-                          class="border-t border-line-soft text-[14.5px]"
-                          [class.bg-warning-field]="t.status === 'PENDING'"
-                        >
-                          <td class="px-3 py-2.5 whitespace-nowrap text-gray lg:ps-5">
-                            {{ shortDate(t.date) }}
-                          </td>
-                          <td class="px-3 py-2.5">
-                            <a
-                              [routerLink]="t.id"
-                              [id]="'row-' + t.id"
-                              class="font-medium text-ink underline-offset-2 hover:underline"
-                            >
-                              {{ t.label }}
-                            </a>
-                            @if (t.payee) {
-                              <span class="block text-[13px] text-gray">{{ t.payee }}</span>
-                            }
-                          </td>
-                          <td class="px-3 py-2.5">
-                            <span class="block">{{ t.categoryName ?? typeLabels[t.type] }}</span>
-                            <span class="block text-[13px] text-gray">{{ accountsOf(t) }}</span>
-                          </td>
-                          <td class="px-3 py-2.5 text-end font-semibold">
+                          <span
+                            class="flex size-10 shrink-0 items-center justify-center rounded-field"
+                            [class]="dotClass(t)"
+                            aria-hidden="true"
+                          >
+                            <ui-icon [name]="icon(t)" [size]="18" />
+                          </span>
+                          <span class="flex min-w-0 grow flex-col">
+                            <span class="truncate font-medium">{{ t.label }}</span>
+                            <span class="truncate text-[13px] text-gray">
+                              {{ shortDate(t.date) }} · {{ accountsOf(t) }}
+                            </span>
+                          </span>
+                          <span class="flex shrink-0 flex-col items-end gap-1">
                             <ui-amount
+                              class="text-[15px] font-bold"
                               [kind]="t.type === 'TRANSFER' ? 'transfer' : 'signed'"
                               [value]="t.signedAmount"
                               [unit]="false"
                             />
-                          </td>
-                          <td class="px-3 py-2.5">
-                            <ui-status-pill
-                              [status]="t.status"
-                              [text]="t.reversal ? 'Contre-passation' : null"
-                            />
-                          </td>
-                          <td class="px-3 py-2.5 lg:pe-5">
-                            @if (t.hasReceipt) {
-                              <ui-icon
-                                name="paperclip"
-                                [size]="16"
-                                class="text-gray"
-                                aria-hidden="true"
+                            @if (t.status !== 'VALIDATED' || t.reversal) {
+                              <ui-status-pill
+                                [status]="t.status"
+                                [text]="t.reversal ? 'Contre-passation' : null"
                               />
-                              <span class="sr-only">Justificatif joint</span>
                             }
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </div>
-              } @else {
-                <ul>
-                  @for (t of j.items; track t.id) {
-                    <li>
-                      <a
-                        [routerLink]="t.id"
-                        [id]="'row-' + t.id"
-                        class="flex min-h-16 items-center gap-3 border-b border-line-soft px-4 py-2.5 text-ink"
-                      >
-                        <span
-                          class="flex size-10 shrink-0 items-center justify-center rounded-field"
-                          [class]="dotClass(t)"
-                          aria-hidden="true"
-                        >
-                          <ui-icon [name]="icon(t)" [size]="18" />
-                        </span>
-                        <span class="flex min-w-0 grow flex-col">
-                          <span class="truncate font-medium">{{ t.label }}</span>
-                          <span class="truncate text-[13px] text-gray">
-                            {{ shortDate(t.date) }} · {{ accountsOf(t) }}
                           </span>
-                        </span>
-                        <span class="flex shrink-0 flex-col items-end gap-1">
+                        </a>
+                      </li>
+                    }
+                  </ul>
+                }
+
+                <div
+                  class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[14px] text-gray lg:px-5"
+                >
+                  <p id="journal-footer" role="status">
+                    {{ countLabel() }} · {{ balanceLabel() }}
+                    <ui-amount class="font-semibold" [value]="selectionBalance()" />
+                  </p>
+                  @if (pages() > 1) {
+                    <div class="flex items-center gap-2">
+                      <button
+                        type="button"
+                        class="min-h-11 rounded-field border border-line px-3 text-navy aria-disabled:opacity-50"
+                        [attr.aria-disabled]="page() === 0 ? 'true' : null"
+                        (click)="page() > 0 && page.set(page() - 1)"
+                      >
+                        Précédentes
+                      </button>
+                      <span>Page {{ page() + 1 }} / {{ pages() }}</span>
+                      <button
+                        type="button"
+                        class="min-h-11 rounded-field border border-line px-3 text-navy aria-disabled:opacity-50"
+                        [attr.aria-disabled]="page() + 1 >= pages() ? 'true' : null"
+                        (click)="page() + 1 < pages() && page.set(page() + 1)"
+                      >
+                        Suivantes
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </section>
+
+            <!-- Dépenses à valider (ordinateur, BO-PC-Caisse, FR-018) ; au téléphone, le bandeau ci-dessus. -->
+            @if (wide()) {
+              <section
+                id="pending-panel"
+                aria-labelledby="pending-heading"
+                class="flex flex-col rounded-card border border-line bg-white"
+              >
+                <div
+                  class="flex items-center justify-between gap-3 border-b border-line-soft px-4 py-3.5"
+                >
+                  <h2 id="pending-heading" class="text-[16px] font-semibold text-ink">À valider</h2>
+                  @if (o.pendingCount > 0) {
+                    <span
+                      class="rounded-full bg-warning-bg px-2.5 py-0.5 text-[12.5px] font-medium whitespace-nowrap text-warning"
+                    >
+                      {{ o.pendingCount }} · <ui-amount kind="plain" [value]="o.pendingAmount" />
+                    </span>
+                  }
+                </div>
+                @if (o.pendingCount === 0) {
+                  <p id="pending-empty" class="px-4 py-4 text-[14px] text-gray">
+                    Aucune dépense à valider.
+                  </p>
+                } @else if (pending(); as p) {
+                  <ul>
+                    @for (t of p.items; track t.id) {
+                      <li class="flex flex-col gap-2.5 border-b border-line-soft px-4 py-3.5">
+                        <div class="flex justify-between gap-3">
+                          <span class="flex min-w-0 flex-col gap-0.5">
+                            <span
+                              [id]="'pending-label-' + t.id"
+                              class="text-[14.5px] font-semibold text-ink"
+                            >
+                              {{ t.label }}
+                            </span>
+                            <span class="text-[13px] text-gray">
+                              {{ t.accountName }}
+                              @if (t.createdBy) {
+                                · saisie par {{ t.createdBy }}
+                              }
+                              · {{ shortDate(t.date) }}
+                            </span>
+                          </span>
                           <ui-amount
-                            class="text-[15px] font-bold"
-                            [kind]="t.type === 'TRANSFER' ? 'transfer' : 'signed'"
-                            [value]="t.signedAmount"
+                            class="font-bold whitespace-nowrap"
+                            kind="plain"
+                            [value]="t.amount"
                             [unit]="false"
                           />
-                          @if (t.status !== 'VALIDATED' || t.reversal) {
-                            <ui-status-pill
-                              [status]="t.status"
-                              [text]="t.reversal ? 'Contre-passation' : null"
-                            />
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                          @if (t.receiptId) {
+                            <a
+                              [id]="'pending-receipt-' + t.id"
+                              [href]="receiptAddress(t.receiptId)"
+                              target="_blank"
+                              rel="noopener"
+                              class="flex min-h-11 grow items-center justify-center rounded-field border-[1.5px] border-line bg-white px-2.5 text-[14px] font-medium text-navy"
+                            >
+                              Pièce<span class="sr-only">
+                                de « {{ t.label }} » (nouvel onglet)</span
+                              >
+                            </a>
                           }
-                        </span>
-                      </a>
-                    </li>
+                          @if (t.canDecide) {
+                            <a
+                              [id]="'pending-reject-' + t.id"
+                              [routerLink]="t.id"
+                              class="flex min-h-11 grow items-center justify-center rounded-field border-[1.5px] border-error/30 bg-white px-2.5 text-[14px] font-medium text-error"
+                            >
+                              Refuser<span class="sr-only"> « {{ t.label }} »</span>
+                            </a>
+                            <a
+                              [id]="'pending-validate-' + t.id"
+                              [routerLink]="t.id"
+                              class="flex min-h-11 grow items-center justify-center rounded-field bg-navy px-2.5 text-[14px] font-semibold text-white"
+                            >
+                              Valider<span class="sr-only"> « {{ t.label }} »</span>
+                            </a>
+                          } @else {
+                            <a
+                              [id]="'pending-open-' + t.id"
+                              [routerLink]="t.id"
+                              class="flex min-h-11 grow items-center justify-center rounded-field border-[1.5px] border-line bg-white px-2.5 text-[14px] font-medium text-navy"
+                            >
+                              Voir<span class="sr-only"> « {{ t.label }} »</span>
+                            </a>
+                          }
+                        </div>
+                      </li>
+                    }
+                  </ul>
+                  @if (o.pendingCount > p.items.length) {
+                    <button
+                      id="pending-all"
+                      type="button"
+                      class="min-h-11 px-4 text-start font-medium text-blue"
+                      (click)="showPending()"
+                    >
+                      Voir les {{ o.pendingCount }} dépenses dans le journal
+                    </button>
                   }
-                </ul>
-              }
-
-              <div
-                class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[14px] text-gray lg:px-5"
-              >
-                <p id="journal-footer" role="status">
-                  {{ countLabel() }} · Solde de la sélection
-                  <ui-amount class="font-semibold" [value]="selectionBalance()" />
-                </p>
-                @if (pages() > 1) {
-                  <div class="flex items-center gap-2">
-                    <button
-                      type="button"
-                      class="min-h-11 rounded-field border border-line px-3 text-navy aria-disabled:opacity-50"
-                      [attr.aria-disabled]="page() === 0 ? 'true' : null"
-                      (click)="page() > 0 && page.set(page() - 1)"
-                    >
-                      Précédentes
-                    </button>
-                    <span>Page {{ page() + 1 }} / {{ pages() }}</span>
-                    <button
-                      type="button"
-                      class="min-h-11 rounded-field border border-line px-3 text-navy aria-disabled:opacity-50"
-                      [attr.aria-disabled]="page() + 1 >= pages() ? 'true' : null"
-                      (click)="page() + 1 < pages() && page.set(page() + 1)"
-                    >
-                      Suivantes
-                    </button>
-                  </div>
                 }
-              </div>
+                <p class="px-4 py-3 text-[13px] text-gray">
+                  Validation par un administrateur différent de l’auteur.
+                </p>
+              </section>
             }
-          </section>
+          </div>
         }
       </div>
     </div>
   }
 
-  <div class="min-w-0 lg:border-s lg:border-line lg:bg-white" [class.hidden]="!child()">
-    <!-- Au téléphone, la saisie ou le détail remplace le journal : la page garde son titre de niveau 1. -->
-    @if (!wide() && child()) {
+  <div class="min-w-0" [class.hidden]="!child()">
+    <!-- La saisie ou le détail remplace le journal : la page garde son titre de niveau 1. -->
+    @if (child()) {
       <h1 class="sr-only">Caisse</h1>
     }
     <router-outlet (activate)="childOpened()" (deactivate)="childClosed()" />

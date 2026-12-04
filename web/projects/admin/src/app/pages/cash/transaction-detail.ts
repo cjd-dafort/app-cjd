@@ -1,4 +1,14 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { UiAmount, UiIcon, UiStatusPill } from 'ui';
@@ -18,11 +28,12 @@ type Pending = 'REJECT' | 'CANCEL' | null;
  * Détail d'une opération (US4, US6, US7 ; planche BO-Mobile-Validation) : montant, lignes de détail, justificatif
  * affiché sans quitter l'écran, historique. Un administrateur autre que l'auteur valide ou refuse une dépense en
  * attente (motif obligatoire au refus) ; il annule une opération validée par contre-passation (motif obligatoire).
- * L'auteur d'une dépense en attente ou refusée peut la modifier.
+ * L'auteur d'une dépense en attente ou refusée peut la modifier. Sur ordinateur, page entière (BO-PC-Validation,
+ * FR-017) : fil « Caisse › statut », décision dans l'en-tête, justificatif en grand dans une colonne à droite.
  */
 @Component({
   selector: 'bo-transaction-detail',
-  imports: [RouterLink, UiAmount, UiIcon, UiStatusPill],
+  imports: [NgTemplateOutlet, RouterLink, UiAmount, UiIcon, UiStatusPill],
   templateUrl: './transaction-detail.html',
 })
 export class TransactionDetail {
@@ -48,6 +59,8 @@ export class TransactionDetail {
     setTimeout(() => document.getElementById('transaction-validate')?.focus());
   }
   readonly zoomed = signal(false);
+  /** Au-delà de 1024 px : décision dans l'en-tête et justificatif à droite (le balisage diffère). */
+  readonly wide = signal(false);
 
   protected readonly typeLabels = TYPE_LABELS;
   protected readonly longDate = longDate;
@@ -72,6 +85,13 @@ export class TransactionDetail {
   });
 
   constructor() {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      const query = window.matchMedia('(min-width: 64rem)');
+      const follow = (e: { matches: boolean }) => this.wide.set(e.matches);
+      follow(query);
+      query.addEventListener('change', follow);
+      inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
+    }
     const saved = this.router.currentNavigation()?.extras.state?.['saved'];
     if (saved) {
       this.message.set('Opération enregistrée.');

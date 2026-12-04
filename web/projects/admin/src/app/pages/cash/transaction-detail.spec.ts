@@ -7,11 +7,20 @@ import { TransactionDetail as Detail } from './cash.models';
 import { TransactionDetail } from './transaction-detail';
 import { detail, wait } from './cash.testing';
 
+function stubMatchMedia(matches: boolean): void {
+  vi.stubGlobal('matchMedia', () => ({
+    matches,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
 describe('TransactionDetail (détail et validation)', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<TransactionDetail>;
 
-  async function open(transaction: Detail = detail()) {
+  async function open(transaction: Detail = detail(), wide = false) {
+    stubMatchMedia(wide);
     await TestBed.configureTestingModule({
       imports: [TransactionDetail],
       providers: [
@@ -32,7 +41,10 @@ describe('TransactionDetail (détail et validation)', () => {
   const root = () => fixture.nativeElement as HTMLElement;
   const q = <T extends HTMLElement>(selector: string) => root().querySelector<T>(selector)!;
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    vi.unstubAllGlobals();
+  });
 
   it('montre montant, lignes de détail, justificatif et historique (US4-1)', async () => {
     await open();
@@ -163,8 +175,32 @@ describe('TransactionDetail (détail et validation)', () => {
     expect(q('#transaction-missing')).toBeTruthy();
   });
 
-  it('est accessible (axe)', async () => {
+  it('sur ordinateur : décision dans l’en-tête, justificatif à droite avec « Ouvrir en grand » (FR-017)', async () => {
+    await open(detail({ canDecide: true }), true);
+    expect(root().querySelector('#detail-back')).toBeNull();
+    const nav = q('nav[aria-label="Fil d’Ariane"]');
+    expect(nav.textContent).toContain('Caisse');
+    expect(nav.textContent).toContain('À valider');
+    const validate = q<HTMLButtonElement>('#transaction-validate');
+    expect(validate.closest('header')).toBeTruthy();
+    expect(validate.textContent).toContain('Valider la dépense');
+    expect(q('#transaction-reject').closest('header')).toBeTruthy();
+    const full = q<HTMLAnchorElement>('#receipt-full');
+    expect(full.getAttribute('href')).toBe('/api/admin/cashbook/receipts/r1');
+    expect(full.getAttribute('rel')).toBe('noopener');
+    // Une seule paire de boutons : pas de barre fixée en bas sur ordinateur.
+    expect(root().querySelectorAll('#transaction-validate')).toHaveLength(1);
+    q<HTMLButtonElement>('#transaction-reject').click();
+    await wait(fixture);
+    expect(q('#decision-reason')).toBeTruthy();
+    expect(root().querySelector('#transaction-validate')).toBeNull();
+  });
+
+  it('est accessible (axe), au téléphone et sur ordinateur', async () => {
     await open();
+    await verifyAccessibility(root());
+    TestBed.resetTestingModule();
+    await open(detail({ canDecide: true }), true);
     await verifyAccessibility(root());
   });
 });

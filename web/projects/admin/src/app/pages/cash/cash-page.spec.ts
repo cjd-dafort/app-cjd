@@ -159,6 +159,9 @@ describe('CashPage (caisse)', () => {
     http.expectOne((r) => r.url === '/api/admin/cashbook/transactions').flush(page());
     await wait(fixture);
     expect(q<HTMLSelectElement>('#filter-account').value).toBe('');
+    // Le bandeau « à valider » est celui du téléphone (sur ordinateur : le panneau, FR-018).
+    TestBed.resetTestingModule();
+    await open({ wide: false });
     q<HTMLButtonElement>('#pending-banner').click();
     await wait(fixture);
     http.expectOne((r) => r.url === '/api/admin/cashbook/transactions').flush(page());
@@ -187,6 +190,92 @@ describe('CashPage (caisse)', () => {
         .click();
       await wait(fixture);
     }
+  });
+
+  it('sur ordinateur : panneau « À valider » à la place du bandeau (FR-018)', async () => {
+    await open({ wide: true });
+    expect(root().querySelector('#pending-banner')).toBeNull();
+    const panel = q('#pending-panel');
+    expect(panel.textContent!.replace(/\s/g, ' ')).toContain('2 · 20 500');
+    // Le trésorier voit la pièce et « Voir », pas de décision.
+    expect(q<HTMLAnchorElement>('#pending-receipt-t1').getAttribute('href')).toBe(
+      '/api/admin/cashbook/receipts/r1',
+    );
+    expect(q('#pending-receipt-t1').getAttribute('rel')).toBe('noopener');
+    expect(q('#pending-open-t1')).toBeTruthy();
+    expect(root().querySelector('#pending-validate-t1')).toBeNull();
+    // « Voir les N dépenses » seulement quand la liste ne montre pas tout.
+    expect(root().querySelector('#pending-all')).toBeNull();
+    TestBed.resetTestingModule();
+    await open({ wide: true, list: overview({ pendingCount: 7 }) });
+    expect(q('#pending-all').textContent).toContain('Voir les 7 dépenses');
+    q<HTMLButtonElement>('#pending-all').click();
+    await wait(fixture);
+    const call = http.expectOne((r) => r.url === '/api/admin/cashbook/transactions');
+    expect(call.request.params.get('status')).toBe('PENDING');
+    call.flush(page());
+  });
+
+  it('le panneau interroge les dépenses en attente sur toutes les dates, 5 au plus', async () => {
+    stubMatchMedia(true);
+    await TestBed.configureTestingModule({
+      imports: [CashPage],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(CashPage);
+    fixture.detectChanges();
+    await wait(fixture);
+    const calls = http.match((r) => r.url === '/api/admin/cashbook/transactions');
+    const panel = calls.find((c) => c.request.params.get('size') === '5')!;
+    expect(panel.request.params.get('status')).toBe('PENDING');
+    expect(panel.request.params.get('type')).toBe('EXPENSE');
+    expect(panel.request.params.has('from')).toBe(false);
+    calls.forEach((c) => c.flush(page()));
+    http.match('/api/admin/cashbook/accounts').forEach((r) => r.flush(overview()));
+    http.match('/api/admin/cashbook/categories').forEach((r) => r.flush(CATEGORIES));
+    await wait(fixture);
+  });
+
+  it('un administrateur autre que l’auteur voit « Refuser » et « Valider » ; le panneau vide le dit', async () => {
+    const decidable = page();
+    decidable.items[0] = {
+      ...decidable.items[0],
+      canDecide: true,
+      receiptId: null,
+      hasReceipt: false,
+    };
+    await open({ wide: true, role: 'ADMIN', journal: decidable });
+    expect(q<HTMLAnchorElement>('#pending-validate-t1').getAttribute('href')).toContain('t1');
+    expect(q('#pending-reject-t1')).toBeTruthy();
+    expect(root().querySelector('#pending-receipt-t1')).toBeNull();
+    expect(root().querySelector('#pending-open-t1')).toBeNull();
+    TestBed.resetTestingModule();
+    await open({ wide: true, list: overview({ pendingCount: 0, pendingAmount: 0 }) });
+    expect(q('#pending-empty').textContent).toContain('Aucune dépense à valider');
+  });
+
+  it('sur ordinateur aussi, un écran ouvert remplace le journal, en page entière (FR-017)', async () => {
+    await open({ wide: true });
+    expect(q('#journal-heading')).toBeTruthy();
+    fixture.componentInstance.child.set(true);
+    await wait(fixture);
+    expect(root().querySelector('#journal-heading')).toBeNull();
+    expect(root().querySelector('#pending-panel')).toBeNull();
+    expect(root().querySelector('h1')!.textContent).toContain('Caisse');
+  });
+
+  it('pied du journal : « Solde du mois » pour un mois, « Solde de la période » sinon (FR-019)', async () => {
+    await open({ wide: true });
+    expect(q('#journal-footer').textContent).toContain('Solde du mois');
+    expect(q('#export-csv').textContent).toContain('Exporter (CSV, Excel)');
+    const select = q<HTMLSelectElement>('#filter-period');
+    select.value = 'FISCAL_YEAR';
+    select.dispatchEvent(new Event('change'));
+    await wait(fixture);
+    http.expectOne((r) => r.url === '/api/admin/cashbook/transactions').flush(page());
+    await wait(fixture);
+    expect(q('#journal-footer').textContent).toContain('Solde de la période');
   });
 
   it('les catégories ne se gèrent que par un administrateur', async () => {
