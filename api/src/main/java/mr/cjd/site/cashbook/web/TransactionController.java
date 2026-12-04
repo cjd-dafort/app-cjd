@@ -64,13 +64,19 @@ class TransactionController {
             @RequestParam(required = false) TransactionType type,
             @RequestParam(required = false) TransactionStatus status,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "50") int size) {
+            @RequestParam(defaultValue = "50") int size,
+            @AuthenticationPrincipal CurrentUser actor) {
         var result = service.journal(
                 new TransactionQueries.Filter(from, to, accountId, categoryId, type, status), page, size);
         var names = service.names(TransactionQueries.users(result.items()));
         return new TransactionPage(
                 result.items().stream()
-                        .map(row -> TransactionSummary.of(row, names.get(row.createdBy())))
+                        .map(row -> TransactionSummary.of(
+                                row,
+                                names.get(row.createdBy()),
+                                actor.admin()
+                                        && row.status() == TransactionStatus.PENDING
+                                        && !actor.id().equals(row.createdBy())))
                         .toList(),
                 Math.max(0, page),
                 Math.clamp(size, 1, 200),

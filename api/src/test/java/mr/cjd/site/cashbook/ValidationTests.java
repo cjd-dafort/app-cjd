@@ -87,6 +87,31 @@ class ValidationTests extends CashBookIntegrationTest {
         expected(other.post(BASE + "/transactions/" + expense + "/validate", versioned(expense, "{}")), HttpStatus.OK);
     }
 
+    /** FR-018 : le panneau « À valider » sait, pour chaque dépense de la liste, si l'utilisateur peut décider. */
+    @Test
+    void listShowsDecisionRightPerUser() {
+        var author = openSession("ADMIN").browser();
+        var other = openSession("ADMIN").browser();
+        var treasurer = openSession("TREASURER").browser();
+        var cash = account(author, "Espèces", "CASH", 5000);
+        var pending = id(record(author, expense(cash, 1500, "Cahiers", receipt(author))));
+        var decided = id(record(author, expense(cash, 700, "Craies", receipt(author))));
+        expected(other.post(BASE + "/transactions/" + decided + "/validate", versioned(decided, "{}")), HttpStatus.OK);
+
+        java.util.function.BiFunction<mr.cjd.site.auth.TestHttpClient, Object, Boolean> right = (who, id) -> {
+            for (var row : json(who.get(BASE + "/transactions")).get("items")) {
+                if (row.get("id").asString().equals(id.toString())) {
+                    return row.get("canDecide").asBoolean();
+                }
+            }
+            throw new AssertionError("opération absente du journal : " + id);
+        };
+        assertThat(right.apply(other, pending)).isTrue();
+        assertThat(right.apply(author, pending)).isFalse();
+        assertThat(right.apply(treasurer, pending)).isFalse();
+        assertThat(right.apply(other, decided)).isFalse();
+    }
+
     @Test
     void treasurerSeesTheQueueWithoutDecisionButtons() {
         var treasurer = openSession("TREASURER").browser();

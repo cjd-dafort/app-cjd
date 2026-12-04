@@ -13,7 +13,7 @@ class CategoryTests extends CashBookIntegrationTest {
     void initialCategoriesAreThoseOfTheClarifications() {
         var treasurer = openSession("TREASURER").browser();
         var list = json(treasurer.get(BASE + "/categories"));
-        assertThat(list).hasSize(5);
+        assertThat(list).hasSize(11);
         var due = json(treasurer.get(BASE + "/categories")).findValues("nameFr");
         assertThat(due.stream().map(n -> n.asString())).contains("Don", "Cotisation", "Subvention", "Autre");
         for (var category : list) {
@@ -23,23 +23,52 @@ class CategoryTests extends CashBookIntegrationTest {
         }
     }
 
+    /** Clarification du 2026-12-04 (FR-009, V013_3) : catégories de dépenses de la maquette dès l'installation. */
+    @Test
+    void initialExpenseCategoriesExist() {
+        var treasurer = openSession("TREASURER").browser();
+        var expenses = new java.util.ArrayList<String>();
+        for (var category : json(treasurer.get(BASE + "/categories"))) {
+            if (category.get("direction").asString().equals("EXPENSE")) {
+                expenses.add(category.get("nameFr").asString());
+                assertThat(category.get("nameAr").asString()).isNotBlank();
+                assertThat(category.get("active").asBoolean()).isTrue();
+            }
+        }
+        assertThat(expenses)
+                .containsExactlyInAnyOrder(
+                        "Cours et fournitures",
+                        "Transport",
+                        "Restauration",
+                        "Communication",
+                        "Frais financiers",
+                        "Fonctionnement",
+                        "Autre");
+
+        // Toujours renommables et désactivables par un administrateur.
+        var admin = openSession("ADMIN").browser();
+        var transport = "00000000-0000-7013-8000-000000000007";
+        expected(admin.patch(BASE + "/categories/" + transport, "{\"nameFr\":\"Déplacements\"}"), HttpStatus.OK);
+        expected(admin.patch(BASE + "/categories/" + transport, "{\"active\":false}"), HttpStatus.OK);
+    }
+
     @Test
     void adminManagesCategories() {
         var admin = openSession("ADMIN").browser();
         var created = json(expected(
                 admin.post(
                         BASE + "/categories",
-                        body(Map.of("nameFr", "Transport", "nameAr", "نقل", "direction", "EXPENSE"))),
+                        body(Map.of("nameFr", "Matériel sportif", "nameAr", "معدات رياضية", "direction", "EXPENSE"))),
                 HttpStatus.CREATED));
         var id = created.get("id").asString();
         expected(
                 admin.post(
                         BASE + "/categories",
-                        body(Map.of("nameFr", "transport", "nameAr", "x", "direction", "EXPENSE"))),
+                        body(Map.of("nameFr", "matériel sportif", "nameAr", "x", "direction", "EXPENSE"))),
                 HttpStatus.CONFLICT);
-        var renamed =
-                json(expected(admin.patch(BASE + "/categories/" + id, "{\"nameFr\":\"Transports\"}"), HttpStatus.OK));
-        assertThat(renamed.get("nameFr").asString()).isEqualTo("Transports");
+        var renamed = json(
+                expected(admin.patch(BASE + "/categories/" + id, "{\"nameFr\":\"Matériel de sport\"}"), HttpStatus.OK));
+        assertThat(renamed.get("nameFr").asString()).isEqualTo("Matériel de sport");
         expected(admin.call("DELETE", BASE + "/categories/" + id, ""), HttpStatus.NO_CONTENT);
     }
 

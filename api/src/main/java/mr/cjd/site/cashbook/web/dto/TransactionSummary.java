@@ -20,9 +20,14 @@ public record TransactionSummary(
         TransactionStatus status,
         boolean reversal,
         boolean hasReceipt,
-        String createdBy) {
+        String createdBy,
+        boolean canDecide) {
 
-    public static TransactionSummary of(TransactionQueries.Row row, String createdBy) {
+    /**
+     * {@code canDecide} : même règle que le détail (FR-005) — dépense en attente, administrateur autre que l'auteur ;
+     * sert au panneau « À valider » (FR-018) sans exposer l'identifiant de l'auteur.
+     */
+    public static TransactionSummary of(TransactionQueries.Row row, String createdBy, boolean canDecide) {
         return new TransactionSummary(
                 row.id(),
                 row.type(),
@@ -37,6 +42,7 @@ public record TransactionSummary(
                 row.status(),
                 row.reversal(),
                 row.hasReceipt(),
-                createdBy);
+                createdBy,
+                canDecide);
     }
 }
