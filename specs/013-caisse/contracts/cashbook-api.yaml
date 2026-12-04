@@ -116,7 +116,9 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionInput' } } } }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionDetail' } } } }
-        '409': { description: Opération validée (immuable) ou avertissements à confirmer }
+        '400': { description: "Champ invalide ou version absente (« rechargez-la »)" }
+        '403': { description: "Pas l'auteur de la dépense" }
+        '409': { description: "Opération validée (immuable), version périmée (« Rechargez la page ») ou avertissements à confirmer" }
     delete:
       summary: Jamais permis
       responses:
@@ -125,11 +127,12 @@ paths:
     post:
       summary: Valider une dépense (ADMIN seulement, pas son auteur)
       parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
-      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/Decision' } } } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Decision' } } } }
       responses:
         '200': { description: Validée, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionDetail' } } } }
+        '400': { description: "Version absente (« rechargez-la »)" }
         '403': { description: Trésorier, ou « Une autre personne doit valider » }
-        '409': { description: « Déjà traitée » ou avertissement solde négatif à confirmer }
+        '409': { description: "« Déjà traitée », version périmée (« Rechargez-la avant de décider ») ou avertissement solde négatif à confirmer" }
   /transactions/{id}/reject:
     post:
       summary: Rejeter une dépense avec un motif (ADMIN seulement, pas son auteur)
@@ -137,8 +140,9 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Reason' } } } }
       responses:
         '200': { description: Rejetée, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionDetail' } } } }
+        '400': { description: Motif vide ou version absente }
         '403': { description: Trésorier, ou « Une autre personne doit valider » (l'auteur ne rejette pas sa dépense) }
-        '409': { description: Déjà traitée }
+        '409': { description: "Déjà traitée, ou version périmée (« Rechargez-la avant de décider »)" }
   /transactions/{id}/cancel:
     post:
       summary: Annuler une opération validée par contre-passation (ADMIN seulement)
@@ -146,7 +150,9 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Reason' } } } }
       responses:
         '200': { description: Annulée ; renvoie l'originale avec le lien vers la contre-passation, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionDetail' } } } }
-        '409': { description: Pas validée, déjà annulée, ou contre-passation }
+        '400': { description: Motif vide ou version absente }
+        '403': { description: Trésorier }
+        '409': { description: Pas validée, déjà annulée, contre-passation, ou version périmée }
 components:
   schemas:
     AccountType: { type: string, enum: [CASH, BANKILY, MASRVI, BANK] }

@@ -43,6 +43,12 @@ Re-vérification après la phase 1 : aucune violation non justifiée (voir *Comp
 - Justificatif envoyé **avant** l'opération (`POST /receipts`), et non `POST /operations/{id}/justificatif` (R-05).
 - `SecurityFilterChain` : pas de modification de `common.SecurityConfig`, une `SecurityCustomization` du module (motif déjà utilisé partout).
 - Revues (2026-12-02) : corrections intégrées sans changer le périmètre : justificatif conservé quand il est remplacé et joint seulement par son envoyeur (V013_1, R-05), « Cotisation » non modifiable par l'API, limite Caddy de 17 Mo sur `/api/admin/cashbook/receipts`. Clarifications : refus par un administrateur autre que l'auteur ; solde total = comptes actifs.
+- Performance (T061, constitution II, 2026-12-03/04), transverse au backoffice :
+  - `ui` compilée depuis ses sources par l'application et ses tests (`projects/admin/tsconfig.app.json` et `tsconfig.spec.json`) ; le paquet construit en un seul fichier entraînait tout `ui`, `@angular/cdk/drag-drop` et `@angular/forms` dans le bundle initial (536 → 367 ko) ;
+  - session (SPEC 001) interrogée sans bloquer le démarrage ; les gardes, le lien magique, la connexion et la demande de lien attendent ce même appel (cookie XSRF-TOKEN) ;
+  - écrans de la caisse préchargés par `canMatch` (code seulement, le rôle reste vérifié par `roleGuard` et l'API) ; dialogues en `@defer` ; filtres du journal en listes natives ; lectures de comptes et catégories partagées tant qu'elles sont en cours ;
+  - Lighthouse du backoffice mesuré comme en production (HTTP/2 + TLS + zstd, `web/e2e/serve-admin-dist.mjs`), médiane de 3 passages, caisse avec données ; `lighthouse` déclaré en dépendance de développement.
+- Revues (2026-12-04) : version absente ou périmée testée sur valider, rejeter, annuler et modifier ; justificatif remplacé non réutilisable ; garde SQL du contenu d'un justificatif (V013_2) ; focus rendu au téléphone quand la saisie ou le détail remplace le journal.
 - L'interface publique « enregistrer une recette de cotisation » pour la SPEC 014 n'est pas créée ici (pas d'exigence en 013) ; la catégorie système `DUE` est prête.
 
 ## Project Structure

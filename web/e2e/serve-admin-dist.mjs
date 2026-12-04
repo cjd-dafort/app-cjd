@@ -7,6 +7,8 @@
 // - https://localhost:4443 (HTTP/2 + TLS, comme Caddy), avec un certificat auto-signé créé au démarrage dans un
 //   dossier temporaire (jamais dans le dépôt) ; c'est celle que mesure `npm run lighthouse:admin` (T061).
 //
+// Écoute la machine locale seulement (le relais atteint l'API de développement).
+//
 // Usage : npm run build && node e2e/serve-admin-dist.mjs   (PORT, HTTPS_PORT, API_URL modifiables ; HTTPS_PORT=0 : sans TLS)
 import { execFileSync } from 'node:child_process';
 import { createReadStream, existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
@@ -92,16 +94,20 @@ function handle(req, res) {
     res.writeHead(302, { Location: '/admin/' }).end();
     return;
   }
-  const relative = normalize(decodeURIComponent(url.pathname.slice('/admin'.length))).replace(
-    /^(\.\.[/\\])+/,
-    '',
-  );
+  let path;
+  try {
+    path = decodeURIComponent(url.pathname.slice('/admin'.length));
+  } catch {
+    res.writeHead(400).end('Adresse mal formée');
+    return;
+  }
+  const relative = normalize(path).replace(/^(\.\.[/\\])+/, '');
   const file = join(ROOT, relative);
   const found = file.startsWith(ROOT) && existsSync(file) && statSync(file).isFile();
   serveFile(req, res, found ? file : join(ROOT, 'index.html'));
 }
 
-createServer(handle).listen(PORT, () =>
+createServer(handle).listen(PORT, 'localhost', () =>
   console.log(`Backoffice (build) sur http://localhost:${PORT}/admin/`),
 );
 
@@ -138,7 +144,7 @@ if (HTTPS_PORT > 0) {
       allowHTTP1: true,
     },
     handle,
-  ).listen(HTTPS_PORT, () =>
+  ).listen(HTTPS_PORT, 'localhost', () =>
     console.log(`Backoffice (build, HTTP/2 + TLS) sur https://localhost:${HTTPS_PORT}/admin/`),
   );
 }

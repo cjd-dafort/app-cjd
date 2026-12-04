@@ -3,7 +3,11 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "types": ["vitest/globals", "node"]
+    "types": ["vitest/globals", "node"],
+    // Même code « ui » que la compilation de l'application (tsconfig.app.json, T061) : les sources.
+    "paths": {
+      "ui": ["../ui/src/public-api.ts"]
+    }
   },
   "include": ["src/**/*.d.ts", "src/**/*.spec.ts"]
 }

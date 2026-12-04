@@ -133,7 +133,8 @@
         <button
           id="account-delete-confirm"
           type="button"
-          class="min-h-11 rounded-field bg-error px-4 font-semibold text-white"
+          class="min-h-11 rounded-field bg-error px-4 font-semibold text-white aria-disabled:opacity-50"
+          [attr.aria-disabled]="busy() ? 'true' : null"
           (click)="confirmDelete()"
         >
           Supprimer

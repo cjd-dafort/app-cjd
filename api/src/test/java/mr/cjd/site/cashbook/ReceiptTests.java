@@ -159,5 +159,21 @@ class ReceiptTests extends CashBookIntegrationTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(
                         () -> jdbc.update("delete from cash_receipt where id = ?::uuid", first.toString()))
                 .isInstanceOf(org.springframework.dao.DataAccessException.class);
+
+        // même par SQL direct : ni substitution du fichier, ni retour d'un justificatif remplacé au statut supprimable
+        for (var tampering : java.util.List.of(
+                "update cash_receipt set storage_key = 'private/receipts/autre.jpg' where id = ?::uuid",
+                "update cash_receipt set replaced_from = null where id = ?::uuid")) {
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(tampering, first.toString()))
+                    .isInstanceOf(org.springframework.dao.DataAccessException.class);
+        }
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> jdbc.update("update cash_receipt set size = 1 where id = ?::uuid", second.toString()))
+                .isInstanceOf(org.springframework.dao.DataAccessException.class);
+
+        // un justificatif remplacé ne justifie pas une seconde dépense
+        expected(
+                treasurer.post(BASE + "/transactions", body(expense(cash, 900, "Craies", first))),
+                HttpStatus.BAD_REQUEST);
     }
 }

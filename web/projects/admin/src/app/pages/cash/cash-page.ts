@@ -1,5 +1,15 @@
-import { DestroyRef, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import {
+  DestroyRef,
+  Component,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { ActivatedRoute, RouterLink, RouterOutlet } from '@angular/router';
 import { UiAmount, UiIcon, UiIconName, UiStatusPill, statusLabel } from 'ui';
 import { SessionService } from '../../auth/session.service';
 import { AccountsDialog } from './accounts-dialog';
@@ -89,6 +99,10 @@ export class CashPage {
   readonly wide = signal(false);
   /** Une saisie ou un détail est ouvert dans le `router-outlet`. */
   readonly child = signal(false);
+  private readonly injector = inject(Injector);
+  private readonly route = inject(ActivatedRoute);
+  /** Opération ouverte par-dessus le journal (téléphone), pour y rendre le focus au retour. */
+  private openedId: string | null = null;
 
   readonly overview = signal<AccountList | null>(null);
   readonly journal = signal<TransactionPage | null>(null);
@@ -129,8 +143,9 @@ export class CashPage {
   protected readonly exportAddress = computed(() => this.service.exportAddress(this.filter()));
 
   /**
-   * Exercice affiché dès le premier rendu (calculé sur la date du jour à Nouakchott, bascule au 1er septembre) puis
-   * celui de l'API : l'en-tête n'attend pas le réseau (LCP mobile, T048).
+   * Exercice affiché dès le premier rendu (calculé sur la date du jour de l'appareil, bascule au 1er septembre) puis
+   * celui de l'API, qui fait foi : l'en-tête n'attend pas le réseau (LCP mobile, T061). Seul un appareil hors du
+   * fuseau de Nouakchott (UTC+0) peut différer, la nuit du 31 août, jusqu'à la réponse de l'API.
    */
   protected readonly fiscalYear = computed(() => {
     const o = this.overview();
@@ -251,6 +266,41 @@ export class CashPage {
    * Valeur choisie dans une liste de filtres. Listes natives plutôt que `ngModel` : la page n'embarque pas
    * `@angular/forms` (53 ko) dans son premier rendu (T061, LCP mobile).
    */
+  /**
+   * Au téléphone, la saisie ou le détail remplace le journal : le focus passe à son titre, sinon il tomberait sur
+   * la page (WCAG 2.4.3). Sur ordinateur, l'écran s'ouvre à côté et le focus reste où il est.
+   */
+  protected childOpened(): void {
+    this.child.set(true);
+    this.openedId = this.route.firstChild?.snapshot.paramMap.get('id') ?? null;
+    if (!this.wide()) {
+      afterNextRender(
+        () =>
+          (
+            document.getElementById('transaction-title') ?? document.getElementById('detail-title')
+          )?.focus({ preventScroll: true }),
+        { injector: this.injector },
+      );
+    }
+  }
+
+  /** Au retour au journal (téléphone), le focus revient sur la ligne quittée, sinon sur le titre du journal. */
+  protected childClosed(): void {
+    this.child.set(false);
+    const id = this.openedId;
+    this.openedId = null;
+    if (!this.wide()) {
+      afterNextRender(
+        () =>
+          (
+            (id && document.getElementById(`row-${id}`)) ||
+            document.getElementById('journal-heading')
+          )?.focus(),
+        { injector: this.injector },
+      );
+    }
+  }
+
   private selected(event: Event): string {
     return (event.target as HTMLSelectElement).value;
   }

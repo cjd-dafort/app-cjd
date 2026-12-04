@@ -7,7 +7,9 @@
   >
     <ui-icon name="chevron" [size]="22" class="rotate-180 rtl:rotate-0" />
   </a>
-  <h2 id="detail-title" class="grow text-[17px] font-semibold text-ink">{{ heading() }}</h2>
+  <h2 id="detail-title" tabindex="-1" class="grow text-[17px] font-semibold text-ink">
+    {{ heading() }}
+  </h2>
   @if (transaction()?.canEdit) {
     <a
       id="transaction-edit"

@@ -172,7 +172,7 @@ export class AccountsDialog {
 
   protected async confirmDelete(): Promise<void> {
     const account = this.toDelete();
-    if (!account) {
+    if (!account || this.busy()) {
       return;
     }
     await this.run(async () => {

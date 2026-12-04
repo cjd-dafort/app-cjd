@@ -1,6 +1,6 @@
 import { chromium, expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cleanAccounts, resetCash, signIn } from './support';
@@ -107,6 +107,10 @@ test('backoffice : Lighthouse de la caisse en mobile 4G lente et desktop', async
   const lighthouse = join(__dirname, '..', 'node_modules', 'lighthouse', 'cli', 'index.js');
   const out = mkdtempSync(join(tmpdir(), 'cjd-lh-'));
   const failures: string[] = [];
+  // Le cookie de session passe par un fichier privé (dossier temporaire en 0700, fichier en 0600), pas par la ligne
+  // de commande visible de `ps` ; il est supprimé avec le dossier, et la session est fermée par cleanAccounts().
+  const headers = join(out, 'headers.json');
+  writeFileSync(headers, JSON.stringify({ Cookie: cookie }), { mode: 0o600 });
   try {
     for (const [profile, flags] of [
       ['mobile', MOBILE],
@@ -125,7 +129,7 @@ test('backoffice : Lighthouse de la caisse en mobile 4G lente et desktop', async
               `${ORIGIN ?? baseURL}/admin${screen}`,
               ...flags,
               '--only-categories=performance,accessibility',
-              `--extra-headers=${JSON.stringify({ Cookie: cookie })}`,
+              `--extra-headers=${headers}`,
               // Certificat auto-signé du serveur local (voir serve-admin-dist.mjs).
               '--chrome-flags=--headless=new --no-sandbox --ignore-certificate-errors',
               '--output=json',

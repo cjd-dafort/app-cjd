@@ -52,8 +52,15 @@ public class CashReceipt {
         this.uploadedAt = uploadedAt;
     }
 
-    /** Rattache le justificatif à une opération ; refuse un justificatif déjà rattaché à une autre. */
+    /**
+     * Rattache le justificatif à une opération ; refuse un justificatif déjà rattaché à une autre, ou remplacé : un
+     * justificatif retiré est archivé et ne justifie pas une seconde dépense (revue de sécurité).
+     */
     public void attachTo(UUID transaction) {
+        if (replacedFrom != null) {
+            throw CashErrors.field(
+                    "receiptId", "Ce justificatif a été remplacé et reste archivé : envoyez un nouveau fichier.");
+        }
         if (transactionId != null && !transactionId.equals(transaction)) {
             throw CashErrors.field("receiptId", "Ce justificatif est déjà joint à une autre opération.");
         }

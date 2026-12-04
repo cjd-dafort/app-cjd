@@ -156,5 +156,46 @@ class ValidationTests extends CashBookIntegrationTest {
                         .get("status")
                         .asString())
                 .isEqualTo("PENDING");
+
+        // rejet et annulation exigent aussi la version
+        expected(
+                admin.post(BASE + "/transactions/" + expense + "/reject", "{\"reason\":\"Reçu illisible\"}"),
+                HttpStatus.BAD_REQUEST);
+        var donation = id(record(treasurer, income(cash, 2000, "Don")));
+        expected(
+                admin.post(BASE + "/transactions/" + donation + "/cancel", "{\"reason\":\"Erreur de saisie\"}"),
+                HttpStatus.BAD_REQUEST);
+        assertThat(json(admin.get(BASE + "/transactions/" + donation))
+                        .get("status")
+                        .asString())
+                .isEqualTo("VALIDATED");
+    }
+
+    @Test
+    void staleVersionAsksToReload() {
+        var treasurer = openSession("TREASURER").browser();
+        var admin = openSession("ADMIN").browser();
+        var cash = account(treasurer, "Espèces", "CASH", 5000);
+        var receipt = receipt(treasurer);
+        var expense = id(record(treasurer, expense(cash, 1500, "Cahiers", receipt)));
+        // l'administrateur lit la dépense, le trésorier la corrige entre-temps
+        var seen = versioned(expense, "{}");
+        expected(
+                treasurer.put(
+                        BASE + "/transactions/" + expense,
+                        versioned(expense, body(expense(cash, 1400, "Cahiers", receipt)))),
+                HttpStatus.OK);
+
+        for (var decision : java.util.List.of("/validate", "/reject")) {
+            var body = decision.equals("/reject")
+                    ? seen.substring(0, seen.length() - 1) + ",\"reason\":\"Montant faux\"}"
+                    : seen;
+            var refused = admin.post(BASE + "/transactions/" + expense + decision, body);
+            expected(refused, HttpStatus.CONFLICT);
+            assertThat(refused.body()).contains("Rechargez");
+        }
+        var current = json(admin.get(BASE + "/transactions/" + expense));
+        assertThat(current.get("status").asString()).isEqualTo("PENDING");
+        assertThat(current.get("amount").asLong()).isEqualTo(1400);
     }
 }

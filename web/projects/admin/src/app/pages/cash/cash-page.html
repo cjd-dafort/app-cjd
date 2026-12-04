@@ -478,16 +478,34 @@
     @if (!wide() && child()) {
       <h1 class="sr-only">Caisse</h1>
     }
-    <router-outlet (activate)="child.set(true)" (deactivate)="child.set(false)" />
+    <router-outlet (activate)="childOpened()" (deactivate)="childClosed()" />
   </div>
 </main>
 
 <!-- Dialogues chargés à la première ouverture (préchargés au repos) : ils ne retardent pas le premier rendu (T061). -->
 @defer (when accountsOpen(); prefetch on idle) {
   <bo-accounts-dialog [open]="accountsOpen()" (closed)="accountsOpen.set(false)" />
+} @loading (after 300ms) {
+  <p role="status" class="sr-only">Ouverture de la fenêtre « Comptes »…</p>
+} @error {
+  <p
+    role="alert"
+    class="fixed inset-x-4 bottom-[calc(var(--tabbar-h)+1rem)] z-40 rounded-field bg-error-bg p-3 text-error lg:inset-x-auto lg:end-8 lg:bottom-6"
+  >
+    Impossible d’ouvrir la fenêtre « Comptes ». Vérifiez la connexion puis rechargez la page.
+  </p>
 }
 @if (isAdmin()) {
   @defer (when categoriesOpen(); prefetch on idle) {
     <bo-categories-dialog [open]="categoriesOpen()" (closed)="categoriesOpen.set(false)" />
+  } @loading (after 300ms) {
+    <p role="status" class="sr-only">Ouverture de la fenêtre « Catégories »…</p>
+  } @error {
+    <p
+      role="alert"
+      class="fixed inset-x-4 bottom-[calc(var(--tabbar-h)+1rem)] z-40 rounded-field bg-error-bg p-3 text-error lg:inset-x-auto lg:end-8 lg:bottom-6"
+    >
+      Impossible d’ouvrir la fenêtre « Catégories ». Vérifiez la connexion puis rechargez la page.
+    </p>
   }
 }

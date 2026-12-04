@@ -123,6 +123,72 @@ describe('CashPage (caisse)', () => {
     );
   });
 
+  it('chaque liste de filtres interroge le journal et revient à la première page (FR-010)', async () => {
+    await open({ wide: true });
+    const choose = async (id: string, value: string) => {
+      const select = q<HTMLSelectElement>(id);
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      await wait(fixture);
+      const call = http.expectOne((r) => r.url === '/api/admin/cashbook/transactions');
+      call.flush(page());
+      await wait(fixture);
+      return call.request.params;
+    };
+    expect((await choose('#filter-account', 'a2')).get('accountId')).toBe('a2');
+    expect((await choose('#filter-category', CATEGORIES[0].id)).get('categoryId')).toBe(
+      CATEGORIES[0].id,
+    );
+    expect((await choose('#filter-type', 'EXPENSE')).get('type')).toBe('EXPENSE');
+    const params = await choose('#filter-status', 'PENDING');
+    expect(params.get('status')).toBe('PENDING');
+    expect(params.get('page')).toBe('0');
+    expect((await choose('#filter-period', 'ALL')).has('from')).toBe(false);
+    expect((await choose('#filter-account', '')).has('accountId')).toBe(false);
+  });
+
+  it('les listes de filtres affichent le filtre appliqué par une carte ou le bandeau', async () => {
+    await open({ wide: true });
+    q<HTMLButtonElement>('#account-a2').click();
+    await wait(fixture);
+    http.expectOne((r) => r.url === '/api/admin/cashbook/transactions').flush(page());
+    await wait(fixture);
+    expect(q<HTMLSelectElement>('#filter-account').value).toBe('a2');
+    q<HTMLButtonElement>('#account-a2').click();
+    await wait(fixture);
+    http.expectOne((r) => r.url === '/api/admin/cashbook/transactions').flush(page());
+    await wait(fixture);
+    expect(q<HTMLSelectElement>('#filter-account').value).toBe('');
+    q<HTMLButtonElement>('#pending-banner').click();
+    await wait(fixture);
+    http.expectOne((r) => r.url === '/api/admin/cashbook/transactions').flush(page());
+    await wait(fixture);
+    expect(q<HTMLSelectElement>('#filter-status').value).toBe('PENDING');
+    expect(q<HTMLSelectElement>('#filter-period').value).toBe('ALL');
+  });
+
+  it('« Gérer » et « Catégories » ouvrent leur fenêtre chargée à la demande, focus dans la fenêtre', async () => {
+    await open({ role: 'ADMIN', wide: true });
+    for (const [button, dialog, url] of [
+      ['#manage-accounts', '#accounts-dialog', '/api/admin/cashbook/accounts'],
+      ['#manage-categories', '#categories-dialog', '/api/admin/cashbook/categories'],
+    ] as const) {
+      q<HTMLButtonElement>(button).click();
+      await fixture.whenStable();
+      await wait(fixture);
+      http.match(url).forEach((r) => r.flush(url.endsWith('accounts') ? overview() : CATEGORIES));
+      await wait(fixture);
+      const element = q<HTMLDialogElement>(dialog);
+      expect(element, dialog).toBeTruthy();
+      expect(element.open, dialog).toBe(true);
+      expect(element.contains(document.activeElement), dialog).toBe(true);
+      [...element.querySelectorAll('button')]
+        .find((b) => b.textContent!.includes('Fermer'))!
+        .click();
+      await wait(fixture);
+    }
+  });
+
   it('les catégories ne se gèrent que par un administrateur', async () => {
     await open({ role: 'TREASURER' });
     expect(root().querySelector('#manage-categories')).toBeNull();
