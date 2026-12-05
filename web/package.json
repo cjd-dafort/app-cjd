@@ -14,7 +14,9 @@
     "format": "prettier --write \"projects/**/*.{ts,html,css,json}\"",
     "serve:ssr": "node dist/site/server/server.mjs",
     "e2e": "playwright test",
-    "lighthouse": "lhci autorun --config=lighthouserc.mobile.json && lhci autorun --config=lighthouserc.desktop.json && lhci autorun --config=lighthouserc.maintenance.mobile.json && lhci autorun --config=lighthouserc.maintenance.desktop.json"
+    "lighthouse": "lhci autorun --config=lighthouserc.mobile.json && lhci autorun --config=lighthouserc.desktop.json && lhci autorun --config=lighthouserc.maintenance.mobile.json && lhci autorun --config=lighthouserc.maintenance.desktop.json",
+    "lighthouse:admin": "playwright test --project=admin-lighthouse",
+    "serve:admin-dist": "node e2e/serve-admin-dist.mjs"
   },
   "private": true,
   "packageManager": "npm@10.9.7",
@@ -46,6 +48,7 @@
     "@types/node": "^22.12.0",
     "axe-core": "^4.14.0",
     "jsdom": "^30.0.0",
+    "lighthouse": "12.6.1",
     "ng-packagr": "^22.2.0",
     "postcss": "^8.5.29",
     "prettier": "^3.8.1",

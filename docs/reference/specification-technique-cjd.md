@@ -912,6 +912,7 @@ Correspondance Compose → Kubernetes :
 | 010 Actualités | `content` | `admin/news`, `site/news` | `V010__news.sql` |
 | 011 Tableau de bord | `dashboard` | `admin/dashboard` | `V011__audit_log.sql` |
 | 016 Coque du backoffice | — | `admin/layout`, `ui` | — |
+| 013 Caisse | `cashbook` | `admin/cash` | `V013__cashbook.sql` |
 | 012 Déploiement | — | — | `infra/`, `.github/workflows/` |
 
 ---

@@ -9,6 +9,12 @@ public interface SettingsApi {
     /** Adresse qui reçoit la copie des messages du formulaire, ou vide si elle n'est pas renseignée (FR-011). */
     Optional<String> messagesRecipient();
 
+    /**
+     * Numéro de don Bankily ou Masrvi des paramètres (SPEC 013, rappel sur le compte de caisse correspondant), vide s'il
+     * n'est pas renseigné ou si le type de compte n'a pas de numéro.
+     */
+    Optional<String> donationNumber(String accountType);
+
     /** Nombre de champs obligatoires vides ou encore au repère (FR-005). */
     int fieldsToComplete();
 

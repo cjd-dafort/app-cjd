@@ -268,6 +268,21 @@ describe('Utilisateurs', () => {
     await wait(fixture);
   });
 
+  it('fait passer un éditeur en trésorier (SPEC 013)', async () => {
+    await display();
+    await open('Dialla Camara');
+    button('Passer en trésorier').click();
+    await wait(fixture);
+
+    const httpRequest = http.expectOne('/api/admin/users/u2');
+    expect(httpRequest.request.body).toEqual({ role: 'TREASURER' });
+    httpRequest.flush({ ...dialla, role: 'TREASURER' });
+    await wait(fixture);
+    http.expectOne('/api/admin/users').flush([salou, { ...dialla, role: 'TREASURER' }, fatoumata]);
+    await wait(fixture);
+    expect(page.textContent).toContain('Trésorier');
+  });
+
   it("renvoie l'invitation d'un compte invité", async () => {
     await display();
     await open('Fatoumata');

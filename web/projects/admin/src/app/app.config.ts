@@ -25,7 +25,10 @@ export const appConfig: ApplicationConfig = {
       withInterceptors([authInterceptor]),
       withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
     ),
-    // Interroge la session au démarrage : pose le cookie XSRF-TOKEN et sait si l'on est déjà connecté.
-    provideAppInitializer(() => inject(SessionService).load()),
+    // Interroge la session au démarrage (cookie XSRF-TOKEN, déjà connecté ou non) sans bloquer le démarrage : les
+    // gardes de route et les envois de SessionService attendent ce même appel (T061, LCP mobile).
+    provideAppInitializer(() => {
+      void inject(SessionService).load();
+    }),
   ],
 };

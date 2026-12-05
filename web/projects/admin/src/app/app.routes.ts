@@ -1,7 +1,25 @@
 import { isDevMode } from '@angular/core';
-import { Routes } from '@angular/router';
+import { CanMatchFn, Routes } from '@angular/router';
 import { connectedGuard, roleGuard } from './auth/role.guard';
 import { BoShell } from './layout/bo-shell';
+
+/**
+ * Lance le téléchargement d'un écran dès que l'adresse est reconnue (`canMatch` passe avant les gardes de session),
+ * en parallèle de `/api/auth/me` au lieu d'après : un aller-retour réseau de moins au téléphone (T061, LCP mobile).
+ * Ne protège rien et laisse toujours passer : le rôle reste vérifié par `roleGuard` et par l'API.
+ */
+const prefetch =
+  (load: () => Promise<unknown>): CanMatchFn =>
+  () => {
+    void load().catch(() => undefined);
+    return true;
+  };
+const cashPage = () => import('./pages/cash/cash-page');
+const transactionForm = () => import('./pages/cash/transaction-form');
+// Modules partagés des écrans de la caisse : sans ce préchargement, le navigateur ne les découvre qu'après avoir reçu
+// l'écran, soit un aller-retour de plus.
+const cashShared = () => import('./pages/cash/cash.service');
+const transactionDetail = () => import('./pages/cash/transaction-detail');
 
 /** Page d'essai du sélecteur de médias (SPEC 003) : jamais servie en production. */
 const routesDevelopment: Routes = isDevMode()
@@ -66,6 +84,7 @@ export const routes: Routes = [
         // Actions (SPEC 006) : éditeurs et administrateurs ; la suppression reste réservée aux administrateurs (API).
         path: 'actions',
         title: 'Actions · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
         loadComponent: () => import('./pages/actions/actions-page').then((m) => m.ActionsPage),
         children: [
           {
@@ -86,6 +105,7 @@ export const routes: Routes = [
         // Actualités (SPEC 010) : éditeurs et administrateurs.
         path: 'news',
         title: 'Actualités · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
         loadComponent: () => import('./pages/news/news-page').then((m) => m.NewsPage),
         children: [
           {
@@ -105,12 +125,14 @@ export const routes: Routes = [
         // réservés aux administrateurs (API).
         path: 'board',
         title: 'Bureau et partenaires · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
         loadComponent: () => import('./pages/board/board-page').then((m) => m.BoardPage),
       },
       {
         // Qui sommes-nous (SPEC 008) : éditeurs et administrateurs en lecture ; l'écriture est réservée aux administrateurs (API).
         path: 'about',
         title: 'Qui sommes-nous · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
         loadComponent: () => import('./pages/about/about-page').then((m) => m.AboutPage),
       },
       {
@@ -118,6 +140,7 @@ export const routes: Routes = [
         // aux administrateurs (API). Le détail s'ouvre à côté de la liste (ordinateur) ou à sa place (téléphone).
         path: 'messages',
         title: 'Messages · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
         loadComponent: () => import('./pages/messages/messages-page').then((m) => m.MessagesPage),
         children: [
           {
@@ -125,6 +148,35 @@ export const routes: Routes = [
             title: 'Message · Backoffice C.J.D.',
             loadComponent: () =>
               import('./pages/messages/message-detail').then((m) => m.MessageDetail),
+          },
+        ],
+      },
+      {
+        // Caisse (SPEC 013) : trésorier et administrateurs ; validation, refus, annulation et catégories réservés aux
+        // administrateurs (API). Le détail d'une opération s'ouvre à côté du journal (ordinateur) ou à sa place (téléphone).
+        path: 'cash',
+        title: 'Caisse · Backoffice C.J.D.',
+        canMatch: [prefetch(() => Promise.all([cashPage(), cashShared()]))],
+        canActivate: [roleGuard('TREASURER')],
+        loadComponent: () => cashPage().then((m) => m.CashPage),
+        children: [
+          {
+            path: 'new',
+            title: 'Nouvelle opération · Backoffice C.J.D.',
+            canMatch: [prefetch(() => Promise.all([transactionForm(), import('@angular/forms')]))],
+            loadComponent: () => transactionForm().then((m) => m.TransactionForm),
+          },
+          {
+            path: ':id/edit',
+            title: 'Modifier l’opération · Backoffice C.J.D.',
+            canMatch: [prefetch(() => Promise.all([transactionForm(), import('@angular/forms')]))],
+            loadComponent: () => transactionForm().then((m) => m.TransactionForm),
+          },
+          {
+            path: ':id',
+            title: 'Opération · Backoffice C.J.D.',
+            canMatch: [prefetch(transactionDetail)],
+            loadComponent: () => transactionDetail().then((m) => m.TransactionDetail),
           },
         ],
       },

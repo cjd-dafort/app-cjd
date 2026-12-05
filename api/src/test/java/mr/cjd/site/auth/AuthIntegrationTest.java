@@ -112,6 +112,11 @@ public abstract class AuthIntegrationTest {
         jdbc.update("delete from message");
         // SPEC 010 : les actualités référencent users et media.
         jdbc.update("delete from news");
+        // SPEC 013 : la caisse référence users. TRUNCATE ne déclenche pas la garde ligne à ligne des opérations (qui
+        // refuse tout DELETE) ; les catégories initiales (identifiants fixes) sont remises à leur état d'origine.
+        jdbc.update("truncate cash_receipt, cash_transaction, cash_account");
+        jdbc.update("delete from cash_category where id::text not like '00000000-0000-7013-8000-%'");
+        jdbc.update("update cash_category set active = true, updated_by = null, updated_at = null");
         // SPEC 003 : media.televerse_par et updated_by référencent utilisateur.
         jdbc.update("delete from media");
         // La base est remise à zéro hors de l'application : le cache public ne le sait pas, on le vide ici.

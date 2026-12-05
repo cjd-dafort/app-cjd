@@ -36,7 +36,7 @@ jobs:
     needs: [api, web]
     services:
       db:
-        image: postgres:17
+        image: postgres:18
         env: { POSTGRES_USER: cjd, POSTGRES_PASSWORD: cjd, POSTGRES_DB: cjd }
         ports: ['5432:5432']
         options: >-
@@ -58,6 +58,9 @@ jobs:
         run: ./mvnw -B -q spring-boot:run > ../api.log 2>&1 &
       - working-directory: web
         run: npm ci && npx playwright install --with-deps chromium
+      - name: Bibliothèque ui (le site la résout depuis dist/ui)
+        working-directory: web
+        run: npx ng build ui
       - name: Backoffice et site en tâche de fond
         working-directory: web
         run: |
@@ -66,8 +69,12 @@ jobs:
       - name: Attente de la pile
         run: |
           for url in http://localhost:8080/actuator/health http://localhost:4300/admin/ http://localhost:4200/fr; do
-            curl --silent --fail --retry 60 --retry-delay 3 --retry-connrefused --output /dev/null "$url"
+            echo "Attente de $url"
+            curl --silent --fail --retry 120 --retry-delay 3 --retry-all-errors --output /dev/null "$url"
           done
+      - name: Journaux de la pile (en cas d'échec)
+        if: failure()
+        run: tail -n 200 api.log admin.log site.log || true
       - working-directory: web
         env:
           E2E_PSQL: docker exec -i ${{ job.services.db.id }} psql -U cjd -d cjd
@@ -84,13 +91,38 @@ jobs:
   lighthouse:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: web } }
+    # Le rendu serveur du site appelle l'API : sans elle, il sert la page de maintenance (HTTP 503).
+    services:
+      db:
+        image: postgres:18
+        env: { POSTGRES_USER: cjd, POSTGRES_PASSWORD: cjd, POSTGRES_DB: cjd }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U cjd" --health-interval 5s --health-timeout 5s --health-retries 10
+      mail:
+        image: axllent/mailpit
+        ports: ['1025:1025', '8025:8025']
+    env:
+      CJD_COOKIE_SECURE: 'false'
+      CJD_MEDIA_SERVE: 'true'
+      API_INTERNAL_URL: http://localhost:8080
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '25', cache: maven }
       - uses: actions/setup-node@v5
         with: { node-version: '24', cache: npm, cache-dependency-path: web/package-lock.json }
+      - name: API en tâche de fond
+        working-directory: api
+        run: ./mvnw -B -q spring-boot:run > ../api.log 2>&1 &
       - run: npm ci
       - run: npm run build
+      - name: Attente de l'API
+        run: curl --silent --fail --retry 120 --retry-delay 3 --retry-all-errors --output /dev/null http://localhost:8080/actuator/health
       - run: npm run lighthouse
+      - name: Journal de l'API (en cas d'échec)
+        if: failure()
+        run: tail -n 200 ../api.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: lighthouse-reports, path: web/.lighthouseci/, retention-days: 14 }

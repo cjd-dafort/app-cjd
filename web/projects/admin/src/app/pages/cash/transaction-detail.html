@@ -1,0 +1,410 @@
+<!--
+  En-tête : au téléphone, barre avec retour (BO-Mobile-Validation) ; sur ordinateur, titre, fil « Caisse › statut » et
+  décision « Refuser » / « Valider la dépense » (BO-PC-Validation, FR-017).
+-->
+<header
+  class="flex h-[60px] items-center gap-1 border-b border-line bg-white ps-1 pe-2 lg:h-auto lg:items-end lg:justify-between lg:gap-6 lg:bg-sand lg:px-8 lg:pt-5 lg:pb-4"
+>
+  @if (!wide()) {
+    <a
+      id="detail-back"
+      routerLink="/cash"
+      aria-label="Revenir à la caisse"
+      class="flex size-11 items-center justify-center text-ink"
+    >
+      <ui-icon name="chevron" [size]="22" class="rotate-180 rtl:rotate-0" />
+    </a>
+  }
+  <div class="flex grow flex-col gap-1">
+    <h2
+      id="detail-title"
+      tabindex="-1"
+      class="text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
+    >
+      {{ heading() }}
+    </h2>
+    @if (wide()) {
+      <nav aria-label="Fil d’Ariane" class="flex items-center gap-1.5 text-[13px] text-gray">
+        <a routerLink="/cash" class="text-blue underline underline-offset-2">Caisse</a>
+        <span aria-hidden="true">›</span>
+        @if (transaction(); as t) {
+          <ui-status-pill
+            id="decision-status"
+            tabindex="-1"
+            aria-current="page"
+            [status]="t.status"
+          />
+        }
+      </nav>
+    }
+  </div>
+  <!-- Au téléphone, la pastille de statut termine la barre (BO-Mobile-Validation). -->
+  @if (!wide()) {
+    @if (transaction(); as t) {
+      <ui-status-pill id="decision-status" tabindex="-1" [status]="t.status" />
+    }
+  }
+  <div class="flex items-center gap-2">
+    @if (transaction()?.canEdit) {
+      <a
+        id="transaction-edit"
+        [routerLink]="['/cash', transaction()!.id, 'edit']"
+        class="flex min-h-11 items-center px-2 font-medium text-blue lg:rounded-field lg:border-[1.5px] lg:border-line lg:bg-white lg:px-4 lg:text-navy"
+      >
+        Modifier
+      </a>
+    }
+    @if (wide() && transaction()?.canDecide && !pending() && !warnings()) {
+      <button
+        id="transaction-reject"
+        type="button"
+        class="min-h-11 rounded-field border-[1.5px] border-error bg-white px-4 font-semibold text-error"
+        (click)="ask('REJECT')"
+      >
+        Refuser
+      </button>
+      <button
+        id="transaction-validate"
+        type="button"
+        class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white aria-disabled:opacity-60"
+        [attr.aria-disabled]="busy() ? 'true' : null"
+        (click)="validate()"
+      >
+        Valider la dépense
+      </button>
+    }
+  </div>
+</header>
+
+<div role="status" class="mx-4 mt-3 empty:hidden lg:mx-8">
+  @if (message(); as m) {
+    <p class="rounded-field bg-success-bg p-3 text-success">{{ m }}</p>
+  }
+</div>
+<div role="alert" class="mx-4 mt-3 empty:hidden lg:mx-8">
+  @if (error(); as e) {
+    <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+  }
+</div>
+
+@if (loading() && !transaction()) {
+  <p role="status" class="px-4 pt-6 text-gray">Chargement…</p>
+} @else if (missing()) {
+  <div class="flex flex-col items-start gap-3 px-4 pt-6 lg:px-6">
+    <p id="transaction-missing" class="rounded-field bg-warning-bg p-3 text-warning">
+      Cette opération n’existe pas.
+    </p>
+    <a routerLink="/cash" class="font-semibold text-blue underline">Retour à la caisse</a>
+  </div>
+} @else if (transaction(); as t) {
+  <article
+    aria-labelledby="detail-title"
+    class="flex flex-col gap-5 px-4 pt-5 pb-40 lg:grid lg:grid-cols-[minmax(0,1fr)_520px] lg:items-start lg:px-8 lg:pb-10"
+  >
+    <div class="flex min-w-0 flex-col gap-5">
+      <div
+        class="flex flex-col items-start gap-2 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-6"
+      >
+        <p class="font-heading text-[38px] leading-tight font-extrabold">
+          <ui-amount
+            [kind]="t.type === 'TRANSFER' ? 'transfer' : 'signed'"
+            [value]="t.signedAmount"
+          />
+        </p>
+        <p class="text-[17px] font-medium text-ink">{{ t.label }}</p>
+      </div>
+
+      @if (t.status === 'VALIDATED' && t.decidedBy) {
+        <p class="rounded-field bg-success-bg p-3 text-success">
+          Validée par {{ t.decidedBy }}, le {{ moment(t.decidedAt!) }}.
+        </p>
+      }
+      @if (t.status === 'REJECTED') {
+        <div class="rounded-field bg-error-bg p-3 text-error">
+          <p class="font-semibold">Rejetée{{ t.decidedBy ? ' par ' + t.decidedBy : '' }}.</p>
+          <p class="text-ink">« {{ t.rejectReason }} »</p>
+          @if (t.canEdit) {
+            <p class="mt-1 text-ink">
+              Corrigez la dépense avec « Modifier » : elle repassera en validation.
+            </p>
+          }
+        </div>
+      }
+      @if (t.status === 'CANCELLED') {
+        <div class="rounded-field bg-line p-3 text-ink">
+          <p class="font-semibold">
+            Annulée par {{ t.cancelledBy ?? '—'
+            }}{{ t.cancelledAt ? ', le ' + moment(t.cancelledAt) : '' }}.
+          </p>
+          <p>Motif : « {{ t.cancelReason }} »</p>
+          @if (t.reversedById) {
+            <a
+              id="reversal-link"
+              [routerLink]="['/cash', t.reversedById]"
+              class="mt-1 inline-flex min-h-11 items-center font-semibold text-blue underline"
+            >
+              Voir la contre-passation
+            </a>
+          }
+        </div>
+      }
+      @if (t.reversal && t.reversalOfId) {
+        <p class="rounded-field bg-blue-soft p-3 text-ink">
+          Cette écriture neutralise une opération annulée.
+          <a
+            id="original-link"
+            [routerLink]="['/cash', t.reversalOfId]"
+            class="inline-flex min-h-11 items-center font-semibold text-blue underline"
+          >
+            Voir l’opération d’origine
+          </a>
+        </p>
+      }
+
+      <dl class="flex flex-col divide-y divide-line-soft rounded-card border border-line bg-white">
+        <div class="flex justify-between gap-4 p-3">
+          <dt class="text-gray">Type</dt>
+          <dd class="text-end font-medium">{{ typeLabels[t.type] }}</dd>
+        </div>
+        <div class="flex justify-between gap-4 p-3">
+          <dt class="text-gray">Exercice</dt>
+          <dd class="text-end font-medium">{{ t.fiscalYear }}</dd>
+        </div>
+        @if (t.categoryName) {
+          <div class="flex justify-between gap-4 p-3">
+            <dt class="text-gray">Catégorie</dt>
+            <dd class="text-end font-medium">{{ t.categoryName }}</dd>
+          </div>
+        }
+        <div class="flex justify-between gap-4 p-3">
+          <dt class="text-gray">{{ t.type === 'TRANSFER' ? 'Comptes' : 'Compte' }}</dt>
+          <dd class="text-end font-medium">
+            {{ t.accountName }}{{ t.targetAccountName ? ' → ' + t.targetAccountName : '' }}
+          </dd>
+        </div>
+        <div class="flex justify-between gap-4 p-3">
+          <dt class="text-gray">Date</dt>
+          <dd class="text-end font-medium">{{ longDate(t.date) }}</dd>
+        </div>
+        @if (t.payee) {
+          <div class="flex justify-between gap-4 p-3">
+            <dt class="text-gray">{{ t.type === 'EXPENSE' ? 'Payé à' : 'Donateur ou payeur' }}</dt>
+            <dd class="text-end font-medium">{{ t.payee }}</dd>
+          </div>
+        }
+        <div class="flex justify-between gap-4 p-3">
+          <dt class="text-gray">Saisie par</dt>
+          <dd class="text-end font-medium">
+            {{ t.createdBy ?? '—' }}
+            <span class="block text-[13px] font-normal text-gray">{{ moment(t.createdAt) }}</span>
+          </dd>
+        </div>
+      </dl>
+
+      @if (!wide()) {
+        <ng-container *ngTemplateOutlet="receiptBlock; context: { $implicit: t }" />
+      }
+
+      @if (t.history.length > 0) {
+        <section aria-labelledby="history-heading" class="flex flex-col gap-2">
+          <h3 id="history-heading" class="font-semibold">Historique</h3>
+          <ol class="flex flex-col gap-1 text-[14px]">
+            @for (h of t.history; track $index) {
+              <li>
+                <span class="font-medium">{{ historyLabel(h.action) }}</span>
+                <span class="text-gray"> · {{ h.by ?? '—' }} · {{ moment(h.at) }}</span>
+              </li>
+            }
+          </ol>
+        </section>
+      }
+
+      @if (t.status === 'PENDING' && !t.canDecide) {
+        <p class="text-[13.5px] text-gray">
+          Une dépense ne peut pas être validée par la personne qui l’a saisie : un autre
+          administrateur la validera.
+        </p>
+      }
+
+      <!-- Motif d'un refus ou d'une annulation -->
+      @if (pending(); as kind) {
+        <div class="flex flex-col gap-2 rounded-card border border-line bg-white p-4">
+          <label for="decision-reason" class="font-medium text-gray">
+            {{
+              kind === 'REJECT'
+                ? 'Motif du refus (obligatoire)'
+                : 'Motif de l’annulation (obligatoire)'
+            }}
+          </label>
+          <textarea
+            id="decision-reason"
+            rows="3"
+            maxlength="500"
+            class="rounded-field border-[1.5px] border-field p-3"
+            [value]="reason()"
+            [attr.aria-invalid]="reasonError() ? 'true' : null"
+            [attr.aria-describedby]="reasonError() ? 'decision-reason-error' : null"
+            (input)="typeReason($event)"
+          ></textarea>
+          @if (reasonError(); as e) {
+            <p id="decision-reason-error" class="text-[13.5px] text-error">{{ e }}</p>
+          }
+          @if (kind === 'CANCEL') {
+            <p class="text-[13px] text-gray">
+              Rien n’est effacé : une écriture inverse est ajoutée et le solde revient à son état
+              d’avant.
+            </p>
+          }
+          <div class="flex flex-wrap gap-2">
+            <button
+              id="decision-confirm"
+              type="button"
+              class="min-h-11 rounded-field bg-error px-4 font-semibold text-white"
+              [attr.aria-disabled]="busy() ? 'true' : null"
+              (click)="confirmReason()"
+            >
+              {{ kind === 'REJECT' ? 'Confirmer le refus' : 'Confirmer l’annulation' }}
+            </button>
+            <button
+              type="button"
+              class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy"
+              (click)="closeReason()"
+            >
+              Retour
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (warnings(); as list) {
+        <div
+          role="group"
+          aria-labelledby="warnings-title"
+          aria-describedby="warnings-list"
+          class="flex flex-col gap-3 rounded-card border border-warning/40 bg-warning-bg p-4"
+        >
+          <p id="warnings-title" class="font-semibold text-warning">Vérifiez avant de valider</p>
+          <ul id="warnings-list" class="list-disc ps-5">
+            @for (w of list; track w.code) {
+              <li>{{ w.message }}</li>
+            }
+          </ul>
+          <div class="flex flex-wrap gap-2">
+            <button
+              id="warnings-confirm"
+              type="button"
+              class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
+              (click)="validate(true)"
+            >
+              Valider quand même
+            </button>
+            <button
+              type="button"
+              class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy"
+              (click)="dismissWarnings()"
+            >
+              Ne pas valider
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (t.canCancel && !pending()) {
+        <button
+          id="transaction-cancel"
+          type="button"
+          class="min-h-11 self-start rounded-field border border-error bg-white px-4 font-semibold text-error"
+          (click)="ask('CANCEL')"
+        >
+          Annuler l’opération
+        </button>
+      }
+    </div>
+
+    @if (wide()) {
+      <ng-container *ngTemplateOutlet="receiptBlock; context: { $implicit: t }" />
+    }
+  </article>
+
+  <!-- Justificatif, affiché sans quitter l'écran (US4-1) : sous les lignes au téléphone, à droite sur ordinateur. -->
+  <ng-template #receiptBlock let-t>
+    <section
+      aria-labelledby="receipt-heading"
+      class="flex flex-col gap-2 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-[18px]"
+    >
+      <div class="flex items-center justify-between gap-3">
+        <h3 id="receipt-heading" class="font-semibold">Justificatif</h3>
+        @if (wide() && receiptAddress(); as address) {
+          <a
+            id="receipt-full"
+            [href]="address"
+            target="_blank"
+            rel="noopener"
+            class="flex min-h-11 items-center text-[14px] font-medium text-blue"
+          >
+            Ouvrir en grand<span class="sr-only"> (nouvel onglet)</span>
+          </a>
+        }
+      </div>
+      @if (t.receipt && receiptAddress(); as address) {
+        @if (t.receipt.contentType === 'application/pdf') {
+          <a
+            id="receipt-open"
+            [href]="address"
+            target="_blank"
+            rel="noopener"
+            class="flex min-h-14 items-center gap-2 rounded-card border border-line bg-white p-3 font-medium text-blue"
+          >
+            <ui-icon name="paperclip" [size]="20" /> Ouvrir le PDF
+            <span class="sr-only">(nouvel onglet)</span>
+          </a>
+        } @else {
+          <button
+            id="receipt-zoom"
+            type="button"
+            class="overflow-hidden rounded-card border border-line bg-white"
+            [attr.aria-expanded]="zoomed()"
+            (click)="zoomed.set(!zoomed())"
+          >
+            <img
+              [src]="address"
+              alt="Justificatif de l’opération"
+              class="w-full object-contain"
+              [class]="zoomed() ? 'max-h-none' : wide() ? 'max-h-[520px]' : 'max-h-72'"
+            />
+            <span class="block p-2 text-[13px] text-blue">
+              {{ zoomed() ? 'Réduire' : 'Agrandir' }}
+            </span>
+          </button>
+        }
+      } @else {
+        <p class="text-gray">Aucun justificatif.</p>
+      }
+    </section>
+  </ng-template>
+
+  <!-- Barre de décision (administrateur autre que l'auteur), fixée en bas au téléphone ; dans l'en-tête sur ordinateur -->
+  @if (t.canDecide && !pending() && !warnings() && !wide()) {
+    <div
+      class="fixed inset-x-0 bottom-[var(--tabbar-h)] z-10 grid grid-cols-2 gap-2 border-t border-line bg-white p-3"
+    >
+      <button
+        id="transaction-reject"
+        type="button"
+        class="min-h-13 rounded-card border-[1.5px] border-error bg-white font-semibold text-error"
+        (click)="ask('REJECT')"
+      >
+        Refuser
+      </button>
+      <button
+        id="transaction-validate"
+        type="button"
+        class="flex min-h-13 items-center justify-center gap-2 rounded-card bg-navy font-semibold text-white"
+        [attr.aria-disabled]="busy() ? 'true' : null"
+        (click)="validate()"
+      >
+        <ui-icon name="check" [size]="18" /> Valider
+      </button>
+    </div>
+  }
+}

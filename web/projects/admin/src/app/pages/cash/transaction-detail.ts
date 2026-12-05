@@ -1,0 +1,251 @@
+import {
+  Component,
+  DestroyRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Router, RouterLink } from '@angular/router';
+import { UiAmount, UiIcon, UiStatusPill } from 'ui';
+import {
+  CashWarning,
+  HISTORY_LABELS,
+  TYPE_LABELS,
+  TransactionDetail as Detail,
+} from './cash.models';
+import { CashService, cashError, fieldErrors, warningsOf } from './cash.service';
+import { longDate, moment } from './dates';
+
+/** Décision en cours de saisie : refus ou annulation demandent un motif. */
+type Pending = 'REJECT' | 'CANCEL' | null;
+
+/**
+ * Détail d'une opération (US4, US6, US7 ; planche BO-Mobile-Validation) : montant, lignes de détail, justificatif
+ * affiché sans quitter l'écran, historique. Un administrateur autre que l'auteur valide ou refuse une dépense en
+ * attente (motif obligatoire au refus) ; il annule une opération validée par contre-passation (motif obligatoire).
+ * L'auteur d'une dépense en attente ou refusée peut la modifier. Sur ordinateur, page entière (BO-PC-Validation,
+ * FR-017) : fil « Caisse › statut », décision dans l'en-tête, justificatif en grand dans une colonne à droite.
+ */
+@Component({
+  selector: 'bo-transaction-detail',
+  imports: [NgTemplateOutlet, RouterLink, UiAmount, UiIcon, UiStatusPill],
+  templateUrl: './transaction-detail.html',
+})
+export class TransactionDetail {
+  private readonly service = inject(CashService);
+  private readonly router = inject(Router);
+  /** Identifiant de l'opération (paramètre de route `:id`). */
+  readonly id = input.required<string>();
+  /** Intention choisie dans le panneau « À valider » (`?decision=reject|validate`) : la page s'ouvre prête à décider. */
+  readonly decision = input<string | undefined>(undefined);
+  private readonly injector = inject(Injector);
+
+  readonly transaction = signal<Detail | null>(null);
+  readonly loading = signal(true);
+  readonly missing = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly message = signal<string | null>(null);
+  readonly busy = signal(false);
+  readonly pending = signal<Pending>(null);
+  readonly reason = signal('');
+  readonly reasonError = signal<string | null>(null);
+  readonly warnings = signal<CashWarning[] | null>(null);
+
+  /** « Ne pas valider » : la barre de décision revient, le focus aussi. */
+  protected dismissWarnings(): void {
+    this.warnings.set(null);
+    setTimeout(() => document.getElementById('transaction-validate')?.focus());
+  }
+  readonly zoomed = signal(false);
+  /** Au-delà de 1024 px : décision dans l'en-tête et justificatif à droite (le balisage diffère). */
+  readonly wide = signal(false);
+
+  protected readonly typeLabels = TYPE_LABELS;
+  protected readonly longDate = longDate;
+  protected readonly moment = moment;
+
+  protected readonly heading = computed(() => {
+    const t = this.transaction();
+    if (!t) {
+      return 'Opération';
+    }
+    if (t.reversal) {
+      return 'Contre-passation';
+    }
+    return t.type === 'EXPENSE' && t.status === 'PENDING'
+      ? 'Dépense à valider'
+      : TYPE_LABELS[t.type];
+  });
+
+  protected readonly receiptAddress = computed(() => {
+    const r = this.transaction()?.receipt;
+    return r ? this.service.receiptAddress(r.id) : null;
+  });
+
+  constructor() {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      const query = window.matchMedia('(min-width: 64rem)');
+      const follow = (e: { matches: boolean }) => this.wide.set(e.matches);
+      follow(query);
+      query.addEventListener('change', follow);
+      inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
+    }
+    const saved = this.router.currentNavigation()?.extras.state?.['saved'];
+    if (saved) {
+      // Après le premier rendu : une région d'annonce qui arrive déjà remplie n'est pas lue.
+      afterNextRender(() => this.message.set('Opération enregistrée.'));
+    }
+    effect(() => {
+      const id = this.id();
+      untracked(() => {
+        this.pending.set(null);
+        this.warnings.set(null);
+        this.zoomed.set(false);
+        void this.load(id);
+      });
+    });
+  }
+
+  protected async load(id: string): Promise<void> {
+    this.loading.set(true);
+    this.missing.set(false);
+    try {
+      const t = await this.service.read(id);
+      this.transaction.set(t);
+      this.error.set(null);
+      this.followDecision(t);
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) {
+        this.missing.set(true);
+      } else {
+        this.error.set(cashError(error));
+      }
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  /** « Refuser » du panneau ouvre le motif ; « Valider » place le focus sur la décision (une seule fois). */
+  private followDecision(t: Detail): void {
+    const decision = this.decision();
+    if (!t.canDecide || !decision) {
+      return;
+    }
+    afterNextRender(
+      () => {
+        if (decision === 'reject') {
+          this.ask('REJECT');
+        } else if (decision === 'validate') {
+          document.getElementById('transaction-validate')?.focus();
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+
+  protected historyLabel(action: string): string {
+    return HISTORY_LABELS[action] ?? action;
+  }
+
+  protected async validate(confirmed = false): Promise<void> {
+    const t = this.transaction();
+    if (!t || this.busy()) {
+      return;
+    }
+    await this.decide(async () => {
+      const codes = confirmed ? (this.warnings() ?? []).map((w) => w.code) : [];
+      const result = await this.service.validate(t.id, t.version, codes);
+      this.message.set('Dépense validée.');
+      return result;
+    });
+  }
+
+  protected ask(kind: Pending): void {
+    this.pending.set(kind);
+    this.reason.set('');
+    this.reasonError.set(null);
+    this.warnings.set(null);
+    setTimeout(() => document.getElementById('decision-reason')?.focus());
+  }
+
+  protected closeReason(): void {
+    const kind = this.pending();
+    this.pending.set(null);
+    this.reasonError.set(null);
+    setTimeout(() =>
+      document
+        .getElementById(kind === 'CANCEL' ? 'transaction-cancel' : 'transaction-reject')
+        ?.focus(),
+    );
+  }
+
+  protected typeReason(event: Event): void {
+    this.reason.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  protected async confirmReason(): Promise<void> {
+    const t = this.transaction();
+    const kind = this.pending();
+    if (!t || !kind || this.busy()) {
+      return;
+    }
+    const reason = this.reason().trim();
+    if (!reason) {
+      this.reasonError.set(
+        kind === 'REJECT' ? 'Indiquez le motif du refus' : 'Indiquez le motif de l’annulation',
+      );
+      document.getElementById('decision-reason')?.focus();
+      return;
+    }
+    await this.decide(async () => {
+      if (kind === 'REJECT') {
+        const result = await this.service.reject(t.id, t.version, reason);
+        this.message.set('Dépense refusée : l’auteur voit le motif.');
+        return result;
+      }
+      const result = await this.service.cancel(t.id, t.version, reason);
+      this.message.set('Opération annulée : une contre-passation a été enregistrée.');
+      return result;
+    });
+  }
+
+  private async decide(action: () => Promise<Detail>): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      this.transaction.set(await action());
+      this.pending.set(null);
+      this.warnings.set(null);
+      this.service.changed();
+      setTimeout(() => document.getElementById('decision-status')?.focus());
+    } catch (error) {
+      const warnings = warningsOf(error);
+      if (warnings) {
+        this.warnings.set(warnings);
+        setTimeout(() => document.getElementById('warnings-confirm')?.focus());
+        return;
+      }
+      const fields = fieldErrors(error);
+      if (fields['reason']) {
+        this.reasonError.set(fields['reason']);
+        return;
+      }
+      // « Déjà traitée » : l'état a changé ailleurs, on le recharge avant d'afficher le message.
+      if (error instanceof HttpErrorResponse && error.status === 409) {
+        this.pending.set(null);
+        await this.load(this.id());
+        this.service.changed();
+      }
+      this.error.set(cashError(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

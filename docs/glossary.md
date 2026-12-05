@@ -31,8 +31,22 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Résultat (d'examen) | `ExamResult` | `examResults`, colonne `exam_results` |
 | Admis / total (d'un résultat) | `admitted` / `total` | |
 | À confirmer (chiffre) | `toConfirm` | |
-| Caisse | `CashBook` | |
-| Opération (de caisse) | `Transaction` | |
+| Caisse | `CashBook` | module `cashbook`, `/api/admin/cashbook`, écran `/cash` |
+| Opération (de caisse) | `Transaction` | `CashTransaction`, table `cash_transaction` |
+| Compte de trésorerie | `CashAccount` | table `cash_account` ; types `CASH`, `BANKILY`, `MASRVI`, `BANK` |
+| Solde / solde d'ouverture | `balance` / `openingBalance` | |
+| Recette / Dépense / Transfert | `INCOME` / `EXPENSE` / `TRANSFER` (`TransactionType`) | |
+| Catégorie (d'opération) | `CashCategory` | sens `INCOME` / `EXPENSE` (`CategoryDirection`) |
+| Justificatif | `Receipt` | `CashReceipt`, table `cash_receipt` |
+| Bénéficiaire (« Payé à ») | `payee` | |
+| Libellé (d'une opération) | `label` | |
+| À valider / Validée / Rejetée / Annulée | `PENDING` / `VALIDATED` / `REJECTED` / `CANCELLED` (`TransactionStatus`) | |
+| Valider / Rejeter / Annuler (une opération) | `validate` / `reject` / `cancel` | |
+| Contre-passation | `reversal` | colonne `reversal_of_id` |
+| Motif | `reason` | |
+| Exercice | `FiscalYear` | année de début, bascule au 1er septembre |
+| Compte source / destination (transfert) | `account` / `targetAccount` | |
+| Avertissement à confirmer | `Warning` (`DUPLICATE`, `NEGATIVE_BALANCE`) | `confirmedWarnings` |
 | Cotisation | `Due` | |
 | Membre | `Member` | |
 | Rapport | `Report` | |
@@ -110,7 +124,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 
 ## Paquets API
 
-`mr.cjd.site.{auth, settings, media, content, messages, team, dashboard, publicsite, common}` ; sous-paquets
+`mr.cjd.site.{auth, settings, media, content, messages, team, dashboard, publicsite, cashbook, common}` ; sous-paquets
 `api`, `domain`, `infra`, `web`.
 
 ## Exceptions (restent en français)

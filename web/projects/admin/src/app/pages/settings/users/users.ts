@@ -80,7 +80,29 @@ export class Users implements OnInit {
   }
 
   labelRole(role: Role): string {
-    return role === 'ADMIN' ? 'Admin' : 'Éditeur';
+    return { ADMIN: 'Admin', EDITOR: 'Éditeur', TREASURER: 'Trésorier' }[role];
+  }
+
+  /** Pastille de rôle : la couleur accompagne le texte, elle ne porte jamais seule le sens. */
+  pillClass(role: Role): string {
+    return {
+      ADMIN: 'bg-navy text-white',
+      EDITOR: 'bg-blue/10 text-blue',
+      TREASURER: 'bg-success-bg text-success',
+    }[role];
+  }
+
+  /** Rôles vers lesquels un compte peut passer (SPEC 013 : le trésorier s'ajoute à éditeur et administrateur). */
+  otherRoles(u: User): Role[] {
+    return (['EDITOR', 'TREASURER', 'ADMIN'] as Role[]).filter((r) => r !== u.role);
+  }
+
+  switchLabel(target: Role): string {
+    return {
+      ADMIN: 'Passer en administrateur',
+      EDITOR: 'Passer en éditeur',
+      TREASURER: 'Passer en trésorier',
+    }[target];
   }
 
   /** « Lien par e-mail · aujourd'hui », « Invitation envoyée »… (maquette). */
@@ -118,7 +140,11 @@ export class Users implements OnInit {
     if (u.status === 'INVITED') {
       return 'bg-success-bg text-success';
     }
-    return u.role === 'ADMIN' ? 'bg-gold text-navy' : 'bg-blue/10 text-blue';
+    return u.role === 'ADMIN'
+      ? 'bg-gold text-navy'
+      : u.role === 'TREASURER'
+        ? 'bg-success-bg text-success'
+        : 'bg-blue/10 text-blue';
   }
 
   enterName(event: Event): void {
@@ -179,11 +205,15 @@ export class Users implements OnInit {
     });
   }
 
-  async changeRole(u: User): Promise<void> {
-    const target: Role = u.role === 'ADMIN' ? 'EDITOR' : 'ADMIN';
+  async changeRole(u: User, target: Role): Promise<void> {
+    const names: Record<Role, string> = {
+      ADMIN: 'admin',
+      EDITOR: 'éditeur',
+      TREASURER: 'trésorier',
+    };
     await this.execute(async () => {
       await this.service.changeRole(u.id, target);
-      this.message.set(`${u.name} est maintenant ${target === 'ADMIN' ? 'admin' : 'éditeur'}.`);
+      this.message.set(`${u.name} est maintenant ${names[target]}.`);
     });
   }
 

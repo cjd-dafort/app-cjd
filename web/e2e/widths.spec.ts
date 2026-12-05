@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { NAV_GROUPS } from '../projects/admin/src/app/layout/navigation';
-import { WIDTHS, SITE_URL, cleanAccounts, expectNoHorizontalScroll, signIn } from './support';
+import {
+  WIDTHS,
+  SITE_URL,
+  cleanAccounts,
+  expectNoHorizontalScroll,
+  latestCashTransaction,
+  signIn,
+} from './support';
 
 /**
  * Spec 019, US2 — NFR-07 : aucun défilement horizontal de la page de 360 à 1920 px, pour chaque écran livré du
@@ -18,10 +25,12 @@ const SCREENS = [
     ...NAV_GROUPS.flatMap((group) => group.items)
       .filter((item) => item.delivered)
       .map((item) => item.route),
-    // Écrans livrés hors navigation : « Plus », mot de passe, utilisateurs.
+    // Écrans livrés hors navigation : « Plus », mot de passe, utilisateurs, saisie et détail de caisse (SPEC 013,
+    // pages entières au-delà de 1024 px, FR-017).
     '/more',
     '/password',
     '/settings/users',
+    '/cash/new?type=EXPENSE',
   ]),
 ];
 
@@ -29,11 +38,22 @@ test.afterAll(() => cleanAccounts());
 
 test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ page, request }) => {
   test.setTimeout(240_000);
+  // Détail d'une opération : la plus récente de la base de développement (le parcours `cash.spec.ts` en crée).
+  const transaction = latestCashTransaction();
+  const screens = /^[0-9a-f-]{36}$/i.test(transaction ?? '')
+    ? [...SCREENS, `/cash/${transaction}`]
+    : SCREENS;
+  if (screens === SCREENS) {
+    test.info().annotations.push({
+      type: 'écart',
+      description: 'caisse vide : détail /cash/<id> non mesuré (lancer cash.spec.ts avant)',
+    });
+  }
   await signIn(page, request, 'ADMIN');
   const failures: string[] = [];
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
-    for (const route of SCREENS) {
+    for (const route of screens) {
       // « Plus » n'existe qu'en dessous de 1024 px : au-delà, l'écran redirige vers le tableau de bord (spec 016).
       if (route === '/more' && width >= 1024) continue;
       await page.goto(`/admin${route}`);

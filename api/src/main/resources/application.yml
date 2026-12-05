@@ -14,6 +14,8 @@ spring:
   flyway:
     locations: classpath:db/migration
     group: true               # SPEC 012 (FR-009) : toutes les migrations en attente dans une seule transaction
+    # Les migrations sont numérotées par spec, livrées hors ordre (V013 avant V011) : research R-13 de la SPEC 013.
+    out-of-order: true
   jackson:
     time-zone: Africa/Nouakchott
   servlet:

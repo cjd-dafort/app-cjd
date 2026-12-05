@@ -1,3 +1,4 @@
+import { SessionService } from '../../auth/session.service';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -26,6 +27,10 @@ describe('Connexion', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(Login);
     page = fixture.nativeElement;
+    // Session déjà interrogée (« non connecté ») : les envois l'attendent pour le cookie XSRF-TOKEN.
+    const session = TestBed.inject(SessionService).load();
+    http.expectOne('/api/auth/me').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await session;
     await fixture.whenStable();
   });
 
