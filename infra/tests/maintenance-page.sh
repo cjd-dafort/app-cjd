@@ -14,9 +14,9 @@ expect() { # $1 = texte, $2 = motif (grep -E, insensible à la casse), $3 = libe
 }
 
 work="$(mktemp -d)"
-trap 'stack compose start site >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+trap 'stack start site >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 
-stack compose stop site >/dev/null
+stack stop site >/dev/null
 for path in /fr /ar /fr/actualites; do
   curl -sk --max-time 15 -o "$work/body" -D "$work/headers" "https://localhost$path" >/dev/null || true
   h="$(tr -d '\r' < "$work/headers")"
@@ -35,8 +35,8 @@ done
 code="$(curl -sk --max-time 15 -o /dev/null -w '%{http_code}' https://localhost/admin/)"
 if [[ "$code" == 200 ]]; then pass "/admin/ reste servi (200)"; else fail "/admin/ reste servi (reçu $code)"; fi
 
-stack compose start site >/dev/null
-stack compose up -d --wait site >/dev/null
+stack start site >/dev/null
+stack up -d --wait site >/dev/null
 code="$(curl -sk --max-time 15 -o /dev/null -w '%{http_code}' https://localhost/fr)"
 if [[ "$code" == 200 ]]; then pass "site redémarré : /fr répond 200"; else fail "site redémarré (reçu $code)"; fi
 
