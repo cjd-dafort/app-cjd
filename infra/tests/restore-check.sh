@@ -14,9 +14,12 @@ mkdir -p "$dir"
 suffix=$([[ "$mode" == snapshot ]] && echo before || echo after)
 sql() { stack exec -T db psql -U cjd -d cjd -tAc "$1"; }
 
-# Contenus publiés vus par le public (FR et AR sont dans les mêmes réponses bilingues).
-for endpoint in settings hero findings actions news about; do
-  curl -fsSk "https://localhost/api/public/$endpoint" | jq -S . > "$dir/$endpoint.$suffix.json"
+# Contenus publiés vus par le public, en français et en arabe (paramètre lang obligatoire).
+endpoints=(settings hero findings actions news about)
+for endpoint in "${endpoints[@]}"; do
+  for lang in fr ar; do
+    curl -fsSk "https://localhost/api/public/$endpoint?lang=$lang" | jq -S . > "$dir/$endpoint-$lang.$suffix.json"
+  done
 done
 # Tout le volume media, dossier private/ compris (originaux des photos, futurs justificatifs).
 stack exec -T api sh -c 'cd /data/media && find . -type f -exec sha256sum {} + | sort -k 2' > "$dir/media.$suffix.txt"
@@ -33,7 +36,9 @@ fi
 failures=0
 check() { if "${@:2}"; then echo "✓ $1"; else echo "✗ $1"; failures=$((failures + 1)); fi; }
 same() { cmp -s "$dir/$1.before.$2" "$dir/$1.after.$2"; }
-for endpoint in settings hero findings actions news about; do check "contenu public « $endpoint » identique" same "$endpoint" json; done
+for endpoint in "${endpoints[@]}"; do
+  for lang in fr ar; do check "contenu public « $endpoint » ($lang) identique" same "$endpoint-$lang" json; done
+done
 check "médias identiques, private/ compris ($(wc -l < "$dir/media.before.txt") fichiers)" same media txt
 for page in fr ar; do
   check "/$page répond 200" test "$(curl -sk -o /dev/null -w '%{http_code}' "https://localhost/$page")" = 200
