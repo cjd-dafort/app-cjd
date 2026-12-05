@@ -51,7 +51,7 @@ for path in /actuator /actuator/health /actuator/health/readiness /media/private
 done
 
 # --- Cache du backoffice (FR-006, SPEC 018) -------------------------------------------------------------------
-for path in /admin/ /admin/index.html /admin/ngsw-worker.js /admin/ngsw.json /admin/manifest.webmanifest; do
+for path in /admin/ /admin/index.html /admin/ngsw-worker.js /admin/ngsw.json /admin/manifest.webmanifest /admin/safety-worker.js; do
   h="$(headers "https://$host$path")"
   expect_header "$h" '^cache-control: no-cache' "$path sans cache long"
 done
@@ -61,6 +61,20 @@ if [[ -n "$chunk" ]]; then
   expect_header "$h" '^cache-control: public, max-age=31536000, immutable' "/admin/$chunk en cache long"
 else
   fail "aucun fichier à empreinte trouvé dans /admin/"
+fi
+
+# --- Cache des médias publiés (FR-006) : un an, immuable (un fichier remplacé change de nom) ---------------------
+# Il faut un média publié : lancé après les données de démonstration avec REQUIRE_MEDIA=1, le contrôle est obligatoire.
+media="$(curl -s "${insecure[@]}" --max-time 15 "https://$host/fr" | grep -oE '/media/[A-Za-z0-9/_.-]+\.(webp|jpg|jpeg|png|svg)' \
+  | grep -v '^/media/private/' | head -1 || true)"
+if [[ -n "$media" ]]; then
+  h="$(headers "https://$host$media")"
+  expect_header "$h" '^http/[0-9.]+ 200' "$media répond 200"
+  expect_header "$h" '^cache-control: public, max-age=31536000, immutable' "$media en cache long"
+elif [[ "${REQUIRE_MEDIA:-0}" == 1 ]]; then
+  fail "aucun média publié sur /fr (données de démonstration absentes ?)"
+else
+  echo "· aucun média publié : cache de /media contrôlé après les données de démonstration"
 fi
 
 # --- Compatibilité avec la CSP (FR-005) : tout script en ligne exécutable est autorisé par son empreinte ----------

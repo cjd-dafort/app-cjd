@@ -95,9 +95,23 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          TAG_PUSHED_AT: ${{ github.event.repository.pushed_at }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
           # La clé est restreinte côté serveur : command="/opt/cjd/infra/deploy.sh --from-ssh" ; seule la version passe.
-          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes "cjd@$DEPLOY_HOST" "$VERSION"
+          set -o pipefail
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes "cjd@$DEPLOY_HOST" "$VERSION" \
+            | tee "$RUNNER_TEMP/deploy.log"
+          # SC-001 : durée étiquette poussée → « DEPLOY OK », dans le résumé du workflow ; avertissement au-delà de 10 min.
+          elapsed=$(( $(date +%s) - ${TAG_PUSHED_AT:-$(date +%s)} ))
+          minutes="$((elapsed / 60)) min $((elapsed % 60)) s"
+          {
+            echo "### Mise en production $VERSION"
+            echo "- $(grep -m1 '^DEPLOY OK' "$RUNNER_TEMP/deploy.log" || echo 'DEPLOY OK absent du journal')"
+            echo "- Étiquette → en ligne : **$minutes** (cible SC-001 : 10 min au plus)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if (( elapsed > 600 )); then
+            echo "::warning title=SC-001::mise en ligne en $minutes, au-delà de la cible de 10 min"
+          fi

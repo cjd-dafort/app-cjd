@@ -12,6 +12,7 @@ mode="${1:-}" dir="${2:-}"
 [[ -n "$dir" ]] || { echo "Usage : restore-check.sh snapshot|verify <dossier>" >&2; exit 1; }
 mkdir -p "$dir"
 suffix=$([[ "$mode" == snapshot ]] && echo before || echo after)
+sql() { stack exec -T db psql -U cjd -d cjd -tAc "$1"; }
 
 # Contenus publiés vus par le public (FR et AR sont dans les mêmes réponses bilingues).
 for endpoint in settings hero findings actions news about; do
@@ -23,6 +24,8 @@ stack exec -T api sh -c 'cd /data/media && find . -type f -exec sha256sum {} + |
 if [[ "$mode" == snapshot ]]; then
   [[ -s "$dir/media.before.txt" ]] || { echo "✗ volume media vide : charger la démonstration d'abord"; exit 1; }
   grep -q ' ./private/' "$dir/media.before.txt" || { echo "✗ aucun fichier dans private/"; exit 1; }
+  [[ "$(sql 'select count(*) from cash_receipt where transaction_id is not null')" -gt 0 ]] \
+    || { echo "✗ aucun justificatif de caisse (données de démonstration)"; exit 1; }
   echo "Référence prise : $(wc -l < "$dir/media.before.txt") fichiers de médias."
   exit 0
 fi
@@ -39,8 +42,27 @@ first_private="$(grep -m1 ' ./private/' "$dir/media.before.txt" | awk '{ print $
 check "/media/private/… reste invisible (404)" test "$(curl -sk -o /dev/null -w '%{http_code}' "https://localhost/media/$first_private")" = 404
 
 echo "– boîte aux lettres : contrôle manuel en production (la pile de test utilise Mailpit, pas Stalwart)."
-echo "– justificatifs (ADMIN, TREASURER : 200 ; EDITOR : 403 ; anonyme : 401) : contrôle activé avec la SPEC 013 ;"
-echo "  d'ici là, SC-003 est vérifié par l'empreinte de chaque fichier de private/ (ci-dessus)."
+# Fichiers privés utilisables (SPEC 013, SPEC 003) : un compte par rôle, puis justificatif lu et photo recadrée.
+for account in TREASURER:tresorerie.restauration@exemple.test EDITOR:edition.restauration@exemple.test; do
+  sql "insert into users (id, email, name, role, status, created_at, updated_at) values (gen_random_uuid(),
+       '${account#*:}', 'Contrôle restauration', '${account%%:*}', 'ACTIVE', now(), now())
+       on conflict (email) do nothing" >/dev/null
+done
+read -r receipt receipt_key <<<"$(sql "select id || ' ' || storage_key from cash_receipt
+                                     where transaction_id is not null order by uploaded_at limit 1")"
+receipt_hash="$(awk -v f="./${receipt_key:-?}" '$2 == f { print $1 }' "$dir/media.before.txt")"
+photo="$(sql "select id from media where type_mime in ('image/jpeg', 'image/png', 'image/webp')
+              and original_key is not null order by created_at limit 1")"
+if [[ -n "$receipt" && -n "$receipt_hash" && -n "$photo" ]]; then
+  if NODE_TLS_REJECT_UNAUTHORIZED=0 node "$(dirname "${BASH_SOURCE[0]}")/restore-access.mjs" \
+    "$receipt" "$receipt_hash" "$photo"; then
+    echo "✓ justificatif et photo restaurés utilisables"
+  else
+    echo "✗ justificatif ou photo restaurés inutilisables"; failures=$((failures + 1))
+  fi
+else
+  echo "✗ justificatif (ou son empreinte de référence) ou photo absents après restauration"; failures=$((failures + 1))
+fi
 
 if [[ -n "${RESTORE_STARTED:-}" ]]; then
   elapsed=$(($(date +%s) - RESTORE_STARTED))

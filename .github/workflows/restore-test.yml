@@ -32,6 +32,7 @@ jobs:
       - name: Construire et démarrer la pile (version A)
         run: |
           $STACK build
+          echo "STACK_STARTED=$(date +%s)" >> "$GITHUB_ENV"   # SC-007 : chronomètre démarrage → première connexion
           $STACK up
 
       - name: Surface HTTP (FR-004 à FR-006, FR-017)
@@ -43,7 +44,7 @@ jobs:
           $STACK compose run --rm api create-admin admin@cjd.local
       - name: Parcours E2E du premier administrateur (mobile et desktop)
         working-directory: web
-        env: { E2E_BASE_URL: 'https://localhost', E2E_STACK: production }
+        env: { E2E_BASE_URL: 'https://localhost', E2E_STACK: production, E2E_STACK_STARTED: '${{ env.STACK_STARTED }}' }
         run: npx playwright test e2e/first-admin.spec.ts --project=mobile --project=desktop
 
       - name: Données de démonstration et référence
@@ -54,6 +55,13 @@ jobs:
         run: |
           node scripts/seed-demo.mjs
           infra/tests/restore-check.sh snapshot "$RUNNER_TEMP/reference"
+
+      - name: Cache des médias publiés (FR-006)
+        env: { REQUIRE_MEDIA: '1' }
+        run: infra/tests/http-surface.sh
+
+      - name: Page de maintenance, site arrêté (FR-026, FR-005)
+        run: infra/tests/maintenance-page.sh
 
       - name: Sauvegarde
         run: $STACK compose run --rm backup backup
