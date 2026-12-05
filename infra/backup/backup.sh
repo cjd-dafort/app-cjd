@@ -46,7 +46,21 @@ archive() { # $1 = nom, $2 = dossier
 }
 archive media "$DATA_MEDIA"
 archive mail "$DATA_MAIL"
-archive kuma "$DATA_KUMA"
+
+# Supervision : sa base SQLite (WAL) change pendant que Uptime Kuma tourne ; une copie de fichiers pourrait être
+# incohérente. Instantané par l'API de sauvegarde de SQLite (lecture seule : le volume est monté en lecture seule),
+# puis le reste du volume, sans les fichiers vivants de la base (R-09, FR-011).
+kuma_db="$DATA_KUMA/kuma.db"
+if [[ -f "$kuma_db" ]]; then
+  stage="$(mktemp -d)"
+  trap 'rm -rf "$stage"' EXIT
+  tar -C "$DATA_KUMA" -cf - --exclude=./kuma.db --exclude=./kuma.db-wal --exclude=./kuma.db-shm . \
+    | tar -C "$stage" -xf - || fail "copie de la supervision"
+  sqlite3 "file:$kuma_db?mode=ro" ".backup '$stage/kuma.db'" || fail "instantané de la base de supervision"
+  archive kuma "$stage"
+else
+  archive kuma "$DATA_KUMA"
+fi
 
 # 4. Manifeste, en dernier.
 files_json="$(cd "$dir" && for f in *.age; do

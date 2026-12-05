@@ -11,6 +11,8 @@ if [[ -z "${1:-}" ]]; then docker build -q -t "$image" "$root/infra/backup" >/de
 
 docker run --rm -i --entrypoint bash -e DB_PASSWORD=test "$image" -s <<'SCENARIO'
 set -euo pipefail
+ok() { echo "✓ $1"; }
+ko() { echo "✗ $1"; exit 1; }
 export PGHOST=/var/run/postgresql PGUSER=postgres PGDATABASE=cjd
 export BACKUP_DIR=/backups BACKUP_REMOTE=/remote DATA_MEDIA=/data/media DATA_MAIL=/data/mail DATA_KUMA=/data/kuma
 export AGE_KEY_FILE=/run/age.key APP_VERSION=9.9.9
@@ -23,9 +25,13 @@ export BACKUP_AGE_RECIPIENT="$(age-keygen -y /run/age.key)"
 echo "original" > /data/media/private/temoin.jpg
 echo "photo" > /data/media/photo.webp
 echo "boite" > /data/mail/inbox
-echo "kuma" > /data/kuma/kuma.db
-ok() { echo "✓ $1"; }
-ko() { echo "✗ $1"; exit 1; }
+echo "kuma" > /data/kuma/notes.txt
+sqlite3 /data/kuma/kuma.db "pragma journal_mode=wal; create table monitor (name text); insert into monitor values ('site');" >/dev/null
+# Une connexion garde la base ouverte (fichiers -wal et -shm présents) avec une écriture non reportée, comme Kuma.
+{ echo "pragma wal_autocheckpoint=0; insert into monitor values ('api');"; sleep 600; } | sqlite3 /data/kuma/kuma.db &
+kuma_writer=$!
+for _ in $(seq 1 20); do [[ -s /data/kuma/kuma.db-wal ]] && break; sleep 0.2; done
+[[ -s /data/kuma/kuma.db-wal ]] || ko "préparation : WAL de supervision absent"
 
 /opt/backup/backup.sh > /tmp/backup.log 2>&1 || { cat /tmp/backup.log; ko "sauvegarde"; }
 day="$(date +%Y-%m-%d)"
@@ -41,11 +47,14 @@ set -e
 
 # Sinistre : base et volumes perdus.
 su postgres -c 'psql -q -d cjd -c "drop table news;"'
+pkill -f "sleep 600" 2>/dev/null || true; kill "$kuma_writer" 2>/dev/null || true; sleep 0.5
 find /data/media /data/mail /data/kuma -mindepth 1 -delete
 /opt/backup/restore.sh latest > /tmp/r.log 2>&1 || { cat /tmp/r.log; ko "restauration"; }
 [[ "$(su postgres -c 'psql -tA -d cjd -c "select title from news where id = 1"')" == Bonjour ]] && ok "base restaurée" || ko "base"
 [[ "$(cat /data/media/private/temoin.jpg)" == original && -f /data/media/photo.webp ]] && ok "media restauré, private/ compris" || ko "media"
-[[ "$(cat /data/mail/inbox)" == boite && "$(cat /data/kuma/kuma.db)" == kuma ]] && ok "messagerie et supervision restaurées" || ko "volumes"
+[[ "$(cat /data/mail/inbox)" == boite && "$(cat /data/kuma/notes.txt)" == kuma ]] && ok "messagerie et supervision restaurées" || ko "volumes"
+[[ "$(sqlite3 /data/kuma/kuma.db 'pragma integrity_check; select group_concat(name) from (select name from monitor order by name);')" == $'ok\napi,site' ]] \
+  && [[ ! -e /data/kuma/kuma.db-wal ]] && ok "base de supervision : instantané cohérent, écriture du WAL comprise" || ko "base de supervision"
 grep -q "terminée en" /tmp/r.log && ok "durée affichée" || ko "durée"
 
 # Archive altérée : refus avant toute écriture.
@@ -67,5 +76,27 @@ BACKUP_CRON="* * * * *" /opt/backup/entrypoint.sh cron > /tmp/cron.log 2>&1 &
 for _ in $(seq 1 90); do [[ -f "/backups/$day/manifest.json" ]] && break; sleep 1; done
 [[ -f "/backups/$day/manifest.json" && -f "/remote/$day/manifest.json" ]] && ok "sauvegarde lancée par crond" \
   || { cat /tmp/cron.log; ko "crond n'a pas lancé la sauvegarde"; }
+pkill crond 2>/dev/null || true
+
+# Sauvegarde en échec (FR-020, FR-014) : code 2, aucun signal de vie (la supervision alerte d'elle-même), aucun
+# manifeste distant, et aucune purge des anciennes sauvegardes. Un faux « curl » note tout appel au signal de vie.
+mkdir -p /tmp/bin
+printf '#!/bin/sh\necho "$*" >> /tmp/push.log\n' > /tmp/bin/curl && chmod +x /tmp/bin/curl
+old_day="$(date -d '-20 days' +%Y-%m-%d)"
+for dir in "/backups/$old_day" "/remote/$old_day"; do mkdir -p "$dir" && echo '{}' > "$dir/manifest.json"; done
+rm -rf "/backups/$day" "/remote/$day"
+for case in "copie hors serveur:BACKUP_REMOTE=/etc/hostname/impossible" "dossier absent:DATA_MAIL=/nulle-part"; do
+  label="${case%%:*}"
+  : > /tmp/push.log
+  set +e
+  env PATH="/tmp/bin:$PATH" BACKUP_PUSH_URL=https://push.example/abc "${case#*:}" /opt/backup/backup.sh > /tmp/fail.log 2>&1
+  code=$?
+  set -e
+  [[ $code -eq 2 ]] && grep -q "ÉCHEC" /tmp/fail.log && ok "échec ($label) : code 2" || { cat /tmp/fail.log; ko "échec ($label)"; }
+  [[ ! -s /tmp/push.log ]] && ok "échec ($label) : aucun signal de vie" || ko "signal de vie envoyé malgré l'échec ($label)"
+  [[ ! -f "/remote/$day/manifest.json" ]] && ok "échec ($label) : aucun manifeste distant" || ko "manifeste distant ($label)"
+  [[ -f "/backups/$old_day/manifest.json" && -f "/remote/$old_day/manifest.json" ]] \
+    && ok "échec ($label) : aucune purge (sauvegarde de 20 jours gardée)" || ko "purge malgré l'échec ($label)"
+done
 SCENARIO
 echo "Aller-retour sauvegarde / restauration conforme."
