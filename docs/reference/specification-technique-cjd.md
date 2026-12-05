@@ -833,6 +833,8 @@ Correspondance Compose → Kubernetes :
 
 ## 12. Exploitation
 
+> Précisé et en partie remplacé par la SPEC 012 : voir `docs/adr/0009-exploitation-v1.md` et `docs/runbooks/`.
+
 | Sujet | Mise en œuvre |
 |---|---|
 | Supervision | Uptime Kuma (auto-hébergé) : HTTPS du site, `/actuator/health`, port SMTP, expiration TLS ; alerte `[NEEDS CLARIFICATION: e-mail, Telegram, WhatsApp ?]` |
