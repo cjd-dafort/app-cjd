@@ -95,6 +95,19 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Mise en page des écrans hors coque (connexion, lien) | `AuthShell` | composant `bo-auth-shell` (spec 017) |
 | Zone de dépôt (glisser-déposer d'une image) | `Dropzone` | `data-testid="dropzone"` du `ui-media-picker` (spec 017) |
 
+## Exploitation (spec 012)
+
+| Français | Anglais | Notes |
+|---|---|---|
+| Sauvegarde | `backup` | service Compose `backup`, script `infra/backup/backup.sh` |
+| Restauration | `restore` | `infra/backup/restore.sh` |
+| Mise en production | `deploy` | `infra/deploy.sh`, workflow `release.yml` |
+| Page de maintenance | `maintenance` | clés Transloco `maintenance.*`, `web/maintenance/` |
+| Supervision | `monitor` | service Compose `monitor` (Uptime Kuma) |
+| Signal de vie | `heartbeat` | `infra/backup/heartbeat.sh` |
+| Premier administrateur (commande) | `create-admin` | `docker compose run --rm api create-admin <email>` |
+| Migration (commande) | `migrate` | `docker compose run --rm api migrate` |
+
 ## Paquets API
 
 `mr.cjd.site.{auth, settings, media, content, messages, team, dashboard, publicsite, common}` ; sous-paquets

@@ -93,3 +93,16 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: lighthouse-reports, path: web/.lighthouseci/, retention-days: 14 }
+
+  # SPEC 012 : scripts d'exploitation (déploiement, sauvegarde, restauration, signal de vie) et images figées.
+  infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -q && sudo apt-get install -y -q bats shellcheck
+      - name: shellcheck
+        run: shellcheck infra/*.sh infra/backup/*.sh infra/tests/*.sh
+      - name: bats
+        run: bats infra/tests
+      - name: Images figées (FR-003)
+        run: infra/tests/check-pinned-images.sh
