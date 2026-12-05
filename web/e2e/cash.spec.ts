@@ -132,7 +132,8 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
     // Depuis le panneau « À valider » : le détail s'ouvre en page entière (FR-017, FR-018).
     await admin.goto('/admin/cash');
     await admin.locator(`#pending-validate-${expenseId}`).click();
-    await expect(admin).toHaveURL(new RegExp(`${expenseUrl}$`));
+    await expect(admin).toHaveURL(new RegExp(`${expenseUrl}\\?decision=validate$`));
+    await expect(admin.locator('#transaction-validate')).toBeFocused();
     await expect(admin.locator('#journal-heading')).toHaveCount(0);
     await expect(admin.getByRole('link', { name: /Ouvrir en grand/ })).toBeVisible();
   } else {
@@ -164,7 +165,7 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
     .getByRole('radio', { name: new RegExp(bank) })
     .click();
   await admin.getByRole('button', { name: 'Enregistrer le transfert' }).click();
-  await expect(admin.getByRole('heading', { name: 'Transfert' })).toBeVisible();
+  await expect(admin.getByRole('heading', { name: 'Transfert', exact: true })).toBeVisible();
   await admin.goto('/admin/cash');
   await expect(accountCard(admin, cash)).toContainText(/2\s500/);
   await expect(accountCard(admin, bank)).toContainText(/1\s000/);

@@ -196,6 +196,30 @@ describe('TransactionDetail (détail et validation)', () => {
     expect(root().querySelector('#transaction-validate')).toBeNull();
   });
 
+  it('« Refuser » du panneau ouvre directement le motif (?decision=reject)', async () => {
+    stubMatchMedia(true);
+    await TestBed.configureTestingModule({
+      imports: [TransactionDetail],
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(TransactionDetail);
+    fixture.componentRef.setInput('id', 't1');
+    fixture.componentRef.setInput('decision', 'reject');
+    fixture.detectChanges();
+    await wait(fixture);
+    http.expectOne('/api/admin/cashbook/transactions/t1').flush(detail({ canDecide: true }));
+    await wait(fixture);
+    await new Promise((resolve) => setTimeout(resolve));
+    await wait(fixture);
+    expect(q('#decision-reason')).toBeTruthy();
+    expect(root().querySelector('#transaction-validate')).toBeNull();
+  });
+
   it('est accessible (axe), au téléphone et sur ordinateur', async () => {
     await open();
     await verifyAccessibility(root());

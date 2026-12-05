@@ -113,7 +113,9 @@ describe('TransactionForm (saisie d’une opération)', () => {
     expect(root().textContent).toContain('Indiquez à qui la dépense a été payée');
     expect(root().textContent).toContain('Joignez un justificatif');
     expect(q<HTMLInputElement>('#receipt-file').hasAttribute('capture')).toBe(false);
-    expect(q<HTMLInputElement>('#receipt-file').accept).toBe('image/*,application/pdf');
+    expect(q<HTMLInputElement>('#receipt-file').accept).toBe(
+      'image/jpeg,image/png,image/webp,application/pdf',
+    );
   });
 
   it('le justificatif part dès qu’il est choisi ; un échec garde la saisie et propose « Réessayer »', async () => {
@@ -251,7 +253,7 @@ describe('TransactionForm (saisie d’une opération)', () => {
     };
     drop(new File(['texte'], 'notes.txt', { type: 'text/plain' }));
     await wait(fixture);
-    expect(q('#receipt-error').textContent).toContain('image ou un PDF');
+    expect(q('#receipt-error').textContent).toContain('(JPEG, PNG, WebP) ou un PDF');
     drop(new File(['%PDF-1.4'], 'facture.pdf', { type: 'application/pdf' }));
     await wait(fixture);
     http
@@ -267,7 +269,10 @@ describe('TransactionForm (saisie d’une opération)', () => {
     await open({ type: 'EXPENSE', wide: true });
     const effect = () => q('#account-effect').textContent!.replace(/\s/g, ' ');
     expect(effect()).toContain('Choisissez le compte et le montant');
-    expect(q('#account-effect [aria-live="polite"]')).toBeTruthy();
+    // Lu avec le champ montant (pas d'annonce à chaque frappe).
+    expect(q('#transaction-amount').getAttribute('aria-describedby')).toContain(
+      'account-effect-text',
+    );
     type('#transaction-amount', '1500');
     q<HTMLButtonElement>('#account-a1').click();
     await wait(fixture);

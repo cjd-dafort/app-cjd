@@ -43,6 +43,7 @@ class JournalTests extends CashBookIntegrationTest {
                         .asInt())
                 .isEqualTo(2);
         var page = json(treasurer.get(BASE + "/transactions"));
+        // FR-019 : totaux des seules opérations validées, transfert exclu (il ne change pas le total du club).
         assertThat(page.get("incomeTotal").asLong()).isEqualTo(5000);
         assertThat(page.get("expenseTotal").asLong()).isZero(); // la dépense attend sa validation
     }

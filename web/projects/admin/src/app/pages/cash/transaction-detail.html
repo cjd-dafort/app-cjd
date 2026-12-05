@@ -25,9 +25,15 @@
     </h2>
     @if (wide()) {
       <nav aria-label="Fil d’Ariane" class="flex items-center gap-1.5 text-[13px] text-gray">
-        <a routerLink="/cash" class="text-blue underline underline-offset-2">Caisse</a> ›
+        <a routerLink="/cash" class="text-blue underline underline-offset-2">Caisse</a>
+        <span aria-hidden="true">›</span>
         @if (transaction(); as t) {
-          <ui-status-pill id="decision-status" tabindex="-1" [status]="t.status" />
+          <ui-status-pill
+            id="decision-status"
+            tabindex="-1"
+            aria-current="page"
+            [status]="t.status"
+          />
         }
       </nav>
     }
@@ -52,7 +58,7 @@
       <button
         id="transaction-reject"
         type="button"
-        class="min-h-11 rounded-field border-[1.5px] border-error/30 bg-white px-4 font-semibold text-error"
+        class="min-h-11 rounded-field border-[1.5px] border-error bg-white px-4 font-semibold text-error"
         (click)="ask('REJECT')"
       >
         Refuser

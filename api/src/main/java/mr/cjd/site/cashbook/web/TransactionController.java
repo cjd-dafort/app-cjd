@@ -72,11 +72,7 @@ class TransactionController {
         return new TransactionPage(
                 result.items().stream()
                         .map(row -> TransactionSummary.of(
-                                row,
-                                names.get(row.createdBy()),
-                                actor.admin()
-                                        && row.status() == TransactionStatus.PENDING
-                                        && !actor.id().equals(row.createdBy())))
+                                row, names.get(row.createdBy()), canDecide(actor, row.status(), row.createdBy())))
                         .toList(),
                 Math.max(0, page),
                 Math.clamp(size, 1, 200),
@@ -206,8 +202,18 @@ class TransactionController {
                 author
                         && t.getType() == TransactionType.EXPENSE
                         && (pending || t.getStatus() == TransactionStatus.REJECTED),
-                actor.admin() && pending && !author,
+                canDecide(actor, t.getStatus(), t.getCreatedBy()),
                 actor.admin() && t.getStatus() == TransactionStatus.VALIDATED && t.getReversalOfId() == null,
                 t.getVersion());
+    }
+
+    /**
+     * Droit de décider (FR-005, FR-018) : administrateur, dépense en attente, auteur différent. Seule règle pour la
+     * liste et le détail ; l'entité refait le contrôle à la décision (`CashTransaction.validate` / `reject`).
+     */
+    private static boolean canDecide(CurrentUser actor, TransactionStatus status, java.util.UUID createdBy) {
+        return actor.admin()
+                && status == TransactionStatus.PENDING
+                && !actor.id().equals(createdBy);
     }
 }

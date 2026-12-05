@@ -255,7 +255,7 @@ components:
         receiptId: { type: [string, 'null'], format: uuid, description: "Justificatif joint (lu par GET /receipts/{id}) ; sert au bouton « Pièce » du panneau « À valider »" }
         createdBy: { type: [string, 'null'], description: Nom de l'auteur }
         canDecide: { type: boolean, description: "Vrai si l'utilisateur peut valider ou rejeter cette dépense : en attente, administrateur autre que l'auteur (FR-005, FR-018)" }
-      required: [id, type, date, amount, signedAmount, label, status, reversal, hasReceipt, canDecide]
+      required: [id, type, date, amount, signedAmount, label, status, reversal, hasReceipt, receiptId, createdBy, canDecide]
     TransactionPage:
       type: object
       properties:

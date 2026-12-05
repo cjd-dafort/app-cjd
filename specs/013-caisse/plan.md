@@ -34,7 +34,7 @@ Nouveau module `cashbook` : comptes de trésorerie (espèces, Bankily, Masrvi, b
 | Code en anglais | OK : termes ajoutés au glossaire avant de coder |
 | Migrations immuables | OK : nouvelle `V013__cashbook.sql`, puis `V013_1__cash_receipt_retention.sql` pour les corrections de revue (V013 déjà commitée, non modifiée) ; `out-of-order` activé (R-13) |
 | Composants réutilisables | Montant MRU, pastille de statut et sélecteur à puces réutilisés sur plusieurs écrans → composants `ui` (`ui-amount`, `ui-status-pill`, `ui-choice-chips`, variante `segmented` pour le type d'opération des deux planches Operation) ; icônes `minus`, `warning`, `check` ajoutées à `ui-icon` ; `ui-badge` existant vérifié d'abord |
-| X. Fidélité à la maquette | OK : écrans comparés à l'artifact distant le 2026-12-04 (T077) ; écarts gardés listés en R-14 |
+| X. Fidélité à la maquette | OK : écrans comparés à l'artifact distant le 2026-12-04, desktop (T064 à T070) et mobile (T077) ; écarts gardés listés en R-14 |
 
 Re-vérification après la phase 1 : aucune violation non justifiée (voir *Complexity Tracking*).
 

@@ -85,4 +85,14 @@ Entrées : `spec.md` (avec *Clarifications* du 2026-12-02), `docs/specs-input/01
   - « Ajouter une photo ou un PDF » (la maquette écrit « Ajouter une photo » ; le PDF est accepté, FR-004) ; « Donateur ou payeur (facultatif) » au lieu de « Donateur » ;
   - rappel « une dépense ne peut pas être validée par la personne qui l'a saisie » sans le seuil de 5 000 MRU (hors périmètre) ;
   - message vide « Aucune opération pour ces critères » (le journal a plus de filtres que la maquette).
+- Écarts gardés (ordinateur) :
+  - panneau « À valider » limité aux 5 plus récentes, avec « Voir les N dépenses dans le journal » (FR-018) ; pied « Validation par un administrateur différent de l'auteur » (rappel de FR-005) ;
+  - « Refuser » et « Valider » du panneau ouvrent le détail en page entière, où se font le motif et la confirmation (FR-005 : motif et version exigés), au lieu de décider depuis la liste ;
+  - « Exporter (CSV, Excel) » au lieu de « Exporter en Excel » : un seul fichier CSV, lisible par Excel (FR-019) ;
+  - fil « Caisse › nouvelle opération » / « modifier l'opération » ; « Refuser » reste un bouton qui ouvre le motif (le bouton « Confirmer le refus » est dans le bloc du motif) ;
+  - retirés de BO-PC-Operation et BO-PC-Validation : seuil de 5 000 MRU, frais de transfert, options de don (hors périmètre) ;
+  - « Recettes / Dépenses du mois » et « Solde du mois » suivent tous les filtres du journal (« solde de la période filtrée », FR-019).
+  - en-tête de BO-PC-Caisse : « Recette » en bleu nuit (+) et « Dépense » en or (−) repris ; la ligne de chiffres clés reste en deux blocs (carte « Disponible sur les N comptes » pleine largeur puis grille des comptes avec « Gérer ») au lieu d'une seule grille `1.35fr repeat(4, 1fr)` : le nombre de comptes est libre (pas toujours 4) et « Gérer » doit rester à côté des comptes ; pas de puce de couleur par compte (aucune couleur de compte dans le modèle) ;
+  - pied « N opérations · Solde du mois » au lieu de « 9 opérations · octobre 2026 » (la période est déjà dans le titre du journal) ;
+  - revue d'accessibilité (2026-12-04) : « Refuser » et « Valider » du panneau passent l'intention au détail (`?decision=reject` ouvre le motif, `?decision=validate` place le focus sur « Valider la dépense ») ; la carte « Effet sur le compte » est lue avec le champ montant (`aria-describedby`) plutôt qu'annoncée à chaque frappe.
 - Éléments de maquette hors périmètre (décision du 2026-12-02) : seuil 5 000 MRU, clôture mensuelle, contrôle des espèces, frais de transfert, don anonyme / nom dans le bilan public.

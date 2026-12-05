@@ -196,7 +196,7 @@ describe('CashPage (caisse)', () => {
     await open({ wide: true });
     expect(root().querySelector('#pending-banner')).toBeNull();
     const panel = q('#pending-panel');
-    expect(panel.textContent!.replace(/\s/g, ' ')).toContain('2 · 20 500');
+    expect(panel.textContent!.replace(/\s/g, ' ')).toContain('2 dépenses, total · 20 500');
     // Le trésorier voit la pièce et « Voir », pas de décision.
     expect(q<HTMLAnchorElement>('#pending-receipt-t1').getAttribute('href')).toBe(
       '/api/admin/cashbook/receipts/r1',
@@ -263,6 +263,38 @@ describe('CashPage (caisse)', () => {
     expect(root().querySelector('#journal-heading')).toBeNull();
     expect(root().querySelector('#pending-panel')).toBeNull();
     expect(root().querySelector('h1')!.textContent).toContain('Caisse');
+  });
+
+  it('administrateur auteur de la dépense : seuls « Pièce » et « Voir » (US4 n°6)', async () => {
+    // `canDecide` faux pour l'auteur, même administrateur : le serveur le calcule (ValidationTests).
+    await open({ wide: true, role: 'ADMIN' });
+    expect(q('#pending-receipt-t1')).toBeTruthy();
+    expect(q('#pending-open-t1')).toBeTruthy();
+    expect(root().querySelector('#pending-validate-t1')).toBeNull();
+    expect(root().querySelector('#pending-reject-t1')).toBeNull();
+  });
+
+  it('le panneau dit quand il ne peut pas charger les dépenses à valider', async () => {
+    stubMatchMedia(true);
+    await TestBed.configureTestingModule({
+      imports: [CashPage],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(CashPage);
+    fixture.detectChanges();
+    await wait(fixture);
+    http.match('/api/admin/cashbook/accounts').forEach((r) => r.flush(overview()));
+    http.match('/api/admin/cashbook/categories').forEach((r) => r.flush(CATEGORIES));
+    for (const call of http.match((r) => r.url === '/api/admin/cashbook/transactions')) {
+      if (call.request.params.get('size') === '5') {
+        call.flush({}, { status: 500, statusText: 'Server Error' });
+      } else {
+        call.flush(page());
+      }
+    }
+    await wait(fixture);
+    expect(q('#pending-failed').textContent).toContain('Impossible de charger');
   });
 
   it('pied du journal : « Solde du mois » pour un mois, « Solde de la période » sinon (FR-019)', async () => {

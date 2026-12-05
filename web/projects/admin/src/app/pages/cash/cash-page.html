@@ -24,17 +24,17 @@
             id="new-income"
             routerLink="new"
             [queryParams]="{ type: 'INCOME' }"
-            class="flex min-h-11 items-center gap-2 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
+            class="flex min-h-11 items-center gap-2 rounded-field bg-navy px-4 font-semibold text-white"
           >
-            <ui-icon name="arrow-up" [size]="18" /> Recette
+            <ui-icon name="plus" [size]="18" /> Recette
           </a>
           <a
             id="new-expense"
             routerLink="new"
             [queryParams]="{ type: 'EXPENSE' }"
-            class="flex min-h-11 items-center gap-2 rounded-field bg-navy px-4 font-semibold text-white"
+            class="flex min-h-11 items-center gap-2 rounded-field bg-gold px-4 font-bold text-navy"
           >
-            <ui-icon name="arrow-down" [size]="18" /> Dépense
+            <ui-icon name="minus" [size]="18" /> Dépense
           </a>
         </div>
       </header>
@@ -506,13 +506,22 @@
                     <span
                       class="rounded-full bg-warning-bg px-2.5 py-0.5 text-[12.5px] font-medium whitespace-nowrap text-warning"
                     >
-                      {{ o.pendingCount }} · <ui-amount kind="plain" [value]="o.pendingAmount" />
+                      {{ o.pendingCount
+                      }}<span class="sr-only">
+                        {{ o.pendingCount === 1 ? 'dépense, total' : 'dépenses, total' }}</span
+                      >
+                      · <ui-amount kind="plain" [value]="o.pendingAmount" />
                     </span>
                   }
                 </div>
                 @if (o.pendingCount === 0) {
                   <p id="pending-empty" class="px-4 py-4 text-[14px] text-gray">
                     Aucune dépense à valider.
+                  </p>
+                } @else if (pendingError()) {
+                  <p id="pending-failed" role="alert" class="px-4 py-4 text-[14px] text-error">
+                    Impossible de charger les dépenses à valider. Le journal filtré sur « À valider
+                    » reste disponible.
                   </p>
                 } @else if (pending(); as p) {
                   <ul>
@@ -559,16 +568,22 @@
                             <a
                               [id]="'pending-reject-' + t.id"
                               [routerLink]="t.id"
-                              class="flex min-h-11 grow items-center justify-center rounded-field border-[1.5px] border-error/30 bg-white px-2.5 text-[14px] font-medium text-error"
+                              [queryParams]="{ decision: 'reject' }"
+                              class="flex min-h-11 grow items-center justify-center rounded-field border-[1.5px] border-error bg-white px-2.5 text-[14px] font-medium text-error"
                             >
-                              Refuser<span class="sr-only"> « {{ t.label }} »</span>
+                              Refuser<span class="sr-only">
+                                « {{ t.label }} » : ouvre le motif du refus</span
+                              >
                             </a>
                             <a
                               [id]="'pending-validate-' + t.id"
                               [routerLink]="t.id"
+                              [queryParams]="{ decision: 'validate' }"
                               class="flex min-h-11 grow items-center justify-center rounded-field bg-navy px-2.5 text-[14px] font-semibold text-white"
                             >
-                              Valider<span class="sr-only"> « {{ t.label }} »</span>
+                              Valider<span class="sr-only">
+                                « {{ t.label }} » : ouvre la dépense à valider</span
+                              >
                             </a>
                           } @else {
                             <a

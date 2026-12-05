@@ -43,9 +43,11 @@ const BUTTONS: Record<TransactionType, string> = {
   TRANSFER: 'Enregistrer le transfert',
 };
 
-/** Formats acceptés pour un justificatif (FR-004) ; le glisser-déposer ne passe pas par l'attribut `accept`. */
+/** Formats acceptés par l'API pour un justificatif (FR-004, `PrivateDocumentStore`) ; l'API reste l'autorité. */
+export const RECEIPT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+
 function acceptedReceipt(file: File): boolean {
-  return file.type.startsWith('image/') || file.type === 'application/pdf';
+  return RECEIPT_TYPES.includes(file.type);
 }
 
 /**
@@ -60,6 +62,11 @@ function acceptedReceipt(file: File): boolean {
   selector: 'bo-transaction-form',
   imports: [ReactiveFormsModule, RouterLink, UiAmount, UiChoiceChips, UiIcon],
   templateUrl: './transaction-form.html',
+  host: {
+    // Un fichier lâché à côté de la zone de dépôt ne doit pas remplacer la page (saisie perdue).
+    '(window:dragover)': '$event.preventDefault()',
+    '(window:drop)': '$event.preventDefault()',
+  },
 })
 export class TransactionForm {
   private readonly service = inject(CashService);
@@ -103,6 +110,7 @@ export class TransactionForm {
   });
 
   protected readonly maxDate = today();
+  protected readonly receiptAccept = RECEIPT_TYPES.join(',');
   protected readonly typeChoices: UiChoice[] = (['INCOME', 'EXPENSE', 'TRANSFER'] as const).map(
     (t) => ({ value: t, label: TYPE_LABELS[t] }),
   );
@@ -140,6 +148,15 @@ export class TransactionForm {
     const amount = Number(text);
     const delta = this.type() === 'INCOME' ? amount : -amount;
     return { name: account.name, before: account.balance, after: account.balance + delta };
+  });
+
+  /** Erreur du montant, puis, sur ordinateur, l'effet sur le compte (lu avec le champ plutôt qu'à chaque frappe). */
+  protected readonly amountDescription = computed(() => {
+    const ids = [
+      this.errors()['amount'] ? 'transaction-amount-error' : null,
+      this.wide() ? 'account-effect-text' : null,
+    ].filter((id) => id !== null);
+    return ids.length > 0 ? ids.join(' ') : null;
   });
 
   protected readonly categoryChoices = computed<UiChoice[]>(() => {
@@ -264,6 +281,14 @@ export class TransactionForm {
     this.dragging.set(true);
   }
 
+  /** Le contour suit le survol de la zone, pas celui de ses enfants (texte, bouton). */
+  protected dragLeave(event: DragEvent): void {
+    const zone = event.currentTarget as HTMLElement;
+    if (!zone.contains(event.relatedTarget as Node | null)) {
+      this.dragging.set(false);
+    }
+  }
+
   protected dropFile(event: DragEvent): void {
     event.preventDefault();
     this.dragging.set(false);
@@ -274,8 +299,10 @@ export class TransactionForm {
     if (!acceptedReceipt(file)) {
       this.errors.update((e) => ({
         ...e,
-        receiptId: 'Format non accepté : déposez une image ou un PDF',
+        receiptId: 'Format non accepté : déposez une photo (JPEG, PNG, WebP) ou un PDF',
       }));
+      // Le bouton porte le message (aria-describedby) : le refus est lu, pas seulement vu.
+      setTimeout(() => document.getElementById('receipt-add')?.focus());
       return;
     }
     this.lastFile = file;
@@ -411,7 +438,8 @@ export class TransactionForm {
 
   protected async submit(event?: Event, confirmed = false): Promise<void> {
     event?.preventDefault();
-    if (this.busy() || this.receipt().kind === 'uploading') {
+    // Envoi du justificatif en cours : `check()` le signale sous le champ.
+    if (this.busy()) {
       return;
     }
     const errors = this.check();

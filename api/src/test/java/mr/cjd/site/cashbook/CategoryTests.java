@@ -50,6 +50,8 @@ class CategoryTests extends CashBookIntegrationTest {
         var transport = "00000000-0000-7013-8000-000000000007";
         expected(admin.patch(BASE + "/categories/" + transport, "{\"nameFr\":\"Déplacements\"}"), HttpStatus.OK);
         expected(admin.patch(BASE + "/categories/" + transport, "{\"active\":false}"), HttpStatus.OK);
+        // Nom d'origine rendu : la remise à zéro entre tests ne restaure que l'état actif.
+        expected(admin.patch(BASE + "/categories/" + transport, "{\"nameFr\":\"Transport\"}"), HttpStatus.OK);
     }
 
     @Test

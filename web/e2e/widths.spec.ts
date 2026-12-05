@@ -33,17 +33,17 @@ const SCREENS = [
     '/cash/new?type=EXPENSE',
   ]),
 ];
-// Détail d'une opération : la plus récente de la base de développement (le parcours `cash.spec.ts` en crée).
-const transaction = latestCashTransaction();
-if (transaction) {
-  SCREENS.push(`/cash/${transaction}`);
-}
 
 test.afterAll(() => cleanAccounts());
 
 test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ page, request }) => {
   test.setTimeout(240_000);
-  if (!transaction) {
+  // Détail d'une opération : la plus récente de la base de développement (le parcours `cash.spec.ts` en crée).
+  const transaction = latestCashTransaction();
+  const screens = /^[0-9a-f-]{36}$/i.test(transaction ?? '')
+    ? [...SCREENS, `/cash/${transaction}`]
+    : SCREENS;
+  if (screens === SCREENS) {
     test.info().annotations.push({
       type: 'écart',
       description: 'caisse vide : détail /cash/<id> non mesuré (lancer cash.spec.ts avant)',
@@ -53,7 +53,7 @@ test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ pag
   const failures: string[] = [];
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
-    for (const route of SCREENS) {
+    for (const route of screens) {
       // « Plus » n'existe qu'en dessous de 1024 px : au-delà, l'écran redirige vers le tableau de bord (spec 016).
       if (route === '/more' && width >= 1024) continue;
       await page.goto(`/admin${route}`);

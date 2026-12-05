@@ -1,6 +1,8 @@
 import {
   Component,
   DestroyRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -41,6 +43,9 @@ export class TransactionDetail {
   private readonly router = inject(Router);
   /** Identifiant de l'opération (paramètre de route `:id`). */
   readonly id = input.required<string>();
+  /** Intention choisie dans le panneau « À valider » (`?decision=reject|validate`) : la page s'ouvre prête à décider. */
+  readonly decision = input<string | undefined>(undefined);
+  private readonly injector = inject(Injector);
 
   readonly transaction = signal<Detail | null>(null);
   readonly loading = signal(true);
@@ -94,7 +99,8 @@ export class TransactionDetail {
     }
     const saved = this.router.currentNavigation()?.extras.state?.['saved'];
     if (saved) {
-      this.message.set('Opération enregistrée.');
+      // Après le premier rendu : une région d'annonce qui arrive déjà remplie n'est pas lue.
+      afterNextRender(() => this.message.set('Opération enregistrée.'));
     }
     effect(() => {
       const id = this.id();
@@ -111,8 +117,10 @@ export class TransactionDetail {
     this.loading.set(true);
     this.missing.set(false);
     try {
-      this.transaction.set(await this.service.read(id));
+      const t = await this.service.read(id);
+      this.transaction.set(t);
       this.error.set(null);
+      this.followDecision(t);
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) {
         this.missing.set(true);
@@ -122,6 +130,24 @@ export class TransactionDetail {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** « Refuser » du panneau ouvre le motif ; « Valider » place le focus sur la décision (une seule fois). */
+  private followDecision(t: Detail): void {
+    const decision = this.decision();
+    if (!t.canDecide || !decision) {
+      return;
+    }
+    afterNextRender(
+      () => {
+        if (decision === 'reject') {
+          this.ask('REJECT');
+        } else if (decision === 'validate') {
+          document.getElementById('transaction-validate')?.focus();
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   protected historyLabel(action: string): string {

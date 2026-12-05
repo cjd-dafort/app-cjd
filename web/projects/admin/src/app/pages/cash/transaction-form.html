@@ -25,8 +25,11 @@
     </h2>
     @if (wide()) {
       <nav aria-label="Fil d’Ariane" class="text-[13px] text-gray">
-        <a routerLink="/cash" class="text-blue underline underline-offset-2">Caisse</a> ›
-        {{ editId() ? 'modifier l’opération' : 'nouvelle opération' }}
+        <a routerLink="/cash" class="text-blue underline underline-offset-2">Caisse</a>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">{{
+          editId() ? 'modifier l’opération' : 'nouvelle opération'
+        }}</span>
       </nav>
     }
   </div>
@@ -102,7 +105,7 @@
               placeholder="0"
               class="w-52 min-w-0 bg-transparent text-end font-heading text-[44px] font-extrabold text-ink tabular-nums outline-offset-4 lg:w-full lg:text-start"
               [attr.aria-invalid]="fieldError('amount') ? 'true' : null"
-              [attr.aria-describedby]="fieldError('amount') ? 'transaction-amount-error' : null"
+              [attr.aria-describedby]="amountDescription()"
             />
             <span class="text-[17px] font-semibold text-gray">MRU</span>
           </div>
@@ -239,7 +242,7 @@
         aria-labelledby="receipt-label"
         class="flex flex-col gap-2 lg:gap-3 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-[18px]"
       >
-        <p
+        <h3
           id="receipt-label"
           class="font-medium text-gray lg:flex lg:items-baseline lg:justify-between lg:text-[16px] lg:font-semibold lg:text-ink"
         >
@@ -253,12 +256,12 @@
                 ? '(obligatoire)'
                 : '(conseillé : capture du transfert)'
           }}</span>
-        </p>
+        </h3>
         <input
           #fileInput
           id="receipt-file"
           type="file"
-          accept="image/*,application/pdf"
+          [accept]="receiptAccept"
           class="sr-only"
           tabindex="-1"
           aria-labelledby="receipt-label"
@@ -273,7 +276,7 @@
                 class="flex h-[180px] flex-col items-center justify-center gap-2 rounded-card border-[1.5px] border-dashed text-[14.5px] text-gray"
                 [class]="dragging() ? 'border-navy bg-blue-soft' : 'border-field'"
                 (dragover)="dragOver($event)"
-                (dragleave)="dragging.set(false)"
+                (dragleave)="dragLeave($event)"
                 (drop)="dropFile($event)"
               >
                 <ui-icon name="camera" [size]="26" aria-hidden="true" />
@@ -416,7 +419,7 @@
           <h3 id="account-effect-title" class="mb-1 text-[16px] font-semibold text-ink">
             Effet sur le compte
           </h3>
-          <div aria-live="polite" class="flex flex-col gap-2 text-[14.5px]">
+          <div id="account-effect-text" class="flex flex-col gap-2 text-[14.5px]">
             @if (accountEffect(); as e) {
               <p class="flex justify-between gap-3">
                 <span class="text-gray">{{ e.name }} aujourd’hui</span>

@@ -104,11 +104,14 @@ export class CashPage {
   private readonly route = inject(ActivatedRoute);
   /** Opération ouverte à la place du journal, pour y rendre le focus au retour. */
   private openedId: string | null = null;
+  /** Élément qui a ouvert l'écran (ligne du journal, lien du panneau), rendu au retour en priorité. */
+  private opener: string | null = null;
 
   readonly overview = signal<AccountList | null>(null);
   readonly journal = signal<TransactionPage | null>(null);
   /** Dépenses en attente, toutes dates, pour le panneau « À valider » (ordinateur, FR-018). */
   readonly pending = signal<TransactionPage | null>(null);
+  readonly pendingError = signal(false);
   /** Lignes affichées dans le panneau ; au-delà, lien vers le journal filtré. */
   protected readonly pendingShown = 5;
   readonly categories = signal<Category[]>([]);
@@ -266,9 +269,10 @@ export class CashPage {
       this.pending.set(
         await this.service.journal({ status: 'PENDING', type: 'EXPENSE' }, 0, this.pendingShown),
       );
+      this.pendingError.set(false);
     } catch {
-      // Le panneau reste vide ; le journal et son message d'erreur restent la source.
       this.pending.set(null);
+      this.pendingError.set(true);
     }
   }
 
@@ -305,23 +309,35 @@ export class CashPage {
   protected childOpened(): void {
     this.child.set(true);
     this.openedId = this.route.firstChild?.snapshot.paramMap.get('id') ?? null;
+    // Au moment de l'activation, le lien cliqué a encore le focus.
+    const active = typeof document !== 'undefined' ? document.activeElement?.id : undefined;
+    this.opener = active && /^(row|pending)-/.test(active) ? active : null;
     afterNextRender(
-      () =>
+      () => {
+        // La page entière change : on repart du haut, sinon le titre focalisé resterait hors de l'écran.
+        window.scrollTo?.({ top: 0 });
         (
           document.getElementById('transaction-title') ?? document.getElementById('detail-title')
-        )?.focus({ preventScroll: true }),
+        )?.focus({ preventScroll: true });
+      },
       { injector: this.injector },
     );
   }
 
-  /** Au retour au journal, le focus revient sur la ligne quittée, sinon sur le titre du journal. */
+  /**
+   * Au retour au journal, le focus revient sur l'élément qui a ouvert l'écran (lien du panneau ou ligne), sinon sur la
+   * ligne de l'opération, sinon sur le titre du journal.
+   */
   protected childClosed(): void {
     this.child.set(false);
     const id = this.openedId;
+    const opener = this.opener;
     this.openedId = null;
+    this.opener = null;
     afterNextRender(
       () =>
         (
+          (opener && document.getElementById(opener)) ||
           (id && document.getElementById(`row-${id}`)) ||
           document.getElementById('journal-heading')
         )?.focus(),
