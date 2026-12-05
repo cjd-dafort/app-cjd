@@ -35,8 +35,10 @@ services:
       API_INTERNAL_URL: http://api:8080
       SITE_URL: https://${DOMAINE:?définir DOMAINE}   # URL absolues (canonique, hreflang, Open Graph) — SPEC 008
       NG_ALLOWED_HOSTS: ${DOMAINE:?définir DOMAINE}
+    # SPEC 012 (SC-001) : démarré en même temps que l'API, pas après son contrôle de santé ; sans API, le site sert sa
+    # page de maintenance (SPEC 008) puis reprend seul. Attendre l'API saine ajoutait son démarrage à la coupure.
     depends_on:
-      api: { condition: service_healthy }
+      api: { condition: service_started }
     healthcheck:   # rendu d'une vraie page ; l'en-tête Host passe le contrôle allowedHosts d'Angular
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "--header", "Host: ${DOMAINE:?définir DOMAINE}", "http://127.0.0.1:4000/fr"]
       interval: 10s

@@ -15,7 +15,10 @@ tag_version "$VERSION_B"
 
 poll() {
   while :; do
-    code="$(curl -sk -o "$work/body" -D "$work/headers" -w '%{http_code}' --max-time 2 https://localhost/fr || echo 000)"
+    # Connexion refusée : curl écrit déjà « 000 » puis échoue ; on garde ce code sans en ajouter un second.
+    : > "$work/headers"
+    code="$(curl -sk -o "$work/body" -D "$work/headers" -w '%{http_code}' --max-time 2 https://localhost/fr || true)"
+    code="${code:-000}"
     if [[ "$code" != "200" ]]; then
       verdict=maintenance-ko
       if [[ "$code" == "000" ]]; then verdict=proxy-swap; fi
