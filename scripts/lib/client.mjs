@@ -2,9 +2,8 @@
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 
-const cookies = new Map();
-
-function keep(response) {
+/** Garde les cookies reçus dans le pot de ce client (une session par client). */
+function keep(cookies, response) {
   for (const line of response.headers.getSetCookie()) {
     const [pair] = line.split(';');
     const i = pair.indexOf('=');
@@ -21,6 +20,7 @@ export class ApiError extends Error {
 }
 
 export function createClient(base) {
+  const cookies = new Map();
   async function call(method, path, { json, form } = {}) {
     const headers = { Accept: 'application/json' };
     if (cookies.size) headers.Cookie = [...cookies].map(([k, v]) => `${k}=${v}`).join('; ');
@@ -33,7 +33,7 @@ export function createClient(base) {
       body = form;
     }
     const response = await fetch(base + path, { method, headers, body, redirect: 'manual' });
-    keep(response);
+    keep(cookies, response);
     const text = await response.text();
     let data = text;
     try {
