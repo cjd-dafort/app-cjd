@@ -80,6 +80,15 @@ peut envoyer qu'un numéro de version, validé par `deploy.sh`.
 Dans GitHub, *Settings → Environments → production → Secrets* : `DEPLOY_HOST`, `DEPLOY_SSH_KEY` (contenu de
 `cjd-deploy`), `DEPLOY_KNOWN_HOSTS` (contenu de `known_hosts`). Effacer ensuite `cjd-deploy` du poste.
 
+### Protections GitHub (une fois)
+
+- *Settings → Rules → Rulesets* : règle sur les étiquettes `v*` — création, mise à jour et suppression réservées aux
+  mainteneurs (contournement : personne). Une étiquette ne peut donc être ni posée par n'importe quel contributeur,
+  ni déplacée vers un autre commit.
+- *Settings → Environments → production* : *Deployment branches and tags* limité aux étiquettes `v*` ; *Required
+  reviewers* : un second membre du bureau ou mainteneur (`[À CONFIRMER]`), qui approuve chaque mise en production.
+- Le workflow refuse de lui-même une étiquette qui ne désigne pas un commit de `main`.
+
 **Révoquer** (fuite supposée, départ d'un mainteneur) : supprimer la ligne de `authorized_keys`, supprimer le secret
 `DEPLOY_SSH_KEY`, générer une nouvelle clé.
 
@@ -88,4 +97,6 @@ Dans GitHub, *Settings → Environments → production → Secrets* : `DEPLOY_HO
 - `DEPLOY FAILED … à l'étape migration` : la version en ligne n'a pas changé. Corriger la migration, publier `X.Y.Z+1`.
 - `DEPLOY FAILED … à l'étape démarrage` : la version précédente a été remise. Lire les journaux de la version en
   échec : `journalctl CONTAINER_TAG=cjd-api --since "30 min ago"`.
+- Workflow interrompu après la publication d'une partie des images : ce numéro ne peut plus être republié (une
+  version publiée n'est jamais remplacée) ; publier le numéro suivant.
 - `… à l'étape verrou` : un déploiement est déjà en cours ; attendre sa fin.

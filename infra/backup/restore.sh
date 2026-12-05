@@ -39,6 +39,10 @@ else
   rclone copy "$BACKUP_REMOTE/$wanted" "$src" || { log "Rapatriement impossible."; exit 2; }
 fi
 [[ -n "$wanted" && -f "$src/manifest.json" ]] || { echo "Aucune sauvegarde réussie trouvée (${wanted:-aucune})." >&2; exit 2; }
+# Un dossier mal nommé ou daté dans le futur n'est pas une sauvegarde de ce serveur (dépôt suspect à la destination).
+if ! is_date "$wanted" || [[ "$wanted" > "$(date +%Y-%m-%d)" ]]; then
+  echo "Dossier de sauvegarde refusé : « $wanted » n'est pas une date passée." >&2; exit 2
+fi
 log "Sauvegarde du $wanted (version $(jq -r '.appVersion // "?"' "$src/manifest.json"))."
 
 # 2. Intégrité : chaque fichier doit avoir l'empreinte du manifeste.

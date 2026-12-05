@@ -16,6 +16,7 @@ poll() {
     code="$(curl -sk -o "$work/body" -D "$work/headers" -w '%{http_code}' --max-time 2 https://localhost/fr || echo 000)"
     if [[ "$code" != "200" ]]; then
       verdict=maintenance-ko
+      if [[ "$code" == "000" ]]; then verdict=proxy-swap; fi
       if [[ "$code" == "503" ]] && grep -qi '^retry-after: 30' "$work/headers" && grep -q 'lang="ar"' "$work/body"; then
         verdict=maintenance-ok
       fi
@@ -37,12 +38,15 @@ sleep 2; kill "$poller"; wait "$poller" 2>/dev/null || true
 # Coupure cumulée : somme des intervalles qui commencent par une réponse autre que 200.
 downtime="$(awk 'NR > 1 && previous != "200" { total += $1 - t } { t = $1; previous = $2 } END { printf "%.1f", total }' "$work/samples")"
 bad="$(grep -c 'maintenance-ko' "$work/samples" || true)"
+swap="$(awk '$3 == "proxy-swap"' "$work/samples" | wc -l)"
 echo "Déploiement en ${duration} s ; coupure cumulée ${downtime} s ; réponses hors 200 sans page de maintenance : $bad"
 
 failures=0
 if ((duration >= 600)); then echo "✗ déploiement de 10 min ou plus"; failures=$((failures + 1)); fi
 if awk -v d="$downtime" 'BEGIN { exit !(d >= 30) }'; then echo "✗ coupure de 30 s ou plus"; failures=$((failures + 1)); fi
 if ((bad > 0)); then echo "✗ réponses sans page de maintenance pendant la coupure"; failures=$((failures + 1)); fi
+# Remplacement du conteneur proxy : connexion refusée quelques secondes (écart documenté, research R-03).
+if ((swap > 20)); then echo "✗ remplacement du proxy de plus de 10 s"; failures=$((failures + 1)); fi
 if ! grep -q "^VERSION=$VERSION_B$" "$CJD_ENV_FILE"; then echo "✗ VERSION non mise à jour"; failures=$((failures + 1)); fi
 ((failures == 0)) && echo "✓ Mise en production dans les objectifs (SC-001)."
 exit $((failures > 0))

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # FR-003 (spec 012) : en production, toute image est figée.
-# - infra/compose.yml (images exécutées) : étiquette au moins « majeure.mineure » (p. ex. postgres:18.1)
+# - infra/compose.yml et compose.test.yml (images exécutées) : étiquette au moins « majeure.mineure » (p. ex. postgres:18.1)
 #   ou variable ${…} figée dans .env ; jamais « latest » ni sans étiquette.
 # - Dockerfile (images de base) : jamais « latest » ni sans étiquette ; une majeure seule est admise, car
 #   chaque construction produit une image immuable publiée sous X.Y.Z.
@@ -26,11 +26,13 @@ check() { # $1 = fichier, $2 = référence d'image, $3 = « strict » pour exige
   fi
 }
 
-while read -r ref; do
-  check infra/compose.yml "$ref" strict
-done < <(sed -nE 's/^[[:space:]]*image:[[:space:]]*//p' "$root/infra/compose.yml" \
-  | sed -E 's/[[:space:]]+#.*$//; s/[[:space:]]+$//; s/^"(.*)"$/\1/' \
-  | sed -E 's/\$\{([A-Z_]+)[^}]*\}/${\1}/g')   # ${VAR:?message} → ${VAR}
+for compose_file in infra/compose.yml infra/compose.test.yml; do
+  while read -r ref; do
+    check "$compose_file" "$ref" strict
+  done < <(sed -nE 's/^[[:space:]]*image:[[:space:]]*//p' "$root/$compose_file" \
+    | sed -E 's/[[:space:]]+#.*$//; s/[[:space:]]+$//; s/^"(.*)"$/\1/' \
+    | sed -E 's/\$\{([A-Z_]+)[^}]*\}/${\1}/g')   # ${VAR:?message} → ${VAR}
+done
 
 for dockerfile in "$root/api/Dockerfile" "$root/web/Dockerfile" "$root/infra/backup/Dockerfile"; do
   [[ -f "$dockerfile" ]] || continue

@@ -75,7 +75,11 @@ VERSION="$version" compose run --rm --no-deps api migrate || fail migration "$cu
 
 log "Bascule vers $version."
 set_version "$version"
-if compose up -d --wait --wait-timeout "$wait_timeout"; then
+# Deux temps : d'abord tout sauf le proxy (pendant ce temps, l'ancien proxy sert la page de maintenance en 503), puis
+# le proxy, dont le remplacement ne coupe que quelques secondes (FR-010, FR-026 ; R-03).
+mapfile -t app_services < <(compose config --services | grep -vx proxy || true)
+if compose up -d --wait --wait-timeout "$wait_timeout" "${app_services[@]}" \
+  && compose up -d --wait --wait-timeout "$wait_timeout" proxy; then
   log "Version $version en service et saine."
   echo "DEPLOY OK $version en $((SECONDS - started)) s"
   exit 0

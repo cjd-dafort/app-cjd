@@ -64,8 +64,12 @@ docker compose up -d --wait
 
 Puis ajouter une ligne dans `docs/runbooks/journal-restaurations.md`.
 
-## 4. Exercice trimestriel
+## 4. Exercice trimestriel (FR-015)
 
-Le workflow **Restore test** (GitHub Actions) refait automatiquement cet aller-retour chaque trimestre sur une pile de
-test. Une fois par an au moins, refaire l'exercice **à la main** sur une machine jetable avec la vraie clé privée et la
-vraie destination, chronomètre en main, et le consigner au journal.
+Chaque trimestre :
+
+1. le workflow **Restore test** (GitHub Actions) refait automatiquement l'aller-retour sur une pile de test ;
+2. un membre du bureau refait l'exercice **à la main** sur une machine jetable, avec la vraie clé privée et la vraie
+   destination, chronomètre en main (cette procédure, §1 à §3), puis le consigne dans `journal-restaurations.md`.
+
+Un exercice manqué se rattrape le mois suivant ; deux trimestres sans exercice consigné = alerte au bureau.

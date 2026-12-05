@@ -59,5 +59,13 @@ set -e
 mv /run/age.key /run/age.key.bak
 set +e; /opt/backup/restore.sh latest --from-local --force > /tmp/r.log 2>&1; code=$?; set -e
 [[ $code -eq 1 ]] && ok "clé absente : refus (code 1)" || ko "clé absente"
+mv /run/age.key.bak /run/age.key
+
+# Planification réelle : crond (BusyBox) doit lancer la sauvegarde avec tout son environnement.
+rm -rf "/backups/$day" "/remote/$day"
+BACKUP_CRON="* * * * *" /opt/backup/entrypoint.sh cron > /tmp/cron.log 2>&1 &
+for _ in $(seq 1 90); do [[ -f "/backups/$day/manifest.json" ]] && break; sleep 1; done
+[[ -f "/backups/$day/manifest.json" && -f "/remote/$day/manifest.json" ]] && ok "sauvegarde lancée par crond" \
+  || { cat /tmp/cron.log; ko "crond n'a pas lancé la sauvegarde"; }
 SCENARIO
 echo "Aller-retour sauvegarde / restauration conforme."

@@ -124,6 +124,7 @@ services:
       - mail_data:/data/mail:ro
       - kuma_data:/data/kuma:ro
       - ./backups:/backups
+    tmpfs: [/run]   # l'environnement figé pour crond (secrets) reste en mémoire, hors de la couche du conteneur
     depends_on:
       db: { condition: service_healthy }
     logging: *logging

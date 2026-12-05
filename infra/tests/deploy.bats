@@ -46,7 +46,7 @@ EOF
   grep -q '^VERSION=1.1.0 .*run --rm --no-deps api migrate' "$FAKE_LOG"
   # la migration précède la bascule
   migrate_line="$(grep -n 'api migrate' "$FAKE_LOG" | cut -d: -f1)"
-  up_line="$(grep -n 'up -d --wait --wait-timeout' "$FAKE_LOG" | cut -d: -f1)"
+  up_line="$(grep -n 'up -d --wait --wait-timeout' "$FAKE_LOG" | head -1 | cut -d: -f1)"
   [ "$migrate_line" -lt "$up_line" ]
   diff <(printf 'DOMAINE=localhost\nVERSION=1.1.0\nDB_PASSWORD=secret\n') "$work/env"
 }
@@ -87,6 +87,12 @@ fake_curl() {
   [ "${lines[-1]}" = "DEPLOY FAILED 1.1.0 à l'étape démarrage, version en service : 1.0.0" ]
   grep -q '^VERSION=1.0.0$' "$work/env"
   [ "$(grep -c 'up -d --wait --wait-timeout' "$FAKE_LOG")" -eq 2 ]
+}
+
+@test "bascule en deux temps : le proxy est recréé en dernier" {
+  run "$repo/infra/deploy.sh" 1.1.0
+  [ "$status" -eq 0 ]
+  [ "$(grep 'up -d --wait --wait-timeout' "$FAKE_LOG" | tail -1 | awk '{ print $NF }')" = "proxy" ]
 }
 
 @test "déploiement déjà en cours : code 2, rien touché" {

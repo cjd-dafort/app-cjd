@@ -39,8 +39,10 @@ pg_dump -Fc | encrypt "$dir/db.dump.age" || fail "pg_dump"
 archive() { # $1 = nom, $2 = dossier
   log "Volume $1."
   [[ -d "$2" ]] || fail "dossier $2 absent"
-  tar -C "$2" -cf - --warning=no-file-changed --warning=no-file-removed . | zstd -q -T0 | encrypt "$dir/$1.tar.zst.age" \
-    || fail "archive $1"
+  # GNU tar sort en 1 quand un fichier change ou disparaît pendant la lecture (envoi de média en cours) : accepté ;
+  # 2 et plus = vraie erreur.
+  { tar -C "$2" -cf - --warning=no-file-changed --warning=no-file-removed .; (($? <= 1)); } \
+    | zstd -q -T0 | encrypt "$dir/$1.tar.zst.age" || fail "archive $1"
 }
 archive media "$DATA_MEDIA"
 archive mail "$DATA_MAIL"

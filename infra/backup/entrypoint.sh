@@ -14,9 +14,11 @@ case "${1:-cron}" in
     # crond ne transmet pas l'environnement aux tâches : on le fige dans un fichier lisible par root seul.
     umask 077
     export -p > /run/backup.env
-    echo "${BACKUP_CRON:-0 3 * * *} . /run/backup.env && $here/backup.sh > /proc/1/fd/1 2>&1" > "$crontab"
+    # crond lance chaque ligne avec /bin/sh (BusyBox) : le fichier, écrit par bash (« declare -x »), est relu par bash.
+    job() { echo "/bin/bash -c '. /run/backup.env && exec $here/$1' > /proc/1/fd/1 2>&1"; }
+    echo "${BACKUP_CRON:-0 3 * * *} $(job backup.sh)" > "$crontab"
     if [[ -n "${EXTERNAL_HEARTBEAT_URL:-}" ]]; then
-      echo "* * * * * . /run/backup.env && $here/heartbeat.sh > /proc/1/fd/1 2>&1" >> "$crontab"
+      echo "* * * * * $(job heartbeat.sh)" >> "$crontab"
     fi
     crontab "$crontab" && rm -f "$crontab"
     echo "Sauvegarde planifiée : « ${BACKUP_CRON:-0 3 * * *} » ($TZ)."
