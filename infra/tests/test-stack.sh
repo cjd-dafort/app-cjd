@@ -6,6 +6,7 @@
 #   infra/tests/test-stack.sh build    construit les images sous la version $VERSION_A (défaut 0.0.1)
 #   infra/tests/test-stack.sh up       démarre la pile (version A) et attend qu'elle soit saine
 #   infra/tests/test-stack.sh down     arrête la pile et supprime ses volumes
+#   infra/tests/test-stack.sh compose … toute commande docker compose sur cette pile
 #
 # Les autres scripts de test sourcent ce fichier pour obtenir les mêmes variables (CJD_ENV_FILE, COMPOSE_FILE…).
 set -euo pipefail
@@ -18,6 +19,14 @@ export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-cjdtest}"
 export VERSION_A="${VERSION_A:-0.0.1}" VERSION_B="${VERSION_B:-0.0.2}"
 
 stack() { docker compose --project-directory "$infra" --env-file "$CJD_ENV_FILE" "$@"; }
+
+# Clé age de TEST (jamais celle de production) : privée dans $CJD_DEPLOY_DIR/age.key, pour la restauration d'essai.
+age_recipient() {
+  if [[ ! -f "$CJD_DEPLOY_DIR/age.key" ]]; then
+    docker run --rm --entrypoint age-keygen "ghcr.io/local/cjd-backup:$VERSION_A" > "$CJD_DEPLOY_DIR/age.key" 2>/dev/null
+  fi
+  sed -n 's/^# public key: //p' "$CJD_DEPLOY_DIR/age.key"
+}
 
 write_env() {
   mkdir -p "$CJD_DEPLOY_DIR" "$CJD_DEPLOY_DIR/backups-remote"
@@ -38,6 +47,9 @@ SMTP_HOST=mail
 SMTP_PORT=1025
 SMTP_AUTH=false
 SMTP_STARTTLS=false
+KUMA_VERSION=2.0
+BACKUP_REMOTE=/backups-remote
+BACKUP_AGE_RECIPIENT=$(age_recipient)
 EOF
   if [[ -n "${TEST_STACK_EXTRA_ENV:-}" ]]; then printf '%s\n' "$TEST_STACK_EXTRA_ENV" >> "$CJD_ENV_FILE"; fi
 }
@@ -45,7 +57,7 @@ EOF
 # Retague les images construites de A vers une autre version (déploiement de B sans reconstruction).
 tag_version() {
   local image
-  for image in cjd-api cjd-site cjd-proxy; do
+  for image in cjd-api cjd-site cjd-proxy cjd-backup; do
     docker tag "ghcr.io/local/$image:$VERSION_A" "ghcr.io/local/$image:$1"
   done
 }
@@ -53,9 +65,14 @@ tag_version() {
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   case "${1:-}" in
     env) write_env; echo "$CJD_ENV_FILE" ;;
-    build) [[ -f "$CJD_ENV_FILE" ]] || write_env; VERSION="$VERSION_A" stack build ;;
+    build)
+      mkdir -p "$CJD_DEPLOY_DIR"
+      docker build -q -t "ghcr.io/local/cjd-backup:$VERSION_A" "$infra/backup" >/dev/null
+      [[ -f "$CJD_ENV_FILE" ]] || write_env
+      VERSION="$VERSION_A" stack build ;;
     up) [[ -f "$CJD_ENV_FILE" ]] || write_env; stack up -d --wait --wait-timeout 300 ;;
     down) stack down -v --remove-orphans ;;
-    *) echo "Usage : test-stack.sh env|build|up|down" >&2; exit 1 ;;
+    compose) shift; stack "$@" ;;
+    *) echo "Usage : test-stack.sh env|build|up|down|compose <arguments de docker compose>" >&2; exit 1 ;;
   esac
 fi

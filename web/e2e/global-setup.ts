@@ -31,6 +31,8 @@ const SERVICES = [
 export default async function globalSetup(): Promise<void> {
   // SPEC 012 : la page de maintenance est un fichier généré ; le job e2e de la CI ne lance pas « npm run build ».
   execFileSync(process.execPath, ['scripts/build-maintenance.mjs'], { cwd: join(__dirname, '..') });
+  // SPEC 012 : contre la pile de production de test, pas de serveurs de développement à contrôler.
+  if (process.env['E2E_STACK'] === 'production') return;
 
   const missing: string[] = [];
   for (const service of SERVICES) {

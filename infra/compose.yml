@@ -96,4 +96,62 @@ services:
     logging: *logging
     restart: unless-stopped
 
-volumes: { pgdata: {}, media: {}, mail_data: {}, caddy_data: {} }
+  # Sauvegarde nocturne chiffrée et signal de vie externe (SPEC 012, R-09, FR-011 à FR-014, FR-019).
+  # Lecture seule sur les volumes : une sauvegarde ne peut rien abîmer.
+  backup:
+    image: ghcr.io/${GHCR_COMPTE:?définir GHCR_COMPTE}/cjd-backup:${VERSION:?définir VERSION}
+    environment: &backup_env
+      TZ: ${TZ:-Africa/Nouakchott}
+      APP_VERSION: ${VERSION:?définir VERSION}
+      DOMAINE: ${DOMAINE:?définir DOMAINE}
+      DB_PASSWORD: ${DB_PASSWORD:?définir DB_PASSWORD}
+      BACKUP_CRON: ${BACKUP_CRON:-0 3 * * *}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:?définir BACKUP_AGE_RECIPIENT (clé publique age)}
+      BACKUP_REMOTE: ${BACKUP_REMOTE:?définir BACKUP_REMOTE (remote rclone)}
+      BACKUP_PUSH_URL: ${BACKUP_PUSH_URL:-}
+      EXTERNAL_HEARTBEAT_URL: ${EXTERNAL_HEARTBEAT_URL:-}
+      # Description du remote « offsite » (voir .env.example) ; seules les variables utiles à la destination sont remplies.
+      RCLONE_CONFIG_OFFSITE_TYPE: ${RCLONE_CONFIG_OFFSITE_TYPE:-}
+      RCLONE_CONFIG_OFFSITE_SCOPE: ${RCLONE_CONFIG_OFFSITE_SCOPE:-}
+      RCLONE_CONFIG_OFFSITE_TOKEN: ${RCLONE_CONFIG_OFFSITE_TOKEN:-}
+      RCLONE_CONFIG_OFFSITE_PROVIDER: ${RCLONE_CONFIG_OFFSITE_PROVIDER:-}
+      RCLONE_CONFIG_OFFSITE_ENDPOINT: ${RCLONE_CONFIG_OFFSITE_ENDPOINT:-}
+      RCLONE_CONFIG_OFFSITE_REGION: ${RCLONE_CONFIG_OFFSITE_REGION:-}
+      RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID: ${RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID:-}
+      RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY: ${RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY:-}
+    volumes:
+      - media:/data/media:ro
+      - mail_data:/data/mail:ro
+      - kuma_data:/data/kuma:ro
+      - ./backups:/backups
+    depends_on:
+      db: { condition: service_healthy }
+    logging: *logging
+    restart: unless-stopped
+
+  # Restauration (R-11) : jamais démarrée par « up » ; seulement par
+  #   docker compose run --rm -v /chemin/age.key:/run/age.key:ro restore <AAAA-MM-JJ|latest> [--force] [--from-local]
+  restore:
+    image: ghcr.io/${GHCR_COMPTE:?définir GHCR_COMPTE}/cjd-backup:${VERSION:?définir VERSION}
+    profiles: [restore]
+    entrypoint: ["/opt/backup/entrypoint.sh", "restore"]
+    environment: *backup_env
+    volumes:
+      - media:/data/media
+      - mail_data:/data/mail
+      - kuma_data:/data/kuma
+      - ./backups:/backups
+    depends_on:
+      db: { condition: service_healthy }
+    logging: *logging
+
+  # Supervision (FR-018 à FR-021) : Uptime Kuma, joignable par tunnel SSH seulement (lié à 127.0.0.1, jamais routé
+  # par Caddy). Ses réglages (moniteurs, canaux d'alerte) sont dans kuma_data, sauvegardé chaque nuit.
+  monitor:
+    image: louislam/uptime-kuma:${KUMA_VERSION:?définir KUMA_VERSION}
+    ports: ["127.0.0.1:3001:3001"]
+    volumes: [kuma_data:/app/data]
+    logging: *logging
+    restart: unless-stopped
+
+volumes: { pgdata: {}, media: {}, mail_data: {}, caddy_data: {}, kuma_data: {} }
