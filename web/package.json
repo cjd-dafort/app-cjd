@@ -4,7 +4,8 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build ui && ng build site && ng build admin",
+    "build": "ng build ui && ng build site && ng build admin && npm run build:maintenance",
+    "build:maintenance": "node scripts/build-maintenance.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test site --watch=false && ng test admin --watch=false && ng test ui --watch=false",
     "serve:ssr:site": "node dist/site/server/server.mjs",
@@ -13,7 +14,7 @@
     "format": "prettier --write \"projects/**/*.{ts,html,css,json}\"",
     "serve:ssr": "node dist/site/server/server.mjs",
     "e2e": "playwright test",
-    "lighthouse": "lhci autorun --config=lighthouserc.mobile.json && lhci autorun --config=lighthouserc.desktop.json"
+    "lighthouse": "lhci autorun --config=lighthouserc.mobile.json && lhci autorun --config=lighthouserc.desktop.json && lhci autorun --config=lighthouserc.maintenance.mobile.json && lhci autorun --config=lighthouserc.maintenance.desktop.json"
   },
   "private": true,
   "packageManager": "npm@10.9.7",

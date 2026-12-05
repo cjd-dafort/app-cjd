@@ -1,0 +1,95 @@
+# Mise en production (SPEC 012, US1 ; FR-007, FR-008 ; R-01, R-02).
+# Une étiquette vX.Y.Z → tous les tests (ci.yml) → 4 images publiées au seul tag X.Y.Z, jamais réécrites
+# → déploiement sur le serveur par une clé SSH qui ne peut lancer que infra/deploy.sh.
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+# Une seule mise en production à la fois ; une étiquette poussée pendant un déploiement attend son tour.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      # Le filtre d'étiquette de GitHub est un motif glob : on revérifie le format exact (v1.2.3 seulement).
+      - id: check
+        env: { TAG: '${{ github.ref_name }}' }
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Étiquette « $TAG » invalide : attendu vX.Y.Z"; exit 1
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+  ci:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  images:
+    needs: [version, ci]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      # GHCR n'accepte que des noms en minuscules (compte « CamaraB » → « camarab ») ; GHCR_COMPTE suit la même règle.
+      - name: Registre
+        env: { OWNER: '${{ github.repository_owner }}' }
+        run: echo "REGISTRY=ghcr.io/${OWNER,,}" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # FR-008 : une version publiée n'est jamais remplacée.
+      - name: Refuser une version déjà publiée
+        run: |
+          for image in cjd-api cjd-site cjd-proxy cjd-backup; do
+            if docker buildx imagetools inspect "$REGISTRY/$image:$VERSION" >/dev/null 2>&1; then
+              echo "::error::$image:$VERSION existe déjà : une version publiée n'est jamais réécrite"; exit 1
+            fi
+          done
+      - name: cjd-api
+        uses: docker/build-push-action@v6
+        with: { context: api, push: true, tags: "${{ env.REGISTRY }}/cjd-api:${{ env.VERSION }}" }
+      - name: cjd-site
+        uses: docker/build-push-action@v6
+        with: { context: web, target: site, push: true, tags: "${{ env.REGISTRY }}/cjd-site:${{ env.VERSION }}" }
+      - name: cjd-proxy
+        uses: docker/build-push-action@v6
+        with: { context: web, target: proxy, push: true, tags: "${{ env.REGISTRY }}/cjd-proxy:${{ env.VERSION }}" }
+      - name: cjd-backup
+        uses: docker/build-push-action@v6
+        with: { context: infra/backup, push: true, tags: "${{ env.REGISTRY }}/cjd-backup:${{ env.VERSION }}" }
+
+  deploy:
+    needs: [version, images]
+    runs-on: ubuntu-latest
+    # Environnement GitHub « production » : porte les secrets de déploiement (et, si souhaité, une approbation).
+    environment: production
+    steps:
+      - name: Déployer sur le serveur
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # La clé est restreinte côté serveur : command="/opt/cjd/infra/deploy.sh --from-ssh" ; seule la version passe.
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "cjd@$DEPLOY_HOST" "$VERSION"

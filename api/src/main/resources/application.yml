@@ -13,6 +13,7 @@ spring:
       hibernate.jdbc.time_zone: UTC
   flyway:
     locations: classpath:db/migration
+    group: true               # SPEC 012 (FR-009) : toutes les migrations en attente dans une seule transaction
   jackson:
     time-zone: Africa/Nouakchott
   servlet:

@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_call:   # SPEC 012 : réutilisée par release.yml avant toute publication d'image
 
 # Droits minimaux du jeton : la CI ne fait que lire le dépôt.
 permissions:

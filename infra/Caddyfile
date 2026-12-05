@@ -80,6 +80,18 @@
 	handle {
 		reverse_proxy site:4000
 	}
+	# SPEC 012 (FR-026) : pendant une bascule de version, le site ou l'API ne répond pas (erreur produite par Caddy,
+	# pas par l'application) → page de maintenance bilingue statique, en 503, à ne pas mettre en cache.
+	# Une réponse 503 renvoyée par le site lui-même (mode maintenance de la SPEC 008) passe telle quelle.
+	handle_errors 502 503 504 {
+		root * /srv/maintenance
+		rewrite * /index.html
+		header Retry-After "30"
+		header Cache-Control "no-store"
+		file_server {
+			status 503
+		}
+	}
 }
 
 www.{$DOMAINE} {
