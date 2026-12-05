@@ -25,15 +25,11 @@
                 "input": "projects/site/public"
               }
             ],
-            "styles": [
-              "projects/site/src/styles.css"
-            ],
+            "styles": ["projects/site/src/styles.css"],
             "server": "projects/site/src/main.server.ts",
             "outputMode": "server",
             "security": {
-              "allowedHosts": [
-                "localhost"
-              ]
+              "allowedHosts": ["localhost"]
             },
             "ssr": {
               "entry": "projects/site/src/server.ts"
@@ -110,9 +106,7 @@
                 "input": "projects/admin/public"
               }
             ],
-            "styles": [
-              "projects/admin/src/styles.css"
-            ],
+            "styles": ["projects/admin/src/styles.css"],
             "baseHref": "/admin/"
           },
           "configurations": {
