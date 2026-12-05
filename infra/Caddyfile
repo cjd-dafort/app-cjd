@@ -8,12 +8,14 @@
 	}
 }
 
-# script-src : en plus de 'self', l'empreinte du seul script en ligne du site, le « contrat » d'événements qu'Angular
-# ajoute toujours au HTML rendu par le serveur (contenu fixe pour une version d'Angular). Après une mise à jour
-# d'Angular, infra/tests/http-surface.sh signale une empreinte à remplacer (SPEC 012).
+# script-src : en plus de 'self', les empreintes des deux seuls scripts en ligne du site, au contenu fixe pour une
+# version d'Angular : le « contrat » d'événements ajouté au HTML rendu par le serveur, et le script qui applique la
+# feuille de style complète une fois le CSS critique affiché (inlineCritical : sans lui, la feuille bloque
+# l'affichage et dégrade le LCP). Après une mise à jour d'Angular, infra/tests/http-surface.sh signale une empreinte
+# à remplacer (SPEC 012).
 # {args[0]} : le matcher auquel la CSP s'applique.
 (csp) {
-	header {args[0]} Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-VM2mZqyEQZoLzoTrp5EigFvzQ0+f1wSeBuoOn95WHCg='; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+	header {args[0]} Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-VM2mZqyEQZoLzoTrp5EigFvzQ0+f1wSeBuoOn95WHCg=' 'sha256-LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM='; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 }
 
 (securite) {
