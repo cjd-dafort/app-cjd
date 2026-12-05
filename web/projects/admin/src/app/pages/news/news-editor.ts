@@ -349,8 +349,15 @@ export class NewsEditor {
       this.error.set(conflict ? conflictMessage(conflict, 'cette actualité') : messageError(e));
       const current = this.news();
       if (current && !conflict) {
-        // Une étape a pu réussir (enregistrement) avant l'échec (publication) : on relit l'état réel.
+        // Une étape a pu réussir (enregistrement) avant l'échec (publication) : on relit l'état réel, en gardant le
+        // statut et la date choisis pour que l'erreur reste sous le champ à corriger (date passée, p. ex.).
+        const mode = this.mode();
+        const scheduledFor = this.form.controls.scheduledFor.value;
         this.apply(await this.service.read(current.id).catch(() => current));
+        if (Object.keys(this.fieldErrors()).length > 0) {
+          this.mode.set(mode);
+          this.form.controls.scheduledFor.setValue(scheduledFor);
+        }
       }
     } finally {
       this.busy.set(false);

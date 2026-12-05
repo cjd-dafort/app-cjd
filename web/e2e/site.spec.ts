@@ -215,7 +215,15 @@ test('« Écrire sur WhatsApp » prérempli dans la langue de la page (US5)', as
   try {
     for (const lang of ['fr', 'ar'] as const) {
       const link = page.locator('#contact-whatsapp');
-      await reloadUntil(page, `/${lang}`, async () => (await link.count()) === 1, 'lien WhatsApp');
+      // Le site garde les paramètres en cache quelques instants : on attend le lien portant le nouveau numéro.
+      await reloadUntil(
+        page,
+        `/${lang}`,
+        async () =>
+          (await link.count()) === 1 &&
+          ((await link.getAttribute('href')) ?? '').includes('wa.me/22222334455'),
+        'lien WhatsApp',
+      );
       const href = (await link.getAttribute('href'))!;
       expect(href).toContain('https://wa.me/22222334455?text=');
       const message = decodeURIComponent(href.split('?text=')[1]);
