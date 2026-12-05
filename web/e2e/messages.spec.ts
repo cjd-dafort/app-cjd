@@ -72,6 +72,8 @@ test('un visiteur écrit sur /ar, les erreurs sont sous les champs, la copie arr
   await verifyAccessibility(page, 'formulaire de contact /ar');
 
   // Champs vides : une erreur sous chaque champ, le focus sur le premier, rien n'est envoyé.
+  // Page hydratée d'abord : avant, l'envoi part sans JavaScript (repli prévu, testé à part) et recharge la page.
+  await page.waitForLoadState('networkidle');
   await form.locator('button[type="submit"]').click();
   await expect(page.locator('#cf-name-error')).toBeVisible();
   await expect(page.locator('#cf-contact-error')).toBeVisible();
