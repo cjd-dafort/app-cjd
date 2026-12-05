@@ -20,6 +20,7 @@ check() { # $1 = fichier, $2 = référence d'image, $3 = « strict » pour exige
   if [[ "$tag" == "latest" || -z "$tag" ]]; then
     echo "✗ $file : étiquette flottante : $ref"; errors=$((errors + 1)); return
   fi
+  # shellcheck disable=SC2016 # on cherche le texte littéral « ${ » d'une variable Compose
   if [[ -n "$strict" && "$tag" != *'${'* && "$tag" != *.* ]]; then
     echo "✗ $file : version majeure seule, à figer en majeure.mineure : $ref"; errors=$((errors + 1))
   fi
@@ -27,7 +28,9 @@ check() { # $1 = fichier, $2 = référence d'image, $3 = « strict » pour exige
 
 while read -r ref; do
   check infra/compose.yml "$ref" strict
-done < <(sed -nE 's/^[[:space:]]*image:[[:space:]]*"?([^"#[:space:]]+)"?.*/\1/p' "$root/infra/compose.yml")
+done < <(sed -nE 's/^[[:space:]]*image:[[:space:]]*//p' "$root/infra/compose.yml" \
+  | sed -E 's/[[:space:]]+#.*$//; s/[[:space:]]+$//; s/^"(.*)"$/\1/' \
+  | sed -E 's/\$\{([A-Z_]+)[^}]*\}/${\1}/g')   # ${VAR:?message} → ${VAR}
 
 for dockerfile in "$root/api/Dockerfile" "$root/web/Dockerfile" "$root/infra/backup/Dockerfile"; do
   [[ -f "$dockerfile" ]] || continue

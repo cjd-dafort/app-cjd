@@ -16,6 +16,7 @@ ENV PORT=4000
 EXPOSE 4000
 CMD ["node", "dist/site/server/server.mjs"]
 
-# Proxy : Caddy + fichiers statiques du backoffice
-FROM caddy:2 AS proxy
+# Proxy : Caddy + fichiers statiques du backoffice + page de maintenance (SPEC 012, FR-026)
+FROM caddy:2.10 AS proxy
 COPY --from=build /src/dist/admin/browser /srv/admin
+COPY --from=build /src/dist/maintenance /srv/maintenance

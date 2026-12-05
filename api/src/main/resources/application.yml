@@ -100,3 +100,14 @@ cjd:
     quality-original: 95
     delay-cleanup: 30d      # un média sans usage est supprimé après ce délai (FR-016)
     uploads-by-minute: 20     # par utilisateur
+
+---
+# SPEC 012 (R-14) : en production, journaux JSON structurés sur la sortie standard (journald côté hôte, 30 jours).
+spring:
+  config:
+    activate:
+      on-profile: prod
+logging:
+  structured:
+    format:
+      console: ecs

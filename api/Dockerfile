@@ -8,7 +8,11 @@ RUN mvn -q -B package -DskipTests
 
 # Exécution
 FROM eclipse-temurin:25-jre
-RUN useradd --system --uid 10001 cjd
+# curl : sonde de santé Compose (SPEC 012, R-05) ; l'image de base n'a ni curl ni wget.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 cjd
 WORKDIR /app
 COPY --from=build /src/target/cjd-api-*.jar app.jar
 USER cjd
