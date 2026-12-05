@@ -63,5 +63,14 @@ else
   fail "aucun fichier à empreinte trouvé dans /admin/"
 fi
 
+# --- Compatibilité avec la CSP (FR-005) : aucun script en ligne exécutable dans les pages servies --------------
+# Un <script> sans src est bloqué par « script-src 'self' » : p. ex. le CSS critique d'Angular, activé par un
+# script en ligne, laisserait la page sans styles. Les blocs de données (JSON, JSON-LD) ne sont pas exécutés.
+for path in /fr /ar /admin/; do
+  inline="$(curl -s "${insecure[@]}" --max-time 15 "https://$host$path" \
+    | grep -oiE '<script[^>]*>' | grep -viE '\bsrc=|type="application/(ld\+)?json"' || true)"
+  if [[ -z "$inline" ]]; then pass "$path sans script en ligne"; else fail "$path : script en ligne bloqué par la CSP : $inline"; fi
+done
+
 if ((failures > 0)); then echo "$failures contrôle(s) en échec."; exit 1; fi
 echo "Surface HTTP conforme."
