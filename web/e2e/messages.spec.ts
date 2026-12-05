@@ -216,7 +216,10 @@ test('sans JavaScript, le formulaire s’envoie quand même, sans aucun cookie',
   await page.locator('#cf-name').fill(name);
   await page.locator('#cf-contact').fill('sans-script@exemple.test');
   await page.locator('#cf-text').fill('Bonjour, ce message est envoyé sans JavaScript.');
-  await page.locator('#contact-form button[type="submit"]').click();
+  // Envoi natif au clavier (bouton ciblé, Entrée) : sans JavaScript, le clic de Playwright au téléphone tombait sur une
+  // section voisine pendant le défilement (décalage horizontal de 36 px relevé en CI, à étudier) et réessayait sans fin.
+  await page.locator('#contact-form button[type="submit"]').focus();
+  await page.keyboard.press('Enter');
 
   await expect(page).toHaveURL(/\/fr\?contact=sent/);
   await expect(page.getByTestId('contact-thanks')).toContainText(

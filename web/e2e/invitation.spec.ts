@@ -53,7 +53,8 @@ test("l'administrateur invite un éditeur qui n'accède pas aux paramètres", as
   await expect(pageAdmin).toHaveTitle(/Utilisateurs/);
   // La base de développement contient déjà d'autres comptes : on compte avant et après, sans chiffre absolu.
   const title = pageAdmin.getByRole('heading', { name: /Utilisateurs/ });
-  await expect(title).toContainText(/\d+ comptes?/);
+  // « 0 comptes » s'affiche le temps du chargement ; l'administrateur connecté compte au moins pour un.
+  await expect(title).toContainText(/[1-9]\d* comptes?/);
   const before = countDeAccounts(await title.innerText());
   await verifyAccessibility(pageAdmin, 'liste des utilisateurs');
 

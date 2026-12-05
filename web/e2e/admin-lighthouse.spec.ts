@@ -131,7 +131,7 @@ test('backoffice : Lighthouse de la caisse en mobile 4G lente et desktop', async
               '--only-categories=performance,accessibility',
               `--extra-headers=${headers}`,
               // Certificat auto-signé du serveur local (voir serve-admin-dist.mjs).
-              '--chrome-flags=--headless=new --no-sandbox --ignore-certificate-errors',
+              '--chrome-flags=--headless=new --no-sandbox --ignore-certificate-errors --allow-insecure-localhost',
               '--output=json',
               `--output-path=${report}`,
               '--quiet',

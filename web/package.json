@@ -13,7 +13,7 @@
     "start:admin": "ng serve admin",
     "format": "prettier --write \"projects/**/*.{ts,html,css,json}\"",
     "serve:ssr": "node dist/site/server/server.mjs",
-    "e2e": "playwright test",
+    "e2e": "playwright test --project=mobile --project=desktop --project=site-mobile --project=site-desktop --project=widths",
     "lighthouse": "lhci autorun --config=lighthouserc.mobile.json && lhci autorun --config=lighthouserc.desktop.json && lhci autorun --config=lighthouserc.maintenance.mobile.json && lhci autorun --config=lighthouserc.maintenance.desktop.json",
     "lighthouse:admin": "playwright test --project=admin-lighthouse",
     "serve:admin-dist": "node e2e/serve-admin-dist.mjs"

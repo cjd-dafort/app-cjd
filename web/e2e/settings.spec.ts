@@ -258,7 +258,10 @@ test('spec 017 : les utilisateurs en tableau sur ordinateur, en liste au télép
       .getByRole('button', { name: /^Gérer / })
       .first()
       .click();
-    await expect(page.getByRole('button', { name: 'Désactiver le compte' }).first()).toBeVisible();
+    // Le premier compte peut avoir été désactivé par un autre parcours (base partagée) : l'une ou l'autre action.
+    await expect(
+      page.getByRole('button', { name: /^(Désactiver|Réactiver) le compte$/ }).first(),
+    ).toBeVisible();
     await verifyAccessibility(page, 'utilisateurs, desktop');
   } else {
     await expect(page.getByRole('table')).toHaveCount(0);

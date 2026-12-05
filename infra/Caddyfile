@@ -8,8 +8,11 @@
 	}
 	# CSP générale partout sauf sur les logos SVG (SPEC 003), qui reçoivent une CSP bien plus stricte dans /media/* :
 	# deux « header » sur le même champ ne s'écrasent pas de façon fiable.
+	# script-src : en plus de 'self', l'empreinte du seul script en ligne du site, le « contrat » d'événements qu'Angular
+	# ajoute toujours au HTML rendu par le serveur (contenu fixe pour une version d'Angular). Après une mise à jour
+	# d'Angular, infra/tests/http-surface.sh signale une empreinte à remplacer (SPEC 012).
 	@pasSvg not path *.svg
-	header @pasSvg Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+	header @pasSvg Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-VM2mZqyEQZoLzoTrp5EigFvzQ0+f1wSeBuoOn95WHCg='; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 }
 
 {$DOMAINE} {

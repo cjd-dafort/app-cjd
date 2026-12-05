@@ -73,8 +73,12 @@ export class NewsEditor {
   private readonly mediaService = inject(MediaService);
   private readonly router = inject(Router);
 
-  /** Lié depuis la route `/news/:id` ; absent pour `/news/new`. */
+  /** Lié depuis la route `/news/:id` ; « new » pour une nouvelle actualité. */
   readonly id = input<string | undefined>(undefined);
+  private readonly newsId = computed(() => {
+    const id = this.id();
+    return id && id !== 'new' ? id : undefined;
+  });
 
   readonly news = signal<NewsAdmin | null>(null);
   readonly loading = signal(false);
@@ -109,7 +113,7 @@ export class NewsEditor {
   private readonly unpublishDialog = viewChild<BoConfirmDialog>('confirmUnpublish');
   private readonly deleteDialog = viewChild<BoConfirmDialog>('confirmDelete');
 
-  protected readonly isNew = computed(() => !this.id());
+  protected readonly isNew = computed(() => !this.newsId());
   protected readonly online = computed(() => {
     const s = this.news()?.status;
     return s === 'PUBLISHED' || s === 'PUBLISHED_MODIFIED';
@@ -129,8 +133,16 @@ export class NewsEditor {
 
   constructor() {
     effect(() => {
-      const id = this.id();
-      untracked(() => (id ? void this.load(id) : this.reset()));
+      const id = this.newsId();
+      untracked(() => {
+        if (!id) {
+          this.reset();
+        } else if (this.news()?.id !== id) {
+          // Après une création, la route passe à /news/:id alors que l'écran montre déjà cette actualité (même
+          // instance, route unique) : la relire écraserait le statut choisi et la suite de l'action en cours.
+          void this.load(id);
+        }
+      });
     });
   }
 
@@ -310,6 +322,7 @@ export class NewsEditor {
     const input = this.input(current?.version ?? null);
     if (!current) {
       const created = await this.service.create(input);
+      this.news.set(created); // avant la navigation : l'effet sur `id` ne relit pas l'actualité (voir le constructeur)
       await this.router.navigate(['/news', created.id], { replaceUrl: true });
       return created;
     }

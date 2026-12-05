@@ -109,13 +109,13 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/news/news-page').then((m) => m.NewsPage),
         children: [
           {
-            path: 'new',
-            title: 'Nouvelle actualité · Backoffice C.J.D.',
-            loadComponent: () => import('./pages/news/news-editor').then((m) => m.NewsEditor),
-          },
-          {
+            // Une seule route pour « new » et un identifiant : à la création, l'adresse passe de /news/new à
+            // /news/:id sans recréer l'éditeur, dont l'action en cours (publier, programmer) va jusqu'au bout.
             path: ':id',
-            title: 'Modifier l’actualité · Backoffice C.J.D.',
+            title: (route) =>
+              route.paramMap.get('id') === 'new'
+                ? 'Nouvelle actualité · Backoffice C.J.D.'
+                : 'Modifier l’actualité · Backoffice C.J.D.',
             loadComponent: () => import('./pages/news/news-editor').then((m) => m.NewsEditor),
           },
         ],

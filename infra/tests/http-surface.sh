@@ -63,14 +63,29 @@ else
   fail "aucun fichier à empreinte trouvé dans /admin/"
 fi
 
-# --- Compatibilité avec la CSP (FR-005) : aucun script en ligne exécutable dans les pages servies --------------
-# Un <script> sans src est bloqué par « script-src 'self' » : p. ex. le CSS critique d'Angular, activé par un
-# script en ligne, laisserait la page sans styles. Les blocs de données (JSON, JSON-LD) ne sont pas exécutés.
+# --- Compatibilité avec la CSP (FR-005) : tout script en ligne exécutable est autorisé par son empreinte ----------
+# Un <script> sans src non listé dans « script-src » est bloqué : p. ex. le CSS critique d'Angular, activé par un script
+# en ligne, laisserait la page sans styles. Les blocs de données (JSON, JSON-LD) ne sont pas exécutés.
+inline_scripts_blocked() { # $1 = page HTML (fichier), $2 = en-tête CSP ; affiche les scripts non autorisés
+  python3 - "$1" "$2" <<'PY'
+import base64, hashlib, re, sys
+html, csp = open(sys.argv[1], encoding="utf-8").read(), sys.argv[2]
+for attrs, body in re.findall(r"<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>", html, re.S | re.I):
+    if re.search(r'type="application/(ld\+)?json"', attrs, re.I):
+        continue
+    digest = "'sha256-" + base64.b64encode(hashlib.sha256(body.encode()).digest()).decode() + "'"
+    if digest not in csp:
+        print(f"<script{attrs}> (empreinte {digest} absente de la CSP)")
+PY
+}
+page="$(mktemp)"
 for path in /fr /ar /admin/; do
-  inline="$(curl -s "${insecure[@]}" --max-time 15 "https://$host$path" \
-    | grep -oiE '<script[^>]*>' | grep -viE '\bsrc=|type="application/(ld\+)?json"' || true)"
-  if [[ -z "$inline" ]]; then pass "$path sans script en ligne"; else fail "$path : script en ligne bloqué par la CSP : $inline"; fi
+  csp="$(curl -s "${insecure[@]}" --max-time 15 -o "$page" -D - "https://$host$path" | tr -d '\r' \
+    | sed -nE 's/^[Cc]ontent-[Ss]ecurity-[Pp]olicy: //p')"
+  blocked="$(inline_scripts_blocked "$page" "$csp")"
+  if [[ -z "$blocked" ]]; then pass "$path : scripts en ligne autorisés par la CSP"; else fail "$path : $blocked"; fi
 done
+rm -f "$page"
 
 if ((failures > 0)); then echo "$failures contrôle(s) en échec."; exit 1; fi
 echo "Surface HTTP conforme."
