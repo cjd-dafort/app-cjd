@@ -23,6 +23,13 @@
 		}
 		reverse_proxy api:8080
 	}
+	# SPEC 013 : justificatifs de la caisse (15 Mo côté API).
+	handle /api/admin/cashbook/receipts {
+		request_body {
+			max_size 17MB
+		}
+		reverse_proxy api:8080
+	}
 	handle /api/admin/media* {
 		request_body {
 			max_size 17MB

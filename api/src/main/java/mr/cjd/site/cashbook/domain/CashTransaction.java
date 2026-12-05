@@ -1,0 +1,304 @@
+package mr.cjd.site.cashbook.domain;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.UUID;
+import org.hibernate.annotations.UuidGenerator;
+
+/**
+ * Opération de caisse (FR-003) : recette, dépense ou transfert, montant entier en MRU. Une recette ou un transfert est
+ * validé dès son enregistrement ; une dépense attend la validation d'un administrateur autre que son auteur (FR-005,
+ * FR-014). Une opération validée est immuable (FR-006) : elle ne se corrige que par contre-passation ; la base le
+ * garantit aussi par un déclencheur ({@code cash_transaction_guard}).
+ */
+@Entity
+@Table(name = "cash_transaction")
+public class CashTransaction {
+
+    @Id
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+    private UUID id;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, updatable = false)
+    private TransactionType type;
+
+    @Column(name = "transaction_date", nullable = false)
+    private LocalDate date;
+
+    @Column(nullable = false)
+    private long amount;
+
+    @Column(name = "account_id", nullable = false)
+    private UUID accountId;
+
+    @Column(name = "target_account_id")
+    private UUID targetAccountId;
+
+    @Column(name = "category_id")
+    private UUID categoryId;
+
+    @Column(nullable = false)
+    private String label;
+
+    private String payee;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private TransactionStatus status;
+
+    @Column(name = "created_by", nullable = false, updatable = false)
+    private UUID createdBy;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_by")
+    private UUID updatedBy;
+
+    @Column(name = "updated_at")
+    private Instant updatedAt;
+
+    @Column(name = "decided_by")
+    private UUID decidedBy;
+
+    @Column(name = "decided_at")
+    private Instant decidedAt;
+
+    @Column(name = "reject_reason")
+    private String rejectReason;
+
+    @Column(name = "cancelled_by")
+    private UUID cancelledBy;
+
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    @Column(name = "cancel_reason")
+    private String cancelReason;
+
+    @Column(name = "reversal_of_id", updatable = false)
+    private UUID reversalOfId;
+
+    @Version
+    private int version;
+
+    protected CashTransaction() {}
+
+    /** Les champs saisis d'une opération, déjà contrôlés par {@link TransactionRules}. */
+    public record Fields(
+            TransactionType type,
+            LocalDate date,
+            long amount,
+            UUID accountId,
+            UUID targetAccountId,
+            UUID categoryId,
+            String label,
+            String payee) {}
+
+    public static CashTransaction record(Fields fields, UUID author, Instant now) {
+        var transaction = new CashTransaction();
+        transaction.type = fields.type();
+        transaction.apply(fields);
+        transaction.status =
+                fields.type() == TransactionType.EXPENSE ? TransactionStatus.PENDING : TransactionStatus.VALIDATED;
+        transaction.createdBy = author;
+        transaction.createdAt = now;
+        return transaction;
+    }
+
+    /** Valide une dépense en attente (FR-005) : administrateur, et jamais l'auteur de la saisie. */
+    public void validate(UUID admin, Instant now) {
+        requirePending();
+        if (admin.equals(createdBy)) {
+            throw CashErrors.forbidden(CashErrors.OTHER_VALIDATOR);
+        }
+        this.status = TransactionStatus.VALIDATED;
+        this.decidedBy = admin;
+        this.decidedAt = now;
+    }
+
+    /** Rejette une dépense en attente, avec un motif obligatoire ; sans effet sur le solde. */
+    public void reject(UUID admin, String reason, Instant now) {
+        requirePending();
+        if (admin.equals(createdBy)) {
+            throw CashErrors.forbidden(CashErrors.OTHER_VALIDATOR);
+        }
+        this.status = TransactionStatus.REJECTED;
+        this.rejectReason = reason;
+        this.decidedBy = admin;
+        this.decidedAt = now;
+    }
+
+    /** Modifie une dépense en attente ou rejetée, par son auteur seulement ; elle repasse « À valider » (US7-3). */
+    public void edit(Fields fields, UUID author, Instant now) {
+        if (status != TransactionStatus.PENDING && status != TransactionStatus.REJECTED) {
+            throw CashErrors.conflict("Une opération validée ou annulée ne se modifie pas : annulez-la plutôt.");
+        }
+        if (!author.equals(createdBy)) {
+            throw CashErrors.forbidden("Seule la personne qui a saisi cette dépense peut la modifier.");
+        }
+        if (fields.type() != type) {
+            throw CashErrors.field("type", "Le type d'une opération ne change pas.");
+        }
+        apply(fields);
+        this.status = TransactionStatus.PENDING;
+        this.rejectReason = null;
+        this.decidedBy = null;
+        this.decidedAt = null;
+        this.updatedBy = author;
+        this.updatedAt = now;
+    }
+
+    /**
+     * Annule une opération validée par contre-passation (FR-006, FR-015) : l'originale passe « Annulée » et reste
+     * visible ; l'opération inverse, liée à elle, est validée d'office et datée du jour de l'annulation.
+     */
+    public CashTransaction cancel(UUID admin, String reason, Instant now, LocalDate today) {
+        if (reversalOfId != null) {
+            throw CashErrors.conflict("Une contre-passation ne s'annule pas : saisissez l'opération correcte.");
+        }
+        if (status != TransactionStatus.VALIDATED) {
+            throw CashErrors.conflict("Seule une opération validée peut être annulée.");
+        }
+        this.status = TransactionStatus.CANCELLED;
+        this.cancelledBy = admin;
+        this.cancelledAt = now;
+        this.cancelReason = reason;
+        var reversal = new CashTransaction();
+        reversal.type = type;
+        reversal.date = today;
+        reversal.amount = amount;
+        reversal.accountId = accountId;
+        reversal.targetAccountId = targetAccountId;
+        reversal.categoryId = categoryId;
+        reversal.label = abbreviate("Annulation : " + label, 140);
+        reversal.payee = payee;
+        reversal.status = TransactionStatus.VALIDATED;
+        reversal.createdBy = admin;
+        reversal.createdAt = now;
+        reversal.reversalOfId = id;
+        return reversal;
+    }
+
+    /** Effet de l'opération sur un compte, en MRU signés (research R-03) ; 0 si elle ne compte pas (encore). */
+    public long effectOn(UUID account) {
+        if (status != TransactionStatus.VALIDATED && status != TransactionStatus.CANCELLED) {
+            return 0;
+        }
+        long effect = 0;
+        if (account.equals(accountId)) {
+            effect = type == TransactionType.INCOME ? amount : -amount;
+        } else if (account.equals(targetAccountId)) {
+            effect = amount;
+        }
+        return reversalOfId == null ? effect : -effect;
+    }
+
+    private void apply(Fields fields) {
+        this.date = fields.date();
+        this.amount = fields.amount();
+        this.accountId = fields.accountId();
+        this.targetAccountId = fields.targetAccountId();
+        this.categoryId = fields.categoryId();
+        this.label = fields.label();
+        this.payee = fields.payee();
+    }
+
+    private void requirePending() {
+        if (status != TransactionStatus.PENDING) {
+            throw CashErrors.alreadyHandled();
+        }
+    }
+
+    private static String abbreviate(String text, int max) {
+        return text.length() <= max ? text : text.substring(0, max - 1) + "…";
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public TransactionType getType() {
+        return type;
+    }
+
+    public LocalDate getDate() {
+        return date;
+    }
+
+    public long getAmount() {
+        return amount;
+    }
+
+    public UUID getAccountId() {
+        return accountId;
+    }
+
+    public UUID getTargetAccountId() {
+        return targetAccountId;
+    }
+
+    public UUID getCategoryId() {
+        return categoryId;
+    }
+
+    public String getLabel() {
+        return label;
+    }
+
+    public String getPayee() {
+        return payee;
+    }
+
+    public TransactionStatus getStatus() {
+        return status;
+    }
+
+    public UUID getCreatedBy() {
+        return createdBy;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public UUID getDecidedBy() {
+        return decidedBy;
+    }
+
+    public Instant getDecidedAt() {
+        return decidedAt;
+    }
+
+    public String getRejectReason() {
+        return rejectReason;
+    }
+
+    public UUID getCancelledBy() {
+        return cancelledBy;
+    }
+
+    public Instant getCancelledAt() {
+        return cancelledAt;
+    }
+
+    public String getCancelReason() {
+        return cancelReason;
+    }
+
+    public UUID getReversalOfId() {
+        return reversalOfId;
+    }
+
+    public int getVersion() {
+        return version;
+    }
+}

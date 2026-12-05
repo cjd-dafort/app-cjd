@@ -17,9 +17,16 @@ export const connectedGuard: CanActivateFn = async () => {
   return (await userCurrent(session)) ? true : router.createUrlTree(['/login']);
 };
 
+/** Message affiché quand une page réservée est ouverte sans le rôle voulu. */
+const REFUSED: Record<Role, string> = {
+  ADMIN: 'Accès réservé aux administrateurs',
+  EDITOR: 'Accès réservé aux éditeurs et aux administrateurs',
+  TREASURER: 'Accès réservé au trésorier et aux administrateurs',
+};
+
 /**
  * Exige un rôle. Ergonomie seulement : l'API vérifie toujours le rôle elle-même (R-15). Un administrateur a tous
- * les droits d'un éditeur.
+ * les droits d'un éditeur et d'un trésorier ; un trésorier n'a pas ceux d'un éditeur, ni l'inverse (SPEC 013).
  */
 export const roleGuard =
   (role: Role): CanActivateFn =>
@@ -34,6 +41,6 @@ export const roleGuard =
       return true;
     }
     // Accès direct à une page réservée : retour à l'accueil, avec le message (l'API refuserait aussi, en 403).
-    session.accessRefused.set('Accès réservé aux administrateurs');
+    session.accessRefused.set(REFUSED[role]);
     return router.createUrlTree(['/']);
   };

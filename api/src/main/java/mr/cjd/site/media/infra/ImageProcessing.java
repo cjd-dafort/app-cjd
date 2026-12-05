@@ -93,6 +93,17 @@ public class ImageProcessing {
         });
     }
 
+    /**
+     * Photo d'un document privé (justificatif, SPEC 013) : redressée selon l'EXIF, en sRGB, sans transparence, réencodée
+     * en JPEG sans aucune métadonnée (la position GPS disparaît).
+     *
+     * @throws ApiError 422 si l'image est illisible ; 429 si un autre traitement dure depuis plus de 5 s
+     */
+    public byte[] cleanPhoto(byte[] bytes, FileType type) {
+        return exclusive(
+                () -> write(withoutTransparency(toSrgb(straighten(bytes, type))), "jpg", qualityOriginal, false));
+    }
+
     /** La photo entière en JPEG de 960 px au plus (jamais agrandie), pour l'écran de recadrage. */
     private byte[] previewComplete(BufferedImage image) {
         var reduced = image.getWidth() > WIDTHS[1] ? resize(image, WIDTHS[1]) : image;

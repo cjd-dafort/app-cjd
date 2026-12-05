@@ -1,0 +1,499 @@
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { UiAmount, UiChoice, UiChoiceChips, UiIcon, formatMru } from 'ui';
+import {
+  Account,
+  CashWarning,
+  Category,
+  Receipt,
+  TYPE_LABELS,
+  TransactionInput,
+  TransactionType,
+} from './cash.models';
+import { CashService, cashError, fieldErrors, warningsOf } from './cash.service';
+import { today } from './dates';
+
+/** État du justificatif : rien, envoi en cours, envoyé, ou échec (la saisie est conservée). */
+type ReceiptState =
+  | { kind: 'none' }
+  | { kind: 'uploading'; name: string; percent: number }
+  | { kind: 'done'; receipt: Receipt; name: string; preview: string | null }
+  | { kind: 'failed'; name: string; message: string };
+
+const TITLES: Record<TransactionType, string> = {
+  INCOME: 'Nouvelle recette',
+  EXPENSE: 'Nouvelle dépense',
+  TRANSFER: 'Nouveau transfert',
+};
+
+const BUTTONS: Record<TransactionType, string> = {
+  INCOME: 'Enregistrer la recette',
+  EXPENSE: 'Enregistrer la dépense',
+  TRANSFER: 'Enregistrer le transfert',
+};
+
+/** Formats acceptés par l'API pour un justificatif (FR-004, `PrivateDocumentStore`) ; l'API reste l'autorité. */
+export const RECEIPT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+
+function acceptedReceipt(file: File): boolean {
+  return RECEIPT_TYPES.includes(file.type);
+}
+
+/**
+ * Saisie d'une opération (US2, US3, US5) : type, montant, date, compte, catégorie, libellé, payeur ou bénéficiaire,
+ * justificatif (photo ou PDF, obligatoire pour une dépense). Au téléphone, une colonne (BO-Mobile-Operation) ; sur
+ * ordinateur, page entière en deux colonnes avec actions dans l'en-tête, dépôt du justificatif par glisser-déposer
+ * et « Effet sur le compte » (BO-PC-Operation, FR-017). Le justificatif part dès qu'il est choisi ; un échec réseau
+ * garde la saisie et propose « Réessayer ». La route `:id/edit` reprend une dépense en attente ou refusée de son
+ * auteur.
+ */
+@Component({
+  selector: 'bo-transaction-form',
+  imports: [ReactiveFormsModule, RouterLink, UiAmount, UiChoiceChips, UiIcon],
+  templateUrl: './transaction-form.html',
+  host: {
+    // Un fichier lâché à côté de la zone de dépôt ne doit pas remplacer la page (saisie perdue).
+    '(window:dragover)': '$event.preventDefault()',
+    '(window:drop)': '$event.preventDefault()',
+  },
+})
+export class TransactionForm {
+  private readonly service = inject(CashService);
+  private readonly router = inject(Router);
+  private readonly fb = inject(NonNullableFormBuilder);
+
+  /** Opération à modifier (paramètre de route `:id`, route `:id/edit`). */
+  readonly id = input<string | undefined>(undefined);
+  /** Type proposé à l'ouverture (`?type=INCOME|EXPENSE|TRANSFER`). */
+  readonly initialType = input<string | undefined>(undefined, { alias: 'type' });
+
+  readonly accounts = signal<Account[]>([]);
+  readonly categories = signal<Category[]>([]);
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
+  readonly errors = signal<Record<string, string>>({});
+  readonly busy = signal(false);
+  readonly warnings = signal<CashWarning[] | null>(null);
+  readonly receipt = signal<ReceiptState>({ kind: 'none' });
+  /** Au-delà de 1024 px : actions dans l'en-tête et zone de dépôt (le balisage diffère). */
+  readonly wide = signal(false);
+  /** Un fichier est glissé au-dessus de la zone de dépôt. */
+  readonly dragging = signal(false);
+
+  /** Opération reprise (modification d'une dépense non validée). */
+  readonly editId = signal<string | null>(null);
+  private version: number | undefined;
+  /** Dernier fichier choisi : « Réessayer » le renvoie sans le redemander. */
+  private lastFile: File | null = null;
+
+  readonly type = signal<TransactionType>('EXPENSE');
+  readonly accountId = signal<string | null>(null);
+  readonly targetAccountId = signal<string | null>(null);
+  readonly categoryId = signal<string | null>(null);
+
+  readonly form = this.fb.group({
+    amount: [''],
+    date: [today()],
+    label: [''],
+    payee: [''],
+  });
+
+  protected readonly maxDate = today();
+  protected readonly receiptAccept = RECEIPT_TYPES.join(',');
+  protected readonly typeChoices: UiChoice[] = (['INCOME', 'EXPENSE', 'TRANSFER'] as const).map(
+    (t) => ({ value: t, label: TYPE_LABELS[t] }),
+  );
+
+  protected readonly title = computed(() =>
+    this.editId() ? 'Modifier la dépense' : TITLES[this.type()],
+  );
+  protected readonly button = computed(() => BUTTONS[this.type()]);
+
+  protected readonly accountChoices = computed<UiChoice[]>(() =>
+    this.accounts()
+      .filter((a) => a.active)
+      .map((a) => ({ value: a.id, label: a.name, hint: `${formatMru(a.balance)} MRU` })),
+  );
+
+  /** « Vers » : tous les comptes actifs sauf la source. */
+  protected readonly targetChoices = computed<UiChoice[]>(() =>
+    this.accountChoices().map((c) => ({ ...c, disabled: c.value === this.accountId() })),
+  );
+
+  private readonly amountText = toSignal(this.form.controls.amount.valueChanges, {
+    initialValue: '',
+  });
+
+  /**
+   * « Effet sur le compte » (BO-PC-Operation) : solde actuel du compte choisi (le compte de départ pour un transfert)
+   * et solde après l'opération. Une dépense ne le change qu'une fois validée (FR-004).
+   */
+  protected readonly accountEffect = computed(() => {
+    const account = this.accounts().find((a) => a.id === this.accountId());
+    const text = this.amountText().trim();
+    if (!account || !/^\d+$/.test(text) || Number(text) <= 0) {
+      return null;
+    }
+    const amount = Number(text);
+    const delta = this.type() === 'INCOME' ? amount : -amount;
+    return { name: account.name, before: account.balance, after: account.balance + delta };
+  });
+
+  /** Erreur du montant, puis, sur ordinateur, l'effet sur le compte (lu avec le champ plutôt qu'à chaque frappe). */
+  protected readonly amountDescription = computed(() => {
+    const ids = [
+      this.errors()['amount'] ? 'transaction-amount-error' : null,
+      this.wide() ? 'account-effect-text' : null,
+    ].filter((id) => id !== null);
+    return ids.length > 0 ? ids.join(' ') : null;
+  });
+
+  protected readonly categoryChoices = computed<UiChoice[]>(() => {
+    const direction = this.type() === 'INCOME' ? 'INCOME' : 'EXPENSE';
+    return this.categories()
+      .filter((c) => c.selectable && c.direction === direction)
+      .map((c) => ({ value: c.id, label: c.nameFr }));
+  });
+
+  constructor() {
+    const destroy = inject(DestroyRef);
+    destroy.onDestroy(() => this.revokePreview());
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      const query = window.matchMedia('(min-width: 64rem)');
+      const follow = (e: { matches: boolean }) => this.wide.set(e.matches);
+      follow(query);
+      query.addEventListener('change', follow);
+      destroy.onDestroy(() => query.removeEventListener('change', follow));
+    }
+    // Type demandé par la barre d'actions (« Recette », « Dépense », « Transfert ») ; suivi si on rappuie dessus.
+    effect(() => {
+      const type = this.initialType();
+      untracked(() => {
+        if (!this.id() && (type === 'INCOME' || type === 'EXPENSE' || type === 'TRANSFER')) {
+          this.chooseType(type);
+        }
+      });
+    });
+    // Comptes, catégories et, en modification, l'opération : lus une fois à l'ouverture.
+    let started = false;
+    effect(() => {
+      const id = this.id() ?? null;
+      if (!started) {
+        started = true;
+        untracked(() => void this.load(id));
+      }
+    });
+  }
+
+  private async load(id: string | null): Promise<void> {
+    try {
+      const [overview, categories] = await Promise.all([
+        this.service.accounts(),
+        this.service.categories(),
+      ]);
+      this.accounts.set(overview.accounts);
+      this.categories.set(categories);
+      if (id) {
+        const t = await this.service.read(id);
+        if (!t.canEdit) {
+          this.error.set('Cette opération ne peut plus être modifiée.');
+          return;
+        }
+        this.editId.set(id);
+        this.version = t.version;
+        this.type.set(t.type);
+        this.accountId.set(t.accountId);
+        this.categoryId.set(t.categoryId);
+        this.form.setValue({
+          amount: String(t.amount),
+          date: t.date,
+          label: t.label,
+          payee: t.payee ?? '',
+        });
+        if (t.receipt) {
+          this.receipt.set({
+            kind: 'done',
+            receipt: t.receipt,
+            name: 'Justificatif joint',
+            preview: null,
+          });
+        }
+      } else {
+        const active = overview.accounts.filter((a) => a.active);
+        if (active.length === 1) {
+          this.accountId.set(active[0].id);
+        }
+      }
+    } catch (error) {
+      this.error.set(cashError(error));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  protected chooseType(value: string | null): void {
+    if (value === 'INCOME' || value === 'EXPENSE' || value === 'TRANSFER') {
+      this.type.set(value);
+      this.categoryId.set(null);
+      this.warnings.set(null);
+      this.errors.set({});
+    }
+  }
+
+  /** Liste native plutôt que des puces : la liste des catégories peut être longue (BO-Mobile-Operation). */
+  protected chooseCategory(event: Event): void {
+    this.categoryId.set((event.target as HTMLSelectElement).value || null);
+  }
+
+  protected chooseSource(value: string | null): void {
+    this.accountId.set(value);
+    if (this.targetAccountId() === value) {
+      this.targetAccountId.set(null);
+    }
+  }
+
+  // --- Justificatif ---------------------------------------------------------------------------------
+
+  protected pickFile(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // permet de reprendre la même photo
+    if (file) {
+      this.lastFile = file;
+      void this.upload(file);
+    }
+  }
+
+  /** Glisser-déposer (ordinateur, constitution II) : même envoi que le choix de fichier. */
+  protected dragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.dragging.set(true);
+  }
+
+  /** Le contour suit le survol de la zone, pas celui de ses enfants (texte, bouton). */
+  protected dragLeave(event: DragEvent): void {
+    const zone = event.currentTarget as HTMLElement;
+    if (!zone.contains(event.relatedTarget as Node | null)) {
+      this.dragging.set(false);
+    }
+  }
+
+  protected dropFile(event: DragEvent): void {
+    event.preventDefault();
+    this.dragging.set(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (!file) {
+      return;
+    }
+    if (!acceptedReceipt(file)) {
+      this.errors.update((e) => ({
+        ...e,
+        receiptId: 'Format non accepté : déposez une photo (JPEG, PNG, WebP) ou un PDF',
+      }));
+      // Le bouton porte le message (aria-describedby) : le refus est lu, pas seulement vu.
+      setTimeout(() => document.getElementById('receipt-add')?.focus());
+      return;
+    }
+    this.lastFile = file;
+    void this.upload(file);
+  }
+
+  protected retry(): void {
+    if (this.lastFile) {
+      void this.upload(this.lastFile);
+    }
+  }
+
+  protected removeReceipt(): void {
+    this.revokePreview();
+    this.receipt.set({ kind: 'none' });
+    this.lastFile = null;
+    setTimeout(() => document.getElementById('receipt-add')?.focus());
+  }
+
+  private async upload(file: File): Promise<void> {
+    this.revokePreview();
+    this.receipt.set({ kind: 'uploading', name: file.name, percent: 0 });
+    try {
+      const receipt = await this.service.uploadReceipt(file, file.name, (percent) =>
+        this.receipt.set({ kind: 'uploading', name: file.name, percent }),
+      );
+      const preview =
+        file.type.startsWith('image/') && typeof URL.createObjectURL === 'function'
+          ? URL.createObjectURL(file)
+          : null;
+      this.receipt.set({ kind: 'done', receipt, name: file.name, preview });
+      this.errors.update(({ receiptId: _, ...rest }) => rest);
+    } catch (error) {
+      this.receipt.set({ kind: 'failed', name: file.name, message: cashError(error) });
+    }
+  }
+
+  private revokePreview(): void {
+    const state = this.receipt();
+    if (state.kind === 'done' && state.preview && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(state.preview);
+    }
+  }
+
+  protected receiptSize(size: number): string {
+    return size >= 1024 * 1024
+      ? `${(size / 1024 / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`
+      : `${Math.max(1, Math.round(size / 1024))} ko`;
+  }
+
+  // --- Enregistrement -------------------------------------------------------------------------------
+
+  protected fieldError(name: string): string | null {
+    return this.errors()[name] ?? null;
+  }
+
+  /** Contrôles avant envoi ; l'API refait les mêmes et reste l'autorité. */
+  private check(): Record<string, string> {
+    const v = this.form.getRawValue();
+    const errors: Record<string, string> = {};
+    const type = this.type();
+    if (!/^\d+$/.test(v.amount.trim()) || Number(v.amount.trim()) <= 0) {
+      errors['amount'] = 'Le montant doit être un nombre entier de MRU supérieur à 0';
+    }
+    if (!v.date) {
+      errors['date'] = 'Indiquez la date';
+    } else if (v.date > today()) {
+      errors['date'] = 'La date ne peut pas être dans le futur';
+    }
+    if (!this.accountId()) {
+      errors['accountId'] =
+        type === 'TRANSFER' ? 'Choisissez le compte de départ' : 'Choisissez le compte';
+    }
+    if (type === 'TRANSFER') {
+      if (!this.targetAccountId()) {
+        errors['targetAccountId'] = 'Choisissez le compte de destination';
+      }
+    } else {
+      if (!this.categoryId()) {
+        errors['categoryId'] = 'Choisissez une catégorie';
+      }
+      if (!v.label.trim()) {
+        errors['label'] = 'Saisissez un libellé';
+      }
+    }
+    if (type === 'EXPENSE') {
+      if (!v.payee.trim()) {
+        errors['payee'] = 'Indiquez à qui la dépense a été payée';
+      }
+      if (this.receipt().kind === 'uploading') {
+        errors['receiptId'] = 'Attendez la fin de l’envoi du justificatif';
+      } else if (this.receipt().kind !== 'done') {
+        errors['receiptId'] = 'Joignez un justificatif';
+      }
+    }
+    return errors;
+  }
+
+  private static readonly ORDER = [
+    'amount',
+    'date',
+    'accountId',
+    'targetAccountId',
+    'categoryId',
+    'label',
+    'payee',
+    'receiptId',
+  ];
+
+  private focusFirstError(errors: Record<string, string>): void {
+    const first = TransactionForm.ORDER.find((f) => errors[f]);
+    const ids: Record<string, string> = {
+      amount: 'transaction-amount',
+      date: 'transaction-date',
+      accountId: 'transaction-account-label',
+      targetAccountId: 'transaction-target-label',
+      categoryId: 'transaction-category',
+      label: 'transaction-label',
+      payee: 'transaction-payee',
+      receiptId: 'receipt-add',
+    };
+    if (first) {
+      setTimeout(() => {
+        const element = document.getElementById(ids[first]);
+        // Groupe de puces : le focus va sur sa puce active.
+        const radio = element?.parentElement?.querySelector<HTMLElement>(
+          '[role=radio][tabindex="0"]',
+        );
+        (radio ?? element)?.focus();
+      });
+    }
+  }
+
+  protected async submit(event?: Event, confirmed = false): Promise<void> {
+    event?.preventDefault();
+    // Envoi du justificatif en cours : `check()` le signale sous le champ.
+    if (this.busy()) {
+      return;
+    }
+    const errors = this.check();
+    this.errors.set(errors);
+    if (Object.keys(errors).length > 0) {
+      this.warnings.set(null);
+      this.focusFirstError(errors);
+      return;
+    }
+    const v = this.form.getRawValue();
+    const type = this.type();
+    const state = this.receipt();
+    const input: TransactionInput = {
+      type,
+      date: v.date,
+      amount: Number(v.amount.trim()),
+      accountId: this.accountId()!,
+      targetAccountId: type === 'TRANSFER' ? this.targetAccountId() : null,
+      categoryId: type === 'TRANSFER' ? null : this.categoryId(),
+      label: v.label.trim(),
+      payee: v.payee.trim() || null,
+      receiptId: state.kind === 'done' ? state.receipt.id : null,
+      confirmedWarnings: confirmed ? (this.warnings() ?? []).map((w) => w.code) : [],
+      version: this.version,
+    };
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      const id = this.editId();
+      const saved = id ? await this.service.edit(id, input) : await this.service.create(input);
+      this.warnings.set(null);
+      this.service.changed();
+      await this.router.navigate(['/cash', saved.id], { state: { saved: true } });
+    } catch (error) {
+      const warnings = warningsOf(error);
+      if (warnings) {
+        this.warnings.set(warnings);
+        setTimeout(() => document.getElementById('warnings-confirm')?.focus());
+        return;
+      }
+      const fields = fieldErrors(error);
+      if (Object.keys(fields).length > 0) {
+        this.errors.set(fields);
+        this.focusFirstError(fields);
+      } else {
+        this.error.set(cashError(error));
+      }
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected cancelWarnings(): void {
+    this.warnings.set(null);
+    setTimeout(() => document.getElementById('transaction-submit')?.focus());
+  }
+}

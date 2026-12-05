@@ -1,0 +1,303 @@
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { verifyAccessibility } from '../../testing/axe';
+import { TransactionForm } from './transaction-form';
+import { CATEGORIES, detail, overview, wait } from './cash.testing';
+
+function stubMatchMedia(matches: boolean): void {
+  vi.stubGlobal('matchMedia', () => ({
+    matches,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
+describe('TransactionForm (saisie d’une opération)', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<TransactionForm>;
+
+  async function open(inputs: { type?: string; id?: string; wide?: boolean } = {}) {
+    stubMatchMedia(inputs.wide ?? false);
+    await TestBed.configureTestingModule({
+      imports: [TransactionForm],
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(TransactionForm);
+    if (inputs.type) {
+      fixture.componentRef.setInput('type', inputs.type);
+    }
+    if (inputs.id) {
+      fixture.componentRef.setInput('id', inputs.id);
+    }
+    fixture.detectChanges();
+    await wait(fixture);
+    http.expectOne('/api/admin/cashbook/accounts').flush(overview());
+    http.expectOne('/api/admin/cashbook/categories').flush(CATEGORIES);
+    await wait(fixture);
+  }
+
+  const root = () => fixture.nativeElement as HTMLElement;
+  const q = <T extends HTMLElement>(selector: string) => root().querySelector<T>(selector)!;
+  const type = (selector: string, value: string) => {
+    const input = q<HTMLInputElement>(selector);
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  };
+  const category = (value: string) => {
+    const select = q<HTMLSelectElement>('#transaction-category');
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+  };
+  const submit = async () => {
+    q<HTMLFormElement>('form').dispatchEvent(new Event('submit'));
+    await wait(fixture);
+  };
+
+  afterEach(() => {
+    http.verify();
+    vi.unstubAllGlobals();
+  });
+
+  it('recette : montant, compte, catégorie et libellé, envoyés tels quels (US2)', async () => {
+    await open({ type: 'INCOME' });
+    expect(q('#transaction-title').textContent).toContain('Nouvelle recette');
+    // « Cotisation » n'est pas proposée : elle est saisie par les cotisations.
+    expect(root().querySelector('#transaction-category option[value="c2"]')).toBeNull();
+    type('#transaction-amount', '2000');
+    q<HTMLButtonElement>('#account-a2').click();
+    category('c1');
+    type('#transaction-label', 'Don pour les cours (essai)');
+    await submit();
+
+    const call = http.expectOne({ method: 'POST', url: '/api/admin/cashbook/transactions' });
+    expect(call.request.body).toMatchObject({
+      type: 'INCOME',
+      amount: 2000,
+      accountId: 'a2',
+      categoryId: 'c1',
+      label: 'Don pour les cours (essai)',
+      receiptId: null,
+    });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+    call.flush(detail({ id: 't9', type: 'INCOME', status: 'VALIDATED' }));
+    await wait(fixture);
+    expect(navigate).toHaveBeenCalledWith(['/cash', 't9'], { state: { saved: true } });
+  });
+
+  it('refuse un montant décimal ou nul et place le focus sur le champ', async () => {
+    await open({ type: 'INCOME' });
+    type('#transaction-amount', '12,5');
+    await submit();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(root().textContent).toContain(
+      'Le montant doit être un nombre entier de MRU supérieur à 0',
+    );
+    expect(q('#transaction-amount').getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement?.id).toBe('transaction-amount');
+  });
+
+  it('dépense : « Payé à » et justificatif obligatoires (US3)', async () => {
+    await open({ type: 'EXPENSE' });
+    type('#transaction-amount', '1500');
+    q<HTMLButtonElement>('#account-a1').click();
+    category('c3');
+    type('#transaction-label', 'Cahiers (essai)');
+    await submit();
+    expect(root().textContent).toContain('Indiquez à qui la dépense a été payée');
+    expect(root().textContent).toContain('Joignez un justificatif');
+    expect(q<HTMLInputElement>('#receipt-file').hasAttribute('capture')).toBe(false);
+    expect(q<HTMLInputElement>('#receipt-file').accept).toBe(
+      'image/jpeg,image/png,image/webp,application/pdf',
+    );
+  });
+
+  it('le justificatif part dès qu’il est choisi ; un échec garde la saisie et propose « Réessayer »', async () => {
+    await open({ type: 'EXPENSE' });
+    type('#transaction-amount', '1500');
+    const input = q<HTMLInputElement>('#receipt-file');
+    const file = new File(['%PDF-1.4'], 'facture.pdf', { type: 'application/pdf' });
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    await wait(fixture);
+    http
+      .expectOne('/api/admin/cashbook/receipts')
+      .error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+    await wait(fixture);
+    expect(q('#receipt-failure').textContent).toContain('Connexion perdue');
+    expect(q<HTMLInputElement>('#transaction-amount').value).toBe('1500');
+
+    Object.defineProperty(input, 'files', { value: [], configurable: true });
+    q<HTMLButtonElement>('#receipt-retry').click();
+    await wait(fixture);
+    http
+      .expectOne('/api/admin/cashbook/receipts')
+      .flush({ id: 'r1', contentType: 'application/pdf', size: 2048 });
+    await wait(fixture);
+    expect(q('#receipt-name').textContent).toContain('facture.pdf');
+    q<HTMLButtonElement>('#receipt-remove').click();
+    await wait(fixture);
+    expect(q('#receipt-add')).toBeTruthy();
+  });
+
+  it('transfert : « Depuis » et « Vers », la source est exclue de la destination (US5)', async () => {
+    await open({ type: 'TRANSFER' });
+    expect(root().querySelector('#transaction-category')).toBeNull();
+    q<HTMLButtonElement>('#account-a1').click();
+    await wait(fixture);
+    expect(q('#target-a1').getAttribute('aria-disabled')).toBe('true');
+    q<HTMLButtonElement>('#target-a2').click();
+    type('#transaction-amount', '10000');
+    await submit();
+    const call = http.expectOne('/api/admin/cashbook/transactions');
+    expect(call.request.body).toMatchObject({
+      type: 'TRANSFER',
+      accountId: 'a1',
+      targetAccountId: 'a2',
+      categoryId: null,
+    });
+    call.flush(
+      {
+        warnings: [
+          { code: 'NEGATIVE_BALANCE', message: 'Le solde du compte deviendrait négatif.' },
+        ],
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await wait(fixture);
+    expect(q('#warnings').textContent).toContain('deviendrait négatif');
+    q<HTMLButtonElement>('#warnings-confirm').click();
+    await wait(fixture);
+    const confirmed = http.expectOne('/api/admin/cashbook/transactions');
+    expect(confirmed.request.body.confirmedWarnings).toEqual(['NEGATIVE_BALANCE']);
+    confirmed.flush(detail({ id: 't3', type: 'TRANSFER' }));
+    await wait(fixture);
+  });
+
+  it('modification par l’auteur d’une dépense refusée : formulaire prérempli, envoi en PUT (US7)', async () => {
+    await TestBed.configureTestingModule({
+      imports: [TransactionForm],
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(TransactionForm);
+    fixture.componentRef.setInput('id', 't1');
+    fixture.detectChanges();
+    await wait(fixture);
+    http.expectOne('/api/admin/cashbook/accounts').flush(overview());
+    http.expectOne('/api/admin/cashbook/categories').flush(CATEGORIES);
+    await wait(fixture);
+    http
+      .expectOne('/api/admin/cashbook/transactions/t1')
+      .flush(detail({ status: 'REJECTED', canEdit: true, canDecide: false, version: 2 }));
+    await wait(fixture);
+    expect(q('#transaction-title').textContent).toContain('Modifier la dépense');
+    expect(q<HTMLInputElement>('#transaction-amount').value).toBe('8500');
+    type('#transaction-amount', '8000');
+    await submit();
+    const call = http.expectOne({ method: 'PUT', url: '/api/admin/cashbook/transactions/t1' });
+    expect(call.request.body).toMatchObject({ amount: 8000, receiptId: 'r1', version: 2 });
+    call.flush(detail());
+    await wait(fixture);
+  });
+
+  it('une erreur par champ de l’API s’affiche sous le champ', async () => {
+    await open({ type: 'INCOME' });
+    type('#transaction-amount', '100');
+    q<HTMLButtonElement>('#account-a1').click();
+    category('c1');
+    type('#transaction-label', 'Don (essai)');
+    await submit();
+    http
+      .expectOne('/api/admin/cashbook/transactions')
+      .flush(
+        { errors: [{ field: 'date', message: 'La date ne peut pas être dans le futur' }] },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await wait(fixture);
+    expect(q('#transaction-date-error').textContent).toContain('dans le futur');
+    expect(new HttpErrorResponse({ status: 400 })).toBeTruthy();
+  });
+
+  it('sur ordinateur : page entière, fil d’Ariane et actions dans l’en-tête (FR-017)', async () => {
+    await open({ type: 'EXPENSE', wide: true });
+    expect(root().querySelector('#transaction-close')).toBeNull();
+    expect(q('nav[aria-label="Fil d’Ariane"]').textContent).toContain('nouvelle opération');
+    const save = q<HTMLButtonElement>('#transaction-submit');
+    expect(save.closest('header')).toBeTruthy();
+    expect(save.getAttribute('form')).toBe('transaction-form');
+    expect(save.textContent).toContain('Enregistrer la dépense');
+    expect(q('#transaction-cancel').getAttribute('href')).toBe('/cash');
+    expect(q('#receipt-label').textContent).toContain('Obligatoire');
+    expect(root().querySelectorAll('#transaction-submit')).toHaveLength(1);
+  });
+
+  it('sur ordinateur : un fichier déposé part comme un fichier choisi ; un autre format est refusé', async () => {
+    await open({ type: 'EXPENSE', wide: true });
+    const zone = q('#receipt-drop');
+    expect(zone.textContent).toContain('Glissez une image ou un PDF ici');
+    const drop = (file: File) => {
+      const event = new Event('drop', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'dataTransfer', { value: { files: [file] } });
+      zone.dispatchEvent(event);
+    };
+    drop(new File(['texte'], 'notes.txt', { type: 'text/plain' }));
+    await wait(fixture);
+    expect(q('#receipt-error').textContent).toContain('(JPEG, PNG, WebP) ou un PDF');
+    drop(new File(['%PDF-1.4'], 'facture.pdf', { type: 'application/pdf' }));
+    await wait(fixture);
+    http
+      .expectOne('/api/admin/cashbook/receipts')
+      .flush({ id: 'r1', contentType: 'application/pdf', size: 2048 });
+    await wait(fixture);
+    expect(q('#receipt-name').textContent).toContain('facture.pdf');
+    expect(q('#receipt-retake').textContent).toContain('Remplacer');
+    expect(root().querySelector('#receipt-error')).toBeNull();
+  });
+
+  it('sur ordinateur : « Effet sur le compte » suit le compte et le montant', async () => {
+    await open({ type: 'EXPENSE', wide: true });
+    const effect = () => q('#account-effect').textContent!.replace(/\s/g, ' ');
+    expect(effect()).toContain('Choisissez le compte et le montant');
+    // Lu avec le champ montant (pas d'annonce à chaque frappe).
+    expect(q('#transaction-amount').getAttribute('aria-describedby')).toContain(
+      'account-effect-text',
+    );
+    type('#transaction-amount', '1500');
+    q<HTMLButtonElement>('#account-a1').click();
+    await wait(fixture);
+    expect(effect()).toContain('Espèces aujourd’hui');
+    expect(effect()).toContain('18 400');
+    expect(effect()).toContain('16 900');
+    expect(effect()).toContain('une fois la dépense validée');
+    q<HTMLButtonElement>('#type-INCOME').click();
+    await wait(fixture);
+    expect(effect()).toContain('19 900');
+    // Transfert : le compte de départ baisse du montant.
+    q<HTMLButtonElement>('#type-TRANSFER').click();
+    await wait(fixture);
+    expect(effect()).toContain('16 900');
+    expect(effect()).not.toContain('une fois la dépense validée');
+  });
+
+  it('est accessible (axe), au téléphone et sur ordinateur', async () => {
+    await open({ type: 'EXPENSE' });
+    await verifyAccessibility(root());
+    TestBed.resetTestingModule();
+    await open({ type: 'EXPENSE', wide: true });
+    type('#transaction-amount', '1500');
+    q<HTMLButtonElement>('#account-a1').click();
+    await wait(fixture);
+    await verifyAccessibility(root());
+  });
+});

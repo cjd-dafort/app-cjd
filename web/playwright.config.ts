@@ -28,7 +28,7 @@ export default defineConfig({
     // Mobile et desktop à égalité (constitution II) : les parcours du backoffice tournent dans les deux formats.
     {
       name: 'mobile',
-      testIgnore: /(site|widths)\.spec\.ts/,
+      testIgnore: /(site|widths|admin-lighthouse)\.spec\.ts/,
       use: {
         browserName: 'chromium',
         viewport: { width: 390, height: 844 },
@@ -38,7 +38,7 @@ export default defineConfig({
     },
     {
       name: 'desktop',
-      testIgnore: /(site|widths)\.spec\.ts/,
+      testIgnore: /(site|widths|admin-lighthouse)\.spec\.ts/,
       use: { browserName: 'chromium', viewport: { width: 1440, height: 900 } },
     },
     // Site public (SSR) : mêmes formats, autre adresse de base.
@@ -57,6 +57,12 @@ export default defineConfig({
       name: 'site-desktop',
       testMatch: /site\.spec\.ts/,
       use: { browserName: 'chromium', baseURL: SITE_URL, viewport: { width: 1440, height: 900 } },
+    },
+    // Lighthouse du backoffice (connexion requise) : lancé à part, `npm run lighthouse:admin`.
+    {
+      name: 'admin-lighthouse',
+      testMatch: /admin-lighthouse\.spec\.ts/,
+      use: { browserName: 'chromium' },
     },
     // Balayage NFR-07 : un seul projet, le test fait varier lui-même la largeur.
     {

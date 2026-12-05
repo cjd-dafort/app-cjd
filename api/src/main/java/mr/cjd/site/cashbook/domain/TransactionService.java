@@ -1,0 +1,488 @@
+package mr.cjd.site.cashbook.domain;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import mr.cjd.site.auth.api.UserNames;
+import mr.cjd.site.cashbook.infra.CashAccountRepository;
+import mr.cjd.site.cashbook.infra.CashCategoryRepository;
+import mr.cjd.site.cashbook.infra.CashReceiptRepository;
+import mr.cjd.site.cashbook.infra.CashTransactionRepository;
+import mr.cjd.site.cashbook.infra.TransactionQueries;
+import mr.cjd.site.common.ActivityPerformed;
+import mr.cjd.site.common.ApiError;
+import mr.cjd.site.media.api.PrivateDocuments;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Opérations de caisse (US2 à US7) : saisie avec contrôle des règles et avertissements confirmables, justificatifs
+ * privés, validation et rejet des dépenses, annulation par contre-passation, journal et export. Chaque action est inscrite
+ * au journal d'activité, sans le contenu des justificatifs (FR-011).
+ */
+@Service
+public class TransactionService {
+
+    static final String TYPE = "CASH_TRANSACTION";
+    static final String RECEIPTS_FOLDER = "receipts";
+    private static final Logger LOG = LoggerFactory.getLogger(TransactionService.class);
+
+    private final CashTransactionRepository transactions;
+    private final CashAccountRepository accounts;
+    private final CashCategoryRepository categories;
+    private final CashReceiptRepository receipts;
+    private final TransactionQueries queries;
+    private final PrivateDocuments documents;
+    private final UserNames names;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
+
+    TransactionService(
+            CashTransactionRepository transactions,
+            CashAccountRepository accounts,
+            CashCategoryRepository categories,
+            CashReceiptRepository receipts,
+            TransactionQueries queries,
+            PrivateDocuments documents,
+            UserNames names,
+            ApplicationEventPublisher events,
+            Clock clock) {
+        this.transactions = transactions;
+        this.accounts = accounts;
+        this.categories = categories;
+        this.receipts = receipts;
+        this.queries = queries;
+        this.documents = documents;
+        this.names = names;
+        this.events = events;
+        this.clock = clock;
+    }
+
+    /** Saisie brute reçue de l'écran ; le montant arrive en décimal pour refuser explicitement « 12,5 ». */
+    public record Input(
+            TransactionType type,
+            LocalDate date,
+            BigDecimal amount,
+            UUID accountId,
+            UUID targetAccountId,
+            UUID categoryId,
+            String label,
+            String payee,
+            UUID receiptId,
+            Set<Warning> confirmedWarnings,
+            Integer version) {}
+
+    // ------------------------------------------------------------------ justificatifs
+
+    @Transactional
+    public CashReceipt upload(byte[] content, UUID author) {
+        var stored = documents.store(RECEIPTS_FOLDER, content);
+        return receipts.saveAndFlush(
+                new CashReceipt(stored.key(), stored.contentType(), stored.size(), author, clock.instant()));
+    }
+
+    @Transactional(readOnly = true)
+    public CashReceipt receipt(UUID id) {
+        return receipts.findById(id).orElseThrow(() -> CashErrors.notFound("Justificatif"));
+    }
+
+    public java.io.InputStream readReceipt(CashReceipt receipt) {
+        return documents.read(receipt.getStorageKey());
+    }
+
+    /** Passage nocturne : un justificatif jamais rattaché depuis plus de 24 h est supprimé (fichier puis ligne). */
+    @Transactional
+    public int purgeUnattachedReceipts(Duration age) {
+        var old = receipts.findByTransactionIdIsNullAndReplacedFromIsNullAndUploadedAtBefore(
+                clock.instant().minus(age));
+        int deleted = 0;
+        for (var receipt : old) {
+            try {
+                documents.delete(receipt.getStorageKey());
+            } catch (RuntimeException e) {
+                LOG.warn("Justificatif {} : fichier non supprimé, repris la nuit suivante", receipt.getId(), e);
+                continue;
+            }
+            receipts.delete(receipt);
+            deleted++;
+        }
+        return deleted;
+    }
+
+    // ------------------------------------------------------------------ saisie
+
+    @Transactional
+    public CashTransaction create(Input input, UUID author) {
+        if (input.type() == null) {
+            throw CashErrors.field("type", "Choisissez recette, dépense ou transfert");
+        }
+        var fields = check(input);
+        var receipt = receiptFor(input.type(), input.receiptId(), author, null);
+        var warnings = new ArrayList<Warning>();
+        if (queries.duplicateExists(
+                fields.type(),
+                fields.date(),
+                fields.amount(),
+                fields.accountId(),
+                fields.targetAccountId(),
+                fields.label(),
+                null)) {
+            warnings.add(Warning.DUPLICATE);
+        }
+        if (fields.type() == TransactionType.TRANSFER && queries.balance(fields.accountId()) - fields.amount() < 0) {
+            warnings.add(Warning.NEGATIVE_BALANCE);
+        }
+        requireConfirmed(warnings, input.confirmedWarnings());
+        var transaction = transactions.saveAndFlush(CashTransaction.record(fields, author, clock.instant()));
+        if (receipt != null) {
+            receipt.attachTo(transaction.getId());
+        }
+        log(author, "cash.transaction.created", transaction, describe(transaction, "enregistrée"));
+        return transaction;
+    }
+
+    /** Modification d'une dépense non validée par son auteur ; elle repasse « À valider » (US7-3). */
+    @Transactional
+    public CashTransaction edit(UUID id, Input input, UUID author) {
+        var transaction = find(id);
+        requirePresent(input.version());
+        if (input.version() != transaction.getVersion()) {
+            throw CashErrors.conflict(
+                    "Cette opération vient d'être modifiée par quelqu'un d'autre. Rechargez la page.");
+        }
+        if (transaction.getStatus() == TransactionStatus.VALIDATED
+                || transaction.getStatus() == TransactionStatus.CANCELLED) {
+            throw CashErrors.conflict("Une opération validée ou annulée ne se modifie pas : annulez-la plutôt.");
+        }
+        var fields = check(new Input(
+                transaction.getType(),
+                input.date(),
+                input.amount(),
+                input.accountId(),
+                input.targetAccountId(),
+                input.categoryId(),
+                input.label(),
+                input.payee(),
+                input.receiptId(),
+                input.confirmedWarnings(),
+                input.version()));
+        // Le type est celui de l'opération en base, jamais celui envoyé par le client (revue de sécurité).
+        var receipt = receiptFor(transaction.getType(), input.receiptId(), author, id);
+        var warnings = new ArrayList<Warning>();
+        if (queries.duplicateExists(
+                fields.type(),
+                fields.date(),
+                fields.amount(),
+                fields.accountId(),
+                fields.targetAccountId(),
+                fields.label(),
+                id)) {
+            warnings.add(Warning.DUPLICATE);
+        }
+        requireConfirmed(warnings, input.confirmedWarnings());
+        transaction.edit(fields, author, clock.instant());
+        var previous = receipts.findByTransactionId(id).orElse(null);
+        if (previous != null && (receipt == null || !previous.getId().equals(receipt.getId()))) {
+            previous.detach(); // conservé : un justificatif remplacé n'est jamais purgé (V013_1)
+            receipts.flush();
+        }
+        if (receipt != null) {
+            receipt.attachTo(id);
+        }
+        transactions.flush();
+        log(author, "cash.transaction.updated", transaction, describe(transaction, "modifiée"));
+        return transaction;
+    }
+
+    // ------------------------------------------------------------------ décisions
+
+    @Transactional
+    public CashTransaction validate(UUID id, Integer version, Set<Warning> confirmed, UUID admin) {
+        var transaction = find(id);
+        requireVersion(transaction, version);
+        if (transaction.getStatus() == TransactionStatus.PENDING
+                && !admin.equals(transaction.getCreatedBy())
+                && queries.balance(transaction.getAccountId()) - transaction.getAmount() < 0) {
+            requireConfirmed(List.of(Warning.NEGATIVE_BALANCE), confirmed);
+        }
+        transaction.validate(admin, clock.instant());
+        transactions.flush();
+        log(admin, "cash.transaction.validated", transaction, describe(transaction, "validée"));
+        return transaction;
+    }
+
+    @Transactional
+    public CashTransaction reject(UUID id, String reason, Integer version, UUID admin) {
+        var transaction = find(id);
+        requireVersion(transaction, version);
+        var clean = reason(reason);
+        transaction.reject(admin, clean, clock.instant());
+        transactions.flush();
+        log(admin, "cash.transaction.rejected", transaction, describe(transaction, "rejetée"));
+        return transaction;
+    }
+
+    /** Annulation par contre-passation (US7-1) ; renvoie l'originale. */
+    @Transactional
+    public CashTransaction cancel(UUID id, String reason, Integer version, UUID admin) {
+        var transaction = find(id);
+        requireVersion(transaction, version);
+        var clean = reason(reason);
+        var reversal = transaction.cancel(admin, clean, clock.instant(), LocalDate.now(clock));
+        transactions.flush();
+        transactions.saveAndFlush(reversal);
+        log(admin, "cash.transaction.cancelled", transaction, describe(transaction, "annulée"));
+        log(admin, "cash.transaction.created", reversal, describe(reversal, "enregistrée (contre-passation)"));
+        return transaction;
+    }
+
+    // ------------------------------------------------------------------ lecture
+
+    @Transactional(readOnly = true)
+    public CashTransaction find(UUID id) {
+        return transactions.findById(id).orElseThrow(() -> CashErrors.notFound("Opération"));
+    }
+
+    @Transactional(readOnly = true)
+    public UUID reversalOf(UUID original) {
+        return transactions
+                .findByReversalOfId(original)
+                .map(CashTransaction::getId)
+                .orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public CashReceipt receiptOf(UUID transactionId) {
+        return receipts.findByTransactionId(transactionId).orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public TransactionQueries.Page journal(TransactionQueries.Filter filter, int page, int size) {
+        return queries.journal(filter, Math.max(0, page), Math.clamp(size, 1, 200));
+    }
+
+    @Transactional(readOnly = true)
+    public List<TransactionQueries.HistoryEntry> history(UUID id) {
+        return queries.history(id);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<UUID, String> names(Collection<UUID> ids) {
+        return names.names(ids.stream().filter(java.util.Objects::nonNull).toList());
+    }
+
+    @Transactional(readOnly = true)
+    public String accountName(UUID id) {
+        return id == null
+                ? null
+                : accounts.findById(id).map(CashAccount::getName).orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public String categoryName(UUID id) {
+        return id == null
+                ? null
+                : categories.findById(id).map(CashCategory::getNameFr).orElse(null);
+    }
+
+    /** Export CSV des opérations filtrées (US6-3), inscrit au journal d'activité. */
+    @Transactional
+    public byte[] export(TransactionQueries.Filter filter, UUID author) {
+        var rows = queries.all(filter);
+        var csv = mr.cjd.site.cashbook.infra.TransactionCsv.write(rows, names(TransactionQueries.users(rows)));
+        events.publishEvent(new ActivityPerformed(
+                author,
+                "cash.export",
+                "CASH_EXPORT",
+                null,
+                "Export CSV de la caisse : " + rows.size() + " opération(s)",
+                clock.instant()));
+        return csv;
+    }
+
+    // ------------------------------------------------------------------ règles de saisie
+
+    /** Contrôle les champs saisis (FR-002, US2-2, US2-3, US5-2) et renvoie les champs propres. */
+    private CashTransaction.Fields check(Input input) {
+        var type = input.type();
+        long amount = amount(input.amount());
+        if (input.date() == null) {
+            throw CashErrors.field("date", "Indiquez la date");
+        }
+        if (input.date().isAfter(LocalDate.now(clock))) {
+            throw CashErrors.field("date", "La date ne peut pas être dans le futur");
+        }
+        var account = activeAccount("accountId", input.accountId());
+        UUID target = null;
+        UUID category = null;
+        if (type == TransactionType.TRANSFER) {
+            if (input.targetAccountId() == null) {
+                throw CashErrors.field("targetAccountId", "Choisissez le compte de destination");
+            }
+            if (input.targetAccountId().equals(account.getId())) {
+                throw CashErrors.field(
+                        "targetAccountId", "Le compte de destination doit être différent du compte source");
+            }
+            target = activeAccount("targetAccountId", input.targetAccountId()).getId();
+        } else {
+            if (input.categoryId() == null) {
+                throw CashErrors.field("categoryId", "Choisissez une catégorie");
+            }
+            var found = categories
+                    .findById(input.categoryId())
+                    .orElseThrow(() -> CashErrors.field("categoryId", "Catégorie inconnue"));
+            if (found.getDirection() != type.direction()) {
+                throw CashErrors.field("categoryId", "Cette catégorie ne correspond pas au type d'opération");
+            }
+            if (CashCategory.DUE.equals(found.getSystemCode())) {
+                throw CashErrors.field(
+                        "categoryId", "Les cotisations s'enregistrent depuis le paiement d'un membre, pas ici");
+            }
+            if (!found.isActive()) {
+                throw CashErrors.field("categoryId", "Cette catégorie est désactivée");
+            }
+            category = found.getId();
+        }
+        var label = text(input.label());
+        if (label == null && type == TransactionType.TRANSFER) {
+            label = "Transfert " + account.getName() + " → " + accountName(target);
+        }
+        if (label == null) {
+            throw CashErrors.field("label", "Saisissez un libellé");
+        }
+        if (label.length() > 140) {
+            throw CashErrors.field("label", "Le libellé ne doit pas dépasser 140 caractères");
+        }
+        var payee = text(input.payee());
+        if (type == TransactionType.TRANSFER) {
+            payee = null;
+        } else if (type == TransactionType.EXPENSE && payee == null) {
+            throw CashErrors.field("payee", "Indiquez à qui la dépense a été payée");
+        }
+        if (payee != null && payee.length() > 100) {
+            throw CashErrors.field("payee", "Ce champ ne doit pas dépasser 100 caractères");
+        }
+        if (type == TransactionType.EXPENSE && input.receiptId() == null) {
+            throw CashErrors.field("receiptId", CashErrors.RECEIPT_REQUIRED);
+        }
+        return new CashTransaction.Fields(type, input.date(), amount, account.getId(), target, category, label, payee);
+    }
+
+    private static long amount(BigDecimal amount) {
+        if (amount == null
+                || amount.signum() <= 0
+                || amount.stripTrailingZeros().scale() > 0) {
+            throw CashErrors.field("amount", CashErrors.AMOUNT);
+        }
+        try {
+            return amount.longValueExact();
+        } catch (ArithmeticException e) {
+            throw CashErrors.field("amount", CashErrors.AMOUNT);
+        }
+    }
+
+    private CashAccount activeAccount(String field, UUID id) {
+        if (id == null) {
+            throw CashErrors.field(field, "Choisissez un compte");
+        }
+        var account = accounts.findById(id).orElseThrow(() -> CashErrors.field(field, "Compte inconnu"));
+        if (!account.isActive()) {
+            throw CashErrors.field(field, "Ce compte est désactivé : aucune saisie possible");
+        }
+        return account;
+    }
+
+    /** Justificatif joint ; seule la personne qui l'a envoyé peut le joindre (revue de sécurité). */
+    private CashReceipt receiptFor(TransactionType type, UUID receiptId, UUID author, UUID editing) {
+        if (receiptId == null || type == TransactionType.TRANSFER) {
+            return null;
+        }
+        var receipt = receipts.findById(receiptId)
+                .orElseThrow(() -> CashErrors.field("receiptId", "Justificatif introuvable : renvoyez le fichier"));
+        var alreadyHere = editing != null && editing.equals(receipt.getTransactionId());
+        if (!receipt.isUploadedBy(author) && !alreadyHere) {
+            throw CashErrors.field("receiptId", "Justificatif introuvable : renvoyez le fichier");
+        }
+        return receipt;
+    }
+
+    private static void requireConfirmed(List<Warning> warnings, Set<Warning> confirmed) {
+        var missing = warnings.stream()
+                .filter(w -> confirmed == null || !confirmed.contains(w))
+                .toList();
+        if (!missing.isEmpty()) {
+            throw new ApiError(
+                            HttpStatus.CONFLICT,
+                            "Confirmation demandée",
+                            missing.getFirst().message())
+                    .with(
+                            "warnings",
+                            missing.stream()
+                                    .map(w -> Map.of("code", w.name(), "message", w.message()))
+                                    .toList());
+        }
+    }
+
+    /**
+     * Version obligatoire (revue de sécurité, décision du 2026-12-02) : une décision ou une modification porte sur la
+     * version que la personne a vue ; sans elle, un montant changé entre-temps serait validé sans avoir été lu.
+     */
+    private static void requirePresent(Integer version) {
+        if (version == null) {
+            throw CashErrors.field("version", "Version de l'opération manquante : rechargez-la avant d'agir.");
+        }
+    }
+
+    private static void requireVersion(CashTransaction transaction, Integer version) {
+        requirePresent(version);
+        if (version != transaction.getVersion()) {
+            throw transaction.getStatus() == TransactionStatus.PENDING
+                    ? CashErrors.conflict("Cette opération vient d'être modifiée. Rechargez-la avant de décider.")
+                    : CashErrors.alreadyHandled();
+        }
+    }
+
+    private static String reason(String reason) {
+        var clean = text(reason);
+        if (clean == null) {
+            throw CashErrors.field("reason", "Indiquez le motif");
+        }
+        if (clean.length() > 500) {
+            throw CashErrors.field("reason", "Le motif ne doit pas dépasser 500 caractères");
+        }
+        return clean;
+    }
+
+    private static String text(String value) {
+        if (value == null) {
+            return null;
+        }
+        var clean = value.strip();
+        return clean.isEmpty() ? null : clean;
+    }
+
+    private static String describe(CashTransaction t, String what) {
+        var kind = switch (t.getType()) {
+            case INCOME -> "Recette";
+            case EXPENSE -> "Dépense";
+            case TRANSFER -> "Transfert";
+        };
+        return kind + " " + what + " : " + t.getAmount() + " MRU, " + t.getLabel();
+    }
+
+    private void log(UUID author, String action, CashTransaction transaction, String label) {
+        events.publishEvent(
+                new ActivityPerformed(author, action, TYPE, transaction.getId().toString(), label, clock.instant()));
+    }
+}

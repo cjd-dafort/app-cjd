@@ -1,0 +1,184 @@
+<bo-form-dialog
+  dialogId="categories-dialog"
+  heading="Catégories de la caisse"
+  [open]="open()"
+  (closed)="closed.emit()"
+>
+  <div role="status" class="empty:hidden">
+    @if (message(); as m) {
+      <p class="rounded-field bg-success-bg p-3 text-success">{{ m }}</p>
+    }
+  </div>
+  <div role="alert" class="empty:hidden">
+    @if (error(); as e) {
+      <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+    }
+  </div>
+
+  @if (formOpen()) {
+    <form
+      class="flex flex-col gap-4 rounded-card border border-line p-4"
+      novalidate
+      [formGroup]="form"
+      (submit)="save($event)"
+    >
+      <h3 class="text-[17px] font-semibold">
+        {{ editing() ? 'Modifier la catégorie' : 'Nouvelle catégorie' }}
+      </h3>
+      <div class="flex flex-col gap-1">
+        <label for="category-direction" class="font-medium text-gray">Sens</label>
+        <select
+          id="category-direction"
+          formControlName="direction"
+          class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-2"
+        >
+          <option value="EXPENSE">Dépense</option>
+          <option value="INCOME">Recette</option>
+        </select>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="category-name-fr" class="font-medium text-gray">Nom en français</label>
+        <input
+          id="category-name-fr"
+          type="text"
+          lang="fr"
+          maxlength="60"
+          formControlName="nameFr"
+          class="min-h-11 rounded-field border-[1.5px] border-field px-3"
+          [attr.aria-invalid]="fieldError('nameFr') ? 'true' : null"
+          [attr.aria-describedby]="fieldError('nameFr') ? 'category-name-fr-error' : null"
+        />
+        @if (fieldError('nameFr'); as e) {
+          <p id="category-name-fr-error" class="text-[13.5px] text-error">{{ e }}</p>
+        }
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="category-name-ar" class="font-medium text-gray">Nom en arabe</label>
+        <input
+          id="category-name-ar"
+          type="text"
+          lang="ar"
+          dir="rtl"
+          maxlength="60"
+          formControlName="nameAr"
+          class="min-h-11 rounded-field border-[1.5px] border-field px-3"
+          [attr.aria-invalid]="fieldError('nameAr') ? 'true' : null"
+          [attr.aria-describedby]="fieldError('nameAr') ? 'category-name-ar-error' : null"
+        />
+        @if (fieldError('nameAr'); as e) {
+          <p id="category-name-ar-error" class="text-[13.5px] text-error">{{ e }}</p>
+        }
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button
+          id="category-save"
+          type="submit"
+          [attr.aria-disabled]="busy() ? 'true' : null"
+          class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
+        >
+          Enregistrer
+        </button>
+        <button
+          type="button"
+          class="min-h-11 rounded-field border border-navy px-4 font-semibold text-navy"
+          (click)="cancelForm()"
+        >
+          Annuler
+        </button>
+      </div>
+    </form>
+  } @else {
+    <button
+      id="category-create"
+      type="button"
+      class="min-h-11 self-start rounded-field bg-navy px-4 font-semibold text-white"
+      (click)="startCreate()"
+    >
+      Ajouter une catégorie
+    </button>
+  }
+
+  @if (toDelete(); as d) {
+    <div
+      role="group"
+      aria-labelledby="category-delete-title"
+      class="flex flex-col gap-3 rounded-card border border-error/40 bg-error-bg p-4"
+    >
+      <p id="category-delete-title" class="font-semibold text-error">
+        Supprimer la catégorie « {{ d.nameFr }} » ?
+      </p>
+      <p class="text-ink">Elle n’a jamais été utilisée. La suppression est définitive.</p>
+      <div class="flex flex-wrap gap-2">
+        <button
+          id="category-delete-cancel"
+          type="button"
+          class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy"
+          (click)="keep()"
+        >
+          Garder la catégorie
+        </button>
+        <button
+          id="category-delete-confirm"
+          type="button"
+          class="min-h-11 rounded-field bg-error px-4 font-semibold text-white"
+          [attr.aria-disabled]="busy() ? 'true' : null"
+          (click)="confirmDelete()"
+        >
+          Supprimer
+        </button>
+      </div>
+    </div>
+  }
+
+  @for (g of groups(); track g.direction) {
+    <section [attr.aria-labelledby]="'categories-' + g.direction" class="flex flex-col gap-2">
+      <h3 [id]="'categories-' + g.direction" class="font-semibold">{{ g.title }}</h3>
+      <ul class="flex flex-col divide-y divide-line-soft rounded-card border border-line">
+        @for (c of g.items; track c.id) {
+          <li class="flex flex-col gap-1 p-3">
+            <span class="flex flex-wrap items-baseline gap-x-2">
+              <span class="font-medium">{{ c.nameFr }}</span>
+              <span lang="ar" dir="rtl" class="text-gray">{{ c.nameAr }}</span>
+              @if (!c.active) {
+                <span class="text-[13px] text-gray">· désactivée</span>
+              }
+            </span>
+            @if (isDue(c)) {
+              <span class="text-[13px] text-gray">Saisie par les cotisations, pas ici.</span>
+            } @else {
+              <span class="flex flex-wrap gap-x-3">
+                <button
+                  type="button"
+                  [id]="'category-edit-' + c.id"
+                  class="min-h-11 font-medium text-blue"
+                  (click)="startEdit(c)"
+                >
+                  Renommer<span class="sr-only"> {{ c.nameFr }}</span>
+                </button>
+                <button
+                  type="button"
+                  [id]="'category-toggle-' + c.id"
+                  class="min-h-11 font-medium text-blue"
+                  (click)="toggleActive(c)"
+                >
+                  {{ c.active ? 'Désactiver' : 'Réactiver'
+                  }}<span class="sr-only"> {{ c.nameFr }}</span>
+                </button>
+                @if (!c.used) {
+                  <button
+                    type="button"
+                    [id]="'category-delete-' + c.id"
+                    class="min-h-11 font-medium text-error"
+                    (click)="askDelete(c)"
+                  >
+                    Supprimer<span class="sr-only"> {{ c.nameFr }}</span>
+                  </button>
+                }
+              </span>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</bo-form-dialog>

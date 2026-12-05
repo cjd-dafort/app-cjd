@@ -173,6 +173,20 @@ public class SettingsService implements SettingsApi {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<String> donationNumber(String accountType) {
+        var key = switch (accountType) {
+            case "BANKILY" -> SettingKey.DONATION_BANKILY;
+            case "MASRVI" -> SettingKey.DONATION_MASRVI;
+            default -> null;
+        };
+        if (key == null) {
+            return Optional.empty();
+        }
+        return settings.findById(key.key()).filter(p -> !p.empty()).map(Setting::getValue);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<String> messagesRecipient() {
         return settings.findById(SettingKey.MESSAGES_RECIPIENT_EMAIL.key())
                 .filter(p -> !p.empty())

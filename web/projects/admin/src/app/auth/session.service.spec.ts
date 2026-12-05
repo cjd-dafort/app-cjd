@@ -28,6 +28,20 @@ describe('SessionService', () => {
 
   afterEach(() => http.verify());
 
+  /** Laisse partir l'envoi qui attendait l'interrogation de la session. */
+  const settled = () => new Promise((resolve) => setTimeout(resolve));
+
+  /** Répond à l'interrogation de la session, que les envois attendent (cookie XSRF-TOKEN). */
+  async function answered(user: Me | null): Promise<void> {
+    const loading = service.load();
+    if (user) {
+      http.expectOne('/api/auth/me').flush(user);
+    } else {
+      http.expectOne('/api/auth/me').flush(null, { status: 401, statusText: 'Unauthorized' });
+    }
+    await loading;
+  }
+
   it("charge l'utilisateur de la session (200)", async () => {
     const loading = service.load();
     http.expectOne('/api/auth/me').flush(me);
@@ -35,6 +49,28 @@ describe('SessionService', () => {
     expect(service.user()).toEqual(me);
     expect(service.isAdmin()).toBe(true);
     expect(service.loaded()).toBe(true);
+  });
+
+  it('une connexion ouverte pendant l’interrogation de la session n’est pas écrasée par son 401', async () => {
+    const loading = service.load();
+    const connection = service.connect('prenom@exemple.com', 'secret');
+    const meRequest = http.expectOne('/api/auth/me');
+    meRequest.flush(null, { status: 401, statusText: 'Unauthorized' });
+    await new Promise((resolve) => setTimeout(resolve));
+    http.expectOne('/api/auth/login').flush({ user: me, destination: 'DASHBOARD' });
+    await connection;
+    await loading;
+    expect(service.user()).toEqual(me);
+  });
+
+  it('une coupure réseau sur /me permet de réessayer', async () => {
+    const first = service.load();
+    http.expectOne('/api/auth/me').error(new ProgressEvent('error'));
+    await first;
+    const second = service.load();
+    http.expectOne('/api/auth/me').flush(me);
+    await second;
+    expect(service.user()).toEqual(me);
   });
 
   it('un 401 signifie « non connecté », pas une erreur', async () => {
@@ -46,7 +82,9 @@ describe('SessionService', () => {
   });
 
   it("demande un lien avec uniquement l'adresse", async () => {
+    await answered(null);
     const request = service.requestLink('prenom@exemple.com');
+    await settled();
     const httpRequest = http.expectOne('/api/auth/link');
     expect(httpRequest.request.method).toBe('POST');
     expect(httpRequest.request.body).toEqual({ email: 'prenom@exemple.com' });
@@ -56,6 +94,9 @@ describe('SessionService', () => {
 
   it("consomme le lien par POST et enregistre l'utilisateur", async () => {
     const consumption = service.consumeLink('abc-123');
+    // Le POST attend l'interrogation de la session, qui pose le cookie XSRF-TOKEN (T061).
+    http.expectOne('/api/auth/me').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await new Promise((resolve) => setTimeout(resolve));
     const httpRequest = http.expectOne('/api/auth/link/abc-123');
     expect(httpRequest.request.method).toBe('POST');
     httpRequest.flush({ user: me, destination: 'DASHBOARD' });
@@ -65,7 +106,9 @@ describe('SessionService', () => {
   });
 
   it('demande un lien de réinitialisation avec le motif', async () => {
+    await answered(null);
     const request = service.requestLink('prenom@exemple.com', 'PASSWORD_RESET');
+    await settled();
     const httpRequest = http.expectOne('/api/auth/link');
     expect(httpRequest.request.body).toEqual({
       email: 'prenom@exemple.com',
@@ -76,7 +119,9 @@ describe('SessionService', () => {
   });
 
   it("se connecte par mot de passe et enregistre l'utilisateur", async () => {
+    await answered(null);
     const login = service.connect('prenom@exemple.com', 'un-bon-password');
+    await settled();
     const httpRequest = http.expectOne('/api/auth/login');
     expect(httpRequest.request.method).toBe('POST');
     httpRequest.flush({ user: me, destination: 'DASHBOARD' });

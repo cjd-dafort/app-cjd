@@ -33,15 +33,16 @@ describe('More', () => {
     expect(card.textContent).toContain('Salou Camara');
     expect(card.textContent).toContain('Administrateur');
     const groups = Array.from(page.querySelectorAll('h2')).map((h) => h.textContent!.trim());
-    expect(groups).toEqual(['Contenu du site', 'Réglages']);
+    expect(groups).toEqual(['Contenu du site', 'Finances', 'Réglages']);
     expect(page.textContent).toContain('Voir le site');
     expect(page.textContent).toContain('Se déconnecter');
   });
 
-  it('n’affiche aucune entrée d’écran non livré (ni Actions, ni Finances)', async () => {
+  it('n’affiche aucune entrée d’écran non livré (ni Cotisations, ni Rapports) ni ce qui est déjà en onglet', async () => {
     const { page } = await create();
-    expect(page.textContent).not.toContain('Finances');
-    expect(page.textContent).not.toContain('Caisse');
+    expect(page.textContent).toContain('Caisse'); // livrée par la SPEC 013
+    expect(page.textContent).not.toContain('Cotisations');
+    expect(page.textContent).not.toContain('Rapports');
     expect(page.textContent).not.toContain('Actions');
   });
 

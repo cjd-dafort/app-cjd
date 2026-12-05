@@ -11,6 +11,7 @@ class Empty {}
 
 const editor: Me = { id: 'u1', name: 'A', initials: 'A', role: 'EDITOR', hasPassword: false };
 const admin: Me = { ...editor, role: 'ADMIN' };
+const treasurer: Me = { ...editor, role: 'TREASURER' };
 
 describe('gardes de route', () => {
   let session: SessionService;
@@ -56,5 +57,25 @@ describe('gardes de route', () => {
   it('roleGuard(ADMIN) : sans session, renvoie vers /connexion', async () => {
     const result = await execute(roleGuard('ADMIN'));
     expect(router.serializeUrl(result as UrlTree)).toBe('/login');
+  });
+
+  it('roleGuard(TREASURER) : le trésorier et un administrateur passent, un éditeur non (SPEC 013)', async () => {
+    session.user.set(treasurer);
+    expect(await execute(roleGuard('TREASURER'))).toBe(true);
+    session.user.set(admin);
+    expect(await execute(roleGuard('TREASURER'))).toBe(true);
+    session.user.set(editor);
+    const result = await execute(roleGuard('TREASURER'));
+    expect(router.serializeUrl(result as UrlTree)).toBe('/');
+    expect(session.accessRefused()).toBe('Accès réservé au trésorier et aux administrateurs');
+  });
+
+  it('roleGuard(EDITOR) : un trésorier n’entre pas dans les contenus du site', async () => {
+    session.user.set(treasurer);
+    const result = await execute(roleGuard('EDITOR'));
+    expect(router.serializeUrl(result as UrlTree)).toBe('/');
+    expect(session.accessRefused()).toBe('Accès réservé aux éditeurs et aux administrateurs');
+    session.user.set(editor);
+    expect(await execute(roleGuard('EDITOR'))).toBe(true);
   });
 });

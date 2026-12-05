@@ -31,9 +31,16 @@ describe('Lien', () => {
 
   afterEach(() => http.verify());
 
+  /** Le POST attend l'interrogation de la session (cookie XSRF-TOKEN, T061) : on y répond « non connecté ». */
+  async function sessionChecked(): Promise<void> {
+    http.expectOne('/api/auth/me').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await wait(fixture);
+  }
+
   it('consomme le jeton par POST puis ouvre le tableau de bord', async () => {
     const navigation = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     fixture.detectChanges();
+    await sessionChecked();
 
     const httpRequest = http.expectOne('/api/auth/link/token-de-test');
     expect(httpRequest.request.method).toBe('POST');
@@ -49,6 +56,7 @@ describe('Lien', () => {
 
   it("un lien expiré ou déjà utilisé propose d'en demander un nouveau", async () => {
     fixture.detectChanges();
+    await sessionChecked();
     http
       .expectOne('/api/auth/link/token-de-test')
       .flush(
@@ -68,6 +76,7 @@ describe('Lien', () => {
   it('accessibilité (axe-core) : état de chargement puis lien expiré, aucune violation', async () => {
     fixture.detectChanges();
     await verifyAccessibility(fixture.nativeElement);
+    await sessionChecked();
     http
       .expectOne('/api/auth/link/token-de-test')
       .flush({ detail: 'Ce lien a expiré.' }, { status: 410, statusText: 'Gone' });
