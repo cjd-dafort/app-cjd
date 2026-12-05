@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # FR-003 (spec 012) : en production, toute image est figée.
-# - infra/compose.yml et compose.test.yml (images exécutées) : étiquette au moins « majeure.mineure » (p. ex. postgres:18.1)
-#   ou variable ${…} figée dans .env ; jamais « latest » ni sans étiquette.
-# - Dockerfile (images de base) : jamais « latest » ni sans étiquette ; une majeure seule est admise, car
-#   chaque construction produit une image immuable publiée sous X.Y.Z.
+# Toute image (infra/compose*.yml et FROM des Dockerfile) porte une version complète X.Y.Z (préfixe « v » et suffixe
+# de variante admis : v0.13.4, 2.10.2, 25.0.2_10-jre) ou une empreinte @sha256. PostgreSQL numérote ses correctifs en
+# « majeure.correctif » (18.6) : pour lui, X.Y est complet. Une « majeure »
+# ou « majeure.mineure » reçoit encore des correctifs : c'est une étiquette flottante (FR-003).
+# Une variable ${VAR} est vérifiée par sa valeur dans infra/.env.example (sauf VERSION, nos images X.Y.Z).
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 errors=0
 
-check() { # $1 = fichier, $2 = référence d'image, $3 = « strict » pour exiger majeure.mineure
-  local file="$1" ref="$2" strict="${3:-}" name tag
+example_value() { sed -nE "s/^$1=([^[:space:]]*).*/\1/p" "$root/infra/.env.example" | head -1; }
+
+check() { # $1 = fichier, $2 = référence d'image
+  local file="$1" ref="$2" name tag var
   name="${ref%%@*}"                       # une empreinte @sha256 est acceptée telle quelle
   if [[ "$ref" == *@sha256:* ]]; then return; fi
   if [[ "${name##*/}" != *:* ]]; then
@@ -21,14 +24,22 @@ check() { # $1 = fichier, $2 = référence d'image, $3 = « strict » pour exige
     echo "✗ $file : étiquette flottante : $ref"; errors=$((errors + 1)); return
   fi
   # shellcheck disable=SC2016 # on cherche le texte littéral « ${ » d'une variable Compose
-  if [[ -n "$strict" && "$tag" != *'${'* && "$tag" != *.* ]]; then
-    echo "✗ $file : version majeure seule, à figer en majeure.mineure : $ref"; errors=$((errors + 1))
+  if [[ "$tag" =~ ^\$\{([A-Z_]+)\}$ ]]; then
+    var="${BASH_REMATCH[1]}"
+    [[ "$var" == VERSION ]] && return     # nos images, publiées sous X.Y.Z (release.yml)
+    tag="$(example_value "$var")"
+    [[ -n "$tag" ]] || { echo "✗ $file : $var absent de .env.example : $ref"; errors=$((errors + 1)); return; }
+  fi
+  local full='^v?[0-9]+\.[0-9]+\.[0-9]+([._-].*)?$'
+  [[ "${name%:*}" =~ (^|/)postgres$ ]] && full='^[0-9]+\.[0-9]+([._-].*)?$'
+  if [[ ! "$tag" =~ $full ]]; then
+    echo "✗ $file : version incomplète (X.Y.Z attendu) : $ref → $tag"; errors=$((errors + 1))
   fi
 }
 
 for compose_file in infra/compose.yml infra/compose.test.yml; do
   while read -r ref; do
-    check "$compose_file" "$ref" strict
+    check "$compose_file" "$ref"
   done < <(sed -nE 's/^[[:space:]]*image:[[:space:]]*//p' "$root/$compose_file" \
     | sed -E 's/[[:space:]]+#.*$//; s/[[:space:]]+$//; s/^"(.*)"$/\1/' \
     | sed -E 's/\$\{([A-Z_]+)[^}]*\}/${\1}/g')   # ${VAR:?message} → ${VAR}

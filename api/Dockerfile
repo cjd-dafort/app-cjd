@@ -1,5 +1,5 @@
 # Construction
-FROM maven:3.9-eclipse-temurin-25 AS build
+FROM maven:3.9.12-eclipse-temurin-25 AS build
 WORKDIR /src
 COPY pom.xml .
 RUN mvn -q -B dependency:go-offline
@@ -7,7 +7,7 @@ COPY src src
 RUN mvn -q -B package -DskipTests
 
 # Exécution
-FROM eclipse-temurin:25-jre
+FROM eclipse-temurin:25.0.2_10-jre
 # curl : sonde de santé Compose (SPEC 012, R-05) ; l'image de base n'a ni curl ni wget.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \

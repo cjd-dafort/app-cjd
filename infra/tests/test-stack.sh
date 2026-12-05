@@ -40,14 +40,14 @@ TZ=Africa/Nouakchott
 DB_PASSWORD=$(openssl rand -hex 16)
 MAIL_USER=app@localhost
 MAIL_PASSWORD=$(openssl rand -hex 16)
-STALWART_VERSION=v0.13
+STALWART_VERSION=v0.13.4
 CJD_PREVIEW_SECRET=$(openssl rand -hex 32)
 LOG_DRIVER=json-file
 SMTP_HOST=mail
 SMTP_PORT=1025
 SMTP_AUTH=false
 SMTP_STARTTLS=false
-KUMA_VERSION=2.0
+KUMA_VERSION=2.5.13
 BACKUP_REMOTE=/backups-remote
 BACKUP_AGE_RECIPIENT=$(age_recipient)
 EOF
