@@ -65,6 +65,8 @@ management:
         enabled: true
 
 cjd:
+  scheduling:
+    enabled: true             # SPEC 012 : false pour les commandes migrate / create-admin
   messages:
     retention-months: 12        # messages traités conservés 12 mois (SPEC 009, R-07 ; à confirmer par le bureau)
     rate-max: 3                 # envois par IP et par heure glissante (R-04)

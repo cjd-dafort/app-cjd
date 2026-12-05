@@ -106,3 +106,5 @@ jobs:
         run: bats infra/tests
       - name: Images figées (FR-003)
         run: infra/tests/check-pinned-images.sh
+      - name: Variables obligatoires (FR-002)
+        run: infra/tests/stack-required-vars.sh
