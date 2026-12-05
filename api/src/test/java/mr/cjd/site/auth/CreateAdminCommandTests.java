@@ -68,7 +68,9 @@ class CreateAdminCommandTests {
         assertThat(run("create-admin", "  Presidente@Exemple.TEST ")).isZero();
 
         assertThat(account("presidente@exemple.test")).contains(new Account("presidente", "ADMIN", "ACTIVE"));
-        assertThat(output.getOut()).contains("Compte administrateur créé pour presidente@exemple.test");
+        assertThat(output.getOut())
+                .contains("Compte administrateur créé pour p***@exemple.test")
+                .doesNotContain("presidente@"); // FR-023 : la sortie va dans journald
     }
 
     @Test
@@ -89,7 +91,7 @@ class CreateAdminCommandTests {
 
         assertThat(account("editeur@exemple.test")).contains(new Account("editeur", "EDITOR", "DISABLED"));
         assertThat(output.getOut())
-                .contains("Un compte existe déjà pour editeur@exemple.test (rôle EDITOR, statut DISABLED)")
+                .contains("Un compte existe déjà pour e***@exemple.test (rôle EDITOR, statut DISABLED)")
                 .contains("rien n'a été modifié");
     }
 

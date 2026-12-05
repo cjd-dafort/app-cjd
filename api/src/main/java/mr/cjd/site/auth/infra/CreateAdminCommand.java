@@ -62,15 +62,24 @@ class CreateAdminCommand implements ApplicationRunner, ExitCodeGenerator {
             var user = existing.get();
             out.printf(
                     "Un compte existe déjà pour %s (rôle %s, statut %s) : rien n'a été modifié.%n",
-                    email, user.getRole(), user.getStatus());
+                    masked(email), user.getRole(), user.getStatus());
             exitCode = CjdApplication.EXIT_OK;
             return;
         }
 
         String name = args.size() > 1 && !args.get(1).isBlank() ? args.get(1) : email.substring(0, email.indexOf('@'));
         users.save(User.active(email, name, Role.ADMIN, clock.instant()));
-        out.printf("Compte administrateur créé pour %s. Connexion : %s (lien par e-mail).%n", email, adminUrl);
+        out.printf("Compte administrateur créé pour %s. Connexion : %s (lien par e-mail).%n", masked(email), adminUrl);
         exitCode = CjdApplication.EXIT_OK;
+    }
+
+    /**
+     * Adresse masquée pour la sortie de la commande, gardée 30 jours dans journald (FR-023) : première lettre et
+     * domaine, assez pour reconnaître le compte sans recopier l'adresse.
+     */
+    static String masked(String email) {
+        int at = email.indexOf('@');
+        return at <= 0 ? "***" : email.charAt(0) + "***" + email.substring(at);
     }
 
     @Override

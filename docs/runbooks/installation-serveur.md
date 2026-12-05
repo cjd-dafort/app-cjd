@@ -86,7 +86,7 @@ docker compose ps        # tous les services « healthy » ou « running »
 docker compose run --rm api create-admin presidente@<domaine> "Prénom Nom"
 ```
 
-Réponse attendue : `Compte administrateur créé pour … Connexion : https://<domaine>/admin (lien par e-mail).`
+Réponse attendue : `Compte administrateur créé pour p***@<domaine de l'adresse>. Connexion : https://<domaine>/admin (lien par e-mail).`
 Une adresse déjà connue n'est jamais modifiée. La commande sert aussi de secours si plus aucun administrateur ne
 peut se connecter.
 

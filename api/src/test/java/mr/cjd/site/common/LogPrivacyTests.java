@@ -15,7 +15,9 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * SPEC 012, FR-023 et SC-006 : les journaux (gardés 30 jours) ne contiennent aucune donnée personnelle ni aucun secret.
  * Chaque parcours sensible est joué avec des valeurs sentinelles, journalisation de l'application en DEBUG (plus bavarde
- * que la production) ; aucune ligne capturée ne doit les contenir.
+ * que la production) ; aucune ligne capturée ne doit les contenir. Les parcours d'erreur (message refusé, débit dépassé,
+ * lien déjà utilisé, invitation) sont joués aussi : une exception journalisée ne doit pas recopier la saisie.
+ * {@link LogPrivacyProductionTests} rejoue le tout sous le profil {@code prod}, au format JSON (ECS) réellement envoyé à journald.
  */
 @ExtendWith(OutputCaptureExtension.class)
 @TestPropertySource(properties = {"cjd.preview.secret=" + LogPrivacyTests.PREVIEW_SECRET, "logging.level.mr.cjd=DEBUG"})
@@ -27,6 +29,13 @@ class LogPrivacyTests extends AuthIntegrationTest {
     private static final String TEXT =
             "Texte sentinelle plugh : les cours de vacances sont-ils ouverts aux élèves de 5AF ?";
     private static final String PASSWORD = "MotDePasseSentinelle-42";
+    private static final String INVITED_NAME = "Invitenom Quuxly";
+    private static final java.util.concurrent.atomic.AtomicInteger IP = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** Adresse IP propre à chaque appel de test : le débit par IP n'est pas partagé avec les autres classes. */
+    private static String ip() {
+        return "203.0.113." + (100 + IP.incrementAndGet());
+    }
 
     private static String message(String contact) {
         var body = new LinkedHashMap<String, String>();
@@ -44,10 +53,23 @@ class LogPrivacyTests extends AuthIntegrationTest {
     void logsContainNoPersonalDataNorSecret(CapturedOutput output) {
         // Messages de contact : adresse puis téléphone.
         var email = "sentinelle.contact@exemple.test";
-        assertThat(browser().post("/api/public/messages", message(email)).status())
+        var visitorIp = ip();
+        var visitor = browser().fromIp(visitorIp);
+        assertThat(visitor.post("/api/public/messages", message(email)).status())
                 .isEqualTo(201);
-        assertThat(browser().post("/api/public/messages", message(PHONE)).status())
+        assertThat(visitor.post("/api/public/messages", message(PHONE)).status())
                 .isEqualTo(201);
+        // Erreurs : message refusé (texte trop long : 422), puis débit dépassé (3 envois par heure et par IP).
+        assertThat(visitor.post("/api/public/messages", message(email).replace(TEXT, TEXT.repeat(30)))
+                        .status())
+                .isEqualTo(422);
+        // Au-delà de la limite, l'envoi est ignoré en silence (201, rien n'est appris au robot) et seul un
+        // avertissement, avec l'IP tronquée, est journalisé.
+        for (int i = 0; i < 3; i++) {
+            assertThat(visitor.post("/api/public/messages", message(email + i)).status())
+                    .isEqualTo(201);
+        }
+        assertThat(output.getAll()).contains("limite d'envois atteinte");
 
         // Lien de connexion : demande puis ouverture (le jeton du lien ne doit jamais apparaître).
         var member = address();
@@ -59,6 +81,20 @@ class LogPrivacyTests extends AuthIntegrationTest {
         assertThat(sessionCookie).isNotBlank();
         // Requête authentifiée par le cookie de session.
         assertThat(browser.get("/api/auth/me").status()).isEqualTo(200);
+        // Erreurs : lien déjà utilisé ; demande de lien pour une adresse inconnue (réponse identique, rien de
+        // journalisé).
+        assertThat(browser().post("/api/auth/link/" + linkToken, "{}").status()).isGreaterThanOrEqualTo(400);
+        var unknown = "inconnu.sentinelle@exemple.test";
+        assertThat(browser().post("/api/auth/link", json("email", unknown)).status())
+                .isEqualTo(202);
+
+        // Invitation d'un membre par un administrateur (nom et adresse saisis).
+        var admin = openSession("ADMIN");
+        var invited = "invite.sentinelle@exemple.test";
+        assertThat(admin.browser()
+                        .post("/api/admin/users", invitation(INVITED_NAME, invited, "EDITOR"))
+                        .status())
+                .isEqualTo(201);
 
         // Mot de passe : connexion réussie puis échouée.
         var withPassword = address();
@@ -83,6 +119,11 @@ class LogPrivacyTests extends AuthIntegrationTest {
                 .doesNotContain(linkToken)
                 .doesNotContain(sessionCookie)
                 .doesNotContain(PASSWORD)
-                .doesNotContain(PREVIEW_SECRET);
+                .doesNotContain(PREVIEW_SECRET)
+                .doesNotContain(unknown)
+                .doesNotContain(invited)
+                .doesNotContain(INVITED_NAME)
+                .doesNotContain("sentinelle.contact@")
+                .doesNotContain(visitorIp); // adresse IP tronquée seulement
     }
 }
