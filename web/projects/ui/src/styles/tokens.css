@@ -24,7 +24,7 @@
   --color-neutral-bg: #eef0f3; /* pastille « Exempté », piste de la jauge (BO-Mobile-Cotisations) */
   --color-neutral: #344054; /* texte des pastilles neutres : contraste 9,6:1 sur neutral-bg */
   --color-warning-line: #f7c97a; /* bordure d'une case « Partiel » de la grille des cotisations */
-  --color-muted: #667085; /* point d'une case « À venir » : 4,6:1 sur sable (la maquette #98A2B3 ne fait que 2,5:1) */
+  --color-muted: #98a2b3; /* point d'une case « À venir », toujours doublé d'un libellé accessible */
 
   --font-heading:
     'Bricolage Grotesque', 'Readex Pro', system-ui, sans-serif; /* Readex Pro couvre l'arabe */
