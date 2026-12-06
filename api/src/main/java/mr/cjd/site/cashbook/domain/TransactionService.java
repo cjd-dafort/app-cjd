@@ -24,6 +24,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -245,6 +246,61 @@ public class TransactionService {
         log(admin, "cash.transaction.cancelled", transaction, describe(transaction, "annulée"));
         log(admin, "cash.transaction.created", reversal, describe(reversal, "enregistrée (contre-passation)"));
         return transaction;
+    }
+
+    // ------------------------------------------------------------------ recettes de cotisation (SPEC 014)
+
+    /**
+     * Recette de cotisation (SPEC 014, FR-004) : seule voie de création d'une opération de catégorie système {@code DUE},
+     * dans la transaction du paiement. Pas d'avertissement « doublon » : deux membres paient souvent le même montant le
+     * même jour (research R1 bis de la SPEC 014).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public CashTransaction recordDue(UUID accountId, LocalDate date, long amount, String label, UUID author) {
+        if (amount <= 0) {
+            throw CashErrors.field("amount", CashErrors.AMOUNT);
+        }
+        if (date == null) {
+            throw CashErrors.field("date", "Indiquez la date");
+        }
+        if (date.isAfter(LocalDate.now(clock))) {
+            throw CashErrors.field("date", "La date ne peut pas être dans le futur");
+        }
+        var account = activeAccount("accountId", accountId);
+        var category = categories
+                .findBySystemCode(CashCategory.DUE)
+                .orElseThrow(() -> new IllegalStateException("Catégorie système « Cotisation » absente"));
+        var clean = text(label);
+        if (clean == null) {
+            throw CashErrors.field("label", "Saisissez un libellé");
+        }
+        if (clean.length() > 140) {
+            clean = clean.substring(0, 139) + "…";
+        }
+        var fields = new CashTransaction.Fields(
+                TransactionType.INCOME, date, amount, account.getId(), null, category.getId(), clean, null);
+        var transaction = transactions.saveAndFlush(CashTransaction.record(fields, author, clock.instant()));
+        log(author, "cash.transaction.created", transaction, describe(transaction, "enregistrée"));
+        return transaction;
+    }
+
+    /** Annulation d'une recette de cotisation par contre-passation (SPEC 014, US3-4), sans version : le module membres
+     * a déjà contrôlé la demande. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void cancelDue(UUID id, String reason, UUID admin) {
+        var transaction = find(id);
+        var category = transaction.getCategoryId() == null
+                ? null
+                : categories.findById(transaction.getCategoryId()).orElse(null);
+        if (category == null || !CashCategory.DUE.equals(category.getSystemCode())) {
+            throw CashErrors.conflict("Cette opération n'est pas une recette de cotisation.");
+        }
+        var clean = reason(reason);
+        var reversal = transaction.cancel(admin, clean, clock.instant(), LocalDate.now(clock));
+        transactions.flush();
+        transactions.saveAndFlush(reversal);
+        log(admin, "cash.transaction.cancelled", transaction, describe(transaction, "annulée"));
+        log(admin, "cash.transaction.created", reversal, describe(reversal, "enregistrée (contre-passation)"));
     }
 
     // ------------------------------------------------------------------ lecture

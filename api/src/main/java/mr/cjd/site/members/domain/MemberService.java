@@ -1,0 +1,224 @@
+package mr.cjd.site.members.domain;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import mr.cjd.site.common.ActivityPerformed;
+import mr.cjd.site.common.ApiError;
+import mr.cjd.site.common.InputNormalizer;
+import mr.cjd.site.common.PhoneNumbers;
+import mr.cjd.site.members.infra.DuePaymentRepository;
+import mr.cjd.site.members.infra.DueRepository;
+import mr.cjd.site.members.infra.MemberRepository;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Registre des membres (US1, FR-001, FR-007, FR-010). Chaque écriture est inscrite au journal d'activité, sans
+ * téléphone ni e-mail ni nom dans le libellé (FR-007) : l'identifiant du membre suffit.
+ */
+@Service
+public class MemberService {
+
+    static final String TYPE = "MEMBER";
+    public static final String DUPLICATE_CONTACT = "DUPLICATE_CONTACT";
+    private static final String EMAIL = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$";
+
+    private final MemberRepository members;
+    private final DueRepository dues;
+    private final DuePaymentRepository payments;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
+
+    MemberService(
+            MemberRepository members,
+            DueRepository dues,
+            DuePaymentRepository payments,
+            ApplicationEventPublisher events,
+            Clock clock) {
+        this.members = members;
+        this.dues = dues;
+        this.payments = payments;
+        this.events = events;
+        this.clock = clock;
+    }
+
+    /** Saisie brute de l'écran. */
+    public record Input(
+            String name,
+            String phone,
+            String email,
+            LocalDate joinedOn,
+            String notes,
+            MemberStatus status,
+            Set<String> confirmedWarnings,
+            Integer version) {}
+
+    @Transactional(readOnly = true)
+    public List<Member> list(MemberStatus status) {
+        return status == null
+                ? members.findAllByOrderBySearchKeyAsc()
+                : members.findByStatusOrderBySearchKeyAsc(status);
+    }
+
+    @Transactional(readOnly = true)
+    public Member find(UUID id) {
+        return members.findById(id).orElseThrow(() -> MemberErrors.notFound("Membre"));
+    }
+
+    @Transactional
+    public Member create(Input input, UUID author) {
+        var fields = check(input);
+        requireNoDuplicate(null, fields, input.confirmedWarnings());
+        var member = members.saveAndFlush(Member.create(fields, author, clock.instant()));
+        log(author, "member.created", member, "Membre ajouté au registre");
+        return member;
+    }
+
+    @Transactional
+    public Member edit(UUID id, Input input, UUID author) {
+        var member = find(id);
+        if (input.version() == null || input.version() != member.getVersion()) {
+            throw MemberErrors.stale();
+        }
+        var fields = check(input);
+        requireNoDuplicate(id, fields, input.confirmedWarnings());
+        member.edit(fields, clock.instant());
+        if (input.status() == MemberStatus.FORMER && member.getStatus() == MemberStatus.ACTIVE) {
+            member.markFormer(LocalDate.now(clock), clock.instant());
+            log(author, "member.former", member, "Membre passé « Ancien »");
+        } else if (input.status() == MemberStatus.ACTIVE && member.getStatus() == MemberStatus.FORMER) {
+            member.reactivate(clock.instant());
+            log(author, "member.reactivated", member, "Membre réactivé");
+        }
+        members.flush();
+        log(author, "member.updated", member, "Fiche d'un membre modifiée");
+        return member;
+    }
+
+    /** Suppression d'un membre ajouté par erreur ; refusée dès qu'il a un paiement (US1-5, FR-010). */
+    @Transactional
+    public void delete(UUID id, UUID author) {
+        var member = find(id);
+        if (payments.existsForMember(id)) {
+            throw MemberErrors.conflict(
+                    "HAS_PAYMENTS",
+                    "Ce membre a des paiements : il ne peut pas être supprimé. Passez-le en « Ancien ».");
+        }
+        dues.deleteByMemberId(id);
+        members.delete(member);
+        members.flush();
+        events.publishEvent(new ActivityPerformed(
+                author, "member.deleted", TYPE, id.toString(), "Membre supprimé du registre", clock.instant()));
+    }
+
+    /** Effacement sur demande (FR-007) : suppression sans paiement, anonymisation sinon. */
+    @Transactional
+    public Member anonymize(UUID id, UUID admin) {
+        var member = find(id);
+        member.anonymize(LocalDate.now(clock), clock.instant());
+        members.flush();
+        log(admin, "member.anonymized", member, "Membre anonymisé à sa demande");
+        return member;
+    }
+
+    /** Export des données d'un membre (droit d'accès, FR-007), inscrit au journal. */
+    @Transactional
+    public Member export(UUID id, UUID author) {
+        var member = find(id);
+        log(author, "member.exported", member, "Export des données d'un membre");
+        return member;
+    }
+
+    private Member.Fields check(Input input) {
+        var name = clean("name", input.name(), 120);
+        if (name == null) {
+            throw MemberErrors.field("name", "Saisissez le nom du membre");
+        }
+        if (input.phone() == null || input.phone().isBlank()) {
+            throw MemberErrors.field("phone", "Saisissez le numéro de téléphone");
+        }
+        var phone = PhoneNumbers.anyCountry(input.phone());
+        if (phone.isError()) {
+            throw MemberErrors.field("phone", phone.error());
+        }
+        var email = clean("email", input.email(), 254);
+        if (email != null && !email.matches(EMAIL)) {
+            throw MemberErrors.field("email", "Adresse e-mail invalide");
+        }
+        if (input.joinedOn() == null) {
+            throw MemberErrors.field("joinedOn", "Indiquez la date d'adhésion");
+        }
+        if (input.joinedOn().isAfter(LocalDate.now(clock))) {
+            throw MemberErrors.field("joinedOn", "La date d'adhésion ne peut pas être dans le futur");
+        }
+        var notes = cleanMultiline(input.notes(), 1000);
+        return new Member.Fields(
+                name, phone.value(), email == null ? null : email.toLowerCase(), input.joinedOn(), notes);
+    }
+
+    private static String clean(String field, String value, int max) {
+        if (value == null) {
+            return null;
+        }
+        var normalized = InputNormalizer.normalize(value);
+        if (normalized.forbidden()) {
+            throw MemberErrors.field(field, "Ce champ contient des caractères non autorisés");
+        }
+        var text = normalized.value() == null ? "" : normalized.value().strip();
+        if (text.isEmpty()) {
+            return null;
+        }
+        if (InputNormalizer.length(text) > max) {
+            throw MemberErrors.field(field, "Ce champ ne doit pas dépasser " + max + " caractères");
+        }
+        return text;
+    }
+
+    private static String cleanMultiline(String value, int max) {
+        if (value == null) {
+            return null;
+        }
+        var normalized = InputNormalizer.normalizeMultiline(value);
+        if (normalized.forbidden()) {
+            throw MemberErrors.field("notes", "Ce champ contient des caractères non autorisés");
+        }
+        var text = normalized.value() == null ? "" : normalized.value().strip();
+        if (text.isEmpty()) {
+            return null;
+        }
+        if (InputNormalizer.length(text) > max) {
+            throw MemberErrors.field("notes", "Les notes ne doivent pas dépasser " + max + " caractères");
+        }
+        return text;
+    }
+
+    /** Doublon de téléphone ou d'e-mail : avertissement confirmable, avec la fiche existante (US1-2). */
+    private void requireNoDuplicate(UUID id, Member.Fields fields, Set<String> confirmed) {
+        if (confirmed != null && confirmed.contains(DUPLICATE_CONTACT)) {
+            return;
+        }
+        var same = new java.util.ArrayList<>(members.findByPhoneAndAnonymizedAtIsNull(fields.phone()));
+        if (fields.email() != null) {
+            same.addAll(members.findByEmailAndAnonymizedAtIsNull(fields.email()));
+        }
+        same.removeIf(m -> m.getId().equals(id));
+        if (!same.isEmpty()) {
+            var message = "Ce téléphone ou cet e-mail est déjà utilisé par un autre membre.";
+            throw new ApiError(HttpStatus.CONFLICT, "Confirmation demandée", message)
+                    .with("code", DUPLICATE_CONTACT)
+                    .with("existingMemberId", same.getFirst().getId())
+                    .with("warnings", List.of(Map.of("code", DUPLICATE_CONTACT, "message", message)));
+        }
+    }
+
+    private void log(UUID author, String action, Member member, String label) {
+        events.publishEvent(
+                new ActivityPerformed(author, action, TYPE, member.getId().toString(), label, clock.instant()));
+    }
+}

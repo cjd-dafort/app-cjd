@@ -47,8 +47,11 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Exercice | `FiscalYear` | année de début, bascule au 1er septembre |
 | Compte source / destination (transfert) | `account` / `targetAccount` | |
 | Avertissement à confirmer | `Warning` (`DUPLICATE`, `NEGATIVE_BALANCE`) | `confirmedWarnings` |
-| Cotisation | `Due` | |
-| Membre | `Member` | |
+| Cotisation | `Due` | `/api/admin/dues`, table `due` |
+| Barème (de cotisation) | `DueScale` | table `due_scale` |
+| Paiement de cotisation | `DuePayment` | table `due_payment` |
+| Ancien (membre) / Actif | `FORMER` / `ACTIVE` | |
+| Membre | `Member` | `/api/admin/members`, table `member` |
 | Rapport | `Report` | |
 | Paramètres (du site) | `Settings` | |
 | Média | `Media` | invariable |

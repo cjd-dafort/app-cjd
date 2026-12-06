@@ -151,8 +151,8 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Cotisations',
         route: '/dues',
         icon: 'member-check',
-        roles: ADMIN,
-        delivered: false,
+        roles: FINANCE,
+        delivered: true,
         treasurerTab: 3,
       },
       {

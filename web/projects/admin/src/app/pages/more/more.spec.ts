@@ -38,10 +38,11 @@ describe('More', () => {
     expect(page.textContent).toContain('Se déconnecter');
   });
 
-  it('n’affiche aucune entrée d’écran non livré (ni Cotisations, ni Rapports) ni ce qui est déjà en onglet', async () => {
+  it('n’affiche aucune entrée d’écran non livré (ni Rapports) ni ce qui est déjà en onglet', async () => {
     const { page } = await create();
     expect(page.textContent).toContain('Caisse'); // livrée par la SPEC 013
-    expect(page.textContent).not.toContain('Cotisations');
+    expect(page.textContent).toContain('Cotisations'); // livrée par la SPEC 014
+    expect(page.textContent).not.toContain('Rapports');
     expect(page.textContent).not.toContain('Rapports');
     expect(page.textContent).not.toContain('Actions');
   });

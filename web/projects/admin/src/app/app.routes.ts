@@ -181,6 +181,42 @@ export const routes: Routes = [
         ],
       },
       {
+        // Cotisations (SPEC 014) : trésorier et administrateurs ; barème, annulation et anonymisation réservés aux
+        // administrateurs (API). Une cotisation par exercice (décision du 2026-12-06).
+        path: 'dues',
+        title: 'Cotisations · Backoffice C.J.D.',
+        canActivate: [roleGuard('TREASURER')],
+        loadComponent: () => import('./pages/dues/dues-page').then((m) => m.DuesPage),
+      },
+      {
+        // Registre des membres (SPEC 014, US1 et US5), ouvert depuis l'écran Cotisations.
+        path: 'members',
+        canActivate: [roleGuard('TREASURER')],
+        children: [
+          {
+            path: '',
+            title: 'Registre des membres · Backoffice C.J.D.',
+            loadComponent: () => import('./pages/members/members-page').then((m) => m.MembersPage),
+          },
+          {
+            path: 'new',
+            title: 'Ajouter un membre · Backoffice C.J.D.',
+            loadComponent: () => import('./pages/members/member-form').then((m) => m.MemberForm),
+          },
+          {
+            path: ':id/edit',
+            title: 'Modifier un membre · Backoffice C.J.D.',
+            loadComponent: () => import('./pages/members/member-form').then((m) => m.MemberForm),
+          },
+          {
+            path: ':id',
+            title: 'Membre · Backoffice C.J.D.',
+            loadComponent: () =>
+              import('./pages/members/member-detail').then((m) => m.MemberDetail),
+          },
+        ],
+      },
+      {
         // Paramètres du site (SPEC 002) : administrateurs seulement ; l'API reste l'autorité.
         path: 'settings',
         title: 'Paramètres · Backoffice C.J.D.',

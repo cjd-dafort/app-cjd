@@ -207,6 +207,35 @@ export function latestCashTransaction(): string | null {
   return readSql('select id from cash_transaction order by created_at desc limit 1;') || null;
 }
 
+/** Barème de l'exercice (montant;date limite), pour le restaurer après un parcours ; `null` s'il n'existe pas. */
+export function readDueScale(year: number): string | null {
+  return (
+    readSql(`select amount || ';' || deadline from due_scale where fiscal_year = ${year};`) || null
+  );
+}
+
+export function restoreDueScale(year: number, saved: string | null): void {
+  if (saved === null) {
+    sql(`delete from due_scale where fiscal_year = ${year};`);
+  } else {
+    const [amount, deadline] = saved.split(';');
+    sql(
+      `update due_scale set amount = ${Number(amount)}, deadline = '${deadline.replace(/[^0-9-]/g, '')}' where fiscal_year = ${year};`,
+    );
+  }
+}
+
+/** Membres « E2E … » : supprimés s'ils n'ont aucun paiement, sinon passés « Anciens » (les paiements restent). */
+export function resetMembers(): void {
+  sql(`
+    delete from due where member_id in (select id from member where name like 'E2E %')
+      and not exists (select 1 from due_payment p where p.due_id = due.id);
+    delete from member m where name like 'E2E %'
+      and not exists (select 1 from due d where d.member_id = m.id);
+    update member set status = 'FORMER', left_at = current_date where name like 'E2E %' and status = 'ACTIVE';
+  `);
+}
+
 export function resetCash(): void {
   sql(`update cash_account set active = false where name like 'E2E %';`);
 }
@@ -217,7 +246,9 @@ const CASH_AUTHORS = `select id from (
   union select updated_by from cash_category
   union select created_by from cash_transaction union select updated_by from cash_transaction
   union select decided_by from cash_transaction union select cancelled_by from cash_transaction
-  union select uploaded_by from cash_receipt) authors(id) where id is not null`;
+  union select uploaded_by from cash_receipt
+  union select created_by from member union select updated_by from due_scale
+  union select recorded_by from due_payment) authors(id) where id is not null`;
 
 /** Supprime les comptes `e2e-*` et tout ce qui s'y rattache (sessions, journal, jetons). */
 export function cleanAccounts(): void {

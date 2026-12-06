@@ -1,0 +1,51 @@
+package mr.cjd.site.members.web.dto;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import mr.cjd.site.members.domain.DueService;
+import mr.cjd.site.members.domain.Member;
+import mr.cjd.site.members.domain.MemberStatus;
+
+/** Fiche d'un membre avec ses paiements par exercice (US5). */
+public record MemberDetail(
+        UUID id,
+        String name,
+        String phone,
+        String email,
+        LocalDate joinedOn,
+        MemberStatus status,
+        LocalDate leftAt,
+        String notes,
+        boolean anonymized,
+        int version,
+        List<YearHistory> history) {
+
+    public record Payment(UUID id, long amount, LocalDate paidOn, UUID cashTransactionId, boolean cancelled) {}
+
+    public record YearHistory(int fiscalYear, String label, List<Payment> payments) {}
+
+    public static MemberDetail of(Member m, List<DueService.PaymentView> payments) {
+        var byYear = new java.util.TreeMap<Integer, List<Payment>>(java.util.Comparator.reverseOrder());
+        for (var p : payments) {
+            byYear.computeIfAbsent(p.fiscalYear(), y -> new java.util.ArrayList<>())
+                    .add(new Payment(p.id(), p.amount(), p.paidOn(), p.cashTransactionId(), p.cancelled()));
+        }
+        var history = byYear.entrySet().stream()
+                .map(e -> new YearHistory(
+                        e.getKey(), new mr.cjd.site.cashbook.api.FiscalYear(e.getKey()).label(), e.getValue()))
+                .toList();
+        return new MemberDetail(
+                m.getId(),
+                m.getName(),
+                m.getPhone(),
+                m.getEmail(),
+                m.getJoinedOn(),
+                m.getStatus(),
+                m.getLeftAt(),
+                m.getNotes(),
+                m.isAnonymized(),
+                m.getVersion(),
+                history);
+    }
+}

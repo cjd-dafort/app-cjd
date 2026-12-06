@@ -17,3 +17,4 @@ export * from './lib/sortable-list/sortable-list';
 export * from './lib/amount/amount';
 export * from './lib/status-pill/status-pill';
 export * from './lib/choice-chips/choice-chips';
+export * from './lib/due-status/due-status';
