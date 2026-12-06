@@ -190,6 +190,29 @@ async function messages() {
 }
 
 /**
+ * Membres et cotisations (SPEC 014) : trois membres fictifs (« [DÉMO] », numéros 2000000X visiblement factices), un
+ * barème de démonstration si l'exercice n'en a pas, et un paiement partiel. Rejouable : rien n'est recréé.
+ */
+async function members() {
+  const existing = await api.get('/api/admin/members');
+  if (existing.some((m) => m.name.startsWith('[DÉMO]'))) return log('membres de démonstration déjà présents');
+  const today = new Date();
+  const year = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1;
+  const iso = today.toISOString().slice(0, 10);
+  const scale = await api.get(`/api/admin/dues/scales/${year}`).catch(() => null);
+  if (!scale) await api.put(`/api/admin/dues/scales/${year}`, { amount: 500, deadline: `${year}-10-01` });
+  const created = [];
+  for (const [i, name] of ['[DÉMO] Membre fictif A', '[DÉMO] Membre fictif B', '[DÉMO] Membre fictif C'].entries()) {
+    created.push(await api.post('/api/admin/members', { name, phone: `2000000${i + 1}`, joinedOn: iso, confirmedWarnings: [] }));
+  }
+  const accounts = (await api.get('/api/admin/cashbook/accounts')).accounts.filter((a) => a.active);
+  if (accounts.length > 0) {
+    await api.post(`/api/admin/dues/${created[0].id}/${year}/payments`, { amount: 200, paidOn: iso, accountId: accounts[0].id });
+  }
+  log('membres et cotisations de démonstration');
+}
+
+/**
  * Caisse (SPEC 013) : deux comptes et quelques opérations visiblement fictives (« [DÉMO] »). Rejouable : rien n'est
  * ajouté si les comptes de démonstration existent déjà (une opération ne se supprime jamais).
  */
@@ -231,6 +254,7 @@ try {
   await audiences();
   await messages();
   await cashbook();
+  await members();
   console.log('Terminé. Restent à confirmer : numéros Bankily et Masrvi, bénéficiaire, e-mail de réception des messages.');
 } catch (e) {
   console.error(e instanceof ApiError ? e.message : e);

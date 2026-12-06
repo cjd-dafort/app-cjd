@@ -41,3 +41,11 @@
 
 ## R9. Conservation des anciens membres
 - **Decision**: aucune purge automatique en V1 ; la date de départ est enregistrée (`left_at`) pour une purge future (3 ans, `[À CONFIRMER]`).
+
+## Écarts constatés à l'implémentation
+
+- **R2 (`unaccent`)** : non utilisé. Créer l'extension demande des droits superutilisateur en production ; la clé `search_key` est calculée en Java (`Normalizer` NFD, minuscules).
+- **R1 bis (libellé de la recette)** : la recette en caisse porte « Cotisation AAAA-AAAA » sans le nom du membre, pour que l'anonymisation ne laisse aucun nom dans le journal de caisse ; le lien membre ↔ recette passe par `due_payment.cash_transaction_id`.
+- **Téléphone** : la normalisation est extraite dans `common/PhoneNumbers` (le `PhoneNormalizer` de `settings` y délègue) plutôt que déplacée, car c'est un greffon des paramètres.
+- **Statut** : calculé en Java à partir de `DueIncomes.cancelled(...)` ; le module `members` ne lit jamais les tables de la caisse.
+- **Cotisation annuelle** : la grille mensuelle de la maquette n'est pas suivie (décision du 2026-12-06, voir la spec) ; les écrans en reprennent la mise en page avec Dû / Payé / Reste par membre.
