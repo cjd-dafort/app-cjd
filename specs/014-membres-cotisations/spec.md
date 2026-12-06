@@ -28,6 +28,7 @@ Réponses retenues d'après la spec, la constitution et les règles de la caisse
 - Q: Comment supprimer les données d'un membre qui a des paiements, quand il le demande ? → A: Par anonymisation : nom remplacé par « Membre anonymisé », téléphone, e-mail et notes effacés ; les paiements et recettes de caisse restent intacts (traçabilité comptable).
 - Q: Qui peut annuler un paiement ou anonymiser un membre ? → A: L'Administrateur seul, comme l'annulation d'une opération de caisse (SPEC 013) ; le Trésorier voit l'action désactivée avec l'explication.
 - Q: Que devient un excédent reporté si le barème de l'exercice suivant n'est pas fixé ? → A: Le report est accepté ; le statut de cet exercice reste « montant à confirmer » jusqu'à ce que le barème soit fixé.
+- Q: La maquette « BO · Cotisations » montre une cotisation mensuelle (grille de 12 mois) et des catégories de membres ; laquelle suivre ? → A: La spec (une cotisation par exercice, sans catégorie), décision du 2026-12-06. Les écrans reprennent la mise en page de la maquette (compteurs, filtres, liste ou tableau, relance, export) avec un dû, un payé et un reste par membre ; la maquette est à mettre à jour.
 - Q: Qui peut saisir une cotisation particulière (réduction, exonération) ? → A: Administrateur et Trésorier, motif obligatoire, inscrit au journal d'activité ; seul l'administrateur fixe le barème.
 
 ## User Scenarios & Testing *(mandatory)*
