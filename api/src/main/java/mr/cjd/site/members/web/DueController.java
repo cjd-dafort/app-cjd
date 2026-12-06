@@ -7,7 +7,6 @@ import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.cashbook.api.FiscalYear;
 import mr.cjd.site.members.domain.DueService;
 import mr.cjd.site.members.domain.DueStatus;
-import mr.cjd.site.members.domain.MemberCategory;
 import mr.cjd.site.members.web.dto.DueDtos;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -41,17 +40,14 @@ class DueController {
 
     @GetMapping
     DueDtos.Overview overview(
-            @RequestParam(required = false) Integer fiscalYear,
-            @RequestParam(required = false) DueStatus status,
-            @RequestParam(required = false) MemberCategory category) {
-        return DueDtos.Overview.of(service.overview(year(fiscalYear), status, category));
+            @RequestParam(required = false) Integer fiscalYear, @RequestParam(required = false) DueStatus status) {
+        return DueDtos.Overview.of(service.overview(year(fiscalYear), status));
     }
 
     @GetMapping("/export.csv")
     ResponseEntity<byte[]> export(
             @RequestParam(required = false) Integer fiscalYear,
             @RequestParam(required = false) DueStatus status,
-            @RequestParam(required = false) MemberCategory category,
             @AuthenticationPrincipal CurrentUser actor) {
         int year = year(fiscalYear);
         return ResponseEntity.ok()
@@ -62,7 +58,7 @@ class DueController {
                                 .filename("cotisations-" + new FiscalYear(year).label() + ".csv")
                                 .build()
                                 .toString())
-                .body(service.export(year, status, category, actor.id()));
+                .body(service.export(year, status, actor.id()));
     }
 
     @GetMapping("/scales/{fiscalYear}")
@@ -76,7 +72,7 @@ class DueController {
             @PathVariable int fiscalYear,
             @RequestBody DueDtos.ScaleInput input,
             @AuthenticationPrincipal CurrentUser actor) {
-        return scale(service.setScale(fiscalYear, input.amount(), input.graceDays(), input.version(), actor.id()));
+        return scale(service.setScale(fiscalYear, input.amount(), input.deadline(), input.version(), actor.id()));
     }
 
     @PutMapping("/{memberId}/{fiscalYear}/exception")
@@ -127,7 +123,7 @@ class DueController {
                 s.getFiscalYear(),
                 new FiscalYear(s.getFiscalYear()).label(),
                 s.getAmount(),
-                s.getGraceDays(),
+                s.getDeadline(),
                 s.getVersion());
     }
 }

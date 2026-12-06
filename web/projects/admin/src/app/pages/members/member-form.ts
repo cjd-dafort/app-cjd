@@ -3,7 +3,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { problemOf } from '../../shared/api-errors';
 import { cashError, fieldErrors } from '../cash/cash.service';
-import { CATEGORY_LABELS, MemberCategory, MemberDetail, todayIso } from '../dues/dues.models';
+import { MemberDetail, todayIso } from '../dues/dues.models';
 import { DuesService } from '../dues/dues.service';
 
 /**
@@ -29,17 +29,12 @@ export class MemberForm {
   readonly duplicateOf = signal<string | null>(null);
   readonly existing = signal<MemberDetail | null>(null);
 
-  protected readonly categories = (Object.keys(CATEGORY_LABELS) as MemberCategory[]).map(
-    (value) => ({ value, label: CATEGORY_LABELS[value] }),
-  );
-
   readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(120)]],
     phone: ['', Validators.required],
     email: [''],
     joinedOn: [todayIso(), Validators.required],
     notes: ['', Validators.maxLength(1000)],
-    category: this.fb.control<MemberCategory | ''>(''),
   });
 
   async ngOnInit(): Promise<void> {
@@ -56,7 +51,6 @@ export class MemberForm {
         email: member.email ?? '',
         joinedOn: member.joinedOn,
         notes: member.notes ?? '',
-        category: member.category ?? '',
       });
     } catch (error) {
       this.error.set(cashError(error));
@@ -93,7 +87,6 @@ export class MemberForm {
       email: value.email.trim() || null,
       joinedOn: value.joinedOn,
       notes: value.notes.trim() || null,
-      category: value.category || null,
       confirmedWarnings: confirmed ? ['DUPLICATE_CONTACT'] : [],
       ...(existing ? { status: existing.status, version: existing.version } : {}),
     };

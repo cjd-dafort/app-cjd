@@ -32,11 +32,7 @@ export class ScaleDialog {
 
   readonly form = this.fb.group({
     amount: this.fb.control<number | null>(null, [Validators.required, Validators.min(1)]),
-    graceDays: this.fb.control<number>(30, [
-      Validators.required,
-      Validators.min(0),
-      Validators.max(30),
-    ]),
+    deadline: [''],
   });
 
   constructor() {
@@ -55,12 +51,12 @@ export class ScaleDialog {
       const scale = await this.dues.scale(year);
       this.version = scale.version;
       this.known.set(true);
-      this.form.reset({ amount: scale.amount, graceDays: scale.graceDays });
+      this.form.reset({ amount: scale.amount, deadline: scale.deadline });
     } catch (error) {
       this.version = undefined;
       this.known.set(false);
-      // Délai proposé : 30 jours après le 1er de chaque mois (hypothèse de la spec, modifiable).
-      this.form.reset({ amount: null, graceDays: 30 });
+      // Date limite proposée : 30 jours après le 1er septembre (hypothèse de la spec, modifiable).
+      this.form.reset({ amount: null, deadline: `${year}-10-01` });
       if (!(error instanceof HttpErrorResponse && error.status === 404)) {
         this.error.set(cashError(error));
       }
@@ -75,20 +71,15 @@ export class ScaleDialog {
     event.preventDefault();
     const value = this.form.getRawValue();
     if (!value.amount || value.amount < 1 || !Number.isInteger(value.amount)) {
-      this.errors.set({ amount: 'La mensualité doit être un nombre entier de MRU supérieur à 0' });
+      this.errors.set({ amount: 'Le montant doit être un nombre entier de MRU supérieur à 0' });
       document.getElementById('scale-amount')?.focus();
-      return;
-    }
-    if (!Number.isInteger(value.graceDays) || value.graceDays < 0 || value.graceDays > 30) {
-      this.errors.set({ graceDays: 'Le délai doit être compris entre 0 et 30 jours' });
-      document.getElementById('scale-graceDays')?.focus();
       return;
     }
     this.busy.set(true);
     try {
       await this.dues.setScale(this.fiscalYear(), {
         amount: value.amount,
-        graceDays: value.graceDays,
+        deadline: value.deadline,
         version: this.version,
       });
       this.saved.emit();

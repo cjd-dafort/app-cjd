@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.members.domain.DueService;
 import mr.cjd.site.members.domain.Member;
-import mr.cjd.site.members.domain.MemberCategory;
 import mr.cjd.site.members.domain.MemberStatus;
 
 /** Fiche d'un membre avec ses paiements par exercice (US5). */
@@ -18,7 +17,6 @@ public record MemberDetail(
         MemberStatus status,
         LocalDate leftAt,
         String notes,
-        MemberCategory category,
         boolean anonymized,
         int version,
         List<YearHistory> history) {
@@ -46,7 +44,6 @@ public record MemberDetail(
                 m.getStatus(),
                 m.getLeftAt(),
                 m.getNotes(),
-                m.getCategory(),
                 m.isAnonymized(),
                 m.getVersion(),
                 history);

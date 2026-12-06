@@ -1,23 +1,16 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AvatarTone, UiAvatar, UiChoiceChips, UiDueStatusPill, UiIcon, UiMonthCell } from 'ui';
+import { UiAvatar, UiChoiceChips, UiDueStatusPill, UiIcon } from 'ui';
 import { SessionService } from '../../auth/session.service';
 import { cashError } from '../cash/cash.service';
 import {
   AMOUNT_PLACEHOLDER,
-  CATEGORY_LABELS,
-  DUE_STATUS_LABELS,
   DueLine,
   DueOverview,
-  DueStatus,
-  MONTHS,
-  MemberCategory,
   currentFiscalYear,
   formatMru,
   formatPhone,
   initials,
-  isBehind,
-  lineDetail,
   matches,
   reminderMessage,
   whatsappLink,
@@ -28,18 +21,10 @@ import { ScaleDialog } from './scale-dialog';
 
 type Filter = 'ALL' | 'BEHIND' | 'UP_TO_DATE';
 
-const AVATAR_TONES: Record<DueStatus, AvatarTone> = {
-  UNKNOWN_AMOUNT: 'soft',
-  EXEMPT: 'neutral',
-  UP_TO_DATE: 'success',
-  PARTIAL: 'warning',
-  LATE: 'error',
-};
-
 /**
- * Écran Cotisations (US4, maquettes BO-Mobile-Cotisations et BO-PC-Cotisations) : cotisation mensuelle, encaissé sur
- * l'attendu à ce jour, compteurs, filtres, recherche locale, liste (téléphone) ou registre en grille de 12 mois
- * (ordinateur), relance WhatsApp sans envoi automatique, export CSV.
+ * Écran Cotisations (US4, maquettes BO-Mobile-Cotisations et BO-PC-Cotisations) : encaissé sur attendu, compteurs,
+ * filtres, recherche locale, liste (téléphone) ou tableau (ordinateur), relance WhatsApp sans envoi automatique,
+ * export CSV. Une cotisation par exercice (décision du 2026-12-06 : la grille mensuelle de la maquette n'est pas suivie).
  */
 @Component({
   selector: 'bo-dues-page',
@@ -49,7 +34,6 @@ const AVATAR_TONES: Record<DueStatus, AvatarTone> = {
     UiChoiceChips,
     UiDueStatusPill,
     UiIcon,
-    UiMonthCell,
     PaymentDialog,
     ScaleDialog,
   ],
@@ -64,38 +48,21 @@ export class DuesPage {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
-  /** Onglets du téléphone. */
   readonly filter = signal<Filter>('ALL');
-  /** Filtres du registre (ordinateur). */
-  readonly statusFilter = signal<DueStatus | ''>('');
-  readonly categoryFilter = signal<MemberCategory | ''>('');
   readonly query = signal('');
   readonly paying = signal<PaymentTarget | null>(null);
-  readonly payingAny = signal(false);
   readonly scaleOpen = signal(false);
 
   protected readonly placeholder = AMOUNT_PLACEHOLDER;
   protected readonly formatMru = formatMru;
   protected readonly formatPhone = formatPhone;
   protected readonly initials = initials;
-  protected readonly detail = lineDetail;
-  protected readonly behind = (line: DueLine) => isBehind(line.status);
-  protected readonly tone = (line: DueLine) => AVATAR_TONES[line.status];
-  protected readonly months = MONTHS;
-  protected readonly categoryLabels = CATEGORY_LABELS;
   protected readonly years = [currentFiscalYear(), currentFiscalYear() - 1];
   protected readonly filters = [
     { value: 'ALL', label: 'Tous' },
     { value: 'BEHIND', label: 'En retard' },
     { value: 'UP_TO_DATE', label: 'À jour' },
   ];
-  protected readonly statuses = (Object.keys(DUE_STATUS_LABELS) as DueStatus[]).map((value) => ({
-    value,
-    label: DUE_STATUS_LABELS[value],
-  }));
-  protected readonly categories = (Object.keys(CATEGORY_LABELS) as MemberCategory[]).map(
-    (value) => ({ value, label: CATEGORY_LABELS[value] }),
-  );
 
   readonly lines = computed(() => {
     const o = this.overview();
@@ -103,35 +70,21 @@ export class DuesPage {
       return [];
     }
     const f = this.filter();
-    const status = this.statusFilter();
-    const category = this.categoryFilter();
     return o.lines.filter(
       (l) =>
         matches(l, this.query()) &&
         (f === 'ALL' ||
-          (f === 'BEHIND' && isBehind(l.status)) ||
-          (f === 'UP_TO_DATE' && l.status === 'UP_TO_DATE')) &&
-        (!status || l.status === status) &&
-        (!category || l.category === category),
+          (f === 'BEHIND' && (l.status === 'LATE' || l.status === 'PARTIAL')) ||
+          (f === 'UP_TO_DATE' && l.status === 'UP_TO_DATE')),
     );
   });
 
   readonly percent = computed(() => {
     const o = this.overview();
-    return o && o.expectedToDate > 0
-      ? Math.min(100, Math.round((o.collected / o.expectedToDate) * 100))
-      : 0;
+    return o && o.expected > 0 ? Math.min(100, Math.round((o.collected / o.expected) * 100)) : 0;
   });
 
-  readonly exportUrl = computed(() =>
-    this.service.exportUrl(this.year(), this.statusFilter() || null, this.categoryFilter() || null),
-  );
-
-  /** Membres proposés par « Encaisser » (en-tête, bouton du téléphone). */
-  readonly payChoices = computed(() => {
-    const o = this.overview();
-    return o ? o.lines.filter((l) => l.status !== 'EXEMPT').map((l) => this.target(o, l)) : [];
-  });
+  readonly exportUrl = computed(() => this.service.exportUrl(this.year()));
 
   constructor() {
     void this.load();
@@ -158,37 +111,42 @@ export class DuesPage {
     this.filter.set((value as Filter | null) ?? 'ALL');
   }
 
-  protected reminder(line: DueLine): string | null {
-    const o = this.overview();
-    return o
-      ? whatsappLink(line.phone, reminderMessage(line.name, o.label, line.remainingDue))
-      : null;
+  protected behind(line: DueLine): boolean {
+    return line.status === 'LATE' || line.status === 'PARTIAL';
   }
 
-  private target(o: DueOverview, line: DueLine): PaymentTarget {
-    return {
-      memberId: line.memberId,
-      name: line.name,
-      fiscalYear: o.fiscalYear,
-      label: o.label,
-      remaining: line.remainingDue > 0 ? line.remainingDue : line.monthly,
-    };
+  protected reminder(line: DueLine): string | null {
+    const o = this.overview();
+    return o ? whatsappLink(line.phone, reminderMessage(line.name, o.label, line.remaining)) : null;
+  }
+
+  protected detail(line: DueLine): string {
+    if (line.due === null) {
+      return this.placeholder;
+    }
+    if (line.status === 'UP_TO_DATE') {
+      return line.due === 0
+        ? `Exonéré · ${line.customReason ?? ''}`.trim()
+        : `Payé ${formatMru(line.paid)}`;
+    }
+    return `Reste ${formatMru(line.remaining ?? 0)} sur ${formatMru(line.due)}`;
   }
 
   protected pay(line: DueLine): void {
     const o = this.overview();
     if (o) {
-      this.paying.set(this.target(o, line));
+      this.paying.set({
+        memberId: line.memberId,
+        name: line.name,
+        fiscalYear: o.fiscalYear,
+        label: o.label,
+        remaining: line.remaining,
+      });
     }
   }
 
-  protected closePayment(): void {
-    this.paying.set(null);
-    this.payingAny.set(false);
-  }
-
   protected async paid(): Promise<void> {
-    this.closePayment();
+    this.paying.set(null);
     this.message.set('Paiement enregistré : la recette « Cotisation » est en caisse.');
     await this.load();
   }

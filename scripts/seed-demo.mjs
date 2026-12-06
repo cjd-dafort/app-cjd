@@ -190,9 +190,8 @@ async function messages() {
 }
 
 /**
- * Membres et cotisations (SPEC 014) : trois membres fictifs (« [DÉMO] », numéros 2000000X visiblement factices), une
- * catégorie chacun, un barème mensuel de démonstration si l'exercice n'en a pas, un paiement partiel et un paiement de
- * quatre mois. Rejouable : rien n'est recréé.
+ * Membres et cotisations (SPEC 014) : trois membres fictifs (« [DÉMO] », numéros 2000000X visiblement factices), un
+ * barème de démonstration si l'exercice n'en a pas, et un paiement partiel. Rejouable : rien n'est recréé.
  */
 async function members() {
   const existing = await api.get('/api/admin/members');
@@ -201,23 +200,14 @@ async function members() {
   const year = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1;
   const iso = today.toISOString().slice(0, 10);
   const scale = await api.get(`/api/admin/dues/scales/${year}`).catch(() => null);
-  if (!scale) await api.put(`/api/admin/dues/scales/${year}`, { amount: 500, graceDays: 30 });
+  if (!scale) await api.put(`/api/admin/dues/scales/${year}`, { amount: 500, deadline: `${year}-10-01` });
   const created = [];
-  const demo = [
-    ['[DÉMO] Membre fictif A', 'STUDENT'],
-    ['[DÉMO] Membre fictif B', 'ACTIVE_MEMBER'],
-    ['[DÉMO] Membre fictif C', 'BOARD'],
-  ];
-  for (const [i, [name, category]] of demo.entries()) {
-    created.push(
-      await api.post('/api/admin/members', { name, phone: `2000000${i + 1}`, joinedOn: iso, category, confirmedWarnings: [] }),
-    );
+  for (const [i, name] of ['[DÉMO] Membre fictif A', '[DÉMO] Membre fictif B', '[DÉMO] Membre fictif C'].entries()) {
+    created.push(await api.post('/api/admin/members', { name, phone: `2000000${i + 1}`, joinedOn: iso, confirmedWarnings: [] }));
   }
   const accounts = (await api.get('/api/admin/cashbook/accounts')).accounts.filter((a) => a.active);
   if (accounts.length > 0) {
-    // A : un mois et demi payé (partiel) ; C : quatre mois payés.
-    await api.post(`/api/admin/dues/${created[0].id}/${year}/payments`, { amount: 700, paidOn: iso, accountId: accounts[0].id });
-    await api.post(`/api/admin/dues/${created[2].id}/${year}/payments`, { amount: 2000, paidOn: iso, accountId: accounts[0].id });
+    await api.post(`/api/admin/dues/${created[0].id}/${year}/payments`, { amount: 200, paidOn: iso, accountId: accounts[0].id });
   }
   log('membres et cotisations de démonstration');
 }

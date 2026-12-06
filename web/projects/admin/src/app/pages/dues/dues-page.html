@@ -1,35 +1,22 @@
 <main class="flex min-h-full flex-col">
   <header
-    class="flex items-end justify-between gap-3 px-4 pt-[18px] pb-1.5 lg:flex-wrap lg:gap-6 lg:border-b lg:border-line lg:px-8 lg:pt-5 lg:pb-4"
+    class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line bg-sand px-4 py-4 lg:min-h-[76px] lg:px-8"
   >
-    <div class="flex flex-col gap-0.5 lg:gap-1">
+    <div class="flex flex-col gap-0.5">
       <h1 class="font-heading text-[26px] font-extrabold text-ink">Cotisations</h1>
       <p class="text-[13px] text-gray">
-        <span class="lg:hidden">
-          @if (overview(); as o) {
-            Exercice {{ o.label }} · {{ o.memberCount }} membres
-          }
-        </span>
-        <span class="hidden lg:inline">
-          Registre des membres et suivi des cotisations · trésorier et administrateurs
-        </span>
+        @if (overview(); as o) {
+          Exercice {{ o.label }} · {{ o.lines.length }} membres actifs
+        } @else {
+          Registre des membres et suivi des cotisations
+        }
       </p>
     </div>
-    @if (session.isAdmin()) {
-      <button
-        id="dues-scale-mobile"
-        type="button"
-        class="flex min-h-11 items-center text-[14.5px] font-medium text-blue lg:hidden"
-        (click)="scaleOpen.set(true)"
-      >
-        Barème
-      </button>
-    }
-    <div class="hidden items-center gap-2 lg:flex">
+    <div class="flex flex-wrap items-center gap-2">
       <label for="dues-year" class="sr-only">Exercice</label>
       <select
         id="dues-year"
-        class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-[14.5px]"
+        class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3"
         [value]="year()"
         (change)="changeYear($any($event.target).value)"
       >
@@ -55,18 +42,17 @@
       >
         <ui-icon name="arrow-down" [size]="16" /> Exporter
       </a>
-      <button
-        id="dues-pay"
-        type="button"
-        class="flex min-h-11 items-center gap-2 rounded-field bg-gold px-4 font-bold text-navy"
-        (click)="payingAny.set(true)"
+      <a
+        id="dues-registry"
+        routerLink="/members"
+        class="flex min-h-11 items-center gap-2 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
       >
-        <ui-icon name="plus" [size]="18" /> Encaisser
-      </button>
+        <ui-icon name="users" [size]="16" /> Registre
+      </a>
     </div>
   </header>
 
-  <div class="flex flex-col gap-4 px-4 pt-2.5 pb-44 lg:gap-[18px] lg:px-8 lg:py-5">
+  <div class="flex flex-col gap-4 px-4 pt-4 pb-28 lg:px-8 lg:pb-10">
     <div role="status" class="empty:hidden">
       @if (message(); as m) {
         <p class="rounded-field bg-success-bg p-3 text-success">{{ m }}</p>
@@ -81,24 +67,19 @@
     @if (loading()) {
       <p role="status" class="text-gray">Chargement…</p>
     } @else if (overview(); as o) {
-      <div class="grid gap-4 lg:grid-cols-[1.6fr_repeat(3,minmax(0,1fr))] lg:gap-3">
+      <div class="grid gap-3 lg:grid-cols-[1.6fr_repeat(3,minmax(0,1fr))]">
         <section
           aria-labelledby="dues-collected"
-          class="flex flex-col gap-2.5 rounded-card border border-line bg-white p-4 lg:gap-1 lg:px-4 lg:py-3.5"
+          class="flex flex-col gap-2 rounded-card border border-line bg-white p-4"
         >
-          <div class="flex items-baseline justify-between gap-2">
-            <h2 id="dues-collected" class="text-[14px] font-normal text-gray lg:text-[13.5px]">
-              Encaissé sur l’attendu à ce jour
-            </h2>
-            @if (o.amountKnown) {
-              <span class="font-bold tabular-nums lg:hidden">{{ percent() }} %</span>
-            }
-          </div>
+          <h2 id="dues-collected" class="text-[14px] font-normal text-gray">
+            Encaissé sur l'attendu
+          </h2>
           @if (o.amountKnown) {
-            <p class="hidden text-[22px] font-bold tabular-nums lg:block">
-              {{ o.collected.toLocaleString('fr-FR') }}
-              <span class="text-[14px] font-medium text-gray"
-                >/ {{ formatMru(o.expectedToDate) }} · {{ percent() }} %</span
+            <p class="font-bold tabular-nums">
+              {{ formatMru(o.collected) }}
+              <span class="font-normal text-gray"
+                >sur {{ formatMru(o.expected) }} · {{ percent() }} %</span
               >
             </p>
             <div
@@ -106,27 +87,13 @@
               [attr.aria-valuenow]="percent()"
               aria-valuemin="0"
               aria-valuemax="100"
-              [attr.aria-label]="
-                formatMru(o.collected) +
-                ' encaissés sur ' +
-                formatMru(o.expectedToDate) +
-                ' attendus'
-              "
-              class="h-2.5 overflow-hidden rounded-full bg-neutral-bg lg:h-2"
+              [attr.aria-label]="percent() + ' % de l’attendu encaissé'"
+              class="h-2.5 overflow-hidden rounded-full bg-line"
             >
               <div class="h-full rounded-full bg-blue" [style.inline-size.%]="percent()"></div>
             </div>
-            <div class="flex justify-between text-[14px] lg:hidden">
-              <span class="tabular-nums"
-                ><strong class="font-bold">{{ o.collected.toLocaleString('fr-FR') }}</strong> MRU
-                encaissés</span
-              >
-              <span class="text-gray tabular-nums"
-                >sur {{ o.expectedToDate.toLocaleString('fr-FR') }}</span
-              >
-            </div>
-            <p class="text-[13px] text-gray lg:hidden">
-              Barème : {{ formatMru(o.scaleAmount ?? 0) }} par mois et par membre.
+            <p class="text-[13px] text-gray">
+              Barème : {{ formatMru(o.scaleAmount ?? 0) }} par membre · date limite {{ o.deadline }}
             </p>
           } @else {
             <p class="font-bold tabular-nums">{{ formatMru(o.collected) }} encaissés</p>
@@ -136,253 +103,166 @@
           }
         </section>
         <div class="grid grid-cols-3 gap-2 lg:contents">
-          <div
-            class="flex flex-col gap-0.5 rounded-[16px] border border-line bg-white p-3 lg:flex-col-reverse lg:gap-1 lg:px-4 lg:py-3.5"
-          >
-            <span class="font-heading text-[24px] font-extrabold tabular-nums lg:text-[28px]">{{
+          <div class="flex flex-col gap-0.5 rounded-card border border-line bg-white p-3 lg:p-4">
+            <span class="font-heading text-[24px] font-extrabold tabular-nums">{{
               o.counts.upToDate
             }}</span>
-            <span
-              class="flex items-center gap-1 text-[13px] font-medium text-success lg:text-[13.5px]"
-            >
-              <ui-icon name="check" [size]="14" class="lg:hidden" /> À jour
+            <span class="flex items-center gap-1 text-[13px] font-medium text-success">
+              <ui-icon name="check" [size]="14" /> À jour
             </span>
           </div>
-          <div
-            class="flex flex-col gap-0.5 rounded-[16px] border border-line bg-white p-3 lg:flex-col-reverse lg:gap-1 lg:px-4 lg:py-3.5"
-          >
-            <span class="font-heading text-[24px] font-extrabold tabular-nums lg:text-[28px]"
-              >{{ o.counts.late + o.counts.partial }}
-              <span class="hidden font-body text-[14px] font-medium text-gray lg:inline"
-                >· {{ formatMru(o.remainingDue) }} dus</span
-              ></span
-            >
-            <span
-              class="flex items-center gap-1 text-[13px] font-medium text-error lg:text-[13.5px]"
-            >
-              <ui-icon name="warning" [size]="14" class="lg:hidden" />
-              <span class="lg:hidden">En retard</span>
-              <span class="hidden lg:inline">En retard ou partiel</span>
-            </span>
-          </div>
-          <div
-            class="flex flex-col gap-0.5 rounded-[16px] border border-line bg-white p-3 lg:flex-col-reverse lg:gap-1 lg:px-4 lg:py-3.5"
-          >
-            <span class="font-heading text-[24px] font-extrabold tabular-nums lg:text-[28px]">{{
-              o.counts.exempt
+          <div class="flex flex-col gap-0.5 rounded-card border border-line bg-white p-3 lg:p-4">
+            <span class="font-heading text-[24px] font-extrabold tabular-nums">{{
+              o.counts.late + o.counts.partial
             }}</span>
-            <span class="text-[13px] font-medium text-neutral lg:text-[13.5px]">Exemptés</span>
+            <span class="flex items-center gap-1 text-[13px] font-medium text-error">
+              <ui-icon name="warning" [size]="14" /> En retard ou partiel
+            </span>
+          </div>
+          <div class="flex flex-col gap-0.5 rounded-card border border-line bg-white p-3 lg:p-4">
+            <span class="font-heading text-[24px] font-extrabold tabular-nums">{{
+              o.counts.toPay + o.counts.unknownAmount
+            }}</span>
+            <span class="text-[13px] font-medium text-ink">À payer</span>
           </div>
         </div>
       </div>
 
-      <!-- Téléphone : onglets, recherche, liste -->
-      <section aria-labelledby="dues-list-heading" class="flex flex-col gap-4 lg:hidden">
+      <section aria-labelledby="dues-list-heading" class="flex flex-col gap-3">
         <h2 id="dues-list-heading" class="sr-only">Membres et cotisations</h2>
-        <span id="dues-filter-label" class="sr-only">Filtrer les membres</span>
-        <ui-choice-chips
-          idPrefix="dues-filter"
-          labelledBy="dues-filter-label"
-          variant="segmented"
-          [choices]="filters"
-          [selected]="filter()"
-          (selectedChange)="setFilter($event)"
-        />
-        <label
-          class="flex min-h-12 items-center gap-2 rounded-field border-[1.5px] border-field bg-white px-3.5"
-        >
-          <ui-icon name="search" [size]="18" />
-          <span class="sr-only">Rechercher un membre</span>
-          <input
-            id="dues-search"
-            type="search"
-            placeholder="Rechercher un membre"
-            class="min-w-0 grow bg-transparent text-base outline-none"
-            [value]="query()"
-            (input)="query.set($any($event.target).value)"
-          />
-        </label>
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <span id="dues-filter-label" class="sr-only">Filtrer les membres</span>
+          <div class="lg:w-96">
+            <ui-choice-chips
+              idPrefix="dues-filter"
+              labelledBy="dues-filter-label"
+              variant="segmented"
+              [choices]="filters"
+              [selected]="filter()"
+              (selectedChange)="setFilter($event)"
+            />
+          </div>
+          <label
+            class="flex min-h-12 items-center gap-2 rounded-field border-[1.5px] border-field bg-white px-3 lg:w-80"
+          >
+            <ui-icon name="search" [size]="18" />
+            <span class="sr-only">Rechercher un membre</span>
+            <input
+              id="dues-search"
+              type="search"
+              placeholder="Rechercher un membre"
+              class="min-w-0 grow bg-transparent text-base outline-none"
+              [value]="query()"
+              (input)="query.set($any($event.target).value)"
+            />
+          </label>
+        </div>
+
         @if (lines().length === 0) {
           <p class="rounded-card border border-line bg-white p-4 text-gray">
             Aucun membre ne correspond.
             <a routerLink="/members/new" class="font-medium text-blue">Ajouter un membre</a>
           </p>
         } @else {
-          <ul class="overflow-hidden rounded-card border border-line bg-white">
+          <!-- Téléphone : liste ; ordinateur : tableau -->
+          <ul class="overflow-hidden rounded-card border border-line bg-white lg:hidden">
             @for (l of lines(); track l.memberId) {
               <li
-                class="flex min-h-[68px] items-center gap-3 border-b border-line-soft px-3.5 py-2.5 last:border-b-0"
+                class="flex min-h-[68px] items-center gap-3 border-b border-line px-3.5 py-2.5 last:border-b-0"
               >
-                <ui-avatar
-                  [initials]="initials(l.name)"
-                  [name]="l.name"
-                  [size]="40"
-                  [tone]="tone(l)"
-                />
-                <span class="flex min-w-0 grow flex-col gap-[3px]">
-                  <a
-                    [routerLink]="['/members', l.memberId]"
-                    class="text-[15px] font-semibold text-ink"
-                    >{{ l.name }}</a
-                  >
+                <ui-avatar [initials]="initials(l.name)" [name]="l.name" tone="soft" />
+                <span class="flex min-w-0 grow flex-col gap-1">
+                  <a [routerLink]="['/members', l.memberId]" class="font-semibold text-ink">{{
+                    l.name
+                  }}</a>
                   <span class="flex flex-wrap items-center gap-1.5">
                     <ui-due-status [status]="l.status" />
                     <span class="text-[13px] text-gray">{{ detail(l) }}</span>
                   </span>
                 </span>
-                @if (behind(l) && reminder(l); as link) {
-                  <a
-                    [href]="link"
-                    target="_blank"
-                    rel="noopener"
-                    [attr.aria-label]="'Relancer ' + l.name + ' sur WhatsApp'"
-                    class="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[10px] border-[1.5px] border-success bg-white px-3 text-[14px] font-semibold text-success"
-                  >
-                    <ui-icon name="chat" [size]="16" /> Relancer
-                  </a>
-                }
+                <span class="flex shrink-0 flex-col gap-1.5">
+                  @if (behind(l) && reminder(l); as link) {
+                    <a
+                      [href]="link"
+                      target="_blank"
+                      rel="noopener"
+                      [attr.aria-label]="'Relancer ' + l.name + ' sur WhatsApp'"
+                      class="flex min-h-11 shrink-0 items-center gap-1.5 rounded-field border-[1.5px] border-success bg-white px-3 text-[14px] font-semibold text-success"
+                    >
+                      <ui-icon name="chat" [size]="16" /> Relancer
+                    </a>
+                  }
+                  @if (l.status !== 'UP_TO_DATE') {
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Encaisser la cotisation de ' + l.name"
+                      class="min-h-11 shrink-0 rounded-field border-[1.5px] border-navy bg-white px-3 text-[14px] font-semibold text-navy"
+                      (click)="pay(l)"
+                    >
+                      Encaisser
+                    </button>
+                  }
+                </span>
               </li>
             }
           </ul>
-        }
-        <a routerLink="/members" class="self-center py-2 text-[14px] font-medium text-blue"
-          >Voir tout le registre</a
-        >
-      </section>
-
-      <!-- Ordinateur : registre en grille de 12 mois -->
-      <section
-        aria-labelledby="dues-registry-heading"
-        class="hidden overflow-hidden rounded-card border border-line bg-white lg:block"
-      >
-        <div
-          class="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-5 py-4"
-        >
-          <h2 id="dues-registry-heading" class="text-[17px] font-semibold">
-            Registre des membres <span class="font-normal text-gray">· {{ o.memberCount }}</span>
-          </h2>
-          <ul class="flex flex-wrap items-center gap-4 text-[13.5px] text-neutral">
-            <li class="flex items-center gap-1.5"><ui-month-cell state="PAID" size="sm" />Payé</li>
-            <li class="flex items-center gap-1.5">
-              <ui-month-cell state="PARTIAL" size="sm" />Partiel
-            </li>
-            <li class="flex items-center gap-1.5"><ui-month-cell state="DUE" size="sm" />Dû</li>
-            <li class="flex items-center gap-1.5">
-              <ui-month-cell state="UPCOMING" size="sm" />À venir
-            </li>
-            <li class="flex items-center gap-1.5">
-              <ui-month-cell state="EXEMPT" size="sm" />Exempté
-            </li>
-          </ul>
-        </div>
-        <div class="flex items-center gap-2 border-b border-line-soft px-5 py-3">
-          <label
-            class="flex min-h-11 w-[280px] items-center gap-2 rounded-[10px] border-[1.5px] border-field bg-white px-3"
-          >
-            <ui-icon name="search" [size]="16" />
-            <span class="sr-only">Rechercher un membre</span>
-            <input
-              id="dues-search-desktop"
-              type="search"
-              placeholder="Rechercher un membre"
-              class="min-w-0 grow bg-transparent text-[14.5px] outline-none"
-              [value]="query()"
-              (input)="query.set($any($event.target).value)"
-            />
-          </label>
-          <label for="dues-status" class="sr-only">Statut</label>
-          <select
-            id="dues-status"
-            class="min-h-11 rounded-[10px] border-[1.5px] border-field bg-white px-3 text-[14.5px]"
-            [value]="statusFilter()"
-            (change)="statusFilter.set($any($event.target).value)"
-          >
-            <option value="">Tous les statuts</option>
-            @for (s of statuses; track s.value) {
-              <option [value]="s.value">{{ s.label }}</option>
-            }
-          </select>
-          <label for="dues-category" class="sr-only">Catégorie</label>
-          <select
-            id="dues-category"
-            class="min-h-11 rounded-[10px] border-[1.5px] border-field bg-white px-3 text-[14.5px]"
-            [value]="categoryFilter()"
-            (change)="categoryFilter.set($any($event.target).value)"
-          >
-            <option value="">Toutes catégories</option>
-            @for (c of categories; track c.value) {
-              <option [value]="c.value">{{ c.label }}</option>
-            }
-          </select>
-          <span class="ms-auto text-[13px] text-gray">
-            @if (o.amountKnown) {
-              Barème : {{ formatMru(o.scaleAmount ?? 0) }} / mois
-            } @else {
-              {{ placeholder }}
-            }
-          </span>
-        </div>
-        @if (lines().length === 0) {
-          <p class="p-5 text-gray">
-            Aucun membre ne correspond.
-            <a routerLink="/members/new" class="font-medium text-blue">Ajouter un membre</a>
-          </p>
-        } @else {
-          <div class="overflow-x-auto">
+          <div class="hidden overflow-x-auto rounded-card border border-line bg-white lg:block">
             <table class="w-full border-collapse">
               <thead>
                 <tr class="text-[13px] text-gray">
-                  <th scope="col" class="ps-5 pe-3 py-2.5 text-start font-medium whitespace-nowrap">
-                    Membre
-                  </th>
-                  <th scope="col" class="px-3 py-2.5 text-start font-medium whitespace-nowrap">
-                    Catégorie
-                  </th>
-                  @for (m of months; track m) {
-                    <th scope="col" class="w-10 px-0.5 py-2.5 text-center font-medium">{{ m }}</th>
-                  }
-                  <th scope="col" class="px-3 py-2.5 text-end font-medium whitespace-nowrap">
-                    Reste dû
-                  </th>
-                  <th scope="col" class="ps-3 pe-5 py-2.5"><span class="sr-only">Action</span></th>
+                  <th scope="col" class="px-5 py-2.5 text-start font-medium">Membre</th>
+                  <th scope="col" class="px-3 py-2.5 text-start font-medium">Statut</th>
+                  <th scope="col" class="px-3 py-2.5 text-end font-medium">Dû</th>
+                  <th scope="col" class="px-3 py-2.5 text-end font-medium">Payé</th>
+                  <th scope="col" class="px-3 py-2.5 text-end font-medium">Reste dû</th>
+                  <th scope="col" class="px-5 py-2.5"><span class="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
                 @for (l of lines(); track l.memberId) {
-                  <tr class="border-t border-line-soft text-[14.5px]">
-                    <td class="ps-5 pe-3 py-2.5">
-                      <a [routerLink]="['/members', l.memberId]" class="flex flex-col gap-px">
+                  <tr class="border-t border-line">
+                    <td class="px-5 py-2.5">
+                      <a [routerLink]="['/members', l.memberId]" class="flex flex-col">
                         <span class="font-medium text-ink">{{ l.name }}</span>
                         <span class="text-[13px] text-gray">{{ formatPhone(l.phone) }}</span>
                       </a>
                     </td>
-                    <td class="px-3 py-2.5 whitespace-nowrap text-neutral">
-                      {{ l.category ? categoryLabels[l.category] : '—' }}
+                    <td class="px-3 py-2.5"><ui-due-status [status]="l.status" /></td>
+                    <td class="px-3 py-2.5 text-end tabular-nums">
+                      {{ l.due === null ? '—' : formatMru(l.due) }}
                     </td>
-                    @for (state of l.months; track $index) {
-                      <td class="px-0.5 py-2">
-                        <ui-month-cell [state]="state" [month]="months[$index]" />
-                      </td>
-                    }
+                    <td class="px-3 py-2.5 text-end tabular-nums">{{ formatMru(l.paid) }}</td>
                     <td
                       class="px-3 py-2.5 text-end font-semibold whitespace-nowrap tabular-nums"
-                      [class.text-error]="l.remainingDue > 0"
-                      [class.text-gray]="l.remainingDue === 0"
+                      [class.text-error]="!!l.remaining"
+                      [class.text-gray]="!l.remaining"
                     >
-                      {{ l.remainingDue > 0 ? formatMru(l.remainingDue) : '—' }}
+                      {{ l.remaining ? formatMru(l.remaining) : '—' }}
                     </td>
-                    <td class="ps-3 pe-5 py-2.5 text-end">
-                      @if (behind(l) && reminder(l); as link) {
-                        <a
-                          [href]="link"
-                          target="_blank"
-                          rel="noopener"
-                          [attr.aria-label]="'Relancer ' + l.name + ' sur WhatsApp'"
-                          class="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border-[1.5px] border-success bg-white px-2.5 text-[14px] font-semibold whitespace-nowrap text-success"
-                        >
-                          <ui-icon name="chat" [size]="15" /> Relancer
-                        </a>
-                      }
+                    <td class="px-5 py-2.5">
+                      <span class="flex justify-end gap-2">
+                        @if (behind(l) && reminder(l); as link) {
+                          <a
+                            [href]="link"
+                            target="_blank"
+                            rel="noopener"
+                            [attr.aria-label]="'Relancer ' + l.name + ' sur WhatsApp'"
+                            class="flex min-h-11 items-center gap-1.5 rounded-field border-[1.5px] border-success bg-white px-3 text-[13.5px] font-semibold whitespace-nowrap text-success"
+                          >
+                            <ui-icon name="chat" [size]="15" /> Relancer
+                          </a>
+                        }
+                        @if (l.status !== 'UP_TO_DATE') {
+                          <button
+                            type="button"
+                            [attr.aria-label]="'Encaisser la cotisation de ' + l.name"
+                            class="min-h-11 rounded-field border-[1.5px] border-navy bg-white px-3 text-[13.5px] font-semibold text-navy"
+                            (click)="pay(l)"
+                          >
+                            Encaisser
+                          </button>
+                        }
+                      </span>
                     </td>
                   </tr>
                 }
@@ -390,37 +270,27 @@
             </table>
           </div>
         }
-        <div class="flex justify-between border-t border-line-soft bg-sand/40 px-5 py-3">
-          <span class="text-[13px] text-gray"
-            >{{ lines().length }} membres affichés sur {{ o.memberCount }}</span
-          >
-          <a id="dues-registry" routerLink="/members" class="text-[14px] font-medium text-blue"
-            >Voir tout le registre</a
-          >
-        </div>
       </section>
     }
   </div>
 
   <div
-    class="fixed inset-x-0 bottom-[76px] bg-linear-to-b from-transparent to-sand to-30% px-4 py-2.5 lg:hidden"
+    class="fixed inset-x-0 bottom-[76px] bg-linear-to-b from-transparent to-sand px-4 py-2.5 lg:hidden"
   >
-    <button
-      id="dues-pay-mobile"
-      type="button"
-      class="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-gold text-base font-bold text-navy"
-      (click)="payingAny.set(true)"
+    <a
+      id="dues-new-member"
+      routerLink="/members/new"
+      class="flex min-h-[52px] items-center justify-center gap-2 rounded-field bg-gold font-bold text-navy"
     >
-      <ui-icon name="plus" [size]="18" /> Encaisser une cotisation
-    </button>
+      <ui-icon name="plus" [size]="18" /> Ajouter un membre
+    </a>
   </div>
 </main>
 
 <bo-payment-dialog
-  [open]="paying() !== null || payingAny()"
+  [open]="paying() !== null"
   [target]="paying()"
-  [choices]="payChoices()"
-  (closed)="closePayment()"
+  (closed)="paying.set(null)"
   (paid)="paid()"
 />
 @if (overview(); as o) {

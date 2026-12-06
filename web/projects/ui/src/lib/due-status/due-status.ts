@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-export type UiDueStatus = 'UNKNOWN_AMOUNT' | 'EXEMPT' | 'UP_TO_DATE' | 'PARTIAL' | 'LATE';
+export type UiDueStatus = 'UNKNOWN_AMOUNT' | 'UP_TO_DATE' | 'PARTIAL' | 'TO_PAY' | 'LATE';
 
 const STATUSES: Record<UiDueStatus, { label: string; classes: string }> = {
-  UNKNOWN_AMOUNT: { label: 'Montant à confirmer', classes: 'bg-warning-bg text-warning' },
-  EXEMPT: { label: 'Exempté', classes: 'bg-neutral-bg text-neutral' },
+  UNKNOWN_AMOUNT: { label: 'Montant à confirmer', classes: 'bg-line text-ink' },
   UP_TO_DATE: { label: 'À jour', classes: 'bg-success-bg text-success' },
   PARTIAL: { label: 'Partiel', classes: 'bg-warning-bg text-warning' },
+  TO_PAY: { label: 'À payer', classes: 'bg-line text-ink' },
   LATE: { label: 'En retard', classes: 'bg-error-bg text-error' },
 };
 

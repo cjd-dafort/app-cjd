@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.UUID;
+import mr.cjd.site.cashbook.api.FiscalYear;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
@@ -14,23 +15,22 @@ class DueOverviewTests extends MembersIntegrationTest {
     @Test
     void tenMembersThreeLate() {
         var admin = openSession("ADMIN").browser();
-        // Exercice précédent : ses douze mois sont échus, les impayés sont « En retard ».
-        int year = pastYear();
-        scale(admin, year, 50);
+        // Exercice précédent : sa date limite est passée, les impayés sont « En retard ».
+        int year = currentYear() - 1;
+        scale(admin, year, 500, new FiscalYear(year).firstDay().plusDays(30));
         var account = account(admin, "Caisse suivi", "CASH", 0);
         var members = new ArrayList<UUID>();
         for (int i = 0; i < 10; i++) {
             members.add(member(admin, "Membre " + i));
         }
         for (int i = 0; i < 7; i++) {
-            expected(pay(admin, members.get(i), year, payment(account, 600)), HttpStatus.CREATED);
+            expected(pay(admin, members.get(i), year, payment(account, 500)), HttpStatus.CREATED);
         }
         var overview = overview(admin, year);
         assertThat(overview.get("counts").get("upToDate").asLong()).isEqualTo(7);
         assertThat(overview.get("counts").get("late").asLong()).isEqualTo(3);
-        assertThat(overview.get("collected").asLong()).isEqualTo(4200);
-        assertThat(overview.get("expected").asLong()).isEqualTo(6000);
-        assertThat(overview.get("remainingDue").asLong()).isEqualTo(1800);
+        assertThat(overview.get("collected").asLong()).isEqualTo(3500);
+        assertThat(overview.get("expected").asLong()).isEqualTo(5000);
         var late = json(expected(admin.get(DUES + "?fiscalYear=" + year + "&status=LATE"), HttpStatus.OK));
         assertThat(late.get("lines").size()).isEqualTo(3);
     }
@@ -61,12 +61,7 @@ class DueOverviewTests extends MembersIntegrationTest {
         member(treasurer, "Export Un");
         var response = expected(treasurer.get(DUES + "/export.csv?fiscalYear=" + currentYear()), HttpStatus.OK);
         var csv = new String(response.body().getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8);
-        assertThat(csv)
-                .contains("Membre")
-                .contains("Statut")
-                .contains("Catégorie")
-                .contains("sept.")
-                .contains("Export Un");
+        assertThat(csv).contains("Membre").contains("Statut").contains("Export Un");
         assertThat(auditActions()).contains("due.export");
     }
 }

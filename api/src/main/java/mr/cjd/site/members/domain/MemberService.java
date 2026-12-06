@@ -55,7 +55,6 @@ public class MemberService {
             String email,
             LocalDate joinedOn,
             String notes,
-            MemberCategory category,
             MemberStatus status,
             Set<String> confirmedWarnings,
             Integer version) {}
@@ -160,12 +159,7 @@ public class MemberService {
         }
         var notes = cleanMultiline(input.notes(), 1000);
         return new Member.Fields(
-                name,
-                phone.value(),
-                email == null ? null : email.toLowerCase(),
-                input.joinedOn(),
-                notes,
-                input.category());
+                name, phone.value(), email == null ? null : email.toLowerCase(), input.joinedOn(), notes);
     }
 
     private static String clean(String field, String value, int max) {

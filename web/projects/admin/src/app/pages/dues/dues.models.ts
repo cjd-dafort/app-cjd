@@ -1,16 +1,13 @@
 /** Modèles de la SPEC 014 (contrat : specs/014-membres-cotisations/contracts/members-api.md). */
 
 export type MemberStatus = 'ACTIVE' | 'FORMER';
-export type DueStatus = 'UNKNOWN_AMOUNT' | 'EXEMPT' | 'UP_TO_DATE' | 'PARTIAL' | 'LATE';
-export type MonthState = 'PAID' | 'PARTIAL' | 'DUE' | 'UPCOMING' | 'EXEMPT';
-export type MemberCategory = 'STUDENT' | 'ACTIVE_MEMBER' | 'BOARD' | 'SUPPORTER';
+export type DueStatus = 'UNKNOWN_AMOUNT' | 'UP_TO_DATE' | 'PARTIAL' | 'TO_PAY' | 'LATE';
 export type Overpayment = 'CARRY_FORWARD' | 'KEEP';
 
 export interface MemberSummary {
   id: string;
   name: string;
   phone: string | null;
-  category: MemberCategory | null;
   status: MemberStatus;
   anonymized: boolean;
   dueStatus: DueStatus | null;
@@ -33,7 +30,6 @@ export interface MemberDetail {
   status: MemberStatus;
   leftAt: string | null;
   notes: string | null;
-  category: MemberCategory | null;
   anonymized: boolean;
   version: number;
   history: { fiscalYear: number; label: string; payments: MemberPayment[] }[];
@@ -45,7 +41,6 @@ export interface MemberInput {
   email: string | null;
   joinedOn: string;
   notes: string | null;
-  category: MemberCategory | null;
   status?: MemberStatus;
   confirmedWarnings?: string[];
   version?: number;
@@ -55,23 +50,11 @@ export interface DueLine {
   memberId: string;
   name: string;
   phone: string | null;
-  category: MemberCategory | null;
   memberStatus: MemberStatus;
-  /** Mensualité (barème ou particulière). */
-  monthly: number | null;
-  /** Total de l'exercice (12 mensualités). */
   due: number | null;
   paid: number;
   remaining: number | null;
-  expectedToDate: number;
-  /** Reste dû à ce jour (mois échus non soldés). */
-  remainingDue: number;
   status: DueStatus;
-  /** Grille de septembre à août. */
-  months: MonthState[];
-  /** Dernier mois entièrement payé (0 = septembre). */
-  paidThrough: number | null;
-  dueMonths: number[];
   customReason: string | null;
 }
 
@@ -79,30 +62,19 @@ export interface DueOverview {
   fiscalYear: number;
   label: string;
   amountKnown: boolean;
-  /** Mensualité du barème. */
   scaleAmount: number | null;
-  graceDays: number;
-  counts: {
-    upToDate: number;
-    partial: number;
-    late: number;
-    exempt: number;
-    unknownAmount: number;
-  };
+  deadline: string;
+  counts: { upToDate: number; partial: number; toPay: number; late: number; unknownAmount: number };
   collected: number;
   expected: number;
-  expectedToDate: number;
-  remainingDue: number;
-  memberCount: number;
   lines: DueLine[];
 }
 
 export interface DueScale {
   fiscalYear: number;
   label: string;
-  /** Mensualité en MRU. */
   amount: number;
-  graceDays: number;
+  deadline: string;
   version: number;
 }
 
@@ -118,76 +90,11 @@ export const AMOUNT_PLACEHOLDER = '[MONTANT DE LA COTISATION À CONFIRMER]';
 
 export const DUE_STATUS_LABELS: Record<DueStatus, string> = {
   UNKNOWN_AMOUNT: 'Montant à confirmer',
-  EXEMPT: 'Exempté',
   UP_TO_DATE: 'À jour',
   PARTIAL: 'Partiel',
+  TO_PAY: 'À payer',
   LATE: 'En retard',
 };
-
-export const CATEGORY_LABELS: Record<MemberCategory, string> = {
-  STUDENT: 'Étudiant',
-  ACTIVE_MEMBER: 'Membre actif',
-  BOARD: 'Bureau',
-  SUPPORTER: 'Sympathisant',
-};
-
-/** Mois de l'exercice, de septembre à août (libellés de la maquette). */
-export const MONTHS = [
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-] as const;
-
-export const MONTH_STATE_LABELS: Record<MonthState, string> = {
-  PAID: 'Payé',
-  PARTIAL: 'Partiel',
-  DUE: 'Dû',
-  UPCOMING: 'À venir',
-  EXEMPT: 'Exempté',
-};
-
-/** « sept. et oct. », « sept., oct. et nov. » */
-function monthList(indexes: number[]): string {
-  const names = indexes.map((i) => MONTHS[i]);
-  return names.length <= 1
-    ? (names[0] ?? '')
-    : `${names.slice(0, -1).join(', ')} et ${names.at(-1)}`;
-}
-
-/** Détail sous la pastille (maquette mobile) : « Payé jusqu'à déc. », « Doit sept. et oct. · 1 000 MRU »… */
-export function lineDetail(line: DueLine): string {
-  switch (line.status) {
-    case 'UNKNOWN_AMOUNT':
-      return AMOUNT_PLACEHOLDER;
-    case 'EXEMPT':
-      return line.customReason ?? 'Décision du bureau';
-    case 'PARTIAL': {
-      const month = line.dueMonths[0];
-      const covered = line.paid - (line.monthly ?? 0) * month;
-      return `Reste ${formatMru((line.monthly ?? 0) - covered)} sur ${MONTHS[month]}`;
-    }
-    case 'LATE':
-      return `Doit ${monthList(line.dueMonths)} · ${formatMru(line.remainingDue)}`;
-    case 'UP_TO_DATE':
-      return line.paidThrough === null
-        ? 'Rien à payer à ce jour'
-        : `Payé jusqu’à ${MONTHS[line.paidThrough]}`;
-  }
-}
-
-/** Un membre à relancer : en retard ou partiel (filtre « En retard » de la maquette). */
-export function isBehind(status: DueStatus): boolean {
-  return status === 'LATE' || status === 'PARTIAL';
-}
 
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);

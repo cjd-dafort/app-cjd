@@ -16,7 +16,7 @@
   </div>
   <form class="flex flex-col gap-4" novalidate [formGroup]="form" (submit)="save($event)">
     <div class="flex flex-col gap-1">
-      <label for="scale-amount" class="font-medium text-gray">Cotisation mensuelle (MRU)</label>
+      <label for="scale-amount" class="font-medium text-gray">Cotisation de l'exercice (MRU)</label>
       <input
         id="scale-amount"
         type="number"
@@ -33,27 +33,19 @@
       }
     </div>
     <div class="flex flex-col gap-1">
-      <label for="scale-graceDays" class="font-medium text-gray">Délai de paiement (jours)</label>
+      <label for="scale-deadline" class="font-medium text-gray">Date limite de paiement</label>
       <input
-        id="scale-graceDays"
-        type="number"
-        inputmode="numeric"
-        min="0"
-        max="30"
-        step="1"
-        formControlName="graceDays"
+        id="scale-deadline"
+        type="date"
+        formControlName="deadline"
+        aria-describedby="scale-deadline-hint"
         class="min-h-11 rounded-field border-[1.5px] border-field px-3 text-base"
-        [attr.aria-invalid]="fieldError('graceDays') ? 'true' : null"
-        [attr.aria-describedby]="
-          'scale-graceDays-hint' + (fieldError('graceDays') ? ' scale-graceDays-error' : '')
-        "
       />
-      <p id="scale-graceDays-hint" class="text-[13px] text-gray">
-        Jours après le 1er du mois : au-delà, un mois impayé est « dû » et le membre passe « En
-        retard ».
+      <p id="scale-deadline-hint" class="text-[13px] text-gray">
+        Après cette date, un membre sans paiement passe « En retard ».
       </p>
-      @if (fieldError('graceDays'); as e) {
-        <p id="scale-graceDays-error" class="text-[14px] text-error">{{ e }}</p>
+      @if (fieldError('deadline'); as e) {
+        <p class="text-[14px] text-error">{{ e }}</p>
       }
     </div>
     <button

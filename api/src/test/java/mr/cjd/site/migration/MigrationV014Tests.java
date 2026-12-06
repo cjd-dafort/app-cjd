@@ -94,22 +94,22 @@ class MigrationV014Tests extends AuthIntegrationTest {
     void scaleAndDueShapeIsEnforced() {
         var author = createUser("bareme-v014@exemple.test", "ADMIN", "ACTIVE");
         jdbc.update(
-                "insert into due_scale (fiscal_year, amount, grace_days, updated_by, updated_at)"
-                        + " values (2026, 500, 30, ?, now())",
+                "insert into due_scale (fiscal_year, amount, deadline, updated_by, updated_at)"
+                        + " values (2026, 500, '2026-10-01', ?, now())",
                 author);
         assertThatThrownBy(() -> jdbc.update(
-                        "insert into due_scale (fiscal_year, amount, grace_days, updated_by, updated_at)"
-                                + " values (2027, 0, 30, ?, now())",
+                        "insert into due_scale (fiscal_year, amount, deadline, updated_by, updated_at)"
+                                + " values (2027, 0, '2027-10-01', ?, now())",
                         author))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update(
-                        "insert into due_scale (fiscal_year, amount, grace_days, updated_by, updated_at)"
-                                + " values (2028, 500, 31, ?, now())",
+                        "insert into due_scale (fiscal_year, amount, deadline, updated_by, updated_at)"
+                                + " values (2028, 500, '2030-10-01', ?, now())",
                         author))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update(
-                        "insert into due_scale (fiscal_year, amount, grace_days, updated_by, updated_at)"
-                                + " values (1999, 500, 30, ?, now())",
+                        "insert into due_scale (fiscal_year, amount, deadline, updated_by, updated_at)"
+                                + " values (1999, 500, '1999-10-01', ?, now())",
                         author))
                 .isInstanceOf(DataIntegrityViolationException.class);
 
