@@ -9,6 +9,7 @@ import {
   MemberInput,
   MemberSummary,
   PaymentInput,
+  MemberCategory,
 } from './dues.models';
 
 const MEMBERS = '/api/admin/members';
@@ -48,16 +49,31 @@ export class DuesService {
     return firstValueFrom(this.http.get<MemberDetail>(`${MEMBERS}/${id}/export`));
   }
 
-  overview(fiscalYear: number, status?: DueStatus | null): Promise<DueOverview> {
+  overview(
+    fiscalYear: number,
+    status?: DueStatus | null,
+    category?: MemberCategory | null,
+  ): Promise<DueOverview> {
     let params = new HttpParams().set('fiscalYear', fiscalYear);
     if (status) {
       params = params.set('status', status);
     }
+    if (category) {
+      params = params.set('category', category);
+    }
     return firstValueFrom(this.http.get<DueOverview>(DUES, { params }));
   }
 
-  exportUrl(fiscalYear: number, status?: DueStatus | null): string {
-    return `${DUES}/export.csv?fiscalYear=${fiscalYear}` + (status ? `&status=${status}` : '');
+  exportUrl(
+    fiscalYear: number,
+    status?: DueStatus | null,
+    category?: MemberCategory | null,
+  ): string {
+    return (
+      `${DUES}/export.csv?fiscalYear=${fiscalYear}` +
+      (status ? `&status=${status}` : '') +
+      (category ? `&category=${category}` : '')
+    );
   }
 
   scale(fiscalYear: number): Promise<DueScale> {
@@ -66,7 +82,7 @@ export class DuesService {
 
   setScale(
     fiscalYear: number,
-    input: { amount: number; deadline: string; version?: number },
+    input: { amount: number; graceDays: number; version?: number },
   ): Promise<DueScale> {
     return firstValueFrom(this.http.put<DueScale>(`${DUES}/scales/${fiscalYear}`, input));
   }

@@ -12,8 +12,8 @@ import {
 } from './support';
 
 /**
- * SPEC 014 — Membres et cotisations, en format mobile ET desktop : l'administrateur fixe le barème ; le trésorier ajoute
- * un membre (avertissement de doublon), encaisse sa cotisation (recette en caisse), le membre passe « À jour ».
+ * SPEC 014 — Membres et cotisations, en format mobile ET desktop : l'administrateur fixe le barème mensuel ; le trésorier
+ * ajoute un membre (avertissement de doublon), encaisse l'exercice (recette en caisse), le membre est « Payé jusqu'à août ».
  * Pile de développement requise (voir playwright.config.ts). Le barème d'origine est restauré ; les membres « E2E … »
  * sont supprimés ou passés « Anciens ».
  */
@@ -74,8 +74,8 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   const admin = await newSession(browser, 'ADMIN');
   await createCashAccount(admin, `E2E Espèces ${suffix}`);
   await admin.goto('/admin/dues');
-  await admin.locator('#dues-scale').click();
-  await admin.getByLabel("Cotisation de l'exercice (MRU)").fill('500');
+  await admin.locator('#dues-scale, #dues-scale-mobile').locator('visible=true').click();
+  await admin.getByLabel('Cotisation mensuelle (MRU)').fill('500');
   await admin.locator('#scale-save').click();
   await expect(admin.getByRole('status').filter({ hasText: 'Barème enregistré.' })).toBeVisible();
   await admin.context().close();
@@ -86,6 +86,7 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   await verifyAccessibility(treasurer, 'Ajouter un membre');
   await treasurer.getByLabel('Nom', { exact: true }).fill(name);
   await treasurer.getByLabel('Téléphone').fill(number);
+  await treasurer.getByLabel('Catégorie (facultatif)').selectOption({ label: 'Étudiant' });
   await treasurer.locator('#member-save').click();
   await expect(treasurer).toHaveURL(/\/admin\/members\/[0-9a-f-]+$/);
   await expect(treasurer.getByRole('heading', { level: 1 })).toHaveText(name);
@@ -98,30 +99,31 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   await treasurer.locator('#member-save').click();
   await expect(treasurer.locator('#member-open-existing')).toBeVisible();
 
-  // 3. L'écran Cotisations.
+  // 3. L'écran Cotisations : grille des mois (ordinateur) ou liste (téléphone).
+  const search = '#dues-search, #dues-search-desktop';
   await treasurer.goto('/admin/dues');
-  await treasurer.locator('#dues-search').fill(suffix);
+  await treasurer.locator(search).locator('visible=true').fill(suffix);
   await verifyAccessibility(treasurer, 'Cotisations');
   await expectNoHorizontalScroll(treasurer, 'Cotisations');
-  const pay = treasurer
-    .getByRole('button', { name: `Encaisser la cotisation de ${name}` })
-    .locator('visible=true')
-    .first();
-  await expect(pay).toBeVisible();
+  await expect(treasurer.getByText(name).locator('visible=true').first()).toBeVisible();
 
-  // 4. Encaissement : la recette arrive en caisse, le membre passe « À jour ».
-  await pay.click();
+  // 4. Encaissement des douze mois : la recette arrive en caisse, chaque mois est payé.
+  await treasurer.locator('#dues-pay, #dues-pay-mobile').locator('visible=true').click();
   const dialog = treasurer.locator('#payment-dialog');
-  await expect(dialog.getByLabel('Montant (MRU)')).toHaveValue('500');
+  await dialog.getByLabel('Membre').selectOption({ label: name });
+  await dialog.getByLabel('Montant (MRU)').fill('6000');
   await dialog.getByLabel('Compte de trésorerie').selectOption({ label: `E2E Espèces ${suffix}` });
   await dialog.locator('#payment-save').click();
   await expect(
     treasurer.getByRole('status').filter({ hasText: 'Paiement enregistré' }),
   ).toBeVisible();
-  await treasurer.locator('#dues-search').fill(suffix);
-  await expect(
-    treasurer.getByText('À jour', { exact: true }).locator('visible=true').first(),
-  ).toBeVisible();
+  await treasurer.locator(search).locator('visible=true').fill(suffix);
+  if (test.info().project.use.isMobile) {
+    await expect(treasurer.getByText('Payé jusqu’à août')).toBeVisible();
+  } else {
+    await expect(treasurer.getByRole('img', { name: 'oct. : Payé' })).toBeVisible();
+    await expect(treasurer.getByRole('cell', { name: 'Étudiant' })).toBeVisible();
+  }
 
   // 5. La fiche montre le paiement lié à la caisse ; l'annulation est réservée à l'administrateur.
   await treasurer.getByRole('link', { name }).locator('visible=true').first().click();

@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { UiDueStatusPill } from 'ui';
+import { UiDueStatusPill, UiMonthCell } from 'ui';
 import { SessionService } from '../../auth/session.service';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
 import { cashError } from '../cash/cash.service';
@@ -21,6 +21,8 @@ import {
   currentFiscalYear,
   formatMru,
   formatPhone,
+  MONTHS,
+  lineDetail,
 } from '../dues/dues.models';
 import { DuesService } from '../dues/dues.service';
 import { PaymentDialog, PaymentTarget } from '../dues/payment-dialog';
@@ -32,7 +34,7 @@ import { PaymentDialog, PaymentTarget } from '../dues/payment-dialog';
  */
 @Component({
   selector: 'bo-member-detail',
-  imports: [BoConfirmDialog, FormsModule, PaymentDialog, RouterLink, UiDueStatusPill],
+  imports: [BoConfirmDialog, FormsModule, PaymentDialog, RouterLink, UiDueStatusPill, UiMonthCell],
   templateUrl: './member-detail.html',
 })
 export class MemberDetail {
@@ -60,6 +62,8 @@ export class MemberDetail {
   protected readonly yearLabel = `${this.year}-${this.year + 1}`;
   protected readonly formatMru = formatMru;
   protected readonly formatPhone = formatPhone;
+  protected readonly months = MONTHS;
+  protected readonly detail = lineDetail;
 
   readonly hasPayments = computed(() => (this.member()?.history.length ?? 0) > 0);
 
@@ -109,6 +113,7 @@ export class MemberDetail {
           name: m.name,
           phone: m.phone ?? '',
           email: m.email,
+          category: m.category,
           joinedOn: m.joinedOn,
           notes: m.notes,
           status,
@@ -188,7 +193,7 @@ export class MemberDetail {
         name: m.name,
         fiscalYear: this.year,
         label: this.yearLabel,
-        remaining: this.current()?.remaining ?? null,
+        remaining: this.current() ? this.current()!.remainingDue || this.current()!.monthly : null,
       });
     }
   }

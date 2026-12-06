@@ -8,7 +8,7 @@
     <p class="text-gray">
       <span class="font-semibold text-ink">{{ t.name }}</span> · exercice {{ t.label }}
       @if (t.remaining !== null) {
-        · reste dû {{ formatMru(t.remaining) }}
+        · à encaisser {{ formatMru(t.remaining) }}
       }
     </p>
   }
@@ -19,6 +19,27 @@
   </div>
 
   <form class="flex flex-col gap-4" novalidate [formGroup]="form" (submit)="save($event)">
+    @if (!target()) {
+      <div class="flex flex-col gap-1">
+        <label for="payment-memberId" class="font-medium text-gray">Membre</label>
+        <select
+          id="payment-memberId"
+          class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
+          [value]="chosen()?.memberId ?? ''"
+          (change)="choose($any($event.target).value)"
+          [attr.aria-invalid]="fieldError('memberId') ? 'true' : null"
+          [attr.aria-describedby]="fieldError('memberId') ? 'payment-memberId-error' : null"
+        >
+          <option value="">Choisir un membre</option>
+          @for (c of choices(); track c.memberId) {
+            <option [value]="c.memberId">{{ c.name }}</option>
+          }
+        </select>
+        @if (fieldError('memberId'); as e) {
+          <p id="payment-memberId-error" class="text-[14px] text-error">{{ e }}</p>
+        }
+      </div>
+    }
     <div class="flex flex-col gap-1">
       <label for="payment-amount" class="font-medium text-gray">Montant (MRU)</label>
       <input
@@ -72,7 +93,8 @@
     @if (overpaid(); as remaining) {
       <div role="alert" class="flex flex-col gap-3 rounded-field bg-warning-bg p-3 text-warning">
         <p>
-          Ce paiement dépasse le reste dû ({{ formatMru(remaining) }}). Que faire de l'excédent ?
+          Ce paiement dépasse le reste de l'exercice ({{ formatMru(remaining) }}). Que faire de
+          l'excédent ?
         </p>
         <button
           id="payment-carry-forward"

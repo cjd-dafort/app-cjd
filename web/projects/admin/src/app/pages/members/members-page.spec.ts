@@ -20,19 +20,17 @@ describe('MembersPage (registre)', () => {
     fixture = TestBed.createComponent(MembersPage);
     fixture.detectChanges();
     await wait(fixture);
-    http
-      .expectOne('/api/admin/members')
-      .flush([
-        summary(),
-        summary({ id: 'm2', name: 'Fatimétou Sy', phone: '33445566', dueStatus: 'UP_TO_DATE' }),
-        summary({
-          id: 'm3',
-          name: 'Ancien Membre',
-          phone: '44556677',
-          status: 'FORMER',
-          dueStatus: null,
-        }),
-      ]);
+    http.expectOne('/api/admin/members').flush([
+      summary(),
+      summary({ id: 'm2', name: 'Fatimétou Sy', phone: '33445566', dueStatus: 'UP_TO_DATE' }),
+      summary({
+        id: 'm3',
+        name: 'Ancien Membre',
+        phone: '44556677',
+        status: 'FORMER',
+        dueStatus: null,
+      }),
+    ]);
     await wait(fixture);
   });
 

@@ -6,10 +6,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.UUID;
 
-/** Barème de cotisation d'un exercice (US2) : montant en MRU et date limite de paiement. */
+/** Barème de cotisation d'un exercice (US2) : mensualité en MRU et délai de grâce mensuel. */
 @Entity
 @Table(name = "due_scale")
 public class DueScale {
@@ -21,8 +20,9 @@ public class DueScale {
     @Column(nullable = false)
     private long amount;
 
-    @Column(nullable = false)
-    private LocalDate deadline;
+    /** Jours après le 1er du mois au-delà desquels un mois impayé est « dû ». */
+    @Column(name = "grace_days", nullable = false)
+    private int graceDays;
 
     @Column(name = "updated_by", nullable = false)
     private UUID updatedBy;
@@ -39,9 +39,9 @@ public class DueScale {
         this.fiscalYear = fiscalYear;
     }
 
-    public void set(long amount, LocalDate deadline, UUID admin, Instant now) {
+    public void set(long amount, int graceDays, UUID admin, Instant now) {
         this.amount = amount;
-        this.deadline = deadline;
+        this.graceDays = graceDays;
         this.updatedBy = admin;
         this.updatedAt = now;
     }
@@ -54,8 +54,8 @@ public class DueScale {
         return amount;
     }
 
-    public LocalDate getDeadline() {
-        return deadline;
+    public int getGraceDays() {
+        return graceDays;
     }
 
     public Instant getUpdatedAt() {
