@@ -7,7 +7,7 @@ Migration unique `V014__members_dues.sql` (crée aussi l'extension `unaccent` si
 |---|---|---|
 | `id` | `uuid` | PK |
 | `name` | `text` | NOT NULL, 1–120 caractères |
-| `phone` | `text` | NULL ; 8 chiffres ou `+` suivi de 6–15 chiffres |
+| `phone` | `text` | NOT NULL (sauf membre anonymisé) ; 8 chiffres ou `+` suivi de 6–15 chiffres |
 | `email` | `text` | NULL |
 | `joined_on` | `date` | NOT NULL |
 | `status` | `text` | NOT NULL, `CHECK (status IN ('ACTIVE','FORMER'))` |
@@ -18,7 +18,7 @@ Migration unique `V014__members_dues.sql` (crée aussi l'extension `unaccent` si
 | `created_by`, `created_at`, `updated_at` | `uuid`, `timestamptz` | NOT NULL |
 | `version` | `bigint` | NOT NULL (`@Version`) |
 
-Règles : `status = 'FORMER'` ⇔ `left_at IS NOT NULL` ; anonymisé ⇒ `phone`, `email`, `notes` NULL, `name = 'Membre anonymisé'`. Index sur `search_key`, `phone`, `lower(email)` (non uniques : doublon = avertissement).
+Règles : `status = 'FORMER'` ⇔ `left_at IS NOT NULL` ; `phone` NOT NULL sauf si `anonymized_at` est renseigné (`CHECK`) ; anonymisé ⇒ `phone`, `email`, `notes` NULL, `name = 'Membre anonymisé'`. Index sur `search_key`, `phone`, `lower(email)` (non uniques : doublon = avertissement).
 
 ## `due_scale` (barème)
 | Colonne | Type | Contrainte |

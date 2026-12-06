@@ -26,6 +26,8 @@ Réponses retenues d'après la spec, la constitution et les règles de la caisse
 - Q: Une cotisation peut-elle être réglée en plusieurs paiements ? → A: Oui ; le payé est la somme des paiements non annulés de l'exercice.
 - Q: Que devient l'excédent d'un paiement supérieur au montant dû ? → A: Sur acceptation de l'avertissement, l'excédent devient un paiement de l'exercice suivant (deux recettes en caisse) ; sinon le paiement est enregistré tel quel et le statut est « À jour ».
 - Q: Comment supprimer les données d'un membre qui a des paiements, quand il le demande ? → A: Par anonymisation : nom remplacé par « Membre anonymisé », téléphone, e-mail et notes effacés ; les paiements et recettes de caisse restent intacts (traçabilité comptable).
+- Q: Qui peut annuler un paiement ou anonymiser un membre ? → A: L'Administrateur seul, comme l'annulation d'une opération de caisse (SPEC 013) ; le Trésorier voit l'action désactivée avec l'explication.
+- Q: Que devient un excédent reporté si le barème de l'exercice suivant n'est pas fixé ? → A: Le report est accepté ; le statut de cet exercice reste « montant à confirmer » jusqu'à ce que le barème soit fixé.
 - Q: Qui peut saisir une cotisation particulière (réduction, exonération) ? → A: Administrateur et Trésorier, motif obligatoire, inscrit au journal d'activité ; seul l'administrateur fixe le barème.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -126,7 +128,7 @@ J'ouvre la fiche d'un membre et je vois ses paiements par exercice, avec un lien
 ### Functional Requirements
 
 - **FR-001**: Le système DOIT gérer un registre de membres : nom, téléphone, e-mail (facultatif), date d'adhésion, statut (« Actif », « Ancien »), notes internes (facultatives).
-- **FR-002**: L'accès au registre et aux cotisations DOIT être réservé aux rôles Administrateur et Trésorier ; seul l'administrateur DOIT fixer le barème. Un Éditeur reçoit 403.
+- **FR-002**: L'accès au registre et aux cotisations DOIT être réservé aux rôles Administrateur et Trésorier ; seul l'administrateur DOIT fixer le barème, annuler un paiement (comme toute annulation en caisse, SPEC 013) et anonymiser un membre. Un Éditeur reçoit 403.
 - **FR-003**: Le système DOIT gérer une cotisation par membre et par exercice, avec un montant par défaut (barème) et une exception motivée possible, saisie par l'Administrateur ou le Trésorier.
 - **FR-004**: Tout paiement de cotisation DOIT créer une recette dans la caisse (SPEC 013). Il NE DOIT PAS exister de paiement de cotisation sans opération de caisse.
 - **FR-005**: Le système DOIT calculer le statut de chaque membre pour chaque exercice : « À jour » (payé ≥ dû), « Partiel » (0 < payé < dû), « À payer » (payé = 0 avant la date limite), « En retard » (payé = 0 après la date limite). Le payé est la somme des paiements non annulés de l'exercice ; une cotisation peut être réglée en plusieurs paiements. Date limite : hypothèse de 30 jours après le début de l'exercice, à confirmer par le bureau.

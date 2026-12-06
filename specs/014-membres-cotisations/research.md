@@ -17,6 +17,11 @@
 ## R4. Excédent
 - **Decision**: l'API renvoie 409 `OVERPAYMENT` avec le reste dû ; le client renvoie la requête avec `overpayment: CARRY_FORWARD` (deux paiements, deux recettes) ou `KEEP` (un paiement).
 - **Rationale**: même mécanisme d'avertissement à confirmer que la caisse (`confirmedWarnings`).
+- **Exercice suivant sans barème** : le report est accepté ; statut `UNKNOWN_AMOUNT` pour cet exercice jusqu'à ce que le barème soit fixé.
+
+## R1 bis. Avertissement « doublon » de la caisse
+- **Decision**: le libellé de la recette inclut la référence de la cotisation (`Cotisation <exercice> — <nom du membre>` côté journal interne de la caisse) et `DueIncomes.record` confirme d'office `Warning.DUPLICATE` : deux membres payant le même montant le même jour ne doivent pas être bloqués.
+- **Alternatives**: laisser l'avertissement remonter au trésorier (faux positif systématique, rejeté).
 
 ## R5. Doublon de téléphone ou d'e-mail
 - **Decision**: avertissement non bloquant `DUPLICATE_CONTACT` avec l'id du membre existant ; enregistrement après confirmation. Téléphone stocké normalisé (8 chiffres, ou saisie libre avec indicatif `+`).

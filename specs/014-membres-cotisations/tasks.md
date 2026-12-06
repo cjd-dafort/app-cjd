@@ -22,9 +22,9 @@
 ## Phase 2 : Fondations (bloquantes)
 
 - [ ] T003 Écrire `api/src/test/java/mr/cjd/site/migration/MigrationV014Tests.java` : contraintes de `data-model.md` (`status CHECK (status IN ('ACTIVE','FORMER'))`, `FORMER` ⇔ `left_at IS NOT NULL`, `UNIQUE (member_id, fiscal_year)` sur `due`, `custom_reason` NOT NULL si `custom_amount` non NULL, `due_payment.cash_transaction_id` UNIQUE, montants `> 0`, `fiscal_year` 2000–2100)
-- [ ] T004 Créer `api/src/main/resources/db/migration/V014__members_dues.sql` : `CREATE EXTENSION IF NOT EXISTS unaccent` ; tables `member` (`name` NOT NULL 1–120 caractères, `phone` NULL, `email` NULL, `joined_on` NOT NULL, `status`, `left_at`, `notes` ≤ 1000 caractères, `anonymized_at`, `search_key` NOT NULL, `created_by`, `created_at`, `updated_at`, `version`), `due_scale` (PK `fiscal_year`, `amount` > 0, `deadline` dans l'exercice), `due`, `due_payment` (FK `cash_transaction`) ; index sur `search_key`, `phone`, `lower(email)` (non uniques)
-- [ ] T005 [P] Écrire `api/src/test/java/mr/cjd/site/cashbook/DueIncomesTests.java` : `record` crée une recette VALIDATED de catégorie système `DUE` ; `cancel` crée la contre-passation ; `isCancelled` ; la saisie manuelle de la catégorie `DUE` reste refusée
-- [ ] T006 Créer l'interface `api/src/main/java/mr/cjd/site/cashbook/api/DueIncomes.java` (`UUID record(UUID accountId, LocalDate date, int amount, String label, UUID author)`, `void cancel(UUID transactionId, String reason, UUID author)`, `boolean isCancelled(UUID transactionId)`) et son implémentation dans `api/src/main/java/mr/cjd/site/cashbook/domain/DueIncomesService.java` en réutilisant `TransactionService` (même transaction que l'appelant : `@Transactional(propagation = MANDATORY)`) ; mettre à jour `api/src/main/java/mr/cjd/site/cashbook/package-info.java`
+- [ ] T004 Créer `api/src/main/resources/db/migration/V014__members_dues.sql` : `CREATE EXTENSION IF NOT EXISTS unaccent` ; tables `member` (`name` NOT NULL 1–120 caractères, `phone` NOT NULL sauf si `anonymized_at` est renseigné (`CHECK`), `email` NULL, `joined_on` NOT NULL, `status`, `left_at`, `notes` ≤ 1000 caractères, `anonymized_at`, `search_key` NOT NULL, `created_by`, `created_at`, `updated_at`, `version`), `due_scale` (PK `fiscal_year`, `amount` > 0, `deadline` dans l'exercice), `due`, `due_payment` (FK `cash_transaction`) ; index sur `search_key`, `phone`, `lower(email)` (non uniques)
+- [ ] T005 [P] Écrire `api/src/test/java/mr/cjd/site/cashbook/DueIncomesTests.java` : `record` crée une recette VALIDATED de catégorie système `DUE` ; `cancel` crée la contre-passation ; `isCancelled` ; deux recettes de même montant, même jour, même compte pour deux membres différents sont acceptées sans avertissement bloquant ; la saisie manuelle de la catégorie `DUE` reste refusée
+- [ ] T006 Créer l'interface `api/src/main/java/mr/cjd/site/cashbook/api/DueIncomes.java` (`UUID record(UUID accountId, LocalDate date, int amount, String label, UUID author)`, `void cancel(UUID transactionId, String reason, UUID author)`, `boolean isCancelled(UUID transactionId)`) et son implémentation dans `api/src/main/java/mr/cjd/site/cashbook/domain/DueIncomesService.java` en réutilisant `TransactionService` (même transaction que l'appelant : `@Transactional(propagation = MANDATORY)`) ; libellé `Cotisation <exercice> — <nom du membre>` et `Warning.DUPLICATE` confirmé d'office (research R1 bis) ; mettre à jour `api/src/main/java/mr/cjd/site/cashbook/package-info.java`
 - [ ] T007 [P] Entités JPA `api/src/main/java/mr/cjd/site/members/domain/Member.java`, `DueScale.java`, `Due.java`, `DuePayment.java` (`@Version`) et repositories dans `api/src/main/java/mr/cjd/site/members/infra/`
 - [ ] T008 [P] Énumérations `api/src/main/java/mr/cjd/site/members/domain/MemberStatus.java` (`ACTIVE`, `FORMER`) et `DueStatus.java` (`UNKNOWN_AMOUNT`, `UP_TO_DATE`, `PARTIAL`, `TO_PAY`, `LATE`) ; `api/src/main/java/mr/cjd/site/members/domain/MemberErrors.java` (messages FR)
 - [ ] T009 Autorisations `api/src/main/java/mr/cjd/site/members/infra/MembersAuthorizations.java` (modèle : `CashBookAuthorizations`) : `/api/admin/members/**` et `/api/admin/dues/**` → ADMIN ou TREASURER ; `PUT /api/admin/dues/scales/*`, `POST /api/admin/dues/payments/*/cancel`, `POST /api/admin/members/*/anonymize` → ADMIN
@@ -41,7 +41,7 @@
 ### Tests
 - [ ] T011 [P] [US1] `api/src/test/java/mr/cjd/site/members/MemberRegistryTests.java` : création → statut ACTIVE ; téléphone normalisé ; doublon téléphone ou e-mail → 409 `DUPLICATE_CONTACT` avec `existingMemberId`, accepté avec `confirmedWarnings` ; passage FORMER renseigne `left_at` ; suppression avec paiement → 409 `HAS_PAYMENTS` ; suppression sans paiement → 204 ; nom arabe et accentué accepté ; chaque écriture publie `ActivityPerformed` sans téléphone ni e-mail
 - [ ] T012 [P] [US1] `api/src/test/java/mr/cjd/site/members/MembersAuthorizationTests.java` : Éditeur → 403 sur toutes les routes `/api/admin/members/**` et `/api/admin/dues/**` ; anonyme → 401 ; Trésorier → 403 sur barème, annulation, anonymisation
-- [ ] T013 [P] [US1] `web/projects/admin/src/app/pages/members/members-page.spec.ts` (Vitest) : filtre insensible à la casse et aux accents sans requête réseau ; avertissement de doublon avec lien vers la fiche existante
+- [ ] T013 [P] [US1] `web/projects/admin/src/app/pages/members/members-page.spec.ts` (Vitest) : filtre insensible à la casse et aux accents sans requête réseau ; téléphone obligatoire ; avertissement de doublon avec lien vers la fiche existante
 
 ### Implémentation
 - [ ] T014 [US1] `api/src/main/java/mr/cjd/site/members/domain/MemberService.java` : créer, modifier, passer « Ancien » / réactiver, supprimer (refus si paiements), calcul de `search_key` ; journal via `ActivityPerformed`
@@ -49,7 +49,7 @@
 - [ ] T016 [P] [US1] `web/projects/admin/src/app/pages/members/members.service.ts` et `members.models.ts`
 - [ ] T017 [US1] `web/projects/admin/src/app/pages/members/members-page.ts` (+ `.html`) : liste en cartes sur mobile, tableau sur PC, recherche locale, pastilles Actif/Ancien ; composants de `web/projects/ui` (vérifier `ui/src/public-api.ts`)
 - [ ] T018 [US1] `web/projects/admin/src/app/pages/members/member-form.ts` (+ `.html`, `.spec.ts`) : ajout et modification, avertissement de doublon
-- [ ] T019 [US1] Routes `/members` dans `web/projects/admin/src/app/app.routes.ts` et entrée « Membres » dans `web/projects/admin/src/app/layout/navigation.ts` (ADMIN, TREASURER) ; compléter `navigation.service.spec.ts`
+- [ ] T019 [US1] Routes `/members` dans `web/projects/admin/src/app/app.routes.ts` protégées par `roleGuard('TREASURER')` (comme `/cash`), et entrée « Membres » dans `web/projects/admin/src/app/layout/navigation.ts` (ADMIN, TREASURER) ; compléter `navigation.service.spec.ts`
 - [ ] T020 [P] [US1] `web/e2e/members.spec.ts` : scénario 1 du quickstart en mobile 390 px et desktop 1440 px, sans défilement horizontal
 
 ---
@@ -74,7 +74,7 @@
 **Test indépendant** : paiement complet → « À jour » et recette « cotisation » en caisse.
 
 ### Tests
-- [ ] T026 [P] [US3] `api/src/test/java/mr/cjd/site/members/DuePaymentTests.java` : paiement → recette `DUE` dans la même transaction (échec caisse ⇒ aucun paiement) ; partiel → `PARTIAL` et reste ; paiements multiples additionnés ; excédent sans choix → 409 `OVERPAYMENT` (+ `remaining`), `CARRY_FORWARD` → deux paiements et deux recettes, `KEEP` → un paiement ; annulation (ADMIN) → contre-passation et statut recalculé ; aucun paiement sans opération de caisse (SC-002 partiel)
+- [ ] T026 [P] [US3] `api/src/test/java/mr/cjd/site/members/DuePaymentTests.java` : paiement → recette `DUE` dans la même transaction (échec caisse ⇒ aucun paiement) ; partiel → `PARTIAL` et reste ; paiements multiples additionnés ; excédent sans choix → 409 `OVERPAYMENT` (+ `remaining`), `CARRY_FORWARD` → deux paiements et deux recettes (accepté même sans barème de l'exercice suivant, qui reste `UNKNOWN_AMOUNT`), `KEEP` → un paiement ; annulation (ADMIN) → contre-passation et statut recalculé ; aucun paiement sans opération de caisse (SC-002 partiel)
 - [ ] T027 [P] [US3] `web/projects/admin/src/app/pages/dues/payment-form.spec.ts` : choix du compte, avertissement d'excédent, bouton d'annulation désactivé avec explication pour le Trésorier
 
 ### Implémentation
@@ -96,7 +96,7 @@
 ### Implémentation
 - [ ] T034 [US4] `api/src/main/java/mr/cjd/site/members/infra/DueOverviewQuery.java` : requête agrégée unique (dû, payé, reste, statut par membre actif ; compteurs ; `collected`, `expected`, `amountKnown`)
 - [ ] T035 [US4] `GET /api/admin/dues?fiscalYear=&status=` et `GET /api/admin/dues/export.csv` (`common/CsvWriter`) dans `DueController`
-- [ ] T036 [US4] `web/projects/admin/src/app/pages/dues/dues-page.ts` (+ `.html`) : bandeau des compteurs, filtres en pastilles, liste en cartes (mobile) / tableau (PC), bouton « Relancer », export ; brancher la route `/dues` déjà présente dans `navigation.ts` via `web/projects/admin/src/app/app.routes.ts`
+- [ ] T036 [US4] `web/projects/admin/src/app/pages/dues/dues-page.ts` (+ `.html`) : bandeau des compteurs, filtres en pastilles, liste en cartes (mobile) / tableau (PC), bouton « Relancer », export ; brancher la route `/dues` déjà présente dans `navigation.ts`, protégée par `roleGuard('TREASURER')`, via `web/projects/admin/src/app/app.routes.ts`
 - [ ] T037 [P] [US4] `web/e2e/dues.spec.ts` : scénario 4 du quickstart en mobile et desktop
 
 ---
@@ -107,7 +107,7 @@
 
 - [ ] T038 [P] [US5] `api/src/test/java/mr/cjd/site/members/MemberHistoryTests.java` : `GET /api/admin/members/{id}` renvoie les paiements groupés par exercice avec `cashTransactionId` et état annulé
 - [ ] T039 [US5] Historique dans `MemberService` et le DTO de fiche
-- [ ] T040 [US5] `web/projects/admin/src/app/pages/members/member-detail.ts` (+ `.html`, `.spec.ts`) : blocs par exercice, lien vers `/cash/transactions/{id}`, actions « Ancien », supprimer ; mobile plein écran, PC panneau
+- [ ] T040 [US5] `web/projects/admin/src/app/pages/members/member-detail.ts` (+ `.html`, `.spec.ts`) : blocs par exercice, lien vers `/cash/{id}`, actions « Ancien », supprimer ; mobile plein écran, PC panneau
 - [ ] T041 [P] [US5] Compléter `web/e2e/members.spec.ts` : scénario 5 du quickstart
 
 ---
