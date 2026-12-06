@@ -37,10 +37,15 @@ abstract class MembersIntegrationTest extends CashBookIntegrationTest {
         return id(json(expected(browser.post(MEMBERS, body(memberFields(name, nextPhone()))), HttpStatus.CREATED)));
     }
 
-    void scale(TestHttpClient admin, int year, long amount, LocalDate deadline) {
+    /** Exercice précédent : ses douze mois sont échus, ce qui rend les statuts indépendants de la date du jour. */
+    static int pastYear() {
+        return currentYear() - 1;
+    }
+
+    /** Barème mensuel d'un exercice, délai de grâce par défaut (30 jours). */
+    void scale(TestHttpClient admin, int year, long monthly) {
         var fields = new LinkedHashMap<String, Object>();
-        fields.put("amount", amount);
-        fields.put("deadline", deadline.toString());
+        fields.put("amount", monthly);
         var existing = admin.get(DUES + "/scales/" + year);
         if (existing.status() == 200) {
             fields.put("version", json(existing).get("version").asInt());
@@ -48,9 +53,9 @@ abstract class MembersIntegrationTest extends CashBookIntegrationTest {
         expected(admin.put(DUES + "/scales/" + year, body(fields)), HttpStatus.OK);
     }
 
-    /** Barème de l'exercice courant, date limite au dernier jour (aucun retard possible). */
-    void currentScale(TestHttpClient admin, long amount) {
-        scale(admin, currentYear(), amount, new FiscalYear(currentYear()).lastDay());
+    /** Barème mensuel de l'exercice courant. */
+    void currentScale(TestHttpClient admin, long monthly) {
+        scale(admin, currentYear(), monthly);
     }
 
     static Map<String, Object> payment(UUID account, long amount) {

@@ -210,7 +210,8 @@ export function latestCashTransaction(): string | null {
 /** Barème de l'exercice (montant;date limite), pour le restaurer après un parcours ; `null` s'il n'existe pas. */
 export function readDueScale(year: number): string | null {
   return (
-    readSql(`select amount || ';' || deadline from due_scale where fiscal_year = ${year};`) || null
+    readSql(`select amount || ';' || grace_days from due_scale where fiscal_year = ${year};`) ||
+    null
   );
 }
 
@@ -218,9 +219,9 @@ export function restoreDueScale(year: number, saved: string | null): void {
   if (saved === null) {
     sql(`delete from due_scale where fiscal_year = ${year};`);
   } else {
-    const [amount, deadline] = saved.split(';');
+    const [amount, graceDays] = saved.split(';');
     sql(
-      `update due_scale set amount = ${Number(amount)}, deadline = '${deadline.replace(/[^0-9-]/g, '')}' where fiscal_year = ${year};`,
+      `update due_scale set amount = ${Number(amount)}, grace_days = ${Number(graceDays)} where fiscal_year = ${year};`,
     );
   }
 }

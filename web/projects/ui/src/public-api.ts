@@ -18,3 +18,4 @@ export * from './lib/amount/amount';
 export * from './lib/status-pill/status-pill';
 export * from './lib/choice-chips/choice-chips';
 export * from './lib/due-status/due-status';
+export * from './lib/month-cell/month-cell';

@@ -16,5 +16,6 @@ describe('UiDueStatusPill', () => {
   it('nomme chaque statut', () => {
     expect(dueStatusLabel('UP_TO_DATE')).toBe('À jour');
     expect(dueStatusLabel('UNKNOWN_AMOUNT')).toBe('Montant à confirmer');
+    expect(dueStatusLabel('EXEMPT')).toBe('Exempté');
   });
 });

@@ -40,11 +40,15 @@ describe('DuesPage (cotisations)', () => {
 
   it('affiche les compteurs, l’encaissé et la liste, et reste accessible', async () => {
     await open();
-    expect(root().textContent).toContain('700 MRU');
-    expect(root().textContent).toContain('47 %');
+    expect(root().textContent).toContain('60 %');
     expect(root().textContent).toContain('Aminetou Mint Ahmed');
+    // Téléphone : détail sous la pastille ; ordinateur : grille des 12 mois, chaque case nommée.
+    expect(root().textContent).toContain('Doit sept. et oct.');
+    expect(root().textContent).toContain('Payé jusqu’à déc.');
+    expect(root().querySelector('[aria-label="sept. : Dû"]')).not.toBeNull();
+    expect(root().querySelectorAll('tbody tr').length).toBe(3);
     await verifyAccessibility(root());
-  });
+  }, 20_000);
 
   it('propose la relance WhatsApp aux membres en retard ou partiels, sans envoi automatique', async () => {
     await open();
@@ -70,6 +74,24 @@ describe('DuesPage (cotisations)', () => {
   it('affiche le repère quand le barème n’est pas fixé', async () => {
     await open('TREASURER', dueOverview({ amountKnown: false, scaleAmount: null }));
     expect(root().textContent).toContain('[MONTANT DE LA COTISATION À CONFIRMER]');
+  });
+
+  it('filtre le registre par statut et par catégorie', async () => {
+    await open();
+    const status = root().querySelector<HTMLSelectElement>('#dues-status')!;
+    status.value = 'PARTIAL';
+    status.dispatchEvent(new Event('change'));
+    await wait(fixture);
+    expect(root().querySelector('tbody')!.textContent).toContain('Oumar Ba');
+    expect(root().querySelectorAll('tbody tr').length).toBe(1);
+    status.value = '';
+    status.dispatchEvent(new Event('change'));
+    const category = root().querySelector<HTMLSelectElement>('#dues-category')!;
+    category.value = 'BOARD';
+    category.dispatchEvent(new Event('change'));
+    await wait(fixture);
+    expect(root().querySelector('tbody')!.textContent).toContain('Salou Camara');
+    expect(root().querySelectorAll('tbody tr').length).toBe(1);
   });
 
   it('réserve le bouton Barème à l’administrateur', async () => {
