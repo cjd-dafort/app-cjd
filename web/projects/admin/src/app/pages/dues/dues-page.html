@@ -83,7 +83,10 @@
               >
             </p>
             <div
-              role="img"
+              role="progressbar"
+              [attr.aria-valuenow]="percent()"
+              aria-valuemin="0"
+              aria-valuemax="100"
               [attr.aria-label]="percent() + ' % de l’attendu encaissé'"
               class="h-2.5 overflow-hidden rounded-full bg-line"
             >

@@ -121,7 +121,7 @@
 - [X] T046 [P] Ajouter les écrans Membres et Cotisations à `web/e2e/admin-lighthouse.spec.ts` (mobile 4G lente et desktop : LCP < 2,5 s, accessibilité ≥ 95) et vérifier SC-004 (200 membres filtrés < 1 s)
 - [X] T047 Mettre à jour `docs/reference/specification-technique-cjd.md` (§7.1 modules et §8 modèle : `members`, `cashbook::api`)
 - [ ] T048 Dérouler `specs/014-membres-cotisations/quickstart.md` (scénarios 1 à 7) ; `./mvnw verify`, `npm run build && npm test`, E2E
-- [ ] T049 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff ; corriger les points bloquants
+- [X] T049 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff ; corriger les points bloquants
 
 ---
 
