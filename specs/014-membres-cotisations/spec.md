@@ -167,3 +167,5 @@ J'ouvre la fiche d'un membre et je vois ses paiements par exercice, avec un lien
 ## Dependencies
 
 - SPEC 001 (rôles), SPEC 002 (normalisation des numéros), SPEC 013 (caisse : chaque paiement y crée une recette). Prérequis de la SPEC 021 (table `member`).
+
+> **Évolution** : la cotisation mensuelle, le barème par catégorie et l'écran Encaisser sont spécifiés dans [SPEC 022](../022-cotisation-mensuelle/spec.md).
