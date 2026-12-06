@@ -14,21 +14,21 @@
 
 ## Phase 1 : Setup
 
-- [ ] T001 [P] Déplacer `api/src/main/java/mr/cjd/site/settings/domain/PhoneNormalizer.java` vers `api/src/main/java/mr/cjd/site/common/PhoneNormalizer.java` (et son test vers `api/src/test/java/mr/cjd/site/common/`), mettre à jour les imports de `settings` et `messages` ; ajouter la saisie libre d'un numéro étranger : `+` suivi de 6 à 15 chiffres conservé tel quel
-- [ ] T002 [P] Créer le module `api/src/main/java/mr/cjd/site/members/package-info.java` (Javadoc : SPEC 014, dépend de `cashbook::api`, `auth::api`, `common`) avec les sous-paquets `api/`, `domain/`, `infra/`, `web/`
+- [X] T001 [P] Déplacer `api/src/main/java/mr/cjd/site/settings/domain/PhoneNormalizer.java` vers `api/src/main/java/mr/cjd/site/common/PhoneNormalizer.java` (et son test vers `api/src/test/java/mr/cjd/site/common/`), mettre à jour les imports de `settings` et `messages` ; ajouter la saisie libre d'un numéro étranger : `+` suivi de 6 à 15 chiffres conservé tel quel
+- [X] T002 [P] Créer le module `api/src/main/java/mr/cjd/site/members/package-info.java` (Javadoc : SPEC 014, dépend de `cashbook::api`, `auth::api`, `common`) avec les sous-paquets `api/`, `domain/`, `infra/`, `web/`
 
 ---
 
 ## Phase 2 : Fondations (bloquantes)
 
-- [ ] T003 Écrire `api/src/test/java/mr/cjd/site/migration/MigrationV014Tests.java` : contraintes de `data-model.md` (`status CHECK (status IN ('ACTIVE','FORMER'))`, `FORMER` ⇔ `left_at IS NOT NULL`, `UNIQUE (member_id, fiscal_year)` sur `due`, `custom_reason` NOT NULL si `custom_amount` non NULL, `due_payment.cash_transaction_id` UNIQUE, montants `> 0`, `fiscal_year` 2000–2100)
-- [ ] T004 Créer `api/src/main/resources/db/migration/V014__members_dues.sql` : `CREATE EXTENSION IF NOT EXISTS unaccent` ; tables `member` (`name` NOT NULL 1–120 caractères, `phone` NOT NULL sauf si `anonymized_at` est renseigné (`CHECK`), `email` NULL, `joined_on` NOT NULL, `status`, `left_at`, `notes` ≤ 1000 caractères, `anonymized_at`, `search_key` NOT NULL, `created_by`, `created_at`, `updated_at`, `version`), `due_scale` (PK `fiscal_year`, `amount` > 0, `deadline` dans l'exercice), `due`, `due_payment` (FK `cash_transaction`) ; index sur `search_key`, `phone`, `lower(email)` (non uniques)
-- [ ] T005 [P] Écrire `api/src/test/java/mr/cjd/site/cashbook/DueIncomesTests.java` : `record` crée une recette VALIDATED de catégorie système `DUE` ; `cancel` crée la contre-passation ; `isCancelled` ; deux recettes de même montant, même jour, même compte pour deux membres différents sont acceptées sans avertissement bloquant ; la saisie manuelle de la catégorie `DUE` reste refusée
-- [ ] T006 Créer l'interface `api/src/main/java/mr/cjd/site/cashbook/api/DueIncomes.java` (`UUID record(UUID accountId, LocalDate date, int amount, String label, UUID author)`, `void cancel(UUID transactionId, String reason, UUID author)`, `boolean isCancelled(UUID transactionId)`) et son implémentation dans `api/src/main/java/mr/cjd/site/cashbook/domain/DueIncomesService.java` en réutilisant `TransactionService` (même transaction que l'appelant : `@Transactional(propagation = MANDATORY)`) ; libellé `Cotisation <exercice> — <nom du membre>` et `Warning.DUPLICATE` confirmé d'office (research R1 bis) ; mettre à jour `api/src/main/java/mr/cjd/site/cashbook/package-info.java`
-- [ ] T007 [P] Entités JPA `api/src/main/java/mr/cjd/site/members/domain/Member.java`, `DueScale.java`, `Due.java`, `DuePayment.java` (`@Version`) et repositories dans `api/src/main/java/mr/cjd/site/members/infra/`
-- [ ] T008 [P] Énumérations `api/src/main/java/mr/cjd/site/members/domain/MemberStatus.java` (`ACTIVE`, `FORMER`) et `DueStatus.java` (`UNKNOWN_AMOUNT`, `UP_TO_DATE`, `PARTIAL`, `TO_PAY`, `LATE`) ; `api/src/main/java/mr/cjd/site/members/domain/MemberErrors.java` (messages FR)
-- [ ] T009 Autorisations `api/src/main/java/mr/cjd/site/members/infra/MembersAuthorizations.java` (modèle : `CashBookAuthorizations`) : `/api/admin/members/**` et `/api/admin/dues/**` → ADMIN ou TREASURER ; `PUT /api/admin/dues/scales/*`, `POST /api/admin/dues/payments/*/cancel`, `POST /api/admin/members/*/anonymize` → ADMIN
-- [ ] T010 Mettre à jour `api/src/test/java/mr/cjd/site/ModulesTests.java` : `members` ne dépend que de `cashbook::api`, `auth::api`, `common`
+- [X] T003 Écrire `api/src/test/java/mr/cjd/site/migration/MigrationV014Tests.java` : contraintes de `data-model.md` (`status CHECK (status IN ('ACTIVE','FORMER'))`, `FORMER` ⇔ `left_at IS NOT NULL`, `UNIQUE (member_id, fiscal_year)` sur `due`, `custom_reason` NOT NULL si `custom_amount` non NULL, `due_payment.cash_transaction_id` UNIQUE, montants `> 0`, `fiscal_year` 2000–2100)
+- [X] T004 Créer `api/src/main/resources/db/migration/V014__members_dues.sql` : `CREATE EXTENSION IF NOT EXISTS unaccent` ; tables `member` (`name` NOT NULL 1–120 caractères, `phone` NOT NULL sauf si `anonymized_at` est renseigné (`CHECK`), `email` NULL, `joined_on` NOT NULL, `status`, `left_at`, `notes` ≤ 1000 caractères, `anonymized_at`, `search_key` NOT NULL, `created_by`, `created_at`, `updated_at`, `version`), `due_scale` (PK `fiscal_year`, `amount` > 0, `deadline` dans l'exercice), `due`, `due_payment` (FK `cash_transaction`) ; index sur `search_key`, `phone`, `lower(email)` (non uniques)
+- [X] T005 [P] Écrire `api/src/test/java/mr/cjd/site/cashbook/DueIncomesTests.java` : `record` crée une recette VALIDATED de catégorie système `DUE` ; `cancel` crée la contre-passation ; `isCancelled` ; deux recettes de même montant, même jour, même compte pour deux membres différents sont acceptées sans avertissement bloquant ; la saisie manuelle de la catégorie `DUE` reste refusée
+- [X] T006 Créer l'interface `api/src/main/java/mr/cjd/site/cashbook/api/DueIncomes.java` (`UUID record(UUID accountId, LocalDate date, int amount, String label, UUID author)`, `void cancel(UUID transactionId, String reason, UUID author)`, `boolean isCancelled(UUID transactionId)`) et son implémentation dans `api/src/main/java/mr/cjd/site/cashbook/domain/DueIncomesService.java` en réutilisant `TransactionService` (même transaction que l'appelant : `@Transactional(propagation = MANDATORY)`) ; libellé `Cotisation <exercice> — <nom du membre>` et `Warning.DUPLICATE` confirmé d'office (research R1 bis) ; mettre à jour `api/src/main/java/mr/cjd/site/cashbook/package-info.java`
+- [X] T007 [P] Entités JPA `api/src/main/java/mr/cjd/site/members/domain/Member.java`, `DueScale.java`, `Due.java`, `DuePayment.java` (`@Version`) et repositories dans `api/src/main/java/mr/cjd/site/members/infra/`
+- [X] T008 [P] Énumérations `api/src/main/java/mr/cjd/site/members/domain/MemberStatus.java` (`ACTIVE`, `FORMER`) et `DueStatus.java` (`UNKNOWN_AMOUNT`, `UP_TO_DATE`, `PARTIAL`, `TO_PAY`, `LATE`) ; `api/src/main/java/mr/cjd/site/members/domain/MemberErrors.java` (messages FR)
+- [X] T009 Autorisations `api/src/main/java/mr/cjd/site/members/infra/MembersAuthorizations.java` (modèle : `CashBookAuthorizations`) : `/api/admin/members/**` et `/api/admin/dues/**` → ADMIN ou TREASURER ; `PUT /api/admin/dues/scales/*`, `POST /api/admin/dues/payments/*/cancel`, `POST /api/admin/members/*/anonymize` → ADMIN
+- [X] T010 Mettre à jour `api/src/test/java/mr/cjd/site/ModulesTests.java` : `members` ne dépend que de `cashbook::api`, `auth::api`, `common`
 
 **Checkpoint** : `./mvnw verify` vert.
 
@@ -39,13 +39,13 @@
 **Test indépendant** : ajouter « Aminetou » avec son téléphone ; elle apparaît dans la liste des membres actifs.
 
 ### Tests
-- [ ] T011 [P] [US1] `api/src/test/java/mr/cjd/site/members/MemberRegistryTests.java` : création → statut ACTIVE ; téléphone normalisé ; doublon téléphone ou e-mail → 409 `DUPLICATE_CONTACT` avec `existingMemberId`, accepté avec `confirmedWarnings` ; passage FORMER renseigne `left_at` ; suppression avec paiement → 409 `HAS_PAYMENTS` ; suppression sans paiement → 204 ; nom arabe et accentué accepté ; chaque écriture publie `ActivityPerformed` sans téléphone ni e-mail
-- [ ] T012 [P] [US1] `api/src/test/java/mr/cjd/site/members/MembersAuthorizationTests.java` : Éditeur → 403 sur toutes les routes `/api/admin/members/**` et `/api/admin/dues/**` ; anonyme → 401 ; Trésorier → 403 sur barème, annulation, anonymisation
+- [X] T011 [P] [US1] `api/src/test/java/mr/cjd/site/members/MemberRegistryTests.java` : création → statut ACTIVE ; téléphone normalisé ; doublon téléphone ou e-mail → 409 `DUPLICATE_CONTACT` avec `existingMemberId`, accepté avec `confirmedWarnings` ; passage FORMER renseigne `left_at` ; suppression avec paiement → 409 `HAS_PAYMENTS` ; suppression sans paiement → 204 ; nom arabe et accentué accepté ; chaque écriture publie `ActivityPerformed` sans téléphone ni e-mail
+- [X] T012 [P] [US1] `api/src/test/java/mr/cjd/site/members/MembersAuthorizationTests.java` : Éditeur → 403 sur toutes les routes `/api/admin/members/**` et `/api/admin/dues/**` ; anonyme → 401 ; Trésorier → 403 sur barème, annulation, anonymisation
 - [ ] T013 [P] [US1] `web/projects/admin/src/app/pages/members/members-page.spec.ts` (Vitest) : filtre insensible à la casse et aux accents sans requête réseau ; téléphone obligatoire ; avertissement de doublon avec lien vers la fiche existante
 
 ### Implémentation
-- [ ] T014 [US1] `api/src/main/java/mr/cjd/site/members/domain/MemberService.java` : créer, modifier, passer « Ancien » / réactiver, supprimer (refus si paiements), calcul de `search_key` ; journal via `ActivityPerformed`
-- [ ] T015 [US1] `api/src/main/java/mr/cjd/site/members/web/MemberController.java` et `web/dto/` : `GET|POST /api/admin/members`, `GET|PATCH|DELETE /api/admin/members/{id}` selon `contracts/members-api.md`
+- [X] T014 [US1] `api/src/main/java/mr/cjd/site/members/domain/MemberService.java` : créer, modifier, passer « Ancien » / réactiver, supprimer (refus si paiements), calcul de `search_key` ; journal via `ActivityPerformed`
+- [X] T015 [US1] `api/src/main/java/mr/cjd/site/members/web/MemberController.java` et `web/dto/` : `GET|POST /api/admin/members`, `GET|PATCH|DELETE /api/admin/members/{id}` selon `contracts/members-api.md`
 - [ ] T016 [P] [US1] `web/projects/admin/src/app/pages/members/members.service.ts` et `members.models.ts`
 - [ ] T017 [US1] `web/projects/admin/src/app/pages/members/members-page.ts` (+ `.html`) : liste en cartes sur mobile, tableau sur PC, recherche locale, pastilles Actif/Ancien ; composants de `web/projects/ui` (vérifier `ui/src/public-api.ts`)
 - [ ] T018 [US1] `web/projects/admin/src/app/pages/members/member-form.ts` (+ `.html`, `.spec.ts`) : ajout et modification, avertissement de doublon
@@ -59,12 +59,12 @@
 **Test indépendant** : fixer le barème de l'exercice ; chaque membre actif a un montant dû.
 
 ### Tests
-- [ ] T021 [P] [US2] `api/src/test/java/mr/cjd/site/members/DueScaleTests.java` : barème appliqué à tous les actifs ; sans barème → `UNKNOWN_AMOUNT`, aucun `LATE` ; exception (`custom_amount` ≥ 0, motif obligatoire) remplace le barème ; changement de barème après paiements ne modifie pas les paiements
+- [X] T021 [P] [US2] `api/src/test/java/mr/cjd/site/members/DueScaleTests.java` : barème appliqué à tous les actifs ; sans barème → `UNKNOWN_AMOUNT`, aucun `LATE` ; exception (`custom_amount` ≥ 0, motif obligatoire) remplace le barème ; changement de barème après paiements ne modifie pas les paiements
 - [ ] T022 [P] [US2] `web/projects/admin/src/app/pages/dues/due-scale-dialog.spec.ts` : repère `[MONTANT DE LA COTISATION À CONFIRMER]` ; formulaire réservé à l'Administrateur
 
 ### Implémentation
-- [ ] T023 [US2] `api/src/main/java/mr/cjd/site/members/domain/DueService.java` : barème (`deadline` proposée = début d'exercice `FiscalYear` + 30 jours) et exceptions (journalisées)
-- [ ] T024 [US2] `api/src/main/java/mr/cjd/site/members/web/DueController.java` : `GET|PUT /api/admin/dues/scales/{fiscalYear}`, `PUT|DELETE /api/admin/dues/{memberId}/{fiscalYear}/exception`
+- [X] T023 [US2] `api/src/main/java/mr/cjd/site/members/domain/DueService.java` : barème (`deadline` proposée = début d'exercice `FiscalYear` + 30 jours) et exceptions (journalisées)
+- [X] T024 [US2] `api/src/main/java/mr/cjd/site/members/web/DueController.java` : `GET|PUT /api/admin/dues/scales/{fiscalYear}`, `PUT|DELETE /api/admin/dues/{memberId}/{fiscalYear}/exception`
 - [ ] T025 [US2] `web/projects/admin/src/app/pages/dues/due-scale-dialog.ts` (+ `.html`) et `web/projects/admin/src/app/pages/dues/due-exception-dialog.ts` (+ `.html`, `.spec.ts`)
 
 ---
@@ -74,12 +74,12 @@
 **Test indépendant** : paiement complet → « À jour » et recette « cotisation » en caisse.
 
 ### Tests
-- [ ] T026 [P] [US3] `api/src/test/java/mr/cjd/site/members/DuePaymentTests.java` : paiement → recette `DUE` dans la même transaction (échec caisse ⇒ aucun paiement) ; partiel → `PARTIAL` et reste ; paiements multiples additionnés ; excédent sans choix → 409 `OVERPAYMENT` (+ `remaining`), `CARRY_FORWARD` → deux paiements et deux recettes (accepté même sans barème de l'exercice suivant, qui reste `UNKNOWN_AMOUNT`), `KEEP` → un paiement ; annulation (ADMIN) → contre-passation et statut recalculé ; aucun paiement sans opération de caisse (SC-002 partiel)
+- [X] T026 [P] [US3] `api/src/test/java/mr/cjd/site/members/DuePaymentTests.java` : paiement → recette `DUE` dans la même transaction (échec caisse ⇒ aucun paiement) ; partiel → `PARTIAL` et reste ; paiements multiples additionnés ; excédent sans choix → 409 `OVERPAYMENT` (+ `remaining`), `CARRY_FORWARD` → deux paiements et deux recettes (accepté même sans barème de l'exercice suivant, qui reste `UNKNOWN_AMOUNT`), `KEEP` → un paiement ; annulation (ADMIN) → contre-passation et statut recalculé ; aucun paiement sans opération de caisse (SC-002 partiel)
 - [ ] T027 [P] [US3] `web/projects/admin/src/app/pages/dues/payment-form.spec.ts` : choix du compte, avertissement d'excédent, bouton d'annulation désactivé avec explication pour le Trésorier
 
 ### Implémentation
-- [ ] T028 [US3] `api/src/main/java/mr/cjd/site/members/domain/DuePaymentService.java` : `record` (crée `due` si absente, appelle `DueIncomes.record`), `cancel` (`DueIncomes.cancel`) ; journal
-- [ ] T029 [US3] Routes `POST /api/admin/dues/{memberId}/{fiscalYear}/payments` et `POST /api/admin/dues/payments/{id}/cancel` dans `DueController`
+- [X] T028 [US3] `api/src/main/java/mr/cjd/site/members/domain/DuePaymentService.java` : `record` (crée `due` si absente, appelle `DueIncomes.record`), `cancel` (`DueIncomes.cancel`) ; journal
+- [X] T029 [US3] Routes `POST /api/admin/dues/{memberId}/{fiscalYear}/payments` et `POST /api/admin/dues/payments/{id}/cancel` dans `DueController`
 - [ ] T030 [US3] `web/projects/admin/src/app/pages/dues/payment-form.ts` (+ `.html`) : saisie en moins d'une minute au téléphone (SC-001), montant entier MRU, date, compte de trésorerie
 - [ ] T031 [P] [US3] `web/e2e/dues-payment.spec.ts` : scénario 3 du quickstart en mobile et desktop, vérification de la recette dans l'écran Caisse
 
@@ -90,12 +90,12 @@
 **Test indépendant** : 10 actifs dont 3 sans paiement après la date limite → « 7 à jour · 3 en retard ».
 
 ### Tests
-- [ ] T032 [P] [US4] `api/src/test/java/mr/cjd/site/members/DueOverviewTests.java` : compteurs exacts sur le jeu de 10 membres ; `TO_PAY` avant la date limite, `LATE` après (`Clock` fixe) ; anciens exclus ; total encaissé = somme des recettes `DUE` non annulées de l'exercice en caisse (SC-002) ; export CSV (membre, statut, dû, payé, reste) journalisé
+- [X] T032 [P] [US4] `api/src/test/java/mr/cjd/site/members/DueOverviewTests.java` : compteurs exacts sur le jeu de 10 membres ; `TO_PAY` avant la date limite, `LATE` après (`Clock` fixe) ; anciens exclus ; total encaissé = somme des recettes `DUE` non annulées de l'exercice en caisse (SC-002) ; export CSV (membre, statut, dû, payé, reste) journalisé
 - [ ] T033 [P] [US4] `web/projects/admin/src/app/pages/dues/dues-page.spec.ts` : lien `https://wa.me/222XXXXXXXX?text=` encodé, message prérempli en français depuis le fichier de libellés, aucun envoi automatique
 
 ### Implémentation
-- [ ] T034 [US4] `api/src/main/java/mr/cjd/site/members/infra/DueOverviewQuery.java` : requête agrégée unique (dû, payé, reste, statut par membre actif ; compteurs ; `collected`, `expected`, `amountKnown`)
-- [ ] T035 [US4] `GET /api/admin/dues?fiscalYear=&status=` et `GET /api/admin/dues/export.csv` (`common/CsvWriter`) dans `DueController`
+- [X] T034 [US4] `api/src/main/java/mr/cjd/site/members/infra/DueOverviewQuery.java` : requête agrégée unique (dû, payé, reste, statut par membre actif ; compteurs ; `collected`, `expected`, `amountKnown`)
+- [X] T035 [US4] `GET /api/admin/dues?fiscalYear=&status=` et `GET /api/admin/dues/export.csv` (`common/CsvWriter`) dans `DueController`
 - [ ] T036 [US4] `web/projects/admin/src/app/pages/dues/dues-page.ts` (+ `.html`) : bandeau des compteurs, filtres en pastilles, liste en cartes (mobile) / tableau (PC), bouton « Relancer », export ; brancher la route `/dues` déjà présente dans `navigation.ts`, protégée par `roleGuard('TREASURER')`, via `web/projects/admin/src/app/app.routes.ts`
 - [ ] T037 [P] [US4] `web/e2e/dues.spec.ts` : scénario 4 du quickstart en mobile et desktop
 
@@ -105,8 +105,8 @@
 
 **Test indépendant** : membre ayant payé deux exercices → deux blocs avec liens vers la caisse.
 
-- [ ] T038 [P] [US5] `api/src/test/java/mr/cjd/site/members/MemberHistoryTests.java` : `GET /api/admin/members/{id}` renvoie les paiements groupés par exercice avec `cashTransactionId` et état annulé
-- [ ] T039 [US5] Historique dans `MemberService` et le DTO de fiche
+- [X] T038 [P] [US5] `api/src/test/java/mr/cjd/site/members/MemberHistoryTests.java` : `GET /api/admin/members/{id}` renvoie les paiements groupés par exercice avec `cashTransactionId` et état annulé
+- [X] T039 [US5] Historique dans `MemberService` et le DTO de fiche
 - [ ] T040 [US5] `web/projects/admin/src/app/pages/members/member-detail.ts` (+ `.html`, `.spec.ts`) : blocs par exercice, lien vers `/cash/{id}`, actions « Ancien », supprimer ; mobile plein écran, PC panneau
 - [ ] T041 [P] [US5] Compléter `web/e2e/members.spec.ts` : scénario 5 du quickstart
 
@@ -114,9 +114,9 @@
 
 ## Phase 8 : Données personnelles, polish et transverse
 
-- [ ] T042 [P] `api/src/test/java/mr/cjd/site/members/MemberPrivacyTests.java` : anonymisation (nom « Membre anonymisé », téléphone, e-mail, notes NULL, paiements et recettes intacts, ADMIN seul) ; export JSON du membre journalisé ; aucune donnée de `member` dans `/api/public/**` ; aucun téléphone ni e-mail dans les journaux applicatifs (capture du logger)
+- [X] T042 [P] `api/src/test/java/mr/cjd/site/members/MemberPrivacyTests.java` : anonymisation (nom « Membre anonymisé », téléphone, e-mail, notes NULL, paiements et recettes intacts, ADMIN seul) ; export JSON du membre journalisé ; aucune donnée de `member` dans `/api/public/**` ; aucun téléphone ni e-mail dans les journaux applicatifs (capture du logger)
 - [ ] T043 Implémenter `POST /api/admin/members/{id}/anonymize` et `GET /api/admin/members/{id}/export` dans `MemberService` / `MemberController` ; boutons dans `member-detail`
-- [ ] T044 [P] `api/src/main/java/mr/cjd/site/members/api/MemberDirectory.java` (`Optional<MemberSummary> find(UUID id)` → `(id, name, active)`, sans contact) et implémentation, pour la SPEC 021 ; test `api/src/test/java/mr/cjd/site/members/MemberDirectoryTests.java`
+- [X] T044 [P] `api/src/main/java/mr/cjd/site/members/api/MemberDirectory.java` (`Optional<MemberSummary> find(UUID id)` → `(id, name, active)`, sans contact) et implémentation, pour la SPEC 021 ; test `api/src/test/java/mr/cjd/site/members/MemberDirectoryTests.java`
 - [ ] T045 [P] Données de démonstration : membres, barème et paiements fictifs dans `scripts/seed-demo.mjs` (marqués comme démonstration)
 - [ ] T046 [P] Ajouter les écrans Membres et Cotisations à `web/e2e/admin-lighthouse.spec.ts` (mobile 4G lente et desktop : LCP < 2,5 s, accessibilité ≥ 95) et vérifier SC-004 (200 membres filtrés < 1 s)
 - [ ] T047 Mettre à jour `docs/reference/specification-technique-cjd.md` (§7.1 modules et §8 modèle : `members`, `cashbook::api`)

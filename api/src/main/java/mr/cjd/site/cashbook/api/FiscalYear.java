@@ -1,4 +1,4 @@
-package mr.cjd.site.cashbook.domain;
+package mr.cjd.site.cashbook.api;
 
 import java.time.LocalDate;
 import java.time.Month;

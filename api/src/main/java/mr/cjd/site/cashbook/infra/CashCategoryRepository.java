@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface CashCategoryRepository extends JpaRepository<CashCategory, UUID> {
 
+    java.util.Optional<CashCategory> findBySystemCode(String systemCode);
+
     List<CashCategory> findAllByOrderByDirectionAscNameFrAsc();
 
     boolean existsByDirectionAndNameFrIgnoreCase(CategoryDirection direction, String nameFr);

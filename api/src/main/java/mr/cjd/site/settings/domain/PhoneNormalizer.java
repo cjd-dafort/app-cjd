@@ -1,5 +1,6 @@
 package mr.cjd.site.settings.domain;
 
+import mr.cjd.site.common.PhoneNumbers;
 import org.springframework.stereotype.Component;
 
 /**
@@ -9,8 +10,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class PhoneNormalizer implements ValueNormalizer {
 
-    static final String LENGTH_ERROR = "Le numéro doit contenir 8 chiffres";
-    static final String START_ERROR = "Le numéro doit commencer par 2, 3 ou 4";
+    static final String LENGTH_ERROR = PhoneNumbers.LENGTH_ERROR;
+    static final String START_ERROR = PhoneNumbers.START_ERROR;
 
     @Override
     public SettingType type() {
@@ -19,31 +20,12 @@ public class PhoneNormalizer implements ValueNormalizer {
 
     @Override
     public Result normalize(SettingKey key, String raw) {
-        var text = raw.strip();
-        // Seuls les séparateurs usuels sont tolérés ; une lettre ou un autre symbole est une faute de frappe.
-        if (!text.matches("\\+?[0-9 .\\-\\u00A0]+")) {
-            return Result.refused(LENGTH_ERROR);
-        }
-        var digits = text.replaceAll("[^0-9]", "");
-        if (text.startsWith("+") && digits.startsWith("222") && digits.length() == 11) {
-            digits = digits.substring(3);
-        } else if (!text.startsWith("+") && digits.startsWith("222") && digits.length() == 11) {
-            digits = digits.substring(3);
-        }
-        if (digits.length() != 8) {
-            return Result.refused(LENGTH_ERROR);
-        }
-        if ("234".indexOf(digits.charAt(0)) < 0) {
-            return Result.refused(START_ERROR);
-        }
-        return Result.valid(digits);
+        var result = PhoneNumbers.local(raw);
+        return result.isError() ? Result.refused(result.error()) : Result.valid(result.value());
     }
 
     /** {@code 22334455} devient {@code 22 33 44 55} ; toute autre valeur est rendue telle quelle. */
     public static String group(String eightDigits) {
-        if (eightDigits == null || !eightDigits.matches("[0-9]{8}")) {
-            return eightDigits;
-        }
-        return eightDigits.replaceAll("(\\d{2})(?=\\d)", "$1 ");
+        return PhoneNumbers.group(eightDigits);
     }
 }

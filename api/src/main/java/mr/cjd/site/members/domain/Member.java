@@ -1,0 +1,187 @@
+package mr.cjd.site.members.domain;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.text.Normalizer;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Locale;
+import java.util.UUID;
+import org.hibernate.annotations.UuidGenerator;
+
+/**
+ * Membre du registre (FR-001) : données personnelles limitées au strict nécessaire (FR-007). Un membre qui a des
+ * paiements ne se supprime pas : il passe « Ancien », ou il est anonymisé à sa demande.
+ */
+@Entity
+@Table(name = "member")
+public class Member {
+
+    public static final String ANONYMIZED_NAME = "Membre anonymisé";
+
+    @Id
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+    private UUID id;
+
+    @Column(nullable = false)
+    private String name;
+
+    private String phone;
+
+    private String email;
+
+    @Column(name = "joined_on", nullable = false)
+    private LocalDate joinedOn;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private MemberStatus status;
+
+    @Column(name = "left_at")
+    private LocalDate leftAt;
+
+    private String notes;
+
+    @Column(name = "anonymized_at")
+    private Instant anonymizedAt;
+
+    @Column(name = "search_key", nullable = false)
+    private String searchKey;
+
+    @Column(name = "created_by", nullable = false, updatable = false)
+    private UUID createdBy;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    @Version
+    private int version;
+
+    protected Member() {}
+
+    /** Champs saisis, déjà contrôlés et normalisés par {@link MemberService}. */
+    public record Fields(String name, String phone, String email, LocalDate joinedOn, String notes) {}
+
+    public static Member create(Fields fields, UUID author, Instant now) {
+        var member = new Member();
+        member.apply(fields);
+        member.status = MemberStatus.ACTIVE;
+        member.createdBy = author;
+        member.createdAt = now;
+        member.updatedAt = now;
+        return member;
+    }
+
+    public void edit(Fields fields, Instant now) {
+        requireNotAnonymized();
+        apply(fields);
+        this.updatedAt = now;
+    }
+
+    /** Passage « Ancien » (US1-4) : sort des cotisations à venir, reste dans l'historique. */
+    public void markFormer(LocalDate today, Instant now) {
+        requireNotAnonymized();
+        if (status == MemberStatus.FORMER) {
+            return;
+        }
+        this.status = MemberStatus.FORMER;
+        this.leftAt = today;
+        this.updatedAt = now;
+    }
+
+    public void reactivate(Instant now) {
+        requireNotAnonymized();
+        this.status = MemberStatus.ACTIVE;
+        this.leftAt = null;
+        this.updatedAt = now;
+    }
+
+    /** Effacement sur demande d'un membre qui a des paiements (FR-007) : irréversible, la caisse reste intacte. */
+    public void anonymize(LocalDate today, Instant now) {
+        requireNotAnonymized();
+        this.name = ANONYMIZED_NAME;
+        this.phone = null;
+        this.email = null;
+        this.notes = null;
+        this.searchKey = searchKey(ANONYMIZED_NAME);
+        if (status == MemberStatus.ACTIVE) {
+            this.status = MemberStatus.FORMER;
+            this.leftAt = today;
+        }
+        this.anonymizedAt = now;
+        this.updatedAt = now;
+    }
+
+    private void requireNotAnonymized() {
+        if (anonymizedAt != null) {
+            throw MemberErrors.conflict("ANONYMIZED", "Ce membre a été anonymisé : sa fiche ne se modifie plus.");
+        }
+    }
+
+    private void apply(Fields fields) {
+        this.name = fields.name();
+        this.phone = fields.phone();
+        this.email = fields.email();
+        this.joinedOn = fields.joinedOn();
+        this.notes = fields.notes();
+        this.searchKey = searchKey(fields.name());
+    }
+
+    /** Clé de recherche : minuscules, sans accents ni signes diacritiques (arabe compris). */
+    public static String searchKey(String text) {
+        var decomposed = Normalizer.normalize(text == null ? "" : text, Normalizer.Form.NFD);
+        return decomposed.replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT).strip();
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public LocalDate getJoinedOn() {
+        return joinedOn;
+    }
+
+    public MemberStatus getStatus() {
+        return status;
+    }
+
+    public LocalDate getLeftAt() {
+        return leftAt;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public boolean isAnonymized() {
+        return anonymizedAt != null;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public int getVersion() {
+        return version;
+    }
+}
