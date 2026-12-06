@@ -24,7 +24,7 @@ Implémentation : `web/projects/ui/src/styles/tokens.css` (thème Tailwind 4). U
 | `neutral-bg` | `#EEF0F3` | Pastille « Exempté », piste de la jauge d'encaissement (BO · Cotisations) |
 | `neutral` | `#344054` | Texte des pastilles neutres (9,6:1 sur `neutral-bg`) |
 | `warning-line` | `#F7C97A` | Bordure d'une case « Partiel » de la grille des cotisations |
-| `muted` | `#98A2B3` | Point d'une case « À venir » (décoratif, doublé d'un libellé accessible) |
+| `muted` | `#667085` | Point d'une case « À venir » ; la maquette dit `#98A2B3`, assombri pour atteindre 3:1 (WCAG 1.4.11) |
 
 Règle : jamais de texte or sur fond bleu (`blue`) — contraste insuffisant. Or (`gold`) sur `navy` uniquement en grande taille (titres, chiffres).
 

@@ -73,7 +73,6 @@ public class DueService {
 
     public record PaymentInput(BigDecimal amount, LocalDate paidOn, UUID accountId, Overpayment overpayment) {}
 
-    /** Ligne de suivi d'un membre pour un exercice. */
     /**
      * Ligne de suivi d'un membre pour un exercice. {@code monthly} est la mensualité, {@code due} le total de l'exercice ;
      * le payé est imputé mois par mois à partir de septembre ({@code months}). {@code paidThrough} est le dernier mois
@@ -286,6 +285,11 @@ public class DueService {
         long expectedToDate = 0;
         long remainingDue = 0;
         for (var member : active) {
+            // La catégorie restreint tout le suivi (compteurs, totaux, lignes, export) ; le statut ne filtre que les
+            // lignes.
+            if (category != null && category != member.getCategory()) {
+                continue;
+            }
             var due = yearDues.get(member.getId());
             var line = line(member, due, due == null ? 0L : paid.getOrDefault(due.getId(), 0L), scale);
             counts.merge(line.status(), 1L, Long::sum);
@@ -308,7 +312,7 @@ public class DueService {
                 expected,
                 expectedToDate,
                 remainingDue,
-                active.size(),
+                (int) counts.values().stream().mapToLong(Long::longValue).sum(),
                 lines);
     }
 
@@ -422,7 +426,8 @@ public class DueService {
         return line(member, due, paid, scale);
     }
 
-    private Line line(Member member, Due due, long paid, DueScale scale) {
+    /** Calcul d'une ligne (visible pour les tests unitaires à horloge fixe). */
+    Line line(Member member, Due due, long paid, DueScale scale) {
         Long monthly = due != null && due.getCustomAmount() != null
                 ? due.getCustomAmount()
                 : scale == null ? null : scale.getAmount();
