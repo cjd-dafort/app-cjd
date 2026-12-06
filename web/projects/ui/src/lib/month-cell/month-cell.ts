@@ -30,7 +30,6 @@ export function monthStateLabel(state: UiMonthState): string {
     [attr.role]="month() ? 'img' : null"
     [attr.aria-label]="month() ? month() + ' : ' + label() : null"
     [attr.aria-hidden]="month() ? null : 'true'"
-    [attr.title]="month() ? month() + ' : ' + label() : null"
     >{{ glyph() }}</span
   >`,
 })
