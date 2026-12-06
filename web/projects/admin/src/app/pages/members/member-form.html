@@ -69,6 +69,19 @@
       </div>
     }
     <div class="flex flex-col gap-1">
+      <label for="member-category" class="font-medium text-gray">Catégorie (facultatif)</label>
+      <select
+        id="member-category"
+        formControlName="category"
+        class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
+      >
+        <option value="">Aucune</option>
+        @for (c of categories; track c.value) {
+          <option [value]="c.value">{{ c.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="flex flex-col gap-1">
       <label for="member-notes" class="font-medium text-gray">Notes internes (facultatif)</label>
       <textarea
         id="member-notes"

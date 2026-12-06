@@ -47,6 +47,9 @@ public class Member {
 
     private String notes;
 
+    @Enumerated(EnumType.STRING)
+    private MemberCategory category;
+
     @Column(name = "anonymized_at")
     private Instant anonymizedAt;
 
@@ -68,7 +71,8 @@ public class Member {
     protected Member() {}
 
     /** Champs saisis, déjà contrôlés et normalisés par {@link MemberService}. */
-    public record Fields(String name, String phone, String email, LocalDate joinedOn, String notes) {}
+    public record Fields(
+            String name, String phone, String email, LocalDate joinedOn, String notes, MemberCategory category) {}
 
     public static Member create(Fields fields, UUID author, Instant now) {
         var member = new Member();
@@ -132,6 +136,7 @@ public class Member {
         this.email = fields.email();
         this.joinedOn = fields.joinedOn();
         this.notes = fields.notes();
+        this.category = fields.category();
         this.searchKey = searchKey(fields.name());
     }
 
@@ -167,6 +172,10 @@ public class Member {
 
     public LocalDate getLeftAt() {
         return leftAt;
+    }
+
+    public MemberCategory getCategory() {
+        return category;
     }
 
     public String getNotes() {

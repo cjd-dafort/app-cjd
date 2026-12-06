@@ -113,14 +113,29 @@
                 <ui-due-status [status]="c.status" />
               </div>
               <p class="tabular-nums">
-                Dû :
-                {{ c.due === null ? '[MONTANT DE LA COTISATION À CONFIRMER]' : formatMru(c.due) }} ·
-                payé
-                {{ formatMru(c.paid) }}
-                @if (c.remaining) {
-                  · <span class="font-semibold text-error">reste {{ formatMru(c.remaining) }}</span>
+                Mensualité :
+                {{
+                  c.monthly === null
+                    ? '[MONTANT DE LA COTISATION À CONFIRMER]'
+                    : formatMru(c.monthly)
+                }}
+                · payé {{ formatMru(c.paid) }}
+                @if (c.remainingDue) {
+                  ·
+                  <span class="font-semibold text-error"
+                    >reste dû {{ formatMru(c.remainingDue) }}</span
+                  >
                 }
               </p>
+              <p class="text-[14px] text-gray">{{ detail(c) }}</p>
+              <ul class="grid grid-cols-6 gap-x-1 gap-y-2" aria-label="Mois de l’exercice">
+                @for (state of c.months; track $index) {
+                  <li class="flex flex-col items-center gap-1 text-[12px] text-gray">
+                    <ui-month-cell [state]="state" [month]="months[$index]" />
+                    <span aria-hidden="true">{{ months[$index] }}</span>
+                  </li>
+                }
+              </ul>
               @if (c.customReason) {
                 <p class="text-[14px] text-gray">
                   Cotisation particulière : {{ c.customReason }}

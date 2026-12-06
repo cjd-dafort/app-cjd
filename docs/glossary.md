@@ -50,6 +50,9 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Cotisation | `Due` | `/api/admin/dues`, table `due` |
 | Barème (de cotisation) | `DueScale` | table `due_scale` |
 | Paiement de cotisation | `DuePayment` | table `due_payment` |
+| Mensualité, délai de grâce | `amount` (barème), `graceDays` | colonnes `due_scale.amount`, `due_scale.grace_days` |
+| État d'un mois (Payé, Partiel, Dû, À venir, Exempté) | `MonthState` (`PAID`, `PARTIAL`, `DUE`, `UPCOMING`, `EXEMPT`) | |
+| Catégorie de membre (Étudiant, Membre actif, Bureau, Sympathisant) | `MemberCategory` (`STUDENT`, `ACTIVE_MEMBER`, `BOARD`, `SUPPORTER`) | colonne `member.category` |
 | Ancien (membre) / Actif | `FORMER` / `ACTIVE` | |
 | Membre | `Member` | `/api/admin/members`, table `member` |
 | Rapport | `Report` | |

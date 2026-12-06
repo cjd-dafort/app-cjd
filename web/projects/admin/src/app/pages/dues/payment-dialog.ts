@@ -1,4 +1,14 @@
-import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
+import {
+  Component,
+  Injector,
+  afterNextRender,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BoFormDialog } from '../../shared/bo-form-dialog';
 import { problemOf } from '../../shared/api-errors';
@@ -7,7 +17,7 @@ import { CashService, cashError, fieldErrors } from '../cash/cash.service';
 import { Overpayment, formatMru, todayIso } from './dues.models';
 import { DuesService } from './dues.service';
 
-/** Membre à encaisser : nom, exercice, reste dû (null si montant à confirmer). */
+/** Membre à encaisser : nom, exercice, montant proposé (reste dû à ce jour, sinon une mensualité ; null si inconnu). */
 export interface PaymentTarget {
   memberId: string;
   name: string;
@@ -29,9 +39,13 @@ export class PaymentDialog {
   private readonly dues = inject(DuesService);
   private readonly cash = inject(CashService);
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly injector = inject(Injector);
 
   readonly open = input(false);
   readonly target = input<PaymentTarget | null>(null);
+  /** Sans `target` (bouton « Encaisser » de l'en-tête) : membres proposés dans une liste. */
+  readonly choices = input<PaymentTarget[]>([]);
+  readonly chosen = signal<PaymentTarget | null>(null);
   readonly closed = output<void>();
   readonly paid = output<void>();
 
@@ -55,6 +69,7 @@ export class PaymentDialog {
       if (this.open()) {
         untracked(() => {
           const target = this.target();
+          this.chosen.set(target);
           this.error.set(null);
           this.errors.set({});
           this.overpaid.set(null);
@@ -81,14 +96,28 @@ export class PaymentDialog {
     }
   }
 
+  protected choose(memberId: string): void {
+    const target = this.choices().find((c) => c.memberId === memberId) ?? null;
+    this.chosen.set(target);
+    this.errors.update((e) => ({ ...e, memberId: '' }));
+    this.form.controls.amount.setValue(
+      target?.remaining && target.remaining > 0 ? target.remaining : null,
+    );
+  }
+
   protected fieldError(name: string): string | null {
     return this.errors()[name] ?? null;
   }
 
   protected async save(event: Event, overpayment?: Overpayment): Promise<void> {
     event.preventDefault();
-    const target = this.target();
-    if (!target || this.busy()) {
+    const target = this.chosen();
+    if (!target) {
+      this.errors.set({ memberId: 'Choisissez le membre' });
+      document.getElementById('payment-memberId')?.focus();
+      return;
+    }
+    if (this.busy()) {
       return;
     }
     const value = this.form.getRawValue();
@@ -120,6 +149,10 @@ export class PaymentDialog {
       const problem = problemOf(error);
       if (problem?.['code'] === 'OVERPAYMENT') {
         this.overpaid.set(Number(problem['remaining'] ?? 0));
+        // Le choix apparaît sous le formulaire : le focus y va pour qu'il soit annoncé et atteint au clavier.
+        afterNextRender(() => document.getElementById('payment-carry-forward')?.focus(), {
+          injector: this.injector,
+        });
       } else {
         this.errors.set(fieldErrors(error));
         this.error.set(cashError(error));

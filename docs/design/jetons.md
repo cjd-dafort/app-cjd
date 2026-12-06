@@ -21,6 +21,10 @@ Implémentation : `web/projects/ui/src/styles/tokens.css` (thème Tailwind 4). U
 | `warning` / `warning-bg` (alerte) | `#B54708` / `#FFFAEB` | « À confirmer », « AR incomplet » |
 | `warning-dot` / `warning-field` | `#F79009` / `#FFFCF5` | Pastille « traduction incomplète » (doublée d'un texte), fond d'un champ arabe vide (`BO-*-Action`) ; la bordure de ce champ reste `warning` (contraste 3:1) |
 | `error` (erreur) | `#B42318` | Erreurs, suppression |
+| `neutral-bg` | `#EEF0F3` | Pastille « Exempté », piste de la jauge d'encaissement (BO · Cotisations) |
+| `neutral` | `#344054` | Texte des pastilles neutres (9,6:1 sur `neutral-bg`) |
+| `warning-line` | `#F7C97A` | Bordure d'une case « Partiel » de la grille des cotisations |
+| `muted` | `#667085` | Point d'une case « À venir » ; la maquette dit `#98A2B3`, assombri pour atteindre 3:1 (WCAG 1.4.11) |
 
 Règle : jamais de texte or sur fond bleu (`blue`) — contraste insuffisant. Or (`gold`) sur `navy` uniquement en grande taille (titres, chiffres).
 
