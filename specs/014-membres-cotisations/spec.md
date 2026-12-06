@@ -111,14 +111,16 @@ J'ouvre la fiche d'un membre et je vois ses paiements par exercice, avec un lien
 
 ### Functional Requirements
 
-- **FR-001**: Le système DOIT gérer un registre de membres : nom, téléphone, e-mail (facultatif), date d'adhésion, statut (`ACTIF`, `ANCIEN`), notes internes (facultatives).
+- **FR-001**: Le système DOIT gérer un registre de membres : nom, téléphone, e-mail (facultatif), date d'adhésion, statut (« Actif », « Ancien »), notes internes (facultatives).
 - **FR-002**: L'accès au registre et aux cotisations DOIT être réservé aux rôles Administrateur et Trésorier ; seul l'administrateur DOIT fixer le barème. Un Éditeur reçoit 403.
 - **FR-003**: Le système DOIT gérer une cotisation par membre et par exercice, avec un montant par défaut (barème) et une exception motivée possible.
 - **FR-004**: Tout paiement de cotisation DOIT créer une recette dans la caisse (SPEC 013). Il NE DOIT PAS exister de paiement de cotisation sans opération de caisse.
 - **FR-005**: Le système DOIT calculer le statut de chaque membre pour chaque exercice : « À jour » (payé ≥ dû), « Partiel » (0 < payé < dû), « En retard » (payé = 0 après la date limite). Date limite : hypothèse de 30 jours après le début de l'exercice, à confirmer par le bureau.
 - **FR-006**: La relance DOIT passer par un lien WhatsApp prérempli. Le système NE DOIT PAS envoyer de message automatiquement.
-- **FR-007**: Les données des membres sont des données personnelles : elles DOIVENT être limitées au strict nécessaire, ne JAMAIS apparaître sur le site public ni dans les journaux applicatifs, et pouvoir être exportées ou supprimées sur demande d'un membre.
+- **FR-007**: Les données des membres sont des données personnelles : elles DOIVENT être limitées au strict nécessaire, ne JAMAIS apparaître sur le site public ni dans les journaux applicatifs, et pouvoir être exportées ou supprimées sur demande d'un membre. Durée de conservation d'un ancien membre : hypothèse de 3 ans après son départ, à confirmer par le bureau.
 - **FR-008**: Chaque ajout, modification, paiement, annulation et export DOIT être inscrit au journal d'activité.
+- **FR-009**: Chaque écran (registre, fiche d'un membre, barème, Cotisations) DOIT exister en format mobile (390 px) ET ordinateur (1440 px), livrés et testés ensemble, sans défilement horizontal de 360 à 1920 px.
+- **FR-010**: Un membre NE DOIT PAS pouvoir être supprimé s'il a au moins un paiement ; il passe alors au statut « Ancien ».
 
 ### Key Entities
 
@@ -133,8 +135,9 @@ J'ouvre la fiche d'un membre et je vois ses paiements par exercice, avec un lien
 
 - **SC-001**: Un trésorier enregistre un paiement de cotisation au téléphone en moins d'une minute.
 - **SC-002**: Le total « encaissé » de l'écran Cotisations égale la somme des recettes « cotisation » de l'exercice dans la caisse (contrôle automatisé).
-- **SC-003**: 100 % des routes `/api/admin/membres/**` et `/api/admin/cotisations/**` refusent un Éditeur (403). Aucune donnée de membre n'est présente dans `/api/public/**` (test automatisé).
+- **SC-003**: 100 % des accès d'un Éditeur au registre et aux cotisations sont refusés, et aucune donnée de membre n'apparaît sur le site public ni dans les journaux (tests automatisés).
 - **SC-004**: Le registre de 200 membres se charge et se filtre en moins d'une seconde sur mobile.
+- **SC-005**: Chaque écran du module est utilisable de bout en bout au téléphone comme sur ordinateur (parcours testés dans les deux formats).
 
 ## Assumptions
 

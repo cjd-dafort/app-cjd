@@ -26,3 +26,7 @@
 - [x] Chaque exigence fonctionnelle a un critère d'acceptation
 - [x] Les user stories couvrent les parcours principaux
 - [x] Les critères de succès correspondent aux objectifs
+
+## Notes
+
+- 2026-12-06 (`/speckit-specify`, mise à jour) : SC-003 reformulé sans chemins d'API (critère indépendant de la technique ; chemins anglais à fixer dans plan.md, ADR-0008) ; ajout de FR-009 (mobile et ordinateur à égalité, constitution II) et SC-005 ; FR-010 rend explicite le refus de suppression ; statuts nommés par leur libellé. Toutes les rubriques passent.
