@@ -20,7 +20,7 @@ Configurer `admin` comme PWA avec un manifeste, trois icônes, Angular Service W
 
 - Mobile et desktop à égalité: l’état PWA ne change pas les mises en page existantes.
 - Sécurité: aucune donnée API ou média n’entre dans le cache.
-- Accessibilité: bannières avec `role=status`, boutons tactiles et texte explicite.
+- Accessibilité: une région `role=status` toujours présente pour « Hors connexion » et la mise à jour (bouton « Recharger » hors de la région), bannières dans le flux (jamais collantes), « Installer » et l’aide iOS en `<aside>` nommés, boutons tactiles de 44 px et texte explicite.
 - Maquettes: couleurs limitées aux jetons bleu nuit et or.
 
 ## Project Structure
@@ -43,8 +43,8 @@ infra/Caddyfile
 
 - Asset group `app`: index, favicon, manifeste, CSS et JavaScript locaux.
 - Asset group `shell-assets`: icônes, PNG, SVG et polices locales.
-- Navigation URLs excluent `/api/**` et `/media/**`.
-- `dataGroups: []`: aucune réponse HTTP métier n’est mise en cache.
+- Navigation URLs : `/**` sauf les liens vers un fichier (`!/**/*.*`). `/api/**` et `/media/**` sont hors du scope `/admin/` du worker ; l’exclusion par défaut `*__*` n’est pas reprise, les jetons de lien magique (base64url) pouvant contenir `__`.
+- `dataGroups: []`: aucune réponse HTTP métier n’est mise en cache. C’est la vraie garantie, vérifiée par `pwa-config.spec.ts`.
 
 ## PWA Update and Offline Behavior
 

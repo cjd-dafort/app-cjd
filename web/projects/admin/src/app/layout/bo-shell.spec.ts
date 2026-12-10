@@ -82,5 +82,58 @@ describe('BoShell', () => {
       expect(page.textContent).toContain('Ajouter à l’écran d’accueil');
       await verifyAccessibility(page);
     });
+
+    async function withBanners() {
+      const ctx = await create();
+      ctx.http.expectOne('/api/admin/settings/summary').flush({ fieldsToComplete: 0 });
+      const pwa = TestBed.inject(PwaService);
+      pwa.installAvailable.set(true);
+      pwa.iosInstallHint.set(true);
+      ctx.fixture.detectChanges();
+      return { ...ctx, pwa };
+    }
+
+    it('« Aller au contenu » reste le premier arrêt clavier, bannières affichées', async () => {
+      const { page } = await withBanners();
+      const focusable = page.querySelector('a, button, [tabindex="0"]')!;
+      expect(focusable.textContent).toContain('Aller au contenu');
+    });
+
+    it('les bannières sont dans la colonne de contenu, en repères nommés et sans région live', async () => {
+      const { page } = await withBanners();
+      const content = page.querySelector('#content')!;
+      const asides = content.querySelectorAll('aside[aria-label]');
+      expect(asides.length).toBe(2);
+      expect(page.querySelector('[role="status"]')).toBeNull();
+    });
+
+    it('après une installation acceptée, le focus va au contenu', async () => {
+      const { fixture, page, pwa } = await withBanners();
+      vi.spyOn(pwa, 'install').mockImplementation(async () => {
+        pwa.installAvailable.set(false);
+        return true;
+      });
+      const button = [...page.querySelectorAll('button')].find((b) =>
+        b.textContent?.includes('Installer'),
+      )!;
+      button.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(document.activeElement?.id).toBe('content');
+    });
+
+    it('l’aide iOS se ferme avec un bouton nommé de 44 px', async () => {
+      const { fixture, page, pwa } = await withBanners();
+      const close = page.querySelector(
+        'button[aria-label="Fermer l’aide d’installation"]',
+      ) as HTMLButtonElement;
+      expect(close.className).toContain('min-h-11');
+      expect(close.className).toContain('min-w-11');
+      const dismiss = vi.spyOn(pwa, 'dismissIosHint');
+      close.click();
+      fixture.detectChanges();
+      expect(dismiss).toHaveBeenCalledOnce();
+      expect(page.textContent).not.toContain('Ajouter à l’écran d’accueil');
+    });
   });
 });
