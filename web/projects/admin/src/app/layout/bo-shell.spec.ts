@@ -133,6 +133,7 @@ describe('BoShell', () => {
       close.click();
       fixture.detectChanges();
       expect(dismiss).toHaveBeenCalledOnce();
+      expect(document.activeElement?.id).toBe('content');
       expect(page.textContent).not.toContain('Ajouter à l’écran d’accueil');
     });
   });

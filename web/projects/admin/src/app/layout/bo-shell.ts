@@ -50,7 +50,7 @@ import { PwaService } from './pwa.service';
               type="button"
               class="min-h-11 min-w-11 shrink-0 rounded-lg font-semibold"
               aria-label="Fermer l’aide d’installation"
-              (click)="pwa.dismissIosHint()"
+              (click)="dismissIosHint()"
             >
               ✕
             </button>
@@ -68,6 +68,12 @@ export class BoShell {
   /** Le lien d'évitement déplace seulement le focus. */
   protected skipToContent(event: Event): void {
     event.preventDefault();
+    document.getElementById('content')?.focus();
+  }
+
+  /** Fermer l'aide iOS retire le bouton qui a le focus : le focus va au contenu plutôt que sur `body`. */
+  protected dismissIosHint(): void {
+    this.pwa.dismissIosHint();
     document.getElementById('content')?.focus();
   }
 
