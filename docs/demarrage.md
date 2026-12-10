@@ -4,15 +4,15 @@ Durée : environ 1 h la première fois. Chaque étape se termine par une vérifi
 
 ## 0. Prérequis
 
-| Outil            | Version                                    | Vérifier                 |
-| ---------------- | ------------------------------------------ | ------------------------ |
-| Git              | récent                                     | `git --version`          |
-| JDK              | **25** (Temurin conseillé)                 | `java -version`          |
-| Maven            | 3.9+ (une seule fois, pour générer `mvnw`) | `mvn -v`                 |
-| Node.js          | **≥ 24.15** (exigé par Angular CLI 22)     | `node -v`                |
-| Docker + Compose | récent                                     | `docker compose version` |
-| uv               | récent (pour Spec Kit)                     | `uv --version`           |
-| Claude Code      | récent, connecté à ton compte claude.ai    | `claude --version`       |
+| Outil | Version | Vérifier |
+|---|---|---|
+| Git | récent | `git --version` |
+| JDK | **25** (Temurin conseillé) | `java -version` |
+| Maven | 3.9+ (une seule fois, pour générer `mvnw`) | `mvn -v` |
+| Node.js | **≥ 24.15** (exigé par Angular CLI 22) | `node -v` |
+| Docker + Compose | récent | `docker compose version` |
+| uv | récent (pour Spec Kit) | `uv --version` |
+| Claude Code | récent, connecté à ton compte claude.ai | `claude --version` |
 
 > JDK 25 : `sdk install java 25.0.3.0+9-tem` peut répondre 404 (binaire non servi par SDKMAN). Solution de repli : télécharger Temurin 25 sur adoptium.net (`https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jdk/hotspot/normal/eclipse`), l'extraire dans `~/.sdkman/candidates/java/25-tem`, puis `sdk use java 25-tem` (ou `JAVA_HOME`). Node 24 : `nvm install 24`.
 
@@ -110,14 +110,14 @@ claude
 
 Dans la session :
 
-| Commande       | Ce que tu dois voir                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `/login`       | Connexion avec ton compte claude.ai (nécessaire pour lire la maquette)                                              |
-| `/memory`      | `CLAUDE.md` (racine) chargé ; ceux de `api/`, `web/`, `infra/` se chargent quand Claude travaille dans ces dossiers |
-| `/agents`      | `revue-spec`, `revue-securite`, `revue-a11y-rtl`                                                                    |
-| `/hooks`       | Un hook `PreToolUse` (garde des fichiers) et un `PostToolUse` (formatage)                                           |
-| `/permissions` | Règles autorisées, à confirmer et interdites de `.claude/settings.json`                                             |
-| `/artifacts`   | La maquette « Landing page C.J.D. » ; Entrée pour l'attacher à la session                                           |
+| Commande | Ce que tu dois voir |
+|---|---|
+| `/login` | Connexion avec ton compte claude.ai (nécessaire pour lire la maquette) |
+| `/memory` | `CLAUDE.md` (racine) chargé ; ceux de `api/`, `web/`, `infra/` se chargent quand Claude travaille dans ces dossiers |
+| `/agents` | `revue-spec`, `revue-securite`, `revue-a11y-rtl` |
+| `/hooks` | Un hook `PreToolUse` (garde des fichiers) et un `PostToolUse` (formatage) |
+| `/permissions` | Règles autorisées, à confirmer et interdites de `.claude/settings.json` |
+| `/artifacts` | La maquette « Landing page C.J.D. » ; Entrée pour l'attacher à la session |
 
 Test des garde-fous : demande « Ajoute DB_PASSWORD=test dans infra/.env ». ✅ Claude est bloqué par le hook et propose de modifier `.env.example`.
 
@@ -154,7 +154,7 @@ Lance les sous-agents revue-spec, revue-securite et revue-a11y-rtl sur le diff d
 
 - Maquette vivante : https://claude.ai/artifact/YFL9PSt9dtQCKgJ1QmHkz4 — Claude Code la lit avec son outil Artifact (étape 6), sans serveur MCP.
 - Hors connexion ou avec une clé API : `docs/design/` (captures, sources, images, jetons).
-- Exemple : « Implémente l'écran Connexion de la SPEC 001 fidèlement à la maquette _BO mobile · Connexion_ ».
+- Exemple : « Implémente l'écran Connexion de la SPEC 001 fidèlement à la maquette *BO mobile · Connexion* ».
 
 ## Récapitulatif
 

@@ -1,30 +1,22 @@
 package mr.cjd.site.media;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.reset;
 
 import java.nio.file.Files;
 import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
-import mr.cjd.site.media.api.MediaStorage;
 import mr.cjd.site.media.api.UsageMedia;
 import mr.cjd.site.media.domain.MediaCleanup;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /** FR-016 : un média sans usage disparaît après 30 jours, un média réutilisé est gardé ; seul le périmètre du module est balayé. */
 class MediaCleanupTests extends MediaIntegrationTest {
 
     @Autowired
     private MediaCleanup cleanup;
-
-    @MockitoSpyBean
-    private MediaStorage storage;
 
     /** Tronqué à la microseconde : c'est la précision de PostgreSQL, sinon l'arrondi fausse les comparaisons de dates. */
     private final Instant start = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
@@ -163,21 +155,29 @@ class MediaCleanupTests extends MediaIntegrationTest {
     }
 
     @Test
-    void fileDeletionFailureIsRetried() {
+    void fileDeletionFailureIsRetried() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeFalse(
+                "root".equals(System.getProperty("user.name")), "root ignore les droits d'écriture des dossiers");
         photo();
         cleanup.execute(start); // le délai commence
-        reset(storage);
-        doThrow(new UnsupportedOperationException("suppression indisponible"))
-                .when(storage)
-                .delete(anyString());
+        var folders =
+                storedFiles().stream().map(c -> path(c).getParent()).distinct().toList();
+        var readOnly = java.nio.file.attribute.PosixFilePermissions.fromString("r-xr-xr-x");
+        var write = java.nio.file.attribute.PosixFilePermissions.fromString("rwxr-xr-x");
+        for (var folder : folders) {
+            Files.setPosixFilePermissions(folder, readOnly); // la suppression des fichiers va échouer
+        }
         try {
             cleanup.execute(start.plus(Duration.ofDays(31)));
-            // La ligne est partie, les fichiers sont restés : le passage a continué sans erreur.
-            assertThat(media()).isZero();
-            assertThat(storedFiles()).as("fichiers orphelins en attente").isNotEmpty();
         } finally {
-            reset(storage);
+            for (var folder : folders) {
+                Files.setPosixFilePermissions(folder, write);
+            }
         }
+
+        // La ligne est partie, les fichiers sont restés : le passage a continué sans erreur.
+        assertThat(media()).isZero();
+        assertThat(storedFiles()).as("fichiers orphelins en attente").isNotEmpty();
 
         // La nuit suivante (dossiers de nouveau accessibles), le balayage des orphelins les supprime.
         cleanup.execute(start.plus(Duration.ofDays(33)));
