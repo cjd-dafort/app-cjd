@@ -5,6 +5,7 @@ import { Role } from '../auth/auth.models';
 import { SessionService } from '../auth/session.service';
 import { verifyAccessibility } from '../testing/axe';
 import { BoShell } from './bo-shell';
+import { PwaService } from './pwa.service';
 import { member, shellProviders } from './testing';
 
 describe('BoShell', () => {
@@ -65,5 +66,21 @@ describe('BoShell', () => {
     const { page, http } = await create();
     http.expectOne('/api/admin/settings/summary').flush({ fieldsToComplete: 2 });
     await verifyAccessibility(page);
+  });
+
+  describe('PWA (SPEC 018)', () => {
+    it('« Installer » et l’aide iOS n’apparaissent que lorsqu’ils sont utiles', async () => {
+      const { fixture, page, http } = await create();
+      http.expectOne('/api/admin/settings/summary').flush({ fieldsToComplete: 0 });
+      expect(page.textContent).not.toContain('Installer le backoffice');
+      expect(page.textContent).not.toContain('Ajouter à l’écran d’accueil');
+      const pwa = TestBed.inject(PwaService);
+      pwa.installAvailable.set(true);
+      pwa.iosInstallHint.set(true);
+      fixture.detectChanges();
+      expect(page.textContent).toContain('Installer le backoffice');
+      expect(page.textContent).toContain('Ajouter à l’écran d’accueil');
+      await verifyAccessibility(page);
+    });
   });
 });

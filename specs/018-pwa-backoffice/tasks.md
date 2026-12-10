@@ -31,7 +31,11 @@
 
 ## Phase 5: Validation
 
-- [ ] T016 Construire et tester : Chrome Android, iOS, Lighthouse, mobile, desktop.
+- [X] T016 Construire et tester : Chrome Android, iOS, Lighthouse, mobile, desktop.
+  - Fait le 2026-12-10 sur le build de production servi sous `/admin/` : Chrome (profils Pixel 7 et 1440 px) ne remonte aucune erreur d'installabilité ni de manifeste ; service worker actif sur `/admin/`, coque en cache (31 fichiers), aucune réponse `/api` ou `/media` en cache ; serveur coupé : la coque s'ouvre depuis le cache avec « Hors connexion » (390 et 1440 px, sans défilement horizontal) ; nouvelle version : « Recharger » apparaît et active la version.
+  - Corrigé pendant le test : chemins de `ngsw-config.json` préfixés par `/admin/` (aucun fichier n'était mis en cache) ; bannières « Hors connexion » et « Recharger » déplacées à la racine (`bo-pwa-status`) pour couvrir l'écran de connexion, collantes au lieu de fixes (elles masquaient le titre en mobile) ; `role="status"` retiré des `<aside>` (axe : `aria-allowed-role`).
+  - Lighthouse `/admin/login` : desktop perf 99, accessibilité 100, LCP 0,9 s ; mobile 4G lente perf 80, accessibilité 100, LCP 4,5 s (4,0 s sur `main` : dépassement de 2,5 s antérieur à la SPEC 018, écart de +0,4 s non expliqué, FCP amélioré de 0,7 s). [À CONFIRMER] : performance mobile du backoffice à traiter à part.
+  - [À CONFIRMER] Essai sur appareils réels (Chrome Android : « Installer » ; iPhone Safari : « Ajouter à l'écran d'accueil ») : non faisable depuis le poste de développement.
 
 ## Dependencies
 

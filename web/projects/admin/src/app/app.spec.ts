@@ -31,4 +31,14 @@ describe('App', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('header, nav')).toBeNull();
   });
+
+  it('porte l’état hors connexion sur tous les écrans, connexion comprise (SPEC 018)', async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter([{ path: '', component: Empty }]), provideHttpClient()],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('bo-pwa-status')).not.toBeNull();
+  });
 });
