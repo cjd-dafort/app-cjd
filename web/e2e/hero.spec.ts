@@ -98,9 +98,11 @@ test('un administrateur enregistre, prévisualise puis publie l’accroche', asy
     await page.locator(`#${id}`).click();
   };
 
-  // Rien n'est publié : le site affiche des repères (et le cache de l'API se vide au plus tard en 30 s).
+  // Rien n'est publié : l'accroche du site affiche des repères (et le cache de l'API se vide au plus tard en 30 s).
+  // Le bloc de l'accroche seul : d'autres sections de la page peuvent contenir des repères alors que l'accroche
+  // publiée auparavant (données de démonstration) est encore servie.
   await expect
-    .poll(async () => (await htmlDuSite(request, '/fr')).includes(PLACEHOLDER), {
+    .poll(async () => blocAccroche(await htmlDuSite(request, '/fr')).includes(PLACEHOLDER), {
       timeout: 70_000,
       intervals: [2_000],
     })
