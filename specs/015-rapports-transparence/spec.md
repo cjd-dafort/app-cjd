@@ -34,6 +34,14 @@ Questions posées au porteur de projet pendant `/speckit-specify` (conflits entr
 - Q: La maquette annonce « Bilan de l'AG · PDF signable » et « Bilan complet (PDF) » sur le site, alors que la décision n° 27 retient CSV + impression. Que veut-on ? → A: Impression navigateur : une page mise en page que le navigateur imprime ou enregistre en PDF, sans bibliothèque PDF ; sur le site, « Bilan complet (PDF) » ouvre la version publique imprimable de la synthèse. Les libellés « PDF » de la maquette sont gardés.
 - Q: La section « Ils ont financé cette année » cite des bailleurs et des donateurs particuliers consentants ; spec-input interdit toute donnée nominative de donateur. Que publie-t-on ? → A: Les bailleurs organisations (logo ou nom) des subventions de l'exercice et le nombre de donateurs particuliers, sans aucun nom de particulier. L'option « nom cité dans le bilan public » reportée par la SPEC 013 n'est pas reprise.
 
+Questions tranchées par l'agent pendant `/speckit-clarify` (option recommandée, conforme aux SPEC 008 et 013 et aux principes de sobriété et de simplicité) ; le bureau peut les revoir.
+
+- Q: Si plusieurs exercices ont une synthèse publiée, laquelle le site montre-t-il ? → A: Une synthèse par exercice ; le site montre seulement la plus récente publiée (exercice le plus récent). Publier un exercice plus récent la remplace sur le site ; les précédentes restent consultables au backoffice, sans archive publique.
+- Q: La caisse n'enregistre pas l'identité des donateurs : comment obtenir le « nombre de donateurs particuliers » ? → A: On publie le nombre de recettes validées de catégorie « Don » de l'exercice, sous la forme « Et N dons de particuliers. Merci. » ; aucun chiffre saisi à la main, aucun champ « donateur » ajouté à la caisse.
+- Q: D'où vient le logo d'un bailleur cité sur le site ? → A: Une subvention peut être liée à un partenaire existant (SPEC 007) ; le site montre alors son logo, sinon le nom du bailleur en texte. Aucun téléversement de logo dans cette spec.
+- Q: Une subvention peut-elle être supprimée ? → A: Seulement si aucune opération n'y est rattachée ; sinon elle se clôture. Comme les catégories et les comptes de la SPEC 013, rien de ce qui a servi n'est effacé.
+- Q: Les groupes publics de dépenses et les catégories « directement aux élèves » se règlent-ils une fois pour toutes ou par synthèse ? → A: Par synthèse, pré-remplis avec les réglages de la synthèse précédente (ou ceux de la maquette pour la première) ; une catégorie de dépense absente de tout groupe tombe dans le dernier groupe, pour que le total publié reste égal au total des dépenses.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Voir le bilan de l'exercice (Priority: P1)
@@ -140,7 +148,7 @@ L'administrateur prépare la synthèse de l'exercice, la prévisualise puis la p
 8. **Given** une synthèse sans texte AR, **When** un visiteur consulte le site arabe, **Then** la section est masquée en arabe (comme le reste du site, SPEC 008) ; la publication avertit l'administrateur de ce manque.
 9. **Given** une synthèse publiée, **When** l'administrateur la dépublie, **Then** la section disparaît du site dans la minute.
 10. **Given** la section publiée, **When** un visiteur la consulte, **Then** il voit les boutons « Faire un don » (vers la section de soutien) et « Bilan complet (PDF) », qui ouvre la version publique imprimable de la synthèse (le navigateur l'imprime ou l'enregistre en PDF), et la mention « Les montants individuels des dons ne sont jamais publiés ».
-11. **Given** la section publiée, **When** un visiteur regarde « Ils ont financé cette année », **Then** il voit le logo (ou à défaut le nom) des bailleurs organisations dont une subvention a reçu un versement validé sur l'exercice, puis « Et N donateurs particuliers. Merci. », sans aucun nom de particulier ; l'administrateur peut retirer un bailleur de cette liste avant la publication (voir *Clarifications*).
+11. **Given** la section publiée, **When** un visiteur regarde « Ils ont financé cette année », **Then** il voit le logo (ou à défaut le nom) des bailleurs organisations dont une subvention a reçu un versement validé sur l'exercice, puis « Et N dons de particuliers. Merci. » (N = nombre de recettes « Don » validées de l'exercice), sans aucun nom de particulier ; l'administrateur peut retirer un bailleur de cette liste avant la publication (voir *Clarifications*).
 
 ---
 
@@ -157,6 +165,8 @@ L'administrateur prépare la synthèse de l'exercice, la prévisualise puis la p
 - Montant élevé : séparateur de milliers (« 1 250 000 MRU »), chiffres occidentaux sur les deux langues.
 - Catégorie renommée ou désactivée après la publication : la synthèse publiée garde les intitulés figés au moment de la publication.
 - Deux administrateurs publient en même temps : une seule publication est prise en compte, l'autre voit « Rechargez » (même règle de version que la SPEC 013).
+- Subvention avec opérations rattachées : « Supprimer » n'est pas proposé, seulement « Clôturer ».
+- Nouvelle catégorie de dépense créée après la préparation de la synthèse : elle rejoint le dernier groupe et l'écran le signale avant la publication.
 - Exercice choisi qui n'est pas encore commencé : il n'est pas proposé dans le sélecteur.
 
 ## Requirements *(mandatory)*
@@ -171,18 +181,20 @@ L'administrateur prépare la synthèse de l'exercice, la prévisualise puis la p
 - **FR-006**: Le système DOIT fournir le rapport par subvention et l'état des cotisations de l'exercice (compteurs par statut de la SPEC 022, encaissé, dû à ce jour, attendu sur l'exercice), avec une « Version publique » de l'état des cotisations sans aucun nom.
 - **FR-007**: Le bilan, le rapport par subvention et l'état des cotisations DOIVENT être exportables en CSV (UTF-8 avec BOM, séparateur `;`, ouvrable dans Excel) et disponibles en version mise en page pour l'impression. L'écran Rapports DOIT regrouper les exports « Bilan de l'AG », « Journal des opérations » (journal de la SPEC 013 filtré sur l'exercice) et « Cotisations par membre » (export de la SPEC 022).
 - **FR-008**: La synthèse publique DOIT suivre le cycle version de travail / version publiée (Enregistrer / Aperçu / Publier, §3.4 de la spec fonctionnelle). Le contenu publié est une copie figée (chiffres agrégés, intitulés des groupes et textes FR et AR) indépendante des opérations, des catégories et des réglages ultérieurs.
-- **FR-009**: La synthèse publique DOIT contenir : l'exercice, le total des ressources et sa répartition par grande catégorie, le total des dépenses et sa répartition par groupe défini par l'administrateur (montant et pourcentage), la part des dépenses « directement aux élèves », le montant restant disponible, les bailleurs cités (nom et logo) et le nombre de donateurs particuliers, les textes FR et AR et la date de publication. Une version imprimable publique de la synthèse DOIT être accessible depuis la section (« Bilan complet (PDF) »).
-- **FR-010**: La synthèse publique NE DOIT contenir aucune donnée nominative de membre ni de bénéficiaire de dépense, aucun justificatif, aucune référence de convention, et NE DOIT PAS exposer le montant d'une opération individuelle. Les seuls noms publiés sont ceux des bailleurs organisations retenus par l'administrateur ; aucun nom de donateur particulier n'est publié, seulement leur nombre (donateurs distincts des recettes « Don » validées de l'exercice).
+- **FR-009**: La synthèse publique DOIT contenir : l'exercice, le total des ressources et sa répartition par grande catégorie, le total des dépenses et sa répartition par groupe défini par l'administrateur (montant et pourcentage), la part des dépenses « directement aux élèves », le montant restant disponible, les bailleurs cités (nom et logo du partenaire lié, s'il existe) et le nombre de dons de particuliers, les textes FR et AR et la date de publication. Une version imprimable publique de la synthèse DOIT être accessible depuis la section (« Bilan complet (PDF) »).
+- **FR-010**: La synthèse publique NE DOIT contenir aucune donnée nominative de membre ni de bénéficiaire de dépense, aucun justificatif, aucune référence de convention, et NE DOIT PAS exposer le montant d'une opération individuelle. Les seuls noms publiés sont ceux des bailleurs organisations retenus par l'administrateur ; aucun nom de donateur particulier n'est publié, seulement le nombre de recettes « Don » validées de l'exercice.
 - **FR-011**: Le site DOIT afficher la section « Transparence » (page d'accueil, navigation et plan du site) seulement quand une synthèse est publiée dans la langue consultée, et la retirer dans la minute qui suit une dépublication.
 - **FR-012**: L'écran Rapports DOIT montrer l'état de la synthèse (Non publiée, Publiée le [date], Modifiée depuis la publication) avec « Voir sur le site » et, pour l'administrateur, « Republier ».
 - **FR-013**: Chaque création, modification et clôture de subvention, chaque rattachement, chaque export, chaque publication, republication et dépublication DOIT être inscrit au journal d'activité, sans contenu de justificatif ni de convention.
 - **FR-014**: Tous les écrans de cette spec DOIVENT exister au téléphone et sur ordinateur, conformes aux planches citées ; les graphiques DOIVENT avoir une alternative textuelle et le détail chiffré DOIT rester accessible sans eux.
+- **FR-015**: Une subvention NE DOIT être supprimable que si aucune opération n'y est rattachée ; sinon elle se clôture.
+- **FR-016**: Le site NE DOIT montrer qu'une synthèse : la plus récente publiée. Chaque groupe public de dépenses DOIT réunir des catégories distinctes, et toute catégorie de dépense de l'exercice DOIT appartenir à un groupe (le total des groupes égale le total des dépenses).
 
 ### Key Entities
 
-- **Subvention**: bailleur, intitulé, montant accordé (entier MRU), début, fin, référence de convention, convention (fichier privé), action facultative, statut (En cours `ONGOING`, Clôturée `CLOSED`), créée par, date.
+- **Subvention**: bailleur, intitulé, montant accordé (entier MRU), début, fin, référence de convention, convention (fichier privé), action facultative, partenaire facultatif (SPEC 007, pour le logo), statut (En cours `ONGOING`, Clôturée `CLOSED`), créée par, date.
 - **Rattachement d'opération**: opération, subvention facultative, action facultative, modifié par, date ; historique des changements.
-- **Synthèse publique**: exercice, version de travail et version publiée, chiffres agrégés figés, groupes de dépenses (intitulés FR et AR, catégories réunies, « directement aux élèves »), textes FR et AR, statut (brouillon, publiée), publiée par, date de publication.
+- **Synthèse publique**: une par exercice ; exercice, version de travail et version publiée, chiffres agrégés figés, groupes de dépenses (intitulés FR et AR, catégories réunies, « directement aux élèves »), textes FR et AR, statut (brouillon, publiée), publiée par, date de publication.
 - **Bilan d'exercice** (calculé, non stocké) : totaux, répartitions, séries mensuelles, soldes par compte.
 
 ## Success Criteria *(mandatory)*
