@@ -12,6 +12,7 @@ import {
   shortDate,
   yearOptionLabel,
 } from './reports.models';
+import { DuesSummarySection } from './dues-summary';
 import { ReportsService } from './reports.service';
 
 /**
@@ -21,7 +22,7 @@ import { ReportsService } from './reports.service';
  */
 @Component({
   selector: 'bo-reports-page',
-  imports: [RouterLink, UiMonthBars, UiProgressBar, UiShareBars, UiStatTile],
+  imports: [DuesSummarySection, RouterLink, UiMonthBars, UiProgressBar, UiShareBars, UiStatTile],
   templateUrl: './reports-page.html',
 })
 export class ReportsPage {

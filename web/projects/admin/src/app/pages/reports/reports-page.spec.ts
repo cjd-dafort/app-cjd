@@ -7,7 +7,7 @@ import { verifyAccessibility } from '../../testing/axe';
 import { wait } from '../cash/cash.testing';
 import { ReportsPage } from './reports-page';
 import { AnnualReport, Grant } from './reports.models';
-import { GRANT, YEARS, annualReport, grant } from './reports.testing';
+import { GRANT, YEARS, annualReport, duesSummary, grant } from './reports.testing';
 
 describe('ReportsPage (bilan de l’exercice)', () => {
   let http: HttpTestingController;
@@ -66,6 +66,8 @@ describe('ReportsPage (bilan de l’exercice)', () => {
     root().querySelector(selector)!.textContent!.replace(/\s+/g, ' ').trim();
 
   afterEach(() => {
+    // Bloc « État des cotisations » : testé à part (dues-summary.spec.ts).
+    http.match((r) => r.url === '/api/admin/reports/dues').forEach((r) => r.flush(duesSummary()));
     http.verify();
     vi.unstubAllGlobals();
   });

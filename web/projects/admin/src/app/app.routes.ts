@@ -46,6 +46,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/link/link').then((m) => m.Link),
   },
   {
+    // Version publique imprimable de l'état des cotisations (SPEC 015, US4.2) : sans coque, aucun nom.
+    path: 'reports/dues/print',
+    title: 'État des cotisations (impression) · Backoffice C.J.D.',
+    canActivate: [connectedGuard, roleGuard('TREASURER')],
+    loadComponent: () => import('./pages/reports/print/dues-print').then((m) => m.DuesPrint),
+  },
+  {
     // Version imprimable du rapport d'une subvention (SPEC 015, US3.2) : sans coque, pour l'impression navigateur.
     path: 'reports/grants/:id/print',
     title: 'Rapport de subvention (impression) · Backoffice C.J.D.',

@@ -1,4 +1,4 @@
-import { AnnualReport, Grant, GrantReport, YearOption } from './reports.models';
+import { AnnualReport, DuesSummary, Grant, GrantReport, YearOption } from './reports.models';
 
 export const YEARS: YearOption[] = [
   { year: 2026, label: '2026-2027', closed: false },
@@ -116,6 +116,27 @@ export function grantReport(partial: Partial<GrantReport> = {}): GrantReport {
       },
     ],
     byCategory: [{ label: 'Cours et fournitures', amount: 80000, percent: 100 }],
+    ...partial,
+  };
+}
+
+export function duesSummary(partial: Partial<DuesSummary> = {}): DuesSummary {
+  return {
+    year: 2025,
+    label: '2025-2026',
+    amountKnown: true,
+    counts: { UP_TO_DATE: 3, PARTIAL: 0, LATE: 1, EXEMPT: 0, UNKNOWN_AMOUNT: 0 },
+    labels: {
+      UP_TO_DATE: 'À jour',
+      PARTIAL: 'Partiel',
+      LATE: 'En retard',
+      EXEMPT: 'Exempté',
+      UNKNOWN_AMOUNT: 'Montant à confirmer',
+    },
+    collected: 1800,
+    expectedToDate: 2400,
+    expected: 2400,
+    memberCount: 4,
     ...partial,
   };
 }

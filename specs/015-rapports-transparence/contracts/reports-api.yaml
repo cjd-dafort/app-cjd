@@ -216,8 +216,10 @@ components:
       type: object
       properties:
         year: { type: integer }
+        label: { type: string, description: '« 2025-2026 »' }
         amountKnown: { type: boolean }
-        counts: { type: object, additionalProperties: { type: integer }, description: 'Clés : valeurs de DueStatus (SPEC 014/022)' }
+        counts: { type: object, additionalProperties: { type: integer }, description: 'Clés : valeurs de DueStatus (SPEC 014/022), dans l''ordre À jour, Partiel, En retard, Exempté, Montant à confirmer' }
+        labels: { type: object, additionalProperties: { type: string }, description: 'Libellé français de chaque statut' }
         collected: { type: integer }
         expectedToDate: { type: integer }
         expected: { type: integer }

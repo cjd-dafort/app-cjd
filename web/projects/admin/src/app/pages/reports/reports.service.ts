@@ -5,6 +5,7 @@ import {
   Allocation,
   AllocationOptions,
   AnnualReport,
+  DuesSummary,
   Grant,
   GrantInput,
   GrantReport,
@@ -106,5 +107,20 @@ export class ReportsService {
 
   grantReportExportUrl(id: string): string {
     return `${GRANTS}/${id}/report/export.csv`;
+  }
+
+  dues(year: number): Promise<DuesSummary> {
+    return firstValueFrom(
+      this.http.get<DuesSummary>(`${REPORTS}/dues`, { params: new HttpParams().set('year', year) }),
+    );
+  }
+
+  duesExportUrl(year: number): string {
+    return `${REPORTS}/dues/export.csv?year=${year}`;
+  }
+
+  /** Export nominatif des cotisations (SPEC 014/022), réservé au bureau. */
+  duesByMemberUrl(year: number): string {
+    return `/api/admin/dues/export.csv?fiscalYear=${year}`;
   }
 }

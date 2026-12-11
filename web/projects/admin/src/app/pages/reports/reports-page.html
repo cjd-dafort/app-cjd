@@ -305,6 +305,8 @@
           compte.
         </p>
       </section>
+
+      <bo-dues-summary [year]="r.year" />
     } @else if (loading()) {
       <p class="text-[14px] text-gray" role="status">Chargement des rapports…</p>
     }

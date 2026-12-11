@@ -1,7 +1,6 @@
 package mr.cjd.site.reports.web;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
@@ -60,17 +59,7 @@ class GrantController {
     /** Opérations rattachées en CSV (US3.2), inscrit au journal d'activité. */
     @GetMapping("/{id}/report/export.csv")
     ResponseEntity<byte[]> export(@PathVariable UUID id, @AuthenticationPrincipal CurrentUser actor) {
-        var csv = reports.exportCsv(id, actor.id());
-        return ResponseEntity.ok()
-                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
-                .cacheControl(CacheControl.noStore().cachePrivate())
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment()
-                                .filename("rapport-subvention-" + LocalDate.now(clock) + ".csv")
-                                .build()
-                                .toString())
-                .body(csv);
+        return Csv.attachment("rapport-subvention-" + LocalDate.now(clock) + ".csv", reports.exportCsv(id, actor.id()));
     }
 
     @GetMapping

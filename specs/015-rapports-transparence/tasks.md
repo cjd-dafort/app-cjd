@@ -91,10 +91,10 @@ Planches à relire dans l'artifact distant avant chaque écran : `BO-Mobile-Rapp
 **But** : compteurs et totaux des cotisations, version publique sans nom.
 **Test indépendant** : compteurs égaux à l'écran Cotisations ; version publique sans aucun nom (quickstart §4).
 
-- [ ] T039 [P] [US4] Test `TEST/reports/DuesSummaryTests.java` : US4.1 (compteurs par `DueStatus`, encaissé, dû à ce jour, attendu, égaux à `DueService.overview`), US4.2 (réponse et CSV public : aucun nom de membre, vérifié avec des noms connus du jeu), 401/403
-- [ ] T040 [US4] Interface `API/members/api/DueFigures.java` + implémentation `API/members/domain/DueFiguresService.java` (délègue à `DueService.overview`, sans `lines`) ; déclarer `members :: api` dans les dépendances de `reports`
-- [ ] T041 [US4] `GET /api/admin/reports/dues` et `/dues/export.csv` dans `API/reports/web/ReportController.java`
-- [ ] T042 [US4] Section `ADMIN/pages/reports/dues-summary.ts` (onglet ou bloc de l'écran Rapports : compteurs avec `ui-due-status`, totaux, bascule « Version publique », impression) ; tests Vitest 390 et 1440 px
+- [X] T039 [P] [US4] Test `TEST/reports/DuesSummaryTests.java` : US4.1 (compteurs par `DueStatus`, encaissé, dû à ce jour, attendu, égaux à `DueService.overview`), US4.2 (réponse et CSV public : aucun nom de membre, vérifié avec des noms connus du jeu), 401/403
+- [X] T040 [US4] Interface `API/members/api/DueFigures.java` + implémentation `API/members/domain/DueFiguresService.java` (délègue à `DueService.overview`, sans `lines`) ; déclarer `members :: api` dans les dépendances de `reports`
+- [X] T041 [US4] `GET /api/admin/reports/dues` et `/dues/export.csv` dans `API/reports/web/ReportController.java`
+- [X] T042 [US4] Section `ADMIN/pages/reports/dues-summary.ts` (bloc de l’écran Rapports : compteurs avec `ui-due-status`, totaux, bascule « Version publique » qui ne garde qu’export CSV public et impression `ADMIN/pages/reports/print/dues-print.ts` (`/reports/dues/print?year=`, sans coque)) ; tests Vitest 390 et 1440 px
 
 ---
 

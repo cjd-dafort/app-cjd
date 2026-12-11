@@ -175,3 +175,25 @@ export const LINE_STATUS: Record<GrantReportLine['status'], string> = {
 export function grantPeriod(g: Pick<Grant, 'startDate' | 'endDate'>): string {
   return `du ${longDate(g.startDate)} au ${longDate(g.endDate)}`;
 }
+
+export type DueStatusKey = 'UP_TO_DATE' | 'PARTIAL' | 'LATE' | 'EXEMPT' | 'UNKNOWN_AMOUNT';
+
+export interface DuesSummary {
+  year: number;
+  label: string;
+  amountKnown: boolean;
+  counts: Record<DueStatusKey, number>;
+  labels: Record<DueStatusKey, string>;
+  collected: number;
+  expectedToDate: number;
+  expected: number;
+  memberCount: number;
+}
+
+export const DUE_STATUS_ORDER: DueStatusKey[] = [
+  'UP_TO_DATE',
+  'PARTIAL',
+  'LATE',
+  'EXEMPT',
+  'UNKNOWN_AMOUNT',
+];
