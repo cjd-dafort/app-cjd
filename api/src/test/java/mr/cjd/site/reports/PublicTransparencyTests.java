@@ -25,6 +25,7 @@ class PublicTransparencyTests extends ReportsIntegrationTest {
         var view = json(fr);
         assertThat(view.get("label").asString()).isEqualTo(currentYear().label());
         assertThat(view.get("preview").asBoolean()).isFalse();
+        assertThat(view.get("languages").toString()).isEqualTo("[\"fr\"]");
         assertThat(view.get("texts").get("intro").asString())
                 .contains(currentYear().label())
                 .doesNotContain("{");

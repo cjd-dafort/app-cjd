@@ -358,3 +358,4 @@ components:
         funders: { type: array, items: { type: object, properties: { name: { type: string }, logoUrl: { type: [string, 'null'] } } } }
         donationCount: { type: integer }
         texts: { $ref: '#/components/schemas/Texts' }
+        languages: { type: array, items: { type: string, enum: [fr, ar] }, description: Langues dans lesquelles la synthèse est publiée (sélecteur de langue, hreflang) }

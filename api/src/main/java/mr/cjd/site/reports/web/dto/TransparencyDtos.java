@@ -82,7 +82,8 @@ public final class TransparencyDtos {
             long remaining,
             List<Funder> funders,
             int donationCount,
-            TransparencyTexts texts) {
+            TransparencyTexts texts,
+            List<String> languages) {
 
         public static PublicTransparency of(TransparencySnapshot s, String lang, boolean preview) {
             boolean ar = "ar".equals(lang);
@@ -99,7 +100,8 @@ public final class TransparencyDtos {
                             .map(f -> new Funder(f.name(), f.logoUrl()))
                             .toList(),
                     s.donationCount(),
-                    ar ? s.ar() : s.fr());
+                    ar ? s.ar() : s.fr(),
+                    s.languages());
         }
 
         private static Amounts amounts(TransparencySnapshot.Amounts a, boolean ar) {

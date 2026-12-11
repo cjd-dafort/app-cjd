@@ -251,6 +251,18 @@ export function resetGrants(): void {
   `);
 }
 
+/** SPEC 015 : instantané JSON des synthèses de transparence, à restaurer après un parcours qui les modifie. */
+export function instantTransparency(): string {
+  return readSql("select coalesce(json_agg(t), '[]') from transparency_report t;");
+}
+
+/** Remet les synthèses de l'instantané (avant `cleanAccounts` : elles ne citent alors plus d'utilisateur `e2e-*`). */
+export function restoreTransparency(instant: string): void {
+  sql(`delete from transparency_report;
+    insert into transparency_report
+    select * from json_populate_recordset(null::transparency_report, '${instant.replace(/'/g, "''")}');`);
+}
+
 /** Utilisateurs `e2e-*` cités par la caisse : gardés (désactivés) car une écriture comptable ne perd pas son auteur. */
 const CASH_AUTHORS = `select id from (
   select created_by from cash_account union select updated_by from cash_account
