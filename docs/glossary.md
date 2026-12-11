@@ -56,6 +56,17 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Ancien (membre) / Actif | `FORMER` / `ACTIVE` | |
 | Membre | `Member` | `/api/admin/members`, table `member` |
 | Rapport | `Report` | |
+| Rapports (module) | `reports` | `/api/admin/reports`, écran `/reports` |
+| Bilan d'exercice | `AnnualReport` | `/api/admin/reports/annual` |
+| Subvention | `Grant` | table `grant_funding` (`grant` est réservé en SQL), `/api/admin/grants` ; statuts `ONGOING` / `CLOSED` (`GrantStatus`) |
+| Bailleur | `funder` | |
+| Montant accordé / reçu / dépensé / reste / à recevoir / dépassement | `grantedAmount` / `received` / `spent` / `remaining` / `toReceive` / `overrun` | |
+| Convention (de subvention) | `agreement` | `agreementReference`, `agreement_document_id` |
+| Rattachement (d'une opération) | `Allocation` | table `transaction_allocation`, `/api/admin/allocations` |
+| Synthèse publique (transparence) | `TransparencyReport` | table `transparency_report`, `/api/public/transparency` ; page publique `/:lang/transparence` |
+| Groupe public de dépenses | `ExpenseGroup` | |
+| Directement aux élèves (part) | `directShare` | catégories `directCategoryIds` |
+| Don (catégorie système) | `DONATION` | `cash_category.system_code` |
 | Paramètres (du site) | `Settings` | |
 | Média | `Media` | invariable |
 | Utilisateur | `User` | |
