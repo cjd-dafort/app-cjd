@@ -328,7 +328,9 @@
             <a routerLink="/members/new" class="font-medium text-blue">Ajouter un membre</a>
           </p>
         } @else {
-          <div class="overflow-x-auto">
+          <!-- « relative » : les libellés « sr-only » (position absolue) restent dans la zone défilante
+               au lieu de faire déborder la page à 1024 px (widths.spec.ts). -->
+          <div class="relative overflow-x-auto">
             <table class="w-full border-collapse">
               <thead>
                 <tr class="text-[13px] text-gray">
