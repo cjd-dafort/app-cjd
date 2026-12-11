@@ -1,5 +1,11 @@
 import { isDevMode } from '@angular/core';
-import { CanMatchFn, Routes } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  CanMatchFn,
+  Routes,
+  UrlMatcher,
+  UrlSegment,
+} from '@angular/router';
 import { connectedGuard, roleGuard } from './auth/role.guard';
 import { BoShell } from './layout/bo-shell';
 
@@ -14,6 +20,15 @@ const prefetch =
     void load().catch(() => undefined);
     return true;
   };
+/** Un seul segment : « new » (création, sans paramètre) ou l'identifiant (paramètre `id`). */
+const newOrId: UrlMatcher = (segments) => {
+  if (segments.length !== 1) {
+    return null;
+  }
+  const posParams: Record<string, UrlSegment> =
+    segments[0].path === 'new' ? {} : { id: segments[0] };
+  return { consumed: segments, posParams };
+};
 const cashPage = () => import('./pages/cash/cash-page');
 const transactionForm = () => import('./pages/cash/transaction-form');
 // Modules partagés des écrans de la caisse : sans ce préchargement, le navigateur ne les découvre qu'après avoir reçu
@@ -130,13 +145,13 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/news/news-page').then((m) => m.NewsPage),
         children: [
           {
-            path: 'new',
-            title: 'Nouvelle actualité · Backoffice C.J.D.',
-            loadComponent: () => import('./pages/news/news-editor').then((m) => m.NewsEditor),
-          },
-          {
-            path: ':id',
-            title: 'Modifier l’actualité · Backoffice C.J.D.',
+            // « new » et « :id » sur une seule route : après la création, l'adresse devient celle de l'actualité sans
+            // recréer l'éditeur, qui garde l'action en cours (programmation, publication) et son message.
+            matcher: newOrId,
+            title: (route: ActivatedRouteSnapshot) =>
+              route.paramMap.has('id')
+                ? 'Modifier l’actualité · Backoffice C.J.D.'
+                : 'Nouvelle actualité · Backoffice C.J.D.',
             loadComponent: () => import('./pages/news/news-editor').then((m) => m.NewsEditor),
           },
         ],
