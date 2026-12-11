@@ -14,6 +14,7 @@ import {
 } from './reports.models';
 import { DuesSummarySection } from './dues-summary';
 import { ExportsCard } from './exports-card';
+import { TransparencyCard } from './transparency-card';
 import { ReportsService } from './reports.service';
 
 /**
@@ -26,6 +27,7 @@ import { ReportsService } from './reports.service';
   imports: [
     DuesSummarySection,
     ExportsCard,
+    TransparencyCard,
     RouterLink,
     UiMonthBars,
     UiProgressBar,

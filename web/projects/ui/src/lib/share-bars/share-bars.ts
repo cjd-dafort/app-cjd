@@ -33,6 +33,7 @@ export interface UiShareLine {
             class="block h-2.5 rounded-e"
             [class.bg-blue]="series() === 'income'"
             [class.bg-expense]="series() === 'expense'"
+            [class.bg-navy]="series() === 'navy'"
             [style.inline-size.%]="line.width"
           ></span>
         </li>
@@ -44,7 +45,8 @@ export interface UiShareLine {
 })
 export class UiShareBars {
   readonly lines = input.required<readonly UiShareLine[]>();
-  readonly series = input<UiSeries>('income');
+  /** Couleur des barres : recettes (bleu), dépenses (ocre) ou bleu nuit (Site-Transparence). */
+  readonly series = input<UiSeries | 'navy'>('income');
   readonly empty = input('Aucun montant sur cette période.');
   /** Unité ajoutée au montant (« MRU » sur le site, rien au backoffice où la page le précise). */
   readonly unit = input('');

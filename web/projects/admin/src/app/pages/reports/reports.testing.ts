@@ -1,4 +1,12 @@
-import { AnnualReport, DuesSummary, Grant, GrantReport, YearOption } from './reports.models';
+import {
+  TransparencyEditor,
+  TransparencyStatus,
+  AnnualReport,
+  DuesSummary,
+  Grant,
+  GrantReport,
+  YearOption,
+} from './reports.models';
 
 export const YEARS: YearOption[] = [
   { year: 2026, label: '2026-2027', closed: false },
@@ -137,6 +145,84 @@ export function duesSummary(partial: Partial<DuesSummary> = {}): DuesSummary {
     expectedToDate: 2400,
     expected: 2400,
     memberCount: 4,
+    ...partial,
+  };
+}
+
+export function transparencyStatus(partial: Partial<TransparencyStatus> = {}): TransparencyStatus {
+  return {
+    year: 2025,
+    status: 'PUBLISHED',
+    publishedAt: '2026-09-15T10:00:00Z',
+    languages: ['fr', 'ar'],
+    figuresChanged: false,
+    onSite: true,
+    ...partial,
+  };
+}
+
+const TEXTS_FR = {
+  intro: 'Voici le bilan de l’exercice {exercice}.',
+  directShare: 'des dépenses sont allées directement aux élèves.',
+  remaining: 'restent disponibles.',
+  remainingNone: 'Aucun montant ne reste disponible.',
+};
+const NO_TEXTS = { intro: '', directShare: '', remaining: '', remainingNone: '' };
+
+export function transparencyEditor(partial: Partial<TransparencyEditor> = {}): TransparencyEditor {
+  return {
+    status: transparencyStatus({
+      status: 'DRAFT',
+      publishedAt: null,
+      languages: [],
+      onSite: false,
+    }),
+    draft: {
+      version: 0,
+      expenseGroups: [
+        { labelFr: 'Cours et fournitures', labelAr: '', categoryIds: ['c6'] },
+        { labelFr: 'Fonctionnement', labelAr: '', categoryIds: ['c11', 'c9'] },
+      ],
+      directCategoryIds: ['c6'],
+      hiddenFunders: [],
+      texts: { fr: { ...TEXTS_FR }, ar: { ...NO_TEXTS } },
+    },
+    computed: {
+      fiscalYear: 2025,
+      label: '2025-2026',
+      publishedOn: null,
+      income: {
+        total: 100000,
+        parts: [
+          { labelFr: 'Don', labelAr: 'تبرع', amount: 60000, percent: 60 },
+          { labelFr: 'Subvention', labelAr: 'منحة', amount: 40000, percent: 40 },
+        ],
+      },
+      expenses: {
+        total: 80000,
+        parts: [
+          { labelFr: 'Cours et fournitures', labelAr: '', amount: 64000, percent: 80 },
+          { labelFr: 'Fonctionnement', labelAr: '', amount: 16000, percent: 20 },
+        ],
+      },
+      directShare: 80,
+      remaining: 20000,
+      funders: [{ name: 'AJDD', logoUrl: null }],
+      donationCount: 12,
+      fr: { ...TEXTS_FR, intro: 'Voici le bilan de l’exercice 2025-2026.' },
+      ar: { ...NO_TEXTS },
+      languages: ['fr'],
+    },
+    unassignedCategories: [],
+    missing: ['Texte arabe : introduction', 'Intitulé arabe du groupe « Cours et fournitures »'],
+    nameWarning: true,
+    categories: [
+      { id: 'c6', nameFr: 'Cours et fournitures', active: true },
+      { id: 'c9', nameFr: 'Communication', active: true },
+      { id: 'c11', nameFr: 'Fonctionnement', active: true },
+      { id: 'c7', nameFr: 'Transport', active: true },
+    ],
+    candidateFunders: ['AJDD', 'UDDS'],
     ...partial,
   };
 }

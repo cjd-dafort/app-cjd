@@ -68,6 +68,8 @@ describe('ReportsPage (bilan de l’exercice)', () => {
   afterEach(() => {
     // Bloc « État des cotisations » : testé à part (dues-summary.spec.ts).
     http.match((r) => r.url === '/api/admin/reports/dues').forEach((r) => r.flush(duesSummary()));
+    // Carte « Transparence sur le site » : testée à part (transparency-card.spec.ts).
+    http.match((r) => r.url === '/api/admin/transparency').forEach((r) => r.flush([]));
     http.verify();
     vi.unstubAllGlobals();
   });

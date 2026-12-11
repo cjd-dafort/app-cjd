@@ -232,6 +232,14 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/reports/grant-report').then((m) => m.GrantReport),
       },
       {
+        // Synthèse publique de transparence (SPEC 015, US6) : écrite par un administrateur ; écran sans planche (R-13).
+        path: 'reports/transparency/:year',
+        title: 'Synthèse publique · Backoffice C.J.D.',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () =>
+          import('./pages/reports/transparency-editor').then((m) => m.TransparencyEditor),
+      },
+      {
         path: 'reports/grants/:id/edit',
         title: 'Modifier une subvention · Backoffice C.J.D.',
         canActivate: [roleGuard('TREASURER')],

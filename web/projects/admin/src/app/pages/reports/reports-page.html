@@ -115,6 +115,7 @@
         </section>
         <aside class="flex flex-col gap-4 empty:hidden lg:gap-3.5">
           @if (wide()) {
+            <bo-transparency-card [year]="r.year" />
             <bo-exports-card [year]="r.year" />
           }
         </aside>
@@ -329,6 +330,7 @@
       <bo-dues-summary [year]="r.year" />
 
       @if (!wide()) {
+        <bo-transparency-card [year]="r.year" />
         <bo-exports-card [year]="r.year" />
       }
     } @else if (loading()) {

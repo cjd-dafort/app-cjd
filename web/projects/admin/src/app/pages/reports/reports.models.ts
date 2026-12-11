@@ -209,3 +209,78 @@ export function monthLabel(month: string): string {
   const [y, m] = month.split('-').map(Number);
   return MONTH.format(new Date(Date.UTC(y, m - 1, 1)));
 }
+
+export interface TransparencyStatus {
+  year: number;
+  status: 'DRAFT' | 'PUBLISHED' | 'PUBLISHED_MODIFIED';
+  publishedAt: string | null;
+  languages: ('fr' | 'ar')[];
+  figuresChanged: boolean;
+  onSite: boolean;
+}
+
+export interface TransparencyTexts {
+  intro: string;
+  directShare: string;
+  remaining: string;
+  remainingNone: string;
+}
+
+export interface ExpenseGroup {
+  labelFr: string;
+  labelAr: string;
+  categoryIds: string[];
+}
+
+export interface TransparencyDraft {
+  version: number;
+  expenseGroups: ExpenseGroup[];
+  directCategoryIds: string[];
+  hiddenFunders: string[];
+  texts: { fr: TransparencyTexts; ar: TransparencyTexts };
+}
+
+export interface SnapshotPart {
+  labelFr: string;
+  labelAr: string;
+  amount: number;
+  percent: number;
+}
+
+export interface TransparencySnapshot {
+  fiscalYear: number;
+  label: string;
+  publishedOn: string | null;
+  income: { total: number; parts: SnapshotPart[] };
+  expenses: { total: number; parts: SnapshotPart[] };
+  directShare: number;
+  remaining: number;
+  funders: { name: string; logoUrl: string | null }[];
+  donationCount: number;
+  fr: TransparencyTexts;
+  ar: TransparencyTexts;
+  languages: ('fr' | 'ar')[];
+}
+
+export interface TransparencyEditor {
+  status: TransparencyStatus;
+  draft: TransparencyDraft;
+  computed: TransparencySnapshot;
+  unassignedCategories: string[];
+  missing: string[];
+  nameWarning: boolean;
+  categories: { id: string; nameFr: string; active: boolean }[];
+  candidateFunders: string[];
+}
+
+/** « Bilan publié le 15 septembre 2026 en français et en arabe ». */
+export function publishedLabel(s: TransparencyStatus): string {
+  if (!s.publishedAt) {
+    return 'Synthèse non publiée sur le site.';
+  }
+  const date = longDate(s.publishedAt.slice(0, 10));
+  const languages = s.languages.includes('ar')
+    ? 'en français et en arabe'
+    : 'en français seulement';
+  return `Bilan publié le ${date} ${languages}.`;
+}
