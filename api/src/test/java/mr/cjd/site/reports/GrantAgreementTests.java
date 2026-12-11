@@ -23,6 +23,7 @@ class GrantAgreementTests extends ReportsIntegrationTest {
         var read = expected(treasurer().get(path), HttpStatus.OK);
         assertThat(read.header("Cache-Control")).contains("no-store");
         assertThat(read.header("X-Content-Type-Options")).isEqualTo("nosniff");
+        assertThat(read.header("Content-Security-Policy")).isEqualTo("sandbox");
         assertThat(read.header("Content-Type")).startsWith("application/pdf");
 
         expected(treasurer().putFile(path, "file", "v2.pdf", "application/pdf", pdf()), HttpStatus.OK);

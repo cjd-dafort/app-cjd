@@ -70,10 +70,16 @@ class CashFiguresTests extends ReportsIntegrationTest {
         cancel(admin, incomeOn(admin, cash, day(3), 500, DONATION));
         assertThat(figures.donationCount(currentYear(), LocalDate.now())).isEqualTo(2);
 
-        expected(
-                admin.patch(BASE + "/categories/" + DONATION, body(java.util.Map.of("nameFr", "Dons de particuliers"))),
-                HttpStatus.OK);
-        assertThat(figures.donationCount(currentYear(), LocalDate.now())).isEqualTo(2);
+        try {
+            expected(
+                    admin.patch(
+                            BASE + "/categories/" + DONATION, body(java.util.Map.of("nameFr", "Dons de particuliers"))),
+                    HttpStatus.OK);
+            assertThat(figures.donationCount(currentYear(), LocalDate.now())).isEqualTo(2);
+        } finally {
+            // Catégorie initiale à identifiant fixe : non recréée entre les tests, son nom est remis.
+            jdbc.update("update cash_category set name_fr = 'Don' where id = ?::uuid", DONATION.toString());
+        }
     }
 
     @Test

@@ -113,7 +113,10 @@ class GrantController {
         return GrantDto.of(service.attachAgreement(id, file.getBytes(), actor.id()));
     }
 
-    /** Convention : jamais mise en cache, type non devinable par le navigateur. */
+    /**
+     * Convention : jamais mise en cache, type non devinable par le navigateur, ouverte dans un bac à sable (CSP
+     * `sandbox`) : un PDF piégé n'agit pas sur l'origine du backoffice (revue sécurité).
+     */
     @GetMapping("/{id}/agreement")
     ResponseEntity<InputStreamResource> agreement(@PathVariable UUID id) {
         var grant = service.find(id);
@@ -123,6 +126,7 @@ class GrantController {
                 .contentLength(grant.getAgreementSize())
                 .cacheControl(CacheControl.noStore().cachePrivate())
                 .header("X-Content-Type-Options", "nosniff")
+                .header("Content-Security-Policy", "sandbox")
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.inline()

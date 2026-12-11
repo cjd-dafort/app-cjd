@@ -170,6 +170,8 @@
     "print": "Imprimer ou enregistrer en PDF",
     "publishedOn": "Bilan publié le {{date}}.",
     "privacy": "Les montants individuels des dons ne sont jamais publiés.",
-    "pageTitle": "Bilan financier {{label}}"
+    "pageTitle": "Bilan financier {{label}}",
+    "currency": "MRU",
+    "empty": "Aucune dépense sur cet exercice."
   }
 }

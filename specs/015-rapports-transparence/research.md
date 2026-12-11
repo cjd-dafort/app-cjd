@@ -86,8 +86,10 @@ Entrées : `spec.md` (avec *Clarifications* du 2026-12-11), `docs/specs-input/01
 - Donateurs particuliers nommés : remplacés par « Et N dons de particuliers. Merci. » (clarification du 2026-12-11).
 - « Validé par le trésorier et le président » : texte fixe, sans nom.
 - Sélecteur d'exercice : le libellé « (clôturé) » est calculé (31 août passé), sans acte de clôture (décision n° 28).
+- Section « Transparence » (comparée à Site-Transparence et Site-Transparence-Desktop) : ancre `#transparency` (identifiants en anglais, ADR-0008) au lieu de `#transparence` ; « Bilan publié le … » sans « validé par le trésorier et le président » (rien ne le vérifie dans l'application) ; textes éditables avec `{exercice}` et `{suivant}` remplacés au calcul ; « Bilan complet (PDF) » ouvre la page `/:lang/transparence`, imprimée par le navigateur ; la couleur `#98A2B3` de la 4ᵉ part de la barre devient le jeton `muted` (#667085, contraste 3:1) et `#B0466E` devient le jeton `plum`.
+- Captures 390 et 1440 px des écrans sans planche : à produire sur la pile de développement (non disponible dans la session d'implémentation) et à joindre à la PR.
 
-## R-14 Référence du justificatif dans le rapport bailleur (implémentation)
+## R-16 — Référence du justificatif dans le rapport bailleur (implémentation)
 
 - **Décision** : la caisse ne numérote pas ses justificatifs. Le rapport bailleur (écran, CSV, version imprimable) les désigne par « J- » suivi des 8 derniers caractères hexadécimaux de l'identifiant du justificatif, en majuscules (partie aléatoire de l'UUID v7, donc sans collision pratique sur une subvention). La référence est stable et se retrouve dans la caisse depuis l'opération liée.
 - **Totaux par catégorie** du rapport : dépenses qui comptent (validées, hors contre-passation), de la plus forte à la plus faible, parts en pour cent dont la somme fait 100.

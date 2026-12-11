@@ -126,13 +126,13 @@ import { PublicTransparency } from './transparency.models';
                 {{ t('transparency.income') }}
               </h3>
               <p class="text-lg font-bold text-navy tabular-nums">
-                <bdi dir="ltr">{{ mru(data().income.total) }} MRU</bdi>
+                <bdi dir="ltr">{{ mru(data().income.total) }} {{ t('transparency.currency') }}</bdi>
               </p>
             </div>
             <ui-stacked-bar
               [label]="t('transparency.incomeLabel', { label: data().label })"
               [parts]="data().income.parts"
-              unit="MRU"
+              [unit]="t('transparency.currency')"
             />
           </section>
 
@@ -145,10 +145,17 @@ import { PublicTransparency } from './transparency.models';
                 {{ t('transparency.expenses') }}
               </h3>
               <p class="text-lg font-bold text-navy tabular-nums">
-                <bdi dir="ltr">{{ mru(data().expenses.total) }} MRU</bdi>
+                <bdi dir="ltr"
+                  >{{ mru(data().expenses.total) }} {{ t('transparency.currency') }}</bdi
+                >
               </p>
             </div>
-            <ui-share-bars series="navy" unit="MRU" [lines]="expenseLines()" />
+            <ui-share-bars
+              series="navy"
+              [unit]="t('transparency.currency')"
+              [empty]="t('transparency.empty')"
+              [lines]="expenseLines()"
+            />
           </section>
 
           <p
@@ -157,7 +164,9 @@ import { PublicTransparency } from './transparency.models';
           >
             @if (data().remaining > 0) {
               <strong
-                ><bdi dir="ltr">{{ mru(data().remaining) }} MRU</bdi></strong
+                ><bdi dir="ltr"
+                  >{{ mru(data().remaining) }} {{ t('transparency.currency') }}</bdi
+                ></strong
               >
               {{ data().texts.remaining }}
             } @else {
