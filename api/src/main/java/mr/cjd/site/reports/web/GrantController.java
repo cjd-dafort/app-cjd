@@ -1,12 +1,17 @@
 package mr.cjd.site.reports.web;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.common.ApiError;
+import mr.cjd.site.reports.domain.GrantReportService;
 import mr.cjd.site.reports.domain.GrantService;
 import mr.cjd.site.reports.web.dto.GrantDto;
+import mr.cjd.site.reports.web.dto.GrantReportDto;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
@@ -37,9 +42,35 @@ class GrantController {
     record VersionOnly(Integer version) {}
 
     private final GrantService service;
+    private final GrantReportService reports;
+    private final Clock clock;
 
-    GrantController(GrantService service) {
+    GrantController(GrantService service, GrantReportService reports, Clock clock) {
         this.service = service;
+        this.reports = reports;
+        this.clock = clock;
+    }
+
+    /** Rapport bailleur (US3.1). */
+    @GetMapping("/{id}/report")
+    GrantReportDto report(@PathVariable UUID id) {
+        return GrantReportDto.of(reports.report(id));
+    }
+
+    /** Opérations rattachées en CSV (US3.2), inscrit au journal d'activité. */
+    @GetMapping("/{id}/report/export.csv")
+    ResponseEntity<byte[]> export(@PathVariable UUID id, @AuthenticationPrincipal CurrentUser actor) {
+        var csv = reports.exportCsv(id, actor.id());
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .cacheControl(CacheControl.noStore().cachePrivate())
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename("rapport-subvention-" + LocalDate.now(clock) + ".csv")
+                                .build()
+                                .toString())
+                .body(csv);
     }
 
     @GetMapping

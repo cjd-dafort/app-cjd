@@ -1,4 +1,4 @@
-import { AnnualReport, Grant, YearOption } from './reports.models';
+import { AnnualReport, Grant, GrantReport, YearOption } from './reports.models';
 
 export const YEARS: YearOption[] = [
   { year: 2026, label: '2026-2027', closed: false },
@@ -70,3 +70,52 @@ export function grant(partial: Partial<Grant> = {}): Grant {
 }
 
 export const GRANT = grant();
+
+export function grantReport(partial: Partial<GrantReport> = {}): GrantReport {
+  return {
+    grant: grant({
+      received: 250000,
+      spent: 80000,
+      spentShare: 32,
+      remaining: 170000,
+      toReceive: 250000,
+    }),
+    transactions: [
+      {
+        id: 't1',
+        date: '2025-09-02',
+        type: 'INCOME',
+        label: 'Versement tranche 1',
+        category: 'Don',
+        amount: 250000,
+        status: 'VALIDATED',
+        counted: true,
+        receiptReference: null,
+      },
+      {
+        id: 't2',
+        date: '2025-09-03',
+        type: 'EXPENSE',
+        label: 'Fournitures',
+        category: 'Cours et fournitures',
+        amount: 80000,
+        status: 'VALIDATED',
+        counted: true,
+        receiptReference: 'J-1A2B3C4D',
+      },
+      {
+        id: 't3',
+        date: '2025-09-04',
+        type: 'EXPENSE',
+        label: 'Taxi',
+        category: 'Transport',
+        amount: 20000,
+        status: 'CANCELLED',
+        counted: false,
+        receiptReference: 'J-99887766',
+      },
+    ],
+    byCategory: [{ label: 'Cours et fournitures', amount: 80000, percent: 100 }],
+    ...partial,
+  };
+}

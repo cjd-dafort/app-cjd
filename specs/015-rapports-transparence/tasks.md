@@ -79,10 +79,10 @@ Planches à relire dans l'artifact distant avant chaque écran : `BO-Mobile-Rapp
 **But** : rapport d'une subvention, CSV et impression.
 **Test indépendant** : sur la subvention de US2, 2 opérations et solde 170 000 MRU ; le CSV contient les mêmes lignes (quickstart §3).
 
-- [ ] T035 [P] [US3] Test `TEST/reports/GrantReportTests.java` : US3.1 (en-tête, opérations avec statut et `counted`, annulée listée « Annulée » et non comptée, référence de justificatif, totaux par catégorie), US3.2 (CSV : BOM, `;`, mêmes lignes ; `REPORT_EXPORTED` au journal d'activité)
-- [ ] T036 [US3] `GET /api/admin/grants/{id}/report` et `/report/export.csv` dans `API/reports/web/GrantController.java` ; `API/reports/infra/ReportCsv.java` (via `common.CsvWriter`)
-- [ ] T037 [US3] Page `ADMIN/pages/reports/grant-report.ts` (`/reports/grants/:id`) : cartes chiffrées (`ui-stat-tile`), liste des opérations (cartes au téléphone, tableau sur ordinateur), totaux par catégorie (`ui-share-bars`), « Exporter (CSV, Excel) », « Imprimer » ; tests Vitest 390 et 1440 px
-- [ ] T038 [US3] Page d'impression `ADMIN/pages/reports/print/grant-print.ts` (`/reports/grants/:id/print`, `@media print`, sans coque, liste des justificatifs référencés) ; test Vitest du rendu
+- [X] T035 [P] [US3] Test `TEST/reports/GrantReportTests.java` : US3.1 (en-tête, opérations avec statut et `counted`, annulée listée « Annulée » et non comptée, référence de justificatif, totaux par catégorie), US3.2 (CSV : BOM, `;`, mêmes lignes ; `REPORT_EXPORTED` au journal d'activité)
+- [X] T036 [US3] `GET /api/admin/grants/{id}/report` et `/report/export.csv` dans `API/reports/web/GrantController.java` ; `API/reports/infra/ReportCsv.java` (via `common.CsvWriter`)
+- [X] T037 [US3] Page `ADMIN/pages/reports/grant-report.ts` (`/reports/grants/:id`) : cartes chiffrées (`ui-stat-tile`), liste des opérations (cartes au téléphone, tableau sur ordinateur), totaux par catégorie (`ui-share-bars`), « Exporter (CSV, Excel) », « Imprimer » ; tests Vitest 390 et 1440 px
+- [X] T038 [US3] Page d'impression `ADMIN/pages/reports/print/grant-print.ts` (`/reports/grants/:id/print`, `@media print`, sans coque, liste des justificatifs référencés) ; test Vitest du rendu
 
 ---
 

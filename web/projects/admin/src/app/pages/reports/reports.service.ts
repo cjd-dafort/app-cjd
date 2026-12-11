@@ -7,6 +7,7 @@ import {
   AnnualReport,
   Grant,
   GrantInput,
+  GrantReport,
   GrantStatus,
   YearOption,
 } from './reports.models';
@@ -97,5 +98,13 @@ export class ReportsService {
     return firstValueFrom(
       this.http.put<Allocation>(`${ALLOCATIONS}/${transactionId}`, { grantId, actionId, version }),
     );
+  }
+
+  grantReport(id: string): Promise<GrantReport> {
+    return firstValueFrom(this.http.get<GrantReport>(`${GRANTS}/${id}/report`));
+  }
+
+  grantReportExportUrl(id: string): string {
+    return `${GRANTS}/${id}/report/export.csv`;
   }
 }

@@ -145,3 +145,33 @@ export function grantSummary(g: Grant, format: (n: number) => string, unit = ' M
   const remaining = (g.remaining < 0 ? '−' : '') + format(g.remaining);
   return `Reçu ${format(g.received)} · dépensé ${format(g.spent)} (${g.spentShare} %) · reste ${remaining}${unit}`;
 }
+
+export interface GrantReportLine {
+  id: string;
+  date: string;
+  type: 'INCOME' | 'EXPENSE';
+  label: string;
+  category: string | null;
+  amount: number;
+  status: 'PENDING' | 'VALIDATED' | 'REJECTED' | 'CANCELLED';
+  counted: boolean;
+  receiptReference: string | null;
+}
+
+export interface GrantReport {
+  grant: Grant;
+  transactions: GrantReportLine[];
+  byCategory: AmountLine[];
+}
+
+export const LINE_STATUS: Record<GrantReportLine['status'], string> = {
+  PENDING: 'À valider',
+  VALIDATED: 'Validée',
+  REJECTED: 'Refusée',
+  CANCELLED: 'Annulée',
+};
+
+/** « du 1er septembre 2025 au 31 août 2026 ». */
+export function grantPeriod(g: Pick<Grant, 'startDate' | 'endDate'>): string {
+  return `du ${longDate(g.startDate)} au ${longDate(g.endDate)}`;
+}

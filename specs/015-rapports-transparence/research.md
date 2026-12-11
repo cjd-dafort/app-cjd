@@ -86,3 +86,9 @@ Entrées : `spec.md` (avec *Clarifications* du 2026-12-11), `docs/specs-input/01
 - Donateurs particuliers nommés : remplacés par « Et N dons de particuliers. Merci. » (clarification du 2026-12-11).
 - « Validé par le trésorier et le président » : texte fixe, sans nom.
 - Sélecteur d'exercice : le libellé « (clôturé) » est calculé (31 août passé), sans acte de clôture (décision n° 28).
+
+## R-14 Référence du justificatif dans le rapport bailleur (implémentation)
+
+- **Décision** : la caisse ne numérote pas ses justificatifs. Le rapport bailleur (écran, CSV, version imprimable) les désigne par « J- » suivi des 8 derniers caractères hexadécimaux de l'identifiant du justificatif, en majuscules (partie aléatoire de l'UUID v7, donc sans collision pratique sur une subvention). La référence est stable et se retrouve dans la caisse depuis l'opération liée.
+- **Totaux par catégorie** du rapport : dépenses qui comptent (validées, hors contre-passation), de la plus forte à la plus faible, parts en pour cent dont la somme fait 100.
+- **Alternatives écartées** : numéro séquentiel de justificatif (changement du module caisse hors périmètre) ; nom de fichier (non conservé).

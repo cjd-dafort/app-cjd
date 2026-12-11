@@ -139,4 +139,14 @@ test('subvention : création, rattachement d’une recette, chiffres de la carte
 
   await treasurer.goto('/admin/reports');
   await expect(card).toContainText(/Reçu 250\s000 · dépensé 0 \(0 %\) · reste 250\s000/);
+
+  // US3 : le rapport du bailleur liste l'opération et donne le même reste.
+  await card.getByRole('link', { name: /^Rapport/ }).click();
+  await expect(treasurer.getByRole('heading', { level: 1 })).toContainText(funder);
+  await expect(treasurer.locator('[data-line]')).toHaveCount(1);
+  await verifyAccessibility(treasurer, 'Rapport de subvention');
+  await expectNoHorizontalScroll(treasurer, 'Rapport de subvention');
+  const download = treasurer.waitForEvent('download');
+  await treasurer.locator('#grant-report-export').click();
+  expect((await download).suggestedFilename()).toMatch(/^rapport-subvention-.*\.csv$/);
 });
