@@ -197,6 +197,19 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/reports/reports-page').then((m) => m.ReportsPage),
       },
       {
+        // Subventions (SPEC 015, US2) : ajout et modification ; écrans sans planche (research R-13).
+        path: 'reports/grants/new',
+        title: 'Ajouter une subvention · Backoffice C.J.D.',
+        canActivate: [roleGuard('TREASURER')],
+        loadComponent: () => import('./pages/reports/grant-form').then((m) => m.GrantForm),
+      },
+      {
+        path: 'reports/grants/:id/edit',
+        title: 'Modifier une subvention · Backoffice C.J.D.',
+        canActivate: [roleGuard('TREASURER')],
+        loadComponent: () => import('./pages/reports/grant-form').then((m) => m.GrantForm),
+      },
+      {
         // Registre des membres (SPEC 014, US1 et US5), ouvert depuis l'écran Cotisations.
         path: 'members',
         canActivate: [roleGuard('TREASURER')],

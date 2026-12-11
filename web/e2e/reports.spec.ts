@@ -1,5 +1,13 @@
 import { Browser, Page, expect, test } from '@playwright/test';
-import { expectNoHorizontalScroll, signIn, verifyAccessibility } from './support';
+import { randomUUID } from 'node:crypto';
+import {
+  cleanAccounts,
+  expectNoHorizontalScroll,
+  resetCash,
+  resetGrants,
+  signIn,
+  verifyAccessibility,
+} from './support';
 
 /**
  * SPEC 015, US1 — Bilan de l'exercice, en format mobile ET desktop : le trésorier ouvre Rapports, lit les quatre chiffres,
@@ -8,6 +16,34 @@ import { expectNoHorizontalScroll, signIn, verifyAccessibility } from './support
  */
 const today = new Date();
 const YEAR = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1;
+
+test.afterAll(() => {
+  resetGrants();
+  resetCash();
+  cleanAccounts();
+});
+
+/** Appel JSON de l'API depuis la page (session et jeton CSRF du navigateur). */
+async function api(
+  page: Page,
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<{ status: number; json: any }> {
+  return page.evaluate(
+    async ({ method, path, body }) => {
+      const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+      const response = await fetch(path, {
+        method,
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const text = await response.text();
+      return { status: response.status, json: text ? JSON.parse(text) : null };
+    },
+    { method, path, body },
+  );
+}
 
 async function newSession(browser: Browser, role: 'ADMIN' | 'EDITOR' | 'TREASURER'): Promise<Page> {
   const use = test.info().project.use;
@@ -60,4 +96,47 @@ test('un éditeur ne voit pas l’entrée Rapports', async ({ browser }) => {
   await editor.goto('/admin/more');
   await expect(editor.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(editor.getByRole('link', { name: 'Rapports' })).toHaveCount(0);
+});
+
+test('subvention : création, rattachement d’une recette, chiffres de la carte (quickstart §2)', async ({
+  browser,
+}) => {
+  const treasurer = await newSession(browser, 'TREASURER');
+  const funder = `E2E Bailleur ${randomUUID().slice(0, 8)}`;
+  await treasurer.goto('/admin/reports/grants/new');
+  await treasurer.getByLabel('Bailleur').fill(funder);
+  await treasurer.getByLabel('Intitulé').fill('Cours du bac');
+  await treasurer.getByLabel('Montant accordé (MRU)').fill('500000');
+  await treasurer.getByLabel('Début').fill(`${YEAR}-09-01`);
+  await treasurer.getByLabel('Fin').fill(`${YEAR + 1}-08-31`);
+  await verifyAccessibility(treasurer, 'Formulaire de subvention');
+  await expectNoHorizontalScroll(treasurer, 'Formulaire de subvention');
+  await treasurer.getByRole('button', { name: 'Enregistrer' }).locator('visible=true').click();
+  await expect(treasurer).toHaveURL(/\/admin\/reports$/);
+  const card = treasurer.locator('[data-grant]').filter({ hasText: funder });
+  await expect(card).toContainText('Reçu 0');
+
+  // Recette saisie par l'API (la caisse a ses propres parcours), puis rattachée depuis son détail.
+  const account = await api(treasurer, 'POST', '/api/admin/cashbook/accounts', {
+    name: `E2E Banque ${randomUUID().slice(0, 6)}`,
+    type: 'BANK',
+    openingBalance: 0,
+  });
+  expect(account.status).toBe(201);
+  const income = await api(treasurer, 'POST', '/api/admin/cashbook/transactions', {
+    type: 'INCOME',
+    date: new Date().toISOString().slice(0, 10),
+    amount: 250000,
+    accountId: account.json.id,
+    categoryId: '00000000-0000-7013-8000-000000000001',
+    label: `Versement ${funder}`,
+  });
+  expect(income.status).toBe(201);
+  await treasurer.goto(`/admin/cash/${income.json.id}`);
+  const grantSelect = treasurer.getByLabel('Subvention', { exact: true });
+  await grantSelect.selectOption({ label: `${funder} · Cours du bac` });
+  await expect(treasurer.getByText('Rattachement enregistré.')).toBeVisible();
+
+  await treasurer.goto('/admin/reports');
+  await expect(card).toContainText(/Reçu 250\s000 · dépensé 0 \(0 %\) · reste 250\s000/);
 });

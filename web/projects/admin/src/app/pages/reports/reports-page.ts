@@ -1,9 +1,12 @@
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
-import { UiMonthBars, UiShareBars, UiStatTile, formatMru } from 'ui';
+import { RouterLink } from '@angular/router';
+import { UiMonthBars, UiProgressBar, UiShareBars, UiStatTile, formatMru } from 'ui';
 import { cashError } from '../cash/cash.service';
 import {
   AnnualReport,
+  Grant,
   YearOption,
+  grantSummary,
   firstDay,
   longDate,
   shortDate,
@@ -18,7 +21,7 @@ import { ReportsService } from './reports.service';
  */
 @Component({
   selector: 'bo-reports-page',
-  imports: [UiMonthBars, UiShareBars, UiStatTile],
+  imports: [RouterLink, UiMonthBars, UiProgressBar, UiShareBars, UiStatTile],
   templateUrl: './reports-page.html',
 })
 export class ReportsPage {
@@ -29,11 +32,14 @@ export class ReportsPage {
   readonly report = signal<AnnualReport | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
+  readonly grants = signal<Grant[] | null>(null);
   /** Ordinateur (≥ 1024 px) : graphique large et tableau des soldes. */
   readonly wide = signal(false);
 
   protected readonly formatMru = formatMru;
   protected readonly yearOptionLabel = yearOptionLabel;
+  protected readonly grantSummary = (g: Grant) =>
+    grantSummary(g, formatMru, this.wide() ? ' MRU' : '');
 
   protected readonly availableDate = computed(() => {
     const r = this.report();
@@ -77,6 +83,7 @@ export class ReportsPage {
       inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
     }
     void this.loadYears();
+    void this.loadGrants();
     effect(() => {
       const year = this.year();
       if (year !== null) {
@@ -100,6 +107,14 @@ export class ReportsPage {
     } catch (e) {
       this.error.set(cashError(e));
       this.loading.set(false);
+    }
+  }
+
+  private async loadGrants(): Promise<void> {
+    try {
+      this.grants.set(await this.service.grants());
+    } catch (e) {
+      this.error.set(cashError(e));
     }
   }
 

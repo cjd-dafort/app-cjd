@@ -41,7 +41,27 @@ describe('TransactionDetail (détail et validation)', () => {
   const root = () => fixture.nativeElement as HTMLElement;
   const q = <T extends HTMLElement>(selector: string) => root().querySelector<T>(selector)!;
 
+  /** Champ « Subvention / Action » (SPEC 015) : ses deux lectures reçoivent une réponse vide. */
+  function answerAllocations(): void {
+    http
+      .match((r) => r.url.startsWith('/api/admin/allocations'))
+      .forEach((r) =>
+        r.flush(
+          r.request.url.endsWith('/options')
+            ? { grants: [], actions: [], partners: [] }
+            : {
+                transactionId: r.request.url.split('/').pop(),
+                grantId: null,
+                actionId: null,
+                version: null,
+                history: [],
+              },
+        ),
+      );
+  }
+
   afterEach(() => {
+    answerAllocations();
     http.verify();
     vi.unstubAllGlobals();
   });

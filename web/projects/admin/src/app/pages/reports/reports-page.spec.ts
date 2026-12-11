@@ -6,27 +6,36 @@ import { SessionService } from '../../auth/session.service';
 import { verifyAccessibility } from '../../testing/axe';
 import { wait } from '../cash/cash.testing';
 import { ReportsPage } from './reports-page';
-import { AnnualReport } from './reports.models';
-import { YEARS, annualReport } from './reports.testing';
+import { AnnualReport, Grant } from './reports.models';
+import { GRANT, YEARS, annualReport, grant } from './reports.testing';
 
 describe('ReportsPage (bilan de l’exercice)', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<ReportsPage>;
 
   function screen(wide: boolean) {
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      value: () => ({
-        matches: wide,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      }),
-    });
+    vi.stubGlobal('matchMedia', () => ({
+      matches: wide,
+      media: '(min-width: 64rem)',
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
   }
 
   async function open(
     wide: boolean,
     data: AnnualReport = annualReport({ year: 2026, label: '2026-2027', closed: false }),
+    grants: Grant[] = [
+      GRANT,
+      grant({
+        id: 'g2',
+        funder: 'UDDS',
+        spent: 120000,
+        spentShare: 120,
+        remaining: -20000,
+        overrun: 20000,
+      }),
+    ],
   ) {
     screen(wide);
     await TestBed.configureTestingModule({
@@ -44,6 +53,7 @@ describe('ReportsPage (bilan de l’exercice)', () => {
     fixture = TestBed.createComponent(ReportsPage);
     fixture.detectChanges();
     http.expectOne('/api/admin/reports/years').flush(YEARS);
+    http.expectOne((r) => r.url === '/api/admin/grants').flush(grants);
     await wait(fixture);
     http
       .expectOne((r) => r.url === '/api/admin/reports/annual' && r.params.get('year') === '2026')
@@ -55,7 +65,32 @@ describe('ReportsPage (bilan de l’exercice)', () => {
   const text = (selector: string) =>
     root().querySelector(selector)!.textContent!.replace(/\s+/g, ' ').trim();
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    vi.unstubAllGlobals();
+  });
+
+  it('carte « Subventions » : barre, ligne chiffrée, dépassement, liens', async () => {
+    await open(true);
+    const card = root().querySelector('[data-grant="g1"]')!;
+    expect(card.textContent!.replace(/\s+/g, ' ')).toContain(
+      'Reçu 150 000 · dépensé 138 200 (92 %) · reste 11 800 MRU',
+    );
+    expect(card.querySelector('[role="img"]')!.getAttribute('aria-label')).toBe(
+      '92 % du montant reçu dépensé',
+    );
+    expect(root().querySelector('[data-grant="g2"]')!.textContent!.replace(/\s+/g, ' ')).toContain(
+      'Dépassement de 20 000 MRU',
+    );
+    expect(root().querySelector('#reports-grant-new')!.getAttribute('href')).toBe(
+      '/reports/grants/new',
+    );
+  });
+
+  it('sans subvention en cours, le dit', async () => {
+    await open(false, undefined, []);
+    expect(root().textContent).toContain('Aucune subvention en cours.');
+  });
 
   it('téléphone (390 px) : quatre chiffres, mention provisoire, soldes en cartes', async () => {
     await open(false);

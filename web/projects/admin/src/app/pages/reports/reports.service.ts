@@ -1,9 +1,19 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AnnualReport, YearOption } from './reports.models';
+import {
+  Allocation,
+  AllocationOptions,
+  AnnualReport,
+  Grant,
+  GrantInput,
+  GrantStatus,
+  YearOption,
+} from './reports.models';
 
 const REPORTS = '/api/admin/reports';
+const GRANTS = '/api/admin/grants';
+const ALLOCATIONS = '/api/admin/allocations';
 
 /** Appels des rapports financiers (ADMIN et TREASURER ; synthèse publique écrite par ADMIN côté API). */
 @Injectable({ providedIn: 'root' })
@@ -19,6 +29,73 @@ export class ReportsService {
       this.http.get<AnnualReport>(`${REPORTS}/annual`, {
         params: new HttpParams().set('year', year),
       }),
+    );
+  }
+
+  grants(status: GrantStatus | 'ALL' = 'ONGOING'): Promise<Grant[]> {
+    return firstValueFrom(
+      this.http.get<Grant[]>(GRANTS, { params: new HttpParams().set('status', status) }),
+    );
+  }
+
+  grant(id: string): Promise<Grant> {
+    return firstValueFrom(this.http.get<Grant>(`${GRANTS}/${id}`));
+  }
+
+  createGrant(input: GrantInput): Promise<Grant> {
+    return firstValueFrom(this.http.post<Grant>(GRANTS, input));
+  }
+
+  updateGrant(id: string, input: GrantInput): Promise<Grant> {
+    return firstValueFrom(this.http.put<Grant>(`${GRANTS}/${id}`, input));
+  }
+
+  closeGrant(grant: Grant): Promise<Grant> {
+    return firstValueFrom(
+      this.http.post<Grant>(`${GRANTS}/${grant.id}/close`, { version: grant.version }),
+    );
+  }
+
+  reopenGrant(grant: Grant): Promise<Grant> {
+    return firstValueFrom(
+      this.http.post<Grant>(`${GRANTS}/${grant.id}/reopen`, { version: grant.version }),
+    );
+  }
+
+  deleteGrant(grant: Grant): Promise<void> {
+    return firstValueFrom(
+      this.http.delete<void>(`${GRANTS}/${grant.id}`, {
+        params: new HttpParams().set('version', grant.version),
+      }),
+    );
+  }
+
+  attachAgreement(id: string, file: File): Promise<Grant> {
+    const body = new FormData();
+    body.append('file', file);
+    return firstValueFrom(this.http.put<Grant>(`${GRANTS}/${id}/agreement`, body));
+  }
+
+  agreementUrl(id: string): string {
+    return `${GRANTS}/${id}/agreement`;
+  }
+
+  allocationOptions(): Promise<AllocationOptions> {
+    return firstValueFrom(this.http.get<AllocationOptions>(`${ALLOCATIONS}/options`));
+  }
+
+  allocation(transactionId: string): Promise<Allocation> {
+    return firstValueFrom(this.http.get<Allocation>(`${ALLOCATIONS}/${transactionId}`));
+  }
+
+  allocate(
+    transactionId: string,
+    grantId: string | null,
+    actionId: string | null,
+    version: number | null,
+  ): Promise<Allocation> {
+    return firstValueFrom(
+      this.http.put<Allocation>(`${ALLOCATIONS}/${transactionId}`, { grantId, actionId, version }),
     );
   }
 }

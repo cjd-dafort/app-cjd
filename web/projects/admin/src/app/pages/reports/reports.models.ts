@@ -83,3 +83,65 @@ export function yearOptionLabel(option: YearOption): string {
 export function firstDay(year: number): string {
   return `${year}-09-01`;
 }
+
+export type GrantStatus = 'ONGOING' | 'CLOSED';
+
+export interface GrantInput {
+  funder: string;
+  title: string;
+  grantedAmount: number;
+  startDate: string;
+  endDate: string;
+  agreementReference: string | null;
+  actionId: string | null;
+  partnerId: string | null;
+  version?: number;
+}
+
+export interface Grant extends GrantInput {
+  id: string;
+  status: GrantStatus;
+  hasAgreement: boolean;
+  received: number;
+  spent: number;
+  spentShare: number;
+  remaining: number;
+  toReceive: number;
+  overrun: number;
+  allocationCount: number;
+  version: number;
+}
+
+export interface Option {
+  id: string;
+  label: string;
+}
+
+export interface AllocationOptions {
+  grants: Option[];
+  actions: Option[];
+  partners: Option[];
+}
+
+export interface AllocationChange {
+  changedAt: string;
+  changedBy: string;
+  grantBefore: string | null;
+  grantAfter: string | null;
+  actionBefore: string | null;
+  actionAfter: string | null;
+}
+
+export interface Allocation {
+  transactionId: string;
+  grantId: string | null;
+  actionId: string | null;
+  version: number | null;
+  history: AllocationChange[];
+}
+
+/** « Reçu 150 000 · dépensé 138 200 (92 %) · reste 11 800 MRU ». */
+export function grantSummary(g: Grant, format: (n: number) => string, unit = ' MRU'): string {
+  const remaining = (g.remaining < 0 ? '−' : '') + format(g.remaining);
+  return `Reçu ${format(g.received)} · dépensé ${format(g.spent)} (${g.spentShare} %) · reste ${remaining}${unit}`;
+}

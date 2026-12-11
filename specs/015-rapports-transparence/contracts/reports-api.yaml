@@ -114,7 +114,7 @@ paths:
 
   /admin/allocations/options:
     get:
-      summary: Choix proposés au rattachement (subventions en cours, actions)
+      summary: Choix proposés au rattachement (subventions en cours, actions) et partenaires visibles (logo d'une subvention)
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AllocationOptions' } } } }
   /admin/allocations/{transactionId}:
@@ -274,6 +274,7 @@ components:
       properties:
         grants: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, label: { type: string } } } }
         actions: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, label: { type: string } } } }
+        partners: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, label: { type: string } } }, description: 'Partenaires visibles (SPEC 007) : le trésorier n''a pas accès à /api/admin/partners' }
     AllocationInput:
       type: object
       properties:

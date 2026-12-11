@@ -1,4 +1,4 @@
-import { AnnualReport, YearOption } from './reports.models';
+import { AnnualReport, Grant, YearOption } from './reports.models';
 
 export const YEARS: YearOption[] = [
   { year: 2026, label: '2026-2027', closed: false },
@@ -43,3 +43,30 @@ export function annualReport(partial: Partial<AnnualReport> = {}): AnnualReport 
     ...partial,
   };
 }
+
+export function grant(partial: Partial<Grant> = {}): Grant {
+  return {
+    id: 'g1',
+    funder: 'AJDD',
+    title: 'Cours du bac 2025-2026',
+    grantedAmount: 200000,
+    startDate: '2025-09-01',
+    endDate: '2026-08-31',
+    agreementReference: 'CONV-01',
+    actionId: null,
+    partnerId: null,
+    status: 'ONGOING',
+    hasAgreement: false,
+    received: 150000,
+    spent: 138200,
+    spentShare: 92,
+    remaining: 11800,
+    toReceive: 50000,
+    overrun: 0,
+    allocationCount: 3,
+    version: 2,
+    ...partial,
+  };
+}
+
+export const GRANT = grant();

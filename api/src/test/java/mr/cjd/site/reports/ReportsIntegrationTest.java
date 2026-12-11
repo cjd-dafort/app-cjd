@@ -60,7 +60,11 @@ public abstract class ReportsIntegrationTest extends CashBookIntegrationTest {
     }
 
     protected void validate(TestHttpClient admin, UUID id) {
-        expected(admin.post(BASE + "/transactions/" + id + "/validate", versioned(id, "{}")), HttpStatus.OK);
+        expected(
+                admin.post(
+                        BASE + "/transactions/" + id + "/validate",
+                        versioned(id, "{\"confirmedWarnings\":[\"NEGATIVE_BALANCE\",\"DUPLICATE\"]}")),
+                HttpStatus.OK);
     }
 
     /** Annule l'opération ; renvoie l'identifiant de la contre-passation. */
@@ -69,6 +73,33 @@ public abstract class ReportsIntegrationTest extends CashBookIntegrationTest {
                 admin.post(BASE + "/transactions/" + id + "/cancel", versioned(id, body(Map.of("reason", "Erreur")))),
                 HttpStatus.OK));
         return UUID.fromString(cancelled.get("reversedById").asString());
+    }
+
+    protected static final String GRANTS = "/api/admin/grants";
+    protected static final String ALLOCATIONS = "/api/admin/allocations";
+
+    /** Subvention en cours, créée par l'API. */
+    protected JsonNode grant(TestHttpClient browser, String funder, long amount) {
+        var fields = new java.util.LinkedHashMap<String, Object>();
+        fields.put("funder", funder);
+        fields.put("title", "Cours du bac " + currentYear().label());
+        fields.put("grantedAmount", amount);
+        fields.put("startDate", currentYear().firstDay().toString());
+        fields.put("endDate", currentYear().lastDay().toString());
+        fields.put("agreementReference", "CONV-2026-01");
+        return json(expected(browser.post(GRANTS, body(fields)), HttpStatus.CREATED));
+    }
+
+    /** Rattache l'opération à la subvention et/ou à l'action ; renvoie la réponse brute. */
+    protected TestHttpClient.Reply allocate(TestHttpClient browser, UUID transaction, Object grantId, Object actionId) {
+        var current = json(expected(browser.get(ALLOCATIONS + "/" + transaction), HttpStatus.OK));
+        var fields = new java.util.LinkedHashMap<String, Object>();
+        fields.put("grantId", grantId);
+        fields.put("actionId", actionId);
+        fields.put(
+                "version",
+                current.get("version").isNull() ? null : current.get("version").asInt());
+        return browser.put(ALLOCATIONS + "/" + transaction, JSON.writeValueAsString(fields));
     }
 
     protected JsonNode getJson(TestHttpClient browser, String path) {

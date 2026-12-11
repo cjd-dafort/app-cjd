@@ -129,6 +129,63 @@
             empty="Aucune dépense sur cet exercice."
           />
         </section>
+        <section
+          aria-labelledby="reports-grants-title"
+          class="flex min-w-0 flex-col rounded-card border border-line bg-white px-4 pt-4 pb-1.5 lg:pt-[18px]"
+        >
+          <div class="flex items-center justify-between gap-2 pb-2">
+            <h2 id="reports-grants-title" class="text-base font-semibold">Subventions</h2>
+            <a
+              id="reports-grant-new"
+              routerLink="/reports/grants/new"
+              class="flex min-h-11 items-center gap-1.5 rounded-field border-[1.5px] border-line bg-white px-3 text-[14px] font-medium text-navy"
+              ><span aria-hidden="true">+</span> Ajouter</a
+            >
+          </div>
+          @for (g of grants(); track g.id) {
+            <div
+              class="flex flex-col gap-1.5 border-t border-line-soft py-3"
+              [attr.data-grant]="g.id"
+            >
+              <div class="flex justify-between gap-2">
+                <span class="flex min-w-0 flex-col">
+                  <span class="text-[15px] font-semibold lg:text-[14.5px]">{{ g.funder }}</span>
+                  <span class="text-[13px] text-gray">{{ g.title }}</span>
+                </span>
+                <span class="flex shrink-0 items-start gap-3">
+                  <a
+                    [routerLink]="['/reports/grants', g.id]"
+                    class="flex min-h-11 items-center text-[14px] font-medium text-blue lg:text-[13.5px]"
+                    >Rapport<span class="sr-only"> {{ g.funder }}</span></a
+                  >
+                  <a
+                    [routerLink]="['/reports/grants', g.id, 'edit']"
+                    class="flex min-h-11 items-center text-[14px] font-medium text-blue lg:text-[13.5px]"
+                    >Modifier<span class="sr-only"> {{ g.funder }}</span></a
+                  >
+                </span>
+              </div>
+              <ui-progress-bar
+                [value]="g.spentShare"
+                [label]="g.spentShare + ' % du montant reçu dépensé'"
+              />
+              <span class="text-[13px] text-neutral tabular-nums">{{ grantSummary(g) }}</span>
+              @if (g.overrun > 0) {
+                <span class="text-[13px] font-medium text-error"
+                  >Dépassement de {{ formatMru(g.overrun) }} MRU</span
+                >
+              }
+            </div>
+          } @empty {
+            <p class="border-t border-line-soft py-3 text-[14px] text-gray">
+              @if (grants() === null) {
+                Chargement…
+              } @else {
+                Aucune subvention en cours.
+              }
+            </p>
+          }
+        </section>
       </div>
 
       <section
