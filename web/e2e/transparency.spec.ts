@@ -96,13 +96,16 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
     label: secret,
   });
   expect(income.status).toBe(201);
-  // Point de départ connu : la synthèse de l'exercice repart de zéro (restaurée en fin de parcours).
+  // Point de départ connu : aucune synthèse publiée, tous exercices confondus (restaurées en fin de parcours).
   await api(admin, 'GET', `/api/admin/transparency/${YEAR}`);
-  const state = await api(admin, 'GET', `/api/admin/transparency/${YEAR}`);
-  if (state.json.status.publishedAt) {
-    await api(admin, 'POST', `/api/admin/transparency/${YEAR}/unpublish`, {
-      version: state.json.draft.version,
-    });
+  for (const status of (await api(admin, 'GET', '/api/admin/transparency')).json) {
+    if (status.publishedAt) {
+      const editor = await api(admin, 'GET', `/api/admin/transparency/${status.year}`);
+      const done = await api(admin, 'POST', `/api/admin/transparency/${status.year}/unpublish`, {
+        version: editor.json.draft.version,
+      });
+      expect(done.status).toBe(200);
+    }
   }
 
   // Préparation.
@@ -135,7 +138,9 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   expect(fr.html).toContain('href="#transparency"');
   expect((await serverHtml(request, '/ar')).html).not.toContain('id="transparency"');
   expect((await serverHtml(request, '/ar/transparence')).status).toBe(404);
-  expect((await request.get(`${SITE_URL}/sitemap.xml`)).ok()).toBe(true);
+  const sitemap = async () => (await request.get(`${SITE_URL}/api/public/sitemap.xml`)).text();
+  expect(await sitemap()).toContain('/fr/transparence');
+  expect(await sitemap()).not.toContain('/ar/transparence');
 
   const site = await admin.context().newPage();
   await site.goto(`${SITE_URL}/fr#transparency`);
@@ -159,6 +164,7 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
     await admin.getByRole('tab', { name: 'Réglages' }).click();
   }
   const groups = admin.locator('[id^="transparency-group-ar-"]');
+  await expect(groups.first()).toBeVisible();
   for (let i = 0; i < (await groups.count()); i++) {
     await groups.nth(i).fill('مجموعة');
   }
@@ -173,6 +179,7 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   await expectNoHorizontalScroll(site, 'Section Transparence (AR)');
   const page = await serverHtml(request, '/ar/transparence');
   expect(page.status).toBe(200);
+  expect(await sitemap()).toContain('/ar/transparence');
 
   // Confidentialité du HTML serveur (SC-003) : ni libellé d'opération ni montant individuel.
   for (const path of ['/fr', '/ar', '/fr/transparence', '/ar/transparence']) {
@@ -196,4 +203,5 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   expect(fr.html).not.toContain('id="transparency"');
   expect(fr.html).not.toContain('href="#transparency"');
   expect((await serverHtml(request, '/fr/transparence')).status).toBe(404);
+  expect(await sitemap()).not.toContain('/transparence');
 });

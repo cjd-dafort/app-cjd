@@ -39,16 +39,19 @@ import { PublicTransparency } from './transparency.models';
             <p class="text-[17px] leading-relaxed text-gray lg:text-lg">{{ data().texts.intro }}</p>
           </div>
 
-          <p
-            id="transparency-direct"
-            class="order-2 flex flex-col gap-1 rounded-[22px] bg-navy p-6 text-white lg:order-none lg:p-8"
-          >
-            <strong
-              class="text-[56px] leading-none font-extrabold text-gold tabular-nums lg:text-[72px] ltr:font-heading"
-              ><bdi dir="ltr">{{ data().directShare }} %</bdi></strong
+          <!-- Sans dépense, un pourcentage « 0 % aux élèves » serait trompeur : l'encart est omis. -->
+          @if (data().expenses.total > 0) {
+            <p
+              id="transparency-direct"
+              class="order-2 flex flex-col gap-1 rounded-[22px] bg-navy p-6 text-white lg:order-none lg:p-8"
             >
-            <span class="text-[17px] leading-relaxed">{{ data().texts.directShare }}</span>
-          </p>
+              <strong
+                class="text-[56px] leading-none font-extrabold text-gold tabular-nums lg:text-[72px] ltr:font-heading"
+                ><bdi dir="ltr">{{ data().directShare }} %</bdi></strong
+              >
+              <span class="text-[17px] leading-relaxed">{{ data().texts.directShare }}</span>
+            </p>
+          }
 
           <div class="order-6 flex flex-col gap-3 lg:order-none" id="transparency-funders">
             <h3 class="text-lg font-bold text-ink ltr:font-heading">

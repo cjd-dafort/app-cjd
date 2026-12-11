@@ -133,7 +133,12 @@ function bar(x: number, base: number, height: number, width: number, r: number):
     >
       {{ tableShown() ? 'Masquer les montants par mois' : 'Voir les montants par mois' }}
     </button>
-    <table [class.sr-only]="!tableShown()" class="w-full border-collapse text-[14px]">
+    <!-- Masqué : « sr-only » seul (« w-full » l'emporterait sur sa largeur de 1 px et ferait déborder la page). -->
+    <table
+      [class.sr-only]="!tableShown()"
+      [class.w-full]="tableShown()"
+      class="border-collapse text-[14px]"
+    >
       <caption class="sr-only">
         {{
           title()

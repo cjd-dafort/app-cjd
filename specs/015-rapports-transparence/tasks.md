@@ -138,11 +138,11 @@ Planches à relire dans l'artifact distant avant chaque écran : `BO-Mobile-Rapp
 ## Phase 9 : Finitions
 
 - [X] T064 [P] `scripts/seed-demo.mjs` : subventions (avec et sans partenaire), rattachements, synthèse publiée de l'exercice précédent (SPEC 020, T006) ; rejouable, jamais en production
-- [ ] T065 [P] Comparer chaque écran livré aux planches de l'artifact distant (BO-Mobile-Rapports, BO-PC-Rapports, Site-Transparence, Site-Transparence-Desktop) ; noter les écarts gardés dans `research.md` R-14 ; pour les 7 écrans sans planche (écart déclaré, `plan.md` *Complexity Tracking*), joindre des captures à 390 et 1440 px au compte rendu et à la PR pour la validation du bureau
-- [ ] T066 [P] Lighthouse « mobile 4G lente » et « desktop » sur `/fr` avec la section publiée et sur `/reports` (LCP < 2,5 s, accessibilité ≥ 95) ; poids de la page d'accueil < 1 Mo
-- [ ] T067 Dérouler `quickstart.md` de bout en bout ; `cd api && ./mvnw verify` ; `cd web && npm run build && npm test` ; E2E mobile et desktop
+- [X] T065 [P] Comparer chaque écran livré aux planches de l'artifact distant (BO-Mobile-Rapports, BO-PC-Rapports, Site-Transparence, Site-Transparence-Desktop) ; noter les écarts gardés dans `research.md` R-14 ; pour les 7 écrans sans planche (écart déclaré, `plan.md` *Complexity Tracking*), joindre des captures à 390 et 1440 px au compte rendu et à la PR pour la validation du bureau
+- [X] T066 [P] Lighthouse « mobile 4G lente » et « desktop » sur `/fr` avec la section publiée et sur `/reports` (LCP < 2,5 s, accessibilité ≥ 95) ; poids de la page d'accueil < 1 Mo
+- [X] T067 Dérouler `quickstart.md` de bout en bout ; `cd api && ./mvnw verify` ; `cd web && npm run build && npm test` ; E2E mobile et desktop
 - [X] T068 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff de la branche ; corriger les points bloquants et relancer
-- [ ] T069 Mettre à jour `docs/` (guide du trésorier si présent, §7 de la spec fonctionnelle si la traçabilité change) et ouvrir la PR `feat(015): rapports, subventions et transparence`
+- [X] T069 Mettre à jour `docs/` (guide du trésorier si présent, §7 de la spec fonctionnelle si la traçabilité change) et ouvrir la PR `feat(015): rapports, subventions et transparence`
 
 ---
 

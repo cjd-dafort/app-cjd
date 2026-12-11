@@ -87,7 +87,8 @@ Entrées : `spec.md` (avec *Clarifications* du 2026-12-11), `docs/specs-input/01
 - « Validé par le trésorier et le président » : texte fixe, sans nom.
 - Sélecteur d'exercice : le libellé « (clôturé) » est calculé (31 août passé), sans acte de clôture (décision n° 28).
 - Section « Transparence » (comparée à Site-Transparence et Site-Transparence-Desktop) : ancre `#transparency` (identifiants en anglais, ADR-0008) au lieu de `#transparence` ; « Bilan publié le … » sans « validé par le trésorier et le président » (rien ne le vérifie dans l'application) ; textes éditables avec `{exercice}` et `{suivant}` remplacés au calcul ; « Bilan complet (PDF) » ouvre la page `/:lang/transparence`, imprimée par le navigateur ; la couleur `#98A2B3` de la 4ᵉ part de la barre devient le jeton `muted` (#667085, contraste 3:1) et `#B0466E` devient le jeton `plum`.
-- Captures 390 et 1440 px des écrans sans planche : à produire sur la pile de développement (non disponible dans la session d'implémentation) et à joindre à la PR.
+- Captures 390 et 1440 px (écrans sans planche et écrans à comparer aux planches) : `captures/*.webp`, produites par `web/e2e/captures-015.spec.ts` après `node scripts/seed-demo.mjs`. Sur le serveur de développement du site, `/media` n'est pas servi : logos du site et des bailleurs absents des captures (repli sur le texte de remplacement).
+- Sans dépense sur l'exercice, l'encart « N % des dépenses directement aux élèves » est omis (un « 0 % » serait trompeur).
 
 ## R-16 — Référence du justificatif dans le rapport bailleur (implémentation)
 

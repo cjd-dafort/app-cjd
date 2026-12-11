@@ -63,7 +63,7 @@ test('le trésorier lit le bilan et change d’exercice', async ({ browser }) =>
   const treasurer = await newSession(browser, 'TREASURER');
   await treasurer.goto('/admin/reports');
   await expect(treasurer.getByRole('heading', { level: 1 })).toContainText('Rapports');
-  const year = treasurer.getByLabel('Exercice');
+  const year = treasurer.getByLabel('Exercice', { exact: true });
   await expect(year).toContainText(`Exercice ${YEAR}-${YEAR + 1} (en cours)`);
   for (const label of ['Recettes', 'Dépenses']) {
     await expect(
@@ -135,11 +135,11 @@ test('subvention : création, rattachement d’une recette, chiffres de la carte
   const treasurer = await newSession(browser, 'TREASURER');
   const funder = `E2E Bailleur ${randomUUID().slice(0, 8)}`;
   await treasurer.goto('/admin/reports/grants/new');
-  await treasurer.getByLabel('Bailleur').fill(funder);
-  await treasurer.getByLabel('Intitulé').fill('Cours du bac');
+  await treasurer.getByLabel('Bailleur', { exact: true }).fill(funder);
+  await treasurer.getByLabel('Intitulé', { exact: true }).fill('Cours du bac');
   await treasurer.getByLabel('Montant accordé (MRU)').fill('500000');
-  await treasurer.getByLabel('Début').fill(`${YEAR}-09-01`);
-  await treasurer.getByLabel('Fin').fill(`${YEAR + 1}-08-31`);
+  await treasurer.getByLabel('Début', { exact: true }).fill(`${YEAR}-09-01`);
+  await treasurer.getByLabel('Fin', { exact: true }).fill(`${YEAR + 1}-08-31`);
   await verifyAccessibility(treasurer, 'Formulaire de subvention');
   await expectNoHorizontalScroll(treasurer, 'Formulaire de subvention');
   await treasurer.getByRole('button', { name: 'Enregistrer' }).locator('visible=true').click();

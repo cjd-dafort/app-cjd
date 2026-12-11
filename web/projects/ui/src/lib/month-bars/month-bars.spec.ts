@@ -69,6 +69,8 @@ describe('UiMonthBars', () => {
     expect(rows.length).toBe(12);
     expect(rows[5].textContent!.replace(/\s/g, ' ')).toContain('155 000');
     expect(root.querySelector('table')!.className).toContain('sr-only');
+    // Masqué, le tableau ne prend pas toute la largeur : sinon la page déborde (widths.spec.ts).
+    expect(root.querySelector('table')!.className).not.toContain('w-full');
     root.querySelector<HTMLButtonElement>('button')!.click();
     fixture.detectChanges();
     expect(root.querySelector('table')!.className).not.toContain('sr-only');

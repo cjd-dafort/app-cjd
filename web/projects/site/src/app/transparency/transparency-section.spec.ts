@@ -43,6 +43,13 @@ describe('TransparencySection', () => {
     expect(text(page)).toContain('Et 1 don de particulier. Merci.');
   });
 
+  it('sans dépense : pas d’encart « 0 % aux élèves »', async () => {
+    const data = publicTransparency({ expenses: { total: 0, parts: [] }, directShare: 0 });
+    const { page } = await render(TransparencySection, { data, lang: 'fr' });
+    expect(page.querySelector('#transparency-direct')).toBeNull();
+    expect(page.textContent).toContain('Aucune dépense sur cet exercice.');
+  });
+
   it('en arabe : libellés du dictionnaire arabe, chiffres latins, aucun texte français codé en dur', async () => {
     const { page } = await render(
       TransparencySection,
