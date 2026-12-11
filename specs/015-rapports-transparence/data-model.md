@@ -2,11 +2,10 @@
 
 Migration `api/src/main/resources/db/migration/V015__reports.sql` (nouvelle ; aucune migration commitée n'est modifiée). Clés UUID v7. Montants `bigint` (MRU entiers). Identifiants en anglais (ADR-0008, glossaire).
 
-## Évolution de `cash_category` (module `cashbook`)
+## Évolution de `cash_transaction` (module `cashbook`)
 
-- Contrainte `system_code` élargie : `system_code IN ('DUE', 'DONATION')`.
-- `UPDATE cash_category SET system_code = 'DONATION' WHERE id = '00000000-0000-7013-8000-000000000001' AND system_code IS NULL` (catégorie « Don » de `V013` ; sans effet si elle a été supprimée, la catégorie ne pouvant l'être que si elle n'a jamais servi).
 - Index `cash_transaction_report ON cash_transaction (status, transaction_date) WHERE reversal_of_id IS NULL` (R-03).
+- La catégorie « Don » est repérée par son identifiant fixe de `V013` (R-08) ; `cash_category` n'est pas modifiée.
 
 ## `grant_funding` — Subvention
 
@@ -18,8 +17,8 @@ Migration `api/src/main/resources/db/migration/V015__reports.sql` (nouvelle ; au
 | `granted_amount` | bigint | > 0 |
 | `start_date`, `end_date` | date | `start_date ≤ end_date` |
 | `agreement_reference` | text NULL | ≤ 100 caractères |
-| `agreement_document_id` | uuid NULL | fichier privé (`media.api.PrivateDocuments`), PDF ≤ 15 Mo |
-| `action_id` | uuid NULL | action (SPEC 006), vérifiée par `content.api.ActionDirectory` |
+| `agreement_key`, `agreement_size` | text NULL, bigint NULL | clé et poids du fichier privé (`media.api.PrivateDocuments`), PDF ≤ 15 Mo |
+| `action_id` | uuid NULL | action (SPEC 006), vérifiée par `content.api.ActionDirectory` ; pas de clé étrangère entre modules |
 | `partner_id` | uuid NULL | partenaire (SPEC 007) pour le logo public |
 | `status` | text | `ONGOING`, `CLOSED` |
 | `created_by`, `created_at`, `updated_by`, `updated_at` | | |

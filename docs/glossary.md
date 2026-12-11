@@ -66,7 +66,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Synthèse publique (transparence) | `TransparencyReport` | table `transparency_report`, `/api/public/transparency` ; page publique `/:lang/transparence` |
 | Groupe public de dépenses | `ExpenseGroup` | |
 | Directement aux élèves (part) | `directShare` | catégories `directCategoryIds` |
-| Don (catégorie système) | `DONATION` | `cash_category.system_code` |
+| Don (catégorie) | `DONATION_CATEGORY` | identifiant fixe `00000000-0000-7013-8000-000000000001` (V013) |
 | Paramètres (du site) | `Settings` | |
 | Média | `Media` | invariable |
 | Utilisateur | `User` | |

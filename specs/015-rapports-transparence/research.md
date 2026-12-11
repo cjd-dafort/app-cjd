@@ -51,8 +51,9 @@ Entrées : `spec.md` (avec *Clarifications* du 2026-12-11), `docs/specs-input/01
 
 ## R-08 — Nombre de dons de particuliers et identification de « Don »
 
-- **Décision** : `V015` donne à la catégorie « Don » (identifiant fixe `…7013-8000-000000000001`) le code système `DONATION` (contrainte `system_code IN ('DUE','DONATION')` élargie) ; `donationCount` compte les recettes validées non annulées de cette catégorie dans l'exercice.
-- **Pourquoi** : un renommage de la catégorie ne doit pas changer le chiffre publié ; la migration ne réécrit aucune ligne d'opération.
+- **Décision** : la catégorie « Don » est repérée par son identifiant fixe de `V013` (`00000000-0000-7013-8000-000000000001`) ; `donationCount` compte les recettes validées non annulées de cette catégorie dans l'exercice.
+- **Pourquoi** : un renommage garde l'identifiant, donc le chiffre publié ne change pas ; une catégorie utilisée ne peut pas être supprimée (SPEC 013).
+- **Alternative rejetée (constatée à l'implémentation)** : un code système `DONATION` sur `cash_category`. Dans la caisse, toute catégorie à code système est réservée à un autre module (`CashCategory.selectable()`, `CategoryService`) : « Don » aurait disparu de la saisie des recettes.
 
 ## R-09 — Bailleurs cités (clarification du 2026-12-11)
 
