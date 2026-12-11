@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { Role } from '../../auth/auth.models';
 import { SessionService } from '../../auth/session.service';
 import { verifyAccessibility } from '../../testing/axe';
@@ -14,11 +14,12 @@ describe('DuesPage (cotisations)', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<DuesPage>;
 
-  async function open(role: Role = 'TREASURER', data: DueOverview = dueOverview()) {
+  async function open(role: Role = 'TREASURER', data: DueOverview = dueOverview(), url = '/') {
     await TestBed.configureTestingModule({
       imports: [DuesPage],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+    await TestBed.inject(Router).navigateByUrl(url);
     http = TestBed.inject(HttpTestingController);
     TestBed.inject(SessionService).user.set({
       id: 'u1',
@@ -37,6 +38,12 @@ describe('DuesPage (cotisations)', () => {
   const root = () => fixture.nativeElement as HTMLElement;
 
   afterEach(() => http.verify());
+
+  it('lien « Cotisations en retard » du tableau de bord : filtre « En retard » appliqué (SPEC 011)', async () => {
+    await open('TREASURER', dueOverview(), '/?status=LATE');
+    expect(fixture.componentInstance.statusFilter()).toBe('LATE');
+    expect(fixture.componentInstance.filter()).toBe('BEHIND');
+  });
 
   it('affiche les compteurs, l’encaissé et la liste, et reste accessible', async () => {
     await open();

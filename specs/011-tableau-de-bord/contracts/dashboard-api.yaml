@@ -1,0 +1,94 @@
+openapi: 3.1.0
+info:
+  title: C.J.D. — Tableau de bord et journal (SPEC 011)
+  version: 1.0.0
+  description: 401 sans session. Le contenu dépend du rôle (research R-04, R-05) ; l'API est la seule autorité.
+paths:
+  /api/admin/dashboard:
+    get:
+      summary: Tableau de bord agrégé (ADMIN, EDITOR, TREASURER), une seule requête (FR-005)
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Dashboard' } } } }
+        '401': {}
+  /api/admin/audit-log:
+    get:
+      summary: Journal complet, du plus récent au plus ancien (ADMIN seulement, FR-003)
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date }, description: inclus }
+        - { name: userId, in: query, schema: { type: string, format: uuid } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/AuditLogPage' } } } }
+        '400': { description: Période incohérente (from > to) }
+        '401': {}
+        '403': {}
+  /api/admin/audit-log/authors:
+    get:
+      summary: Auteurs présents dans le journal, pour le filtre (ADMIN)
+      responses:
+        '200': { content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Author' } } } } }
+        '403': {}
+components:
+  schemas:
+    Dashboard:
+      type: object
+      required: [todo, activity]
+      properties:
+        firstName: { type: [string, 'null'] }
+        todo: { type: array, items: { $ref: '#/components/schemas/TodoItem' } }
+        activity: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/ActivityEntry' } }
+        schoolYear: { type: string, example: 2026-2027, description: absent pour le trésorier }
+        actions: { type: array, items: { $ref: '#/components/schemas/DashboardAction' }, description: absent pour le trésorier }
+        recentMessages: { type: array, maxItems: 3, items: { $ref: '#/components/schemas/RecentMessage' }, description: absent pour le trésorier }
+    TodoItem:
+      type: object
+      required: [type, count, titles]
+      properties:
+        type: { enum: [NEW_MESSAGES, MISSING_ARABIC, DRAFTS, SETTINGS_TO_COMPLETE, FIGURES_TO_CONFIRM, EXPENSES_TO_VALIDATE, REJECTED_EXPENSES, LATE_DUES] }
+        kind: { enum: [ACTION, NEWS, ABOUT, HERO, FINDINGS] }
+        count: { type: integer, minimum: 1 }
+        titles: { type: array, maxItems: 3, items: { type: string } }
+        itemId: { type: string, format: uuid }
+        amount: { type: integer, description: MRU, dépenses en attente }
+        period: { type: string, description: exercice des cotisations }
+    ActivityEntry:
+      type: object
+      required: [actorName, label, at]
+      properties:
+        actorName: { type: string }
+        label: { type: string }
+        contentType: { type: string }
+        at: { type: string, format: date-time }
+    DashboardAction:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        place: { type: [string, 'null'] }
+        date: { type: [string, 'null'], format: date }
+        status: { enum: [DRAFT, PUBLISHED, PUBLISHED_MODIFIED] }
+        arabicComplete: { type: boolean }
+        updatedAt: { type: [string, 'null'], format: date-time }
+        photo: { type: [object, 'null'], description: PublicImage }
+    RecentMessage:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        excerpt: { type: string, maxLength: 141 }
+        receivedAt: { type: string, format: date-time }
+        unread: { type: boolean, description: statut « Nouveau » }
+    AuditLogPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/ActivityEntry' } }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+    Author:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }

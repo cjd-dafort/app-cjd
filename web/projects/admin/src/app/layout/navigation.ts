@@ -185,6 +185,14 @@ export const NAV_GROUPS: NavGroup[] = [
         roles: ADMIN,
         delivered: true,
       },
+      {
+        id: 'activity',
+        label: 'Journal d’activité',
+        route: '/activity',
+        icon: 'list',
+        roles: ADMIN,
+        delivered: true,
+      },
     ],
   },
 ];

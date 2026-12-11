@@ -49,6 +49,7 @@ describe('NavigationService', () => {
       'reports',
       'settings',
       'users',
+      'activity',
     ]);
   });
 
@@ -121,6 +122,7 @@ describe('NavigationService', () => {
       'reports',
       'settings',
       'users',
+      'activity',
     ]);
   });
 

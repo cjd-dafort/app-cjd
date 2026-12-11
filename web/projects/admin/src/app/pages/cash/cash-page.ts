@@ -206,6 +206,12 @@ export class CashPage {
   });
 
   constructor() {
+    // Lien « À faire » du tableau de bord (SPEC 011) : `?status=PENDING` ou `REJECTED`, toutes périodes.
+    const fromLink = this.route.snapshot.queryParamMap.get('status');
+    if (fromLink === 'PENDING' || fromLink === 'REJECTED') {
+      this.status.set(fromLink);
+      this.period.set('ALL');
+    }
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       const query = window.matchMedia('(min-width: 64rem)');
       const follow = (e: { matches: boolean }) => this.wide.set(e.matches);

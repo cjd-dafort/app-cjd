@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-01
 
-**Status**: Draft
+**Status**: Clarifiée (2026-12-11)
 
 **Input**: `docs/specs-input/011-tableau-de-bord/spec-input.md` (SPEC 011, priorité P2, dépend de SPEC 001 à 010).
 
@@ -66,20 +66,37 @@ Depuis le tableau de bord, je touche « Nouvelle action » ou « Actualité » e
 - Journal sans activité : message « Aucune activité récente ».
 - Un élément financier dont le module n'est pas encore livré n'apparaît pas (aucun compteur fictif).
 
+## Clarifications
+
+### Session 2026-12-11
+
+Réponses prises d'après la maquette, la constitution et le code des specs livrées (déroulé autonome, CLAUDE.md).
+
+- Q : Quels contenus comptent pour « traduction AR incomplète » et « brouillons » ? → R : traduction : actions et actualités en ligne, et « Qui sommes-nous » (Éditeur et administrateur). Brouillons : actions et actualités jamais publiées ou modifiées sans publication ; l'accroche et le constat modifiés sans publication (administrateur seul). Une actualité programmée n'est pas un brouillon.
+- Q : « Cotisations en retard » couvre quels statuts ? → R : les membres au statut « En retard » (`LATE`) de l'exercice courant, comme le filtre de l'écran des cotisations ; « Partiel » n'y entre pas (hypothèse).
+- Q : « Dépenses rejetées à corriger » ? → R : toutes les opérations de caisse au statut « Rejetée » (le trésorier les corrige ou les annule).
+- Q : Rôle et fil d'activité ? → R : même filtrage que la liste « À faire » (FR-006), car le journal financier contient des montants et des noms de membres.
+- Q : Forme d'une ligne du fil ? → R : le libellé enregistré par le module (« Action « … » : publiée »), précédé du prénom de l'auteur ; pas de reformulation qui inventerait un verbe.
+- Q : Écran du journal complet ? → R : écran administrateur « Journal d'activité » (Réglages), sans planche dans la maquette : construit avec les composants existants, mobile et desktop, à valider (`[À CONFIRMER]`).
+- Q : Champ « Rechercher » de la planche PC ? → R : hors périmètre (aucune exigence de la SPEC 011) ; non livré.
+- Q : Langue ? → R : le backoffice est en français seulement (spec technique) ; pas de dictionnaire AR côté admin.
+
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
 - **FR-001**: Le tableau de bord DOIT calculer la liste « À faire » à partir de l'état réel des données, filtrée selon le rôle de l'utilisateur.
 - **FR-002**: Le tableau de bord de bureau DOIT afficher en plus les actions de l'année en cours (statut, langues, date de modification) et les messages récents.
-- **FR-003**: Le journal d'activité DOIT conserver les activités pendant 24 mois et être consultable par l'administrateur. Les activités financières (opérations, validations, exports) ne sont pas purgées à 24 mois. Durée de conservation : hypothèse de 10 ans, à confirmer par le bureau (repère `[À CONFIRMER]`).
+- **FR-003**: Le journal d'activité DOIT conserver les activités pendant 24 mois et être consultable par l'administrateur (filtres par période et par auteur). Les activités financières (caisse, membres, cotisations : opérations, validations, exports) ne sont pas purgées à 24 mois mais à 10 ans (hypothèse, repère `[À CONFIRMER]` par le bureau).
 - **FR-004**: Les dates relatives DOIVENT être en français : « il y a 2 h », « hier à 18:40 », « lundi », puis la date complète au-delà de 7 jours.
 - **FR-005**: Le tableau de bord DOIT être servi par une seule requête API agrégée.
+- **FR-006**: Le fil d'activité DOIT être filtré par rôle comme la liste « À faire » : l'Éditeur ne voit que l'activité éditoriale, le Trésorier que l'activité financière, l'administrateur tout. Les connexions n'y figurent pas.
+- **FR-007**: Chaque élément « À faire » DOIT indiquer un nombre et un détail ; son lien mène à l'élément lui-même s'il est seul, sinon à la liste filtrée quand l'écran le permet.
 
 ### Key Entities
 
-- **Élément à faire**: type (message, traduction, brouillon, paramètre manquant, chiffre à confirmer, dépense à valider, dépense rejetée, cotisation en retard), lien de traitement, rôle concerné.
-- **Entrée du journal**: auteur, action, objet concerné, date.
+- **Élément à faire** (`TodoItem`, calculé, jamais stocké) : type (`NEW_MESSAGES`, `MISSING_ARABIC`, `DRAFTS`, `SETTINGS_TO_COMPLETE`, `FIGURES_TO_CONFIRM`, `EXPENSES_TO_VALIDATE`, `REJECTED_EXPENSES`, `LATE_DUES`), nombre, détail, lien de traitement, rôle concerné.
+- **Entrée du journal** (`audit_log`, existante depuis la SPEC 001) : auteur, action, type et identifiant de l'objet, libellé, date.
 
 ## Success Criteria *(mandatory)*
 

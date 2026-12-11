@@ -184,6 +184,31 @@ public class MessageService implements MessagesApi {
         return (int) messages.countByStatus(MessageStatus.NEW);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<RecentMessage> recent(int limit) {
+        return queries.recent(limit).stream()
+                .map(row -> new RecentMessage(
+                        row.id(), row.name(), excerpt(row.text()), row.receivedAt(), row.status() == MessageStatus.NEW))
+                .toList();
+    }
+
+    /** Longueur de l'aperçu d'un message sur le tableau de bord. */
+    static final int EXCERPT_LENGTH = 140;
+
+    /** Texte sur une ligne, coupé à {@link #EXCERPT_LENGTH} caractères avec une ellipse. */
+    static String excerpt(String text) {
+        var flat = text == null ? "" : text.strip().replaceAll("\\s+", " ");
+        if (flat.length() <= EXCERPT_LENGTH) {
+            return flat;
+        }
+        int cut = EXCERPT_LENGTH;
+        if (Character.isHighSurrogate(flat.charAt(cut - 1))) {
+            cut--;
+        }
+        return flat.substring(0, cut).stripTrailing() + "…";
+    }
+
     /** Adresse de réception des copies, ou vide si elle n'est pas renseignée. */
     public Optional<String> recipient() {
         return settings.messagesRecipient();

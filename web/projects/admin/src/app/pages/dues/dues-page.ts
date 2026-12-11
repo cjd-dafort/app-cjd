@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AvatarTone, UiAvatar, UiChoiceChips, UiDueStatusPill, UiIcon, UiMonthCell } from 'ui';
 import { SessionService } from '../../auth/session.service';
 import { cashError } from '../cash/cash.service';
@@ -134,6 +134,11 @@ export class DuesPage {
   });
 
   constructor() {
+    // Lien « Cotisations en retard » du tableau de bord (SPEC 011) : `?status=LATE`.
+    if (inject(ActivatedRoute).snapshot.queryParamMap.get('status') === 'LATE') {
+      this.statusFilter.set('LATE');
+      this.filter.set('BEHIND');
+    }
     void this.load();
   }
 
