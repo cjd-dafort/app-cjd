@@ -25,7 +25,7 @@ import { ActivityService, AuditLogFilter, AuditLogPage, Author } from './activit
             type="date"
             class="min-h-11 rounded-field border border-field bg-white px-3 font-normal"
             [value]="filter().from"
-            [max]="filter().to || null"
+            [attr.max]="filter().to || null"
             (change)="change('from', $event)"
           />
         </label>
@@ -35,7 +35,7 @@ import { ActivityService, AuditLogFilter, AuditLogPage, Author } from './activit
             type="date"
             class="min-h-11 rounded-field border border-field bg-white px-3 font-normal"
             [value]="filter().to"
-            [min]="filter().from || null"
+            [attr.min]="filter().from || null"
             (change)="change('to', $event)"
           />
         </label>

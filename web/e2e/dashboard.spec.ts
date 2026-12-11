@@ -86,8 +86,8 @@ test('administrateur : journal d’activité filtrable (FR-003)', async ({ page,
   await page.goto('/admin/activity');
   await expect(page.getByRole('heading', { name: 'Journal d’activité', level: 1 })).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: /activités?$/ })).toBeVisible();
-  await page.getByLabel('Du').fill('2000-01-01');
-  await page.getByLabel('Du').dispatchEvent('change');
+  await page.getByRole('textbox', { name: 'Du', exact: true }).fill('2000-01-01');
+  await page.getByRole('textbox', { name: 'Du', exact: true }).dispatchEvent('change');
   await expectNoHorizontalScroll(page, 'journal');
   await verifyAccessibility(page, 'journal d’activité');
 });
