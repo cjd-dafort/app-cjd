@@ -153,7 +153,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/YearPath' } ]
     post:
       summary: Jeton d'aperçu (ADMIN seulement), à passer en `preview` à l'API publique
-      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { token: { type: string }, expiresAt: { type: string, format: date-time } } } } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { token: { type: string }, expiresAt: { type: string, format: date-time }, url: { type: string, description: 'Page du site qui affiche l''aperçu (/fr/transparence?preview=…)' } } } } } } }
   /admin/transparency/{year}/publish:
     parameters: [ { $ref: '#/components/parameters/YearPath' } ]
     post:
@@ -312,7 +312,7 @@ components:
     Texts:
       type: object
       properties:
-        intro: { type: string, maxLength: 400 }
+        intro: { type: string, maxLength: 400, description: '« {exercice} » et « {suivant} » sont remplacés par l''exercice et le suivant au calcul' }
         directShare: { type: string, maxLength: 400 }
         remaining: { type: string, maxLength: 400 }
         remainingNone: { type: string, maxLength: 400 }
@@ -321,10 +321,28 @@ components:
       properties:
         status: { $ref: '#/components/schemas/TransparencyStatus' }
         draft: { $ref: '#/components/schemas/TransparencyDraftInput' }
-        computed: { $ref: '#/components/schemas/PublicTransparency' }
+        computed: { $ref: '#/components/schemas/TransparencySnapshot' }
         unassignedCategories: { type: array, items: { type: string }, description: Catégories ajoutées d'office au dernier groupe }
         missing: { type: array, items: { type: string }, description: 'Repères [À CONFIRMER] restants (ex. intitulés ou textes arabes)' }
         nameWarning: { type: boolean, description: Rappel « aucun nom de membre ou de donateur particulier » }
+        categories: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, nameFr: { type: string }, active: { type: boolean } } }, description: Catégories de dépense proposées aux groupes }
+        candidateFunders: { type: array, items: { type: string }, description: 'Bailleurs citables de l''exercice, retirés compris (pour « Retirer » / « Rétablir »)' }
+    TransparencySnapshot:
+      type: object
+      description: 'Synthèse calculée bilingue (colonne `published` une fois figée, data-model) ; `publishedOn` nul tant qu''elle n''est pas publiée'
+      properties:
+        fiscalYear: { type: integer }
+        label: { type: string }
+        publishedOn: { type: [string, 'null'], format: date }
+        income: { type: object, properties: { total: { type: integer }, parts: { type: array, items: { type: object, properties: { labelFr: { type: string }, labelAr: { type: string }, amount: { type: integer }, percent: { type: integer } } } } } }
+        expenses: { type: object, properties: { total: { type: integer }, parts: { type: array, items: { type: object, properties: { labelFr: { type: string }, labelAr: { type: string }, amount: { type: integer }, percent: { type: integer } } } } } }
+        directShare: { type: integer }
+        remaining: { type: integer }
+        funders: { type: array, items: { type: object, properties: { name: { type: string }, logoUrl: { type: [string, 'null'] } } } }
+        donationCount: { type: integer }
+        fr: { $ref: '#/components/schemas/Texts' }
+        ar: { $ref: '#/components/schemas/Texts' }
+        languages: { type: array, items: { type: string, enum: [fr, ar] } }
     PublicTransparency:
       type: object
       description: Copie figée, dans la langue demandée. Aucun identifiant interne, nom de personne, justificatif ni montant d'opération.

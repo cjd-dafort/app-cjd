@@ -105,4 +105,56 @@ public abstract class ReportsIntegrationTest extends CashBookIntegrationTest {
     protected JsonNode getJson(TestHttpClient browser, String path) {
         return json(expected(browser.get(path), HttpStatus.OK));
     }
+
+    protected static final String TRANSPARENCY = "/api/admin/transparency";
+
+    /** Partenaire visible avec logo (SPEC 007), pour le logo d'un bailleur cité. */
+    protected UUID partner(TestHttpClient admin, String name) {
+        var image = mr.cjd.site.media.ImageFactory.jpeg(mr.cjd.site.media.ImageFactory.realisticPhoto(600, 600));
+        var media = json(expected(
+                admin.postFile(
+                        "/api/admin/media", Map.of("slot", "PARTNER_LOGO"), "file", "logo.jpg", "image/jpeg", image),
+                HttpStatus.CREATED));
+        var fields = new java.util.LinkedHashMap<String, Object>();
+        fields.put("name", name);
+        fields.put("logoId", media.get("id").asString());
+        return id(json(expected(admin.post("/api/admin/partners", body(fields)), HttpStatus.CREATED)));
+    }
+
+    /** Brouillon de l'exercice (créé à la première lecture). */
+    protected JsonNode editor(TestHttpClient browser, int year) {
+        return getJson(browser, TRANSPARENCY + "/" + year);
+    }
+
+    /** Enregistre le brouillon modifié par {@code change} (corps JSON du brouillon actuel). */
+    protected TestHttpClient.Reply saveDraft(
+            TestHttpClient admin,
+            int year,
+            java.util.function.Consumer<tools.jackson.databind.node.ObjectNode> change) {
+        var draft = (tools.jackson.databind.node.ObjectNode) editor(admin, year).get("draft");
+        change.accept(draft);
+        return admin.put(TRANSPARENCY + "/" + year, draft.toString());
+    }
+
+    protected TestHttpClient.Reply publish(TestHttpClient admin, int year) {
+        int version = editor(admin, year).get("draft").get("version").asInt();
+        return admin.post(TRANSPARENCY + "/" + year + "/publish", "{\"version\":" + version + "}");
+    }
+
+    protected TestHttpClient.Reply unpublish(TestHttpClient admin, int year) {
+        int version = editor(admin, year).get("draft").get("version").asInt();
+        return admin.post(TRANSPARENCY + "/" + year + "/unpublish", "{\"version\":" + version + "}");
+    }
+
+    /** Textes arabes et intitulés arabes des groupes remplis : la synthèse devient publiable en arabe. */
+    protected static void completeArabic(tools.jackson.databind.node.ObjectNode draft) {
+        var ar = (tools.jackson.databind.node.ObjectNode) draft.get("texts").get("ar");
+        ar.put("intro", "نص المقدمة {exercice}");
+        ar.put("directShare", "من النفقات ذهبت مباشرة إلى التلاميذ");
+        ar.put("remaining", "ما زالت متاحة");
+        ar.put("remainingNone", "لا يتبقى أي مبلغ");
+        for (var group : draft.get("expenseGroups")) {
+            ((tools.jackson.databind.node.ObjectNode) group).put("labelAr", "مجموعة");
+        }
+    }
 }
