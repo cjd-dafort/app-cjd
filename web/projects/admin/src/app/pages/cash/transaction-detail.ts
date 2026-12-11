@@ -21,6 +21,7 @@ import {
   TransactionDetail as Detail,
 } from './cash.models';
 import { CashService, cashError, fieldErrors, warningsOf } from './cash.service';
+import { AllocationField } from './allocation-field';
 import { longDate, moment } from './dates';
 
 /** Décision en cours de saisie : refus ou annulation demandent un motif. */
@@ -35,7 +36,7 @@ type Pending = 'REJECT' | 'CANCEL' | null;
  */
 @Component({
   selector: 'bo-transaction-detail',
-  imports: [NgTemplateOutlet, RouterLink, UiAmount, UiIcon, UiStatusPill],
+  imports: [AllocationField, NgTemplateOutlet, RouterLink, UiAmount, UiIcon, UiStatusPill],
   templateUrl: './transaction-detail.html',
 })
 export class TransactionDetail {

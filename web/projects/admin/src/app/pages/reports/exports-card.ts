@@ -1,0 +1,76 @@
+import { Component, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { ReportsService } from './reports.service';
+
+/**
+ * Bloc « Exports » de l'écran Rapports (US5, FR-007 ; BO-Mobile-Rapports et BO-PC-Rapports) : liste au téléphone, carte
+ * de la colonne de droite sur ordinateur. « PDF » = page imprimable du navigateur (clarification du 2026-12-11) ;
+ * « Excel » = CSV ouvrable dans Excel.
+ */
+@Component({
+  selector: 'bo-exports-card',
+  imports: [RouterLink],
+  template: `
+    <section
+      aria-labelledby="reports-exports-title"
+      class="flex flex-col rounded-card border border-line bg-white px-4 pt-4 pb-2"
+    >
+      <h2 id="reports-exports-title" class="pb-1.5 text-base font-semibold">Exports</h2>
+      <ul class="flex flex-col">
+        <li class="border-t border-line-soft">
+          <a
+            id="reports-export-ag"
+            routerLink="/reports/print/annual"
+            [queryParams]="{ year: year() }"
+            class="flex min-h-12 items-center justify-between gap-3 py-2 font-medium text-navy"
+          >
+            <span>Bilan de l’AG</span
+            ><span class="text-[13px] font-normal text-gray">PDF signable</span>
+          </a>
+        </li>
+        <li class="border-t border-line-soft">
+          <a
+            id="reports-export-annual"
+            [href]="service.annualExportUrl(year())"
+            download
+            class="flex min-h-12 items-center justify-between gap-3 py-2 font-medium text-navy"
+          >
+            <span>Bilan de l’exercice</span
+            ><span class="text-[13px] font-normal text-gray">Excel</span>
+          </a>
+        </li>
+        <li class="border-t border-line-soft">
+          <a
+            id="reports-export-journal"
+            [href]="service.cashJournalUrl(year())"
+            download
+            class="flex min-h-12 items-center justify-between gap-3 py-2 font-medium text-navy"
+          >
+            <span>Journal des opérations</span
+            ><span class="text-[13px] font-normal text-gray">Excel</span>
+          </a>
+        </li>
+        <li class="border-t border-line-soft">
+          <a
+            id="reports-export-dues"
+            [href]="service.duesByMemberUrl(year())"
+            download
+            class="flex min-h-12 items-center justify-between gap-3 py-2 font-medium text-navy"
+          >
+            <span>Cotisations par membre</span
+            ><span class="text-[13px] font-normal text-gray">Excel</span>
+          </a>
+        </li>
+      </ul>
+      <p class="border-t border-line-soft pt-2 text-[12.5px] text-gray">
+        Chaque export est inscrit au journal d’activité.
+      </p>
+    </section>
+  `,
+})
+export class ExportsCard {
+  protected readonly service = inject(ReportsService);
+
+  /** Année de début de l'exercice affiché. */
+  readonly year = input.required<number>();
+}

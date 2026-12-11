@@ -72,7 +72,7 @@ cd web && npm run start:admin                       # http://localhost:4300/admi
 
 ### Charger les données de démonstration (dev et recette)
 
-Un site neuf n'affiche que des repères `[À CONFIRMER]`. Pour y mettre le contenu de la maquette (FR et AR : accroche, constat, actions et photos, « Qui sommes-nous », bureau, partenaires, textes « Devenir partenaire », trois messages de test) :
+Un site neuf n'affiche que des repères `[À CONFIRMER]`. Pour y mettre le contenu de la maquette (FR et AR : accroche, constat, actions et photos, « Qui sommes-nous », bureau, partenaires, textes « Devenir partenaire », trois messages de test ; caisse, membres et cotisations fictifs « [DÉMO] » ; deux subventions fictives avec un versement rattaché chacune et la synthèse de transparence de l'exercice précédent publiée en français) :
 
 ```bash
 node scripts/seed-demo.mjs                                   # API sur http://localhost:8080
@@ -82,7 +82,7 @@ CJD_API_URL=http://localhost:8090 node scripts/seed-demo.mjs  # autre port
 - Le script passe par l'API d'administration (Node ≥ 24, aucune dépendance) et se connecte avec le lien magique du compte `CJD_SEED_EMAIL` (défaut `admin@cjd.local`, lu dans Mailpit `CJD_MAILPIT_URL`, défaut `http://localhost:8025`) ; `CJD_SEED_PASSWORD` permet une connexion par mot de passe (3 liens par 15 min au plus).
 - Rejouable : un second passage met à jour sans doublon.
 - Refusé si `CJD_ENV=production` ou si l'hôte figure dans `CJD_SEED_FORBIDDEN_HOSTS`.
-- Ne renseigne pas ce que la maquette ne donne pas (numéros Bankily et Masrvi, bénéficiaire, e-mail de réception des messages) : ils restent `[À CONFIRMER]`.
+- Ne renseigne pas ce que la maquette ne donne pas (numéros Bankily et Masrvi, bénéficiaire, e-mail de réception des messages, textes arabes de la synthèse de transparence) : ils restent `[À CONFIRMER]` ; la section « Transparence » reste donc masquée en arabe.
 
 ## 5. Installer Spec Kit dans le dépôt
 

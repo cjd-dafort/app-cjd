@@ -130,7 +130,17 @@ export class NewsEditor {
   constructor() {
     effect(() => {
       const id = this.id();
-      untracked(() => (id ? void this.load(id) : this.reset()));
+      untracked(() => {
+        // Actualité que l'écran vient de créer : déjà affichée, et l'action en cours (programmer, publier) continue.
+        if (id && id === this.news()?.id) {
+          return;
+        }
+        if (id) {
+          void this.load(id);
+        } else {
+          this.reset();
+        }
+      });
     });
   }
 
@@ -310,6 +320,8 @@ export class NewsEditor {
     const input = this.input(current?.version ?? null);
     if (!current) {
       const created = await this.service.create(input);
+      // Même route pour « new » et « :id » (app.routes.ts) : l'éditeur n'est pas recréé, il garde la saisie.
+      this.news.set(created);
       await this.router.navigate(['/news', created.id], { replaceUrl: true });
       return created;
     }
@@ -336,8 +348,13 @@ export class NewsEditor {
       this.error.set(conflict ? conflictMessage(conflict, 'cette actualité') : messageError(e));
       const current = this.news();
       if (current && !conflict) {
-        // Une étape a pu réussir (enregistrement) avant l'échec (publication) : on relit l'état réel.
+        // Une étape a pu réussir (enregistrement) avant l'échec (publication) : on relit l'état réel, en gardant le
+        // statut choisi et la date saisie pour corriger (l'erreur reste sous le champ, ex. date passée).
+        const mode = this.mode();
+        const scheduledFor = this.form.controls.scheduledFor.value;
         this.apply(await this.service.read(current.id).catch(() => current));
+        this.mode.set(mode);
+        this.form.controls.scheduledFor.setValue(scheduledFor);
       }
     } finally {
       this.busy.set(false);
@@ -372,6 +389,9 @@ export class NewsEditor {
 
   private reset(): void {
     this.news.set(null);
+    this.message.set(null);
+    this.error.set(null);
+    this.fieldErrors.set({});
     this.media.set(null);
     this.share.set(null);
     this.mode.set('DRAFT');

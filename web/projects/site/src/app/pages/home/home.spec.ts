@@ -6,6 +6,7 @@ import { ApiHealth } from '../../shared/api-health';
 import { SITE_URL } from '../../shared/site-url';
 import { configureTranslation, render } from '../../testing/render';
 import { Home } from './home';
+import { publicTransparency } from '../../transparency/transparency.testing';
 
 describe('Home (assemblage et maintenance)', () => {
   const response: ResponseInit = { status: 200, headers: new Headers() };
@@ -60,5 +61,23 @@ describe('Home (assemblage et maintenance)', () => {
     TestBed.inject(ApiHealth).markFailed('/api/public/hero');
     const { page } = await render(Home, { lang: 'fr', hero: DISPLAY_EMPTY });
     expect(page.querySelector('cjd-maintenance')).toBeNull();
+  });
+
+  it('sans synthèse : ni section « Transparence » ni lien ; avec : entre « Nous soutenir » et les partenaires', async () => {
+    const without = (await render(Home, { lang: 'fr', hero: DISPLAY_EMPTY })).page;
+    expect(without.querySelector('#transparency')).toBeNull();
+    expect(without.querySelector('a[href="#transparency"]')).toBeNull();
+
+    const { page } = await render(Home, {
+      lang: 'fr',
+      hero: DISPLAY_EMPTY,
+      transparency: publicTransparency(),
+    });
+    const order = ['donation', 'transparency', 'partners'].map((id) =>
+      Array.from(page.querySelectorAll('*')).indexOf(page.querySelector(`#${id}`)!),
+    );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order.every((position) => position >= 0)).toBe(true);
+    expect(page.querySelector('a[href="#transparency"]')).not.toBeNull();
   });
 });
