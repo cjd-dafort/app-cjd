@@ -25,6 +25,8 @@ Implémentation : `web/projects/ui/src/styles/tokens.css` (thème Tailwind 4). U
 | `neutral` | `#344054` | Texte des pastilles neutres (9,6:1 sur `neutral-bg`) |
 | `warning-line` | `#F7C97A` | Bordure d'une case « Partiel » de la grille des cotisations |
 | `muted` | `#667085` | Point d'une case « À venir » ; la maquette dit `#98A2B3`, assombri pour atteindre 3:1 (WCAG 1.4.11) |
+| `expense` | `#C98700` | Barres et pastilles des dépenses (BO-Rapports, Site-Transparence), toujours doublées d’un libellé |
+| `axis` | `#C9C3B3` | Ligne de base des graphiques (BO-Rapports) ; élément décoratif |
 
 Règle : jamais de texte or sur fond bleu (`blue`) — contraste insuffisant. Or (`gold`) sur `navy` uniquement en grande taille (titres, chiffres).
 

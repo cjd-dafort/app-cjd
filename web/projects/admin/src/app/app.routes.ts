@@ -189,6 +189,14 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/dues/dues-page').then((m) => m.DuesPage),
       },
       {
+        // Rapports financiers (SPEC 015) : trésorier et administrateurs ; la synthèse publique est écrite par un
+        // administrateur (API).
+        path: 'reports',
+        title: 'Rapports · Backoffice C.J.D.',
+        canActivate: [roleGuard('TREASURER')],
+        loadComponent: () => import('./pages/reports/reports-page').then((m) => m.ReportsPage),
+      },
+      {
         // Registre des membres (SPEC 014, US1 et US5), ouvert depuis l'écran Cotisations.
         path: 'members',
         canActivate: [roleGuard('TREASURER')],

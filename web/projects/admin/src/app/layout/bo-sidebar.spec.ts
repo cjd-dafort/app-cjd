@@ -56,6 +56,7 @@ describe('BoSidebar', () => {
       'Messages',
       'Caisse',
       'Cotisations',
+      'Rapports',
       'Paramètres du site',
       'Utilisateurs',
     ]);

@@ -35,10 +35,23 @@ public interface CashFigures {
             List<MonthAmounts> monthly,
             List<AccountYear> accounts,
             int pendingExpenses,
-            int transactionCount) {
+            int transactionCount,
+            long transfers) {
 
         public long result() {
             return income - expense;
+        }
+
+        /**
+         * {@code transfers} : montant cumulé des transferts (et de leurs contre-passations) de la période ; chacun figure
+         * une fois en entrée et une fois en sortie des comptes, on le retire pour les totaux « hors transferts ».
+         */
+        public long inflowWithoutTransfers() {
+            return accounts.stream().mapToLong(AccountYear::inflow).sum() - transfers;
+        }
+
+        public long outflowWithoutTransfers() {
+            return accounts.stream().mapToLong(AccountYear::outflow).sum() - transfers;
         }
 
         /** Somme des soldes de tous les comptes à la date {@link #availableOn()}. */

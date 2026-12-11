@@ -101,6 +101,12 @@ class CashFiguresQueries implements CashFigures {
                 .param("to", to)
                 .query(Integer.class)
                 .single();
+        var transfers = jdbc.sql("SELECT COALESCE(sum(t.amount), 0) FROM cash_transaction t WHERE t.type = 'TRANSFER'"
+                        + " AND t.status IN ('VALIDATED', 'CANCELLED') AND t.transaction_date BETWEEN :from AND :to")
+                .param("from", from)
+                .param("to", to)
+                .query(Long.class)
+                .single();
         return new YearFigures(
                 year,
                 to,
@@ -111,7 +117,8 @@ class CashFiguresQueries implements CashFigures {
                 List.copyOf(monthly),
                 accounts(from, to),
                 pending,
-                (int) totals[2]);
+                (int) totals[2],
+                transfers);
     }
 
     /**
