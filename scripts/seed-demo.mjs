@@ -250,6 +250,46 @@ async function cashbook() {
   log('caisse : 2 comptes, 3 opérations');
 }
 
+/**
+ * Rapports et transparence (SPEC 015) : deux subventions fictives « [DÉMO] » (l'une liée au premier partenaire visible,
+ * l'autre sans partenaire), une recette rattachée à chacune, et une synthèse publiée de l'exercice précédent (textes
+ * arabes laissés vides : la section reste masquée en arabe, repère [À CONFIRMER] dans l'éditeur). Rejouable : rien
+ * n'est recréé si les subventions de démonstration existent.
+ */
+async function reports() {
+  const grants = await api.get('/api/admin/grants');
+  if (grants.some((g) => g.funder.startsWith('[DÉMO]'))) return log('subventions de démonstration déjà présentes');
+  const accounts = (await api.get('/api/admin/cashbook/accounts')).accounts.filter((a) => a.active && a.name.startsWith('[DÉMO]'));
+  if (accounts.length === 0) return log('pas de compte de démonstration : rapports ignorés');
+  const today = new Date();
+  const year = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1;
+  const partner = (await api.get('/api/admin/partners')).find((p) => p.visible);
+  const GRANT_INCOME = '00000000-0000-7013-8000-000000000003'; // catégorie « Subvention »
+  const base = { confirmedWarnings: ['DUPLICATE', 'NEGATIVE_BALANCE'], accountId: accounts[0].id, categoryId: GRANT_INCOME };
+  const demo = [
+    { funder: '[DÉMO] Bailleur fictif A', title: '[DÉMO] Cours du bac', amount: 50000, partnerId: partner?.id ?? null, start: year - 1 },
+    { funder: '[DÉMO] Bailleur fictif B', title: '[DÉMO] Fournitures', amount: 20000, partnerId: null, start: year },
+  ];
+  for (const g of demo) {
+    const grant = await api.post('/api/admin/grants', {
+      funder: g.funder, title: g.title, grantedAmount: g.amount, partnerId: g.partnerId,
+      startDate: `${g.start}-09-01`, endDate: `${g.start + 1}-08-31`, agreementReference: null, actionId: null,
+    });
+    // Versement fictif daté dans l'exercice de la subvention (au plus tard aujourd'hui).
+    const date = g.start === year ? today.toISOString().slice(0, 10) : `${g.start + 1}-06-15`;
+    const income = await api.post('/api/admin/cashbook/transactions', {
+      ...base, date, type: 'INCOME', amount: Math.round(g.amount / 2), label: `[DÉMO] Versement ${g.title}`,
+    });
+    await api.put(`/api/admin/allocations/${income.id}`, { grantId: grant.id, actionId: null, version: null });
+  }
+  // Synthèse de l'exercice précédent : brouillon pré-rempli, publié tel quel (français seulement).
+  const editor = await api.get(`/api/admin/transparency/${year - 1}`);
+  if (!editor.status.publishedAt) {
+    await api.post(`/api/admin/transparency/${year - 1}/publish`, { version: editor.draft.version });
+  }
+  log('rapports : 2 subventions, 2 versements rattachés, synthèse', `${year - 1}-${year}`, 'publiée en français');
+}
+
 console.log(`Chargement des données de démonstration → ${apiUrl} (connexion : ${email})`);
 try {
   await signIn(api, { email, mailpit, password: process.env.CJD_SEED_PASSWORD });
@@ -265,7 +305,8 @@ try {
   await messages();
   await cashbook();
   await members();
-  console.log('Terminé. Restent à confirmer : numéros Bankily et Masrvi, bénéficiaire, e-mail de réception des messages.');
+  await reports();
+  console.log('Terminé. Restent à confirmer : numéros Bankily et Masrvi, bénéficiaire, e-mail de réception des messages, textes arabes de la synthèse de transparence.');
 } catch (e) {
   console.error(e instanceof ApiError ? e.message : e);
   process.exit(1);

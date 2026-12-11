@@ -1,0 +1,183 @@
+<main class="mx-auto flex max-w-[60rem] flex-col gap-5 bg-white p-6 text-ink">
+  <div class="no-print flex flex-wrap gap-2">
+    <a
+      routerLink="/reports"
+      class="flex min-h-11 items-center rounded-field border-[1.5px] border-line px-4 font-medium text-navy"
+      >← Rapports</a
+    >
+    <button
+      id="annual-print-button"
+      type="button"
+      class="min-h-11 rounded-field bg-gold px-4 font-bold text-navy"
+      (click)="print()"
+    >
+      Imprimer ou enregistrer en PDF
+    </button>
+  </div>
+  <div role="alert" class="empty:hidden">
+    @if (error(); as e) {
+      <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+    }
+  </div>
+
+  @if (report(); as r) {
+    <header class="flex flex-col gap-1 border-b border-line pb-3">
+      <p class="text-[13px] text-gray">
+        Club des Jeunes de Dafort (C.J.D.) · bilan établi le {{ today }}
+      </p>
+      <h1 class="font-heading text-[24px] font-extrabold">Bilan de l’exercice {{ r.label }}</h1>
+      <p class="text-[14px]">Assemblée générale · montants en MRU</p>
+      @if (!r.closed) {
+        <p
+          id="annual-print-provisional"
+          class="mt-1 border border-warning p-2 text-[14px] font-semibold"
+        >
+          Exercice non clôturé : chiffres provisoires arrêtés au {{ longDate(r.availableOn) }}.
+        </p>
+      }
+    </header>
+
+    <dl id="annual-print-figures" class="grid grid-cols-4 gap-2 text-[14px]">
+      @for (
+        f of [
+          { label: 'Recettes', value: r.income },
+          { label: 'Dépenses', value: r.expense },
+          { label: 'Résultat', value: r.result },
+          { label: 'Disponible au ' + longDate(r.availableOn), value: r.available },
+        ];
+        track f.label
+      ) {
+        <div class="flex flex-col border border-line p-2">
+          <dt class="text-gray">{{ f.label }}</dt>
+          <dd class="font-bold tabular-nums">{{ signed(f.value) }}</dd>
+        </div>
+      }
+    </dl>
+    @if (r.pendingExpenses > 0) {
+      <p class="text-[13px]">Dépenses à valider exclues du bilan : {{ r.pendingExpenses }}.</p>
+    }
+
+    <div class="grid grid-cols-2 gap-6">
+      @for (
+        block of [
+          { title: 'Recettes par catégorie', lines: r.incomeByCategory },
+          { title: 'Dépenses par catégorie', lines: r.expenseByCategory },
+        ];
+        track block.title
+      ) {
+        <section>
+          <table class="w-full border-collapse text-[13px]">
+            <caption class="mb-1 text-start text-[16px] font-bold">
+              {{
+                block.title
+              }}
+            </caption>
+            <thead>
+              <tr class="border-b border-line">
+                <th scope="col" class="py-1 text-start">Catégorie</th>
+                <th scope="col" class="py-1 text-end">Montant</th>
+                <th scope="col" class="py-1 text-end">Part</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of block.lines; track l.label) {
+                <tr class="border-b border-line-soft">
+                  <td class="py-1">{{ l.label }}</td>
+                  <td class="py-1 text-end tabular-nums">{{ formatMru(l.amount) }}</td>
+                  <td class="py-1 text-end tabular-nums">{{ l.percent }} %</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="3" class="py-1 text-gray">Aucune opération.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+    </div>
+
+    <section>
+      <table id="annual-print-months" class="w-full border-collapse text-[13px]">
+        <caption class="mb-1 text-start text-[16px] font-bold">
+          Recettes et dépenses par mois
+        </caption>
+        <thead>
+          <tr class="border-b border-line">
+            <th scope="col" class="py-1 text-start">Mois</th>
+            <th scope="col" class="py-1 text-end">Recettes</th>
+            <th scope="col" class="py-1 text-end">Dépenses</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of r.monthly; track m.month) {
+            <tr class="border-b border-line-soft">
+              <th scope="row" class="py-0.5 text-start font-normal">{{ monthLabel(m.month) }}</th>
+              <td class="py-0.5 text-end tabular-nums">{{ formatMru(m.income) }}</td>
+              <td class="py-0.5 text-end tabular-nums">{{ formatMru(m.expense) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <table id="annual-print-accounts" class="w-full border-collapse text-[13px]">
+        <caption class="mb-1 text-start text-[16px] font-bold">
+          Soldes par compte
+        </caption>
+        <thead>
+          <tr class="border-b border-line">
+            <th scope="col" class="py-1 text-start">Compte</th>
+            <th scope="col" class="py-1 text-end">Ouverture</th>
+            <th scope="col" class="py-1 text-end">Entrées</th>
+            <th scope="col" class="py-1 text-end">Sorties</th>
+            <th scope="col" class="py-1 text-end">Clôture</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of r.accounts; track a.name) {
+            <tr class="border-b border-line-soft">
+              <th scope="row" class="py-1 text-start font-normal">
+                {{ a.name }}{{ a.active ? '' : ' (désactivé)' }}
+              </th>
+              <td class="py-1 text-end tabular-nums">{{ signed(a.opening) }}</td>
+              <td class="py-1 text-end tabular-nums">{{ formatMru(a.inflow) }}</td>
+              <td class="py-1 text-end tabular-nums">{{ formatMru(a.outflow) }}</td>
+              <td class="py-1 text-end tabular-nums">{{ signed(a.closing) }}</td>
+            </tr>
+          }
+          <tr class="font-semibold">
+            <th scope="row" class="py-1 text-start">Total hors transferts</th>
+            <td class="py-1 text-end tabular-nums">{{ signed(r.totals.opening) }}</td>
+            <td class="py-1 text-end tabular-nums">{{ formatMru(r.totals.inflow) }}</td>
+            <td class="py-1 text-end tabular-nums">{{ formatMru(r.totals.outflow) }}</td>
+            <td class="py-1 text-end tabular-nums">{{ signed(r.totals.closing) }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="mt-1 text-[12px] text-gray">
+        Les entrées et sorties d’un compte comprennent les transferts entre comptes ; le total n’en
+        tient pas compte.
+      </p>
+    </section>
+
+    <section
+      id="annual-print-signatures"
+      aria-label="Signatures"
+      class="mt-6 grid grid-cols-2 gap-8 text-[14px]"
+    >
+      @for (role of ['Le trésorier', 'Le président']; track role) {
+        <div class="flex flex-col gap-1">
+          <p class="font-semibold">{{ role }}</p>
+          <p class="text-gray">Nom :</p>
+          <p class="text-gray">Date :</p>
+          <p class="text-gray">Signature :</p>
+          <div class="h-20 border-b border-line"></div>
+        </div>
+      }
+    </section>
+  } @else if (!error()) {
+    <p class="text-gray">Chargement…</p>
+  }
+</main>

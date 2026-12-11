@@ -1,0 +1,392 @@
+<main class="flex min-h-full flex-col">
+  <header
+    class="flex flex-col gap-0.5 border-b border-line bg-sand px-4 py-4 lg:min-h-[76px] lg:px-8"
+  >
+    <a
+      routerLink="/reports"
+      class="flex min-h-11 items-center self-start text-[14px] font-medium text-blue"
+      >← Rapports</a
+    >
+    <h1 class="font-heading text-[26px] font-extrabold text-ink">
+      Synthèse publique {{ computedView()?.label ?? '' }}
+    </h1>
+    @if (editor()) {
+      <p id="transparency-state" class="text-[13px] text-gray">{{ stateLabel() }}</p>
+    }
+  </header>
+
+  <div class="flex flex-col gap-4 px-4 pt-4 pb-28 lg:px-8 lg:pb-10">
+    <div role="alert" class="empty:hidden">
+      @if (error(); as e) {
+        <div class="flex flex-wrap items-center gap-3 rounded-field bg-error-bg p-3 text-error">
+          <p>{{ e }}</p>
+          @if (stale()) {
+            <button
+              id="transparency-reload"
+              type="button"
+              class="min-h-11 rounded-field border border-error bg-white px-3 font-medium"
+              (click)="reload()"
+            >
+              Recharger
+            </button>
+          }
+        </div>
+      }
+    </div>
+    <div role="status" class="empty:hidden">
+      @if (message(); as m) {
+        <p class="rounded-field bg-success-bg p-3 text-success">{{ m }}</p>
+      }
+    </div>
+
+    @if (editor(); as e) {
+      <p
+        id="transparency-name-warning"
+        class="rounded-field border border-warning-line bg-warning-bg p-3 text-[14px] text-warning"
+      >
+        La synthèse est publique : n’y écrivez aucun nom de membre ni de donateur particulier. Seuls
+        des organismes peuvent être cités comme bailleurs ; retirez tout bailleur qui serait une
+        personne.
+      </p>
+
+      @if (!wide()) {
+        <ui-segmented-tabs
+          label="Partie de la synthèse"
+          idPrefix="transparency-tab"
+          [tabs]="TABS"
+          [panelFor]="panel"
+          [(selected)]="tab"
+        />
+      }
+
+      <form
+        class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start lg:gap-8"
+        novalidate
+        [formGroup]="form"
+        (submit)="$event.preventDefault(); save()"
+      >
+        <div class="flex min-w-0 flex-col gap-4">
+          @if (shown('settings')) {
+            <section
+              [id]="panel('settings')"
+              [attr.role]="wide() ? null : 'tabpanel'"
+              [attr.aria-labelledby]="
+                wide() ? 'transparency-settings-title' : 'transparency-tab-settings'
+              "
+              class="flex flex-col gap-4"
+            >
+              <h2
+                id="transparency-settings-title"
+                class="text-lg font-semibold"
+                [class.sr-only]="!wide()"
+              >
+                Réglages
+              </h2>
+
+              <fieldset class="flex flex-col gap-3 rounded-card border border-line bg-white p-4">
+                <legend class="px-1 text-base font-semibold">Groupes de dépenses</legend>
+                <p class="text-[13.5px] text-gray">
+                  Chaque groupe est une ligne de la carte « Dépenses ». Une catégorie hors de tout
+                  groupe rejoint le dernier.
+                </p>
+                @if (e.unassignedCategories.length) {
+                  <p id="transparency-unassigned" class="text-[13.5px] text-warning">
+                    Ajoutées au dernier groupe : {{ e.unassignedCategories.join(', ') }}.
+                  </p>
+                }
+                <ol formArrayName="expenseGroups" class="flex flex-col gap-3">
+                  @for (g of groups.controls; track g; let i = $index) {
+                    <li
+                      [formGroupName]="i"
+                      class="flex flex-col gap-2 border-t border-line-soft pt-3"
+                      data-group
+                    >
+                      <div class="grid gap-2 lg:grid-cols-2">
+                        <label class="flex flex-col gap-1 text-[14px] font-medium">
+                          Intitulé en français
+                          <input
+                            [id]="'transparency-group-fr-' + i"
+                            formControlName="labelFr"
+                            [maxlength]="LABEL_MAX"
+                            class="min-h-11 rounded-field border border-field bg-white px-3 font-normal"
+                          />
+                        </label>
+                        <label class="flex flex-col gap-1 text-[14px] font-medium">
+                          Intitulé en arabe
+                          <input
+                            [id]="'transparency-group-ar-' + i"
+                            formControlName="labelAr"
+                            dir="rtl"
+                            lang="ar"
+                            [maxlength]="LABEL_MAX"
+                            class="min-h-11 rounded-field border border-field bg-white px-3 font-normal"
+                            [class.bg-warning-field]="!g.controls.labelAr.value"
+                          />
+                          @if (!g.controls.labelAr.value) {
+                            <span class="text-[13px] font-normal text-warning">[À CONFIRMER]</span>
+                          }
+                        </label>
+                      </div>
+                      <fieldset>
+                        <legend class="text-[13.5px] text-gray">Catégories du groupe</legend>
+                        <div class="flex flex-wrap gap-x-4">
+                          @for (c of e.categories; track c.id) {
+                            <label class="flex min-h-11 items-center gap-2 text-[14px]">
+                              <input
+                                type="checkbox"
+                                class="size-5"
+                                [checked]="g.controls.categoryIds.value.includes(c.id)"
+                                (change)="toggleCategory(i, c.id, $any($event.target).checked)"
+                              />
+                              {{ c.nameFr }}{{ c.active ? '' : ' (désactivée)' }}
+                            </label>
+                          }
+                        </div>
+                      </fieldset>
+                      @if (groups.length > 1) {
+                        <button
+                          type="button"
+                          class="min-h-11 self-start px-1 text-[14px] font-medium text-error"
+                          (click)="removeGroup(i)"
+                        >
+                          Retirer le groupe<span class="sr-only">
+                            {{ g.controls.labelFr.value }}</span
+                          >
+                        </button>
+                      }
+                    </li>
+                  }
+                </ol>
+                @if (groups.length < MAX_GROUPS) {
+                  <button
+                    id="transparency-add-group"
+                    type="button"
+                    class="min-h-11 self-start rounded-field border border-navy bg-white px-4 text-[14px] font-medium text-navy"
+                    (click)="addGroup()"
+                  >
+                    Ajouter un groupe
+                  </button>
+                }
+              </fieldset>
+
+              <fieldset class="flex flex-col gap-2 rounded-card border border-line bg-white p-4">
+                <legend class="px-1 text-base font-semibold">
+                  Dépenses allées directement aux élèves
+                </legend>
+                <div class="flex flex-wrap gap-x-4">
+                  @for (c of e.categories; track c.id) {
+                    <label class="flex min-h-11 items-center gap-2 text-[14px]">
+                      <input
+                        type="checkbox"
+                        class="size-5"
+                        [attr.data-direct]="c.id"
+                        [checked]="form.controls.directCategoryIds.value.includes(c.id)"
+                        (change)="toggleDirect(c.id, $any($event.target).checked)"
+                      />
+                      {{ c.nameFr }}
+                    </label>
+                  }
+                </div>
+              </fieldset>
+
+              <section
+                aria-labelledby="transparency-funders-title"
+                class="flex flex-col gap-2 rounded-card border border-line bg-white p-4"
+              >
+                <h3 id="transparency-funders-title" class="text-base font-semibold">
+                  Bailleurs cités
+                </h3>
+                @if (e.candidateFunders.length) {
+                  <ul class="flex flex-col">
+                    @for (name of e.candidateFunders; track name) {
+                      <li
+                        class="flex min-h-11 items-center justify-between gap-2 border-t border-line-soft"
+                      >
+                        <span
+                          [class.line-through]="isHidden(name)"
+                          [class.text-gray]="isHidden(name)"
+                          >{{ name }}</span
+                        >
+                        <button
+                          type="button"
+                          class="min-h-11 px-2 text-[14px] font-medium text-blue"
+                          [attr.data-funder]="name"
+                          (click)="toggleFunder(name)"
+                        >
+                          {{ isHidden(name) ? 'Rétablir' : 'Retirer'
+                          }}<span class="sr-only"> {{ name }}</span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="text-[14px] text-gray">
+                    Aucune subvention n’a reçu de versement sur cet exercice.
+                  </p>
+                }
+              </section>
+            </section>
+          }
+
+          @if (shown('texts')) {
+            <section
+              [id]="panel('texts')"
+              [attr.role]="wide() ? null : 'tabpanel'"
+              [attr.aria-labelledby]="
+                wide() ? 'transparency-texts-title' : 'transparency-tab-texts'
+              "
+              class="flex flex-col gap-4"
+            >
+              <h2
+                id="transparency-texts-title"
+                class="text-lg font-semibold"
+                [class.sr-only]="!wide()"
+              >
+                Textes
+              </h2>
+              <fieldset class="flex flex-col gap-3 rounded-card border border-line bg-white p-4">
+                <legend class="px-1 text-base font-semibold">Français</legend>
+                @for (f of TEXT_FIELDS; track f.key) {
+                  <ui-counted-field
+                    [identifier]="'transparency-fr-' + f.key"
+                    [label]="f.label"
+                    [check]="form.controls.fr.controls[f.key]"
+                    [limit]="TEXT_MAX"
+                    [multiline]="true"
+                    [help]="f.help"
+                  />
+                }
+              </fieldset>
+              <fieldset class="flex flex-col gap-3 rounded-card border border-line bg-white p-4">
+                <legend class="px-1 text-base font-semibold">
+                  العربية <span class="sr-only">(arabe)</span>
+                </legend>
+                @for (f of TEXT_FIELDS; track f.key) {
+                  <ui-counted-field
+                    [identifier]="'transparency-ar-' + f.key"
+                    [label]="f.label + ' (arabe)'"
+                    [check]="form.controls.ar.controls[f.key]"
+                    [limit]="TEXT_MAX"
+                    [multiline]="true"
+                    [arabic]="true"
+                    [attention]="!form.controls.ar.controls[f.key].value"
+                    [help]="form.controls.ar.controls[f.key].value ? null : '[À CONFIRMER]'"
+                  />
+                }
+              </fieldset>
+            </section>
+          }
+        </div>
+
+        @if (shown('preview')) {
+          <section
+            [id]="panel('preview')"
+            [attr.role]="wide() ? null : 'tabpanel'"
+            [attr.aria-labelledby]="
+              wide() ? 'transparency-preview-title' : 'transparency-tab-preview'
+            "
+            class="flex flex-col gap-3 lg:sticky lg:top-4"
+          >
+            <h2
+              id="transparency-preview-title"
+              class="text-lg font-semibold"
+              [class.sr-only]="!wide()"
+            >
+              Aperçu des chiffres
+            </h2>
+            @if (form.dirty) {
+              <p class="text-[13px] text-gray">Chiffres de la dernière version enregistrée.</p>
+            }
+            @if (computedView(); as c) {
+              <div class="flex flex-col gap-3 rounded-card border border-line bg-white p-4">
+                <p id="transparency-direct" class="text-[15px]">
+                  <strong class="text-2xl text-navy">{{ c.directShare }} %</strong> des dépenses
+                  directement aux élèves
+                </p>
+                <h3 class="text-[14px] font-semibold">
+                  Ressources · {{ mru(c.income.total) }} MRU
+                </h3>
+                <ui-stacked-bar [label]="'Ressources ' + c.label" [parts]="incomeParts()" />
+                <h3 class="text-[14px] font-semibold">
+                  Dépenses · {{ mru(c.expenses.total) }} MRU
+                </h3>
+                <ui-share-bars series="navy" [lines]="expenseParts()" />
+                <p id="transparency-remaining" class="text-[14px]">
+                  @if (c.remaining > 0) {
+                    Restant disponible : <strong>{{ mru(c.remaining) }} MRU</strong>
+                  } @else {
+                    Aucun montant restant.
+                  }
+                </p>
+                <p class="text-[14px]">
+                  Bailleurs : {{ c.funders.length ? '' : 'aucun' }}
+                  @for (f of c.funders; track f.name; let last = $last) {
+                    {{ f.name }}{{ last ? '' : ', ' }}
+                  }
+                  · {{ c.donationCount }} don{{ c.donationCount > 1 ? 's' : '' }} de particuliers
+                </p>
+              </div>
+            }
+            @if (e.missing.length) {
+              <div
+                id="transparency-missing"
+                class="rounded-card border border-warning-line bg-warning-bg p-4"
+              >
+                <p class="text-[14px] font-semibold text-warning">
+                  [À CONFIRMER] : la version arabe reste masquée tant que manquent :
+                </p>
+                <ul class="mt-1 list-disc ps-5 text-[13.5px] text-warning">
+                  @for (m of e.missing; track m) {
+                    <li>{{ m }}</li>
+                  }
+                </ul>
+              </div>
+            }
+          </section>
+        }
+
+        <div
+          class="fixed inset-x-0 bottom-16 z-10 flex flex-wrap gap-2 border-t border-line bg-white p-3 lg:static lg:col-span-2 lg:border-0 lg:bg-transparent lg:p-0"
+        >
+          <button
+            id="transparency-save"
+            type="submit"
+            class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy"
+            [disabled]="busy()"
+          >
+            Enregistrer
+          </button>
+          <button
+            id="transparency-preview"
+            type="button"
+            class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy"
+            [disabled]="busy()"
+            (click)="preview()"
+          >
+            Aperçu sur le site<span class="sr-only"> (nouvel onglet)</span>
+          </button>
+          <button
+            id="transparency-publish"
+            type="button"
+            class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
+            [disabled]="busy()"
+            (click)="publish()"
+          >
+            {{ published() ? 'Republier' : 'Publier' }}
+          </button>
+          @if (published()) {
+            <button
+              id="transparency-unpublish"
+              type="button"
+              class="min-h-11 rounded-field px-3 font-medium text-error"
+              [disabled]="busy()"
+              (click)="unpublish()"
+            >
+              Dépublier
+            </button>
+          }
+        </div>
+      </form>
+    }
+  </div>
+</main>

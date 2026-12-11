@@ -52,6 +52,17 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/news/news-page').then((m) => m.NewsPage),
   },
   {
+    // Synthèse de transparence seule, imprimable (SPEC 015) ; 404 sans synthèse dans la langue.
+    path: ':lang/transparence',
+    canMatch: [languageValid],
+    resolve: {
+      i18n: languageResolver,
+      transparency: transparencyResolver,
+      settings: settingsResolver,
+    },
+    loadComponent: () => import('./transparency/transparency-page').then((m) => m.TransparencyPage),
+  },
+  {
     path: '**',
     loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound),
   },

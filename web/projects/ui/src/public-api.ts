@@ -21,3 +21,8 @@ export * from './lib/due-status/due-status';
 export * from './lib/month-cell/month-cell';
 export * from './lib/relative-date/relative-date';
 export * from './lib/activity-feed/activity-feed';
+export * from './lib/stat-tile/stat-tile';
+export * from './lib/share-bars/share-bars';
+export * from './lib/month-bars/month-bars';
+export * from './lib/progress-bar/progress-bar';
+export * from './lib/stacked-bar/stacked-bar';

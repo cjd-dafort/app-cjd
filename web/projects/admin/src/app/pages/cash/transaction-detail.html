@@ -201,6 +201,10 @@
         </div>
       </dl>
 
+      @if (t.type !== 'TRANSFER' && !t.reversal) {
+        <bo-allocation-field [transactionId]="t.id" />
+      }
+
       @if (!wide()) {
         <ng-container *ngTemplateOutlet="receiptBlock; context: { $implicit: t }" />
       }

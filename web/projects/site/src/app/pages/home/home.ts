@@ -26,6 +26,8 @@ import { ApiHealth } from '../../shared/api-health';
 import { knownWhatsApp } from '../../shared/last-known.interceptor';
 import { TEAM_EMPTY, TeamDisplay } from '../../team/team.models';
 import { footerSections, navSections } from './nav-sections';
+import { PublicTransparency } from '../../transparency/transparency.models';
+import { TransparencySection } from '../../transparency/transparency-section';
 
 /**
  * Page d'accueil assemblée (SPEC 008, FR-002). Ordre : en-tête, accroche (004), constat (005), actions (006), actualités (010), qui
@@ -48,6 +50,7 @@ import { footerSections, navSections } from './nav-sections';
     About,
     Team,
     Support,
+    TransparencySection,
     Partners,
     Contact,
     Maintenance,
@@ -77,6 +80,9 @@ import { footerSections, navSections } from './nav-sections';
           <cjd-about [about]="about()" [settings]="settings()" [lang]="lang()" />
           <cjd-team [members]="team().members" />
           <cjd-support [settings]="settings()" [audiences]="team().audiences" />
+          @if (transparency(); as data) {
+            <cjd-transparency [data]="data" [lang]="lang()" />
+          }
           <cjd-partners [partners]="team().partners" />
           <cjd-contact [settings]="settings()" [lang]="lang()" />
         </main>
@@ -111,17 +117,21 @@ export class Home {
   /** « Qui sommes-nous » (SPEC 008) ; vide si absent. */
   readonly about = input<AboutDisplay>(ABOUT_EMPTY);
   /** Un bilan est-il publié ? (SPEC 015) : « Transparence » n'apparaît qu'alors. */
-  readonly transparency = input<boolean>(false);
+  readonly transparency = input<PublicTransparency | null>(null);
 
   /** Vrai uniquement quand ni l'accroche ni les paramètres n'ont pu être lus et qu'aucune version n'est en mémoire. */
   protected readonly maintenance = computed(() => this.health.unavailable());
-  protected readonly sections = computed(() => navSections(this.transparency()));
+  protected readonly sections = computed(() => navSections(!!this.transparency()));
   protected readonly footer = computed(() => footerSections());
   protected readonly logo = computed(() => valueOf(this.settings(), 'logo'));
   protected readonly maintenanceWhatsapp = computed(() => linkWhatsApp(knownWhatsApp(this.lang())));
   /** Vrai si l'un des blocs montre sa version de travail. */
   protected readonly preview = computed(
-    () => this.hero().preview || this.findings().preview || this.actions().preview,
+    () =>
+      this.hero().preview ||
+      this.findings().preview ||
+      this.actions().preview ||
+      !!this.transparency()?.preview,
   );
 
   constructor() {

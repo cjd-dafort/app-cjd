@@ -241,6 +241,28 @@ export function resetCash(): void {
   sql(`update cash_account set active = false where name like 'E2E %';`);
 }
 
+/** SPEC 015 : supprime les subventions « E2E … », leurs rattachements et leur historique. */
+export function resetGrants(): void {
+  const grants = `select id from grant_funding where funder like 'E2E %'`;
+  sql(`
+    delete from transaction_allocation_history where grant_before in (${grants}) or grant_after in (${grants});
+    delete from transaction_allocation where grant_id in (${grants});
+    delete from grant_funding where funder like 'E2E %';
+  `);
+}
+
+/** SPEC 015 : instantané JSON des synthèses de transparence, à restaurer après un parcours qui les modifie. */
+export function instantTransparency(): string {
+  return readSql("select coalesce(json_agg(t), '[]') from transparency_report t;");
+}
+
+/** Remet les synthèses de l'instantané (avant `cleanAccounts` : elles ne citent alors plus d'utilisateur `e2e-*`). */
+export function restoreTransparency(instant: string): void {
+  sql(`delete from transparency_report;
+    insert into transparency_report
+    select * from json_populate_recordset(null::transparency_report, '${instant.replace(/'/g, "''")}');`);
+}
+
 /** Utilisateurs `e2e-*` cités par la caisse : gardés (désactivés) car une écriture comptable ne perd pas son auteur. */
 const CASH_AUTHORS = `select id from (
   select created_by from cash_account union select updated_by from cash_account
@@ -249,7 +271,11 @@ const CASH_AUTHORS = `select id from (
   union select decided_by from cash_transaction union select cancelled_by from cash_transaction
   union select uploaded_by from cash_receipt
   union select created_by from member union select updated_by from due_scale
-  union select recorded_by from due_payment) authors(id) where id is not null`;
+  union select recorded_by from due_payment
+  union select created_by from grant_funding union select updated_by from grant_funding
+  union select updated_by from transaction_allocation union select changed_by from transaction_allocation_history
+  union select updated_by from transparency_report union select published_by from transparency_report
+  ) authors(id) where id is not null`;
 
 /** Supprime les comptes `e2e-*` et tout ce qui s'y rattache (sessions, journal, jetons). */
 export function cleanAccounts(): void {

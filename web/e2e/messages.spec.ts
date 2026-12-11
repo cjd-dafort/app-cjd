@@ -209,6 +209,10 @@ test('sans JavaScript, le formulaire s’envoie quand même, sans aucun cookie',
   const context = await browser.newContext({
     javaScriptEnabled: false,
     viewport: { width: isDesktop() ? 1440 : 390, height: 844 },
+    // Sans JavaScript, l'émulation mobile de Chromium (« isMobile » hérité du projet) ignore la balise viewport : la
+    // page est dézoomée et le clic de Playwright vise à côté du bouton. La largeur de 390 px suffit ici.
+    isMobile: false,
+    hasTouch: false,
     extraHTTPHeaders: { 'X-Forwarded-For': ipFake() },
   });
   const page = await context.newPage();

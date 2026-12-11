@@ -25,6 +25,9 @@
   --color-neutral: #344054; /* texte des pastilles neutres : contraste 9,6:1 sur neutral-bg */
   --color-warning-line: #f7c97a; /* bordure d'une case « Partiel » de la grille des cotisations */
   --color-muted: #667085; /* point d'une case « À venir » : 4,6:1 sur sable (la maquette #98A2B3 ne fait que 2,5:1) */
+  --color-expense: #c98700; /* barres des dépenses (BO-Rapports, Site-Transparence), toujours doublées d'un texte */
+  --color-axis: #c9c3b3; /* ligne de base des graphiques (BO-Rapports) */
+  --color-plum: #b0466e; /* 2e part de la barre empilée des ressources (Site-Transparence), toujours doublée d'une légende */
 
   --font-heading:
     'Bricolage Grotesque', 'Readex Pro', system-ui, sans-serif; /* Readex Pro couvre l'arabe */
