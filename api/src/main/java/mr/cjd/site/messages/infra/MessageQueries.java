@@ -63,6 +63,14 @@ public class MessageQueries {
                 .list();
     }
 
+    /** Les derniers messages reçus (tableau de bord, SPEC 011). */
+    public List<MessageRow> recent(int limit) {
+        return jdbc.sql("select " + COLUMNS + " from message order by received_at desc, id limit :limit")
+                .param("limit", limit)
+                .query(MessageQueries::row)
+                .list();
+    }
+
     private static String where(MessageFilter filter) {
         var status = filter == null ? "true" : filter == MessageFilter.UNREAD ? "status = 'NEW'" : "status = 'HANDLED'";
         return status + " and (cast(:like as text) is null or search_text like cast(:like as text) escape '\\')";
