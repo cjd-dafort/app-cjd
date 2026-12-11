@@ -439,7 +439,10 @@ flowchart TB
   auth --> commun
   parametres --> medias & auth & commun
   medias --> commun
+  membres[members] --> caisse[cashbook::api] & auth & commun
 ```
+
+SPEC 014 : `members` (registre, barème, cotisations) écrit ses recettes en caisse par l'interface `cashbook::api::DueIncomes` (catégorie système « Cotisation », annulation par contre-passation) et expose `members::api::MemberDirectory` (nom, actif) aux specs suivantes (021). Tables : `member`, `due_scale`, `due`, `due_payment` (`V014__members_dues.sql`).
 
 Chaque module expose un package `api` (interfaces et DTO publics) ; tout le reste est interne. Les dépendances inverses passent par des événements.
 
@@ -913,6 +916,7 @@ Correspondance Compose → Kubernetes :
 | 011 Tableau de bord | `dashboard` | `admin/dashboard` | `V011__audit_log.sql` |
 | 016 Coque du backoffice | — | `admin/layout`, `ui` | — |
 | 013 Caisse | `cashbook` | `admin/cash` | `V013__cashbook.sql` |
+| 014 Membres et cotisations | `members` | `admin/dues`, `admin/members` | `V014__members_dues.sql` |
 | 012 Déploiement | — | — | `infra/`, `.github/workflows/` |
 
 ---

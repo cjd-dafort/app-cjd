@@ -47,15 +47,34 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Exercice | `FiscalYear` | année de début, bascule au 1er septembre |
 | Compte source / destination (transfert) | `account` / `targetAccount` | |
 | Avertissement à confirmer | `Warning` (`DUPLICATE`, `NEGATIVE_BALANCE`) | `confirmedWarnings` |
-| Cotisation | `Due` | |
-| Membre | `Member` | |
+| Cotisation | `Due` | `/api/admin/dues`, table `due` |
+| Barème (de cotisation) | `DueScale` | table `due_scale` |
+| Paiement de cotisation | `DuePayment` | table `due_payment` |
+| Mensualité, délai de grâce | `amount` (barème), `graceDays` | colonnes `due_scale.amount`, `due_scale.grace_days` |
+| État d'un mois (Payé, Partiel, Dû, À venir, Exempté) | `MonthState` (`PAID`, `PARTIAL`, `DUE`, `UPCOMING`, `EXEMPT`) | |
+| Catégorie de membre (Étudiant, Membre actif, Bureau, Sympathisant) | `MemberCategory` (`STUDENT`, `ACTIVE_MEMBER`, `BOARD`, `SUPPORTER`) | colonne `member.category` |
+| Ancien (membre) / Actif | `FORMER` / `ACTIVE` | |
+| Membre | `Member` | `/api/admin/members`, table `member` |
 | Rapport | `Report` | |
+| Rapports (module) | `reports` | `/api/admin/reports`, écran `/reports` |
+| Bilan d'exercice | `AnnualReport` | `/api/admin/reports/annual` |
+| Subvention | `Grant` | table `grant_funding` (`grant` est réservé en SQL), `/api/admin/grants` ; statuts `ONGOING` / `CLOSED` (`GrantStatus`) |
+| Bailleur | `funder` | |
+| Montant accordé / reçu / dépensé / reste / à recevoir / dépassement | `grantedAmount` / `received` / `spent` / `remaining` / `toReceive` / `overrun` | |
+| Convention (de subvention) | `agreement` | `agreementReference`, `agreement_document_id` |
+| Rattachement (d'une opération) | `Allocation` | table `transaction_allocation`, `/api/admin/allocations` |
+| Synthèse publique (transparence) | `TransparencyReport` | table `transparency_report`, `/api/public/transparency` ; page publique `/:lang/transparence` |
+| Groupe public de dépenses | `ExpenseGroup` | |
+| Directement aux élèves (part) | `directShare` | catégories `directCategoryIds` |
+| Don (catégorie) | `DONATION_CATEGORY` | identifiant fixe `00000000-0000-7013-8000-000000000001` (V013) |
 | Paramètres (du site) | `Settings` | |
 | Média | `Media` | invariable |
 | Utilisateur | `User` | |
 | Message (formulaire de contact) | `Message` | |
-| Tableau de bord | `Dashboard` | |
-| Journal (d'activité) | `AuditLog` | |
+| Tableau de bord | `Dashboard` | `/api/admin/dashboard`, écran `pages/dashboard` (SPEC 011) |
+| Journal (d'activité) | `AuditLog` | `/api/admin/audit-log`, table `audit_log`, écran `/activity` (SPEC 011) |
+| À faire (tableau de bord) | `Todo` | `TodoItem`, `todo` dans `/api/admin/dashboard` (SPEC 011) |
+| Fil d'activité | `ActivityFeed` | `ui-activity-feed` |
 | Page d'accueil (écran du backoffice) | `HomePage` | |
 
 ## Rôles et statuts

@@ -157,5 +157,23 @@
     "support": "Nous soutenir",
     "others": "Autres actualités",
     "copyFailed": "Copie impossible : copiez l’adresse de la page dans la barre du navigateur."
+  },
+  "transparency": {
+    "eyebrow": "Transparence financière",
+    "title": "Où va l’argent que vous nous confiez ?",
+    "income": "Ressources",
+    "incomeLabel": "Ressources {{label}}",
+    "expenses": "Dépenses",
+    "funders": "Ils ont financé cette année",
+    "donations": "Et {{count}} dons de particuliers. Merci.",
+    "donationsOne": "Et 1 don de particulier. Merci.",
+    "donate": "Faire un don",
+    "full": "Bilan complet (PDF)",
+    "print": "Imprimer ou enregistrer en PDF",
+    "publishedOn": "Bilan publié le {{date}}.",
+    "privacy": "Les montants individuels des dons ne sont jamais publiés.",
+    "pageTitle": "Bilan financier {{label}}",
+    "currency": "MRU",
+    "empty": "Aucune dépense sur cet exercice."
   }
 }

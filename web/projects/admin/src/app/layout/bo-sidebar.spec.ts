@@ -55,8 +55,11 @@ describe('BoSidebar', () => {
       'Partenaires',
       'Messages',
       'Caisse',
+      'Cotisations',
+      'Rapports',
       'Paramètres du site',
       'Utilisateurs',
+      'Journal d’activité',
     ]);
   });
 

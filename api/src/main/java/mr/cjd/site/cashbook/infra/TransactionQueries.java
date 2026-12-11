@@ -64,6 +64,13 @@ public class TransactionQueries {
                 .single();
     }
 
+    /** Nombre d'opérations rejetées, à corriger ou annuler (tableau de bord, SPEC 011). */
+    public int rejectedCount() {
+        return jdbc.sql("SELECT count(*) FROM cash_transaction WHERE status = 'REJECTED'")
+                .query(Integer.class)
+                .single();
+    }
+
     /** Une opération non annulée identique (type, date, montant, comptes, libellé sans casse ni espaces), hors elle-même. */
     public boolean duplicateExists(
             TransactionType type,

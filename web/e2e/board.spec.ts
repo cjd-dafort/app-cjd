@@ -36,6 +36,17 @@ async function siteHtml(request: APIRequestContext, path: string): Promise<strin
 }
 
 /** Au téléphone, les sections sont des onglets ; sur ordinateur, elles sont toutes visibles. */
+/**
+ * Bouton en bas d'une fenêtre plein écran, activé au clavier (focus puis Entrée). En émulation mobile, après la saisie
+ * d'un champ en bas de fenêtre, Chromium décale la zone visible (`visualViewport.offsetTop`) et le clic de Playwright
+ * vise un bouton plus haut (« Enregistrer » intercepte le clic), alors que le bouton est bien à l'écran et touchable.
+ */
+async function activate(page: Page, selector: string) {
+  const button = page.locator(selector);
+  await button.focus();
+  await page.keyboard.press('Enter');
+}
+
 async function section(page: Page, tab: 'board' | 'partners' | 'audiences') {
   if (!isDesktop()) {
     await page.locator(`#board-tab-${tab}`).click();
@@ -129,7 +140,7 @@ test('un administrateur gère le bureau, les partenaires et les textes', async (
   // US4 : suppression avec confirmation (nettoyage).
   await section(page, 'partners');
   await page.locator('li', { hasText: partner }).locator('button[id^="partner-"]').first().click();
-  await page.locator('#partner-delete').click();
+  await activate(page, '#partner-delete');
   await expect(page.locator('#confirmation-delete-board')).toContainText(partner);
   await page.locator('#board-delete-confirm').click();
   await expect(page.locator('#board-message')).toContainText('supprimé');
@@ -137,11 +148,11 @@ test('un administrateur gère le bureau, les partenaires et les textes', async (
   await section(page, 'board');
   await page.locator('#board-former-toggle').click();
   await page.locator('li', { hasText: first }).locator('button').first().click();
-  await page.locator('#member-delete').click();
+  await activate(page, '#member-delete');
   await page.locator('#board-delete-confirm').click();
   await expect(page.locator('#board-message')).toContainText('supprimé');
   await page.locator('li', { hasText: second }).locator('button[id^="member-"]').first().click();
-  await page.locator('#member-delete').click();
+  await activate(page, '#member-delete');
   await page.locator('#board-delete-confirm').click();
   await expect(page.locator('#board-message')).toContainText('supprimé');
 });

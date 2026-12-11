@@ -59,9 +59,10 @@ test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ pag
       await page.goto(`/admin${route}`);
       await page.waitForLoadState('networkidle');
       const label = `${route} @ ${width}px`;
-      // L'écran attendu est réellement affiché (ni connexion, ni redirection) avant de mesurer.
+      // L'écran attendu est réellement affiché (ni connexion, ni redirection) avant de mesurer ; le tableau de bord
+      // a un titre par format (salutation au téléphone, « Tableau de bord » sur ordinateur) : on prend le visible.
       expect(page.url(), `${label} : redirigé`).toContain(`/admin${route === '/' ? '/' : route}`);
-      await expect(page.locator('#content h1').first(), `${label} : titre absent`).toBeVisible();
+      await expect(page.locator('#content h1').filter({ visible: true }).first(), `${label} : titre absent`).toBeVisible();
       const { scrollWidth, innerWidth } = await page.evaluate(() => ({
         scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
         innerWidth: window.innerWidth,

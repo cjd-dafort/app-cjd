@@ -19,6 +19,8 @@ class AuthorizationsTests extends AuthIntegrationTest {
      * éditeurs l'ajoute ici, volontairement. SPEC 003 : les médias sont ouverts aux éditeurs (FR-012).
      */
     private static final List<String> ROUTES_OPEN_TO_EDITORS = List.of(
+            // SPEC 011 : le tableau de bord est ouvert à tous les rôles, filtré côté API (DashboardTests).
+            "GET /api/admin/dashboard",
             "POST /api/admin/media",
             "GET /api/admin/media/{id}",
             "GET /api/admin/media/{id}/preview",

@@ -1,0 +1,361 @@
+openapi: 3.1.0
+info:
+  title: API des rapports, subventions et transparence (SPEC 015)
+  version: 1.0.0
+  description: |
+    Routes /api/admin/** : session exigée (401 sinon), rôle ADMIN ou TREASURER (403 pour un éditeur).
+    Les routes marquées « ADMIN seulement » répondent 403 à un trésorier.
+    Les requêtes qui modifient l'état exigent l'en-tête X-XSRF-TOKEN (ADR-0002) et, pour une ressource versionnée,
+    la version affichée (`version`) ; absente → 400, périmée → 409 « Rechargez ».
+    Erreurs : ProblemDetail (RFC 9457), libellés en français, `errors[]` par champ.
+    Exercice : `year` = année de début (2025 = 2025-2026). Montants : entiers MRU.
+    CSV : UTF-8 avec BOM, séparateur `;`, `Content-Disposition: attachment`. Chaque export est journalisé.
+servers:
+  - url: /api
+paths:
+  /admin/reports/years:
+    get:
+      summary: Exercices proposés au sélecteur (ayant des opérations, plus l'exercice en cours), du plus récent au plus ancien
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/YearOption' } } } } }
+  /admin/reports/annual:
+    get:
+      summary: Bilan d'exercice (US1, FR-003)
+      parameters: [ { $ref: '#/components/parameters/Year' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AnnualReport' } } } }
+        '400': { description: Exercice absent ou futur }
+  /admin/reports/annual/export.csv:
+    get:
+      summary: Bilan d'exercice en CSV (sections totaux, catégories, mois, comptes)
+      parameters: [ { $ref: '#/components/parameters/Year' } ]
+      responses: { '200': { description: CSV, content: { text/csv: {} } } }
+  /admin/reports/dues:
+    get:
+      summary: État des cotisations de l'exercice (US4) ; jamais de nom
+      parameters: [ { $ref: '#/components/parameters/Year' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DuesSummary' } } } }
+  /admin/reports/dues/export.csv:
+    get:
+      summary: État des cotisations, version publique (compteurs et totaux) en CSV
+      parameters: [ { $ref: '#/components/parameters/Year' } ]
+      responses: { '200': { description: CSV, content: { text/csv: {} } } }
+
+  /admin/grants:
+    get:
+      summary: Subventions avec leurs chiffres (US2)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [ONGOING, CLOSED, ALL], default: ONGOING } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Grant' } } } } }
+    post:
+      summary: Créer une subvention
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/GrantInput' } } } }
+      responses:
+        '201': { description: Créée, content: { application/json: { schema: { $ref: '#/components/schemas/Grant' } } } }
+        '400': { description: Champ invalide }
+  /admin/grants/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      summary: Une subvention avec ses chiffres
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Grant' } } } }
+        '404': { description: Inconnue }
+    put:
+      summary: Modifier (version exigée)
+      requestBody: { required: true, content: { application/json: { schema: { allOf: [ { $ref: '#/components/schemas/GrantInput' }, { type: object, required: [version], properties: { version: { type: integer } } } ] } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Grant' } } } }
+        '409': { description: Version périmée }
+    delete:
+      summary: Supprimer (seulement sans opération rattachée, FR-015)
+      parameters: [ { name: version, in: query, required: true, schema: { type: integer } } ]
+      responses:
+        '204': { description: Supprimée }
+        '409': { description: Des opérations sont rattachées — « Clôturez la subvention » }
+  /admin/grants/{id}/close:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      summary: Clôturer
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/VersionOnly' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Grant' } } } } }
+  /admin/grants/{id}/reopen:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      summary: Rouvrir
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/VersionOnly' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Grant' } } } } }
+  /admin/grants/{id}/agreement:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    put:
+      summary: Joindre ou remplacer la convention (PDF, 15 Mo au maximum ; type vérifié par signature)
+      requestBody: { required: true, content: { multipart/form-data: { schema: { type: object, properties: { file: { type: string, format: binary } } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Grant' } } } }
+        '413': { description: Fichier trop lourd }
+        '415': { description: Pas un PDF }
+    get:
+      summary: Lire la convention (Cache-Control no-store, X-Content-Type-Options nosniff)
+      responses:
+        '200': { description: PDF, content: { application/pdf: {} } }
+        '404': { description: Aucune convention }
+  /admin/grants/{id}/report:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      summary: Rapport bailleur (US3)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/GrantReport' } } } }
+  /admin/grants/{id}/report/export.csv:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      summary: Opérations rattachées en CSV (avec références de justificatifs)
+      responses: { '200': { description: CSV, content: { text/csv: {} } } }
+
+  /admin/allocations/options:
+    get:
+      summary: Choix proposés au rattachement (subventions en cours, actions) et partenaires visibles (logo d'une subvention)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AllocationOptions' } } } }
+  /admin/allocations/{transactionId}:
+    parameters: [ { name: transactionId, in: path, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      summary: Rattachement d'une opération et son historique
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Allocation' } } } }
+    put:
+      summary: Ajouter, changer ou retirer (les deux à null) le rattachement ; l'opération n'est pas modifiée (FR-005)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AllocationInput' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Allocation' } } } }
+        '404': { description: Opération inconnue }
+        '409': { description: Version périmée }
+        '422': { description: Transfert, contre-passation ou subvention clôturée }
+
+  /admin/transparency:
+    get:
+      summary: État des synthèses par exercice (pour la carte « Transparence sur le site »)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TransparencyStatus' } } } } }
+  /admin/transparency/{year}:
+    parameters: [ { $ref: '#/components/parameters/YearPath' } ]
+    get:
+      summary: Brouillon de la synthèse (créé à la première lecture, pré-rempli R-06/R-07) et chiffres calculés à jour
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TransparencyEditor' } } } }
+    put:
+      summary: Enregistrer le brouillon (ADMIN seulement)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TransparencyDraftInput' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TransparencyEditor' } } } }
+        '400': { description: Groupes invalides (catégorie en double, intitulé vide, plus de 8 groupes) }
+  /admin/transparency/{year}/preview:
+    parameters: [ { $ref: '#/components/parameters/YearPath' } ]
+    post:
+      summary: Jeton d'aperçu (ADMIN seulement), à passer en `preview` à l'API publique
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { token: { type: string }, expiresAt: { type: string, format: date-time }, url: { type: string, description: 'Page du site qui affiche l''aperçu (/fr/transparence?preview=…)' } } } } } } }
+  /admin/transparency/{year}/publish:
+    parameters: [ { $ref: '#/components/parameters/YearPath' } ]
+    post:
+      summary: Publier ou republier (ADMIN seulement) — fige les chiffres calculés au moment du clic
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/VersionOnly' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TransparencyEditor' } } } }
+        '409': { description: Version périmée }
+        '422': { description: Exercice sans opération, ou texte FR manquant }
+  /admin/transparency/{year}/unpublish:
+    parameters: [ { $ref: '#/components/parameters/YearPath' } ]
+    post:
+      summary: Dépublier (ADMIN seulement) ; le brouillon est gardé
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/VersionOnly' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TransparencyEditor' } } } } }
+
+  /public/transparency:
+    get:
+      summary: Synthèse publiée la plus récente dans la langue demandée (sans session)
+      parameters:
+        - { name: lang, in: query, required: true, schema: { type: string, enum: [fr, ar] } }
+        - { name: preview, in: query, schema: { type: string }, description: 'Jeton d''aperçu ; réponse `no-store` avec `preview: true`' }
+      responses:
+        '200': { description: 'OK, Cache-Control: public, max-age=60', content: { application/json: { schema: { $ref: '#/components/schemas/PublicTransparency' } } } }
+        '400': { description: Langue absente ou inconnue }
+        '404': { description: Aucune synthèse publiée dans cette langue }
+
+components:
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    Year: { name: year, in: query, required: true, schema: { type: integer, example: 2025 } }
+    YearPath: { name: year, in: path, required: true, schema: { type: integer, example: 2025 } }
+  schemas:
+    VersionOnly: { type: object, required: [version], properties: { version: { type: integer } } }
+    YearOption:
+      type: object
+      properties: { year: { type: integer }, label: { type: string, example: 2025-2026 }, closed: { type: boolean } }
+    AmountLine:
+      type: object
+      properties: { label: { type: string }, amount: { type: integer }, percent: { type: integer } }
+    AnnualReport:
+      type: object
+      properties:
+        year: { type: integer }
+        label: { type: string }
+        closed: { type: boolean }
+        income: { type: integer }
+        expense: { type: integer }
+        result: { type: integer }
+        available: { type: integer }
+        availableOn: { type: string, format: date }
+        incomeByCategory: { type: array, items: { $ref: '#/components/schemas/AmountLine' } }
+        expenseByCategory: { type: array, items: { $ref: '#/components/schemas/AmountLine' } }
+        monthly: { type: array, items: { type: object, properties: { month: { type: string, example: 2025-09 }, income: { type: integer }, expense: { type: integer } } } }
+        accounts: { type: array, items: { type: object, properties: { name: { type: string }, opening: { type: integer }, inflow: { type: integer }, outflow: { type: integer }, closing: { type: integer }, active: { type: boolean } } } }
+        totals: { type: object, properties: { opening: { type: integer }, inflow: { type: integer }, outflow: { type: integer }, closing: { type: integer } }, description: Entrées et sorties hors transferts }
+        pendingExpenses: { type: integer }
+        transactionCount: { type: integer }
+    DuesSummary:
+      type: object
+      properties:
+        year: { type: integer }
+        label: { type: string, description: '« 2025-2026 »' }
+        amountKnown: { type: boolean }
+        counts: { type: object, additionalProperties: { type: integer }, description: 'Clés : valeurs de DueStatus (SPEC 014/022), dans l''ordre À jour, Partiel, En retard, Exempté, Montant à confirmer' }
+        labels: { type: object, additionalProperties: { type: string }, description: 'Libellé français de chaque statut' }
+        collected: { type: integer }
+        expectedToDate: { type: integer }
+        expected: { type: integer }
+        memberCount: { type: integer }
+    GrantInput:
+      type: object
+      required: [funder, title, grantedAmount, startDate, endDate]
+      properties:
+        funder: { type: string, maxLength: 100 }
+        title: { type: string, maxLength: 140 }
+        grantedAmount: { type: integer, minimum: 1 }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        agreementReference: { type: [string, 'null'], maxLength: 100 }
+        actionId: { type: [string, 'null'], format: uuid }
+        partnerId: { type: [string, 'null'], format: uuid }
+    Grant:
+      allOf:
+        - $ref: '#/components/schemas/GrantInput'
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [ONGOING, CLOSED] }
+            hasAgreement: { type: boolean }
+            received: { type: integer }
+            spent: { type: integer }
+            spentShare: { type: integer }
+            remaining: { type: integer }
+            toReceive: { type: integer }
+            overrun: { type: integer }
+            allocationCount: { type: integer }
+            version: { type: integer }
+    GrantReport:
+      type: object
+      properties:
+        grant: { $ref: '#/components/schemas/Grant' }
+        transactions:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              date: { type: string, format: date }
+              type: { type: string, enum: [INCOME, EXPENSE] }
+              label: { type: string }
+              category: { type: string }
+              amount: { type: integer }
+              status: { type: string, enum: [PENDING, VALIDATED, REJECTED, CANCELLED] }
+              counted: { type: boolean }
+              receiptReference: { type: [string, 'null'] }
+        byCategory: { type: array, items: { $ref: '#/components/schemas/AmountLine' } }
+    AllocationOptions:
+      type: object
+      properties:
+        grants: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, label: { type: string } } } }
+        actions: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, label: { type: string } } } }
+        partners: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, label: { type: string } } }, description: 'Partenaires visibles (SPEC 007) : le trésorier n''a pas accès à /api/admin/partners' }
+    AllocationInput:
+      type: object
+      properties:
+        grantId: { type: [string, 'null'], format: uuid }
+        actionId: { type: [string, 'null'], format: uuid }
+        version: { type: [integer, 'null'], description: Exigée si un rattachement existe déjà }
+    Allocation:
+      type: object
+      properties:
+        transactionId: { type: string, format: uuid }
+        grantId: { type: [string, 'null'], format: uuid }
+        actionId: { type: [string, 'null'], format: uuid }
+        version: { type: [integer, 'null'] }
+        history: { type: array, items: { type: object, properties: { changedAt: { type: string, format: date-time }, changedBy: { type: string }, grantBefore: { type: [string, 'null'] }, grantAfter: { type: [string, 'null'] }, actionBefore: { type: [string, 'null'] }, actionAfter: { type: [string, 'null'] } } } }
+    TransparencyStatus:
+      type: object
+      properties:
+        year: { type: integer }
+        status: { type: string, enum: [DRAFT, PUBLISHED, PUBLISHED_MODIFIED] }
+        publishedAt: { type: [string, 'null'], format: date-time }
+        languages: { type: array, items: { type: string, enum: [fr, ar] } }
+        figuresChanged: { type: boolean, description: Les chiffres recalculés diffèrent de la copie publiée }
+        onSite: { type: boolean, description: C'est la synthèse montrée par le site (la plus récente publiée) }
+    TransparencyDraftInput:
+      type: object
+      required: [version, expenseGroups, directCategoryIds, hiddenFunders, texts]
+      properties:
+        version: { type: integer }
+        expenseGroups: { type: array, minItems: 1, maxItems: 8, items: { type: object, properties: { labelFr: { type: string, maxLength: 80 }, labelAr: { type: string, maxLength: 80 }, categoryIds: { type: array, items: { type: string, format: uuid } } } } }
+        directCategoryIds: { type: array, items: { type: string, format: uuid } }
+        hiddenFunders: { type: array, items: { type: string } }
+        texts: { type: object, properties: { fr: { $ref: '#/components/schemas/Texts' }, ar: { $ref: '#/components/schemas/Texts' } } }
+    Texts:
+      type: object
+      properties:
+        intro: { type: string, maxLength: 400, description: '« {exercice} » et « {suivant} » sont remplacés par l''exercice et le suivant au calcul' }
+        directShare: { type: string, maxLength: 400 }
+        remaining: { type: string, maxLength: 400 }
+        remainingNone: { type: string, maxLength: 400 }
+    TransparencyEditor:
+      type: object
+      properties:
+        status: { $ref: '#/components/schemas/TransparencyStatus' }
+        draft: { $ref: '#/components/schemas/TransparencyDraftInput' }
+        computed: { $ref: '#/components/schemas/TransparencySnapshot' }
+        unassignedCategories: { type: array, items: { type: string }, description: Catégories ajoutées d'office au dernier groupe }
+        missing: { type: array, items: { type: string }, description: 'Repères [À CONFIRMER] restants (ex. intitulés ou textes arabes)' }
+        nameWarning: { type: boolean, description: Rappel « aucun nom de membre ou de donateur particulier » }
+        categories: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, nameFr: { type: string }, active: { type: boolean } } }, description: Catégories de dépense proposées aux groupes }
+        candidateFunders: { type: array, items: { type: string }, description: 'Bailleurs citables de l''exercice, retirés compris (pour « Retirer » / « Rétablir »)' }
+    TransparencySnapshot:
+      type: object
+      description: 'Synthèse calculée bilingue (colonne `published` une fois figée, data-model) ; `publishedOn` nul tant qu''elle n''est pas publiée'
+      properties:
+        fiscalYear: { type: integer }
+        label: { type: string }
+        publishedOn: { type: [string, 'null'], format: date }
+        income: { type: object, properties: { total: { type: integer }, parts: { type: array, items: { type: object, properties: { labelFr: { type: string }, labelAr: { type: string }, amount: { type: integer }, percent: { type: integer } } } } } }
+        expenses: { type: object, properties: { total: { type: integer }, parts: { type: array, items: { type: object, properties: { labelFr: { type: string }, labelAr: { type: string }, amount: { type: integer }, percent: { type: integer } } } } } }
+        directShare: { type: integer }
+        remaining: { type: integer }
+        funders: { type: array, items: { type: object, properties: { name: { type: string }, logoUrl: { type: [string, 'null'] } } } }
+        donationCount: { type: integer }
+        fr: { $ref: '#/components/schemas/Texts' }
+        ar: { $ref: '#/components/schemas/Texts' }
+        languages: { type: array, items: { type: string, enum: [fr, ar] } }
+    PublicTransparency:
+      type: object
+      description: Copie figée, dans la langue demandée. Aucun identifiant interne, nom de personne, justificatif ni montant d'opération.
+      properties:
+        year: { type: integer }
+        label: { type: string, example: 2025-2026 }
+        publishedOn: { type: string, format: date }
+        preview: { type: boolean }
+        income: { type: object, properties: { total: { type: integer }, parts: { type: array, items: { $ref: '#/components/schemas/AmountLine' } } } }
+        expenses: { type: object, properties: { total: { type: integer }, parts: { type: array, items: { $ref: '#/components/schemas/AmountLine' } } } }
+        directShare: { type: integer }
+        remaining: { type: integer }
+        funders: { type: array, items: { type: object, properties: { name: { type: string }, logoUrl: { type: [string, 'null'] } } } }
+        donationCount: { type: integer }
+        texts: { $ref: '#/components/schemas/Texts' }
+        languages: { type: array, items: { type: string, enum: [fr, ar] }, description: Langues dans lesquelles la synthèse est publiée (sélecteur de langue, hreflang) }

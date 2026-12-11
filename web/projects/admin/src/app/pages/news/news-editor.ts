@@ -73,12 +73,8 @@ export class NewsEditor {
   private readonly mediaService = inject(MediaService);
   private readonly router = inject(Router);
 
-  /** Lié depuis la route `/news/:id` ; « new » pour une nouvelle actualité. */
+  /** Lié depuis la route `/news/:id` ; absent pour `/news/new`. */
   readonly id = input<string | undefined>(undefined);
-  private readonly newsId = computed(() => {
-    const id = this.id();
-    return id && id !== 'new' ? id : undefined;
-  });
 
   readonly news = signal<NewsAdmin | null>(null);
   readonly loading = signal(false);
@@ -113,7 +109,7 @@ export class NewsEditor {
   private readonly unpublishDialog = viewChild<BoConfirmDialog>('confirmUnpublish');
   private readonly deleteDialog = viewChild<BoConfirmDialog>('confirmDelete');
 
-  protected readonly isNew = computed(() => !this.newsId());
+  protected readonly isNew = computed(() => !this.id());
   protected readonly online = computed(() => {
     const s = this.news()?.status;
     return s === 'PUBLISHED' || s === 'PUBLISHED_MODIFIED';
@@ -133,14 +129,16 @@ export class NewsEditor {
 
   constructor() {
     effect(() => {
-      const id = this.newsId();
+      const id = this.id();
       untracked(() => {
-        if (!id) {
-          this.reset();
-        } else if (this.news()?.id !== id) {
-          // Après une création, la route passe à /news/:id alors que l'écran montre déjà cette actualité (même
-          // instance, route unique) : la relire écraserait le statut choisi et la suite de l'action en cours.
+        // Actualité que l'écran vient de créer : déjà affichée, et l'action en cours (programmer, publier) continue.
+        if (id && id === this.news()?.id) {
+          return;
+        }
+        if (id) {
           void this.load(id);
+        } else {
+          this.reset();
         }
       });
     });
@@ -322,7 +320,8 @@ export class NewsEditor {
     const input = this.input(current?.version ?? null);
     if (!current) {
       const created = await this.service.create(input);
-      this.news.set(created); // avant la navigation : l'effet sur `id` ne relit pas l'actualité (voir le constructeur)
+      // Même route pour « new » et « :id » (app.routes.ts) : l'éditeur n'est pas recréé, il garde la saisie.
+      this.news.set(created);
       await this.router.navigate(['/news', created.id], { replaceUrl: true });
       return created;
     }
@@ -350,14 +349,12 @@ export class NewsEditor {
       const current = this.news();
       if (current && !conflict) {
         // Une étape a pu réussir (enregistrement) avant l'échec (publication) : on relit l'état réel, en gardant le
-        // statut et la date choisis pour que l'erreur reste sous le champ à corriger (date passée, p. ex.).
+        // statut choisi et la date saisie pour corriger (l'erreur reste sous le champ, ex. date passée).
         const mode = this.mode();
         const scheduledFor = this.form.controls.scheduledFor.value;
         this.apply(await this.service.read(current.id).catch(() => current));
-        if (Object.keys(this.fieldErrors()).length > 0) {
-          this.mode.set(mode);
-          this.form.controls.scheduledFor.setValue(scheduledFor);
-        }
+        this.mode.set(mode);
+        this.form.controls.scheduledFor.setValue(scheduledFor);
       }
     } finally {
       this.busy.set(false);
@@ -392,6 +389,9 @@ export class NewsEditor {
 
   private reset(): void {
     this.news.set(null);
+    this.message.set(null);
+    this.error.set(null);
+    this.fieldErrors.set({});
     this.media.set(null);
     this.share.set(null);
     this.mode.set('DRAFT');

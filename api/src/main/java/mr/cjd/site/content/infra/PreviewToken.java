@@ -29,7 +29,7 @@ import org.springframework.stereotype.Component;
  * jamais écrite dans les journaux.
  */
 @Component
-public class PreviewToken {
+public class PreviewToken implements mr.cjd.site.content.api.PreviewTokens {
 
     private static final Logger AUDIT_LOG = LoggerFactory.getLogger(PreviewToken.class);
     private static final String ALGORITHM = "HmacSHA256";
@@ -121,6 +121,13 @@ public class PreviewToken {
      * La finalité portée par un jeton authentique et non expiré, ou vide. Sert quand la finalité attendue dépend du jeton
      * (aperçu d'une action parmi d'autres) ; la signature est vérifiée comme par {@link #verify}.
      */
+    @Override
+    public Issued issue(String purpose) {
+        var expiration = expirationFromNow();
+        return new Issued(create(purpose, expiration), expiration);
+    }
+
+    @Override
     public java.util.Optional<String> purposeOf(String token) {
         if (token == null || token.isEmpty() || token.length() > LENGTH_MAX) {
             return java.util.Optional.empty();

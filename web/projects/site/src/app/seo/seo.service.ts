@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { HeroDisplay } from '../hero/hero.models';
 import { NewsPage } from '../news/news.models';
+import { PublicTransparency } from '../transparency/transparency.models';
 import { Language, LANGUAGES, otherLanguage } from '../language';
 import { PublicSettings, valueOf } from '../settings/settings.models';
 import { SITE_URL } from '../shared/site-url';
@@ -101,6 +102,54 @@ export class SeoService {
       this.link('alternate', `${this.siteUrl}/${alternative}${path}`, alternative);
     }
     this.link('alternate', `${this.siteUrl}/fr${path}`, 'x-default');
+    this.jsonLd(null);
+  }
+
+  /**
+   * Page « Transparence » (SPEC 015) : titre « Bilan financier 2025-2026 — nom », introduction en description, liens
+   * alternatifs seulement vers les langues publiées.
+   */
+  applyTransparency(
+    language: Language,
+    data: PublicTransparency,
+    settings: PublicSettings,
+    heading: string,
+  ): void {
+    const name = valueOf(settings, 'name');
+    const title = [heading, name].filter((part): part is string => !!part).join(' — ');
+    const path = '/transparence';
+    const canonical = `${this.siteUrl}/${language}${path}`;
+    this.title.setTitle(title);
+    this.document.documentElement.lang = language;
+    this.set('name', 'description', data.texts.intro);
+    this.set('property', 'og:type', 'website');
+    this.set('property', 'og:title', heading);
+    this.set('property', 'og:description', data.texts.intro);
+    this.set('property', 'og:url', canonical);
+    this.set('property', 'og:image', null);
+    this.set('property', 'og:image:width', null);
+    this.set('property', 'og:image:height', null);
+    this.set('property', 'og:site_name', name);
+    this.set('property', 'og:locale', OG_LOCALE[language]);
+    const other = otherLanguage(language);
+    this.set(
+      'property',
+      'og:locale:alternate',
+      data.languages.includes(other) ? OG_LOCALE[other] : null,
+    );
+    this.set('name', 'twitter:card', 'summary');
+    this.set('name', 'twitter:title', heading);
+    this.set('name', 'twitter:description', data.texts.intro);
+    this.set('name', 'twitter:image', null);
+
+    this.clear('link[data-seo]');
+    this.link('canonical', canonical);
+    for (const alternative of data.languages) {
+      this.link('alternate', `${this.siteUrl}/${alternative}${path}`, alternative);
+    }
+    if (data.languages.includes('fr')) {
+      this.link('alternate', `${this.siteUrl}/fr${path}`, 'x-default');
+    }
     this.jsonLd(null);
   }
 

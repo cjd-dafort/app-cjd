@@ -76,8 +76,17 @@ public class TestHttpClient {
         return write(method, path, json);
     }
 
+    /** PUT multipart (un seul fichier), avec jeton CSRF : remplacement d'un fichier (SPEC 015, convention). */
+    public Reply putFile(String path, String field, String fileName, String typeMime, byte[] content) {
+        return sendFile("PUT", path, field, fileName, typeMime, content);
+    }
+
     /** POST multipart (un seul fichier), avec jeton CSRF : téléversement d'un fichier comme le fait le navigateur. */
     public Reply postFile(String path, String field, String fileName, String typeMime, byte[] content) {
+        return sendFile("POST", path, field, fileName, typeMime, content);
+    }
+
+    private Reply sendFile(String method, String path, String field, String fileName, String typeMime, byte[] content) {
         var boundary = "----cjd" + System.nanoTime();
         var head = ("--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + field + "\"; filename=\""
                         + fileName + "\"\r\nContent-Type: " + typeMime + "\r\n\r\n")
@@ -90,7 +99,7 @@ public class TestHttpClient {
         return send(HttpRequest.newBuilder(URI.create(base + path))
                 .header("Content-Type", "multipart/form-data; boundary=" + boundary)
                 .header("X-XSRF-TOKEN", csrfToken())
-                .POST(HttpRequest.BodyPublishers.ofByteArray(body)));
+                .method(method, HttpRequest.BodyPublishers.ofByteArray(body)));
     }
 
     /** POST multipart avec des champs texte en plus du fichier (ex. l'emplacement d'un média), avec jeton CSRF. */

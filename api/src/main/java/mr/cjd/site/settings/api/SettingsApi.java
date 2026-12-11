@@ -18,5 +18,8 @@ public interface SettingsApi {
     /** Nombre de champs obligatoires vides ou encore au repère (FR-005). */
     int fieldsToComplete();
 
+    /** Libellés des champs à compléter, dans l'ordre du catalogue (tableau de bord, SPEC 011). */
+    java.util.List<String> labelsToComplete();
+
     PublicSettings publicItem(Language language);
 }

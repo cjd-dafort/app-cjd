@@ -44,6 +44,14 @@
 		}
 		reverse_proxy api:8080
 	}
+	# SPEC 015 : convention d'une subvention (PDF, 15 Mo côté API).
+	@agreement path_regexp ^/api/admin/grants/[^/]+/agreement$
+	handle @agreement {
+		request_body {
+			max_size 17MB
+		}
+		reverse_proxy api:8080
+	}
 	handle /api/admin/media* {
 		request_body {
 			max_size 17MB

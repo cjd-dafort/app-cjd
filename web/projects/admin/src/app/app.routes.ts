@@ -1,5 +1,11 @@
 import { isDevMode } from '@angular/core';
-import { CanMatchFn, Routes } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  CanMatchFn,
+  Routes,
+  UrlMatcher,
+  UrlSegment,
+} from '@angular/router';
 import { connectedGuard, roleGuard } from './auth/role.guard';
 import { BoShell } from './layout/bo-shell';
 
@@ -14,6 +20,15 @@ const prefetch =
     void load().catch(() => undefined);
     return true;
   };
+/** Un seul segment : « new » (création, sans paramètre) ou l'identifiant (paramètre `id`). */
+const newOrId: UrlMatcher = (segments) => {
+  if (segments.length !== 1) {
+    return null;
+  }
+  const posParams: Record<string, UrlSegment> =
+    segments[0].path === 'new' ? {} : { id: segments[0] };
+  return { consumed: segments, posParams };
+};
 const cashPage = () => import('./pages/cash/cash-page');
 const transactionForm = () => import('./pages/cash/transaction-form');
 // Modules partagés des écrans de la caisse : sans ce préchargement, le navigateur ne les découvre qu'après avoir reçu
@@ -46,6 +61,27 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/link/link').then((m) => m.Link),
   },
   {
+    // Bilan de l'AG imprimable (SPEC 015, US5.1) : sans coque, impression navigateur (PDF).
+    path: 'reports/print/annual',
+    title: 'Bilan de l’AG (impression) · Backoffice C.J.D.',
+    canActivate: [connectedGuard, roleGuard('TREASURER')],
+    loadComponent: () => import('./pages/reports/print/annual-print').then((m) => m.AnnualPrint),
+  },
+  {
+    // Version publique imprimable de l'état des cotisations (SPEC 015, US4.2) : sans coque, aucun nom.
+    path: 'reports/dues/print',
+    title: 'État des cotisations (impression) · Backoffice C.J.D.',
+    canActivate: [connectedGuard, roleGuard('TREASURER')],
+    loadComponent: () => import('./pages/reports/print/dues-print').then((m) => m.DuesPrint),
+  },
+  {
+    // Version imprimable du rapport d'une subvention (SPEC 015, US3.2) : sans coque, pour l'impression navigateur.
+    path: 'reports/grants/:id/print',
+    title: 'Rapport de subvention (impression) · Backoffice C.J.D.',
+    canActivate: [connectedGuard, roleGuard('TREASURER')],
+    loadComponent: () => import('./pages/reports/print/grant-print').then((m) => m.GrantPrint),
+  },
+  {
     // Coque du backoffice (SPEC 016) : menu latéral ou barre d'onglets autour de toutes les pages protégées.
     path: '',
     component: BoShell,
@@ -53,8 +89,8 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        title: 'Accueil · Backoffice C.J.D.',
-        loadComponent: () => import('./pages/home/home').then((m) => m.Home),
+        title: 'Tableau de bord · Backoffice C.J.D.',
+        loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.Dashboard),
       },
       {
         path: 'more',
@@ -109,13 +145,13 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/news/news-page').then((m) => m.NewsPage),
         children: [
           {
-            // Une seule route pour « new » et un identifiant : à la création, l'adresse passe de /news/new à
-            // /news/:id sans recréer l'éditeur, dont l'action en cours (publier, programmer) va jusqu'au bout.
-            path: ':id',
-            title: (route) =>
-              route.paramMap.get('id') === 'new'
-                ? 'Nouvelle actualité · Backoffice C.J.D.'
-                : 'Modifier l’actualité · Backoffice C.J.D.',
+            // « new » et « :id » sur une seule route : après la création, l'adresse devient celle de l'actualité sans
+            // recréer l'éditeur, qui garde l'action en cours (programmation, publication) et son message.
+            matcher: newOrId,
+            title: (route: ActivatedRouteSnapshot) =>
+              route.paramMap.has('id')
+                ? 'Modifier l’actualité · Backoffice C.J.D.'
+                : 'Nouvelle actualité · Backoffice C.J.D.',
             loadComponent: () => import('./pages/news/news-editor').then((m) => m.NewsEditor),
           },
         ],
@@ -181,6 +217,78 @@ export const routes: Routes = [
         ],
       },
       {
+        // Cotisations (SPEC 014) : trésorier et administrateurs ; barème, annulation et anonymisation réservés aux
+        // administrateurs (API). Une cotisation par exercice (décision du 2026-12-06).
+        path: 'dues',
+        title: 'Cotisations · Backoffice C.J.D.',
+        canActivate: [roleGuard('TREASURER')],
+        loadComponent: () => import('./pages/dues/dues-page').then((m) => m.DuesPage),
+      },
+      {
+        // Rapports financiers (SPEC 015) : trésorier et administrateurs ; la synthèse publique est écrite par un
+        // administrateur (API).
+        path: 'reports',
+        title: 'Rapports · Backoffice C.J.D.',
+        canActivate: [roleGuard('TREASURER')],
+        loadComponent: () => import('./pages/reports/reports-page').then((m) => m.ReportsPage),
+      },
+      {
+        // Subventions (SPEC 015, US2) : ajout et modification ; écrans sans planche (research R-13).
+        path: 'reports/grants/new',
+        title: 'Ajouter une subvention · Backoffice C.J.D.',
+        canActivate: [roleGuard('TREASURER')],
+        loadComponent: () => import('./pages/reports/grant-form').then((m) => m.GrantForm),
+      },
+      {
+        // Rapport bailleur (SPEC 015, US3) ; écran sans planche (research R-13).
+        path: 'reports/grants/:id',
+        title: 'Rapport de subvention · Backoffice C.J.D.',
+        canActivate: [roleGuard('TREASURER')],
+        loadComponent: () => import('./pages/reports/grant-report').then((m) => m.GrantReport),
+      },
+      {
+        // Synthèse publique de transparence (SPEC 015, US6) : écrite par un administrateur ; écran sans planche (R-13).
+        path: 'reports/transparency/:year',
+        title: 'Synthèse publique · Backoffice C.J.D.',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () =>
+          import('./pages/reports/transparency-editor').then((m) => m.TransparencyEditor),
+      },
+      {
+        path: 'reports/grants/:id/edit',
+        title: 'Modifier une subvention · Backoffice C.J.D.',
+        canActivate: [roleGuard('TREASURER')],
+        loadComponent: () => import('./pages/reports/grant-form').then((m) => m.GrantForm),
+      },
+      {
+        // Registre des membres (SPEC 014, US1 et US5), ouvert depuis l'écran Cotisations.
+        path: 'members',
+        canActivate: [roleGuard('TREASURER')],
+        children: [
+          {
+            path: '',
+            title: 'Registre des membres · Backoffice C.J.D.',
+            loadComponent: () => import('./pages/members/members-page').then((m) => m.MembersPage),
+          },
+          {
+            path: 'new',
+            title: 'Ajouter un membre · Backoffice C.J.D.',
+            loadComponent: () => import('./pages/members/member-form').then((m) => m.MemberForm),
+          },
+          {
+            path: ':id/edit',
+            title: 'Modifier un membre · Backoffice C.J.D.',
+            loadComponent: () => import('./pages/members/member-form').then((m) => m.MemberForm),
+          },
+          {
+            path: ':id',
+            title: 'Membre · Backoffice C.J.D.',
+            loadComponent: () =>
+              import('./pages/members/member-detail').then((m) => m.MemberDetail),
+          },
+        ],
+      },
+      {
         // Paramètres du site (SPEC 002) : administrateurs seulement ; l'API reste l'autorité.
         path: 'settings',
         title: 'Paramètres · Backoffice C.J.D.',
@@ -193,6 +301,13 @@ export const routes: Routes = [
         title: 'Utilisateurs · Backoffice C.J.D.',
         canActivate: [roleGuard('ADMIN')],
         loadComponent: () => import('./pages/settings/users/users').then((m) => m.Users),
+      },
+      {
+        // Journal d'activité complet (SPEC 011, FR-003) : administrateurs seulement ; l'API reste l'autorité.
+        path: 'activity',
+        title: 'Journal d’activité · Backoffice C.J.D.',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () => import('./pages/activity/activity-page').then((m) => m.ActivityPage),
       },
       ...routesDevelopment,
     ],

@@ -45,15 +45,24 @@ describe('NavigationService', () => {
       'partners',
       'messages',
       'cash',
+      'dues',
+      'reports',
       'settings',
       'users',
+      'activity',
     ]);
   });
 
-  it('le trésorier ne voit que le tableau de bord et la caisse, avec ses propres onglets (SPEC 013)', () => {
+  it('le trésorier ne voit que le tableau de bord, la caisse, les cotisations et les rapports, avec ses propres onglets (SPEC 013, 015)', () => {
     const { navigation } = create('TREASURER');
-    expect(ids(navigation.sidebarGroups())).toEqual(['dashboard', 'cash']);
-    expect(navigation.tabs().map((tab) => tab.id)).toEqual(['dashboard', 'cash', 'more']);
+    expect(ids(navigation.sidebarGroups())).toEqual(['dashboard', 'cash', 'dues', 'reports']);
+    expect(navigation.tabs().map((tab) => tab.id)).toEqual([
+      'dashboard',
+      'cash',
+      'dues',
+      'reports',
+      'more',
+    ]);
   });
 
   it('un éditeur ne voit ni les paramètres, ni les utilisateurs, ni la page d’accueil, ni le constat', () => {
@@ -109,8 +118,11 @@ describe('NavigationService', () => {
       'board',
       'partners',
       'cash',
+      'dues',
+      'reports',
       'settings',
       'users',
+      'activity',
     ]);
   });
 

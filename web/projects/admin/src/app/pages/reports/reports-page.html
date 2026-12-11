@@ -1,0 +1,340 @@
+<main class="flex min-h-full flex-col">
+  <header
+    class="flex flex-col gap-2.5 px-4 pt-[18px] pb-1.5 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-6 lg:border-b lg:border-line lg:px-8 lg:pt-5 lg:pb-4"
+  >
+    <div class="flex flex-col gap-1">
+      <h1 class="font-heading text-[26px] font-extrabold text-ink">
+        <span class="lg:hidden">Rapports</span
+        ><span class="hidden lg:inline">Rapports financiers</span>
+      </h1>
+      <p class="hidden text-[13px] text-gray lg:block">
+        Bilans, subventions et transparence · trésorier et administrateurs
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <label for="reports-year" class="sr-only">Exercice</label>
+      <select
+        id="reports-year"
+        class="min-h-[46px] w-full rounded-field border-[1.5px] border-field bg-white px-3 text-[15.5px] lg:min-h-11 lg:w-auto lg:text-[14.5px]"
+        [value]="year()"
+        (change)="changeYear($any($event.target).value)"
+      >
+        @for (y of years(); track y.year) {
+          <option [value]="y.year" [selected]="y.year === year()">{{ yearOptionLabel(y) }}</option>
+        }
+      </select>
+      @if (year(); as y) {
+        <a
+          id="reports-header-journal"
+          [href]="journalUrl(y)"
+          download
+          class="hidden min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-4 text-[14px] font-medium text-navy lg:flex"
+          >Journal (Excel)</a
+        >
+        <a
+          id="reports-header-ag"
+          routerLink="/reports/print/annual"
+          [queryParams]="{ year: y }"
+          class="hidden min-h-11 items-center rounded-field bg-gold px-4 text-[14px] font-bold text-navy lg:flex"
+          >Bilan de l’AG (PDF)</a
+        >
+      }
+    </div>
+  </header>
+
+  <div
+    class="flex flex-col gap-4 px-4 pt-2.5 pb-28 lg:gap-[18px] lg:px-8 lg:py-5"
+    [attr.aria-busy]="loading()"
+  >
+    <div role="alert" class="empty:hidden">
+      @if (error(); as e) {
+        <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+      }
+    </div>
+
+    @if (report(); as r) {
+      @if (!r.closed) {
+        <p
+          id="reports-provisional"
+          class="rounded-field bg-warning-bg p-3 text-[14px] text-warning"
+        >
+          Exercice non clôturé : les chiffres sont provisoires et arrêtés au {{ availableDate() }}.
+        </p>
+      }
+
+      <div class="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
+        <ui-stat-tile id="reports-income" label="Recettes" series="income" [value]="r.income" />
+        <ui-stat-tile id="reports-expense" label="Dépenses" series="expense" [value]="r.expense" />
+        <ui-stat-tile
+          id="reports-result"
+          label="Résultat"
+          wideLabel="Résultat de l’exercice"
+          [signed]="true"
+          [value]="r.result"
+        />
+        <ui-stat-tile
+          id="reports-available"
+          [label]="availableLabel()"
+          [wideLabel]="availableWideLabel()"
+          [value]="r.available"
+        />
+      </div>
+      <p class="-mt-1.5 text-[13px] text-gray lg:hidden">Montants en MRU.</p>
+
+      @if (empty()) {
+        <p
+          id="reports-empty"
+          class="rounded-card border border-line bg-white p-4 text-[14px] text-gray"
+        >
+          Aucune opération sur cet exercice.
+        </p>
+      }
+
+      <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start lg:gap-[18px]">
+        <section
+          aria-labelledby="reports-monthly-title"
+          class="flex min-w-0 flex-col gap-2.5 rounded-card border border-line bg-white p-4 lg:gap-3 lg:px-5 lg:py-[18px]"
+        >
+          <div
+            class="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-3"
+          >
+            <h2 id="reports-monthly-title" class="text-base font-semibold lg:text-[17px]">
+              Recettes et dépenses par mois
+            </h2>
+            <span class="flex gap-3.5 text-[13.5px] text-neutral lg:gap-4" aria-hidden="true">
+              <span class="inline-flex items-center gap-1.5"
+                ><span class="inline-block size-[11px] rounded-[3px] bg-blue"></span>Recettes</span
+              >
+              <span class="inline-flex items-center gap-1.5"
+                ><span class="inline-block size-[11px] rounded-[3px] bg-expense"></span
+                >Dépenses</span
+              >
+            </span>
+          </div>
+          <ui-month-bars [months]="r.monthly" [title]="chartTitle()" [compact]="!wide()" />
+        </section>
+        <aside class="flex flex-col gap-4 empty:hidden lg:gap-3.5">
+          @if (wide()) {
+            <bo-transparency-card [year]="r.year" />
+            <bo-exports-card [year]="r.year" />
+          }
+        </aside>
+      </div>
+
+      <div
+        class="grid gap-4 lg:grid-cols-[repeat(2,minmax(0,1fr))_330px] lg:items-start lg:gap-[18px]"
+      >
+        <section
+          aria-labelledby="reports-income-title"
+          class="flex min-w-0 flex-col gap-1 rounded-card border border-line bg-white p-4 lg:gap-2 lg:px-5 lg:py-[18px]"
+        >
+          <h2 id="reports-income-title" class="mb-1.5 text-base font-semibold">
+            Recettes par catégorie
+          </h2>
+          <ui-share-bars
+            series="income"
+            [lines]="r.incomeByCategory"
+            empty="Aucune recette sur cet exercice."
+          />
+        </section>
+        <section
+          aria-labelledby="reports-expense-title"
+          class="flex min-w-0 flex-col gap-1 rounded-card border border-line bg-white p-4 lg:gap-2 lg:px-5 lg:py-[18px]"
+        >
+          <h2 id="reports-expense-title" class="mb-1.5 text-base font-semibold">
+            Dépenses par catégorie
+          </h2>
+          <ui-share-bars
+            series="expense"
+            [lines]="r.expenseByCategory"
+            empty="Aucune dépense sur cet exercice."
+          />
+        </section>
+        <section
+          aria-labelledby="reports-grants-title"
+          class="flex min-w-0 flex-col rounded-card border border-line bg-white px-4 pt-4 pb-1.5 lg:pt-[18px]"
+        >
+          <div class="flex items-center justify-between gap-2 pb-2">
+            <h2 id="reports-grants-title" class="text-base font-semibold">Subventions</h2>
+            <a
+              id="reports-grant-new"
+              routerLink="/reports/grants/new"
+              class="flex min-h-11 items-center gap-1.5 rounded-field border-[1.5px] border-line bg-white px-3 text-[14px] font-medium text-navy"
+              ><span aria-hidden="true">+</span> Ajouter</a
+            >
+          </div>
+          @for (g of grants(); track g.id) {
+            <div
+              class="flex flex-col gap-1.5 border-t border-line-soft py-3"
+              [attr.data-grant]="g.id"
+            >
+              <div class="flex justify-between gap-2">
+                <span class="flex min-w-0 flex-col">
+                  <span class="text-[15px] font-semibold lg:text-[14.5px]">{{ g.funder }}</span>
+                  <span class="text-[13px] text-gray">{{ g.title }}</span>
+                </span>
+                <span class="flex shrink-0 items-start gap-3">
+                  <a
+                    [routerLink]="['/reports/grants', g.id]"
+                    class="flex min-h-11 items-center text-[14px] font-medium text-blue lg:text-[13.5px]"
+                    >Rapport<span class="sr-only"> {{ g.funder }}</span></a
+                  >
+                  <a
+                    [routerLink]="['/reports/grants', g.id, 'edit']"
+                    class="flex min-h-11 items-center text-[14px] font-medium text-blue lg:text-[13.5px]"
+                    >Modifier<span class="sr-only"> {{ g.funder }}</span></a
+                  >
+                </span>
+              </div>
+              <ui-progress-bar
+                [value]="g.spentShare"
+                [label]="g.spentShare + ' % du montant reçu dépensé'"
+              />
+              <span class="text-[13px] text-neutral tabular-nums">{{ grantSummary(g) }}</span>
+              @if (g.overrun > 0) {
+                <span class="text-[13px] font-medium text-error"
+                  >Dépassement de {{ formatMru(g.overrun) }} MRU</span
+                >
+              }
+            </div>
+          } @empty {
+            <p class="border-t border-line-soft py-3 text-[14px] text-gray">
+              @if (grants() === null) {
+                Chargement…
+              } @else {
+                Aucune subvention en cours.
+              }
+            </p>
+          }
+        </section>
+      </div>
+
+      <section
+        aria-labelledby="reports-accounts-title"
+        class="overflow-hidden rounded-card border border-line bg-white"
+      >
+        <div
+          class="flex flex-col gap-1 border-b border-line-soft px-4 py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-3 lg:px-5"
+        >
+          <h2 id="reports-accounts-title" class="text-base font-semibold">Soldes par compte</h2>
+          <p id="reports-pending" class="text-[13px] text-gray">{{ pendingNote() }}</p>
+        </div>
+        @if (wide()) {
+          <table class="w-full border-collapse">
+            <thead>
+              <tr>
+                <th
+                  scope="col"
+                  class="px-3 py-2.5 ps-5 text-start text-[13px] font-medium text-gray"
+                >
+                  Compte
+                </th>
+                <th scope="col" class="px-3 py-2.5 text-end text-[13px] font-medium text-gray">
+                  {{ openingLabel() }}
+                </th>
+                <th scope="col" class="px-3 py-2.5 text-end text-[13px] font-medium text-gray">
+                  Entrées
+                </th>
+                <th scope="col" class="px-3 py-2.5 text-end text-[13px] font-medium text-gray">
+                  Sorties
+                </th>
+                <th scope="col" class="px-3 py-2.5 pe-5 text-end text-[13px] font-medium text-gray">
+                  {{ closingLabel() }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of r.accounts; track a.name) {
+                <tr class="border-t border-line-soft text-[14.5px]">
+                  <th scope="row" class="px-3 py-2.5 ps-5 text-start font-normal">
+                    {{ a.name }}
+                    @if (!a.active) {
+                      <span class="text-[13px] text-gray">(désactivé)</span>
+                    }
+                  </th>
+                  <td class="px-3 py-2.5 text-end tabular-nums">
+                    <bdi dir="ltr">{{ formatMru(a.opening) }}</bdi>
+                  </td>
+                  <td class="px-3 py-2.5 text-end tabular-nums">
+                    <bdi dir="ltr">{{ formatMru(a.inflow) }}</bdi>
+                  </td>
+                  <td class="px-3 py-2.5 text-end tabular-nums">
+                    <bdi dir="ltr">{{ formatMru(a.outflow) }}</bdi>
+                  </td>
+                  <td class="px-3 py-2.5 pe-5 text-end font-semibold tabular-nums">
+                    <bdi dir="ltr">{{ a.closing < 0 ? '−' : '' }}{{ formatMru(a.closing) }}</bdi>
+                  </td>
+                </tr>
+              }
+              <tr
+                id="reports-total"
+                class="border-t border-line-soft bg-sand/50 text-[14.5px] font-semibold"
+              >
+                <th scope="row" class="px-3 py-2.5 ps-5 text-start">Total</th>
+                <td class="px-3 py-2.5 text-end tabular-nums">
+                  <bdi dir="ltr">{{ formatMru(r.totals.opening) }}</bdi>
+                </td>
+                <td class="px-3 py-2.5 text-end tabular-nums">
+                  <bdi dir="ltr">{{ formatMru(r.totals.inflow) }}</bdi>
+                </td>
+                <td class="px-3 py-2.5 text-end tabular-nums">
+                  <bdi dir="ltr">{{ formatMru(r.totals.outflow) }}</bdi>
+                </td>
+                <td class="px-3 py-2.5 pe-5 text-end tabular-nums">
+                  <bdi dir="ltr"
+                    >{{ r.totals.closing < 0 ? '−' : '' }}{{ formatMru(r.totals.closing) }}</bdi
+                  >
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        } @else {
+          <ul>
+            @for (a of r.accounts; track a.name) {
+              <li class="flex flex-col gap-1 border-t border-line-soft px-4 py-3 first:border-t-0">
+                <span class="flex justify-between gap-3 text-[15px]">
+                  <span class="font-medium">
+                    {{ a.name }}
+                    @if (!a.active) {
+                      <span class="text-[13px] font-normal text-gray">(désactivé)</span>
+                    }
+                  </span>
+                  <bdi dir="ltr" class="font-semibold tabular-nums"
+                    >{{ a.closing < 0 ? '−' : '' }}{{ formatMru(a.closing) }}</bdi
+                  >
+                </span>
+                <span class="text-[13px] text-gray tabular-nums">
+                  {{ openingLabel() }} : <bdi dir="ltr">{{ formatMru(a.opening) }}</bdi> · entrées
+                  <bdi dir="ltr">{{ formatMru(a.inflow) }}</bdi> · sorties
+                  <bdi dir="ltr">{{ formatMru(a.outflow) }}</bdi>
+                </span>
+              </li>
+            }
+            <li
+              id="reports-total"
+              class="flex justify-between gap-3 border-t border-line-soft bg-sand/50 px-4 py-3 font-semibold"
+            >
+              <span>Total</span>
+              <bdi dir="ltr" class="tabular-nums"
+                >{{ r.totals.closing < 0 ? '−' : '' }}{{ formatMru(r.totals.closing) }}</bdi
+              >
+            </li>
+          </ul>
+        }
+        <p class="px-4 pt-2.5 pb-3.5 text-[13px] text-gray lg:px-5">
+          Entrées et sorties comprennent les transferts entre comptes ; le total n’en tient pas
+          compte.
+        </p>
+      </section>
+
+      <bo-dues-summary [year]="r.year" />
+
+      @if (!wide()) {
+        <bo-transparency-card [year]="r.year" />
+        <bo-exports-card [year]="r.year" />
+      }
+    } @else if (loading()) {
+      <p class="text-[14px] text-gray" role="status">Chargement des rapports…</p>
+    }
+  </div>
+</main>

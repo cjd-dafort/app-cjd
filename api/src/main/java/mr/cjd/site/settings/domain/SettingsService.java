@@ -200,6 +200,17 @@ public class SettingsService implements SettingsApi {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<String> labelsToComplete() {
+        return settings.findAll().stream()
+                .filter(Setting::toComplete)
+                .map(Setting::catalog)
+                .sorted(java.util.Comparator.comparingInt(SettingKey::ordinal))
+                .map(SettingKey::label)
+                .toList();
+    }
+
+    @Override
     public PublicSettings publicItem(Language language) {
         return cache.read(language, () -> buildPublic(language));
     }
