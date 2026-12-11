@@ -23,6 +23,22 @@
           <option [value]="y.year" [selected]="y.year === year()">{{ yearOptionLabel(y) }}</option>
         }
       </select>
+      @if (year(); as y) {
+        <a
+          id="reports-header-journal"
+          [href]="journalUrl(y)"
+          download
+          class="hidden min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-4 text-[14px] font-medium text-navy lg:flex"
+          >Journal (Excel)</a
+        >
+        <a
+          id="reports-header-ag"
+          routerLink="/reports/print/annual"
+          [queryParams]="{ year: y }"
+          class="hidden min-h-11 items-center rounded-field bg-gold px-4 text-[14px] font-bold text-navy lg:flex"
+          >Bilan de l’AG (PDF)</a
+        >
+      }
     </div>
   </header>
 
@@ -97,7 +113,11 @@
           </div>
           <ui-month-bars [months]="r.monthly" [title]="chartTitle()" [compact]="!wide()" />
         </section>
-        <aside class="flex flex-col gap-4 empty:hidden lg:gap-3.5"></aside>
+        <aside class="flex flex-col gap-4 empty:hidden lg:gap-3.5">
+          @if (wide()) {
+            <bo-exports-card [year]="r.year" />
+          }
+        </aside>
       </div>
 
       <div
@@ -307,6 +327,10 @@
       </section>
 
       <bo-dues-summary [year]="r.year" />
+
+      @if (!wide()) {
+        <bo-exports-card [year]="r.year" />
+      }
     } @else if (loading()) {
       <p class="text-[14px] text-gray" role="status">Chargement des rapports…</p>
     }

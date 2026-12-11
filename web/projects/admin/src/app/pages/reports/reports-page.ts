@@ -13,6 +13,7 @@ import {
   yearOptionLabel,
 } from './reports.models';
 import { DuesSummarySection } from './dues-summary';
+import { ExportsCard } from './exports-card';
 import { ReportsService } from './reports.service';
 
 /**
@@ -22,7 +23,15 @@ import { ReportsService } from './reports.service';
  */
 @Component({
   selector: 'bo-reports-page',
-  imports: [DuesSummarySection, RouterLink, UiMonthBars, UiProgressBar, UiShareBars, UiStatTile],
+  imports: [
+    DuesSummarySection,
+    ExportsCard,
+    RouterLink,
+    UiMonthBars,
+    UiProgressBar,
+    UiShareBars,
+    UiStatTile,
+  ],
   templateUrl: './reports-page.html',
 })
 export class ReportsPage {
@@ -39,6 +48,7 @@ export class ReportsPage {
 
   protected readonly formatMru = formatMru;
   protected readonly yearOptionLabel = yearOptionLabel;
+  protected readonly journalUrl = (year: number) => this.service.cashJournalUrl(year);
   protected readonly grantSummary = (g: Grant) =>
     grantSummary(g, formatMru, this.wide() ? ' MRU' : '');
 

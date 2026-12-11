@@ -27,6 +27,14 @@ class ReportController {
         this.dues = dues;
     }
 
+    /** Bilan de l'exercice en CSV (US5). */
+    @GetMapping("/annual/export.csv")
+    ResponseEntity<byte[]> annualCsv(
+            @RequestParam(required = false) Integer year, @AuthenticationPrincipal CurrentUser actor) {
+        var fiscalYear = annual.year(year);
+        return Csv.attachment("bilan-" + fiscalYear.label() + ".csv", annual.exportCsv(fiscalYear, actor.id()));
+    }
+
     /** État des cotisations (US4) : compteurs et totaux, jamais de nom. */
     @GetMapping("/dues")
     DuesReportService.DuesSummary dues(@RequestParam(required = false) Integer year) {

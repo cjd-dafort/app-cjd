@@ -1,14 +1,11 @@
 package mr.cjd.site.reports.domain;
 
-import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.cashbook.api.CashFigures;
-import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.reports.infra.ReportCsv;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,13 +14,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class GrantReportService {
 
     private final GrantService grants;
-    private final ApplicationEventPublisher events;
-    private final Clock clock;
+    private final ExportLog exports;
 
-    GrantReportService(GrantService grants, ApplicationEventPublisher events, Clock clock) {
+    GrantReportService(GrantService grants, ExportLog exports) {
         this.grants = grants;
-        this.events = events;
-        this.clock = clock;
+        this.exports = exports;
     }
 
     @Transactional(readOnly = true)
@@ -71,19 +66,11 @@ public class GrantReportService {
     public byte[] exportCsv(UUID grantId, UUID actor) {
         var report = report(grantId);
         var grant = report.grant().grant();
-        logExport(
+        exports.exported(
                 actor,
                 "GRANT",
                 grantId.toString(),
                 "Rapport de subvention exporté (CSV) : " + grant.getFunder() + " · " + grant.getTitle());
         return ReportCsv.grant(report);
-    }
-
-    /**
-     * Inscrit un export au journal d'activité (type « GRANT » ou « REPORT », identifiant, libellé). À appeler dans une
-     * transaction : le journal s'écrit avant le commit.
-     */
-    public void logExport(UUID actor, String type, String contentId, String label) {
-        events.publishEvent(new ActivityPerformed(actor, "report.exported", type, contentId, label, clock.instant()));
     }
 }

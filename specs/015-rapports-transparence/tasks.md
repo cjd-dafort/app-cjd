@@ -103,10 +103,10 @@ Planches à relire dans l'artifact distant avant chaque écran : `BO-Mobile-Rapp
 **But** : bloc « Exports » : Bilan de l'AG (impression), Journal des opérations, Cotisations par membre ; tous journalisés.
 **Test indépendant** : chaque export contient les chiffres affichés et apparaît au journal d'activité (quickstart §5).
 
-- [ ] T043 [P] [US5] Test `TEST/reports/AnnualExportTests.java` : CSV du bilan (sections totaux, catégories, mois, comptes ; mêmes chiffres que `/annual`), `REPORT_EXPORTED` avec l'exercice ; test que l'export du journal de la caisse filtré `from`/`to` sur l'exercice est journalisé (existant SPEC 013)
-- [ ] T044 [US5] `GET /api/admin/reports/annual/export.csv` dans `API/reports/web/ReportController.java` via `ReportCsv`
-- [ ] T045 [US5] Page d'impression `ADMIN/pages/reports/print/annual-print.ts` (`/reports/print/annual?year=`) : en-tête de l'association, exercice, chiffres, catégories, soldes, « Exercice non clôturé » si besoin, emplacements de signature du trésorier et du président ; `window.print()` à l'ouverture ; `@media print`
-- [ ] T046 [US5] Bloc « Exports » dans `ADMIN/pages/reports/reports-page` : liste au téléphone, carte de la colonne de droite sur ordinateur, avec « Bilan de l'AG · PDF », « Journal des opérations · Excel » (export caisse filtré sur l'exercice), « Cotisations par membre · Excel » (export SPEC 022), « Chaque export est inscrit au journal d'activité » ; en-tête desktop « Journal (Excel) » et « Bilan de l'AG (PDF) » ; tests Vitest
+- [X] T043 [P] [US5] Test `TEST/reports/AnnualExportTests.java` : CSV du bilan (sections totaux, catégories, mois, comptes ; mêmes chiffres que `/annual`), `REPORT_EXPORTED` avec l'exercice ; test que l'export du journal de la caisse filtré `from`/`to` sur l'exercice est journalisé (existant SPEC 013)
+- [X] T044 [US5] `GET /api/admin/reports/annual/export.csv` dans `API/reports/web/ReportController.java` via `ReportCsv`
+- [X] T045 [US5] Page d'impression `ADMIN/pages/reports/print/annual-print.ts` (`/reports/print/annual?year=`) : en-tête de l'association, exercice, chiffres, catégories, soldes, « Exercice non clôturé » si besoin, emplacements de signature du trésorier et du président ; `window.print()` à l'ouverture ; `@media print`
+- [X] T046 [US5] Bloc « Exports » dans `ADMIN/pages/reports/reports-page` : liste au téléphone, carte de la colonne de droite sur ordinateur, avec « Bilan de l'AG · PDF », « Journal des opérations · Excel » (export caisse filtré sur l'exercice), « Cotisations par membre · Excel » (export SPEC 022), « Chaque export est inscrit au journal d'activité » ; en-tête desktop « Journal (Excel) » et « Bilan de l'AG (PDF) » ; tests Vitest
 
 ---
 

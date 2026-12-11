@@ -11,6 +11,8 @@ import {
   GrantReport,
   GrantStatus,
   YearOption,
+  firstDay,
+  lastDay,
 } from './reports.models';
 
 const REPORTS = '/api/admin/reports';
@@ -122,5 +124,14 @@ export class ReportsService {
   /** Export nominatif des cotisations (SPEC 014/022), réservé au bureau. */
   duesByMemberUrl(year: number): string {
     return `/api/admin/dues/export.csv?fiscalYear=${year}`;
+  }
+
+  annualExportUrl(year: number): string {
+    return `${REPORTS}/annual/export.csv?year=${year}`;
+  }
+
+  /** Journal de la caisse (SPEC 013) filtré sur l'exercice ; l'export existant est déjà journalisé. */
+  cashJournalUrl(year: number): string {
+    return `/api/admin/cashbook/transactions/export.csv?from=${firstDay(year)}&to=${lastDay(year)}`;
   }
 }

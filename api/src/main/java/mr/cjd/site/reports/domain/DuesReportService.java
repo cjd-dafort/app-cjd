@@ -27,9 +27,9 @@ public class DuesReportService {
             int memberCount) {}
 
     private final DueFigures dues;
-    private final GrantReportService exports;
+    private final ExportLog exports;
 
-    DuesReportService(DueFigures dues, GrantReportService exports) {
+    DuesReportService(DueFigures dues, ExportLog exports) {
         this.dues = dues;
         this.exports = exports;
     }
@@ -71,7 +71,7 @@ public class DuesReportService {
                 .line(List.of(
                         "Total attendu sur l'exercice (MRU)",
                         s.amountKnown() ? Long.toString(s.expected()) : "[À CONFIRMER]"));
-        exports.logExport(
+        exports.exported(
                 actor,
                 "DUES",
                 String.valueOf(year.start()),

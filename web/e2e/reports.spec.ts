@@ -91,6 +91,37 @@ test('le trésorier lit le bilan et change d’exercice', async ({ browser }) =>
   }
 });
 
+test('exports de l’exercice : bilan CSV et bilan de l’AG imprimable (US5, US4)', async ({
+  browser,
+}) => {
+  const treasurer = await newSession(browser, 'TREASURER');
+  // L'impression s'ouvre seule : remplacée par un témoin pour ne pas bloquer le navigateur de test.
+  await treasurer.addInitScript(() => {
+    (window as unknown as { printed: number }).printed = 0;
+    window.print = () => {
+      (window as unknown as { printed: number }).printed++;
+    };
+  });
+  await treasurer.goto('/admin/reports');
+  await expect(treasurer.getByRole('heading', { name: 'État des cotisations' })).toBeVisible();
+  const exports = treasurer.getByRole('region', { name: 'Exports' });
+  const download = treasurer.waitForEvent('download');
+  await exports.locator('#reports-export-annual').click();
+  expect((await download).suggestedFilename()).toBe(`bilan-${YEAR}-${YEAR + 1}.csv`);
+
+  await exports.locator('#reports-export-ag').click();
+  await expect(treasurer).toHaveURL(new RegExp(`/admin/reports/print/annual\\?year=${YEAR}$`));
+  await expect(treasurer.getByRole('heading', { level: 1 })).toContainText(
+    `Bilan de l’exercice ${YEAR}-${YEAR + 1}`,
+  );
+  await expect(treasurer.locator('#annual-print-signatures')).toContainText('Le président');
+  await expect
+    .poll(() => treasurer.evaluate(() => (window as unknown as { printed: number }).printed))
+    .toBe(1);
+  await verifyAccessibility(treasurer, 'Bilan de l’AG');
+  await expectNoHorizontalScroll(treasurer, 'Bilan de l’AG');
+});
+
 test('un éditeur ne voit pas l’entrée Rapports', async ({ browser }) => {
   const editor = await newSession(browser, 'EDITOR');
   await editor.goto('/admin/more');

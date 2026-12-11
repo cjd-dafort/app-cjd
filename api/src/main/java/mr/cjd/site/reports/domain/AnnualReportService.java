@@ -5,9 +5,12 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
+import java.util.UUID;
 import mr.cjd.site.cashbook.api.CashFigures;
 import mr.cjd.site.cashbook.api.FiscalYear;
+import mr.cjd.site.reports.infra.ReportCsv;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Bilan d'exercice (US1) à partir des chiffres de la caisse ; aucune écriture. */
 @Service
@@ -15,10 +18,24 @@ public class AnnualReportService {
 
     private final CashFigures figures;
     private final Clock clock;
+    private final ExportLog exports;
 
-    AnnualReportService(CashFigures figures, Clock clock) {
+    AnnualReportService(CashFigures figures, Clock clock, ExportLog exports) {
         this.figures = figures;
         this.clock = clock;
+        this.exports = exports;
+    }
+
+    /** Bilan en CSV (US5), mêmes chiffres que l'écran, inscrit au journal d'activité avec l'exercice. */
+    @Transactional
+    public byte[] exportCsv(FiscalYear year, UUID actor) {
+        var report = annual(year);
+        exports.exported(
+                actor,
+                "ANNUAL_REPORT",
+                String.valueOf(year.start()),
+                "Bilan de l'exercice " + year.label() + " exporté (CSV)");
+        return ReportCsv.annual(report);
     }
 
     public LocalDate today() {

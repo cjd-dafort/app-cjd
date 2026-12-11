@@ -46,6 +46,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/link/link').then((m) => m.Link),
   },
   {
+    // Bilan de l'AG imprimable (SPEC 015, US5.1) : sans coque, impression navigateur (PDF).
+    path: 'reports/print/annual',
+    title: 'Bilan de l’AG (impression) · Backoffice C.J.D.',
+    canActivate: [connectedGuard, roleGuard('TREASURER')],
+    loadComponent: () => import('./pages/reports/print/annual-print').then((m) => m.AnnualPrint),
+  },
+  {
     // Version publique imprimable de l'état des cotisations (SPEC 015, US4.2) : sans coque, aucun nom.
     path: 'reports/dues/print',
     title: 'État des cotisations (impression) · Backoffice C.J.D.',

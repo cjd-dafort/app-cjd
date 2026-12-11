@@ -92,3 +92,9 @@ Entrées : `spec.md` (avec *Clarifications* du 2026-12-11), `docs/specs-input/01
 - **Décision** : la caisse ne numérote pas ses justificatifs. Le rapport bailleur (écran, CSV, version imprimable) les désigne par « J- » suivi des 8 derniers caractères hexadécimaux de l'identifiant du justificatif, en majuscules (partie aléatoire de l'UUID v7, donc sans collision pratique sur une subvention). La référence est stable et se retrouve dans la caisse depuis l'opération liée.
 - **Totaux par catégorie** du rapport : dépenses qui comptent (validées, hors contre-passation), de la plus forte à la plus faible, parts en pour cent dont la somme fait 100.
 - **Alternatives écartées** : numéro séquentiel de justificatif (changement du module caisse hors périmètre) ; nom de fichier (non conservé).
+
+## R-15 Bloc « Exports » (implémentation)
+
+- **Quatrième ligne** : la maquette montre trois exports ; FR-007 exige aussi le bilan en CSV. Le bloc ajoute donc « Bilan de l'exercice · Excel » (`/api/admin/reports/annual/export.csv`) entre « Bilan de l'AG · PDF signable » et « Journal des opérations · Excel ».
+- **Impression non journalisée** : seuls les fichiers produits par l'API (CSV) sont inscrits au journal d'activité ; une page d'impression n'est qu'une lecture du bilan, et le navigateur produit le PDF sans que le serveur le sache.
+- **Emplacement** : carte de la colonne de droite à côté du graphique sur ordinateur ; liste en bas de l'écran au téléphone (après l'état des cotisations).

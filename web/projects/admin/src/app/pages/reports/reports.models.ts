@@ -197,3 +197,15 @@ export const DUE_STATUS_ORDER: DueStatusKey[] = [
   'EXEMPT',
   'UNKNOWN_AMOUNT',
 ];
+
+export function lastDay(year: number): string {
+  return `${year + 1}-08-31`;
+}
+
+const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** « 2025-09 » → « septembre 2025 ». */
+export function monthLabel(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return MONTH.format(new Date(Date.UTC(y, m - 1, 1)));
+}

@@ -89,6 +89,23 @@ describe('ReportsPage (bilan de l’exercice)', () => {
     );
   });
 
+  it('exports sur ordinateur : boutons d’en-tête et carte de la colonne de droite', async () => {
+    await open(true);
+    expect(root().querySelector('#reports-header-ag')!.getAttribute('href')).toBe(
+      '/reports/print/annual?year=2026',
+    );
+    expect(root().querySelector('#reports-header-journal')!.getAttribute('href')).toContain(
+      'from=2026-09-01&to=2027-08-31',
+    );
+    expect(root().querySelector('aside bo-exports-card')).not.toBeNull();
+  });
+
+  it('exports au téléphone : liste en bas de page, pas dans la colonne de droite', async () => {
+    await open(false);
+    expect(root().querySelector('aside bo-exports-card')).toBeNull();
+    expect(root().querySelector('bo-exports-card')).not.toBeNull();
+  });
+
   it('sans subvention en cours, le dit', async () => {
     await open(false, undefined, []);
     expect(root().textContent).toContain('Aucune subvention en cours.');
