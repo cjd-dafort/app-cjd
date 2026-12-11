@@ -79,7 +79,7 @@ components:
         name: { type: string }
         excerpt: { type: string, maxLength: 141 }
         receivedAt: { type: string, format: date-time }
-        status: { enum: [NEW, READ, HANDLED] }
+        unread: { type: boolean, description: statut « Nouveau » }
     AuditLogPage:
       type: object
       properties:

@@ -1,0 +1,285 @@
+<bo-page-header class="hidden lg:block" title="Tableau de bord">
+  @if (editorial()) {
+    <a
+      routerLink="/actions/new"
+      class="inline-flex min-h-11 items-center gap-2 rounded-field bg-navy px-[18px] text-[15px] font-semibold text-white"
+    >
+      <ui-icon name="plus" [size]="18" />Nouvelle action
+    </a>
+  }
+</bo-page-header>
+
+<main class="flex flex-col gap-[22px] px-4 pb-8 pt-5 lg:px-8 lg:pt-7">
+  @if (session.accessRefused(); as message) {
+    <p role="alert" class="rounded-field border border-warning bg-warning-bg p-3 text-warning">
+      {{ message }}
+    </p>
+  }
+
+  <div class="flex flex-col gap-1 lg:hidden">
+    <h1 class="font-heading text-[26px] font-extrabold leading-tight text-ink">{{ greeting() }}</h1>
+    @if (data()) {
+      <p class="text-[15px] text-gray" data-testid="summary">{{ summary() }}</p>
+    }
+  </div>
+
+  @if (loading() && !data()) {
+    <p role="status" class="text-gray">Chargement du tableau de bord…</p>
+  } @else if (error()) {
+    <div
+      role="alert"
+      class="flex flex-col items-start gap-3 rounded-card border border-line bg-white p-4"
+    >
+      <p class="text-ink">Le tableau de bord n’a pas pu être chargé.</p>
+      <button
+        type="button"
+        class="min-h-11 rounded-field border-[1.5px] border-navy px-4 font-medium text-navy"
+        (click)="load()"
+      >
+        Réessayer
+      </button>
+    </div>
+  } @else if (data(); as d) {
+    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div class="flex min-w-0 flex-col gap-[22px] lg:gap-6">
+        <!-- À faire (FR-001) -->
+        <section
+          aria-labelledby="todo-title"
+          class="flex flex-col gap-2.5 lg:gap-0 lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-white"
+        >
+          <div
+            class="flex items-baseline justify-between lg:border-b lg:border-line-soft lg:px-[22px] lg:py-[18px]"
+          >
+            <h2 id="todo-title" class="text-base font-semibold text-ink lg:text-[17px]">À faire</h2>
+            <span class="hidden text-[14px] text-gray lg:inline">{{ itemCount() }}</span>
+          </div>
+          @if (todos().length === 0) {
+            <p
+              class="flex min-h-16 items-center gap-3 rounded-card border border-line bg-white px-3.5 text-[15.5px] font-semibold text-success lg:rounded-none lg:border-0 lg:px-[22px]"
+              data-testid="all-done"
+            >
+              <ui-icon name="check" [size]="20" />Tout est à jour
+            </p>
+          } @else {
+            <ul
+              class="overflow-hidden rounded-card border border-line bg-white lg:rounded-none lg:border-0"
+            >
+              @for (todo of todos(); track todo.item.type + (todo.item.kind ?? '')) {
+                <li class="border-b border-line-soft last:border-b-0">
+                  <a
+                    [routerLink]="todo.view.target.route"
+                    [queryParams]="todo.view.target.query"
+                    class="flex min-h-16 items-center gap-3 px-3.5 py-2.5 text-ink lg:gap-3.5 lg:px-[22px] lg:py-3.5"
+                    [attr.data-testid]="'todo-' + todo.item.type"
+                  >
+                    <span
+                      class="flex size-10 shrink-0 items-center justify-center rounded-field lg:size-[38px]"
+                      [class]="tones[todo.view.tone]"
+                    >
+                      <ui-icon [name]="todo.view.icon" [size]="20" />
+                    </span>
+                    <span class="flex min-w-0 grow flex-col gap-0.5">
+                      <span class="text-[15.5px] font-semibold lg:text-[15px]">{{
+                        todo.view.title
+                      }}</span>
+                      <span class="break-words text-[13.5px] text-gray">{{
+                        todo.view.detail
+                      }}</span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      class="hidden min-h-[38px] items-center rounded-field border-[1.5px] border-field px-3.5 text-[14px] font-medium text-navy lg:flex"
+                      >{{ todo.view.verb }}</span
+                    >
+                    <ui-icon
+                      class="text-muted lg:hidden"
+                      name="chevron"
+                      [size]="18"
+                      [flip]="true"
+                    />
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <!-- Raccourcis (US3), téléphone -->
+        @if (editorial()) {
+          <div class="grid grid-cols-2 gap-2.5 lg:hidden" data-testid="shortcuts">
+            <a
+              routerLink="/actions/new"
+              class="flex min-h-[52px] items-center justify-center gap-2 rounded-field bg-navy text-[15px] font-semibold text-white"
+            >
+              <ui-icon name="plus" [size]="18" />Nouvelle action
+            </a>
+            <a
+              routerLink="/news/new"
+              class="flex min-h-[52px] items-center justify-center gap-2 rounded-field border-[1.5px] border-navy bg-white text-[15px] font-semibold text-navy"
+            >
+              <ui-icon name="plus" [size]="18" />Actualité
+            </a>
+          </div>
+        }
+
+        <!-- Actions de l'année (FR-002), ordinateur -->
+        @if (d.actions) {
+          <section
+            aria-labelledby="actions-title"
+            class="hidden overflow-hidden rounded-card border border-line bg-white lg:block"
+          >
+            <div
+              class="flex items-baseline justify-between border-b border-line-soft px-[22px] py-[18px]"
+            >
+              <h2 id="actions-title" class="text-[17px] font-semibold text-ink">
+                Actions {{ d.schoolYear }}
+              </h2>
+              <a routerLink="/actions" class="text-[14px] font-medium text-blue">Tout gérer</a>
+            </div>
+            @if (d.actions.length === 0) {
+              <p class="px-[22px] py-4 text-[14.5px] text-gray">
+                Aucune action pour cette année scolaire.
+              </p>
+            } @else {
+              <table class="w-full border-collapse text-[14.5px]">
+                <thead>
+                  <tr class="text-start text-[13px] text-gray">
+                    <th scope="col" class="px-[22px] py-2.5 text-start font-medium">Action</th>
+                    <th scope="col" class="px-3 py-2.5 text-start font-medium">Statut</th>
+                    <th scope="col" class="px-3 py-2.5 text-start font-medium">Langues</th>
+                    <th scope="col" class="px-[22px] py-2.5 text-end font-medium">Modifié</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (action of d.actions; track action.id) {
+                    <tr class="border-t border-line-soft">
+                      <td class="px-[22px] py-2.5">
+                        <span class="flex items-center gap-3">
+                          @if (action.photo) {
+                            <img
+                              [src]="action.photo.src"
+                              alt=""
+                              width="48"
+                              height="36"
+                              class="h-9 w-12 shrink-0 rounded-lg object-cover"
+                            />
+                          } @else {
+                            <span class="h-9 w-12 shrink-0 rounded-lg bg-neutral-bg"></span>
+                          }
+                          <span class="flex min-w-0 flex-col">
+                            <a
+                              [routerLink]="['/actions', action.id]"
+                              class="font-medium text-ink underline-offset-2 hover:underline"
+                              >{{ action.title }}</a
+                            >
+                            <span class="text-[13px] text-gray">{{ where(action) }}</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td class="px-3 py-2.5">
+                        <ui-badge [tone]="status[action.status].tone">{{
+                          status[action.status].label
+                        }}</ui-badge>
+                      </td>
+                      <td class="px-3 py-2.5">
+                        <span class="flex gap-1.5">
+                          <ui-badge tone="success"><span lang="fr">FR</span></ui-badge>
+                          @if (action.arabicComplete) {
+                            <ui-badge tone="success"
+                              >AR<span class="sr-only"> complet</span></ui-badge
+                            >
+                          } @else {
+                            <ui-badge tone="warning"
+                              >AR<span class="sr-only"> incomplet</span></ui-badge
+                            >
+                          }
+                        </span>
+                      </td>
+                      <td
+                        class="whitespace-nowrap px-[22px] py-2.5 text-end text-[13.5px] text-gray"
+                      >
+                        {{ modified(action.updatedAt) }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </section>
+        }
+      </div>
+
+      <div class="flex min-w-0 flex-col gap-6">
+        <!-- Messages récents (FR-002), ordinateur -->
+        @if (d.recentMessages) {
+          <section
+            aria-labelledby="messages-title"
+            class="hidden overflow-hidden rounded-card border border-line bg-white lg:block"
+          >
+            <div
+              class="flex items-baseline justify-between border-b border-line-soft px-5 py-[18px]"
+            >
+              <h2 id="messages-title" class="text-[17px] font-semibold text-ink">
+                Messages récents
+              </h2>
+              <a routerLink="/messages" class="text-[14px] font-medium text-blue">Tout voir</a>
+            </div>
+            @if (d.recentMessages.length === 0) {
+              <p class="px-5 py-4 text-[14px] text-gray">Aucun message reçu.</p>
+            } @else {
+              <ul>
+                @for (message of d.recentMessages; track message.id) {
+                  <li class="border-b border-line-soft last:border-b-0">
+                    <a
+                      [routerLink]="['/messages', message.id]"
+                      class="flex gap-3 px-5 py-3.5 text-ink"
+                    >
+                      <span
+                        class="mt-1.5 size-[9px] shrink-0 rounded-full"
+                        [class.bg-blue]="message.unread"
+                        aria-hidden="true"
+                      ></span>
+                      <span class="flex min-w-0 grow flex-col gap-[3px]">
+                        <span class="flex justify-between gap-2">
+                          <span
+                            class="text-[14.5px]"
+                            [class.font-bold]="message.unread"
+                            [class.font-medium]="!message.unread"
+                            >{{ message.name }}
+                            @if (message.unread) {
+                              <span class="sr-only"> (nouveau)</span>
+                            }
+                          </span>
+                          <time
+                            class="shrink-0 text-[12.5px] text-gray"
+                            [attr.datetime]="message.receivedAt"
+                            >{{ shortDate(message.receivedAt) }}</time
+                          >
+                        </span>
+                        <span class="break-words text-[13.5px] leading-[1.45] text-gray">{{
+                          message.excerpt
+                        }}</span>
+                      </span>
+                    </a>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        }
+
+        <!-- Fil d'activité (US2) -->
+        <section
+          aria-labelledby="activity-title"
+          class="flex flex-col gap-2.5 lg:gap-3.5 lg:rounded-card lg:border lg:border-line lg:bg-white lg:px-5 lg:py-[18px]"
+        >
+          <h2 id="activity-title" class="text-base font-semibold text-ink lg:text-[17px]">
+            <span class="lg:hidden">Dernières modifications</span
+            ><span class="hidden lg:inline">Activité de l’équipe</span>
+          </h2>
+          <ui-activity-feed [items]="d.activity" />
+        </section>
+      </div>
+    </div>
+  }
+</main>

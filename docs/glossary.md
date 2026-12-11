@@ -60,8 +60,10 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Média | `Media` | invariable |
 | Utilisateur | `User` | |
 | Message (formulaire de contact) | `Message` | |
-| Tableau de bord | `Dashboard` | |
-| Journal (d'activité) | `AuditLog` | |
+| Tableau de bord | `Dashboard` | `/api/admin/dashboard`, écran `pages/dashboard` (SPEC 011) |
+| Journal (d'activité) | `AuditLog` | `/api/admin/audit-log`, table `audit_log`, écran `/activity` (SPEC 011) |
+| À faire (tableau de bord) | `Todo` | `TodoItem`, `todo` dans `/api/admin/dashboard` (SPEC 011) |
+| Fil d'activité | `ActivityFeed` | `ui-activity-feed` |
 | Page d'accueil (écran du backoffice) | `HomePage` | |
 
 ## Rôles et statuts

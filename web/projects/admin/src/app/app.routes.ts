@@ -53,8 +53,8 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        title: 'Accueil · Backoffice C.J.D.',
-        loadComponent: () => import('./pages/home/home').then((m) => m.Home),
+        title: 'Tableau de bord · Backoffice C.J.D.',
+        loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.Dashboard),
       },
       {
         path: 'more',
@@ -229,6 +229,13 @@ export const routes: Routes = [
         title: 'Utilisateurs · Backoffice C.J.D.',
         canActivate: [roleGuard('ADMIN')],
         loadComponent: () => import('./pages/settings/users/users').then((m) => m.Users),
+      },
+      {
+        // Journal d'activité complet (SPEC 011, FR-003) : administrateurs seulement ; l'API reste l'autorité.
+        path: 'activity',
+        title: 'Journal d’activité · Backoffice C.J.D.',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () => import('./pages/activity/activity-page').then((m) => m.ActivityPage),
       },
       ...routesDevelopment,
     ],

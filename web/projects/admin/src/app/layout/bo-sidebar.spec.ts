@@ -58,6 +58,7 @@ describe('BoSidebar', () => {
       'Cotisations',
       'Paramètres du site',
       'Utilisateurs',
+      'Journal d’activité',
     ]);
   });
 

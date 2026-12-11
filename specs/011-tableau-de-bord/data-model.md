@@ -21,14 +21,14 @@ Conservation : 24 mois hors finance ; finance (`CASH_*`, `MEMBER`, `DUE`) 10 ans
 - `TodoItem` : `type` (`NEW_MESSAGES`, `MISSING_ARABIC`, `DRAFTS`, `SETTINGS_TO_COMPLETE`, `FIGURES_TO_CONFIRM`, `EXPENSES_TO_VALIDATE`, `REJECTED_EXPENSES`, `LATE_DUES`), `kind` (`ACTION`, `NEWS`, `ABOUT`, `HERO`, `FINDINGS`, ou null), `count` (> 0), `titles` (≤ 3), `itemId` (si `count` = 1 et adressable), `amount` (MRU, dépenses en attente), `period` (exercice des cotisations).
 - `ActivityEntry` : `actorName`, `label`, `contentType`, `at`.
 - `DashboardAction` : `id`, `title`, `place`, `date`, `status` (`DRAFT`, `PUBLISHED`, `PUBLISHED_MODIFIED`), `arabicComplete`, `updatedAt`, `photo` (`PublicImage` ou null).
-- `RecentMessage` : `id`, `name`, `excerpt` (≤ 140 caractères), `receivedAt`, `status`.
+- `RecentMessage` : `id`, `name`, `excerpt` (≤ 140 caractères), `receivedAt`, `unread`.
 
 ## Interfaces publiques ajoutées
 
 | Module | Interface | Méthodes |
 |---|---|---|
-| `content` | `ContentTodoApi` | `missingArabic()`, `drafts()`, `currentYearActions()` → `PendingContent(kind, id, title)`, `ActionSummary` |
+| `content` | `ContentTodoApi` | `missingArabic()`, `drafts()`, `currentSchoolYear()`, `currentYearActions(limit)` → `PendingContent(kind, id, title)`, `ActionSummary` |
 | `messages` | `MessagesApi` | `+ recent(int limit)` |
 | `settings` | `SettingsApi` | `+ labelsToComplete()` |
-| `cashbook` | `CashTodoApi` | `pending()` → `(count, amount)`, `rejectedCount()` |
-| `members` | `DuesTodoApi` | `lateCount()` → `(count, fiscalYearLabel)` |
+| `cashbook` | `CashTodoApi` | `pendingExpenses()` → `(count, amount)`, `rejectedCount()` |
+| `members` | `DuesTodoApi` | `lateDues()` → `(count, fiscalYear)` |
