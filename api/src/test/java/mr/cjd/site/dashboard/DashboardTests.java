@@ -169,6 +169,35 @@ class DashboardTests extends NewsIntegrationTest {
     }
 
     @Test
+    @DisplayName("Administrateur : paramètres à renseigner avec leurs libellés ; accroche modifiée non publiée")
+    void adminSeesSettingsAndHeroDraft() {
+        var admin = openSession("ADMIN").browser();
+        var editor = openSession("EDITOR").browser();
+        // Accroche touchée mais jamais publiée : brouillon réservé à l'administrateur.
+        jdbc.update("update hero set title_fr = 'Brouillon', updated_at = now() where id = 1");
+
+        var todo = dashboard(admin).get("todo");
+        JsonNode settings = null;
+        JsonNode hero = null;
+        for (var item : todo) {
+            if (item.get("type").asString().equals("SETTINGS_TO_COMPLETE")) {
+                settings = item;
+            }
+            if (item.get("type").asString().equals("DRAFTS")
+                    && item.get("kind").asString().equals("HERO")) {
+                hero = item;
+            }
+        }
+
+        assertThat(settings).isNotNull();
+        assertThat(settings.get("count").asInt()).isPositive();
+        assertThat(settings.get("titles").size()).isBetween(1, 3);
+        assertThat(hero).isNotNull();
+        assertThat(hero.has("itemId")).isFalse();
+        assertThat(dashboard(editor).toString()).doesNotContain("\"HERO\"");
+    }
+
+    @Test
     @DisplayName("401 sans session")
     void requiresSession() {
         assertThat(browser().get(DASHBOARD).status()).isEqualTo(401);
@@ -207,7 +236,16 @@ class DashboardTests extends NewsIntegrationTest {
         var treasurer = openSession("TREASURER").browser();
         jdbc.update("delete from audit_log");
         var now = Timestamp.from(Instant.now());
-        for (var type : List.of("NEWS", "CASH_TRANSACTION", "MEMBER", "USER", "setting")) {
+        for (var type : List.of(
+                "NEWS",
+                "CASH_TRANSACTION",
+                "CASH_EXPORT",
+                "DUE_EXPORT",
+                "MEMBER",
+                "USER",
+                "setting",
+                "HERO",
+                "UNKNOWN")) {
             jdbc.update(
                     "insert into audit_log (user_id, action, content_type, content_id, label, created_at)"
                             + " values (?, 'x', ?, '1', ?, ?)",
@@ -218,8 +256,10 @@ class DashboardTests extends NewsIntegrationTest {
         }
 
         assertThat(labels(dashboard(editor))).containsExactly("Entrée NEWS");
-        assertThat(labels(dashboard(treasurer))).containsExactlyInAnyOrder("Entrée CASH_TRANSACTION", "Entrée MEMBER");
-        assertThat(labels(dashboard(admin.browser()))).hasSize(5);
+        assertThat(labels(dashboard(treasurer)))
+                .containsExactlyInAnyOrder(
+                        "Entrée CASH_TRANSACTION", "Entrée CASH_EXPORT", "Entrée DUE_EXPORT", "Entrée MEMBER");
+        assertThat(labels(dashboard(admin.browser()))).hasSize(9);
     }
 
     @Test

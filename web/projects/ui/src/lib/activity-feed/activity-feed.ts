@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { UiAvatar } from '../avatar/avatar';
+import { AvatarTone, UiAvatar } from '../avatar/avatar';
+
+const TONES: AvatarTone[] = ['success', 'gold', 'soft'];
 import { capitalize, relativeDate } from '../relative-date/relative-date';
 
 /** Une activité de l'équipe (journal, SPEC 011). */
@@ -40,7 +42,7 @@ export function initialsOf(name: string): string {
               [initials]="initials(item.actorName)"
               [name]="item.actorName"
               [size]="32"
-              [tone]="$index % 2 === 0 ? 'success' : 'gold'"
+              [tone]="tone(item.actorName)"
               aria-hidden="true"
             />
             <span class="flex min-w-0 flex-col gap-0.5 text-[14.5px] leading-snug lg:text-[14px]">
@@ -68,6 +70,15 @@ export class UiActivityFeed {
   readonly dateMode = input<'relative' | 'exact'>('relative');
   /** Date de référence (tests) ; par défaut, l'heure de l'affichage. */
   readonly now = input<Date | null>(null);
+
+  /** Teinte stable par personne (BO-PC-Accueil : une couleur par auteur), pas par rang. */
+  protected tone(name: string): AvatarTone {
+    let hash = 0;
+    for (const char of name) {
+      hash = (hash * 31 + char.codePointAt(0)!) | 0;
+    }
+    return TONES[Math.abs(hash) % TONES.length];
+  }
 
   protected initials(name: string): string {
     return initialsOf(name);

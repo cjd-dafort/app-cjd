@@ -37,7 +37,7 @@ Le trésorier ne voit que la finance (scénario 3) ; l'administrateur ne reçoit
 
 ## R-05 Fil d'activité : portée par rôle
 
-- **Décision** : `ActivityScope` classe chaque `content_type` : finance (`CASH_*`, `MEMBER`, `DUE`), administration (`USER`, `setting`), éditorial (le reste). ADMIN voit tout, EDITOR l'éditorial, TREASURER la finance. L'action `LOGIN` est exclue partout (bruit, et ce n'est pas une « activité de l'équipe »).
+- **Décision** : `ActivityScope` classe chaque `content_type` : finance (`CASH_*`, `DUE*` dont `DUE_EXPORT`, `MEMBER`) ; éditorial = **liste explicite** des écrans de l'éditeur (`ACTION`, `NEWS`, `ABOUT`, `BOARD_MEMBER`, `PARTNER`, `AUDIENCE`, `MEDIA`, `MESSAGE`). Tout autre type (administration, accroche, constat, type futur) n'est visible que de l'administrateur. ADMIN voit tout, EDITOR l'éditorial, TREASURER la finance (revue sécurité du 2026-12-11). L'action `LOGIN` est exclue partout (bruit, et ce n'est pas une « activité de l'équipe »).
 - **Raison** : le journal financier contient montants et noms de membres (données personnelles, SPEC 014) que l'éditeur n'a pas à voir.
 - **Auteur** : prénom affiché (premier mot du nom de `UserNames`) ; entrée sans auteur (publication programmée, nettoyage des médias) → « Publication automatique ».
 

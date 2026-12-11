@@ -15,7 +15,7 @@ import { ActivityService, AuditLogFilter, AuditLogPage, Author } from './activit
     <bo-page-header title="Journal d’activité" />
     <main class="flex flex-col gap-5 px-4 py-5 lg:px-8 lg:py-7">
       <form
-        class="grid gap-3 rounded-card border border-line bg-white p-4 sm:grid-cols-3"
+        class="grid gap-3 rounded-card border border-line bg-white p-4 lg:grid-cols-3"
         aria-label="Filtrer le journal"
         (submit)="$event.preventDefault()"
       >
@@ -81,7 +81,9 @@ import { ActivityService, AuditLogFilter, AuditLogPage, Author } from './activit
               >
                 Précédent
               </button>
-              <span class="text-[14px] text-gray">Page {{ page() + 1 }} sur {{ pages() }}</span>
+              <span class="text-[14px] text-gray" aria-live="polite"
+                >Page {{ page() + 1 }} sur {{ pages() }}</span
+              >
               <button
                 type="button"
                 class="min-h-11 rounded-field border-[1.5px] border-field px-4 font-medium text-navy disabled:opacity-50"

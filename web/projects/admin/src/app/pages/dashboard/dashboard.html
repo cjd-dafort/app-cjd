@@ -134,7 +134,11 @@
               <h2 id="actions-title" class="text-[17px] font-semibold text-ink">
                 Actions {{ d.schoolYear }}
               </h2>
-              <a routerLink="/actions" class="text-[14px] font-medium text-blue">Tout gérer</a>
+              <a
+                routerLink="/actions"
+                class="inline-flex min-h-11 items-center text-[14px] font-medium text-blue"
+                >Tout gérer</a
+              >
             </div>
             @if (d.actions.length === 0) {
               <p class="px-[22px] py-4 text-[14.5px] text-gray">
@@ -222,7 +226,11 @@
               <h2 id="messages-title" class="text-[17px] font-semibold text-ink">
                 Messages récents
               </h2>
-              <a routerLink="/messages" class="text-[14px] font-medium text-blue">Tout voir</a>
+              <a
+                routerLink="/messages"
+                class="inline-flex min-h-11 items-center text-[14px] font-medium text-blue"
+                >Tout voir</a
+              >
             </div>
             @if (d.recentMessages.length === 0) {
               <p class="px-5 py-4 text-[14px] text-gray">Aucun message reçu.</p>

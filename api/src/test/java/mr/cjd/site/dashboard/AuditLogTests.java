@@ -109,6 +109,7 @@ class AuditLogTests extends AuthIntegrationTest {
         entry(user, "NEWS", "Récent", day(2025, 6, 1));
         entry(user, "NEWS", "Ancien", day(2024, 11, 1));
         entry(user, "CASH_TRANSACTION", "Caisse ancienne", day(2020, 1, 1));
+        entry(user, "DUE_EXPORT", "Export ancien", day(2021, 1, 1));
         entry(user, "MEMBER", "Membre très ancien", day(2016, 1, 1));
 
         int deleted = queries.purge(
@@ -117,6 +118,6 @@ class AuditLogTests extends AuthIntegrationTest {
 
         assertThat(deleted).isEqualTo(2);
         assertThat(jdbc.queryForList("select label from audit_log order by created_at", String.class))
-                .containsExactly("Caisse ancienne", "Récent");
+                .containsExactly("Caisse ancienne", "Export ancien", "Récent");
     }
 }

@@ -82,7 +82,7 @@ export class Dashboard implements OnDestroy {
   }
 
   protected modified(iso: string | null): string {
-    return iso ? capitalize(relativeDate(iso)) : '—';
+    return iso ? capitalize(relativeDate(iso)) : 'Jamais';
   }
 
   protected where(action: DashboardAction): string {
