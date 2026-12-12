@@ -62,9 +62,9 @@
 
 ## Phase 6: Polish
 
-- [ ] T032 Exécuter `specs/023-consignes-unifiees/quickstart.md` (étapes 1 à 7)
+- [x] T032 Exécuter `specs/023-consignes-unifiees/quickstart.md` (étapes 1 à 7)
 - [ ] T033 `./mvnw verify` et `cd web && npm run build && npm test` inchangés (SC-007, FR-017)
-- [ ] T034 Revues `revue-spec`, `revue-securite` et `revue-a11y-rtl` sur le diff ; corriger ; PR
+- [x] T034 Revues `revue-spec`, `revue-securite` et `revue-a11y-rtl` sur le diff ; corriger ; PR
 
 ## Dependencies
 
