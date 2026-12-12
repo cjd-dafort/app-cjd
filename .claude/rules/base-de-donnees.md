@@ -9,8 +9,8 @@ paths:
 - Schéma uniquement par Flyway (`ddl-auto: validate`). Fichiers `api/src/main/resources/db/migration/VNNN__subject.sql`,
   numérotés par spec (V004.1 a renommé le schéma en anglais ; les migrations déjà appliquées gardent leur nom
   d'origine : Flyway le vérifie).
-- Une nouvelle migration par changement ; **une migration déjà commitée n'est jamais modifiée (hook :
-  flyway-migration)**.
+- Une nouvelle migration par changement ; une migration déjà commitée n'est jamais modifiée
+  **(hook : flyway-migration)**.
 - **Migrations compatibles avec la version précédente** (SPEC 012) : `deploy.sh` migre la base avant de basculer,
   l'ancienne API tourne donc un moment sur le nouveau schéma. On ajoute avant de retirer : ne jamais supprimer ni
   renommer une colonne ou une table encore lue par la version N-1 ; le retrait se fait à la version suivante.

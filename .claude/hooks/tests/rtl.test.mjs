@@ -30,10 +30,22 @@ test('rtl : formes logiques et faux positifs acceptés', () => {
     [`${C}.html`, '<div class="ms-4 pe-2 text-start start-0">Tourner à left puis right</div>'],
     [`${C}.html`, '<a href="/fr/left-right" [attr.aria-label]="\'nav.left\' | transloco">x</a>'],
     [`${C}.ts`, "const left = 1; this.router.navigate(['right']); const k = 'actions.left';"],
-    [`${C}.css`, ':host { margin-inline-start: 1rem; float: left; inset-inline-end: 0 }'],
+    [`${C}.css`, ':host { margin-inline-start: 1rem; float: inline-start; inset-inline-end: 0 }'],
     [`${C}.spec.ts`, '<div class="ml-4">'],
     ['web/e2e/a.spec.ts', '<div class="ml-4">'],
     ['docs/x.md', 'ml-4'],
   ];
   for (const [f, c] of ok) assert.equal(write(root, f, c).code, 0, `${f} : ${c}`);
+});
+
+test('rtl : angles morts de la revue (important, coins, float, scroll, CSS étendu)', () => {
+  for (const c of ['<i class="!pr-2">', '<i class="rounded-tl-lg">', '<i class="float-left">', '<i class="scroll-ml-4">'])
+    assert.equal(write(root, `${C}.html`, c).code, 2, c);
+  for (const c of ['a { border-left-color: red }', 'a { border-top-left-radius: 2px }', 'a { float: left }', 'a { scroll-margin-left: 1rem }'])
+    assert.equal(write(root, `${C}.css`, c).code, 2, c);
+});
+
+test('rtl : variantes ltr:/rtl: et utilitaires non directionnels admis', () => {
+  for (const c of ['<i class="rtl:mr-2 ltr:ml-2 rtl:-scale-x-100">', '<i class="space-x-2 translate-x-1 inset-x-0 origin-left bg-left">'])
+    assert.equal(write(root, `${C}.html`, c).code, 0, c);
 });

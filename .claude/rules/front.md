@@ -20,7 +20,7 @@ Référence : spec technique §9, ADR-0005. Bilingue et RTL : `bilingue-rtl.md` 
 
 - Composants standalone, `input()` / `output()` / signals ; pas de NgModule, pas de NgRx.
 - Code compatible SSR dans `site` : pas d'accès direct à `window`, `document`, `localStorage` hors
-  `afterNextRender` ou `isPlatformBrowser` **(avertissement : ssr-globals)**.
+  `afterNextRender` ou `isPlatformBrowser` **(hook : ssr-globals, avertissement)**.
 - Accessibilité WCAG 2.2 AA : libellé sur chaque champ, zones tactiles ≥ 44 px (`min-h-11`), focus visible,
   `prefers-reduced-motion` respecté.
 - Formulaires : Reactive Forms typés, message d'erreur sous le champ, focus sur le premier champ en erreur.

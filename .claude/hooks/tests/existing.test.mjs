@@ -37,3 +37,17 @@ test('écriture conforme : aucun message', () => {
   const r = write(root, 'docs/notes.md', 'margin-left: 4px; #ffffff; ml-4');
   assert.deepEqual([r.code, r.stdout, r.stderr], [0, '', '']);
 });
+
+test('secrets : insensible à la casse', () => {
+  const root = repo();
+  assert.equal(write(root, 'infra/.ENV', 'X=1').code, 2);
+  assert.equal(write(root, 'certs/x.KEY', 'x').code, 2);
+});
+
+test('secrets : refus maintenu même si une règle de contenu échoue', () => {
+  const root = repo();
+  // .env.local.ts relève des secrets ET du code front ; edits[] anormal (new_string non chaîne).
+  const r = run(root, { file_path: 'web/projects/admin/.env.local.ts', edits: [{ old_string: 'a', new_string: 42 }, null] }, 'MultiEdit');
+  assert.equal(r.code, 2);
+  assert.match(r.stderr, /secrets/);
+});

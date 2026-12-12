@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 export default {
   id: 'flyway-migration',
   ruleFile: 'base-de-donnees.md',
+  protective: true,
   applies: (path) => /^api\/src\/main\/resources\/db\/migration\/V.*\.sql$/.test(path),
   check: ({ path, root }) => {
     try {

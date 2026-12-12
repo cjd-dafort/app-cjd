@@ -15,7 +15,7 @@ const ICI = fileURLToPath(new URL('.', import.meta.url));
 /** Textes nouvellement écrits (FR-018 : seul le nouveau texte est contrôlé). */
 export function newTexts(toolInput = {}) {
   if (typeof toolInput.content === 'string') return [toolInput.content];
-  if (Array.isArray(toolInput.edits)) return toolInput.edits.map((e) => e.new_string ?? '');
+  if (Array.isArray(toolInput.edits)) return toolInput.edits.map((e) => (typeof e?.new_string === 'string' ? e.new_string : ''));
   if (typeof toolInput.new_string === 'string') return [toolInput.new_string];
   return [];
 }
@@ -23,12 +23,23 @@ export function newTexts(toolInput = {}) {
 export function evaluate(path, ctx) {
   const block = [];
   const warn = [];
-  for (const rule of RULES) {
+  // Règles de protection (secrets, migrations) d'abord : leur refus ne dépend d'aucune autre règle.
+  const ordered = [...RULES.filter((r) => r.protective), ...RULES.filter((r) => !r.protective)];
+  for (const rule of ordered) {
     if (!rule.applies(path)) continue;
     if (ctx.scan && !rule.scannable) continue; // le balayage ne concerne que les règles de contenu
-    const r = rule.check({ ...ctx, path }) ?? {};
+    let r;
+    try {
+      r = rule.check({ ...ctx, path }) ?? {};
+    } catch (e) {
+      if (rule.protective) throw e;
+      // Règle de contenu en panne : ignorée, l'écriture n'est pas bloquée pour elle (FR-015).
+      process.stderr.write(`garde-fichiers : règle ${rule.id} en erreur (${e?.message ?? e}), ignorée\n`);
+      continue;
+    }
     for (const v of r.block ?? []) block.push({ rule: rule.id, ruleFile: rule.ruleFile, ...v });
     for (const v of r.warn ?? []) warn.push({ rule: rule.id, ruleFile: rule.ruleFile, ...v });
+    if (rule.protective && block.length) break; // refus immédiat
   }
   return { block, warn };
 }

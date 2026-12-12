@@ -2,10 +2,11 @@
 export default {
   id: 'secrets',
   ruleFile: 'infra-securite.md',
-  applies: (path) => (/(^|\/)\.env(\.|$)/.test(path) && !path.endsWith('.env.example')) || /\.(pem|key|p12|jks)$/.test(path),
+  protective: true,
+  applies: (path) => (/(^|\/)\.env(\.|$)/i.test(path) && !/\.env\.example$/i.test(path)) || /\.(pem|key|p12|jks)$/i.test(path),
   check: ({ path }) => ({
     block: [
-      /\.env/.test(path)
+      /\.env/i.test(path)
         ? { excerpt: `${path} contient des secrets`, fix: "modifier plutôt .env.example et demander les valeurs à l'utilisateur" }
         : { excerpt: `${path} ressemble à une clé ou un certificat`, fix: "ne pas l'écrire ; demander à l'utilisateur" },
     ],
