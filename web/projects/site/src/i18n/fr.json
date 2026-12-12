@@ -139,7 +139,9 @@
   "maintenance": {
     "title": "Site en maintenance",
     "text": "Le site est momentanément indisponible. Revenez dans quelques minutes.",
-    "whatsapp": "Nous écrire sur WhatsApp"
+    "whatsapp": "Nous écrire sur WhatsApp",
+    "message": "Le site redémarre, revenez dans un instant.",
+    "retry": "Réessayer"
   },
   "news": {
     "title": "Actualités",

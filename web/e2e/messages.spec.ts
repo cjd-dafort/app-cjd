@@ -72,6 +72,8 @@ test('un visiteur écrit sur /ar, les erreurs sont sous les champs, la copie arr
   await verifyAccessibility(page, 'formulaire de contact /ar');
 
   // Champs vides : une erreur sous chaque champ, le focus sur le premier, rien n'est envoyé.
+  // Page hydratée d'abord : avant, l'envoi part sans JavaScript (repli prévu, testé à part) et recharge la page.
+  await page.waitForLoadState('networkidle');
   await form.locator('button[type="submit"]').click();
   await expect(page.locator('#cf-name-error')).toBeVisible();
   await expect(page.locator('#cf-contact-error')).toBeVisible();
@@ -220,7 +222,10 @@ test('sans JavaScript, le formulaire s’envoie quand même, sans aucun cookie',
   await page.locator('#cf-name').fill(name);
   await page.locator('#cf-contact').fill('sans-script@exemple.test');
   await page.locator('#cf-text').fill('Bonjour, ce message est envoyé sans JavaScript.');
-  await page.locator('#contact-form button[type="submit"]').click();
+  // Envoi natif au clavier (bouton ciblé, Entrée) : sans JavaScript, le clic de Playwright au téléphone tombait sur une
+  // section voisine pendant le défilement (décalage horizontal de 36 px relevé en CI, à étudier) et réessayait sans fin.
+  await page.locator('#contact-form button[type="submit"]').focus();
+  await page.keyboard.press('Enter');
 
   await expect(page).toHaveURL(/\/fr\?contact=sent/);
   await expect(page.getByTestId('contact-thanks')).toContainText(

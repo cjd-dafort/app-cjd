@@ -2,9 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 
-const cookies = new Map();
-
-function keep(response) {
+function keep(cookies, response) {
   for (const line of response.headers.getSetCookie()) {
     const [pair] = line.split(';');
     const i = pair.indexOf('=');
@@ -21,10 +19,31 @@ export class ApiError extends Error {
 }
 
 export function createClient(base) {
-  async function call(method, path, { json, form } = {}) {
-    const headers = { Accept: 'application/json' };
+  const cookies = new Map(); // une session par client : plusieurs comptes peuvent être ouverts en même temps
+
+  function headersFor(accept) {
+    const headers = { Accept: accept };
     if (cookies.size) headers.Cookie = [...cookies].map(([k, v]) => `${k}=${v}`).join('; ');
     if (cookies.has('XSRF-TOKEN')) headers['X-XSRF-TOKEN'] = decodeURIComponent(cookies.get('XSRF-TOKEN'));
+    return headers;
+  }
+
+  // Limites de débit de l'API (20 téléversements par minute, SPEC 003) : on attend le délai indiqué puis on réessaie,
+  // sans jamais relever la limite elle-même.
+  async function call(method, path, options = {}, attempt = 1) {
+    try {
+      return await once(method, path, options);
+    } catch (e) {
+      if (!(e instanceof ApiError) || e.status !== 429 || attempt >= 4) throw e;
+      const wait = Math.min(Number(e.retryAfter) || 30, 90);
+      console.log(`· limite de débit atteinte : nouvel essai dans ${wait} s`);
+      await new Promise((r) => setTimeout(r, wait * 1000));
+      return call(method, path, options, attempt + 1);
+    }
+  }
+
+  async function once(method, path, { json, form } = {}) {
+    const headers = headersFor('application/json');
     let body;
     if (json !== undefined) {
       headers['Content-Type'] = 'application/json';
@@ -33,7 +52,7 @@ export function createClient(base) {
       body = form;
     }
     const response = await fetch(base + path, { method, headers, body, redirect: 'manual' });
-    keep(response);
+    keep(cookies, response);
     const text = await response.text();
     let data = text;
     try {
@@ -41,7 +60,11 @@ export function createClient(base) {
     } catch {
       /* corps non JSON */
     }
-    if (!response.ok) throw new ApiError(response.status, method, path, data);
+    if (!response.ok) {
+      const error = new ApiError(response.status, method, path, data);
+      error.retryAfter = response.headers.get('retry-after');
+      throw error;
+    }
     return data;
   }
 
@@ -50,6 +73,13 @@ export function createClient(base) {
     post: (path, json) => call('POST', path, { json }),
     put: (path, json) => call('PUT', path, { json }),
     patch: (path, json) => call('PATCH', path, { json }),
+    /** Fichier binaire (justificatif, image) : octets bruts, erreur ApiError hors 2xx. */
+    bytes: async (path) => {
+      const response = await fetch(base + path, { headers: headersFor('*/*'), redirect: 'manual' });
+      keep(cookies, response);
+      if (!response.ok) throw new ApiError(response.status, 'GET', path, null);
+      return Buffer.from(await response.arrayBuffer());
+    },
     upload: async (path, file, fields = {}) => {
       const form = new FormData();
       form.set('file', new Blob([await readFile(file)]), basename(file));

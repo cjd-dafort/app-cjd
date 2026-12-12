@@ -1,0 +1,91 @@
+# Restauration d'essai et tests de la pile de production (SPEC 012 ; SC-001, SC-003, SC-007 ; US1 à US4).
+# Chaque trimestre (une sauvegarde qui n'a jamais été restaurée n'est pas une sauvegarde), à la demande, et sur toute
+# PR qui touche infra/. Pile : compose.yml + compose.test.yml (localhost, Mailpit), images construites ici, clé age
+# de TEST générée dans le job (jamais la clé de production).
+name: Restore test
+
+on:
+  schedule:
+    - cron: '0 4 1 1,4,7,10 *'   # 1er janvier, avril, juillet, octobre
+  workflow_dispatch:
+  pull_request:
+    paths: ['infra/**', '.github/workflows/restore-test.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      STACK: infra/tests/test-stack.sh
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+
+      - name: Construire et démarrer la pile (version A)
+        run: |
+          $STACK build
+          echo "STACK_STARTED=$(date +%s)" >> "$GITHUB_ENV"   # SC-007 : chronomètre démarrage → première connexion
+          $STACK up
+
+      - name: Surface HTTP (FR-004 à FR-006, FR-017)
+        run: infra/tests/http-surface.sh
+
+      - name: Premier administrateur (US4, SC-007)
+        run: |
+          $STACK compose run --rm api create-admin e2e-admin@exemple.test
+          $STACK compose run --rm api create-admin admin@cjd.local
+      - name: Parcours E2E du premier administrateur (mobile et desktop)
+        working-directory: web
+        env: { E2E_BASE_URL: 'https://localhost', E2E_STACK: production, E2E_STACK_STARTED: '${{ env.STACK_STARTED }}' }
+        run: npx playwright test e2e/first-admin.spec.ts --project=mobile --project=desktop
+
+      - name: Données de démonstration et référence
+        env:
+          CJD_API_URL: https://localhost
+          CJD_MAILPIT_URL: http://localhost:8025
+          NODE_TLS_REJECT_UNAUTHORIZED: '0'   # certificat interne de Caddy, pile de test seulement
+        run: |
+          node scripts/seed-demo.mjs
+          infra/tests/restore-check.sh snapshot "$RUNNER_TEMP/reference"
+
+      - name: Cache des médias publiés (FR-006)
+        env: { REQUIRE_MEDIA: '1' }
+        run: infra/tests/http-surface.sh
+
+      - name: Page de maintenance, site arrêté (FR-026, FR-005)
+        run: infra/tests/maintenance-page.sh
+
+      - name: Sauvegarde
+        run: $STACK compose run --rm backup backup
+
+      - name: Sinistre puis restauration (SC-003)
+        run: |
+          export RESTORE_STARTED="$(date +%s)"
+          $STACK down                                   # toutes les données perdues (volumes supprimés)
+          $STACK compose up -d --wait db
+          source infra/tests/test-stack.sh
+          $STACK compose run --rm -v "$CJD_DEPLOY_DIR/age.key:/run/age.key:ro" restore latest
+          $STACK compose up -d --wait --wait-timeout 300
+          infra/tests/restore-check.sh verify "$RUNNER_TEMP/reference"
+
+      - name: Migration en échec sans effet (US1-3)
+        run: infra/tests/deploy-broken-migration.sh
+
+      - name: Mise en production sans coupure longue (SC-001, US1-4)
+        run: infra/tests/deploy-downtime.sh
+
+      - name: Journaux de la pile en cas d'échec
+        if: failure()
+        run: $STACK compose logs --no-color --tail 200
+
+      - name: Arrêt
+        if: always()
+        run: $STACK down

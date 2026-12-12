@@ -1,0 +1,113 @@
+<!doctype html>
+<!--
+  Page de maintenance (SPEC 012, FR-026, R-07) : servie par Caddy (503) quand le site ou l'API ne répond pas,
+  pendant une bascule de version. Gabarit SANS texte : les textes viennent de projects/site/src/i18n/fr.json et
+  ar.json (clés maintenance.*), insérés par scripts/build-maintenance.mjs. Autonome : ni script, ni police, ni
+  image, ni requête externe ; CSS en ligne avec propriétés logiques seulement. Jetons : docs/design/jetons.md.
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{{ fr.title }} · {{ ar.title }}</title>
+    <style>
+      :root {
+        --navy: #0a2a5e;
+        --gold: #f5b400;
+        --sand: #f4f2ec;
+        --gray: #475467;
+        --line: #e4e0d4;
+        --white: #fff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-block-size: 100vh;
+        min-block-size: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 1.5rem;
+        background: var(--sand);
+        color: var(--navy);
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          'Noto Sans',
+          'Noto Sans Arabic',
+          Tahoma,
+          sans-serif;
+        line-height: 1.5;
+      }
+      main {
+        inline-size: 100%;
+        max-inline-size: 36rem;
+        background: var(--white);
+        border-radius: 1rem;
+        border-block-start: 0.375rem solid var(--gold);
+        padding: 2rem 1.5rem;
+        text-align: center;
+      }
+      section + section {
+        margin-block-start: 2rem;
+        padding-block-start: 2rem;
+        border-block-start: 1px solid var(--line);
+      }
+      h1,
+      h2 {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 800;
+        overflow-wrap: anywhere;
+      }
+      p {
+        margin-block: 0.75rem 0;
+        color: var(--gray);
+        font-size: 1.0625rem;
+        overflow-wrap: anywhere;
+      }
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 2.75rem;
+        margin-block-start: 1.25rem;
+        padding-inline: 1.5rem;
+        border-radius: 0.75rem;
+        background: var(--navy);
+        color: var(--white);
+        font-weight: 700;
+        text-decoration: none;
+      }
+      a:focus-visible {
+        outline: 3px solid var(--navy);
+        outline-offset: 2px;
+        box-shadow: 0 0 0 2px var(--white);
+      }
+      [lang='ar'] h2 {
+        font-size: 1.625rem;
+      }
+      [lang='ar'] p,
+      [lang='ar'] a {
+        font-size: 1.125rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section lang="fr">
+        <h1>{{ fr.title }}</h1>
+        <p>{{ fr.message }}</p>
+        <a href="">{{ fr.retry }}</a>
+      </section>
+      <section lang="ar" dir="rtl">
+        <h2>{{ ar.title }}</h2>
+        <p>{{ ar.message }}</p>
+        <a href="">{{ ar.retry }}</a>
+      </section>
+    </main>
+  </body>
+</html>

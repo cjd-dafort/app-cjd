@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_call:   # SPEC 012 : réutilisée par release.yml avant toute publication d'image
 
 # Droits minimaux du jeton : la CI ne fait que lire le dépôt.
 permissions:
@@ -125,3 +126,20 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: lighthouse-reports, path: web/.lighthouseci/, retention-days: 14 }
+
+  # SPEC 012 : scripts d'exploitation (déploiement, sauvegarde, restauration, signal de vie) et images figées.
+  infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -q && sudo apt-get install -y -q bats shellcheck
+      - name: shellcheck
+        run: shellcheck -x infra/*.sh infra/backup/*.sh infra/tests/*.sh
+      - name: bats
+        run: bats infra/tests
+      - name: Images figées (FR-003)
+        run: infra/tests/check-pinned-images.sh
+      - name: Variables obligatoires (FR-002)
+        run: infra/tests/stack-required-vars.sh
+      - name: Aller-retour sauvegarde / restauration (FR-011 à FR-016)
+        run: infra/tests/backup-roundtrip.sh

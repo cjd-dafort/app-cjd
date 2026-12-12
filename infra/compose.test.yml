@@ -1,0 +1,30 @@
+# Pile de production pour les tests (SPEC 012) : CI (restore-test.yml) et quickstart. Jamais en production.
+#   docker compose -f infra/compose.yml -f infra/compose.test.yml --env-file <fichier de test> up -d --wait
+# Fichier de variables de test : DOMAINE=localhost (certificat interne de Caddy), LOG_DRIVER=json-file,
+# SMTP_HOST=mail, SMTP_PORT=1025, SMTP_AUTH=false, SMTP_STARTTLS=false, BACKUP_REMOTE=/backups-remote,
+# BACKUP_AGE_RECIPIENT = clé publique d'une clé age de test (voir infra/tests/test-stack.sh).
+# Les images sont construites localement sous les mêmes noms que celles de GHCR (docker compose … build).
+services:
+  proxy:
+    build: { context: ../web, target: proxy }
+
+  site:
+    build: { context: ../web, target: site }
+
+  api:
+    build: { context: ../api }
+
+  # Sauvegarde : destination « hors serveur » simulée par un dossier local (BACKUP_REMOTE=/backups-remote).
+  backup:
+    build: { context: ../infra/backup }
+    volumes: ["./.deploy/test/backups-remote:/backups-remote"]
+
+  restore:
+    build: { context: ../infra/backup }
+    volumes: ["./.deploy/test/backups-remote:/backups-remote"]
+
+  # Mailpit remplace Stalwart : aucun e-mail ne sort ; interface et API de lecture sur http://localhost:8025.
+  mail:
+    image: axllent/mailpit:v1.31.6
+    ports: !override ["8025:8025"]
+    volumes: !reset []

@@ -13,6 +13,7 @@ spring:
       hibernate.jdbc.time_zone: UTC
   flyway:
     locations: classpath:db/migration
+    group: true               # SPEC 012 (FR-009) : toutes les migrations en attente dans une seule transaction
     # Les migrations sont numérotées par spec, livrées hors ordre (V013 avant V011) : research R-13 de la SPEC 013.
     out-of-order: true
   jackson:
@@ -67,6 +68,8 @@ management:
         enabled: true
 
 cjd:
+  scheduling:
+    enabled: true             # SPEC 012 : false pour les commandes migrate / create-admin
   messages:
     retention-months: 12        # messages traités conservés 12 mois (SPEC 009, R-07 ; à confirmer par le bureau)
     rate-max: 3                 # envois par IP et par heure glissante (R-04)
@@ -102,3 +105,14 @@ cjd:
     quality-original: 95
     delay-cleanup: 30d      # un média sans usage est supprimé après ce délai (FR-016)
     uploads-by-minute: 20     # par utilisateur
+
+---
+# SPEC 012 (R-14) : en production, journaux JSON structurés sur la sortie standard (journald côté hôte, 30 jours).
+spring:
+  config:
+    activate:
+      on-profile: prod
+logging:
+  structured:
+    format:
+      console: ecs

@@ -27,3 +27,7 @@ web/playwright-report/
 
 # Documentation générée par les tests Spring Modulith lancés depuis la racine
 /build/
+
+# Exploitation (spec 012) : sauvegardes locales et état des déploiements du serveur
+infra/backups/
+infra/.deploy/
