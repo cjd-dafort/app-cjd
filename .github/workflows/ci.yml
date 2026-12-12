@@ -30,6 +30,9 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      - name: Garde-fous Claude (spec 023)
+        working-directory: .
+        run: node --test '.claude/hooks/tests/*.test.mjs'
 
   e2e:
     runs-on: ubuntu-latest

@@ -6,14 +6,14 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Créer les dossiers `.claude/hooks/regles/`, `.claude/hooks/tests/` et `.claude/rules/`
-- [ ] T002 Écrire l'utilitaire de test `.claude/hooks/tests/helpers.mjs` : lance `node .claude/hooks/garde-fichiers.mjs` en sous-processus avec un JSON d'entrée (`tool_name`, `tool_input`) et `CLAUDE_PROJECT_DIR` pointant vers un dépôt temporaire ; renvoie `{ code, stdout, stderr }`
+- [x] T001 Créer les dossiers `.claude/hooks/regles/`, `.claude/hooks/tests/` et `.claude/rules/`
+- [x] T002 Écrire l'utilitaire de test `.claude/hooks/tests/helpers.mjs` : lance `node .claude/hooks/garde-fichiers.mjs` en sous-processus avec un JSON d'entrée (`tool_name`, `tool_input`) et `CLAUDE_PROJECT_DIR` pointant vers un dépôt temporaire ; renvoie `{ code, stdout, stderr }`
 
 ## Phase 2: Foundational
 
-- [ ] T003 Réécrire `.claude/hooks/garde-fichiers.mjs` en dispatcher (contracts/hook-protocol.md) : lecture stdin, extraction des textes nouveaux (`content` | `new_string` | `edits[].new_string`, research R3), chargement des modules `regles/*.mjs` (`applies(path)`, `check(ctx)`), refus = code 2 + message « règle <id> (.claude/rules/<fichier>.md) / Motif / Correction », avertissement = stdout JSON `hookSpecificOutput.additionalContext`, toute exception = code 0 + stderr « erreur interne, écriture autorisée » (FR-015)
-- [ ] T004 [P] Extraire les règles existantes en modules `.claude/hooks/regles/secrets.mjs` (`.env*` sauf `.env.example`, `*.pem|key|p12|jks`) et `.claude/hooks/regles/flyway-migration.mjs` (migration `V*.sql` suivie par git), comportement identique
-- [ ] T005 [P] Tests de non-régression des deux règles existantes et de la panne (entrée JSON illisible → code 0) dans `.claude/hooks/tests/existing.test.mjs`
+- [x] T003 Réécrire `.claude/hooks/garde-fichiers.mjs` en dispatcher (contracts/hook-protocol.md) : lecture stdin, extraction des textes nouveaux (`content` | `new_string` | `edits[].new_string`, research R3), chargement des modules `regles/*.mjs` (`applies(path)`, `check(ctx)`), refus = code 2 + message « règle <id> (.claude/rules/<fichier>.md) / Motif / Correction », avertissement = stdout JSON `hookSpecificOutput.additionalContext`, toute exception = code 0 + stderr « erreur interne, écriture autorisée » (FR-015)
+- [x] T004 [P] Extraire les règles existantes en modules `.claude/hooks/regles/secrets.mjs` (`.env*` sauf `.env.example`, `*.pem|key|p12|jks`) et `.claude/hooks/regles/flyway-migration.mjs` (migration `V*.sql` suivie par git), comportement identique
+- [x] T005 [P] Tests de non-régression des deux règles existantes et de la panne (entrée JSON illisible → code 0) dans `.claude/hooks/tests/existing.test.mjs`
 
 **Checkpoint**: `node --test .claude/hooks/tests/` vert ; comportement inchangé.
 
@@ -21,18 +21,18 @@
 
 **Independent Test**: pour chaque règle, une écriture fautive refusée avec le bon message, une conforme acceptée.
 
-- [ ] T006 [P] [US1] Tests `.claude/hooks/tests/rtl.test.mjs` : `ml-4`, `lg:pr-2`, `text-right`, `margin-left:` refusés (message propose `ms-4`…) ; `ms-4`, « left » dans un texte/une clé/une URL, `float: left`, fichiers hors `web/projects/**` acceptés
-- [ ] T007 [P] [US1] Implémenter `.claude/hooks/regles/rtl.mjs` (research R4), portée `web/projects/**/*.{html,ts,css,scss}` hors `*.spec.ts`, `ruleFile: bilingue-rtl.md`, correction calculée (`ml→ms`, `mr→me`, `pl→ps`, `pr→pe`, `left→start`, `right→end`, `text-left→text-start`)
-- [ ] T008 [P] [US1] Tests `.claude/hooks/tests/hex-color.test.mjs` : `#1a2b3c`, `rgb(`, `bg-[#fff]` refusés ; `href="#main"`, `tokens.css`, bloc `@theme` de `styles.css`, `*.svg`, `web/maintenance/**`, `*.spec.ts`, `web/e2e/**` acceptés
-- [ ] T009 [P] [US1] Implémenter `.claude/hooks/regles/hex-color.mjs` (research R5), `ruleFile: maquette-design.md`, correction « utiliser un jeton de `ui/src/styles/tokens.css` (ou l'y ajouter avec `docs/design/jetons.md`) »
-- [ ] T010 [P] [US1] Tests `.claude/hooks/tests/i18n-keys.test.mjs` : clé ajoutée à `fr.json` seule → code 0 + avertissement ; `ar.json` laissant une divergence → refus listant les clés ; ajout cohérent → accepté ; JSON invalide → accepté ; comparaison des clés seules (valeur vide acceptée)
-- [ ] T011 [P] [US1] Implémenter `.claude/hooks/regles/i18n-keys.mjs` (research R6) : reconstitution du contenu final (fichier actuel + remplacements Edit/MultiEdit, ou `content`), aplatissement des clés, comparaison avec l'autre dictionnaire sur disque, `ruleFile: bilingue-rtl.md`
-- [ ] T012 [P] [US1] Tests `.claude/hooks/tests/ssr-globals.test.mjs` : `window.` dans `site/**/*.ts` sans `isPlatformBrowser`/`afterNextRender` → avertissement ; avec garde → rien ; `admin/**` → rien
-- [ ] T013 [P] [US1] Implémenter `.claude/hooks/regles/ssr-globals.mjs` (research R7), avertissement seulement, `ruleFile: front.md`
-- [ ] T014 [US1] Vérifier que `infra/.env` est refusé en écriture par `secrets.mjs` (cas ajouté à `.claude/hooks/tests/existing.test.mjs`) avec `ruleFile: infra-securite.md`
-- [ ] T015 [US1] Test de performance dans `.claude/hooks/tests/perf.test.mjs` : une écriture `.html` de 500 lignes contrôlée en < 500 ms (SC-006)
-- [ ] T016 [US1] Ajouter l'étape « Garde-fous Claude (node --test .claude/hooks/tests/) » au fichier `.github/workflows/ci.yml`
-- [ ] T017 [US1] Script de balayage `node .claude/hooks/garde-fichiers.mjs --scan` (mêmes modules sur `git ls-files`) ; créer `specs/023-consignes-unifiees/traceability.md` avec sa section « Écarts » et y consigner les écarts existants (FR-018)
+- [x] T006 [P] [US1] Tests `.claude/hooks/tests/rtl.test.mjs` : `ml-4`, `lg:pr-2`, `text-right`, `margin-left:` refusés (message propose `ms-4`…) ; `ms-4`, « left » dans un texte/une clé/une URL, `float: left`, fichiers hors `web/projects/**` acceptés
+- [x] T007 [P] [US1] Implémenter `.claude/hooks/regles/rtl.mjs` (research R4), portée `web/projects/**/*.{html,ts,css,scss}` hors `*.spec.ts`, `ruleFile: bilingue-rtl.md`, correction calculée (`ml→ms`, `mr→me`, `pl→ps`, `pr→pe`, `left→start`, `right→end`, `text-left→text-start`)
+- [x] T008 [P] [US1] Tests `.claude/hooks/tests/hex-color.test.mjs` : `#1a2b3c`, `rgb(`, `bg-[#fff]` refusés ; `href="#main"`, `tokens.css`, bloc `@theme` de `styles.css`, `*.svg`, `web/maintenance/**`, `*.spec.ts`, `web/e2e/**` acceptés
+- [x] T009 [P] [US1] Implémenter `.claude/hooks/regles/hex-color.mjs` (research R5), `ruleFile: maquette-design.md`, correction « utiliser un jeton de `ui/src/styles/tokens.css` (ou l'y ajouter avec `docs/design/jetons.md`) »
+- [x] T010 [P] [US1] Tests `.claude/hooks/tests/i18n-keys.test.mjs` : clé ajoutée à `fr.json` seule → code 0 + avertissement ; `ar.json` laissant une divergence → refus listant les clés ; ajout cohérent → accepté ; JSON invalide → accepté ; comparaison des clés seules (valeur vide acceptée)
+- [x] T011 [P] [US1] Implémenter `.claude/hooks/regles/i18n-keys.mjs` (research R6) : reconstitution du contenu final (fichier actuel + remplacements Edit/MultiEdit, ou `content`), aplatissement des clés, comparaison avec l'autre dictionnaire sur disque, `ruleFile: bilingue-rtl.md`
+- [x] T012 [P] [US1] Tests `.claude/hooks/tests/ssr-globals.test.mjs` : `window.` dans `site/**/*.ts` sans `isPlatformBrowser`/`afterNextRender` → avertissement ; avec garde → rien ; `admin/**` → rien
+- [x] T013 [P] [US1] Implémenter `.claude/hooks/regles/ssr-globals.mjs` (research R7), avertissement seulement, `ruleFile: front.md`
+- [x] T014 [US1] Vérifier que `infra/.env` est refusé en écriture par `secrets.mjs` (cas ajouté à `.claude/hooks/tests/existing.test.mjs`) avec `ruleFile: infra-securite.md`
+- [x] T015 [US1] Test de performance dans `.claude/hooks/tests/perf.test.mjs` : une écriture `.html` de 500 lignes contrôlée en < 500 ms (SC-006)
+- [x] T016 [US1] Ajouter l'étape « Garde-fous Claude (node --test .claude/hooks/tests/) » au fichier `.github/workflows/ci.yml`
+- [x] T017 [US1] Script de balayage `node .claude/hooks/garde-fichiers.mjs --scan` (mêmes modules sur `git ls-files`) ; créer `specs/023-consignes-unifiees/traceability.md` avec sa section « Écarts » et y consigner les écarts existants (FR-018)
 
 **Checkpoint**: 6 règles bloquantes + 2 avertissements, tests verts (SC-003, SC-004).
 
