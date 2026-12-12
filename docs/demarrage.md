@@ -113,7 +113,7 @@ Dans la session :
 | Commande | Ce que tu dois voir |
 |---|---|
 | `/login` | Connexion avec ton compte claude.ai (nécessaire pour lire la maquette) |
-| `/memory` | `CLAUDE.md` (racine) chargé ; ceux de `api/`, `web/`, `infra/` se chargent quand Claude travaille dans ces dossiers |
+| `/memory` | `CLAUDE.md` (racine), `.claude/rules/conventions.md` et `qualite-revues.md` chargés ; les autres fichiers de `.claude/rules/` se chargent quand Claude travaille dans leur partie du dépôt (`paths:`) |
 | `/agents` | `revue-spec`, `revue-securite`, `revue-a11y-rtl` |
 | `/hooks` | Un hook `PreToolUse` (garde des fichiers) et un `PostToolUse` (formatage) |
 | `/permissions` | Règles autorisées, à confirmer et interdites de `.claude/settings.json` |

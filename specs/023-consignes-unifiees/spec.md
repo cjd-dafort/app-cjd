@@ -22,6 +22,17 @@
 
 Acteurs : **le développeur** (qui maintient les consignes) et **l'assistant de code** (qui les lit et les applique).
 
+## Clarifications
+
+### Session 2026-12-12
+
+Réponses prises par l'assistant (option recommandée, règles d'autonomie du projet) :
+
+- Q: Quels outils d'écriture les garde-fous surveillent-ils ? → A: Les écritures et modifications de fichiers par l'assistant (création, remplacement, édition) ; les écritures passant par le shell ne sont pas analysées (la CI reste le filet).
+- Q: Quels projets et fichiers sont visés par les règles RTL et couleur ? → A: Les trois projets front (`site`, `admin`, `ui`), fichiers de styles, gabarits et composants ; exemptés : fichier des jetons de design, styles globaux de thème qui définissent les jetons, SVG, page de maintenance générée, tests.
+- Q: Où vit le tableau de traçabilité (FR-004) ? → A: Dans le dossier de la spec (`specs/023-consignes-unifiees/`), livré avec la spec ; il n'est pas chargé par l'assistant.
+- Q: Le blocage FR/AR compare-t-il seulement les clés, ou aussi les valeurs vides ? → A: Les clés seulement (présence de chaque clé dans les deux dictionnaires) ; une valeur vide n'est pas bloquée.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Une règle mécanique ne peut plus être enfreinte (Priority: P1)
@@ -105,8 +116,11 @@ que les règles API, puis front, ont été chargées, et que les règles transve
   fin de tâche ; l'écriture du FR seul émet un avertissement non bloquant rappelant d'ajouter l'AR.
 - **Faux positifs RTL** : `left`/`right` dans un texte, une clé de traduction, un nom de variable ou une URL ne doit
   pas bloquer ; seules les classes utilitaires et propriétés CSS physiques sont visées.
-- **Couleur hexadécimale légitime** : le fichier des jetons de design, les icônes SVG et la page de maintenance
-  générée sont exemptés.
+- **Surcharges `ltr:` / `rtl:`** (ajout après revue) : une variante explicite d'un sens (ex. icône directionnelle)
+  n'est pas bloquée. Les motifs RTL couvrent aussi le préfixe `!`, les coins (`rounded-tl…`), `float-left/right`,
+  `clear-*`, `scroll-m*`/`scroll-p*` et les propriétés CSS `*-left-*` / `border-*-left-radius`.
+- **Couleur hexadécimale légitime** : le fichier des jetons de design (et les styles de thème qui définissent les
+  jetons), les icônes SVG, la page de maintenance générée et les tests sont exemptés.
 - **Code SSR (`window`, `document`…)** : trop de formes légitimes pour bloquer ; avertissement seulement.
 - **Fichier hors périmètre** (documentation, specs, tests e2e) : les garde-fous ne s'y appliquent pas, sauf secrets.
 - **Garde-fou en panne** (erreur interne, entrée illisible) : il laisse passer et signale l'erreur, pour ne jamais
@@ -148,15 +162,16 @@ que les règles API, puis front, ont été chargées, et que les règles transve
   1. utilitaires ou propriétés CSS physiques (`ml-*`, `mr-*`, `pl-*`, `pr-*`, `left-*`, `right-*`, `text-left`,
      `text-right`, `margin-left`, `margin-right`, `padding-left`, `padding-right`) dans le code des projets front ;
   2. couleur hexadécimale en dur dans le code des projets front, hors fichier des jetons et exemptions (Edge Cases) ;
-  3. dictionnaire de traduction du site dont les clés FR et AR divergent (au second dictionnaire, voir Edge Cases) ;
+  3. dictionnaire de traduction du site dont les clés FR et AR divergent (comparaison des clés seules) (au second dictionnaire, voir Edge Cases) ;
   4. écriture du fichier de secrets de l'infrastructure (la lecture est déjà refusée) ;
   5. (existant, conservé) fichiers de secrets et clés ; migration Flyway déjà commitée.
 - **FR-011**: Les règles suivantes DOIVENT produire un avertissement non bloquant : accès direct à `window`,
   `document` ou `localStorage` dans le site rendu côté serveur ; clé FR ajoutée sans AR (première écriture).
 - **FR-012**: Chaque refus DOIT indiquer : la règle enfreinte, le fichier de règles qui la décrit, la ligne ou le
   motif fautif, et la correction attendue.
+- **FR-019**: Les garde-fous s'appliquent aux créations et modifications de fichiers faites par l'assistant ; les écritures par le shell ne sont pas analysées. La portée front couvre `site`, `admin` et `ui`.
 - **FR-013**: Les garde-fous DOIVENT étendre le mécanisme existant plutôt que d'en créer un parallèle, et ne pas
-  ralentir sensiblement une écriture.
+  ralentir une écriture de plus de 0,5 s (SC-006).
 - **FR-014**: Chaque règle dure DOIT avoir des tests automatisés : au moins un cas refusé et un cas accepté, plus les
   exemptions de la section Edge Cases.
 - **FR-015**: En cas d'erreur interne, un garde-fou DOIT laisser passer l'écriture en signalant l'erreur.
@@ -166,7 +181,7 @@ que les règles API, puis front, ont été chargées, et que les règles transve
 **Périmètre**
 
 - **FR-017**: Aucun fichier de code applicatif (sources de l'API, du site, du backoffice, de l'infrastructure de
-  production) n'est modifié par cette spec.
+  production) n'est modifié par cette spec ; la CI (`.github/workflows/`) est de l'outillage et peut recevoir une étape de tests.
 - **FR-018**: Le code existant qui enfreindrait une nouvelle règle dure n'est pas corrigé ici ; la spec livre la
   liste des écarts trouvés (s'il y en a) pour traitement ultérieur. Les garde-fous ne s'appliquent qu'aux nouvelles
   écritures.
@@ -189,7 +204,7 @@ que les règles API, puis front, ont été chargées, et que les règles transve
 - **SC-003**: Règles bloquées automatiquement : au moins 6 (contre 2), chacune couverte par des tests qui passent.
 - **SC-004**: 100 % des écritures fautives du jeu d'essai refusées ; 0 refus sur le jeu d'écritures conformes
   (dont les exemptions).
-- **SC-005**: Un refus est compris et corrigé dès la tentative suivante dans au moins 9 cas sur 10 (message
+- **SC-005** (indicateur d'usage, non testé automatiquement) : Un refus est compris et corrigé dès la tentative suivante dans au moins 9 cas sur 10 (message
   suffisant, sans consulter d'autre document).
 - **SC-006**: Le contrôle ajoute moins d'une demi-seconde à une écriture.
 - **SC-007**: Build et tests de l'API et du front inchangés (aucun code applicatif touché).
@@ -203,4 +218,4 @@ que les règles API, puis front, ont été chargées, et que les règles transve
 - Les règles déjà contrôlées par la CI (format, tests 401/403, migrations sur base vide, Lighthouse) restent en CI :
   elles ne sont pas vérifiables à l'écriture d'un seul fichier.
 - Le Trello n'est mis à jour qu'à partir de `/speckit-clarify` (règle du projet) ; la spec seule n'y touche pas.
-- Seule l'étape `specify` est lancée pour l'instant, à la demande du développeur.
+- Le tableau de traçabilité est un document de la spec (`specs/023-consignes-unifiees/`), pas un fichier de règles.

@@ -10,7 +10,7 @@
 - Les appels `/api` et `/media` sont redirigés vers l'API locale (`proxy.conf.json`, port 8080). En production c'est Caddy qui sert `/media` : pour voir les aperçus de photos en local, lancer l'API avec `CJD_MEDIAS_SERVIR=true` (SPEC 003).
 - Page d'essai du sélecteur de médias : http://localhost:4300/admin/essai-medias (développement seulement, absente en production).
 - Node.js ≥ 24.15 requis (Angular CLI 22).
-- Règles de code : voir `web/CLAUDE.md`.
+- Règles de code : voir `.claude/rules/front.md`, `bilingue-rtl.md` et `maquette-design.md`.
 
 ## Backoffice : connexion (SPEC 001)
 

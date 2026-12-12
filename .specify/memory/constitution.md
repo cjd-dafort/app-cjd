@@ -95,6 +95,6 @@ technique, la spec technique (`docs/reference/specification-technique-cjd.md`) e
 - **Conformité** : chaque `plan.md` contient un contrôle de constitution ; `/speckit-analyze` signale
   tout écart ; chaque revue de pull request vérifie les règles vérifiables ci-dessus. Toute
   complexité ou dérogation doit être justifiée par écrit.
-- **Guide d'exécution** : `CLAUDE.md` (racine) et ceux de `api/`, `web/`, `infra/`.
+- **Guide d'exécution** : `CLAUDE.md` (racine) et les fichiers de règles de `.claude/rules/`.
 
-**Version**: 1.2.0 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-10-10
+**Version**: 1.2.1 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-12

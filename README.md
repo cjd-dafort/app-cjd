@@ -15,4 +15,4 @@ Site public bilingue français / arabe, pensé d'abord pour le téléphone, et b
 
 **Pour démarrer : [`docs/demarrage.md`](docs/demarrage.md).**
 
-Méthode : spec-driven development avec [GitHub Spec Kit](https://github.com/github/spec-kit) et Claude Code. Règles pour Claude : [`CLAUDE.md`](CLAUDE.md).
+Méthode : spec-driven development avec [GitHub Spec Kit](https://github.com/github/spec-kit) et Claude Code. Règles pour Claude : [`CLAUDE.md`](CLAUDE.md) et [`.claude/rules/`](.claude/rules/).
