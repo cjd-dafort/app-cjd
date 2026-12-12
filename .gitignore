@@ -31,3 +31,6 @@ web/playwright-report/
 # Exploitation (spec 012) : sauvegardes locales et état des déploiements du serveur
 infra/backups/
 infra/.deploy/
+
+# Rapports et captures de verification-maquette (locaux)
+.revue-report/

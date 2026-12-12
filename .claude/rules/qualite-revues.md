@@ -20,4 +20,8 @@ S'applique à tout le dépôt.
 
 - Lancer les sous-agents de `.claude/agents/` sur le diff de la branche : `revue-spec` (conformité à la spec),
   `revue-securite` (sécurité, données personnelles), `revue-a11y-rtl` (accessibilité, bilingue, RTL).
-- Corriger les points bloquants, relancer, puis ouvrir la PR (`gh pr create`).
+- Si le diff touche `web/` : lancer aussi `verification-maquette` (conformité à la maquette des vues modifiées,
+  landing page et backoffice), en lui passant la liste des fichiers `web/` modifiés (il récupère seul la maquette
+  citée dans `CLAUDE.md`, sauf autre lien donné dans la session). Ses écarts ne sont **pas** corrigés d'office : présenter le
+  rapport, poser ses questions, et n'implémenter que les lots validés par l'utilisateur.
+- Corriger les points bloquants des trois revues, relancer, puis ouvrir la PR (`gh pr create`).
