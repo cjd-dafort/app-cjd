@@ -20,4 +20,8 @@ S'applique à tout le dépôt.
 
 - Lancer les sous-agents de `.claude/agents/` sur le diff de la branche : `revue-spec` (conformité à la spec),
   `revue-securite` (sécurité, données personnelles), `revue-a11y-rtl` (accessibilité, bilingue, RTL).
-- Corriger les points bloquants, relancer, puis ouvrir la PR (`gh pr create`).
+- Si le diff touche `web/` : lancer aussi `verification-maquette` (mode A) avec la liste des fichiers `web/` modifiés.
+  Cette revue est **consultative** : ses écarts ne sont pas corrigés d'office ; présenter le rapport, poser ses
+  questions, n'implémenter que les lots validés par l'utilisateur.
+- Corriger les points bloquants de `revue-spec`, `revue-securite` et `revue-a11y-rtl`, relancer, puis ouvrir la PR
+  (`gh pr create`).

@@ -65,7 +65,7 @@ Travaille de bout en bout sans demander de validation pour les décisions couran
 - **Branches et commits** : crée la branche `NNN-nom` de la spec, commite par tâche ou groupe cohérent, sans
   demander. Ouvre la PR (`gh pr create`) quand la spec est finie et verte.
 - **Revues** : lance les trois sous-agents de revue avant la PR (`qualite-revues.md`), corrige les points
-  bloquants, puis relance.
+  bloquants, puis relance. Exception : les écarts de `verification-maquette` me sont soumis avant implémentation.
 - **Hypothèses plutôt que questions** : en cas de doute mineur (nommage, structure interne, détail visuel conforme à
   la maquette), choisis, applique, puis liste l'hypothèse dans le compte rendu final.
 - **Compte rendu** : à la fin, résume ce qui est fait, les hypothèses prises, ce qui reste `[À CONFIRMER]`.
