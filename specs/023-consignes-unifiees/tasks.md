@@ -32,7 +32,7 @@
 - [ ] T014 [US1] Vérifier que `infra/.env` est refusé en écriture par `secrets.mjs` (cas ajouté à `.claude/hooks/tests/existing.test.mjs`) avec `ruleFile: infra-securite.md`
 - [ ] T015 [US1] Test de performance dans `.claude/hooks/tests/perf.test.mjs` : une écriture `.html` de 500 lignes contrôlée en < 500 ms (SC-006)
 - [ ] T016 [US1] Ajouter l'étape « Garde-fous Claude (node --test .claude/hooks/tests/) » au fichier `.github/workflows/ci.yml`
-- [ ] T017 [US1] Script de balayage `node .claude/hooks/garde-fichiers.mjs --scan` (mêmes modules sur `git ls-files`) ; consigner les écarts existants (FR-018) dans `specs/023-consignes-unifiees/traceability.md` § Écarts
+- [ ] T017 [US1] Script de balayage `node .claude/hooks/garde-fichiers.mjs --scan` (mêmes modules sur `git ls-files`) ; créer `specs/023-consignes-unifiees/traceability.md` avec sa section « Écarts » et y consigner les écarts existants (FR-018)
 
 **Checkpoint**: 6 règles bloquantes + 2 avertissements, tests verts (SC-003, SC-004).
 
@@ -40,7 +40,7 @@
 
 **Independent Test**: `git ls-files '*CLAUDE.md'` → un seul ; traçabilité complète.
 
-- [ ] T018 [US2] Écrire `specs/023-consignes-unifiees/traceability.md` : chaque règle de `CLAUDE.md`, `api/CLAUDE.md`, `web/CLAUDE.md`, `infra/CLAUDE.md` → emplacement unique (fichier de règles + section, `hook : id`, ou « supprimée, doublon de … ») (FR-004)
+- [ ] T018 [US2] Compléter `specs/023-consignes-unifiees/traceability.md` (créé en T017) : chaque règle de `CLAUDE.md`, `api/CLAUDE.md`, `web/CLAUDE.md`, `infra/CLAUDE.md` → emplacement unique (fichier de règles + section, `hook : id`, ou « supprimée, doublon de … ») (FR-004)
 - [ ] T019 [US2] Réécrire `CLAUDE.md` racine (≤ 100 lignes) : présentation, sources de vérité, déroulé Spec Kit et Trello, commandes, autonomie et confirmations, index des 8 fichiers de `.claude/rules/` avec une phrase chacun (FR-002)
 - [ ] T020 [US2] Supprimer `api/CLAUDE.md`, `web/CLAUDE.md`, `infra/CLAUDE.md` après T018 et la phase 5 (FR-003)
 - [ ] T021 [P] [US2] Mettre à jour les références : `.claude/agents/revue-a11y-rtl.md`, `.claude/agents/revue-spec.md`, `.claude/agents/revue-securite.md`, `web/README.md`, `docs/demarrage.md`, `README.md` (FR-005)
@@ -64,7 +64,7 @@
 
 - [ ] T032 Exécuter `specs/023-consignes-unifiees/quickstart.md` (étapes 1 à 7)
 - [ ] T033 `./mvnw verify` et `cd web && npm run build && npm test` inchangés (SC-007, FR-017)
-- [ ] T034 Revues `revue-spec` et `revue-securite` sur le diff ; corriger ; PR
+- [ ] T034 Revues `revue-spec`, `revue-securite` et `revue-a11y-rtl` sur le diff ; corriger ; PR
 
 ## Dependencies
 

@@ -166,9 +166,9 @@ que les règles API, puis front, ont été chargées, et que les règles transve
   `document` ou `localStorage` dans le site rendu côté serveur ; clé FR ajoutée sans AR (première écriture).
 - **FR-012**: Chaque refus DOIT indiquer : la règle enfreinte, le fichier de règles qui la décrit, la ligne ou le
   motif fautif, et la correction attendue.
-- **FR-010bis**: Les garde-fous s'appliquent aux créations et modifications de fichiers faites par l'assistant ; les écritures par le shell ne sont pas analysées. La portée front couvre `site`, `admin` et `ui`.
+- **FR-019**: Les garde-fous s'appliquent aux créations et modifications de fichiers faites par l'assistant ; les écritures par le shell ne sont pas analysées. La portée front couvre `site`, `admin` et `ui`.
 - **FR-013**: Les garde-fous DOIVENT étendre le mécanisme existant plutôt que d'en créer un parallèle, et ne pas
-  ralentir sensiblement une écriture.
+  ralentir une écriture de plus de 0,5 s (SC-006).
 - **FR-014**: Chaque règle dure DOIT avoir des tests automatisés : au moins un cas refusé et un cas accepté, plus les
   exemptions de la section Edge Cases.
 - **FR-015**: En cas d'erreur interne, un garde-fou DOIT laisser passer l'écriture en signalant l'erreur.
@@ -178,7 +178,7 @@ que les règles API, puis front, ont été chargées, et que les règles transve
 **Périmètre**
 
 - **FR-017**: Aucun fichier de code applicatif (sources de l'API, du site, du backoffice, de l'infrastructure de
-  production) n'est modifié par cette spec.
+  production) n'est modifié par cette spec ; la CI (`.github/workflows/`) est de l'outillage et peut recevoir une étape de tests.
 - **FR-018**: Le code existant qui enfreindrait une nouvelle règle dure n'est pas corrigé ici ; la spec livre la
   liste des écarts trouvés (s'il y en a) pour traitement ultérieur. Les garde-fous ne s'appliquent qu'aux nouvelles
   écritures.
@@ -201,7 +201,7 @@ que les règles API, puis front, ont été chargées, et que les règles transve
 - **SC-003**: Règles bloquées automatiquement : au moins 6 (contre 2), chacune couverte par des tests qui passent.
 - **SC-004**: 100 % des écritures fautives du jeu d'essai refusées ; 0 refus sur le jeu d'écritures conformes
   (dont les exemptions).
-- **SC-005**: Un refus est compris et corrigé dès la tentative suivante dans au moins 9 cas sur 10 (message
+- **SC-005** (indicateur d'usage, non testé automatiquement) : Un refus est compris et corrigé dès la tentative suivante dans au moins 9 cas sur 10 (message
   suffisant, sans consulter d'autre document).
 - **SC-006**: Le contrôle ajoute moins d'une demi-seconde à une écriture.
 - **SC-007**: Build et tests de l'API et du front inchangés (aucun code applicatif touché).

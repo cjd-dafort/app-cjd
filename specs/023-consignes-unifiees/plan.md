@@ -68,7 +68,7 @@ CLAUDE.md                           # unique (≤ 100 lignes)
 ├── rules/
 │   ├── conventions.md              # toujours chargé
 │   ├── qualite-revues.md           # toujours chargé
-│   ├── bilingue-rtl.md             # web/**, api/**/*Bilingual*
+│   ├── bilingue-rtl.md             # web/**, api/**
 │   ├── maquette-design.md          # web/**, docs/design/**
 │   ├── api.md                      # api/**
 │   ├── base-de-donnees.md          # api/src/main/resources/db/**, api/**/domain/**, api/**/infra/**
