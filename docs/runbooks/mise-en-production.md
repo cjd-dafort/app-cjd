@@ -57,7 +57,7 @@ Une migration doit donc rester compatible avec la version précédente :
   suivante ;
 - aucune instruction non transactionnelle (`CREATE INDEX CONCURRENTLY`, `VACUUM`…) dans une migration versionnée.
 
-Détail : `api/CLAUDE.md`.
+Détail : `.claude/rules/base-de-donnees.md`.
 
 ## 5. Installer la clé de déploiement (une fois)
 

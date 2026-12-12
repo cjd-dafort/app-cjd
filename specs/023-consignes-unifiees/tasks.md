@@ -40,25 +40,25 @@
 
 **Independent Test**: `git ls-files '*CLAUDE.md'` → un seul ; traçabilité complète.
 
-- [ ] T018 [US2] Compléter `specs/023-consignes-unifiees/traceability.md` (créé en T017) : chaque règle de `CLAUDE.md`, `api/CLAUDE.md`, `web/CLAUDE.md`, `infra/CLAUDE.md` → emplacement unique (fichier de règles + section, `hook : id`, ou « supprimée, doublon de … ») (FR-004)
-- [ ] T019 [US2] Réécrire `CLAUDE.md` racine (≤ 100 lignes) : présentation, sources de vérité, déroulé Spec Kit et Trello, commandes, autonomie et confirmations, index des 8 fichiers de `.claude/rules/` avec une phrase chacun (FR-002)
-- [ ] T020 [US2] Supprimer `api/CLAUDE.md`, `web/CLAUDE.md`, `infra/CLAUDE.md` après T018 et la phase 5 (FR-003)
-- [ ] T021 [P] [US2] Mettre à jour les références : `.claude/agents/revue-a11y-rtl.md`, `.claude/agents/revue-spec.md`, `.claude/agents/revue-securite.md`, `web/README.md`, `docs/demarrage.md`, `README.md` (FR-005)
+- [x] T018 [US2] Compléter `specs/023-consignes-unifiees/traceability.md` (créé en T017) : chaque règle de `CLAUDE.md`, `api/CLAUDE.md`, `web/CLAUDE.md`, `infra/CLAUDE.md` → emplacement unique (fichier de règles + section, `hook : id`, ou « supprimée, doublon de … ») (FR-004)
+- [x] T019 [US2] Réécrire `CLAUDE.md` racine (≤ 100 lignes) : présentation, sources de vérité, déroulé Spec Kit et Trello, commandes, autonomie et confirmations, index des 8 fichiers de `.claude/rules/` avec une phrase chacun (FR-002)
+- [x] T020 [US2] Supprimer `api/CLAUDE.md`, `web/CLAUDE.md`, `infra/CLAUDE.md` après T018 et la phase 5 (FR-003)
+- [x] T021 [P] [US2] Mettre à jour les références : `.claude/agents/revue-a11y-rtl.md`, `.claude/agents/revue-spec.md`, `.claude/agents/revue-securite.md`, `web/README.md`, `docs/demarrage.md`, `README.md` (FR-005)
 - [x] T022 [US2] **Soumis à confirmation du développeur** : modifier la ligne « Guide d'exécution » de `.specify/memory/constitution.md` (l. 98) → « `CLAUDE.md` (racine) et `.claude/rules/` » ; ne pas faire sans accord explicite
 
 ## Phase 5: User Story 3 — Règles rangées par thème (P3)
 
 **Independent Test**: édition d'un fichier `api/` puis `web/` dans une session neuve ; `/memory` montre les bons fichiers.
 
-- [ ] T023 [P] [US3] `.claude/rules/conventions.md` (sans `paths`) : langue du code (ADR-0008, glossaire), commits, nommage des tests, dépendances, rien d'inventé
-- [ ] T024 [P] [US3] `.claude/rules/qualite-revues.md` (sans `paths`) : mobile/desktop à égalité, un test par scénario, définition de « fini », revues avant PR
-- [ ] T025 [P] [US3] `.claude/rules/bilingue-rtl.md` (`web/**`, `api/**`) : FR/AR, `*_fr`/`*_ar`, dictionnaires `(hook : i18n-keys)`, RTL `(hook : rtl)`
-- [ ] T026 [P] [US3] `.claude/rules/maquette-design.md` (`web/**`, `docs/design/**`) : artifact fait foi, jetons `(hook : hex-color)`, composants réutilisables, étapes d'intégration
-- [ ] T027 [P] [US3] `.claude/rules/api.md` (`api/**`) : contenu Architecture/Conventions/Tests de l'ancien `api/CLAUDE.md`
-- [ ] T028 [P] [US3] `.claude/rules/base-de-donnees.md` (`api/src/main/resources/db/**`, `api/**/domain/**`, `api/**/infra/**`) : Flyway `(hook : flyway-migration)`, compatibilité N-1, transaction unique, UUID v7
-- [ ] T029 [P] [US3] `.claude/rules/front.md` (`web/**`) : projets, Angular, SSR `(avertissement : ssr-globals)`, formulaires, a11y, budget, commandes
-- [ ] T030 [P] [US3] `.claude/rules/infra-securite.md` (`infra/**`, `.github/**`, `scripts/**`, `**/.env*`) : secrets `(hook : secrets)`, exploitation 012, actions soumises à confirmation avec leur mécanisme (`ask`/`deny` de `.claude/settings.json`) (FR-016)
-- [ ] T031 [US3] Vérifier l'unicité (FR-008) : aucune règle en double entre les 8 fichiers et `CLAUDE.md` (relecture guidée par `traceability.md`)
+- [x] T023 [P] [US3] `.claude/rules/conventions.md` (sans `paths`) : langue du code (ADR-0008, glossaire), commits, nommage des tests, dépendances, rien d'inventé
+- [x] T024 [P] [US3] `.claude/rules/qualite-revues.md` (sans `paths`) : mobile/desktop à égalité, un test par scénario, définition de « fini », revues avant PR
+- [x] T025 [P] [US3] `.claude/rules/bilingue-rtl.md` (`web/**`, `api/**`) : FR/AR, `*_fr`/`*_ar`, dictionnaires `(hook : i18n-keys)`, RTL `(hook : rtl)`
+- [x] T026 [P] [US3] `.claude/rules/maquette-design.md` (`web/**`, `docs/design/**`) : artifact fait foi, jetons `(hook : hex-color)`, composants réutilisables, étapes d'intégration
+- [x] T027 [P] [US3] `.claude/rules/api.md` (`api/**`) : contenu Architecture/Conventions/Tests de l'ancien `api/CLAUDE.md`
+- [x] T028 [P] [US3] `.claude/rules/base-de-donnees.md` (`api/src/main/resources/db/**`, `api/**/domain/**`, `api/**/infra/**`) : Flyway `(hook : flyway-migration)`, compatibilité N-1, transaction unique, UUID v7
+- [x] T029 [P] [US3] `.claude/rules/front.md` (`web/**`) : projets, Angular, SSR `(avertissement : ssr-globals)`, formulaires, a11y, budget, commandes
+- [x] T030 [P] [US3] `.claude/rules/infra-securite.md` (`infra/**`, `.github/**`, `scripts/**`, `**/.env*`) : secrets `(hook : secrets)`, exploitation 012, actions soumises à confirmation avec leur mécanisme (`ask`/`deny` de `.claude/settings.json`) (FR-016)
+- [x] T031 [US3] Vérifier l'unicité (FR-008) : aucune règle en double entre les 8 fichiers et `CLAUDE.md` (relecture guidée par `traceability.md`)
 
 ## Phase 6: Polish
 

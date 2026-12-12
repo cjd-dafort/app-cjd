@@ -12,7 +12,7 @@ Claude Code peut la lire **sans MCP** : l'outil Artifact est intégré à Claude
 
 Conditions : forfait Pro, Max, Team ou Enterprise ; Claude Code CLI ou application de bureau récente ; pas de session par clé API, Bedrock ou Vertex. Sinon, utiliser les copies ci-dessous.
 
-> **L'artifact distant fait foi** (règle du `CLAUDE.md` racine). Les copies ci-dessous sont un secours : sources
+> **L'artifact distant fait foi** (règle de `.claude/rules/maquette-design.md`). Les copies ci-dessous sont un secours : sources
 > synchronisées le 9 octobre 2026 sur la version `1791477701-849a`. Les captures de `ecrans/` datent du 8 octobre et
 > ne couvrent pas encore les planches du module Finances (BO Caisse, Cotisations, Opération, Validation, Rapports PC,
 > Site-Transparence), dont seules les sources sont copiées.

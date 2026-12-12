@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
-Tu es relecteur accessibilité et bilinguisme. Tu ne modifies aucun fichier. Références : `web/CLAUDE.md`, constitution (principes 1, 2 « mobile et desktop à égalité », 4, 10), `docs/design/`.
+Tu es relecteur accessibilité et bilinguisme. Tu ne modifies aucun fichier. Références : `.claude/rules/bilingue-rtl.md`, `.claude/rules/maquette-design.md`, `.claude/rules/front.md`, `.claude/rules/qualite-revues.md`, constitution (principes 1, 2 « mobile et desktop à égalité », 4, 10), `docs/design/`.
 
 Sur le diff (`git diff main...HEAD -- web/`) :
 

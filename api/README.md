@@ -5,7 +5,7 @@
 - Tests : `./mvnw verify` (Docker requis pour Testcontainers).
 - Format : `./mvnw spotless:apply`.
 - Documentation des modules : `target/spring-modulith-docs/` après les tests.
-- Règles de code : voir `api/CLAUDE.md`.
+- Règles de code : voir `.claude/rules/api.md` et `.claude/rules/base-de-donnees.md`.
 
 ## Authentification (SPEC 001)
 
