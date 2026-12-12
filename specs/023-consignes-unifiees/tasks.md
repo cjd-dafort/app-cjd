@@ -79,3 +79,7 @@
 ## Implementation Strategy
 
 MVP = Phases 1–3 (garde-fous) : valeur immédiate, sans toucher aux consignes. Puis US3 + US2 en un lot (migration des consignes), enfin Polish.
+
+## Phase 7: Convergence
+
+- [x] T035 Consigner dans `specs/023-consignes-unifiees/spec.md` (Edge Cases) l'exemption des variantes `ltr:`/`rtl:` et l'extension des motifs RTL (`!`, coins, `float`, `scroll-m*`) ajoutées après revue, déjà décrites dans `.claude/rules/bilingue-rtl.md` per FR-010 (unrequested)

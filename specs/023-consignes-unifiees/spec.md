@@ -116,6 +116,9 @@ que les règles API, puis front, ont été chargées, et que les règles transve
   fin de tâche ; l'écriture du FR seul émet un avertissement non bloquant rappelant d'ajouter l'AR.
 - **Faux positifs RTL** : `left`/`right` dans un texte, une clé de traduction, un nom de variable ou une URL ne doit
   pas bloquer ; seules les classes utilitaires et propriétés CSS physiques sont visées.
+- **Surcharges `ltr:` / `rtl:`** (ajout après revue) : une variante explicite d'un sens (ex. icône directionnelle)
+  n'est pas bloquée. Les motifs RTL couvrent aussi le préfixe `!`, les coins (`rounded-tl…`), `float-left/right`,
+  `clear-*`, `scroll-m*`/`scroll-p*` et les propriétés CSS `*-left-*` / `border-*-left-radius`.
 - **Couleur hexadécimale légitime** : le fichier des jetons de design (et les styles de thème qui définissent les
   jetons), les icônes SVG, la page de maintenance générée et les tests sont exemptés.
 - **Code SSR (`window`, `document`…)** : trop de formes légitimes pour bloquer ; avertissement seulement.
