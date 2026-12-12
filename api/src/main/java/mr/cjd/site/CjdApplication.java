@@ -2,6 +2,7 @@ package mr.cjd.site;
 
 import java.util.Arrays;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -46,15 +47,19 @@ public class CjdApplication {
      */
     public static int runCommand(String[] args) {
         String command = args[0];
-        String[] rest = Arrays.copyOfRange(args, 1, args.length);
+        // Passés en arguments de ligne de commande, et non en propriétés par défaut : ces dernières ont la priorité la
+        // plus basse et seraient écrasées par application.yml (server.port: 8080), d'où un échec « adresse déjà
+        // utilisée » quand l'API tourne déjà sur la machine.
+        String[] forced = {
+            "--cjd.command=" + command,
+            "--cjd.scheduling.enabled=false",
+            "--server.address=127.0.0.1",
+            "--server.port=0"
+        };
+        String[] rest = Stream.concat(Arrays.stream(args, 1, args.length), Arrays.stream(forced))
+                .toArray(String[]::new);
         try {
-            var context = new SpringApplicationBuilder(CjdApplication.class)
-                    .properties(
-                            "cjd.command=" + command,
-                            "cjd.scheduling.enabled=false",
-                            "server.address=127.0.0.1",
-                            "server.port=0")
-                    .run(rest);
+            var context = new SpringApplicationBuilder(CjdApplication.class).run(rest);
             return SpringApplication.exit(context);
         } catch (RuntimeException e) {
             System.err.println("Échec de la commande « " + command + " » : " + rootMessage(e));
