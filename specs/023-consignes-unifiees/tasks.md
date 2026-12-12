@@ -44,7 +44,7 @@
 - [ ] T019 [US2] Réécrire `CLAUDE.md` racine (≤ 100 lignes) : présentation, sources de vérité, déroulé Spec Kit et Trello, commandes, autonomie et confirmations, index des 8 fichiers de `.claude/rules/` avec une phrase chacun (FR-002)
 - [ ] T020 [US2] Supprimer `api/CLAUDE.md`, `web/CLAUDE.md`, `infra/CLAUDE.md` après T018 et la phase 5 (FR-003)
 - [ ] T021 [P] [US2] Mettre à jour les références : `.claude/agents/revue-a11y-rtl.md`, `.claude/agents/revue-spec.md`, `.claude/agents/revue-securite.md`, `web/README.md`, `docs/demarrage.md`, `README.md` (FR-005)
-- [ ] T022 [US2] **Soumis à confirmation du développeur** : modifier la ligne « Guide d'exécution » de `.specify/memory/constitution.md` (l. 98) → « `CLAUDE.md` (racine) et `.claude/rules/` » ; ne pas faire sans accord explicite
+- [x] T022 [US2] **Soumis à confirmation du développeur** : modifier la ligne « Guide d'exécution » de `.specify/memory/constitution.md` (l. 98) → « `CLAUDE.md` (racine) et `.claude/rules/` » ; ne pas faire sans accord explicite
 
 ## Phase 5: User Story 3 — Règles rangées par thème (P3)
 
