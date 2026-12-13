@@ -6,6 +6,7 @@
 //
 // Variables : CJD_API_URL, CJD_MAILPIT_URL (http://localhost:8025), CJD_SEED_EMAIL (admin@cjd.local),
 // CJD_SEED_PASSWORD (connexion par mot de passe au lieu du lien Mailpit),
+// CJD_SEED_TREASURER_EMAIL (trésorier de démonstration de la caisse, tresorier-demo@cjd.local),
 // CJD_SEED_FORBIDDEN_HOSTS (domaines refusés, séparés par des virgules). Rejouable ; jamais en production.
 import { fileURLToPath } from 'node:url';
 import { createClient, signIn, ApiError } from './lib/client.mjs';
@@ -290,6 +291,153 @@ async function reports() {
   log('rapports : 2 subventions, 2 versements rattachés, synthèse', `${year - 1}-${year}`, 'publiée en français');
 }
 
+/** Date ISO d'il y a `days` jours (jamais dans le futur : une date future est refusée). */
+const daysAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+/** Jour `day` du mois en cours, ramené à aujourd'hui s'il n'est pas encore passé. */
+const thisMonth = (day) => {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), Math.min(day, now.getUTCDate()))).toISOString().slice(0, 10);
+};
+
+/**
+ * Session d'un second membre de démonstration (trésorier) : un administrateur ne valide pas ses propres dépenses,
+ * il faut donc un autre auteur. Invité au besoin, connecté par le lien reçu dans Mailpit.
+ */
+async function demoTreasurer() {
+  const treasurerEmail = process.env.CJD_SEED_TREASURER_EMAIL ?? 'tresorier-demo@cjd.local';
+  if (process.env.CJD_SEED_PASSWORD) return null; // pas de Mailpit : historique saisi par le seul administrateur
+  const since = Date.now() - 2000;
+  try {
+    await api.post('/api/admin/users', { name: '[DÉMO] Trésorier', email: treasurerEmail, role: 'TREASURER' });
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e; // déjà membre : on demande un lien de connexion
+  }
+  const other = createClient(apiUrl);
+  await other.get('/api/auth/me').catch(() => {});
+  await other.post('/api/auth/link', { email: treasurerEmail, reason: 'LOGIN' }).catch(() => {});
+  for (let i = 0; i < 20; i++) {
+    await new Promise((r) => setTimeout(r, 500));
+    const list = await (await fetch(`${mailpit}/api/v1/messages?limit=20`)).json();
+    for (const m of list.messages ?? []) {
+      if (new Date(m.Created).getTime() < since || !m.To.some((t) => t.Address === treasurerEmail)) continue;
+      const full = await (await fetch(`${mailpit}/api/v1/message/${m.ID}`)).json();
+      const token = /\/login\/link\/([A-Za-z0-9_-]+)/.exec(full.Text + full.HTML)?.[1];
+      if (!token) continue;
+      try {
+        await other.post(`/api/auth/link/${token}`);
+        return other;
+      } catch {
+        // lien déjà utilisé ou expiré : on essaie le suivant
+      }
+    }
+  }
+  throw new Error(`Aucun lien de connexion utilisable pour ${treasurerEmail} (Mailpit : ${mailpit}).`);
+}
+
+/**
+ * Historique de caisse sur trois mois (recettes, transferts, dépenses validées, rejetée, annulée et à valider), pour
+ * essayer le journal, ses filtres, le « Solde du mois » et le panneau « À valider ». Tout est fictif et marqué [DÉMO].
+ */
+async function cashbookHistory() {
+  const overview = await api.get('/api/admin/cashbook/accounts');
+  const byName = (name) => overview.accounts.find((a) => a.name === name)?.id;
+  const cash = byName('[DÉMO] Espèces');
+  const mobile = byName('[DÉMO] Bankily');
+  if (!cash || !mobile) return log('historique de caisse ignoré : comptes [DÉMO] absents');
+  const treasurer = await demoTreasurer();
+  if (!treasurer) return log('historique de caisse ignoré : il faut Mailpit pour le trésorier de démonstration');
+  // Rejouable : chaque opération est repérée par son libellé, une exécution interrompue reprend où elle s'est arrêtée.
+  const journal = (await api.get('/api/admin/cashbook/transactions?size=200')).items;
+  const done = (label) => journal.find((t) => t.label === label && !t.reversal);
+  if (done('[DÉMO] Dépense fictive n° 15') && journal.some((t) => t.reversal)) {
+    return log('historique de caisse déjà présent');
+  }
+  const bank =
+    byName('[DÉMO] Banque') ??
+    (await api.post('/api/admin/cashbook/accounts', { name: '[DÉMO] Banque', type: 'BANK', openingBalance: 50000 })).id;
+
+  const categories = await api.get('/api/admin/cashbook/categories');
+  const selectable = (direction) => categories.filter((c) => c.direction === direction && c.selectable);
+  const income = selectable('INCOME');
+  const expense = selectable('EXPENSE');
+  const cat = (list, i) => list[i % list.length].id;
+  const confirmed = ['DUPLICATE', 'NEGATIVE_BALANCE'];
+  const record = (client, body) => client.post('/api/admin/cashbook/transactions', { confirmedWarnings: confirmed, ...body });
+
+  // Recettes et transferts : validés dès l'enregistrement (FR-014).
+  const incomes = [
+    [80, 15000, bank, 0], [62, 4000, mobile, 1], [50, 12000, bank, 0], [33, 3500, mobile, 2],
+    [25, 20000, bank, 0], [12, 6000, mobile, 1], [null, 8000, bank, 0], [null, 2500, mobile, 2],
+  ];
+  let n = 0;
+  let toCancel = null;
+  for (const [days, amount, accountId, c] of incomes) {
+    n += 1;
+    const label = `[DÉMO] Recette fictive n° ${n}`;
+    if (done(label)) {
+      toCancel ??= done(label);
+      continue;
+    }
+    const t = await record(api, {
+      type: 'INCOME', date: days === null ? thisMonth(2 + n) : daysAgo(days), amount, accountId,
+      categoryId: cat(income, c), label,
+    });
+    toCancel ??= t;
+  }
+  let k = 0;
+  for (const [days, amount, from, to] of [[70, 5000, bank, cash], [40, 3000, mobile, cash], [null, 4000, bank, cash]]) {
+    k += 1;
+    // Les premiers essais les nommaient sans numéro.
+    const unnumbered = journal.filter((t) => t.label === '[DÉMO] Transfert fictif').length;
+    if (done(`[DÉMO] Transfert fictif n° ${k}`) || unnumbered >= k) continue;
+    await record(api, {
+      type: 'TRANSFER', date: days === null ? thisMonth(5) : daysAgo(days), amount, accountId: from, targetAccountId: to,
+      label: `[DÉMO] Transfert fictif n° ${k}`,
+    });
+  }
+
+  // Dépenses saisies par le trésorier de démonstration, avec justificatif (joint par son envoyeur).
+  const expenses = [
+    [75, 2500, cash, 'VALIDATE'], [66, 1800, cash, 'VALIDATE'], [58, 6000, bank, 'VALIDATE'], [47, 1200, cash, 'REJECT'],
+    [38, 3500, cash, 'VALIDATE'], [28, 900, mobile, 'VALIDATE'], [18, 4200, bank, 'VALIDATE'],
+    [null, 1500, cash, 'VALIDATE'], [null, 2200, mobile, 'VALIDATE'],
+    [6, 1000, cash, 'PENDING'], [5, 2800, bank, 'PENDING'], [4, 650, cash, 'PENDING'],
+    [3, 1750, mobile, 'PENDING'], [2, 3200, bank, 'PENDING'], [1, 400, cash, 'PENDING'],
+  ];
+  const decided = { VALIDATE: 0, REJECT: 0, PENDING: 0 };
+  let e = 0;
+  for (const [days, amount, accountId, decision] of expenses) {
+    e += 1;
+    const label = `[DÉMO] Dépense fictive n° ${e}`;
+    decided[decision] += 1;
+    const existing = done(label);
+    if (existing && existing.status !== 'PENDING') continue;
+    const t = existing ? await api.get(`/api/admin/cashbook/transactions/${existing.id}`) : await record(treasurer, {
+      type: 'EXPENSE', date: days === null ? thisMonth(8 + e) : daysAgo(days), amount, accountId,
+      categoryId: cat(expense, e), label, payee: '[DÉMO] Fournisseur fictif',
+      receiptId: (await treasurer.upload('/api/admin/cashbook/receipts', file(d.logo))).id,
+    });
+    if (decision === 'VALIDATE') {
+      await api.post(`/api/admin/cashbook/transactions/${t.id}/validate`, { version: t.version, confirmedWarnings: confirmed });
+    } else if (decision === 'REJECT') {
+      await api.post(`/api/admin/cashbook/transactions/${t.id}/reject`, {
+        version: t.version, reason: '[DÉMO] Motif fictif : justificatif illisible',
+      });
+    }
+  }
+
+  // Une recette annulée par contre-passation (FR-006, FR-015).
+  const original = await api.get(`/api/admin/cashbook/transactions/${toCancel.id}`);
+  if (original.status === 'VALIDATED' && !original.reversedById) await api.post(`/api/admin/cashbook/transactions/${toCancel.id}/cancel`, {
+    version: original.version, reason: '[DÉMO] Motif fictif : saisie en double',
+  });
+
+  log(
+    `historique de caisse : compte [DÉMO] Banque, ${incomes.length} recettes (1 annulée), 3 transferts, ` +
+      `${expenses.length} dépenses (${decided.VALIDATE} validées, ${decided.REJECT} rejetée, ${decided.PENDING} à valider)`,
+  );
+}
+
 console.log(`Chargement des données de démonstration → ${apiUrl} (connexion : ${email})`);
 try {
   await signIn(api, { email, mailpit, password: process.env.CJD_SEED_PASSWORD });
@@ -304,6 +452,7 @@ try {
   await audiences();
   await messages();
   await cashbook();
+  await cashbookHistory();
   await members();
   await reports();
   console.log('Terminé. Restent à confirmer : numéros Bankily et Masrvi, bénéficiaire, e-mail de réception des messages, textes arabes de la synthèse de transparence.');
