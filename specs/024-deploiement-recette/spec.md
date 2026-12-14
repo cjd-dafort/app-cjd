@@ -26,6 +26,8 @@ Réponses prises par l'assistant (option recommandée, CLAUDE.md « Autonomie »
   A: Le dernier commit déployé avec succès en recette ; la base n'est pas restaurée : une migration en échec ne laisse
   aucune trace (transaction unique), une migration réussie reste et l'ancienne version doit la supporter (compatibilité
   N-1, `base-de-donnees.md`).
+- Q: La recette est-elle hébergée sur le même VPS que la production ? → A: Oui, confirmé par le développeur ; pas de
+  VPS distinct.
 - Q: Le délai de 15 minutes inclut-il les tests complets, qui prennent aujourd'hui 19 à 23 minutes sur `main` ? → A: Non :
   le délai court à partir de la fin des tests verts sur `main` ; la recette sert la version 10 minutes au plus après
   (analyse du 2026-12-14).
@@ -168,8 +170,8 @@ démonstration est revenu.
 ## Assumptions
 
 - **Hébergement** : la recette tourne sur le même VPS que la production, sous un sous-domaine `recette.<domaine>`
-  (spec technique §14). `[À CONFIRMER]` : la mémoire du VPS (2 Go minimum, 4 Go conseillés, SPEC 012) doit suffire aux
-  deux environnements ; sinon VPS distinct. Le choix ne change pas les exigences.
+  (spec technique §14). Confirmé par le développeur le 2026-12-14. Les limites de ressources de la recette protègent
+  la production (US2-6) ; la mémoire disponible est contrôlée avant l'activation (runbook).
 - **Données** : données de démonstration (SPEC 020) plutôt que la copie anonymisée de la production proposée par la spec
   technique §14 : aucune donnée personnelle ne quitte la production, pas d'outil d'anonymisation à maintenir. Le
   chargement suit la SPEC 025 : migrations de démonstration au démarrage, sans doublon ni écrasement des saisies faites

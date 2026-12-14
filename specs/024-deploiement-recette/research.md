@@ -44,7 +44,7 @@
     de dérive entre les deux.
 - **Rationale**: un seul port 443 ; certificat obtenu et renouvelé par le Caddy existant ; la production démarre
   identique avec ou sans recette ; la modification de la production est livrée par une version `X.Y.Z` normale.
-- **Alternatives**: VPS distinct (reste l'option si mémoire insuffisante, `[À CONFIRMER]`) ; Caddy de recette sur
+- **Alternatives**: VPS distinct (écarté : même VPS confirmé par le développeur le 2026-12-14) ; Caddy de recette sur
   8443 (adresse non standard).
 
 ## R-04 Déploiement et retour arrière
@@ -100,5 +100,5 @@ serveur, puis copie de `recette.caddy` : sans DNS, Caddy réessaierait sans fin 
 
 - **Decision**: limites recette : api 768 Mo et 1 CPU (`-Xmx512m`), db 256 Mo et 0,5 CPU, site 256 Mo et 0,5 CPU,
   proxy et mailpit 64 Mo et 0,25 CPU (US2-6, SC-004) ;
-  `[À CONFIRMER]` mémoire réelle du VPS avant activation (docs/runbooks/recette.md : `free -m` ≥ 1,5 Go
+  contrôle de la mémoire disponible avant activation (docs/runbooks/recette.md : `free -m` ≥ 1,5 Go
   disponibles avec la production en marche).
