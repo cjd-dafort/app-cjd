@@ -138,10 +138,10 @@ démonstration est revenu.
 - **FR-012**: Un déploiement en recette MUST NOT redémarrer, arrêter ni modifier un service de production.
 - **FR-013**: Le développeur MUST pouvoir déclencher à la demande une remise à zéro de la recette (base vidée, données
   de démonstration rechargées).
-- **FR-015**: Une fusion dont les fichiers modifiés sont tous de la documentation ou des specs MUST NOT déclencher de
-  déploiement en recette.
 - **FR-014**: La recette n'est pas sauvegardée : elle MUST NOT apparaître dans les sauvegardes, la copie hors serveur ni
   la supervision de disponibilité de la production (sauf l'alerte d'échec de FR-004).
+- **FR-015**: Une fusion dont les fichiers modifiés sont tous de la documentation ou des specs MUST NOT déclencher de
+  déploiement en recette.
 
 ### Key Entities
 
