@@ -116,3 +116,15 @@ logging:
   structured:
     format:
       console: ecs
+
+---
+# SPEC 024 : recette (déployée à chaque fusion sur main, sur le même VPS que la production). Mêmes journaux JSON que
+# « prod » ; ce profil n'est PAS « prod » : la garde de la SPEC 025 n'autorise le mode démonstration qu'ici et en local.
+spring:
+  config:
+    activate:
+      on-profile: staging
+logging:
+  structured:
+    format:
+      console: ecs

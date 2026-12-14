@@ -1,0 +1,35 @@
+# Remise à zéro de la recette (SPEC 024, US3 ; FR-013) : base et médias vidés, données de démonstration rechargées
+# (SPEC 025), comptes recréés, sur le commit actuellement déployé. Lancement à la main : onglet Actions → « Recette — remise à zéro ».
+name: Recette — remise à zéro
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    environment: staging
+    # Même file d'attente que les déploiements : jamais de remise à zéro pendant un déploiement.
+    concurrency:
+      group: staging
+      cancel-in-progress: false
+    steps:
+      - name: Remettre la recette à zéro
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          set -o pipefail
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes "cjd-staging@$DEPLOY_HOST" reset \
+            | tee "$RUNNER_TEMP/reset.log"
+          {
+            echo "### Remise à zéro de la recette"
+            echo "- $(grep -m1 '^RESET OK' "$RUNNER_TEMP/reset.log" || echo 'RESET OK absent du journal')"
+          } >> "$GITHUB_STEP_SUMMARY"

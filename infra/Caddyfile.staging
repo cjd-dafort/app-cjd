@@ -1,0 +1,31 @@
+# Proxy interne de la recette (SPEC 024). HTTP seul, sans port publié : le Caddy de production reçoit le trafic
+# (HTTPS, mot de passe, X-Robots-Tag) et le relaie ici par le réseau cjd-staging-edge (caddy-sites/staging.caddy).
+{
+	auto_https off
+	# Le Caddy de production est le seul client : ses X-Forwarded-* (https, adresse du visiteur) sont transmis à
+	# l'application (cookie Secure, limites de débit par visiteur).
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+import snippets.caddy
+
+:80 {
+	encode zstd gzip
+	import entetes
+	# Même CSP que la production, pour voir ses violations avant une version ; l'interface de Mailpit garde la sienne.
+	@application not path *.svg /mailpit/*
+	import csp @application
+	# FR-006 : le commit servi par cette recette (derrière les identifiants de recette posés par le Caddy de production).
+	handle /__version {
+		header Content-Type "text/plain; charset=utf-8"
+		header Cache-Control "no-store"
+		respond "{$STAGING_COMMIT}" 200
+	}
+	# Boîte de capture des e-mails (US2-3).
+	handle /mailpit/* {
+		reverse_proxy mailpit:8025
+	}
+	import routes.caddy
+}

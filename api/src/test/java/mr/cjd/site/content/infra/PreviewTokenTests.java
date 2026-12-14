@@ -138,6 +138,17 @@ class PreviewTokenTests {
     }
 
     @Test
+    void emptyKeyIsForbiddenInStaging() { // SPEC 024 : la recette est déployée sans relecture, même exigence qu'en
+        // production
+        var staging = new MockEnvironment();
+        staging.setActiveProfiles("staging");
+
+        assertThatThrownBy(() -> token("", T0, staging))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("CJD_PREVIEW_SECRET");
+    }
+
+    @Test
     void withoutKeyOutsideProductionRandomKeyIsGenerated() {
         var tokens = token("   ", T0, new MockEnvironment());
 

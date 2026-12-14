@@ -1,0 +1,98 @@
+# Routes de l'application, partagées par la production (Caddyfile) et la recette (Caddyfile.staging ; SPEC 024) :
+# un seul endroit, pas de dérive entre les deux. Importé dans un bloc de site ; les extraits « entetes » et « csp »
+# viennent de snippets.caddy.
+# SPEC 003 : un envoi de média fait 15 Mo au plus (+ champs du formulaire) ; au-delà, Caddy refuse avant l'API.
+# Logo des paramètres (SPEC 002) : 2 Mo au plus ; la limite multipart de l'API est de 15 Mo depuis la SPEC 003.
+handle /api/admin/settings/logo {
+	request_body {
+		max_size 3MB
+	}
+	reverse_proxy api:8080
+}
+# SPEC 013 : justificatifs de la caisse (15 Mo côté API).
+handle /api/admin/cashbook/receipts {
+	request_body {
+		max_size 17MB
+	}
+	reverse_proxy api:8080
+}
+# SPEC 015 : convention d'une subvention (PDF, 15 Mo côté API).
+@agreement path_regexp ^/api/admin/grants/[^/]+/agreement$
+handle @agreement {
+	request_body {
+		max_size 17MB
+	}
+	reverse_proxy api:8080
+}
+handle /api/admin/media* {
+	request_body {
+		max_size 17MB
+	}
+	reverse_proxy api:8080
+}
+# SPEC 008 : plan du site et consignes d'exploration, générés par l'API (adresses absolues, bilan publié ou non).
+handle /sitemap.xml {
+	rewrite * /api/public/sitemap.xml
+	reverse_proxy api:8080
+}
+handle /robots.txt {
+	rewrite * /api/public/robots.txt
+	reverse_proxy api:8080
+}
+# SPEC 009 : un message fait 2 000 caractères au plus ; un corps plus gros est refusé avant l'API.
+handle /api/public/messages {
+	request_body {
+		max_size 16KB
+	}
+	reverse_proxy api:8080
+}
+handle /api/* {
+	reverse_proxy api:8080
+}
+# SPEC 012 (FR-017) : la santé de l'API ne sert qu'au réseau interne (sondes, supervision), jamais à Internet.
+handle /actuator* {
+	respond 404
+}
+# SPEC 003 : les originaux et aperçus complets (dossier private/) ne sont jamais servis (R-04).
+handle /media/private/* {
+	respond 404
+}
+handle /media/* {
+	root * /srv
+	header Cache-Control "public, max-age=31536000, immutable"
+	# Défense en profondeur (R-07) : même un SVG qui échapperait à l'assainissement ne peut ni exécuter de script ni
+	# charger de ressource s'il est ouvert directement.
+	@svg path *.svg
+	header @svg Content-Security-Policy "sandbox; default-src 'none'; style-src 'unsafe-inline'"
+	file_server
+}
+handle /admin* {
+	uri strip_prefix /admin
+	root * /srv/admin
+	# SPEC 012 (FR-006) et SPEC 018 : la coque, le service worker et le manifeste sont revalidés à chaque visite ;
+	# les fichiers à empreinte (nom changé à chaque construction) sont gardés un an.
+	@hashed path_regexp -[A-Za-z0-9_-]{8}\.(js|css)$
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	@shell not path_regexp -[A-Za-z0-9_-]{8}\.(js|css)$
+	header @shell Cache-Control "no-cache"
+	try_files {path} /index.html
+	file_server
+}
+handle {
+	reverse_proxy site:4000
+}
+# SPEC 012 (FR-026) : pendant une bascule de version, le site ou l'API ne répond pas (erreur produite par Caddy,
+# pas par l'application) → page de maintenance bilingue statique, en 503, à ne pas mettre en cache.
+# Une réponse 503 renvoyée par le site lui-même (mode maintenance de la SPEC 008) passe telle quelle.
+handle_errors 502 503 504 {
+	# Mêmes en-têtes de sécurité que le reste du site (FR-005) : remplacés, jamais ajoutés en double.
+	import entetes
+	import csp *
+	root * /srv/maintenance
+	rewrite * /index.html
+	header Retry-After "30"
+	header Cache-Control "no-store"
+	file_server {
+		status 503
+	}
+}

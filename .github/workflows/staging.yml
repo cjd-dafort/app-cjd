@@ -1,0 +1,177 @@
+# Déploiement automatique en recette (SPEC 024, US1 ; FR-001 à FR-005, FR-015).
+# CI verte sur main → trois images étiquetées sha-<commit> (jamais X.Y.Z, FR-005) → déploiement sur le serveur par une clé SSH
+# qui ne peut lancer que infra/deploy-staging.sh. Aucun code de pull request ne passe par ici : seul un push sur main,
+# déjà relu et fusionné, déclenche la CI dont ce workflow dépend.
+name: Recette
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    # FR-002 : CI verte, sur un push de main uniquement (ni pull request, ni autre branche).
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      deploy: ${{ steps.decide.outputs.deploy }}
+      sha: ${{ steps.decide.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: '${{ github.event.workflow_run.head_sha }}', fetch-depth: 0 }
+      - id: decide
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          # Dernier commit réellement déployé (enregistré par le job « deploy » après DEPLOY OK). La décision se prend par
+          # rapport à lui, jamais par rapport au commit précédent : aucune fusion de code n'est perdue si son exécution a
+          # été remplacée dans la file ou si une fusion suivante échoue.
+          last="$(gh api "repos/$REPO/deployments?environment=staging-version&per_page=1" --jq '.[0].sha // empty')"
+          deploy=true
+          if ! git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "::notice::$SHA n'est pas sur main : rien n'est déployé"; deploy=false
+          elif [[ -n "$last" ]] && git merge-base --is-ancestor "$SHA" "$last"; then
+            echo "::notice::$SHA est déjà en recette, ou plus ancien que la version en service"; deploy=false
+          # FR-015 : rien que de la documentation ou des specs depuis la version en service.
+          elif [[ -n "$last" ]] && ! git diff --name-only "$last" "$SHA" | grep -qvE '^(docs/|specs/|\.claude/)|\.md$'; then
+            echo "::notice::documentation ou specs seulement : la recette garde sa version"; deploy=false
+          fi
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+
+  images:
+    needs: gate
+    if: needs.gate.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: sha-${{ needs.gate.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: '${{ needs.gate.outputs.sha }}' }
+      # GHCR n'accepte que des noms en minuscules ; GHCR_COMPTE suit la même règle (comme release.yml).
+      - name: Registre
+        env: { OWNER: '${{ github.repository_owner }}' }
+        run: echo "REGISTRY=ghcr.io/${OWNER,,}" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Pas de cjd-backup : la recette n'est pas sauvegardée (FR-014).
+      - name: cjd-api
+        uses: docker/build-push-action@v6
+        with: { context: api, push: true, tags: "${{ env.REGISTRY }}/cjd-api:${{ env.TAG }}" }
+      - name: cjd-site
+        uses: docker/build-push-action@v6
+        with: { context: web, target: site, push: true, tags: "${{ env.REGISTRY }}/cjd-site:${{ env.TAG }}" }
+      - name: cjd-proxy
+        uses: docker/build-push-action@v6
+        with: { context: web, target: proxy, push: true, tags: "${{ env.REGISTRY }}/cjd-proxy:${{ env.TAG }}" }
+
+  deploy:
+    needs: [gate, images]
+    runs-on: ubuntu-latest
+    # Environnement GitHub « recette » : porte les secrets de déploiement de la recette, distincts de la production.
+    environment: staging
+    # Un seul déploiement à la fois ; celui qui attend est remplacé par le plus récent (FR-003). La file est posée sur ce
+    # job, pas sur le workflow : une exécution qui ne déploie rien ne peut pas en évincer une autre.
+    concurrency:
+      group: staging
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - name: Déployer sur le serveur
+        env:
+          SHA: ${{ needs.gate.outputs.sha }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
+          CI_ENDED_AT: ${{ github.event.workflow_run.updated_at }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # La clé est restreinte côté serveur : command="/opt/cjd/infra/deploy-staging.sh --from-ssh" ; seul le commit passe.
+          set -o pipefail
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes "cjd-staging@$DEPLOY_HOST" "$SHA" \
+            | tee "$RUNNER_TEMP/deploy.log"
+          # SC-001 : durée fin de la CI → « DEPLOY OK », dans le résumé du workflow ; avertissement au-delà de 10 min.
+          elapsed=$(( $(date +%s) - $(date -d "${CI_ENDED_AT:-now}" +%s) ))
+          minutes="$((elapsed / 60)) min $((elapsed % 60)) s"
+          {
+            echo "### Recette $SHA"
+            echo "- $(grep -m1 '^DEPLOY OK' "$RUNNER_TEMP/deploy.log" || echo 'DEPLOY OK absent du journal')"
+            echo "- CI verte → en ligne : **$minutes** (cible SC-001 : 10 min au plus)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if (( elapsed > 600 )); then
+            echo "::warning title=SC-001::mise en recette en $minutes, au-delà de la cible de 10 min"
+          fi
+
+      - name: Enregistrer la version en recette
+        env:
+          SHA: ${{ needs.gate.outputs.sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          jq -n --arg ref "$SHA" '{ref: $ref, environment: "staging-version", auto_merge: false, required_contexts: []}' \
+            | gh api -X POST "repos/$REPO/deployments" --input -
+
+  # FR-004, SC-005 : le script alerte lui-même quand le déploiement échoue sur le serveur ; ce job couvre les échecs
+  # avant lui (construction d'image, connexion SSH), par le même canal que la SPEC 012.
+  alert:
+    needs: [gate, images, deploy]
+    if: failure() && needs.gate.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Alerte
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.STAGING_ALERT_WEBHOOK_URL }}
+          SHA: ${{ needs.gate.outputs.sha }}
+        run: |
+          [[ -n "$ALERT_WEBHOOK_URL" ]] || { echo "::warning::STAGING_ALERT_WEBHOOK_URL absent : aucune alerte"; exit 0; }
+          curl -fsS -m 10 -o /dev/null -G --data-urlencode "status=down" \
+            --data-urlencode "msg=Déploiement de recette en échec pour $SHA (voir GitHub Actions)" "$ALERT_WEBHOOK_URL"
+
+  # Purge des images de recette de plus de 30 jours (R-02). Ne bloque jamais le déploiement ; garde toujours la plus récente
+  # et ne touche jamais une version X.Y.Z (seules les étiquettes sha-<40 hexadécimaux> sont visées).
+  purge:
+    needs: deploy
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      packages: write
+    steps:
+      - name: Supprimer les anciennes images de recette
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          cutoff="$(date -u -d '30 days ago' +%Y-%m-%dT%H:%M:%SZ)"
+          for package in cjd-api cjd-site cjd-proxy; do
+            base="/orgs/$OWNER/packages/container/$package/versions"
+            gh api "$base" --paginate >/dev/null 2>&1 || base="/users/$OWNER/packages/container/$package/versions"
+            gh api "$base" --paginate --jq '.[]' | jq -s -r --arg cutoff "$cutoff" '
+              [.[] | select(.metadata.container.tags | (length > 0 and all(test("^sha-[0-9a-f]{40}$"))))]
+              | sort_by(.updated_at) | .[:-1][] | select(.updated_at < $cutoff) | .id' \
+            | while read -r id; do
+                echo "Suppression de $package version $id"
+                gh api -X DELETE "$base/$id"
+              done
+          done
