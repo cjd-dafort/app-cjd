@@ -6,12 +6,14 @@
 
 ## Summary
 
-Chaque commit de `main` (hors docs/specs) lance la CI existante, puis publie trois images étiquetées `sha-<commit>`
+Chaque exécution verte de la CI existante (`ci.yml`) sur un commit de `main` (hors docs/specs) déclenche la publication de trois images étiquetées `sha-<commit>`
 (jamais `X.Y.Z`), puis appelle sur le VPS un script `infra/deploy-recette.sh` par une clé SSH restreinte à ce script.
 La recette est un second projet Docker Compose (`cjd-recette`, fichier `infra/compose.recette.yml`, variables
 `infra/.env.recette`) : sa base, ses médias, son Mailpit, son proxy interne, sans port publié. Le Caddy de production
-reçoit une fois pour toutes un bloc `recette.{$DOMAINE}` (mot de passe, `X-Robots-Tag: noindex`) qui relaie vers le
-proxy de recette par un réseau Docker partagé. Les données viennent du mode démonstration de la SPEC 025. Le script
+importe les fichiers `infra/caddy-sites/*.caddy` ; le bloc `recette.{$DOMAINE}` (mot de passe, `X-Robots-Tag: noindex`)
+n'y est copié qu'à l'activation de la recette, et relaie vers le proxy de recette par le réseau `cjd-recette-edge`,
+déclaré par la production. Sans recette, la production démarre comme avant. Les données viennent du mode démonstration de la SPEC 025, sous un profil Spring `recette` ; les comptes du
+backoffice de recette sont créés par `create-admin` après chaque démarrage à vide. Le script
 reprend la logique de `infra/deploy.sh` (verrou, migration avec la nouvelle image, `up --wait`, retour au dernier
 commit sain, alerte) sans toucher aux services de production. Remise à zéro : workflow manuel, même clé, argument
 `reset`.
@@ -29,9 +31,9 @@ les volumes de production.
 `docker compose config`.
 **Target Platform**: le VPS de production (Linux, Docker), sous `recette.<domaine>`.
 **Project Type**: infrastructure / chaîne de livraison du monorepo.
-**Performance Goals**: fusion → recette ≤ 15 min (SC-001) ; alerte ≤ 5 min après l'échec (SC-005).
+**Performance Goals**: fin de la CI verte → recette ≤ 10 min (SC-001) ; alerte ≤ 5 min après l'échec (SC-005).
 **Constraints**: aucune action sur les services de production pendant un déploiement de recette (FR-012) ; mémoire
-du VPS partagée (limites : API recette 768 Mo, base 256 Mo) ; dépend de la SPEC 025 pour le remplissage.
+du VPS partagée (limites : API recette 768 Mo et 1 CPU, base 256 Mo et 0,5 CPU, site 256 Mo et 0,5 CPU) ; dépend de la SPEC 025 pour le remplissage.
 **Scale/Scope**: une recette, quelques utilisateurs (développeur + bureau), ~1 déploiement par fusion.
 
 ## Constitution Check
@@ -46,7 +48,7 @@ du VPS partagée (limites : API recette 768 Mo, base 256 Mo) ; dépend de la SPE
 | VI Le bureau garde la main | OK | production toujours déclenchée par étiquette humaine |
 | VII Sécurité par défaut | OK | mot de passe de recette (hachage bcrypt dans Caddy), clé SSH restreinte, secrets distincts, noindex, e-mails capturés |
 | VIII Simple à exploiter | Écart justifié | second projet Compose sur le même VPS ; écart à la spec technique §15 assumé par la spec 024 (voir Complexity Tracking) |
-| IX Testé | OK | chaque scénario → test bats ou script de pile (voir quickstart) |
+| IX Testé | Écart justifié | chaque scénario → test bats ou script de pile ; US1-1, US2-4 (contenu réel), US2-6 : vérification manuelle sur le VPS (quickstart), impossible en CI |
 | Règles vérifiables (secrets hors dépôt) | OK | `infra/.env.recette` ignoré par git, `.env.recette.example` versionné |
 
 Re-vérification après Phase 1 : inchangée.
@@ -69,23 +71,26 @@ specs/024-deploiement-recette/
 
 ```text
 .github/workflows/
-├── recette.yml              # NOUVEAU : push main (paths-ignore docs) → ci → images sha-<commit> → deploy-recette
+├── recette.yml              # NOUVEAU : workflow_run CI verte sur main (hors docs) → images sha-<commit> → deploy-recette
 └── recette-reset.yml        # NOUVEAU : workflow_dispatch → deploy-recette reset
 infra/
 ├── compose.recette.yml      # NOUVEAU : projet cjd-recette (proxy interne, site, api, db, mailpit)
 ├── Caddyfile.recette        # NOUVEAU : Caddy interne de la recette (HTTP seul, /__version, /mailpit)
 ├── .env.recette.example     # NOUVEAU
 ├── deploy-recette.sh        # NOUVEAU : déploiement / retour arrière / reset de la recette
-├── Caddyfile                # MODIFIÉ : bloc recette.{$DOMAINE} (basic_auth, noindex) → recette-proxy:80
-├── compose.yml              # MODIFIÉ : proxy rejoint le réseau externe cjd-recette-edge
+├── Caddyfile                # MODIFIÉ : import caddy-sites/*.caddy ; routes communes extraites dans routes.caddy
+├── routes.caddy             # NOUVEAU : routes de l'application, importées par les deux Caddyfile
+├── caddy-sites/recette.caddy.disabled  # NOUVEAU : bloc recette, copié en recette.caddy à l'activation
+├── compose.yml              # MODIFIÉ : réseau cjd-recette-edge déclaré (nom fixe), rejoint par le proxy
 └── tests/
     ├── deploy-recette.bats  # NOUVEAU
     └── recette-isolation.sh # NOUVEAU
 docs/runbooks/recette.md # NOUVEAU : installation une fois (clé, .env.recette, DNS)
 ```
 
-**Structure Decision**: tout est dans `infra/` et `.github/workflows/`, à côté de la chaîne de la SPEC 012 ; aucun
-changement dans `api/` ni `web/` (le mode démonstration vient de la SPEC 025).
+**Structure Decision**: tout est dans `infra/` et `.github/workflows/`, à côté de la chaîne de la SPEC 012 ; un seul
+changement dans `api/` : le profil `recette` (`application-recette.yml`), que la garde de la SPEC 025 accepte pour le
+mode démonstration ; rien dans `web/`.
 
 ## Complexity Tracking
 
@@ -93,3 +98,4 @@ changement dans `api/` ni `web/` (le mode démonstration vient de la SPEC 025).
 |---|---|---|
 | Second projet Compose sur le VPS (VIII) | demandé par la spec 024 (recette permanente) | VPS séparé : coût et second serveur à exploiter ; reste possible sans changer les exigences si la mémoire manque |
 | Modification ponctuelle du Caddy de production | un seul processus peut écouter sur 443 | second Caddy sur un autre port : adresse non standard, certificat à part |
+| Profil Spring `recette` dans `api/` | la garde de la SPEC 025 refuse le mode démo sous `prod` seul | désactiver la garde en recette : supprime la protection « jamais en production » |

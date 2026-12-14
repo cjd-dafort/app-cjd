@@ -2,15 +2,20 @@
 
 ## R-01 Déclencheur et enchaînement
 
-- **Decision**: `recette.yml` sur `push: branches: [main]` avec `paths-ignore: ['docs/**', 'specs/**', '**/*.md',
-  '.claude/**']` ; jobs `ci` (`uses: ./.github/workflows/ci.yml`) → `images` → `deploy`. `concurrency: { group:
-  recette, cancel-in-progress: false }` : GitHub garde au plus une exécution en attente et remplace l'ancienne par la
-  plus récente (FR-003).
-- **Rationale**: même schéma que `release.yml` ; le filtre de chemins réalise FR-015 ; une PR ou une autre branche ne
-  déclenche rien (FR-002).
-- **Alternatives**: `workflow_run` sur la fin de `ci.yml` (pas de filtre de chemins, SHA plus délicat) ; supprimer
-  `push: main` de `ci.yml` pour éviter la double exécution (perd la CI sur `main` pour les fusions docs seules) —
-  écarté, le coût en minutes est acceptable.
+- **Decision**: `recette.yml` sur `workflow_run: { workflows: [CI], types: [completed], branches: [main] }` ; le
+  premier job exige `github.event.workflow_run.conclusion == 'success'` et `event == 'push'`, prend
+  `github.event.workflow_run.head_sha`, puis vérifie par `git diff --name-only <sha>^ <sha>` qu'au moins un fichier
+  hors `docs/**`, `specs/**`, `**/*.md`, `.claude/**` a changé (sinon arrêt propre, FR-015). Jobs `gate` → `images`
+  → `deploy`. `concurrency: { group: recette, cancel-in-progress: false }` : GitHub garde au plus une exécution en
+  attente et remplace l'ancienne par la plus récente (FR-003). Avant le déploiement, le job vérifie que `head_sha`
+  est toujours sur `origin/main`.
+- **Rationale**: la CI dure 19 à 23 min sur `main` (exécutions du 2026-12-12) ; la relancer dans `recette.yml`
+  doublerait le coût et la durée. `workflow_run` ne part qu'après une CI verte (FR-002) et ne voit ni PR ni autre
+  branche. SC-001 est mesuré depuis la fin de la CI (clarification du 2026-12-14).
+- **Alternatives**: `push: main` + `uses: ci.yml` (CI exécutée deux fois, > 15 min) ; sous-ensemble rapide des tests
+  (contraire à FR-001 « tests complets »).
+- **Constat**: la CI de `main` est rouge sur les dernières fusions ; tant qu'elle l'est, rien n'arrive en recette
+  (comportement voulu, FR-002), à corriger hors de cette spec.
 
 ## R-02 Identification des images
 
@@ -24,12 +29,21 @@
 ## R-03 Hébergement et routage
 
 - **Decision**: projet Compose `cjd-recette` sur le même VPS ; son proxy (image `cjd-proxy`, `Caddyfile.recette`,
-  `auto_https off`, port 80 interne) n'expose aucun port. Le Caddy de production a un bloc `recette.{$DOMAINE}` :
-  `basic_auth` (hash bcrypt dans `RECETTE_AUTH_HASH`), `header X-Robots-Tag "noindex, nofollow"`,
-  `reverse_proxy recette-proxy:80`, via un réseau Docker externe `cjd-recette-edge` créé une fois.
-  Si la recette est arrêtée, ce bloc répond 502 sans effet sur le domaine principal.
-- **Rationale**: un seul port 443 ; certificat obtenu et renouvelé par le Caddy existant ; la seule modification de
-  la production est livrée par une version `X.Y.Z` normale, une fois.
+  `auto_https off`, port 80 interne) n'expose aucun port.
+  - **Réseau** : `compose.yml` (production) déclare `networks: { recette-edge: { name: cjd-recette-edge } }` et y
+    branche son proxy ; Compose le crée au `up -d` (constitution VIII : aucune commande préalable).
+    `compose.recette.yml` le déclare `external: true` : la recette exige la production démarrée, jamais l'inverse.
+  - **Bloc Caddy** : `infra/Caddyfile` se termine par `import caddy-sites/*.caddy` (motif sans correspondance =
+    rien d'importé, sans erreur). Le dépôt livre `infra/caddy-sites/recette.caddy.disabled` ; l'activation copie ce
+    fichier en `recette.caddy` (ignoré par git) et recharge Caddy. Le bloc : `basic_auth` (`RECETTE_AUTH_USER`,
+    `RECETTE_AUTH_HASH` en bcrypt, obligatoires dès que le fichier est actif), `header X-Robots-Tag "noindex,
+    nofollow"`, `reverse_proxy recette-proxy:80`. Sans fichier actif, la production n'a besoin d'aucune variable de
+    recette ; recette arrêtée → 502 sur le seul sous-domaine.
+  - **Routes communes** : les routes de l'application (limites de corps, `/media`, `/admin`, `/actuator` en 404,
+    `site:4000`) passent dans un fragment `infra/routes.caddy`, importé par `Caddyfile` et `Caddyfile.recette` : pas
+    de dérive entre les deux.
+- **Rationale**: un seul port 443 ; certificat obtenu et renouvelé par le Caddy existant ; la production démarre
+  identique avec ou sans recette ; la modification de la production est livrée par une version `X.Y.Z` normale.
 - **Alternatives**: VPS distinct (reste l'option si mémoire insuffisante, `[À CONFIRMER]`) ; Caddy de recette sur
   8443 (adresse non standard).
 
@@ -51,16 +65,31 @@
   `recette` (`RECETTE_SSH_KEY`, `RECETTE_KNOWN_HOSTS`, `DEPLOY_HOST`). Argument accepté : `^[0-9a-f]{40}$` ou
   `reset`.
 - **Rationale**: une clé compromise ne permet que de déployer un commit de recette ou de la remettre à zéro.
-- **Note**: le groupe `docker` reste puissant ; même limite que la clé de production (SPEC 012).
+- **Limite assumée**: le groupe `docker` permet en théorie d'agir sur les conteneurs de production ; seule la
+  restriction `command=…,restrict` de la clé l'empêche (même limite que la clé de production, SPEC 012). Compte sans
+  mot de passe (`passwd -l`), connexion par clé seulement ; à relire par `revue-securite`.
 
 ## R-06 Données et e-mail
 
-- **Decision**: `CJD_DEMO_MODE=true` (réglage de la SPEC 025) dans `compose.recette.yml` ; SMTP vers `mailpit:1025`
+- **Profil**: la garde de la SPEC 025 (FR-005) refuse le mode démonstration sous la configuration de production.
+  La recette tourne donc sous `SPRING_PROFILES_ACTIVE=recette` ; `application-recette.yml` reprend les réglages
+  de `prod` utiles (journaux JSON, clé d'aperçu obligatoire), et la garde de la SPEC 025 accepte le mode démo quand le profil `recette` est actif. Nom exact du réglage
+  du mode démo : celui retenu par la SPEC 025 (supposé `CJD_DEMO_MODE`) ; à aligner à l'implémentation de la 025.
+- **Comptes**: la SPEC 025 ne crée aucun compte. `.env.recette` porte `RECETTE_ADMIN_EMAILS` (liste séparée par des
+  espaces) ; après le premier démarrage et après chaque `reset`, `deploy-recette.sh` lance
+  `run --rm api create-admin <email>` pour chacune (sans effet sur un compte existant, SPEC 012). Les liens de
+  connexion arrivent dans Mailpit.
+- **Decision**: mode démonstration actif dans `compose.recette.yml` ; SMTP vers `mailpit:1025`
   sans authentification ; interface Mailpit servie sous `/mailpit/` (`MP_WEBROOT=/mailpit/`) derrière le même mot de
   passe. Pas de serveur Stalwart, pas de `backup`, pas de `monitor` dans le projet de recette (FR-014).
 - **Reset**: `down` puis suppression des seuls volumes `cjd-recette_pgdata` et `cjd-recette_media` (noms écrits en
   dur, vérifiés par préfixe `cjd-recette_`), puis `up --wait` : les migrations de démonstration rechargent les données.
 - **Dépendance**: tant que la SPEC 025 n'est pas livrée, la recette démarre vide (structure seule).
+
+## R-09 Ordre d'activation
+
+DNS `recette.<domaine>` d'abord, puis version `X.Y.Z` portant les changements du Caddy et du réseau, puis réglages du
+serveur, puis copie de `recette.caddy` : sans DNS, Caddy réessaierait sans fin d'obtenir le certificat.
 
 ## R-07 Page d'état
 
@@ -69,6 +98,7 @@
 
 ## R-08 Ressources
 
-- **Decision**: limites mémoire recette : api 768 Mo (`-Xmx512m`), db 256 Mo, site 256 Mo, mailpit 64 Mo ;
+- **Decision**: limites recette : api 768 Mo et 1 CPU (`-Xmx512m`), db 256 Mo et 0,5 CPU, site 256 Mo et 0,5 CPU,
+  proxy et mailpit 64 Mo et 0,25 CPU (US2-6, SC-004) ;
   `[À CONFIRMER]` mémoire réelle du VPS avant activation (docs/runbooks/recette.md : `free -m` ≥ 1,5 Go
   disponibles avec la production en marche).

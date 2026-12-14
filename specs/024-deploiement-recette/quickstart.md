@@ -2,10 +2,12 @@
 
 ## Prérequis (une fois, voir `docs/runbooks/recette.md`)
 
-1. DNS `recette.<domaine>` → VPS ; `docker network create cjd-recette-edge`.
+1. DNS `recette.<domaine>` → VPS (avant tout le reste).
 2. `infra/.env.recette` rempli depuis `.env.recette.example` ; `RECETTE_AUTH_HASH` = `caddy hash-password`.
 3. Utilisateur `cjd-recette` et clé restreinte ; secrets de l'environnement GitHub `recette`.
-4. Une version `X.Y.Z` de production contenant le bloc Caddy de recette est en service.
+4. Une version `X.Y.Z` de production contenant `import caddy-sites/*.caddy` et le réseau `cjd-recette-edge` est en
+   service ; puis `cp infra/caddy-sites/recette.caddy.disabled infra/caddy-sites/recette.caddy` et rechargement de
+   Caddy.
 
 ## Tests automatisés (CI)
 
@@ -21,7 +23,11 @@
 
 ## Vérification manuelle après la première fusion
 
-1. Fusionner une PR visible ; suivre le workflow « Recette » : durée affichée ≤ 15 min.
+1. Fusionner une PR visible ; quand « CI » est verte, suivre le workflow « Recette » : durée affichée ≤ 10 min (US1-1).
+   Vérifications manuelles assumées (impossibles en CI) : US1-1 sur le vrai VPS, US2-4, US2-6.
 2. `https://recette.<domaine>/__version` (avec mot de passe) = SHA du commit fusionné.
-3. Sans mot de passe : 401. Production : aucun redémarrage (`docker ps` : uptime inchangé).
-4. Workflow « Recette — remise à zéro » : le contenu modifié est revenu aux données de démonstration.
+3. Sans mot de passe : 401. Production : aucun redémarrage (`docker ps` : uptime inchangé) ; `docker stats` pendant
+   le déploiement : temps de réponse du domaine principal stable (US2-6).
+4. Mailpit : se connecter au backoffice de recette avec une adresse de `RECETTE_ADMIN_EMAILS` ; le lien arrive dans
+   `/mailpit/`.
+5. Workflow « Recette — remise à zéro » : le contenu modifié est revenu aux données de démonstration.

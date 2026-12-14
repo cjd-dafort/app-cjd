@@ -26,6 +26,9 @@ Réponses prises par l'assistant (option recommandée, CLAUDE.md « Autonomie »
   A: Le dernier commit déployé avec succès en recette ; la base n'est pas restaurée : une migration en échec ne laisse
   aucune trace (transaction unique), une migration réussie reste et l'ancienne version doit la supporter (compatibilité
   N-1, `base-de-donnees.md`).
+- Q: Le délai de 15 minutes inclut-il les tests complets, qui prennent aujourd'hui 19 à 23 minutes sur `main` ? → A: Non :
+  le délai court à partir de la fin des tests verts sur `main` ; la recette sert la version 10 minutes au plus après
+  (analyse du 2026-12-14).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -42,8 +45,8 @@ visible, et la page d'état de la recette indique la référence du commit fusio
 
 **Acceptance Scenarios**:
 
-1. **Given** une pull request verte, **When** elle est fusionnée sur `main`, **Then** la recette sert cette version en
-   15 minutes au plus, sans action manuelle.
+1. **Given** une pull request verte, **When** elle est fusionnée sur `main`, **Then** la recette sert cette version au
+   plus 10 minutes après la fin des tests verts, sans action manuelle.
 2. **Given** une fusion dont les tests échouent sur `main`, **When** la chaîne s'exécute, **Then** rien n'est installé
    en recette et la version précédente reste en ligne.
 3. **Given** deux fusions rapprochées, **When** la seconde arrive pendant le déploiement de la première, **Then** les
@@ -154,8 +157,8 @@ démonstration est revenu.
 
 ### Measurable Outcomes
 
-- **SC-001**: 15 minutes au plus entre la fusion sur `main` et la nouvelle version servie en recette, pour 9 fusions
-  sur 10.
+- **SC-001**: 10 minutes au plus entre la fin des tests verts sur `main` et la nouvelle version servie en recette,
+  pour 9 fusions sur 10.
 - **SC-002**: 100 % des fusions sur `main` aux tests verts arrivent en recette sans intervention manuelle.
 - **SC-003**: 0 e-mail remis à une adresse réelle depuis la recette, et 0 donnée de production présente en recette.
 - **SC-004**: 0 indisponibilité de la production causée par un déploiement en recette.

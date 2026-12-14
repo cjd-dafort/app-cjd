@@ -4,7 +4,7 @@
 
 ```text
 deploy-recette.sh <sha40>     déploie le commit (images sha-<sha40>)
-deploy-recette.sh reset       base et médias de recette vidés, redémarrage sur le commit en service
+deploy-recette.sh reset       base et médias de recette vidés, redémarrage sur le commit en service, comptes recréés
 deploy-recette.sh --from-ssh  argument lu dans SSH_ORIGINAL_COMMAND (clé restreinte)
 ```
 
@@ -21,7 +21,7 @@ que des volumes au préfixe `cjd-recette_`.
 
 | Workflow | Déclencheur | Secrets (environnement GitHub `recette`) |
 |---|---|---|
-| `recette.yml` | push `main`, hors `docs/**`, `specs/**`, `**/*.md`, `.claude/**` | `DEPLOY_HOST`, `RECETTE_SSH_KEY`, `RECETTE_KNOWN_HOSTS` |
+| `recette.yml` | `workflow_run` de « CI » réussi sur un push de `main` ; ignoré si seuls `docs/**`, `specs/**`, `**/*.md`, `.claude/**` changent | `DEPLOY_HOST`, `RECETTE_SSH_KEY`, `RECETTE_KNOWN_HOSTS` |
 | `recette-reset.yml` | `workflow_dispatch` | idem |
 
 ## Surface HTTP `https://recette.<domaine>`
