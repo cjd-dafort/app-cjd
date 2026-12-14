@@ -12,6 +12,21 @@
 en V1. Cette spec revient sur ce choix à la demande du développeur. Elle complète la SPEC 012 sans la modifier : la mise
 en production reste déclenchée par une étiquette de version, après relecture et fusion.
 
+## Clarifications
+
+### Session 2026-12-14
+
+Réponses prises par l'assistant (option recommandée, CLAUDE.md « Autonomie ») :
+
+- Q: Une fusion qui ne touche que la documentation ou les specs est-elle déployée en recette ? → A: Non : les tests et le
+  déploiement sont omis ; la recette reste sur la version précédente, identique en comportement.
+- Q: Comment les données de démonstration arrivent-elles en recette ? → A: Par le mécanisme de la SPEC 025 (migrations
+  de démonstration au démarrage, mode démonstration actif en recette) ; aucun script lancé par la chaîne de déploiement.
+- Q: Quelle est la « version précédente » vers laquelle la recette revient en cas d'échec, et que devient la base ? →
+  A: Le dernier commit déployé avec succès en recette ; la base n'est pas restaurée : une migration en échec ne laisse
+  aucune trace (transaction unique), une migration réussie reste et l'ancienne version doit la supporter (compatibilité
+  N-1, `base-de-donnees.md`).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Chaque fusion sur main part en recette (Priority: P1)
@@ -89,8 +104,10 @@ démonstration est revenu.
 - La migration d'une nouvelle version échoue sur la base de recette : retour à la version précédente, alerte (US1-4).
 - Le serveur de recette est injoignable au moment du déploiement : la chaîne échoue de façon visible, rien n'est
   modifié en production, la fusion n'est pas annulée.
-- Une fusion qui ne touche que la documentation ou les specs : le déploiement peut être omis ; le résultat en recette
-  reste identique.
+- Une fusion qui ne touche que la documentation ou les specs : tests et déploiement omis, la recette garde la version
+  précédente (FR-015).
+- Échec après une migration réussie (contrôle de santé) : la version précédente redémarre sur la base migrée, sans
+  restauration (FR-004, compatibilité N-1).
 - Le certificat HTTPS du sous-domaine de recette : obtenu et renouvelé automatiquement comme celui de la production.
 - Les images produites pour la recette ne doivent jamais pouvoir être prises pour une version de production (FR-008 de
   la SPEC 012 : une version publiée n'est jamais réécrite).
@@ -105,8 +122,8 @@ démonstration est revenu.
   `main`.
 - **FR-003**: Les déploiements en recette MUST être exécutés un par un ; une fusion arrivée pendant un déploiement
   remplace celles qui attendent encore, de sorte que la recette finit sur le dernier commit de `main`.
-- **FR-004**: Un déploiement en recette en échec (démarrage, migration, contrôle de santé) MUST ramener la recette à la
-  version précédente et alerter le développeur par le canal d'alerte de la SPEC 012.
+- **FR-004**: Un déploiement en recette en échec (démarrage, migration, contrôle de santé) MUST ramener la recette au
+  dernier commit déployé avec succès, sans restaurer la base, et alerter le développeur par le canal d'alerte de la SPEC 012.
 - **FR-005**: Les versions déployées en recette MUST être identifiées par leur commit et MUST NOT porter un numéro de
   version de production `X.Y.Z` ni le remplacer.
 - **FR-006**: La recette MUST afficher, sur une page ou un point d'état accessible avec les identifiants de recette, la
@@ -121,6 +138,8 @@ démonstration est revenu.
 - **FR-012**: Un déploiement en recette MUST NOT redémarrer, arrêter ni modifier un service de production.
 - **FR-013**: Le développeur MUST pouvoir déclencher à la demande une remise à zéro de la recette (base vidée, données
   de démonstration rechargées).
+- **FR-015**: Une fusion dont les fichiers modifiés sont tous de la documentation ou des specs MUST NOT déclencher de
+  déploiement en recette.
 - **FR-014**: La recette n'est pas sauvegardée : elle MUST NOT apparaître dans les sauvegardes, la copie hors serveur ni
   la supervision de disponibilité de la production (sauf l'alerte d'échec de FR-004).
 
@@ -150,8 +169,8 @@ démonstration est revenu.
   deux environnements ; sinon VPS distinct. Le choix ne change pas les exigences.
 - **Données** : données de démonstration (SPEC 020) plutôt que la copie anonymisée de la production proposée par la spec
   technique §14 : aucune donnée personnelle ne quitte la production, pas d'outil d'anonymisation à maintenir. Le
-  chargement des données de démonstration se fait au premier démarrage et à chaque remise à zéro, pas à chaque
-  déploiement, pour garder les saisies faites en recette entre deux fusions.
+  chargement suit la SPEC 025 : migrations de démonstration au démarrage, sans doublon ni écrasement des saisies faites
+  en recette entre deux fusions ; la remise à zéro (FR-013) est celle de la SPEC 025 (FR-011).
 - **Protection** : identifiants communs partagés par le développeur et le bureau (mot de passe au niveau du proxy).
 - **E-mail** : boîte de capture de type Mailpit, consultable avec les identifiants de recette (spec technique §14).
 - **Déclencheur** : « fusion sur `main` » = tout nouveau commit sur `main` (une pull request fusionnée ; la protection
@@ -162,7 +181,7 @@ démonstration est revenu.
 ## Dependencies
 
 - SPEC 012 (chaîne de publication, script de déploiement, proxy HTTPS, canal d'alerte) ; SPEC 020 (données de
-  démonstration, garde-fou « jamais en production ») ; ADR-0004 (messagerie : la recette n'utilise pas le serveur de
+  démonstration, garde-fou « jamais en production ») ; SPEC 025 (chargement des données de démonstration au démarrage) ; ADR-0004 (messagerie : la recette n'utilise pas le serveur de
   messagerie de production).
 
 ## Out of Scope
