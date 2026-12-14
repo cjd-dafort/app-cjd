@@ -23,6 +23,9 @@ check() { # $1 = fichier, $2 = référence d'image
   if [[ "$tag" == "latest" || -z "$tag" ]]; then
     echo "✗ $file : étiquette flottante : $ref"; errors=$((errors + 1)); return
   fi
+  # SPEC 024 : nos images de recette portent le commit exact (sha-<40 hexadécimaux>), jamais réécrit.
+  # shellcheck disable=SC2016 # texte littéral « ${ » d'une variable Compose
+  [[ "$tag" == 'sha-${RECETTE_COMMIT}' ]] && return
   # shellcheck disable=SC2016 # on cherche le texte littéral « ${ » d'une variable Compose
   if [[ "$tag" =~ ^\$\{([A-Z_]+)\}$ ]]; then
     var="${BASH_REMATCH[1]}"
@@ -37,7 +40,7 @@ check() { # $1 = fichier, $2 = référence d'image
   fi
 }
 
-for compose_file in infra/compose.yml infra/compose.test.yml; do
+for compose_file in infra/compose.yml infra/compose.test.yml infra/compose.recette.yml; do
   while read -r ref; do
     check "$compose_file" "$ref"
   done < <(sed -nE 's/^[[:space:]]*image:[[:space:]]*//p' "$root/$compose_file" \

@@ -1,0 +1,29 @@
+# Extraits communs (en-têtes de sécurité, CSP), importés par Caddyfile et Caddyfile.recette (SPEC 024).
+(entetes) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+}
+
+# script-src : en plus de 'self', les empreintes des deux seuls scripts en ligne du site, au contenu fixe pour une
+# version d'Angular : le « contrat » d'événements ajouté au HTML rendu par le serveur, et le script qui applique la
+# feuille de style complète une fois le CSS critique affiché (inlineCritical : sans lui, la feuille bloque
+# l'affichage et dégrade le LCP). Après une mise à jour d'Angular, infra/tests/http-surface.sh signale une empreinte
+# à remplacer (SPEC 012).
+# {args[0]} : le matcher auquel la CSP s'applique.
+(csp) {
+	header {args[0]} Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-VM2mZqyEQZoLzoTrp5EigFvzQ0+f1wSeBuoOn95WHCg=' 'sha256-LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM='; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+}
+
+(securite) {
+	import entetes
+	# CSP générale partout sauf sur les logos SVG (SPEC 003), qui reçoivent une CSP bien plus stricte dans /media/* :
+	# deux « header » sur le même champ ne s'écrasent pas de façon fiable.
+	@pasSvg not path *.svg
+	import csp @pasSvg
+}
+

@@ -23,6 +23,11 @@ Référence : spec technique §11 et §12, ADR-0004 (e-mail), ADR-0006 (Compose 
 - Versions d'images figées en production (pas de `latest`).
 - Le site SSR n'accepte que les hôtes de `NG_ALLOWED_HOSTS` : ajouter le domaine quand il est connu.
 
+## Recette (SPEC 024)
+
+- La recette tourne sur le VPS de production : son serveur, sa clé et son déploiement manuel suivent les mêmes règles de
+  confirmation que la production. Déploiement : uniquement `recette.yml` → `infra/deploy-recette.sh`.
+
 ## Exploitation (SPEC 012)
 
 - Pile de production : `proxy`, `site`, `api`, `db`, `mail`, `backup`, `monitor` ; en test : `compose.yml` +

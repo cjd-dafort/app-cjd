@@ -63,9 +63,9 @@ public class PreviewToken implements mr.cjd.site.content.api.PreviewTokens {
         this.clock = clock;
         byte[] bytes;
         if (secret == null || secret.isBlank()) {
-            if (environment.acceptsProfiles(Profiles.of("prod"))) {
+            if (environment.acceptsProfiles(Profiles.of("prod", "recette"))) {
                 throw new IllegalStateException(
-                        "CJD_PREVIEW_SECRET est obligatoire en production (32 octets aléatoires : openssl rand -hex 32).");
+                        "CJD_PREVIEW_SECRET est obligatoire en production et en recette (32 octets aléatoires : openssl rand -hex 32).");
             }
             bytes = new byte[MIN_BYTES];
             new SecureRandom().nextBytes(bytes);

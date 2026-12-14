@@ -875,7 +875,7 @@ Correspondance Compose → Kubernetes :
 | Environnement | Où | Données | E-mail |
 |---|---|---|---|
 | Local | Poste du développeur : `compose.dev.yml` + `mvn spring-boot:run` + `ng serve` | Jeu de données de démonstration (maquettes) chargé par une migration `R__demo.sql` activée en profil `dev` | Mailpit (aucun envoi réel) |
-| Recette | Même VPS, sous-domaine `recette.<domaine>`, protégé par mot de passe Caddy `[NEEDS CLARIFICATION: utile en V1 ?]` | Copie anonymisée de la production | Relais vers Mailpit |
+| Recette | Même VPS, sous-domaine `recette.<domaine>`, protégé par mot de passe Caddy ; déployée à chaque fusion sur `main` (SPEC 024) | Données de démonstration (SPEC 025), aucune copie de production | Capturés par Mailpit |
 | Production | VPS | Réelles | Stalwart |
 
 ---

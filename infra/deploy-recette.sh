@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Déploiement de la recette (SPEC 024 ; contracts/commands.md). Même schéma que infra/deploy.sh, pour le projet Compose
+# « cjd-recette » seulement : ce script ne peut ni lire infra/.env, ni viser compose.yml, ni toucher un conteneur ou un
+# volume de la production (FR-012).
+#
+#   infra/deploy-recette.sh <sha>          déploie le commit (40 hexadécimaux ; images sha-<commit>)
+#   infra/deploy-recette.sh reset          vide la base et les médias de la recette, redémarre sur le commit en service,
+#                                          recrée les comptes (SPEC 025 recharge les données de démonstration)
+#   infra/deploy-recette.sh --from-ssh     par la CI : la clé SSH restreinte force cette commande, l'argument vient de
+#                                          SSH_ORIGINAL_COMMAND (rien d'autre n'est exécutable avec cette clé)
+#
+# Étapes d'un déploiement : verrou → pull → migration avec la NOUVELLE image (l'ancienne version sert toujours ; une
+# migration en échec n'a aucun effet) → écriture de RECETTE_COMMIT → up --wait → sinon retour au dernier commit déployé
+# avec succès, SANS toucher à la base (compatibilité N-1). Toute étape en échec envoie une alerte (ALERT_WEBHOOK_URL).
+# Codes : 0 réussi, 1 argument invalide, 2 échec ou déploiement déjà en cours.
+#
+# Variables utiles aux tests : CJD_RECETTE_ENV_FILE (défaut infra/.env.recette), CJD_RECETTE_DEPLOY_DIR (défaut
+# infra/.deploy-recette), CJD_WAIT_TIMEOUT (défaut 180 s).
+set -euo pipefail
+
+infra="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+env_file="${CJD_RECETTE_ENV_FILE:-$infra/.env.recette}"
+state_dir="${CJD_RECETTE_DEPLOY_DIR:-$infra/.deploy-recette}"
+wait_timeout="${CJD_WAIT_TIMEOUT:-180}"
+project=cjd-recette
+started=$SECONDS
+
+log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"; }
+
+# --- Argument demandé ------------------------------------------------------------------------------------------
+if [[ "${1:-}" == "--from-ssh" ]]; then
+  arg="${SSH_ORIGINAL_COMMAND:-}"
+else
+  arg="${1:-}"
+fi
+if [[ ! "$arg" =~ ^[0-9a-f]{40}$ && "$arg" != "reset" ]]; then
+  echo "Argument invalide : attendu un commit (40 hexadécimaux) ou « reset ». Usage : deploy-recette.sh <sha>|reset" >&2
+  exit 1
+fi
+
+# --- Un seul déploiement à la fois -------------------------------------------------------------------------------
+mkdir -p "$state_dir"
+exec 9>"$state_dir/lock"
+if ! flock -n 9; then
+  log "Un autre déploiement de recette est en cours : rien n'a été touché."
+  echo "DEPLOY FAILED $arg à l'étape verrou, version en service : inchangée"
+  exit 2
+fi
+
+# Valeur d'une variable du fichier d'environnement (sans commentaire de fin de ligne ni guillemets).
+env_value() {
+  sed -nE "s/^$1=//p" "$env_file" | tail -1 | sed -E 's/[[:space:]]+#.*$//; s/^"(.*)"$/\1/; s/[[:space:]]+$//'
+}
+set_var() { # réécrit la seule ligne NOM= (ajoutée si absente ; droits du fichier conservés)
+  if grep -q "^$1=" "$env_file"; then sed -i -E "s/^$1=.*/$1=$2/" "$env_file"; else printf '%s=%s\n' "$1" "$2" >> "$env_file"; fi
+}
+
+current="$(env_value RECETTE_COMMIT)"
+alert_url="${ALERT_WEBHOOK_URL:-$(env_value ALERT_WEBHOOK_URL)}"
+admin_emails="$(env_value RECETTE_ADMIN_EMAILS)"
+# Seule porte vers Docker Compose : projet et fichier figés (FR-012).
+compose() { docker compose -p "$project" -f "$infra/compose.recette.yml" --env-file "$env_file" "$@"; }
+
+fail() { # $1 = étape, $2 = version en service
+  local message="DEPLOY FAILED $arg à l'étape $1, version en service : $2"
+  if [[ -n "$alert_url" ]]; then
+    curl -fsS -m 10 -o /dev/null -G --data-urlencode "status=down" --data-urlencode "msg=$message" "$alert_url" \
+      || log "Alerte non envoyée (ALERT_WEBHOOK_URL injoignable)."
+  fi
+  echo "$message"
+  exit 2
+}
+
+create_admins() { # SPEC 025 ne crée aucun compte : « create-admin » est la seule voie, sans effet sur un compte existant
+  local email
+  for email in $(tr -d '"' <<<"$admin_emails"); do
+    compose run --rm --no-deps api create-admin "$email" || log "Compte $email non créé (create-admin en échec)."
+  done
+}
+
+# --- Remise à zéro (US3) ---------------------------------------------------------------------------------------
+if [[ "$arg" == "reset" ]]; then
+  [[ -n "$current" ]] || fail "remise à zéro" "aucune"
+  log "Remise à zéro de la recette (version en service : $current)."
+  compose down --remove-orphans || fail "arrêt" "$current"
+  for volume in "${project}_pgdata" "${project}_media"; do   # jamais un volume hors du préfixe cjd-recette_
+    [[ "$volume" == cjd-recette_* ]] || fail "volume inattendu" "$current"
+    docker volume rm "$volume" || log "Volume $volume absent."
+  done
+  compose up -d --wait --wait-timeout "$wait_timeout" || fail "redémarrage" "$current"
+  create_admins
+  echo "RESET OK $current"
+  exit 0
+fi
+
+# --- Déploiement (US1) -----------------------------------------------------------------------------------------
+# Aucun déploiement réussi à ce jour (RECETTE_COMMIT vide) : les comptes du backoffice sont à créer une fois la recette saine.
+
+log "Déploiement de $arg (en service : ${current:-aucun})."
+
+log "Téléchargement des images sha-$arg."
+RECETTE_COMMIT="$arg" compose pull --ignore-buildable --quiet || fail pull "${current:-aucun}"
+
+log "Migration de la base avec l'image sha-$arg (l'ancienne version reste en service)."
+compose up -d --wait db || fail migration "${current:-aucun}"
+RECETTE_COMMIT="$arg" compose run --rm --no-deps api migrate || fail migration "${current:-aucun}"
+
+log "Bascule vers $arg."
+[[ -z "$current" ]] || set_var RECETTE_PREVIOUS "$current"
+set_var RECETTE_COMMIT "$arg"
+if compose up -d --wait --wait-timeout "$wait_timeout"; then
+  [[ -n "$current" ]] || create_admins
+  log "Version $arg en service et saine."
+  echo "DEPLOY OK $arg en $((SECONDS - started)) s"
+  exit 0
+fi
+
+log "La version $arg n'est pas saine après ${wait_timeout} s : retour à ${current:-aucune}."
+if [[ -n "$current" ]]; then
+  set_var RECETTE_COMMIT "$current"   # la base est laissée telle quelle : l'ancienne version doit supporter la migration (N-1)
+  compose up -d --wait --wait-timeout "$wait_timeout" || log "Le retour à $current n'est pas sain : intervention requise."
+else
+  set_var RECETTE_COMMIT ""   # jamais déployé avec succès : ce commit ne doit pas passer pour la version en service
+fi
+fail "démarrage" "${current:-aucun}"

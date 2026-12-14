@@ -1,0 +1,116 @@
+# Recette (SPEC 024) : second projet Compose, sur le même VPS que la production, sous https://recette.<domaine>.
+# Démarrée par infra/deploy-recette.sh uniquement (projet « cjd-recette », fichier de variables infra/.env.recette).
+# Isolée de la production : base, volumes, secrets et fichier de variables propres, aucun port publié, e-mails capturés
+# par Mailpit, données de démonstration (SPEC 025) seulement. Pas de sauvegarde, de restauration ni de supervision (FR-014).
+# Le proxy de production la joint par le réseau cjd-recette-edge (déclaré par compose.yml) : c'est le seul lien.
+name: cjd-recette
+
+x-logging: &logging
+  driver: ${LOG_DRIVER:-journald}
+  options:
+    tag: "cjd-recette-{{.Name}}"
+
+services:
+  proxy:
+    image: ghcr.io/${GHCR_COMPTE:?définir GHCR_COMPTE}/cjd-proxy:sha-${RECETTE_COMMIT:?définir RECETTE_COMMIT}
+    environment:
+      RECETTE_COMMIT: ${RECETTE_COMMIT:?définir RECETTE_COMMIT}   # servi par /__version (FR-006)
+    networks:
+      default: {}
+      recette-edge: { aliases: [recette-proxy] }
+    volumes:
+      - ./Caddyfile.recette:/etc/caddy/Caddyfile:ro
+      - ./snippets.caddy:/etc/caddy/snippets.caddy:ro
+      - ./routes.caddy:/etc/caddy/routes.caddy:ro
+      - media:/srv/media:ro
+    depends_on:
+      site: { condition: service_started }
+      api: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    deploy: { resources: { limits: { memory: 64M, cpus: "0.25" } } }
+    logging: *logging
+    restart: unless-stopped
+
+  site:
+    image: ghcr.io/${GHCR_COMPTE:?définir GHCR_COMPTE}/cjd-site:sha-${RECETTE_COMMIT:?définir RECETTE_COMMIT}
+    environment:
+      API_INTERNAL_URL: http://api:8080
+      SITE_URL: https://recette.${DOMAINE:?définir DOMAINE}
+      NG_ALLOWED_HOSTS: recette.${DOMAINE:?définir DOMAINE}
+    depends_on:
+      api: { condition: service_started }
+    healthcheck:   # l'en-tête Host passe le contrôle allowedHosts d'Angular
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--header", "Host: recette.${DOMAINE:?définir DOMAINE}", "http://127.0.0.1:4000/fr"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy: { resources: { limits: { memory: 256M, cpus: "0.5" } } }
+    logging: *logging
+    restart: unless-stopped
+
+  api:
+    image: ghcr.io/${GHCR_COMPTE:?définir GHCR_COMPTE}/cjd-api:sha-${RECETTE_COMMIT:?définir RECETTE_COMMIT}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/cjd
+      SPRING_DATASOURCE_USERNAME: cjd
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?définir DB_PASSWORD}
+      SPRING_MAIL_HOST: mailpit        # FR-009 : tout e-mail est capturé, aucun serveur de messagerie réel
+      SPRING_MAIL_PORT: 1025
+      CJD_SMTP_AUTH: "false"
+      CJD_SMTP_STARTTLS: "false"
+      CJD_SENDER: recette@localhost
+      CJD_MEDIA_ROOT: /data/media
+      CJD_SITE_URL: https://recette.${DOMAINE:?définir DOMAINE}
+      CJD_ADMIN_URL: https://recette.${DOMAINE:?définir DOMAINE}/admin
+      # Profil « recette » (pas « prod ») : la garde de la SPEC 025 refuse le mode démonstration sous « prod ».
+      SPRING_PROFILES_ACTIVE: recette
+      CJD_DEMO_MODE: "true"            # SPEC 025 : données de démonstration au démarrage [nom du réglage à aligner sur la 025]
+      CJD_PREVIEW_SECRET: ${CJD_PREVIEW_SECRET:?définir CJD_PREVIEW_SECRET (openssl rand -hex 32)}
+      JAVA_TOOL_OPTIONS: -Xmx512m
+    volumes: [media:/data/media]
+    depends_on:
+      db: { condition: service_healthy }
+      mailpit: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/actuator/health/readiness"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+    stop_grace_period: 30s
+    deploy: { resources: { limits: { memory: 768M, cpus: "1.0" } } }
+    logging: *logging
+    restart: unless-stopped
+
+  db:
+    image: postgres:18.6
+    environment:
+      POSTGRES_DB: cjd
+      POSTGRES_USER: cjd
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?définir DB_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "cjd"], interval: 10s }
+    deploy: { resources: { limits: { memory: 256M, cpus: "0.5" } } }
+    logging: *logging
+    restart: unless-stopped
+
+  # Boîte de capture des e-mails, servie sous /mailpit/ derrière les identifiants de recette (Caddyfile.recette).
+  mailpit:
+    image: axllent/mailpit:v1.31.6
+    environment:
+      MP_WEBROOT: /mailpit/
+    deploy: { resources: { limits: { memory: 64M, cpus: "0.25" } } }
+    logging: *logging
+    restart: unless-stopped
+
+volumes: { pgdata: {}, media: {} }   # cjd-recette_pgdata et cjd-recette_media : jamais ceux de la production
+
+networks:
+  recette-edge:
+    name: cjd-recette-edge
+    external: true

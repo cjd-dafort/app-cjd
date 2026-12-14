@@ -1,6 +1,9 @@
 # Secrets
 .env
 infra/.env
+infra/.env.recette
+infra/.deploy-recette/
+infra/caddy-sites/*.caddy
 *.pem
 *.key
 

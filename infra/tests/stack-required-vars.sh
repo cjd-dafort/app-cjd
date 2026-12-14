@@ -22,4 +22,21 @@ for variable in DB_PASSWORD CJD_PREVIEW_SECRET DOMAINE VERSION; do
   fi
 done
 
+# SPEC 024 : la recette refuse aussi de démarrer sans sa variable obligatoire, en la nommant.
+printf '%s\n' DOMAINE=cjd.example.mr GHCR_COMPTE=local DB_PASSWORD=x CJD_PREVIEW_SECRET=y > "$work/recette.env"
+if output="$(docker compose -f "$root/infra/compose.recette.yml" --env-file "$work/recette.env" config 2>&1)"; then
+  echo "✗ RECETTE_COMMIT absente : la recette a été acceptée"; failures=$((failures + 1))
+elif grep -q "required variable RECETTE_COMMIT is missing" <<<"$output"; then
+  echo "✓ RECETTE_COMMIT absente : démarrage de la recette refusé, variable nommée"
+else
+  echo "✗ RECETTE_COMMIT absente : message inattendu : $output"; failures=$((failures + 1))
+fi
+
+# SPEC 024 : la production, elle, n'exige aucune variable de recette (constitution VIII).
+if output="$(docker compose -f "$root/infra/compose.yml" --env-file "$root/infra/.env.example" config -q 2>&1)"; then
+  echo "✓ production : aucune variable RECETTE_* requise"
+else
+  echo "✗ production : démarrage dépendant de la recette : $output"; failures=$((failures + 1))
+fi
+
 if ((failures > 0)); then exit 1; fi
