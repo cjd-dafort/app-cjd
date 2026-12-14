@@ -26,7 +26,7 @@ main). Absente en production : aucune instance `demoFlyway` n'y est créée (R-0
   (R-11).
 - Contenu publié FR + AR ; champs absents de la maquette laissés nuls → `[À CONFIRMER]` (FR-004).
 - Marquage : les lignes de démonstration ne portent aucune colonne dédiée ; elles se reconnaissent à leurs UUID figés
-  (liste dans `DemoIds`, utilisée par les tests).
+  (les tests comptent directement, R-11).
 
 ## Volumes attendus après chargement (test SC-001 / SC-003)
 
@@ -41,4 +41,4 @@ main). Absente en production : aucune instance `demoFlyway` n'y est créée (R-0
 | Médias | logo + accroche + 8 actions + 6 portraits + logos partenaires (compte exact fixé par le lot) | |
 
 Les nombres exacts de la caisse et des rapports sont repris du script au moment de l'écriture des lots et figés dans
-`DemoIds` ; le test vérifie ces nombres, pas des valeurs recopiées ici.
+le test ; le test vérifie ces nombres, pas des valeurs recopiées ici.

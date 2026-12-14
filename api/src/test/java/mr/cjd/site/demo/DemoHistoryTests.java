@@ -28,6 +28,19 @@ class DemoHistoryTests extends DemoTestSupport {
     }
 
     @Test
+    @DisplayName(
+            "SC-004 : la configuration de production (profil prod) démarre sur base vide sans aucune donnée de démonstration")
+    void productionConfigurationLoadsNoDemo() throws Exception {
+        var url = newDatabase();
+        start(url, media, "--spring.profiles.active=prod", "--cjd.preview.secret=" + "x".repeat(64));
+
+        assertThat(tableExists(url, "flyway_demo_history")).isFalse();
+        assertThat(count(url, "SELECT count(*) FROM action")).isZero();
+        assertThat(count(url, "SELECT count(*) FROM media")).isZero();
+        assertThat(count(url, "SELECT count(*) FROM users")).isZero();
+    }
+
+    @Test
     @DisplayName("US2-3 : l'historique des migrations de structure est le même avec et sans démonstration")
     void schemaHistoryIdenticalWithDemo() throws Exception {
         var plain = newDatabase();

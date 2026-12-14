@@ -33,14 +33,14 @@ INSERT INTO users (id, email, name, role, status, password_hash, last_activity, 
     now(),
     NULL)
 ON CONFLICT DO NOTHING;
-
--- Trésorier de démonstration (SPEC 013) : saisit les dépenses que l'auteur valide.
+-- Trésorier de démonstration (SPEC 013) : auteur des dépenses que l'auteur des données valide. Désactivé : personne
+-- ne peut s'y connecter (revue sécurité) ; ne jamais le réactiver ni le réaffecter.
 INSERT INTO users (id, email, name, role, status, password_hash, last_activity, created_at, updated_at, updated_by) VALUES (
     '01a27293-4a40-78c4-a320-57c8f130ecac',
     'tresorier-demo@cjd.local',
     '[DÉMO] Trésorier',
     'TREASURER',
-    'ACTIVE',
+    'DISABLED',
     NULL,
     NULL,
     now(),

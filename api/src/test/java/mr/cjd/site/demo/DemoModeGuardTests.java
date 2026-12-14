@@ -41,6 +41,33 @@ class DemoModeGuardTests {
     }
 
     @Test
+    @DisplayName("FR-005 : un profil hors liste (production, PROD…) est refusé comme prod")
+    void refusesUnknownProfile() {
+        for (var profile : new String[] {"production", "PROD", "preprod"}) {
+            var environment = new MockEnvironment().withProperty("cjd.demo.mode", "true");
+            environment.setActiveProfiles(profile);
+            assertThatThrownBy(() -> new DemoModeGuard().postProcessEnvironment(environment, new SpringApplication()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining(profile);
+        }
+    }
+
+    @Test
+    @DisplayName(
+            "FR-005 : les commandes migrate et create-admin sont aussi refusées sous prod avec le mode démonstration")
+    void commandsRefusedUnderProd() {
+        for (var command : new String[] {"migrate", "create-admin"}) {
+            int code = CjdApplication.runCommand(new String[] {
+                command,
+                "--spring.profiles.active=prod",
+                "--cjd.demo.mode=true",
+                "--spring.datasource.url=jdbc:postgresql://127.0.0.1:1/absent"
+            });
+            org.assertj.core.api.Assertions.assertThat(code).isEqualTo(CjdApplication.EXIT_FAILURE);
+        }
+    }
+
+    @Test
     @DisplayName("US2-1 : sous prod sans mode démonstration, la garde laisse démarrer")
     void prodWithoutDemoModeStarts() {
         var environment = new MockEnvironment();

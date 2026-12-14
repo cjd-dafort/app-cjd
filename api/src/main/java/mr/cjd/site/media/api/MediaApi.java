@@ -37,7 +37,7 @@ public interface MediaApi {
     /**
      * SPEC 025 : importe une photo de démonstration ({@code slot} : {@code HERO}, {@code ACTION}, {@code NEWS},
      * {@code PORTRAIT}, {@code PARTNER_LOGO}) avec le traitement d'un envoi du backoffice et ses descriptions FR/AR ;
-     * renvoie son identifiant. Doit être appelée dans une transaction : annulée, elle ne laisse aucun fichier.
+     * renvoie son identifiant. Réservée au module demo : refusée si {@code cjd.demo.mode} est faux. Doit être appelée dans une transaction : annulée, elle ne laisse aucun fichier.
      */
     UUID importDemo(byte[] content, String originalName, String slot, String altFr, String altAr, UUID author);
 }

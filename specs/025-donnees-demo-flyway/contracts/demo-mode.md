@@ -21,7 +21,7 @@ Positionnée : `infra/compose.staging.yml` (déjà), `start-demo.sh` du skill `d
 | mode, lots en attente | lots appliqués en une transaction, après la structure | `Démonstration : N lot(s) appliqué(s) : V…, V…` |
 | mode, aucun lot en attente | rien | `Démonstration : à jour (dernier lot V…)` |
 | lot modifié après application | arrêt | message Flyway de somme de contrôle + `écrire un nouveau lot ou remettre à zéro` |
-| lot en échec (donnée, photo) | arrêt, transaction annulée, fichiers supprimés | `Démonstration : échec du lot V… : <donnée en cause>` |
+| lot en échec (donnée, photo) | arrêt, transaction annulée, fichiers supprimés | `Démonstration : échec du chargement : <message Flyway, qui nomme le script V… et la règle ou contrainte en cause>` |
 | `migrate` / `create-admin` avec le mode | lots ignorés | — |
 
 ## Remise à zéro

@@ -70,7 +70,7 @@ api/src/main/java/mr/cjd/site/
 │   ├── DemoConfig.java                # @ConditionalOnProperty cjd.demo.mode : bean demoFlyway + initialiseur
 │   ├── DemoModeGuard.java             # EnvironmentPostProcessor : refus sous prod (FR-005)
 │   ├── DemoDataCheck.java             # callback afterMigrate, même transaction : règles métier (FR-009)
-│   ├── DemoIds.java                   # UUID figés partagés lots / tests
+│   ├── (DemoIds non créé : voir research R-11)
 │   └── migration/V0xx_n__*_photos.java  # migrations Java des photos
 └── media/
     ├── api/MediaApi.java              # + importDemo(...)

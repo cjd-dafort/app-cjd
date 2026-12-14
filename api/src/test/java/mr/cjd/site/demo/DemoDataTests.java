@@ -113,7 +113,14 @@ class DemoDataTests extends DemoTestSupport {
         assertThat(count(url, "SELECT count(*) FROM media")).isEqualTo(21);
         assertThat(count(url, "SELECT count(*) FROM media WHERE alt_fr IS NULL OR alt_ar IS NULL"))
                 .isZero();
-        assertThat(count(url, "SELECT count(*) FROM media WHERE jsonb_array_length(variants) < 2"))
+        // Chaque version WebP a sa version JPEG ou PNG de même largeur, et toutes ont des dimensions renseignées.
+        assertThat(count(
+                        url,
+                        "SELECT count(*) FROM media m WHERE jsonb_array_length(variants) < 2 OR EXISTS (SELECT 1 FROM"
+                                + " jsonb_array_elements(variants) v WHERE (v->>'width')::int <= 0 OR (v->>'height')::int"
+                                + " <= 0) OR EXISTS (SELECT 1 FROM jsonb_array_elements(variants) w WHERE w->>'format' ="
+                                + " 'webp' AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(variants) f WHERE"
+                                + " f->>'format' IN ('jpg', 'png') AND f->>'width' = w->>'width'))"))
                 .isZero();
         var keys = new ArrayList<String>();
         try (var c = connect(url);

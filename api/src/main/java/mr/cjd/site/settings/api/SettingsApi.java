@@ -25,7 +25,7 @@ public interface SettingsApi {
 
     /**
      * SPEC 025 : pose le logo de démonstration (même traitement qu'un envoi du backoffice), seulement si aucun logo
-     * n'est défini. Doit être appelée dans une transaction ; annulée, elle ne laisse aucun fichier.
+     * n'est défini. Réservée au module demo : refusée si {@code cjd.demo.mode} est faux. Doit être appelée dans une transaction ; annulée, elle ne laisse aucun fichier.
      */
     void importDemoLogo(byte[] content, java.util.UUID author);
 }
