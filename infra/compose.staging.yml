@@ -1,25 +1,25 @@
 # Recette (SPEC 024) : second projet Compose, sur le même VPS que la production, sous https://recette.<domaine>.
-# Démarrée par infra/deploy-recette.sh uniquement (projet « cjd-recette », fichier de variables infra/.env.recette).
+# Démarrée par infra/deploy-staging.sh uniquement (projet « cjd-staging », fichier de variables infra/.env.staging).
 # Isolée de la production : base, volumes, secrets et fichier de variables propres, aucun port publié, e-mails capturés
 # par Mailpit, données de démonstration (SPEC 025) seulement. Pas de sauvegarde, de restauration ni de supervision (FR-014).
-# Le proxy de production la joint par le réseau cjd-recette-edge (déclaré par compose.yml) : c'est le seul lien.
-name: cjd-recette
+# Le proxy de production la joint par le réseau cjd-staging-edge (déclaré par compose.yml) : c'est le seul lien.
+name: cjd-staging
 
 x-logging: &logging
   driver: ${LOG_DRIVER:-journald}
   options:
-    tag: "cjd-recette-{{.Name}}"
+    tag: "cjd-staging-{{.Name}}"
 
 services:
   proxy:
-    image: ghcr.io/${GHCR_COMPTE:?définir GHCR_COMPTE}/cjd-proxy:sha-${RECETTE_COMMIT:?définir RECETTE_COMMIT}
+    image: ghcr.io/${GHCR_COMPTE:?définir GHCR_COMPTE}/cjd-proxy:sha-${STAGING_COMMIT:?définir STAGING_COMMIT}
     environment:
-      RECETTE_COMMIT: ${RECETTE_COMMIT:?définir RECETTE_COMMIT}   # servi par /__version (FR-006)
+      STAGING_COMMIT: ${STAGING_COMMIT:?définir STAGING_COMMIT}   # servi par /__version (FR-006)
     networks:
       default: {}
-      recette-edge: { aliases: [recette-proxy] }
+      staging-edge: { aliases: [staging-proxy] }
     volumes:
-      - ./Caddyfile.recette:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile.staging:/etc/caddy/Caddyfile:ro
       - ./snippets.caddy:/etc/caddy/snippets.caddy:ro
       - ./routes.caddy:/etc/caddy/routes.caddy:ro
       - media:/srv/media:ro
@@ -36,7 +36,7 @@ services:
     restart: unless-stopped
 
   site:
-    image: ghcr.io/${GHCR_COMPTE:?définir GHCR_COMPTE}/cjd-site:sha-${RECETTE_COMMIT:?définir RECETTE_COMMIT}
+    image: ghcr.io/${GHCR_COMPTE:?définir GHCR_COMPTE}/cjd-site:sha-${STAGING_COMMIT:?définir STAGING_COMMIT}
     environment:
       API_INTERNAL_URL: http://api:8080
       SITE_URL: https://recette.${DOMAINE:?définir DOMAINE}
@@ -54,7 +54,7 @@ services:
     restart: unless-stopped
 
   api:
-    image: ghcr.io/${GHCR_COMPTE:?définir GHCR_COMPTE}/cjd-api:sha-${RECETTE_COMMIT:?définir RECETTE_COMMIT}
+    image: ghcr.io/${GHCR_COMPTE:?définir GHCR_COMPTE}/cjd-api:sha-${STAGING_COMMIT:?définir STAGING_COMMIT}
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/cjd
       SPRING_DATASOURCE_USERNAME: cjd
@@ -63,12 +63,12 @@ services:
       SPRING_MAIL_PORT: 1025
       CJD_SMTP_AUTH: "false"
       CJD_SMTP_STARTTLS: "false"
-      CJD_SENDER: recette@localhost
+      CJD_SENDER: staging@localhost
       CJD_MEDIA_ROOT: /data/media
       CJD_SITE_URL: https://recette.${DOMAINE:?définir DOMAINE}
       CJD_ADMIN_URL: https://recette.${DOMAINE:?définir DOMAINE}/admin
       # Profil « recette » (pas « prod ») : la garde de la SPEC 025 refuse le mode démonstration sous « prod ».
-      SPRING_PROFILES_ACTIVE: recette
+      SPRING_PROFILES_ACTIVE: staging
       CJD_DEMO_MODE: "true"            # SPEC 025 : données de démonstration au démarrage [nom du réglage à aligner sur la 025]
       CJD_PREVIEW_SECRET: ${CJD_PREVIEW_SECRET:?définir CJD_PREVIEW_SECRET (openssl rand -hex 32)}
       JAVA_TOOL_OPTIONS: -Xmx512m
@@ -99,7 +99,7 @@ services:
     logging: *logging
     restart: unless-stopped
 
-  # Boîte de capture des e-mails, servie sous /mailpit/ derrière les identifiants de recette (Caddyfile.recette).
+  # Boîte de capture des e-mails, servie sous /mailpit/ derrière les identifiants de recette (Caddyfile.staging).
   mailpit:
     image: axllent/mailpit:v1.31.6
     environment:
@@ -108,9 +108,9 @@ services:
     logging: *logging
     restart: unless-stopped
 
-volumes: { pgdata: {}, media: {} }   # cjd-recette_pgdata et cjd-recette_media : jamais ceux de la production
+volumes: { pgdata: {}, media: {} }   # cjd-staging_pgdata et cjd-staging_media : jamais ceux de la production
 
 networks:
-  recette-edge:
-    name: cjd-recette-edge
+  staging-edge:
+    name: cjd-staging-edge
     external: true

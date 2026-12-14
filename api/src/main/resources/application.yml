@@ -123,7 +123,7 @@ logging:
 spring:
   config:
     activate:
-      on-profile: recette
+      on-profile: staging
 logging:
   structured:
     format:

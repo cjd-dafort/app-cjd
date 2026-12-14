@@ -1,19 +1,19 @@
 # SPEC 024 — site de recette, DÉSACTIVÉ. Pour l'activer (voir docs/runbooks/recette.md, dans cet ordre) :
 #   1. le DNS de recette.<domaine> pointe vers ce serveur ;
-#   2. RECETTE_AUTH_USER et RECETTE_AUTH_HASH sont définis dans infra/.env (obligatoires dès que ce fichier est actif :
+#   2. STAGING_AUTH_USER et STAGING_AUTH_HASH sont définis dans infra/.env (obligatoires dès que ce fichier est actif :
 #      sans eux, Caddy refuse de démarrer) ;
-#   3. cp infra/caddy-sites/recette.caddy.disabled infra/caddy-sites/recette.caddy, puis recharger Caddy.
-# Pour la désactiver : supprimer recette.caddy et recharger. Sans lui, la production ne dépend d'aucune variable de recette.
+#   3. cp infra/caddy-sites/staging.caddy.disabled infra/caddy-sites/staging.caddy, puis recharger Caddy.
+# Pour la désactiver : supprimer staging.caddy et recharger. Sans lui, la production ne dépend d'aucune variable de recette.
 recette.{$DOMAINE} {
 	import entetes
 	# FR-008 : toute la recette est marquée « ne pas indexer ».
 	header X-Robots-Tag "noindex, nofollow"
 	# FR-007 : identifiants propres à la recette (hash bcrypt, jamais le mot de passe en clair).
 	basic_auth {
-		{$RECETTE_AUTH_USER} {$RECETTE_AUTH_HASH}
+		{$STAGING_AUTH_USER} {$STAGING_AUTH_HASH}
 	}
-	# Le proxy de la recette (projet cjd-recette) rejoint le réseau cjd-recette-edge avec l'alias recette-proxy.
-	reverse_proxy recette-proxy:80 {
+	# Le proxy de la recette (projet cjd-staging) rejoint le réseau cjd-staging-edge avec l'alias staging-proxy.
+	reverse_proxy staging-proxy:80 {
 		header_up -Authorization   # le mot de passe de recette reste au proxy, l'application ne le reçoit pas
 	}
 }

@@ -154,7 +154,7 @@ les variantes attendues par le module médias existent et s'affichent.
 ## Dependencies
 
 - SPEC 020 (contenu de démonstration, qu'elle remplace pour le mode de chargement) ; SPEC 003 (variantes des médias) ;
-  SPEC 012 (configuration de production, `create-admin`) ; SPEC 024 (recette remplie au démarrage, remise à zéro). La recette tourne sous le profil Spring `recette` (pas `prod`) : la garde de FR-005 doit autoriser le mode démonstration sous `recette` et le refuser sous `prod` (SPEC 024, T008).
+  SPEC 012 (configuration de production, `create-admin`) ; SPEC 024 (recette remplie au démarrage, remise à zéro). La recette tourne sous le profil Spring `staging` (pas `prod`) : la garde de FR-005 doit autoriser le mode démonstration sous `recette` et le refuser sous `prod` (SPEC 024, T008).
 
 ## Out of Scope
 

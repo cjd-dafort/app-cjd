@@ -1,6 +1,6 @@
 # Runbook : activer et exploiter la recette (SPEC 024)
 
-La recette est un second projet Docker Compose (`cjd-recette`) sur le **même VPS** que la production, sous
+La recette est un second projet Docker Compose (`cjd-staging`) sur le **même VPS** que la production, sous
 `https://recette.<domaine>`, protégée par mot de passe, déployée automatiquement après chaque CI verte sur `main`.
 Elle n'a ni sauvegarde ni supervision ; tout ce qui s'y trouve est jetable (données de démonstration, SPEC 025).
 
@@ -10,7 +10,7 @@ automate hors de la chaîne prévue.
 ## Avant de commencer
 
 - Mémoire : avec la production en marche, `free -m` doit montrer au moins **1,5 Go disponibles**. Sinon, réduire les
-  limites de `infra/compose.recette.yml` avant d'activer.
+  limites de `infra/compose.staging.yml` avant d'activer.
 - La SPEC 025 (mode démonstration) doit être livrée pour que la recette soit remplie ; sinon elle démarre vide.
 - La CI de `main` doit être verte : sans cela, rien n'arrive en recette.
 
@@ -18,45 +18,45 @@ automate hors de la chaîne prévue.
 
 1. **DNS** : `recette.<domaine>` pointe vers le VPS. À faire en premier : sans cela Caddy réessaie sans fin d'obtenir
    le certificat.
-2. **Production** : une version `X.Y.Z` qui contient `import caddy-sites/*.caddy` et le réseau `cjd-recette-edge`
+2. **Production** : une version `X.Y.Z` qui contient `import caddy-sites/*.caddy` et le réseau `cjd-staging-edge`
    est en service. Sur le serveur, enchaîner `git pull` et le déploiement sans délai (les fichiers Compose et Caddy
    sont lus dans le dépôt cloné : un redémarrage entre les deux empêcherait le proxy de démarrer).
 3. **Compte dédié** (la clé ne peut lancer que le script de recette) :
 
    ```bash
-   sudo adduser --disabled-password --gecos "" cjd-recette && sudo passwd -l cjd-recette
-   sudo usermod -aG docker cjd-recette
-   sudo -u cjd-recette install -d -m 700 /home/cjd-recette/.ssh
-   # Une ligne dans /home/cjd-recette/.ssh/authorized_keys (droits 600) :
-   # command="/opt/cjd/infra/deploy-recette.sh --from-ssh",restrict ssh-ed25519 AAAA… recette-ci
-   sudo install -d -o cjd-recette -m 700 /opt/cjd/infra/.deploy-recette   # seul dossier où ce compte écrit
-   sudo -u cjd-recette docker login ghcr.io   # jeton en lecture seule des paquets (read:packages)
+   sudo adduser --disabled-password --gecos "" cjd-staging && sudo passwd -l cjd-staging
+   sudo usermod -aG docker cjd-staging
+   sudo -u cjd-staging install -d -m 700 /home/cjd-staging/.ssh
+   # Une ligne dans /home/cjd-staging/.ssh/authorized_keys (droits 600) :
+   # command="/opt/cjd/infra/deploy-staging.sh --from-ssh",restrict ssh-ed25519 AAAA… recette-ci
+   sudo install -d -o cjd-staging -m 700 /opt/cjd/infra/.deploy-staging   # seul dossier où ce compte écrit
+   sudo -u cjd-staging docker login ghcr.io   # jeton en lecture seule des paquets (read:packages)
    ```
 
-4. **Variables** : `infra/.env.recette` depuis `infra/.env.recette.example`, propriétaire `cjd-recette`, droits 600.
-   Jamais de droit d'écriture sur `infra/` pour ce compte. Mots de passe et clés **différents** de la production ; `RECETTE_ADMIN_EMAILS` = les adresses du développeur et du
-   bureau. La version en service est écrite par le script dans `.deploy-recette/version.env`.
-5. **Accès public** : dans `infra/.env`, `RECETTE_AUTH_USER` et `RECETTE_AUTH_HASH`
+4. **Variables** : `infra/.env.staging` depuis `infra/.env.staging.example`, propriétaire `cjd-staging`, droits 600.
+   Jamais de droit d'écriture sur `infra/` pour ce compte. Mots de passe et clés **différents** de la production ; `STAGING_ADMIN_EMAILS` = les adresses du développeur et du
+   bureau. La version en service est écrite par le script dans `.deploy-staging/version.env`.
+5. **Accès public** : dans `infra/.env`, `STAGING_AUTH_USER` et `STAGING_AUTH_HASH`
    (`docker run --rm -it caddy:2.10.2 caddy hash-password`), puis :
 
    ```bash
    cd /opt/cjd/infra
-   cp caddy-sites/recette.caddy.disabled caddy-sites/recette.caddy
+   cp caddy-sites/staging.caddy.disabled caddy-sites/staging.caddy
    # Valider AVANT de recréer le proxy : une configuration fausse ferait aussi tomber le site de production.
    docker compose run --rm --no-deps proxy caddy validate --config /etc/caddy/Caddyfile \
      && docker compose up -d proxy && docker compose exec proxy caddy reload --config /etc/caddy/Caddyfile
    ```
 
-   Le hash contient des `$` : l'écrire entre apostrophes (`RECETTE_AUTH_HASH='$2a$…'`). Si la validation échoue,
-   supprimer `caddy-sites/recette.caddy`. Choisir un mot de passe long et aléatoire (aucune limite d'essais).
+   Le hash contient des `$` : l'écrire entre apostrophes (`STAGING_AUTH_HASH='$2a$…'`). Si la validation échoue,
+   supprimer `caddy-sites/staging.caddy`. Choisir un mot de passe long et aléatoire (aucune limite d'essais).
 6. **GitHub** : environnement `recette`, « Deployment branches » limité à **`main`** (sinon une branche modifiée
-   pourrait lire la clé ; vérifier de même l'environnement `production`), avec les secrets `DEPLOY_HOST`, `RECETTE_SSH_KEY`, `RECETTE_KNOWN_HOSTS`, `RECETTE_ALERT_WEBHOOK_URL`
+   pourrait lire la clé ; vérifier de même l'environnement `production`), avec les secrets `DEPLOY_HOST`, `STAGING_SSH_KEY`, `STAGING_KNOWN_HOSTS`, `STAGING_ALERT_WEBHOOK_URL`
    (`ssh-keyscan <serveur>`, empreinte vérifiée).
 
 ## Fichiers lus sur le serveur
 
-Les images viennent du commit déployé, mais `compose.recette.yml`, `Caddyfile.recette`, `routes.caddy`,
-`snippets.caddy` et `deploy-recette.sh` sont lus dans le clone `/opt/cjd`, mis à jour à la main. Après une fusion qui
+Les images viennent du commit déployé, mais `compose.staging.yml`, `Caddyfile.staging`, `routes.caddy`,
+`snippets.caddy` et `deploy-staging.sh` sont lus dans le clone `/opt/cjd`, mis à jour à la main. Après une fusion qui
 les modifie (ou qui ajoute une variable), faire `git pull` sur le serveur.
 
 ## Exploiter
@@ -65,14 +65,14 @@ les modifie (ou qui ajoute une variable), faire `git pull` sur le serveur.
 - Remise à zéro : GitHub → Actions → « Recette — remise à zéro ».
 - Échec d'un déploiement : la version précédente reste en ligne, une alerte part (`ALERT_WEBHOOK_URL`). La base n'est
   pas restaurée ; si l'ancienne version ne démarre plus dessus, lancer la remise à zéro.
-- Arrêter : supprimer `caddy-sites/recette.caddy`, recharger Caddy, puis
-  `docker compose -p cjd-recette -f compose.recette.yml --env-file .env.recette --env-file .deploy-recette/version.env down`.
+- Arrêter : supprimer `caddy-sites/staging.caddy`, recharger Caddy, puis
+  `docker compose -p cjd-staging -f compose.staging.yml --env-file .env.staging --env-file .deploy-staging/version.env down`.
 
 ## Limites assumées
 
 La recette est un sous-domaine du site : du code non encore publié qui y contiendrait une faille XSS pourrait poser des
 cookies pour tout le domaine et affaiblir la protection CSRF de la production. Un domaine distinct l'éviterait.
 
-`cjd-recette` est dans le groupe `docker`, ce qui permettrait en théorie d'agir sur les conteneurs de production. Seule
+`cjd-staging` est dans le groupe `docker`, ce qui permettrait en théorie d'agir sur les conteneurs de production. Seule
 la restriction `command=…,restrict` de sa clé l'empêche (même limite que la clé de production). Ne jamais ajouter de clé
 sans cette restriction, ni de mot de passe à ce compte.

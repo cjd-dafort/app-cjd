@@ -1,4 +1,4 @@
-# Routes de l'application, partagées par la production (Caddyfile) et la recette (Caddyfile.recette ; SPEC 024) :
+# Routes de l'application, partagées par la production (Caddyfile) et la recette (Caddyfile.staging ; SPEC 024) :
 # un seul endroit, pas de dérive entre les deux. Importé dans un bloc de site ; les extraits « entetes » et « csp »
 # viennent de snippets.caddy.
 # SPEC 003 : un envoi de média fait 15 Mo au plus (+ champs du formulaire) ; au-delà, Caddy refuse avant l'API.

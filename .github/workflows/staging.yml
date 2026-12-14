@@ -1,6 +1,6 @@
 # Déploiement automatique en recette (SPEC 024, US1 ; FR-001 à FR-005, FR-015).
 # CI verte sur main → trois images étiquetées sha-<commit> (jamais X.Y.Z, FR-005) → déploiement sur le serveur par une clé SSH
-# qui ne peut lancer que infra/deploy-recette.sh. Aucun code de pull request ne passe par ici : seul un push sur main,
+# qui ne peut lancer que infra/deploy-staging.sh. Aucun code de pull request ne passe par ici : seul un push sur main,
 # déjà relu et fusionné, déclenche la CI dont ce workflow dépend.
 name: Recette
 
@@ -37,7 +37,7 @@ jobs:
           # Dernier commit réellement déployé (enregistré par le job « deploy » après DEPLOY OK). La décision se prend par
           # rapport à lui, jamais par rapport au commit précédent : aucune fusion de code n'est perdue si son exécution a
           # été remplacée dans la file ou si une fusion suivante échoue.
-          last="$(gh api "repos/$REPO/deployments?environment=recette-version&per_page=1" --jq '.[0].sha // empty')"
+          last="$(gh api "repos/$REPO/deployments?environment=staging-version&per_page=1" --jq '.[0].sha // empty')"
           deploy=true
           if ! git merge-base --is-ancestor "$SHA" origin/main; then
             echo "::notice::$SHA n'est pas sur main : rien n'est déployé"; deploy=false
@@ -86,11 +86,11 @@ jobs:
     needs: [gate, images]
     runs-on: ubuntu-latest
     # Environnement GitHub « recette » : porte les secrets de déploiement de la recette, distincts de la production.
-    environment: recette
+    environment: staging
     # Un seul déploiement à la fois ; celui qui attend est remplacé par le plus récent (FR-003). La file est posée sur ce
     # job, pas sur le workflow : une exécution qui ne déploie rien ne peut pas en évincer une autre.
     concurrency:
-      group: recette
+      group: staging
       cancel-in-progress: false
     permissions:
       contents: read
@@ -100,16 +100,16 @@ jobs:
         env:
           SHA: ${{ needs.gate.outputs.sha }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_SSH_KEY: ${{ secrets.RECETTE_SSH_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.RECETTE_KNOWN_HOSTS }}
+          DEPLOY_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
           CI_ENDED_AT: ${{ github.event.workflow_run.updated_at }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          # La clé est restreinte côté serveur : command="/opt/cjd/infra/deploy-recette.sh --from-ssh" ; seul le commit passe.
+          # La clé est restreinte côté serveur : command="/opt/cjd/infra/deploy-staging.sh --from-ssh" ; seul le commit passe.
           set -o pipefail
-          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes "cjd-recette@$DEPLOY_HOST" "$SHA" \
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes "cjd-staging@$DEPLOY_HOST" "$SHA" \
             | tee "$RUNNER_TEMP/deploy.log"
           # SC-001 : durée fin de la CI → « DEPLOY OK », dans le résumé du workflow ; avertissement au-delà de 10 min.
           elapsed=$(( $(date +%s) - $(date -d "${CI_ENDED_AT:-now}" +%s) ))
@@ -129,7 +129,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
-          jq -n --arg ref "$SHA" '{ref: $ref, environment: "recette-version", auto_merge: false, required_contexts: []}' \
+          jq -n --arg ref "$SHA" '{ref: $ref, environment: "staging-version", auto_merge: false, required_contexts: []}' \
             | gh api -X POST "repos/$REPO/deployments" --input -
 
   # FR-004, SC-005 : le script alerte lui-même quand le déploiement échoue sur le serveur ; ce job couvre les échecs
@@ -138,14 +138,14 @@ jobs:
     needs: [gate, images, deploy]
     if: failure() && needs.gate.outputs.deploy == 'true'
     runs-on: ubuntu-latest
-    environment: recette
+    environment: staging
     steps:
       - name: Alerte
         env:
-          ALERT_WEBHOOK_URL: ${{ secrets.RECETTE_ALERT_WEBHOOK_URL }}
+          ALERT_WEBHOOK_URL: ${{ secrets.STAGING_ALERT_WEBHOOK_URL }}
           SHA: ${{ needs.gate.outputs.sha }}
         run: |
-          [[ -n "$ALERT_WEBHOOK_URL" ]] || { echo "::warning::RECETTE_ALERT_WEBHOOK_URL absent : aucune alerte"; exit 0; }
+          [[ -n "$ALERT_WEBHOOK_URL" ]] || { echo "::warning::STAGING_ALERT_WEBHOOK_URL absent : aucune alerte"; exit 0; }
           curl -fsS -m 10 -o /dev/null -G --data-urlencode "status=down" \
             --data-urlencode "msg=Déploiement de recette en échec pour $SHA (voir GitHub Actions)" "$ALERT_WEBHOOK_URL"
 

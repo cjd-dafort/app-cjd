@@ -1,5 +1,5 @@
 # Proxy interne de la recette (SPEC 024). HTTP seul, sans port publié : le Caddy de production reçoit le trafic
-# (HTTPS, mot de passe, X-Robots-Tag) et le relaie ici par le réseau cjd-recette-edge (caddy-sites/recette.caddy).
+# (HTTPS, mot de passe, X-Robots-Tag) et le relaie ici par le réseau cjd-staging-edge (caddy-sites/staging.caddy).
 {
 	auto_https off
 	# Le Caddy de production est le seul client : ses X-Forwarded-* (https, adresse du visiteur) sont transmis à
@@ -21,7 +21,7 @@ import snippets.caddy
 	handle /__version {
 		header Content-Type "text/plain; charset=utf-8"
 		header Cache-Control "no-store"
-		respond "{$RECETTE_COMMIT}" 200
+		respond "{$STAGING_COMMIT}" 200
 	}
 	# Boîte de capture des e-mails (US2-3).
 	handle /mailpit/* {

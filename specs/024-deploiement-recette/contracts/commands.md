@@ -1,11 +1,11 @@
 # Contracts: commandes de la recette
 
-## `infra/deploy-recette.sh`
+## `infra/deploy-staging.sh`
 
 ```text
-deploy-recette.sh <sha40>     déploie le commit (images sha-<sha40>)
-deploy-recette.sh reset       base et médias de recette vidés, redémarrage sur le commit en service, comptes recréés
-deploy-recette.sh --from-ssh  argument lu dans SSH_ORIGINAL_COMMAND (clé restreinte)
+deploy-staging.sh <sha40>     déploie le commit (images sha-<sha40>)
+deploy-staging.sh reset       base et médias de recette vidés, redémarrage sur le commit en service, comptes recréés
+deploy-staging.sh --from-ssh  argument lu dans SSH_ORIGINAL_COMMAND (clé restreinte)
 ```
 
 | Code | Sens |
@@ -14,15 +14,15 @@ deploy-recette.sh --from-ssh  argument lu dans SSH_ORIGINAL_COMMAND (clé restre
 | 1 | argument invalide (ni 40 hex, ni `reset`) |
 | 2 | échec ou verrou pris : `DEPLOY FAILED <sha> à l'étape <étape>, version en service : <sha précédent>` + alerte |
 
-Garanties : n'appelle Compose qu'avec `-p cjd-recette -f compose.recette.yml --env-file .env.recette` ; ne supprime
-que des volumes au préfixe `cjd-recette_`.
+Garanties : n'appelle Compose qu'avec `-p cjd-staging -f compose.staging.yml --env-file .env.staging` ; ne supprime
+que des volumes au préfixe `cjd-staging_`.
 
 ## Workflows
 
 | Workflow | Déclencheur | Secrets (environnement GitHub `recette`) |
 |---|---|---|
-| `recette.yml` | `workflow_run` de « CI » réussi sur un push de `main` ; ignoré si seuls `docs/**`, `specs/**`, `**/*.md`, `.claude/**` changent | `DEPLOY_HOST`, `RECETTE_SSH_KEY`, `RECETTE_KNOWN_HOSTS` |
-| `recette-reset.yml` | `workflow_dispatch` | idem |
+| `staging.yml` | `workflow_run` de « CI » réussi sur un push de `main` ; ignoré si seuls `docs/**`, `specs/**`, `**/*.md`, `.claude/**` changent | `DEPLOY_HOST`, `STAGING_SSH_KEY`, `STAGING_KNOWN_HOSTS` |
+| `staging-reset.yml` | `workflow_dispatch` | idem |
 
 ## Surface HTTP `https://recette.<domaine>`
 

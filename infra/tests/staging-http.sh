@@ -9,11 +9,11 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 caddy_image="${CADDY_IMAGE:-caddy:2}"
-mailpit_image="$(sed -nE 's/^[[:space:]]*image:[[:space:]]*(axllent\/mailpit:[^[:space:]]+).*/\1/p' "$root/infra/compose.recette.yml" | head -1)"
+mailpit_image="$(sed -nE 's/^[[:space:]]*image:[[:space:]]*(axllent\/mailpit:[^[:space:]]+).*/\1/p' "$root/infra/compose.staging.yml" | head -1)"
 suffix="$$"
-net="cjd-recette-http-$suffix"
+net="cjd-staging-http-$suffix"
 work="$(mktemp -d)"
-port="${RECETTE_TEST_PORT:-18443}"
+port="${STAGING_TEST_PORT:-18443}"
 commit=0123456789abcdef0123456789abcdef01234567
 failures=0
 
@@ -25,7 +25,7 @@ fail() { echo "✗ $1"; failures=$((failures + 1)); }
 # --- Configuration de production avec la recette activée -------------------------------------------------------
 mkdir -p "$work/prod/caddy-sites"
 cp "$root"/infra/{Caddyfile,snippets.caddy,routes.caddy} "$work/prod/"
-cp "$root/infra/caddy-sites/recette.caddy.disabled" "$work/prod/caddy-sites/recette.caddy"
+cp "$root/infra/caddy-sites/staging.caddy.disabled" "$work/prod/caddy-sites/staging.caddy"
 password="mot-de-passe-de-test"
 hash="$(docker run --rm "$caddy_image" caddy hash-password --plaintext "$password")"
 
@@ -34,11 +34,11 @@ docker network create "$net" >/dev/null
 printf ':4000 {\n\trespond "proto={header.X-Forwarded-Proto} auth=[{header.Authorization}]"\n}\n' > "$work/echo.Caddyfile"
 docker run -d --name "st-$suffix" --network "$net" --network-alias site -v "$work/echo.Caddyfile":/etc/caddy/Caddyfile:ro "$caddy_image" >/dev/null
 docker run -d --name "mp-$suffix" --network "$net" --network-alias mailpit -e MP_WEBROOT=/mailpit/ "$mailpit_image" >/dev/null
-docker run -d --name "rp-$suffix" --network "$net" --network-alias recette-proxy -e RECETTE_COMMIT="$commit" \
-  -v "$root/infra/Caddyfile.recette":/etc/caddy/Caddyfile:ro -v "$root/infra/snippets.caddy":/etc/caddy/snippets.caddy:ro \
+docker run -d --name "rp-$suffix" --network "$net" --network-alias staging-proxy -e STAGING_COMMIT="$commit" \
+  -v "$root/infra/Caddyfile.staging":/etc/caddy/Caddyfile:ro -v "$root/infra/snippets.caddy":/etc/caddy/snippets.caddy:ro \
   -v "$root/infra/routes.caddy":/etc/caddy/routes.caddy:ro "$caddy_image" >/dev/null
 docker run -d --name "pp-$suffix" --network "$net" -p "127.0.0.1:$port:443" \
-  -e DOMAINE=localhost -e RECETTE_AUTH_USER=recette -e "RECETTE_AUTH_HASH=$hash" \
+  -e DOMAINE=localhost -e STAGING_AUTH_USER=recette -e "STAGING_AUTH_HASH=$hash" \
   -v "$work/prod":/etc/caddy:ro "$caddy_image" >/dev/null
 
 curl_recette() { curl -s -k --max-time 15 --resolve "recette.localhost:$port:127.0.0.1" "$@"; }
@@ -73,7 +73,7 @@ if [[ "$body" == "proto=https auth=[]" ]]; then pass "l'application voit https e
 code="$(curl_recette "${auth[@]}" -o /dev/null -w '%{http_code}' "https://recette.localhost:$port/mailpit/")"
 if [[ "$code" == 200 ]]; then pass "interface Mailpit servie sous /mailpit/"; else fail "/mailpit/ : $code"; fi
 curl_recette "${auth[@]}" -o /dev/null -X POST -H 'Content-Type: application/json' \
-  -d '{"From":{"Email":"recette@localhost"},"To":[{"Email":"membre-reel@example.org"}],"Subject":"Lien de connexion de test","Text":"corps"}' \
+  -d '{"From":{"Email":"staging@localhost"},"To":[{"Email":"membre-reel@example.org"}],"Subject":"Lien de connexion de test","Text":"corps"}' \
   "https://recette.localhost:$port/mailpit/api/v1/send"
 messages="$(curl_recette "${auth[@]}" "https://recette.localhost:$port/mailpit/api/v1/messages")"
 if grep -q 'Lien de connexion de test' <<<"$messages"; then pass "le message est capturé (jamais remis à membre-reel@example.org)"; else fail "message absent de la boîte de capture"; fi
@@ -86,13 +86,13 @@ if grep -q '^x-robots-tag' <<<"$h"; then fail "le domaine principal est marqué 
 h="$(curl_main -o /dev/null -D - "https://localhost:$port/media/private/x" | tr -d '\r' | tr '[:upper:]' '[:lower:]')"
 if grep -q '^strict-transport-security' <<<"$h"; then pass "le domaine principal garde ses en-têtes de sécurité"; else fail "en-têtes de sécurité absents du domaine principal"; fi
 
-# --- Désactivation : sans recette.caddy, la production redémarre sans erreur et ne connaît plus la recette ------------
+# --- Désactivation : sans staging.caddy, la production redémarre sans erreur et ne connaît plus la recette ------------
 docker rm -f "pp-$suffix" >/dev/null
-rm "$work/prod/caddy-sites/recette.caddy"
+rm "$work/prod/caddy-sites/staging.caddy"
 docker run -d --name "pp-$suffix" --network "$net" -p "127.0.0.1:$port:443" -e DOMAINE=localhost -v "$work/prod":/etc/caddy:ro "$caddy_image" >/dev/null
 for _ in $(seq 1 30); do curl_main -o /dev/null "https://localhost:$port/fr" 2>/dev/null && break; sleep 1; done
 code="$(curl_recette -o /dev/null -w '%{http_code}' "${auth[@]}" "https://recette.localhost:$port/__version" || true)"
-if [[ "$code" != 200 ]]; then pass "recette.caddy retiré : la recette n'est plus servie"; else fail "la recette répond encore ($code)"; fi
-if [[ "$(docker inspect -f '{{.State.Running}}' "pp-$suffix")" == true ]]; then pass "recette.caddy retiré : la production démarre sans variable RECETTE_*"; else fail "la production ne démarre pas sans recette"; fi
+if [[ "$code" != 200 ]]; then pass "staging.caddy retiré : la recette n'est plus servie"; else fail "la recette répond encore ($code)"; fi
+if [[ "$(docker inspect -f '{{.State.Running}}' "pp-$suffix")" == true ]]; then pass "staging.caddy retiré : la production démarre sans variable STAGING_*"; else fail "la production ne démarre pas sans recette"; fi
 
 ((failures == 0)) || { echo "$failures vérification(s) en échec."; exit 1; }

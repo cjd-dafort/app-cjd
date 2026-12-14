@@ -15,14 +15,14 @@ services:
     ports: ["80:80", "443:443"]
     environment:
       DOMAINE: "${DOMAINE:?définir DOMAINE}"
-      RECETTE_AUTH_USER: "${RECETTE_AUTH_USER:-}"   # SPEC 024 : lus seulement si caddy-sites/recette.caddy est actif
-      RECETTE_AUTH_HASH: "${RECETTE_AUTH_HASH:-}"
-    networks: [default, recette-edge]
+      STAGING_AUTH_USER: "${STAGING_AUTH_USER:-}"   # SPEC 024 : lus seulement si caddy-sites/staging.caddy est actif
+      STAGING_AUTH_HASH: "${STAGING_AUTH_HASH:-}"
+    networks: [default, staging-edge]
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./snippets.caddy:/etc/caddy/snippets.caddy:ro
       - ./routes.caddy:/etc/caddy/routes.caddy:ro
-      - ./caddy-sites:/etc/caddy/caddy-sites:ro   # SPEC 024 : recette.<domaine>, activée en copiant recette.caddy.disabled
+      - ./caddy-sites:/etc/caddy/caddy-sites:ro   # SPEC 024 : recette.<domaine>, activée en copiant staging.caddy.disabled
       - caddy_data:/data
       - media:/srv/media:ro
     depends_on:
@@ -167,7 +167,7 @@ services:
 volumes: { pgdata: {}, media: {}, mail_data: {}, caddy_data: {}, kuma_data: {} }
 
 # SPEC 024 : seul lien entre la production et la recette. Déclaré ici (Compose le crée au « up -d » : rien à préparer sur
-# un serveur neuf) ; la recette (compose.recette.yml) le déclare « external » : elle exige la production, jamais l'inverse.
+# un serveur neuf) ; la recette (compose.staging.yml) le déclare « external » : elle exige la production, jamais l'inverse.
 networks:
-  recette-edge:
-    name: cjd-recette-edge
+  staging-edge:
+    name: cjd-staging-edge

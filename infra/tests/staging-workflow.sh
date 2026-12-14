@@ -20,7 +20,7 @@ def load(name):
     data["on"] = data.pop(True, data.get("on"))   # YAML lit « on » comme le booléen True
     return data
 
-wf = load("recette.yml")
+wf = load("staging.yml")
 trigger = wf["on"]
 check(list(trigger) == ["workflow_run"], "déclencheur unique : workflow_run (ni pull_request, ni push direct) — US1-5")
 run = trigger["workflow_run"]
@@ -60,22 +60,22 @@ check(decide_for(spec, ""), "premier déploiement : toujours")
 check(wf["jobs"]["images"]["needs"] == "gate" and "gate" in wf["jobs"]["deploy"]["needs"]
       and "images" in wf["jobs"]["deploy"]["needs"],
       "déploiement après images, images après le contrôle (FR-002)")
-text = open(f"{root}/.github/workflows/recette.yml").read()
+text = open(f"{root}/.github/workflows/staging.yml").read()
 tags = re.findall(r"tags:\s*\"[^\"]*:\$\{\{ env\.TAG \}\}\"", text)
 check(len(tags) == 3 and re.search(r"TAG: sha-\$\{\{ needs\.gate\.outputs\.sha \}\}", text) is not None,
       "trois images, étiquetées sha-<commit> seulement (FR-005)")
 check("infra/backup" not in text, "pas d'image de sauvegarde (FR-014)")
-check(wf["jobs"]["deploy"]["environment"] == "recette", "secrets portés par l'environnement GitHub « recette »")
+check(wf["jobs"]["deploy"]["environment"] == "staging", "secrets portés par l'environnement GitHub « recette »")
 check(not re.search(r"tags:[^\n]*:\$\{\{ env\.VERSION", text), "aucune image publiée sous un numéro de version de production (FR-005)")
 
-queue = {"group": "recette", "cancel-in-progress": False}
+queue = {"group": "staging", "cancel-in-progress": False}
 check("concurrency" not in wf and wf["jobs"]["deploy"]["concurrency"] == queue,
       "un déploiement à la fois ; la file ne porte que sur le job de déploiement (FR-003)")
 check("failure()" in wf["jobs"]["alert"]["if"], "alerte si la construction d'image ou la connexion échoue (FR-004, SC-005)")
-reset = load("recette-reset.yml")
+reset = load("staging-reset.yml")
 check(list(reset["on"]) == ["workflow_dispatch"], "remise à zéro : lancement à la main seulement (FR-013)")
 check(reset["jobs"]["reset"]["concurrency"] == queue, "… dans la même file que les déploiements")
-check(reset["jobs"]["reset"]["environment"] == "recette", "… avec les secrets de la recette")
+check(reset["jobs"]["reset"]["environment"] == "staging", "… avec les secrets de la recette")
 check("reset" in reset["jobs"]["reset"]["steps"][0]["run"], "… et l'argument reset passé au script")
 
 sys.exit(1 if failures else 0)

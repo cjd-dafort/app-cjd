@@ -7,12 +7,12 @@
 ## Summary
 
 Chaque exécution verte de la CI existante (`ci.yml`) sur un commit de `main` (hors docs/specs) déclenche la publication de trois images étiquetées `sha-<commit>`
-(jamais `X.Y.Z`), puis appelle sur le VPS un script `infra/deploy-recette.sh` par une clé SSH restreinte à ce script.
-La recette est un second projet Docker Compose (`cjd-recette`, fichier `infra/compose.recette.yml`, variables
-`infra/.env.recette`) : sa base, ses médias, son Mailpit, son proxy interne, sans port publié. Le Caddy de production
+(jamais `X.Y.Z`), puis appelle sur le VPS un script `infra/deploy-staging.sh` par une clé SSH restreinte à ce script.
+La recette est un second projet Docker Compose (`cjd-staging`, fichier `infra/compose.staging.yml`, variables
+`infra/.env.staging`) : sa base, ses médias, son Mailpit, son proxy interne, sans port publié. Le Caddy de production
 importe les fichiers `infra/caddy-sites/*.caddy` ; le bloc `recette.{$DOMAINE}` (mot de passe, `X-Robots-Tag: noindex`)
-n'y est copié qu'à l'activation de la recette, et relaie vers le proxy de recette par le réseau `cjd-recette-edge`,
-déclaré par la production. Sans recette, la production démarre comme avant. Les données viennent du mode démonstration de la SPEC 025, sous un profil Spring `recette` ; les comptes du
+n'y est copié qu'à l'activation de la recette, et relaie vers le proxy de recette par le réseau `cjd-staging-edge`,
+déclaré par la production. Sans recette, la production démarre comme avant. Les données viennent du mode démonstration de la SPEC 025, sous un profil Spring `staging` ; les comptes du
 backoffice de recette sont créés par `create-admin` après chaque démarrage à vide. Le script
 reprend la logique de `infra/deploy.sh` (verrou, migration avec la nouvelle image, `up --wait`, retour au dernier
 commit sain, alerte) sans toucher aux services de production. Remise à zéro : workflow manuel, même clé, argument
@@ -24,9 +24,9 @@ commit sain, alerte) sans toucher aux services de production. Remise à zéro : 
 Angular nouveau.
 **Primary Dependencies**: GitHub Actions (`ci.yml` réutilisé par `workflow_call`), GHCR, Docker Compose, Caddy 2
 (`basic_auth`), Mailpit (image figée en `axllent/mailpit:v1.x`, déjà utilisée par `compose.dev.yml`).
-**Storage**: PostgreSQL 18 propre à la recette (volume `cjd-recette_pgdata`), volume médias propre ; aucun lien avec
+**Storage**: PostgreSQL 18 propre à la recette (volume `cjd-staging_pgdata`), volume médias propre ; aucun lien avec
 les volumes de production.
-**Testing**: bats (`infra/tests/deploy-recette.bats`, sur le modèle de `deploy.bats`), scripts de pile de test
+**Testing**: bats (`infra/tests/deploy-staging.bats`, sur le modèle de `deploy.bats`), scripts de pile de test
 (`infra/tests/recette-*.sh`) exécutés en CI sur `compose.test.yml` ; vérification de l'isolement par
 `docker compose config`.
 **Target Platform**: le VPS de production (Linux, Docker), sous `recette.<domaine>`.
@@ -49,7 +49,7 @@ du VPS partagée (limites : API recette 768 Mo et 1 CPU, base 256 Mo et 0,5 CPU,
 | VII Sécurité par défaut | OK | mot de passe de recette (hachage bcrypt dans Caddy), clé SSH restreinte, secrets distincts, noindex, e-mails capturés |
 | VIII Simple à exploiter | Écart justifié | second projet Compose sur le même VPS ; écart à la spec technique §15 assumé par la spec 024 (voir Complexity Tracking) |
 | IX Testé | Écart justifié | chaque scénario → test bats ou script de pile ; US1-1, US2-4 (contenu réel), US2-6 : vérification manuelle sur le VPS (quickstart), impossible en CI |
-| Règles vérifiables (secrets hors dépôt) | OK | `infra/.env.recette` ignoré par git, `.env.recette.example` versionné |
+| Règles vérifiables (secrets hors dépôt) | OK | `infra/.env.staging` ignoré par git, `.env.staging.example` versionné |
 
 Re-vérification après Phase 1 : inchangée.
 
@@ -71,25 +71,25 @@ specs/024-deploiement-recette/
 
 ```text
 .github/workflows/
-├── recette.yml              # NOUVEAU : workflow_run CI verte sur main (hors docs) → images sha-<commit> → deploy-recette
-└── recette-reset.yml        # NOUVEAU : workflow_dispatch → deploy-recette reset
+├── staging.yml              # NOUVEAU : workflow_run CI verte sur main (hors docs) → images sha-<commit> → deploy-staging
+└── staging-reset.yml        # NOUVEAU : workflow_dispatch → deploy-staging reset
 infra/
-├── compose.recette.yml      # NOUVEAU : projet cjd-recette (proxy interne, site, api, db, mailpit)
-├── Caddyfile.recette        # NOUVEAU : Caddy interne de la recette (HTTP seul, /__version, /mailpit)
-├── .env.recette.example     # NOUVEAU
-├── deploy-recette.sh        # NOUVEAU : déploiement / retour arrière / reset de la recette
+├── compose.staging.yml      # NOUVEAU : projet cjd-staging (proxy interne, site, api, db, mailpit)
+├── Caddyfile.staging        # NOUVEAU : Caddy interne de la recette (HTTP seul, /__version, /mailpit)
+├── .env.staging.example     # NOUVEAU
+├── deploy-staging.sh        # NOUVEAU : déploiement / retour arrière / reset de la recette
 ├── Caddyfile                # MODIFIÉ : import caddy-sites/*.caddy ; routes communes extraites dans routes.caddy
 ├── routes.caddy             # NOUVEAU : routes de l'application, importées par les deux Caddyfile
-├── caddy-sites/recette.caddy.disabled  # NOUVEAU : bloc recette, copié en recette.caddy à l'activation
-├── compose.yml              # MODIFIÉ : réseau cjd-recette-edge déclaré (nom fixe), rejoint par le proxy
+├── caddy-sites/staging.caddy.disabled  # NOUVEAU : bloc recette, copié en staging.caddy à l'activation
+├── compose.yml              # MODIFIÉ : réseau cjd-staging-edge déclaré (nom fixe), rejoint par le proxy
 └── tests/
-    ├── deploy-recette.bats  # NOUVEAU
-    └── recette-isolation.sh # NOUVEAU
-docs/runbooks/recette.md # NOUVEAU : installation une fois (clé, .env.recette, DNS)
+    ├── deploy-staging.bats  # NOUVEAU
+    └── staging-isolation.sh # NOUVEAU
+docs/runbooks/recette.md # NOUVEAU : installation une fois (clé, .env.staging, DNS)
 ```
 
 **Structure Decision**: tout est dans `infra/` et `.github/workflows/`, à côté de la chaîne de la SPEC 012 ; un seul
-changement dans `api/` : le profil `recette` (`application-recette.yml`), que la garde de la SPEC 025 accepte pour le
+changement dans `api/` : le profil `staging` (`application-staging.yml`), que la garde de la SPEC 025 accepte pour le
 mode démonstration ; rien dans `web/`.
 
 ## Complexity Tracking
