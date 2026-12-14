@@ -70,5 +70,5 @@
 ## R-08 Ressources
 
 - **Decision**: limites mémoire recette : api 768 Mo (`-Xmx512m`), db 256 Mo, site 256 Mo, mailpit 64 Mo ;
-  `[À CONFIRMER]` mémoire réelle du VPS avant activation (docs/exploitation/recette.md : `free -m` ≥ 1,5 Go
+  `[À CONFIRMER]` mémoire réelle du VPS avant activation (docs/runbooks/recette.md : `free -m` ≥ 1,5 Go
   disponibles avec la production en marche).

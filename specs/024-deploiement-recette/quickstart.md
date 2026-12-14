@@ -1,6 +1,6 @@
 # Quickstart: valider la recette
 
-## Prérequis (une fois, voir `docs/exploitation/recette.md`)
+## Prérequis (une fois, voir `docs/runbooks/recette.md`)
 
 1. DNS `recette.<domaine>` → VPS ; `docker network create cjd-recette-edge`.
 2. `infra/.env.recette` rempli depuis `.env.recette.example` ; `RECETTE_AUTH_HASH` = `caddy hash-password`.

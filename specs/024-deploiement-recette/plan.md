@@ -81,7 +81,7 @@ infra/
 └── tests/
     ├── deploy-recette.bats  # NOUVEAU
     └── recette-isolation.sh # NOUVEAU
-docs/exploitation/recette.md # NOUVEAU : installation une fois (clé, .env.recette, DNS)
+docs/runbooks/recette.md # NOUVEAU : installation une fois (clé, .env.recette, DNS)
 ```
 
 **Structure Decision**: tout est dans `infra/` et `.github/workflows/`, à côté de la chaîne de la SPEC 012 ; aucun
