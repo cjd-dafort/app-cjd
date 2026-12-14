@@ -47,19 +47,22 @@ if ! flock -n 9; then
   exit 2
 fi
 
-# Valeur d'une variable du fichier d'environnement (sans commentaire de fin de ligne ni guillemets).
-env_value() {
-  sed -nE "s/^$1=//p" "$env_file" | tail -1 | sed -E 's/[[:space:]]+#.*$//; s/^"(.*)"$/\1/; s/[[:space:]]+$//'
-}
-set_var() { # réécrit la seule ligne NOM= (ajoutée si absente ; droits du fichier conservés)
-  if grep -q "^$1=" "$env_file"; then sed -i -E "s/^$1=.*/$1=$2/" "$env_file"; else printf '%s=%s\n' "$1" "$2" >> "$env_file"; fi
-}
+# Version en service : écrite dans son propre fichier, sous .deploy-recette/. Le compte de recette n'a besoin d'écrire
+# nulle part ailleurs : infra/ (compose.yml, .env de production…) reste en lecture seule pour lui.
+state_file="$state_dir/version.env"
+[[ -f "$state_file" ]] || printf 'RECETTE_COMMIT=\nRECETTE_PREVIOUS=\n' > "$state_file"
 
-current="$(env_value RECETTE_COMMIT)"
+# Valeur d'une variable d'un fichier d'environnement (sans commentaire de fin de ligne ni guillemets).
+env_value() { # $1 = nom, $2 = fichier (défaut : .env.recette)
+  sed -nE "s/^$1=//p" "${2:-$env_file}" | tail -1 | sed -E 's/[[:space:]]+#.*$//; s/^"(.*)"$/\1/; s/[[:space:]]+$//'
+}
+set_var() { sed -i -E "s/^$1=.*/$1=$2/" "$state_file"; }
+
+current="$(env_value RECETTE_COMMIT "$state_file")"
 alert_url="${ALERT_WEBHOOK_URL:-$(env_value ALERT_WEBHOOK_URL)}"
 admin_emails="$(env_value RECETTE_ADMIN_EMAILS)"
 # Seule porte vers Docker Compose : projet et fichier figés (FR-012).
-compose() { docker compose -p "$project" -f "$infra/compose.recette.yml" --env-file "$env_file" "$@"; }
+compose() { docker compose -p "$project" -f "$infra/compose.recette.yml" --env-file "$env_file" --env-file "$state_file" "$@"; }
 
 fail() { # $1 = étape, $2 = version en service
   local message="DEPLOY FAILED $arg à l'étape $1, version en service : $2"
@@ -78,6 +81,20 @@ create_admins() { # SPEC 025 ne crée aucun compte : « create-admin » est la s
   done
 }
 
+# VPS partagé avec la production : seules les images de recette de la version en service et de la précédente sont
+# gardées. Jamais de « prune » global, jamais une image X.Y.Z.
+remove_old_images() {
+  local account image keep_a keep_b
+  account="$(env_value GHCR_COMPTE)"
+  keep_a="sha-$(env_value RECETTE_COMMIT "$state_file")"
+  keep_b="sha-$(env_value RECETTE_PREVIOUS "$state_file")"
+  while read -r image; do
+    [[ "$image" =~ ^ghcr\.io/"$account"/cjd-(api|site|proxy):sha-[0-9a-f]{40}$ ]] || continue
+    [[ "${image##*:}" == "$keep_a" || "${image##*:}" == "$keep_b" ]] && continue
+    docker image rm "$image" >/dev/null || log "Image $image non supprimée."
+  done < <(docker image ls --format '{{.Repository}}:{{.Tag}}' || true)
+}
+
 # --- Remise à zéro (US3) ---------------------------------------------------------------------------------------
 if [[ "$arg" == "reset" ]]; then
   [[ -n "$current" ]] || fail "remise à zéro" "aucune"
@@ -85,7 +102,7 @@ if [[ "$arg" == "reset" ]]; then
   compose down --remove-orphans || fail "arrêt" "$current"
   for volume in "${project}_pgdata" "${project}_media"; do   # jamais un volume hors du préfixe cjd-recette_
     [[ "$volume" == cjd-recette_* ]] || fail "volume inattendu" "$current"
-    docker volume rm "$volume" || log "Volume $volume absent."
+    if docker volume inspect "$volume" >/dev/null 2>&1; then docker volume rm "$volume" || fail "suppression de $volume" "$current"; fi
   done
   compose up -d --wait --wait-timeout "$wait_timeout" || fail "redémarrage" "$current"
   create_admins
@@ -102,7 +119,7 @@ log "Téléchargement des images sha-$arg."
 RECETTE_COMMIT="$arg" compose pull --ignore-buildable --quiet || fail pull "${current:-aucun}"
 
 log "Migration de la base avec l'image sha-$arg (l'ancienne version reste en service)."
-compose up -d --wait db || fail migration "${current:-aucun}"
+RECETTE_COMMIT="$arg" compose up -d --wait db || fail migration "${current:-aucun}"
 RECETTE_COMMIT="$arg" compose run --rm --no-deps api migrate || fail migration "${current:-aucun}"
 
 log "Bascule vers $arg."
@@ -110,6 +127,7 @@ log "Bascule vers $arg."
 set_var RECETTE_COMMIT "$arg"
 if compose up -d --wait --wait-timeout "$wait_timeout"; then
   [[ -n "$current" ]] || create_admins
+  remove_old_images
   log "Version $arg en service et saine."
   echo "DEPLOY OK $arg en $((SECONDS - started)) s"
   exit 0

@@ -19,7 +19,8 @@ automate hors de la chaîne prévue.
 1. **DNS** : `recette.<domaine>` pointe vers le VPS. À faire en premier : sans cela Caddy réessaie sans fin d'obtenir
    le certificat.
 2. **Production** : une version `X.Y.Z` qui contient `import caddy-sites/*.caddy` et le réseau `cjd-recette-edge`
-   est en service, et `/opt/cjd` est à jour (`git pull` : les fichiers Compose et Caddy sont lus dans le dépôt cloné).
+   est en service. Sur le serveur, enchaîner `git pull` et le déploiement sans délai (les fichiers Compose et Caddy
+   sont lus dans le dépôt cloné : un redémarrage entre les deux empêcherait le proxy de démarrer).
 3. **Compte dédié** (la clé ne peut lancer que le script de recette) :
 
    ```bash
@@ -28,24 +29,28 @@ automate hors de la chaîne prévue.
    sudo -u cjd-recette install -d -m 700 /home/cjd-recette/.ssh
    # Une ligne dans /home/cjd-recette/.ssh/authorized_keys (droits 600) :
    # command="/opt/cjd/infra/deploy-recette.sh --from-ssh",restrict ssh-ed25519 AAAA… recette-ci
-   sudo install -d -o cjd-recette -m 700 /opt/cjd/infra/.deploy-recette
+   sudo install -d -o cjd-recette -m 700 /opt/cjd/infra/.deploy-recette   # seul dossier où ce compte écrit
    sudo -u cjd-recette docker login ghcr.io   # jeton en lecture seule des paquets (read:packages)
    ```
 
 4. **Variables** : `infra/.env.recette` depuis `infra/.env.recette.example`, propriétaire `cjd-recette`, droits 600.
-   Mots de passe et clés **différents** de la production ; `RECETTE_ADMIN_EMAILS` = les adresses du développeur et du
-   bureau. `deploy-recette.sh` réécrit les lignes `RECETTE_COMMIT` et `RECETTE_PREVIOUS`.
+   Jamais de droit d'écriture sur `infra/` pour ce compte. Mots de passe et clés **différents** de la production ; `RECETTE_ADMIN_EMAILS` = les adresses du développeur et du
+   bureau. La version en service est écrite par le script dans `.deploy-recette/version.env`.
 5. **Accès public** : dans `infra/.env`, `RECETTE_AUTH_USER` et `RECETTE_AUTH_HASH`
    (`docker run --rm -it caddy:2.10.2 caddy hash-password`), puis :
 
    ```bash
    cd /opt/cjd/infra
    cp caddy-sites/recette.caddy.disabled caddy-sites/recette.caddy
-   docker compose up -d proxy && docker compose exec proxy caddy reload --config /etc/caddy/Caddyfile
+   # Valider AVANT de recréer le proxy : une configuration fausse ferait aussi tomber le site de production.
+   docker compose run --rm --no-deps proxy caddy validate --config /etc/caddy/Caddyfile \
+     && docker compose up -d proxy && docker compose exec proxy caddy reload --config /etc/caddy/Caddyfile
    ```
 
-   `[À CONFIRMER]` au premier usage : si le hash (qui contient des `$`) est mal lu, l'entourer d'apostrophes dans `.env`.
-6. **GitHub** : environnement `recette` avec les secrets `DEPLOY_HOST`, `RECETTE_SSH_KEY`, `RECETTE_KNOWN_HOSTS`
+   Le hash contient des `$` : l'écrire entre apostrophes (`RECETTE_AUTH_HASH='$2a$…'`). Si la validation échoue,
+   supprimer `caddy-sites/recette.caddy`. Choisir un mot de passe long et aléatoire (aucune limite d'essais).
+6. **GitHub** : environnement `recette`, « Deployment branches » limité à **`main`** (sinon une branche modifiée
+   pourrait lire la clé ; vérifier de même l'environnement `production`), avec les secrets `DEPLOY_HOST`, `RECETTE_SSH_KEY`, `RECETTE_KNOWN_HOSTS`
    (`ssh-keyscan <serveur>`, empreinte vérifiée).
 
 ## Exploiter
@@ -57,7 +62,10 @@ automate hors de la chaîne prévue.
 - Arrêter : supprimer `caddy-sites/recette.caddy`, recharger Caddy, puis
   `docker compose -p cjd-recette -f compose.recette.yml --env-file .env.recette down`.
 
-## Limite assumée
+## Limites assumées
+
+La recette est un sous-domaine du site : du code non encore publié qui y contiendrait une faille XSS pourrait poser des
+cookies pour tout le domaine et affaiblir la protection CSRF de la production. Un domaine distinct l'éviterait.
 
 `cjd-recette` est dans le groupe `docker`, ce qui permettrait en théorie d'agir sur les conteneurs de production. Seule
 la restriction `command=…,restrict` de sa clé l'empêche (même limite que la clé de production). Ne jamais ajouter de clé

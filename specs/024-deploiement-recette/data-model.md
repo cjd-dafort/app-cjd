@@ -19,7 +19,7 @@ Aucune table ni migration. Les « entités » sont des éléments de configurati
 
 | Champ | Format | Règle |
 |---|---|---|
-| `RECETTE_COMMIT` | `^[0-9a-f]{40}$` | commit de `main` ; images `sha-<commit>` |
+| `RECETTE_COMMIT` (dans `.deploy-recette/version.env`) | `^[0-9a-f]{40}$` | commit de `main` ; images `sha-<commit>` |
 | `RECETTE_PREVIOUS` | idem ou vide | dernier commit déployé avec succès ; cible du retour arrière |
 
 États : `en attente` (CI) → `déployée` | `refusée` (tests rouges, rien ne change) | `échouée` (retour à

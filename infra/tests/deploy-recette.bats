@@ -16,7 +16,11 @@ if [[ -n "${FAKE_FAIL:-}" && "$*" == *"$FAKE_FAIL"* ]]; then exit 1; fi
 exit 0
 EOF
   chmod +x "$work/bin/docker"
-  printf 'DOMAINE=localhost\nRECETTE_COMMIT=%s   # en service\nRECETTE_PREVIOUS=\nDB_PASSWORD=secret\nRECETTE_ADMIN_EMAILS="a@example.org b@example.org"\n' "$OLD" > "$work/env"
+  printf 'DOMAINE=localhost\nGHCR_COMPTE=club\nDB_PASSWORD=secret\nRECETTE_ADMIN_EMAILS="a@example.org b@example.org"\n' > "$work/env"
+  cp "$work/env" "$work/env.orig"
+  mkdir -p "$work/deploy"
+  state="$work/deploy/version.env"
+  printf 'RECETTE_COMMIT=%s\nRECETTE_PREVIOUS=\n' "$OLD" > "$state"
   export PATH="$work/bin:$PATH" FAKE_LOG="$work/docker.log" CJD_RECETTE_ENV_FILE="$work/env" CJD_RECETTE_DEPLOY_DIR="$work/deploy"
   export ALERT_WEBHOOK_URL=""
   : > "$FAKE_LOG"
@@ -33,7 +37,7 @@ fake_curl() {
     [ "$status" -eq 1 ]
   done
   [ ! -s "$FAKE_LOG" ]
-  grep -q "^RECETTE_COMMIT=$OLD " "$work/env"
+  grep -q "^RECETTE_COMMIT=$OLD$" "$state"
 }
 
 @test "--from-ssh lit SSH_ORIGINAL_COMMAND et le valide" {
@@ -55,15 +59,15 @@ fake_curl() {
   migrate_line="$(grep -n 'api migrate' "$FAKE_LOG" | cut -d: -f1)"
   up_line="$(grep -n 'up -d --wait --wait-timeout' "$FAKE_LOG" | head -1 | cut -d: -f1)"
   [ "$migrate_line" -lt "$up_line" ]
-  grep -q "^RECETTE_COMMIT=$NEW" "$work/env"
-  grep -q "^RECETTE_PREVIOUS=$OLD$" "$work/env"
-  grep -q '^DB_PASSWORD=secret$' "$work/env"
+  grep -q "^RECETTE_COMMIT=$NEW" "$state"
+  grep -q "^RECETTE_PREVIOUS=$OLD$" "$state"
+  diff "$work/env.orig" "$work/env"   # .env.recette n'est jamais réécrit
   # base déjà présente : aucun compte recréé
   [ "$(grep -c 'create-admin' "$FAKE_LOG")" -eq 0 ]
 }
 
 @test "premier démarrage (aucun déploiement réussi) : un compte créé par adresse de RECETTE_ADMIN_EMAILS" {
-  sed -i 's/^RECETTE_COMMIT=.*/RECETTE_COMMIT=/' "$work/env"
+  sed -i 's/^RECETTE_COMMIT=.*/RECETTE_COMMIT=/' "$state"
   run "$repo/infra/deploy-recette.sh" "$NEW"
   [ "$status" -eq 0 ]
   grep -q 'run --rm --no-deps api create-admin a@example.org' "$FAKE_LOG"
@@ -75,7 +79,7 @@ fake_curl() {
   ALERT_WEBHOOK_URL=https://kuma.example/push/x FAKE_FAIL="api migrate" run "$repo/infra/deploy-recette.sh" "$NEW"
   [ "$status" -eq 2 ]
   [ "${lines[-1]}" = "DEPLOY FAILED $NEW à l'étape migration, version en service : $OLD" ]
-  grep -q "^RECETTE_COMMIT=$OLD " "$work/env"
+  grep -q "^RECETTE_COMMIT=$OLD$" "$state"
   [ "$(grep -c 'up -d --wait --wait-timeout' "$FAKE_LOG")" -eq 0 ]
   grep -q 'kuma.example/push/x' "$FAKE_LOG.curl"
 }
@@ -86,35 +90,56 @@ fake_curl() {
   cat > "$work/bin/docker" <<'EOF'
 #!/usr/bin/env bash
 echo "RECETTE_COMMIT=${RECETTE_COMMIT:-} $*" >> "$FAKE_LOG"
-if [[ "$*" == *"--wait-timeout"* ]] && grep -q '^RECETTE_COMMIT=2222222222222222222222222222222222222222' "$CJD_RECETTE_ENV_FILE"; then exit 1; fi
+if [[ "$*" == *"--wait-timeout"* ]] && grep -q '^RECETTE_COMMIT=2222222222222222222222222222222222222222' "$CJD_RECETTE_DEPLOY_DIR/version.env"; then exit 1; fi
 exit 0
 EOF
   ALERT_WEBHOOK_URL=https://kuma.example/push/x run "$repo/infra/deploy-recette.sh" "$NEW"
   [ "$status" -eq 2 ]
   [ "${lines[-1]}" = "DEPLOY FAILED $NEW à l'étape démarrage, version en service : $OLD" ]
-  grep -q "^RECETTE_COMMIT=$OLD" "$work/env"
+  grep -q "^RECETTE_COMMIT=$OLD" "$state"
   # la base n'est ni restaurée ni vidée (FR-004)
   ! grep -q 'volume rm\|down' "$FAKE_LOG"
   grep -q 'kuma.example/push/x' "$FAKE_LOG.curl"
 }
 
 @test "premier déploiement en échec : RECETTE_COMMIT reste vide, les comptes seront créés au suivant" {
-  sed -i 's/^RECETTE_COMMIT=.*/RECETTE_COMMIT=/' "$work/env"
+  sed -i 's/^RECETTE_COMMIT=.*/RECETTE_COMMIT=/' "$state"
   FAKE_FAIL="--wait-timeout" run "$repo/infra/deploy-recette.sh" "$NEW"
   [ "$status" -eq 2 ]
-  grep -q '^RECETTE_COMMIT=$' "$work/env"
+  grep -q '^RECETTE_COMMIT=$' "$state"
   [ "$(grep -c 'create-admin' "$FAKE_LOG")" -eq 0 ]
 }
 
+@test "premier déploiement : la base démarre avec le commit demandé (Compose refuse un RECETTE_COMMIT vide)" {
+  sed -i 's/^RECETTE_COMMIT=.*/RECETTE_COMMIT=/' "$state"
+  run "$repo/infra/deploy-recette.sh" "$NEW"
+  [ "$status" -eq 0 ]
+  grep -q "^RECETTE_COMMIT=$NEW .*up -d --wait db" "$FAKE_LOG"
+}
+
+@test "images de recette : seules la courante et la précédente sont gardées sur le serveur" {
+  cat > "$work/bin/docker" <<EOF
+#!/usr/bin/env bash
+echo "RECETTE_COMMIT=\${RECETTE_COMMIT:-} \$*" >> "$FAKE_LOG"
+if [[ "\$1 \$2" == "image ls" ]]; then
+  printf '%s\n' ghcr.io/club/cjd-api:sha-$NEW ghcr.io/club/cjd-api:sha-$OLD \\
+    ghcr.io/club/cjd-api:sha-3333333333333333333333333333333333333333 ghcr.io/club/cjd-api:1.2.0 postgres:18.6
+fi
+EOF
+  run "$repo/infra/deploy-recette.sh" "$NEW"
+  [ "$status" -eq 0 ]
+  [ "$(grep -c 'image rm' "$FAKE_LOG")" -eq 1 ]
+  grep -q 'image rm ghcr.io/club/cjd-api:sha-3333' "$FAKE_LOG"
+}
+
 @test "verrou déjà pris : code 2, rien touché" {
-  mkdir -p "$work/deploy"
   exec 8>"$work/deploy/lock"
   flock -n 8
   run "$repo/infra/deploy-recette.sh" "$NEW"
   [ "$status" -eq 2 ]
   [[ "${lines[-1]}" =~ "verrou" ]]
   [ ! -s "$FAKE_LOG" ]
-  grep -q "^RECETTE_COMMIT=$OLD " "$work/env"
+  grep -q "^RECETTE_COMMIT=$OLD$" "$state"
 }
 
 @test "FR-012 : toute commande Compose vise le seul projet cjd-recette ; aucun autre appel à Docker" {
@@ -123,7 +148,8 @@ EOF
   while read -r line; do
     cmd="${line#RECETTE_COMMIT=* }"
     case "$cmd" in
-      "compose -p cjd-recette -f "*"/infra/compose.recette.yml --env-file $work/env "*) ;;
+      "compose -p cjd-recette -f "*"/infra/compose.recette.yml --env-file $work/env --env-file $work/deploy/version.env "*) ;;
+      "image ls "*) ;;
       *) echo "appel hors périmètre : $cmd"; return 1 ;;
     esac
   done < "$FAKE_LOG"
@@ -140,7 +166,7 @@ EOF
   grep -q 'up -d --wait --wait-timeout' "$FAKE_LOG"
   grep -q 'api create-admin a@example.org' "$FAKE_LOG"
   grep -q 'api create-admin b@example.org' "$FAKE_LOG"
-  grep -q "^RECETTE_COMMIT=$OLD " "$work/env"
+  grep -q "^RECETTE_COMMIT=$OLD$" "$state"
   # arrêt avant suppression, suppression avant redémarrage
   down="$(grep -n 'down' "$FAKE_LOG" | head -1 | cut -d: -f1)"
   rm1="$(grep -n 'volume rm' "$FAKE_LOG" | head -1 | cut -d: -f1)"
@@ -150,7 +176,7 @@ EOF
 }
 
 @test "reset sans version en service : code 2, aucun volume supprimé" {
-  sed -i 's/^RECETTE_COMMIT=.*/RECETTE_COMMIT=/' "$work/env"
+  sed -i 's/^RECETTE_COMMIT=.*/RECETTE_COMMIT=/' "$state"
   run "$repo/infra/deploy-recette.sh" reset
   [ "$status" -eq 2 ]
   ! grep -q 'volume rm' "$FAKE_LOG"

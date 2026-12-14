@@ -17,7 +17,7 @@ port="${RECETTE_TEST_PORT:-18443}"
 commit=0123456789abcdef0123456789abcdef01234567
 failures=0
 
-cleanup() { docker rm -f "rp-$suffix" "pp-$suffix" "mp-$suffix" >/dev/null 2>&1 || true; docker network rm "$net" >/dev/null 2>&1 || true; rm -rf "$work"; }
+cleanup() { docker rm -f "st-$suffix" "rp-$suffix" "pp-$suffix" "mp-$suffix" >/dev/null 2>&1 || true; docker network rm "$net" >/dev/null 2>&1 || true; rm -rf "$work"; }
 trap cleanup EXIT
 pass() { echo "✓ $1"; }
 fail() { echo "✗ $1"; failures=$((failures + 1)); }
@@ -30,6 +30,9 @@ password="mot-de-passe-de-test"
 hash="$(docker run --rm "$caddy_image" caddy hash-password --plaintext "$password")"
 
 docker network create "$net" >/dev/null
+# Faux « site » : renvoie ce que l'application reçoit du proxy.
+printf ':4000 {\n\trespond "proto={header.X-Forwarded-Proto} auth=[{header.Authorization}]"\n}\n' > "$work/echo.Caddyfile"
+docker run -d --name "st-$suffix" --network "$net" --network-alias site -v "$work/echo.Caddyfile":/etc/caddy/Caddyfile:ro "$caddy_image" >/dev/null
 docker run -d --name "mp-$suffix" --network "$net" --network-alias mailpit -e MP_WEBROOT=/mailpit/ "$mailpit_image" >/dev/null
 docker run -d --name "rp-$suffix" --network "$net" --network-alias recette-proxy -e RECETTE_COMMIT="$commit" \
   -v "$root/infra/Caddyfile.recette":/etc/caddy/Caddyfile:ro -v "$root/infra/snippets.caddy":/etc/caddy/snippets.caddy:ro \
@@ -62,6 +65,9 @@ if   grep -q '^x-robots-tag: noindex, nofollow' <<<"$h"; then pass "X-Robots-Tag
 done
 code="$(curl_recette "${auth[@]}" -o /dev/null -w '%{http_code}' "https://recette.localhost:$port/actuator/health")"
 if [[ "$code" == 404 ]]; then pass "/actuator : 404"; else fail "/actuator : $code au lieu de 404"; fi
+
+body="$(curl_recette "${auth[@]}" "https://recette.localhost:$port/fr")"
+if [[ "$body" == "proto=https auth=[]" ]]; then pass "l'application voit https et ne reçoit pas le mot de passe de recette"; else fail "en-têtes reçus par l'application : $body"; fi
 
 # --- US2-3, FR-009, SC-003 : l'e-mail arrive dans la boîte de capture, par la chaîne complète ----------------------
 code="$(curl_recette "${auth[@]}" -o /dev/null -w '%{http_code}' "https://recette.localhost:$port/mailpit/")"

@@ -13,5 +13,7 @@ recette.{$DOMAINE} {
 		{$RECETTE_AUTH_USER} {$RECETTE_AUTH_HASH}
 	}
 	# Le proxy de la recette (projet cjd-recette) rejoint le réseau cjd-recette-edge avec l'alias recette-proxy.
-	reverse_proxy recette-proxy:80
+	reverse_proxy recette-proxy:80 {
+		header_up -Authorization   # le mot de passe de recette reste au proxy, l'application ne le reçoit pas
+	}
 }

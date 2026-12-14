@@ -2,6 +2,11 @@
 # (HTTPS, mot de passe, X-Robots-Tag) et le relaie ici par le réseau cjd-recette-edge (caddy-sites/recette.caddy).
 {
 	auto_https off
+	# Le Caddy de production est le seul client : ses X-Forwarded-* (https, adresse du visiteur) sont transmis à
+	# l'application (cookie Secure, limites de débit par visiteur).
+	servers {
+		trusted_proxies static private_ranges
+	}
 }
 
 import snippets.caddy
