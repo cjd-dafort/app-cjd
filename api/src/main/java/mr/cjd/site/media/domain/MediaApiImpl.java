@@ -21,10 +21,19 @@ class MediaApiImpl implements MediaApi {
 
     private final MediaRepository mediaRepository;
     private final MediaStorage storage;
+    private final MediaService mediaService;
 
-    MediaApiImpl(MediaRepository mediaRepository, MediaStorage storage) {
+    MediaApiImpl(MediaRepository mediaRepository, MediaStorage storage, MediaService mediaService) {
         this.mediaRepository = mediaRepository;
         this.storage = storage;
+        this.mediaService = mediaService;
+    }
+
+    @Override
+    public UUID importDemo(byte[] content, String originalName, String slot, String altFr, String altAr, UUID author) {
+        return mediaService
+                .importDemo(content, originalName, Slot.valueOf(slot), altFr, altAr, author)
+                .getId();
     }
 
     @Override

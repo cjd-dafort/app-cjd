@@ -117,6 +117,15 @@ public class SettingsService implements SettingsApi {
         return new Result(modifies, warnings);
     }
 
+    @Override
+    @Transactional
+    public void importDemoLogo(byte[] content, UUID author) {
+        var current = settings.findById(SettingKey.LOGO.key()).orElseThrow().getValue();
+        if (current == null || current.isBlank()) {
+            replaceLogo(content, author);
+        }
+    }
+
     /**
      * Remplace le logo : le fichier est vérifié et réencodé, enregistré sous une clé neuve, puis l'ancien est supprimé
      * <strong>après</strong> la validation de la transaction. Si la transaction échoue, le nouveau fichier est retiré et
