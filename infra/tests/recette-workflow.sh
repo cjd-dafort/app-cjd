@@ -68,6 +68,10 @@ check("infra/backup" not in text, "pas d'image de sauvegarde (FR-014)")
 check(wf["jobs"]["deploy"]["environment"] == "recette", "secrets portés par l'environnement GitHub « recette »")
 check(not re.search(r"tags:[^\n]*:\$\{\{ env\.VERSION", text), "aucune image publiée sous un numéro de version de production (FR-005)")
 
+queue = {"group": "recette", "cancel-in-progress": False}
+check("concurrency" not in wf and wf["jobs"]["deploy"]["concurrency"] == queue,
+      "un déploiement à la fois ; la file ne porte que sur le job de déploiement (FR-003)")
+check("failure()" in wf["jobs"]["alert"]["if"], "alerte si la construction d'image ou la connexion échoue (FR-004, SC-005)")
 reset = load("recette-reset.yml")
 check(list(reset["on"]) == ["workflow_dispatch"], "remise à zéro : lancement à la main seulement (FR-013)")
 check(reset["jobs"]["reset"]["concurrency"] == queue, "… dans la même file que les déploiements")
