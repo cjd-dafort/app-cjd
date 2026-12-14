@@ -29,8 +29,8 @@ champs absents → nuls, affichés `[À CONFIRMER]`). Les dates relatives du scr
 
 ## Phase 2: Foundational (bloque toutes les stories)
 
-- [ ] T005 Créer `api/src/main/java/mr/cjd/site/demo/DemoIds.java` : UUID v7 figés (constantes) pour chaque ligne et chaque média de démonstration, plus les nombres attendus (actions 8, membres du bureau 6, partenaires 3, messages 3, actualités 3, membres `[DÉMO]` 3, médias, écritures de caisse, rapports) — data-model.md « Volumes attendus »
-- [ ] T006 Créer `api/src/main/java/mr/cjd/site/demo/DemoConfig.java` : `@Configuration @ConditionalOnProperty(name="cjd.demo.mode", havingValue="true")` ; bean `demoFlyway` (`Flyway.configure().dataSource(ds).locations("classpath:db/demo").table("flyway_demo_history").outOfOrder(true).group(true).validateOnMigrate(true).baselineOnMigrate(false).javaMigrations(<beans JavaMigration du paquet demo.migration>).callbacks(<DemoDataCheck>)`) ; initialiseur qui appelle `migrate()` après l'initialiseur Flyway de Spring Boot (`@DependsOn("flywayInitializer")`), ignoré si `cjd.command` est posé (research R-06) ; journaux du contrat `contracts/demo-mode.md` (« Démonstration : N lot(s) appliqué(s) : … » / « Démonstration : à jour (dernier lot V…) »)
+- [ ] T005 Créer `api/src/main/java/mr/cjd/site/demo/DemoIds.java` : UUID v7 figés (constantes) pour chaque ligne et chaque média de démonstration, plus les nombres attendus (actions 8, membres du bureau 6, partenaires 3, messages 3, actualités 3, membres `[DÉMO]` 3, médias = 1 logo + 1 accroche + 8 actions + 6 portraits + logos des partenaires (nombre exact compté dans `data.mjs`), écritures de caisse, rapports) — data-model.md « Volumes attendus »
+- [ ] T006 Créer `api/src/main/java/mr/cjd/site/demo/DemoConfig.java` : `@Configuration @ConditionalOnProperty(name="cjd.demo.mode", havingValue="true")` ; bean `demoFlyway` (`Flyway.configure().dataSource(new TransactionAwareDataSourceProxy(ds)).locations("classpath:db/demo").table("flyway_demo_history").outOfOrder(true).group(true).validateOnMigrate(true).baselineOnMigrate(false).javaMigrations(<beans JavaMigration du paquet demo.migration>).callbacks(<DemoDataCheck>)`) ; initialiseur qui appelle `migrate()` dans un `TransactionTemplate` (une seule transaction pour lots SQL, photos et contrôle, research R-04) après l'initialiseur Flyway de Spring Boot (`@DependsOn("flywayInitializer")`), ignoré si `cjd.command` est posé (research R-06) ; journaux du contrat `contracts/demo-mode.md` (« Démonstration : N lot(s) appliqué(s) : … » / « Démonstration : à jour (dernier lot V…) »)
 - [ ] T007 Traduire les erreurs de `demoFlyway` dans `DemoConfig` : somme de contrôle → ajouter « écrire un nouveau lot ou remettre à zéro » ; échec de lot → « Démonstration : échec du lot V… : <donnée en cause> » (FR-010), puis relancer pour arrêter le démarrage
 
 **Checkpoint** : `CJD_DEMO_MODE=true` crée `flyway_demo_history` sur une base vide (aucun lot encore).
@@ -49,7 +49,7 @@ champs absents → nuls, affichés `[À CONFIRMER]`). Les dates relatives du scr
 - [ ] T009 [P] [US1] `DemoDataTests.secondStartupAddsNothing` : deux démarrages de contexte sur la même base, mêmes nombres (US1-2, SC-003)
 - [ ] T010 [P] [US1] `DemoDataTests.manualEditSurvivesRestart` : modifier un titre d'action par le service, redémarrer, titre conservé (US1-3)
 - [ ] T011 [P] [US1] `DemoDataTests.reloadsAfterDatabaseReset` : base recréée → contenu rechargé (US1-4)
-- [ ] T012 [P] [US1] `DemoDataTests.failingBatchRollsBackAndNamesData` (lot de test invalide dans `src/test/resources/db/demo-broken/`) et `modifiedBatchStopsStartup` et `migrateCommandSkipsDemo` (edge cases, FR-010)
+- [ ] T012 [P] [US1] `DemoDataTests.failingBatchRollsBackAndNamesData` (lot de test invalide dans `src/test/resources/db/demo-broken/`) et `modifiedBatchStopsStartup` et `migrateCommandSkipsDemo` (edge cases, FR-010) ; le test d'échec vérifie qu'aucune ligne (y compris `media`) ni aucun fichier ne reste après un lot de photos en échec
 
 ### Implémentation US1 (lots SQL : insertions seules, `ON CONFLICT DO NOTHING`, UUID de `DemoIds`, publiés FR + AR)
 
@@ -64,7 +64,7 @@ champs absents → nuls, affichés `[À CONFIRMER]`). Les dates relatives du scr
 - [ ] T021 [P] [US1] `V013_1__cashbook.sql` — trésorier de démonstration (rôle trésorier, sans mot de passe, `tresorier-demo@cjd.local`) et écritures de caisse (`demoTreasurer()`, `cashbook()`, `cashbookHistory()`) ; respect des triggers V013_2
 - [ ] T022 [P] [US1] `V014_1__members_dues.sql` — barème de l'année, 3 membres `[DÉMO] …` et leurs paiements (`members()`)
 - [ ] T023 [P] [US1] `V015_1__reports.sql` — rapports et transparence de l'année précédente publiée (`reports()`)
-- [ ] T024 [US1] `api/src/main/java/mr/cjd/site/demo/DemoDataCheck.java` : callback Flyway `afterEachMigrate` qui vérifie les règles portées par le code (publication complète FR/AR via `PublishableContent`) et échoue en nommant le contenu (FR-009, research R-08)
+- [ ] T024 [US1] `api/src/main/java/mr/cjd/site/demo/DemoDataCheck.java` : callback Flyway `afterMigrate`, exécuté dans la transaction Spring du chargement (voit les lignes des lots), qui vérifie les règles portées par le code (publication complète FR/AR via `PublishableContent`) et échoue en nommant le contenu (FR-009, research R-08)
 - [ ] T025 [US1] Mettre à jour `.claude/skills/demo-local/scripts/start-demo.sh` et `.claude/skills/demo-local/SKILL.md` : API lancée avec `CJD_DEMO_MODE=true`, plus d'appel à `seed-demo.mjs` ; remise à zéro = `docker compose -f infra/compose.dev.yml down -v` + vider `api/data/media`
 
 **Checkpoint** : T008-T012 verts ; `/fr` et `/ar` remplis (texte).
@@ -115,8 +115,9 @@ champs absents → nuls, affichés `[À CONFIRMER]`). Les dates relatives du scr
 - [ ] T037 [P] Mettre à jour `CLAUDE.md` (ligne « Données de démonstration » du tableau des commandes : `CJD_DEMO_MODE=true` au démarrage de l'API)
 - [ ] T038 [P] Mettre à jour `docs/exploitation.md` et `docs/runbooks/recette.md` (chargement au démarrage, remise à zéro) selon `contracts/demo-mode.md`
 - [ ] T039 [P] Mettre à jour `docs/reference/specification-technique-cjd.md` §14 (ligne Local) : lots versionnés `db/demo`, historique `flyway_demo_history`, `CJD_DEMO_MODE`, au lieu de `R__demo.sql` en profil `dev`
-- [ ] T040 Lancer `cd api && ./mvnw spotless:apply && ./mvnw verify` jusqu'au vert, puis dérouler `quickstart.md`
-- [ ] T041 Revues avant PR : sous-agents `revue-spec` et `revue-securite` (pas de `web/` touché → pas de `revue-a11y-rtl` ni `verification-maquette`, sauf si le diff touche `web/`) ; corriger les points bloquants ; `gh pr create`
+- [ ] T040 [P] Annoter les guides et tâches des specs 011, 012, 015 et 021 qui citent `scripts/seed-demo.mjs` (`specs/011-tableau-de-bord/quickstart.md`, `specs/012-deploiement-exploitation/quickstart.md`, `specs/015-rapports-transparence/quickstart.md`, `specs/021-cartes-membre/quickstart.md`) : « remplacé par `CJD_DEMO_MODE=true` (SPEC 025) »
+- [ ] T041 Lancer `cd api && ./mvnw spotless:apply && ./mvnw verify` jusqu'au vert, puis dérouler `quickstart.md`
+- [ ] T042 Revues avant PR : sous-agents `revue-spec` et `revue-securite` (pas de `web/` touché → pas de `revue-a11y-rtl` ni `verification-maquette`, sauf si le diff touche `web/`) ; corriger les points bloquants ; `gh pr create`
 
 ---
 

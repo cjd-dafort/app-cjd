@@ -50,6 +50,10 @@ Chaque décision suit le format : Décision / Raison / Alternatives écartées.
 - **Alternatives écartées** :
   - Variantes pré-calculées dans le dépôt : se désynchronisent dès que la SPEC 003 change ses formats.
   - Appel HTTP à l'API depuis la migration : l'API n'écoute pas encore au moment des migrations.
+- **Transaction unique (analyse T1)** : `demoFlyway` reçoit la source de données enveloppée dans un
+  `TransactionAwareDataSourceProxy`, et `migrate()` est appelé dans un `TransactionTemplate` de Spring. Flyway,
+  JPA et `MediaService` partagent ainsi la même connexion et la même transaction : un échec annule lots SQL, lignes
+  de médias et lignes de contrôle ensemble.
 - **Point d'attention** : le traitement écrit des fichiers hors transaction. En cas d'échec d'un lot, la transaction
   est annulée et `MediaService` supprime déjà les fichiers écrits par son `afterCompletion` (aucun orphelin) ; FR-010
   tenu.
@@ -90,7 +94,8 @@ Chaque décision suit le format : Décision / Raison / Alternatives écartées.
   Les règles portées seulement par le code Java (publication complète FR/AR, texte alternatif FR obligatoire pour
   publier) sont vérifiées après le chargement par `DemoDataCheck`, qui relit le contenu par les services publics
   (`PublishableContent`) et fait échouer le démarrage en nommant le contenu fautif. Il s'exécute en callback Flyway
-  `afterEachMigrate`, dans la transaction des lots (`group=true`) : un échec annule tout le chargement.
+  `afterMigrate`, dans la transaction Spring qui englobe le chargement (R-04) : il voit les lignes insérées par les
+  lots, et son échec annule tout le chargement.
 - **Raison** : FR-009, FR-010 (base laissée dans son état précédent, donnée nommée).
 - **Alternative écartée** : faire passer tout le contenu par les services Java — revient au script par l'API.
 
