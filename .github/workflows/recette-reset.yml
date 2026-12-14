@@ -8,15 +8,14 @@ on:
 permissions:
   contents: read
 
-# Même file d'attente que les déploiements : jamais de remise à zéro pendant un déploiement.
-concurrency:
-  group: recette
-  cancel-in-progress: false
-
 jobs:
   reset:
     runs-on: ubuntu-latest
     environment: recette
+    # Même file d'attente que les déploiements : jamais de remise à zéro pendant un déploiement.
+    concurrency:
+      group: recette
+      cancel-in-progress: false
     steps:
       - name: Remettre la recette à zéro
         env:

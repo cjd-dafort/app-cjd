@@ -108,3 +108,13 @@ infra/tests`). Exceptions manuelles assumées : US1-1 sur le vrai VPS, US2-4, US
 - **T017** : test autonome (Caddy et Mailpit réels, sans construire l'application), lancé dans la CI.
 - **T018 (partiel)** : capture d'un e-mail vérifiée à travers la chaîne ; le lien magique de bout en bout reste manuel
   (quickstart), il faut l'API, la base et la SPEC 025.
+
+### Changements issus des revues (priment sur le texte des tâches ci-dessus)
+
+- `RECETTE_COMMIT` et `RECETTE_PREVIOUS` vivent dans `infra/.deploy-recette/version.env` (second `--env-file`), plus dans
+  `.env.recette`.
+- Décision de déploiement par rapport au dernier commit réellement déployé (déploiement GitHub `recette-version`) ; la
+  file `concurrency` est posée sur les jobs `deploy` et `reset`. Limite : si deux CI finissent dans le désordre pendant
+  qu'un déploiement est en cours, le commit le plus récent peut attendre la fusion suivante.
+- Job `alert` pour les échecs avant le serveur (secret `RECETTE_ALERT_WEBHOOK_URL`).
+- **Écart à FR-001** : les fichiers Compose, Caddy et le script sont lus dans `/opt/cjd`, mis à jour à la main.

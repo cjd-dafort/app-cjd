@@ -14,6 +14,9 @@ import snippets.caddy
 :80 {
 	encode zstd gzip
 	import entetes
+	# Même CSP que la production, pour voir ses violations avant une version ; l'interface de Mailpit garde la sienne.
+	@application not path *.svg /mailpit/*
+	import csp @application
 	# FR-006 : le commit servi par cette recette (derrière les identifiants de recette posés par le Caddy de production).
 	handle /__version {
 		header Content-Type "text/plain; charset=utf-8"

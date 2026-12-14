@@ -50,8 +50,14 @@ automate hors de la chaîne prévue.
    Le hash contient des `$` : l'écrire entre apostrophes (`RECETTE_AUTH_HASH='$2a$…'`). Si la validation échoue,
    supprimer `caddy-sites/recette.caddy`. Choisir un mot de passe long et aléatoire (aucune limite d'essais).
 6. **GitHub** : environnement `recette`, « Deployment branches » limité à **`main`** (sinon une branche modifiée
-   pourrait lire la clé ; vérifier de même l'environnement `production`), avec les secrets `DEPLOY_HOST`, `RECETTE_SSH_KEY`, `RECETTE_KNOWN_HOSTS`
+   pourrait lire la clé ; vérifier de même l'environnement `production`), avec les secrets `DEPLOY_HOST`, `RECETTE_SSH_KEY`, `RECETTE_KNOWN_HOSTS`, `RECETTE_ALERT_WEBHOOK_URL`
    (`ssh-keyscan <serveur>`, empreinte vérifiée).
+
+## Fichiers lus sur le serveur
+
+Les images viennent du commit déployé, mais `compose.recette.yml`, `Caddyfile.recette`, `routes.caddy`,
+`snippets.caddy` et `deploy-recette.sh` sont lus dans le clone `/opt/cjd`, mis à jour à la main. Après une fusion qui
+les modifie (ou qui ajoute une variable), faire `git pull` sur le serveur.
 
 ## Exploiter
 
@@ -60,7 +66,7 @@ automate hors de la chaîne prévue.
 - Échec d'un déploiement : la version précédente reste en ligne, une alerte part (`ALERT_WEBHOOK_URL`). La base n'est
   pas restaurée ; si l'ancienne version ne démarre plus dessus, lancer la remise à zéro.
 - Arrêter : supprimer `caddy-sites/recette.caddy`, recharger Caddy, puis
-  `docker compose -p cjd-recette -f compose.recette.yml --env-file .env.recette down`.
+  `docker compose -p cjd-recette -f compose.recette.yml --env-file .env.recette --env-file .deploy-recette/version.env down`.
 
 ## Limites assumées
 
