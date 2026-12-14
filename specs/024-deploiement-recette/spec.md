@@ -28,6 +28,8 @@ Réponses prises par l'assistant (option recommandée, CLAUDE.md « Autonomie »
   N-1, `base-de-donnees.md`).
 - Q: La recette est-elle hébergée sur le même VPS que la production ? → A: Oui, confirmé par le développeur ; pas de
   VPS distinct.
+- Q: Quelle adresse pour la recette ? → A: Un sous-domaine du domaine de production, `recette.<domaine>` (confirmé par
+  le développeur) ; le domaine principal est celui de la SPEC 012.
 - Q: Le délai de 15 minutes inclut-il les tests complets, qui prennent aujourd'hui 19 à 23 minutes sur `main` ? → A: Non :
   le délai court à partir de la fin des tests verts sur `main` ; la recette sert la version 10 minutes au plus après
   (analyse du 2026-12-14).

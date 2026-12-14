@@ -44,7 +44,7 @@ du VPS partagée (limites : API recette 768 Mo et 1 CPU, base 256 Mo et 0,5 CPU,
 |---|---|---|
 | I, II, IV, X (bilingue, mobile/desktop, accessibilité, maquettes) | N/A | aucun écran ajouté ; la recette sert les écrans existants |
 | III Sobre en données | OK | rien de servi au public |
-| V Rien d'inventé | OK | données de démo de la SPEC 020/025 seulement ; domaine `[À CONFIRMER]` hérité de la SPEC 012 |
+| V Rien d'inventé | OK | données de démo de la SPEC 020/025 seulement ; adresse = sous-domaine `recette.<domaine>` (confirmé) ; domaine principal hérité de la SPEC 012 |
 | VI Le bureau garde la main | OK | production toujours déclenchée par étiquette humaine |
 | VII Sécurité par défaut | OK | mot de passe de recette (hachage bcrypt dans Caddy), clé SSH restreinte, secrets distincts, noindex, e-mails capturés |
 | VIII Simple à exploiter | Écart justifié | second projet Compose sur le même VPS ; écart à la spec technique §15 assumé par la spec 024 (voir Complexity Tracking) |
