@@ -194,4 +194,18 @@ class DemoDataTests extends DemoTestSupport {
         assertThat(tableExists(url, "flyway_demo_history")).isFalse();
         assertThat(count(url, "SELECT count(*) FROM action")).isZero();
     }
+
+    @Test
+    @DisplayName("Hypothèse : une base déjà remplie sans historique de démonstration est refusée (pas de doublon)")
+    void refusesFilledDatabaseWithoutDemoHistory() throws Exception {
+        var url = newDatabase();
+        start(url, media);
+        execute(
+                url,
+                "INSERT INTO news (id, slug, status, created_at)"
+                        + " VALUES ('01a27292-0000-7000-8000-0000000f0001', 'actualite-reelle', 'DRAFT', now())");
+
+        assertThatThrownBy(() -> startDemo(url, media)).hasStackTraceContaining("Remettez-la à zéro");
+        assertThat(count(url, "SELECT count(*) FROM action")).isZero();
+    }
 }

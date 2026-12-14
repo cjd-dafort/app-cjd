@@ -874,7 +874,7 @@ Correspondance Compose → Kubernetes :
 
 | Environnement | Où | Données | E-mail |
 |---|---|---|---|
-| Local | Poste du développeur : `compose.dev.yml` + `mvn spring-boot:run` + `ng serve` | Jeu de données de démonstration (maquettes) chargé par une migration `R__demo.sql` activée en profil `dev` | Mailpit (aucun envoi réel) |
+| Local | Poste du développeur : `compose.dev.yml` + `mvn spring-boot:run` + `ng serve` | Jeu de données de démonstration (maquettes) chargé au démarrage par des lots Flyway versionnés (`db/demo`, historique distinct `flyway_demo_history`) si `CJD_DEMO_MODE=true`, refusé sous `prod` (SPEC 025) | Mailpit (aucun envoi réel) |
 | Recette | Même VPS, sous-domaine `recette.<domaine>`, protégé par mot de passe Caddy ; déployée à chaque fusion sur `main` (SPEC 024) | Données de démonstration (SPEC 025), aucune copie de production | Capturés par Mailpit |
 | Production | VPS | Réelles | Stalwart |
 

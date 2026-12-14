@@ -1,6 +1,6 @@
 # Quickstart — SPEC 011
 
-1. `docker compose -f infra/compose.dev.yml up -d`, puis `cd api && ./mvnw spring-boot:run` et `node scripts/seed-demo.mjs`.
+1. `docker compose -f infra/compose.dev.yml up -d`, puis `cd api && ./mvnw spring-boot:run` et `node scripts/seed-demo.mjs`. (SPEC 025 : remplacé par `CJD_DEMO_MODE=true` au démarrage de l'API)
 2. `cd web && npm run start:admin` → http://localhost:4300/admin/ ; se connecter en administrateur.
 3. Accueil : « Bonjour, <prénom> », « N choses demandent votre attention », liste « À faire » ; chaque ligne ouvre l'écran de traitement (messages, éditeur d'action ou d'actualité, paramètres, caisse filtrée « En attente »).
 4. Lire tous les messages nouveaux et compléter la traduction : les lignes correspondantes disparaissent au retour.

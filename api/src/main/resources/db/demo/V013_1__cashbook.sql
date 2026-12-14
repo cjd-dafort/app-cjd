@@ -1,4 +1,4 @@
--- SPEC 025 : lot de démonstration généré depuis le contenu de la SPEC 020 (scripts/demo/data.mjs).
+-- SPEC 025 : lot de démonstration généré depuis le contenu de la SPEC 020 (ancien scripts/demo/data.mjs, retiré).
 -- Appliqué une seule fois, jamais en production ; ne remplace jamais une ligne existante (research R-02).
 
 -- Caisse : trois comptes [DÉMO] et l'historique de trois mois (dates relatives à aujourd'hui). Les justificatifs du script ne sont pas repris.

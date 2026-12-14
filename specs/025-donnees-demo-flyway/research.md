@@ -113,3 +113,30 @@ Chaque décision suit le format : Décision / Raison / Alternatives écartées.
   `docs/exploitation.md`, `docs/runbooks/recette.md`, le commentaire « à aligner » de `compose.staging.yml`, et la
   spec technique §14 (`R__demo.sql` → lots versionnés, historique distinct).
 - **Raison** : FR-012.
+
+## R-11 — Écarts d'implémentation (2026-12-14)
+
+Constatés en implémentant ; ils précisent R-01 à R-08 sans en changer le principe.
+
+- **Historique** : `baselineOnMigrate=true`, `baselineVersion=0` — la base a déjà sa structure quand la démonstration
+  démarre ; Flyway refuserait sinon d'ouvrir un second historique sur un schéma non vide.
+- **Médias** : une seule migration Java, `V001_2__DemoMedia`, importe les 21 photos et logos (et le logo du club par
+  `SettingsApi.importDemoLogo`) avant les lots de contenu. L'entité `Media` génère son UUID v7 : les lots retrouvent
+  donc un média par son nom et son emplacement (fonction SQL `demo_media(nom, emplacement)`, lot `V001_1`) au lieu
+  d'un UUID figé. Les autres lignes gardent des UUID figés (R-03). La classe `DemoIds` n'est pas nécessaire : les tests
+  comptent directement.
+- **Contenus uniques déjà présents** (paramètres, accroche, constat, « Qui sommes-nous », publics) : les lignes existent
+  dès la structure, vides. Le lot les remplit par `UPDATE … WHERE` encore vide ; une saisie à la main n'est jamais
+  écrasée (clarification 5).
+- **Auteurs** : un compte « [DÉMO] Auteur des données » **désactivé** (ne peut pas se connecter) signe les données ; le
+  « [DÉMO] Trésorier » saisit les dépenses que l'auteur valide. Aucun administrateur n'est créé.
+- **Dates** : relatives à aujourd'hui (fonctions `demo_fiscal_year()`, `demo_this_month(jour)`), comme le script.
+- **Justificatifs de caisse** : non repris (fichiers privés sans intérêt pour la démonstration) ; les 16 dépenses
+  restent, sans pièce jointe.
+- **Base déjà remplie** : si la base a du contenu mais aucun historique de démonstration (ancien script, vraies
+  données), le chargement est refusé avec une demande de remise à zéro — sinon il créerait des doublons.
+- **Contenu** : les lots ont été générés une fois à partir d'une base remplie par l'ancien script (mêmes textes, mêmes
+  nombres : 8 actions, 6 membres du bureau, 3 partenaires, 3 actualités, 3 messages, 3 membres, 34 opérations,
+  21 médias), puis relus.
+- **Tests** : `cjd.demo.locations` (défaut `classpath:db/demo`) permet aux tests d'ajouter un lot invalide, ajouté ou
+  modifié.

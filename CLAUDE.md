@@ -35,7 +35,7 @@ livrées.
 | Site / backoffice | `cd web && npm run start:site` (4200) · `npm run start:admin` (4300) |
 | Front : construire / tester | `cd web && npm run build` · `npm test` |
 | Garde-fous de l'assistant | `node --test '.claude/hooks/tests/*.test.mjs'` |
-| Données de démonstration (dev / recette) | `node scripts/seed-demo.mjs` (`CJD_API_URL`, rejouable ; jamais en production) |
+| Données de démonstration (dev / recette) | `CJD_DEMO_MODE=true ./mvnw spring-boot:run` : chargées au démarrage (SPEC 025) ; refusé sous `prod` |
 
 ## Règles du projet
 

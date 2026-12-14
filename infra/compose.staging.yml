@@ -69,7 +69,7 @@ services:
       CJD_ADMIN_URL: https://recette.${DOMAINE:?définir DOMAINE}/admin
       # Profil « recette » (pas « prod ») : la garde de la SPEC 025 refuse le mode démonstration sous « prod ».
       SPRING_PROFILES_ACTIVE: staging
-      CJD_DEMO_MODE: "true"            # SPEC 025 : données de démonstration au démarrage [nom du réglage à aligner sur la 025]
+      CJD_DEMO_MODE: "true"            # SPEC 025 : données de démonstration chargées au démarrage
       CJD_PREVIEW_SECRET: ${CJD_PREVIEW_SECRET:?définir CJD_PREVIEW_SECRET (openssl rand -hex 32)}
       JAVA_TOOL_OPTIONS: -Xmx512m
     volumes: [media:/data/media]

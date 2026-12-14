@@ -21,7 +21,9 @@ main). Absente en production : aucune instance `demoFlyway` n'y est créée (R-0
 - Nom : `V<spec d'origine>_<n>__<objet>` (ex. `V002_1__settings.sql`, `V006_1__actions_photos.java`) ; un numéro
   par spec d'origine, l'ordre suit les dépendances (médias avant contenus qui les citent).
 - Appliqué une seule fois ; immuable une fois fusionné (somme de contrôle vérifiée) ; correction = nouveau lot.
-- Insertions seulement, `ON CONFLICT DO NOTHING`, UUID v7 figés (R-02, R-03).
+- Insertions seulement, `ON CONFLICT DO NOTHING`, UUID v7 figés (R-02, R-03) ; contenus uniques déjà présents (paramètres,
+  accroche, constat…) remplis par `UPDATE` seulement s'ils sont vides ; médias retrouvés par `demo_media(nom, emplacement)`
+  (R-11).
 - Contenu publié FR + AR ; champs absents de la maquette laissés nuls → `[À CONFIRMER]` (FR-004).
 - Marquage : les lignes de démonstration ne portent aucune colonne dédiée ; elles se reconnaissent à leurs UUID figés
   (liste dans `DemoIds`, utilisée par les tests).

@@ -49,7 +49,7 @@ class DemoConfig {
                 .javaMigrations(new V001_2__DemoMedia(media, settings))
                 .callbacks(new DemoDataCheck())
                 .load();
-        return new DemoLoader(flyway, new TransactionTemplate(transactions), environment);
+        return new DemoLoader(flyway, new TransactionTemplate(transactions), environment, dataSource);
     }
 
     static class DemoLoader implements SmartInitializingSingleton {
@@ -59,11 +59,13 @@ class DemoConfig {
         private final Flyway flyway;
         private final TransactionTemplate transaction;
         private final Environment environment;
+        private final DataSource dataSource;
 
-        DemoLoader(Flyway flyway, TransactionTemplate transaction, Environment environment) {
+        DemoLoader(Flyway flyway, TransactionTemplate transaction, Environment environment, DataSource dataSource) {
             this.flyway = flyway;
             this.transaction = transaction;
             this.environment = environment;
+            this.dataSource = dataSource;
         }
 
         /** Après tous les beans (structure migrée, module médias prêt), avant l'ouverture du serveur web. */
@@ -76,6 +78,7 @@ class DemoConfig {
         }
 
         void load() {
+            refuseFilledDatabase();
             long start = System.nanoTime();
             try {
                 var result = transaction.execute(status -> flyway.migrate());
@@ -99,6 +102,32 @@ class DemoConfig {
                             e);
                 }
                 throw new IllegalStateException("Démonstration : échec du chargement : " + message, e);
+            }
+        }
+
+        /**
+         * Une base qui a déjà du contenu mais aucun lot de démonstration (ancien {@code seed-demo.mjs}, ou vraies
+         * données) recevrait des doublons : on refuse, et on demande une remise à zéro (hypothèse « Bases déjà
+         * remplies par le script »).
+         */
+        private void refuseFilledDatabase() {
+            if (flyway.info().current() != null) {
+                return;
+            }
+            try (var connection = dataSource.getConnection();
+                    var rs = connection
+                            .createStatement()
+                            .executeQuery("SELECT (SELECT count(*) FROM action) + (SELECT count(*) FROM board_member)"
+                                    + " + (SELECT count(*) FROM news) + (SELECT count(*) FROM member)")) {
+                rs.next();
+                if (rs.getLong(1) > 0) {
+                    throw new IllegalStateException(
+                            "Démonstration : la base contient déjà du contenu, sans historique de démonstration (ancien"
+                                    + " script seed-demo.mjs ou données réelles). Remettez-la à zéro avant d'activer"
+                                    + " le mode démonstration (SPEC 025).");
+                }
+            } catch (java.sql.SQLException e) {
+                throw new IllegalStateException("Démonstration : lecture de la base impossible", e);
             }
         }
     }

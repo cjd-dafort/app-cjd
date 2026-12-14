@@ -1,4 +1,4 @@
--- SPEC 025 : lot de démonstration généré depuis le contenu de la SPEC 020 (scripts/demo/data.mjs).
+-- SPEC 025 : lot de démonstration généré depuis le contenu de la SPEC 020 (ancien scripts/demo/data.mjs, retiré).
 -- Appliqué une seule fois, jamais en production ; ne remplace jamais une ligne existante (research R-02).
 
 -- Constat publié, s'il n'a jamais été saisi.
