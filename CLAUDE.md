@@ -58,7 +58,7 @@ fautive.
 
 Travaille de bout en bout sans demander de validation pour les décisions courantes :
 
-- **Enchaîne** le déroulé Spec Kit d'une spec sans pause. Pour `clarify`, réponds toi-même avec l'option recommandée
+- **Enchaîne** le déroulé Spec Kit d'une spec, avec deux arrêts : après `clarify` (porte H1) et après `analyze` (porte H2), jusqu'à ma ligne `Validé:`. Pour `clarify`, réponds toi-même avec l'option recommandée
   quand la spec, la constitution ou la spec technique tranche ; note l'hypothèse dans la spec. Ne me pose que les
   questions dont la réponse change le périmètre métier et n'est écrite nulle part.
 - **Corrige-toi** : si `verify`, `build`, `test` ou une revue échoue, diagnostique, corrige et relance jusqu'au vert.
