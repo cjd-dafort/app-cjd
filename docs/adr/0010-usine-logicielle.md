@@ -27,10 +27,15 @@ branche `NNN-nom`. Le déroulé s'arrête à quatre portes humaines :
 Les revues bloquantes `revue-spec`, `revue-securite` et `revue-a11y-rtl` renvoient à l'implémentation sans passer
 par l'humain. À chaque porte, la carte Trello passe dans « À valider », une alerte part sur le téléphone et l'orchestrateur avance une autre spec.
 
+À une porte, la session de la spec ne se ferme pas : elle rend compte puis attend des instructions, avec son
+contexte. L'humain reprend la main dans la session principale (l'orchestrateur) : il relit, fait relayer ses
+corrections à la session en attente, puis ouvre la porte. L'orchestrateur envoie alors l'étape suivante à cette même
+session ; il n'en lance une nouvelle que si elle a été fermée.
+
 Rôles :
 - l'humain décide, valide aux portes et fusionne ;
 - le skill `usine` (à créer) orchestre selon les dépendances de `CLAUDE.md` ;
-- une session Claude Code par worktree exécute ;
+- une session Claude Code par worktree exécute toutes les étapes de sa spec et attend aux portes ;
 - les agents `revue-*` relisent ;
 - les hooks et les règles `deny` gardent.
 
