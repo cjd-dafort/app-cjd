@@ -1,0 +1,21 @@
+cases:
+  - name: pr-24
+    base: 613682e51f47559a43b70c58eb57242e303727fd
+    head: b9e3f50452edbf1f1cfa010e66d0755e02200b64
+    expected_findings:
+      - file: api/src/main/java/mr/cjd/site/CjdApplication.java
+        line: 52
+        severity: important
+        summary: "The create-admin and migrate commands set server.port=0 through SpringApplicationBuilder.properties(), which are default properties with the lowest precedence; application.yml (server.port: 8080) overrides them, so the command binds 8080 and fails when the API is already running on the machine."
+        failure_scenario: "The API runs on port 8080; an operator runs the create-admin command on the same host; startup fails with \"address already in use\" and no admin is created."
+    source: PR 33 (0814b9a)
+  - name: pr-21
+    base: 8511bbb7ab01f526e8cbf6424e2510528533dcdd
+    head: b814fb611a956924ac4aa8e67a0a1350c4bc78ee
+    expected_findings:
+      - file: web/projects/admin/src/app/pages/news/news-editor.ts
+        line: 313
+        severity: important
+        summary: "After creating a news item, persist() navigates from the 'new' route to the separate ':id' route, so Angular destroys and recreates NewsEditor; the pending action's state (success message, scheduling, errors) set after the navigation is lost."
+        failure_scenario: "An editor fills /news/new and clicks publish; the URL becomes /news/abc123, a fresh editor loads, and the \"published\" confirmation and any scheduling error never show."
+    source: "da07ecc, PR 29"
