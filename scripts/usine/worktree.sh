@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Usine logicielle (ADR-0010, lot 3) : un worktree et un emplacement de ports par spec.
 #   scripts/usine/worktree.sh create <spec>   crée ../cjd-worktrees/<spec> sur la branche <spec>
+#                                             (base : $USINE_BASE, main par défaut)
 #   scripts/usine/worktree.sh list            emplacements occupés
 #   scripts/usine/worktree.sh remove <spec>   retire le worktree et libère l'emplacement
 #                                             (ne supprime ni la branche ni la base)
@@ -83,7 +84,7 @@ cmd_create() {
   if git -C "$MAIN_ROOT" show-ref --verify --quiet "refs/heads/$spec"; then
     git -C "$MAIN_ROOT" worktree add "$dir" "$spec"
   else
-    git -C "$MAIN_ROOT" worktree add -b "$spec" "$dir" main
+    git -C "$MAIN_ROOT" worktree add -b "$spec" "$dir" "${USINE_BASE:-main}"
   fi
   echo "$n $spec" >> "$REG"
   write_env "$dir" "$n" "$spec"
