@@ -11,7 +11,9 @@ automate hors de la chaîne prévue.
 
 - Mémoire : avec la production en marche, `free -m` doit montrer au moins **1,5 Go disponibles**. Sinon, réduire les
   limites de `infra/compose.staging.yml` avant d'activer.
-- La SPEC 025 (mode démonstration) doit être livrée pour que la recette soit remplie ; sinon elle démarre vide.
+- La recette se remplit seule au démarrage : `CJD_DEMO_MODE=true` (déjà dans `infra/compose.staging.yml`) charge les
+  données de démonstration (SPEC 025). Le journal de l'API dit « Démonstration : N lot(s) appliqué(s) » ou « à jour ».
+  Remise à zéro : workflow `staging-reset.yml` ; les données sont rechargées au démarrage suivant.
 - La CI de `main` doit être verte : sans cela, rien n'arrive en recette.
 
 ## Activation, dans cet ordre

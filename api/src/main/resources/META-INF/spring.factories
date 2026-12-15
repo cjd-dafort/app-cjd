@@ -1,0 +1,2 @@
+org.springframework.boot.EnvironmentPostProcessor=\
+mr.cjd.site.demo.DemoModeGuard

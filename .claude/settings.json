@@ -1,6 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
+    "blockReadsOutsideWorkingDirectories": false,
     "allow": [
       "Bash(./mvnw verify *)",
       "Bash(./mvnw test *)",
@@ -103,5 +104,20 @@
   "env": {
     "JAVA_HOME": "/home/fodiye/.sdkman/candidates/java/25-tem",
     "PATH": "/home/fodiye/.nvm/versions/node/v24.21.0/bin:/home/fodiye/.sdkman/candidates/java/25-tem/bin:/home/fodiye/.opencode/bin:/home/fodiye/.local/bin:/home/fodiye/.local/bin:/home/fodiye/.local/share/pnpm:/home/fodiye/.kubectx:/home/fodiye/.kubectx:/home/fodiye/.sdkman/candidates/springboot/current/bin:/home/fodiye/.sdkman/candidates/maven/current/bin:/home/fodiye/.sdkman/candidates/java/current/bin:/home/fodiye/.nvm/versions/node/v18.19.1/bin:~/Bureau/mobile-developpemnt/flutter/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin:/home/fodiye/.fzf/bin"
+  },
+  "autoMode": {
+    "environment": [
+      "$defaults",
+      "Projet C.J.D. : monorepo api/ (Spring Boot, ./mvnw), web/ (Angular, npm/npx), infra/ (Docker Compose). Développement spec-driven avec Spec Kit : /speckit-implement exécute specs/NNN-*/tasks.md de bout en bout sans validation intermédiaire (CLAUDE.md, section Autonomie).",
+      "Services de dev locaux : PostgreSQL et Mailpit via infra/compose.dev.yml ; API sur 8080, site 4200, backoffice 4300 ; Testcontainers pour les tests."
+    ],
+    "allow": [
+      "$defaults",
+      "Pendant l'implémentation d'une spec : créer, modifier, renommer ou supprimer des fichiers suivis par git dans le dépôt (api/, web/, infra/, specs/, docs/, scripts/, .claude/), hors fichiers .env et secrets.",
+      "Lancer les commandes de build, test, formatage et génération du projet (./mvnw, npm, npx, node, node --test, bats, scripts infra/tests/*.sh, .specify/scripts/*).",
+      "Démarrer, arrêter ou réinitialiser les services de développement locaux (docker compose -f infra/compose.dev.yml, docker/compose pour Testcontainers) et tuer les processus que la session a lancés sur 8080, 4200, 4300.",
+      "Opérations git locales sur une branche de spec (NNN-*) : switch, checkout -b, add, commit, merge depuis main, stash, rebase non interactif ; git push -u origin vers une branche autre que main ; gh pr create/view/checks/diff.",
+      "Mettre à jour les cartes Trello du tableau C.J.D. et lancer les sous-agents de revue du projet."
+    ]
   }
 }

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Lance la pile C.J.D. en local (PostgreSQL, Mailpit, API, site, backoffice) puis charge les données de démonstration.
+# Lance la pile C.J.D. en local (PostgreSQL, Mailpit, API, site, backoffice) avec les données de démonstration :
+# l'API les charge elle-même au démarrage (CJD_DEMO_MODE=true, SPEC 025).
 # Usage : start-demo.sh [dossier_journaux]   — rejouable : un service déjà en écoute n'est pas relancé.
 set -euo pipefail
 
@@ -36,23 +37,27 @@ if listening 8080; then
 else
   # CJD_MEDIA_SERVE : l'API sert /media (Caddy le fait en production) — sans lui, aucune image ne s'affiche.
   # CJD_COOKIE_SECURE=false : cookie de session accepté en http://localhost (voir web/README.md).
-  (cd "$ROOT/api" && CJD_MEDIA_SERVE=true CJD_COOKIE_SECURE=false nohup ./mvnw -q spring-boot:run >"$LOGS/api.log" 2>&1 &)
+  # CJD_DEMO_MODE=true : données de démonstration chargées au démarrage (SPEC 025), jamais sous le profil prod.
+  (cd "$ROOT/api" && CJD_DEMO_MODE=true CJD_MEDIA_SERVE=true CJD_COOKIE_SECURE=false nohup ./mvnw -q spring-boot:run >"$LOGS/api.log" 2>&1 &)
   t=0
   until curl -fsS http://localhost:8080/api/public/ping >/dev/null 2>&1; do
-    if grep -qE 'APPLICATION FAILED|BUILD FAILURE' "$LOGS/api.log" 2>/dev/null || (( t >= 300 )); then
-      echo "ÉCHEC : l'API n'a pas démarré (journal : $LOGS/api.log)"; tail -30 "$LOGS/api.log"; exit 1
+    if grep -qE 'APPLICATION FAILED|BUILD FAILURE|Application run failed' "$LOGS/api.log" 2>/dev/null || (( t >= 300 )); then
+      echo "ÉCHEC : l'API n'a pas démarré (journal : $LOGS/api.log)"; grep -m1 -o 'Démonstration :.*' "$LOGS/api.log" || true
+      tail -30 "$LOGS/api.log"; exit 1
     fi
     sleep 3; t=$((t + 3))
   done
   echo "OK : API sur le port 8080"
+  grep -o 'Démonstration :.*' "$LOGS/api.log" | tail -1 || true
 fi
+
+echo "== Compte administrateur local (create-admin, sans effet s'il existe déjà)"
+(cd "$ROOT/api" && ./mvnw -q spring-boot:run -Dspring-boot.run.arguments="create-admin admin@cjd.local Admin" \
+  >"$LOGS/create-admin.log" 2>&1) && echo "OK : admin@cjd.local" || echo "ATTENTION : create-admin a échoué ($LOGS/create-admin.log)"
 
 echo "== Site (4200) et backoffice (4300)"
 listening 4200 || (cd "$ROOT/web" && nohup npm run start:site >"$LOGS/site.log" 2>&1 &)
 listening 4300 || (cd "$ROOT/web" && nohup npm run start:admin >"$LOGS/admin.log" 2>&1 &)
-
-echo "== Données de démonstration"
-(cd "$ROOT" && node scripts/seed-demo.mjs) | tail -20
 
 wait_for 4200 Site "$LOGS/site.log"
 wait_for 4300 Backoffice "$LOGS/admin.log"

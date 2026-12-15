@@ -5,7 +5,7 @@ Ce guide décrit comment prouver que la fonctionnalité marche. Il ne contient p
 ## Prérequis
 
 - Services de dev : `docker compose -f infra/compose.dev.yml up -d` (PostgreSQL, Mailpit)
-- Données de démonstration : `node scripts/seed-demo.mjs` (au moins un membre du registre, un compte Trésorier, un compte Éditeur)
+- Données de démonstration : `node scripts/seed-demo.mjs` (au moins un membre du registre, un compte Trésorier, un compte Éditeur) (SPEC 025 : remplacé par `CJD_DEMO_MODE=true` au démarrage de l'API)
 - Ports : API `8080`, site `4200`, backoffice `4300`
 
 ## Scénario 1 — Émission et aperçu (US1)

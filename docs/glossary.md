@@ -140,10 +140,12 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Signal de vie | `heartbeat` | `infra/backup/heartbeat.sh` |
 | Premier administrateur (commande) | `create-admin` | `docker compose run --rm api create-admin <email>` |
 | Migration (commande) | `migrate` | `docker compose run --rm api migrate` |
+| Mode démonstration | `demo mode` | propriété `cjd.demo.mode`, variable `CJD_DEMO_MODE` (SPEC 025) |
+| Lot de démonstration | `demo batch` | fichiers `api/src/main/resources/db/demo/V*`, historique `flyway_demo_history` |
 
 ## Paquets API
 
-`mr.cjd.site.{auth, settings, media, content, messages, team, dashboard, publicsite, cashbook, common}` ; sous-paquets
+`mr.cjd.site.{auth, settings, media, content, messages, team, dashboard, publicsite, cashbook, demo, common}` ; sous-paquets
 `api`, `domain`, `infra`, `web`.
 
 ## Exceptions (restent en français)

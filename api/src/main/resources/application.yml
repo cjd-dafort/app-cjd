@@ -68,6 +68,8 @@ management:
         enabled: true
 
 cjd:
+  demo:
+    mode: ${CJD_DEMO_MODE:false}   # SPEC 025 : données de démonstration au démarrage (local, recette) ; refusé sous « prod »
   scheduling:
     enabled: true             # SPEC 012 : false pour les commandes migrate / create-admin
   messages:

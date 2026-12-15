@@ -83,6 +83,35 @@ public class MediaService {
         return processing.exclusive(() -> sendUnderPermit(reader, originalName, slot, actor));
     }
 
+    /**
+     * SPEC 025 : importe une photo de démonstration avec le même traitement qu'un envoi (contrôles, versions, original
+     * privé), sans limite d'envois ni contrôle de rôle, puis pose ses descriptions. Appelée dans la transaction du
+     * chargement de démonstration : si elle est annulée, les fichiers écrits sont supprimés.
+     */
+    @Transactional
+    public Media importDemo(byte[] bytes, String originalName, Slot slot, String altFr, String altAr, UUID author) {
+        var actor = new CurrentUser(author, true);
+        var media = processing.exclusive(() -> sendUnderPermit(() -> bytes, originalName, slot, actor));
+        media.describe(altFr, altAr, author, clock.instant());
+        mediaRepository.saveAndFlush(media);
+        var written = new ArrayList<String>();
+        if (media.getOriginalKey() != null) {
+            written.add(media.getOriginalKey());
+            written.add(keys.preview(media.getId(), media.getCreatedAt()));
+        }
+        media.getVariants().forEach(v -> written.add(v.key()));
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status != STATUS_COMMITTED) {
+                            deleteFiles(written);
+                        }
+                    }
+                });
+        return media;
+    }
+
     private Media sendUnderPermit(FileReader reader, String originalName, Slot slot, CurrentUser actor) {
         byte[] bytes;
         try {

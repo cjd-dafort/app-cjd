@@ -9,7 +9,7 @@ docker compose -f infra/compose.dev.yml up -d          # PostgreSQL, Mailpit
 cd api && ./mvnw spring-boot:run                        # applique V015__reports.sql
 cd web && npm run start:admin                           # backoffice, port 4300
 cd web && npm run start:site                            # site, port 4200
-CJD_API_URL=http://localhost:8080 node scripts/seed-demo.mjs   # caisse sur trois mois, subventions et synthèse de démo
+CJD_API_URL=http://localhost:8080 node scripts/seed-demo.mjs   # caisse sur trois mois, subventions et synthèse de démo  # SPEC 025 : remplacé par CJD_DEMO_MODE=true
 ```
 
 Comptes : un administrateur A, un second administrateur B, un trésorier T, un éditeur E (invitations SPEC 001, ou données de démonstration).

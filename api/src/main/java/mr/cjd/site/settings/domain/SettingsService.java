@@ -42,6 +42,7 @@ public class SettingsService implements SettingsApi {
     private final LogoProcessing processingLogo;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final org.springframework.core.env.Environment environment;
 
     SettingsService(
             SettingRepository settings,
@@ -50,7 +51,8 @@ public class SettingsService implements SettingsApi {
             MediaStorage storage,
             LogoProcessing processingLogo,
             ApplicationEventPublisher events,
-            Clock clock) {
+            Clock clock,
+            org.springframework.core.env.Environment environment) {
         this.settings = settings;
         this.normalizers = normalizers;
         this.cache = cache;
@@ -58,6 +60,7 @@ public class SettingsService implements SettingsApi {
         this.processingLogo = processingLogo;
         this.events = events;
         this.clock = clock;
+        this.environment = environment;
     }
 
     /** Tous les paramètres, dans l'ordre du catalogue (groupes puis clés), pour l'administration. */
@@ -115,6 +118,18 @@ public class SettingsService implements SettingsApi {
             events.publishEvent(new SettingsUpdated());
         }
         return new Result(modifies, warnings);
+    }
+
+    @Override
+    @Transactional
+    public void importDemoLogo(byte[] content, UUID author) {
+        if (!environment.getProperty("cjd.demo.mode", Boolean.class, false)) {
+            throw new IllegalStateException("Import de démonstration refusé : le mode démonstration est inactif");
+        }
+        var current = settings.findById(SettingKey.LOGO.key()).orElseThrow().getValue();
+        if (current == null || current.isBlank()) {
+            replaceLogo(content, author);
+        }
     }
 
     /**
