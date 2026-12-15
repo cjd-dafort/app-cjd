@@ -1,12 +1,11 @@
-// Portes humaines H1 et H2 (ADR-0010, lot 2).
-// H1 : rien d'autre que spec.md (et checklists/) n'est écrit dans specs/NNN-*/ tant que spec.md n'a pas « Validé: ».
-// H2 : rien n'est écrit dans api/, web/, infra/ sur une branche NNN-* tant que plan.md n'a pas « Validé: ».
-// Le marqueur est écrit par l'humain : une session ne peut pas l'ajouter.
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+// Portes humaines H1 et H2 (ADR-0010, lots 2 et 6), sur les écritures Edit/Write/MultiEdit.
+// H1 : rien d'autre que spec.md (et checklists/) n'est écrit dans specs/<spec>/ tant que H1 n'est pas ouverte.
+// H2 : rien n'est écrit dans api/, web/, infra/ pour la spec en cours tant que H1 et H2 ne sont pas ouvertes.
+// Une porte est ouverte par scripts/usine/valider.sh (registre hors worktree + empreinte du fichier relu) :
+// voir ./validations.mjs. Les commandes Bash sont contrôlées par ../garde-bash.mjs.
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-
-export const MARKER = /^Validé\s*:\s*\S+/m;
+import { currentBranch, gateOpen, usineSpec } from './validations.mjs';
 
 // Specs livrées avant les portes : non soumises (liste figée, ne pas l'étendre).
 export const EXEMPT = new Set([
@@ -21,58 +20,57 @@ export const EXEMPT = new Set([
 
 const SPEC_FILE = /^specs\/([^/]+)\/(.+)$/;
 const CODE_FILE = /^(api|web|infra)\//;
+// Outillage des portes : intouchable depuis un worktree d'usine ; le registre, intouchable partout.
+export const GUARD_FILE = /^(\.claude\/(hooks\/|settings[^/]*\.json$)|scripts\/usine\/|\.specify\/usine\/|\.usine\/)/;
+export const REGISTRY = /usine-validations$/;
+const HOW = (gate, spec) => `s'arrêter ; l'humain relit puis lance « scripts/usine/valider.sh ${spec} ${gate} » dans son terminal`;
 
-const read = (root, p) => {
-  const f = join(root, p);
-  return existsSync(f) ? readFileSync(f, 'utf8') : '';
-};
-const validated = (root, p) => MARKER.test(read(root, p));
+/** Spec dont dépend le code écrit : celle du worktree d'usine, sinon celle de la branche. */
+export function codeSpec(root) {
+  const branch = currentBranch(root);
+  const fromEnv = usineSpec(root);
+  if (fromEnv) return { spec: fromEnv, wrongBranch: branch !== fromEnv ? branch : null };
+  if (/^\d{3}/.test(branch) && !EXEMPT.has(branch) && existsSync(join(root, 'specs', branch))) return { spec: branch };
+  return { spec: null };
+}
 
-function currentBranch(root) {
-  try {
-    return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-  } catch {
-    return '';
+/** Raison du refus d'écrire du code pour la spec en cours, ou null. */
+export function codeBlocked(root) {
+  const { spec, wrongBranch } = codeSpec(root);
+  if (!spec) return null;
+  if (wrongBranch) return { excerpt: `worktree de ${spec} sur la branche ${wrongBranch}`, fix: `revenir sur la branche ${spec}` };
+  for (const gate of ['H1', 'H2']) {
+    if (!gateOpen(root, spec, gate)) return { excerpt: `porte ${gate} fermée pour ${spec}`, fix: HOW(gate, spec) };
   }
+  return null;
+}
+
+/** Raison du refus d'écrire l'outillage des portes, ou null. */
+export function guardBlocked(root, path) {
+  if (REGISTRY.test(path)) return { excerpt: 'registre des validations', fix: "seul scripts/usine/valider.sh, lancé par l'humain, l'écrit" };
+  if (usineSpec(root) && GUARD_FILE.test(path)) {
+    return { excerpt: `${path} : outillage de l'usine`, fix: "ne pas modifier l'outillage depuis une session de spec ; le signaler à l'humain" };
+  }
+  return null;
+}
+
+/** Raison du refus d'écrire specs/<dir>/<file>, ou null. */
+export function specBlocked(root, dir, file) {
+  if (EXEMPT.has(dir) || file === 'spec.md' || file.startsWith('checklists/')) return null;
+  if (!gateOpen(root, dir, 'H1')) return { excerpt: `porte H1 fermée : specs/${dir}/spec.md non validé (ou modifié depuis)`, fix: HOW('H1', dir) };
+  return null;
 }
 
 export default {
   id: 'porte-humaine',
   ruleFile: 'qualite-revues.md',
   protective: true,
-  applies: (path) => SPEC_FILE.test(path) || CODE_FILE.test(path),
-  check: ({ path, root, texts = [] }) => {
-    const block = [];
+  applies: (path) => SPEC_FILE.test(path) || CODE_FILE.test(path) || GUARD_FILE.test(path) || REGISTRY.test(path),
+  check: ({ path, root }) => {
+    const guard = guardBlocked(root, path);
+    if (guard) return { block: [guard] };
     const m = path.match(SPEC_FILE);
-    if (m) {
-      const [, dir, file] = m;
-      if (EXEMPT.has(dir)) return {};
-      // Marqueur ajouté par la session : refusé.
-      if ((file === 'spec.md' || file === 'plan.md') && texts.some((t) => MARKER.test(t)) && !validated(root, path)) {
-        block.push({
-          excerpt: `ajout de « Validé: » dans ${path}`,
-          fix: "seul l'humain écrit le marqueur de validation ; s'arrêter et demander la relecture",
-        });
-        return { block };
-      }
-      // H1 : tout artefact après la spec exige spec.md validé.
-      if (file !== 'spec.md' && !file.startsWith('checklists/') && !validated(root, `specs/${dir}/spec.md`)) {
-        block.push({
-          excerpt: `porte H1 : specs/${dir}/spec.md n'est pas validé`,
-          fix: "s'arrêter après clarify ; l'humain ajoute « Validé: <date> » en tête de spec.md",
-        });
-      }
-      return { block };
-    }
-    // H2 : implémentation sur une branche de spec.
-    const branch = currentBranch(root);
-    if (!/^\d{3}/.test(branch) || EXEMPT.has(branch) || !existsSync(join(root, 'specs', branch))) return {};
-    if (!validated(root, `specs/${branch}/plan.md`)) {
-      block.push({
-        excerpt: `porte H2 : specs/${branch}/plan.md n'est pas validé`,
-        fix: "s'arrêter après analyze ; l'humain ajoute « Validé: <date> » en tête de plan.md",
-      });
-    }
-    return { block };
+    const v = m ? specBlocked(root, m[1], m[2]) : CODE_FILE.test(path) ? codeBlocked(root) : null;
+    return { block: v ? [v] : [] };
   },
 };

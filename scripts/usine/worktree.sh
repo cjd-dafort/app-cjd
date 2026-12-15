@@ -40,12 +40,13 @@ free_slot() {
   die "limite de $max specs en parallèle atteinte (scripts/usine/worktree.sh list)"
 }
 
-write_env() { # $1 dossier, $2 emplacement
+write_env() { # $1 dossier, $2 emplacement, $3 spec
   local dir=$1 n=$2 api=$((8080 + 10 * $2))
   mkdir -p "$dir/.usine"
   cat > "$dir/.usine/env" <<ENV
 # Généré par scripts/usine/worktree.sh — emplacement $n. Usage : source .usine/env
 export USINE_SLOT=$n
+export USINE_SPEC=$3
 export SERVER_PORT=$api
 export SITE_PORT=$((4200 + 10 * n))
 export ADMIN_PORT=$((4300 + 10 * n))
@@ -85,7 +86,7 @@ cmd_create() {
     git -C "$MAIN_ROOT" worktree add -b "$spec" "$dir" main
   fi
   echo "$n $spec" >> "$REG"
-  write_env "$dir" "$n"
+  write_env "$dir" "$n" "$spec"
   create_db "$n"
   echo "emplacement $n : $dir (API $((8080 + 10 * n)), site $((4200 + 10 * n)), backoffice $((4300 + 10 * n)))"
 }

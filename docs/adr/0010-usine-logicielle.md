@@ -1,6 +1,6 @@
 # ADR-0010 — Usine logicielle humain + IA
 
-- Statut : accepté (lots 1 à 5 livrés le 2026-12-15)
+- Statut : accepté (lots 1 à 6 livrés le 2026-12-15)
 - Date : 2026-12-15
 - Document de travail : Claude Doc « Usine logicielle C.J.D. — architecture humain + IA »
   (https://claude.ai/artifact/56dAxhFtMfWLoVRs1L5uKk)
@@ -17,10 +17,10 @@ main et une seule spec avance à la fois. Il n'y a ni portes humaines formalisé
 Industrialiser le dépôt C.J.D. en local, avec Claude Code. Chaque spec avance dans son propre worktree git, sur sa
 branche `NNN-nom`. Le déroulé s'arrête à quatre portes humaines :
 
-| Porte | Arrêt après | Marqueur de passage (écrit par l'humain) | Vérifié par |
+| Porte | Arrêt après | Passage (par l'humain) | Vérifié par |
 |---|---|---|---|
-| H1 Spec | `speckit-clarify` | `Validé: <date>` en tête de `spec.md` | hook avant `speckit-plan` |
-| H2 Plan | `speckit-analyze` | `Validé: <date>` en tête de `plan.md` | hook avant `speckit-implement` |
+| H1 Spec | `speckit-clarify` | `scripts/usine/valider.sh <spec> H1` : empreinte de `spec.md` au registre | hooks `porte-humaine` et `garde-bash` |
+| H2 Plan | `speckit-analyze` | `scripts/usine/valider.sh <spec> H2` : empreinte de `plan.md` au registre | hooks `porte-humaine` et `garde-bash` |
 | H3 Maquette | `verification-maquette` | lots retenus cochés dans le rapport | orchestrateur |
 | H4 Fusion | PR verte, revues vertes | fusion faite par l'humain | `ask` sur `gh pr merge`, `main` protégée |
 
@@ -60,16 +60,25 @@ les évolutions suivantes de l'usine y passeront. Hors feuille de route mais au 
   un conflit arrête la spec à une porte.
 - Notification aux portes : Trello et alerte sur le téléphone (décidé le 2026-12-15).
 
-## Limites connues (revue sécurité du 2026-12-15), à traiter avant un usage réel
+## Lot 6 : durcissement des portes (revue sécurité du 2026-12-15)
 
-Le hook `porte-humaine` ne voit que les outils d'écriture (`Edit`, `Write`, `MultiEdit`). Une session en auto mode
-peut donc :
+La première version reposait sur une ligne `Validé:` dans `spec.md`/`plan.md`, contrôlée seulement sur les outils
+d'écriture. Une session en auto mode pouvait l'ajouter par Bash, réécrire un fichier déjà validé, ou changer de
+branche pour sortir du contrôle H2. Corrections :
 
-1. **Contourner H1/H2 par Bash** (`sed -i`, `echo >>`) : écrire du code ou ajouter elle-même `Validé:`. Piste :
-   l'orchestrateur n'accepte qu'un marqueur venu d'un commit humain (sans `Co-Authored-By: Claude`), ou un registre
-   de validations hors du worktree ; plus un hook `PreToolUse` sur `Bash`.
-2. **Réécrire un fichier déjà validé** : le marqueur reste. Piste : empreinte du fichier enregistrée à la validation.
-3. **Changer de branche** (`git switch -c tmp`) pour sortir du contrôle H2. Piste : lire la spec dans `.usine/env`.
+1. **Registre hors worktree** : `<git-common-dir>/usine-validations`, une ligne `<spec> <porte> <sha256> <date>`,
+   écrite par `scripts/usine/valider.sh`, qui exige un terminal interactif et refuse de tourner sous Claude Code
+   (`CLAUDECODE`). La ligne `Validé:` n'a plus d'effet.
+2. **Empreinte** : la porte n'est ouverte que si le fichier relu n'a pas changé depuis la validation.
+3. **Spec du worktree** lue dans `.usine/env` (`USINE_SPEC`) ; une autre branche bloque l'écriture de code.
+4. **Hook `garde-bash.mjs`** (PreToolUse `Bash`) : refuse toute commande qui cite le registre ou le script de
+   validation, les changements de branche dans un worktree d'usine, et les écritures shell vers `api/`, `web/`,
+   `infra/` ou les artefacts de spec quand la porte est fermée.
+5. **Outillage protégé** dans un worktree d'usine : `.claude/hooks/`, `.claude/settings*.json`, `scripts/usine/`,
+   `.specify/usine/`, `.usine/` ; le registre, partout.
+
+Limite restante : le contrôle des commandes Bash est heuristique (un interpréteur peut écrire un fichier sans
+indice reconnaissable). Les revues `revue-spec` et `revue-securite`, et la fusion humaine (H4), restent le filet.
 
 Autres réserves :
 - les bases `cjd_slot<n>` sont réutilisées d'une spec à l'autre (données de dev) ;

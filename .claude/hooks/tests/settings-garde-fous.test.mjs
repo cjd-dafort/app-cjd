@@ -35,7 +35,7 @@ const REQUIRED_ASK = [
   'Bash(gh pr merge *)',
 ];
 
-const HOOK_COMMANDS = ['garde-fichiers.mjs', 'formater.mjs'];
+const HOOK_COMMANDS = ['garde-fichiers.mjs', 'formater.mjs', 'garde-bash.mjs'];
 
 test('settings : toutes les règles deny minimales sont présentes', () => {
   const deny = settings.permissions?.deny ?? [];

@@ -26,13 +26,17 @@ S'applique à tout le dépôt.
 - Corriger les points bloquants de `revue-spec`, `revue-securite` et `revue-a11y-rtl`, relancer, puis ouvrir la PR
   (`gh pr create`).
 
-## Portes humaines (ADR-0010) (hook : porte-humaine)
+## Portes humaines (ADR-0010) (hooks : porte-humaine, garde-bash)
 
 - **H1** : après `clarify`, s'arrêter. Aucun autre fichier de `specs/NNN-*/` que `spec.md` et `checklists/` n'est
-  écrit tant que `spec.md` ne contient pas une ligne `Validé: <date>`.
-- **H2** : après `analyze`, s'arrêter. Rien n'est écrit dans `api/`, `web/`, `infra/` sur la branche `NNN-*` tant
-  que `plan.md` ne contient pas `Validé: <date>`.
-- Le marqueur est écrit par l'humain, jamais par l'assistant (le hook refuse son ajout).
+  écrit tant que H1 n'est pas ouverte.
+- **H2** : après `analyze`, s'arrêter. Rien n'est écrit dans `api/`, `web/`, `infra/` pour la spec en cours tant que
+  H1 et H2 ne sont pas ouvertes.
+- Une porte s'ouvre quand l'humain, dans son propre terminal, lance `scripts/usine/valider.sh <spec> H1|H2` : le
+  script enregistre l'empreinte du fichier relu dans `<git-common-dir>/usine-validations`. Modifier ce fichier ensuite
+  referme la porte. L'assistant ne lance jamais ce script et n'écrit jamais ce registre (hooks).
+- Dans un worktree d'usine (`.usine/env`) : la spec vient de `.usine/env`, pas de la branche ; pas de changement de
+  branche ; aucune modification de `.claude/hooks/`, `.claude/settings*.json`, `scripts/usine/`, `.specify/usine/`.
 - **H3** : écarts de `verification-maquette` soumis à l'humain (ci-dessus). **H4** : la fusion de la PR reste humaine
   (`ask` sur `gh pr merge`).
 - À chaque porte, le skill `usine` déplace la carte Trello dans « À valider » et envoie une alerte sur le téléphone.

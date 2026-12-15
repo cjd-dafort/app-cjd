@@ -10,7 +10,8 @@ aux portes. Référence : `docs/adr/0010-usine-logicielle.md`.
 
 ## Interdits
 
-- Écrire ou suggérer d'écrire une ligne `Validé:` (le hook `porte-humaine` le refuse de toute façon).
+- Ouvrir une porte : seul l'humain lance `scripts/usine/valider.sh` dans son terminal (refusé depuis Claude Code,
+  et par les hooks `porte-humaine` et `garde-bash`). Lui indiquer la commande, ne jamais la lancer.
 - Fusionner une PR, pousser sur `main`, supprimer une branche, une base ou un worktree avec des modifications.
 - Lancer une deuxième session sur une spec qui en a déjà une active.
 
@@ -72,7 +73,8 @@ Une seule fois par spec et par porte : registre `$(git rev-parse --git-common-di
 `<spec> <porte>` existe déjà, ne rien envoyer.
 
 1. **Trello**, tableau C.J.D. : retrouver la carte de la spec (`trelloSearch` sur son nom), la déplacer dans la liste
-   « À valider » (la créer si elle manque) et commenter : porte, fichier à relire, chemin du worktree.
+   « À valider » (la créer si elle manque) et commenter : porte, fichier à relire, chemin du worktree et, pour H1/H2,
+   la commande d'ouverture `scripts/usine/valider.sh <spec> <porte>` à lancer dans son terminal.
 2. **Téléphone** : `PushNotification` avec « C.J.D. <spec> : porte <H1|H2|H3|H4> — <quoi relire> ».
 3. Ajouter la ligne au registre, avec la date.
 
@@ -88,5 +90,5 @@ session de la spec, pas depuis l'orchestrateur. `escaped_defects` se saisit à l
 
 ## 5. Rendre compte
 
-Afficher `node scripts/usine/mesure.mjs --tableau`, puis un tableau court : spec, étape, ce qui a été lancé ou notifié, sessions bloquées. Pour un suivi régulier,
-proposer `/loop 30m /usine`.
+Afficher `node scripts/usine/mesure.mjs --tableau`, puis un tableau court : spec, étape, ce qui a été lancé ou
+notifié, sessions bloquées. Pour un suivi régulier, proposer `/loop 30m /usine`.

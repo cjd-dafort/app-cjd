@@ -2,11 +2,11 @@
 // Usine logicielle (ADR-0010, lot 5) : indicateurs par spec.
 //   node scripts/usine/mesure.mjs <spec>     écrit specs/<spec>/usine.json dans le worktree de la spec
 //   node scripts/usine/mesure.mjs --tableau  tableau des specs mesurées (Markdown)
-// Sources : git (cycle, reprises, validations), registre usine-notifie (début d'attente aux portes),
+// Sources : git (cycle, reprises), registre usine-validations (validations), registre usine-notifie (début d'attente aux portes),
 // gh (fusion de la PR), journaux Claude Code ~/.claude/projects (jetons, par champ gitBranch).
 // « escaped_defects » n'est jamais calculé : saisi à la main (cartes Trello étiquetées), conservé tel quel.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -23,12 +23,16 @@ const MAIN_ROOT = dirname(COMMON);
 const WT_BASE = process.env.USINE_WORKTREES ?? join(dirname(MAIN_ROOT), 'cjd-worktrees');
 const HOURS = (a, b) => (a && b ? Math.round(((Date.parse(b) - Date.parse(a)) / 36e5) * 10) / 10 : null);
 
-/** Date du premier commit qui a introduit « Validé: » dans un fichier, ou mtime s'il n'est pas commité. */
-function validatedAt(wt, file) {
-  const f = join(wt, file);
-  if (!existsSync(f) || !/^Validé\s*:\s*\S+/m.test(readFileSync(f, 'utf8'))) return null;
-  const d = sh('git', ['log', '--reverse', '--format=%cI', '-G', '^Validé', '--', file], wt).split('\n')[0];
-  return d || statSync(f).mtime.toISOString();
+/** Date de la dernière validation humaine de la porte (registre usine-validations, écrit par valider.sh). */
+function validatedAt(spec, gate) {
+  const reg = join(COMMON, 'usine-validations');
+  if (!existsSync(reg)) return null;
+  let date = null;
+  for (const line of readFileSync(reg, 'utf8').split('\n')) {
+    const [s, g, , d] = line.trim().split(/\s+/);
+    if (s === spec && g === gate) date = d;
+  }
+  return date;
 }
 
 /** Registre des notifications : « <spec> <porte> <date ISO> ». */
@@ -84,8 +88,8 @@ function measure(spec) {
   const end = pr.mergedAt ?? null;
   const subjects = sh('git', ['log', '--format=%s', `main..${spec}`], wt).split('\n').filter(Boolean);
 
-  const h1 = validatedAt(wt, `specs/${spec}/spec.md`);
-  const h2 = validatedAt(wt, `specs/${spec}/plan.md`);
+  const h1 = validatedAt(spec, 'H1');
+  const h2 = validatedAt(spec, 'H2');
   const result = {
     spec,
     measured_at: new Date().toISOString(),
