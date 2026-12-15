@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Backoffice — Utilisateurs et rôles (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F4F2EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-decoration:none}
+::selection{background:#F5B400;color:#0A2A5E}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+.lbl{font-size:14px;font-weight:500;color:#344054}
+.hint{font-size:13px;color:#475467}
+.f{display:flex;flex-direction:column;gap:6px}
+.in{height:46px;border-radius:12px;border:1.5px solid #7A7466;padding:0 14px;font-family:inherit;font-size:15.5px;background:#ffffff;color:#0B1B33;width:100%}
+.card{background:#ffffff;border:1px solid #E4E0D4;border-radius:18px}
+.btn{height:44px;padding:0 16px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:1.5px solid #D5D0C2;background:#ffffff;color:#0A2A5E;white-space:nowrap}
+.btn-p{background:#0A2A5E;border-color:#0A2A5E;color:#ffffff;font-weight:600}
+.btn-g{background:#F5B400;border-color:#F5B400;color:#0A2A5E;font-weight:700}
+.btn-d{border-color:#B42318;color:#B42318}
+.btn-s{height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.ok{background:#ECFDF3;color:#067647}.warn{background:#FFFAEB;color:#B54708}.off{background:#EEF0F3;color:#475467}.adm{background:#0A2A5E;color:#ffffff}.ed{background:#EAF1FB;color:#1654A6}.tr{background:#FFF4CC;color:#7A5A00}
+.rc{width:100%;padding:12px 14px;border-radius:14px;border:1.5px solid #D5D0C2;background:#ffffff;font-family:inherit;text-align:start;color:#0B1B33;display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.rc[aria-checked="true"]{border-color:#0A2A5E;background:#EAF1FB;box-shadow:inset 0 0 0 1px #0A2A5E}
+.rc:disabled{cursor:not-allowed;opacity:.5}
+.rc[aria-checked="true"] > span:first-child{background:#0A2A5E !important;box-shadow:inset 0 0 0 3px #ffffff}
+th{font-size:13px;font-weight:500;color:#475467;text-align:start;padding:10px 12px;white-space:nowrap}
+td{padding:12px;vertical-align:middle;font-size:15px;border-top:1px solid #EFECE3}
+
+.row{width:100%;min-height:68px;padding:10px 14px;display:flex;align-items:center;gap:12px;border:none;border-bottom:1px solid #EFECE3;background:#ffffff;font-family:inherit;text-align:start;color:#0B1B33;cursor:pointer}
+
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1100px; overflow: hidden; background: #F4F2EC; display: flex; flex-direction: column">
+<header style="height: 60px; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 4px; background: #ffffff; border-bottom: 1px solid #E4E0D4; flex-shrink: 0">
+<a href="BO-Mobile-Plus.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #0B1B33"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<h1 style="margin: 0; flex-grow: 1; font-size: 17px; font-weight: 600">Utilisateurs et rôles</h1>
+</header>
+<div role="tablist" aria-label="Vue" style="margin: 14px 16px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: #E7E3D6"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="{{t.style}}; height: 42px; border: none; border-radius: 10px; font-family: inherit; font-size: 14px; cursor: pointer">{{t.label}}</button></sc-for></div>
+
+<sc-if value="{{ongletComptes}}" hint-placeholder-val="{{ true }}">
+<main style="padding: 14px 16px 110px; display: flex; flex-direction: column; gap: 12px">
+<ul style="margin: 0; padding: 0; list-style: none; background: #ffffff; border: 1px solid #E4E0D4; border-radius: 16px; overflow: hidden">
+<sc-for list="{{lignes}}" as="u" hint-placeholder-count="3"><li><button type="button" class="row" onClick="{{u.gerer}}" aria-label="Gérer le compte de {{u.nom}}">
+<span style="{{u.av}}">{{u.ini}}</span>
+<span style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600; font-size: 15px">{{u.nom}}</span><span style="display: flex; gap: 6px; flex-wrap: wrap"><span class="{{u.roleCls}}">{{u.role}}</span><span class="{{u.statutCls}}">{{u.statut}}</span></span><span class="hint">{{u.methode}} · {{u.vu}}</span></span>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B3" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></button></li></sc-for>
+</ul>
+<span class="hint" style="padding: 0 4px">{{nbAdmins}} administrateur actif · il doit toujours en rester au moins un.</span>
+</main>
+<div style="position: absolute; left: 0; bottom: 0; width: 390px; padding: 12px 16px 20px; background: #ffffff; border-top: 1px solid #E4E0D4">
+<button type="button" onClick="{{ouvrirInvite}}" style="width: 100%; height: 52px; border: none; border-radius: 14px; background: #0A2A5E; color: #ffffff; font-family: inherit; font-size: 15.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>Inviter un membre</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ongletRoles}}" hint-placeholder-val="{{ false }}">
+<main style="padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 12px">
+<span class="hint">Rôles fixes en V1 : on choisit le rôle d’une personne, pas ses permissions une à une.</span>
+<sc-for list="{{perms}}" as="p" hint-placeholder-count="11">
+<div class="card" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14.5px; font-weight: 500">{{p.label}}</span>
+<span style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; font-size: 12.5px; color: #475467">
+<span style="display: flex; align-items: center; gap: 6px"><sc-if value="{{p.a.ok}}" hint-placeholder-val="{{ true }}"><span role="img" aria-label="{{p.a.aria}}" style="width: 28px; height: 28px; border-radius: 8px; background: #ECFDF3; color: #067647; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></span></sc-if><sc-if value="{{p.a.no}}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="{{p.a.aria}}" style="width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; color: #98A2B3">—</span></sc-if>Admin</span><span style="display: flex; align-items: center; gap: 6px"><sc-if value="{{p.e.ok}}" hint-placeholder-val="{{ true }}"><span role="img" aria-label="{{p.e.aria}}" style="width: 28px; height: 28px; border-radius: 8px; background: #ECFDF3; color: #067647; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></span></sc-if><sc-if value="{{p.e.no}}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="{{p.e.aria}}" style="width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; color: #98A2B3">—</span></sc-if>Éditeur</span><span style="display: flex; align-items: center; gap: 6px"><sc-if value="{{p.t.ok}}" hint-placeholder-val="{{ true }}"><span role="img" aria-label="{{p.t.aria}}" style="width: 28px; height: 28px; border-radius: 8px; background: #ECFDF3; color: #067647; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></span></sc-if><sc-if value="{{p.t.no}}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="{{p.t.aria}}" style="width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; color: #98A2B3">—</span></sc-if>Trésorier</span></span></div>
+</sc-for>
+</main>
+</sc-if>
+
+<sc-if value="{{panneau}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(11,27,51,.45)"></div>
+<div role="dialog" aria-modal="true" aria-label="Gérer le compte" style="position: absolute; left: 0; bottom: 0; width: 390px; max-height: 1000px; overflow-y: auto; background: #ffffff; border-radius: 22px 22px 0 0; padding: 18px 16px 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Gérer le compte</h2><button type="button" aria-label="Fermer" onClick="{{fermer}}" style="width: 44px; height: 44px; border: none; border-radius: 12px; background: #F4F2EC; color: #0B1B33; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div style="display: flex; align-items: center; gap: 12px"><span style="{{s.av}}">{{s.ini}}</span><span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-weight: 600; font-size: 16px">{{s.nom}}</span><span class="hint">{{s.mail}} · {{s.methode}}</span></span><span class="{{s.statutCls}}">{{s.statut}}</span></div>
+<div role="radiogroup" aria-label="Rôle" style="display: flex; flex-direction: column; gap: 8px"><span class="lbl">Rôle</span><sc-for list="{{roles}}" as="r" hint-placeholder-count="3"><button type="button" class="rc" role="radio" aria-checked="{{r.on}}" disabled="{{r.bloque}}" onClick="{{r.pick}}"><span aria-hidden="true" style="width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid #0A2A5E; flex-shrink: 0; background: #ffffff"></span><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15px">{{r.label}}</span><span style="font-size: 13px; color: #475467; line-height: 1.4">{{r.desc}}</span></span></button></sc-for></div>
+<sc-if value="{{dernierAdmin}}" hint-placeholder-val="{{ false }}"><p role="note" style="margin: 0; padding: 10px 12px; border-radius: 12px; background: #FFFAEB; color: #7A2E0E; font-size: 13.5px; line-height: 1.45">C’est le seul administrateur actif : il doit en rester au moins un. Nommez un autre administrateur avant de changer ce rôle ou de désactiver ce compte.</p></sc-if>
+<sc-if value="{{aMsg}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; display: flex; gap: 8px; padding: 10px 12px; border-radius: 12px; background: #ECFDF3; color: #054F31; font-size: 14px; line-height: 1.45"><span style="flex-shrink: 0; display: flex"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></span><span>{{msg}}</span></p></sc-if>
+<button type="button" class="btn btn-g" onClick="{{enregistrer}}" style="height: 52px">Enregistrer le rôle</button>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid #EFECE3">
+<span class="lbl">Accès</span>
+<sc-if value="{{estInvite}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{renvoyer}}">Renvoyer l’invitation</button></sc-if>
+<sc-if value="{{estActif}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{fermerSessions}}">Fermer toutes ses sessions</button></sc-if>
+<sc-if value="{{peutDesactiver}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn btn-d" onClick="{{desactiver}}">Désactiver le compte</button></sc-if>
+<sc-if value="{{estDesactive}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{reactiver}}">Réactiver le compte</button></sc-if>
+<span class="hint">Pas d’inscription libre : un compte se crée uniquement par invitation d’un administrateur.</span>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{invite}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(11,27,51,.45)"></div>
+<div role="dialog" aria-modal="true" aria-label="Inviter un membre" style="position: absolute; left: 0; bottom: 0; width: 390px; background: #ffffff; border-radius: 22px 22px 0 0; padding: 18px 16px 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Inviter un membre</h2><button type="button" aria-label="Fermer" onClick="{{fermerInvite}}" style="width: 44px; height: 44px; border: none; border-radius: 12px; background: #F4F2EC; color: #0B1B33; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div class="f"><label for="iv-n" class="lbl">Nom</label><input id="iv-n" class="in" value="{{invNom}}" onInput="{{onNom}}" placeholder="ex. Mariem B." autocomplete="off"></div>
+<div class="f"><label for="iv-m" class="lbl">E-mail</label><input id="iv-m" class="in" type="email" value="{{invMail}}" onInput="{{onMail}}" placeholder="nom@exemple.org" autocomplete="off"><span class="hint">Le lien d’invitation est valable 7 jours.</span></div>
+<div role="radiogroup" aria-label="Rôle" style="display: flex; flex-direction: column; gap: 8px"><span class="lbl">Rôle</span><sc-for list="{{invRoles}}" as="r" hint-placeholder-count="3"><button type="button" class="rc" role="radio" aria-checked="{{r.on}}" disabled="{{r.bloque}}" onClick="{{r.pick}}"><span aria-hidden="true" style="width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid #0A2A5E; flex-shrink: 0; background: #ffffff"></span><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15px">{{r.label}}</span><span style="font-size: 13px; color: #475467; line-height: 1.4">{{r.desc}}</span></span></button></sc-for></div>
+<button type="button" class="btn btn-g" onClick="{{envoyer}}" style="height: 52px">Envoyer l’invitation</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 1100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      onglet: 'comptes', filtre: 'tous', sel: null, brouillon: null, invite: false,
+      inv: { nom: '', mail: '', role: 'editeur' }, msg: '',
+      comptes: [
+        { id: 'sc', ini: 'SC', nom: 'Salou Camara', mail: '[e-mail]', role: 'admin', statut: 'actif', methode: 'Lien par e-mail', vu: 'Aujourd’hui', moi: true },
+        { id: 'dc', ini: 'DC', nom: 'Dialla Camara', mail: '[e-mail]', role: 'tresorier', statut: 'actif', methode: 'Mot de passe', vu: 'Il y a 2 h' },
+        { id: 'fn', ini: 'FN', nom: 'Fatoumata N’Diaye', mail: '[e-mail]', role: 'editeur', statut: 'invite', methode: 'Invitation envoyée', vu: '—' }
+      ]
+    };
+  }
+  renderVals() {
+    const st = this.state;
+    const ROLES = {
+      admin: { label: 'Administrateur', cls: 'pill adm', desc: 'Tout le backoffice : paramètres, comptes, suppression, validation des dépenses.' },
+      editeur: { label: 'Éditeur', cls: 'pill ed', desc: 'Contenu du site (actions, actualités, bureau, partenaires) et messages.' },
+      tresorier: { label: 'Trésorier', cls: 'pill tr', desc: 'Caisse, cotisations, cartes de membre et rapports ; ne valide pas ses propres dépenses.' }
+    };
+    const STATUT = { actif: ['Actif', 'pill ok'], invite: ['Invitation envoyée', 'pill warn'], desactive: ['Désactivé', 'pill off'] };
+    const AV = { admin: 'background: #F5B400; color: #0A2A5E', editeur: 'background: #ECFDF3; color: #067647', tresorier: 'background: #FFF4CC; color: #7A5A00' };
+    const admins = st.comptes.filter((c) => c.role === 'admin' && c.statut !== 'desactive').length;
+    const on = 'background: #ffffff; color: #0A2A5E; font-weight: 600; box-shadow: 0 1px 2px rgba(10,42,94,.12)';
+    const off = 'background: transparent; color: #344054';
+    const F = [['tous', 'Tous'], ['admin', 'Administrateurs'], ['editeur', 'Éditeurs'], ['tresorier', 'Trésoriers'], ['invite', 'Invitations']];
+    const garde = (c) => st.filtre === 'tous' || (st.filtre === 'invite' ? c.statut === 'invite' : c.role === st.filtre);
+    const lignes = st.comptes.filter(garde).map((c) => ({
+      id: c.id, ini: c.ini, nom: c.nom + (c.moi ? ' (vous)' : ''), mail: c.mail, methode: c.methode, vu: c.vu,
+      role: ROLES[c.role].label, roleCls: ROLES[c.role].cls, statut: STATUT[c.statut][0], statutCls: STATUT[c.statut][1],
+      av: 'width: 38px; height: 38px; border-radius: 50%; ' + AV[c.role] + '; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0',
+      ligne: st.sel === c.id ? 'background: #EAF1FB' : '',
+      gerer: () => this.setState({ sel: c.id, brouillon: { role: c.role, statut: c.statut }, invite: false, msg: '' })
+    }));
+    const sel = st.comptes.find((c) => c.id === st.sel);
+    const b = st.brouillon || {};
+    const dernierAdmin = !!sel && sel.role === 'admin' && admins <= 1;
+    const roles = Object.keys(ROLES).map((k) => ({
+      label: ROLES[k].label, desc: ROLES[k].desc,
+      on: b.role === k ? 'true' : 'false',
+      bloque: dernierAdmin && k !== 'admin',
+      pick: () => { if (!(dernierAdmin && k !== 'admin')) this.setState({ brouillon: Object.assign({}, b, { role: k }) }); }
+    }));
+    const maj = (patch, msg) => this.setState({ comptes: st.comptes.map((c) => (c.id === st.sel ? Object.assign({}, c, patch) : c)), msg });
+    const inv = st.inv;
+    const invRoles = Object.keys(ROLES).map((k) => ({ label: ROLES[k].label, desc: ROLES[k].desc, on: inv.role === k ? 'true' : 'false', pick: () => this.setState({ inv: Object.assign({}, inv, { role: k }) }) }));
+    const PERM = [
+      ['Contenu du site (accroche, constat, actions, actualités, bureau)', 'oui', 'oui', 'non'],
+      ['Supprimer un contenu', 'oui', 'non', 'non'],
+      ['Messages du formulaire', 'oui', 'oui', 'non'],
+      ['Caisse : saisir recettes et dépenses', 'oui', 'non', 'oui'],
+      ['Caisse : valider une dépense', 'oui', 'non', 'non'],
+      ['Cotisations et cartes de membre', 'oui', 'non', 'oui'],
+      ['Révoquer une carte de membre', 'oui', 'non', 'non'],
+      ['Rapports et exports financiers', 'oui', 'non', 'oui'],
+      ['Paramètres du site', 'oui', 'non', 'non'],
+      ['Utilisateurs et rôles', 'oui', 'non', 'non'],
+      ['Journal d’activité complet', 'oui', 'non', 'non']
+    ];
+    const cell = (v) => ({ ok: v === 'oui', no: v !== 'oui', aria: v === 'oui' ? 'Autorisé' : 'Non autorisé' });
+    return {
+      ongletComptes: st.onglet === 'comptes', ongletRoles: st.onglet === 'roles',
+      tabs: [['comptes', 'Comptes (' + st.comptes.length + ')'], ['roles', 'Rôles et permissions']].map(([id, label]) => ({
+        label, sel: st.onglet === id ? 'true' : 'false', style: st.onglet === id ? on : off, pick: () => this.setState({ onglet: id, sel: null })
+      })),
+      filtres: F.map(([id, label]) => ({ label, on: st.filtre === id ? 'true' : 'false', style: st.filtre === id ? on : off, pick: () => this.setState({ filtre: id }) })),
+      lignes, nb: String(st.comptes.length), nbAdmins: String(admins),
+      panneau: !!sel && !st.invite, vide: !sel && !st.invite,
+      s: sel ? { nom: sel.nom, mail: sel.mail, ini: sel.ini, av: 'width: 48px; height: 48px; border-radius: 50%; ' + AV[b.role || sel.role] + '; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0', methode: sel.methode, vu: sel.vu, statut: STATUT[sel.statut][0], statutCls: STATUT[sel.statut][1] } : {},
+      roles, dernierAdmin,
+      estInvite: !!sel && sel.statut === 'invite', estActif: !!sel && sel.statut === 'actif', estDesactive: !!sel && sel.statut === 'desactive',
+      peutDesactiver: !!sel && sel.statut !== 'desactive' && !dernierAdmin && !sel.moi,
+      enregistrer: () => maj({ role: b.role }, 'Rôle enregistré. Le changement prend effet à la prochaine action de la personne.'),
+      desactiver: () => maj({ statut: 'desactive' }, 'Compte désactivé : ses sessions ouvertes sont fermées.'),
+      reactiver: () => maj({ statut: 'actif' }, 'Compte réactivé.'),
+      renvoyer: () => this.setState({ msg: 'Invitation renvoyée (valable 7 jours).' }),
+      fermerSessions: () => this.setState({ msg: 'Toutes les sessions de ce compte ont été fermées.' }),
+      fermer: () => this.setState({ sel: null, msg: '' }),
+      msg: st.msg, aMsg: !!st.msg,
+      invite: st.invite,
+      ouvrirInvite: () => this.setState({ invite: true, sel: null, onglet: 'comptes', inv: { nom: '', mail: '', role: 'editeur' } }),
+      fermerInvite: () => this.setState({ invite: false }),
+      invRoles,
+      onNom: (e) => this.setState({ inv: Object.assign({}, inv, { nom: e.target.value }) }),
+      onMail: (e) => this.setState({ inv: Object.assign({}, inv, { mail: e.target.value }) }),
+      invNom: inv.nom, invMail: inv.mail,
+      envoyer: () => {
+        const nom = (inv.nom || '').trim() || '[Nom]';
+        const ini = nom.split(/\s+/).map((x) => x.charAt(0)).join('').slice(0, 2).toUpperCase();
+        this.setState({ invite: false, msg: '', filtre: 'tous', comptes: st.comptes.concat([{ id: 'n' + st.comptes.length, ini, nom, mail: (inv.mail || '').trim() || '[e-mail]', role: inv.role, statut: 'invite', methode: 'Invitation envoyée', vu: '—' }]) });
+      },
+      perms: PERM.map(([l, a, e, t]) => ({ label: l, a: cell(a), e: cell(e), t: cell(t) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

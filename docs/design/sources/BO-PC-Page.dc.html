@@ -31,7 +31,7 @@ textarea.in{height:auto;padding:12px 14px;resize:vertical;line-height:1.55}
 .colh{padding:14px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #EFECE3}
 </style>
 </helmet>
-<div style="width: 1440px; height: 1000px; display: grid; grid-template-columns: 264px minmax(0, 1fr); background: #F4F2EC; overflow: hidden">
+<div style="width: 1440px; height: 1000px; display: grid; grid-template-columns: auto minmax(0, 1fr); background: #F4F2EC; overflow: hidden">
 <dc-import name="BoSidebar" active="page" h="1000" hint-size="264px,1000px"></dc-import>
 <div style="display: flex; flex-direction: column; min-width: 0">
 <header style="padding: 20px 32px 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; border-bottom: 1px solid #E4E0D4">
@@ -39,14 +39,14 @@ textarea.in{height:auto;padding:12px 14px;resize:vertical;line-height:1.55}
 <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px">Page d'accueil</h1>
 <span style="display: flex; gap: 8px; align-items: center"><span class="pill ok">Publié</span><span class="hint">Accroche en haut du site · modifiée le 27 sept.</span></span>
 </div>
-<div style="display: flex; gap: 8px"><a href="Desktop.dc.html" class="btn btn-o">Aperçu</a><button class="btn">Enregistrer</button><button class="btn btn-g">Publier</button></div>
+<div style="display: flex; gap: 8px"><a href="Site-Apercu-Desktop.dc.html" class="btn btn-o">Aperçu</a><button class="btn">Enregistrer</button><button class="btn btn-g">Publier</button></div>
 </header>
 
 <main style="padding: 24px 32px; display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 24px; align-items: start">
 <section class="card" aria-labelledby="ph" style="padding: 20px; display: flex; flex-direction: column; gap: 14px">
 <h2 id="ph" style="margin: 0; font-size: 17px; font-weight: 600">Photo principale</h2>
 <img src="/_blob/385859c9e66cf524d1551fe1c8e9ea93" alt="Photo actuelle de l'accroche" style="width: 318px; height: 212px; object-fit: cover; border-radius: 12px">
-<div style="display: flex; gap: 8px"><button class="btn">Remplacer</button><button class="btn">Recadrer</button></div>
+<div style="display: flex; gap: 8px"><button class="btn">Remplacer</button><a href="BO-PC-Recadrage.dc.html" class="btn">Recadrer</a></div>
 <span class="hint">Format paysage conseillé (3:2). Compressée automatiquement.</span>
 <div class="f"><label for="alt-fr" class="lbl">Description de l'image (FR)</label><textarea id="alt-fr" class="in" rows="2">Les membres du CJD réunis avec des élèves qu'ils accompagnent</textarea></div>
 <div class="f" dir="rtl" lang="ar"><label for="alt-ar" class="lbl">وصف الصورة</label><textarea id="alt-ar" class="in" rows="2">أعضاء النادي مع التلاميذ الذين يرافقونهم</textarea></div>

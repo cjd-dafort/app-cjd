@@ -58,7 +58,7 @@ a{color:#1654A6;text-decoration:none}
 <form onSubmit="{{submit}}" style="display: flex; flex-direction: column; gap: 16px">
 <div style="display: flex; flex-direction: column; gap: 6px"><label for="lg-mail" class="lbl">Adresse e-mail</label><input id="lg-mail" class="in" type="email" autocomplete="email" placeholder="prenom@exemple.com"></div>
 <sc-if value="{{isPwd}}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between; align-items: baseline"><label for="lg-pwd" class="lbl">Mot de passe</label><a href="#" style="font-size: 14px; font-weight: 500">Mot de passe oublié ?</a></span><input id="lg-pwd" class="in" type="password" autocomplete="current-password"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between; align-items: baseline"><label for="lg-pwd" class="lbl">Mot de passe</label><a href="BO-PC-MotDePasse.dc.html" style="font-size: 14px; font-weight: 500">Mot de passe oublié ?</a></span><input id="lg-pwd" class="in" type="password" autocomplete="current-password"></div>
 </sc-if>
 <button type="submit" class="btn btn-p">{{submitLabel}}</button>
 <sc-if value="{{isLink}}" hint-placeholder-val="{{ true }}"><span style="font-size: 14px; color: #475467">Pas de mot de passe à retenir : vous recevez un lien de connexion par e-mail.</span></sc-if>

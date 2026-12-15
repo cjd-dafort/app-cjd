@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Backoffice — Mon compte (PC)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F4F2EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-decoration:none}
+::selection{background:#F5B400;color:#0A2A5E}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+.num{font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:#475467}
+.lbl{font-size:14px;font-weight:500;color:#344054}
+.card{background:#ffffff;border:1px solid #E4E0D4;border-radius:18px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.ok{background:#ECFDF3;color:#067647}.warn{background:#FFFAEB;color:#B54708}.err{background:#FEF3F2;color:#B42318}.neutre{background:#EEF0F3;color:#344054}.info{background:#EAF1FB;color:#1654A6}
+.btn{height:44px;padding:0 16px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:1.5px solid #D5D0C2;background:#ffffff;color:#0A2A5E;white-space:nowrap;text-decoration:none}
+.btn-p{background:#0A2A5E;border-color:#0A2A5E;color:#ffffff;font-weight:600}
+.btn-g{background:#F5B400;border-color:#F5B400;color:#0A2A5E;font-weight:700}
+.btn-d{color:#B42318;border-color:#B42318}
+.btn-dp{background:#B42318;border-color:#B42318;color:#ffffff;font-weight:600}
+.in{width:100%;height:48px;border-radius:12px;border:1.5px solid #7A7466;padding:0 14px;font-family:inherit;font-size:16px;background:#ffffff;color:#0B1B33}
+textarea.in{height:auto;padding:12px 14px;line-height:1.5;resize:vertical}
+.fld{display:flex;flex-direction:column;gap:6px}
+.sh{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #EFECE3}
+.sh h2{margin:0;font-size:16px;font-weight:600}
+th{font-size:13px;font-weight:500;color:#475467;text-align:start;padding:10px 12px;white-space:nowrap}
+td{padding:10px 12px;font-size:14.5px;vertical-align:middle;border-top:1px solid #EFECE3}
+.row{display:flex;justify-content:space-between;gap:12px;min-height:48px;align-items:center;border-bottom:1px solid #EFECE3;font-size:15px}
+.row:last-child{border-bottom:none}
+.row > span:first-child{color:#475467}
+.row > span:last-child{text-align:end;font-weight:500}
+.av{width:40px;height:40px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;flex-shrink:0;background:#EAF1FB;color:#1654A6}
+.seg{display:flex;gap:4px;padding:4px;border-radius:12px;background:#EAE6DA}
+.seg button{flex:1;height:40px;border:none;border-radius:9px;font-family:inherit;font-size:14px;cursor:pointer;background:transparent;color:#0A2A5E}
+.seg button[aria-pressed="true"]{background:#ffffff;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.scrim{position:absolute;inset:0;background:rgba(11,27,51,.45);display:flex;z-index:5}
+.note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:14.5px;line-height:1.45}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:#0A2A5E}
+.tog{width:48px;height:28px;border-radius:999px;border:none;position:relative;cursor:pointer;flex-shrink:0}
+.ar{font-family:'Readex Pro',sans-serif;direction:rtl}
+
+</style>
+</helmet>
+<div style="width: 1440px; height: 1000px; display: grid; grid-template-columns: auto minmax(0, 1fr); background: #F4F2EC; overflow: hidden; position: relative">
+<dc-import name="BoSidebar" active="compte" h="1000" hint-size="264px,1000px"></dc-import>
+<div style="display: flex; flex-direction: column; min-width: 0">
+<header style="padding: 20px 32px 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; border-bottom: 1px solid #E4E0D4">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px">Mon compte</h1></div>
+<div style="display: flex; gap: 8px; align-items: center"><a href="BO-PC-Connexion.dc.html" class="btn btn-d" >Se déconnecter</a></div>
+</header>
+<main style="padding: 22px 32px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start"><div style="display: flex; flex-direction: column; gap: 20px"><section class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 14px"><div style="display: flex; align-items: center; gap: 12px"><span class="av" aria-hidden="true" style="width: 52px; height: 52px; background: #FFF4CC; color: #7A5A00">SC</span><div style="display: flex; flex-direction: column"><strong style="font-size: 18px">Salou Camara</strong><span class="hint">Administrateur · rôle donné par un administrateur</span></div></div><div class="fld"><label for="ac-n" class="lbl">Nom affiché</label><input id="ac-n" class="in" type="text" value="Salou Camara"></div><div class="fld"><label for="ac-e" class="lbl">E-mail</label><input id="ac-e" class="in" type="email" value="salou.camara@exemple.org"><span class="hint">Pour changer d’adresse, demandez à un autre administrateur.</span></div></section><section class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 14px"><h2 style="margin: 0; font-size: 17px; font-weight: 600">Mot de passe</h2><p class="hint" style="margin: 0; line-height: 1.5">Vous vous connectez par lien e-mail. Un mot de passe est facultatif.</p><div class="fld"><label for="ac-p" class="lbl">Nouveau mot de passe</label><input id="ac-p" class="in" type="password" value=""><span class="hint">Au moins 10 caractères.</span></div><div class="fld"><label for="ac-c" class="lbl">Confirmer</label><input id="ac-c" class="in" type="password" value=""></div><button class="btn btn-p" style="height: 48px">Définir le mot de passe</button><span class="hint">Vos autres sessions seront fermées.</span></section></div><section class="card" style="padding: 18px 20px"><div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 17px; font-weight: 600">Sessions ouvertes · 3</h2><button class="btn" style="height: 36px; padding: 0 12px; font-size: 14px">Fermer les autres</button></div><ul style="margin: 10px 0 0; padding: 0; list-style: none"><li style="display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #EFECE3"><span style="flex-grow: 1; display: flex; flex-direction: column"><span style="font-weight: 500">Téléphone · Android · Chrome</span><span class="hint">Cette session · Nouakchott</span></span><span class="pill ok">Active</span></li><li style="display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #EFECE3"><span style="flex-grow: 1; display: flex; flex-direction: column"><span style="font-weight: 500">Ordinateur · Windows · Firefox</span><span class="hint">Il y a 2 jours</span></span><button class="btn" style="height: 36px; padding: 0 12px; font-size: 14px">Fermer</button></li><li style="display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #EFECE3"><span style="flex-grow: 1; display: flex; flex-direction: column"><span style="font-weight: 500">Téléphone · iPhone · Safari</span><span class="hint">Il y a 3 semaines</span></span><button class="btn" style="height: 36px; padding: 0 12px; font-size: 14px">Fermer</button></li></ul><p class="hint" style="margin: 8px 0 0">Une session expire après 30 jours sans activité.</p></section></div>
+</main>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

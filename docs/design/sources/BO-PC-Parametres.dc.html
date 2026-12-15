@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Backoffice — Paramètres et utilisateurs (PC)</title>
+<title>Backoffice — Paramètres du site (PC)</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -29,15 +29,15 @@ a{color:#1654A6;text-decoration:none}
 .btn-g{background:#F5B400;border-color:#F5B400;color:#0A2A5E;font-weight:700}
 .btn-s{height:36px;padding:0 12px;font-size:14px;border-radius:10px}
 .pill{padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:500}
-.ok{background:#ECFDF3;color:#067647}.warn{background:#FFFAEB;color:#B54708}.draft{background:#EEF0F3;color:#344054}.adm{background:#0A2A5E;color:#ffffff}.ed{background:#EAF1FB;color:#1654A6}
+.ok{background:#ECFDF3;color:#067647}.warn{background:#FFFAEB;color:#B54708}.draft{background:#EEF0F3;color:#344054}.adm{background:#0A2A5E;color:#ffffff}.ed{background:#EAF1FB;color:#1654A6}.tr{background:#FFF4CC;color:#7A5A00}
 .sh{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #EFECE3}
 .wmsg{display:flex;align-items:center;gap:6px;font-size:13px;color:#B54708}
 th{font-size:13px;font-weight:500;color:#475467;text-align:left;padding:10px 12px}
 td{padding:12px;vertical-align:middle;font-size:15px}
 </style>
 </helmet>
-<div style="width: 1440px; height: 1450px; display: grid; grid-template-columns: 264px minmax(0, 1fr); background: #F4F2EC; overflow: hidden">
-<dc-import name="BoSidebar" active="settings" h="1450" hint-size="264px,1450px"></dc-import>
+<div style="width: 1440px; height: 1100px; display: grid; grid-template-columns: auto minmax(0, 1fr); background: #F4F2EC; overflow: hidden">
+<dc-import name="BoSidebar" active="settings" h="1100" hint-size="264px,1100px"></dc-import>
 <div style="display: flex; flex-direction: column; min-width: 0">
 <header style="padding: 20px 32px 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; border-bottom: 1px solid #E4E0D4">
 <div style="display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px">Paramètres du site</h1><span style="display: flex; gap: 8px; align-items: center"><span class="pill warn">2 champs à compléter</span><span class="hint">Visibles dans l'en-tête, le pied de page, le contact et les dons.</span></span></div>
@@ -95,39 +95,22 @@ td{padding:12px;vertical-align:middle;font-size:15px}
 </div>
 </section>
 
-<section id="utilisateurs" class="card" aria-labelledby="s-users" style="grid-column: 1 / -1">
-<div class="sh"><span style="display: flex; align-items: baseline; gap: 10px"><h2 id="s-users" style="margin: 0; font-size: 17px; font-weight: 600">Utilisateurs</h2><span class="hint">3 comptes</span></span><button class="btn btn-p btn-s">+ Inviter un membre</button></div>
-<table style="width: 100%; border-collapse: collapse">
-<thead><tr><th style="padding-left: 20px">Personne</th><th>Rôle</th><th>Connexion</th><th>Dernière activité</th><th style="width: 140px"></th></tr></thead>
-<tbody>
-<sc-for list="{{users}}" as="u" hint-placeholder-count="3">
-<tr style="border-top: 1px solid #EFECE3">
-<td style="padding-left: 20px"><span style="display: flex; align-items: center; gap: 12px"><span style="{{u.avStyle}}">{{u.ini}}</span><span style="display: flex; flex-direction: column"><span style="font-weight: 500">{{u.name}}</span><span class="hint">{{u.mail}}</span></span></span></td>
-<td><span class="{{u.roleClass}}">{{u.role}}</span></td>
-<td class="hint" style="font-size: 14px">{{u.method}}</td>
-<td class="hint" style="font-size: 14px">{{u.last}}</td>
-<td style="text-align: right; padding-right: 20px"><button class="btn btn-s">Gérer</button></td>
-</tr>
-</sc-for>
-</tbody>
-</table>
-<div style="padding: 14px 20px; border-top: 1px solid #EFECE3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; background: #FAF9F5; border-radius: 0 0 18px 18px">
-<span class="hint"><strong style="color: #0B1B33; font-weight: 600">Administrateur</strong> : tout, y compris les paramètres, les comptes et la suppression.</span>
-<span class="hint"><strong style="color: #0B1B33; font-weight: 600">Éditeur</strong> : actions, actualités, bureau, partenaires et messages.</span>
-</div>
+<section class="card" aria-labelledby="s-users" style="grid-column: 1 / -1; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+<span style="display: flex; flex-direction: column; gap: 2px"><h2 id="s-users" style="margin: 0; font-size: 17px; font-weight: 600">Utilisateurs et rôles</h2><span class="hint">Les comptes du backoffice et leurs rôles ont maintenant leur propre page.</span></span>
+<a href="BO-PC-Utilisateurs.dc.html" class="btn">Gérer les utilisateurs</a>
 </section>
 </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1450}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
 class Component extends DCLogic {
   renderVals() {
     const av = (bg, fg) => 'width: 36px; height: 36px; border-radius: 50%; background: ' + bg + '; color: ' + fg + '; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0';
     return {
       users: [
         { ini: 'SC', name: 'Salou Camara', mail: '[e-mail]', role: 'Administrateur', roleClass: 'pill adm', method: 'Lien par e-mail', last: 'Aujourd’hui', avStyle: av('#F5B400', '#0A2A5E') },
-        { ini: 'DC', name: 'Dialla Camara', mail: '[e-mail]', role: 'Éditrice', roleClass: 'pill ed', method: 'Mot de passe', last: 'Il y a 2 h', avStyle: av('#EAF1FB', '#1654A6') },
+        { ini: 'DC', name: 'Dialla Camara', mail: '[e-mail]', role: 'Trésorière', roleClass: 'pill tr', method: 'Mot de passe', last: 'Il y a 2 h', avStyle: av('#FFF4CC', '#7A5A00') },
         { ini: 'FN', name: 'Fatoumata N’Diaye', mail: '[e-mail]', role: 'Éditrice', roleClass: 'pill ed', method: 'Invitation envoyée', last: '—', avStyle: av('#ECFDF3', '#067647') }
       ]
     };

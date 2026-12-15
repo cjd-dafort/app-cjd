@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Backoffice — Encaisser une cotisation (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F4F2EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-decoration:none}
+::selection{background:#F5B400;color:#0A2A5E}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+.num{font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:#475467}
+.lbl{font-size:14px;font-weight:500;color:#344054}
+.card{background:#ffffff;border:1px solid #E4E0D4;border-radius:18px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.ok{background:#ECFDF3;color:#067647}.warn{background:#FFFAEB;color:#B54708}.err{background:#FEF3F2;color:#B42318}.neutre{background:#EEF0F3;color:#344054}
+.f{display:flex;flex-direction:column;gap:6px}
+.in{height:48px;border-radius:12px;border:1.5px solid #7A7466;padding:0 14px;font-family:inherit;font-size:16px;background:#ffffff;color:#0B1B33;width:100%}
+.chip{min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid #D5D0C2;background:#ffffff;font-family:inherit;font-size:15px;color:#0B1B33;cursor:pointer;display:flex;align-items:center;gap:6px}
+.chip[aria-checked="true"]{border-color:#0A2A5E;background:#EAF1FB;font-weight:600}
+.av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.mb{width:100%;min-height:64px;padding:10px 14px;border-radius:14px;border:1.5px solid #E4E0D4;background:#ffffff;font-family:inherit;text-align:start;color:#0B1B33;display:flex;align-items:center;gap:12px;cursor:pointer}
+.mb[aria-checked="true"]{border-color:#0A2A5E;background:#EAF1FB;box-shadow:inset 0 0 0 1px #0A2A5E}
+.mo{min-height:56px;border-radius:12px;border:1.5px solid #D5D0C2;background:#ffffff;font-family:inherit;color:#0B1B33;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px}
+.mo[aria-pressed="true"]{border-color:#0A2A5E;background:#0A2A5E;color:#ffffff}
+.mo:disabled{cursor:not-allowed;background:#ECFDF3;border-color:#ECFDF3;color:#067647}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;font-size:15px}
+.tg{width:48px;height:28px;border-radius:14px;border:none;position:relative;cursor:pointer;flex-shrink:0}
+.btn{height:44px;padding:0 16px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:1.5px solid #D5D0C2;background:#ffffff;color:#0A2A5E;white-space:nowrap}
+.btn-g{background:#F5B400;border-color:#F5B400;color:#0A2A5E;font-weight:700}
+.wa{border-color:#067647;color:#067647;font-weight:600}
+button[disabled]:not(.mo){opacity:.55;cursor:not-allowed}
+
+.sec{display:flex;flex-direction:column;gap:10px}
+.st{margin:0;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.st span.n{width:24px;height:24px;border-radius:50%;background:#0A2A5E;color:#ffffff;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+
+</style>
+</helmet>
+<div style="width: 390px; height: 1440px; position: relative; overflow: hidden; background: #F4F2EC; display: flex; flex-direction: column">
+<header style="height: 60px; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 4px; background: #ffffff; border-bottom: 1px solid #E4E0D4; flex-shrink: 0">
+<a href="BO-Mobile-Cotisations.dc.html" aria-label="Retour aux cotisations" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #0B1B33"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<h1 style="margin: 0; flex-grow: 1; font-size: 17px; font-weight: 600">Encaisser une cotisation</h1>
+</header>
+<sc-if value="{{form}}" hint-placeholder-val="{{ true }}">
+<main style="padding: 16px 16px 120px; display: flex; flex-direction: column; gap: 22px">
+<section class="sec" aria-labelledby="s1">
+<h2 id="s1" class="st"><span class="n">1</span>Membre</h2>
+<label style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #7A7466; background: #ffffff"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5"></path></svg><input aria-label="Rechercher un membre" placeholder="Nom ou téléphone" style="border: none; outline: none; flex-grow: 1; font-family: inherit; font-size: 16px; background: transparent"></label>
+<span class="hint">Membres en retard</span>
+<div role="radiogroup" aria-label="Membre" style="display: flex; flex-direction: column; gap: 8px"><sc-for list="{{membres}}" as="x" hint-placeholder-count="3"><button class="mb" role="radio" aria-checked="{{x.on}}" onClick="{{x.pick}}"><span class="av" style="{{x.av}}">{{x.ini}}</span><span style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15px">{{x.nom}}</span><span style="font-size: 13px; color: #475467">{{x.detail}}</span></span></button></sc-for></div>
+</section>
+
+<section class="sec" aria-labelledby="s2">
+<h2 id="s2" class="st"><span class="n">2</span>Périodes couvertes</h2>
+<div role="group" aria-label="Mois de l’exercice 2026-2027" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px"><sc-for list="{{mois}}" as="o" hint-placeholder-count="12"><button class="mo" aria-pressed="{{o.pressed}}" aria-label="{{o.aria}}" disabled="{{o.paye}}" onClick="{{o.toggle}}"><span style="font-size: 14.5px; font-weight: 600">{{o.label}}</span><span style="font-size: 11.5px; opacity: .85">{{o.etat}}</span></button></sc-for></div>
+<span class="hint">Barème : [500] MRU par mois. Les mois dus sont cochés ; touchez un mois à venir pour le payer d’avance.</span>
+</section>
+
+<section class="sec" aria-labelledby="s3">
+<h2 id="s3" class="st"><span class="n">3</span>Paiement</h2>
+<div class="card" style="padding: 14px 16px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px"><span style="font-size: 14.5px; color: #344054">Dû pour {{periodes}}</span><span class="num" style="font-weight: 700; font-size: 17px; white-space: nowrap">{{du}} MRU</span></div>
+<div class="f"><label for="mt" class="lbl">Montant reçu</label>
+<div style="display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #7A7466; background: #ffffff"><input id="mt" class="num" inputmode="numeric" value="{{recuVal}}" onInput="{{onRecu}}" style="border: none; outline: none; flex-grow: 1; min-width: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px; color: #0B1B33; background: transparent"><span style="font-weight: 600; color: #475467">MRU</span></div></div>
+<sc-if value="{{partiel}}" hint-placeholder-val="{{ false }}"><div role="note" style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #FFFAEB; border: 1px solid #FEDF89; font-size: 14px; line-height: 1.45; color: #7A2E0E"><span style="color: #B54708; flex-shrink: 0; display: flex"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3zM12 10v4M12 17h.01"></path></svg></span><span>Paiement partiel : la dernière période sera marquée <strong>Partielle</strong>, reste dû {{resteApres}} MRU.</span></div></sc-if>
+<sc-if value="{{surplus}}" hint-placeholder-val="{{ false }}"><div role="alert" style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #FEF3F2; border: 1px solid #FECDCA; font-size: 14px; line-height: 1.45; color: #7A271A"><span style="color: #B42318; flex-shrink: 0; display: flex"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3zM12 10v4M12 17h.01"></path></svg></span><span>Le montant dépasse le dû ({{du}} MRU). Ajoutez un mois payé d’avance ou corrigez le montant.</span></div></sc-if>
+<div class="f"><span class="lbl">Reçu sur le compte</span>
+<div role="radiogroup" aria-label="Compte" style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{comptes}}" as="c" hint-placeholder-count="4"><button class="chip" role="radio" aria-checked="{{c.on}}" onClick="{{c.pick}}">{{c.nom}}</button></sc-for></div></div>
+<div class="f"><label for="dt" class="lbl">Date</label><input id="dt" class="in" type="date" value="2026-10-14"></div>
+<div class="f"><label for="nt" class="lbl">Note <span style="font-weight: 400; color: #475467">(facultatif)</span></label><input id="nt" class="in" placeholder="ex. remis par son frère"></div>
+<div class="card" style="padding: 2px 14px"><div class="sw"><span style="display: flex; flex-direction: column; gap: 2px"><span>Envoyer le reçu sur WhatsApp</span><span class="hint">Dans la langue du membre ({{m.langue}})</span></span><button class="tg" role="switch" aria-checked="{{whatsapp}}" aria-label="Envoyer le reçu sur WhatsApp" onClick="{{basculerWa}}" style="{{waStyle}}"><span style="{{waKnob}}"></span></button></div></div>
+<p style="margin: 0; display: flex; gap: 8px; font-size: 13.5px; line-height: 1.5; color: #475467"><span style="flex-shrink: 0; display: flex; color: #1654A6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8h.01M11 12h1v5h1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"></path></svg></span><span>Une recette « Cotisations » est créée dans la caisse, sur le compte choisi.</span></p>
+</section>
+</main>
+<div style="position: absolute; left: 0; bottom: 0; width: 390px; padding: 12px 16px 20px; background: #ffffff; border-top: 1px solid #E4E0D4">
+<button onClick="{{encaisser}}" disabled="{{bloque}}" style="width: 100%; height: 52px; border: none; border-radius: 14px; background: #F5B400; color: #0A2A5E; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer">{{bouton}}</button>
+</div>
+</sc-if>
+<sc-if value="{{fait}}" hint-placeholder-val="{{ false }}">
+<main style="padding: 24px 16px; display: flex; flex-direction: column; gap: 16px">
+<div class="card" style="padding: 20px 16px; display: flex; flex-direction: column; gap: 14px"><div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 8px 0 4px">
+<span style="width: 64px; height: 64px; border-radius: 50%; background: #ECFDF3; color: #067647; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></span>
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 22px">Cotisation encaissée</h2>
+<span class="num" style="font-size: 15.5px; color: #344054">{{recuVal}} MRU · {{m.nom}} · {{periodes}}</span>
+<span class="{{statutCls}}">{{statutApres}}</span>
+</div>
+<dl style="margin: 0; display: flex; flex-direction: column; border-top: 1px solid #EFECE3">
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #EFECE3"><dt style="color: #475467; font-size: 14.5px">Recette créée</dt><dd style="margin: 0; font-size: 14.5px; text-align: end">Caisse · {{compteNom}} · « Cotisations »</dd></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #EFECE3"><dt style="color: #475467; font-size: 14.5px">Reçu</dt><dd class="num" style="margin: 0; font-size: 14.5px">N° 2026-27/0148</dd></div>
+</dl>
+<p class="hint" style="margin: 0; line-height: 1.5">{{waMsg}}</p>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+<button class="btn" style="height: 50px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Reçu PDF</button><button class="btn wa" style="height: 50px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"></path></svg>WhatsApp</button>
+</div></div>
+<button class="btn" onClick="{{recommencer}}" style="height: 50px">Encaisser pour un autre membre</button>
+<a href="BO-Mobile-Cotisations.dc.html" class="btn" style="height: 50px; border-color: transparent; background: transparent">Retour aux cotisations</a>
+</main>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 1440}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { membre: 'aminata', choix: null, recu: null, compte: 'esp', whatsapp: true, fait: false };
+  }
+  renderVals() {
+    const BAREME = 500;
+    const MOIS = ['sept.', 'oct.', 'nov.', 'déc.', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août'];
+    const MOISL = ['septembre', 'octobre', 'novembre', 'décembre', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août'];
+    // o = payé, d = dû, p = partiel (reste), a = à venir
+    const M = {
+      aminata: { nom: 'Aminata S.', ini: 'AS', cat: 'Étudiante', langue: 'français', code: 'ddaaaaaaaaaa', detail: 'En retard · doit sept. et oct.', av: 'background: #FEF3F2; color: #B42318' },
+      moussa: { nom: 'Moussa K.', ini: 'MK', cat: 'Étudiant', langue: 'arabe', code: 'odaaaaaaaaaa', detail: 'En retard · doit oct.', av: 'background: #FEF3F2; color: #B42318' },
+      oumar: { nom: 'Oumar D.', ini: 'OD', cat: 'Membre actif', langue: 'français', code: 'opaaaaaaaaaa', detail: 'Partiel · reste 200 MRU sur oct.', av: 'background: #FFFAEB; color: #B54708' }
+    };
+    const st = this.state;
+    const m = M[st.membre];
+    const reste = (i) => m.code[i] === 'p' ? 200 : BAREME;
+    const defaut = m.code.split('').map((k, i) => (k === 'd' || k === 'p') ? i : -1).filter((i) => i >= 0);
+    const choix = st.choix || defaut;
+    const fmt = (n) => n.toLocaleString('fr-FR');
+    const du = choix.reduce((s, i) => s + reste(i), 0);
+    const recu = st.recu === null ? du : st.recu;
+    const membres = Object.keys(M).map((id) => Object.assign({}, M[id], {
+      on: st.membre === id ? 'true' : 'false',
+      pick: () => this.setState({ membre: id, choix: null, recu: null, fait: false })
+    }));
+    const mois = MOIS.map((label, i) => {
+      const k = m.code[i];
+      const pris = choix.indexOf(i) >= 0;
+      return {
+        label, paye: k === 'o',
+        etat: k === 'o' ? 'payé' : (k === 'p' ? 'reste ' + fmt(reste(i)) : (k === 'd' ? 'dû' : (pris ? 'avance' : 'à venir'))),
+        pressed: pris ? 'true' : 'false',
+        aria: MOISL[i] + ' : ' + (k === 'o' ? 'déjà payé' : (pris ? 'inclus' : 'non inclus')),
+        toggle: () => {
+          if (k === 'o') return;
+          const c = pris ? choix.filter((x) => x !== i) : choix.concat([i]).sort((a, b) => a - b);
+          this.setState({ choix: c, recu: null });
+        }
+      };
+    });
+    const premier = choix.length ? MOISL[choix[0]] : '';
+    const dernier = choix.length ? MOISL[choix[choix.length - 1]] : '';
+    const periodes = !choix.length ? 'Aucune période choisie' : (choix.length === 1 ? premier.charAt(0).toUpperCase() + premier.slice(1) + ' 2026' : choix.length + ' mois : ' + premier + ' → ' + dernier);
+    const partiel = choix.length > 0 && recu < du;
+    const surplus = recu > du;
+    const COMPTES = [['esp', 'Espèces'], ['bk', 'Bankily'], ['ms', 'Masrvi'], ['bq', 'Compte bancaire']];
+    const compteNom = COMPTES.find((c) => c[0] === st.compte)[1];
+    const wa = st.whatsapp;
+    return {
+      membres, mois, m,
+      du: fmt(du), recuVal: fmt(recu), periodes,
+      onRecu: (e) => { const v = parseInt(String(e.target.value).replace(/\D/g, ''), 10); this.setState({ recu: isNaN(v) ? 0 : v }); },
+      partiel, surplus, ok: !partiel && !surplus,
+      resteApres: fmt(Math.max(du - recu, 0)),
+      comptes: COMPTES.map(([id, nom]) => ({ nom, on: st.compte === id ? 'true' : 'false', pick: () => this.setState({ compte: id }) })),
+      compteNom,
+      whatsapp: wa ? 'true' : 'false',
+      basculerWa: () => this.setState({ whatsapp: !wa }),
+      waStyle: 'background: ' + (wa ? '#0A2A5E' : '#D5D0C2'),
+      waKnob: 'position: absolute; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #ffffff; ' + (wa ? 'left: 23px' : 'left: 3px'),
+      bouton: choix.length ? 'Encaisser ' + fmt(recu) + ' MRU' : 'Choisissez une période',
+      peutEncaisser: choix.length > 0 && recu > 0 && !surplus,
+      bloque: !(choix.length > 0 && recu > 0 && !surplus),
+      encaisser: () => { if (choix.length > 0 && recu > 0 && !surplus) this.setState({ fait: true }); },
+      recommencer: () => this.setState({ fait: false, choix: null, recu: null }),
+      fait: st.fait, form: !st.fait,
+      statutApres: partiel ? 'Partiel · reste ' + fmt(du - recu) + ' MRU' : 'À jour jusqu’en ' + dernier,
+      statutCls: partiel ? 'pill warn' : 'pill ok',
+      waMsg: wa ? 'Le reçu part sur WhatsApp en ' + m.langue + '.' : 'Reçu non envoyé : vous pourrez l’envoyer depuis la fiche du membre.'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Backoffice — Cartes de membre (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F4F2EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-decoration:none}
+::selection{background:#F5B400;color:#0A2A5E}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+.num{font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:#475467}
+.lbl{font-size:14px;font-weight:500;color:#344054}
+.card{background:#ffffff;border:1px solid #E4E0D4;border-radius:18px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.ok{background:#ECFDF3;color:#067647}.warn{background:#FFFAEB;color:#B54708}.err{background:#FEF3F2;color:#B42318}.neutre{background:#EEF0F3;color:#344054}
+
+.tile{background:#ffffff;border:1px solid #E4E0D4;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px}
+
+</style>
+</helmet>
+<div style="width: 390px; height: 1040px; position: relative; overflow: hidden; background: #F4F2EC; display: flex; flex-direction: column">
+<header style="padding: 18px 16px 6px; display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px">Cartes de membre</h1><span class="hint">Exercice 2026-2027 · valables jusqu’au 31 août 2027</span>
+</header>
+<main style="padding: 10px 16px 170px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div class="tile"><span class="num" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px">24</span><span style="font-size: 13px; color: #067647; font-weight: 500">Actives</span></div>
+<div class="tile"><span class="num" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px">10</span><span style="font-size: 13px; color: #344054; font-weight: 500">À générer</span></div>
+<div class="tile"><span class="num" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px">9</span><span style="font-size: 13px; color: #B54708; font-weight: 500">Bloquées</span></div>
+</div>
+<div role="tablist" aria-label="Filtrer les cartes" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: #E7E3D6">
+<sc-for list="{{filtres}}" as="t" hint-placeholder-count="4"><button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for>
+</div>
+<ul style="margin: 0; padding: 0; list-style: none; background: #ffffff; border: 1px solid #E4E0D4; border-radius: 18px; overflow: hidden">
+<sc-for list="{{rows}}" as="x" hint-placeholder-count="8">
+<li style="border-bottom: 1px solid #EFECE3"><a href="{{x.href}}" style="min-height: 68px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; color: #0B1B33">
+<sc-if value="{{x.hasPhoto}}" hint-placeholder-val="{{ true }}"><img src="{{x.photo}}" alt="" style="width: 42px; height: 42px; border-radius: 50%; object-fit: cover; flex-shrink: 0"></sc-if><sc-if value="{{x.noPhoto}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; background: #EAF1FB; color: #1654A6; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{x.ini}}</span></sc-if>
+<span style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600; font-size: 15px">{{x.nom}}</span>
+<span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap"><span class="{{x.carteCls}}">{{x.carteL}}</span><span class="num" style="font-size: 13px; color: #475467">{{x.num}}</span></span>
+<sc-if value="{{x.isBloquee}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #B54708">{{x.cotL}}</span></sc-if></span>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B3" stroke-width="2"><path d="M9 6l6 6-6 6"></path></svg></a></li>
+</sc-for>
+</ul>
+</main>
+<div style="position: absolute; left: 0; bottom: 76px; width: 390px; padding: 10px 16px; background: linear-gradient(rgba(244,242,236,0), #F4F2EC 30%); display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px">
+<button style="height: 52px; border-radius: 14px; border: 1.5px solid #0A2A5E; background: #ffffff; color: #0A2A5E; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M7 14h10v6H7z"></path></svg>Planche A4</button>
+<button style="height: 52px; border-radius: 14px; border: none; background: #F5B400; color: #0A2A5E; font-family: inherit; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3zM3 10h18M7 15h4"></path></svg>Générer 10 cartes</button>
+</div>
+<div style="position: absolute; left: 0; bottom: 0"><dc-import name="BoTabbar" active="plus" role="tresorier" hint-size="390px,76px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 1040}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { filtre: 'tous' }; }
+  renderVals() {
+    const M = [{"id": "salou", "nom": "Salou Camara", "num": "CJD-0003", "cat": "Bureau", "cot": "jour", "cotL": "À jour · payé jusqu’à déc.", "carte": "active", "emise": "2 oct. 2026", "scans": "5 · dernière il y a 3 jours", "photo": "/_blob/a72217f085ede9917f312415113b0061", "ini": "SC"}, {"id": "dialla", "nom": "Dialla Camara", "num": "CJD-0005", "cat": "Bureau", "cot": "jour", "cotL": "À jour · payé jusqu’à oct.", "carte": "active", "emise": "2 oct. 2026", "scans": "2 · dernière le 9 oct.", "photo": "/_blob/b55622123e36965ee706424a8c9b02c1", "ini": "DC"}, {"id": "fatou", "nom": "Fatoumata N’Diaye", "num": "CJD-0002", "cat": "Bureau", "cot": "jour", "cotL": "À jour · payé jusqu’à oct.", "carte": "active", "emise": "2 oct. 2026", "scans": "Jamais vérifiée", "photo": "/_blob/cf6d4d9867f5a50197732f32605c3d3d", "ini": "FN"}, {"id": "mariem", "nom": "Mariem B.", "num": "CJD-0018", "cat": "Étudiante", "cot": "jour", "cotL": "À jour · payé jusqu’à oct.", "carte": "agenerer", "emise": "", "scans": "", "photo": "", "ini": "MB"}, {"id": "hawa", "nom": "Hawa B.", "num": "CJD-0021", "cat": "Étudiante", "cot": "exempte", "cotL": "Exemptée · décision du bureau", "carte": "agenerer", "emise": "", "scans": "", "photo": "", "ini": "HB"}, {"id": "oumar", "nom": "Oumar D.", "num": "CJD-0011", "cat": "Membre actif", "cot": "partiel", "cotL": "Partiel · reste 200 MRU sur oct.", "carte": "bloquee", "emise": "", "scans": "", "photo": "", "ini": "OD"}, {"id": "aminata", "nom": "Aminata S.", "num": "CJD-0014", "cat": "Étudiante", "cot": "retard", "cotL": "En retard · doit sept. et oct.", "carte": "bloquee", "emise": "", "scans": "", "photo": "", "ini": "AS"}, {"id": "ibrahima", "nom": "Ibrahima T.", "num": "CJD-0009", "cat": "Sympathisant", "cot": "retard", "cotL": "En retard · doit sept. et oct.", "carte": "revoquee", "emise": "2 oct. 2026", "scans": "1 · dernière le 5 oct.", "photo": "", "ini": "IT", "motif": "Carte perdue · révoquée le 6 oct. par Salou C."}];
+    const COT = {"jour": ["À jour", "ok"], "exempte": ["Exempté", "neutre"], "partiel": ["Partiel", "warn"], "retard": ["En retard", "err"]};
+    const CARTE = {"active": ["Active", "ok"], "agenerer": ["À générer", "neutre"], "bloquee": ["Bloquée", "warn"], "revoquee": ["Révoquée", "err"]};
+    const f = this.state.filtre;
+    const rows = M.filter((m) => f === 'tous' || m.carte === f).map((m) => Object.assign({}, m, {
+      hasPhoto: !!m.photo, noPhoto: !m.photo, isBloquee: m.carte === 'bloquee',
+      carteCls: 'pill ' + CARTE[m.carte][1], carteL: CARTE[m.carte][0],
+      href: m.id === 'salou' ? 'BO-Mobile-Carte.dc.html' : '#'
+    }));
+    const on = 'height: 42px; border: none; border-radius: 10px; background: #0A2A5E; color: #ffffff; font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer';
+    const off = 'height: 42px; border: none; border-radius: 10px; background: transparent; color: #0A2A5E; font-family: inherit; font-size: 13.5px; cursor: pointer';
+    const filtres = [['tous', 'Toutes'], ['agenerer', 'À générer'], ['active', 'Actives'], ['revoquee', 'Révoquées']].map(([id, label]) => ({
+      label, on: f === id ? 'true' : 'false', style: f === id ? on : off, pick: () => this.setState({ filtre: id })
+    }));
+    return { rows, filtres };
+  }
+}
+</script>
+</body>
+</html>

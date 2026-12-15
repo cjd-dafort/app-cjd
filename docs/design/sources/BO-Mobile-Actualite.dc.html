@@ -29,7 +29,7 @@ textarea.in{height:auto;padding:12px 14px;resize:vertical;line-height:1.6}
 </helmet>
 <div style="width: 390px; height: 1520px; position: relative; overflow: hidden; background: #F4F2EC; display: flex; flex-direction: column">
 <header style="height: 60px; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 4px; background: #ffffff; border-bottom: 1px solid #E4E0D4; flex-shrink: 0">
-<a href="BO-Mobile-Accueil.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #0B1B33"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<a href="BO-Mobile-Actualites.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #0B1B33"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"></path></svg></a>
 <h1 style="margin: 0; flex-grow: 1; font-size: 17px; font-weight: 600">Modifier l'actualité</h1>
 </header>
 <div role="tablist" aria-label="Langue du contenu" style="margin: 16px 16px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 5px; background: #E7E3D6; border-radius: 14px">
@@ -43,7 +43,7 @@ textarea.in{height:auto;padding:12px 14px;resize:vertical;line-height:1.6}
 </div></section>
 <div class="f"><label for="nd" class="lbl">{{dateLabel}}</label><input id="nd" class="in" type="{{dateType}}" value="{{dateValue}}"></div>
 <section class="f"><span class="lbl">Image de couverture</span>
-<div style="position: relative; border-radius: 16px; overflow: hidden"><img src="/_blob/2c2a3fabcaced5bec8a1e3979c77174b" alt="Couverture actuelle" style="width: 358px; height: 190px; object-fit: cover; display: block"><button style="position: absolute; left: 10px; bottom: 10px; height: 40px; padding: 0 14px; border: none; border-radius: 10px; background: rgba(10,42,94,0.88); color: #ffffff; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Changer</button></div></section>
+<div style="position: relative; border-radius: 16px; overflow: hidden"><img src="/_blob/2c2a3fabcaced5bec8a1e3979c77174b" alt="Couverture actuelle" style="width: 358px; height: 190px; object-fit: cover; display: block"><a href="BO-Mobile-Recadrage.dc.html" style="position: absolute; right: 10px; bottom: 10px; height: 40px; padding: 0 14px; border-radius: 10px; background: rgba(10,42,94,0.88); color: #ffffff; font-size: 14px; font-weight: 500; display: flex; align-items: center">Recadrer</a><button style="position: absolute; left: 10px; bottom: 10px; height: 40px; padding: 0 14px; border: none; border-radius: 10px; background: rgba(10,42,94,0.88); color: #ffffff; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Changer</button></div></section>
 <sc-if value="{{isFr}}" hint-placeholder-val="{{ true }}">
 <section style="display: flex; flex-direction: column; gap: 16px">
 <div class="f"><label for="t-fr" class="lbl">Titre</label><textarea id="t-fr" class="in" rows="2">Les cours de vacances ont démarré à Dafort</textarea></div>
@@ -72,7 +72,7 @@ Objectifs :
 </sc-if>
 </main>
 <div style="position: absolute; left: 0; bottom: 0; width: 390px; padding: 12px 16px 20px; background: #ffffff; border-top: 1px solid #E4E0D4; display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px">
-<a href="#" class="btn">Aperçu</a><button class="btn btn-g">{{publishLabel}}</button>
+<a href="Site-Article.dc.html" class="btn">Aperçu</a><button class="btn btn-g">{{publishLabel}}</button>
 </div>
 </div>
 </x-dc>

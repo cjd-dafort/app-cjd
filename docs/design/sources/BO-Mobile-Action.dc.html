@@ -19,6 +19,8 @@ a{color:#1654A6;text-decoration:none}
 .in{height:48px;border-radius:12px;border:1.5px solid #7A7466;padding:0 14px;font-family:inherit;font-size:16px;background:#ffffff;color:#0B1B33;width:100%}
 textarea.in{height:auto;padding:12px 14px;resize:vertical;line-height:1.55}
 .in:focus{border-color:#1654A6}
+.cb{width:48px;height:48px;border-radius:12px;border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#ffffff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
 </style>
 </helmet>
 <div style="width: 390px; height: 1560px; position: relative; overflow: hidden; background: #F4F2EC; display: flex; flex-direction: column; font-family: 'Readex Pro', system-ui, sans-serif">
@@ -39,12 +41,14 @@ textarea.in{height:auto;padding:12px 14px;resize:vertical;line-height:1.55}
 <section style="display: flex; flex-direction: column; gap: 10px">
 <span class="lbl">Photo</span>
 <div style="position: relative; border-radius: 16px; overflow: hidden">
-<img src="/_blob/229eaf60a7c5eaa6b6e6f826e26139b0" alt="Aperçu de la photo de l'action" style="width: 358px; height: 190px; object-fit: cover; display: block">
+<div role="img" aria-label="Aperçu de la photo de l'action, recadrée au format 3:2" style="{{thumb.box}}"><img src="/_blob/229eaf60a7c5eaa6b6e6f826e26139b0" alt="" style="{{thumb.img}}"></div>
 <div style="position: absolute; left: 10px; bottom: 10px; right: 10px; display: flex; gap: 8px">
 <button style="height: 40px; padding: 0 14px; border: none; border-radius: 10px; background: rgba(10,42,94,0.88); color: #ffffff; font-family: inherit; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 6px; cursor: pointer"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="14" rx="2"></rect><circle cx="12" cy="13" r="3.5"></circle><path d="M8 6l1.5-2h5L16 6"></path></svg>Changer</button>
-<button style="height: 40px; padding: 0 14px; border: none; border-radius: 10px; background: rgba(10,42,94,0.88); color: #ffffff; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Recadrer</button>
+<button style="height: 40px; padding: 0 14px; border: none; border-radius: 10px; background: rgba(10,42,94,0.88); color: #ffffff; font-family: inherit; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 6px; cursor: pointer" onClick="{{ouvrir}}" aria-haspopup="dialog"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"></path></svg>Recadrer</button>
 </div>
 </div>
+<sc-if value="{{avantOn}}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; gap: 12px"><div role="img" aria-label="Cadrage grand format 16:9 de l'action mise en avant" style="{{thumbAvant.box}}"><img src="/_blob/229eaf60a7c5eaa6b6e6f826e26139b0" alt="" style="{{thumbAvant.img}}"></div><span style="font-size: 13px; color: #475467; line-height: 1.4">Grand format 16:9, utilisé quand l’action est mise en avant</span></div></sc-if>
+<sc-if value="{{recadree}}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #067647"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg>Recadrage enregistré · l’original est conservé</span></sc-if>
 <span style="font-size: 13px; color: #475467">Compressée automatiquement (≈ 180 Ko). Commune aux deux langues.</span>
 </section>
 
@@ -83,31 +87,113 @@ textarea.in{height:auto;padding:12px 14px;resize:vertical;line-height:1.55}
 </div>
 <div style="min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px">
 <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 500">Dernière modification</span><span style="font-size: 13px; color: #475467">Salou Camara · hier à 18:40</span></span>
-<a href="#" style="font-size: 14px; font-weight: 500; min-height: 44px; display: flex; align-items: center">Historique</a>
+<a href="BO-Mobile-Action-Historique.dc.html" style="font-size: 14px; font-weight: 500; min-height: 44px; display: flex; align-items: center">Historique</a>
 </div>
 </section>
 
-<button style="align-self: flex-start; min-height: 44px; padding: 0; border: none; background: none; color: #B42318; font-family: inherit; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 6px; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Supprimer l'action</button>
+<button onClick="{{ouvrirSup}}" style="align-self: flex-start; min-height: 44px; padding: 0; border: none; background: none; color: #B42318; font-family: inherit; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 6px; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Supprimer l'action</button>
 </main>
 
 <div style="position: absolute; left: 0; bottom: 0; width: 390px; padding: 12px 16px 20px; background: #ffffff; border-top: 1px solid #E4E0D4; display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; box-shadow: 0 -8px 20px rgba(10,42,94,0.06)">
-<a href="Main.dc.html" style="height: 52px; border-radius: 14px; border: 1.5px solid #0A2A5E; color: #0A2A5E; font-weight: 600; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 6px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>Aperçu</a>
+<a href="Site-Apercu.dc.html" style="height: 52px; border-radius: 14px; border: 1.5px solid #0A2A5E; color: #0A2A5E; font-weight: 600; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 6px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>Aperçu</a>
 <button style="height: 52px; border: none; border-radius: 14px; background: #F5B400; color: #0A2A5E; font-family: inherit; font-weight: 700; font-size: 15.5px; cursor: pointer">Publier</button>
 </div>
+<sc-if value="{{cropOuvert}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-modal="true" aria-labelledby="crop-t" style="position: absolute; inset: 0; z-index: 50; background: #0B1B33; color: #ffffff; display: flex; flex-direction: column">
+<header style="height: 60px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0">
+<button type="button" onClick="{{fermer}}" style="min-height: 44px; padding: 0 10px; border: none; background: none; color: #C9D6EC; font-family: inherit; font-size: 15.5px; cursor: pointer">Annuler</button>
+<h2 id="crop-t" style="margin: 0; font-size: 17px; font-weight: 600">Recadrer</h2>
+<button type="button" onClick="{{appliquer}}" style="min-height: 44px; padding: 0 10px; border: none; background: none; color: #F5B400; font-family: inherit; font-size: 15.5px; font-weight: 700; cursor: pointer">OK</button>
+</header>
+<sc-if value="{{avantOn}}" hint-placeholder-val="{{ true }}"><div role="tablist" aria-label="Format à recadrer" style="margin: 0 16px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.1); flex-shrink: 0"><sc-for list="{{fmts}}" as="t" hint-placeholder-count="2"><button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for></div></sc-if>
+<div style="position: relative; width: 390px; height: 260px; overflow: hidden; flex-shrink: 0">
+<img src="/_blob/229eaf60a7c5eaa6b6e6f826e26139b0" alt="Photo d’origine" style="width: 390px; height: 260px; object-fit: cover; display: block">
+<div aria-hidden="true" style="{{fenetre}}">
+<span style="position: absolute; left: 33.33%; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.55)"></span><span style="position: absolute; left: 66.66%; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.55)"></span>
+<span style="position: absolute; top: 33.33%; left: 0; right: 0; height: 1px; background: rgba(255,255,255,.55)"></span><span style="position: absolute; top: 66.66%; left: 0; right: 0; height: 1px; background: rgba(255,255,255,.55)"></span>
+<span style="position: absolute; left: -3px; top: -3px; width: 16px; height: 16px; border-left: 4px solid #F5B400; border-top: 4px solid #F5B400"></span><span style="position: absolute; right: -3px; top: -3px; width: 16px; height: 16px; border-right: 4px solid #F5B400; border-top: 4px solid #F5B400"></span>
+<span style="position: absolute; left: -3px; bottom: -3px; width: 16px; height: 16px; border-left: 4px solid #F5B400; border-bottom: 4px solid #F5B400"></span><span style="position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border-right: 4px solid #F5B400; border-bottom: 4px solid #F5B400"></span>
+</div>
+</div>
+<div style="padding: 18px 16px 24px; display: flex; flex-direction: column; gap: 18px">
+<span style="font-size: 13.5px; color: #C9D6EC; text-align: center">Glissez la photo avec un doigt, pincez pour zoomer.</span>
+<div style="display: flex; align-items: center; gap: 12px">
+<label for="zoom-m" style="font-size: 14px; font-weight: 500; flex-shrink: 0">Zoom</label>
+<input id="zoom-m" type="range" min="100" max="300" step="5" value="{{zoomVal}}" onInput="{{onZoom}}" style="flex-grow: 1; height: 44px; accent-color: #F5B400">
+<span class="num" style="width: 50px; text-align: end; font-size: 14px; font-weight: 600">{{zoomLbl}}</span>
+</div>
+<div role="group" aria-label="Déplacer le cadre" style="display: flex; justify-content: center; gap: 8px"><button type="button" class="cb" aria-label="Déplacer à gauche" onClick="{{gauche}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button><button type="button" class="cb" aria-label="Déplacer vers le haut" onClick="{{haut}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"></path></svg></button><button type="button" class="cb" aria-label="Déplacer vers le bas" onClick="{{bas}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button><button type="button" class="cb" aria-label="Déplacer à droite" onClick="{{droite}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button><button type="button" class="cb" onClick="{{centrer}}" style="width: auto; padding: 0 14px; font-family: inherit; font-size: 14.5px">Centrer</button></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.1); font-size: 13px; font-weight: 500">{{ratioLbl}}</span><button type="button" onClick="{{reinit}}" style="min-height: 44px; border: none; background: none; color: #C9D6EC; font-family: inherit; font-size: 14.5px; cursor: pointer">Réinitialiser</button></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 500">Aperçu sur le site</span>
+<div style="display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 14px; background: #ffffff; color: #0B1B33"><div style="{{apercu.box}}"><img src="/_blob/229eaf60a7c5eaa6b6e6f826e26139b0" alt="" style="{{apercu.img}}"></div><span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 12.5px; color: #1654A6; font-weight: 500">Dafort · 4 juillet 2026</span><span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 15px; line-height: 1.2">Journée d’orientation « Après mon bac »</span></span></div></div>
+<sc-if value="{{avantOn}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 500">Aperçu · action mise en avant</span><div style="position: relative; border-radius: 14px; overflow: hidden"><div style="{{apercuAvant.box}}"><img src="/_blob/229eaf60a7c5eaa6b6e6f826e26139b0" alt="" style="{{apercuAvant.img}}"></div><span style="position: absolute; left: 10px; top: 10px; padding: 3px 9px; border-radius: 999px; background: #F5B400; color: #0A2A5E; font-size: 12px; font-weight: 700">Mise en avant</span></div></div></sc-if>
+<sc-if value="{{avantOff}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #C9D6EC">Activez « Mettre en avant » pour régler aussi le grand format (16:9).</span></sc-if>
+<button type="button" onClick="{{appliquer}}" style="height: 52px; border: none; border-radius: 14px; background: #F5B400; color: #0A2A5E; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer">Appliquer le recadrage</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{sup}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(11,27,51,.45); z-index: 20"></div>
+<div role="dialog" aria-modal="true" aria-labelledby="sp" style="position: absolute; left: 0; bottom: 0; width: 390px; z-index: 21; background: #ffffff; border-radius: 22px 22px 0 0; padding: 22px 16px 26px; display: flex; flex-direction: column; gap: 14px">
+<h2 id="sp" style="margin: 0; font-size: 19px; font-weight: 700">Supprimer cette action ?</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #344054">« Journée d’orientation « Après mon bac » » disparaît du site, en français et en arabe. Ses photos restent dans la médiathèque. Pour la retirer sans la perdre, repassez-la plutôt en brouillon.</p>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px"><button onClick="{{fermerSup}}" style="height: 52px; border-radius: 14px; border: 1.5px solid #D5D0C2; background: #ffffff; color: #0A2A5E; font-family: inherit; font-size: 15.5px; font-weight: 600; cursor: pointer">Annuler</button><button onClick="{{fermerSup}}" style="height: 52px; border-radius: 14px; border: none; background: #B42318; color: #ffffff; font-family: inherit; font-size: 15.5px; font-weight: 600; cursor: pointer">Supprimer</button></div>
+</div>
+</sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1560}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { lang: 'fr', feat: true };
+    // Recadrage : cadre 3:2 sur une scène de 390 × 260 (zoom 1 à 3).
+    this.state = { sup: false, lang: 'fr', feat: true, crop: false, fmt: 'carte', d: { carte: { z: 1.25, cx: 195, cy: 125 }, avant: { z: 1.1, cx: 195, cy: 120 } }, a: { carte: { z: 1, cx: 195, cy: 130 }, avant: { z: 1, cx: 195, cy: 130 } }, recadree: false };
   }
   renderVals() {
     const on = 'height: 46px; border: none; border-radius: 10px; background: #0A2A5E; color: #ffffff; font-family: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer';
     const off = 'height: 46px; border: none; border-radius: 10px; background: transparent; color: #0A2A5E; font-family: inherit; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer';
     const fr = this.state.lang === 'fr';
     const f = this.state.feat;
-    return {
+    const st = this.state;
+    const W0 = 390, H0 = 260;
+    const R = { carte: 3 / 2, avant: 16 / 9 };
+    // Un cadrage par format : carte 3:2 et, si l'action est mise en avant, grand format 16:9.
+    const cadre = (k, r) => {
+      const w = W0 / k.z, h = w / r;
+      return { w, h, x0: Math.min(Math.max(k.cx - w / 2, 0), W0 - w), y0: Math.min(Math.max(k.cy - h / 2, 0), H0 - h) };
+    };
+    const rendu = (k, r, W, radius) => {
+      const c = cadre(k, r), s = W / c.w;
+      return {
+        box: 'position: relative; overflow: hidden; width: ' + W + 'px; height: ' + Math.round(W / r) + 'px; border-radius: ' + radius + 'px; background: #E7E3D6; flex-shrink: 0',
+        img: 'position: absolute; max-width: none; display: block; object-fit: cover; width: ' + (W0 * s).toFixed(1) + 'px; height: ' + (H0 * s).toFixed(1) + 'px; left: ' + (-c.x0 * s).toFixed(1) + 'px; top: ' + (-c.y0 * s).toFixed(1) + 'px'
+      };
+    };
+    const avantOn = !!st.feat;
+    const fmt = avantOn ? st.fmt : 'carte';
+    const cur = st.d[fmt];
+    const c = cadre(cur, R[fmt]);
+    const maj = (k) => this.setState({ d: Object.assign({}, st.d, { [fmt]: k }) });
+    const pas = (dx, dy) => () => { const k = cadre({ z: cur.z, cx: cur.cx + dx * c.w * 0.1, cy: cur.cy + dy * c.h * 0.1 }, R[fmt]); maj({ z: cur.z, cx: k.x0 + k.w / 2, cy: k.y0 + k.h / 2 }); };
+    const norm = (k, r) => { const q = cadre(k, r); return { z: k.z, cx: q.x0 + q.w / 2, cy: q.y0 + q.h / 2 }; };
+    const def = (k, z) => (k.z === 1 ? { z, cx: k.cx, cy: k.cy } : k);
+    return { sup: this.state.sup, ouvrirSup: () => this.setState({ sup: true }), fermerSup: () => this.setState({ sup: false }),
+      thumb: rendu(st.a.carte, R.carte, 358, 0), thumbAvant: rendu(st.a.avant, R.avant, 120, 8),
+      recadree: st.recadree, cropOuvert: st.crop, avantOn, avantOff: !avantOn,
+      fmts: [['carte', 'Carte · 3:2'], ['avant', 'Mise en avant · 16:9']].map(([id, label]) => ({
+        label, sel: fmt === id ? 'true' : 'false', style: fmt === id ? 'height: 44px; border: none; border-radius: 10px; background: #F5B400; color: #0A2A5E; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer' : 'height: 44px; border: none; border-radius: 10px; background: transparent; color: #ffffff; font-family: inherit; font-size: 14px; cursor: pointer', pick: () => this.setState({ fmt: id })
+      })),
+      ratioLbl: fmt === 'avant' ? 'Format 16:9 · action mise en avant' : 'Format 3:2 · carte des actions',
+      ouvrir: () => this.setState({ crop: true, fmt: 'carte', d: { carte: def(st.a.carte, 1.25), avant: def(st.a.avant, 1.1) } }),
+      fermer: () => this.setState({ crop: false }),
+      appliquer: () => this.setState({ crop: false, recadree: true, a: { carte: norm(st.d.carte, R.carte), avant: norm(st.d.avant, R.avant) } }),
+      reinit: () => maj({ z: 1, cx: W0 / 2, cy: H0 / 2 }),
+      centrer: () => maj({ z: cur.z, cx: W0 / 2, cy: H0 / 2 }),
+      gauche: pas(-1, 0), droite: pas(1, 0), haut: pas(0, -1), bas: pas(0, 1),
+      zoomVal: String(Math.round(cur.z * 100)), zoomLbl: Math.round(cur.z * 100) + ' %',
+      onZoom: (e) => { const v = Number(e.target.value) / 100; if (v >= 1 && v <= 3) maj({ z: v, cx: cur.cx, cy: cur.cy }); },
+      fenetre: 'position: absolute; box-sizing: border-box; border: 2px solid #ffffff; box-shadow: 0 0 0 9999px rgba(11,27,51,.58); left: ' + c.x0.toFixed(1) + 'px; top: ' + c.y0.toFixed(1) + 'px; width: ' + c.w.toFixed(1) + 'px; height: ' + c.h.toFixed(1) + 'px',
+      apercu: rendu(st.d.carte, R.carte, 120, 10), apercuAvant: rendu(st.d.avant, R.avant, 358, 14), mini: rendu(st.d.carte, R.carte, 96, 8),
       isFr: fr, isAr: !fr,
       frSel: fr ? 'true' : 'false', arSel: fr ? 'false' : 'true',
       frStyle: fr ? on : off, arStyle: fr ? off : on,

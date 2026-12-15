@@ -45,7 +45,7 @@ a{color:#1654A6;text-decoration:none}
 <form onSubmit="{{submit}}" style="display: flex; flex-direction: column; gap: 16px">
 <div style="display: flex; flex-direction: column; gap: 6px"><label for="m-mail" class="lbl">Adresse e-mail</label><input id="m-mail" class="in" type="email" autocomplete="email" placeholder="prenom@exemple.com"></div>
 <sc-if value="{{isPwd}}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-direction: column; gap: 6px"><label for="m-pwd" class="lbl">Mot de passe</label><input id="m-pwd" class="in" type="password" autocomplete="current-password"><a href="#" style="align-self: flex-end; min-height: 40px; display: flex; align-items: center; font-size: 14px; font-weight: 500">Mot de passe oublié ?</a></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="m-pwd" class="lbl">Mot de passe</label><input id="m-pwd" class="in" type="password" autocomplete="current-password"><a href="BO-Mobile-MotDePasse.dc.html" style="align-self: flex-end; min-height: 40px; display: flex; align-items: center; font-size: 14px; font-weight: 500">Mot de passe oublié ?</a></div>
 </sc-if>
 <button type="submit" class="btn btn-p">{{submitLabel}}</button>
 </form>
