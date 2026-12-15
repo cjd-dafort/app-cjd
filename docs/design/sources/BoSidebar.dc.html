@@ -9,38 +9,76 @@
 <x-dc>
 <helmet>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-<style>body{margin:0}</style>
+<style>
+body{margin:0}
+.sbi{position:relative}
+.sbi .tip{display:none;position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);padding:6px 10px;border-radius:8px;background:#0B1B33;color:#ffffff;font-size:13px;font-weight:500;white-space:nowrap;z-index:30;pointer-events:none;box-shadow:0 4px 12px rgba(11,27,51,.25)}
+.sbi:hover .tip,.sbi:focus-visible .tip{display:block}
+.sbtg:hover{background:rgba(255,255,255,0.12)}
+.fly a:hover{background:#F4F2EC}
+</style>
 </helmet>
 <aside style="{{rootStyle}}">
-<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
-<img src="/_blob/c54a1623fd00f8937393da0fcde66ed8" alt="" style="width: 40px; height: 40px; border-radius: 50%; background: #ffffff">
-<div style="display: flex; flex-direction: column; line-height: 1.2"><span style="font-weight: 700; font-size: 16px; color: #ffffff">C.J.D</span><span style="font-size: 12.5px; color: #F5B400">Backoffice</span></div>
+<div style="{{headStyle}}">
+<img src="/_blob/c54a1623fd00f8937393da0fcde66ed8" alt="C.J.D" style="width: 40px; height: 40px; border-radius: 50%; background: #ffffff; flex-shrink: 0">
+<sc-if value="{{deplie}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; line-height: 1.2; flex-grow: 1"><span style="font-weight: 700; font-size: 16px; color: #ffffff">C.J.D</span><span style="font-size: 12.5px; color: #F5B400">Backoffice</span></div></sc-if>
+<button type="button" class="sbtg sbi" onClick="{{basculer}}" aria-expanded="{{deplieAria}}" aria-label="{{basculerLabel}}" style="width: 36px; height: 36px; border: none; border-radius: 10px; background: rgba(255,255,255,0.06); color: #C9D6EC; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4zM9 4v16"></path><path d="{{flecheD}}"></path></svg><sc-if value="{{reduit}}" hint-placeholder-val="{{ false }}"><span class="tip">Déplier le menu</span></sc-if></button>
 </div>
-<nav aria-label="Navigation du backoffice" style="display: flex; flex-direction: column; gap: 12px; flex-grow: 1">
+
+<nav aria-label="Navigation du backoffice" style="{{navStyle}}">
+<a href="BO-PC-Accueil.dc.html" class="sbi" aria-current="{{dash.current}}" aria-label="{{dash.aria}}" style="{{dash.style}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg><sc-if value="{{deplie}}" hint-placeholder-val="{{ true }}"><span style="flex-grow: 1">Tableau de bord</span></sc-if><sc-if value="{{reduit}}" hint-placeholder-val="{{ false }}"><span class="tip">Tableau de bord</span></sc-if></a>
+
 <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
-<div style="display: flex; flex-direction: column; gap: 2px">
-<sc-if value="{{g.hasTitle}}" hint-placeholder-val="{{ true }}"><span style="padding: 0 12px 6px; font-size: 12px; font-weight: 600; color: #8FA6CC">{{g.title}}</span></sc-if>
+<div style="position: relative; display: flex; flex-direction: column; gap: 2px">
+<button type="button" class="sbi" aria-expanded="{{g.expanded}}" aria-controls="{{g.panelId}}" aria-label="{{g.aria}}" onClick="{{g.toggle}}" style="{{g.headStyle}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="{{g.icon}}"></path></svg>
+<sc-if value="{{deplie}}" hint-placeholder-val="{{ true }}"><span style="flex-grow: 1; text-align: start">{{g.title}}</span><sc-if value="{{g.showTotal}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: #F5B400; color: #0A2A5E; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{g.total}}</span></sc-if><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="{{g.chevronStyle}}"><path d="M6 9l6 6 6-6"></path></svg></sc-if>
+<sc-if value="{{reduit}}" hint-placeholder-val="{{ false }}"><sc-if value="{{g.hasTotal}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #F5B400; color: #0A2A5E; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #0A2A5E">{{g.total}}</span></sc-if><sc-if value="{{g.tipVisible}}" hint-placeholder-val="{{ true }}"><span class="tip">{{g.title}}</span></sc-if></sc-if>
+</button>
+
+<sc-if value="{{g.inline}}" hint-placeholder-val="{{ false }}">
+<div id="{{g.panelId}}" role="group" aria-label="{{g.title}}" style="display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px">
 <sc-for list="{{g.items}}" as="it" hint-placeholder-count="3">
-<a href="{{it.href}}" aria-current="{{it.current}}" style="{{it.style}}"><sc-if value="{{it.active}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width: 6px; height: 6px; background: #F5B400; margin-left: -4px; flex-shrink: 0"></span></sc-if><span style="flex-grow: 1">{{it.label}}</span><sc-if value="{{it.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: #F5B400; color: #0A2A5E; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{it.badge}}</span></sc-if></a>
+<a href="{{it.href}}" aria-current="{{it.current}}" style="{{it.style}}"><sc-if value="{{it.active}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width: 6px; height: 6px; background: #F5B400; margin-left: -12px; margin-right: 6px; flex-shrink: 0"></span></sc-if><span style="flex-grow: 1">{{it.label}}</span><sc-if value="{{it.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: #F5B400; color: #0A2A5E; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{it.badge}}</span></sc-if></a>
 </sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{g.flyout}}" hint-placeholder-val="{{ false }}">
+<div id="{{g.panelId}}" role="group" aria-label="{{g.title}}" class="fly" style="position: absolute; left: calc(100% + 14px); top: -6px; width: 232px; padding: 8px; border-radius: 14px; background: #ffffff; border: 1px solid #E4E0D4; box-shadow: 0 12px 32px rgba(11,27,51,.22); display: flex; flex-direction: column; gap: 2px; z-index: 40">
+<span style="padding: 6px 10px 8px; font-size: 12.5px; font-weight: 600; color: #475467; letter-spacing: .02em">{{g.title}}</span>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="3">
+<a href="{{it.href}}" aria-current="{{it.current}}" style="{{it.flyStyle}}"><span style="flex-grow: 1">{{it.label}}</span><sc-if value="{{it.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: #F5B400; color: #0A2A5E; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{it.badge}}</span></sc-if></a>
+</sc-for>
+</div>
+</sc-if>
 </div>
 </sc-for>
 </nav>
+
+<sc-if value="{{deplie}}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.06)">
 <span style="width: 36px; height: 36px; border-radius: 50%; background: #F5B400; color: #0A2A5E; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0">SC</span>
 <span style="flex-grow: 1; display: flex; flex-direction: column; line-height: 1.25"><span style="color: #ffffff; font-size: 14px; font-weight: 500">Salou Camara</span><span style="color: #8FA6CC; font-size: 12.5px">Administrateur</span></span>
 <a href="BO-PC-Connexion.dc.html" aria-label="Se déconnecter" style="width: 36px; height: 36px; border-radius: 8px; color: #C9D6EC; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"></path></svg></a>
 </div>
+</sc-if>
 </aside>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["dashboard","page","constat","actions","news","bureau","partners","messages","caisse","cotisations","rapports","settings","users"],"default":"dashboard"},"h":{"editor":"int","default":960},"$preview":{"width":264,"height":960}}'>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["dashboard","page","constat","actions","news","bureau","partners","messages","caisse","cotisations","cartes","membres","rapports","settings","users","journal","compte"],"default":"dashboard"},"h":{"editor":"int","default":960},"collapsed":{"editor":"boolean","default":false},"$preview":{"width":264,"height":960}}'>
 class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // Mode réduit : imposé par la prop « collapsed », sinon le dernier choix de l'utilisateur (gardé d'une page à l'autre).
+    let memo = false;
+    try { memo = window.localStorage.getItem('cjd-bo-menu-reduit') === '1'; } catch (e) { memo = false; }
+    this.state = { open: undefined, reduit: props.collapsed === true || props.collapsed === 'true' ? true : memo, flyout: null };
+  }
   renderVals() {
     const active = this.props.active ?? 'dashboard';
     const h = Number(this.props.h ?? 960) || 960;
+    const reduit = !!this.state.reduit;
     const G = [
-      { title: '', items: [{ id: 'dashboard', label: 'Tableau de bord', href: 'BO-PC-Accueil.dc.html' }] },
-      { title: 'Contenu du site', items: [
+      { id: 'contenu', title: 'Contenu du site', icon: 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h6', items: [
         { id: 'page', label: 'Page d’accueil', href: 'BO-PC-Page.dc.html' },
         { id: 'constat', label: 'Constat et résultats', href: 'BO-PC-Constat.dc.html' },
         { id: 'actions', label: 'Actions', href: 'BO-PC-Actions.dc.html' },
@@ -48,34 +86,73 @@ class Component extends DCLogic {
         { id: 'bureau', label: 'Bureau', href: 'BO-PC-Bureau.dc.html' },
         { id: 'partners', label: 'Partenaires', href: 'BO-PC-Bureau.dc.html#partenaires' }
       ] },
-      { title: 'Échanges', items: [{ id: 'messages', label: 'Messages', href: 'BO-PC-Messages.dc.html', badge: '3' }] },
-      { title: 'Finances', items: [
+      { id: 'echanges', title: 'Échanges', icon: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 7l9 6 9-6', items: [
+        { id: 'messages', label: 'Messages', href: 'BO-PC-Messages.dc.html', badge: '3' }
+      ] },
+      { id: 'finances', title: 'Finances', icon: 'M4 7h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h11v3M16 13.5h.01', items: [
         { id: 'caisse', label: 'Caisse', href: 'BO-PC-Caisse.dc.html', badge: '2' },
         { id: 'cotisations', label: 'Cotisations', href: 'BO-PC-Cotisations.dc.html' },
+        { id: 'membres', label: 'Membres', href: 'BO-PC-Registre.dc.html' },
+        { id: 'cartes', label: 'Cartes de membre', href: 'BO-PC-Cartes.dc.html' },
         { id: 'rapports', label: 'Rapports', href: 'BO-PC-Rapports.dc.html' }
       ] },
-      { title: 'Réglages', items: [
+      { id: 'reglages', title: 'Réglages', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z', items: [
         { id: 'settings', label: 'Paramètres du site', href: 'BO-PC-Parametres.dc.html' },
-        { id: 'users', label: 'Utilisateurs', href: 'BO-PC-Parametres.dc.html#utilisateurs' }
+        { id: 'users', label: 'Utilisateurs', href: 'BO-PC-Utilisateurs.dc.html' },
+        { id: 'journal', label: 'Journal d’activité', href: 'BO-PC-Journal.dc.html' },
+        { id: 'compte', label: 'Mon compte', href: 'BO-PC-Compte.dc.html' }
       ] }
     ];
-    const base = 'min-height: 38px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; gap: 10px; font-size: 15px; text-decoration: none; ';
-    const groups = G.map((g) => ({
-      title: g.title,
-      hasTitle: !!g.title,
-      items: g.items.map((it) => ({
-        label: it.label,
-        href: it.href,
-        badge: it.badge || '',
-        hasBadge: !!it.badge,
-        active: it.id === active,
-        current: it.id === active ? 'page' : 'false',
-        style: base + (it.id === active ? 'background: rgba(255,255,255,0.1); color: #ffffff; font-weight: 600' : 'color: #C9D6EC')
-      }))
-    }));
+    // Déplié : accordéon, un seul menu ouvert (au départ celui de la page affichée).
+    // Réduit : icônes seules ; un clic ouvre un panneau flottant avec les sous-menus.
+    const courant = (G.find((g) => g.items.some((it) => it.id === active)) || {}).id || null;
+    const ouvert = this.state.open === undefined ? courant : this.state.open;
+    const row = 'min-height: 40px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; gap: 12px; font-size: 15px; text-decoration: none; width: 100%; box-sizing: border-box; ';
+    const icone = 'width: 48px; height: 44px; padding: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box; ';
+    const groups = G.map((g) => {
+      const open = ouvert === g.id;
+      const fly = this.state.flyout === g.id;
+      const total = g.items.reduce((n, it) => n + (Number(it.badge) || 0), 0);
+      const contient = g.id === courant;
+      const allume = contient || (reduit ? fly : open);
+      return {
+        title: g.title, icon: g.icon, panelId: 'menu-' + g.id,
+        inline: !reduit && open, flyout: reduit && fly, tipVisible: !fly,
+        expanded: (reduit ? fly : open) ? 'true' : 'false',
+        aria: g.title + (total ? ', ' + total + ' éléments à traiter' : ''),
+        toggle: () => reduit ? this.setState({ flyout: fly ? null : g.id }) : this.setState({ open: open ? null : g.id }),
+        total: String(total), hasTotal: total > 0, showTotal: !open && total > 0,
+        headStyle: reduit
+          ? icone + 'position: relative; border: none; font-family: inherit; cursor: pointer; ' + (allume ? 'background: rgba(255,255,255,0.12); color: #ffffff' : 'background: transparent; color: #C9D6EC')
+          : row + 'border: none; background: transparent; font-family: inherit; cursor: pointer; font-weight: 600; color: ' + (allume ? '#ffffff' : '#C9D6EC'),
+        chevronStyle: 'flex-shrink: 0; transition: transform .2s; transform: rotate(' + (open ? '180deg' : '0deg') + ')',
+        items: g.items.map((it) => ({
+          label: it.label, href: it.href,
+          badge: it.badge || '', hasBadge: !!it.badge,
+          active: it.id === active,
+          current: it.id === active ? 'page' : 'false',
+          style: row + 'min-height: 36px; padding-left: 44px; font-size: 14.5px; ' + (it.id === active ? 'background: rgba(255,255,255,0.1); color: #ffffff; font-weight: 600' : 'color: #C9D6EC'),
+          flyStyle: 'min-height: 40px; padding: 0 10px; border-radius: 10px; display: flex; align-items: center; gap: 10px; font-size: 14.5px; text-decoration: none; ' + (it.id === active ? 'background: #EAF1FB; color: #0A2A5E; font-weight: 600' : 'color: #0B1B33')
+        }))
+      };
+    });
+    const dashOn = active === 'dashboard';
+    const memoriser = (v) => { try { window.localStorage.setItem('cjd-bo-menu-reduit', v ? '1' : '0'); } catch (e) {} };
     return {
-      groups,
-      rootStyle: 'width: 264px; height: ' + h + 'px; box-sizing: border-box; background: #0A2A5E; padding: 20px 14px; display: flex; flex-direction: column; gap: 18px; font-family: "Readex Pro", system-ui, sans-serif; color: #ffffff'
+      groups, reduit, deplie: !reduit,
+      deplieAria: reduit ? 'false' : 'true',
+      basculerLabel: reduit ? 'Déplier le menu' : 'Réduire le menu',
+      flecheD: reduit ? 'M13 9l3 3-3 3' : 'M16 9l-3 3 3 3',
+      basculer: () => { const v = !reduit; memoriser(v); this.setState({ reduit: v, flyout: null }); },
+      dash: {
+        current: dashOn ? 'page' : 'false', aria: 'Tableau de bord',
+        style: (reduit ? icone : row + 'font-weight: 600; ') + (dashOn ? 'background: rgba(255,255,255,0.1); color: #ffffff' : 'color: #C9D6EC')
+      },
+      headStyle: reduit
+        ? 'display: flex; flex-direction: column; align-items: center; gap: 12px'
+        : 'display: flex; align-items: center; gap: 10px; padding: 0 0 0 8px',
+      navStyle: 'display: flex; flex-direction: column; gap: 4px; flex-grow: 1; min-height: 0; ' + (reduit ? 'align-items: center; overflow: visible' : 'overflow-y: auto'),
+      rootStyle: 'position: relative; z-index: 20; width: ' + (reduit ? 72 : 264) + 'px; height: ' + h + 'px; box-sizing: border-box; background: #0A2A5E; padding: 20px ' + (reduit ? 12 : 14) + 'px; display: flex; flex-direction: column; gap: 18px; transition: width .2s; font-family: "Readex Pro", system-ui, sans-serif; color: #ffffff'
     };
   }
 }

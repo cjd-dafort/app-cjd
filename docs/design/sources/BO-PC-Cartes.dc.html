@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Backoffice — Cartes de membre (PC)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F4F2EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-decoration:none}
+::selection{background:#F5B400;color:#0A2A5E}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+.num{font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:#475467}
+.lbl{font-size:14px;font-weight:500;color:#344054}
+.card{background:#ffffff;border:1px solid #E4E0D4;border-radius:18px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.ok{background:#ECFDF3;color:#067647}.warn{background:#FFFAEB;color:#B54708}.err{background:#FEF3F2;color:#B42318}.neutre{background:#EEF0F3;color:#344054}
+.btn{height:44px;padding:0 16px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:1.5px solid #D5D0C2;background:#ffffff;color:#0A2A5E;white-space:nowrap}
+.btn-p{background:#0A2A5E;border-color:#0A2A5E;color:#ffffff;font-weight:600}
+.btn-g{background:#F5B400;border-color:#F5B400;color:#0A2A5E;font-weight:700}
+.sel{height:40px;border-radius:10px;border:1.5px solid #7A7466;padding:0 12px;font-family:inherit;font-size:14.5px;background:#ffffff;color:#0B1B33}
+.sh{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #EFECE3}
+th{font-size:13px;font-weight:500;color:#475467;text-align:start;padding:10px 12px;white-space:nowrap}
+td{padding:10px 12px;font-size:14.5px;vertical-align:middle;border-top:1px solid #EFECE3}
+
+.kpi{background:#ffffff;border:1px solid #E4E0D4;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.wa{border-color:#067647;color:#067647}
+.danger{border-color:#B42318;color:#B42318}
+.seg{height:34px;padding:0 14px;border:none;border-radius:8px;font-family:inherit;font-size:14px;cursor:pointer}
+tbody tr{cursor:pointer}
+
+.scrim{position:absolute;inset:0;background:rgba(11,27,51,.45);display:flex;z-index:5}.btn-p{background:#0A2A5E;border-color:#0A2A5E;color:#ffffff;font-weight:600}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 1000px; display: grid; grid-template-columns: auto minmax(0, 1fr); background: #F4F2EC; overflow: hidden">
+<dc-import name="BoSidebar" active="cartes" h="1000" hint-size="264px,1000px"></dc-import>
+<div style="display: flex; flex-direction: column; min-width: 0">
+<header style="padding: 20px 32px 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; border-bottom: 1px solid #E4E0D4">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px">Cartes de membre</h1><span class="hint">Exercice 2026-2027 · valables jusqu’au 31 août 2027</span></div>
+<div style="display: flex; gap: 8px; align-items: center"><select class="sel" aria-label="Exercice"><option>Exercice 2026-2027</option></select><button class="btn"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M7 14h10v6H7z"></path></svg>Planche A4<span class="num" style="min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #0A2A5E; color: #ffffff; font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">{{nSel}}</span></button><button class="btn btn-g"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3zM3 10h18M7 15h4"></path></svg>Générer les cartes à jour (2)</button></div>
+</header>
+<main style="padding: 20px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 20px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<div class="kpi"><span style="font-size: 13.5px; color: #067647; font-weight: 500">Cartes actives</span><span class="num" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 28px">24</span></div>
+<div class="kpi"><span style="font-size: 13.5px; color: #344054; font-weight: 500">À générer</span><span class="num" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 28px">10</span></div>
+<div class="kpi"><span style="font-size: 13.5px; color: #B54708; font-weight: 500">Bloquées (cotisation)</span><span class="num" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 28px">9</span></div>
+<div class="kpi"><span style="font-size: 13.5px; color: #B42318; font-weight: 500">Révoquées</span><span class="num" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 28px">1</span></div>
+</div>
+<section class="card" aria-labelledby="lc" style="overflow: hidden">
+<div class="sh"><h2 id="lc" style="margin: 0; font-size: 17px; font-weight: 600">Membres <span style="font-weight: 400; color: #475467">· 43</span></h2>
+<div role="group" aria-label="Filtrer" style="display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #F4F2EC"><sc-for list="{{filtres}}" as="f" hint-placeholder-count="4"><button class="seg" aria-pressed="{{f.on}}" onClick="{{f.pick}}" style="{{f.style}}">{{f.label}}</button></sc-for></div></div>
+<table style="width: 100%; border-collapse: collapse">
+<thead><tr><th style="padding-left: 20px; width: 40px"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Sélection</span></th><th>Membre</th><th>Catégorie</th><th>Cotisation</th><th style="padding-right: 20px">Carte</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="x" hint-placeholder-count="8">
+<tr onClick="{{x.pick}}" style="{{x.rowStyle}}">
+<td style="padding-left: 20px"><input type="checkbox" aria-label="Sélectionner {{x.nom}} pour la planche" checked="{{x.checked}}" disabled="{{x.noCheck}}" onClick="{{x.toggle}}" style="width: 18px; height: 18px; accent-color: #0A2A5E"></td>
+<td><span style="display: flex; align-items: center; gap: 10px"><sc-if value="{{x.hasPhoto}}" hint-placeholder-val="{{ true }}"><img src="{{x.photo}}" alt="" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex-shrink: 0"></sc-if><sc-if value="{{x.noPhoto}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; background: #EAF1FB; color: #1654A6; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{x.ini}}</span></sc-if><span style="display: flex; flex-direction: column"><span style="font-weight: 500; white-space: nowrap">{{x.nom}}</span><span class="num" style="font-size: 13px; color: #475467">{{x.num}}</span></span></span></td>
+<td style="color: #344054; white-space: nowrap">{{x.cat}}</td>
+<td><span class="{{x.cotCls}}" title="{{x.cotL}}">{{x.cotS}}</span></td>
+<td style="padding-right: 20px"><span class="{{x.carteCls}}">{{x.carteL}}</span></td>
+</tr>
+</sc-for>
+</tbody></table>
+<div style="padding: 12px 20px; border-top: 1px solid #EFECE3; background: #FAF9F5; display: flex; justify-content: space-between"><span class="hint">8 membres affichés sur 43 · les cartes expirent le 31 août 2027</span><a href="BO-PC-Cotisations.dc.html" style="font-size: 14px; font-weight: 500">Voir les cotisations</a></div>
+</section>
+</div>
+
+<aside class="card" aria-labelledby="pn" style="padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><h2 id="pn" style="margin: 0; font-size: 17px; font-weight: 600">{{sel.nom}}</h2><span class="{{sel.carteCls}}">{{sel.carteL}}</span></div>
+<sc-if value="{{sel.isActive}}" hint-placeholder-val="{{ true }}">
+<div role="tablist" aria-label="Face de la carte" style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 10px; background: #F4F2EC">
+<button role="tab" aria-selected="{{rectoSel}}" onClick="{{showRecto}}" class="seg" style="{{rectoStyle}}">Recto</button><button role="tab" aria-selected="{{versoSel}}" onClick="{{showVerso}}" class="seg" style="{{versoStyle}}">Verso</button></div>
+<sc-if value="{{isRecto}}" hint-placeholder-val="{{ true }}"><div role="img" aria-label="Recto de la carte de membre de Salou Camara, CJD-0003, valable jusqu’au 31/08/2027" style="position:relative;width:419.44px;height:264.60px;border-radius:15.68px;background:#0A2A5E;overflow:hidden;font-family:'Readex Pro',system-ui,sans-serif;flex-shrink:0;box-shadow:0 2.94px 11.76px rgba(10,42,94,.28)">
+<span aria-hidden="true" style="position:absolute;right:-68.60px;top:-98.00px;width:254.80px;height:254.80px;border-radius:50%;background:rgba(255,255,255,.05)"></span>
+<img src="/_blob/c54a1623fd00f8937393da0fcde66ed8" alt="" style="position:absolute;left:19.60px;top:17.64px;width:41.16px;height:41.16px;border-radius:50%;background:#ffffff">
+<span style="position:absolute;left:69.58px;top:19.11px;font-family:'Bricolage Grotesque', sans-serif;font-weight:800;font-size:14.70px;color:#ffffff;line-height:1.1;white-space:nowrap">Club des Jeunes de Dafort</span>
+<span lang="ar" style="position:absolute;left:69.58px;top:37.73px;font-size:12.74px;color:#F5B400;line-height:1.2;white-space:nowrap">نادي شباب دافورت</span>
+<span style="position:absolute;right:19.60px;top:20.58px;text-align:end;line-height:1.25"><span style="display:block;font-size:9.31px;font-weight:600;letter-spacing:.12em;color:#F5B400">CARTE DE MEMBRE</span><span lang="ar" style="display:block;font-size:11.76px;color:#ffffff">بطاقة عضو</span></span>
+<span style="position:absolute;left:19.60px;top:73.50px;width:93.10px;height:115.15px;border-radius:7.84px;border:2.94px solid #ffffff;overflow:hidden;background:#ffffff"><img src="/_blob/a72217f085ede9917f312415113b0061" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></span>
+<span style="position:absolute;left:127.40px;top:71.54px;width:154.35px;font-family:'Bricolage Grotesque', sans-serif;font-weight:800;font-size:19.60px;line-height:1.08;color:#ffffff">Salou Camara</span>
+<span style="position:absolute;left:127.40px;top:124.46px;width:154.35px;display:flex;flex-direction:column;gap:5.88px">
+<span><span style="display:block;font-size:8.58px;color:#8FA6CC;line-height:1.2">Catégorie · <span lang="ar">الفئة</span></span><span style="display:block;font-size:13.23px;color:#ffffff;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums">Bureau</span></span>
+<span><span style="display:block;font-size:8.58px;color:#8FA6CC;line-height:1.2">N° de membre · <span lang="ar">رقم العضوية</span></span><span style="display:block;font-size:13.23px;color:#ffffff;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums">CJD-0003</span></span>
+<span><span style="display:block;font-size:8.58px;color:#8FA6CC;line-height:1.2">Valable jusqu’au · <span lang="ar">صالحة حتى</span></span><span style="display:block;font-size:13.23px;color:#ffffff;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums">31/08/2027</span></span>
+</span>
+<span style="position:absolute;left:292.04px;top:63.70px;width:107.80px;height:107.80px;background:#ffffff;border-radius:7.84px;display:flex;align-items:center;justify-content:center"><svg role="img" aria-label="QR code de vérification" width="100.0" height="100.0" viewBox="0 0 29 29" shape-rendering="crispEdges" style="display:block"><path fill="#0A2A5E" d="M0 0h7v1h-7zM9 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM16 0h1v1h-1zM19 0h1v1h-1zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h3v1h-3zM12 1h1v1h-1zM15 1h1v1h-1zM17 1h1v1h-1zM19 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM14 2h1v1h-1zM19 2h1v1h-1zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM12 3h1v1h-1zM15 3h1v1h-1zM19 3h2v1h-2zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h2v1h-2zM11 4h1v1h-1zM13 4h3v1h-3zM17 4h2v1h-2zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h4v1h-4zM14 5h1v1h-1zM17 5h2v1h-2zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM18 7h2v1h-2zM1 8h1v1h-1zM3 8h4v1h-4zM8 8h4v1h-4zM14 8h2v1h-2zM19 8h4v1h-4zM24 8h2v1h-2zM27 8h1v1h-1zM1 9h1v1h-1zM4 9h1v1h-1zM7 9h9v1h-9zM17 9h1v1h-1zM19 9h7v1h-7zM27 9h1v1h-1zM2 10h1v1h-1zM6 10h2v1h-2zM9 10h1v1h-1zM11 10h1v1h-1zM14 10h1v1h-1zM16 10h2v1h-2zM21 10h2v1h-2zM25 10h1v1h-1zM0 11h4v1h-4zM7 11h2v1h-2zM11 11h3v1h-3zM15 11h1v1h-1zM17 11h1v1h-1zM20 11h1v1h-1zM24 11h2v1h-2zM28 11h1v1h-1zM0 12h2v1h-2zM3 12h1v1h-1zM5 12h2v1h-2zM8 12h4v1h-4zM17 12h1v1h-1zM20 12h3v1h-3zM27 12h1v1h-1zM0 13h1v1h-1zM2 13h1v1h-1zM4 13h2v1h-2zM8 13h1v1h-1zM10 13h4v1h-4zM17 13h3v1h-3zM22 13h1v1h-1zM24 13h1v1h-1zM26 13h1v1h-1zM28 13h1v1h-1zM3 14h6v1h-6zM11 14h1v1h-1zM13 14h3v1h-3zM18 14h6v1h-6zM25 14h1v1h-1zM27 14h2v1h-2zM1 15h2v1h-2zM4 15h2v1h-2zM9 15h4v1h-4zM15 15h1v1h-1zM18 15h5v1h-5zM24 15h5v1h-5zM0 16h1v1h-1zM2 16h6v1h-6zM9 16h1v1h-1zM13 16h1v1h-1zM15 16h1v1h-1zM18 16h3v1h-3zM25 16h1v1h-1zM28 16h1v1h-1zM0 17h4v1h-4zM8 17h4v1h-4zM13 17h2v1h-2zM16 17h2v1h-2zM20 17h1v1h-1zM22 17h4v1h-4zM0 18h3v1h-3zM4 18h5v1h-5zM10 18h2v1h-2zM13 18h1v1h-1zM15 18h1v1h-1zM17 18h3v1h-3zM25 18h1v1h-1zM28 18h1v1h-1zM0 19h2v1h-2zM5 19h1v1h-1zM7 19h1v1h-1zM10 19h2v1h-2zM14 19h1v1h-1zM20 19h3v1h-3zM25 19h2v1h-2zM0 20h3v1h-3zM6 20h2v1h-2zM9 20h5v1h-5zM15 20h2v1h-2zM19 20h10v1h-10zM8 21h2v1h-2zM13 21h1v1h-1zM18 21h3v1h-3zM24 21h5v1h-5zM0 22h7v1h-7zM9 22h1v1h-1zM11 22h2v1h-2zM14 22h2v1h-2zM18 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM26 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM10 23h1v1h-1zM13 23h3v1h-3zM17 23h4v1h-4zM24 23h2v1h-2zM27 23h2v1h-2zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM8 24h1v1h-1zM11 24h1v1h-1zM13 24h2v1h-2zM16 24h2v1h-2zM19 24h6v1h-6zM28 24h1v1h-1zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1zM16 25h2v1h-2zM23 25h1v1h-1zM28 25h1v1h-1zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM9 26h8v1h-8zM18 26h1v1h-1zM20 26h2v1h-2zM23 26h2v1h-2zM26 26h3v1h-3zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM11 27h1v1h-1zM14 27h1v1h-1zM19 27h1v1h-1zM21 27h2v1h-2zM24 27h3v1h-3zM28 27h1v1h-1zM0 28h7v1h-7zM10 28h1v1h-1zM12 28h2v1h-2zM15 28h1v1h-1zM17 28h1v1h-1zM20 28h5v1h-5zM26 28h1v1h-1z"></path></svg></span>
+<span style="position:absolute;left:292.04px;top:178.36px;width:107.80px;text-align:center;font-size:9.55px;font-weight:600;letter-spacing:.06em;color:#ffffff;font-variant-numeric:tabular-nums;white-space:nowrap">K7QF-3M9P-X2TA</span>
+<span style="position:absolute;left:292.04px;top:194.04px;width:107.80px;text-align:center;font-size:7.84px;color:#8FA6CC;line-height:1.3">Scannez pour vérifier<br><span lang="ar">امسح للتحقق</span></span>
+<span aria-hidden="true" style="position:absolute;left:0;bottom:0;width:100%;height:8.82px;background:#F5B400"></span>
+</div></sc-if>
+<sc-if value="{{isVerso}}" hint-placeholder-val="{{ false }}"><div role="img" aria-label="Verso de la carte de membre : attestation, vérification par le code K7QF-3M9P-X2TA" style="position:relative;width:419.44px;height:264.60px;border-radius:15.68px;background:#FBFAF6;overflow:hidden;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;flex-shrink:0;box-shadow:0 2.94px 11.76px rgba(10,42,94,.18);border:0.98px solid #E4E0D4">
+<span style="position:absolute;left:0;top:0;width:100%;height:36.26px;background:#0A2A5E;display:flex;align-items:center;justify-content:space-between;padding:0 19.60px;box-sizing:border-box">
+<span style="display:flex;align-items:center;gap:7.84px"><img src="/_blob/c54a1623fd00f8937393da0fcde66ed8" alt="" style="width:23.52px;height:23.52px;border-radius:50%;background:#ffffff"><span style="font-size:10.78px;font-weight:600;color:#ffffff">C.J.D · Soutien scolaire</span></span>
+<span lang="ar" style="font-size:11.27px;color:#F5B400">نادي شباب دافورت</span></span>
+<p style="position:absolute;left:19.60px;top:46.06px;width:380.24px;margin:0;font-size:10.54px;line-height:1.42">Cette carte atteste que son titulaire est membre du Club des Jeunes de Dafort pour l’exercice 2026-2027. Elle est strictement personnelle.</p>
+<p lang="ar" dir="rtl" style="position:absolute;left:19.60px;top:81.34px;width:380.24px;margin:0;font-size:11.03px;line-height:1.5">تشهد هذه البطاقة بأن حاملها عضو في نادي شباب دافورت للسنة <span dir="ltr">2026-2027</span>. وهي بطاقة شخصية.</p>
+<span style="position:absolute;left:19.60px;top:123.48px;width:380.24px;height:75.46px;box-sizing:border-box;border-radius:8.82px;background:#ffffff;border:1.72px solid #0A2A5E;padding:8.82px 12.74px;display:flex;flex-direction:column;justify-content:center;gap:4.41px">
+<span style="font-size:10.29px;font-weight:700;color:#0A2A5E">Vérifier cette carte · <span lang="ar">التحقق من البطاقة</span></span>
+<span style="font-size:9.07px;line-height:1.35;color:#344054">Scannez le QR code au recto, ou ouvrez <strong style="font-weight:600">[DOMAINE]/verifier</strong> et saisissez :</span>
+<span style="font-size:16.17px;font-weight:700;letter-spacing:.08em;color:#0A2A5E;font-variant-numeric:tabular-nums">K7QF-3M9P-X2TA</span>
+</span>
+<span style="position:absolute;left:19.60px;top:208.74px;width:380.24px;display:flex;justify-content:space-between;gap:9.80px;font-size:8.33px;line-height:1.35;color:#475467">
+<span>Récépissé FA 0100003<br>Carte trouvée ? [TÉLÉPHONE DU CLUB]</span>
+<span lang="ar" dir="rtl" style="text-align:start">إذا وجدت هذه البطاقة<br>يرجى الاتصال بالنادي</span></span>
+<span aria-hidden="true" style="position:absolute;left:0;bottom:0;width:100%;height:8.82px;background:#F5B400"></span>
+</div></sc-if>
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 14.5px">
+<dt style="color: #475467">Code</dt><dd class="num" style="margin: 0; font-weight: 600; letter-spacing: .04em">K7QF-3M9P-X2TA</dd>
+<dt style="color: #475467">Émise le</dt><dd style="margin: 0">{{sel.emise}} · valable jusqu’au 31 août 2027</dd>
+<dt style="color: #475467">Vérifications</dt><dd style="margin: 0">{{sel.scans}}</dd>
+<dt style="color: #475467">Cotisation</dt><dd style="margin: 0">{{sel.cotL}}</dd>
+</dl>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+<button class="btn"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>PDF</button><button class="btn"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01"></path></svg>Image PNG</button>
+<button class="btn wa" style="grid-column: 1 / -1"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"></path></svg>Envoyer sur WhatsApp</button>
+<a href="Site-Verification-Desktop.dc.html" class="btn" style="grid-column: 1 / -1"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"></path></svg>Voir la page de vérification</a>
+</div>
+<div style="padding-top: 12px; border-top: 1px solid #EFECE3; display: flex; gap: 8px"><button onClick="{{ouvrirRee}}" class="btn" style="flex-grow: 1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"></path></svg>Réémettre</button><button onClick="{{ouvrirRev}}" class="btn danger" style="flex-grow: 1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>Révoquer</button></div>
+<span class="hint">Réémettre crée un nouveau code ; l’ancienne carte affichera « Carte remplacée ». Révoquer : administrateur, motif obligatoire.</span>
+</sc-if>
+<sc-if value="{{sel.isAGenerer}}" hint-placeholder-val="{{ false }}">
+<div role="img" aria-label="Recto de la carte de membre de Mariem B., CJD-0018, valable jusqu’au 31/08/2027" style="position:relative;width:419.44px;height:264.60px;border-radius:15.68px;background:#0A2A5E;overflow:hidden;font-family:'Readex Pro',system-ui,sans-serif;flex-shrink:0;box-shadow:0 2.94px 11.76px rgba(10,42,94,.28)">
+<span aria-hidden="true" style="position:absolute;right:-68.60px;top:-98.00px;width:254.80px;height:254.80px;border-radius:50%;background:rgba(255,255,255,.05)"></span>
+<img src="/_blob/c54a1623fd00f8937393da0fcde66ed8" alt="" style="position:absolute;left:19.60px;top:17.64px;width:41.16px;height:41.16px;border-radius:50%;background:#ffffff">
+<span style="position:absolute;left:69.58px;top:19.11px;font-family:'Bricolage Grotesque', sans-serif;font-weight:800;font-size:14.70px;color:#ffffff;line-height:1.1;white-space:nowrap">Club des Jeunes de Dafort</span>
+<span lang="ar" style="position:absolute;left:69.58px;top:37.73px;font-size:12.74px;color:#F5B400;line-height:1.2;white-space:nowrap">نادي شباب دافورت</span>
+<span style="position:absolute;right:19.60px;top:20.58px;text-align:end;line-height:1.25"><span style="display:block;font-size:9.31px;font-weight:600;letter-spacing:.12em;color:#F5B400">CARTE DE MEMBRE</span><span lang="ar" style="display:block;font-size:11.76px;color:#ffffff">بطاقة عضو</span></span>
+<span style="position:absolute;left:19.60px;top:73.50px;width:93.10px;height:115.15px;border-radius:7.84px;border:2.94px solid #ffffff;overflow:hidden;background:#ffffff"><span style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#1654A6;color:#ffffff;font-family:'Bricolage Grotesque', sans-serif;font-weight:800;font-size:34.30px">MB</span></span>
+<span style="position:absolute;left:127.40px;top:71.54px;width:154.35px;font-family:'Bricolage Grotesque', sans-serif;font-weight:800;font-size:19.60px;line-height:1.08;color:#ffffff">Mariem B.</span>
+<span style="position:absolute;left:127.40px;top:124.46px;width:154.35px;display:flex;flex-direction:column;gap:5.88px">
+<span><span style="display:block;font-size:8.58px;color:#8FA6CC;line-height:1.2">Catégorie · <span lang="ar">الفئة</span></span><span style="display:block;font-size:13.23px;color:#ffffff;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums">Étudiante</span></span>
+<span><span style="display:block;font-size:8.58px;color:#8FA6CC;line-height:1.2">N° de membre · <span lang="ar">رقم العضوية</span></span><span style="display:block;font-size:13.23px;color:#ffffff;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums">CJD-0018</span></span>
+<span><span style="display:block;font-size:8.58px;color:#8FA6CC;line-height:1.2">Valable jusqu’au · <span lang="ar">صالحة حتى</span></span><span style="display:block;font-size:13.23px;color:#ffffff;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums">31/08/2027</span></span>
+</span>
+<span style="position:absolute;left:292.04px;top:63.70px;width:107.80px;height:107.80px;border:1.72px dashed #8FA6CC;border-radius:7.84px;display:flex;align-items:center;justify-content:center;text-align:center;color:#8FA6CC;font-size:9.80px;line-height:1.3">QR généré<br>avec la carte</span>
+<span style="position:absolute;left:292.04px;top:178.36px;width:107.80px;text-align:center;font-size:9.55px;font-weight:600;letter-spacing:.06em;color:#ffffff;font-variant-numeric:tabular-nums;white-space:nowrap">····-····-····</span>
+<span style="position:absolute;left:292.04px;top:194.04px;width:107.80px;text-align:center;font-size:7.84px;color:#8FA6CC;line-height:1.3">Scannez pour vérifier<br><span lang="ar">امسح للتحقق</span></span>
+<span aria-hidden="true" style="position:absolute;left:0;bottom:0;width:100%;height:8.82px;background:#F5B400"></span>
+</div>
+<p style="margin: 0; font-size: 14.5px; line-height: 1.55; color: #344054">Cotisation : <strong style="font-weight: 600">{{sel.cotL}}</strong>. La carte peut être générée ; elle sera valable jusqu’au 31 août 2027.</p>
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: #FFFAEB; color: #7A2E0E; font-size: 14px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"></path></svg><span style="flex-grow: 1">Pas de photo : la carte affichera les initiales.</span><button class="btn" style="height: 38px">Ajouter</button></div>
+<button class="btn btn-g"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3zM3 10h18M7 15h4"></path></svg>Générer la carte</button>
+</sc-if>
+<sc-if value="{{sel.isBloquee}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 12px; padding: 14px; border-radius: 12px; background: #FFFAEB; color: #7A2E0E; font-size: 14.5px; line-height: 1.5"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3zM12 10v4M12 17h.01"></path></svg><span>Carte impossible à générer : <strong style="font-weight: 600">{{sel.cotL}}</strong>. Encaissez la cotisation pour débloquer la carte.</span></div>
+<a href="BO-PC-Encaissement.dc.html" class="btn btn-g"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>Encaisser la cotisation</a>
+<button class="btn" disabled style="opacity: .55; cursor: not-allowed"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3zM3 10h18M7 15h4"></path></svg>Générer la carte</button>
+</sc-if>
+<sc-if value="{{sel.isRevoquee}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 12px; padding: 14px; border-radius: 12px; background: #FEF3F2; color: #7A271A; font-size: 14.5px; line-height: 1.5"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg><span>{{sel.motif}}. Un scan affiche « Carte révoquée ».</span></div>
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 14.5px"><dt style="color: #475467">Émise le</dt><dd style="margin: 0">{{sel.emise}}</dd><dt style="color: #475467">Vérifications</dt><dd style="margin: 0">{{sel.scans}}</dd><dt style="color: #475467">Cotisation</dt><dd style="margin: 0">{{sel.cotL}}</dd></dl>
+<span class="hint">Réémission possible une fois la cotisation à jour.</span>
+</sc-if>
+</aside>
+</main>
+</div>
+<sc-if value="{{dlgRev}}" hint-placeholder-val="{{ false }}"><div class="scrim" style="align-items: center; justify-content: center"><div role="dialog" aria-modal="true" aria-labelledby="dlg-t" style="width: 520px; background: #ffffff; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.25)">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><h2 id="dlg-t" style="margin: 0; font-size: 20px; font-weight: 600">Révoquer la carte de Salou Camara ?</h2><button onClick="{{fermer}}" aria-label="Fermer" style="width: 40px; height: 40px; border: none; background: none; cursor: pointer; color: #475467"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<p style="margin: 0; font-size: 15px; line-height: 1.5">Le prochain scan affichera « Carte révoquée ». Réservé aux administrateurs ; l’action est inscrite au journal.</p><fieldset style="border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px"><legend class="lbl" style="margin-bottom: 6px">Motif (obligatoire)</legend><sc-for list="{{motifs}}" as="m" hint-placeholder-count="3"><label class="chk" style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px"><input type="radio" name="motif" checked="{{m.on}}" onClick="{{m.pick}}" style="width: 20px; height: 20px; accent-color: #0A2A5E">{{m.label}}</label></sc-for></fieldset><div class="fld" style="display: flex; flex-direction: column; gap: 6px"><label for="rv-c" class="lbl">Précision (facultatif)</label><textarea id="rv-c" rows="2" style="border-radius: 12px; border: 1.5px solid #7A7466; padding: 10px 12px; font-family: inherit; font-size: 15px"></textarea></div>
+<div style="display: flex; justify-content: flex-end; gap: 8px"><button onClick="{{fermer}}" class="btn">Annuler</button><button onClick="{{fermer}}" class="btn" style="background: #B42318; border-color: #B42318; color: #ffffff; font-weight: 600">Révoquer la carte</button></div>
+</div></div></sc-if><sc-if value="{{dlgRee}}" hint-placeholder-val="{{ false }}"><div class="scrim" style="align-items: center; justify-content: center"><div role="dialog" aria-modal="true" aria-labelledby="dlg-t" style="width: 520px; background: #ffffff; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.25)">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><h2 id="dlg-t" style="margin: 0; font-size: 20px; font-weight: 600">Réémettre la carte de Salou Camara ?</h2><button onClick="{{fermer}}" aria-label="Fermer" style="width: 40px; height: 40px; border: none; background: none; cursor: pointer; color: #475467"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<p style="margin: 0; font-size: 15px; line-height: 1.5">Une nouvelle carte est créée avec un <strong>nouveau code de vérification</strong>. L’ancienne carte affichera « Carte remplacée » au prochain scan.</p><p class="hint" style="margin: 0">N° de membre inchangé : CJD-0003. Validité : 31 août 2027.</p>
+<div style="display: flex; justify-content: flex-end; gap: 8px"><button onClick="{{fermer}}" class="btn">Annuler</button><button onClick="{{fermer}}" class="btn btn-p">Réémettre et télécharger</button></div>
+</div></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1000}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { dlgRev: false, dlgRee: false, motif: 0, sel: 'salou', face: 'recto', filtre: 'tous', coche: { mariem: true, hawa: true } }; }
+  renderVals() {
+    const M = [{"id": "salou", "nom": "Salou Camara", "num": "CJD-0003", "cat": "Bureau", "cot": "jour", "cotL": "À jour · payé jusqu’à déc.", "carte": "active", "emise": "2 oct. 2026", "scans": "5 · dernière il y a 3 jours", "photo": "/_blob/a72217f085ede9917f312415113b0061", "ini": "SC"}, {"id": "dialla", "nom": "Dialla Camara", "num": "CJD-0005", "cat": "Bureau", "cot": "jour", "cotL": "À jour · payé jusqu’à oct.", "carte": "active", "emise": "2 oct. 2026", "scans": "2 · dernière le 9 oct.", "photo": "/_blob/b55622123e36965ee706424a8c9b02c1", "ini": "DC"}, {"id": "fatou", "nom": "Fatoumata N’Diaye", "num": "CJD-0002", "cat": "Bureau", "cot": "jour", "cotL": "À jour · payé jusqu’à oct.", "carte": "active", "emise": "2 oct. 2026", "scans": "Jamais vérifiée", "photo": "/_blob/cf6d4d9867f5a50197732f32605c3d3d", "ini": "FN"}, {"id": "mariem", "nom": "Mariem B.", "num": "CJD-0018", "cat": "Étudiante", "cot": "jour", "cotL": "À jour · payé jusqu’à oct.", "carte": "agenerer", "emise": "", "scans": "", "photo": "", "ini": "MB"}, {"id": "hawa", "nom": "Hawa B.", "num": "CJD-0021", "cat": "Étudiante", "cot": "exempte", "cotL": "Exemptée · décision du bureau", "carte": "agenerer", "emise": "", "scans": "", "photo": "", "ini": "HB"}, {"id": "oumar", "nom": "Oumar D.", "num": "CJD-0011", "cat": "Membre actif", "cot": "partiel", "cotL": "Partiel · reste 200 MRU sur oct.", "carte": "bloquee", "emise": "", "scans": "", "photo": "", "ini": "OD"}, {"id": "aminata", "nom": "Aminata S.", "num": "CJD-0014", "cat": "Étudiante", "cot": "retard", "cotL": "En retard · doit sept. et oct.", "carte": "bloquee", "emise": "", "scans": "", "photo": "", "ini": "AS"}, {"id": "ibrahima", "nom": "Ibrahima T.", "num": "CJD-0009", "cat": "Sympathisant", "cot": "retard", "cotL": "En retard · doit sept. et oct.", "carte": "revoquee", "emise": "2 oct. 2026", "scans": "1 · dernière le 5 oct.", "photo": "", "ini": "IT", "motif": "Carte perdue · révoquée le 6 oct. par Salou C."}];
+    const COT = {"jour": ["À jour", "ok"], "exempte": ["Exempté", "neutre"], "partiel": ["Partiel", "warn"], "retard": ["En retard", "err"]};
+    const CARTE = {"active": ["Active", "ok"], "agenerer": ["À générer", "neutre"], "bloquee": ["Bloquée", "warn"], "revoquee": ["Révoquée", "err"]};
+    const st = this.state;
+    const garde = (m) => st.filtre === 'tous' || m.carte === st.filtre;
+    const deco = (m) => Object.assign({}, m, {
+      hasPhoto: !!m.photo, noPhoto: !m.photo,
+      cotCls: 'pill ' + COT[m.cot][1], cotS: COT[m.cot][0], carteCls: 'pill ' + CARTE[m.carte][1], carteL: CARTE[m.carte][0],
+      emiseL: m.emise || '—',
+      isActive: m.carte === 'active', isAGenerer: m.carte === 'agenerer', isBloquee: m.carte === 'bloquee', isRevoquee: m.carte === 'revoquee'
+    });
+    const rows = M.filter(garde).map((m) => Object.assign(deco(m), {
+      pick: () => this.setState({ sel: m.id, face: 'recto' }),
+      checked: !!st.coche[m.id], noCheck: m.carte === 'bloquee' || m.carte === 'revoquee',
+      toggle: (e) => { if (e && e.stopPropagation) e.stopPropagation(); const c = Object.assign({}, st.coche); c[m.id] = !c[m.id]; this.setState({ coche: c }); },
+      rowStyle: m.id === st.sel ? 'background: #EAF1FB' : ''
+    }));
+    const on = 'background: #ffffff; color: #0A2A5E; font-weight: 600; box-shadow: 0 1px 2px rgba(10,42,94,.12)';
+    const off = 'background: transparent; color: #344054';
+    const filtres = [['tous', 'Tous'], ['active', 'Actives'], ['agenerer', 'À générer'], ['bloquee', 'Bloquées'], ['revoquee', 'Révoquées']].map(([id, label]) => ({
+      label, on: st.filtre === id ? 'true' : 'false', style: st.filtre === id ? on : off, pick: () => this.setState({ filtre: id })
+    }));
+    const recto = st.face === 'recto';
+    return { dlgRev: st.dlgRev, dlgRee: st.dlgRee, ouvrirRev: () => this.setState({ dlgRev: true }), ouvrirRee: () => this.setState({ dlgRee: true }), fermer: () => this.setState({ dlgRev: false, dlgRee: false }), motifs: ["Carte perdue ou volée", "Membre exclu ou démissionnaire", "Erreur sur la carte"].map((label, i) => ({ label, on: st.motif === i ? "true" : "false", pick: () => this.setState({ motif: i }) })),
+      rows, filtres, sel: deco(M.find((m) => m.id === st.sel)),
+      nSel: Object.values(st.coche).filter(Boolean).length,
+      isRecto: recto, isVerso: !recto, rectoSel: recto ? 'true' : 'false', versoSel: recto ? 'false' : 'true',
+      rectoStyle: recto ? on : off, versoStyle: recto ? off : on,
+      showRecto: () => this.setState({ face: 'recto' }), showVerso: () => this.setState({ face: 'verso' })
+    };
+  }
+}
+</script>
+</body>
+</html>

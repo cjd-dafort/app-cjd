@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>C.J.D. — Site-Verification-Desktop (AR)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F4F2EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-decoration:none}
+::selection{background:#F5B400;color:#0A2A5E}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+.num{font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:#475467}
+.lbl{font-size:14px;font-weight:500;color:#344054}
+.card{background:#ffffff;border:1px solid #E4E0D4;border-radius:18px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.ok{background:#ECFDF3;color:#067647}.warn{background:#FFFAEB;color:#B54708}.err{background:#FEF3F2;color:#B42318}.neutre{background:#EEF0F3;color:#344054}
+
+</style>
+</helmet>
+<div dir="rtl" style="width: 1440px; height: 780px; overflow: hidden; background: #F4F2EC; display: flex; flex-direction: column">
+<header style="height: 84px; padding: 0 120px; display: flex; align-items: center; justify-content: space-between; background: #0A2A5E">
+<a href="#top" style="display: flex; align-items: center; gap: 12px; text-decoration: none">
+<img src="/_blob/c54a1623fd00f8937393da0fcde66ed8" alt="" style="width: 54px; height: 54px; border-radius: 50%; background: #ffffff">
+<div style="display: flex; flex-direction: column; line-height: 1.15">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 19px; color: #ffffff">نادي شباب دافورت</span>
+<span style="font-size: 13px; color: #F5B400">C.J.D · دعم مدرسي</span>
+</div>
+</a>
+<nav aria-label="التنقل الرئيسي" style="display: flex; align-items: center; gap: 32px">
+<a href="#constat" style="color: #ffffff; text-decoration: none; font-size: 16px; padding: 12px 0">الواقع</a>
+<a href="#actions" style="color: #ffffff; text-decoration: none; font-size: 16px; padding: 12px 0">أنشطتنا</a>
+<a href="#apropos" style="color: #ffffff; text-decoration: none; font-size: 16px; padding: 12px 0">من نحن؟</a>
+<a href="#contact" style="color: #ffffff; text-decoration: none; font-size: 16px; padding: 12px 0">اتصل بنا</a>
+</nav>
+<div style="display: flex; align-items: center; gap: 14px">
+<div style="display: flex; align-items: center; height: 44px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,0.1)">
+<a href="Site-Verification-Desktop-AR.dc.html" lang="fr" style="height: 36px; padding: 0 14px; display: flex; align-items: center; border-radius: 999px; color: #ffffff; font-size: 14px; text-decoration: none">FR</a>
+<span aria-current="true" style="height: 36px; padding: 0 14px; display: flex; align-items: center; border-radius: 999px; background: #F5B400; color: #0A2A5E; font-size: 13px; font-weight: 600">عربي</span>
+</div>
+<a href="#soutenir" style="height: 46px; padding: 0 22px; border-radius: 12px; background: #F5B400; color: #0A2A5E; font-weight: 600; font-size: 15.5px; display: flex; align-items: center; gap: 8px; text-decoration: none"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg>تبرّع الآن</a>
+</div>
+</header>
+
+<main style="width: 1200px; margin: 0 auto; padding: 56px 0 64px; display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 48px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #1654A6">التحقق من بطاقة العضوية</span>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 44px; line-height: 1.06; color: #0A2A5E">هل هذه البطاقة أصلية؟</h1>
+<sc-if value="{{hasCode}}" hint-placeholder-val="{{ true }}"><span class="num" style="font-size: 16px; color: #344054">الرمز المُتحقَّق منه: <strong style="font-weight: 600; letter-spacing: .06em">{{code}}</strong></span></sc-if>
+</div>
+<div role="status" style="{{bandeau}}"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="{{icon}}"></path></svg><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 32px; line-height: 1.1">{{titre}}</span><span lang="ar" style="font-size: 15px; font-weight: 500">{{titreAr}}</span><span style="font-size: 15.5px; line-height: 1.5; margin-top: 4px">{{texte}}</span></span></div>
+<sc-if value="{{valide}}" hint-placeholder-val="{{ true }}">
+<div style="background: #ffffff; border: 1px solid #E4E0D4; border-radius: 20px; padding: 18px; display: flex; gap: 18px; align-items: center">
+<img src="/_blob/a72217f085ede9917f312415113b0061" alt="صورة سالو كامارا" style="width: 150px; height: 186px; border-radius: 14px; object-fit: cover; flex-shrink: 0">
+<dl style="margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<div><dt style="font-size: 13px; color: #475467">الاسم</dt><dd style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 22px; line-height: 1.15">Salou Camara</dd></div>
+<div><dt style="font-size: 13px; color: #475467">رقم العضو</dt><dd class="num" style="margin: 0; font-weight: 600; font-size: 16px">CJD-0003</dd></div>
+<div><dt style="font-size: 13px; color: #475467">الفئة</dt><dd style="margin: 0; font-weight: 600; font-size: 16px">المكتب</dd></div>
+<div><dt style="font-size: 13px; color: #475467">صالحة حتى</dt><dd style="margin: 0; font-weight: 600; font-size: 16px">31 أغسطس 2027</dd></div>
+</dl></div>
+<p style="margin: 0; display: flex; gap: 10px; font-size: 14.5px; line-height: 1.5; color: #344054"><span style="flex-shrink: 0; color: #1654A6; display: flex"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"></path></svg></span><span>قارن الصورة بالشخص الذي يقدّم البطاقة. تم التحقق في 14 أكتوبر 2026 على الساعة 10:24.</span></p>
+</sc-if>
+</div>
+<aside style="display: flex; flex-direction: column; gap: 20px">
+<div style="background: #ffffff; border: 1px solid #E4E0D4; border-radius: 20px; padding: 24px"><form onSubmit="{{verifier}}" aria-labelledby="vf" style="display: flex; flex-direction: column; gap: 10px">
+<label id="vf" for="code" style="font-size: 15px; font-weight: 600">التحقق من رمز آخر</label>
+<div style="display: flex; gap: 8px"><input id="code" value="{{saisie}}" onInput="{{onSaisie}}" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex-grow: 1; min-width: 0; height: 52px; border-radius: 12px; border: 1.5px solid #7A7466; padding: 0 14px; font-family: inherit; font-size: 17px; letter-spacing: .08em; background: #ffffff; color: #0B1B33">
+<button type="submit" style="height: 52px; padding: 0 20px; border: none; border-radius: 12px; background: #0A2A5E; color: #ffffff; font-family: inherit; font-weight: 600; font-size: 16px; cursor: pointer">تحقّق</button></div>
+<span class="hint">الرمز مطبوع على ظهر البطاقة. بأحرف كبيرة أو صغيرة، مع الشرطات أو بدونها.</span>
+</form></div>
+<div style="background: #0A2A5E; color: #ffffff; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 21px">كيف تتحقق من بطاقة</h2>
+<ol style="margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 15.5px; line-height: 1.5; color: #D6DEEA">
+<li>امسح رمز QR الموجود على وجه البطاقة بكاميرا الهاتف.</li>
+<li>أو أدخل الرمز المطبوع على ظهرها.</li>
+<li>قارن الصورة بالشخص الذي يقدّم البطاقة.</li>
+</ol>
+<a href="Desktop-AR.dc.html#contact" style="color: #F5B400; font-weight: 600; font-size: 15.5px">سؤال؟ اتصل بالنادي</a>
+</div>
+<p class="hint" style="margin: 0; line-height: 1.5">لا تعرض هذه الصفحة هاتف الأعضاء ولا عناوينهم ولا اشتراكاتهم، ولا تفهرسها محركات البحث.</p>
+</aside>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 780}, "etat": {"editor": "enum", "options": ["valide", "expiree", "revoquee", "remplacee", "introuvable"], "default": "valide"}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { etat: null, saisie: '', code: null }; }
+  renderVals() {
+    const E = {"valide": {"t": "بطاقة صالحة", "ar": "Carte valide", "bg": "#ECFDF3", "fg": "#054F31", "x": "سالو كامارا عضو في نادي شباب دافورت للسنة 2026-2027."}, "expiree": {"t": "بطاقة منتهية الصلاحية", "ar": "Carte expirée", "bg": "#FFFAEB", "fg": "#7A2E0E", "x": "كانت هذه البطاقة صالحة حتى 31 أغسطس 2026. على العضو تجديدها لدى النادي."}, "revoquee": {"t": "بطاقة ملغاة", "ar": "Carte révoquée", "bg": "#FEF3F2", "fg": "#7A271A", "x": "لم تعد هذه البطاقة صالحة. إذا قُدِّمت لك، اتصل بالنادي."}, "remplacee": {"t": "بطاقة مستبدلة", "ar": "Carte remplacée", "bg": "#FFFAEB", "fg": "#7A2E0E", "x": "صدرت بطاقة أحدث لهذا العضو. اطلب منه تقديم البطاقة الجديدة."}, "introuvable": {"t": "البطاقة غير موجودة", "ar": "Carte introuvable", "bg": "#EEF0F3", "fg": "#344054", "x": "لا توجد بطاقة تطابق هذا الرمز. تحقّق من الرمز المطبوع على ظهر البطاقة."}};
+    const IC = {"valide": "M5 12l5 5L20 7", "expiree": "M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "revoquee": "M6 6l12 12M18 6L6 18", "remplacee": "M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5", "introuvable": "M12 3l9 16H3zM12 10v4M12 17h.01"};
+    const CODES = {"K7QF3M9PX2TA": "valide", "4D2M8RTWQ1ZB": "expiree", "H3PX7KC2M9VE": "revoquee", "R8ND2QWT5JKM": "remplacee"};
+    const etat = this.state.etat || this.props.etat || 'valide';
+    const e = E[etat];
+    const norm = (s) => s.toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+    const codeAff = this.state.code || (etat === 'valide' ? 'K7QF-3M9P-X2TA' : etat === 'expiree' ? '4D2M-8RTW-Q1ZB' : etat === 'revoquee' ? 'H3PX-7KC2-M9VE' : etat === 'remplacee' ? 'R8ND-2QWT-5JKM' : '');
+    return {
+      titre: e.t, titreAr: e.ar, texte: e.x, icon: IC[etat], code: codeAff, hasCode: !!codeAff,
+      bandeau: 'padding: 18px; border-radius: 18px; display: flex; gap: 14px; align-items: flex-start; background: ' + e.bg + '; color: ' + e.fg,
+      valide: etat === 'valide', pasValide: etat !== 'valide',
+      saisie: this.state.saisie,
+      onSaisie: (ev) => this.setState({ saisie: ev.target.value }),
+      verifier: (ev) => {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        const n = norm(this.state.saisie || '');
+        const s = CODES[n] || 'introuvable';
+        const aff = n.length === 12 ? n.slice(0, 4) + '-' + n.slice(4, 8) + '-' + n.slice(8) : (this.state.saisie || '').toUpperCase();
+        this.setState({ etat: s, code: aff });
+      },
+      toggleMenu: () => {}, menuExpanded: 'false', menuOpen: false, menuClosed: true
+    };
+  }
+}
+</script>
+</body>
+</html>
