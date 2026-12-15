@@ -1,6 +1,6 @@
 # ADR-0010 — Usine logicielle humain + IA
 
-- Statut : proposé
+- Statut : accepté (lots 1 à 5 livrés le 2026-12-15)
 - Date : 2026-12-15
 - Document de travail : Claude Doc « Usine logicielle C.J.D. — architecture humain + IA »
   (https://claude.ai/artifact/56dAxhFtMfWLoVRs1L5uKk)
@@ -49,7 +49,9 @@ coût IA.
 4. Skill `usine`.
 5. Mesures et tableau de bord.
 
-Chaque lot passe par une spec Spec Kit.
+Ces cinq lots, qui ne touchent que l'outillage de l'assistant, n'ont pas suivi Spec Kit (décision du 2026-12-15) ;
+les évolutions suivantes de l'usine y passeront. Hors feuille de route mais au service des lots 3 et 4 :
+`scripts/usine/etat.sh` et l'entrée `.usine/` de `.gitignore`. Champs de `usine.json` en anglais (ADR-0008).
 
 ## Conséquences
 
@@ -57,3 +59,18 @@ Chaque lot passe par une spec Spec Kit.
 - Les fichiers partagés (`fr.json`, `ar.json`, migrations Flyway) provoquent des conflits entre specs parallèles ;
   un conflit arrête la spec à une porte.
 - Notification aux portes : Trello et alerte sur le téléphone (décidé le 2026-12-15).
+
+## Limites connues (revue sécurité du 2026-12-15), à traiter avant un usage réel
+
+Le hook `porte-humaine` ne voit que les outils d'écriture (`Edit`, `Write`, `MultiEdit`). Une session en auto mode
+peut donc :
+
+1. **Contourner H1/H2 par Bash** (`sed -i`, `echo >>`) : écrire du code ou ajouter elle-même `Validé:`. Piste :
+   l'orchestrateur n'accepte qu'un marqueur venu d'un commit humain (sans `Co-Authored-By: Claude`), ou un registre
+   de validations hors du worktree ; plus un hook `PreToolUse` sur `Bash`.
+2. **Réécrire un fichier déjà validé** : le marqueur reste. Piste : empreinte du fichier enregistrée à la validation.
+3. **Changer de branche** (`git switch -c tmp`) pour sortir du contrôle H2. Piste : lire la spec dans `.usine/env`.
+
+Autres réserves :
+- les bases `cjd_slot<n>` sont réutilisées d'une spec à l'autre (données de dev) ;
+- aucun plafond de budget n'est posé sur les sessions `--bg`.

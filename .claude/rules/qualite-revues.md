@@ -33,4 +33,7 @@ S'applique à tout le dépôt.
 - **H2** : après `analyze`, s'arrêter. Rien n'est écrit dans `api/`, `web/`, `infra/` sur la branche `NNN-*` tant
   que `plan.md` ne contient pas `Validé: <date>`.
 - Le marqueur est écrit par l'humain, jamais par l'assistant (le hook refuse son ajout).
+- **H3** : écarts de `verification-maquette` soumis à l'humain (ci-dessus). **H4** : la fusion de la PR reste humaine
+  (`ask` sur `gh pr merge`).
+- À chaque porte, le skill `usine` déplace la carte Trello dans « À valider » et envoie une alerte sur le téléphone.
 - Les specs 001 à 025, livrées avant les portes, n'y sont pas soumises.

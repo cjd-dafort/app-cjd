@@ -4,7 +4,7 @@
 //   node scripts/usine/mesure.mjs --tableau  tableau des specs mesurées (Markdown)
 // Sources : git (cycle, reprises, validations), registre usine-notifie (début d'attente aux portes),
 // gh (fusion de la PR), journaux Claude Code ~/.claude/projects (jetons, par champ gitBranch).
-// « defauts_echappes » n'est jamais calculé : saisi à la main (cartes Trello étiquetées), conservé tel quel.
+// « escaped_defects » n'est jamais calculé : saisi à la main (cartes Trello étiquetées), conservé tel quel.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -40,7 +40,7 @@ function notifiedAt(spec, gate) {
 }
 
 /** Jetons des sessions Claude Code sur la branche, dédoublonnés par requête. */
-function tokens(spec) {
+function tokens(spec, wt) {
   const base = join(homedir(), '.claude', 'projects');
   const total = { input: 0, cache_creation: 0, cache_read: 0, output: 0 };
   const seen = new Set();
@@ -59,7 +59,7 @@ function tokens(spec) {
           }
           const u = o.message?.usage;
           const id = o.requestId ?? o.uuid;
-          if (!u || seen.has(id)) continue;
+          if (!u || seen.has(id) || !String(o.cwd ?? '').startsWith(wt)) continue;
           seen.add(id);
           total.input += u.input_tokens ?? 0;
           total.cache_creation += u.cache_creation_input_tokens ?? 0;
@@ -70,7 +70,7 @@ function tokens(spec) {
     }
   };
   if (existsSync(base)) walk(base);
-  return { ...total, requetes: seen.size };
+  return { ...total, requests: seen.size };
 }
 
 function measure(spec) {
@@ -88,22 +88,22 @@ function measure(spec) {
   const h2 = validatedAt(wt, `specs/${spec}/plan.md`);
   const result = {
     spec,
-    mesure_le: new Date().toISOString(),
-    debut: start,
-    fusion: end,
+    measured_at: new Date().toISOString(),
+    started_at: start,
+    merged_at: end,
     pr: pr.url ?? null,
-    delai_cycle_h: HOURS(start, end ?? new Date().toISOString()),
-    termine: Boolean(end),
-    attente_portes_h: {
+    cycle_time_h: HOURS(start, end ?? new Date().toISOString()),
+    done: Boolean(end),
+    gate_wait_h: {
       H1: HOURS(notifiedAt(spec, 'H1'), h1),
       H2: HOURS(notifiedAt(spec, 'H2'), h2),
       H3: null, // décision maquette : pas de trace écrite datée, à compléter quand le skill en laissera une
       H4: HOURS(notifiedAt(spec, 'H4'), end),
     },
     // Convention des commits : « fix(NNN): corrections des revues … » = une reprise après revue bloquante.
-    reprises: subjects.filter((s) => /^fix\([^)]*\):.*(revue|correction)/i.test(s)).length,
-    defauts_echappes: previous.defauts_echappes ?? null,
-    jetons: tokens(spec),
+    rework_count: subjects.filter((s) => /^fix\([^)]*\):.*(revue|correction)/i.test(s)).length,
+    escaped_defects: previous.escaped_defects ?? null,
+    tokens: tokens(spec, wt),
   };
   writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`);
   return { out, result };
@@ -119,16 +119,16 @@ function table() {
   const bySpec = new Map();
   for (const f of files.filter(existsSync)) {
     const m = JSON.parse(readFileSync(f, 'utf8'));
-    if (!bySpec.has(m.spec) || m.mesure_le > bySpec.get(m.spec).mesure_le) bySpec.set(m.spec, m);
+    if (!bySpec.has(m.spec) || m.measured_at > bySpec.get(m.spec).measured_at) bySpec.set(m.spec, m);
   }
   const fmt = (v) => (v == null ? '—' : String(v));
   const kt = (j) => (j ? `${Math.round((j.input + j.cache_creation + j.output) / 1000)} k (+${Math.round(j.cache_read / 1000)} k lus en cache)` : '—');
   rows.push('| Spec | État | Cycle (h) | Attente H1 / H2 / H4 (h) | Reprises | Défauts échappés | Jetons |');
   rows.push('|---|---|---|---|---|---|---|');
   for (const m of [...bySpec.values()].sort((a, b) => a.spec.localeCompare(b.spec))) {
-    const a = m.attente_portes_h;
+    const a = m.gate_wait_h;
     rows.push(
-      `| ${m.spec} | ${m.termine ? 'fusionnée' : 'en cours'} | ${fmt(m.delai_cycle_h)} | ${fmt(a.H1)} / ${fmt(a.H2)} / ${fmt(a.H4)} | ${m.reprises} | ${fmt(m.defauts_echappes)} | ${kt(m.jetons)} |`,
+      `| ${m.spec} | ${m.done ? 'fusionnée' : 'en cours'} | ${fmt(m.cycle_time_h)} | ${fmt(a.H1)} / ${fmt(a.H2)} / ${fmt(a.H4)} | ${m.rework_count} | ${fmt(m.escaped_defects)} | ${kt(m.tokens)} |`,
     );
   }
   if (bySpec.size === 0) rows.push('| aucune spec mesurée | | | | | | |');
@@ -136,6 +136,10 @@ function table() {
 }
 
 const arg = process.argv[2];
+if (arg && arg !== '--tableau' && !/^\d{3}(\.\d+)?-[a-z0-9-]+$/.test(arg)) {
+  console.error(`nom de spec invalide : ${arg}`);
+  process.exit(1);
+}
 if (arg === '--tableau') console.log(table());
 else if (arg) {
   const { out, result } = measure(arg);

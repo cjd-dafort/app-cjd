@@ -83,7 +83,7 @@ H4 la PR.
 
 Pour chaque spec en cours (emplacement occupé) : `node scripts/usine/mesure.mjs <spec>` met à jour
 `specs/<spec>/usine.json` (cycle, attente aux portes, reprises, jetons). Le commiter avec la spec à la prochaine
-session de la spec, pas depuis l'orchestrateur. `defauts_echappes` se saisit à la main à partir des cartes Trello
+session de la spec, pas depuis l'orchestrateur. `escaped_defects` se saisit à la main à partir des cartes Trello
 étiquetées « défaut recette » : le script conserve la valeur.
 
 ## 5. Rendre compte

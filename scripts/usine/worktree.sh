@@ -17,13 +17,16 @@ COMPOSE="$MAIN_ROOT/infra/compose.dev.yml"
 touch "$REG"
 
 die() { echo "usine : $*" >&2; exit 1; }
-limit() { sed -n 's/^limite_parallele: *\([0-9]*\).*/\1/p' "$DEPS"; }
-deps_of() { sed -n "s/^  $1: *\[\(.*\)\].*/\1/p" "$DEPS" | tr ',' ' '; }
+valid_spec() { [[ $1 =~ ^[0-9]{3}(\.[0-9]+)?-[a-z0-9-]+$ ]] || die "nom de spec invalide : $1"; }
+limit() { local l; l=$(sed -n 's/^limite_parallele: *\([0-9]*\).*/\1/p' "$DEPS"); ((l >= 1 && l <= 9)) || die "limite_parallele hors de 1..9"; echo "$l"; }
+deps_of() { awk -v s="$1" -F': *' '$1 == "  " s { gsub(/[][]/, "", $2); gsub(/,/, " ", $2); print $2 }' "$DEPS"; }
 
 check_deps() {
-  grep -q "^  $1:" "$DEPS" || die "$1 absent de .specify/usine/dependances.yml"
+  valid_spec "$1"
+  grep -qF "  $1:" "$DEPS" || die "$1 absent de .specify/usine/dependances.yml"
   local missing=()
   for d in $(deps_of "$1"); do
+    valid_spec "$d"
     git -C "$MAIN_ROOT" cat-file -e "main:specs/$d" 2>/dev/null || missing+=("$d")
   done
   ((${#missing[@]} == 0)) || die "dépendances non fusionnées sur main : ${missing[*]}"
@@ -70,8 +73,8 @@ create_db() { # base dédiée, seulement si PostgreSQL de dev tourne
 
 cmd_create() {
   local spec=${1:?usage : create <spec>}
-  [[ $spec =~ ^[0-9]{3}(\.[0-9]+)?-[a-z0-9-]+$ ]] || die "nom de spec invalide : $spec"
-  grep -q " $spec$" "$REG" && die "$spec a déjà un emplacement"
+  valid_spec "$spec"
+  awk -v s="$spec" '$2 == s { f = 1 } END { exit !f }' "$REG" && die "$spec a déjà un emplacement"
   check_deps "$spec"
   local n dir="$WT_BASE/$spec"
   n=$(free_slot)
@@ -96,9 +99,10 @@ cmd_list() {
 
 cmd_remove() {
   local spec=${1:?usage : remove <spec>}
-  grep -q " $spec$" "$REG" || die "$spec n'a pas d'emplacement"
+  valid_spec "$spec"
+  awk -v s="$spec" '$2 == s { f = 1 } END { exit !f }' "$REG" || die "$spec n'a pas d'emplacement"
   git -C "$MAIN_ROOT" worktree remove "$WT_BASE/$spec" # refuse si modifications non commitées
-  sed -i "/ $spec$/d" "$REG"
+  awk -v s="$spec" '$2 != s' "$REG" > "$REG.tmp" && mv "$REG.tmp" "$REG"
   echo "emplacement libéré ; branche $spec et base conservées"
 }
 

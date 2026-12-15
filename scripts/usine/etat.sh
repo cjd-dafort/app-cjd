@@ -29,7 +29,8 @@ stage_in() { # $1 spec, $2 worktree
 }
 
 sed -n 's/^  \([^:]*\): *\[\(.*\)\].*/\1 \2/p' "$DEPS" | while read -r spec deps; do
-  slot=$(sed -n "s/^\([0-9]*\) $spec$/\1/p" "$REG" 2>/dev/null || true)
+  [[ $spec =~ ^[0-9]{3}(\.[0-9]+)?-[a-z0-9-]+$ ]] || { echo "usine : nom de spec invalide ignoré : $spec" >&2; continue; }
+  slot=$(awk -v s="$spec" '$2 == s { print $1 }' "$REG" 2>/dev/null || true)
   wt="$WT_BASE/$spec"
   if on_main "$spec"; then step=livree
   elif [[ -n $slot && -d $wt ]]; then step=$(stage_in "$spec" "$wt")
