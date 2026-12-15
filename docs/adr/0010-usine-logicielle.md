@@ -34,7 +34,7 @@ Rôles :
 - les agents `revue-*` relisent ;
 - les hooks et les règles `deny` gardent.
 
-Parallélisme : 3 specs au départ. Ports décalés par emplacement (8080/4200/4300 + 10·n) ; Testcontainers pour la
+Parallélisme : 2 specs au départ. Ports décalés par emplacement (8080/4200/4300 + 10·n) ; Testcontainers pour la
 base de test.
 
 Mesure, dans `specs/NNN-*/usine.json` : délai de cycle, attente aux portes, reprises après revue, défauts échappés,
