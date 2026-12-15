@@ -68,17 +68,25 @@ Consignes (remplacer `<spec>`) :
 ## 3. Prévenir à une porte
 
 Une seule fois par spec et par porte : registre `$(git rev-parse --git-common-dir)/usine-notifie`, une ligne
-`<spec> <porte>`. Si la ligne existe déjà, ne rien envoyer.
+`<spec> <porte> <date ISO UTC>` (`date -u +%FT%TZ`) : elle date le début de l'attente mesurée au lot 5. Si une ligne
+`<spec> <porte>` existe déjà, ne rien envoyer.
 
 1. **Trello**, tableau C.J.D. : retrouver la carte de la spec (`trelloSearch` sur son nom), la déplacer dans la liste
    « À valider » (la créer si elle manque) et commenter : porte, fichier à relire, chemin du worktree.
 2. **Téléphone** : `PushNotification` avec « C.J.D. <spec> : porte <H1|H2|H3|H4> — <quoi relire> ».
-3. Ajouter la ligne au registre.
+3. Ajouter la ligne au registre, avec la date.
 
 À relire par porte : H1 `specs/<spec>/spec.md` ; H2 `plan.md`, `tasks.md` ; H3 rapport `.revue-report/` ;
 H4 la PR.
 
-## 4. Rendre compte
+## 4. Mesurer
 
-Terminer par un tableau court : spec, étape, ce qui a été lancé ou notifié, sessions bloquées. Pour un suivi régulier,
+Pour chaque spec en cours (emplacement occupé) : `node scripts/usine/mesure.mjs <spec>` met à jour
+`specs/<spec>/usine.json` (cycle, attente aux portes, reprises, jetons). Le commiter avec la spec à la prochaine
+session de la spec, pas depuis l'orchestrateur. `defauts_echappes` se saisit à la main à partir des cartes Trello
+étiquetées « défaut recette » : le script conserve la valeur.
+
+## 5. Rendre compte
+
+Afficher `node scripts/usine/mesure.mjs --tableau`, puis un tableau court : spec, étape, ce qui a été lancé ou notifié, sessions bloquées. Pour un suivi régulier,
 proposer `/loop 30m /usine`.
