@@ -100,15 +100,35 @@ public class MemberPhotoService {
         }
     }
 
+    /** Au-delà, l'image n'est pas décodée : une petite image très compressée occuperait des Go en mémoire. */
+    static final long MAX_PIXELS = 40_000_000L;
+
     private BufferedImage read(String key) {
-        try (InputStream in = documents.read(key)) {
-            var image = ImageIO.read(in);
-            if (image == null) {
+        try (InputStream in = documents.read(key);
+                var stream = ImageIO.createImageInputStream(in)) {
+            var readers = stream == null ? null : ImageIO.getImageReaders(stream);
+            if (readers == null || !readers.hasNext()) {
                 throw notAPhoto();
             }
-            return image;
+            var reader = readers.next();
+            try {
+                reader.setInput(stream, true, true);
+                if ((long) reader.getWidth(0) * reader.getHeight(0) > MAX_PIXELS) {
+                    throw new ApiError(
+                            HttpStatus.UNPROCESSABLE_CONTENT,
+                            "Photo trop grande",
+                            "La photo dépasse 40 mégapixels : réduisez-la avant de l'envoyer.");
+                }
+                var image = reader.read(0);
+                if (image == null) {
+                    throw notAPhoto();
+                }
+                return image;
+            } finally {
+                reader.dispose();
+            }
         } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            throw notAPhoto();
         }
     }
 

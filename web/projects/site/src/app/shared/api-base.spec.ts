@@ -1,7 +1,7 @@
 import { HttpBackend, HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { describe, expect, it } from 'vitest';
-import { ApiBaseBackend } from './api-base';
+import { ApiBaseBackend, visitorAddress } from './api-base';
 
 function recorder(): { backend: HttpBackend; urls: string[] } {
   const urls: string[] = [];
@@ -53,5 +53,26 @@ describe('ApiBaseBackend', () => {
       .handle(new HttpRequest('GET', 'https://cdn.exemple.org/apiary/x'))
       .subscribe();
     expect(urls).toEqual(['https://cdn.exemple.org/apiary/x']);
+  });
+
+  it('transmet l’adresse du visiteur à l’API interne seulement (SPEC 021)', () => {
+    const headers: (string | null)[] = [];
+    const backend: HttpBackend = {
+      handle: (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
+        headers.push(request.headers.get('X-Forwarded-For'));
+        return of(new HttpResponse({ status: 200 }));
+      },
+    };
+    const api = new ApiBaseBackend(backend, 'http://api:8080', '203.0.113.7');
+    api.handle(new HttpRequest('GET', '/api/public/cards/K7QF3M9PX2TA')).subscribe();
+    api.handle(new HttpRequest('GET', 'https://ailleurs.org/x')).subscribe();
+    expect(headers).toEqual(['203.0.113.7', null]);
+  });
+
+  it('ne garde de X-Forwarded-For qu’une adresse bien formée', () => {
+    expect(visitorAddress('203.0.113.7, 10.0.0.2')).toBe('203.0.113.7');
+    expect(visitorAddress('2001:db8::1')).toBe('2001:db8::1');
+    expect(visitorAddress('<script>')).toBeNull();
+    expect(visitorAddress(null)).toBeNull();
   });
 });

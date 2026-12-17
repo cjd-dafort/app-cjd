@@ -138,6 +138,12 @@ public class CardService {
         }
     }
 
+    /** Membre anonymisé : le nom imprimé de toutes ses cartes est remplacé (historique compris). */
+    @Transactional
+    public void anonymizeHolder(UUID memberId, String anonymizedName) {
+        cards.renameHolder(memberId, anonymizedName);
+    }
+
     @Transactional(readOnly = true)
     public MemberCard memberCard(UUID memberId) {
         var member = member(memberId);

@@ -11,6 +11,7 @@ import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.InputNormalizer;
 import mr.cjd.site.common.PhoneNumbers;
 import mr.cjd.site.media.api.PrivateDocuments;
+import mr.cjd.site.members.api.MemberAnonymized;
 import mr.cjd.site.members.api.MemberBecameFormer;
 import mr.cjd.site.members.infra.DuePaymentRepository;
 import mr.cjd.site.members.infra.DueRepository;
@@ -142,6 +143,7 @@ public class MemberService {
         if (wasActive) {
             events.publishEvent(new MemberBecameFormer(member.getId(), admin));
         }
+        events.publishEvent(new MemberAnonymized(member.getId(), member.getName()));
         if (photo != null) {
             afterCommit(() -> documents.delete(photo));
         }

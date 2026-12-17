@@ -120,5 +120,11 @@ class CardRevocationTests extends CardsIntegrationTest {
                         String.class,
                         card.get("id").asString()))
                 .isEqualTo("REVOKED");
+        // Droit à l'effacement : le nom réel ne reste sur aucune carte.
+        assertThat(jdbc.queryForObject(
+                        "select printed_name from membership_card where id = ?::uuid",
+                        String.class,
+                        card.get("id").asString()))
+                .isEqualTo("Membre anonymisé");
     }
 }

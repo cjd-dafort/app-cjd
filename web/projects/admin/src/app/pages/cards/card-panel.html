@@ -317,20 +317,25 @@
         <div class="flex items-center gap-3 rounded-field bg-warning-bg p-3 text-sm text-warning">
           <ui-icon name="camera" [size]="20" />
           <span class="grow">Pas de photo : la carte affichera les initiales.</span>
-          <label
-            for="card-photo-file"
-            class="flex min-h-11 cursor-pointer items-center rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
-            >Ajouter</label
+          <button
+            id="card-photo-add"
+            type="button"
+            class="flex min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
+            (click)="photoFile.click()"
           >
+            Ajouter une photo
+          </button>
         </div>
       } @else if (v.member.hasPhoto) {
         <div class="flex flex-wrap gap-2.5">
-          <label
-            for="card-photo-file"
-            class="flex min-h-11 grow cursor-pointer items-center justify-center gap-2 rounded-field border-[1.5px] border-navy bg-white px-4 font-semibold text-navy"
+          <button
+            id="card-photo-change"
+            type="button"
+            class="flex min-h-11 grow items-center justify-center gap-2 rounded-field border-[1.5px] border-navy bg-white px-4 font-semibold text-navy"
+            (click)="photoFile.click()"
           >
             <ui-icon name="camera" [size]="18" />Changer la photo
-          </label>
+          </button>
           <button
             type="button"
             class="flex min-h-11 items-center justify-center rounded-field px-4 font-medium text-error disabled:opacity-60"
@@ -342,8 +347,11 @@
         </div>
       }
       <input
+        #photoFile
         id="card-photo-file"
         type="file"
+        tabindex="-1"
+        aria-hidden="true"
         accept="image/jpeg,image/png"
         class="sr-only"
         (change)="choosePhoto($event)"

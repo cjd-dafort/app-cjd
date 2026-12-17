@@ -5,8 +5,8 @@ import { URL_API } from '../settings/settings.service';
 import { CardVerification, VerifyOutcome, displayCode, normalizeCode } from './verify-card.models';
 
 /**
- * Vérification publique d'une carte (SPEC 021, US3). Jamais reprise du cache de transfert : chaque affichage compte une
- * vérification et la réponse n'est pas mise en cache (no-store).
+ * Vérification publique d'une carte (SPEC 021, US3). La réponse du rendu serveur est reprise par le navigateur (cache
+ * de transfert, en-tête `Date` compris) : une visite ne compte qu'une vérification ; une nouvelle saisie refait l'appel.
  */
 @Injectable({ providedIn: 'root' })
 export class VerifyCardService {
@@ -15,16 +15,25 @@ export class VerifyCardService {
 
   verify(input: string): Observable<VerifyOutcome> {
     const code = displayCode(input);
+    const checkedAt = new Date().toISOString();
     const path = encodeURIComponent(normalizeCode(input) || '0');
     return this.http
-      .get<CardVerification>(`${this.base}/api/public/cards/${path}`, { transferCache: false })
+      .get<CardVerification>(`${this.base}/api/public/cards/${path}`, {
+        observe: 'response',
+        transferCache: { includeHeaders: ['date'] },
+      })
       .pipe(
-        map((verification): VerifyOutcome => ({ kind: 'result', code, verification })),
+        map((response): VerifyOutcome => ({
+          kind: 'result',
+          code,
+          verification: response.body ?? { status: 'NOT_FOUND', card: null },
+          checkedAt: instant(response.headers.get('date')) ?? checkedAt,
+        })),
         catchError((error: unknown) =>
           of<VerifyOutcome>(
             error instanceof HttpErrorResponse && error.status === 429
-              ? { kind: 'limited', code }
-              : { kind: 'unavailable', code },
+              ? { kind: 'limited', code, checkedAt }
+              : { kind: 'unavailable', code, checkedAt },
           ),
         ),
       );
@@ -34,4 +43,10 @@ export class VerifyCardService {
   photoUrl(input: string): string {
     return `/api/public/cards/${encodeURIComponent(normalizeCode(input))}/photo`;
   }
+}
+
+/** En-tête `Date` de la réponse de l'API, en ISO ; `null` s'il manque. */
+function instant(header: string | null): string | null {
+  const time = header ? Date.parse(header) : NaN;
+  return Number.isNaN(time) ? null : new Date(time).toISOString();
 }

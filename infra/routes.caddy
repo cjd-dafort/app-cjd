@@ -24,6 +24,14 @@ handle @agreement {
 	}
 	reverse_proxy api:8080
 }
+# SPEC 021 : photo d'un membre pour sa carte (même limite que les justificatifs côté API).
+@memberPhoto path_regexp ^/api/admin/members/[^/]+/photo$
+handle @memberPhoto {
+	request_body {
+		max_size 17MB
+	}
+	reverse_proxy api:8080
+}
 handle /api/admin/media* {
 	request_body {
 		max_size 17MB

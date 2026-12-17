@@ -13,6 +13,7 @@ import { VerifyCardService } from './verify-card.service';
 const valid: VerifyOutcome = {
   kind: 'result',
   code: 'K7QF-3M9P-X2TA',
+  checkedAt: '2026-10-14T10:24:00Z',
   verification: {
     status: 'VALID',
     card: {
@@ -29,6 +30,7 @@ const valid: VerifyOutcome = {
 const revoked: VerifyOutcome = {
   kind: 'result',
   code: 'H3PX-7KC2-M9VE',
+  checkedAt: '2026-10-14T10:24:00Z',
   verification: { status: 'REVOKED', card: null },
 };
 
@@ -50,6 +52,8 @@ describe('VerifyCardPage (/:lang/verifier/:code, SPEC 021 US3)', () => {
     expect(card.textContent).toContain('CJD-0003');
     expect(card.textContent).toContain('Bureau');
     expect(card.textContent).toContain('31 août 2027');
+    expect(page.textContent).toContain('14 octobre 2026');
+    expect(page.querySelector('[role="status"] #verify-status')).not.toBeNull();
     expect(card.querySelector('img')!.getAttribute('src')).toBe(
       '/api/public/cards/K7QF3M9PX2TA/photo',
     );
@@ -104,7 +108,7 @@ describe('VerifyCardPage (/:lang/verifier/:code, SPEC 021 US3)', () => {
     const { page } = await render(VerifyCardPage, {
       lang: 'fr',
       code: 'K7QF3M9PX2TA',
-      verification: { kind: 'limited', code: 'K7QF-3M9P-X2TA' },
+      verification: { kind: 'limited', code: 'K7QF-3M9P-X2TA', checkedAt: '2026-10-14T10:24:00Z' },
     });
     expect(page.querySelector('#verify-status')!.textContent).toContain(
       'Réessayez dans une minute.',
@@ -132,7 +136,9 @@ describe('VerifyCardService et normalisation', () => {
     http
       .expectOne('/api/public/cards/K7QF3M9PX2TA')
       .flush({ title: 'Trop de vérifications' }, { status: 429, statusText: 'Too Many Requests' });
-    expect(await result).toEqual({ kind: 'limited', code: 'K7QF-3M9P-X2TA' });
+    expect(await result).toEqual(
+      expect.objectContaining({ kind: 'limited', code: 'K7QF-3M9P-X2TA' }),
+    );
     http.verify();
   });
 });

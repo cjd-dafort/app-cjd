@@ -24,6 +24,11 @@ public interface MembershipCardRepository extends JpaRepository<MembershipCard, 
 
     boolean existsByVerificationCode(String code);
 
+    /** Effacement d'un membre (droit à l'effacement) : son nom ne reste sur aucune de ses cartes. */
+    @Modifying
+    @Query("update MembershipCard c set c.printedName = :name where c.memberId = :memberId")
+    int renameHolder(UUID memberId, String name);
+
     /** Vérification publique réussie (FR-009) : compteur et date, sans adresse IP. */
     @Modifying
     @Query("update MembershipCard c set c.verificationCount = c.verificationCount + 1, c.lastVerifiedAt = :now"

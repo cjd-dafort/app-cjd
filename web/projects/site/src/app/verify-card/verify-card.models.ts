@@ -18,10 +18,13 @@ export interface CardVerification {
 }
 
 /** Résultat affiché : la réponse de l'API, ou trop de vérifications (429), ou API injoignable. */
-export type VerifyOutcome =
-  | { kind: 'result'; code: string; verification: CardVerification }
-  | { kind: 'limited'; code: string }
-  | { kind: 'unavailable'; code: string };
+export type VerifyOutcome = (
+  { kind: 'result'; verification: CardVerification } | { kind: 'limited' } | { kind: 'unavailable' }
+) & {
+  code: string;
+  /** Moment de la vérification (ISO) : en-tête `Date` de l'API, identique au serveur et à l'hydratation. */
+  checkedAt: string;
+};
 
 /** Code tel que saisi : majuscules, sans séparateur ; O → 0, I et L → 1 (comme l'API). */
 export function normalizeCode(input: string): string {

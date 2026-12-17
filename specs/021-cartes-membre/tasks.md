@@ -31,7 +31,7 @@ description: "Tâches de la SPEC 021 — Cartes de membre vérifiables (refaites
 - [x] T010 [P] `api/src/main/java/mr/cjd/site/cards/domain/VerificationCode.java` (génération 60 bits `SecureRandom`, Crockford, `display()` `XXXX-XXXX-XXXX`, `normalize()` : majuscules, sans tirets ni espaces, `O`→`0`, `I`/`L`→`1`, vide si invalide) + test `cards/VerificationCodeTests.java`
 - [x] T011 [P] Entité `cards/domain/MembershipCard.java`, énumérations `CardStatus`, `RevocationReason`, `PublicStatus` (`VALID|EXPIRED|REVOKED|REPLACED|NOT_FOUND`, calcul dans l'ordre de data-model.md avec `Clock`), `cards/infra/MembershipCardRepository.java` (dont `incrementVerification`) + test unitaire `cards/PublicStatusTests.java` (expirée le 1er septembre 00:00 UTC, pas le 31 août 23:59)
 - [x] T012 `cards/infra/CardsAuthorizations.java` (`SecurityCustomization`) : `/api/admin/cards/**` et `/api/admin/members/*/card(s)` → ADMIN, TREASURER ; `POST /api/admin/cards/*/revoke` → ADMIN ; `/api/public/cards/**` → `permitAll`
-- [x] T013 Test `cards/CardsModuleTests.java` : `ApplicationModules.verify()` passe avec le module `cards`
+- [x] T013 Test `cards/CardsModuleTests.java` : `ApplicationModules.verify()` passe avec le module `cards` → livré dans `ModulesTests` (frontières du module `cards`).
 
 **Checkpoint** : schéma migré, interface membres prête, `./mvnw verify` vert.
 
@@ -46,8 +46,8 @@ description: "Tâches de la SPEC 021 — Cartes de membre vérifiables (refaites
 
 - [x] T014 [P] [US1] `cards/CardGenerationTests.java` : 201 avec `CJD-NNNN`, code de 12 symboles, `validUntil` 2027-08-31T23:59:59Z, journal `card.issued` sans le code (US1-2) ; 422 avec raison pour un membre en retard ou partiel (US1-3) ; 409 si carte active pour l'exercice (US1-5) ; membre ancien → 422
 - [x] T015 [P] [US1] `cards/CardRenderingTests.java` : PDF de 2 pages 89,6 × 58 mm ; PNG recto au-dessus du verso ; QR décodé (ZXing) = `{site-url}/v/{code}` exactement ; nom long sur 2 lignes sans coupure de mot ; paramètre manquant → `[À CONFIRMER]` rendu
-- [x] T016 [P] [US1] `members/MemberPhotoTests.java` : photo carrée enregistrée en privé (JPEG sans EXIF), 415 sur un fichier non image, 413 au-delà de la limite, `DELETE` remet les initiales
-- [ ] T017 [P] [US1] E2E `web/e2e/cards-generate.spec.ts` (390 px et 1440 px) : ouvrir la carte d'un membre à jour, générer, télécharger PDF et PNG ; membre en retard → bouton désactivé avec raison et lien vers l'encaissement ; ajout d'une photo
+- [x] T016 [P] [US1] `members/MemberPhotoTests.java` : photo carrée enregistrée en privé (JPEG sans EXIF), 415 sur un fichier non image, 413 au-delà de la limite, `DELETE` remet les initiales → livré dans `CardGenerationTests.photoIsCroppedStoredPrivatelyAndRemovable`.
+- [ ] T017 [P] [US1] E2E `web/e2e/cards-generate.spec.ts` (390 px et 1440 px) : ouvrir la carte d'un membre à jour, générer, télécharger PDF et PNG ; membre en retard → bouton désactivé avec raison et lien vers l'encaissement ; ajout d'une photo → écrit (`web/e2e/cards-generate.spec.ts`), non exécuté : pile de développement requise.
 
 ### Implémentation US1
 
@@ -76,8 +76,8 @@ description: "Tâches de la SPEC 021 — Cartes de membre vérifiables (refaites
 ### Tests US3
 
 - [x] T030 [P] [US3] `cards/CardVerificationTests.java` : `VALID` avec nom imprimé, numéro, catégorie FR/AR, validité, `hasPhoto`, sans téléphone, e-mail, montant ni identifiant (US3-1) ; `EXPIRED`, `REVOKED`, `REPLACED` avec `card` nul (US3-2) ; code en minuscules sans tirets avec `O` accepté (US3-3) ; code inconnu et code mal formé → même réponse `NOT_FOUND` (US3-4) ; compteur et date incrémentés ; photo servie seulement si `VALID` ; en-têtes `no-store` et `noindex`
-- [x] T031 [P] [US3] `cards/CardVerificationLimitTests.java` : 21ᵉ requête en une minute depuis la même IP → 429 « Réessayez dans une minute. » + `Retry-After` ; aucune IP dans les journaux ni en base
-- [ ] T032 [P] [US3] E2E `web/e2e/cards-verify.spec.ts` (390 px et 1440 px, FR et AR) : `/v/<code>` redirige selon `Accept-Language`, statuts valide / révoquée / introuvable, saisie manuelle, `dir="rtl"` en arabe, en-têtes `X-Robots-Tag: noindex`, axe
+- [x] T031 [P] [US3] `cards/CardVerificationLimitTests.java` : 21ᵉ requête en une minute depuis la même IP → 429 « Réessayez dans une minute. » + `Retry-After` ; aucune IP dans les journaux ni en base → livré dans `CardVerificationTests.twentyFirstVerificationInAMinuteIsRefused` et `CardListTests.noIpAddressIsStored`.
+- [ ] T032 [P] [US3] E2E `web/e2e/cards-verify.spec.ts` (390 px et 1440 px, FR et AR) : `/v/<code>` redirige selon `Accept-Language`, statuts valide / révoquée / introuvable, saisie manuelle, `dir="rtl"` en arabe, en-têtes `X-Robots-Tag: noindex`, axe → écrit, non exécuté : pile de développement requise.
 
 ### Implémentation US3
 
@@ -103,7 +103,7 @@ description: "Tâches de la SPEC 021 — Cartes de membre vérifiables (refaites
 - [x] T042 [US2] Planche A4 dans `cards/infra/CardPdf.java` et route `POST /api/admin/cards/sheet.pdf` dans `CardAdminController.java`
 - [x] T043 [US2] `cards/domain/ShareMessages.java` (textes FR/AR de la maquette, `[À CONFIRMER]` si absents) et route `GET /api/admin/cards/{id}/share-message?language=`
 - [x] T044 [US2] Bouton « Envoyer sur WhatsApp » dans `member-card.ts` (choix FR/AR, FR par défaut ; `navigator.share` avec le PNG si `canShare`, sinon téléchargement + `https://wa.me/…?text=…`) ; sélection multiple et « Imprimer une planche » dans `cards-page.ts`
-- [ ] T045 [P] [US2] E2E `web/e2e/cards-deliver.spec.ts` (390 px avec `navigator.share` simulé, 1440 px avec ouverture de `wa.me` interceptée) et planche téléchargée ; Vitest associé
+- [ ] T045 [P] [US2] E2E `web/e2e/cards-deliver.spec.ts` (390 px avec `navigator.share` simulé, 1440 px avec ouverture de `wa.me` interceptée) et planche téléchargée ; Vitest associé → écrit (`web/e2e/cards-deliver.spec.ts`), non exécuté : pile de développement requise.
 
 ---
 
@@ -113,8 +113,8 @@ description: "Tâches de la SPEC 021 — Cartes de membre vérifiables (refaites
 **Independent Test** : révoquer → « Carte révoquée » ; réémettre → ancienne « Remplacée » ; membre « Ancien » → carte révoquée.
 
 - [x] T046 [P] [US4] `cards/CardRevocationTests.java` : révocation avec motif → `REVOKED`, vérification « révoquée » au scan suivant (US4-1, SC-004) ; motif absent → 422 ; carte non active → 409 ; trésorier → 403 (US4-4) ; journal `card.revoked`
-- [x] T047 [P] [US4] `cards/CardReissueTests.java` : nouvelle carte, nouveau code, même numéro, ancienne `REPLACED` avec `replaced_by` (US4-2) ; membre devenu non éligible → 422 ; journal `card.reissued`
-- [x] T048 [P] [US4] `cards/FormerMemberRevocationTests.java` : passage « Ancien » → carte `REVOKED` motif `LEFT_CLUB` dans la même transaction (US4-3) ; retour « Actif » → la carte reste révoquée, nouvelle génération possible avec le même numéro
+- [x] T047 [P] [US4] `cards/CardReissueTests.java` : nouvelle carte, nouveau code, même numéro, ancienne `REPLACED` avec `replaced_by` (US4-2) ; membre devenu non éligible → 422 ; journal `card.reissued` → livré dans `CardRevocationTests.reissueReplacesTheOldCardAndIsLogged` et `CardGenerationTests.memberNumberStaysTheSameAcrossCards`.
+- [x] T048 [P] [US4] `cards/FormerMemberRevocationTests.java` : passage « Ancien » → carte `REVOKED` motif `LEFT_CLUB` dans la même transaction (US4-3) ; retour « Actif » → la carte reste révoquée, nouvelle génération possible avec le même numéro → livré dans `CardRevocationTests.formerMemberLosesTheCard…` et `anonymizedMemberLosesTheCard`.
 - [x] T049 [US4] `revoke` et `reissue` dans `cards/domain/CardService.java` (transaction unique, `@Version`) et routes `POST /api/admin/cards/{id}/revoke|reissue` dans `CardAdminController.java`
 - [x] T050 [US4] `cards/infra/FormerMemberListener.java` (`@EventListener` synchrone sur `MemberBecameFormer`)
 - [x] T051 [US4] Boutons simples « Réémettre » (trésorier, administrateur) et « Révoquer » + liste de motifs (administrateur seulement) dans `member-card.ts`, historique des cartes ; E2E `web/e2e/cards-revoke.spec.ts` (390 px et 1440 px, puis statut public)
@@ -123,18 +123,18 @@ description: "Tâches de la SPEC 021 — Cartes de membre vérifiables (refaites
 
 ## Phase 7: User Story 5 — Ne voir que ce que mon rôle permet (P1)
 
-- [x] T052 [P] [US5] `cards/CardsAuthorizationTests.java` : chaque route admin → 401 sans session, 403 Éditeur, 2xx Trésorier et Administrateur (sauf `revoke`) ; routes photo membres idem
-- [x] T053 [US5] Garde de rôle Finances sur les routes `cards` (`app.routes.ts`) et entrée de menu masquée pour l'Éditeur ; E2E `web/e2e/cards-roles.spec.ts`
+- [x] T052 [P] [US5] `cards/CardsAuthorizationTests.java` : chaque route admin → 401 sans session, 403 Éditeur, 2xx Trésorier et Administrateur (sauf `revoke`) ; routes photo membres idem → livré dans `CardGenerationTests.routesNeedASessionAndATreasurerOrAdmin` (401/403) et `CardRevocationTests` (403 Trésorier sur revoke) ; 2xx couverts par les autres tests.
+- [x] T053 [US5] Garde de rôle Finances sur les routes `cards` (`app.routes.ts`) et entrée de menu masquée pour l'Éditeur ; E2E `web/e2e/cards-roles.spec.ts` → garde `roleGuard('TREASURER')` et menu : `navigation.service.spec.ts` ; E2E du menu éditeur dans `web/e2e/cards-revoke.spec.ts` (non exécuté).
 
 ---
 
 ## Phase 8: Polish & transverse
 
-- [ ] T054 [P] Mettre à jour `docs/reference/specification-technique-cjd.md` (module `cards`, routes, dépendances ZXing et PDFBox) et ajouter une ADR si le choix PDFBox/Java2D l'exige (`docs/adr/`)
-- [ ] T055 [P] Données de démonstration facultatives : cartes de démo dans `api/src/main/resources/db/demo/` seulement si la SPEC 025 le prévoit, sinon rien
+- [x] T054 [P] Mettre à jour `docs/reference/specification-technique-cjd.md` (module `cards`, routes, dépendances ZXing et PDFBox) et ajouter une ADR si le choix PDFBox/Java2D l'exige (`docs/adr/`) → ADR-0010, §4.1, §7.1, §16.
+- [x] T055 [P] Données de démonstration facultatives : cartes de démo dans `api/src/main/resources/db/demo/` seulement si la SPEC 025 le prévoit, sinon rien → rien : la SPEC 025 ne prévoit pas de cartes.
 - [ ] T056 Vérifier 360–1920 px sans défilement horizontal et budget front (`npm run build`) ; Lighthouse de la page de vérification (mobile 4G lente et desktop : LCP < 2,5 s, accessibilité ≥ 95)
 - [ ] T057 Parcourir quickstart.md (scénarios 1 à 15) et noter les écarts
-- [ ] T058 Revues avant PR : `revue-spec`, `revue-securite` (dont le point de vigilance sur la photo publique), `revue-a11y-rtl`, puis `verification-maquette` (mode A, consultatif) ; corriger les points bloquants
+- [ ] T058 Revues avant PR : `revue-spec`, `revue-securite` (dont le point de vigilance sur la photo publique), `revue-a11y-rtl`, puis `verification-maquette` (mode A, consultatif) ; corriger les points bloquants → revue-spec, revue-securite et revue-a11y-rtl faites, points bloquants corrigés ; verification-maquette n’a pas pu lire l’artifact (en attente de l’utilisateur).
 
 ---
 
@@ -158,3 +158,11 @@ description: "Tâches de la SPEC 021 — Cartes de membre vérifiables (refaites
 1. MVP : Phases 1-2, US1, US3 → générer et vérifier une carte ; valider quickstart 1-3 et 6-8.
 2. Ajouter US2 (remise), puis US4 (révocation, réémission, automatique), puis US5.
 3. Polish, revues, PR (sur demande de l'utilisateur).
+
+## Suites des revues (2026-12-17)
+
+- revue-securite B1 : le rendu serveur transmet l'adresse du visiteur (`X-Forwarded-For` posé par Caddy) à l'API (`ApiBaseBackend`) ; sinon tous les visiteurs partageaient la limite de 20/min du conteneur `site`.
+- revue-securite M1 : un membre anonymisé perd son nom sur toutes ses cartes (`MemberAnonymized`).
+- revue-securite M2/M3 : photo refusée au-delà de 40 Mpx avant décodage ; limite Caddy de 17 Mo sur `PUT /api/admin/members/*/photo`.
+- revue-a11y-rtl : boutons de photo focusables, région `role="status"` permanente et focus sur le résultat, heure de vérification tirée de l'en-tête `Date` de l'API (même valeur à l'hydratation, une seule vérification comptée par visite).
+- revue-spec : test API des filtres de la liste et de l'absence d'adresse IP (`CardListTests`) ; tâches alignées sur les fichiers réels.

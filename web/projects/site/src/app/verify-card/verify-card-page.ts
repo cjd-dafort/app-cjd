@@ -1,6 +1,8 @@
 import {
   Component,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -83,39 +85,51 @@ const TONES: Record<CardStatus | 'limited' | 'unavailable', string> = {
             }
           </div>
 
-          @if (outcome(); as shown) {
-            <div role="status" id="verify-status" [attr.data-status]="statusId()" [class]="tone()">
-              <svg
-                aria-hidden="true"
-                class="size-6.5 shrink-0 lg:size-7.5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.4"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+          <div role="status" aria-live="polite" class="contents">
+            @if (outcome(); as shown) {
+              <div
+                #status
+                id="verify-status"
+                tabindex="-1"
+                [attr.data-status]="statusId()"
+                [class]="tone()"
               >
-                <path [attr.d]="icon()" />
-              </svg>
-              <span class="flex flex-col gap-1">
-                <span
-                  class="font-heading text-[1.75rem] leading-[1.1] font-extrabold lg:text-[2rem]"
+                <svg
+                  aria-hidden="true"
+                  class="size-6.5 shrink-0 lg:size-7.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
                 >
-                  {{ t('status.' + statusKey() + '.title') }}
+                  <path [attr.d]="icon()" />
+                </svg>
+                <span class="flex flex-col gap-1">
+                  <span
+                    class="font-heading text-[1.75rem] leading-[1.1] font-extrabold lg:text-[2rem]"
+                  >
+                    {{ t('status.' + statusKey() + '.title') }}
+                  </span>
+                  <span
+                    [attr.lang]="otherLang()"
+                    [attr.dir]="otherLang() === 'ar' ? 'rtl' : 'ltr'"
+                    class="text-[0.9375rem] font-medium"
+                  >
+                    {{ t('status.' + statusKey() + '.other') }}
+                  </span>
+                  <span class="mt-1 text-[0.96875rem] leading-normal">
+                    @if (card(); as valid) {
+                      {{ t('status.valid.text', { name: valid.printedName, year: fiscalYear() }) }}
+                    } @else {
+                      {{ t('status.' + statusKey() + '.text') }}
+                    }
+                  </span>
                 </span>
-                <span [attr.lang]="otherLang()" class="text-[0.9375rem] font-medium">
-                  {{ t('status.' + statusKey() + '.other') }}
-                </span>
-                <span class="mt-1 text-[0.96875rem] leading-normal">
-                  @if (card(); as valid) {
-                    {{ t('status.valid.text', { name: valid.printedName, year: fiscalYear() }) }}
-                  } @else {
-                    {{ t('status.' + statusKey() + '.text') }}
-                  }
-                </span>
-              </span>
-            </div>
-          }
+              </div>
+            }
+          </div>
 
           @if (card(); as valid) {
             <div
@@ -142,8 +156,8 @@ const TONES: Record<CardStatus | 'limited' | 'unavailable', string> = {
                 </div>
                 <div>
                   <dt class="text-[0.8125rem] text-muted">{{ t('number') }}</dt>
-                  <dd dir="ltr" class="m-0 text-start font-semibold tabular-nums">
-                    {{ valid.memberNumber }}
+                  <dd class="m-0 font-semibold tabular-nums">
+                    <bdi dir="ltr">{{ valid.memberNumber }}</bdi>
                   </dd>
                 </div>
                 @if (valid.category) {
@@ -180,7 +194,6 @@ const TONES: Record<CardStatus | 'limited' | 'unavailable', string> = {
           <div class="border-t border-line pt-2 lg:rounded-[1.25rem] lg:border lg:bg-white lg:p-6">
             <form
               id="verify-form"
-              [attr.aria-labelledby]="'verify-label'"
               class="flex flex-col gap-2.5"
               (submit)="submit($event)"
               novalidate
@@ -289,7 +302,7 @@ export class VerifyCardPage {
   });
   protected readonly tone = computed(() => {
     const id = this.statusId();
-    return id ? `flex items-start gap-3.5 rounded-[1.125rem] p-4.5 ${TONES[id]}` : '';
+    return id ? `flex items-start gap-3.5 outline-none rounded-[1.125rem] p-4.5 ${TONES[id]}` : '';
   });
   protected readonly icon = computed(() => {
     const id = this.statusId();
@@ -313,10 +326,12 @@ export class VerifyCardPage {
       dateStyle: 'long',
       timeStyle: 'short',
       timeZone: 'Africa/Nouakchott',
-    }).format(this.verification() ? new Date() : new Date(0)),
+    }).format(new Date(this.verification()?.checkedAt ?? 0)),
   );
   protected readonly empty = signal(false);
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
+  private readonly status = viewChild<ElementRef<HTMLElement>>('status');
+  private readonly injector = inject(Injector);
 
   constructor() {
     effect(() => {
@@ -343,7 +358,10 @@ export class VerifyCardPage {
     }
     this.empty.set(false);
     this.input.setValue('');
-    void this.router.navigate(['/', this.lang(), 'verifier', code]);
+    void this.router.navigate(['/', this.lang(), 'verifier', code]).then(() =>
+      // Résultat d'une nouvelle saisie : le focus va sur le statut, lu par les lecteurs d'écran.
+      afterNextRender(() => this.status()?.nativeElement.focus(), { injector: this.injector }),
+    );
   }
 
   private locale(): string {
