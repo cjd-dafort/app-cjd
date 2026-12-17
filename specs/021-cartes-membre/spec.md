@@ -35,6 +35,13 @@ La carte a un format unique (85,6 × 54 mm, format carte bancaire) : la même ma
 - Carte dans Google Wallet / Apple Wallet ? → Hors V1 : PDF, planche A4 et image WhatsApp.
 - Contact du club imprimé au verso → `[TÉLÉPHONE DU CLUB]` : repère `[À CONFIRMER]` tant que le paramètre n'est pas renseigné.
 
+### Session 2026-12-17
+
+- Q: En quelle langue est l'interface du backoffice pour les cartes ? → A: français seulement (spec technique, « Langue de l'interface ») ; la carte elle-même est bilingue FR/AR, la page publique de vérification existe en FR et en AR.
+- Q: Comment connaître la langue du membre pour le message WhatsApp, alors que le registre (SPEC 014) n'en enregistre pas ? → A: le trésorier choisit FR ou AR au moment de l'envoi, français par défaut ; aucune colonne de langue n'est ajoutée au registre.
+- Q: Quel statut affiche une carte d'un exercice passé ? → A: « Carte expirée », dès que sa fin de validité est dépassée, même si une carte plus récente existe ; « Remplacée » ne résulte que d'une réémission.
+- Q: Un membre « Ancien » redevenu « Actif » retrouve-t-il sa carte révoquée ? → A: non, une carte révoquée le reste ; une nouvelle carte se génère (même numéro de membre) si la cotisation est à jour.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Générer la carte d'un membre à jour (Priority: P1)
@@ -65,7 +72,7 @@ Le trésorier envoie la carte par WhatsApp ou imprime une planche de cartes pour
 
 **Acceptance Scenarios**:
 
-1. **Given** une carte générée, **When** je touche « Envoyer sur WhatsApp » au téléphone, **Then** le partage du téléphone s'ouvre avec l'image de la carte (recto et verso) et un message prérempli dans la langue du membre.
+1. **Given** une carte générée, **When** je touche « Envoyer sur WhatsApp » au téléphone, **Then** le partage du téléphone s'ouvre avec l'image de la carte (recto et verso) et un message prérempli dans la langue choisie (FR par défaut, ou AR).
 2. **Given** une carte générée, **When** je clique « Envoyer sur WhatsApp » sur ordinateur, **Then** l'image est téléchargée et WhatsApp Web s'ouvre sur la conversation du membre avec le message prérempli.
 3. **Given** plusieurs cartes actives sélectionnées, **When** je choisis « Imprimer une planche », **Then** un PDF A4 de 10 cartes par page est produit (rectos, puis versos dans l'ordre miroir pour l'impression recto-verso), avec traits de coupe.
 
@@ -130,6 +137,8 @@ Un éditeur ne voit ni l'écran Cartes ni l'API correspondante ; un trésorier o
 - Code saisi en minuscules, avec ou sans tirets, avec `O` au lieu de `0`, `I` ou `L` au lieu de `1` : accepté.
 - Essais répétés de codes : au plus 20 vérifications par minute et par adresse IP ; au-delà, message « Réessayez dans une minute ».
 - Une seule carte active par membre et par exercice.
+- Carte d'un exercice passé : « Carte expirée » dès la fin de validité dépassée, même si une carte plus récente existe.
+- Membre « Ancien » redevenu « Actif » : la carte révoquée le reste ; une nouvelle carte se génère avec le même numéro de membre.
 - Carte photocopiée : une copie reste « valide » tant que la carte n'est pas révoquée (limite assumée).
 - Membre sans numéro WhatsApp : le bouton « Envoyer sur WhatsApp » ouvre le partage sans destinataire (téléphone) ou WhatsApp Web sans conversation (ordinateur).
 
@@ -151,8 +160,8 @@ Un éditeur ne voit ni l'écran Cartes ni l'API correspondante ; un trésorier o
 - **FR-012**: La consultation, la génération, l'envoi, l'impression et la réémission des cartes DOIVENT être réservés aux rôles Trésorier et Administrateur ; un Éditeur reçoit 403, un visiteur sans session 401.
 - **FR-013**: La liste des cartes DOIT pouvoir être filtrée par exercice et par statut, et signaler les cartes actives dont la cotisation est en retard.
 - **FR-014**: La vérification publique DOIT être limitée à 20 requêtes par minute et par adresse IP, avec le message « Réessayez dans une minute » au-delà.
-- **FR-015**: Le message WhatsApp prérempli DOIT exister en français et en arabe et contenir le lien de vérification de la carte.
-- **FR-016**: Les textes visibles DOIVENT exister en FR et en AR ; la mise en page DOIT fonctionner de droite à gauche ; les écrans DOIVENT exister en mobile (390 px) ET en desktop (1440 px), sans défilement horizontal de 360 à 1920 px.
+- **FR-015**: Le message WhatsApp prérempli DOIT exister en français et en arabe, au choix du trésorier au moment de l'envoi (français par défaut), et contenir le lien de vérification de la carte.
+- **FR-016**: La page publique de vérification et la carte DOIVENT exister en FR et en AR, la page fonctionnant de droite à gauche en arabe ; le backoffice est en français seulement ; les écrans DOIVENT exister en mobile (390 px) ET en desktop (1440 px), sans défilement horizontal de 360 à 1920 px.
 - **FR-017**: Aucune donnée de membre NE DOIT figurer dans les réponses publiques hors du cas d'une carte valide, ni dans les journaux applicatifs.
 
 ### Key Entities
@@ -174,7 +183,6 @@ Un éditeur ne voit ni l'écran Cartes ni l'API correspondante ; un trésorier o
 
 - Les membres ne se connectent pas (pas d'espace membre) ; la carte est remise par le bureau. L'envoi par e-mail de la v1.3 est retiré : la v1.4 ne prévoit que WhatsApp, le PDF et la planche A4.
 - Découpage avec la SPEC 021.1 : la présente spec livre les règles de révocation et de réémission (API, effet sur la vérification, révocation automatique, journal) et un accès simple depuis la carte d'un membre ; la SPEC 021.1 livre les feuilles et dialogues dessinés (choix du motif parmi une liste).
-- La langue du message WhatsApp est celle du membre si le registre la connaît, sinon le français.
 - Le numéro de récépissé, le contact du club et l'adresse du site viennent des paramètres du site ; absents, ils s'affichent `[À CONFIRMER]`.
 - **Point de vigilance (non tranché)** : la photo du membre est visible publiquement sur la page de vérification d'une carte valide. Le consentement écrit du membre à cette diffusion n'est pas prévu par la spec fonctionnelle ; à confirmer par le bureau avant la mise en production.
 - La SPEC 014 (registre des membres et cotisations) est livrée ; le statut de cotisation et le passage « Ancien » en sont lus.
