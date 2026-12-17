@@ -134,7 +134,7 @@ description: "Tâches de la SPEC 021 — Cartes de membre vérifiables (refaites
 - [x] T055 [P] Données de démonstration facultatives : cartes de démo dans `api/src/main/resources/db/demo/` seulement si la SPEC 025 le prévoit, sinon rien → rien : la SPEC 025 ne prévoit pas de cartes.
 - [ ] T056 Vérifier 360–1920 px sans défilement horizontal et budget front (`npm run build`) ; Lighthouse de la page de vérification (mobile 4G lente et desktop : LCP < 2,5 s, accessibilité ≥ 95)
 - [ ] T057 Parcourir quickstart.md (scénarios 1 à 15) et noter les écarts
-- [ ] T058 Revues avant PR : `revue-spec`, `revue-securite` (dont le point de vigilance sur la photo publique), `revue-a11y-rtl`, puis `verification-maquette` (mode A, consultatif) ; corriger les points bloquants → revue-spec, revue-securite et revue-a11y-rtl faites, points bloquants corrigés ; verification-maquette n’a pas pu lire l’artifact (en attente de l’utilisateur).
+- [x] T058 Revues avant PR : `revue-spec`, `revue-securite`, `revue-a11y-rtl` faites, points bloquants corrigés ; vérification de la maquette faite (lecture de l'artifact autorisée), lots A, B et C partiel appliqués (voir plus bas).
 
 ---
 
