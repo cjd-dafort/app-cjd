@@ -11,6 +11,7 @@ import { aboutResolver } from './about/about.resolver';
 import { settingsResolver } from './settings/settings.resolver';
 import { transparencyResolver } from './transparency/transparency.resolver';
 import { isLanguage, Language, LanguageService } from './language';
+import { verifyCardResolver } from './verify-card/verify-card.resolver';
 
 const languageValid: CanMatchFn = (_route, segments: UrlSegment[]) => isLanguage(segments[0]?.path);
 
@@ -61,6 +62,23 @@ export const routes: Routes = [
       settings: settingsResolver,
     },
     loadComponent: () => import('./transparency/transparency-page').then((m) => m.TransparencyPage),
+  },
+  {
+    // Vérification publique d'une carte de membre (SPEC 021, US3) : jamais indexée, jamais mise en cache (server.ts).
+    path: ':lang/verifier',
+    canMatch: [languageValid],
+    resolve: { i18n: languageResolver, settings: settingsResolver },
+    loadComponent: () => import('./verify-card/verify-card-page').then((m) => m.VerifyCardPage),
+  },
+  {
+    path: ':lang/verifier/:code',
+    canMatch: [languageValid],
+    resolve: {
+      i18n: languageResolver,
+      verification: verifyCardResolver,
+      settings: settingsResolver,
+    },
+    loadComponent: () => import('./verify-card/verify-card-page').then((m) => m.VerifyCardPage),
   },
   {
     path: '**',

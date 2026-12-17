@@ -82,12 +82,12 @@ description: "Tâches de la SPEC 021 — Cartes de membre vérifiables (refaites
 ### Implémentation US3
 
 - [x] T033 [US3] `cards/domain/CardVerificationService.java` (normalisation, statut public, incrément du compteur, photo 256 px)
-- [ ] T034 [US3] `cards/infra/VerificationLimiter.java` sur le modèle de `auth/infra/AttemptLimiter.java` (20/min/IP, table bornée, propriétés `cjd.cards.verify-max` et `cjd.cards.entries-max` dans `api/src/main/resources/application.yml`)
+- [x] T034 [US3] `cards/infra/VerificationLimiter.java` sur le modèle de `auth/infra/AttemptLimiter.java` (20/min/IP, table bornée, propriétés `cjd.cards.verify-max` et `cjd.cards.entries-max` dans `api/src/main/resources/application.yml`)
 - [x] T035 [US3] `cards/web/CardPublicController.java` : `GET /api/public/cards/{code}` et `/{code}/photo`
-- [ ] T036 [US3] `web/projects/site/src/server.ts` : redirection 302 de `/v/:code` selon `Accept-Language` ; `noindex`, `no-store`, `no-referrer` sur `/v/**` et `/:lang/verifier/**` ; exclusion de `isCacheablePage`
-- [ ] T037 [US3] Page `web/projects/site/src/app/verify-card/verify-card-page.ts|html` + `verify-card.service.ts` d'après `Site-Verification(-AR)` et `Site-Verification-Desktop(-AR)` : saisie du code (champ étiqueté), résultat (statut en texte et icône, photo seulement si valide, invitation à contacter le club pour « introuvable », message de limite), `meta robots noindex` ; routes `:lang/verifier` et `:lang/verifier/:code` dans `web/projects/site/src/app/app.routes.ts` et `app.routes.server.ts` (rendu serveur, pas de prérendu)
-- [ ] T038 [US3] Clés `verifyCard.*` dans `web/projects/site/public/i18n/fr.json` et `ar.json` (mêmes clés), propriétés CSS logiques
-- [ ] T039 [P] [US3] Test Vitest `verify-card-page.spec.ts` (5 statuts, saisie, AR) + axe ; page absente du `sitemap.xml`
+- [x] T036 [US3] `web/projects/site/src/server.ts` : redirection 302 de `/v/:code` selon `Accept-Language` ; `noindex`, `no-store`, `no-referrer` sur `/v/**` et `/:lang/verifier/**` ; exclusion de `isCacheablePage`
+- [x] T037 [US3] Page `web/projects/site/src/app/verify-card/verify-card-page.ts|html` + `verify-card.service.ts` d'après `Site-Verification(-AR)` et `Site-Verification-Desktop(-AR)` : saisie du code (champ étiqueté), résultat (statut en texte et icône, photo seulement si valide, invitation à contacter le club pour « introuvable », message de limite), `meta robots noindex` ; routes `:lang/verifier` et `:lang/verifier/:code` dans `web/projects/site/src/app/app.routes.ts` et `app.routes.server.ts` (rendu serveur, pas de prérendu)
+- [x] T038 [US3] Clés `verifyCard.*` dans `web/projects/site/public/i18n/fr.json` et `ar.json` (mêmes clés), propriétés CSS logiques
+- [x] T039 [P] [US3] Test Vitest `verify-card-page.spec.ts` (5 statuts, saisie, AR) + axe ; page absente du `sitemap.xml`
 
 **Checkpoint** : MVP complet — générer puis scanner.
 
