@@ -147,7 +147,7 @@ const TONES: Record<CardStatus | 'limited' | 'unavailable', string> = {
               }
               <dl class="m-0 flex min-w-0 flex-col gap-2.5">
                 <div>
-                  <dt class="text-[0.8125rem] text-muted">{{ t('name') }}</dt>
+                  <dt class="text-[0.8125rem] text-gray">{{ t('name') }}</dt>
                   <dd
                     class="m-0 font-heading text-[1.375rem] leading-[1.15] font-extrabold break-words"
                   >
@@ -155,19 +155,19 @@ const TONES: Record<CardStatus | 'limited' | 'unavailable', string> = {
                   </dd>
                 </div>
                 <div>
-                  <dt class="text-[0.8125rem] text-muted">{{ t('number') }}</dt>
+                  <dt class="text-[0.8125rem] text-gray">{{ t('number') }}</dt>
                   <dd class="m-0 font-semibold tabular-nums">
                     <bdi dir="ltr">{{ valid.memberNumber }}</bdi>
                   </dd>
                 </div>
                 @if (valid.category) {
                   <div>
-                    <dt class="text-[0.8125rem] text-muted">{{ t('category') }}</dt>
+                    <dt class="text-[0.8125rem] text-gray">{{ t('category') }}</dt>
                     <dd class="m-0 font-semibold">{{ t('categories.' + valid.category) }}</dd>
                   </div>
                 }
                 <div>
-                  <dt class="text-[0.8125rem] text-muted">{{ t('validUntil') }}</dt>
+                  <dt class="text-[0.8125rem] text-gray">{{ t('validUntil') }}</dt>
                   <dd class="m-0 font-semibold">{{ longDate(valid.validUntil) }}</dd>
                 </div>
               </dl>
@@ -223,7 +223,7 @@ const TONES: Record<CardStatus | 'limited' | 'unavailable', string> = {
               @if (empty()) {
                 <span id="verify-error" class="text-sm text-error">{{ t('required') }}</span>
               }
-              <span id="verify-hint" class="text-[0.8125rem] text-muted">{{ t('hint') }}</span>
+              <span id="verify-hint" class="text-[0.8125rem] text-gray">{{ t('hint') }}</span>
             </form>
           </div>
           <div class="hidden flex-col gap-3 rounded-[1.25rem] bg-navy p-6 text-white lg:flex">
@@ -239,13 +239,13 @@ const TONES: Record<CardStatus | 'limited' | 'unavailable', string> = {
               t('howTo.contact')
             }}</a>
           </div>
-          <p class="m-0 text-[0.90625rem] leading-normal text-muted lg:hidden">
+          <p class="m-0 text-[0.90625rem] leading-normal text-gray lg:hidden">
             {{ t('question') }}
             <a [href]="home() + '#contact'" class="font-medium text-blue">{{ t('contact') }}</a
             >.
             {{ t('privacyShort') }}
           </p>
-          <p class="m-0 hidden text-[0.8125rem] leading-normal text-muted lg:block">
+          <p class="m-0 hidden text-[0.8125rem] leading-normal text-gray lg:block">
             {{ t('privacy') }}
           </p>
         </aside>
