@@ -1,192 +1,160 @@
+---
+description: "Tâches de la SPEC 021 — Cartes de membre vérifiables (refaites d'après la spec v1.4)"
+---
+
 # Tasks: Cartes de membre vérifiables
 
-**Input**: `specs/021-cartes-membre/` (spec.md, plan.md, research.md, data-model.md, contracts/cards-api.md, quickstart.md)
-
-**Prérequis bloquants** : SPEC 014 (table `member`, module `members`) et SPEC 003 (`StockageMedias`, module `media`) livrées. Les planches *BO · Mobile · Carte* et *BO · PC · Cartes* doivent être lues dans l'artifact de maquette avant chaque écran ; si elles restent illisibles, le signaler et ne rien inventer.
-
-**Tests** : requis (CLAUDE.md : chaque scénario d'acceptation devient un test). Écrire chaque test avant son implémentation et le voir échouer.
-
-**Organisation** : par user story (US1 à US4, toutes P2). Ordre d'implémentation : US1 → US3 → US2 → US4 (US3 dépend de la carte émise par US1 ; US2 et US4 ajoutent des garde-fous sur des routes déjà créées).
+**Input**: `specs/021-cartes-membre/` — plan.md, spec.md, research.md, data-model.md, contracts/cards-api.md, quickstart.md
+**Tests**: obligatoires (qualite-revues.md : chaque scénario d'acceptation devient un test). Tests API dans `api/src/test/java/mr/cjd/site/cards/` (JUnit + Testcontainers, suffixe `Tests` comme `members/`), E2E dans `web/e2e/` (390 px ET 1440 px).
+**Organisation** : par user story ; US1 et US3 forment le MVP (générer et vérifier).
 
 ## Format : `[ID] [P?] [Story] Description`
 
-- **[P]** : parallélisable (fichiers différents, sans dépendance sur une tâche incomplète)
-- **[Story]** : US1 à US4 (phases utilisateur uniquement)
+---
+
+## Phase 1: Setup
+
+- [ ] T001 Ajouter au glossaire `docs/glossary.md` : Carte de membre `MembershipCard` (table `membership_card`, `/api/admin/cards`), Numéro de membre `memberNumber`, Code de vérification `verificationCode`, Révoquer `revoke`, Réémettre `reissue`, Remplacée `REPLACED`, Planche `sheet`, Motif de révocation `RevocationReason` (`LOST`, `LEFT_CLUB`, `ERROR`)
+- [ ] T002 Ajouter `com.google.zxing:core` et `org.apache.pdfbox:pdfbox` (versions figées en propriétés, Apache-2.0) dans `api/pom.xml`
+- [ ] T003 [P] Convertir en TTF (fontTools) les woff2 Readex Pro latin et arabe 400/600/700 et Bricolage Grotesque de `web/projects/site/public/fonts/` vers `api/src/main/resources/fonts/cards/`, avec les fichiers de licence OFL
+- [ ] T004 [P] Créer le module `api/src/main/java/mr/cjd/site/cards/package-info.java` (`@ApplicationModule`, dépendances permises : `members::api`, `settings::api`, `common`) et les paquets `domain/`, `infra/`, `web/`
 
 ---
 
-## Phase 1 : Setup
+## Phase 2: Foundational (bloquant pour toutes les stories)
 
-**But** : préparer le terrain sans code de fonctionnalité.
+- [ ] T005 Migration `api/src/main/resources/db/migration/V021__membership_cards.sql` : séquence `member_number_seq` ; `member.member_number integer NULL UNIQUE`, `member.photo_key text NULL` ; table `membership_card` exactement selon data-model.md (`verification_code char(12) NOT NULL UNIQUE`, `printed_name varchar(120) NOT NULL`, `status varchar(10)` CHECK `ACTIVE|REVOKED|REPLACED`, `revocation_reason` CHECK `LOST|LEFT_CLUB|ERROR`, `CHECK (status <> 'REVOKED' OR revocation_reason IS NOT NULL)`, `CHECK (status <> 'REPLACED' OR replaced_by IS NOT NULL)`, index unique partiel `(member_id, fiscal_year) WHERE status = 'ACTIVE'`, index `(fiscal_year, status)`)
+- [ ] T006 Ajouter `memberNumber` et `photoKey` à `api/src/main/java/mr/cjd/site/members/domain/Member.java` (numéro attribué une seule fois, jamais modifié)
+- [ ] T007 Étendre `api/src/main/java/mr/cjd/site/members/api/MemberDirectory.java` (`MemberSummary` + catégorie, numéro, `hasPhoto` ; `Eligibility` ; `eligibility`, `assignMemberNumber` idempotent via `nextval`, `photo`, `currentDueStatuses`) et créer `members/api/MemberBecameFormer.java` ; implémenter dans `members/domain/MemberDirectoryService.java` (raison « Cotisation de <mois> due : <reste> MRU » d'après `DueService.Line.dueMonths`/`remainingDue`, « Barème de cotisation à confirmer » pour `UNKNOWN_AMOUNT`, « Membre ancien » si `FORMER`)
+- [ ] T008 Publier `MemberBecameFormer(memberId, author)` dans `api/src/main/java/mr/cjd/site/members/domain/MemberService.java` au passage `ACTIVE → FORMER`
+- [ ] T009 [P] Test `api/src/test/java/mr/cjd/site/members/MemberDirectoryTests.java` : éligibilité (à jour, exempté → éligible ; partiel, retard → raison avec mois et montant ; barème absent ; ancien), numéro attribué une fois puis inchangé, numéros jamais réutilisés
+- [ ] T010 [P] `api/src/main/java/mr/cjd/site/cards/domain/VerificationCode.java` (génération 60 bits `SecureRandom`, Crockford, `display()` `XXXX-XXXX-XXXX`, `normalize()` : majuscules, sans tirets ni espaces, `O`→`0`, `I`/`L`→`1`, vide si invalide) + test `cards/VerificationCodeTests.java`
+- [ ] T011 [P] Entité `cards/domain/MembershipCard.java`, énumérations `CardStatus`, `RevocationReason`, `PublicStatus` (`VALID|EXPIRED|REVOKED|REPLACED|NOT_FOUND`, calcul dans l'ordre de data-model.md avec `Clock`), `cards/infra/MembershipCardRepository.java` (dont `incrementVerification`) + test unitaire `cards/PublicStatusTests.java` (expirée le 1er septembre 00:00 UTC, pas le 31 août 23:59)
+- [ ] T012 `cards/infra/CardsAuthorizations.java` (`SecurityCustomization`) : `/api/admin/cards/**` et `/api/admin/members/*/card(s)` → ADMIN, TREASURER ; `POST /api/admin/cards/*/revoke` → ADMIN ; `/api/public/cards/**` → `permitAll`
+- [ ] T013 Test `cards/CardsModuleTests.java` : `ApplicationModules.verify()` passe avec le module `cards`
 
-- [ ] T001 Ajouter la ligne « Carte de membre → `MembershipCard`, table `membership_card` (paquet `cards`) » dans `docs/glossary.md` (CLAUDE.md : terme ajouté avant de coder)
-- [ ] T002 [P] Ajouter la dépendance ZXing `core` (version figée, Apache-2.0) dans `api/pom.xml` et justifier dans `specs/021-cartes-membre/plan.md` (déjà rédigé) et le message de commit
-- [ ] T003 [P] Créer le squelette du paquet `api/src/main/java/mr/cjd/site/cards/` avec `api/` (interfaces publiques) et `internal/` (vide) ; vérifier le nom de paquet racine existant dans `api/src/main/java`
-- [ ] T004 [P] Créer le dossier `web/projects/admin/src/app/pages/cards/` et `web/projects/site/src/app/pages/verify-card/` avec un `README` vide supprimé avant commit (ou fichiers `.gitkeep`)
-
----
-
-## Phase 2 : Fondations (bloquantes)
-
-**But** : schéma, module et règles communes. Aucune story ne démarre avant la fin de cette phase.
-
-- [ ] T005 Créer la migration `api/src/main/resources/db/migration/V0NN__membership_cards.sql` avec `NN` = prochain numéro libre (actuellement `V010` est réservé aux actualités : prendre le suivant) ; table `membership_card` exactement telle que décrite dans `specs/021-cartes-membre/data-model.md` : `status CHECK (status IN ('VALID', 'REVOKED'))`, `school_year CHECK (school_year BETWEEN 2000 AND 2100)`, `verification_token CHECK (char_length(verification_token) = 43)`, index unique partiel `(member_id, school_year) WHERE status = 'VALID'`, contraintes de cohérence REVOKED/VALID
-- [ ] T006 Ajouter le test d'intégration de migration dans `api/src/test/java/mr/cjd/site/cards/MembershipCardMigrationIT.java` : insertion valide, rejet d'un statut hors liste, rejet d'un doublon de carte valide pour un même membre et un même exercice, rejet d'un jeton de longueur ≠ 43
-- [ ] T007 Implémenter l'entité `MembershipCard` dans `api/src/main/java/mr/cjd/site/cards/internal/MembershipCard.java` (champs de data-model.md, `@Version` sur `version`, aucune colonne d'adresse ou de téléphone)
-- [ ] T008 [P] Implémenter `CardTokenGenerator` dans `api/src/main/java/mr/cjd/site/cards/internal/CardTokenGenerator.java` : 32 octets `SecureRandom`, encodage base64url sans remplissage (43 caractères) ; test unitaire `api/src/test/java/mr/cjd/site/cards/CardTokenGeneratorTest.java` (longueur, caractères autorisés, deux appels distincts)
-- [ ] T009 [P] Implémenter `CardStatusPresenter` dans `api/src/main/java/mr/cjd/site/cards/internal/CardStatusPresenter.java` : calcul du statut présenté (VALID, REVOKED, EXPIRED, UNKNOWN) selon le tableau de `data-model.md` ; test unitaire `api/src/test/java/mr/cjd/site/cards/CardStatusPresenterTest.java` couvrant les quatre cas et la frontière de fin d'exercice
-- [ ] T010 Déclarer l'interface publique `api/src/main/java/mr/cjd/site/cards/api/CardIssuance.java` (`issue`, `revoke`, `reissue`) et `api/src/main/java/mr/cjd/site/cards/api/CardVerification.java` (`verify`) ; vérifier avec le test Modulith `api/src/test/java/mr/cjd/site/ModulithStructureTest.java` que `cards` ne dépend que de `members` et `media` par leurs API publiques
-- [ ] T011 Ajouter les règles de rôle dans la chaîne de sécurité pour `/api/admin/cartes/**` → `ADMIN` ou `TRESORIER`, et `/api/public/cartes/**` en `permitAll` (fichier de configuration existant de SPEC 001, `api/src/main/java/mr/cjd/site/common/SecurityConfig.java` à localiser)
-- [ ] T012 Configurer la limitation de débit Bucket4j par IP sur `/api/public/cartes/**` dans `api/src/main/java/mr/cjd/site/cards/internal/PublicCardRateLimitFilter.java` (même configuration de principe que SPEC 009)
-
-**Checkpoint** : schéma, entité, interfaces, règles de rôle et limitation de débit en place ; `./mvnw verify` vert.
+**Checkpoint** : schéma migré, interface membres prête, `./mvnw verify` vert.
 
 ---
 
-## Phase 3 : US1 — Émettre une carte de membre (P2) 🎯 MVP
+## Phase 3: User Story 1 — Générer la carte d'un membre à jour (P1) 🎯 MVP
 
-**But** : un trésorier génère une carte recto-verso avec photo et QR code, voit l'aperçu, puis l'envoie.
+**Goal** : un trésorier génère la carte d'un membre éligible et la télécharge en PDF ou PNG.
+**Independent Test** : membre à jour 2026-2027 → carte générée, PDF de 2 pages, QR = URL de vérification.
 
-**Test indépendant** : pour un membre actif du registre, générer la carte ; elle affiche le nom, le numéro et un QR code.
+### Tests US1
 
-### Tests US1 (écrire d'abord, voir échouer)
-
-- [ ] T013 [P] [US1] Test d'intégration `api/src/test/java/mr/cjd/site/cards/IssueCardIT.java` : scénario 1 (émission valide → 201, numéro au format convenu, jeton de 43 caractères, `verificationUrl` présent, aperçu PDF non vide)
-- [ ] T014 [P] [US1] Test d'intégration `api/src/test/java/mr/cjd/site/cards/DuplicateCardIT.java` : scénario 2 (deuxième émission pour le même membre et exercice → 409, message « réémettre ? »)
-- [ ] T015 [P] [US1] Test d'intégration `api/src/test/java/mr/cjd/site/cards/IssueCardRoleIT.java` : Éditeur → 403 sur `POST /api/admin/cartes` et `GET /api/admin/cartes`, anonyme → 401
-- [ ] T016 [P] [US1] Test E2E `web/e2e/cards-issue.spec.ts` : scénario 1 du quickstart au format mobile 390 px puis desktop 1440 px (aperçu visible avant envoi, aucun défilement horizontal)
-- [ ] T017 [P] [US1] Test unitaire `web/projects/admin/src/app/pages/cards/card-issue.spec.ts` : formulaire bloqué sans membre ; photo refusée si > 2 Mo ou format hors JPEG/PNG/WebP
+- [ ] T014 [P] [US1] `cards/CardGenerationTests.java` : 201 avec `CJD-NNNN`, code de 12 symboles, `validUntil` 2027-08-31T23:59:59Z, journal `card.issued` sans le code (US1-2) ; 422 avec raison pour un membre en retard ou partiel (US1-3) ; 409 si carte active pour l'exercice (US1-5) ; membre ancien → 422
+- [ ] T015 [P] [US1] `cards/CardRenderingTests.java` : PDF de 2 pages 89,6 × 58 mm ; PNG recto au-dessus du verso ; QR décodé (ZXing) = `{site-url}/v/{code}` exactement ; nom long sur 2 lignes sans coupure de mot ; paramètre manquant → `[À CONFIRMER]` rendu
+- [ ] T016 [P] [US1] `members/MemberPhotoTests.java` : photo carrée enregistrée en privé (JPEG sans EXIF), 415 sur un fichier non image, 413 au-delà de la limite, `DELETE` remet les initiales
+- [ ] T017 [P] [US1] E2E `web/e2e/cards-generate.spec.ts` (390 px et 1440 px) : ouvrir la carte d'un membre à jour, générer, télécharger PDF et PNG ; membre en retard → bouton désactivé avec raison et lien vers l'encaissement ; ajout d'une photo
 
 ### Implémentation US1
 
-- [ ] T018 [US1] Implémenter le service `CardIssuanceService` dans `api/src/main/java/mr/cjd/site/cards/internal/CardIssuanceService.java` : contrôle du membre via l'API publique de `members`, numéro de carte, jeton, stockage de la photo via `StockageMedias` en privé (`prive/cartes/`) ; implémente `CardIssuance`
-- [ ] T019 [US1] Implémenter la génération du QR code SVG dans `api/src/main/java/mr/cjd/site/cards/internal/QrCodeRenderer.java` (ZXing), contenu = URL de vérification uniquement (jamais l'identifiant interne)
-- [ ] T020 [US1] Créer le template recto-verso `api/src/main/resources/templates/cards/card.html` (Thymeleaf, FR, CSS imprimable) et le rendu PDF `api/src/main/java/mr/cjd/site/cards/internal/CardPdfRenderer.java` (OpenHTMLtoPDF)
-- [ ] T021 [US1] Implémenter le contrôleur admin `api/src/main/java/mr/cjd/site/cards/internal/CardAdminController.java` : `GET /api/admin/cartes`, `POST /api/admin/cartes` (multipart, 400 si photo invalide), `GET /api/admin/cartes/{id}`, `GET /api/admin/cartes/{id}/apercu.pdf` (`Cache-Control: private, no-store`)
-- [ ] T022 [US1] Gérer le 409 de l'unicité partielle (capture de `DataIntegrityViolationException` et message FR) dans `CardIssuanceService`
-- [ ] T023 [US1] Écran liste et émission côté backoffice : `web/projects/admin/src/app/pages/cards/cards-list.page.ts` et `card-issue.page.ts` (mobile : liste en cartes ; PC : tableau) ; utiliser les composants de `web/projects/ui` s'ils existent (vérifier `ui/src/public-api.ts`)
-- [ ] T024 [US1] Aperçu et bouton « Envoyer » (WhatsApp `https://wa.me/...` et e-mail) dans `web/projects/admin/src/app/pages/cards/card-preview.component.ts` ; tous les libellés dans les dictionnaires `web/projects/admin/src/i18n/*.json`
-- [ ] T025 [US1] Ajouter l'entrée « Cartes » au menu Finances (visible Administrateur et Trésorier uniquement) dans la coque (SPEC 016)
+- [ ] T018 [US1] Routes photo `PUT|GET|DELETE /api/admin/members/{id}/photo` dans `api/src/main/java/mr/cjd/site/members/web/MemberController.java` et `MemberService` (recadrage carré + 512 px Thumbnailator, `PrivateDocuments.store("member-photos", …)`, ancienne photo supprimée après validation)
+- [ ] T019 [US1] `cards/domain/CardService.java` : `generate(memberId, author)` (éligibilité, `assignMemberNumber`, code avec 3 essais en cas de collision, copie du nom et de la catégorie, `valid_until`, journal `ActivityPerformed`), `memberCard(memberId)`, `list(fiscalYear, status)` avec `dueAlert`
+- [ ] T020 [P] [US1] `cards/infra/QrCode.java` (ZXing, correction M, zone de silence 4 modules, dessin vectoriel dans un `Graphics2D`)
+- [ ] T021 [P] [US1] `cards/infra/CardFonts.java` (chargement des TTF de `fonts/cards/`, échec explicite si absent)
+- [ ] T022 [US1] `cards/infra/CardRenderer.java` : recto et verso Java2D à 600 dpi d'après la planche `Carte-Membre` de l'artifact (logo et nom FR/AR depuis `SettingsApi`, « Carte de membre / بطاقة عضو », photo ou initiales sur fond bleu, nom sur 2 lignes puis réduction, catégorie, numéro, exercice, validité, QR ≥ 18 mm, code lisible ; verso : attestation FR/AR, mode de vérification, récépissé, contact du club, `[À CONFIRMER]` si vide)
+- [ ] T023 [US1] `cards/infra/CardPdf.java` : PDF d'une carte (2 pages 89,6 × 58 mm, fond perdu 2 mm) et PNG (recto au-dessus du verso, 300 dpi) avec PDFBox/ImageIO
+- [ ] T024 [US1] `cards/web/MemberCardController.java` (`GET /api/admin/members/{id}/card`, `POST /api/admin/members/{id}/cards`) et `cards/web/CardAdminController.java` (`GET /api/admin/cards`, `card.pdf`, `card.png`, `no-store`, `Content-Disposition`) + DTO `cards/web/dto/` conformes à contracts/cards-api.md
+- [ ] T025 [US1] Service front `web/projects/admin/src/app/pages/cards/cards.service.ts` (appels du contrat, téléchargements en `Blob`)
+- [ ] T026 [US1] Composant `web/projects/admin/src/app/pages/cards/member-card.ts|html` d'après `BO-Mobile-Carte` (plein écran mobile) et le panneau droit de `BO-PC-Cartes` : aperçu (PNG), bouton « Générer la carte » ou raison + lien vers l'encaissement, téléchargements PDF / image, photo (`ui-media-crop` en 1:1) ; composants communs dans `web/projects/ui` s'ils apparaissent sur deux écrans
+- [ ] T027 [US1] Écran liste `web/projects/admin/src/app/pages/cards/cards-page.ts|html` d'après `BO-Mobile-Cartes` / `BO-PC-Cartes` (filtres exercice et statut, alerte « carte active, cotisation en retard », panneau droit en desktop), routes `cards` et `cards/:memberId` dans `web/projects/admin/src/app/app.routes.ts`, entrée « Cartes de membre » du menu Finances (`admin/src/app/layout/`)
+- [ ] T028 [US1] Liens vers la carte depuis `web/projects/admin/src/app/pages/members/member-detail.ts` et `web/projects/admin/src/app/pages/dues/` (registre des cotisations)
+- [ ] T029 [P] [US1] Tests Vitest `member-card.spec.ts` et `cards-page.spec.ts` (bouton désactivé avec raison, filtres, alerte) + axe
 
-**Checkpoint** : US1 fonctionne seule : émission, aperçu, envoi, unicité. Tous les tests US1 verts.
+**Checkpoint** : US1 utilisable seule (la vérification publique répond via US3).
 
 ---
 
-## Phase 4 : US3 — Vérifier une carte en ligne (P2)
+## Phase 4: User Story 3 — Vérifier une carte (P1) 🎯 MVP
 
-**But** : une personne scanne le QR code sans compte et voit le statut, en FR ou en AR.
+**Goal** : toute personne vérifie une carte par QR ou par saisie du code, en FR ou AR.
+**Independent Test** : cartes valide, expirée, révoquée → bon statut affiché.
 
-**Test indépendant** : scanner le QR d'une carte valide depuis un téléphone ; « Carte valide », nom, numéro et photo, en FR et en AR.
+### Tests US3
 
-### Tests US3 (écrire d'abord)
-
-- [ ] T026 [P] [US3] Test d'intégration `api/src/test/java/mr/cjd/site/cards/VerifyCardIT.java` : scénario 1 (carte valide → statut VALID, nom, numéro, photoUrl ; aucun téléphone ni e-mail dans la réponse)
-- [ ] T027 [P] [US3] Test d'intégration `api/src/test/java/mr/cjd/site/cards/UnknownTokenIT.java` : scénario 2 (jeton inconnu et jeton mal formé → même réponse 200 `{ "status": "UNKNOWN" }`, pas d'énumération)
-- [ ] T028 [P] [US3] Test d'intégration `api/src/test/java/mr/cjd/site/cards/PublicLeakIT.java` : aucune donnée de membre dans la réponse publique hors statut, nom, numéro, photo ; aucun `member.id` ni `verification_token` dans les journaux (capture du logger)
-- [ ] T029 [P] [US3] Test E2E `web/e2e/cards-verify.spec.ts` : scénario 3 du quickstart en FR (`/fr/verifier/<jeton>`) et en AR (`/ar/verifier/<jeton>`), mise en page RTL, mobile et desktop
-- [ ] T030 [P] [US3] Test de rate limit `api/src/test/java/mr/cjd/site/cards/PublicRateLimitIT.java` : dépassement → 429
+- [ ] T030 [P] [US3] `cards/CardVerificationTests.java` : `VALID` avec nom imprimé, numéro, catégorie FR/AR, validité, `hasPhoto`, sans téléphone, e-mail, montant ni identifiant (US3-1) ; `EXPIRED`, `REVOKED`, `REPLACED` avec `card` nul (US3-2) ; code en minuscules sans tirets avec `O` accepté (US3-3) ; code inconnu et code mal formé → même réponse `NOT_FOUND` (US3-4) ; compteur et date incrémentés ; photo servie seulement si `VALID` ; en-têtes `no-store` et `noindex`
+- [ ] T031 [P] [US3] `cards/CardVerificationLimitTests.java` : 21ᵉ requête en une minute depuis la même IP → 429 « Réessayez dans une minute. » + `Retry-After` ; aucune IP dans les journaux ni en base
+- [ ] T032 [P] [US3] E2E `web/e2e/cards-verify.spec.ts` (390 px et 1440 px, FR et AR) : `/v/<code>` redirige selon `Accept-Language`, statuts valide / révoquée / introuvable, saisie manuelle, `dir="rtl"` en arabe, en-têtes `X-Robots-Tag: noindex`, axe
 
 ### Implémentation US3
 
-- [ ] T031 [US3] Implémenter `CardVerificationService` dans `api/src/main/java/mr/cjd/site/cards/internal/CardVerificationService.java` (implémente `CardVerification`) : recherche par jeton, statut via `CardStatusPresenter`, réponse uniforme pour UNKNOWN
-- [ ] T032 [US3] Implémenter le contrôleur public `api/src/main/java/mr/cjd/site/cards/internal/CardPublicController.java` : `GET /api/public/cartes/{jeton}` et `GET /api/public/cartes/{jeton}/photo` (`Cache-Control: no-store`, 404 si pas de photo)
-- [ ] T033 [US3] Page publique bilingue `web/projects/site/src/app/pages/verify-card/verify-card.page.ts` (rendu serveur, sans JavaScript requis pour l'affichage du statut) ; route `/fr/verifier/:jeton` et `/ar/verifier/:jeton`
-- [ ] T034 [US3] Textes FR et AR dans `web/projects/site/src/i18n/fr.json` et `ar.json` : « Carte valide », « Carte révoquée », « Carte expirée », « Carte inconnue » ; mise en page avec propriétés CSS logiques uniquement
-- [ ] T035 [US3] Vérifier l'accessibilité de la page (axe-core, statut lisible sans couleur seule) et le budget Lighthouse (LCP < 2,5 s en 4G lente) via `web/e2e/cards-verify.spec.ts`
+- [ ] T033 [US3] `cards/domain/CardVerificationService.java` (normalisation, statut public, incrément du compteur, photo 256 px)
+- [ ] T034 [US3] `cards/infra/VerificationLimiter.java` sur le modèle de `auth/infra/AttemptLimiter.java` (20/min/IP, table bornée, propriétés `cjd.cards.verify-max` et `cjd.cards.entries-max` dans `api/src/main/resources/application.yml`)
+- [ ] T035 [US3] `cards/web/CardPublicController.java` : `GET /api/public/cards/{code}` et `/{code}/photo`
+- [ ] T036 [US3] `web/projects/site/src/server.ts` : redirection 302 de `/v/:code` selon `Accept-Language` ; `noindex`, `no-store`, `no-referrer` sur `/v/**` et `/:lang/verifier/**` ; exclusion de `isCacheablePage`
+- [ ] T037 [US3] Page `web/projects/site/src/app/verify-card/verify-card-page.ts|html` + `verify-card.service.ts` d'après `Site-Verification(-AR)` et `Site-Verification-Desktop(-AR)` : saisie du code (champ étiqueté), résultat (statut en texte et icône, photo seulement si valide, invitation à contacter le club pour « introuvable », message de limite), `meta robots noindex` ; routes `:lang/verifier` et `:lang/verifier/:code` dans `web/projects/site/src/app/app.routes.ts` et `app.routes.server.ts` (rendu serveur, pas de prérendu)
+- [ ] T038 [US3] Clés `verifyCard.*` dans `web/projects/site/public/i18n/fr.json` et `ar.json` (mêmes clés), propriétés CSS logiques
+- [ ] T039 [P] [US3] Test Vitest `verify-card-page.spec.ts` (5 statuts, saisie, AR) + axe ; page absente du `sitemap.xml`
 
-**Checkpoint** : US3 fonctionne seule : la vérification publique est indépendante du backoffice. Tous les tests US3 verts.
-
----
-
-## Phase 5 : US2 — Révoquer une carte (P2)
-
-**But** : révoquer une carte perdue ou n'ayant plus lieu d'être ; la page publique l'indique.
-
-**Test indépendant** : révoquer une carte valide, puis la vérifier : « révoquée », sans donnée sur le membre.
-
-### Tests US2 (écrire d'abord)
-
-- [ ] T036 [P] [US2] Test d'intégration `api/src/test/java/mr/cjd/site/cards/RevokeCardIT.java` : scénario 1 (carte valide → REVOKED, `revoked_at` et `revoked_by` renseignés, action journalisée dans `audit_log` de SPEC 011 si présent)
-- [ ] T037 [P] [US2] Test d'intégration `api/src/test/java/mr/cjd/site/cards/RevokedVerificationIT.java` : scénario 2 (carte révoquée → statut REVOKED, aucune donnée sur le membre)
-- [ ] T038 [P] [US2] Test d'intégration `api/src/test/java/mr/cjd/site/cards/ReissueCardIT.java` : réémission révoque l'ancienne et émet la nouvelle dans la même transaction ; deuxième révocation d'une carte déjà révoquée → 409
-- [ ] T039 [P] [US2] Test E2E `web/e2e/cards-revoke.spec.ts` : révocation depuis la fiche au format mobile et desktop, puis vérification publique affiche « révoquée »
-
-### Implémentation US2
-
-- [ ] T040 [US2] Implémenter `revoke` et `reissue` dans `CardIssuanceService` (transaction unique, verrou optimiste via `@Version`)
-- [ ] T041 [US2] Ajouter les routes `POST /api/admin/cartes/{id}/revocation` et `POST /api/admin/cartes/{id}/reemission` dans `CardAdminController` (409 si déjà révoquée)
-- [ ] T042 [US2] Écran « Carte d'un membre » (aperçu, révocation, réémission) dans `web/projects/admin/src/app/pages/cards/card-detail.page.ts` (mobile : plein écran ; PC : panneau de droite, planche *BO · PC · Cartes*)
-
-**Checkpoint** : US2 fonctionne : une carte révoquée n'est plus vérifiable comme valide.
+**Checkpoint** : MVP complet — générer puis scanner.
 
 ---
 
-## Phase 6 : US4 — Ne voir que ce que mon rôle permet (P2)
+## Phase 5: User Story 2 — Remettre la carte (P1)
 
-**But** : l'Éditeur ne voit ni l'écran Cartes ni l'API ; le Trésorier et l'Administrateur y accèdent.
+**Goal** : envoyer par WhatsApp (téléphone, ordinateur) et imprimer des planches A4.
+**Independent Test** : envoi au téléphone et sur ordinateur ; planche de 3 cartes.
 
-**Test indépendant** : se connecter comme Éditeur puis comme Trésorier, comparer l'accès.
-
-### Tests US4 (écrire d'abord)
-
-- [ ] T043 [P] [US4] Test d'intégration `api/src/test/java/mr/cjd/site/cards/CardRoleIT.java` : Éditeur → 403 sur toutes les routes `/api/admin/cartes/**` (liste, émission, détail, aperçu, révocation, réémission) ; Trésorier et Administrateur → 2xx
-- [ ] T044 [P] [US4] Test E2E `web/e2e/cards-roles.spec.ts` : l'entrée « Cartes » n'apparaît pas dans le menu d'un Éditeur ; l'URL directe renvoie vers une page 403
-
-### Implémentation US4
-
-- [ ] T045 [US4] Contrôle de rôle côté front : garde de route `web/projects/admin/src/app/guards/finance-role.guard.ts` réutilisée pour les écrans Cartes
-- [ ] T046 [US4] Vérifier que la coque (SPEC 016) n'affiche pas l'entrée Cartes aux Éditeurs (fichier de navigation existant de la coque)
-
-**Checkpoint** : US4 fonctionne : aucun accès Éditeur, quel que soit le chemin.
+- [ ] T040 [P] [US2] `cards/CardSheetTests.java` : 12 cartes → 4 pages A4 (rectos 10, versos 10 en ordre miroir par ligne, rectos 2, versos 2), traits de coupe ; carte révoquée ou plus de 100 identifiants → 422 ; journal `card.sheet.printed`
+- [ ] T041 [P] [US2] `cards/CardShareMessageTests.java` : message FR et AR contenant le lien de vérification, numéro au format WhatsApp ou nul, aucune donnée de cotisation
+- [ ] T042 [US2] Planche A4 dans `cards/infra/CardPdf.java` et route `POST /api/admin/cards/sheet.pdf` dans `CardAdminController.java`
+- [ ] T043 [US2] `cards/domain/ShareMessages.java` (textes FR/AR de la maquette, `[À CONFIRMER]` si absents) et route `GET /api/admin/cards/{id}/share-message?language=`
+- [ ] T044 [US2] Bouton « Envoyer sur WhatsApp » dans `member-card.ts` (choix FR/AR, FR par défaut ; `navigator.share` avec le PNG si `canShare`, sinon téléchargement + `https://wa.me/…?text=…`) ; sélection multiple et « Imprimer une planche » dans `cards-page.ts`
+- [ ] T045 [P] [US2] E2E `web/e2e/cards-deliver.spec.ts` (390 px avec `navigator.share` simulé, 1440 px avec ouverture de `wa.me` interceptée) et planche téléchargée ; Vitest associé
 
 ---
 
-## Phase N : Polish & transverse
+## Phase 6: User Story 4 — Révoquer ou remplacer une carte (P1)
 
-- [ ] T047 [P] Mettre à jour `docs/reference/specification-technique-cjd.md` section 16 (correspondance specs → modules) : ligne 021 → module `cards`, front `admin/cards` et `site/verify-card`
-- [ ] T048 [P] Mettre à jour `docs/adr` si un choix non prévu est pris pendant l'implémentation (ex. ZXing), sinon ne rien ajouter
-- [ ] T049 Lancer `specs/021-cartes-membre/quickstart.md` de bout en bout (scénarios 1 à 6) et noter les écarts
-- [ ] T050 Audit de sécurité : `revue-securite` sur le diff de la branche ; vérifier en particulier le consentement à la diffusion publique de la photo (point de vigilance de `spec.md`, à valider par le bureau)
-- [ ] T051 Audit bilingue et RTL : `revue-a11y-rtl` sur le diff front
-- [ ] T052 Revue de conformité : `revue-spec` sur le diff, contre `spec.md` (FR-001 à FR-012, SC-001 à SC-005)
-- [ ] T053 Vérifier le budget et les écarts Lighthouse « mobile 4G lente » et « desktop » (SC-004) ; consigner dans `specs/021-cartes-membre/checklists/requirements.md`
+**Goal** : révocation (ADMIN, motif), réémission (TREASURER, ADMIN), révocation automatique au passage « Ancien ». Feuilles et dialogues dessinés : SPEC 021.1.
+**Independent Test** : révoquer → « Carte révoquée » ; réémettre → ancienne « Remplacée » ; membre « Ancien » → carte révoquée.
+
+- [ ] T046 [P] [US4] `cards/CardRevocationTests.java` : révocation avec motif → `REVOKED`, vérification « révoquée » au scan suivant (US4-1, SC-004) ; motif absent → 422 ; carte non active → 409 ; trésorier → 403 (US4-4) ; journal `card.revoked`
+- [ ] T047 [P] [US4] `cards/CardReissueTests.java` : nouvelle carte, nouveau code, même numéro, ancienne `REPLACED` avec `replaced_by` (US4-2) ; membre devenu non éligible → 422 ; journal `card.reissued`
+- [ ] T048 [P] [US4] `cards/FormerMemberRevocationTests.java` : passage « Ancien » → carte `REVOKED` motif `LEFT_CLUB` dans la même transaction (US4-3) ; retour « Actif » → la carte reste révoquée, nouvelle génération possible avec le même numéro
+- [ ] T049 [US4] `revoke` et `reissue` dans `cards/domain/CardService.java` (transaction unique, `@Version`) et routes `POST /api/admin/cards/{id}/revoke|reissue` dans `CardAdminController.java`
+- [ ] T050 [US4] `cards/infra/FormerMemberListener.java` (`@EventListener` synchrone sur `MemberBecameFormer`)
+- [ ] T051 [US4] Boutons simples « Réémettre » (trésorier, administrateur) et « Révoquer » + liste de motifs (administrateur seulement) dans `member-card.ts`, historique des cartes ; E2E `web/e2e/cards-revoke.spec.ts` (390 px et 1440 px, puis statut public)
 
 ---
 
-## Dépendances
+## Phase 7: User Story 5 — Ne voir que ce que mon rôle permet (P1)
 
-- **Setup (Phase 1)** : aucune dépendance
-- **Fondations (Phase 2)** : dépend de Setup ; bloque toutes les stories
-- **US1** : dépend des Fondations ; MVP
-- **US3** : dépend de US1 (une carte doit exister) mais reste testable seule avec un jeu de données de démonstration
-- **US2** : dépend de US1 (routes créées)
-- **US4** : dépend de US1 et US2 (toutes les routes existent)
-- **Polish** : après toutes les stories
+- [ ] T052 [P] [US5] `cards/CardsAuthorizationTests.java` : chaque route admin → 401 sans session, 403 Éditeur, 2xx Trésorier et Administrateur (sauf `revoke`) ; routes photo membres idem
+- [ ] T053 [US5] Garde de rôle Finances sur les routes `cards` (`app.routes.ts`) et entrée de menu masquée pour l'Éditeur ; E2E `web/e2e/cards-roles.spec.ts`
 
-### Dans chaque story
+---
 
-- Tests d'abord, voir échouer
-- Entité et services avant contrôleurs
-- Contrôleurs avant écrans
-- Story terminée avant la suivante
+## Phase 8: Polish & transverse
 
-## Exemples de parallélisme
+- [ ] T054 [P] Mettre à jour `docs/reference/specification-technique-cjd.md` (module `cards`, routes, dépendances ZXing et PDFBox) et ajouter une ADR si le choix PDFBox/Java2D l'exige (`docs/adr/`)
+- [ ] T055 [P] Données de démonstration facultatives : cartes de démo dans `api/src/main/resources/db/demo/` seulement si la SPEC 025 le prévoit, sinon rien
+- [ ] T056 Vérifier 360–1920 px sans défilement horizontal et budget front (`npm run build`) ; Lighthouse de la page de vérification (mobile 4G lente et desktop : LCP < 2,5 s, accessibilité ≥ 95)
+- [ ] T057 Parcourir quickstart.md (scénarios 1 à 15) et noter les écarts
+- [ ] T058 Revues avant PR : `revue-spec`, `revue-securite` (dont le point de vigilance sur la photo publique), `revue-a11y-rtl`, puis `verification-maquette` (mode A, consultatif) ; corriger les points bloquants
 
-```bash
-# Phase 1
-Tâche T002 (dépendance ZXing) et T003 (squelette Java) et T004 (dossiers front) en parallèle
+---
 
-# US1 : tous les tests en parallèle
-T013, T014, T015, T016, T017
+## Dependencies & Execution Order
 
-# US3 : tous les tests en parallèle
-T026, T027, T028, T029, T030
+- Phase 1 → Phase 2 (bloquante) → US1 → US3 → US2, US4 (parallélisables entre elles) → US5 → Polish.
+- US3 a besoin de cartes émises (US1) pour ses tests de bout en bout ; ses tests API créent leurs cartes par le dépôt.
+- US4 dépend de US1 (cartes) et de T008 (événement).
+- Dans chaque story : tests d'abord (qui échouent), puis domaine → infra → web → front.
+
+## Parallel Example
+
+```text
+# Phase 2 : T009, T010, T011 en parallèle après T005-T008
+# US1 : T014, T015, T016, T017 (tests) puis T020 et T021 en parallèle avant T022
+# US3 : T030, T031, T032 en parallèle ; T036 (site) en parallèle de T033-T035 (API)
 ```
 
-## Stratégie
+## Implementation Strategy
 
-**MVP** : Phases 1, 2 et 3 (US1). La carte est émise, prévisualisée et envoyée ; la vérification publique (US3) suit immédiatement après.
-
-**Livraison incrémentale** : US1 → US3 → US2 → US4 → Polish. Chaque story est testée seule avant la suivante.
-
-**Points à ne pas oublier** : le consentement à la photo publique, l'aperçu qui reste obligatoire avant envoi, et les deux formats (mobile 390 px ET desktop 1440 px) pour chaque écran.
+1. MVP : Phases 1-2, US1, US3 → générer et vérifier une carte ; valider quickstart 1-3 et 6-8.
+2. Ajouter US2 (remise), puis US4 (révocation, réémission, automatique), puis US5.
+3. Polish, revues, PR (sur demande de l'utilisateur).
