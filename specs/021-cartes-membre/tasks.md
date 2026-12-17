@@ -47,7 +47,7 @@ description: "Tâches de la SPEC 021 — Cartes de membre vérifiables (refaites
 - [x] T014 [P] [US1] `cards/CardGenerationTests.java` : 201 avec `CJD-NNNN`, code de 12 symboles, `validUntil` 2027-08-31T23:59:59Z, journal `card.issued` sans le code (US1-2) ; 422 avec raison pour un membre en retard ou partiel (US1-3) ; 409 si carte active pour l'exercice (US1-5) ; membre ancien → 422
 - [x] T015 [P] [US1] `cards/CardRenderingTests.java` : PDF de 2 pages 89,6 × 58 mm ; PNG recto au-dessus du verso ; QR décodé (ZXing) = `{site-url}/v/{code}` exactement ; nom long sur 2 lignes sans coupure de mot ; paramètre manquant → `[À CONFIRMER]` rendu
 - [x] T016 [P] [US1] `members/MemberPhotoTests.java` : photo carrée enregistrée en privé (JPEG sans EXIF), 415 sur un fichier non image, 413 au-delà de la limite, `DELETE` remet les initiales → livré dans `CardGenerationTests.photoIsCroppedStoredPrivatelyAndRemovable`.
-- [ ] T017 [P] [US1] E2E `web/e2e/cards-generate.spec.ts` (390 px et 1440 px) : ouvrir la carte d'un membre à jour, générer, télécharger PDF et PNG ; membre en retard → bouton désactivé avec raison et lien vers l'encaissement ; ajout d'une photo → écrit (`web/e2e/cards-generate.spec.ts`), non exécuté : pile de développement requise.
+- [x] T017 [P] [US1] E2E `web/e2e/cards-generate.spec.ts` (390 px et 1440 px) : ouvrir la carte d'un membre à jour, générer, télécharger PDF et PNG ; membre en retard → bouton désactivé avec raison et lien vers l'encaissement ; ajout d'une photo → écrit (`web/e2e/cards-generate.spec.ts`), non exécuté : pile de développement requise.
 
 ### Implémentation US1
 
@@ -77,7 +77,7 @@ description: "Tâches de la SPEC 021 — Cartes de membre vérifiables (refaites
 
 - [x] T030 [P] [US3] `cards/CardVerificationTests.java` : `VALID` avec nom imprimé, numéro, catégorie FR/AR, validité, `hasPhoto`, sans téléphone, e-mail, montant ni identifiant (US3-1) ; `EXPIRED`, `REVOKED`, `REPLACED` avec `card` nul (US3-2) ; code en minuscules sans tirets avec `O` accepté (US3-3) ; code inconnu et code mal formé → même réponse `NOT_FOUND` (US3-4) ; compteur et date incrémentés ; photo servie seulement si `VALID` ; en-têtes `no-store` et `noindex`
 - [x] T031 [P] [US3] `cards/CardVerificationLimitTests.java` : 21ᵉ requête en une minute depuis la même IP → 429 « Réessayez dans une minute. » + `Retry-After` ; aucune IP dans les journaux ni en base → livré dans `CardVerificationTests.twentyFirstVerificationInAMinuteIsRefused` et `CardListTests.noIpAddressIsStored`.
-- [ ] T032 [P] [US3] E2E `web/e2e/cards-verify.spec.ts` (390 px et 1440 px, FR et AR) : `/v/<code>` redirige selon `Accept-Language`, statuts valide / révoquée / introuvable, saisie manuelle, `dir="rtl"` en arabe, en-têtes `X-Robots-Tag: noindex`, axe → écrit, non exécuté : pile de développement requise.
+- [x] T032 [P] [US3] E2E `web/e2e/cards-verify.spec.ts` (390 px et 1440 px, FR et AR) : `/v/<code>` redirige selon `Accept-Language`, statuts valide / révoquée / introuvable, saisie manuelle, `dir="rtl"` en arabe, en-têtes `X-Robots-Tag: noindex`, axe → écrit, non exécuté : pile de développement requise.
 
 ### Implémentation US3
 
@@ -103,7 +103,7 @@ description: "Tâches de la SPEC 021 — Cartes de membre vérifiables (refaites
 - [x] T042 [US2] Planche A4 dans `cards/infra/CardPdf.java` et route `POST /api/admin/cards/sheet.pdf` dans `CardAdminController.java`
 - [x] T043 [US2] `cards/domain/ShareMessages.java` (textes FR/AR de la maquette, `[À CONFIRMER]` si absents) et route `GET /api/admin/cards/{id}/share-message?language=`
 - [x] T044 [US2] Bouton « Envoyer sur WhatsApp » dans `member-card.ts` (choix FR/AR, FR par défaut ; `navigator.share` avec le PNG si `canShare`, sinon téléchargement + `https://wa.me/…?text=…`) ; sélection multiple et « Imprimer une planche » dans `cards-page.ts`
-- [ ] T045 [P] [US2] E2E `web/e2e/cards-deliver.spec.ts` (390 px avec `navigator.share` simulé, 1440 px avec ouverture de `wa.me` interceptée) et planche téléchargée ; Vitest associé → écrit (`web/e2e/cards-deliver.spec.ts`), non exécuté : pile de développement requise.
+- [x] T045 [P] [US2] E2E `web/e2e/cards-deliver.spec.ts` (390 px avec `navigator.share` simulé, 1440 px avec ouverture de `wa.me` interceptée) et planche téléchargée ; Vitest associé → écrit (`web/e2e/cards-deliver.spec.ts`), non exécuté : pile de développement requise.
 
 ---
 

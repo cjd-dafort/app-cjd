@@ -53,14 +53,23 @@ async function api(page: Page, method: string, path: string, body?: unknown) {
   );
 }
 
+/** Barème de l'exercice à 500 MRU ; si un barème existe déjà, sa version est requise (verrou optimiste). */
+async function setScale(page: Page) {
+  const current = await api(page, 'GET', `/api/admin/dues/scales/${YEAR}`);
+  const version = current.status === 200 ? current.body.version : undefined;
+  return api(page, 'PUT', `/api/admin/dues/scales/${YEAR}`, { amount: 500, version });
+}
+
 /** Membre exonéré pour l'exercice, avec sa carte générée ; renvoie l'identifiant et le code affiché. */
-async function cardFor(page: Page, name: string): Promise<{ id: string; code: string }> {
-  expect(
-    (await api(page, 'PUT', `/api/admin/dues/scales/${YEAR}`, { amount: 500 })).status,
-  ).toBeLessThan(300);
+async function cardFor(
+  page: Page,
+  name: string,
+): Promise<{ id: string; code: string; phone: string }> {
+  expect((await setScale(page)).status).toBeLessThan(300);
+  const phone = '4' + String(Math.floor(Math.random() * 10_000_000)).padStart(7, '0');
   const member = await api(page, 'POST', '/api/admin/members', {
     name,
-    phone: '4' + String(Math.floor(Math.random() * 10_000_000)).padStart(7, '0'),
+    phone,
     joinedOn: new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10),
   });
   expect(member.status).toBe(201);
@@ -74,7 +83,7 @@ async function cardFor(page: Page, name: string): Promise<{ id: string; code: st
   ).toBe(204);
   const card = await api(page, 'POST', `/api/admin/members/${member.body.id}/cards`);
   expect(card.status).toBe(201);
-  return { id: card.body.id as string, code: card.body.verificationCode as string };
+  return { id: card.body.id as string, code: card.body.verificationCode as string, phone };
 }
 
 test('le QR code ouvre la vérification ; valide, inconnue puis révoquée ; FR et AR', async ({
@@ -84,7 +93,7 @@ test('le QR code ouvre la vérification ; valide, inconnue puis révoquée ; FR 
 }) => {
   const suffix = randomUUID().slice(0, 6);
   const office = await admin(browser);
-  const { id, code } = await cardFor(office, `E2E Vérif ${suffix}`);
+  const { id, code, phone } = await cardFor(office, `E2E Vérif ${suffix}`);
   const compact = code.replace(/-/g, '');
 
   // Adresse du QR code : redirection vers la langue du navigateur, sans cache ni indexation.
@@ -107,7 +116,10 @@ test('le QR code ouvre la vérification ; valide, inconnue puis révoquée ; FR 
   const rendered = await request.get(`${SITE_URL}/fr/verifier/${compact}`);
   expect(rendered.headers()['cache-control']).toBe('no-store');
   expect(rendered.headers()['x-robots-tag']).toBe('noindex');
-  expect(await rendered.text()).not.toContain('phone');
+  // Le téléphone du membre ne fuit pas (le mot « téléphone » et le numéro public du club, eux, sont attendus).
+  const html = await rendered.text();
+  expect(html).not.toContain(phone);
+  expect(html).not.toContain(`${phone.slice(0, 2)} ${phone.slice(2, 4)} ${phone.slice(4, 6)}`);
 
   // Saisie d'un code inconnu, en minuscules avec tirets.
   await page.locator('#verify-code').fill('zzzz-zzzz-zzzz');

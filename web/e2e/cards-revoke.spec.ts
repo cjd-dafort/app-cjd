@@ -58,14 +58,19 @@ async function api(page: Page, method: string, path: string, body?: unknown) {
   );
 }
 
+/** Barème de l'exercice à 500 MRU ; si un barème existe déjà, sa version est requise (verrou optimiste). */
+async function setScale(page: Page) {
+  const current = await api(page, 'GET', `/api/admin/dues/scales/${YEAR}`);
+  const version = current.status === 200 ? current.body.version : undefined;
+  return api(page, 'PUT', `/api/admin/dues/scales/${YEAR}`, { amount: 500, version });
+}
+
 test('réémettre (trésorier), révoquer (administrateur) ; menu masqué pour l’éditeur', async ({
   browser,
   request,
 }) => {
   const admin = await session(browser, 'ADMIN');
-  expect(
-    (await api(admin, 'PUT', `/api/admin/dues/scales/${YEAR}`, { amount: 500 })).status,
-  ).toBeLessThan(300);
+  expect((await setScale(admin)).status).toBeLessThan(300);
   const member = await api(admin, 'POST', '/api/admin/members', {
     name: `E2E Révoc ${randomUUID().slice(0, 6)}`,
     phone: '4' + String(Math.floor(Math.random() * 10_000_000)).padStart(7, '0'),

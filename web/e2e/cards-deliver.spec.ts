@@ -64,12 +64,17 @@ async function api(page: Page, method: string, path: string, body?: unknown) {
   );
 }
 
+/** Barème de l'exercice à 500 MRU ; si un barème existe déjà, sa version est requise (verrou optimiste). */
+async function setScale(page: Page) {
+  const current = await api(page, 'GET', `/api/admin/dues/scales/${YEAR}`);
+  const version = current.status === 200 ? current.body.version : undefined;
+  return api(page, 'PUT', `/api/admin/dues/scales/${YEAR}`, { amount: 500, version });
+}
+
 test('envoyer la carte sur WhatsApp et imprimer une planche', async ({ browser }) => {
   const page = await treasurer(browser);
   await page.goto('/admin/');
-  expect(
-    (await api(page, 'PUT', `/api/admin/dues/scales/${YEAR}`, { amount: 500 })).status,
-  ).toBeLessThan(300);
+  expect((await setScale(page)).status).toBeLessThan(300);
   const member = await api(page, 'POST', '/api/admin/members', {
     name: `E2E Envoi ${randomUUID().slice(0, 6)}`,
     phone: '4' + String(Math.floor(Math.random() * 10_000_000)).padStart(7, '0'),
