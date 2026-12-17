@@ -55,6 +55,14 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Catégorie de membre (Étudiant, Membre actif, Bureau, Sympathisant) | `MemberCategory` (`STUDENT`, `ACTIVE_MEMBER`, `BOARD`, `SUPPORTER`) | colonne `member.category` |
 | Ancien (membre) / Actif | `FORMER` / `ACTIVE` | |
 | Membre | `Member` | `/api/admin/members`, table `member` |
+| Carte de membre | `MembershipCard` | `/api/admin/cards`, table `membership_card` ; page publique `/:lang/verifier`, lien court `/v/:code` |
+| Numéro de membre | `memberNumber` | colonne `member.member_number`, affiché `CJD-0042` |
+| Code de vérification | `verificationCode` | 12 caractères Crockford, affiché `XXXX-XXXX-XXXX` |
+| Générer / Réémettre / Révoquer (une carte) | `generate` / `reissue` / `revoke` | |
+| Active / Révoquée / Remplacée / Expirée (carte) | `ACTIVE` / `REVOKED` / `REPLACED` / `EXPIRED` | `EXPIRED` calculé, jamais stocké |
+| Motif de révocation (Perdue ou volée, Départ du club, Erreur) | `RevocationReason` (`LOST`, `LEFT_CLUB`, `ERROR`) | |
+| Planche (de cartes) | `sheet` | `/api/admin/cards/sheet.pdf` |
+| Photo (du membre) | `photo` | colonne `member.photo_key` |
 | Rapport | `Report` | |
 | Rapports (module) | `reports` | `/api/admin/reports`, écran `/reports` |
 | Bilan d'exercice | `AnnualReport` | `/api/admin/reports/annual` |
