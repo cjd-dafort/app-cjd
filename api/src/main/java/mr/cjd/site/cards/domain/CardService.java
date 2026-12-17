@@ -197,8 +197,8 @@ public class CardService {
                 members.photo(card.getMemberId()).orElse(null));
     }
 
-    /** Planche A4 (FR-007) : 1 à 100 cartes actives et non expirées. */
-    @Transactional(readOnly = true)
+    /** Planche A4 (FR-007) : 1 à 100 cartes actives et non expirées ; l'impression est journalisée. */
+    @Transactional
     public List<CardPrint> sheet(List<UUID> cardIds, UUID author) {
         if (cardIds == null || cardIds.isEmpty() || cardIds.size() > 100) {
             throw new ApiError(
@@ -285,6 +285,41 @@ public class CardService {
 
     static boolean isLate(String dueStatus) {
         return "LATE".equals(dueStatus) || "PARTIAL".equals(dueStatus);
+    }
+
+    /** Libellé arabe d'une catégorie (page publique) ; [À CONFIRMER] par le bureau ; vide si non renseignée. */
+    public static String categoryLabelAr(String category) {
+        return switch (category == null ? "" : category) {
+            case "STUDENT" -> "طالب";
+            case "ACTIVE_MEMBER" -> "عضو نشط";
+            case "BOARD" -> "المكتب";
+            case "SUPPORTER" -> "مناصر";
+            default -> "";
+        };
+    }
+
+    /** Message WhatsApp prérempli (FR-015) : texte dans la langue choisie, lien de vérification, numéro du membre. */
+    public record ShareMessage(String text, String verificationUrl, String phone) {}
+
+    @Transactional(readOnly = true)
+    public ShareMessage shareMessage(UUID cardId, Language language) {
+        var card = find(cardId);
+        if (card.getStatus() != CardStatus.ACTIVE) {
+            throw new ApiError(
+                    HttpStatus.CONFLICT,
+                    "Carte inactive",
+                    "Cette carte a été révoquée ou remplacée : elle ne peut plus être envoyée.");
+        }
+        var club = club();
+        var url = verificationUrl(card);
+        var text = ShareMessages.text(
+                language,
+                card.getPrintedName(),
+                language == Language.AR ? club.nameAr() : club.nameFr(),
+                card.fiscalYearLabel(),
+                url);
+        return new ShareMessage(
+                text, url, members.whatsappNumber(card.getMemberId()).orElse(null));
     }
 
     /** Libellé français d'une catégorie (copie de la carte) ; vide si non renseignée. */

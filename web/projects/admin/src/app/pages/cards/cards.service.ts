@@ -46,6 +46,13 @@ export class CardsService {
     return firstValueFrom(this.http.get(`${CARDS}/${cardId}/card.png`, { responseType: 'blob' }));
   }
 
+  /** Message WhatsApp prérempli (FR-015) dans la langue choisie, avec le numéro du membre s'il en a un. */
+  shareMessage(cardId: string, language: 'fr' | 'ar'): Promise<ShareMessage> {
+    return firstValueFrom(
+      this.http.get<ShareMessage>(`${CARDS}/${cardId}/share-message`, { params: { language } }),
+    );
+  }
+
   sheet(cardIds: string[]): Promise<Blob> {
     return firstValueFrom(
       this.http.post(`${CARDS}/sheet.pdf`, { cardIds }, { responseType: 'blob' }),
@@ -78,6 +85,18 @@ export class CardsService {
 }
 
 /** Enregistre un fichier reçu de l'API (téléchargement côté navigateur). */
+export interface ShareMessage {
+  text: string;
+  verificationUrl: string;
+  /** Indicatif compris, sans « + » (format wa.me) ; nul sans numéro. */
+  phone: string | null;
+}
+
+/** Adresse WhatsApp (web ou application) vers le membre, ou sans destinataire, avec le message prérempli. */
+export function whatsappUrl(message: ShareMessage): string {
+  return `https://wa.me/${message.phone ?? ''}?text=${encodeURIComponent(message.text)}`;
+}
+
 export function saveBlob(blob: Blob, filename: string, doc: Document = document): void {
   const url = URL.createObjectURL(blob);
   const link = doc.createElement('a');

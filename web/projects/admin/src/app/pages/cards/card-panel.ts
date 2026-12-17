@@ -10,7 +10,16 @@ import {
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { MediaCrop, UiDueStatusPill, UiIcon, UiMembershipCard, UiSegmentedTabs, UiTab } from 'ui';
+import {
+  MediaCrop,
+  UiChoice,
+  UiChoiceChips,
+  UiDueStatusPill,
+  UiIcon,
+  UiMembershipCard,
+  UiSegmentedTabs,
+  UiTab,
+} from 'ui';
 import { cashError } from '../cash/cash.service';
 import { CardStateBadge } from './card-state';
 import {
@@ -21,7 +30,7 @@ import {
   longDate,
   verificationCount,
 } from './cards.models';
-import { CardsService, saveBlob } from './cards.service';
+import { CardsService, saveBlob, whatsappUrl } from './cards.service';
 
 interface PendingPhoto {
   url: string;
@@ -41,6 +50,7 @@ interface PendingPhoto {
     MediaCrop,
     UiDueStatusPill,
     UiIcon,
+    UiChoiceChips,
     UiMembershipCard,
     UiSegmentedTabs,
     CardStateBadge,
@@ -63,10 +73,16 @@ export class CardPanel {
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly face = signal<'recto' | 'verso'>('recto');
+  /** Langue du message WhatsApp, choisie au moment de l'envoi (français par défaut, FR-015). */
+  readonly shareLanguage = signal<'fr' | 'ar'>('fr');
   readonly pending = signal<PendingPhoto | null>(null);
   /** Change à chaque photo enregistrée : l'image n'est pas reprise du cache. */
   private readonly photoVersion = signal(0);
 
+  protected readonly shareLanguages: UiChoice[] = [
+    { value: 'fr', label: 'Français' },
+    { value: 'ar', label: 'Arabe' },
+  ];
   protected readonly faces: UiTab[] = [
     { value: 'recto', label: 'Recto' },
     { value: 'verso', label: 'Verso' },
@@ -145,6 +161,55 @@ export class CardPanel {
       const blob =
         kind === 'pdf' ? await this.service.pdf(card.id) : await this.service.png(card.id);
       saveBlob(blob, `carte-${card.memberNumber}.${kind}`, this.document);
+    });
+  }
+
+  /**
+   * « Envoyer sur WhatsApp » (US2) : au téléphone, partage natif de l'image avec le message ; sinon l'image est
+   * téléchargée et WhatsApp s'ouvre sur la conversation du membre (ou sans destinataire) avec le message.
+   */
+  async share(): Promise<void> {
+    const card = this.view()?.activeCard;
+    if (!card) {
+      return;
+    }
+    const view = this.document.defaultView;
+    const nav = view?.navigator;
+    const probe = new File([], 'carte.png', { type: 'image/png' });
+    const native = !!nav?.canShare?.({ files: [probe] });
+    // Sans partage natif : fenêtre ouverte dans le geste de l'utilisateur (sinon bloquée), adresse posée ensuite.
+    const popup = native ? null : (view?.open('', '_blank') ?? null);
+    if (popup) {
+      popup.opener = null;
+    }
+    await this.run(async () => {
+      try {
+        const [message, png] = await Promise.all([
+          this.service.shareMessage(card.id, this.shareLanguage()),
+          this.service.png(card.id),
+        ]);
+        const file = new File([png], `carte-${card.memberNumber}.png`, { type: 'image/png' });
+        if (native && nav) {
+          try {
+            await nav.share({ files: [file], text: message.text });
+          } catch (error) {
+            if ((error as DOMException)?.name !== 'AbortError') {
+              throw error;
+            }
+          }
+          return;
+        }
+        saveBlob(png, file.name, this.document);
+        if (popup) {
+          popup.location.href = whatsappUrl(message);
+        } else {
+          view?.open(whatsappUrl(message), '_blank', 'noopener');
+        }
+        this.message.set('Image téléchargée : joignez-la au message dans WhatsApp.');
+      } catch (error) {
+        popup?.close();
+        throw error;
+      }
     });
   }
 

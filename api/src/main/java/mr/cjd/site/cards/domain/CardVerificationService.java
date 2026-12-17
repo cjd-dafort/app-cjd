@@ -36,9 +36,12 @@ public class CardVerificationService {
             String printedName,
             String memberNumber,
             String category,
-            String categoryLabel,
+            Label categoryLabel,
             LocalDate validUntil,
             boolean hasPhoto) {}
+
+    /** Libellé de catégorie dans les deux langues du site ; {@code null} sans catégorie. */
+    public record Label(String fr, String ar) {}
 
     public record Verification(PublicStatus status, PublicCard card) {}
 
@@ -61,7 +64,11 @@ public class CardVerificationService {
                         card.getPrintedName(),
                         card.memberNumberLabel(),
                         card.getCategory().isEmpty() ? null : card.getCategory(),
-                        CardService.categoryLabel(card.getCategory()),
+                        card.getCategory().isEmpty()
+                                ? null
+                                : new Label(
+                                        CardService.categoryLabel(card.getCategory()),
+                                        CardService.categoryLabelAr(card.getCategory())),
                         card.getValidUntil().atZone(MembershipCard.ZONE).toLocalDate(),
                         members.find(card.getMemberId()).map(m -> m.hasPhoto()).orElse(false)));
     }

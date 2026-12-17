@@ -6,7 +6,7 @@ import java.util.UUID;
 
 /**
  * Lecture d'un membre par les autres modules (SPEC 021 : cartes). Aucune donnée de contact ni montant individuel n'en
- * sort, sauf le reste dû inclus dans la raison d'un refus, destinée au trésorier.
+ * sort, sauf le numéro WhatsApp et le reste dû inclus dans la raison d'un refus, destinés au trésorier.
  */
 public interface MemberDirectory {
 
@@ -39,6 +39,12 @@ public interface MemberDirectory {
      * une transaction.
      */
     int assignMemberNumber(UUID id);
+
+    /**
+     * Numéro WhatsApp du membre pour l'envoi de sa carte (SPEC 021, FR-015) : indicatif sans {@code +} ni séparateur
+     * ({@code 22236000000}) ; vide sans numéro. Seul le trésorier le reçoit, jamais la page publique.
+     */
+    Optional<String> whatsappNumber(UUID id);
 
     /** Photo du membre en JPEG, vide s'il n'en a pas. */
     Optional<byte[]> photo(UUID id);

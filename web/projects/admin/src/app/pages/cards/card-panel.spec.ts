@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { verifyAccessibility } from '../../testing/axe';
 import { wait } from '../cash/cash.testing';
 import { CardPanel } from './card-panel';
@@ -104,4 +105,39 @@ describe('CardPanel (carte d’un membre)', () => {
     expect(create).toHaveBeenCalled();
     await verifyAccessibility(root());
   }, 20_000);
+
+  it('Envoyer sur WhatsApp (ordinateur) : message arabe choisi, image téléchargée, wa.me vers le membre', async () => {
+    await open(
+      memberCard({
+        activeCard: card({ id: 'c1', memberNumber: 'CJD-0003', verificationUrl: 'https://x/v/K' }),
+        qr: { size: 29, path: 'M4 4h1v1h-1z' },
+      }),
+    );
+    const popup = { opener: {}, location: { href: '' }, close: vi.fn() };
+    const windowOpen = vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+    const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    root().querySelector<HTMLElement>('#card-share-ar')!.click();
+    await wait(fixture);
+    (root().querySelector('#card-whatsapp') as HTMLButtonElement).click();
+    await wait(fixture);
+    expect(windowOpen).toHaveBeenCalledWith('', '_blank');
+    expect(popup.opener).toBeNull();
+    http
+      .expectOne('/api/admin/cards/c1/share-message?language=ar')
+      .flush({
+        text: 'مرحبا https://x/v/K',
+        verificationUrl: 'https://x/v/K',
+        phone: '22236000000',
+      });
+    http.expectOne('/api/admin/cards/c1/card.png').flush(new Blob(['png'], { type: 'image/png' }));
+    await wait(fixture);
+    expect(createUrl).toHaveBeenCalled();
+    expect(popup.location.href).toBe(
+      `https://wa.me/22236000000?text=${encodeURIComponent('مرحبا https://x/v/K')}`,
+    );
+    expect(root().textContent).toContain('Image téléchargée');
+    await verifyAccessibility(root());
+    vi.restoreAllMocks();
+  });
 });

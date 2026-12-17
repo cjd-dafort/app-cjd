@@ -48,6 +48,24 @@ class MemberDirectoryService implements MemberDirectory {
         return members.findById(id).map(MemberDirectoryService::summary);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<String> whatsappNumber(UUID id) {
+        return members.findById(id).map(Member::getPhone).flatMap(MemberDirectoryService::whatsapp);
+    }
+
+    /** {@code 36000000} devient {@code 22236000000} ; {@code +33612345678} devient {@code 33612345678}. */
+    static Optional<String> whatsapp(String phone) {
+        if (phone == null || phone.isBlank()) {
+            return Optional.empty();
+        }
+        var digits = phone.replaceAll("[^0-9]", "");
+        if (phone.startsWith("+")) {
+            return digits.isEmpty() ? Optional.empty() : Optional.of(digits);
+        }
+        return digits.length() == 8 ? Optional.of("222" + digits) : Optional.empty();
+    }
+
     static MemberSummary summary(Member m) {
         return new MemberSummary(
                 m.getId(),

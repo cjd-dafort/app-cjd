@@ -98,11 +98,11 @@ description: "Tâches de la SPEC 021 — Cartes de membre vérifiables (refaites
 **Goal** : envoyer par WhatsApp (téléphone, ordinateur) et imprimer des planches A4.
 **Independent Test** : envoi au téléphone et sur ordinateur ; planche de 3 cartes.
 
-- [ ] T040 [P] [US2] `cards/CardSheetTests.java` : 12 cartes → 4 pages A4 (rectos 10, versos 10 en ordre miroir par ligne, rectos 2, versos 2), traits de coupe ; carte révoquée ou plus de 100 identifiants → 422 ; journal `card.sheet.printed`
-- [ ] T041 [P] [US2] `cards/CardShareMessageTests.java` : message FR et AR contenant le lien de vérification, numéro au format WhatsApp ou nul, aucune donnée de cotisation
-- [ ] T042 [US2] Planche A4 dans `cards/infra/CardPdf.java` et route `POST /api/admin/cards/sheet.pdf` dans `CardAdminController.java`
-- [ ] T043 [US2] `cards/domain/ShareMessages.java` (textes FR/AR de la maquette, `[À CONFIRMER]` si absents) et route `GET /api/admin/cards/{id}/share-message?language=`
-- [ ] T044 [US2] Bouton « Envoyer sur WhatsApp » dans `member-card.ts` (choix FR/AR, FR par défaut ; `navigator.share` avec le PNG si `canShare`, sinon téléchargement + `https://wa.me/…?text=…`) ; sélection multiple et « Imprimer une planche » dans `cards-page.ts`
+- [x] T040 [P] [US2] `cards/CardSheetTests.java` : 12 cartes → 4 pages A4 (rectos 10, versos 10 en ordre miroir par ligne, rectos 2, versos 2), traits de coupe ; carte révoquée ou plus de 100 identifiants → 422 ; journal `card.sheet.printed`
+- [x] T041 [P] [US2] `cards/CardShareMessageTests.java` : message FR et AR contenant le lien de vérification, numéro au format WhatsApp ou nul, aucune donnée de cotisation
+- [x] T042 [US2] Planche A4 dans `cards/infra/CardPdf.java` et route `POST /api/admin/cards/sheet.pdf` dans `CardAdminController.java`
+- [x] T043 [US2] `cards/domain/ShareMessages.java` (textes FR/AR de la maquette, `[À CONFIRMER]` si absents) et route `GET /api/admin/cards/{id}/share-message?language=`
+- [x] T044 [US2] Bouton « Envoyer sur WhatsApp » dans `member-card.ts` (choix FR/AR, FR par défaut ; `navigator.share` avec le PNG si `canShare`, sinon téléchargement + `https://wa.me/…?text=…`) ; sélection multiple et « Imprimer une planche » dans `cards-page.ts`
 - [ ] T045 [P] [US2] E2E `web/e2e/cards-deliver.spec.ts` (390 px avec `navigator.share` simulé, 1440 px avec ouverture de `wa.me` interceptée) et planche téléchargée ; Vitest associé
 
 ---

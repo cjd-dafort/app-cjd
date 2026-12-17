@@ -12,6 +12,7 @@ import mr.cjd.site.cards.web.dto.CardDtos.CardList;
 import mr.cjd.site.cards.web.dto.CardDtos.RevokeRequest;
 import mr.cjd.site.cards.web.dto.CardDtos.SheetRequest;
 import mr.cjd.site.common.ApiError;
+import mr.cjd.site.common.Language;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -81,6 +82,14 @@ class CardAdminController {
     }
 
     /** FR-008 : réémission (perte, erreur) ; l'ancienne carte passe « remplacée ». */
+    /** Message WhatsApp prérempli dans la langue choisie par le trésorier, français par défaut (FR-015). */
+    @GetMapping("/{id}/share-message")
+    ResponseEntity<CardService.ShareMessage> shareMessage(
+            @PathVariable UUID id, @RequestParam(defaultValue = "fr") String language) {
+        var chosen = "ar".equalsIgnoreCase(language) ? Language.AR : Language.FR;
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(cards.shareMessage(id, chosen));
+    }
+
     @PostMapping("/{id}/reissue")
     @ResponseStatus(HttpStatus.CREATED)
     CardDto reissue(@PathVariable UUID id, @AuthenticationPrincipal CurrentUser actor) {

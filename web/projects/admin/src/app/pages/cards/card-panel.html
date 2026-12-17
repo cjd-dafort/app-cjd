@@ -85,6 +85,28 @@
               <dd>{{ verificationCount(card) }}</dd>
             </div>
           </dl>
+          <div class="flex flex-col gap-2.5">
+            <span id="card-share-language" class="text-sm font-semibold text-ink"
+              >Langue du message</span
+            >
+            <ui-choice-chips
+              idPrefix="card-share"
+              variant="segmented"
+              labelledBy="card-share-language"
+              [choices]="shareLanguages"
+              [selected]="shareLanguage()"
+              (selectedChange)="shareLanguage.set($event === 'ar' ? 'ar' : 'fr')"
+            />
+            <button
+              id="card-whatsapp"
+              type="button"
+              class="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-navy font-semibold text-white disabled:opacity-60 lg:min-h-11 lg:rounded-field"
+              [disabled]="busy()"
+              (click)="share()"
+            >
+              <ui-icon name="chat" [size]="18" />Envoyer sur WhatsApp
+            </button>
+          </div>
           <div class="grid grid-cols-2 gap-2.5">
             <button
               id="card-pdf"
