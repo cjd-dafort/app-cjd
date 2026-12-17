@@ -77,4 +77,12 @@ cookies pour tout le domaine et affaiblir la protection CSRF de la production. U
 
 `cjd-staging` est dans le groupe `docker`, ce qui permettrait en théorie d'agir sur les conteneurs de production. Seule
 la restriction `command=…,restrict` de sa clé l'empêche (même limite que la clé de production). Ne jamais ajouter de clé
-sans cette restriction, ni de mot de passe à ce compte.
+sans cette restriction, ni de mot de passe à ce compte. Une clé de CI volée ne permet que ce que permet le script :
+déployer un commit déjà publié sur GHCR, ou `reset` (effacement des seules données de recette, jetables).
+
+Contrôle à faire de temps en temps : la commande suivante ne doit rien afficher (toute ligne affichée est une clé sans
+restriction, à retirer).
+
+```bash
+sudo grep -v '^command=' /home/cjd-staging/.ssh/authorized_keys
+```

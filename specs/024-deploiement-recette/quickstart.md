@@ -17,7 +17,7 @@
 | US1-3 | `deploy-staging.bats` : verrou pris → code 2 sans rien toucher |
 | US1-5, FR-015 | relecture des filtres de `staging.yml` (test `actionlint` + assertion yq sur `on.push`) |
 | US2-1, US2-2, FR-006 | `infra/tests/staging-isolation.sh` sur la pile de test : 401 sans mot de passe, `X-Robots-Tag`, `/__version` |
-| US2-3 | `staging-isolation.sh` : lien magique demandé → message présent dans Mailpit |
+| US2-3 | `StagingMailCaptureTests` (API sous `staging`) : compte `create-admin`, lien magique demandé → message dans Mailpit avec un lien de recette ; `staging-http.sh` : Mailpit servi sous `/mailpit/` derrière Caddy ; `staging-isolation.sh` : SMTP de l'API recette = `mailpit` |
 | US2-5, FR-011, FR-012 | `staging-isolation.sh` : `docker compose config` des deux projets sans volume, secret ni nom de projet commun |
 | US3-1 | `deploy-staging.bats` : `reset` ne supprime que les volumes `cjd-staging_*` |
 

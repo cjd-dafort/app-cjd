@@ -41,6 +41,7 @@ check() { # $1 = fichier, $2 = référence d'image
 }
 
 for compose_file in infra/compose.yml infra/compose.test.yml infra/compose.staging.yml; do
+  # shellcheck disable=SC2016 # ${\1} est un motif sed (remplacement), pas une variable du shell
   while read -r ref; do
     check "$compose_file" "$ref"
   done < <(sed -nE 's/^[[:space:]]*image:[[:space:]]*//p' "$root/$compose_file" \

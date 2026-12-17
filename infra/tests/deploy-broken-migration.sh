@@ -56,7 +56,7 @@ check() { # $1 = libellé, suite = commande
   if "$@"; then echo "✓ $label"; else echo "✗ $label"; failures=$((failures + 1)); fi
 }
 exit_code_is_2() { [[ $status -eq 2 ]]; }
-failed_at_migration() { tail -1 "$work/deploy.log" | grep -q "^DEPLOY FAILED $broken à l'étape migration"; }
+failed_at_migration() { grep -q "^DEPLOY FAILED $broken à l'étape migration" <<<"$(tail -1 "$work/deploy.log")"; }
 version_unchanged() { grep -q "^VERSION=$current" "$CJD_ENV_FILE"; }
 schema_unchanged() { [[ "$(migrations)" == "$before" ]]; }
 site_never_down() { ! grep -qv '^200$' "$work/samples"; }
