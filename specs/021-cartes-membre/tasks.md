@@ -132,8 +132,12 @@ description: "Tâches de la SPEC 021 — Cartes de membre vérifiables (refaites
 
 - [x] T054 [P] Mettre à jour `docs/reference/specification-technique-cjd.md` (module `cards`, routes, dépendances ZXing et PDFBox) et ajouter une ADR si le choix PDFBox/Java2D l'exige (`docs/adr/`) → ADR-0010, §4.1, §7.1, §16.
 - [x] T055 [P] Données de démonstration facultatives : cartes de démo dans `api/src/main/resources/db/demo/` seulement si la SPEC 025 le prévoit, sinon rien → rien : la SPEC 025 ne prévoit pas de cartes.
-- [ ] T056 Vérifier 360–1920 px sans défilement horizontal et budget front (`npm run build`) ; Lighthouse de la page de vérification (mobile 4G lente et desktop : LCP < 2,5 s, accessibilité ≥ 95)
-- [ ] T057 Parcourir quickstart.md (scénarios 1 à 15) et noter les écarts
+- [x] T056 Vérifier 360–1920 px sans défilement horizontal et budget front (`npm run build`) ; Lighthouse de la page de vérification (mobile 4G lente et desktop : LCP < 2,5 s, accessibilité ≥ 95) → 2026-12-17 : build sans alerte de budget ; balayage `widths` vert (backoffice dont Cartes, `/fr`, `/ar`) ; page de vérification FR/AR (carte valide, formulaire vide, code inconnu) sans défilement aux 6 largeurs ; Lighthouse (build SSR, profils du dépôt, SEO écarté car la page est `noindex`) : mobile LCP 1,66–2,16 s, perf 95, accessibilité 100 ; desktop LCP 0,37–0,53 s, perf 100, accessibilité 100 ; poids 253–277 ko.
+- [x] T057 Parcourir quickstart.md (scénarios 1 à 15) et noter les écarts → 2026-12-17, sans écart fonctionnel :
+  - automatisés (verts) : 1 (E2E generate, PDF 2 pages), 5 (CardRenderingTests, 12 cartes = 4 pages), 6, 8, 9 (E2E verify), 10-12 (CardRevocationTests, E2E revoke), 13 (E2E revoke, Éditeur), 15 (PublicStatusTests, CardVerificationTests) ;
+  - vérifiés en direct (pile locale, base de dev existante, sans données de démo) : 2 (raison « Cotisations dues depuis septembre : 1 500 MRU », bouton désactivé, lien d'encaissement) ; 3 (initiales puis photo recadrée sur la carte) ; 4 (ordinateur : PNG téléchargé, WhatsApp Web prérempli en FR puis en AR) ; 7 (`dpcsfljz5oq3` pour `DPCS-F1JZ-50Q3` → « Carte valide ») ; 14 (API : 429 à la 21ᵉ ; site : « Réessayez dans une minute »).
+  - à savoir : en local sans Caddy, tous les appels SSR partagent l'adresse du serveur SSR pour la limite de 20/min ; en production l'adresse du visiteur est transmise (`X-Forwarded-For` posé par Caddy, `forward-headers-strategy: native`).
+  - le prérequis « `CJD_DEMO_MODE=true` » du quickstart échoue sur une base de dev déjà remplie (refus voulu de la SPEC 025) ; les parcours n'en ont pas besoin.
 - [x] T058 Revues avant PR : `revue-spec`, `revue-securite`, `revue-a11y-rtl` faites, points bloquants corrigés ; vérification de la maquette faite (lecture de l'artifact autorisée), lots A, B et C partiel appliqués (voir plus bas).
 
 ---
