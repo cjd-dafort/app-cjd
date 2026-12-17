@@ -229,6 +229,22 @@ public class CardService {
         return siteUrl + "/v/" + card.getVerificationCode();
     }
 
+    /** Coordonnées du club pour l'aperçu du backoffice (le logo par son adresse publique). */
+    public record ClubView(String nameFr, String nameAr, String receipt, String phone, String domain, String logoUrl) {}
+
+    public ClubView clubView() {
+        var fr = settings.publicItem(Language.FR).settings();
+        var ar = settings.publicItem(Language.AR).settings();
+        var logo = fr.get("logo");
+        return new ClubView(
+                value(fr.get("name"), false),
+                value(ar.get("name"), false),
+                value(fr.get("registration_receipt"), false),
+                value(fr.get("main_phone"), true),
+                siteDomain(),
+                logo == null ? null : logo.value());
+    }
+
     /** Coordonnées du club imprimées sur la carte ; une valeur absente vaut {@code [À CONFIRMER]}. */
     public ClubIdentity club() {
         var fr = settings.publicItem(Language.FR).settings();

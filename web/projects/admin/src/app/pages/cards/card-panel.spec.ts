@@ -1,0 +1,107 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { verifyAccessibility } from '../../testing/axe';
+import { wait } from '../cash/cash.testing';
+import { CardPanel } from './card-panel';
+import { MemberCard } from './cards.models';
+import { card, memberCard } from './cards.testing';
+
+@Component({
+  imports: [CardPanel],
+  template: `<bo-card-panel [memberId]="id()" />`,
+})
+class Host {
+  readonly id = signal('m1');
+}
+
+describe('CardPanel (carte d’un membre)', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<Host>;
+
+  async function open(view: MemberCard) {
+    await TestBed.configureTestingModule({
+      imports: [Host],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+    await wait(fixture);
+    http.expectOne('/api/admin/members/m1/card').flush(view);
+    await wait(fixture);
+  }
+
+  const root = () => fixture.nativeElement as HTMLElement;
+
+  afterEach(() => http.verify());
+
+  it('membre à jour sans carte : aperçu « QR généré avec la carte », génération puis rechargement', async () => {
+    await open(memberCard());
+    expect(root().textContent).toContain('QR généré');
+    expect(root().textContent).toContain('Pas de photo : la carte affichera les initiales.');
+    (root().querySelector('#card-generate') as HTMLButtonElement).click();
+    await wait(fixture);
+    const post = http.expectOne('/api/admin/members/m1/cards');
+    expect(post.request.method).toBe('POST');
+    post.flush(card({ verificationCode: 'K7QF-3M9P-X2TA' }));
+    await wait(fixture);
+    http.expectOne('/api/admin/members/m1/card').flush(
+      memberCard({
+        activeCard: card({
+          verificationCode: 'K7QF-3M9P-X2TA',
+          verificationUrl: 'https://x/v/K7QF3M9PX2TA',
+        }),
+        qr: { size: 29, path: 'M4 4h1v1h-1z' },
+      }),
+    );
+    await wait(fixture);
+    expect(root().textContent).toContain('Carte générée');
+    expect(root().textContent).toContain('Carte active');
+    expect(root().querySelector('#card-pdf')).not.toBeNull();
+    expect(root().textContent).toContain('Voir la page de vérification');
+  });
+
+  it('membre en retard : bouton désactivé, raison et lien vers l’encaissement', async () => {
+    await open(
+      memberCard({
+        eligibility: {
+          fiscalYear: 2026,
+          fiscalYearLabel: '2026-2027',
+          eligible: false,
+          dueStatus: 'LATE',
+          reason: 'Cotisation d’octobre due : 500 MRU',
+        },
+      }),
+    );
+    const reason = root().querySelector('#card-blocked-reason')!;
+    expect(reason.textContent).toContain('Cotisation d’octobre due : 500 MRU');
+    const button = root().querySelector('button[disabled][aria-describedby="card-blocked-reason"]');
+    expect(button).not.toBeNull();
+    expect(root().querySelector('a[href="/dues"]')!.textContent).toContain(
+      'Encaisser la cotisation',
+    );
+    await verifyAccessibility(root());
+  }, 20_000);
+
+  it('carte active : téléchargement du PDF', async () => {
+    await open(
+      memberCard({
+        activeCard: card({ verificationCode: 'K7QF-3M9P-X2TA' }),
+        qr: { size: 29, path: 'M4 4h1v1h-1z' },
+      }),
+    );
+    const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    (root().querySelector('#card-pdf') as HTMLButtonElement).click();
+    await wait(fixture);
+    const get = http.expectOne('/api/admin/cards/c1/card.pdf');
+    expect(get.request.responseType).toBe('blob');
+    get.flush(new Blob(['%PDF']));
+    await wait(fixture);
+    expect(create).toHaveBeenCalled();
+    await verifyAccessibility(root());
+  }, 20_000);
+});

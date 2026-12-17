@@ -396,9 +396,14 @@
           <span class="text-[13px] text-gray"
             >{{ lines().length }} membres affichés sur {{ o.memberCount }}</span
           >
-          <a id="dues-registry" routerLink="/members" class="text-[14px] font-medium text-blue"
-            >Voir tout le registre</a
-          >
+          <span class="flex gap-4">
+            <a id="dues-cards" routerLink="/cards" class="text-[14px] font-medium text-blue"
+              >Cartes de membre</a
+            >
+            <a id="dues-registry" routerLink="/members" class="text-[14px] font-medium text-blue"
+              >Voir tout le registre</a
+            >
+          </span>
         </div>
       </section>
     }

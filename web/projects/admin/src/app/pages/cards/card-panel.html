@@ -1,0 +1,237 @@
+<div class="flex flex-col gap-4">
+  <div role="status" class="empty:hidden">
+    @if (message(); as m) {
+      <p class="rounded-field bg-success-bg p-3 text-success">{{ m }}</p>
+    }
+  </div>
+  <div role="alert" class="empty:hidden">
+    @if (error(); as e) {
+      <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+    }
+  </div>
+
+  @if (loading() && !view()) {
+    <p role="status" class="text-gray">Chargement…</p>
+  }
+
+  @if (view(); as v) {
+    @if (showTitle()) {
+      <div class="flex items-center justify-between gap-2.5">
+        <h2 id="card-panel-title" class="font-body text-[17px] font-semibold text-ink">
+          {{ v.member.name }}
+        </h2>
+        @if (state(); as s) {
+          <bo-card-state [state]="s" />
+        }
+      </div>
+    }
+
+    @if (holder(); as h) {
+      @if (state() === 'ACTIVE' || state() === 'TO_GENERATE') {
+        @if (state() === 'ACTIVE') {
+          <ui-segmented-tabs
+            label="Face de la carte"
+            idPrefix="card-face"
+            [tabs]="faces"
+            [selected]="face()"
+            (selectedChange)="face.set($any($event))"
+            [panelFor]="panelFor"
+          />
+        }
+        <div id="card-face-panel" role="tabpanel" [attr.aria-labelledby]="'card-face-' + face()">
+          <ui-membership-card [face]="face()" [holder]="h" [club]="v.club" />
+        </div>
+      }
+    }
+
+    @switch (state()) {
+      @case ('ACTIVE') {
+        @if (v.activeCard; as card) {
+          <section class="flex flex-col gap-1 rounded-2xl bg-success-bg px-4 py-3.5 text-success">
+            <span class="text-base font-semibold">Carte active</span>
+            <span class="text-sm/normal"
+              >Émise le {{ longDate(card.issuedAt) }} · valable jusqu’au
+              {{ longDate(card.validUntil) }} (exercice {{ card.fiscalYearLabel }}).</span
+            >
+          </section>
+          @if (card.dueAlert) {
+            <p
+              class="flex gap-3 rounded-field bg-warning-bg p-3.5 text-[14.5px]/normal text-warning"
+            >
+              <ui-icon name="warning" [size]="20" />
+              <span
+                >Cotisation en retard : la carte reste valable jusqu’à son échéance.
+                {{ v.eligibility.reason }}</span
+              >
+            </p>
+          }
+          <dl
+            class="flex flex-col rounded-card border border-line bg-white px-4 py-1 text-[14.5px]"
+          >
+            <div class="flex justify-between gap-3 border-b border-line-soft py-3">
+              <dt class="text-gray">N° de membre</dt>
+              <dd class="font-semibold tabular-nums">{{ card.memberNumber }}</dd>
+            </div>
+            <div class="flex justify-between gap-3 border-b border-line-soft py-3">
+              <dt class="text-gray">Code</dt>
+              <dd class="font-semibold tracking-wide tabular-nums">{{ card.verificationCode }}</dd>
+            </div>
+            <div class="flex justify-between gap-3 border-b border-line-soft py-3">
+              <dt class="text-gray">Cotisation</dt>
+              <dd><ui-due-status [status]="v.eligibility.dueStatus" /></dd>
+            </div>
+            <div class="flex justify-between gap-3 py-3">
+              <dt class="text-gray">Vérifications</dt>
+              <dd>{{ verificationCount(card) }}</dd>
+            </div>
+          </dl>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button
+              id="card-pdf"
+              type="button"
+              class="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-navy bg-white font-semibold text-navy disabled:opacity-60 lg:min-h-11 lg:rounded-field"
+              [disabled]="busy()"
+              (click)="download('pdf')"
+            >
+              <ui-icon name="download" [size]="18" />PDF
+            </button>
+            <button
+              id="card-png"
+              type="button"
+              class="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-navy bg-white font-semibold text-navy disabled:opacity-60 lg:min-h-11 lg:rounded-field"
+              [disabled]="busy()"
+              (click)="download('png')"
+            >
+              <ui-icon name="image" [size]="18" />Image PNG
+            </button>
+            @if (card.verificationUrl; as url) {
+              <a
+                class="col-span-2 flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-navy bg-white font-semibold text-navy lg:min-h-11 lg:rounded-field"
+                [href]="url"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ui-icon name="shield" [size]="18" />Voir la page de vérification
+              </a>
+            }
+          </div>
+        }
+      }
+      @case ('TO_GENERATE') {
+        <p class="text-[14.5px]/relaxed text-neutral">
+          Cotisation : <ui-due-status [status]="v.eligibility.dueStatus" />. La carte peut être
+          générée ; elle sera valable jusqu’au 31 août {{ v.eligibility.fiscalYear + 1 }}.
+        </p>
+        <button
+          id="card-generate"
+          type="button"
+          class="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-gold font-bold text-navy disabled:opacity-60 lg:min-h-11 lg:rounded-field"
+          [disabled]="busy()"
+          (click)="generate()"
+        >
+          <ui-icon name="id-card" [size]="18" />Générer la carte
+        </button>
+      }
+      @case ('BLOCKED') {
+        <p
+          id="card-blocked-reason"
+          class="flex gap-3 rounded-field bg-warning-bg p-3.5 text-[14.5px]/normal text-warning"
+        >
+          <ui-icon name="warning" [size]="20" />
+          <span
+            >Carte impossible à générer :
+            <strong class="font-semibold">{{ v.eligibility.reason }}</strong
+            >.
+            @if (v.member.active) {
+              Encaissez la cotisation pour débloquer la carte.
+            }
+          </span>
+        </p>
+        @if (v.member.active) {
+          <a
+            routerLink="/dues"
+            class="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-gold font-bold text-navy lg:min-h-11 lg:rounded-field"
+          >
+            <ui-icon name="plus" [size]="18" />Encaisser la cotisation
+          </a>
+        }
+        <button
+          type="button"
+          class="flex min-h-[52px] cursor-not-allowed items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-line bg-white font-medium text-navy opacity-60 lg:min-h-11 lg:rounded-field"
+          disabled
+          aria-describedby="card-blocked-reason"
+        >
+          <ui-icon name="id-card" [size]="18" />Générer la carte
+        </button>
+      }
+      @case ('REVOKED') {
+        @if (revoked(); as r) {
+          <p class="flex gap-3 rounded-field bg-error-bg p-3.5 text-[14.5px]/normal text-error">
+            <ui-icon name="close" [size]="20" />
+            <span
+              >{{ r.revocationReasonLabel }} · révoquée. Un scan affiche « Carte révoquée ».</span
+            >
+          </p>
+          <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[14.5px]">
+            <dt class="text-gray">Émise le</dt>
+            <dd>{{ longDate(r.issuedAt) }}</dd>
+            <dt class="text-gray">Vérifications</dt>
+            <dd>{{ verificationCount(r) }}</dd>
+            <dt class="text-gray">Cotisation</dt>
+            <dd><ui-due-status [status]="v.eligibility.dueStatus" /></dd>
+          </dl>
+        }
+      }
+    }
+
+    @if (v.member.active) {
+      @if (!v.member.hasPhoto && state() !== 'REVOKED') {
+        <div class="flex items-center gap-3 rounded-field bg-warning-bg p-3 text-sm text-warning">
+          <ui-icon name="camera" [size]="20" />
+          <span class="grow">Pas de photo : la carte affichera les initiales.</span>
+          <label
+            for="card-photo-file"
+            class="flex min-h-11 cursor-pointer items-center rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
+            >Ajouter</label
+          >
+        </div>
+      } @else if (v.member.hasPhoto) {
+        <div class="flex flex-wrap gap-2.5">
+          <label
+            for="card-photo-file"
+            class="flex min-h-11 grow cursor-pointer items-center justify-center gap-2 rounded-field border-[1.5px] border-navy bg-white px-4 font-semibold text-navy"
+          >
+            <ui-icon name="camera" [size]="18" />Changer la photo
+          </label>
+          <button
+            type="button"
+            class="flex min-h-11 items-center justify-center rounded-field px-4 font-medium text-error disabled:opacity-60"
+            [disabled]="busy()"
+            (click)="removePhoto()"
+          >
+            Retirer la photo
+          </button>
+        </div>
+      }
+      <input
+        id="card-photo-file"
+        type="file"
+        accept="image/jpeg,image/png"
+        class="sr-only"
+        (change)="choosePhoto($event)"
+      />
+    }
+  }
+</div>
+
+@if (pending(); as p) {
+  <ui-media-crop
+    [source]="p.url"
+    [width]="p.width"
+    [height]="p.height"
+    ratio="1:1"
+    alt="Photo du membre"
+    (validate)="savePhoto($event)"
+    (cancel)="closeCrop()"
+  />
+}

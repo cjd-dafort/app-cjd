@@ -15,7 +15,7 @@ import java.util.Map;
  * QR code de la carte (research.md R-02) : correction d'erreur M, zone de silence de 4 modules, dessiné en vectoriel
  * (net à toute résolution).
  */
-final class QrCode {
+public final class QrCode {
 
     static final int QUIET_ZONE = 4;
 
@@ -28,6 +28,38 @@ final class QrCode {
         } catch (WriterException e) {
             throw new IllegalStateException("QR code impossible pour ce contenu", e);
         }
+    }
+
+    /** Tracé SVG du QR (un module = une unité), zone de silence comprise dans {@code size}. */
+    public record Svg(int size, String path) {}
+
+    public static Svg svg(String content) {
+        var matrix = encode(content);
+        var path = new StringBuilder();
+        for (int row = 0; row < matrix.getHeight(); row++) {
+            int col = 0;
+            while (col < matrix.getWidth()) {
+                if (matrix.get(col, row) != 1) {
+                    col++;
+                    continue;
+                }
+                int end = col;
+                while (end < matrix.getWidth() && matrix.get(end, row) == 1) {
+                    end++;
+                }
+                path.append('M')
+                        .append(col + QUIET_ZONE)
+                        .append(' ')
+                        .append(row + QUIET_ZONE)
+                        .append('h')
+                        .append(end - col)
+                        .append("v1h-")
+                        .append(end - col)
+                        .append('z');
+                col = end;
+            }
+        }
+        return new Svg(matrix.getWidth() + 2 * QUIET_ZONE, path.toString());
     }
 
     /** Dessine le QR, zone de silence comprise, dans le carré {@code (x, y, size)} ; le fond reste à l'appelant. */

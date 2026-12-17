@@ -7,6 +7,7 @@ import mr.cjd.site.cards.domain.CardService;
 import mr.cjd.site.cards.domain.MembershipCard;
 import mr.cjd.site.cards.domain.PublicStatus;
 import mr.cjd.site.cards.domain.VerificationCode;
+import mr.cjd.site.cards.infra.QrCode;
 import mr.cjd.site.members.api.MemberDirectory.Eligibility;
 import mr.cjd.site.members.api.MemberDirectory.MemberSummary;
 
@@ -109,8 +110,14 @@ public final class CardDtos {
         }
     }
 
+    /** {@code qr} : tracé du QR de la carte active (aperçu), nul sans carte active. */
     public record MemberCardDto(
-            MemberDto member, EligibilityDto eligibility, CardDto activeCard, List<CardDto> history) {}
+            MemberDto member,
+            EligibilityDto eligibility,
+            CardDto activeCard,
+            QrCode.Svg qr,
+            CardService.ClubView club,
+            List<CardDto> history) {}
 
     public record SheetRequest(List<UUID> cardIds) {}
 

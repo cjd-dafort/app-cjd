@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.cards.domain.CardService;
+import mr.cjd.site.cards.infra.QrCode;
 import mr.cjd.site.cards.web.dto.CardDtos.CardDto;
 import mr.cjd.site.cards.web.dto.CardDtos.EligibilityDto;
 import mr.cjd.site.cards.web.dto.CardDtos.MemberCardDto;
@@ -43,6 +44,8 @@ class MemberCardController {
                 MemberDto.of(view.member()),
                 EligibilityDto.of(view.eligibility()),
                 active,
+                view.activeCard() == null ? null : QrCode.svg(cards.verificationUrl(view.activeCard())),
+                cards.clubView(),
                 view.history().stream().map(c -> CardDto.of(c, now, false)).toList());
     }
 
