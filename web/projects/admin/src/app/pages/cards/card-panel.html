@@ -137,6 +137,101 @@
               </a>
             }
           </div>
+          <section
+            aria-labelledby="card-manage-title"
+            class="flex flex-col gap-2.5 border-t border-line pt-4"
+          >
+            <h3 id="card-manage-title" class="text-sm font-semibold text-ink">Gérer la carte</h3>
+            @if (confirming() === 'reissue') {
+              <div
+                class="flex flex-col gap-2.5 rounded-field bg-warning-bg p-3.5 text-[14.5px]/normal text-warning"
+              >
+                <p id="card-reissue-help">
+                  Une nouvelle carte, avec un nouveau code, remplacera celle-ci (même numéro de
+                  membre). L’ancienne carte affichera « Carte remplacée » au scan.
+                </p>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button
+                    id="card-reissue-confirm"
+                    type="button"
+                    class="min-h-11 rounded-field bg-navy font-semibold text-white disabled:opacity-60"
+                    aria-describedby="card-reissue-help"
+                    [disabled]="busy()"
+                    (click)="reissue()"
+                  >
+                    Réémettre
+                  </button>
+                  <button
+                    type="button"
+                    class="min-h-11 rounded-field border-[1.5px] border-line bg-white font-medium text-navy"
+                    (click)="confirming.set(null)"
+                  >
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            } @else if (confirming() === 'revoke') {
+              <div
+                class="flex flex-col gap-2.5 rounded-field bg-error-bg p-3.5 text-[14.5px]/normal text-error"
+              >
+                <span id="card-revoke-reason-label" class="font-semibold"
+                  >Motif de la révocation</span
+                >
+                <ui-choice-chips
+                  idPrefix="card-revoke"
+                  labelledBy="card-revoke-reason-label"
+                  [choices]="revocationReasons"
+                  [selected]="revokeReason()"
+                  (selectedChange)="chooseReason($event)"
+                />
+                <p id="card-revoke-help">
+                  Un scan affichera « Carte révoquée ». Cette action est définitive.
+                </p>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button
+                    id="card-revoke-confirm"
+                    type="button"
+                    class="min-h-11 rounded-field bg-error font-semibold text-white disabled:opacity-60"
+                    aria-describedby="card-revoke-help"
+                    [disabled]="busy() || !revokeReason()"
+                    (click)="revoke()"
+                  >
+                    Révoquer
+                  </button>
+                  <button
+                    type="button"
+                    class="min-h-11 rounded-field border-[1.5px] border-line bg-white font-medium text-navy"
+                    (click)="confirming.set(null)"
+                  >
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="grid grid-cols-2 gap-2.5">
+                <button
+                  id="card-reissue"
+                  type="button"
+                  class="flex min-h-11 items-center justify-center gap-2 rounded-field border-[1.5px] border-line bg-white font-medium text-navy disabled:opacity-60"
+                  [disabled]="busy()"
+                  (click)="confirming.set('reissue')"
+                >
+                  <ui-icon name="reissue" [size]="17" />Réémettre
+                </button>
+                @if (isAdmin()) {
+                  <button
+                    id="card-revoke"
+                    type="button"
+                    class="flex min-h-11 items-center justify-center gap-2 rounded-field border-[1.5px] border-error bg-white font-medium text-error disabled:opacity-60"
+                    [disabled]="busy()"
+                    (click)="confirming.set('revoke')"
+                  >
+                    <ui-icon name="close" [size]="17" />Révoquer
+                  </button>
+                }
+              </div>
+            }
+          </section>
         }
       }
       @case ('TO_GENERATE') {
@@ -202,6 +297,17 @@
             <dt class="text-gray">Cotisation</dt>
             <dd><ui-due-status [status]="v.eligibility.dueStatus" /></dd>
           </dl>
+          @if (v.member.active && v.eligibility.eligible) {
+            <button
+              id="card-generate-again"
+              type="button"
+              class="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-navy font-semibold text-white disabled:opacity-60 lg:min-h-11 lg:rounded-field"
+              [disabled]="busy()"
+              (click)="generate()"
+            >
+              <ui-icon name="id-card" [size]="18" />Générer une nouvelle carte
+            </button>
+          }
         }
       }
     }

@@ -19,7 +19,7 @@ const valid: VerifyOutcome = {
       printedName: 'Awa Ba',
       memberNumber: 'CJD-0003',
       category: 'BOARD',
-      categoryLabel: 'Bureau',
+      categoryLabel: { fr: 'Bureau', ar: 'المكتب' },
       validUntil: '2027-08-31',
       hasPhoto: true,
     },

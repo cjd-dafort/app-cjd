@@ -5,7 +5,8 @@ export interface PublicCard {
   printedName: string;
   memberNumber: string;
   category: string | null;
-  categoryLabel: string;
+  /** Libellés de la catégorie ; nul sans catégorie. */
+  categoryLabel: { fr: string; ar: string } | null;
   /** Date ISO (aaaa-mm-jj). */
   validUntil: string;
   hasPhoto: boolean;

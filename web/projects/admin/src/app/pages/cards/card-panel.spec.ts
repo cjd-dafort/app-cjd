@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { SessionService } from '../../auth/session.service';
 import { vi } from 'vitest';
 import { verifyAccessibility } from '../../testing/axe';
 import { wait } from '../cash/cash.testing';
@@ -123,13 +124,11 @@ describe('CardPanel (carte d’un membre)', () => {
     await wait(fixture);
     expect(windowOpen).toHaveBeenCalledWith('', '_blank');
     expect(popup.opener).toBeNull();
-    http
-      .expectOne('/api/admin/cards/c1/share-message?language=ar')
-      .flush({
-        text: 'مرحبا https://x/v/K',
-        verificationUrl: 'https://x/v/K',
-        phone: '22236000000',
-      });
+    http.expectOne('/api/admin/cards/c1/share-message?language=ar').flush({
+      text: 'مرحبا https://x/v/K',
+      verificationUrl: 'https://x/v/K',
+      phone: '22236000000',
+    });
     http.expectOne('/api/admin/cards/c1/card.png').flush(new Blob(['png'], { type: 'image/png' }));
     await wait(fixture);
     expect(createUrl).toHaveBeenCalled();
@@ -139,5 +138,59 @@ describe('CardPanel (carte d’un membre)', () => {
     expect(root().textContent).toContain('Image téléchargée');
     await verifyAccessibility(root());
     vi.restoreAllMocks();
+  });
+
+  it('Réémettre (trésorier) : confirmation puis nouvelle carte ; Révoquer réservé à l’administrateur', async () => {
+    await open(
+      memberCard({
+        activeCard: card({ id: 'c1', verificationUrl: 'https://x/v/K' }),
+        qr: { size: 29, path: 'M4 4h1v1h-1z' },
+      }),
+    );
+    expect(root().querySelector('#card-revoke')).toBeNull();
+    (root().querySelector('#card-reissue') as HTMLButtonElement).click();
+    await wait(fixture);
+    expect(root().textContent).toContain('remplacera celle-ci');
+    await verifyAccessibility(root());
+    (root().querySelector('#card-reissue-confirm') as HTMLButtonElement).click();
+    await wait(fixture);
+    http.expectOne('/api/admin/cards/c1/reissue').flush(card({ id: 'c2' }));
+    await wait(fixture);
+    http
+      .expectOne('/api/admin/members/m1/card')
+      .flush(
+        memberCard({ activeCard: card({ id: 'c2' }), qr: { size: 29, path: 'M4 4h1v1h-1z' } }),
+      );
+    await wait(fixture);
+    expect(root().textContent).toContain('Nouvelle carte émise');
+  });
+
+  it('Révoquer (administrateur) : motif obligatoire, puis carte révoquée', async () => {
+    TestBed.configureTestingModule({});
+    const session = { isAdmin: signal(true), user: signal(null) };
+    TestBed.overrideProvider(SessionService, { useValue: session });
+    await open(
+      memberCard({
+        activeCard: card({ id: 'c1', verificationUrl: 'https://x/v/K' }),
+        qr: { size: 29, path: 'M4 4h1v1h-1z' },
+      }),
+    );
+    (root().querySelector('#card-revoke') as HTMLButtonElement).click();
+    await wait(fixture);
+    const confirm = root().querySelector('#card-revoke-confirm') as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    root().querySelector<HTMLElement>('#card-revoke-LOST')!.click();
+    await wait(fixture);
+    expect(confirm.disabled).toBe(false);
+    await verifyAccessibility(root());
+    confirm.click();
+    await wait(fixture);
+    const post = http.expectOne('/api/admin/cards/c1/revoke');
+    expect(post.request.body).toEqual({ reason: 'LOST' });
+    post.flush(card({ id: 'c1', status: 'REVOKED' }));
+    await wait(fixture);
+    http.expectOne('/api/admin/members/m1/card').flush(memberCard());
+    await wait(fixture);
+    expect(root().textContent).toContain('Carte révoquée');
   });
 });

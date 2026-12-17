@@ -25,12 +25,14 @@ import { CardStateBadge } from './card-state';
 import {
   CardState,
   MemberCard,
+  RevocationReason,
   cardState,
   holderOf,
   longDate,
   verificationCount,
 } from './cards.models';
 import { CardsService, saveBlob, whatsappUrl } from './cards.service';
+import { SessionService } from '../../auth/session.service';
 
 interface PendingPhoto {
   url: string;
@@ -75,6 +77,16 @@ export class CardPanel {
   readonly face = signal<'recto' | 'verso'>('recto');
   /** Langue du message WhatsApp, choisie au moment de l'envoi (français par défaut, FR-015). */
   readonly shareLanguage = signal<'fr' | 'ar'>('fr');
+  /** Confirmation en cours dans « Gérer la carte » (US4) ; les dialogues détaillés relèvent de la SPEC 021.1. */
+  readonly confirming = signal<'reissue' | 'revoke' | null>(null);
+  readonly revokeReason = signal<RevocationReason | null>(null);
+  /** Révocation réservée à l'administrateur (US4-4) ; la réémission est ouverte au trésorier. */
+  protected readonly isAdmin = inject(SessionService).isAdmin;
+  protected readonly revocationReasons: UiChoice[] = [
+    { value: 'LOST', label: 'Carte perdue' },
+    { value: 'LEFT_CLUB', label: 'Départ du club' },
+    { value: 'ERROR', label: 'Erreur de saisie' },
+  ];
   readonly pending = signal<PendingPhoto | null>(null);
   /** Change à chaque photo enregistrée : l'image n'est pas reprise du cache. */
   private readonly photoVersion = signal(0);
@@ -147,6 +159,42 @@ export class CardPanel {
     await this.run(async () => {
       await this.service.generate(this.memberId());
       this.message.set('Carte générée. Vous pouvez la télécharger.');
+      await this.load();
+      this.changed.emit();
+    });
+  }
+
+  chooseReason(value: string | null): void {
+    this.revokeReason.set(
+      this.revocationReasons.some((r) => r.value === value) ? (value as RevocationReason) : null,
+    );
+  }
+
+  async reissue(): Promise<void> {
+    const card = this.view()?.activeCard;
+    if (!card) {
+      return;
+    }
+    await this.run(async () => {
+      await this.service.reissue(card.id);
+      this.confirming.set(null);
+      this.message.set('Nouvelle carte émise : l’ancienne affiche désormais « Carte remplacée ».');
+      await this.load();
+      this.changed.emit();
+    });
+  }
+
+  async revoke(): Promise<void> {
+    const card = this.view()?.activeCard;
+    const reason = this.revokeReason();
+    if (!card || !reason) {
+      return;
+    }
+    await this.run(async () => {
+      await this.service.revoke(card.id, reason);
+      this.confirming.set(null);
+      this.revokeReason.set(null);
+      this.message.set('Carte révoquée : un scan affiche désormais « Carte révoquée ».');
       await this.load();
       this.changed.emit();
     });

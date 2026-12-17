@@ -151,6 +151,7 @@ class CardGenerationTests extends CardsIntegrationTest {
             {"GET", CARDS + "/" + id + "/card.pdf"},
             {"GET", CARDS + "/" + id + "/card.png"},
             {"POST", CARDS + "/sheet.pdf"},
+            {"GET", CARDS + "/" + id + "/share-message"},
             {"POST", CARDS + "/" + id + "/reissue"},
             {"POST", CARDS + "/" + id + "/revoke"},
             {"PUT", MEMBERS + "/" + id + "/photo"},

@@ -112,19 +112,19 @@ description: "Tâches de la SPEC 021 — Cartes de membre vérifiables (refaites
 **Goal** : révocation (ADMIN, motif), réémission (TREASURER, ADMIN), révocation automatique au passage « Ancien ». Feuilles et dialogues dessinés : SPEC 021.1.
 **Independent Test** : révoquer → « Carte révoquée » ; réémettre → ancienne « Remplacée » ; membre « Ancien » → carte révoquée.
 
-- [ ] T046 [P] [US4] `cards/CardRevocationTests.java` : révocation avec motif → `REVOKED`, vérification « révoquée » au scan suivant (US4-1, SC-004) ; motif absent → 422 ; carte non active → 409 ; trésorier → 403 (US4-4) ; journal `card.revoked`
-- [ ] T047 [P] [US4] `cards/CardReissueTests.java` : nouvelle carte, nouveau code, même numéro, ancienne `REPLACED` avec `replaced_by` (US4-2) ; membre devenu non éligible → 422 ; journal `card.reissued`
-- [ ] T048 [P] [US4] `cards/FormerMemberRevocationTests.java` : passage « Ancien » → carte `REVOKED` motif `LEFT_CLUB` dans la même transaction (US4-3) ; retour « Actif » → la carte reste révoquée, nouvelle génération possible avec le même numéro
-- [ ] T049 [US4] `revoke` et `reissue` dans `cards/domain/CardService.java` (transaction unique, `@Version`) et routes `POST /api/admin/cards/{id}/revoke|reissue` dans `CardAdminController.java`
-- [ ] T050 [US4] `cards/infra/FormerMemberListener.java` (`@EventListener` synchrone sur `MemberBecameFormer`)
-- [ ] T051 [US4] Boutons simples « Réémettre » (trésorier, administrateur) et « Révoquer » + liste de motifs (administrateur seulement) dans `member-card.ts`, historique des cartes ; E2E `web/e2e/cards-revoke.spec.ts` (390 px et 1440 px, puis statut public)
+- [x] T046 [P] [US4] `cards/CardRevocationTests.java` : révocation avec motif → `REVOKED`, vérification « révoquée » au scan suivant (US4-1, SC-004) ; motif absent → 422 ; carte non active → 409 ; trésorier → 403 (US4-4) ; journal `card.revoked`
+- [x] T047 [P] [US4] `cards/CardReissueTests.java` : nouvelle carte, nouveau code, même numéro, ancienne `REPLACED` avec `replaced_by` (US4-2) ; membre devenu non éligible → 422 ; journal `card.reissued`
+- [x] T048 [P] [US4] `cards/FormerMemberRevocationTests.java` : passage « Ancien » → carte `REVOKED` motif `LEFT_CLUB` dans la même transaction (US4-3) ; retour « Actif » → la carte reste révoquée, nouvelle génération possible avec le même numéro
+- [x] T049 [US4] `revoke` et `reissue` dans `cards/domain/CardService.java` (transaction unique, `@Version`) et routes `POST /api/admin/cards/{id}/revoke|reissue` dans `CardAdminController.java`
+- [x] T050 [US4] `cards/infra/FormerMemberListener.java` (`@EventListener` synchrone sur `MemberBecameFormer`)
+- [x] T051 [US4] Boutons simples « Réémettre » (trésorier, administrateur) et « Révoquer » + liste de motifs (administrateur seulement) dans `member-card.ts`, historique des cartes ; E2E `web/e2e/cards-revoke.spec.ts` (390 px et 1440 px, puis statut public)
 
 ---
 
 ## Phase 7: User Story 5 — Ne voir que ce que mon rôle permet (P1)
 
-- [ ] T052 [P] [US5] `cards/CardsAuthorizationTests.java` : chaque route admin → 401 sans session, 403 Éditeur, 2xx Trésorier et Administrateur (sauf `revoke`) ; routes photo membres idem
-- [ ] T053 [US5] Garde de rôle Finances sur les routes `cards` (`app.routes.ts`) et entrée de menu masquée pour l'Éditeur ; E2E `web/e2e/cards-roles.spec.ts`
+- [x] T052 [P] [US5] `cards/CardsAuthorizationTests.java` : chaque route admin → 401 sans session, 403 Éditeur, 2xx Trésorier et Administrateur (sauf `revoke`) ; routes photo membres idem
+- [x] T053 [US5] Garde de rôle Finances sur les routes `cards` (`app.routes.ts`) et entrée de menu masquée pour l'Éditeur ; E2E `web/e2e/cards-roles.spec.ts`
 
 ---
 
