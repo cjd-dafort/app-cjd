@@ -132,6 +132,21 @@ public class SettingsService implements SettingsApi {
         }
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<byte[]> logoPng() {
+        var key =
+                settings.findById(SettingKey.LOGO.key()).map(Setting::getValue).orElse(null);
+        if (key == null || key.isBlank()) {
+            return Optional.empty();
+        }
+        try (var in = storage.read(key)) {
+            return Optional.of(in.readAllBytes());
+        } catch (java.io.IOException | RuntimeException e) {
+            return Optional.empty();
+        }
+    }
+
     /**
      * Remplace le logo : le fichier est vérifié et réencodé, enregistré sous une clé neuve, puis l'ancien est supprimé
      * <strong>après</strong> la validation de la transaction. Si la transaction échoue, le nouveau fichier est retiré et
