@@ -10,6 +10,8 @@ import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.InputNormalizer;
 import mr.cjd.site.common.PhoneNumbers;
+import mr.cjd.site.media.api.PrivateDocuments;
+import mr.cjd.site.members.api.MemberBecameFormer;
 import mr.cjd.site.members.infra.DuePaymentRepository;
 import mr.cjd.site.members.infra.DueRepository;
 import mr.cjd.site.members.infra.MemberRepository;
@@ -17,6 +19,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Registre des membres (US1, FR-001, FR-007, FR-010). Chaque écriture est inscrite au journal d'activité, sans
@@ -33,6 +37,7 @@ public class MemberService {
     private final DueRepository dues;
     private final DuePaymentRepository payments;
     private final ApplicationEventPublisher events;
+    private final PrivateDocuments documents;
     private final Clock clock;
 
     MemberService(
@@ -40,11 +45,13 @@ public class MemberService {
             DueRepository dues,
             DuePaymentRepository payments,
             ApplicationEventPublisher events,
+            PrivateDocuments documents,
             Clock clock) {
         this.members = members;
         this.dues = dues;
         this.payments = payments;
         this.events = events;
+        this.documents = documents;
         this.clock = clock;
     }
 
@@ -93,6 +100,7 @@ public class MemberService {
         if (input.status() == MemberStatus.FORMER && member.getStatus() == MemberStatus.ACTIVE) {
             member.markFormer(LocalDate.now(clock), clock.instant());
             log(author, "member.former", member, "Membre passé « Ancien »");
+            events.publishEvent(new MemberBecameFormer(member.getId(), author));
         } else if (input.status() == MemberStatus.ACTIVE && member.getStatus() == MemberStatus.FORMER) {
             member.reactivate(clock.instant());
             log(author, "member.reactivated", member, "Membre réactivé");
@@ -111,9 +119,13 @@ public class MemberService {
                     "HAS_PAYMENTS",
                     "Ce membre a des paiements : il ne peut pas être supprimé. Passez-le en « Ancien ».");
         }
+        var photo = member.getPhotoKey();
         dues.deleteByMemberId(id);
         members.delete(member);
         members.flush();
+        if (photo != null) {
+            afterCommit(() -> documents.delete(photo));
+        }
         events.publishEvent(new ActivityPerformed(
                 author, "member.deleted", TYPE, id.toString(), "Membre supprimé du registre", clock.instant()));
     }
@@ -122,9 +134,17 @@ public class MemberService {
     @Transactional
     public Member anonymize(UUID id, UUID admin) {
         var member = find(id);
+        var wasActive = member.getStatus() == MemberStatus.ACTIVE;
+        var photo = member.getPhotoKey();
         member.anonymize(LocalDate.now(clock), clock.instant());
         members.flush();
         log(admin, "member.anonymized", member, "Membre anonymisé à sa demande");
+        if (wasActive) {
+            events.publishEvent(new MemberBecameFormer(member.getId(), admin));
+        }
+        if (photo != null) {
+            afterCommit(() -> documents.delete(photo));
+        }
         return member;
     }
 
@@ -226,5 +246,37 @@ public class MemberService {
     private void log(UUID author, String action, Member member, String label) {
         events.publishEvent(
                 new ActivityPerformed(author, action, TYPE, member.getId().toString(), label, clock.instant()));
+    }
+
+    /** Fichier supprimé seulement une fois la transaction validée : une annulation ne perd pas la photo. */
+    static void afterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run();
+        }
+    }
+
+    /** Après validation : {@code onCommit} ; après annulation : {@code onRollback} (fichier orphelin retiré). */
+    static void afterCommitOrRollback(Runnable onCommit, Runnable onRollback) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    if (status == STATUS_COMMITTED) {
+                        onCommit.run();
+                    } else {
+                        onRollback.run();
+                    }
+                }
+            });
+        } else {
+            onCommit.run();
+        }
     }
 }

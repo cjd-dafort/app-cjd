@@ -113,7 +113,7 @@ public abstract class AuthIntegrationTest {
         // SPEC 010 : les actualités référencent users et media.
         jdbc.update("delete from news");
         // SPEC 014 : les paiements de cotisation référencent la caisse et users ; ils partent avant elle.
-        jdbc.update("truncate due_payment, due, due_scale, member");
+        jdbc.update("truncate membership_card, due_payment, due, due_scale, member");
         // SPEC 013 : la caisse référence users. TRUNCATE ne déclenche pas la garde ligne à ligne des opérations (qui
         // refuse tout DELETE) ; les catégories initiales (identifiants fixes) sont remises à leur état d'origine.
         // SPEC 015 : rattachements, subventions et synthèses référencent la caisse et users ; vidés en même temps.

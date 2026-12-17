@@ -1,25 +1,132 @@
 package mr.cjd.site.members.domain;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import mr.cjd.site.members.api.MemberDirectory;
 import mr.cjd.site.members.infra.MemberRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class MemberDirectoryService implements MemberDirectory {
 
-    private final MemberRepository members;
+    /** Mois de l'exercice en toutes lettres, de septembre à août. */
+    static final List<String> MONTHS = List.of(
+            "septembre",
+            "octobre",
+            "novembre",
+            "décembre",
+            "janvier",
+            "février",
+            "mars",
+            "avril",
+            "mai",
+            "juin",
+            "juillet",
+            "août");
 
-    MemberDirectoryService(MemberRepository members) {
+    private final MemberRepository members;
+    private final DueService dues;
+    private final MemberPhotoService photos;
+    private final JdbcTemplate jdbc;
+
+    MemberDirectoryService(MemberRepository members, DueService dues, MemberPhotoService photos, JdbcTemplate jdbc) {
         this.members = members;
+        this.dues = dues;
+        this.photos = photos;
+        this.jdbc = jdbc;
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<MemberSummary> find(UUID id) {
-        return members.findById(id)
-                .map(m -> new MemberSummary(m.getId(), m.getName(), m.getStatus() == MemberStatus.ACTIVE));
+        return members.findById(id).map(MemberDirectoryService::summary);
+    }
+
+    static MemberSummary summary(Member m) {
+        return new MemberSummary(
+                m.getId(),
+                m.getName(),
+                m.getStatus() == MemberStatus.ACTIVE,
+                m.getCategory() == null ? null : m.getCategory().name(),
+                DueService.label(m.getCategory()),
+                m.getMemberNumber(),
+                m.getPhotoKey() != null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Eligibility eligibility(UUID id) {
+        var member = members.findById(id).orElseThrow(() -> MemberErrors.notFound("Membre"));
+        int year = dues.currentYear();
+        if (member.getStatus() != MemberStatus.ACTIVE) {
+            return new Eligibility(year, null, false, "Ce membre est « Ancien » : il ne peut pas recevoir de carte.");
+        }
+        var line = dues.currentLine(id).orElse(null);
+        if (line == null) {
+            return new Eligibility(year, null, false, "Cotisation de l'exercice introuvable.");
+        }
+        var status = line.status();
+        return switch (status) {
+            case UP_TO_DATE, EXEMPT -> new Eligibility(year, status.name(), true, null);
+            case UNKNOWN_AMOUNT ->
+                new Eligibility(
+                        year, status.name(), false, "Barème de cotisation à confirmer : la carte attend son montant.");
+            case PARTIAL, LATE -> new Eligibility(year, status.name(), false, dueReason(line));
+        };
+    }
+
+    /** « Cotisation d'octobre due : 500 MRU » (maquette BO-Mobile-Carte) ; plusieurs mois : « depuis octobre ». */
+    static String dueReason(DueService.Line line) {
+        var months = line.dueMonths() == null ? List.<Integer>of() : line.dueMonths();
+        var amount = String.format(java.util.Locale.FRANCE, "%,d", line.remainingDue())
+                .replace(' ', ' ')
+                .replace(' ', ' ');
+        if (months.isEmpty()) {
+            return "Cotisation due : " + amount + " MRU";
+        }
+        var first = MONTHS.get(months.getFirst());
+        if (months.size() == 1) {
+            return "Cotisation " + of(first) + " due : " + amount + " MRU";
+        }
+        return "Cotisations dues depuis " + first + " : " + amount + " MRU";
+    }
+
+    private static String of(String month) {
+        return "aeiouyéè".indexOf(month.charAt(0)) >= 0 ? "d'" + month : "de " + month;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int assignMemberNumber(UUID id) {
+        var member = members.findById(id).orElseThrow(() -> MemberErrors.notFound("Membre"));
+        if (member.getMemberNumber() == null) {
+            Integer next = jdbc.queryForObject("select nextval('member_number_seq')", Integer.class);
+            member.assignMemberNumber(next);
+            members.flush();
+        }
+        return member.getMemberNumber();
+    }
+
+    @Override
+    public Optional<byte[]> photo(UUID id) {
+        return photos.read(id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, String> currentDueStatuses() {
+        return dues.currentStatuses().entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().name()));
+    }
+
+    @Override
+    public int currentFiscalYear() {
+        return dues.currentYear();
     }
 }

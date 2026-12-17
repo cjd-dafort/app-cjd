@@ -18,7 +18,7 @@ Séquence : `CREATE SEQUENCE member_number_seq START 1` (une séquence ne rend j
 | `id` | `uuid PK` | UUID v7 |
 | `member_id` | `uuid NOT NULL FK member(id)` | |
 | `fiscal_year` | `integer NOT NULL` | Année de début de l'exercice (`FiscalYear`) |
-| `verification_code` | `char(12) NOT NULL UNIQUE` | Crockford, sans tirets (R-03) |
+| `verification_code` | `varchar(12) NOT NULL UNIQUE` | Crockford, sans tirets (R-03) |
 | `member_number` | `integer NOT NULL` | Copie du numéro au moment de l'émission |
 | `printed_name` | `varchar(120) NOT NULL` | Nom tel qu'imprimé |
 | `category` | `varchar(20) NOT NULL` | `MemberCategory` au moment de l'émission |

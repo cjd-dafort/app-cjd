@@ -353,6 +353,14 @@ public class DueService {
         return csv.bytes();
     }
 
+    /** Ligne de suivi d'un membre actif pour l'exercice courant (SPEC 021 : éligibilité à la carte). */
+    @Transactional(readOnly = true)
+    public java.util.Optional<Line> currentLine(UUID memberId) {
+        return overview(currentYear(), null).lines().stream()
+                .filter(l -> l.member().getId().equals(memberId))
+                .findFirst();
+    }
+
     /** Statut du membre pour l'exercice courant (liste du registre). */
     @Transactional(readOnly = true)
     public Map<UUID, DueStatus> currentStatuses() {

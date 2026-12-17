@@ -65,6 +65,14 @@ public class Member {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    /** Numéro de membre permanent (SPEC 021, FR-001), attribué à la première carte. */
+    @Column(name = "member_number", updatable = true)
+    private Integer memberNumber;
+
+    /** Clé de la photo dans l'espace privé des médias (SPEC 021, FR-010) ; nulle = initiales. */
+    @Column(name = "photo_key")
+    private String photoKey;
+
     @Version
     private int version;
 
@@ -115,6 +123,7 @@ public class Member {
         this.phone = null;
         this.email = null;
         this.notes = null;
+        this.photoKey = null;
         this.searchKey = searchKey(ANONYMIZED_NAME);
         if (status == MemberStatus.ACTIVE) {
             this.status = MemberStatus.FORMER;
@@ -122,6 +131,22 @@ public class Member {
         }
         this.anonymizedAt = now;
         this.updatedAt = now;
+    }
+
+    /** Attribue le numéro une seule fois ; un numéro existant ne change jamais (SPEC 021, FR-001). */
+    public void assignMemberNumber(int number) {
+        if (memberNumber == null) {
+            this.memberNumber = number;
+        }
+    }
+
+    /** Pose ou retire la photo ; renvoie la clé de l'ancienne photo, à supprimer après validation. */
+    public String replacePhoto(String key, Instant now) {
+        requireNotAnonymized();
+        var previous = this.photoKey;
+        this.photoKey = key;
+        this.updatedAt = now;
+        return previous;
     }
 
     private void requireNotAnonymized() {
@@ -188,6 +213,14 @@ public class Member {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public Integer getMemberNumber() {
+        return memberNumber;
+    }
+
+    public String getPhotoKey() {
+        return photoKey;
     }
 
     public int getVersion() {
