@@ -2,6 +2,7 @@ import { Injectable, computed, effect, inject } from '@angular/core';
 import { SessionService } from '../auth/session.service';
 import { MessagesCounter } from '../pages/messages/messages-counter';
 import { SettingsService } from '../pages/settings/settings.service';
+import { UiIconName } from 'ui';
 import { NAV_GROUPS, NavItem } from './navigation';
 
 /** Entrée prête à afficher : l'entrée de navigation et sa pastille éventuelle. */
@@ -10,8 +11,15 @@ export interface NavEntry extends NavItem {
 }
 
 export interface NavEntryGroup {
+  id: string;
   title: string;
+  icon: UiIconName;
   items: NavEntry[];
+  /**
+   * Total des éléments à traiter du menu (SPEC 026, FR-003) : somme des pastilles numériques de ses entrées. Une
+   * pastille qui n'est pas un nombre d'éléments (« N à compléter » des paramètres) n'y entre pas.
+   */
+  total: number;
 }
 
 /** Entrée « Plus » de la barre d'onglets : ouvre l'écran qui regroupe le reste de la navigation. */
@@ -27,7 +35,8 @@ const MORE: NavEntry = {
 
 /**
  * Navigation du backoffice (SPEC 016) : filtre la définition unique de `navigation.ts` par rôle et par écrans livrés,
- * et calcule les pastilles : « N à compléter » des paramètres (SPEC 002) et messages non lus (SPEC 009).
+ * et calcule les pastilles : « N à compléter » des paramètres (SPEC 002), messages non lus (SPEC 009) et dépenses à
+ * valider (SPEC 026, administrateur ; l'API n'envoie le compteur qu'à lui).
  */
 @Injectable({ providedIn: 'root' })
 export class NavigationService {
@@ -63,6 +72,10 @@ export class NavigationService {
     if (unread !== null && unread > 0) {
       result['messages'] = String(unread);
     }
+    const pending = this.messages.pendingExpenses();
+    if (this.session.isAdmin() && pending !== null && pending > 0) {
+      result['cash'] = String(pending);
+    }
     return result;
   });
 
@@ -72,7 +85,9 @@ export class NavigationService {
       return [];
     }
     return NAV_GROUPS.map((group) => ({
+      id: group.id,
       title: group.title,
+      icon: group.icon,
       items: group.items.filter((item) => item.delivered && item.roles.includes(role)),
     })).filter((group) => group.items.length > 0);
   });
@@ -81,13 +96,40 @@ export class NavigationService {
     return { ...item, badge: this.badges()[item.id] ?? null };
   }
 
+  private group(source: NavEntryGroupSource, items: NavEntry[]): NavEntryGroup {
+    const total = items
+      .map((item) => item.badge)
+      .filter((badge): badge is string => badge !== null && /^\d+$/.test(badge))
+      .reduce((sum, badge) => sum + Number(badge), 0);
+    return { id: source.id, title: source.title, icon: source.icon, items, total };
+  }
+
   /** Menu latéral : tous les groupes visibles, dans l'ordre de la maquette. */
   readonly sidebarGroups = computed<NavEntryGroup[]>(() =>
-    this.visible().map((group) => ({
-      title: group.title,
-      items: group.items.map((item) => this.entry(item)),
-    })),
+    this.visible().map((group) =>
+      this.group(
+        group,
+        group.items.map((item) => this.entry(item)),
+      ),
+    ),
   );
+
+  /**
+   * Menu principal qui contient une adresse (SPEC 026, FR-002) : celui d'une entrée dont la route est l'adresse ou
+   * l'un de ses parents (`/cash/42` relève de « Caisse »). `null` pour le tableau de bord ou une adresse hors menu.
+   */
+  groupIdFor(url: string): string | null {
+    const path = url.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+    for (const group of NAV_GROUPS) {
+      if (group.id === 'dashboard') {
+        continue;
+      }
+      if (group.items.some((item) => path === item.route || path.startsWith(item.route + '/'))) {
+        return group.id;
+      }
+    }
+    return null;
+  }
 
   /**
    * Barre d'onglets : les entrées à onglet visibles (au plus quatre), puis « Plus ». Le trésorier a son propre jeu
@@ -108,17 +150,21 @@ export class NavigationService {
   readonly moreGroups = computed<NavEntryGroup[]>(() => {
     const inTabs = new Set(this.tabs().map((tab) => tab.id));
     return this.visible()
-      .map((group) => ({
-        title: group.title,
-        items: group.items
-          .filter((item) => !inTabs.has(item.id) && item.id !== 'dashboard')
-          .map((item) => this.entry(item)),
-      }))
+      .map((group) =>
+        this.group(
+          group,
+          group.items
+            .filter((item) => !inTabs.has(item.id) && item.id !== 'dashboard')
+            .map((item) => this.entry(item)),
+        ),
+      )
       .filter((group) => group.items.length > 0);
   });
 }
 
 interface NavEntryGroupSource {
+  id: string;
   title: string;
+  icon: UiIconName;
   items: NavItem[];
 }

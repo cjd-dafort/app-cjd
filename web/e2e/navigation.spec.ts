@@ -5,6 +5,7 @@ import {
   createAccount,
   ipFake,
   lastEmail,
+  openSidebarMenu,
   verifyAccessibility,
 } from './support';
 
@@ -86,6 +87,7 @@ test('sur ordinateur : menu latéral, entrée courante, déconnexion', async ({
   );
   await verifyAccessibility(page, 'coque sur ordinateur, accueil');
 
+  await openSidebarMenu(page, 'Réglages');
   await menu.getByRole('link', { name: /Paramètres du site/ }).click();
   await expect(page).toHaveURL(/\/admin\/settings$/);
   await expect(menu.getByRole('link', { name: /Paramètres du site/ })).toHaveAttribute(
@@ -162,6 +164,7 @@ test('la pastille « N à compléter » accompagne « Paramètres du site »', a
   if (testInfo.project.name === 'mobile') {
     await page.getByRole('link', { name: 'Plus' }).tap();
   }
+  await openSidebarMenu(page, 'Réglages');
   const entry = page.getByRole('link', { name: /Paramètres du site/ });
   await expect(entry).toBeVisible();
   await expect(entry).toContainText(/\d+ à compléter/);

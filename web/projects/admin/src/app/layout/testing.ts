@@ -21,6 +21,12 @@ export function shellProviders(): (Provider | EnvironmentProviders)[] {
       { path: 'home-page', component: EmptyPage },
       { path: 'settings', component: EmptyPage },
       { path: 'settings/users', component: EmptyPage },
+      // SPEC 026 : pages de plusieurs menus principaux (accordéon, panneau flottant).
+      { path: 'actions', component: EmptyPage },
+      { path: 'messages', component: EmptyPage },
+      { path: 'cash', component: EmptyPage },
+      { path: 'cash/:id', component: EmptyPage },
+      { path: 'activity', component: EmptyPage },
       { path: 'password', component: EmptyPage },
       { path: 'login', component: EmptyPage },
     ]),
