@@ -39,7 +39,7 @@ describe('BoSidebar', () => {
       http: TestBed.inject(HttpTestingController),
       /** Bouton d'un menu principal, par le début de son nom accessible. */
       menu: (title: string) =>
-        Array.from(page.querySelectorAll<HTMLButtonElement>('nav button[aria-controls]')).find(
+        Array.from(page.querySelectorAll<HTMLButtonElement>('nav button[aria-expanded]')).find(
           (b) => b.getAttribute('aria-label')!.startsWith(title),
         )!,
       links: () =>
@@ -50,7 +50,7 @@ describe('BoSidebar', () => {
   }
 
   function menuTitles(page: HTMLElement): string[] {
-    return Array.from(page.querySelectorAll('nav button[aria-controls]')).map(
+    return Array.from(page.querySelectorAll('nav button[aria-expanded]')).map(
       (b) => b.getAttribute('aria-label')!.split(',')[0],
     );
   }
@@ -69,7 +69,7 @@ describe('BoSidebar', () => {
       expect(page.textContent).toContain('Backoffice');
       expect(page.querySelector('nav a')!.textContent).toContain('Tableau de bord');
       expect(menuTitles(page)).toEqual(['Contenu du site', 'Échanges', 'Finances', 'Réglages']);
-      for (const button of Array.from(page.querySelectorAll('nav button[aria-controls]'))) {
+      for (const button of Array.from(page.querySelectorAll('nav button[aria-expanded]'))) {
         expect(button.querySelector('ui-icon')).not.toBeNull();
       }
     });
@@ -303,6 +303,37 @@ describe('BoSidebar', () => {
       await router.navigateByUrl('/settings/users');
       await render();
       expect(page.querySelector('#menu-settings')).toBeNull();
+    });
+
+    it('le focus qui quitte l’icône et son panneau ferme le panneau', async () => {
+      const { page, menu, render } = await create('ADMIN', '/cash', true);
+      menu('Finances').click();
+      await render();
+      const link = page.querySelector<HTMLElement>('#menu-finance a')!;
+      link.dispatchEvent(
+        new FocusEvent('focusout', { bubbles: true, relatedTarget: menu('Réglages') }),
+      );
+      await render();
+      expect(page.querySelector('#menu-finance')).toBeNull();
+    });
+
+    it('aria-controls ne désigne que le panneau affiché', async () => {
+      const { menu, render } = await create('ADMIN', '/', true);
+      expect(menu('Finances').hasAttribute('aria-controls')).toBe(false);
+      menu('Finances').click();
+      await render();
+      expect(menu('Finances').getAttribute('aria-controls')).toBe('menu-finance');
+    });
+
+    it('Échap masque les infobulles jusqu’au prochain mouvement (WCAG 1.4.13)', async () => {
+      const { page, render } = await create('ADMIN', '/', true);
+      const aside = page.querySelector('aside')!;
+      aside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await render();
+      expect(aside.getAttribute('data-tips')).toBe('off');
+      aside.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      await render();
+      expect(aside.hasAttribute('data-tips')).toBe(false);
     });
 
     it('le pied garde « Mon mot de passe », « Voir le site » et « Se déconnecter » (FR-007)', async () => {

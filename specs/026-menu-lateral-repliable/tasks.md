@@ -41,7 +41,7 @@
   d'onglets inchangée
 - [x] T012 Mettre à jour `docs/glossary.md` (menu principal, menu réduit, panneau flottant, compteurs) et la note de
   la SPEC 016 (US2 remplacée)
-- [ ] T013 `./mvnw verify`, `npm run build && npm test` ; revues `revue-spec`, `revue-securite`, `revue-a11y-rtl`
+- [x] T013 `./mvnw verify`, `npm run build && npm test` ; revues `revue-spec`, `revue-securite`, `revue-a11y-rtl`
 
 ## Dependencies
 

@@ -9,9 +9,9 @@ import { SidebarState } from './sidebar-state';
 
 /** Infobulle du menu réduit : visuelle seulement (le nom accessible est sur le lien ou le bouton). */
 const TIP =
-  'pointer-events-none absolute start-[calc(100%+14px)] top-1/2 z-30 hidden -translate-y-1/2 whitespace-nowrap' +
+  'absolute start-[calc(100%+14px)] top-1/2 z-30 hidden -translate-y-1/2 whitespace-nowrap' +
   ' rounded-lg bg-ink px-2.5 py-1.5 text-[13px] font-medium text-white shadow-lg group-hover:block' +
-  ' group-focus-visible:block';
+  ' group-focus-visible:block group-data-[tips=off]/sidebar:hidden';
 
 /** Icône seule du menu réduit (48 × 44 px). */
 const ICON_BUTTON =
@@ -34,8 +34,12 @@ const ICON_BUTTON =
   },
   template: `
     <aside
-      class="sticky top-0 flex h-dvh flex-col gap-[18px] bg-navy py-5 text-white motion-safe:transition-[width]"
-      [class]="state.collapsed() ? 'w-[72px] px-3' : 'w-[264px] px-3.5'"
+      class="group/sidebar sticky top-0 flex h-dvh flex-col gap-[18px] bg-navy py-5 text-white motion-safe:transition-[width]"
+      [class]="state.collapsed() ? 'w-[72px] px-3' : 'w-[264px] px-2.5'"
+      [attr.data-tips]="tipsHidden() ? 'off' : null"
+      (keydown.escape)="tipsHidden.set(true)"
+      (mouseout)="tipsHidden.set(false)"
+      (focusout)="tipsHidden.set(false)"
     >
       <div
         class="flex"
@@ -74,7 +78,7 @@ const ICON_BUTTON =
         aria-label="Menu du backoffice"
         class="flex grow flex-col gap-1 text-navy-text"
         [class]="
-          state.collapsed() ? 'items-center overflow-visible' : 'min-h-0 overflow-y-auto px-1'
+          state.collapsed() ? 'items-center overflow-visible' : 'min-h-0 overflow-y-auto px-2'
         "
         (keydown.escape)="closeFlyout(true)"
       >
@@ -102,12 +106,12 @@ const ICON_BUTTON =
               </a>
             }
           } @else {
-            <div class="relative flex flex-col gap-0.5">
+            <div class="relative flex flex-col gap-0.5" (focusout)="closeFlyoutOnBlur($event)">
               <button
                 type="button"
                 [id]="'menu-button-' + group.id"
                 [attr.aria-expanded]="isExpanded(group)"
-                [attr.aria-controls]="'menu-' + group.id"
+                [attr.aria-controls]="isExpanded(group) ? 'menu-' + group.id : null"
                 [attr.aria-label]="accessibleName(group)"
                 (click)="toggleGroup(group, $event)"
                 [class]="
@@ -297,6 +301,8 @@ export class BoSidebar {
   protected readonly openGroup = signal<string | null>(this.navigation.groupIdFor(this.router.url));
   /** Panneau flottant ouvert du mode réduit (FR-005). */
   protected readonly flyout = signal<string | null>(null);
+  /** Échap masque les infobulles jusqu'au prochain déplacement de la souris ou du focus (WCAG 1.4.13). */
+  protected readonly tipsHidden = signal(false);
 
   constructor() {
     const subscription = this.router.events
@@ -349,6 +355,15 @@ export class BoSidebar {
     this.flyout.set(null);
     if (restoreFocus) {
       this.host.nativeElement.querySelector<HTMLElement>(`#menu-button-${open}`)?.focus();
+    }
+  }
+
+  /** Le focus quitte l'icône et son panneau (Tab au clavier) : le panneau se ferme, il ne reste pas devant la page. */
+  protected closeFlyoutOnBlur(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    const container = event.currentTarget as HTMLElement;
+    if (this.flyout() !== null && next !== null && !container.contains(next)) {
+      this.flyout.set(null);
     }
   }
 

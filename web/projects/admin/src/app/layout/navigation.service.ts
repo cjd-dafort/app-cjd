@@ -72,11 +72,19 @@ export class NavigationService {
     if (unread !== null && unread > 0) {
       result['messages'] = String(unread);
     }
+    return result;
+  });
+
+  /**
+   * Pastilles du seul menu latéral (SPEC 026, FR-003) : dépenses à valider sur « Caisse », pour l'administrateur.
+   * La barre d'onglets et « Plus » restent ceux de la SPEC 016 (FR-009).
+   */
+  private readonly sidebarBadges = computed<Record<string, string>>(() => {
     const pending = this.messages.pendingExpenses();
     if (this.session.isAdmin() && pending !== null && pending > 0) {
-      result['cash'] = String(pending);
+      return { ...this.badges(), cash: String(pending) };
     }
-    return result;
+    return this.badges();
   });
 
   private readonly visible = computed<NavEntryGroupSource[]>(() => {
@@ -92,8 +100,8 @@ export class NavigationService {
     })).filter((group) => group.items.length > 0);
   });
 
-  private entry(item: NavItem): NavEntry {
-    return { ...item, badge: this.badges()[item.id] ?? null };
+  private entry(item: NavItem, badges = this.badges()): NavEntry {
+    return { ...item, badge: badges[item.id] ?? null };
   }
 
   private group(source: NavEntryGroupSource, items: NavEntry[]): NavEntryGroup {
@@ -109,7 +117,7 @@ export class NavigationService {
     this.visible().map((group) =>
       this.group(
         group,
-        group.items.map((item) => this.entry(item)),
+        group.items.map((item) => this.entry(item, this.sidebarBadges())),
       ),
     ),
   );

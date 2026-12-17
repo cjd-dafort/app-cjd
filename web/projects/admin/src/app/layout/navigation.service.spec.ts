@@ -234,6 +234,18 @@ describe('NavigationService', () => {
       expect(cash.badge).toBeNull();
     });
 
+    it('la barre d’onglets et « Plus » restent sans pastille des dépenses (FR-009)', () => {
+      const { navigation } = create('ADMIN');
+      TestBed.inject(MessagesCounter).pendingExpenses.set(2);
+      const mobile = [...navigation.tabs(), ...navigation.moreGroups().flatMap((g) => g.items)];
+      expect(mobile.find((i) => i.id === 'cash')?.badge ?? null).toBeNull();
+      const sidebarCash = navigation
+        .sidebarGroups()
+        .flatMap((g) => g.items)
+        .find((i) => i.id === 'cash')!;
+      expect(sidebarCash.badge).toBe('2');
+    });
+
     it('menu d’une adresse : route exacte ou parente, sans requête ni ancre ; aucun pour le tableau de bord', () => {
       const { navigation } = create('ADMIN');
       expect(navigation.groupIdFor('/')).toBeNull();
