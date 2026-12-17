@@ -1,73 +1,69 @@
-# Contrat d'API — Cartes de membre
+# Contrat d'API — SPEC 021 Cartes de membre
 
-Préfixe admin : `/api/admin/cartes` (session, rôles `ADMIN` ou `TRESORIER`). Préfixe public : `/api/public/cartes` (sans authentification). Les noms de chemins suivent ADR-0008 (anglais) ; les libellés restent en français.
+Erreurs : `ProblemResponse` existant (`title`, `detail`, `errors[]`). Routes admin : session + CSRF ; sans session 401 ; Éditeur 403.
 
-## Admin (rôles ADMIN et TRESORIER ; Éditeur → 403 ; anonyme → 401)
+## Backoffice — `/api/admin/**` (ADMIN, TREASURER sauf mention)
 
-| Méthode | Chemin | Rôle | Description |
-|---|---|---|---|
-| `GET` | `/api/admin/cartes?schoolYear=2026` | ADMIN, TRESORIER | liste des cartes de l'exercice, avec statut présenté |
-| `POST` | `/api/admin/cartes` | ADMIN, TRESORIER | émission (multipart : `memberId`, `schoolYear`, `photo` facultative) |
-| `GET` | `/api/admin/cartes/{id}` | ADMIN, TRESORIER | détail d'une carte |
-| `GET` | `/api/admin/cartes/{id}/apercu.pdf` | ADMIN, TRESORIER | aperçu recto-verso (`Content-Type: application/pdf`, `Cache-Control: private, no-store`) |
-| `POST` | `/api/admin/cartes/{id}/revocation` | ADMIN, TRESORIER | révocation ; `409` si déjà révoquée |
-| `POST` | `/api/admin/cartes/{id}/reemission` | ADMIN, TRESORIER | révoque la carte donnée et émet la suivante dans la même transaction |
-
-### Exemple : émission
-
-Requête (multipart) : `memberId=<uuid>`, `schoolYear=2026`, `photo=<fichier image, ≤ 2 Mo, JPEG/PNG/WebP>`
-
-Réponse `201 Created` :
-
+### `GET /api/admin/cards?fiscalYear={int}&status={ACTIVE|REVOKED|REPLACED|EXPIRED}`
+Exercice par défaut : en cours. 200 :
 ```json
-{
-  "id": "5b0e2f1a-…",
-  "cardNumber": "CJD-2026-0007",
-  "schoolYear": 2026,
-  "status": "VALID",
-  "verificationUrl": "https://<domaine>/fr/verifier/<jeton>",
-  "issuedAt": "2026-10-30T10:00:00Z"
-}
+{ "fiscalYear": 2026, "fiscalYearLabel": "2026-2027",
+  "cards": [ { "id": "uuid", "memberId": "uuid", "memberNumber": "CJD-0042", "printedName": "…",
+               "category": "STUDENT", "categoryLabel": "Étudiant", "status": "ACTIVE", "expired": false,
+               "issuedAt": "…", "validUntil": "2027-08-31T23:59:59Z", "dueAlert": true,
+               "verificationCount": 3, "lastVerifiedAt": "…" } ] }
 ```
 
-Le jeton n'est renvoyé que dans `verificationUrl`, jamais seul.
-
-### Erreurs
-
-| Code | Cas |
-|---|---|
-| `400` | membre inconnu, exercice hors plage, photo trop lourde ou format non autorisé |
-| `401` | non connecté |
-| `403` | rôle Éditeur |
-| `409` | une carte valide existe déjà pour ce membre et cet exercice (utiliser la réémission) ; ou révocation d'une carte déjà révoquée |
-
-## Public (sans authentification, limité en débit par IP)
-
-| Méthode | Chemin | Description |
-|---|---|---|
-| `GET` | `/api/public/cartes/{jeton}` | statut, nom, numéro de carte, exercice |
-| `GET` | `/api/public/cartes/{jeton}/photo` | photo ; `Cache-Control: no-store` ; `404` si pas de photo ou carte inconnue |
-
-### Réponse statut
-
+### `GET /api/admin/members/{memberId}/card`
+Panneau « Carte d'un membre ». 200 :
 ```json
-{
-  "status": "VALID",
-  "holderName": "Aminetou …",
-  "cardNumber": "CJD-2026-0007",
-  "schoolYear": 2026,
-  "photoUrl": "/api/public/cartes/<jeton>/photo"
-}
+{ "member": { "id": "uuid", "name": "…", "category": "STUDENT", "categoryLabel": "Étudiant",
+              "memberNumber": "CJD-0042", "hasPhoto": true, "active": true },
+  "eligibility": { "fiscalYear": 2026, "eligible": false, "dueStatus": "LATE",
+                   "reason": "Cotisation d'octobre due : 500 MRU" },
+  "activeCard": { "...": "même forme qu'une ligne de la liste, + verificationCode (affiché XXXX-XXXX-XXXX), verificationUrl" },
+  "history": [ { "id": "uuid", "fiscalYear": 2025, "status": "REPLACED", "revocationReason": null, "issuedAt": "…" } ] }
 ```
+404 si membre inconnu.
 
-`status` ∈ `VALID`, `REVOKED`, `EXPIRED`, `UNKNOWN`. Pour `UNKNOWN`, seul `{ "status": "UNKNOWN" }` est renvoyé, avec `200` (même réponse pour un jeton mal formé).
+### `POST /api/admin/members/{memberId}/cards`
+Génère la carte de l'exercice en cours. 201 + carte. 409 si carte active ; 422 si non éligible (`detail` = raison).
 
-### Limitation de débit
+### `GET /api/admin/cards/{id}/card.pdf` · `GET /api/admin/cards/{id}/card.png`
+`application/pdf` (2 pages, 89,6 × 58 mm) · `image/png` (recto au-dessus du verso). `Cache-Control: no-store`, `Content-Disposition: attachment; filename="carte-CJD-0042.pdf|png"`. Carte révoquée ou remplacée : 409.
 
-Bucket4j par IP sur `/api/public/cartes/**` ; dépassement → `429 Too Many Requests`.
+### `POST /api/admin/cards/sheet.pdf`
+Corps `{ "cardIds": ["uuid", …] }` (1 à 100, cartes `ACTIVE` non expirées, sinon 422). `application/pdf` A4, 10 cartes par page, recto puis verso miroir, traits de coupe. Journal `card.sheet.printed`.
 
-## Interfaces internes (Spring Modulith)
+### `POST /api/admin/cards/{id}/revoke` — **ADMIN seulement**
+Corps `{ "reason": "LOST" | "LEFT_CLUB" | "ERROR" }` (obligatoire, sinon 422). 200 + carte. 409 si la carte n'est pas `ACTIVE`. Trésorier : 403.
 
-- `cards.api.CardIssuance` : `issue(memberId, schoolYear, photo)`, `revoke(cardId)`, `reissue(cardId, photo)`. Utilisé par l'écran admin uniquement.
-- `cards.api.CardVerification` : `verify(token)` → statut et données publiques. Utilisé par le contrôleur public uniquement.
-- Le module `cards` n'accède à `member` que via l'interface publique de `members` (SPEC 014).
+### `POST /api/admin/cards/{id}/reissue`
+201 + nouvelle carte ; l'ancienne passe `REPLACED`. 409 si la carte n'est pas `ACTIVE` ou pas de l'exercice en cours ; 422 si le membre n'est plus éligible.
+
+### `GET /api/admin/cards/{id}/share-message?language={fr|ar}`
+200 `{ "text": "…", "verificationUrl": "https://…/v/K7QF3M9PX2TA", "phone": "22236000000" | null }`.
+
+### Photo du membre (module `members`)
+- `PUT /api/admin/members/{id}/photo` — multipart `file` + `x`,`y`,`size` (carré, pixels de l'image d'origine). 200 `{ "hasPhoto": true }`. 413 / 415 / 422 selon `PrivateDocuments`.
+- `GET /api/admin/members/{id}/photo` — `image/jpeg`, `no-store` ; 404 sans photo.
+- `DELETE /api/admin/members/{id}/photo` — 204.
+
+## Public — `/api/public/cards/**` (sans session, 20 requêtes/min/IP)
+
+### `GET /api/public/cards/{code}`
+`code` normalisé (R-03). Toujours 200 (sauf 429) :
+```json
+{ "status": "VALID", "card": { "printedName": "…", "memberNumber": "CJD-0042", "category": "STUDENT",
+  "categoryLabel": { "fr": "Étudiant", "ar": "طالب" }, "validUntil": "2027-08-31", "hasPhoto": true } }
+```
+`status` ∈ `VALID | EXPIRED | REVOKED | REPLACED | NOT_FOUND` ; `card` est `null` hors `VALID`. Jamais de téléphone, d'e-mail, de montant, d'identifiant interne. En-têtes `Cache-Control: no-store`, `X-Robots-Tag: noindex`.
+429 : `{ "title": "Trop de vérifications", "detail": "Réessayez dans une minute." }` + `Retry-After: 60`.
+
+### `GET /api/public/cards/{code}/photo`
+`image/jpeg` 256 px, `no-store`, seulement si la carte est `VALID` et a une photo ; sinon 404. Ne compte pas comme vérification.
+
+## Site (SSR)
+
+- `GET /v/{code}` → 302 vers `/ar/verifier/{code}` si la première langue d'`Accept-Language` est `ar`, sinon `/fr/verifier/{code}`.
+- `/{lang}/verifier` : saisie du code ; `/{lang}/verifier/{code}` : résultat. En-têtes `noindex`, `no-store`, `no-referrer`.

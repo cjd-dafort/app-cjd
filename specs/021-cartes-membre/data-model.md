@@ -1,53 +1,78 @@
-# Modèle de données — Cartes de membre vérifiables
+# Data Model — SPEC 021 Cartes de membre vérifiables
 
-## Entité : `MembershipCard` (table `membership_card`)
+Migration unique : `api/src/main/resources/db/migration/V021__membership_cards.sql` (ajouts seulement, compatible N-1).
 
-| Colonne | Type | Contrainte | Rôle |
-|---|---|---|---|
-| `id` | `uuid` | clé primaire | identifiant interne, jamais exposé publiquement |
-| `member_id` | `uuid` | `NOT NULL`, FK → `member(id)` | membre du registre (SPEC 014) |
-| `school_year` | `integer` | `NOT NULL`, `CHECK (school_year BETWEEN 2000 AND 2100)` | entier de début (`2025` = 2025-2026) |
-| `card_number` | `text` | `NOT NULL`, `UNIQUE` | numéro affiché sur la carte ; format [À CONFIRMER], proposition `CJD-<année>-<séquence>` |
-| `verification_token` | `text` | `NOT NULL`, `UNIQUE`, `CHECK (char_length(verification_token) = 43)` | jeton base64url dans le QR code |
-| `photo_media_id` | `uuid` | `NULL`, FK → `media(id)` | photo, stockage privé |
-| `status` | `text` | `NOT NULL DEFAULT 'VALID'`, `CHECK (status IN ('VALID', 'REVOKED'))` | statut stocké ; « expirée » est calculé |
-| `issued_at` | `timestamptz` | `NOT NULL` | émission |
-| `issued_by` | `uuid` | `NOT NULL`, FK → `users(id)` | émetteur |
-| `revoked_at` | `timestamptz` | `NULL` | révocation |
-| `revoked_by` | `uuid` | `NULL`, FK → `users(id)` | révocateur |
-| `version` | `bigint` | `NOT NULL` | verrou optimiste (`@Version`) |
+## Ajouts à `member` (module `members`, SPEC 014)
 
-**Index** :
-- `UNIQUE (member_id, school_year) WHERE status = 'VALID'` : une seule carte valide par membre et par exercice.
-- `UNIQUE (verification_token)`, `UNIQUE (card_number)`.
+| Colonne | Type | Règle |
+|---|---|---|
+| `member_number` | `integer NULL UNIQUE` | Attribué à la première carte par `nextval('member_number_seq')` ; jamais modifié ni réutilisé (FR-001). Affiché `CJD-` + 4 chiffres au moins (`CJD-0042`, `CJD-12345`). |
+| `photo_key` | `text NULL` | Clé `private/member-photos/…` de `PrivateDocuments` ; nulle = initiales (FR-010). |
 
-**Contraintes de cohérence** :
-- `status = 'REVOKED'` ⇒ `revoked_at IS NOT NULL` et `revoked_by IS NOT NULL`.
-- `status = 'VALID'` ⇒ `revoked_at IS NULL`.
+Séquence : `CREATE SEQUENCE member_number_seq START 1` (une séquence ne rend jamais un numéro, même après annulation : trous possibles, jamais de doublon).
 
-## Statut présenté (calculé, non stocké)
+## Table `membership_card` (module `cards`)
 
-| Condition | Statut affiché |
-|---|---|
-| jeton inconnu ou mal formé | `UNKNOWN` (« Carte inconnue ») |
-| `status = 'REVOKED'` | `REVOKED` (« Carte révoquée ») |
-| `status = 'VALID'` et `school_year` < exercice courant | `EXPIRED` (« Carte expirée ») |
-| `status = 'VALID'` et exercice courant | `VALID` (« Carte valide ») |
+| Colonne | Type | Règle |
+|---|---|---|
+| `id` | `uuid PK` | UUID v7 |
+| `member_id` | `uuid NOT NULL FK member(id)` | |
+| `fiscal_year` | `integer NOT NULL` | Année de début de l'exercice (`FiscalYear`) |
+| `verification_code` | `char(12) NOT NULL UNIQUE` | Crockford, sans tirets (R-03) |
+| `member_number` | `integer NOT NULL` | Copie du numéro au moment de l'émission |
+| `printed_name` | `varchar(120) NOT NULL` | Nom tel qu'imprimé |
+| `category` | `varchar(20) NOT NULL` | `MemberCategory` au moment de l'émission |
+| `issued_at` | `timestamptz NOT NULL` | |
+| `issued_by` | `uuid NOT NULL` | Compte du backoffice |
+| `valid_until` | `timestamptz NOT NULL` | 31 août de l'année de fin, 23:59:59 UTC (Nouakchott = UTC+0) |
+| `status` | `varchar(10) NOT NULL` | `ACTIVE`, `REVOKED`, `REPLACED` (CHECK) |
+| `revocation_reason` | `varchar(10) NULL` | `LOST`, `LEFT_CLUB`, `ERROR` (CHECK) ; obligatoire si `REVOKED` |
+| `revoked_at` / `revoked_by` | `timestamptz NULL` / `uuid NULL` | Renseignés pour `REVOKED` et `REPLACED` |
+| `replaced_by` | `uuid NULL FK membership_card(id)` | Carte qui remplace (réémission) |
+| `verification_count` | `integer NOT NULL DEFAULT 0` | Vérifications publiques réussies (FR-009) |
+| `last_verified_at` | `timestamptz NULL` | |
+| `version` | `integer NOT NULL DEFAULT 0` | Verrou optimiste |
 
-L'exercice courant est calculé à partir de la date du jour et de la date de début d'exercice [À CONFIRMER, SPEC 013].
+Index :
+- `UNIQUE (member_id, fiscal_year) WHERE status = 'ACTIVE'` — une seule carte active par membre et par exercice.
+- `(fiscal_year, status)` — liste filtrée.
+- `CHECK (status <> 'REVOKED' OR revocation_reason IS NOT NULL)`, `CHECK (status <> 'REPLACED' OR replaced_by IS NOT NULL)`.
 
-## Transitions
+Aucune colonne de téléphone, d'e-mail ni de montant.
+
+## Statuts et transitions
 
 ```text
-(émission) → VALID --réémission (même exercice)--> REVOKED (ancienne) + nouvelle VALID
-VALID --révocation--> REVOKED   (irréversible ; on réémet)
-VALID --fin d'exercice--> EXPIRED (calculé, aucune écriture)
+            generate                 revoke (ADMIN, motif)
+  (aucune) ─────────▶ ACTIVE ─────────────────────────────▶ REVOKED
+                        │  reissue (TREASURER, ADMIN)
+                        └───────────────────────────────▶ REPLACED ──▶ (nouvelle carte ACTIVE, même numéro)
+  MemberBecameFormer : ACTIVE ──▶ REVOKED (LEFT_CLUB)
 ```
 
-## Données exposées publiquement
+- `REVOKED` et `REPLACED` sont définitifs.
+- Statut public (calculé dans cet ordre) : `REVOKED` → « Carte révoquée » ; `REPLACED` → « Carte remplacée » ; `valid_until < now` → `EXPIRED` ; sinon `VALID`. Code absent ou mal formé → `NOT_FOUND`.
+- Réémission : dans une transaction, l'ancienne passe `REPLACED` (`replaced_by` = nouvelle), la nouvelle est créée `ACTIVE` pour l'exercice en cours ; contrôle d'éligibilité appliqué (FR-002) ; numéro de membre inchangé.
 
-Seules ces données sortent de la base vers la route publique : `card_number`, le nom du membre (depuis `member`), le statut présenté, la photo (si présente). Aucun téléphone, e-mail, `member.id`, `verification_token` dans les journaux, ni `issued_by`.
+## Règles
 
-## Migration
+| Règle | Source |
+|---|---|
+| Génération seulement si membre `ACTIVE` et cotisation `UP_TO_DATE` ou `EXEMPT` ; sinon 422 avec la raison | FR-002, R-05 |
+| Génération refusée (409) si une carte `ACTIVE` existe pour l'exercice | Edge case |
+| Révocation : `ADMIN` seulement, motif obligatoire, carte `ACTIVE` seulement (sinon 409) | FR-008 |
+| Réémission : `ADMIN` ou `TREASURER`, carte `ACTIVE` de l'exercice en cours seulement (sinon 409) | FR-008 |
+| Journal : `card.issued`, `card.reissued`, `card.revoked`, `card.sheet.printed` (libellé : numéro de membre, jamais le code) | FR-009 |
 
-Un seul fichier Flyway `V0NN__membership_cards.sql` (NN = prochain numéro libre au moment de l'implémentation). Les migrations existantes ne sont pas modifiées (CLAUDE.md). La table est créée vide.
+## Interface `MemberDirectory` (module `members`, étendue)
+
+```text
+record MemberSummary(UUID id, String name, boolean active, String category, Integer memberNumber, boolean hasPhoto)
+record Eligibility(int fiscalYear, String dueStatus, boolean eligible, String reason)   // reason en français, null si éligible
+Optional<MemberSummary> find(UUID id)
+Eligibility eligibility(UUID id)
+int assignMemberNumber(UUID id)            // idempotent
+Optional<byte[]> photo(UUID id)            // JPEG
+Map<UUID, String> currentDueStatuses()     // alerte de la liste
+event MemberBecameFormer(UUID memberId, UUID author)
+```

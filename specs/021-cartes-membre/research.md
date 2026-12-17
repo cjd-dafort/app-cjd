@@ -1,45 +1,59 @@
-# Recherche — Cartes de membre vérifiables
+# Research — SPEC 021 Cartes de membre vérifiables
 
-Aucun `[NEEDS CLARIFICATION]` n'est resté dans `spec.md` : les trois points métier ont été tranchés par le bureau. Les choix techniques ci-dessous ont été vérifiés par rapport à la spec technique, à la constitution et aux SPEC déjà livrées.
+Refait le 2026-12-17 d'après la spec v1.4. Chaque décision : choix, raison, alternatives.
 
-## 1. Génération du QR code
+## R-01 — Production du PDF et de l'image
 
-- **Décision** : ZXing `core`, rendu SVG côté serveur, intégré au PDF.
-- **Rationale** : pas de JavaScript requis (constitution III) ; bibliothèque standard, Apache-2.0 ; SVG vectoriel net à l'impression.
-- **Alternatives** : bibliothèque JavaScript côté front (ajoute du JS sur le backoffice et ne fonctionne pas pour le PDF) ; service tiers de QR (fuite de l'URL vers un tiers, interdit par la constitution VII).
+- **Décision** : dessiner recto et verso en Java2D (`BufferedImage`, `TextLayout`) à 600 dpi ; exporter le PNG avec ImageIO ; assembler les PDF (carte seule, planche A4) avec Apache PDFBox en y plaçant les images.
+- **Raison** : Java2D met en forme et ordonne le texte arabe (HarfBuzz intégré au JDK) sans bibliothèque de plus ; un seul rendu sert au PDF et au PNG (même maquette `Carte-Membre`, FR-007) ; PDFBox est Apache-2.0. À 600 dpi, l'impression d'une carte de 85,6 mm reste nette et le QR garde des modules de plus de 0,5 mm.
+- **Alternatives** : OpenHTMLtoPDF + Thymeleaf (cité par la v1.4, mais LGPL-2.1 donc copyleft à faire valider, extension RTL qui dépend d'ICU4J, et pas déjà présent : la SPEC 015 n'a pas produit de PDF) ; PDFBox seul en vectoriel (pas de mise en forme arabe : il faudrait ICU4J et réordonner à la main).
+- **Conséquence** : le texte du PDF n'est pas sélectionnable (image) ; sans effet pour une carte.
 
-## 2. Génération du PDF recto-verso
+## R-02 — QR code
 
-- **Décision** : Thymeleaf + OpenHTMLtoPDF, en français pour la V1.
-- **Rationale** : déjà retenu pour SPEC 015 (spec technique) ; pas de nouvelle technologie.
-- **Alternatives** : génération côté navigateur (dépend du poste du trésorier, rendu inégal) ; Apache PDFBox directement (plus bas niveau, plus de code à maintenir).
+- **Décision** : ZXing `core`, `QRCodeWriter`, correction d'erreur M, zone de silence de 4 modules, dessiné module par module dans le rendu Java2D ; côté imprimé ≥ 18 mm (SC-002).
+- **Contenu** : `{cjd.site-url}/v/{code}`, rien d'autre (FR-004).
+- **Alternatives** : bibliothèque front (inutile, le rendu est côté serveur).
 
-## 3. Jeton de vérification
+## R-03 — Code de vérification
 
-- **Décision** : 32 octets `SecureRandom`, base64url, unique en base.
-- **Rationale** : non devinable (FR-011) ; pas d'identifiant interne exposé ; suffisamment court pour un QR code lisible.
-- **Alternatives** : UUID v4 (122 bits effectifs, acceptable mais moins net) ; identifiant séquentiel (énumérable, rejeté).
+- **Décision** : 60 bits de `SecureRandom` → 12 symboles de l'alphabet de Crockford `0123456789ABCDEFGHJKMNPQRSTVWXYZ` ; stocké sans tirets, affiché `XXXX-XXXX-XXXX` ; normalisation à la saisie : majuscules, suppression des tirets et espaces, `O`→`0`, `I`/`L`→`1` ; un code qui ne fait pas 12 symboles valides → même réponse que « introuvable ». Collision (index unique) : nouveau tirage, 3 essais.
+- **Raison** : FR-005 ; 2^60 rend l'énumération inutile sous 20 requêtes/min/IP.
 
-## 4. Stockage de la photo
+## R-04 — Validité et exercice
 
-- **Décision** : fichier privé sous `prive/cartes/`, servi uniquement par `GET /api/public/cartes/{jeton}/photo`, `Cache-Control: no-store`.
-- **Rationale** : la photo n'est jamais sous une URL publique devinable ; réutilise `StockageMedias` (SPEC 003) et le principe des justificatifs de SPEC 013.
-- **Alternatives** : photo dans la bibliothèque publique de médias (URL publique, cache un an : exposition permanente, rejeté) ; photo intégrée en base (gonfle la base, rejeté).
+- **Décision** : `valid_until` = 31 août de l'année de fin de l'exercice à 23:59:59, heure de Nouakchott (UTC+0, sans heure d'été) ; exercice = `FiscalYear` (année de début, bascule au 1er septembre, glossaire) via `DueService.currentYear()` exposé par `MemberDirectory`.
+- **Expiration** : calculée à la lecture (`now > valid_until`) avec l'horloge injectée (`Clock`), aucune tâche planifiée.
 
-## 5. Limitation de débit de la route publique
+## R-05 — Éligibilité
 
-- **Décision** : Bucket4j en mémoire, par IP, même configuration que la connexion (SPEC 001) et le formulaire de contact (SPEC 009).
-- **Rationale** : un seul VPS (spec technique §4) ; pas besoin de Redis.
-- **Alternatives** : aucune limite (risque d'énumération de jetons) ; limite via le reverse proxy Caddy (moins testable en CI).
+- **Décision** : `MemberDirectory.eligibility(memberId)` renvoie l'exercice en cours, le statut de cotisation (`DueStatus`), et pour `PARTIAL`/`LATE` le premier mois dû et le reste dû, pour composer « Cotisation d'octobre due : 500 MRU ». Éligible : membre `ACTIVE` et statut `UP_TO_DATE` ou `EXEMPT`. `UNKNOWN_AMOUNT` (aucun barème) → non éligible avec la raison « Barème de cotisation à confirmer ».
+- **Raison** : FR-002 ; réutilise le calcul de la SPEC 014/022 sans le dupliquer.
 
-## 6. Expiration
+## R-06 — Photo
 
-- **Décision** : calculée à la lecture à partir de `school_year`, sans colonne stockée.
-- **Rationale** : pas de tâche planifiée à exploiter (constitution VIII) ; la date exacte de fin d'exercice vient de SPEC 013 et reste [À CONFIRMER].
-- **Alternatives** : colonne `expires_on` remplie à l'émission (ajoute une source de vérité pour la date de fin d'exercice).
+- **Décision** : `PUT /api/admin/members/{id}/photo` (multipart : fichier + recadrage `x,y,w,h` carré) dans `members` ; recadrage et réduction à 512 px (Thumbnailator), puis `PrivateDocuments.store("member-photos", …)` (contrôle du type par les octets, EXIF retiré, JPEG). Ancienne photo supprimée après validation de la transaction. Le front réutilise `ui-media-crop` en ratio 1:1.
+- **Service public** : `GET /api/public/cards/{code}/photo` lit la photo seulement si la carte est valide, en JPEG 256 px, `Cache-Control: no-store`, sinon 404.
 
-## 7. Réponse de la page publique pour une carte inconnue ou mal formée
+## R-07 — Limitation de débit et IP
 
-- **Décision** : même réponse HTTP 200 et même statut « inconnue » pour un jeton inexistant ou mal formé.
-- **Rationale** : pas d'énumération par différence de réponse (FR-007).
-- **Alternatives** : 404 (permet de distinguer les formats, rejeté).
+- **Décision** : `VerificationLimiter` sur le modèle d'`AttemptLimiter` (Bucket4j en mémoire, table bornée, horloge injectée), 20 jetons/min par IP sur `/api/public/cards/**` ; 429 `ProblemResponse` « Réessayez dans une minute. » ; IP résolue comme les autres limiteurs (adresse distante, Caddy en frontal, `server.forward-headers-strategy`).
+- **Comptage** : `UPDATE membership_card SET verification_count = verification_count + 1, last_verified_at = now()` par requête JSON réussie ; aucune IP stockée ni journalisée.
+
+## R-08 — Révocation automatique
+
+- **Décision** : événement `MemberBecameFormer(UUID memberId, UUID author)` dans `members.api`, publié par `MemberService` au passage `FORMER` ; `FormerMemberListener` (`@EventListener` synchrone) révoque la carte active avec `LEFT_CLUB`, auteur = l'auteur du changement, journal `card.revoked`.
+- **Alternative** : `@ApplicationModuleListener` (asynchrone, après validation) : écartée, la carte doit être révoquée dans la même transaction (SC-004).
+
+## R-09 — Polices
+
+- **Décision** : convertir les woff2 déjà présents dans `web/projects/site/public/fonts` (Readex Pro latin et arabe 400/600/700, Bricolage Grotesque) en TTF avec fontTools, les placer dans `api/src/main/resources/fonts/cards/` avec leurs licences OFL. Repli : police logique du JDK si un fichier manque (journal d'avertissement, test qui échoue).
+
+## R-10 — Partage WhatsApp
+
+- **Décision** : téléphone → `navigator.share({ files: [png], text })` si `navigator.canShare` accepte le fichier ; sinon (et sur ordinateur) téléchargement du PNG puis ouverture de `https://wa.me/<numéro E.164 sans +>?text=<message>` ; sans numéro, `https://wa.me/?text=…`. Bascule « téléphone / ordinateur » selon `canShare`, pas selon la largeur.
+- **Message** : textes FR et AR dans le module `cards` (`ShareMessages`), contenant le prénom et nom imprimés et le lien de vérification ; aucune donnée de cotisation.
+
+## R-11 — Pages publiques
+
+- **Décision** : `/v/:code` traité dans `server.ts` (302 vers `/ar/verifier/:code` si la première langue d'`Accept-Language` est l'arabe, sinon `/fr/verifier/:code`) ; en-têtes `X-Robots-Tag: noindex`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer` sur `/v/**` et `/:lang/verifier/**` ; `<meta name="robots" content="noindex">` dans la page ; pages exclues du `sitemap.xml`.
