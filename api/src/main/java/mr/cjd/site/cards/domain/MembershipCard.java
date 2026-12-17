@@ -5,7 +5,10 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -13,7 +16,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.UUID;
 import mr.cjd.site.common.ApiError;
-import org.hibernate.annotations.UuidGenerator;
+import org.springframework.data.domain.Persistable;
 import org.springframework.http.HttpStatus;
 
 /**
@@ -22,13 +25,13 @@ import org.springframework.http.HttpStatus;
  */
 @Entity
 @Table(name = "membership_card")
-public class MembershipCard {
+public class MembershipCard implements Persistable<UUID> {
 
     /** Fuseau du club (UTC+0, sans heure d'été). */
     public static final ZoneId ZONE = ZoneId.of("Africa/Nouakchott");
 
+    /** UUID v7 attribué à l'émission : la réémission doit le connaître avant l'insertion. */
     @Id
-    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     private UUID id;
 
     @Column(name = "member_id", nullable = false, updatable = false)
@@ -84,13 +87,23 @@ public class MembershipCard {
     @Version
     private int version;
 
+    /** Identifiant attribué par l'application : la carte est nouvelle tant qu'elle n'est pas enregistrée. */
+    @Transient
+    private boolean fresh;
+
     protected MembershipCard() {}
 
     /** Ce qu'une carte imprime du membre au moment de l'émission. */
     public record Holder(UUID memberId, int memberNumber, String printedName, String category) {}
 
     public static MembershipCard issue(Holder holder, int fiscalYear, String code, UUID author, Instant now) {
+        return issue(newId(now), holder, fiscalYear, code, author, now);
+    }
+
+    public static MembershipCard issue(UUID id, Holder holder, int fiscalYear, String code, UUID author, Instant now) {
         var card = new MembershipCard();
+        card.id = id;
+        card.fresh = true;
         card.memberId = holder.memberId();
         card.memberNumber = holder.memberNumber();
         card.printedName = holder.printedName();
@@ -102,6 +115,16 @@ public class MembershipCard {
         card.validUntil = endOfFiscalYear(fiscalYear);
         card.status = CardStatus.ACTIVE;
         return card;
+    }
+
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+
+    /** UUID version 7 (RFC 9562) : 48 bits d'horodatage en millisecondes, puis aléa. */
+    public static UUID newId(Instant now) {
+        long millis = now.toEpochMilli();
+        long high = (millis << 16) | 0x7000L | (RANDOM.nextInt() & 0x0FFFL);
+        long low = (RANDOM.nextLong() & 0x3FFFFFFFFFFFFFFFL) | 0x8000000000000000L;
+        return new UUID(high, low);
     }
 
     /** 31 août de l'année de fin de l'exercice, 23:59:59 heure de Nouakchott (research.md R-04). */
@@ -159,6 +182,18 @@ public class MembershipCard {
         return fiscalYear + "-" + (fiscalYear + 1);
     }
 
+    @PostLoad
+    @PostPersist
+    void stored() {
+        fresh = false;
+    }
+
+    @Override
+    public boolean isNew() {
+        return fresh;
+    }
+
+    @Override
     public UUID getId() {
         return id;
     }
