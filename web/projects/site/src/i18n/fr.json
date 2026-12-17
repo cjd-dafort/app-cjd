@@ -180,7 +180,7 @@
     "pageTitle": "Vérification d’une carte de membre",
     "eyebrow": "Vérification de carte de membre",
     "title": "Cette carte est-elle authentique ?",
-    "code": "Code vérifié :",
+    "code": "Code",
     "status": {
       "valid": {
         "title": "Carte valide",

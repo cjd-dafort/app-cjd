@@ -32,8 +32,8 @@ export interface CardRow {
 
 const FILTERS: { value: Filter; label: string; mobileLabel: string; mobile: boolean }[] = [
   { value: 'ALL', label: 'Tous', mobileLabel: 'Toutes', mobile: true },
-  { value: 'ACTIVE', label: 'Actives', mobileLabel: 'Actives', mobile: true },
   { value: 'TO_GENERATE', label: 'À générer', mobileLabel: 'À générer', mobile: true },
+  { value: 'ACTIVE', label: 'Actives', mobileLabel: 'Actives', mobile: true },
   { value: 'BLOCKED', label: 'Bloquées', mobileLabel: 'Bloquées', mobile: false },
   { value: 'REVOKED', label: 'Révoquées', mobileLabel: 'Révoquées', mobile: true },
 ];

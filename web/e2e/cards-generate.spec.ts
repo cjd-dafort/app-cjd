@@ -97,7 +97,7 @@ test('générer et télécharger la carte d’un membre à jour ; membre en reta
   await expect(treasurer.getByText('QR généré')).toBeVisible();
   await treasurer.locator('#card-generate').click();
   await expect(treasurer.getByRole('status').filter({ hasText: 'Carte générée' })).toBeVisible();
-  await expect(treasurer.getByText('Carte active')).toBeVisible();
+  await expect(treasurer.locator('#card-whatsapp')).toBeVisible();
   await verifyAccessibility(treasurer);
   await expectNoHorizontalScroll(treasurer);
 

@@ -166,3 +166,10 @@ description: "Tâches de la SPEC 021 — Cartes de membre vérifiables (refaites
 - revue-securite M2/M3 : photo refusée au-delà de 40 Mpx avant décodage ; limite Caddy de 17 Mo sur `PUT /api/admin/members/*/photo`.
 - revue-a11y-rtl : boutons de photo focusables, région `role="status"` permanente et focus sur le résultat, heure de vérification tirée de l'en-tête `Date` de l'API (même valeur à l'hydratation, une seule vérification comptée par visite).
 - revue-spec : test API des filtres de la liste et de l'absence d'adresse IP (`CardListTests`) ; tâches alignées sur les fichiers réels.
+
+## Vérification de la maquette (2026-12-17, lots validés par l'utilisateur)
+
+- Lot A : panneau de la carte sur ordinateur dans l'ordre de BO-PC-Cartes (Code / Émise le / Vérifications / Cotisation, PDF et PNG, WhatsApp en contour vert, page de vérification, Réémettre / Révoquer avec la phrase d'aide).
+- Lot B : sur téléphone (BO-Mobile-Carte), WhatsApp vert plein et « Gérer la carte » en trois boutons empilés (Changer la photo, Réémettre (carte perdue), Révoquer la carte).
+- Lot C (partiel) : ordre des filtres mobiles de la maquette ; libellé « Code » sur la page de vérification.
+- Écarts assumés : choix « Langue du message » (hors maquette, [À CONFIRMER]) ; « Ajouter une photo » au lieu de « Ajouter » ; « Générer une nouvelle carte » sur une carte révoquée ; pas de date d'échéance sur une carte expirée (détails réservés aux cartes valides) ; motifs de révocation de la planche téléphone (Carte perdue / Départ du club / Erreur de saisie).
