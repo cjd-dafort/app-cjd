@@ -197,9 +197,9 @@ describe('Utilisateurs et rôles', () => {
   describe('US2 — inviter un membre', () => {
     it('ouvre le panneau, exige nom et e-mail, puis envoie l’invitation', async () => {
       await start(true);
-      await click(button('+ Inviter un membre'));
+      await click(button('Inviter un membre'));
       const panel = page.querySelector('#panel-invite')!;
-      expect(panel.textContent).toContain('Pas d’inscription libre');
+      expect(panel.textContent).not.toContain('Pas d’inscription libre'); // maquette : texte sous « Gérer le compte »
       expect(panel.textContent).toContain('Le lien d’invitation est valable 7 jours.');
       expect(panel.querySelectorAll('[role="radio"]')).toHaveLength(3);
 
@@ -231,7 +231,7 @@ describe('Utilisateurs et rôles', () => {
 
     it('affiche le refus de l’API (adresse déjà utilisée)', async () => {
       await start(true);
-      await click(button('+ Inviter un membre'));
+      await click(button('Inviter un membre'));
       const c = fixture.componentInstance;
       c.name.set('X');
       c.email.set('compte@exemple.test');
@@ -320,8 +320,18 @@ describe('Utilisateurs et rôles', () => {
       expect(http.expectOne('/api/admin/users/u2').request.body).toEqual({ status: 'ACTIVE' });
     });
 
-    it('bloque le rôle et la désactivation du seul administrateur actif, avec l’explication', async () => {
+    it('sur son propre compte : « (vous) » et pas de « Désactiver le compte » (maquette)', async () => {
       await start(true);
+      expect(page.querySelector('table')!.textContent).toContain('(vous)');
+      await manage('Compte Administrateur');
+      const panel = page.querySelector('#panel-manage')!;
+      expect(panel.textContent).not.toContain('Désactiver le compte');
+      expect(panel.textContent).toContain('Pas d’inscription libre');
+    });
+
+    it('bloque le rôle et la désactivation du seul administrateur actif, avec l’explication', async () => {
+      // Vu par un autre administrateur que lui (sur son propre compte, « Désactiver » n'est pas proposé).
+      await start(true, ALL, 'u-other');
       await manage('Compte Administrateur');
       const panel = page.querySelector('#panel-manage')!;
       expect(panel.textContent).toContain('C’est le seul administrateur actif');
@@ -392,7 +402,7 @@ describe('Utilisateurs et rôles', () => {
     it('« Inviter un membre » reste dans l’en-tête sur l’onglet Rôles et revient aux comptes', async () => {
       await start(true);
       await click(page.querySelector<HTMLElement>('#users-tab-roles')!);
-      await click(button('+ Inviter un membre'));
+      await click(button('Inviter un membre'));
       expect(page.querySelector('#panel-accounts')).not.toBeNull();
       expect(page.querySelector('#panel-invite')).not.toBeNull();
     });
@@ -403,7 +413,7 @@ describe('Utilisateurs et rôles', () => {
       expect(c.avatarTone(editor)).toBe('success');
       expect(c.avatarTone(treasurer)).toBe('yellow');
       expect(c.avatarTone(off)).toBe('neutral');
-      await click(button('+ Inviter un membre'));
+      await click(button('Inviter un membre'));
       expect(page.querySelector<HTMLInputElement>('#invited-name')!.placeholder).toBe(
         'ex. Mariem B.',
       );

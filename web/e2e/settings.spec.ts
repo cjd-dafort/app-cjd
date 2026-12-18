@@ -252,7 +252,7 @@ test('spec 017 : les utilisateurs en tableau sur ordinateur, en liste au télép
       await expect(table.getByRole('columnheader', { name: column })).toBeVisible();
     }
     await expect(
-      page.locator('header').getByRole('button', { name: '+ Inviter un membre' }),
+      page.locator('header').getByRole('button', { name: 'Inviter un membre' }),
     ).toBeVisible();
     await expect(page.getByText('Trésorier', { exact: false }).first()).toBeVisible();
     // « Gérer » ouvre les actions du compte, comme la liste du téléphone.

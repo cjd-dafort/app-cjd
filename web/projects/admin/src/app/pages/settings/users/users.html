@@ -34,10 +34,10 @@
   @if (selected(); as u) {
     <div class="flex items-center gap-3">
       <span aria-hidden="true"
-        ><ui-avatar [initials]="u.initials" [name]="u.name" [size]="44" [tone]="avatarTone(u)"
+        ><ui-avatar [initials]="u.initials" [name]="u.name" [size]="48" [tone]="draftTone(u)"
       /></span>
       <span class="flex min-w-0 flex-col">
-        <span class="font-semibold text-ink">{{ u.name }}</span>
+        <span class="text-base font-semibold text-ink">{{ u.name }}</span>
         <span class="break-all text-[13px] text-gray">{{ u.email }} · {{ method(u) }}</span>
       </span>
       <span
@@ -51,6 +51,7 @@
       <span id="manage-role-label" class="text-sm font-medium text-gray">Rôle</span>
       <ui-choice-chips
         idPrefix="manage-role"
+        variant="cards"
         labelledBy="manage-role-label"
         [describedBy]="selectedIsLastAdmin() ? 'last-admin-note' : null"
         [choices]="roleChoices()"
@@ -58,15 +59,19 @@
         (selectedChange)="draftRole.set($event)"
       />
       @if (selectedIsLastAdmin()) {
-        <p id="last-admin-note" class="rounded-field bg-warning-bg p-3 text-sm text-warning">
+        <p
+          id="last-admin-note"
+          class="rounded-field bg-warning-bg p-3 text-[13.5px] text-warning-ink"
+        >
           C’est le seul administrateur actif : il doit en rester au moins un. Nommez un autre
           administrateur avant de changer ce rôle ou de désactiver ce compte.
         </p>
       }
+      <ng-container *ngTemplateOutlet="feedback" />
       @if (u.status !== 'DISABLED') {
         <button
           type="button"
-          class="min-h-12 rounded-field bg-gold px-4 font-bold text-navy aria-disabled:opacity-60 lg:min-h-11"
+          class="min-h-[52px] rounded-field bg-gold px-4 font-bold text-navy lg:min-h-11"
           [attr.aria-disabled]="
             enCours() || selectedIsLastAdmin() || draftRole() === u.role ? 'true' : null
           "
@@ -131,16 +136,18 @@
           >
             Fermer toutes ses sessions
           </button>
-          <button
-            type="button"
-            id="disable-account"
-            class="min-h-11 rounded-field border border-error bg-white px-4 font-medium text-error aria-disabled:opacity-50"
-            [attr.aria-disabled]="enCours() || selectedIsLastAdmin() ? 'true' : null"
-            [attr.aria-describedby]="selectedIsLastAdmin() ? 'last-admin-note' : null"
-            (click)="requestDisable()"
-          >
-            Désactiver le compte
-          </button>
+          @if (!isMe(u)) {
+            <button
+              type="button"
+              id="disable-account"
+              class="min-h-11 rounded-field border border-error bg-white px-4 font-medium text-error aria-disabled:opacity-50"
+              [attr.aria-disabled]="enCours() || selectedIsLastAdmin() ? 'true' : null"
+              [attr.aria-describedby]="selectedIsLastAdmin() ? 'last-admin-note' : null"
+              (click)="requestDisable()"
+            >
+              Désactiver le compte
+            </button>
+          }
         } @else {
           <button
             type="button"
@@ -153,14 +160,14 @@
         }
       }
     </div>
+    <p class="text-[13px] text-gray">
+      Pas d’inscription libre : un compte se crée uniquement par invitation d’un administrateur.
+    </p>
   }
 </ng-template>
 
 <!-- Formulaire « Inviter un membre » : aside sur grand écran, fenêtre sur mobile. -->
 <ng-template #inviteBody>
-  <p class="text-sm text-gray">
-    Pas d’inscription libre : un compte se crée uniquement par invitation d’un administrateur.
-  </p>
   <form id="form-invitation" class="flex flex-col gap-3" novalidate (submit)="invite($event)">
     <div class="flex flex-col gap-1.5">
       <label for="invited-name" class="text-sm font-medium text-gray">Nom</label>
@@ -208,6 +215,7 @@
       <span id="invite-role-label" class="text-sm font-medium text-gray">Rôle</span>
       <ui-choice-chips
         idPrefix="invite-role"
+        variant="cards"
         labelledBy="invite-role-label"
         [choices]="inviteChoices"
         [selected]="inviteRole()"
@@ -228,7 +236,7 @@
   <!-- Régions annoncées présentes en permanence : seul leur contenu change. -->
   <div role="status" class="empty:hidden">
     @if (message(); as text) {
-      <p class="flex items-start gap-2 rounded-field bg-success-bg p-3 text-sm text-success">
+      <p class="flex items-start gap-2 rounded-field bg-success-bg p-3 text-sm text-success-ink">
         <svg
           aria-hidden="true"
           class="mt-0.5 shrink-0"
@@ -257,21 +265,37 @@
 </ng-template>
 
 <main
-  class="mx-auto grid w-full max-w-md grid-cols-1 items-start gap-5 px-4 py-6 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_400px] lg:px-8 lg:py-5"
+  class="mx-auto grid w-full max-w-md grid-cols-1 items-start gap-5 px-4 py-6 lg:max-w-none lg:px-8 lg:py-5 lg:data-[tab=accounts]:grid-cols-[minmax(0,1fr)_400px]"
+  [attr.data-tab]="tab()"
 >
   <div class="flex min-w-0 flex-col gap-4">
-    <a
-      routerLink="/"
-      class="flex min-h-11 items-center gap-1 text-[15px] font-semibold text-blue lg:hidden"
+    <header
+      class="-mx-4 -mt-6 flex h-[60px] items-center gap-1 border-b border-line bg-white px-2 lg:mx-0 lg:mt-0 lg:h-auto lg:flex-wrap lg:items-end lg:justify-between lg:gap-3 lg:bg-transparent lg:px-0 lg:pb-4"
     >
-      <span aria-hidden="true" class="rtl:rotate-180">←</span> Retour
-    </a>
-
-    <header class="flex flex-wrap items-end justify-between gap-3">
-      <div class="flex flex-col gap-1">
+      <a
+        routerLink="/"
+        aria-label="Retour"
+        class="flex size-11 shrink-0 items-center justify-center rounded-xl text-navy lg:hidden"
+      >
+        <svg
+          aria-hidden="true"
+          class="rtl:rotate-180"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M15 6l-6 6 6 6"></path>
+        </svg>
+      </a>
+      <div class="flex min-w-0 flex-col gap-1">
         <h1
           id="title-users"
-          class="font-heading text-[22px] font-extrabold text-ink lg:text-[26px]"
+          class="truncate text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
         >
           Utilisateurs et rôles
         </h1>
@@ -280,27 +304,38 @@
         </p>
       </div>
       @if (wide()) {
-        <button
-          type="button"
-          id="button-invite"
-          class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
-          [attr.aria-expanded]="inviteOpen()"
-          aria-controls="panel-invite"
-          (click)="openInvite()"
-        >
-          + Inviter un membre
-        </button>
+        <div class="flex items-center gap-3">
+          <ui-segmented-tabs
+            class="w-[340px]"
+            label="Vue"
+            idPrefix="users-tab"
+            [tabs]="tabs()"
+            [(selected)]="tab"
+            [panelFor]="panelFor"
+          />
+          <button
+            type="button"
+            id="button-invite"
+            class="flex min-h-11 items-center gap-2 rounded-xl bg-navy px-4 text-[15px] font-semibold text-white"
+            [attr.aria-expanded]="inviteOpen()"
+            aria-controls="panel-invite"
+            (click)="openInvite()"
+          >
+            <ui-icon name="plus" [size]="18" /> Inviter un membre
+          </button>
+        </div>
       }
     </header>
 
-    <ui-segmented-tabs
-      class="lg:max-w-md"
-      label="Vue"
-      idPrefix="users-tab"
-      [tabs]="tabs()"
-      [(selected)]="tab"
-      [panelFor]="panelFor"
-    />
+    @if (!wide()) {
+      <ui-segmented-tabs
+        label="Vue"
+        idPrefix="users-tab"
+        [tabs]="tabs()"
+        [(selected)]="tab"
+        [panelFor]="panelFor"
+      />
+    }
 
     @if (!selectedId() && !inviteOpen()) {
       <ng-container *ngTemplateOutlet="feedback" />
@@ -322,16 +357,16 @@
           <div
             role="group"
             aria-label="Filtrer"
-            class="flex max-w-full flex-wrap gap-1 rounded-field bg-sand p-1"
+            class="flex max-w-full flex-wrap gap-1 rounded-[10px] bg-sand p-1 lg:flex-nowrap"
           >
             @for (f of filters; track f.value) {
               <button
                 type="button"
-                class="min-h-11 rounded-field px-3 text-sm lg:min-h-9"
+                class="min-h-11 whitespace-nowrap rounded-lg px-3 text-sm lg:min-h-9"
                 [class]="
                   filter() === f.value
-                    ? 'bg-navy font-semibold text-white'
-                    : 'font-medium text-navy'
+                    ? 'bg-white font-semibold text-navy shadow-sm'
+                    : 'font-medium text-neutral'
                 "
                 [attr.aria-pressed]="filter() === f.value"
                 (click)="setFilter(f.value)"
@@ -372,11 +407,19 @@
                           ><ui-avatar
                             [initials]="u.initials"
                             [name]="u.name"
+                            [size]="38"
                             [tone]="avatarTone(u)"
                         /></span>
                         <span class="flex min-w-0 flex-col">
-                          <span class="font-medium text-ink">{{ u.name }}</span>
-                          <span class="break-all text-[13px] text-gray">{{ u.email }}</span>
+                          <span class="whitespace-nowrap font-semibold text-ink"
+                            >{{ u.name }}
+                            @if (isMe(u)) {
+                              <span class="font-normal text-gray">(vous)</span>
+                            }
+                          </span>
+                          <span class="max-w-[240px] truncate text-[13px] text-gray">{{
+                            u.email
+                          }}</span>
                         </span>
                       </span>
                     </td>
@@ -387,7 +430,7 @@
                         >{{ labelRole(u.role) }}</span
                       >
                     </td>
-                    <td class="px-3 py-3">
+                    <td class="whitespace-nowrap px-3 py-3">
                       <span
                         class="inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[12.5px] font-medium"
                         [class]="statusClass(u)"
@@ -397,8 +440,10 @@
                         <span class="ms-1 text-[13px] font-medium text-warning">expirée</span>
                       }
                     </td>
-                    <td class="px-3 py-3 text-sm text-gray">{{ method(u) }}</td>
-                    <td class="px-3 py-3 text-sm text-gray">{{ activity(u) }}</td>
+                    <td class="whitespace-nowrap px-3 py-3 text-sm text-gray">{{ method(u) }}</td>
+                    <td class="whitespace-nowrap px-3 py-3 text-sm text-gray">
+                      {{ activity(u) }}
+                    </td>
                     <td class="px-5 py-3 text-end">
                       <button
                         type="button"
@@ -434,11 +479,16 @@
                       ><ui-avatar
                         [initials]="u.initials"
                         [name]="u.name"
-                        [size]="40"
+                        [size]="38"
                         [tone]="avatarTone(u)"
                     /></span>
                     <span class="flex min-w-0 grow flex-col gap-1">
-                      <span class="truncate text-[15px] font-medium text-ink">{{ u.name }}</span>
+                      <span class="truncate text-[15px] font-semibold text-ink"
+                        >{{ u.name }}
+                        @if (isMe(u)) {
+                          <span class="font-normal text-gray">(vous)</span>
+                        }
+                      </span>
                       <span class="flex flex-wrap items-center gap-1.5">
                         <span
                           class="inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[12.5px] font-medium"
@@ -456,12 +506,26 @@
                       </span>
                       <span class="text-[13px] text-gray">{{ method(u) }} · {{ activity(u) }}</span>
                     </span>
+                    <svg
+                      aria-hidden="true"
+                      class="shrink-0 text-muted rtl:rotate-180"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M9 6l6 6-6 6"></path>
+                    </svg>
                   </button>
                 </li>
               }
             </ul>
           }
-          <p class="border-t border-line-soft bg-sand/60 px-4 py-3 text-[13px] text-gray lg:px-5">
+          <p class="border-t border-line-soft bg-paper px-4 py-3 text-[13px] text-gray lg:px-5">
             {{ adminsNotice() }}
           </p>
         }
@@ -474,11 +538,11 @@
           <button
             type="button"
             id="button-invite"
-            class="min-h-[52px] w-full rounded-field bg-navy px-4 font-semibold text-white"
+            class="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-navy px-4 text-[15.5px] font-semibold text-white"
             aria-haspopup="dialog"
             (click)="openInvite()"
           >
-            + Inviter un membre
+            <ui-icon name="plus" [size]="18" /> Inviter un membre
           </button>
         </div>
       }
@@ -508,12 +572,12 @@
         }
         <section
           aria-labelledby="title-permissions"
-          class="overflow-hidden rounded-card border border-line bg-white"
+          class="flex flex-col gap-3 lg:gap-0 lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-white"
         >
           <div
-            class="flex flex-wrap items-baseline justify-between gap-3 border-b border-line-soft px-4 py-3.5 lg:px-5"
+            class="flex flex-wrap items-baseline justify-between gap-3 lg:flex-nowrap lg:border-b lg:border-line-soft lg:px-5 lg:py-3.5"
           >
-            <h2 id="title-permissions" class="text-[17px] font-semibold text-ink">
+            <h2 id="title-permissions" class="text-[17px] font-semibold text-ink max-lg:sr-only">
               Permissions par rôle
             </h2>
             <span class="text-[13px] text-gray"
@@ -558,11 +622,11 @@
               </tbody>
             </table>
           } @else {
-            <ul class="flex list-none flex-col gap-2 p-3">
+            <ul class="flex list-none flex-col gap-3 p-0">
               @for (p of permissions; track p.label) {
                 <li
                   data-permission
-                  class="flex flex-col gap-2 rounded-card border border-line bg-white px-3.5 py-3"
+                  class="flex flex-col gap-2 rounded-[18px] border border-line bg-white px-3.5 py-3"
                 >
                   <span class="text-[14.5px] font-medium text-ink">{{ p.label }}</span>
                   <span class="grid grid-cols-3 gap-1.5 text-[12.5px] text-gray">
@@ -622,7 +686,6 @@
             </svg>
           </button>
         </div>
-        <ng-container *ngTemplateOutlet="feedback" />
         <ng-container *ngTemplateOutlet="manageBody" />
       </aside>
     } @else if (inviteOpen()) {
@@ -658,15 +721,15 @@
       </aside>
     } @else {
       <aside
-        class="flex flex-col items-center gap-3 rounded-card border border-line bg-white px-5 py-10 text-center text-sm text-gray"
+        class="flex flex-col items-center gap-3 rounded-card border border-line bg-white px-3 py-8 text-center text-[15px] text-gray"
       >
         <span
           aria-hidden="true"
-          class="flex size-12 items-center justify-center rounded-full bg-blue-soft text-blue"
+          class="flex size-14 items-center justify-center rounded-full bg-blue-soft text-blue"
         >
           <svg
-            width="22"
-            height="22"
+            width="26"
+            height="26"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -688,15 +751,16 @@
   <bo-form-dialog
     dialogId="dialog-manage"
     heading="Gérer le compte"
+    [sheet]="true"
     [open]="!!selected()"
     (closed)="closeManage()"
   >
-    <ng-container *ngTemplateOutlet="feedback" />
     <ng-container *ngTemplateOutlet="manageBody" />
   </bo-form-dialog>
   <bo-form-dialog
     dialogId="dialog-invite"
     heading="Inviter un membre"
+    [sheet]="true"
     [open]="inviteOpen()"
     (closed)="closeInvite()"
   >

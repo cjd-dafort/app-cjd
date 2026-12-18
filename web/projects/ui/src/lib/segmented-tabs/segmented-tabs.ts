@@ -23,7 +23,7 @@ export interface UiTab {
     <div
       role="tablist"
       [attr.aria-label]="label()"
-      class="grid gap-1 rounded-card bg-line p-1"
+      class="grid gap-1 rounded-xl bg-track p-1"
       [style.grid-template-columns]="columns()"
       (keydown)="key($event)"
     >
@@ -36,9 +36,11 @@ export interface UiTab {
           [attr.aria-selected]="selected() === tab.value"
           [attr.aria-controls]="panelFor()(tab.value)"
           [attr.tabindex]="selected() === tab.value ? 0 : -1"
-          class="flex min-h-11 items-center justify-center gap-2 rounded-field px-3 text-base"
+          class="flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-3 text-sm"
           [class]="
-            selected() === tab.value ? 'bg-navy font-bold text-white' : 'font-medium text-navy'
+            selected() === tab.value
+              ? 'bg-white font-semibold text-navy shadow-sm'
+              : 'font-medium text-neutral'
           "
           (click)="selected.set(tab.value)"
         >

@@ -3,8 +3,10 @@ import { Component, computed, input } from '@angular/core';
 const SIZES: Record<number, string> = {
   32: 'size-8 text-xs',
   36: 'size-9 text-[13px]',
+  38: 'size-[38px] text-[13px]',
   40: 'size-10 text-[13px]',
   44: 'size-11 text-[15px]',
+  48: 'size-12 text-[15px] font-bold',
 };
 
 export type AvatarTone = 'gold' | 'soft' | 'success' | 'warning' | 'error' | 'neutral' | 'yellow';
@@ -29,7 +31,7 @@ const TONES: Record<AvatarTone, string> = {
 export class UiAvatar {
   readonly initials = input.required<string>();
   readonly name = input.required<string>();
-  readonly size = input<32 | 36 | 40 | 44>(36);
+  readonly size = input<32 | 36 | 38 | 40 | 44 | 48>(36);
   /**
    * `gold` sur fond sombre ; `soft` (bleu pâle) sur fond clair ; `success`, `warning`, `error`, `neutral` reprennent
    * la couleur d'un statut (BO-Mobile-Cotisations), toujours doublée d'une pastille texte.

@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AvatarTone, UiAvatar, UiChoice, UiChoiceChips, UiSegmentedTabs, UiTab } from 'ui';
+import { AvatarTone, UiAvatar, UiChoice, UiChoiceChips, UiIcon, UiSegmentedTabs, UiTab } from 'ui';
 import { Role } from '../../../auth/auth.models';
 import { messageError } from '../../../auth/errors';
 import { SessionService } from '../../../auth/session.service';
@@ -53,7 +53,15 @@ const ROLE_ORDER: Role[] = ['ADMIN', 'EDITOR', 'TREASURER'];
  */
 @Component({
   selector: 'bo-users',
-  imports: [RouterLink, NgTemplateOutlet, UiSegmentedTabs, UiChoiceChips, UiAvatar, BoFormDialog],
+  imports: [
+    RouterLink,
+    NgTemplateOutlet,
+    UiSegmentedTabs,
+    UiChoiceChips,
+    UiAvatar,
+    UiIcon,
+    BoFormDialog,
+  ],
   templateUrl: './users.html',
 })
 export class Users implements OnInit {
@@ -179,7 +187,7 @@ export class Users implements OnInit {
   }
 
   labelRole(role: Role): string {
-    return ROLES[role].short;
+    return ROLES[role].label;
   }
 
   pillClass(role: Role): string {
@@ -206,10 +214,20 @@ export class Users implements OnInit {
     return u.role === 'ADMIN' ? 'gold' : u.role === 'TREASURER' ? 'yellow' : 'success';
   }
 
-  /** Colonne « Connexion » : méthode, ou « — » tant que l'invitation n'est pas ouverte. */
+  /** Compte de la personne connectée : « (vous) », et pas de « Désactiver le compte » (maquette). */
+  isMe(u: User): boolean {
+    return u.id === this.session.user()?.id;
+  }
+
+  /** Teinte de l'avatar du panneau : suit le rôle choisi avant enregistrement (maquette). */
+  draftTone(u: User): AvatarTone {
+    return this.avatarTone({ ...u, role: (this.draftRole() as Role | null) ?? u.role });
+  }
+
+  /** Colonne « Connexion » : méthode, ou « Invitation envoyée » tant que l'invitation n'est pas ouverte (maquette). */
   method(u: User): string {
     if (u.status === 'INVITED') {
-      return '—';
+      return 'Invitation envoyée';
     }
     return u.loginMethod === 'PASSWORD' ? 'Mot de passe' : 'Lien par e-mail';
   }

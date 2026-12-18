@@ -26,8 +26,10 @@ export interface UiChoice {
       [attr.aria-describedby]="describedBy()"
       [class]="
         variant() === 'segmented'
-          ? 'grid auto-cols-fr grid-flow-col gap-1 rounded-card bg-line p-1'
-          : 'flex flex-wrap gap-2'
+          ? 'grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-track p-1'
+          : variant() === 'cards'
+            ? 'flex flex-col gap-2'
+            : 'flex flex-wrap gap-2'
       "
       (keydown)="key($event)"
     >
@@ -42,9 +44,27 @@ export interface UiChoice {
           [class]="chipClass(choice)"
           (click)="pick(choice)"
         >
-          <span>{{ choice.label }}</span>
-          @if (choice.hint) {
-            <span class="text-[12.5px] font-normal text-gray">{{ choice.hint }}</span>
+          @if (variant() === 'cards') {
+            <span
+              aria-hidden="true"
+              class="mt-0.5 size-[18px] shrink-0 rounded-full border-2 border-navy"
+              [class]="
+                selected() === choice.value
+                  ? 'bg-navy ring-[3px] ring-inset ring-white'
+                  : 'bg-white'
+              "
+            ></span>
+            <span class="flex flex-col gap-0.5">
+              <span class="text-[15px] font-semibold text-ink">{{ choice.label }}</span>
+              @if (choice.hint) {
+                <span class="text-[13px] font-normal text-gray">{{ choice.hint }}</span>
+              }
+            </span>
+          } @else {
+            <span>{{ choice.label }}</span>
+            @if (choice.hint) {
+              <span class="text-[12.5px] font-normal text-gray">{{ choice.hint }}</span>
+            }
           }
         </button>
       }
@@ -61,14 +81,24 @@ export class UiChoiceChips {
   readonly invalid = input(false);
   readonly describedBy = input<string | null>(null);
   /** `chips` : puces à la ligne ; `segmented` : sélecteur segmenté sur toute la largeur. */
-  readonly variant = input<'chips' | 'segmented'>('chips');
+  readonly variant = input<'chips' | 'segmented' | 'cards'>('chips');
 
   protected chipClass(choice: UiChoice): string {
     const on = this.selected() === choice.value;
     if (this.variant() === 'segmented') {
       return (
-        'flex min-h-11 items-center justify-center rounded-field px-2 text-[15px] ' +
-        (on ? 'bg-navy font-semibold text-white' : 'text-navy')
+        'flex min-h-11 items-center justify-center rounded-[10px] px-2 text-sm ' +
+        (on ? 'bg-white font-semibold text-navy shadow-sm' : 'font-medium text-neutral')
+      );
+    }
+    if (this.variant() === 'cards') {
+      // Carte radio pleine largeur (BO-*-Utilisateurs) : pastille, libellé, description.
+      return (
+        'flex w-full items-start gap-3 rounded-field border-[1.5px] bg-white px-3.5 py-3 text-start ' +
+        (on
+          ? 'border-navy bg-blue-soft shadow-[inset_0_0_0_1px_var(--color-navy)]'
+          : 'border-line') +
+        (choice.disabled ? ' opacity-50' : '')
       );
     }
     return (

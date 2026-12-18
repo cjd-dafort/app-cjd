@@ -61,7 +61,7 @@ test("l'administrateur invite un éditeur qui n'accède pas aux paramètres", as
   const before = countDeAccounts(await title.innerText());
   await verifyAccessibility(pageAdmin, 'liste des utilisateurs');
 
-  await pageAdmin.getByRole('button', { name: '+ Inviter un membre' }).click();
+  await pageAdmin.getByRole('button', { name: 'Inviter un membre' }).click();
   await expect(pageAdmin.getByLabel('Nom')).toBeFocused();
   await pageAdmin.getByRole('button', { name: 'Envoyer l’invitation' }).click(); // formulaire vide
   await expect(pageAdmin.getByText('Saisissez le nom du membre.')).toBeVisible();
@@ -80,7 +80,7 @@ test("l'administrateur invite un éditeur qui n'accède pas aux paramètres", as
       ? pageAdmin.getByRole('row', { name: /Éditeur de test.*Invitation envoyée/s })
       : pageAdmin.locator('button[data-user]', { hasText: /Éditeur de test.*Invitation envoyée/s }),
   ).toBeVisible();
-  await expect(pageAdmin.getByRole('button', { name: '+ Inviter un membre' })).toBeFocused();
+  await expect(pageAdmin.getByRole('button', { name: 'Inviter un membre' })).toBeFocused();
 
   // --- L'invité reçoit l'e-mail et se connecte avec l'invitation (autre navigateur : autre appareil).
   const { subject, link } = await lastEmail(request, invited);
