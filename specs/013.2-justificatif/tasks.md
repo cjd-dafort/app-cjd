@@ -11,9 +11,9 @@
 
 ## Phase 2 : Fondations (bloque toutes les stories)
 
-- [ ] T003 [P] Ajouter `findByReplacedFrom(UUID)` à `api/src/main/java/mr/cjd/site/cashbook/infra/CashReceiptRepository.java`
-- [ ] T004 Ajouter `receiptSeriesOf(UUID transactionId)` dans `api/src/main/java/mr/cjd/site/cashbook/domain/TransactionService.java` : justificatif actuel d'abord, puis versions remplacées triées par `uploaded_at` décroissant ; liste vide sans pièce (data-model)
-- [ ] T005 Ajouter `List<ReceiptDto> receipts` à `api/src/main/java/mr/cjd/site/cashbook/web/dto/TransactionDetail.java` et le remplir dans `web/TransactionController.java` (garder `receipt` = `receipts[0]`)
+- [x] T003 [P] Ajouter `findByReplacedFrom(UUID)` à `api/src/main/java/mr/cjd/site/cashbook/infra/CashReceiptRepository.java`
+- [x] T004 Ajouter `receiptSeriesOf(UUID transactionId)` dans `api/src/main/java/mr/cjd/site/cashbook/domain/TransactionService.java` : justificatif actuel d'abord, puis versions remplacées triées par `uploaded_at` décroissant ; liste vide sans pièce (data-model)
+- [x] T005 Ajouter `List<ReceiptDto> receipts` à `api/src/main/java/mr/cjd/site/cashbook/web/dto/TransactionDetail.java` et le remplir dans `web/TransactionController.java` (garder `receipt` = `receipts[0]`)
 - [ ] T006 [P] Ajouter `receipts: Receipt[]` à `web/projects/admin/src/app/pages/cash/cash.models.ts` et `receiptAddress(id, { download })` dans `cash.service.ts` (`?download=1`)
 - [ ] T007 Mettre à jour `specs/013-caisse/contracts/cashbook-api.yaml` d'après `contracts/receipt-viewer-api.yaml`
 
@@ -21,10 +21,10 @@
 
 **Test indépendant** : demander un justificatif sans session (401), éditeur (403), trésorier et administrateur (200).
 
-- [ ] T008 [P] [US3] Test JUnit : sans session 401, éditeur 403, trésorier et administrateur 200, en-têtes `Cache-Control: private, no-store` et `nosniff`, dans `api/src/test/java/mr/cjd/site/cashbook/ReceiptTests.java` (scénarios 1 à 3)
-- [ ] T009 [US3] Dans `api/.../cashbook/web/ReceiptController.java`, accepter `download` : `Content-Disposition: attachment` si vrai, `inline` sinon ; rôles ADMIN et TREASURER inchangés
-- [ ] T010 [P] [US3] Test JUnit `download=1` (attachment, même fichier, mêmes droits 401/403) dans `ReceiptTests.java`
-- [ ] T010b [P] [US3] Test JUnit FR-010 : lire et télécharger un justificatif n'ajoute aucune entrée au journal d'activité, dans `api/src/test/java/mr/cjd/site/cashbook/ReceiptTests.java`
+- [x] T008 [P] [US3] Test JUnit : sans session 401, éditeur 403, trésorier et administrateur 200, en-têtes `Cache-Control: private, no-store` et `nosniff`, dans `api/src/test/java/mr/cjd/site/cashbook/ReceiptTests.java` (scénarios 1 à 3)
+- [x] T009 [US3] Dans `api/.../cashbook/web/ReceiptController.java`, accepter `download` : `Content-Disposition: attachment` si vrai, `inline` sinon ; rôles ADMIN et TREASURER inchangés
+- [x] T010 [P] [US3] Test JUnit `download=1` (attachment, même fichier, mêmes droits 401/403) dans `ReceiptTests.java`
+- [x] T010b [P] [US3] Test JUnit FR-010 : lire et télécharger un justificatif n'ajoute aucune entrée au journal d'activité, dans `api/src/test/java/mr/cjd/site/cashbook/ReceiptTests.java`
 
 ## Phase 4 : US1 — Lire un reçu avant de valider (P1, MVP)
 
@@ -49,7 +49,7 @@
 
 **Test indépendant** : remplacer le justificatif d'une dépense, ouvrir la visionneuse, lire « 1 sur 2 », naviguer, vérifier les bornes.
 
-- [ ] T024 [P] [US2] Test JUnit : la série d'une opération remplacée renvoie l'actuel puis l'archivé (ordre), vide sans pièce, un seul élément sans remplacement, dans `api/src/test/java/mr/cjd/site/cashbook/ReceiptTests.java` (scénarios 1 et 3)
+- [x] T024 [P] [US2] Test JUnit : la série d'une opération remplacée renvoie l'actuel puis l'archivé (ordre), vide sans pièce, un seul élément sans remplacement, dans `api/src/test/java/mr/cjd/site/cashbook/ReceiptTests.java` (scénarios 1 et 3)
 - [ ] T025 [P] [US2] Tests Vitest de navigation : compteur « n sur N », précédent/suivant désactivés aux bornes sans rebouclage, aucun contrôle si N = 1, remise à zéro du zoom et de la rotation, annonce `aria-live`, dans `bo-receipt-viewer.spec.ts` (scénarios 1 à 4)
 - [ ] T026 [US2] Navigation dans `bo-receipt-viewer.{ts,html}` : compteur, « Précédent / Suivant », flèches du clavier, balayage tactile, inversion en RTL (R-05)
 - [ ] T027 [US2] Passer `receipts` du détail à la visionneuse dans `transaction-detail.ts` et `cash-page.ts`

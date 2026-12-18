@@ -28,6 +28,7 @@ public record TransactionDetail(
         UUID reversalOfId,
         UUID reversedById,
         ReceiptDto receipt,
+        List<ReceiptDto> receipts,
         String createdBy,
         Instant createdAt,
         String decidedBy,

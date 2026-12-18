@@ -176,4 +176,87 @@ class ReceiptTests extends CashBookIntegrationTest {
                 treasurer.post(BASE + "/transactions", body(expense(cash, 900, "Craies", first))),
                 HttpStatus.BAD_REQUEST);
     }
+    /** SPEC 013.2, US3 : lecture et téléchargement réservés au trésorier et à l'administrateur. */
+    @Test
+    void receiptIsReadAndDownloadedOnlyByTreasurerAndAdmin() {
+        var treasurer = openSession("TREASURER").browser();
+        var id = receipt(treasurer);
+        var address = BASE + "/receipts/" + id;
+
+        var inline = treasurer.getBytes(address);
+        assertThat(inline.header("Content-Disposition")).startsWith("inline");
+
+        var download = treasurer.getBytes(address + "?download=1");
+        assertThat(download.status()).isEqualTo(200);
+        assertThat(download.header("Content-Disposition")).startsWith("attachment");
+        assertThat(download.header("Cache-Control")).contains("no-store").contains("private");
+        assertThat(download.header("X-Content-Type-Options")).isEqualTo("nosniff");
+        assertThat(download.bytes()).isEqualTo(inline.bytes());
+
+        assertThat(openSession("ADMIN")
+                        .browser()
+                        .getBytes(address + "?download=1")
+                        .status())
+                .isEqualTo(200);
+        assertThat(openSession("EDITOR").browser().getBytes(address).status()).isEqualTo(403);
+        assertThat(openSession("EDITOR")
+                        .browser()
+                        .getBytes(address + "?download=1")
+                        .status())
+                .isEqualTo(403);
+        assertThat(browser().getBytes(address).status()).isEqualTo(401);
+        assertThat(browser().getBytes(address + "?download=1").status()).isEqualTo(401);
+    }
+
+    /** SPEC 013.2, FR-010 : lire ou télécharger un justificatif n'écrit rien au journal d'activité. */
+    @Test
+    void readingAReceiptWritesNothingToTheActivityLog() {
+        var treasurer = openSession("TREASURER").browser();
+        var id = receipt(treasurer);
+        var before = jdbc.queryForObject("select count(*) from audit_log", Long.class);
+        treasurer.getBytes(BASE + "/receipts/" + id);
+        treasurer.getBytes(BASE + "/receipts/" + id + "?download=1");
+        assertThat(jdbc.queryForObject("select count(*) from audit_log", Long.class))
+                .isEqualTo(before);
+    }
+
+    /** SPEC 013.2, US2 : la série d'une opération = justificatif actuel, puis versions remplacées (récentes d'abord). */
+    @Test
+    void receiptSeriesListsTheCurrentThenTheReplacedOnes() {
+        var treasurer = openSession("TREASURER").browser();
+        var admin = openSession("ADMIN").browser();
+        var cash = account(treasurer, "Espèces", "CASH", 5000);
+        var first = receipt(treasurer);
+        var expense = id(record(treasurer, expense(cash, 1500, "Cahiers", first)));
+
+        var single = json(expected(treasurer.get(BASE + "/transactions/" + expense), HttpStatus.OK));
+        assertThat(single.get("receipts")).hasSize(1);
+        assertThat(single.get("receipts").get(0).get("id").asString()).isEqualTo(first.toString());
+
+        admin.post(
+                BASE + "/transactions/" + expense + "/reject", versioned(expense, "{\"reason\":\"Reçu illisible\"}"));
+        var second = receipt(treasurer);
+        expected(
+                treasurer.put(
+                        BASE + "/transactions/" + expense,
+                        versioned(expense, body(expense(cash, 1500, "Cahiers", second)))),
+                HttpStatus.OK);
+
+        var detail = json(expected(treasurer.get(BASE + "/transactions/" + expense), HttpStatus.OK));
+        assertThat(detail.get("receipts")).hasSize(2);
+        assertThat(detail.get("receipts").get(0).get("id").asString()).isEqualTo(second.toString());
+        assertThat(detail.get("receipts").get(1).get("id").asString()).isEqualTo(first.toString());
+        assertThat(detail.get("receipt").get("id").asString()).isEqualTo(second.toString());
+        // la version remplacée reste lisible dans la visionneuse
+        assertThat(treasurer.getBytes(BASE + "/receipts/" + first).status()).isEqualTo(200);
+    }
+
+    @Test
+    void operationWithoutReceiptHasAnEmptySeries() {
+        var treasurer = openSession("TREASURER").browser();
+        var cash = account(treasurer, "Espèces", "CASH", 0);
+        var income = id(record(treasurer, income(cash, 2000, "Cotisation")));
+        var detail = json(expected(treasurer.get(BASE + "/transactions/" + income), HttpStatus.OK));
+        assertThat(detail.get("receipts")).isEmpty();
+    }
 }

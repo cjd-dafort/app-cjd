@@ -318,6 +318,18 @@ public class TransactionService {
                 .orElse(null);
     }
 
+    /**
+     * Série de justificatifs parcourable dans la visionneuse (SPEC 013.2, FR-002) : l'actuel d'abord, puis les versions
+     * remplacées de la plus récente à la plus ancienne ; vide sans pièce.
+     */
+    @Transactional(readOnly = true)
+    public java.util.List<CashReceipt> receiptSeriesOf(UUID transactionId) {
+        var series = new java.util.ArrayList<CashReceipt>();
+        receipts.findByTransactionId(transactionId).ifPresent(series::add);
+        series.addAll(receipts.findByReplacedFromOrderByUploadedAtDesc(transactionId));
+        return series;
+    }
+
     @Transactional(readOnly = true)
     public CashReceipt receiptOf(UUID transactionId) {
         return receipts.findByTransactionId(transactionId).orElse(null);
