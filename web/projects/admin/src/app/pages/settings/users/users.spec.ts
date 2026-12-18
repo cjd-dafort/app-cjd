@@ -360,4 +360,49 @@ describe('Utilisateurs et rôles', () => {
       await verifyAccessibility(page);
     });
   });
+
+  describe('Maquette (lots validés)', () => {
+    it('affiche les cartes des trois rôles et les en-têtes complets sur grand écran', async () => {
+      await start(true);
+      await click(page.querySelector<HTMLElement>('#users-tab-roles')!);
+      const cards = [...page.querySelectorAll('[data-role-card]')].map((c) => c.textContent!);
+      expect(cards).toHaveLength(3);
+      expect(cards[0]).toContain('Seul rôle qui gère les comptes');
+      const headers = [...page.querySelectorAll('thead th')].map((t) => t.textContent!.trim());
+      expect(headers).toEqual(['Fonction', 'Administrateur', 'Éditeur', 'Trésorier']);
+    });
+
+    it('rend la matrice en cartes sur mobile, chaque marque nommée par son rôle', async () => {
+      await start(false);
+      await click(page.querySelector<HTMLElement>('#users-tab-roles')!);
+      expect(page.querySelector('#panel-roles table')).toBeNull();
+      const lines = page.querySelectorAll('li[data-permission]');
+      expect(lines).toHaveLength(12);
+      const marks = [...lines[0].querySelectorAll('[role="img"]')].map((m) =>
+        m.getAttribute('aria-label'),
+      );
+      expect(marks).toEqual(['Admin : autorisé', 'Éditeur : autorisé', 'Trésorier : non autorisé']);
+      await verifyAccessibility(page);
+    });
+
+    it('« Inviter un membre » reste dans l’en-tête sur l’onglet Rôles et revient aux comptes', async () => {
+      await start(true);
+      await click(page.querySelector<HTMLElement>('#users-tab-roles')!);
+      await click(button('+ Inviter un membre'));
+      expect(page.querySelector('#panel-accounts')).not.toBeNull();
+      expect(page.querySelector('#panel-invite')).not.toBeNull();
+    });
+
+    it('colore l’avatar selon le rôle et propose des exemples dans le formulaire', async () => {
+      await start(true);
+      const c = fixture.componentInstance;
+      expect(c.avatarTone(editor)).toBe('success');
+      expect(c.avatarTone(treasurer)).toBe('yellow');
+      expect(c.avatarTone(off)).toBe('neutral');
+      await click(button('+ Inviter un membre'));
+      expect(page.querySelector<HTMLInputElement>('#invited-name')!.placeholder).toBe(
+        'ex. Mariem B.',
+      );
+    });
+  });
 });

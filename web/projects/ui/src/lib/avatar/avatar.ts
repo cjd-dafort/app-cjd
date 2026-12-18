@@ -7,7 +7,7 @@ const SIZES: Record<number, string> = {
   44: 'size-11 text-[15px]',
 };
 
-export type AvatarTone = 'gold' | 'soft' | 'success' | 'warning' | 'error' | 'neutral';
+export type AvatarTone = 'gold' | 'soft' | 'success' | 'warning' | 'error' | 'neutral' | 'yellow';
 
 const TONES: Record<AvatarTone, string> = {
   gold: 'bg-gold text-navy',
@@ -16,6 +16,8 @@ const TONES: Record<AvatarTone, string> = {
   warning: 'bg-warning-bg text-warning',
   error: 'bg-error-bg text-error',
   neutral: 'bg-neutral-bg text-neutral',
+  /** Trésorier (BO-*-Utilisateurs). */
+  yellow: 'bg-gold-soft text-gold-ink',
 };
 
 /** Pastille ronde à initiales. Le nom complet est donné au lecteur d'écran (`role="img"`). */

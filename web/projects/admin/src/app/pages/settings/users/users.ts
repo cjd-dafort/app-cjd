@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { UiAvatar, UiChoice, UiChoiceChips, UiSegmentedTabs, UiTab } from 'ui';
+import { AvatarTone, UiAvatar, UiChoice, UiChoiceChips, UiSegmentedTabs, UiTab } from 'ui';
 import { Role } from '../../../auth/auth.models';
 import { messageError } from '../../../auth/errors';
 import { SessionService } from '../../../auth/session.service';
@@ -90,6 +90,25 @@ export class Users implements OnInit {
     { value: 'accounts', label: `Comptes (${this.users().length})` },
     { value: 'roles', label: 'Rôles et permissions' },
   ]);
+
+  /** Cartes des trois rôles au-dessus de la matrice (grand écran). */
+  readonly roleCards = [
+    {
+      role: 'ADMIN' as Role,
+      label: 'Administrateur',
+      text: 'Tout le backoffice. Seul rôle qui gère les comptes, les paramètres et valide les dépenses.',
+    },
+    {
+      role: 'EDITOR' as Role,
+      label: 'Éditeur',
+      text: 'Met le site à jour et répond aux messages. Ne voit pas les finances.',
+    },
+    {
+      role: 'TREASURER' as Role,
+      label: 'Trésorier',
+      text: 'Tient les finances. Ne valide jamais ses propres dépenses.',
+    },
+  ];
 
   readonly panelFor = (value: string): string => 'panel-' + value;
 
@@ -179,11 +198,12 @@ export class Users implements OnInit {
     }[u.status];
   }
 
-  avatarTone(u: User): 'gold' | 'soft' | 'success' | 'neutral' {
+  /** Couleur d'avatar par rôle (maquette : admin or, éditeur vert, trésorier jaune) ; gris si désactivé. */
+  avatarTone(u: User): AvatarTone {
     if (u.status === 'DISABLED') {
       return 'neutral';
     }
-    return u.role === 'ADMIN' ? 'gold' : u.role === 'TREASURER' ? 'success' : 'soft';
+    return u.role === 'ADMIN' ? 'gold' : u.role === 'TREASURER' ? 'yellow' : 'success';
   }
 
   /** Colonne « Connexion » : méthode, ou « — » tant que l'invitation n'est pas ouverte. */
@@ -230,6 +250,7 @@ export class Users implements OnInit {
   }
 
   openInvite(): void {
+    this.tab.set('accounts');
     this.selectedId.set(null);
     this.inviteOpen.set(true);
     this.error.set(null);

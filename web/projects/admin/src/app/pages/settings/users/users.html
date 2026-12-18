@@ -1,3 +1,34 @@
+<ng-template #mark let-allowed let-role="role">
+  @if (allowed) {
+    <span
+      role="img"
+      [attr.aria-label]="role ? role + ' : autorisé' : 'Autorisé'"
+      class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success"
+    >
+      <svg
+        aria-hidden="true"
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M5 12l5 5L20 7"></path>
+      </svg>
+    </span>
+  } @else {
+    <span
+      role="img"
+      [attr.aria-label]="role ? role + ' : non autorisé' : 'Non autorisé'"
+      class="inline-flex size-7 shrink-0 items-center justify-center text-muted"
+      >—</span
+    >
+  }
+</ng-template>
+
 <!-- Panneau « Gérer le compte » : aside sur grand écran, fenêtre sur mobile (même contenu). -->
 <ng-template #manageBody>
   @if (selected(); as u) {
@@ -35,7 +66,7 @@
       @if (u.status !== 'DISABLED') {
         <button
           type="button"
-          class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white aria-disabled:opacity-60"
+          class="min-h-12 rounded-field bg-gold px-4 font-bold text-navy aria-disabled:opacity-60 lg:min-h-11"
           [attr.aria-disabled]="
             enCours() || selectedIsLastAdmin() || draftRole() === u.role ? 'true' : null
           "
@@ -135,6 +166,7 @@
       <label for="invited-name" class="text-sm font-medium text-gray">Nom</label>
       <input
         id="invited-name"
+        placeholder="ex. Mariem B."
         name="name"
         type="text"
         autocomplete="off"
@@ -152,6 +184,7 @@
       <label for="invited-email" class="text-sm font-medium text-gray">E-mail</label>
       <input
         id="invited-email"
+        placeholder="nom@exemple.org"
         name="email"
         type="email"
         autocomplete="off"
@@ -195,7 +228,23 @@
   <!-- Régions annoncées présentes en permanence : seul leur contenu change. -->
   <div role="status" class="empty:hidden">
     @if (message(); as text) {
-      <p class="rounded-field bg-success-bg p-3 text-sm text-success">{{ text }}</p>
+      <p class="flex items-start gap-2 rounded-field bg-success-bg p-3 text-sm text-success">
+        <svg
+          aria-hidden="true"
+          class="mt-0.5 shrink-0"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 12l5 5L20 7"></path>
+        </svg>
+        <span>{{ text }}</span>
+      </p>
     } @else if (loading()) {
       <p class="text-gray">Chargement…</p>
     }
@@ -230,7 +279,7 @@
           Comptes du backoffice · réservé aux administrateurs
         </p>
       </div>
-      @if (wide() && tab() === 'accounts') {
+      @if (wide()) {
         <button
           type="button"
           id="button-invite"
@@ -305,7 +354,9 @@
                   <th scope="col" class="px-3 py-2.5 text-start font-medium">Statut</th>
                   <th scope="col" class="px-3 py-2.5 text-start font-medium">Connexion</th>
                   <th scope="col" class="px-3 py-2.5 text-start font-medium">Dernière activité</th>
-                  <th scope="col" class="px-5 py-2.5 text-end font-medium">Action</th>
+                  <th scope="col" class="px-5 py-2.5 text-end font-medium">
+                    <span class="sr-only">Action</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -416,90 +467,126 @@
       </section>
 
       @if (!wide()) {
-        <button
-          type="button"
-          id="button-invite"
-          class="min-h-12 w-full rounded-field bg-navy px-4 font-semibold text-white"
-          aria-haspopup="dialog"
-          (click)="openInvite()"
+        <div
+          class="sticky bottom-[var(--tabbar-h)] z-10 -mx-4 border-t border-line bg-white px-4 pb-5 pt-3"
         >
-          + Inviter un membre
-        </button>
+          <button
+            type="button"
+            id="button-invite"
+            class="min-h-[52px] w-full rounded-field bg-navy px-4 font-semibold text-white"
+            aria-haspopup="dialog"
+            (click)="openInvite()"
+          >
+            + Inviter un membre
+          </button>
+        </div>
       }
     } @else {
-      <section
+      <div
         id="panel-roles"
         role="tabpanel"
         aria-labelledby="users-tab-roles"
-        class="overflow-hidden rounded-card border border-line bg-white"
+        class="flex flex-col gap-4"
       >
-        <div
-          class="flex flex-wrap items-baseline justify-between gap-3 border-b border-line-soft px-4 py-3.5 lg:px-5"
-        >
-          <h2 id="title-permissions" class="text-[17px] font-semibold text-ink">
-            Permissions par rôle
-          </h2>
-          <span class="text-[13px] text-gray">
-            Rôles fixes en V1 : on choisit le rôle d’une personne, pas ses permissions une à une.
-          </span>
-        </div>
-        <table aria-labelledby="title-permissions" class="w-full border-collapse">
-          <thead>
-            <tr class="text-[13px] text-gray">
-              <th scope="col" class="px-4 py-2.5 text-start font-medium lg:px-5">Fonction</th>
-              <th scope="col" class="px-1 py-2.5 text-center font-medium">Admin</th>
-              <th scope="col" class="px-1 py-2.5 text-center font-medium">Éditeur</th>
-              <th scope="col" class="px-1 py-2.5 pe-4 text-center font-medium lg:pe-5">
-                Trésorier
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (p of permissions; track p.label) {
-              <tr data-permission class="border-t border-line-soft">
-                <th
-                  scope="row"
-                  class="break-words px-4 py-3 text-start text-[14.5px] font-normal text-ink lg:px-5"
+        @if (wide()) {
+          <ul class="grid list-none grid-cols-3 gap-3 p-0">
+            @for (c of roleCards; track c.role) {
+              <li
+                data-role-card
+                class="flex flex-col gap-2 rounded-card border border-line bg-white p-4"
+              >
+                <span
+                  class="inline-flex w-fit whitespace-nowrap rounded-full px-2 py-0.5 text-[12.5px] font-medium"
+                  [class]="pillClass(c.role)"
+                  >{{ c.label }}</span
                 >
-                  {{ p.label }}
-                </th>
-                @for (allowed of [p.admin, p.editor, p.treasurer]; track $index; let last = $last) {
-                  <td class="px-1 py-3 text-center" [class.pe-4]="last">
-                    @if (allowed) {
-                      <span
-                        role="img"
-                        aria-label="Autorisé"
-                        class="inline-flex size-7 items-center justify-center rounded-lg bg-success-bg text-success"
-                      >
-                        <svg
-                          aria-hidden="true"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2.6"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="M5 12l5 5L20 7"></path>
-                        </svg>
-                      </span>
-                    } @else {
-                      <span
-                        role="img"
-                        aria-label="Non autorisé"
-                        class="inline-flex size-7 items-center justify-center text-muted"
-                        >—</span
-                      >
-                    }
-                  </td>
-                }
-              </tr>
+                <span class="text-sm text-gray">{{ c.text }}</span>
+              </li>
             }
-          </tbody>
-        </table>
-      </section>
+          </ul>
+        }
+        <section
+          aria-labelledby="title-permissions"
+          class="overflow-hidden rounded-card border border-line bg-white"
+        >
+          <div
+            class="flex flex-wrap items-baseline justify-between gap-3 border-b border-line-soft px-4 py-3.5 lg:px-5"
+          >
+            <h2 id="title-permissions" class="text-[17px] font-semibold text-ink">
+              Permissions par rôle
+            </h2>
+            <span class="text-[13px] text-gray"
+              >Rôles fixes en V1 : on choisit le rôle d’une personne, pas ses permissions une à
+              une.</span
+            >
+          </div>
+          @if (wide()) {
+            <table aria-labelledby="title-permissions" class="w-full border-collapse">
+              <thead>
+                <tr class="text-[13px] text-gray">
+                  <th scope="col" class="px-5 py-2.5 text-start font-medium">Fonction</th>
+                  <th scope="col" class="w-40 px-1 py-2.5 text-center font-medium">
+                    Administrateur
+                  </th>
+                  <th scope="col" class="w-40 px-1 py-2.5 text-center font-medium">Éditeur</th>
+                  <th scope="col" class="w-40 px-1 py-2.5 pe-5 text-center font-medium">
+                    Trésorier
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of permissions; track p.label) {
+                  <tr data-permission class="border-t border-line-soft">
+                    <th
+                      scope="row"
+                      class="break-words px-5 py-3 text-start text-[14.5px] font-normal text-ink"
+                    >
+                      {{ p.label }}
+                    </th>
+                    @for (
+                      allowed of [p.admin, p.editor, p.treasurer];
+                      track $index;
+                      let last = $last
+                    ) {
+                      <td class="px-1 py-3 text-center" [class.pe-5]="last">
+                        <ng-container *ngTemplateOutlet="mark; context: { $implicit: allowed }" />
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <ul class="flex list-none flex-col gap-2 p-3">
+              @for (p of permissions; track p.label) {
+                <li
+                  data-permission
+                  class="flex flex-col gap-2 rounded-card border border-line bg-white px-3.5 py-3"
+                >
+                  <span class="text-[14.5px] font-medium text-ink">{{ p.label }}</span>
+                  <span class="grid grid-cols-3 gap-1.5 text-[12.5px] text-gray">
+                    @for (
+                      cell of [
+                        { ok: p.admin, name: 'Admin' },
+                        { ok: p.editor, name: 'Éditeur' },
+                        { ok: p.treasurer, name: 'Trésorier' },
+                      ];
+                      track cell.name
+                    ) {
+                      <span class="flex items-center gap-1.5">
+                        <ng-container
+                          *ngTemplateOutlet="mark; context: { $implicit: cell.ok, role: cell.name }"
+                        />
+                        <span aria-hidden="true">{{ cell.name }}</span>
+                      </span>
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      </div>
     }
   </div>
 
@@ -569,7 +656,27 @@
         <ng-container *ngTemplateOutlet="inviteBody" />
       </aside>
     } @else {
-      <aside class="rounded-card border border-dashed border-field p-5 text-sm text-gray">
+      <aside
+        class="flex flex-col items-center gap-3 rounded-card border border-line bg-white px-5 py-10 text-center text-sm text-gray"
+      >
+        <span
+          aria-hidden="true"
+          class="flex size-12 items-center justify-center rounded-full bg-blue-soft text-blue"
+        >
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M4 20c0-4 4-6 8-6s8 2 8 6"></path>
+          </svg>
+        </span>
         Choisissez « Gérer » sur un compte pour changer son rôle ou son accès.
       </aside>
     }

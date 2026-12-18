@@ -81,11 +81,16 @@ test('l’administrateur filtre, ferme les sessions d’un compte et consulte la
     await panel.getByRole('button', { name: 'Fermer' }).first().click();
   }
   await page.getByRole('tab', { name: 'Rôles et permissions' }).click();
-  const matrix = page.getByRole('table', { name: 'Permissions par rôle' });
-  await expect(matrix.getByRole('row')).toHaveCount(13); // en-tête + 12 fonctions
-  await expect(
-    matrix.getByRole('row', { name: /Accroche et constat/ }).getByRole('img'),
-  ).toHaveCount(3);
+  const panelRoles = page.getByRole('tabpanel');
+  if (desktop) {
+    await expect(page.locator('[data-role-card]')).toHaveCount(3);
+    const matrix = page.getByRole('table', { name: 'Permissions par rôle' });
+    await expect(matrix.getByRole('row')).toHaveCount(13); // en-tête + 12 fonctions
+    await expect(matrix.getByRole('columnheader', { name: 'Administrateur' })).toBeVisible();
+  } else {
+    await expect(panelRoles.locator('li[data-permission]')).toHaveCount(12);
+    await expect(panelRoles.getByRole('img', { name: 'Admin : autorisé' }).first()).toBeVisible();
+  }
   await expect(page.getByRole('tabpanel').getByRole('button')).toHaveCount(0);
   await expectNoHorizontalScroll(page, 'matrice des permissions');
   await verifyAccessibility(page, 'rôles et permissions');
