@@ -426,9 +426,10 @@
                     [id]="'manage-' + u.id"
                     class="flex min-h-[68px] w-full items-center gap-3 px-4 py-2.5 text-start"
                     aria-haspopup="dialog"
-                    [attr.aria-label]="'Gérer ' + u.name"
                     (click)="manage(u)"
                   >
+                    <!-- Nom accessible tiré du contenu, qui contient le texte visible (WCAG 2.5.3). -->
+                    <span class="sr-only">Gérer </span>
                     <span aria-hidden="true"
                       ><ui-avatar
                         [initials]="u.initials"

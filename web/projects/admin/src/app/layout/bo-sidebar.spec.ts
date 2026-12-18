@@ -40,7 +40,7 @@ describe('BoSidebar', () => {
       /** Bouton d'un menu principal, par le début de son nom accessible. */
       menu: (title: string) =>
         Array.from(page.querySelectorAll<HTMLButtonElement>('nav button[aria-expanded]')).find(
-          (b) => b.getAttribute('aria-label')!.startsWith(title),
+          (b) => b.querySelector('.sr-only')!.textContent!.trim().startsWith(title),
         )!,
       links: () =>
         Array.from(page.querySelectorAll('nav a')).map((a) =>
@@ -51,7 +51,7 @@ describe('BoSidebar', () => {
 
   function menuTitles(page: HTMLElement): string[] {
     return Array.from(page.querySelectorAll('nav button[aria-expanded]')).map(
-      (b) => b.getAttribute('aria-label')!.split(',')[0],
+      (b) => b.querySelector('.sr-only')!.textContent!.trim().split(',')[0],
     );
   }
 
@@ -135,13 +135,22 @@ describe('BoSidebar', () => {
       counters.unread.set(3);
       counters.pendingExpenses.set(2);
       await render();
-      expect(menu('Finances').getAttribute('aria-label')).toBe('Finances, 2 éléments à traiter');
+      expect(menu('Finances').textContent?.replace(/\s+/g, ' ')).toContain(
+        'Finances, 2 éléments à traiter',
+      );
       expect(menu('Finances').textContent).toContain('2');
-      expect(menu('Échanges').getAttribute('aria-label')).toBe('Échanges, 3 éléments à traiter');
+      expect(menu('Échanges').textContent?.replace(/\s+/g, ' ')).toContain(
+        'Échanges, 3 éléments à traiter',
+      );
       // Ouvert, le total quitte le titre et chaque entrée garde sa pastille.
       menu('Finances').click();
       await render();
-      expect(menu('Finances').textContent).not.toContain('2');
+      expect(
+        Array.from(
+          menu('Finances').querySelectorAll('[aria-hidden="true"]'),
+          (s) => s.textContent,
+        ).join(' '),
+      ).not.toContain('2');
       const cash = Array.from(document.querySelectorAll('#menu-finance a')).find((a) =>
         a.textContent!.includes('Caisse'),
       )!;
@@ -157,7 +166,7 @@ describe('BoSidebar', () => {
         a.textContent!.includes('Paramètres du site'),
       )!;
       expect(settings.textContent).toContain('4 à compléter');
-      expect(menu('Réglages').getAttribute('aria-label')).toBe('Réglages');
+      expect(menu('Réglages').querySelector('.sr-only')!.textContent!.trim()).toBe('Réglages');
     });
 
     it('le trésorier ne voit que les menus qui ont des entrées pour lui, sans pastille des dépenses', async () => {
@@ -165,7 +174,7 @@ describe('BoSidebar', () => {
       TestBed.inject(MessagesCounter).pendingExpenses.set(2);
       await render();
       expect(menuTitles(page)).toEqual(['Finances']);
-      expect(menu('Finances').getAttribute('aria-label')).toBe('Finances');
+      expect(menu('Finances').querySelector('.sr-only')!.textContent!.trim()).toBe('Finances');
     });
 
     it('un éditeur ne voit ni Finances ni Réglages', async () => {
@@ -261,7 +270,7 @@ describe('BoSidebar', () => {
         'group-focus-visible:block',
       );
       const finance = menu('Finances');
-      expect(finance.getAttribute('aria-label')).toBe('Finances, 2 éléments à traiter');
+      expect(finance.textContent?.replace(/\s+/g, ' ')).toContain('Finances, 2 éléments à traiter');
       const tips = Array.from(finance.querySelectorAll('span[aria-hidden="true"]')).map((s) =>
         s.textContent!.trim(),
       );

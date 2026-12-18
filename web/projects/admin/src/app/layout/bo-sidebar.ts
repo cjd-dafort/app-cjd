@@ -112,7 +112,6 @@ const ICON_BUTTON =
                 [id]="'menu-button-' + group.id"
                 [attr.aria-expanded]="isExpanded(group)"
                 [attr.aria-controls]="isExpanded(group) ? 'menu-' + group.id : null"
-                [attr.aria-label]="accessibleName(group)"
                 (click)="toggleGroup(group, $event)"
                 [class]="
                   state.collapsed()
@@ -123,6 +122,8 @@ const ICON_BUTTON =
                 "
               >
                 <ui-icon [name]="group.icon" [size]="20" />
+                <!-- Nom accessible tiré du contenu : il contient toujours le texte visible (WCAG 2.5.3). -->
+                <span class="sr-only">{{ accessibleName(group) }}</span>
                 @if (state.collapsed()) {
                   @if (group.total > 0) {
                     <span
@@ -135,7 +136,7 @@ const ICON_BUTTON =
                     <span aria-hidden="true" [class]="tip">{{ group.title }}</span>
                   }
                 } @else {
-                  <span class="grow">{{ group.title }}</span>
+                  <span class="grow" aria-hidden="true">{{ group.title }}</span>
                   @if (group.total > 0 && openGroup() !== group.id) {
                     <span
                       aria-hidden="true"

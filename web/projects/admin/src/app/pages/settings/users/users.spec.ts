@@ -336,7 +336,11 @@ describe('Utilisateurs et rôles', () => {
 
     it('ouvre « Gérer le compte » en fenêtre sur mobile', async () => {
       await start(false);
-      await click(page.querySelector<HTMLElement>('[aria-label="Gérer Compte Éditeur"]')!);
+      await click(
+        Array.from(page.querySelectorAll<HTMLElement>('button[data-user]')).find((b) =>
+          b.textContent!.includes('Compte Éditeur'),
+        )!,
+      );
       const dialog = page.querySelector('#dialog-manage')!;
       expect(dialog.textContent).toContain('Fermer toutes ses sessions');
     });

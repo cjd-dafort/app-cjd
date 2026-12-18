@@ -61,7 +61,7 @@ Libellés : suivre la convention déjà en place dans l'écran (`web/projects/ad
 
 ## Phase 7: Polish & transverse
 
-- [ ] T023 [P] Playwright mobile (390 px) ET desktop (1440 px) : invitation, gestion d'un compte, dernier administrateur, onglet matrice, aucun défilement horizontal 360–1920 px, dans `web/e2e/users.spec.ts` (mettre à jour `web/projects/admin/src/app/pages/settings/users/users.desktop.spec.ts` si redondant) — écrit, NON EXÉCUTÉ (port 8080 occupé par un autre projet)
+- [X] T023 [P] Playwright mobile (390 px) ET desktop (1440 px) : invitation, gestion d'un compte, dernier administrateur, onglet matrice, aucun défilement horizontal 360–1920 px, dans `web/e2e/users.spec.ts` (mettre à jour `web/projects/admin/src/app/pages/settings/users/users.desktop.spec.ts` si redondant) — exécuté : 18/18 verts (mobile, desktop, largeurs ; API locale sur 8090)
 - [X] T024 Mettre à jour `specs/001-auth-utilisateurs/` si besoin (lien vers 001.3) et ajouter à `docs/glossary.md` le terme « Fermer les sessions » → `revokeSessions` / `SESSIONS_REVOKED`
 - [X] T025 `cd api && ./mvnw spotless:apply && ./mvnw verify` ; `cd web && npm run build && npm test` ; `node --test '.claude/hooks/tests/*.test.mjs'`
 - [X] T026 Revues : `revue-spec`, `revue-securite`, `revue-a11y-rtl`, puis `verification-maquette` (mode A, consultative) ; corriger les points bloquants ; dérouler `quickstart.md`
