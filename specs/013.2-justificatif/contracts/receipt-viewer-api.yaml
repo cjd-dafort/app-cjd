@@ -1,0 +1,54 @@
+openapi: 3.1.0
+info:
+  title: SPEC 013.2 — Visionneuse de justificatif (extensions de /api/admin/cashbook)
+  version: 1.0.0
+  description: Deltas sur specs/013-caisse/contracts/cashbook-api.yaml ; rôles ADMIN et TREASURER (401 sans session, 403 sinon).
+paths:
+  /api/admin/cashbook/receipts/{id}:
+    get:
+      summary: Lire (inline) ou télécharger (attachment) un justificatif
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - name: download
+          in: query
+          required: false
+          schema: { type: boolean, default: false }
+          description: "Vrai : Content-Disposition attachment ; sinon inline"
+      responses:
+        '200':
+          description: Le fichier
+          headers:
+            Cache-Control: { schema: { type: string, example: "private, no-store" } }
+            X-Content-Type-Options: { schema: { type: string, example: nosniff } }
+            Content-Disposition: { schema: { type: string } }
+          content: { image/jpeg: {}, image/png: {}, image/webp: {}, application/pdf: {} }
+        '401': { description: Sans session }
+        '403': { description: Rôle non autorisé (Éditeur) }
+        '404': { description: Inconnu }
+  /api/admin/cashbook/transactions/{id}:
+    get:
+      summary: Détail d'une opération (champ ajouté)
+      responses:
+        '200':
+          description: "TransactionDetail + receipts"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  receipt:
+                    description: Justificatif actuel (= receipts[0]) ; conservé
+                    oneOf: [ { $ref: '#/components/schemas/Receipt' }, { type: 'null' } ]
+                  receipts:
+                    type: array
+                    description: Série parcourable, justificatif actuel d'abord puis versions remplacées, récentes d'abord ; vide si aucune pièce
+                    items: { $ref: '#/components/schemas/Receipt' }
+components:
+  schemas:
+    Receipt:
+      type: object
+      required: [id, contentType, size]
+      properties:
+        id: { type: string, format: uuid }
+        contentType: { type: string }
+        size: { type: integer, format: int64 }
