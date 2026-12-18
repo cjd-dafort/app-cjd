@@ -22,6 +22,18 @@ défilement horizontal de 360 à 1920 px.
 |---|---|---|
 | Utilisateurs et rôles (onglets Comptes, Rôles et permissions) | `BO-Mobile-Utilisateurs` | `BO-PC-Utilisateurs` |
 
+## Clarifications
+
+### Session 2026-12-18
+
+- Q: Comment s'affiche une invitation dont le lien a expiré (plus de 7 jours) ? → A: (hypothèse) le compte reste au
+  statut Invitation envoyée avec la mention « expirée » ; « Renvoyer l'invitation » reste proposé ; il est compté dans
+  le filtre « Invitations ».
+- Q: Le changement de rôle ou la désactivation d'un compte invité est-il possible ? → A: (hypothèse) oui : on peut
+  changer le rôle d'un compte invité (le lien en cours reste valable) ; le désactiver invalide son lien d'invitation.
+- Q: Un administrateur peut-il agir sur son propre compte ? → A: (hypothèse) oui, sauf s'il est le dernier
+  administrateur actif ; s'il se désactive ou ferme ses sessions, il est déconnecté aussitôt.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Voir et filtrer les comptes (Priority: P1)
@@ -116,6 +128,9 @@ L'administrateur ouvre l'onglet « Rôles et permissions » pour voir ce que cha
 - Un administrateur se désactive lui-même alors qu'il est le seul actif → refusé ; s'il ne l'est pas → autorisé,
   sa session se ferme.
 - Renvoi d'invitation sur un compte déjà actif → action non proposée.
+- Invitation expirée → mention « expirée » à côté du statut Invitation envoyée ; renvoi possible.
+- Désactivation d'un compte invité → son lien d'invitation n'est plus valable ; réactivé, il faut renvoyer
+  l'invitation.
 - Changement de rôle d'une personne connectée → ses nouveaux droits s'appliquent à sa prochaine action.
 - Liste vide pour un filtre → message « aucun compte » plutôt qu'un tableau vide.
 - Nom long ou e-mail long, en arabe comme en français → pas de défilement horizontal, lecture droite à gauche
@@ -136,8 +151,10 @@ L'administrateur ouvre l'onglet « Rôles et permissions » pour voir ce que cha
   inscription libre n'existe.
 - **FR-006**: L'action « Gérer » DOIT permettre : changer le rôle, renvoyer l'invitation (si en attente), fermer
   toutes les sessions, désactiver, réactiver.
-- **FR-007**: Le renvoi d'une invitation DOIT invalider le lien précédent.
-- **FR-008**: La désactivation DOIT fermer toutes les sessions du compte et empêcher toute nouvelle connexion.
+- **FR-007**: Le renvoi d'une invitation DOIT invalider le lien précédent ; une invitation expirée DOIT être signalée
+  « expirée » dans la liste.
+- **FR-008**: La désactivation DOIT fermer toutes les sessions du compte, invalider une invitation en cours et
+  empêcher toute nouvelle connexion.
 - **FR-009**: Le système DOIT garantir qu'il reste au moins un administrateur actif : changement de rôle et
   désactivation du dernier sont refusés avec un message explicatif.
 - **FR-010**: L'onglet « Rôles et permissions » DOIT afficher, en lecture seule, la matrice des trois rôles par
