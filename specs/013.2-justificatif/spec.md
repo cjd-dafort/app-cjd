@@ -195,6 +195,7 @@ administrateur ; observer 401, 403, 200, 200.
   simultanées dans la SPEC 013 et cette spec n'en ajoute pas.
 - Les justificatifs d'une subvention (SPEC 015.1) réutiliseront la visionneuse quand cette spec sera livrée ; ils ne
   sont pas testés ici faute d'écran.
+- Lecture par identifiant : tout administrateur ou trésorier lit un justificatif par son identifiant (UUID v7 non devinable), sans contrôle par opération ; les deux rôles ont le même périmètre sur la caisse (SPEC 013 / FR-012). À revoir si les rôles se différencient.
 - Pas de retouche (recadrage, annotation), d'impression ni de partage externe du justificatif : hors périmètre.
 - Les planches `BO-Mobile-Justificatif` et `BO-PC-Justificatif` de l'artifact font foi ; si elles sont illisibles à la
   planification, le signaler plutôt que d'inventer.
