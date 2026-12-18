@@ -2,7 +2,7 @@
 
 **Input**: `specs/013.2-justificatif/` (plan, spec, research, data-model, contracts, quickstart)
 **Prérequis**: SPEC 013 livrée. Un test par scénario d'acceptation (`qualite-revues.md`). Mobile ET desktop.
-**Décision en attente**: dépendance `pdfjs-dist` (> 20 ko, `conventions.md`) — voir T012 ; le reste ne la requiert pas.
+**Décision en attente**: dépendance `pdfjs-dist` (> 20 ko, `conventions.md`) — voir T012 et l'essai CSP T012b ; le reste ne la requiert pas.
 
 ## Phase 1 : Mise en place
 
@@ -24,24 +24,26 @@
 - [ ] T008 [P] [US3] Test JUnit : sans session 401, éditeur 403, trésorier et administrateur 200, en-têtes `Cache-Control: private, no-store` et `nosniff`, dans `api/src/test/java/mr/cjd/site/cashbook/ReceiptTests.java` (scénarios 1 à 3)
 - [ ] T009 [US3] Dans `api/.../cashbook/web/ReceiptController.java`, accepter `download` : `Content-Disposition: attachment` si vrai, `inline` sinon ; rôles ADMIN et TREASURER inchangés
 - [ ] T010 [P] [US3] Test JUnit `download=1` (attachment, même fichier, mêmes droits 401/403) dans `ReceiptTests.java`
-- [ ] T011 [US3] Gérer l'expiration de session pendant la visionneuse (scénario 4) : sur 401, afficher le message de reconnexion habituel et vider le contenu affiché, dans `web/projects/admin/src/app/shared/bo-receipt-viewer/` (après T015)
+- [ ] T010b [P] [US3] Test JUnit FR-010 : lire et télécharger un justificatif n'ajoute aucune entrée au journal d'activité, dans `api/src/test/java/mr/cjd/site/cashbook/ReceiptTests.java`
 
 ## Phase 4 : US1 — Lire un reçu avant de valider (P1, MVP)
 
 **Test indépendant** : ouvrir un justificatif image puis PDF depuis le détail d'une dépense, zoomer, pivoter, télécharger, fermer (mobile 390 px et desktop 1440 px).
 
-- [ ] T012 [US1] **[À CONFIRMER]** Décision sur `pdfjs-dist` : si acceptée, l'ajouter à `web/package.json`, chargée à la demande (`import()`), worker servi depuis `'self'`, justification dans le message de commit ; sinon, T018 se limite à « Télécharger » et « Ouvrir dans un onglet » et la spec (US1-3) est amendée
-- [ ] T013 [P] [US1] Tests Vitest de la visionneuse : ouverture plein écran sur fond sombre, zoom et rotation, retour à la taille d'origine, « Fermer » et Échap rendent le focus à la vignette, erreur avec « Réessayer », dans `web/projects/admin/src/app/shared/bo-receipt-viewer/bo-receipt-viewer.spec.ts` (scénarios 1, 2, 4, 6)
+- [ ] T012 [US1] **[À CONFIRMER, à trancher avant `/speckit-implement`]** Décision sur `pdfjs-dist` : si acceptée, l'ajouter à `web/package.json`, chargée à la demande (`import()`), worker servi depuis `'self'`, justification dans le message de commit ; sinon, T018 se limite à « Télécharger » et « Ouvrir dans un onglet » et la spec (US1-3) est amendée
+- [ ] T013 [P] [US1] Tests Vitest de la visionneuse : ouverture plein écran sur fond sombre, zoom et rotation, retour à la taille d'origine, « Fermer » et Échap rendent le focus à la vignette, erreur avec « Réessayer », rotation de l'écran ou redimensionnement qui conserve zoom et page, opération annulée ou refusée consultable en lecture seule, dans `web/projects/admin/src/app/shared/bo-receipt-viewer/bo-receipt-viewer.spec.ts` (scénarios 1, 2, 4, 6)
 - [ ] T014 [P] [US1] Modèle d'éléments et du résumé d'opération liée (`ReceiptViewerItem`, `ReceiptViewerOperation`) dans `web/projects/admin/src/app/shared/bo-receipt-viewer/receipt-viewer.models.ts`
-- [ ] T015 [US1] Composant `bo-receipt-viewer` (`<dialog>` natif modal plein écran, fond sombre, focus piégé puis rendu, entrée d'historique fermée par le retour arrière) dans `bo-receipt-viewer.ts` et `.html`, propriétés CSS logiques uniquement
+- [ ] T015 [US1] Composant `bo-receipt-viewer` (`<dialog>` natif modal plein écran, fond sombre, focus piégé puis rendu, entrée d'historique fermée par le retour arrière ; l'état d'historique ne contient ni l'adresse ni l'identifiant du justificatif, FR-010) dans `bo-receipt-viewer.ts` et `.html`, propriétés CSS logiques uniquement
 - [ ] T016 [US1] Image : `<img>` avec zoom 25 % à 400 % (boutons, molette, pincement Pointer Events), déplacement, rotation par quarts de tour, réinitialisation, `prefers-reduced-motion` respecté (R-05)
+- [ ] T011 [US1] Gérer l'expiration de session pendant la visionneuse (scénario 4) : sur 401, afficher le message de reconnexion habituel et vider le contenu affiché, dans `web/projects/admin/src/app/shared/bo-receipt-viewer/`
 - [ ] T017 [US1] « Télécharger » (lien vers `receiptAddress(id, { download: true })`) et « Fermer » nommés et au clavier ; état chargement et erreur « Réessayer / Fermer » (FR-007)
+- [ ] T012b [US1] Essai CSP (avant T018) : ouvrir un PDF réel avec pdf.js sous la CSP de `infra/snippets.caddy` (`default-src 'self'`, sans `blob:`) ; relever ce qui est bloqué (worker, WebAssembly, polices). Si `worker-src` ou `'wasm-unsafe-eval'` est requis, soumettre le changement de CSP au porteur (sécurité) ou désactiver les modules WebAssembly de pdf.js ; consigner le résultat dans `research.md` R-02
 - [ ] T018 [US1] PDF : rendu page par page avec zoom selon T012 ; repli « Télécharger » si le moteur ne charge pas (scénario 3)
 - [ ] T019 [US1] Mise en page desktop (≥ 1024 px, BO-PC-Justificatif) : fichier plus panneau « Opération liée » (libellé, compte, montant signé, auteur, date, statut, mention « Justificatif privé… », « Retour à la dépense ») ; mobile (BO-Mobile-Justificatif) : fichier et commandes seuls ; test du scénario 5
 - [ ] T020 [US1] Brancher la visionneuse dans `web/projects/admin/src/app/pages/cash/transaction-detail.{ts,html}` : remplacer « Ouvrir en grand », « Ouvrir le PDF » et « Agrandir » ; adapter `transaction-detail.spec.ts`
 - [ ] T021 [P] [US1] Brancher « Pièce » du panneau « À valider » dans `cash-page.{ts,html}` : charger le détail (`GET /transactions/{id}`) puis ouvrir la visionneuse ; adapter `cash-page.spec.ts`
 - [ ] T022 [P] [US1] Brancher la vignette du justificatif joint dans `transaction-form.{ts,html}` (état de saisie conservé, SC-005) ; adapter `transaction-form.spec.ts`
-- [ ] T023 [US1] E2E Playwright mobile ET desktop (ouvrir, zoomer, pivoter, télécharger, fermer, retour à l'état d'origine, retour arrière du navigateur) dans `web/e2e/cash.spec.ts` ou `web/e2e/receipt-viewer.spec.ts`
+- [ ] T023 [US1] E2E Playwright mobile ET desktop (ouvrir, zoomer, pivoter, télécharger, fermer, retour à l'état d'origine, retour arrière du navigateur, justificatif d'une opération annulée ou refusée) dans `web/e2e/cash.spec.ts` ou `web/e2e/receipt-viewer.spec.ts`
 
 ## Phase 5 : US2 — Parcourir plusieurs justificatifs (P1)
 
@@ -58,12 +60,12 @@
 - [ ] T029 Accessibilité et RTL : rôle de dialogue, noms des commandes, alternative textuelle, contraste sur fond sombre ; aucun défilement horizontal de 360 à 1920 px ; vérification en `dir="rtl"`
 - [ ] T030 Lighthouse « mobile 4G lente » ET « desktop » (accessibilité ≥ 95, LCP < 2,5 s) ; vérifier que le chunk PDF n'alourdit pas l'ouverture du détail (SC-001, SC-006)
 - [ ] T031 `cd api && ./mvnw spotless:apply && ./mvnw verify` ; `cd web && npm run build && npm test` ; `node --test '.claude/hooks/tests/*.test.mjs'`
-- [ ] T032 Lancer `revue-spec`, `revue-securite`, `revue-a11y-rtl` et `verification-maquette` (mode A) sur le diff ; corriger les bloquants ; mettre à jour la carte Trello de la SPEC 013.2 ; ouvrir la PR (`gh pr create`)
+- [ ] T032 Lancer `revue-spec`, `revue-securite`, `revue-a11y-rtl` et `verification-maquette` (mode A) sur le diff ; corriger les bloquants ; mettre à jour la carte Trello de la SPEC 013.2 (étape « implement ») ; ouvrir la PR (`gh pr create`)
 
 ## Dépendances
 
 - Phase 1 → 2 → {US3, US1} ; US2 dépend de la visionneuse (T015) et de T004 à T006.
-- T011 après T015. T020 à T022 après T015 à T019. T027 après T026. Phase 6 après toutes les stories.
+- T012b avant T018 ; T011 après T015. T020 à T022 après T015 à T019. T027 après T026. Phase 6 après toutes les stories.
 - Parallèles : T003/T006 ; T008/T010 ; T013/T014 ; T021/T022 ; T024/T025.
 
 ## Stratégie

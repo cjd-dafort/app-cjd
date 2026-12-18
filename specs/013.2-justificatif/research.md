@@ -18,6 +18,7 @@
 - **Alternatives**: iframe/`<object>` (bloqué par la CSP, absent sur mobile) ; assouplir la CSP (affaiblit la sécurité
   pour toute l'application) ; PDF ouvert dans un nouvel onglet comme aujourd'hui (ne satisfait pas la spec sur
   téléphone) ; convertir les PDF en images côté serveur (nouvelle dépendance serveur, altère le fichier).
+- **Risque CSP (analyse C1)**: la CSP actuelle n'a ni `worker-src` ni `'wasm-unsafe-eval'` ; pdf.js récent charge un worker et des modules WebAssembly (JPX, couleurs). « CSP inchangée » n'est donc **pas démontré** : l'essai T012b tranche. Sans solution compatible, retomber sur le repli ci-dessous ; ne jamais assouplir la CSP sans l'accord du porteur.
 - **Si refusée**: les PDF gardent « Télécharger » et « Ouvrir dans un onglet » ; US1 scénario 3 est alors à amender.
 
 ## R-03 — Téléchargement et en-têtes

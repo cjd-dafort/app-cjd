@@ -25,7 +25,7 @@ PDF sur téléphone, zoom compris (voir research R-02). Sans elle : repli sur «
 **Project Type**: web (api + web/admin)
 **Performance Goals**: ouverture < 2 s en 4G lente (SC-001) ; chunk PDF chargé seulement à l'ouverture d'un PDF
 **Constraints**: CSP `default-src 'self'`, `frame-ancestors 'none'` (infra/snippets.caddy) : aucun `<iframe>`/`<object>`,
-aucun `blob:` ; le contenu n'est jamais mis en cache partagé (`private, no-store`)
+aucun `blob:` ; compatibilité de pdf.js avec cette CSP à prouver (T012b, research R-02) ; le contenu n'est jamais mis en cache partagé (`private, no-store`)
 **Scale/Scope**: 1 composant, 3 points d'appel (détail, panneau « À valider », saisie), 1 champ de DTO, 1 paramètre de route
 
 ## Constitution Check
