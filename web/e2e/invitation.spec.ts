@@ -16,9 +16,9 @@ import {
  */
 test.afterAll(() => cleanAccounts());
 
-/** « Utilisateurs 6 comptes » → 6. */
+/** Onglet « Comptes (6) » → 6. */
 function countDeAccounts(title: string): number {
-  return Number(/(\d+) comptes?/.exec(title)![1]);
+  return Number(/\((\d+)\)/.exec(title)![1]);
 }
 
 test("l'administrateur invite un éditeur qui n'accède pas aux paramètres", async ({
@@ -53,10 +53,11 @@ test("l'administrateur invite un éditeur qui n'accède pas aux paramètres", as
   await pageAdmin.getByRole('link', { name: 'Utilisateurs', exact: true }).click();
   await expect(pageAdmin).toHaveURL(/\/admin\/settings\/users$/);
   await expect(pageAdmin).toHaveTitle(/Utilisateurs/);
+  await expect(pageAdmin.getByRole('heading', { level: 1 })).toHaveText('Utilisateurs et rôles');
   // La base de développement contient déjà d'autres comptes : on compte avant et après, sans chiffre absolu.
-  const title = pageAdmin.getByRole('heading', { name: /Utilisateurs/ });
-  // « 0 comptes » s'affiche le temps du chargement ; l'administrateur connecté compte au moins pour un.
-  await expect(title).toContainText(/[1-9]\d* comptes?/);
+  const title = pageAdmin.getByRole('tab', { name: /^Comptes/ });
+  // « (0) » s'affiche le temps du chargement ; l'administrateur connecté compte au moins pour un.
+  await expect(title).toContainText(/\([1-9]\d*\)/);
   const before = countDeAccounts(await title.innerText());
   await verifyAccessibility(pageAdmin, 'liste des utilisateurs');
 
@@ -68,16 +69,16 @@ test("l'administrateur invite un éditeur qui n'accède pas aux paramètres", as
   await verifyAccessibility(pageAdmin, "formulaire d'invitation avec erreurs");
 
   await pageAdmin.getByLabel('Nom').fill('Éditeur de test');
-  await pageAdmin.getByLabel('Adresse e-mail').fill(invited);
+  await pageAdmin.getByLabel('E-mail').fill(invited);
   await pageAdmin.getByRole('button', { name: 'Envoyer l’invitation' }).click();
   await expect(
-    pageAdmin.getByRole('status').filter({ hasText: 'Invitation envoyée.' }),
+    pageAdmin.getByRole('status').filter({ hasText: 'Invitation envoyée : le lien est valable 7 jours.' }),
   ).toBeVisible();
   // Au téléphone, la ligne est un bouton ; sur ordinateur, une ligne de tableau (spec 017).
   await expect(
     test.info().project.name === 'desktop'
       ? pageAdmin.getByRole('row', { name: /Éditeur de test.*Invitation envoyée/s })
-      : pageAdmin.getByRole('button', { name: /Éditeur de test.*Invitation envoyée/s }),
+      : pageAdmin.locator('button[data-user]', { hasText: /Éditeur de test.*Invitation envoyée/s }),
   ).toBeVisible();
   await expect(pageAdmin.getByRole('button', { name: '+ Inviter un membre' })).toBeFocused();
 
@@ -111,8 +112,8 @@ test("l'administrateur invite un éditeur qui n'accède pas aux paramètres", as
 
   // --- L'administrateur voit maintenant l'invité devenu actif, et peut le désactiver (confirmation, focus sur « Annuler »).
   await pageAdmin.reload();
-  await expect(title).toContainText(`${before + 1} comptes`);
-  await pageAdmin.getByRole('button', { name: /Éditeur de test/ }).click();
+  await expect(title).toContainText(`(${before + 1})`);
+  await pageAdmin.getByRole('button', { name: 'Gérer Éditeur de test' }).first().click();
   await pageAdmin.getByRole('button', { name: 'Désactiver le compte' }).click();
   const confirmation = pageAdmin.getByRole('alertdialog');
   await expect(confirmation).toContainText('Ses sessions ouvertes seront fermées immédiatement.');

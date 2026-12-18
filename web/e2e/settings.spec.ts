@@ -248,7 +248,7 @@ test('spec 017 : les utilisateurs en tableau sur ordinateur, en liste au télép
   if (desktop) {
     const table = page.getByRole('table');
     await expect(table).toBeVisible();
-    for (const column of ['Personne', 'Rôle', 'Connexion', 'Dernière activité', 'Action']) {
+    for (const column of ['Personne', 'Rôle', 'Statut', 'Connexion', 'Dernière activité', 'Action']) {
       await expect(table.getByRole('columnheader', { name: column })).toBeVisible();
     }
     await expect(

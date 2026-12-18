@@ -10,6 +10,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Accroche (page d'accueil) | `Hero` | `/api/admin/hero`, table `hero` |
 | Actualité | `News` | invariable : `NewsItem` pour un élément |
 | Action | `Action` | `/api/admin/actions`, table `action` |
+| Fermer les sessions (d'un compte) | `revokeSessions` | `DELETE /api/admin/users/{id}/sessions`, journal `SESSIONS_REVOKED` (SPEC 001.3) |
 | Résultat (d'une action) | `ActionResult` | table `action_result` |
 | Lieu | `place` | |
 | Mention courte | `shortNote` | |
