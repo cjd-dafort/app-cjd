@@ -1,27 +1,29 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Crop } from '../media.models';
+import { Crop, Ratio } from '../media.models';
 import { verifyAccessibility } from '../testing/axe';
-import { MediaCrop } from './media-crop';
-import { computeZone, zoneMaximum, zoomDeZone } from './crop-geometry';
+import { CropFrame, MediaCrop } from './media-crop';
+import { centeredZone, computeZone, zoneMaximum, zoomDeZone, zoomMaximum } from './crop-geometry';
+
+const parts: Record<Ratio, number> = { '16:9': 9 / 16, '3:2': 2 / 3, '1:1': 1 };
 
 describe('géométrie du recadrage', () => {
-  it('la zone maximale suit le ratio de l’emplacement', () => {
+  it('la zone maximale suit le format de l’emplacement (16:9, 3:2, 1:1)', () => {
+    expect(zoneMaximum(4000, 3000, '16:9')).toEqual({ w: 4000, h: 2250 });
     expect(zoneMaximum(4000, 3000, '3:2')).toEqual({ w: 4000, h: 2667 });
     expect(zoneMaximum(2000, 4000, '3:2')).toEqual({ w: 2000, h: 1333 });
     expect(zoneMaximum(4000, 3000, '1:1')).toEqual({ w: 3000, h: 3000 });
   });
 
-  it('garde toujours le ratio à un pixel près et reste dans l’image', () => {
-    for (const ratio of ['3:2', '1:1'] as const) {
-      for (const zoom of [1, 1.37, 2, 3.9]) {
+  it('garde toujours le format à un pixel près et reste dans l’image', () => {
+    for (const ratio of ['16:9', '3:2', '1:1'] as const) {
+      for (const zoom of [1, 1.37, 2, 3]) {
         for (const [x, y] of [
           [-50, -50],
           [100, 100],
           [9999, 9999],
         ]) {
           const z = computeZone(4000, 3000, ratio, zoom, x, y);
-          const expected = ratio === '3:2' ? (z.w * 2) / 3 : z.w;
-          expect(Math.abs(z.h - expected)).toBeLessThanOrEqual(1);
+          expect(Math.abs(z.h - z.w * parts[ratio])).toBeLessThanOrEqual(1);
           expect(z.x).toBeGreaterThanOrEqual(0);
           expect(z.y).toBeGreaterThanOrEqual(0);
           expect(z.x + z.w).toBeLessThanOrEqual(4000);
@@ -30,6 +32,11 @@ describe('géométrie du recadrage', () => {
         }
       }
     }
+  });
+
+  it('borne le zoom à 300 %, ou moins pour garder 32 px de large', () => {
+    expect(zoomMaximum(4000, 3000, '3:2')).toBe(3);
+    expect(zoomMaximum(64, 64, '1:1')).toBe(2);
   });
 
   it('retrouve le zoom d’une zone enregistrée', () => {
@@ -41,16 +48,16 @@ describe('géométrie du recadrage', () => {
 
 describe('MediaCrop', () => {
   let fixture: ComponentFixture<MediaCrop>;
-  let valid: (Crop | null)[];
+  let valid: Record<string, Crop | null>[];
   let canceled: number;
 
-  function open(ratio: '3:2' | '1:1', zoneInitial: Crop | null = null) {
+  function open(frames: CropFrame[], width = 4000, height = 3000, note: string | null = null) {
     fixture = TestBed.createComponent(MediaCrop);
     fixture.componentRef.setInput('source', '/api/admin/media/abc/preview');
-    fixture.componentRef.setInput('width', 4000);
-    fixture.componentRef.setInput('height', 3000);
-    fixture.componentRef.setInput('ratio', ratio);
-    fixture.componentRef.setInput('zoneInitial', zoneInitial);
+    fixture.componentRef.setInput('width', width);
+    fixture.componentRef.setInput('height', height);
+    fixture.componentRef.setInput('frames', frames);
+    fixture.componentRef.setInput('note', note);
     valid = [];
     canceled = 0;
     fixture.componentInstance.validate.subscribe((z) => valid.push(z));
@@ -59,151 +66,309 @@ describe('MediaCrop', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  const frame = () => fixture.nativeElement.querySelector('[data-testid=frame]') as HTMLElement;
+  const one = (ratio: Ratio, initial: Crop | null = null, label = `Carte · ${ratio}`) =>
+    open([{ id: 'crop', label, ratio, initial }]);
+
+  const scene = () => fixture.nativeElement.querySelector('[data-testid=scene]') as HTMLElement;
+  const cursor = () => fixture.nativeElement.querySelector('input[type=range]') as HTMLInputElement;
   const button = (name: string) =>
     Array.from(fixture.nativeElement.querySelectorAll('button')).find(
-      (b) => (b as HTMLElement).textContent?.trim() === name,
+      (b) =>
+        (b as HTMLElement).textContent?.trim() === name ||
+        (b as HTMLElement).getAttribute('aria-label') === name,
     ) as HTMLButtonElement;
 
-  function save(): Crop {
-    button('Enregistrer').click();
-    return valid[valid.length - 1] as Crop;
+  function zoomTo(percent: number) {
+    cursor().value = String(percent);
+    cursor().dispatchEvent(new Event('input'));
+    fixture.detectChanges();
   }
 
-  it('propose d’abord la plus grande zone centrée au ratio imposé, en pixels de l’original', () => {
-    open('3:2');
+  function apply(id = 'crop'): Crop | null {
+    button('Appliquer le recadrage').click();
+    return valid[valid.length - 1][id];
+  }
 
-    expect(save()).toEqual({ x: 0, y: 167, w: 4000, h: 2667 });
-    open('1:1');
-    expect(save()).toEqual({ x: 500, y: 0, w: 3000, h: 3000 });
+  // ------------------------------------------------------------------ US1
+
+  it('US1-1 : le cadre suit le format de l’emplacement et le nomme', () => {
+    one('16:9', null, 'Bannière d’accueil · 16:9');
+    expect(scene().style.aspectRatio).toBe('16 / 9');
+    expect(fixture.nativeElement.textContent).toContain('Bannière d’accueil · 16:9');
+
+    one('3:2', null, 'Image d’une actualité · 3:2');
+    expect(scene().style.aspectRatio).toBe('3 / 2');
+    expect(fixture.nativeElement.textContent).toContain('Image d’une actualité · 3:2');
   });
 
-  it('garde le ratio quand on zoome (3:2 puis 1:1)', () => {
-    for (const ratio of ['3:2', '1:1'] as const) {
-      open(ratio);
-      const cursor = fixture.nativeElement.querySelector('input[type=range]') as HTMLInputElement;
-      cursor.value = '2';
-      cursor.dispatchEvent(new Event('input'));
-      fixture.detectChanges();
+  it('US1-2 : zoom gradué de 100 à 300 %, la valeur et les deux aperçus suivent', () => {
+    one('3:2');
+    expect(cursor().min).toBe('100');
+    expect(cursor().max).toBe('300');
+    expect(fixture.nativeElement.querySelector('label').textContent).toContain('Zoom · 100 %');
+    const large = () =>
+      (fixture.nativeElement.querySelector('[data-testid=preview-large] img') as HTMLElement).style
+        .width;
+    const small = () =>
+      (fixture.nativeElement.querySelector('[data-testid=preview-small] img') as HTMLElement).style
+        .width;
+    const before = [large(), small()];
 
-      const zone = save();
-      expect(zone.w).toBeLessThan(3001);
-      expect(Math.abs(zone.h - (ratio === '3:2' ? (zone.w * 2) / 3 : zone.w))).toBeLessThanOrEqual(
-        1,
-      );
-      expect(zone.w).toBe(ratio === '3:2' ? 2000 : 1500);
-    }
+    zoomTo(200);
+
+    expect(fixture.nativeElement.querySelector('label').textContent).toContain('Zoom · 200 %');
+    expect([large(), small()]).not.toEqual(before);
+    expect(large()).toBe('200%'); // la zone fait la moitié de la largeur de l'image
+    const zone = apply()!;
+    expect(zone.w).toBe(2000);
+    expect(Math.abs(zone.h - (zone.w * 2) / 3)).toBeLessThanOrEqual(1);
+    // Zoom autour du centre : la zone reste centrée.
+    expect(zone.x).toBe(1000);
   });
 
-  it('se déplace au clavier : flèches (1 %) et Maj + flèche (10 %)', () => {
-    open('3:2', { x: 1000, y: 500, w: 2000, h: 1333 });
+  it('US1-2 : le déplacement met aussi les aperçus à jour', () => {
+    one('3:2', { x: 1000, y: 500, w: 2000, h: 1333 });
+    const left = () =>
+      (fixture.nativeElement.querySelector('[data-testid=preview-small] img') as HTMLElement).style
+        .insetInlineStart;
+    const before = left();
 
-    frame().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
-    frame().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    button('Déplacer à gauche').click();
     fixture.detectChanges();
-    expect(save()).toMatchObject({ x: 1040, y: 530 }); // 1 % de 4000 et de 3000
 
-    frame().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', shiftKey: true }));
-    fixture.detectChanges();
-    expect(save().x).toBe(640); // 1040 − 10 % de 4000
+    expect(left()).not.toBe(before);
   });
 
-  it('zoome au clavier avec + et − (spec 017) en gardant le ratio, et reste dans les bornes', () => {
-    open('3:2');
-    const cursor = fixture.nativeElement.querySelector('input[type=range]') as HTMLInputElement;
-
-    frame().dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
-    fixture.detectChanges();
-    expect(Number(cursor.value)).toBeCloseTo(1.1, 5);
-    const zoomed = save();
-    expect(zoomed.w).toBeLessThan(4000);
-    expect(Math.abs(zoomed.h - (zoomed.w * 2) / 3)).toBeLessThanOrEqual(1);
-
-    frame().dispatchEvent(new KeyboardEvent('keydown', { key: '-' }));
-    frame().dispatchEvent(new KeyboardEvent('keydown', { key: '-' })); // sous 1 : reste à 1
-    fixture.detectChanges();
-    expect(Number(cursor.value)).toBe(1);
-    const back = save();
-    expect(back).toMatchObject({ x: 0, w: 4000, h: 2667 });
-    expect(Math.abs(back.y - 167)).toBeLessThanOrEqual(1); // arrondi du recentrage
-  });
-
-  it('annonce la zone choisie aux lecteurs d’écran après chaque commande', () => {
-    open('3:2');
-    const live = fixture.nativeElement.querySelector('[aria-live=polite]') as HTMLElement;
-    expect(live.textContent).toContain('Zone choisie');
-    frame().dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
-    fixture.detectChanges();
-    expect(live.textContent).toContain(`${save().w} × ${save().h} px`);
-  });
-
-  it('se déplace aussi avec les boutons de direction, sans jamais sortir de l’image', () => {
-    open('3:2', { x: 0, y: 0, w: 2000, h: 1333 });
-
-    button('←').click(); // déjà à gauche : reste à 0
-    expect(save().x).toBe(0);
-    button('→').click();
-    fixture.detectChanges();
-    expect(save().x).toBe(80); // 2 % de 4000
-    expect(button('←').getAttribute('aria-label')).toBe('Déplacer vers la gauche');
-    expect(button('←').className).toContain('min-h-11'); // zone tactile ≥ 44 px
-  });
-
-  it('se déplace au pointeur, converti en pixels de l’original', () => {
-    const root = open('3:2', { x: 0, y: 0, w: 2000, h: 1333 });
-    const scene = root.querySelector('[data-testid=scene]') as HTMLElement;
-    scene.getBoundingClientRect = () => ({ width: 400, height: 300, left: 0, top: 0 }) as DOMRect;
-
-    frame().dispatchEvent(new PointerEvent('pointerdown', { clientX: 100, clientY: 100 }));
-    frame().dispatchEvent(new PointerEvent('pointermove', { clientX: 150, clientY: 130 }));
-    frame().dispatchEvent(new PointerEvent('pointerup'));
-    fixture.detectChanges();
-
-    // 50 px d'écran sur 400 = 12,5 % de 4000 = 500 ; 30 px sur 300 = 10 % de 3000 = 300.
-    expect(save()).toMatchObject({ x: 500, y: 300 });
-    // Après le relâchement, un mouvement ne déplace plus rien.
-    frame().dispatchEvent(new PointerEvent('pointermove', { clientX: 300, clientY: 300 }));
-    expect(save()).toMatchObject({ x: 500, y: 300 });
-  });
-
-  it('restitue une zone enregistrée et permet de la modifier', () => {
+  it('US1-4 : restitue zoom et position d’un cadrage enregistré', () => {
     const zone = { x: 1200, y: 600, w: 2000, h: 1333 };
-    open('3:2', zone);
+    one('3:2', zone);
 
-    expect(save()).toEqual(zone);
+    expect(fixture.nativeElement.querySelector('label').textContent).toContain('Zoom · 200 %');
+    expect(apply()).toEqual(zone);
   });
 
-  it('« Annuler » et Échap ne valident rien', () => {
-    open('3:2');
+  it('US1-5 : « Annuler », « Retour » et Échap ne valident rien', () => {
+    one('3:2');
 
     button('Annuler').click();
+    button('Retour, sans enregistrer').click();
     (fixture.nativeElement.firstElementChild as HTMLElement).dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape' }),
     );
 
-    expect(canceled).toBe(2);
+    expect(canceled).toBe(3);
     expect(valid).toEqual([]);
   });
 
-  it('« Recadrage automatique » renvoie null', () => {
-    open('3:2', { x: 10, y: 10, w: 2000, h: 1333 });
-
-    button('Recadrage automatique').click();
-
-    expect(valid).toEqual([null]);
+  it('un cadrage laissé au centrage automatique part en null', () => {
+    one('3:2');
+    expect(apply()).toBeNull();
   });
 
-  it('est accessible : dialogue nommé, zoom libellé, cadre focalisable', async () => {
-    const root = open('3:2');
+  it('FR-010 : « Image trop petite » si la zone fait moins de 960 px, sans bloquer', () => {
+    one('3:2', null);
+    expect(fixture.nativeElement.querySelector('[data-testid=too-small]')).toBeNull();
+
+    zoomTo(300); // 4000 / 3 = 1333 px : encore net
+    expect(fixture.nativeElement.querySelector('[data-testid=too-small]')).toBeNull();
+
+    open([{ id: 'crop', label: 'Carte · 3:2', ratio: '3:2', initial: null }], 800, 600);
+    const message = fixture.nativeElement.querySelector('[data-testid=too-small]') as HTMLElement;
+    expect(message.textContent).toContain('Image trop petite, elle peut paraître floue');
+    expect(message.closest('[role=status]')).not.toBeNull();
+    expect(apply()).toBeNull(); // l'enregistrement reste possible
+  });
+
+  // ------------------------------------------------------------------ US2
+
+  it('US2-1 : les boutons de direction déplacent l’image d’un pas (1 %) dans leur sens', () => {
+    one('3:2', { x: 1000, y: 500, w: 2000, h: 1333 });
+
+    button('Déplacer à gauche').click(); // l'image va à gauche : on voit plus à droite
+    fixture.detectChanges();
+    expect(apply()).toMatchObject({ x: 1040, y: 500 });
+    button('Déplacer vers le haut').click();
+    fixture.detectChanges();
+    expect(apply()).toMatchObject({ x: 1040, y: 530 });
+    button('Déplacer à droite').click();
+    button('Déplacer vers le bas').click();
+    fixture.detectChanges();
+    expect(apply()).toMatchObject({ x: 1000, y: 500 });
+    expect(button('Déplacer à gauche').className).toContain('h-11'); // zone tactile ≥ 44 px
+  });
+
+  it('US2-4 : les directions restent physiques dans une page en arabe', () => {
+    document.documentElement.setAttribute('dir', 'rtl');
+    try {
+      one('3:2', { x: 1000, y: 500, w: 2000, h: 1333 });
+      button('Déplacer à gauche').click();
+      fixture.detectChanges();
+      expect(apply()).toMatchObject({ x: 1040 });
+      expect(
+        (fixture.nativeElement.querySelector('[aria-label="Déplacer l’image"]') as HTMLElement).dir,
+      ).toBe('ltr');
+    } finally {
+      document.documentElement.removeAttribute('dir');
+    }
+  });
+
+  it('US2-2 : « Centrer » garde le zoom et centre', () => {
+    one('3:2', { x: 0, y: 0, w: 2000, h: 1333 });
+
+    button('Centrer').click();
+    fixture.detectChanges();
+
+    expect(apply()).toEqual(centeredZone(4000, 3000, '3:2', 2));
+  });
+
+  it('US2-3 : « Réinitialiser » revient au zoom 100 % centré', () => {
+    one('3:2', { x: 0, y: 0, w: 2000, h: 1333 });
+
+    button('Réinitialiser').click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('label').textContent).toContain('Zoom · 100 %');
+    expect(apply()).toBeNull();
+  });
+
+  it('clavier : flèches (1 %), Maj + flèche (10 %), + et − pour zoomer', () => {
+    one('3:2', { x: 1000, y: 500, w: 2000, h: 1333 });
+
+    scene().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    fixture.detectChanges();
+    expect(apply()).toMatchObject({ x: 1040 });
+    scene().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true }));
+    fixture.detectChanges();
+    expect(apply()).toMatchObject({ x: 640 });
+
+    scene().dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('label').textContent).toContain('Zoom · 210 %');
+    for (let i = 0; i < 30; i++) {
+      scene().dispatchEvent(new KeyboardEvent('keydown', { key: '-' }));
+    }
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('label').textContent).toContain('Zoom · 100 %');
+  });
+
+  it('glisser : l’image suit le pointeur, converti en pixels de l’original', () => {
+    one('3:2', { x: 1000, y: 500, w: 2000, h: 1333 });
+    scene().getBoundingClientRect = () =>
+      ({ width: 400, height: 266.6, left: 0, top: 0 }) as DOMRect;
+
+    scene().dispatchEvent(new PointerEvent('pointerdown', { clientX: 100, clientY: 100 }));
+    scene().dispatchEvent(new PointerEvent('pointermove', { clientX: 140, clientY: 100 }));
+    scene().dispatchEvent(new PointerEvent('pointerup'));
+    fixture.detectChanges();
+
+    // 40 px d'écran sur 400 = 10 % de la zone (2000) = 200 px : l'image va à droite, la zone recule.
+    expect(apply()).toMatchObject({ x: 800, y: 500 });
+    scene().dispatchEvent(new PointerEvent('pointermove', { clientX: 300, clientY: 300 }));
+    expect(apply()).toMatchObject({ x: 800, y: 500 });
+  });
+
+  // ------------------------------------------------------------------ US3
+
+  it('US3-1/3 : deux onglets, chacun son cadrage, enregistrés ensemble', () => {
+    open([
+      { id: 'crop', label: 'Carte · 3:2', ratio: '3:2', initial: null },
+      {
+        id: 'featuredCrop',
+        label: 'Mise en avant · 16:9',
+        ratio: '16:9',
+        initial: null,
+        within: 'crop',
+      },
+    ]);
+    const tabs = Array.from(fixture.nativeElement.querySelectorAll('[role=tab]')) as HTMLElement[];
+    expect(tabs.map((t) => t.textContent?.trim())).toEqual(['Carte · 3:2', 'Mise en avant · 16:9']);
+
+    zoomTo(200);
+    tabs[1].click();
+    fixture.detectChanges();
+    expect(scene().style.aspectRatio).toBe('16 / 9');
+    // Non touché, le 16:9 est pris dans la carte (zone de 2000 px de large) : zoom 200 %.
+    expect(fixture.nativeElement.querySelector('label').textContent).toContain('Zoom · 200 %');
+    zoomTo(150);
+    tabs[0].click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('label').textContent).toContain('Zoom · 200 %');
+
+    button('Appliquer le recadrage').click();
+    const result = valid[0];
+    expect(result['crop']!.w).toBe(2000);
+    expect(result['featuredCrop']!.w).toBe(2667);
+    expect(Math.abs(result['featuredCrop']!.h - (2667 * 9) / 16)).toBeLessThanOrEqual(1);
+  });
+
+  it('revue sécurité : la mise en avant non touchée suit la carte et part en null', () => {
+    open([
+      { id: 'crop', label: 'Carte · 3:2', ratio: '3:2', initial: null },
+      {
+        id: 'featuredCrop',
+        label: 'Mise en avant · 16:9',
+        ratio: '16:9',
+        initial: null,
+        within: 'crop',
+      },
+    ]);
+    zoomTo(200);
+    button('Déplacer à droite').click(); // la carte se décale : la mise en avant suit
+    fixture.detectChanges();
+
+    button('Appliquer le recadrage').click();
+    expect(valid[0]['featuredCrop']).toBeNull();
+    expect(valid[0]['crop']!.x).toBe(960);
+  });
+
+  it('PC : fil d’Ariane « rubrique › Recadrer » et coche sur « Appliquer »', () => {
+    one('16:9', null, 'Bannière d’accueil · 16:9');
+    fixture.componentRef.setInput('breadcrumb', 'Page d’accueil');
+    fixture.detectChanges();
+
+    expect(
+      (
+        fixture.nativeElement.querySelector('[data-testid=breadcrumb]') as HTMLElement
+      ).textContent?.trim(),
+    ).toBe('Page d’accueil › Recadrer');
+    const applyButtons = Array.from(fixture.nativeElement.querySelectorAll('button')).filter((b) =>
+      (b as HTMLElement).textContent?.includes('Appliquer le recadrage'),
+    ) as HTMLElement[];
+    expect(applyButtons[0].querySelector('svg path')?.getAttribute('d')).toBe('M5 12l5 5L20 7');
+  });
+
+  it('US3-2 : un seul format sans onglets, avec la mention transmise', () => {
+    open(
+      [{ id: 'crop', label: 'Carte · 3:2', ratio: '3:2', initial: null }],
+      4000,
+      3000,
+      'Mettez l’action en avant pour régler aussi le grand format (16:9).',
+    );
+
+    expect(fixture.nativeElement.querySelector('[role=tablist]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid=note]').textContent).toContain(
+      'grand format (16:9)',
+    );
+  });
+
+  // ------------------------------------------------------------------ accessibilité
+
+  it('est accessible : dialogue nommé, zoom libellé, scène focalisable, axe sans violation', async () => {
+    const root = open([
+      { id: 'crop', label: 'Carte · 3:2', ratio: '3:2', initial: null },
+      { id: 'featuredCrop', label: 'Mise en avant · 16:9', ratio: '16:9', initial: null },
+    ]);
 
     const dialog = root.querySelector('[role=dialog]') as HTMLElement;
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(root.querySelector('#' + dialog.getAttribute('aria-labelledby'))?.textContent).toContain(
-      'Recadrer la photo',
+      'Recadrer',
     );
-    expect(root.querySelector('label[for=crop-zoom]')?.textContent).toContain('Zoom');
-    expect(frame().getAttribute('tabindex')).toBe('0');
-    expect(frame().getAttribute('aria-label')).toContain('flèches');
+    expect(root.querySelector(`label[for="${cursor().id}"]`)?.textContent).toContain('Zoom');
+    expect(scene().getAttribute('tabindex')).toBe('0');
+    expect(
+      root.querySelector('#' + scene().getAttribute('aria-describedby'))?.textContent,
+    ).toContain('flèches');
     await verifyAccessibility(root);
   });
 });

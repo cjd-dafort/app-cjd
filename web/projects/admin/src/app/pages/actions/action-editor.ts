@@ -144,6 +144,11 @@ export class ActionEditor {
     results: new FormArray<ResultGroup>([]),
   });
 
+  /** Case « Mettre en avant » : le recadrage propose alors aussi le grand format 16:9 (SPEC 003.1). */
+  protected readonly featured = computed(() => {
+    this.revision(); // relu à chaque saisie
+    return this.form.controls.featured.value;
+  });
   protected readonly isNew = computed(() => !this.id());
   protected readonly canDelete = computed(() => this.session.isAdmin() && !this.isNew());
   protected readonly online = computed(() => {

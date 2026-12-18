@@ -53,7 +53,7 @@ async function connectAdmin(browser: Browser, request: APIRequestContext): Promi
   return page;
 }
 
-/** Photo de test fabriquée par le navigateur (1200 × 800, dégradé) : assez grande pour être recadrée en 3:2. */
+/** Photo de test fabriquée par le navigateur (1200 × 800, dégradé) : assez grande pour être recadrée en 16:9. */
 async function photoDeTest(page: Page): Promise<Buffer> {
   const base64 = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -119,7 +119,8 @@ test('un administrateur enregistre, prévisualise puis publie l’accroche', asy
   await enter('field-button1-fr', 'Faire un don');
   await enter('field-button2-fr', 'Devenir bénévole');
 
-  // US3 : la photo (3:2) se choisit avec le sélecteur de la SPEC 003, descriptions FR et AR obligatoires pour publier.
+  // US3 : la photo (16:9 depuis la SPEC 003.1) se choisit avec le sélecteur de la SPEC 003 ;
+  // descriptions FR et AR obligatoires pour publier.
   interactions++;
   await page
     .locator('#hero-photo-file')

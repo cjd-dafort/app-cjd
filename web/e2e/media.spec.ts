@@ -256,28 +256,28 @@ test('spec 017 : recadrer la photo au clavier seul (flèches, + et −, validati
   });
 
   await section.getByRole('button', { name: 'Recadrer' }).press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Recadrer la photo' });
+  const dialog = page.getByRole('dialog', { name: /Recadrer (la|une) photo/ });
   await expect(dialog).toBeVisible();
 
-  // Tout se fait au clavier : le cadre reçoit le focus, les touches déplacent et zooment.
-  const frame = dialog.getByTestId('frame');
-  await frame.focus();
-  const zoom = dialog.getByLabel('Zoom');
-  await frame.press('+');
-  await frame.press('+');
-  await expect(zoom).toHaveValue('1.2');
-  await frame.press('ArrowRight');
-  await frame.press('Shift+ArrowDown');
-  await frame.press('-');
-  await expect(zoom).toHaveValue('1.1');
-  await expect(dialog.getByText(/Zone choisie : \d+ × \d+ px/)).toBeVisible();
+  // Tout se fait au clavier (SPEC 003.1) : la scène reçoit le focus, les touches déplacent l'image et zooment.
+  const scene = dialog.getByTestId('scene');
+  await scene.focus();
+  const zoom = dialog.getByLabel(/Zoom/);
+  await scene.press('+');
+  await scene.press('+');
+  await expect(zoom).toHaveValue('120');
+  await scene.press('ArrowRight');
+  await scene.press('Shift+ArrowDown');
+  await scene.press('-');
+  await expect(zoom).toHaveValue('110');
+  await expect(dialog.getByText('Zoom · 110 %')).toBeVisible();
   await verifyAccessibility(page, 'recadrage au clavier');
 
   // Validation au clavier : le cadrage est enregistré (requête de recadrage) et la fenêtre se ferme.
   const saved = page.waitForResponse(
     (r) => r.url().includes('/api/admin/media/') && r.request().method() === 'PATCH',
   );
-  await dialog.getByRole('button', { name: 'Enregistrer' }).press('Enter');
+  await dialog.getByRole('button', { name: 'Appliquer le recadrage' }).press('Enter');
   expect((await saved).ok()).toBe(true);
   await expect(dialog).toBeHidden();
 });
