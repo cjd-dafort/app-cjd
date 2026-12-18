@@ -84,7 +84,7 @@ describe('UiChoiceChips', () => {
     await verifyAccessibility(root);
   });
 
-  it('variante segmentée : piste sur toute la largeur, choix en bleu nuit, mêmes règles et aucune violation axe', async () => {
+  it('variante segmentée : piste sur toute la largeur, choix en blanc sur la piste, mêmes règles et aucune violation axe', async () => {
     const { fixture, root, host } = await create();
     host.variant.set('segmented');
     fixture.detectChanges();
@@ -92,9 +92,28 @@ describe('UiChoiceChips', () => {
     expect(group.className).toContain('grid');
     radio(root, 'bankily').click();
     fixture.detectChanges();
-    expect(radio(root, 'bankily').className).toContain('bg-navy');
+    expect(radio(root, 'bankily').className).toContain('bg-white');
     expect(radio(root, 'bankily').getAttribute('aria-checked')).toBe('true');
-    expect(radio(root, 'cash').className).not.toContain('bg-navy');
+    expect(radio(root, 'cash').className).not.toContain('bg-white');
     await verifyAccessibility(root);
+  });
+
+  it('variante cartes : pastille radio, libellé et description ; carte désactivée atténuée', async () => {
+    const fixture = TestBed.createComponent(UiChoiceChips);
+    fixture.componentRef.setInput('choices', [
+      { value: 'a', label: 'Administrateur', hint: 'Tout le backoffice' },
+      { value: 'b', label: 'Éditeur', hint: 'Contenu', disabled: true },
+    ]);
+    fixture.componentRef.setInput('labelledBy', 'l');
+    fixture.componentRef.setInput('idPrefix', 'r');
+    fixture.componentRef.setInput('variant', 'cards');
+    fixture.componentRef.setInput('selected', 'a');
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const a = root.querySelector<HTMLElement>('#r-a')!;
+    expect(a.textContent).toContain('Tout le backoffice');
+    expect(a.querySelector('[aria-hidden="true"]')!.className).toContain('rounded-full');
+    expect(a.className).toContain('bg-blue-soft');
+    expect(root.querySelector<HTMLElement>('#r-b')!.className).toContain('opacity-50');
   });
 });

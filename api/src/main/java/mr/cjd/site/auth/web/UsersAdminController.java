@@ -13,6 +13,7 @@ import mr.cjd.site.common.ApiError;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,7 +37,11 @@ class UsersAdminController {
 
     @GetMapping
     List<UserDto> list() {
-        return management.list().stream().map(UserDto::since).toList();
+        var listed = management.list();
+        var expired = management.expiredInvitations(listed);
+        return listed.stream()
+                .map(u -> UserDto.since(u, expired.contains(u.getId())))
+                .toList();
     }
 
     @PostMapping
@@ -62,5 +67,12 @@ class UsersAdminController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void returnInvitation(@AuthenticationPrincipal CurrentUser actor, @PathVariable UUID id) {
         management.returnInvitation(actor.id(), id);
+    }
+
+    /** Ferme toutes les sessions du compte ; si c'est le sien, l'administrateur est déconnecté (SPEC 001.3). */
+    @DeleteMapping("/{id}/sessions")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void revokeSessions(@AuthenticationPrincipal CurrentUser actor, @PathVariable UUID id) {
+        management.revokeSessions(actor.id(), id);
     }
 }

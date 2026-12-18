@@ -3,7 +3,9 @@ package mr.cjd.site.auth.domain;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import mr.cjd.site.auth.infra.LoginTokenRepository;
 import mr.cjd.site.auth.infra.RevocationSessions;
@@ -58,6 +60,28 @@ public class UserManagementService {
         return users.findAll().stream()
                 .sorted(Comparator.comparing(User::getRole).thenComparing(User::getName, String.CASE_INSENSITIVE_ORDER))
                 .toList();
+    }
+
+    /** Identifiants des comptes invités dont le lien d'invitation a expiré (clarification 2026-12-18). */
+    @Transactional(readOnly = true)
+    public Set<UUID> expiredInvitations(List<User> listed) {
+        var valid = tokens.findUsersWithValidInvitation(clock.instant());
+        var expired = new HashSet<UUID>();
+        for (var u : listed) {
+            if (u.getStatus() == UserStatus.INVITED && !valid.contains(u.getId())) {
+                expired.add(u.getId());
+            }
+        }
+        return expired;
+    }
+
+    /** Ferme toutes les sessions d'un compte (SPEC 001.3, FR-006). */
+    @Transactional
+    public void revokeSessions(UUID actor, UUID id) {
+        var now = clock.instant();
+        var target = find(id);
+        revocation.revokeAll(target.getId());
+        log(actor, "SESSIONS_REVOKED", target, "Sessions fermées", now);
     }
 
     /** @throws ApiError 409 si l'adresse (normalisée) est déjà utilisée */

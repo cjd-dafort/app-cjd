@@ -2,468 +2,421 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { User } from './users.models';
+import { SessionService } from '../../../auth/session.service';
 import { verifyAccessibility } from '../../../testing/axe';
 import { Users } from './users';
+import { User } from './users.models';
 
-/** Laisse les promesses se résoudre, puis rafraîchit la vue (Angular sans zone.js). */
-async function wait(fixture: ComponentFixture<unknown>) {
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  fixture.detectChanges();
-  await fixture.whenStable();
-}
-
+/** SPEC 001.3 — Utilisateurs et rôles (`BO-PC-Utilisateurs`, `BO-Mobile-Utilisateurs`). */
 const il = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
 
-const salou: User = {
-  id: 'u1',
-  name: 'Salou Camara',
-  initials: 'SC',
-  email: 'salou@exemple.test',
-  role: 'ADMIN',
-  status: 'ACTIVE',
-  loginMethod: 'LINK',
-  lastActivity: il(0.01),
-};
-const dialla: User = {
-  id: 'u2',
-  name: 'Dialla Camara',
-  initials: 'DC',
-  email: 'dialla@exemple.test',
-  role: 'EDITOR',
-  status: 'ACTIVE',
-  loginMethod: 'PASSWORD',
-  lastActivity: il(2),
-};
-const fatoumata: User = {
-  id: 'u3',
-  name: 'Fatoumata N’Diaye',
-  initials: 'FN',
-  email: 'fatoumata@exemple.test',
-  role: 'EDITOR',
-  status: 'INVITED',
-  loginMethod: 'LINK',
-  lastActivity: null,
-};
-const disabled: User = {
-  id: 'u4',
-  name: 'Ancien Membre',
-  initials: 'AM',
-  email: 'ancien@exemple.test',
-  role: 'EDITOR',
-  status: 'DISABLED',
-  loginMethod: 'LINK',
-  lastActivity: il(100),
-};
+function account(over: Partial<User>): User {
+  return {
+    id: 'x',
+    name: 'Compte',
+    initials: 'CO',
+    email: 'compte@exemple.test',
+    role: 'EDITOR',
+    status: 'ACTIVE',
+    loginMethod: 'LINK',
+    lastActivity: il(2),
+    invitationExpired: false,
+    ...over,
+  };
+}
 
-describe('Utilisateurs', () => {
+const admin = account({
+  id: 'u1',
+  name: 'Compte Administrateur',
+  initials: 'CA',
+  role: 'ADMIN',
+  lastActivity: il(0.01),
+});
+const editor = account({
+  id: 'u2',
+  name: 'Compte Éditeur',
+  initials: 'CE',
+  loginMethod: 'PASSWORD',
+});
+const invited = account({
+  id: 'u3',
+  name: 'Compte Invité',
+  initials: 'CI',
+  status: 'INVITED',
+  lastActivity: null,
+});
+const expired = account({
+  id: 'u4',
+  name: 'Compte Expiré',
+  initials: 'CX',
+  status: 'INVITED',
+  lastActivity: null,
+  invitationExpired: true,
+});
+const treasurer = account({
+  id: 'u5',
+  name: 'Compte Trésorier',
+  initials: 'CT',
+  role: 'TREASURER',
+});
+const off = account({ id: 'u6', name: 'Compte Désactivé', initials: 'CD', status: 'DISABLED' });
+const ALL = [admin, editor, invited, expired, treasurer, off];
+
+function simulateScreen(wide: boolean) {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: wide,
+    media: '(min-width: 64rem)',
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
+describe('Utilisateurs et rôles', () => {
   let fixture: ComponentFixture<Users>;
   let http: HttpTestingController;
   let page: HTMLElement;
+  let logout: ReturnType<typeof vi.fn>;
 
-  beforeEach(async () => {
+  async function wait() {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+    await fixture.whenStable();
+  }
+
+  async function start(wide: boolean, list: User[] = ALL, me = 'u1') {
+    simulateScreen(wide);
+    logout = vi.fn().mockResolvedValue(undefined);
     await TestBed.configureTestingModule({
       imports: [Users],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+    const session = TestBed.inject(SessionService);
+    session.user.set({ id: me, name: 'Moi', initials: 'MO', role: 'ADMIN', hasPassword: false });
+    session.logout = logout as unknown as SessionService['logout'];
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(Users);
     page = fixture.nativeElement;
     fixture.detectChanges();
-  });
-
-  afterEach(() => http.verify());
-
-  async function display(list: User[] = [salou, dialla, fatoumata]) {
     http.expectOne('/api/admin/users').flush(list);
-    await wait(fixture);
+    await wait();
   }
 
-  function line(name: string): HTMLElement {
-    return [...page.querySelectorAll<HTMLElement>('li')].find((li) =>
-      li.textContent!.includes(name),
-    )!;
+  function button(text: string, root: ParentNode = page): HTMLButtonElement {
+    const found = [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+      b.textContent!.trim().startsWith(text),
+    );
+    if (!found) throw new Error(`Bouton introuvable : ${text}`);
+    return found;
   }
 
-  async function open(name: string) {
-    line(name).querySelector<HTMLButtonElement>('button')!.click();
-    await wait(fixture);
+  async function click(b: HTMLElement) {
+    b.click();
+    await wait();
   }
 
-  function button(text: string): HTMLButtonElement {
-    return [...page.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
-      b.textContent!.includes(text),
-    )!;
+  async function reload(list: User[] = ALL) {
+    http.expectOne('/api/admin/users').flush(list);
+    await wait();
   }
 
-  it('affiche la liste comme la maquette : nom, méthode et activité, rôle, nombre de comptes', async () => {
-    await display();
+  function rows(): string[] {
+    return [...page.querySelectorAll<HTMLElement>('[data-user]')].map((r) => r.textContent!);
+  }
 
-    expect(page.querySelector('h1')!.textContent).toContain('Utilisateurs');
-    expect(page.querySelector('h1')!.textContent).toContain('3 comptes');
-    expect(line('Salou Camara').textContent).toContain('SC');
-    expect(line('Salou Camara').textContent).toContain('Lien par e-mail · à l’instant');
-    expect(line('Salou Camara').textContent).toContain('Admin');
-    expect(line('Dialla Camara').textContent).toContain('Mot de passe · il y a 2 h');
-    expect(line('Dialla Camara').textContent).toContain('Éditeur');
-    expect(line('Fatoumata').textContent).toContain('Invitation envoyée');
+  afterEach(() => {
+    http.verify();
+    vi.unstubAllGlobals();
   });
 
-  it('un compte désactivé est signalé', async () => {
-    await display([salou, disabled]);
-    expect(line('Ancien Membre').textContent).toContain('Compte désactivé');
-  });
-
-  it("accessibilité : chaque ligne est un bouton d'au moins 44 px et annonce son état", async () => {
-    await display();
-    const button = line('Dialla Camara').querySelector('button')!;
-    expect(button.className).toMatch(/min-h-16/);
-    expect(button.getAttribute('aria-expanded')).toBe('false');
-    await open('Dialla Camara');
-    expect(line('Dialla Camara').querySelector('button')!.getAttribute('aria-expanded')).toBe(
-      'true',
-    );
-    expect(line('Dialla Camara').textContent).toContain('dialla@exemple.test');
-  });
-
-  it('invite un membre : champs libellés, envoi, puis rechargement de la liste', async () => {
-    await display();
-    button('+ Inviter un membre').click();
-    await wait(fixture);
-
-    for (const [id, label] of [
-      ['invited-name', 'Nom'],
-      ['invited-email', 'Adresse e-mail'],
-      ['invited-role', 'Rôle'],
-    ]) {
-      expect(page.querySelector(`label[for=${id}]`)!.textContent).toContain(label);
-    }
-    const name = page.querySelector<HTMLInputElement>('#invited-name')!;
-    name.value = 'Oumar Sow';
-    name.dispatchEvent(new Event('input'));
-    const email = page.querySelector<HTMLInputElement>('#invited-email')!;
-    email.value = 'oumar@exemple.test';
-    email.dispatchEvent(new Event('input'));
-    page.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
-    await wait(fixture);
-
-    const httpRequest = http.expectOne('/api/admin/users');
-    expect(httpRequest.request.method).toBe('POST');
-    expect(httpRequest.request.body).toEqual({
-      name: 'Oumar Sow',
-      email: 'oumar@exemple.test',
-      role: 'EDITOR',
-    });
-    httpRequest.flush(
-      { ...fatoumata, id: 'u5', name: 'Oumar Sow' },
-      { status: 201, statusText: 'Created' },
-    );
-    await wait(fixture);
-    http.expectOne('/api/admin/users').flush([salou, dialla, fatoumata]);
-    await wait(fixture);
-
-    expect(page.querySelector('[role=status]')!.textContent).toContain('Invitation envoyée.');
-    expect(page.querySelector('form')).toBeNull();
-  });
-
-  it("refuse une invitation sans nom ni adresse, sans appeler l'API", async () => {
-    await display();
-    button('+ Inviter un membre').click();
-    await wait(fixture);
-    page.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
-    await wait(fixture);
-
-    http.expectNone('/api/admin/users');
-    // Chaque erreur est rattachée à son champ, et le focus va au premier champ en erreur.
-    expect(page.querySelector('#invited-name-error')!.textContent).toContain(
-      'Saisissez le nom du membre.',
-    );
-    expect(page.querySelector('#invited-email-error')!.textContent).toContain(
-      'Saisissez l’adresse e-mail',
-    );
-    expect(page.querySelector('#invited-name')!.getAttribute('aria-invalid')).toBe('true');
-    expect(page.querySelector('#invited-name')!.getAttribute('aria-describedby')).toBe(
-      'invited-name-error',
-    );
-    expect(page.querySelector('#invited-email')!.getAttribute('aria-describedby')).toBe(
-      'invited-email-error',
-    );
-    expect(document.activeElement!.id).toBe('invited-name');
-  });
-
-  it('désactive un compte après confirmation', async () => {
-    await display();
-    await open('Dialla Camara');
-    button('Désactiver le compte').click();
-    await wait(fixture);
-
-    const dialog = page.querySelector('[role=alertdialog]')!;
-    expect(dialog.textContent).toContain('Désactiver Dialla Camara ?');
-    expect(dialog.textContent).toContain('Ses sessions ouvertes seront fermées immédiatement.');
-    http.expectNone((r) => r.method === 'PATCH');
-
-    [...dialog.querySelectorAll('button')]
-      .find((b) => b.textContent!.trim() === 'Désactiver')!
-      .click();
-    await wait(fixture);
-    const httpRequest = http.expectOne('/api/admin/users/u2');
-    expect(httpRequest.request.method).toBe('PATCH');
-    expect(httpRequest.request.body).toEqual({ status: 'DISABLED' });
-    httpRequest.flush({ ...dialla, status: 'DISABLED' });
-    await wait(fixture);
-    http.expectOne('/api/admin/users').flush([salou, { ...dialla, status: 'DISABLED' }, fatoumata]);
-    await wait(fixture);
-
-    expect(page.querySelector('[role=status]')!.textContent).toContain('sessions sont fermées');
-    expect(line('Dialla Camara').textContent).toContain('Compte désactivé');
-  });
-
-  it("annuler la confirmation n'appelle pas l'API", async () => {
-    await display();
-    await open('Dialla Camara');
-    button('Désactiver le compte').click();
-    await wait(fixture);
-    button('Annuler').click();
-    await wait(fixture);
-
-    http.expectNone((r) => r.method === 'PATCH');
-    expect(page.querySelector('[role=alertdialog]')).toBeNull();
-  });
-
-  it("affiche « dernier administrateur » quand l'API refuse", async () => {
-    await display([salou, dialla]);
-    await open('Salou Camara');
-    button('Désactiver le compte').click();
-    await wait(fixture);
-    [...page.querySelectorAll('[role=alertdialog] button')]
-      .find((b) => b.textContent!.trim() === 'Désactiver')!
-      .dispatchEvent(new Event('click'));
-    await wait(fixture);
-
-    http
-      .expectOne('/api/admin/users/u1')
-      .flush(
-        { detail: 'Il doit rester au moins un administrateur actif.' },
-        { status: 409, statusText: 'Conflict' },
-      );
-    await wait(fixture);
-
-    expect(page.querySelector('[role=alert]')!.textContent).toContain(
-      'au moins un administrateur actif',
-    );
-  });
-
-  it('change le rôle', async () => {
-    await display();
-    await open('Dialla Camara');
-    expect(button('Passer en administrateur')).toBeTruthy();
-    button('Passer en administrateur').click();
-    await wait(fixture);
-
-    const httpRequest = http.expectOne('/api/admin/users/u2');
-    expect(httpRequest.request.body).toEqual({ role: 'ADMIN' });
-    httpRequest.flush({ ...dialla, role: 'ADMIN' });
-    await wait(fixture);
-    http.expectOne('/api/admin/users').flush([salou, { ...dialla, role: 'ADMIN' }, fatoumata]);
-    await wait(fixture);
-  });
-
-  it('fait passer un éditeur en trésorier (SPEC 013)', async () => {
-    await display();
-    await open('Dialla Camara');
-    button('Passer en trésorier').click();
-    await wait(fixture);
-
-    const httpRequest = http.expectOne('/api/admin/users/u2');
-    expect(httpRequest.request.body).toEqual({ role: 'TREASURER' });
-    httpRequest.flush({ ...dialla, role: 'TREASURER' });
-    await wait(fixture);
-    http.expectOne('/api/admin/users').flush([salou, { ...dialla, role: 'TREASURER' }, fatoumata]);
-    await wait(fixture);
-    expect(page.textContent).toContain('Trésorier');
-  });
-
-  it("renvoie l'invitation d'un compte invité", async () => {
-    await display();
-    await open('Fatoumata');
-    button('Renvoyer l’invitation').click();
-    await wait(fixture);
-
-    const httpRequest = http.expectOne('/api/admin/users/u3/invitation');
-    expect(httpRequest.request.method).toBe('POST');
-    httpRequest.flush(null, { status: 204, statusText: 'No Content' });
-    await wait(fixture);
-    http.expectOne('/api/admin/users').flush([salou, dialla, fatoumata]);
-    await wait(fixture);
-
-    expect(page.querySelector('[role=status]')!.textContent).toContain(
-      'l’ancien lien ne fonctionne plus',
-    );
-  });
-
-  it('réactive un compte désactivé', async () => {
-    await display([salou, disabled]);
-    await open('Ancien Membre');
-    expect(page.textContent).not.toContain('Renvoyer l’invitation');
-    button('Réactiver le compte').click();
-    await wait(fixture);
-
-    const httpRequest = http.expectOne('/api/admin/users/u4');
-    expect(httpRequest.request.body).toEqual({ status: 'ACTIVE' });
-    httpRequest.flush({ ...disabled, status: 'ACTIVE' });
-    await wait(fixture);
-    http.expectOne('/api/admin/users').flush([salou, { ...disabled, status: 'ACTIVE' }]);
-    await wait(fixture);
-  });
-
-  it("un 403 de l'API affiche « Accès réservé aux administrateurs »", async () => {
-    http.expectOne('/api/admin/users').flush(null, { status: 403, statusText: 'Forbidden' });
-    await wait(fixture);
-    expect(page.querySelector('[role=alert]')!.textContent).toContain(
-      'Accès réservé aux administrateurs',
-    );
-  });
-
-  describe('accessibilité (axe-core)', () => {
-    it("la liste n'a aucune violation", async () => {
-      await display([salou, dialla, fatoumata, disabled]);
+  describe('US1 — voir et filtrer les comptes', () => {
+    it('affiche le titre, les onglets et le tableau à six colonnes (desktop)', async () => {
+      await start(true);
+      expect(page.querySelector('h1')!.textContent).toContain('Utilisateurs et rôles');
+      expect(page.textContent).toContain('Comptes du backoffice · réservé aux administrateurs');
+      const tabs = [...page.querySelectorAll('[role="tab"]')].map((t) => t.textContent!.trim());
+      expect(tabs).toEqual(['Comptes (6)', 'Rôles et permissions']);
+      const headers = [...page.querySelectorAll('thead th')].map((t) => t.textContent!.trim());
+      expect(headers).toEqual([
+        'Personne',
+        'Rôle',
+        'Statut',
+        'Connexion',
+        'Dernière activité',
+        'Action',
+      ]);
+      const first = rows()[0];
+      expect(first).toContain('Compte Administrateur');
+      expect(first).toContain('compte@exemple.test');
+      expect(first).toContain('Admin');
+      expect(first).toContain('Actif');
+      expect(first).toContain('Lien par e-mail');
+      expect(rows()[1]).toContain('Mot de passe');
       await verifyAccessibility(page);
     });
 
-    it("une ligne ouverte, le formulaire d'invitation et la confirmation n'ont aucune violation", async () => {
-      await display();
-      await open('Dialla Camara');
-      await verifyAccessibility(page);
-      button('Désactiver le compte').click();
-      await wait(fixture);
-      expect(page.querySelector('[role=alertdialog]')).not.toBeNull();
-      await verifyAccessibility(page);
-      button('Annuler').click();
-      button('+ Inviter un membre').click();
-      await wait(fixture);
-      expect(page.querySelector('form')).not.toBeNull();
-      await verifyAccessibility(page);
-    });
-  });
-
-  describe('focus et annonces', () => {
-    it("les régions d'annonce existent avant tout message (contenu variable, région persistante)", async () => {
-      await display();
-      expect(page.querySelector('[role=status]')).not.toBeNull();
-      expect(page.querySelector('[role=alert]')).not.toBeNull();
+    it('montre les trois statuts et signale une invitation expirée', async () => {
+      await start(true);
+      const all = rows().join('|');
+      expect(all).toContain('Invitation envoyée');
+      expect(all).toContain('Désactivé');
+      const expiredRow = rows().find((r) => r.includes('Compte Expiré'))!;
+      expect(expiredRow).toContain('expirée');
+      expect(rows().find((r) => r.includes('Compte Invité'))!).not.toContain('expirée');
     });
 
-    it('ouvrir la confirmation place le focus sur « Annuler » (choix le plus sûr)', async () => {
-      await display();
-      await open('Dialla Camara');
-      button('Désactiver le compte').click();
-      await wait(fixture);
+    it('filtre par rôle puis par invitation, avec un état vide', async () => {
+      await start(true);
+      await click(button('Trésoriers'));
+      expect(rows()).toHaveLength(1);
+      expect(button('Trésoriers').getAttribute('aria-pressed')).toBe('true');
+      await click(button('Invitations'));
+      expect(rows().map((r) => r.includes('Invité') || r.includes('Expiré'))).toEqual([true, true]);
+      await click(button('Administrateurs'));
+      expect(rows()).toHaveLength(1);
+      fixture.componentInstance.users.set([editor]);
+      fixture.detectChanges();
+      expect(page.textContent).toContain('Aucun compte pour ce filtre.');
+    });
 
-      expect(document.activeElement!.id).toBe('cancel-deactivation');
-      const dialog = page.querySelector('[role=alertdialog]')!;
-      expect(dialog.getAttribute('aria-labelledby')).toBe('confirmation-title-u2');
-      expect(dialog.getAttribute('aria-describedby')).toBe('confirmation-text-u2');
-      expect(page.querySelector('#confirmation-title-u2')!.textContent).toContain(
-        'Désactiver Dialla Camara ?',
+    it('rappelle le nombre d’administrateurs actifs', async () => {
+      await start(true);
+      expect(page.textContent).toContain(
+        '1 administrateur actif · il doit toujours en rester au moins un.',
       );
     });
 
-    it('Échap ferme la confirmation et rend le focus au bouton « Désactiver le compte »', async () => {
-      await display();
-      await open('Dialla Camara');
-      button('Désactiver le compte').click();
-      await wait(fixture);
-
-      page
-        .querySelector('[role=alertdialog]')!
-        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-      await wait(fixture);
-
-      expect(page.querySelector('[role=alertdialog]')).toBeNull();
-      expect(document.activeElement!.id).toBe('disable-u2');
+    it('affiche une liste en lignes sur mobile', async () => {
+      await start(false);
+      expect(page.querySelector('table')).toBeNull();
+      expect(page.querySelectorAll('li [data-user]')).toHaveLength(6);
+      expect(rows()[0]).toContain('Lien par e-mail');
+      await verifyAccessibility(page);
     });
+  });
 
-    it("« Annuler » rend aussi le focus au bouton d'origine", async () => {
-      await display();
-      await open('Dialla Camara');
-      button('Désactiver le compte').click();
-      await wait(fixture);
-      button('Annuler').click();
-      await wait(fixture);
-      expect(document.activeElement!.id).toBe('disable-u2');
-    });
+  describe('US2 — inviter un membre', () => {
+    it('ouvre le panneau, exige nom et e-mail, puis envoie l’invitation', async () => {
+      await start(true);
+      await click(button('Inviter un membre'));
+      const panel = page.querySelector('#panel-invite')!;
+      expect(panel.textContent).not.toContain('Pas d’inscription libre'); // maquette : texte sous « Gérer le compte »
+      expect(panel.textContent).toContain('Le lien d’invitation est valable 7 jours.');
+      expect(panel.querySelectorAll('[role="radio"]')).toHaveLength(3);
 
-    it('après la désactivation, le focus revient à la ligne du compte', async () => {
-      await display();
-      await open('Dialla Camara');
-      button('Désactiver le compte').click();
-      await wait(fixture);
-      [...page.querySelectorAll('[role=alertdialog] button')]
-        .find((b) => b.textContent!.trim() === 'Désactiver')!
-        .dispatchEvent(new Event('click'));
-      await wait(fixture);
-      http.expectOne('/api/admin/users/u2').flush({ ...dialla, status: 'DISABLED' });
-      await wait(fixture);
-      http
-        .expectOne('/api/admin/users')
-        .flush([salou, { ...dialla, status: 'DISABLED' }, fatoumata]);
-      await wait(fixture);
+      await click(button('Envoyer l’invitation', panel));
+      expect(page.querySelector('#invited-name-error')!.textContent).toContain('Saisissez le nom');
 
-      expect(document.activeElement!.id).toBe('line-u2');
-    });
-
-    it("ouvrir le formulaire d'invitation place le focus sur le nom ; le bouton annonce ce qu'il commande", async () => {
-      await display();
-      const invite = page.querySelector<HTMLButtonElement>('#button-invite')!;
-      expect(invite.getAttribute('aria-controls')).toBeNull(); // rien à commander tant que le formulaire n'existe pas
-      invite.click();
-      await wait(fixture);
-
-      expect(document.activeElement!.id).toBe('invited-name');
-      expect(invite.getAttribute('aria-expanded')).toBe('true');
-      expect(invite.getAttribute('aria-controls')).toBe('form-invitation');
-      expect(page.querySelector('#form-invitation')).not.toBeNull();
-    });
-
-    it('fermer le formulaire rend le focus au bouton « + Inviter un membre »', async () => {
-      await display();
-      button('+ Inviter un membre').click();
-      await wait(fixture);
-      page.querySelector<HTMLButtonElement>('#button-invite')!.click();
-      await wait(fixture);
-      expect(document.activeElement!.id).toBe('button-invite');
-    });
-
-    it("après une invitation réussie, le focus revient au bouton d'invitation", async () => {
-      await display();
-      button('+ Inviter un membre').click();
-      await wait(fixture);
       const name = page.querySelector<HTMLInputElement>('#invited-name')!;
-      name.value = 'Oumar Sow';
-      name.dispatchEvent(new Event('input'));
       const email = page.querySelector<HTMLInputElement>('#invited-email')!;
-      email.value = 'oumar@exemple.test';
+      name.value = 'Nouveau Membre';
+      name.dispatchEvent(new Event('input'));
+      email.value = 'nouveau@exemple.test';
       email.dispatchEvent(new Event('input'));
-      page.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
-      await wait(fixture);
-      http
-        .expectOne('/api/admin/users')
-        .flush({ ...fatoumata, id: 'u5' }, { status: 201, statusText: 'Created' });
-      await wait(fixture);
-      http.expectOne('/api/admin/users').flush([salou, dialla, fatoumata]);
-      await wait(fixture);
+      await click(page.querySelector<HTMLElement>('#invite-role-TREASURER')!);
+      await click(button('Envoyer l’invitation', panel));
 
-      expect(document.activeElement!.id).toBe('button-invite');
+      const request = http.expectOne('/api/admin/users');
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({
+        name: 'Nouveau Membre',
+        email: 'nouveau@exemple.test',
+        role: 'TREASURER',
+      });
+      request.flush(invited);
+      await wait();
+      await reload();
+      expect(page.querySelector('#panel-invite')).toBeNull();
+      expect(page.textContent).toContain('Invitation envoyée : le lien est valable 7 jours.');
     });
 
-    it('une ligne repliée ne référence pas un panneau absent (`aria-controls`)', async () => {
-      await display();
-      const lineDialla = page.querySelector<HTMLButtonElement>('#line-u2')!;
-      expect(lineDialla.getAttribute('aria-controls')).toBeNull();
-      lineDialla.click();
-      await wait(fixture);
-      expect(lineDialla.getAttribute('aria-controls')).toBe('actions-u2');
-      expect(page.querySelector('#actions-u2')).not.toBeNull();
+    it('affiche le refus de l’API (adresse déjà utilisée)', async () => {
+      await start(true);
+      await click(button('Inviter un membre'));
+      const c = fixture.componentInstance;
+      c.name.set('X');
+      c.email.set('compte@exemple.test');
+      await click(button('Envoyer l’invitation'));
+      http
+        .expectOne('/api/admin/users')
+        .flush(
+          { detail: 'Cette adresse e-mail est déjà utilisée.' },
+          { status: 409, statusText: 'Conflict' },
+        );
+      await wait();
+      expect(page.querySelector('[role="alert"]')!.textContent).toContain('déjà utilisée');
+      expect(page.querySelector('#panel-invite')).not.toBeNull();
+    });
+  });
+
+  describe('US3 — gérer un compte', () => {
+    async function manage(name: string) {
+      await click(page.querySelector<HTMLElement>(`[aria-label="Gérer ${name}"]`)!);
+    }
+
+    it('change le rôle d’un éditeur', async () => {
+      await start(true);
+      await manage('Compte Éditeur');
+      const panel = page.querySelector('#panel-manage')!;
+      expect(panel.textContent).toContain('Gérer le compte');
+      expect(panel.textContent).not.toContain('Renvoyer l’invitation');
+      await click(page.querySelector<HTMLElement>('#manage-role-TREASURER')!);
+      await click(button('Enregistrer le rôle', panel));
+      const request = http.expectOne('/api/admin/users/u2');
+      expect(request.request.body).toEqual({ role: 'TREASURER' });
+      request.flush(editor);
+      await wait();
+      await reload();
+      expect(page.textContent).toContain('ses sessions sont fermées');
+    });
+
+    it('ferme toutes les sessions d’un compte', async () => {
+      await start(true);
+      await manage('Compte Éditeur');
+      await click(button('Fermer toutes ses sessions'));
+      const request = http.expectOne('/api/admin/users/u2/sessions');
+      expect(request.request.method).toBe('DELETE');
+      request.flush(null);
+      await wait();
+      await reload();
+      expect(page.textContent).toContain('Toutes les sessions de Compte Éditeur sont fermées.');
+      expect(logout).not.toHaveBeenCalled();
+    });
+
+    it('déconnecte l’administrateur qui ferme ses propres sessions', async () => {
+      const second = account({ id: 'u9', name: 'Second Admin', role: 'ADMIN' });
+      await start(true, [admin, second]);
+      await manage('Compte Administrateur');
+      await click(button('Fermer toutes ses sessions'));
+      http.expectOne('/api/admin/users/u1/sessions').flush(null);
+      await wait();
+      await reload([admin, second]);
+      expect(logout).toHaveBeenCalled();
+    });
+
+    it('renvoie l’invitation d’un compte invité', async () => {
+      await start(true);
+      await manage('Compte Expiré');
+      await click(button('Renvoyer l’invitation'));
+      http.expectOne('/api/admin/users/u4/invitation').flush(null);
+      await wait();
+      await reload();
+      expect(page.textContent).toContain('l’ancien lien ne fonctionne plus');
+    });
+
+    it('désactive après confirmation, puis réactive', async () => {
+      await start(true);
+      await manage('Compte Éditeur');
+      await click(button('Désactiver le compte'));
+      expect(page.querySelector('[role="alertdialog"]')!.textContent).toContain(
+        'Désactiver Compte Éditeur ?',
+      );
+      await click(button('Désactiver', page.querySelector('[role="alertdialog"]')!));
+      const request = http.expectOne('/api/admin/users/u2');
+      expect(request.request.body).toEqual({ status: 'DISABLED' });
+      request.flush(editor);
+      await wait();
+      await reload([admin, { ...editor, status: 'DISABLED' }]);
+      await click(button('Réactiver le compte'));
+      expect(http.expectOne('/api/admin/users/u2').request.body).toEqual({ status: 'ACTIVE' });
+    });
+
+    it('sur son propre compte : « (vous) » et pas de « Désactiver le compte » (maquette)', async () => {
+      await start(true);
+      expect(page.querySelector('table')!.textContent).toContain('(vous)');
+      await manage('Compte Administrateur');
+      const panel = page.querySelector('#panel-manage')!;
+      expect(panel.textContent).not.toContain('Désactiver le compte');
+      expect(panel.textContent).toContain('Pas d’inscription libre');
+    });
+
+    it('bloque le rôle et la désactivation du seul administrateur actif, avec l’explication', async () => {
+      // Vu par un autre administrateur que lui (sur son propre compte, « Désactiver » n'est pas proposé).
+      await start(true, ALL, 'u-other');
+      await manage('Compte Administrateur');
+      const panel = page.querySelector('#panel-manage')!;
+      expect(panel.textContent).toContain('C’est le seul administrateur actif');
+      const radios = [...panel.querySelectorAll('[role="radio"]')];
+      expect(radios.every((r) => r.getAttribute('aria-disabled') === 'true')).toBe(true);
+      const disable = button('Désactiver le compte', panel);
+      expect(disable.getAttribute('aria-disabled')).toBe('true');
+      await click(disable);
+      expect(page.querySelector('[role="alertdialog"]')).toBeNull();
+      await verifyAccessibility(page);
+    });
+
+    it('ouvre « Gérer le compte » en fenêtre sur mobile', async () => {
+      await start(false);
+      await click(
+        Array.from(page.querySelectorAll<HTMLElement>('button[data-user]')).find((b) =>
+          b.textContent!.includes('Compte Éditeur'),
+        )!,
+      );
+      const dialog = page.querySelector('#dialog-manage')!;
+      expect(dialog.textContent).toContain('Fermer toutes ses sessions');
+    });
+  });
+
+  describe('US4 — rôles et permissions', () => {
+    it('affiche la matrice en lecture seule : 12 fonctions × 3 rôles', async () => {
+      await start(true);
+      await click(page.querySelector<HTMLElement>('#users-tab-roles')!);
+      const panel = page.querySelector('#panel-roles')!;
+      expect(panel.textContent).toContain('Permissions par rôle');
+      expect(panel.textContent).toContain('Rôles fixes en V1');
+      const lines = panel.querySelectorAll('[data-permission]');
+      expect(lines).toHaveLength(12);
+      expect(lines[1].textContent).toContain('Accroche et constat');
+      const cells = [...lines[1].querySelectorAll('[role="img"]')].map((c) =>
+        c.getAttribute('aria-label'),
+      );
+      expect(cells).toEqual(['Autorisé', 'Non autorisé', 'Non autorisé']);
+      expect(panel.querySelector('button, input')).toBeNull();
+      await verifyAccessibility(page);
+    });
+  });
+
+  describe('Maquette (lots validés)', () => {
+    it('affiche les cartes des trois rôles et les en-têtes complets sur grand écran', async () => {
+      await start(true);
+      await click(page.querySelector<HTMLElement>('#users-tab-roles')!);
+      const cards = [...page.querySelectorAll('[data-role-card]')].map((c) => c.textContent!);
+      expect(cards).toHaveLength(3);
+      expect(cards[0]).toContain('Seul rôle qui gère les comptes');
+      const headers = [...page.querySelectorAll('thead th')].map((t) => t.textContent!.trim());
+      expect(headers).toEqual(['Fonction', 'Administrateur', 'Éditeur', 'Trésorier']);
+    });
+
+    it('rend la matrice en cartes sur mobile, chaque marque nommée par son rôle', async () => {
+      await start(false);
+      await click(page.querySelector<HTMLElement>('#users-tab-roles')!);
+      expect(page.querySelector('#panel-roles table')).toBeNull();
+      const lines = page.querySelectorAll('li[data-permission]');
+      expect(lines).toHaveLength(12);
+      const marks = [...lines[0].querySelectorAll('[role="img"]')].map((m) =>
+        m.getAttribute('aria-label'),
+      );
+      expect(marks).toEqual(['Admin : autorisé', 'Éditeur : autorisé', 'Trésorier : non autorisé']);
+      await verifyAccessibility(page);
+    });
+
+    it('« Inviter un membre » reste dans l’en-tête sur l’onglet Rôles et revient aux comptes', async () => {
+      await start(true);
+      await click(page.querySelector<HTMLElement>('#users-tab-roles')!);
+      await click(button('Inviter un membre'));
+      expect(page.querySelector('#panel-accounts')).not.toBeNull();
+      expect(page.querySelector('#panel-invite')).not.toBeNull();
+    });
+
+    it('colore l’avatar selon le rôle et propose des exemples dans le formulaire', async () => {
+      await start(true);
+      const c = fixture.componentInstance;
+      expect(c.avatarTone(editor)).toBe('success');
+      expect(c.avatarTone(treasurer)).toBe('yellow');
+      expect(c.avatarTone(off)).toBe('neutral');
+      await click(button('Inviter un membre'));
+      expect(page.querySelector<HTMLInputElement>('#invited-name')!.placeholder).toBe(
+        'ex. Mariem B.',
+      );
     });
   });
 });

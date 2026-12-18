@@ -133,38 +133,40 @@ function bar(x: number, base: number, height: number, width: number, r: number):
     >
       {{ tableShown() ? 'Masquer les montants par mois' : 'Voir les montants par mois' }}
     </button>
-    <!-- Masqué : « sr-only » seul (« w-full » l'emporterait sur sa largeur de 1 px et ferait déborder la page). -->
-    <table
-      [class.sr-only]="!tableShown()"
-      [class.w-full]="tableShown()"
-      class="border-collapse text-[14px]"
-    >
-      <caption class="sr-only">
-        {{
-          title()
-        }}
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col" class="py-1.5 text-start font-medium text-gray">Mois</th>
-          <th scope="col" class="py-1.5 text-end font-medium text-gray">Recettes (MRU)</th>
-          <th scope="col" class="py-1.5 text-end font-medium text-gray">Dépenses (MRU)</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (m of geometry().months; track m.month) {
-          <tr class="border-t border-line-soft">
-            <th scope="row" class="py-1.5 text-start font-normal">{{ m.long }}</th>
-            <td class="py-1.5 text-end tabular-nums">
-              <bdi dir="ltr">{{ m.incomeText }}</bdi>
-            </td>
-            <td class="py-1.5 text-end tabular-nums">
-              <bdi dir="ltr">{{ m.expenseText }}</bdi>
-            </td>
+    <!-- Masqué : « sr-only » sur un conteneur, car un tableau ignore la largeur de 1 px et fait déborder la page. -->
+    <div [class.sr-only]="!tableShown()">
+      <table
+        [class.sr-only]="!tableShown()"
+        [class.w-full]="tableShown()"
+        class="border-collapse text-[14px]"
+      >
+        <caption class="sr-only">
+          {{
+            title()
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" class="py-1.5 text-start font-medium text-gray">Mois</th>
+            <th scope="col" class="py-1.5 text-end font-medium text-gray">Recettes (MRU)</th>
+            <th scope="col" class="py-1.5 text-end font-medium text-gray">Dépenses (MRU)</th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (m of geometry().months; track m.month) {
+            <tr class="border-t border-line-soft">
+              <th scope="row" class="py-1.5 text-start font-normal">{{ m.long }}</th>
+              <td class="py-1.5 text-end tabular-nums">
+                <bdi dir="ltr">{{ m.incomeText }}</bdi>
+              </td>
+              <td class="py-1.5 text-end tabular-nums">
+                <bdi dir="ltr">{{ m.expenseText }}</bdi>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   `,
   host: { class: 'flex flex-col gap-2' },
 })
