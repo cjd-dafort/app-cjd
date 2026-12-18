@@ -28,6 +28,7 @@ Implémentation : `web/projects/ui/src/styles/tokens.css` (thème Tailwind 4). U
 | `expense` | `#C98700` | Barres et pastilles des dépenses (BO-Rapports, Site-Transparence), toujours doublées d’un libellé |
 | `axis` | `#C9C3B3` | Ligne de base des graphiques (BO-Rapports) ; élément décoratif |
 | `plum` | `#B0466E` | 2ᵉ part de la barre empilée des ressources (Site-Transparence) ; toujours doublée d’une légende chiffrée |
+| `paper` | `#FBFAF6` | Verso de la carte de membre (Carte-Membre, SPEC 021) |
 
 Règle : jamais de texte or sur fond bleu (`blue`) — contraste insuffisant. Or (`gold`) sur `navy` uniquement en grande taille (titres, chiffres).
 

@@ -12,12 +12,32 @@ export class ApiBaseBackend implements HttpBackend {
   constructor(
     private readonly inner: HttpBackend,
     private readonly base: string,
+    /** Adresse du visiteur (SPEC 021) : sans elle, l'API verrait tous les visiteurs sous l'adresse du conteneur `site`. */
+    private readonly visitor: string | null = null,
   ) {}
 
   handle(request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
     const path = this.base ? apiPath(request.url) : null;
-    return this.inner.handle(path ? request.clone({ url: this.base + path }) : request);
+    if (!path) {
+      return this.inner.handle(request);
+    }
+    return this.inner.handle(
+      request.clone({
+        url: this.base + path,
+        setHeaders: this.visitor ? { 'X-Forwarded-For': this.visitor } : {},
+      }),
+    );
   }
+}
+
+/**
+ * Adresse du visiteur d'après l'en-tête `X-Forwarded-For` que Caddy pose (il écarte celui envoyé par le client) :
+ * première entrée, chiffres, lettres hexadécimales, points et deux-points seulement ; `null` sinon. Elle sert à la
+ * limite de 20 vérifications par minute et par adresse (SPEC 021, R-06) ; elle n'est ni journalisée ni enregistrée.
+ */
+export function visitorAddress(forwarded: string | null | undefined): string | null {
+  const first = forwarded?.split(',')[0]?.trim() ?? '';
+  return /^[0-9A-Fa-f.:]{2,45}$/.test(first) ? first : null;
 }
 
 /**

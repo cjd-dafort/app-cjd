@@ -1,0 +1,140 @@
+import { Browser, Page, expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import {
+  SITE_URL,
+  expectNoHorizontalScroll,
+  readDueScale,
+  resetMembers,
+  restoreDueScale,
+  signIn,
+  verifyAccessibility,
+} from './support';
+
+/**
+ * SPEC 021, US3 — en format mobile ET desktop : le QR code (`/v/<code>`) mène à la page de vérification dans la langue
+ * du navigateur ; carte valide (nom, numéro, catégorie, fin de validité), code inconnu, carte révoquée ; page jamais
+ * indexée. Pile de développement requise. Les membres « E2E … » et leurs cartes sont retirés.
+ */
+const today = new Date();
+const YEAR = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1;
+let savedScale: string | null = null;
+
+test.beforeAll(() => {
+  savedScale = readDueScale(YEAR);
+});
+
+test.afterAll(() => {
+  restoreDueScale(YEAR, savedScale);
+  resetMembers();
+});
+
+async function admin(browser: Browser): Promise<Page> {
+  const use = test.info().project.use;
+  const context = await browser.newContext({ baseURL: use.baseURL, locale: 'fr-FR' });
+  const page = await context.newPage();
+  await signIn(page, context.request, 'ADMIN');
+  await page.goto('/admin/');
+  return page;
+}
+
+async function api(page: Page, method: string, path: string, body?: unknown) {
+  return page.evaluate(
+    async ({ method, path, body }) => {
+      const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+      const response = await fetch(path, {
+        method,
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const text = await response.text();
+      return { status: response.status, body: text ? JSON.parse(text) : null };
+    },
+    { method, path, body },
+  );
+}
+
+/** Barème de l'exercice à 500 MRU ; si un barème existe déjà, sa version est requise (verrou optimiste). */
+async function setScale(page: Page) {
+  const current = await api(page, 'GET', `/api/admin/dues/scales/${YEAR}`);
+  const version = current.status === 200 ? current.body.version : undefined;
+  return api(page, 'PUT', `/api/admin/dues/scales/${YEAR}`, { amount: 500, version });
+}
+
+/** Membre exonéré pour l'exercice, avec sa carte générée ; renvoie l'identifiant et le code affiché. */
+async function cardFor(
+  page: Page,
+  name: string,
+): Promise<{ id: string; code: string; phone: string }> {
+  expect((await setScale(page)).status).toBeLessThan(300);
+  const phone = '4' + String(Math.floor(Math.random() * 10_000_000)).padStart(7, '0');
+  const member = await api(page, 'POST', '/api/admin/members', {
+    name,
+    phone,
+    joinedOn: new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10),
+  });
+  expect(member.status).toBe(201);
+  expect(
+    (
+      await api(page, 'PUT', `/api/admin/dues/${member.body.id}/${YEAR}/exception`, {
+        amount: 0,
+        reason: 'Décision du bureau',
+      })
+    ).status,
+  ).toBe(204);
+  const card = await api(page, 'POST', `/api/admin/members/${member.body.id}/cards`);
+  expect(card.status).toBe(201);
+  return { id: card.body.id as string, code: card.body.verificationCode as string, phone };
+}
+
+test('le QR code ouvre la vérification ; valide, inconnue puis révoquée ; FR et AR', async ({
+  browser,
+  page,
+  request,
+}) => {
+  const suffix = randomUUID().slice(0, 6);
+  const office = await admin(browser);
+  const { id, code, phone } = await cardFor(office, `E2E Vérif ${suffix}`);
+  const compact = code.replace(/-/g, '');
+
+  // Adresse du QR code : redirection vers la langue du navigateur, sans cache ni indexation.
+  const short = await request.get(`${SITE_URL}/v/${compact}`, {
+    maxRedirects: 0,
+    headers: { 'Accept-Language': 'ar,fr;q=0.5' },
+  });
+  expect(short.status()).toBe(302);
+  expect(short.headers()['location']).toBe(`/ar/verifier/${compact}`);
+  expect(short.headers()['x-robots-tag']).toBe('noindex');
+
+  await page.goto(`${SITE_URL}/v/${compact}`);
+  await expect(page).toHaveURL(new RegExp(`/fr/verifier/${compact}$`));
+  await expect(page.locator('#verify-status')).toContainText('Carte valide');
+  await expect(page.locator('#verify-card')).toContainText(`E2E Vérif ${suffix}`);
+  await expect(page.locator('#verify-card')).toContainText('31 août');
+  await verifyAccessibility(page);
+  await expectNoHorizontalScroll(page);
+
+  const rendered = await request.get(`${SITE_URL}/fr/verifier/${compact}`);
+  expect(rendered.headers()['cache-control']).toBe('no-store');
+  expect(rendered.headers()['x-robots-tag']).toBe('noindex');
+  // Le téléphone du membre ne fuit pas (le mot « téléphone » et le numéro public du club, eux, sont attendus).
+  const html = await rendered.text();
+  expect(html).not.toContain(phone);
+  expect(html).not.toContain(`${phone.slice(0, 2)} ${phone.slice(2, 4)} ${phone.slice(4, 6)}`);
+
+  // Saisie d'un code inconnu, en minuscules avec tirets.
+  await page.locator('#verify-code').fill('zzzz-zzzz-zzzz');
+  await page.getByRole('button', { name: 'Vérifier', exact: true }).click();
+  await expect(page.locator('#verify-status')).toContainText('Carte introuvable');
+  await expect(page.locator('#verify-card')).toHaveCount(0);
+
+  // Carte révoquée : statut seul, en arabe.
+  expect(
+    (await api(office, 'POST', `/api/admin/cards/${id}/revoke`, { reason: 'LOST' })).status,
+  ).toBe(200);
+  await page.goto(`${SITE_URL}/ar/verifier/${compact}`);
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('#verify-status')).toContainText('بطاقة ملغاة');
+  await expect(page.locator('#verify-card')).toHaveCount(0);
+  await verifyAccessibility(page);
+  await expectNoHorizontalScroll(page);
+});

@@ -1,0 +1,416 @@
+<div class="flex flex-col gap-4">
+  <div role="status" class="empty:hidden">
+    @if (message(); as m) {
+      <p class="rounded-field bg-success-bg p-3 text-success">{{ m }}</p>
+    }
+  </div>
+  <div role="alert" class="empty:hidden">
+    @if (error(); as e) {
+      <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+    }
+  </div>
+
+  @if (loading() && !view()) {
+    <p role="status" class="text-gray">Chargement…</p>
+  }
+
+  @if (view(); as v) {
+    <input
+      #photoFile
+      id="card-photo-file"
+      type="file"
+      tabindex="-1"
+      aria-hidden="true"
+      accept="image/jpeg,image/png"
+      class="sr-only"
+      (change)="choosePhoto($event)"
+    />
+    @if (showTitle()) {
+      <div class="flex items-center justify-between gap-2.5">
+        <h2 id="card-panel-title" class="font-body text-[17px] font-semibold text-ink">
+          {{ v.member.name }}
+        </h2>
+        @if (state(); as s) {
+          <bo-card-state [state]="s" />
+        }
+      </div>
+    }
+
+    @if (holder(); as h) {
+      @if (state() === 'ACTIVE' || state() === 'TO_GENERATE') {
+        @if (state() === 'ACTIVE') {
+          <ui-segmented-tabs
+            label="Face de la carte"
+            idPrefix="card-face"
+            [tabs]="faces"
+            [selected]="face()"
+            (selectedChange)="face.set($any($event))"
+            [panelFor]="panelFor"
+          />
+        }
+        <div id="card-face-panel" role="tabpanel" [attr.aria-labelledby]="'card-face-' + face()">
+          <ui-membership-card [face]="face()" [holder]="h" [club]="v.club" />
+        </div>
+      }
+    }
+
+    @switch (state()) {
+      @case ('ACTIVE') {
+        @if (v.activeCard; as card) {
+          <!-- Téléphone (BO-Mobile-Carte) : ordre du document. Ordinateur (BO-PC-Cartes) : lg:order-*. -->
+          <section
+            class="flex flex-col gap-1 rounded-2xl bg-success-bg px-4 py-3.5 text-success lg:hidden"
+          >
+            <span class="text-base font-semibold">Carte active</span>
+            <span class="text-sm/normal"
+              >Émise le {{ longDate(card.issuedAt) }} · valable jusqu’au
+              {{ longDate(card.validUntil) }} (exercice {{ card.fiscalYearLabel }}).</span
+            >
+          </section>
+          @if (card.dueAlert) {
+            <p
+              class="flex gap-3 rounded-field bg-warning-bg p-3.5 text-[14.5px]/normal text-warning"
+            >
+              <ui-icon name="warning" [size]="20" />
+              <span
+                >Cotisation en retard : la carte reste valable jusqu’à son échéance.
+                {{ v.eligibility.reason }}</span
+              >
+            </p>
+          }
+          <dl
+            class="flex flex-col rounded-card border border-line bg-white px-4 py-1 text-[14.5px] lg:gap-2 lg:rounded-none lg:border-0 lg:p-0"
+          >
+            <div class="flex justify-between gap-3 border-b border-line-soft py-3 lg:hidden">
+              <dt class="text-gray">N° de membre</dt>
+              <dd class="font-semibold tabular-nums">{{ card.memberNumber }}</dd>
+            </div>
+            <div
+              class="flex justify-between gap-3 border-b border-line-soft py-3 lg:justify-start lg:gap-4 lg:border-0 lg:py-0"
+            >
+              <dt class="text-gray lg:w-24 lg:shrink-0">Code</dt>
+              <dd class="font-semibold tracking-wide tabular-nums">{{ card.verificationCode }}</dd>
+            </div>
+            <div class="hidden gap-4 lg:flex">
+              <dt class="w-24 shrink-0 text-gray">Émise le</dt>
+              <dd>
+                {{ longDate(card.issuedAt) }} · valable jusqu’au {{ longDate(card.validUntil) }}
+              </dd>
+            </div>
+            <div
+              class="flex justify-between gap-3 border-b border-line-soft py-3 lg:order-2 lg:justify-start lg:gap-4 lg:border-0 lg:py-0"
+            >
+              <dt class="text-gray lg:w-24 lg:shrink-0">Cotisation</dt>
+              <dd><ui-due-status [status]="v.eligibility.dueStatus" /></dd>
+            </div>
+            <div
+              class="flex justify-between gap-3 py-3 lg:order-1 lg:justify-start lg:gap-4 lg:py-0"
+            >
+              <dt class="text-gray lg:w-24 lg:shrink-0">Vérifications</dt>
+              <dd>{{ verificationCount(card) }}</dd>
+            </div>
+          </dl>
+          <div class="flex flex-col gap-2.5 lg:order-2">
+            <span id="card-share-language" class="text-sm font-semibold text-ink"
+              >Langue du message</span
+            >
+            <ui-choice-chips
+              idPrefix="card-share"
+              variant="segmented"
+              labelledBy="card-share-language"
+              [choices]="shareLanguages"
+              [selected]="shareLanguage()"
+              (selectedChange)="shareLanguage.set($event === 'ar' ? 'ar' : 'fr')"
+            />
+            <button
+              id="card-whatsapp"
+              type="button"
+              class="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-success bg-success font-semibold text-white disabled:opacity-60 lg:min-h-11 lg:rounded-field lg:bg-white lg:font-medium lg:text-success"
+              [disabled]="busy()"
+              (click)="share()"
+            >
+              <ui-icon name="chat" [size]="18" />Envoyer sur WhatsApp
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 lg:order-1 lg:gap-2">
+            <button
+              id="card-pdf"
+              type="button"
+              class="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-navy bg-white font-semibold text-navy disabled:opacity-60 lg:min-h-11 lg:rounded-field lg:border-line lg:font-medium"
+              [disabled]="busy()"
+              (click)="download('pdf')"
+            >
+              <ui-icon name="download" [size]="18" />PDF
+            </button>
+            <button
+              id="card-png"
+              type="button"
+              class="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-navy bg-white font-semibold text-navy disabled:opacity-60 lg:min-h-11 lg:rounded-field lg:border-line lg:font-medium"
+              [disabled]="busy()"
+              (click)="download('png')"
+            >
+              <ui-icon name="image" [size]="18" />Image<span class="hidden lg:inline"
+                >&nbsp;PNG</span
+              >
+            </button>
+          </div>
+          @if (card.verificationUrl; as url) {
+            <a
+              class="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-navy bg-white font-semibold text-navy lg:order-3 lg:min-h-11 lg:rounded-field lg:border-line lg:font-medium"
+              [href]="url"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ui-icon name="shield" [size]="18" />Voir la page de vérification
+            </a>
+          }
+          <section
+            aria-labelledby="card-manage-title"
+            class="flex flex-col gap-2.5 pt-1.5 lg:order-4 lg:border-t lg:border-line-soft lg:pt-3"
+          >
+            <h3
+              id="card-manage-title"
+              class="mx-1 text-[13.5px] font-semibold text-gray lg:sr-only"
+            >
+              Gérer la carte
+            </h3>
+            @if (confirming() === 'reissue') {
+              <div
+                class="flex flex-col gap-2.5 rounded-field bg-warning-bg p-3.5 text-[14.5px]/normal text-warning"
+              >
+                <p id="card-reissue-help">
+                  Une nouvelle carte, avec un nouveau code, remplacera celle-ci (même numéro de
+                  membre). L’ancienne carte affichera « Carte remplacée » au scan.
+                </p>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button
+                    id="card-reissue-confirm"
+                    type="button"
+                    class="min-h-11 rounded-field bg-navy font-semibold text-white disabled:opacity-60"
+                    aria-describedby="card-reissue-help"
+                    [disabled]="busy()"
+                    (click)="reissue()"
+                  >
+                    Réémettre
+                  </button>
+                  <button
+                    type="button"
+                    class="min-h-11 rounded-field border-[1.5px] border-line bg-white font-medium text-navy"
+                    (click)="confirming.set(null)"
+                  >
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            } @else if (confirming() === 'revoke') {
+              <div
+                class="flex flex-col gap-2.5 rounded-field bg-error-bg p-3.5 text-[14.5px]/normal text-error"
+              >
+                <span id="card-revoke-reason-label" class="font-semibold"
+                  >Motif de la révocation</span
+                >
+                <ui-choice-chips
+                  idPrefix="card-revoke"
+                  labelledBy="card-revoke-reason-label"
+                  [choices]="revocationReasons"
+                  [selected]="revokeReason()"
+                  (selectedChange)="chooseReason($event)"
+                />
+                <p id="card-revoke-help">
+                  Un scan affichera « Carte révoquée ». Cette action est définitive.
+                </p>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button
+                    id="card-revoke-confirm"
+                    type="button"
+                    class="min-h-11 rounded-field bg-error font-semibold text-white disabled:opacity-60"
+                    aria-describedby="card-revoke-help"
+                    [disabled]="busy() || !revokeReason()"
+                    (click)="revoke()"
+                  >
+                    Révoquer
+                  </button>
+                  <button
+                    type="button"
+                    class="min-h-11 rounded-field border-[1.5px] border-line bg-white font-medium text-navy"
+                    (click)="confirming.set(null)"
+                  >
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="flex flex-col gap-2.5 lg:flex-row lg:gap-2">
+                @if (v.member.active && v.member.hasPhoto) {
+                  <button
+                    id="card-photo-change-mobile"
+                    type="button"
+                    class="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-navy bg-white font-semibold text-navy lg:hidden"
+                    (click)="photoFile.click()"
+                  >
+                    <ui-icon name="camera" [size]="18" />Changer la photo
+                  </button>
+                }
+                <button
+                  id="card-reissue"
+                  type="button"
+                  class="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-navy bg-white font-semibold text-navy disabled:opacity-60 lg:min-h-11 lg:grow lg:rounded-field lg:border-line lg:font-medium"
+                  [disabled]="busy()"
+                  (click)="confirming.set('reissue')"
+                >
+                  <ui-icon name="reissue" [size]="17" />Réémettre<span class="lg:hidden"
+                    >&nbsp;(carte perdue)</span
+                  >
+                </button>
+                @if (isAdmin()) {
+                  <button
+                    id="card-revoke"
+                    type="button"
+                    class="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-error bg-white font-semibold text-error disabled:opacity-60 lg:min-h-11 lg:grow lg:rounded-field lg:font-medium"
+                    [disabled]="busy()"
+                    (click)="confirming.set('revoke')"
+                  >
+                    <ui-icon name="close" [size]="17" />Révoquer<span class="lg:hidden"
+                      >&nbsp;la carte</span
+                    >
+                  </button>
+                }
+              </div>
+              <p class="hidden text-[13px] text-gray lg:block">
+                Réémettre crée un nouveau code ; l’ancienne carte affichera « Carte remplacée ».
+                Révoquer : administrateur, motif obligatoire.
+              </p>
+            }
+          </section>
+        }
+      }
+      @case ('TO_GENERATE') {
+        <p class="text-[14.5px]/relaxed text-neutral">
+          Cotisation : <ui-due-status [status]="v.eligibility.dueStatus" />. La carte peut être
+          générée ; elle sera valable jusqu’au 31 août {{ v.eligibility.fiscalYear + 1 }}.
+        </p>
+        <button
+          id="card-generate"
+          type="button"
+          class="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-gold font-bold text-navy disabled:opacity-60 lg:min-h-11 lg:rounded-field"
+          [disabled]="busy()"
+          (click)="generate()"
+        >
+          <ui-icon name="id-card" [size]="18" />Générer la carte
+        </button>
+      }
+      @case ('BLOCKED') {
+        <p
+          id="card-blocked-reason"
+          class="flex gap-3 rounded-field bg-warning-bg p-3.5 text-[14.5px]/normal text-warning"
+        >
+          <ui-icon name="warning" [size]="20" />
+          <span
+            >Carte impossible à générer :
+            <strong class="font-semibold">{{ v.eligibility.reason }}</strong
+            >.
+            @if (v.member.active) {
+              Encaissez la cotisation pour débloquer la carte.
+            }
+          </span>
+        </p>
+        @if (v.member.active) {
+          <a
+            routerLink="/dues"
+            class="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-gold font-bold text-navy lg:min-h-11 lg:rounded-field"
+          >
+            <ui-icon name="plus" [size]="18" />Encaisser la cotisation
+          </a>
+        }
+        <button
+          type="button"
+          class="flex min-h-[52px] cursor-not-allowed items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-line bg-white font-medium text-navy opacity-60 lg:min-h-11 lg:rounded-field"
+          disabled
+          aria-describedby="card-blocked-reason"
+        >
+          <ui-icon name="id-card" [size]="18" />Générer la carte
+        </button>
+      }
+      @case ('REVOKED') {
+        @if (revoked(); as r) {
+          <p class="flex gap-3 rounded-field bg-error-bg p-3.5 text-[14.5px]/normal text-error">
+            <ui-icon name="close" [size]="20" />
+            <span
+              >{{ r.revocationReasonLabel }} · révoquée. Un scan affiche « Carte révoquée ».</span
+            >
+          </p>
+          <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[14.5px]">
+            <dt class="text-gray">Émise le</dt>
+            <dd>{{ longDate(r.issuedAt) }}</dd>
+            <dt class="text-gray">Vérifications</dt>
+            <dd>{{ verificationCount(r) }}</dd>
+            <dt class="text-gray">Cotisation</dt>
+            <dd><ui-due-status [status]="v.eligibility.dueStatus" /></dd>
+          </dl>
+          @if (v.member.active && v.eligibility.eligible) {
+            <button
+              id="card-generate-again"
+              type="button"
+              class="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-navy font-semibold text-white disabled:opacity-60 lg:min-h-11 lg:rounded-field"
+              [disabled]="busy()"
+              (click)="generate()"
+            >
+              <ui-icon name="id-card" [size]="18" />Générer une nouvelle carte
+            </button>
+          }
+        }
+      }
+    }
+
+    @if (v.member.active) {
+      @if (!v.member.hasPhoto && state() !== 'REVOKED') {
+        <div
+          class="flex items-center gap-3 rounded-field bg-warning-bg p-3 text-sm text-warning lg:order-5"
+        >
+          <ui-icon name="camera" [size]="20" />
+          <span class="grow">Pas de photo : la carte affichera les initiales.</span>
+          <button
+            id="card-photo-add"
+            type="button"
+            class="flex min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
+            (click)="photoFile.click()"
+          >
+            Ajouter une photo
+          </button>
+        </div>
+      } @else if (v.member.hasPhoto) {
+        <div class="flex flex-wrap gap-2.5 lg:order-5">
+          <button
+            id="card-photo-change"
+            type="button"
+            [class.max-lg:hidden]="state() === 'ACTIVE'"
+            class="flex min-h-11 grow items-center justify-center gap-2 rounded-field border-[1.5px] border-navy bg-white px-4 font-semibold text-navy"
+            (click)="photoFile.click()"
+          >
+            <ui-icon name="camera" [size]="18" />Changer la photo
+          </button>
+          <button
+            type="button"
+            class="flex min-h-11 items-center justify-center rounded-field px-4 font-medium text-error disabled:opacity-60"
+            [disabled]="busy()"
+            (click)="removePhoto()"
+          >
+            Retirer la photo
+          </button>
+        </div>
+      }
+    }
+  }
+</div>
+
+@if (pending(); as p) {
+  <ui-media-crop
+    [source]="p.url"
+    [width]="p.width"
+    [height]="p.height"
+    ratio="1:1"
+    alt="Photo du membre"
+    (validate)="savePhoto($event)"
+    (cancel)="closeCrop()"
+  />
+}

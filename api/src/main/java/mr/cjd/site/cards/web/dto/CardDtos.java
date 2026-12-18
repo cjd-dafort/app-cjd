@@ -1,0 +1,125 @@
+package mr.cjd.site.cards.web.dto;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import mr.cjd.site.cards.domain.CardService;
+import mr.cjd.site.cards.domain.MembershipCard;
+import mr.cjd.site.cards.domain.PublicStatus;
+import mr.cjd.site.cards.domain.VerificationCode;
+import mr.cjd.site.cards.infra.QrCode;
+import mr.cjd.site.members.api.MemberDirectory.Eligibility;
+import mr.cjd.site.members.api.MemberDirectory.MemberSummary;
+
+/** Réponses du backoffice des cartes (contracts/cards-api.md). */
+public final class CardDtos {
+
+    private CardDtos() {}
+
+    /**
+     * Une carte : {@code status} est le statut affiché (VALID devient ACTIVE pour le backoffice, EXPIRED si l'exercice
+     * est passé) ; le code et l'URL ne sont renseignés que pour la carte active du panneau.
+     */
+    public record CardDto(
+            UUID id,
+            UUID memberId,
+            int fiscalYear,
+            String fiscalYearLabel,
+            String memberNumber,
+            String printedName,
+            String category,
+            String categoryLabel,
+            String status,
+            boolean expired,
+            String revocationReason,
+            String revocationReasonLabel,
+            Instant issuedAt,
+            Instant validUntil,
+            boolean dueAlert,
+            int verificationCount,
+            Instant lastVerifiedAt,
+            String verificationCode,
+            String verificationUrl) {
+
+        public static CardDto of(MembershipCard card, Instant now, boolean dueAlert) {
+            return of(card, now, dueAlert, null);
+        }
+
+        public static CardDto of(MembershipCard card, Instant now, boolean dueAlert, String verificationUrl) {
+            var shown = CardService.listStatus(card, now);
+            return new CardDto(
+                    card.getId(),
+                    card.getMemberId(),
+                    card.getFiscalYear(),
+                    card.fiscalYearLabel(),
+                    card.memberNumberLabel(),
+                    card.getPrintedName(),
+                    card.getCategory().isEmpty() ? null : card.getCategory(),
+                    CardService.categoryLabel(card.getCategory()),
+                    shown == PublicStatus.VALID ? "ACTIVE" : shown.name(),
+                    shown == PublicStatus.EXPIRED,
+                    card.getRevocationReason() == null
+                            ? null
+                            : card.getRevocationReason().name(),
+                    card.getRevocationReason() == null
+                            ? null
+                            : card.getRevocationReason().label(),
+                    card.getIssuedAt(),
+                    card.getValidUntil(),
+                    dueAlert,
+                    card.getVerificationCount(),
+                    card.getLastVerifiedAt(),
+                    verificationUrl == null ? null : VerificationCode.display(card.getVerificationCode()),
+                    verificationUrl);
+        }
+    }
+
+    public record CardList(int fiscalYear, String fiscalYearLabel, List<CardDto> cards) {}
+
+    public record MemberDto(
+            UUID id,
+            String name,
+            String category,
+            String categoryLabel,
+            String memberNumber,
+            boolean hasPhoto,
+            boolean active) {
+
+        public static MemberDto of(MemberSummary member) {
+            return new MemberDto(
+                    member.id(),
+                    member.name(),
+                    member.category(),
+                    member.categoryLabel(),
+                    member.memberNumber() == null ? null : MembershipCard.formatNumber(member.memberNumber()),
+                    member.hasPhoto(),
+                    member.active());
+        }
+    }
+
+    public record EligibilityDto(
+            int fiscalYear, String fiscalYearLabel, boolean eligible, String dueStatus, String reason) {
+
+        public static EligibilityDto of(Eligibility e) {
+            return new EligibilityDto(
+                    e.fiscalYear(),
+                    e.fiscalYear() + "-" + (e.fiscalYear() + 1),
+                    e.eligible(),
+                    e.dueStatus(),
+                    e.reason());
+        }
+    }
+
+    /** {@code qr} : tracé du QR de la carte active (aperçu), nul sans carte active. */
+    public record MemberCardDto(
+            MemberDto member,
+            EligibilityDto eligibility,
+            CardDto activeCard,
+            QrCode.Svg qr,
+            CardService.ClubView club,
+            List<CardDto> history) {}
+
+    public record SheetRequest(List<UUID> cardIds) {}
+
+    public record RevokeRequest(String reason) {}
+}

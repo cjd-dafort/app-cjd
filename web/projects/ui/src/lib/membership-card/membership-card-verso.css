@@ -1,0 +1,139 @@
+/* Planche Carte-Membre : toutes les cotes en unités de la maquette (--u = 1/856 de la largeur). */
+:host {
+  display: block;
+}
+.frame {
+  container-type: inline-size;
+  inline-size: 100%;
+}
+.card {
+  --u: calc(100cqw / 856);
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 856 / 540;
+  border-radius: calc(var(--u) * 32);
+  overflow: hidden;
+  font-family: var(--font-body);
+  /* La carte imprimée garde son sens de lecture, quelle que soit la langue de la page. */
+  direction: ltr;
+  text-align: start;
+}
+.card > * {
+  position: absolute;
+}
+.verso {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: calc(var(--u) * 2) solid var(--color-line);
+  box-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 24) rgb(10 42 94 / 0.18);
+}
+.logo {
+  border-radius: 50%;
+  background: var(--color-white);
+  overflow: hidden;
+  display: flex;
+}
+.logo img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+.band {
+  inset-inline-start: 0;
+  bottom: 0;
+  inline-size: 100%;
+  block-size: calc(var(--u) * 18);
+  background: var(--color-gold);
+}
+.head {
+  inset-inline-start: 0;
+  top: 0;
+  inline-size: 100%;
+  block-size: calc(var(--u) * 74);
+  background: var(--color-navy);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: calc(var(--u) * 40);
+}
+.head-start {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 16);
+}
+.l2 {
+  position: static;
+  inline-size: calc(var(--u) * 48);
+  block-size: calc(var(--u) * 48);
+}
+.head-fr {
+  font-size: calc(var(--u) * 22);
+  font-weight: 600;
+  color: var(--color-white);
+}
+.head-ar {
+  font-size: calc(var(--u) * 23);
+  color: var(--color-gold);
+}
+.att-fr,
+.att-ar {
+  inset-inline-start: calc(var(--u) * 40);
+  inline-size: calc(var(--u) * 776);
+  margin: 0;
+}
+.att-fr {
+  top: calc(var(--u) * 94);
+  font-size: calc(var(--u) * 21.5);
+  line-height: 1.42;
+}
+.att-ar {
+  top: calc(var(--u) * 166);
+  font-size: calc(var(--u) * 22.5);
+  line-height: 1.5;
+  text-align: end;
+}
+.verify {
+  inset-inline-start: calc(var(--u) * 40);
+  top: calc(var(--u) * 252);
+  inline-size: calc(var(--u) * 776);
+  block-size: calc(var(--u) * 154);
+  border-radius: calc(var(--u) * 18);
+  background: var(--color-white);
+  border: calc(var(--u) * 3.5) solid var(--color-navy);
+  padding: calc(var(--u) * 18) calc(var(--u) * 26);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--u) * 9);
+}
+.v-title {
+  font-size: calc(var(--u) * 21);
+  font-weight: 700;
+  color: var(--color-navy);
+}
+.v-text {
+  font-size: calc(var(--u) * 18.5);
+  line-height: 1.35;
+  color: var(--color-neutral);
+}
+.v-text strong {
+  font-weight: 600;
+}
+.v-code {
+  font-size: calc(var(--u) * 33);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--color-navy);
+  font-variant-numeric: tabular-nums;
+}
+.foot {
+  inset-inline-start: calc(var(--u) * 40);
+  top: calc(var(--u) * 426);
+  inline-size: calc(var(--u) * 776);
+  display: flex;
+  justify-content: space-between;
+  gap: calc(var(--u) * 20);
+  font-size: calc(var(--u) * 17);
+  line-height: 1.35;
+  color: var(--color-gray);
+}

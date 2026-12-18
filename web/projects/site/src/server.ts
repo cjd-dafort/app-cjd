@@ -8,6 +8,7 @@ import compression from 'compression';
 import express from 'express';
 import { isPreview } from './app/hero/preview-url';
 import { isCacheablePage } from './app/shared/page-cache';
+import { isCardVerification, verificationPath } from './app/shared/card-verification';
 import { preferredLanguage } from './app/shared/preferred-language';
 import { join } from 'node:path';
 
@@ -42,6 +43,22 @@ app.get('/', (req, res) => {
 });
 
 /**
+ * Adresse courte du QR code d'une carte (SPEC 021, FR-004) : `/v/<code>` mène à la page de vérification dans la langue
+ * préférée du navigateur. Jamais mise en cache, jamais indexée, sans Referer (le code est personnel).
+ */
+app.get('/v/:code', (req, res) => {
+  res.set({
+    'Cache-Control': 'no-store',
+    'X-Robots-Tag': 'noindex',
+    'Referrer-Policy': 'no-referrer',
+  });
+  res.redirect(
+    302,
+    verificationPath(preferredLanguage(req.headers['accept-language']), req.params.code),
+  );
+});
+
+/**
  * Serve static files from /browser
  */
 app.use(
@@ -67,6 +84,11 @@ app.use((req, res, next) => {
         response.headers.set('Cache-Control', 'private, no-store');
         response.headers.set('X-Robots-Tag', 'noindex');
         // Le jeton est dans l'adresse : il ne doit pas partir dans l'en-tête Referer vers les médias (revue sécurité).
+        response.headers.set('Referrer-Policy', 'no-referrer');
+      } else if (isCardVerification(req.url)) {
+        // Vérification d'une carte (SPEC 021) : chaque affichage compte, l'adresse porte un code personnel.
+        response.headers.set('Cache-Control', 'no-store');
+        response.headers.set('X-Robots-Tag', 'noindex');
         response.headers.set('Referrer-Policy', 'no-referrer');
       } else if (isCacheablePage(req.url, response.status, response.headers)) {
         // Pages /fr et /ar rendues avec succès (SPEC 008, R-06) : une minute de cache, puis revalidation en arrière-plan.

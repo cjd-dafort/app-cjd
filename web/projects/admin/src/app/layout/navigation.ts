@@ -168,6 +168,14 @@ export const NAV_GROUPS: NavGroup[] = [
         treasurerTab: 3,
       },
       {
+        id: 'cards',
+        label: 'Cartes de membre',
+        route: '/cards',
+        icon: 'id-card',
+        roles: FINANCE,
+        delivered: true,
+      },
+      {
         id: 'reports',
         label: 'Rapports',
         route: '/reports',

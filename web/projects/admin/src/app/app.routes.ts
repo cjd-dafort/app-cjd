@@ -225,6 +225,23 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/dues/dues-page').then((m) => m.DuesPage),
       },
       {
+        // Cartes de membre (SPEC 021) : trésorier et administrateurs ; révocation réservée aux administrateurs (API).
+        path: 'cards',
+        canActivate: [roleGuard('TREASURER')],
+        children: [
+          {
+            path: '',
+            title: 'Cartes de membre · Backoffice C.J.D.',
+            loadComponent: () => import('./pages/cards/cards-page').then((m) => m.CardsPage),
+          },
+          {
+            path: ':memberId',
+            title: 'Carte d’un membre · Backoffice C.J.D.',
+            loadComponent: () => import('./pages/cards/member-card').then((m) => m.MemberCardPage),
+          },
+        ],
+      },
+      {
         // Rapports financiers (SPEC 015) : trésorier et administrateurs ; la synthèse publique est écrite par un
         // administrateur (API).
         path: 'reports',

@@ -23,6 +23,9 @@ public interface SettingsApi {
 
     PublicSettings publicItem(Language language);
 
+    /** Logo du club en PNG (SPEC 021 : impression de la carte de membre), vide s'il n'est pas défini. */
+    Optional<byte[]> logoPng();
+
     /**
      * SPEC 025 : pose le logo de démonstration (même traitement qu'un envoi du backoffice), seulement si aucun logo
      * n'est défini. Réservée au module demo : refusée si {@code cjd.demo.mode} est faux. Doit être appelée dans une transaction ; annulée, elle ne laisse aucun fichier.

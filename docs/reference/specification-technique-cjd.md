@@ -151,6 +151,7 @@ Une route publique agrégée (`/api/public/page`) renvoie en un seul appel tout 
 | Validation | Jakarta Bean Validation | Messages FR centralisés | — |
 | Documentation API | springdoc-openapi | Contrat OpenAPI généré, sert aux types TypeScript du front | Contrat écrit à la main |
 | Limitation de débit | Bucket4j (mémoire) | Une seule instance d'API | Redis (inutile à ce volume) |
+| Cartes de membre (SPEC 021) | Java2D + Apache PDFBox, QR code ZXing | Un seul rendu pour le PDF et le PNG, arabe mis en forme par le JDK, licences Apache-2.0 (ADR-0010) | OpenHTMLtoPDF (LGPL, RTL via ICU4J) |
 | Images | Thumbnailator + TwelveMonkeys ImageIO | Redimensionnement, WebP, correction d'orientation, en Java pur | ImageMagick en sous-processus (dépendance système) |
 | E-mail | Spring Mail + modèles Thymeleaf | SMTP standard, indépendant du serveur choisi (ADR-0004) | SDK propriétaire d'un fournisseur |
 | Tâches planifiées | `@Scheduled` + ShedLock (JDBC) | Publication programmée, purge ; ShedLock évite les doublons le jour où il y a deux instances sur Kubernetes | Quartz (trop lourd) |
@@ -440,9 +441,12 @@ flowchart TB
   parametres --> medias & auth & commun
   medias --> commun
   membres[members] --> caisse[cashbook::api] & auth & commun
+  cartes[cards] --> membres & parametres & auth & commun
 ```
 
 SPEC 014 : `members` (registre, barème, cotisations) écrit ses recettes en caisse par l'interface `cashbook::api::DueIncomes` (catégorie système « Cotisation », annulation par contre-passation) et expose `members::api::MemberDirectory` (nom, actif) aux specs suivantes (021). Tables : `member`, `due_scale`, `due`, `due_payment` (`V014__members_dues.sql`).
+
+SPEC 021 : `cards` (cartes de membre vérifiables) lit les membres par `members::api::MemberDirectory` (éligibilité, numéro permanent `CJD-NNNN`, photo, numéro WhatsApp) et l'identité du club par `settings::api` ; il écoute `MemberBecameFormer` pour révoquer la carte d'un ancien membre dans la même transaction. Rendu Java2D (texte arabe mis en forme par le JDK) exporté en PNG et assemblé en PDF par Apache PDFBox, QR code ZXing (ADR-0010). Routes : `/api/admin/cards/**`, `/api/admin/members/{id}/card(s)`, `/api/admin/members/{id}/photo`, `/api/public/cards/{code}` (20 requêtes par minute et par IP) ; site : `/v/{code}`, `/{lang}/verifier[/{code}]` (jamais indexées ni mises en cache). Tables : `membership_card`, colonnes `member.member_number` et `member.photo_key` (`V021__membership_cards.sql`, `V021_1__membership_card_deferred_replacement.sql`).
 
 Chaque module expose un package `api` (interfaces et DTO publics) ; tout le reste est interne. Les dépendances inverses passent par des événements.
 
@@ -918,6 +922,7 @@ Correspondance Compose → Kubernetes :
 | 013 Caisse | `cashbook` | `admin/cash` | `V013__cashbook.sql` |
 | 014 Membres et cotisations | `members` | `admin/dues`, `admin/members` | `V014__members_dues.sql` |
 | 012 Déploiement | — | — | `infra/`, `.github/workflows/` |
+| 021 Cartes de membre | `cards` | `admin/cards`, `site/verify-card`, `ui/membership-card` | `V021__membership_cards.sql` |
 
 ---
 

@@ -1,0 +1,279 @@
+<main class="flex min-h-full flex-col">
+  <header
+    class="flex flex-col gap-0.5 px-4 pt-[18px] pb-1.5 lg:flex-row lg:items-end lg:justify-between lg:gap-6 lg:border-b lg:border-line lg:px-8 lg:pt-5 lg:pb-4"
+  >
+    <div class="flex flex-col gap-0.5 lg:gap-1">
+      <h1 class="font-heading text-[26px] font-extrabold text-ink">Cartes de membre</h1>
+      <p class="text-[13px] text-gray">
+        Exercice {{ year }}-{{ year + 1 }} · valables jusqu’au 31 août {{ year + 1 }}
+      </p>
+    </div>
+    <div class="hidden items-center gap-2 lg:flex">
+      <button
+        id="cards-sheet"
+        type="button"
+        class="flex min-h-11 items-center gap-2 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy disabled:opacity-60"
+        [disabled]="busy() || !sheetIds().length"
+        (click)="printSheet()"
+      >
+        <ui-icon name="printer" [size]="17" />Planche A4
+        <span
+          class="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-navy px-1.5 text-[12.5px] font-bold text-white tabular-nums"
+          ><span class="sr-only">cartes sélectionnées : </span>{{ sheetIds().length }}</span
+        >
+      </button>
+      <button
+        id="cards-generate-all"
+        type="button"
+        class="flex min-h-11 items-center gap-2 rounded-field bg-gold px-4 font-bold text-navy disabled:opacity-60"
+        [disabled]="busy() || !counts().TO_GENERATE"
+        (click)="generateAll()"
+      >
+        <ui-icon name="id-card" [size]="18" />Générer les cartes à jour ({{ counts().TO_GENERATE }})
+      </button>
+    </div>
+  </header>
+
+  <div
+    class="flex flex-col gap-3.5 px-4 pt-2.5 pb-44 lg:grid lg:grid-cols-[minmax(0,1fr)_460px] lg:items-start lg:gap-5 lg:px-8 lg:py-5"
+  >
+    <div class="flex min-w-0 flex-col gap-3.5 lg:gap-4">
+      <div role="status" class="empty:hidden">
+        @if (message(); as m) {
+          <p class="rounded-field bg-success-bg p-3 text-success">{{ m }}</p>
+        }
+      </div>
+      <div role="alert" class="empty:hidden">
+        @if (error(); as e) {
+          <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+        }
+      </div>
+
+      <dl class="grid grid-cols-3 gap-2 lg:grid-cols-4 lg:gap-3">
+        <div
+          class="flex flex-col-reverse gap-0.5 rounded-2xl border border-line bg-white p-3 lg:flex-col lg:gap-1 lg:px-4 lg:py-3.5"
+        >
+          <dt class="text-[13px] font-medium text-success lg:text-[13.5px]">
+            <span class="lg:hidden">Actives</span
+            ><span class="hidden lg:inline">Cartes actives</span>
+          </dt>
+          <dd class="font-heading text-2xl font-extrabold tabular-nums lg:text-[28px]">
+            {{ counts().ACTIVE }}
+          </dd>
+        </div>
+        <div
+          class="flex flex-col-reverse gap-0.5 rounded-2xl border border-line bg-white p-3 lg:flex-col lg:gap-1 lg:px-4 lg:py-3.5"
+        >
+          <dt class="text-[13px] font-medium text-neutral lg:text-[13.5px]">À générer</dt>
+          <dd class="font-heading text-2xl font-extrabold tabular-nums lg:text-[28px]">
+            {{ counts().TO_GENERATE }}
+          </dd>
+        </div>
+        <div
+          class="flex flex-col-reverse gap-0.5 rounded-2xl border border-line bg-white p-3 lg:flex-col lg:gap-1 lg:px-4 lg:py-3.5"
+        >
+          <dt class="text-[13px] font-medium text-warning lg:text-[13.5px]">
+            <span class="lg:hidden">Bloquées</span
+            ><span class="hidden lg:inline">Bloquées (cotisation)</span>
+          </dt>
+          <dd class="font-heading text-2xl font-extrabold tabular-nums lg:text-[28px]">
+            {{ counts().BLOCKED }}
+          </dd>
+        </div>
+        <div
+          class="hidden flex-col gap-1 rounded-2xl border border-line bg-white px-4 py-3.5 lg:flex"
+        >
+          <dt class="text-[13.5px] font-medium text-error">Révoquées</dt>
+          <dd class="font-heading text-[28px] font-extrabold tabular-nums">
+            {{ counts().REVOKED }}
+          </dd>
+        </div>
+      </dl>
+
+      <section
+        aria-labelledby="cards-list-title"
+        class="overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-white"
+      >
+        <div
+          class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:border-b lg:border-line-soft lg:px-5 lg:py-4"
+        >
+          <h2
+            id="cards-list-title"
+            class="sr-only font-body text-[17px] font-semibold lg:not-sr-only"
+          >
+            Membres <span class="font-normal text-gray">· {{ rows().length }}</span>
+          </h2>
+          <div
+            role="group"
+            aria-label="Filtrer les cartes"
+            class="grid grid-cols-4 gap-1 rounded-[14px] bg-line p-1 lg:flex lg:rounded-[10px] lg:bg-sand"
+          >
+            @for (f of filters; track f.value) {
+              <button
+                type="button"
+                class="min-h-11 rounded-[10px] px-2 text-[13.5px] lg:min-h-[34px] lg:rounded-lg lg:px-3.5 lg:text-sm"
+                [class]="
+                  (f.mobile ? '' : 'hidden lg:block ') +
+                  (filter() === f.value
+                    ? 'bg-navy font-semibold text-white lg:bg-white lg:text-navy lg:shadow-sm'
+                    : 'text-navy lg:text-neutral')
+                "
+                [attr.aria-pressed]="filter() === f.value"
+                (click)="filter.set(f.value)"
+              >
+                <span class="lg:hidden">{{ f.mobileLabel }}</span
+                ><span class="hidden lg:inline">{{ f.label }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (loading()) {
+          <p role="status" class="p-5 text-gray">Chargement…</p>
+        } @else if (!visible().length) {
+          <p
+            class="rounded-card border border-line bg-white p-5 text-gray lg:rounded-none lg:border-0"
+          >
+            Aucun membre dans cette liste.
+          </p>
+        } @else if (wide()) {
+          <table class="w-full border-collapse">
+            <thead>
+              <tr class="text-start text-[13px] font-medium text-gray">
+                <th class="w-10 ps-5 pe-3 py-2.5 text-start font-medium">
+                  <span class="sr-only">Sélection pour la planche</span>
+                </th>
+                <th class="px-3 py-2.5 text-start font-medium">Membre</th>
+                <th class="px-3 py-2.5 text-start font-medium">Catégorie</th>
+                <th class="px-3 py-2.5 text-start font-medium">Cotisation</th>
+                <th class="ps-3 pe-5 py-2.5 text-start font-medium">Carte</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of visible(); track row.memberId) {
+                <tr
+                  class="cursor-pointer border-t border-line-soft text-[14.5px]"
+                  [class.bg-blue-soft]="selected() === row.memberId"
+                  (click)="select(row)"
+                >
+                  <td class="ps-5 pe-3 py-2.5">
+                    <input
+                      type="checkbox"
+                      class="size-[18px] accent-navy"
+                      [attr.aria-label]="'Sélectionner ' + row.name + ' pour la planche'"
+                      [checked]="checked().has(row.memberId)"
+                      [disabled]="row.state !== 'ACTIVE'"
+                      (click)="toggle(row, $event)"
+                    />
+                  </td>
+                  <td class="px-3 py-2.5">
+                    <button
+                      type="button"
+                      class="flex min-h-11 items-center gap-2.5 text-start"
+                      [attr.aria-pressed]="selected() === row.memberId"
+                      (click)="select(row); $event.stopPropagation()"
+                    >
+                      <ui-avatar [initials]="row.initials" [name]="row.name" tone="soft" />
+                      <span class="flex flex-col">
+                        <span class="font-medium whitespace-nowrap">{{ row.name }}</span>
+                        @if (row.memberNumber) {
+                          <span class="text-[13px] text-gray tabular-nums">{{
+                            row.memberNumber
+                          }}</span>
+                        }
+                      </span>
+                    </button>
+                  </td>
+                  <td class="px-3 py-2.5 whitespace-nowrap text-neutral">
+                    {{ row.category ? categoryLabels[row.category] : '—' }}
+                  </td>
+                  <td class="px-3 py-2.5">
+                    @if (row.dueStatus) {
+                      <ui-due-status [status]="row.dueStatus" />
+                    }
+                  </td>
+                  <td class="ps-3 pe-5 py-2.5"><bo-card-state [state]="row.state" /></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <div
+            class="flex justify-between gap-3 border-t border-line-soft bg-sand/50 px-5 py-3 text-[13px] text-gray"
+          >
+            <span
+              >{{ visible().length }} membres affichés sur {{ rows().length }} · les cartes expirent
+              le 31 août {{ year + 1 }}</span
+            >
+            <a routerLink="/dues" class="text-sm font-medium text-blue">Voir les cotisations</a>
+          </div>
+        } @else {
+          <ul class="overflow-hidden rounded-card border border-line bg-white">
+            @for (row of visible(); track row.memberId) {
+              <li class="border-b border-line-soft last:border-b-0">
+                <a
+                  [routerLink]="['/cards', row.memberId]"
+                  class="flex min-h-[68px] items-center gap-3 px-3.5 py-2.5 text-ink"
+                >
+                  <ui-avatar [initials]="row.initials" [name]="row.name" tone="soft" [size]="44" />
+                  <span class="flex min-w-0 grow flex-col gap-1">
+                    <span class="text-[15px] font-semibold">{{ row.name }}</span>
+                    <span class="flex flex-wrap items-center gap-1.5">
+                      <bo-card-state [state]="row.state" />
+                      @if (row.memberNumber) {
+                        <span class="text-[13px] text-gray tabular-nums">{{
+                          row.memberNumber
+                        }}</span>
+                      }
+                    </span>
+                    @if (row.state === 'BLOCKED' && row.dueStatus) {
+                      <span class="text-[13px] text-warning"
+                        >Cotisation : <ui-due-status [status]="row.dueStatus"
+                      /></span>
+                    }
+                  </span>
+                  <ui-icon name="chevron" [size]="18" class="text-muted" />
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    @if (wide()) {
+      <aside
+        aria-labelledby="card-panel-title"
+        class="flex flex-col gap-4 rounded-card border border-line bg-white p-5"
+      >
+        @if (selected(); as id) {
+          <bo-card-panel [memberId]="id" (changed)="load()" />
+        } @else {
+          <p id="card-panel-title" class="text-gray">Choisissez un membre dans la liste.</p>
+        }
+      </aside>
+    }
+  </div>
+
+  <div
+    class="fixed inset-x-0 bottom-[76px] grid grid-cols-[1fr_1.5fr] gap-2 bg-linear-to-b from-transparent to-sand to-30% px-4 py-2.5 lg:hidden"
+  >
+    <button
+      id="cards-sheet-mobile"
+      type="button"
+      class="flex min-h-[52px] items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] border-navy bg-white text-[15px] font-semibold text-navy disabled:opacity-60"
+      [disabled]="busy() || !counts().ACTIVE"
+      (click)="printSheet()"
+    >
+      <ui-icon name="printer" [size]="18" />Planche A4
+    </button>
+    <button
+      id="cards-generate-all-mobile"
+      type="button"
+      class="flex min-h-[52px] items-center justify-center gap-1.5 rounded-[14px] bg-gold text-[15px] font-bold text-navy disabled:opacity-60"
+      [disabled]="busy() || !counts().TO_GENERATE"
+      (click)="generateAll()"
+    >
+      <ui-icon name="id-card" [size]="18" />Générer {{ counts().TO_GENERATE }} cartes
+    </button>
+  </div>
+</main>

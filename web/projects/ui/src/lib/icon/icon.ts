@@ -75,6 +75,17 @@ const ICONS = {
     },
   ],
   camera: [{ d: 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7' }],
+  /** Planches BO · Cartes (SPEC 021). */
+  'id-card': [{ d: 'M3 6h18v12H3zM3 10h18M7 15h4' }],
+  download: [{ d: 'M12 4v11M7 10l5 5 5-5M5 20h14' }],
+  printer: [
+    {
+      d: 'M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M7 14h10v6H7z',
+    },
+  ],
+  shield: [{ d: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z' }],
+  reissue: [{ d: 'M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5' }],
+  close: [{ d: 'M6 6l12 12M18 6L6 18' }],
   /** Poignée de glisser-déposer (planche BO · PC · Constat). */
   grip: [
     { cx: 9, cy: 6, r: 1 },

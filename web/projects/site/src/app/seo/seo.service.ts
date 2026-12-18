@@ -106,6 +106,36 @@ export class SeoService {
   }
 
   /**
+   * Page privée, jamais indexée (vérification d'une carte, SPEC 021) : titre et langue seuls, `noindex`, ni aperçu de
+   * partage ni lien canonique (l'adresse porte un code personnel).
+   */
+  applyPrivate(language: Language, title: string): void {
+    this.title.setTitle(title);
+    this.document.documentElement.lang = language;
+    this.set('name', 'robots', 'noindex');
+    this.set('name', 'description', null);
+    for (const property of [
+      'og:type',
+      'og:title',
+      'og:description',
+      'og:url',
+      'og:image',
+      'og:image:width',
+      'og:image:height',
+      'og:site_name',
+      'og:locale',
+      'og:locale:alternate',
+    ]) {
+      this.set('property', property, null);
+    }
+    for (const name of ['twitter:card', 'twitter:title', 'twitter:description', 'twitter:image']) {
+      this.set('name', name, null);
+    }
+    this.clear('link[data-seo]');
+    this.jsonLd(null);
+  }
+
+  /**
    * Page « Transparence » (SPEC 015) : titre « Bilan financier 2025-2026 — nom », introduction en description, liens
    * alternatifs seulement vers les langues publiées.
    */

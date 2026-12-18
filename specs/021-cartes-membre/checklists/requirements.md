@@ -1,7 +1,7 @@
 # Specification Quality Checklist: Cartes de membre vérifiables
 
 **Purpose**: Valider la complétude et la qualité de la spec avant `/speckit-clarify` ou `/speckit-plan`
-**Created**: 2026-10-30
+**Created**: 2026-10-30 · **Revalidée**: 2026-12-17 (v1.4)
 **Feature**: [spec.md](../spec.md)
 
 ## Content Quality
@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [x] Plus de marqueur [NEEDS CLARIFICATION] (3 tranchés par le bureau, voir spec.md)
+- [x] Plus de marqueur [NEEDS CLARIFICATION] (v1.3 tranchée par le bureau, v1.4 tranchée par la table des décisions)
 - [x] Exigences testables et sans ambiguïté
 - [x] Critères de succès mesurables
 - [x] Critères de succès indépendants de la technologie
@@ -31,5 +31,6 @@
 
 ## Notes
 
-- Tranché par le bureau (2026-10-30) : émission sans contrôle de cotisation ; page publique avec nom, numéro, statut et photo ; validité d'une année scolaire.
-- Point de vigilance : consentement du membre à la diffusion publique de sa photo, non prévu dans la spec.
+- 2026-12-17 : spec réécrite depuis la spec fonctionnelle v1.4. Changement de fond : la génération exige désormais une cotisation À jour ou Exemptée (v1.4, FR-002), ce qui remplace la réponse « émission sans contrôle » de 2026-10-30.
+- Envoi par e-mail retiré (absent de la v1.4) ; écrans de révocation et de réémission détaillés renvoyés à la SPEC 021.1.
+- Point de vigilance maintenu : consentement du membre à la diffusion publique de sa photo, non prévu dans la spec.

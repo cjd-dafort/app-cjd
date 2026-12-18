@@ -28,6 +28,8 @@
     <commonmark.version>0.24.0</commonmark.version>
     <twelvemonkeys.version>3.15.3</twelvemonkeys.version>
     <webp-imageio.version>0.1.6</webp-imageio.version>
+    <zxing.version>3.5.3</zxing.version>
+    <pdfbox.version>3.0.6</pdfbox.version>
   </properties>
 
   <dependencyManagement>
@@ -72,6 +74,10 @@
          reçu est donc décodé par ce lecteur en Java pur ; le natif ne sert qu'à ÉCRIRE du WebP (LecteursSurs). -->
     <dependency><groupId>com.twelvemonkeys.imageio</groupId><artifactId>imageio-webp</artifactId><version>${twelvemonkeys.version}</version></dependency>
     <dependency><groupId>org.sejda.imageio</groupId><artifactId>webp-imageio</artifactId><version>${webp-imageio.version}</version></dependency>
+    <!-- SPEC 021 : QR code des cartes de membre (Apache-2.0) -->
+    <dependency><groupId>com.google.zxing</groupId><artifactId>core</artifactId><version>${zxing.version}</version></dependency>
+    <!-- SPEC 021 : assemblage des PDF des cartes et des planches A4 (Apache-2.0) -->
+    <dependency><groupId>org.apache.pdfbox</groupId><artifactId>pdfbox</artifactId><version>${pdfbox.version}</version></dependency>
     <!-- Ajoutées par les specs suivantes : springdoc (socle), shedlock (010). -->
 
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>

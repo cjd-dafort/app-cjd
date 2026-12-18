@@ -175,5 +175,76 @@
     "pageTitle": "Bilan financier {{label}}",
     "currency": "MRU",
     "empty": "Aucune dépense sur cet exercice."
+  },
+  "verifyCard": {
+    "pageTitle": "Vérification d’une carte de membre",
+    "eyebrow": "Vérification de carte de membre",
+    "title": "Cette carte est-elle authentique ?",
+    "code": "Code",
+    "status": {
+      "valid": {
+        "title": "Carte valide",
+        "other": "بطاقة صالحة",
+        "text": "{{name}} est membre du Club des Jeunes de Dafort pour l’exercice {{year}}."
+      },
+      "expired": {
+        "title": "Carte expirée",
+        "other": "بطاقة منتهية الصلاحية",
+        "text": "Cette carte n’est plus valable. Le membre doit la renouveler auprès du club."
+      },
+      "revoked": {
+        "title": "Carte révoquée",
+        "other": "بطاقة ملغاة",
+        "text": "Cette carte n’est plus valable. Si on vous la présente, contactez le club."
+      },
+      "replaced": {
+        "title": "Carte remplacée",
+        "other": "بطاقة مستبدلة",
+        "text": "Une carte plus récente a été émise pour ce membre. Demandez-lui de présenter la nouvelle carte."
+      },
+      "notFound": {
+        "title": "Carte introuvable",
+        "other": "البطاقة غير موجودة",
+        "text": "Aucune carte ne correspond à ce code. Vérifiez le code imprimé au verso de la carte."
+      },
+      "limited": {
+        "title": "Trop de vérifications",
+        "other": "عدد كبير من عمليات التحقق",
+        "text": "Réessayez dans une minute."
+      },
+      "unavailable": {
+        "title": "Vérification impossible",
+        "other": "تعذّر التحقق",
+        "text": "Le service de vérification ne répond pas. Réessayez dans quelques instants."
+      }
+    },
+    "photoAlt": "Photo de {{name}}",
+    "name": "Nom",
+    "number": "N° de membre",
+    "category": "Catégorie",
+    "validUntil": "Valable jusqu’au",
+    "categories": {
+      "STUDENT": "Étudiant",
+      "ACTIVE_MEMBER": "Membre actif",
+      "BOARD": "Bureau",
+      "SUPPORTER": "Sympathisant"
+    },
+    "compare": "Comparez la photo avec la personne qui présente la carte. Vérifié le {{date}}.",
+    "enter": "Saisir le code d’une carte",
+    "another": "Vérifier un autre code",
+    "submit": "Vérifier",
+    "required": "Saisissez le code imprimé au verso de la carte.",
+    "hint": "Le code est imprimé au verso de la carte. Majuscules ou minuscules, avec ou sans tirets.",
+    "howTo": {
+      "title": "Comment vérifier une carte",
+      "scan": "Scannez le QR code au recto avec l’appareil photo du téléphone.",
+      "type": "Ou saisissez le code imprimé au verso.",
+      "compare": "Comparez la photo avec la personne qui présente la carte.",
+      "contact": "Une question ? Contactez le club"
+    },
+    "question": "Une question sur une carte ?",
+    "contact": "Contactez le club",
+    "privacyShort": "Cette page n’affiche ni téléphone ni adresse des membres.",
+    "privacy": "Cette page n’affiche ni téléphone, ni adresse, ni cotisation des membres. Elle n’est pas indexée par les moteurs de recherche."
   }
 }
