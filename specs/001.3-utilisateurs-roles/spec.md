@@ -32,7 +32,8 @@ défilement horizontal de 360 à 1920 px.
 - Q: Le changement de rôle ou la désactivation d'un compte invité est-il possible ? → A: (hypothèse) oui : on peut
   changer le rôle d'un compte invité (le lien en cours reste valable) ; le désactiver invalide son lien d'invitation.
 - Q: Un administrateur peut-il agir sur son propre compte ? → A: (hypothèse) oui, sauf s'il est le dernier
-  administrateur actif ; s'il se désactive ou ferme ses sessions, il est déconnecté aussitôt.
+  administrateur actif ; s'il ferme ses sessions, il est déconnecté aussitôt. Mise à jour du 2026-12-18 : l'écran
+  ne propose plus « Désactiver le compte » sur son propre compte (maquette).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -125,8 +126,9 @@ L'administrateur ouvre l'onglet « Rôles et permissions » pour voir ce que cha
 
 - Deux administrateurs actifs : l'un rétrograde l'autre, puis tente de se rétrograder lui-même → refusé (dernier
   administrateur).
-- Un administrateur se désactive lui-même alors qu'il est le seul actif → refusé ; s'il ne l'est pas → autorisé,
-  sa session se ferme.
+- « Désactiver le compte » n'est pas proposé sur son propre compte, qui porte la mention « (vous) » (maquette,
+  décision du 2026-12-18) ; l'API garde la règle du dernier administrateur actif (désactivation de soi refusée s'il
+  est le seul, autorisée sinon, avec fermeture de sa session).
 - Renvoi d'invitation sur un compte déjà actif → action non proposée.
 - Invitation expirée → mention « expirée » à côté du statut Invitation envoyée ; renvoi possible.
 - Désactivation d'un compte invité → son lien d'invitation n'est plus valable ; réactivé, il faut renvoyer
