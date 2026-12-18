@@ -37,6 +37,3 @@ infra/.deploy/
 
 # Rapports et captures de verification-maquette (locaux)
 .revue-report/
-
-# Usine logicielle (emplacement de ports par worktree)
-.usine/
