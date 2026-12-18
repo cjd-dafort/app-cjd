@@ -63,7 +63,7 @@ class MediaAdminController {
     }
 
     /**
-     * Modifie les descriptions et, plus tard, le recadrage. Le corps est lu en JSON brut : un champ absent n'est pas
+     * Modifie les descriptions et les recadrages ({@code crop}, et {@code featuredCrop} pour une action, SPEC 003.1). Le corps est lu en JSON brut : un champ absent n'est pas
      * modifié, un champ {@code null} vide la valeur (ce qu'un {@code record} ne sait pas distinguer).
      */
     @PatchMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -86,26 +86,34 @@ class MediaAdminController {
         return new MediaModification(
                 body.get("version").intValue(),
                 body.has("crop"),
-                readCrop(body.get("crop")),
+                readCrop(body.get("crop"), "crop"),
+                body.has("featuredCrop"),
+                readCrop(body.get("featuredCrop"), "featuredCrop"),
                 body.has("altFr"),
                 textOrNull(body, "altFr"),
                 body.has("altAr"),
                 textOrNull(body, "altAr"));
     }
 
-    /** Zone `{x, y, l, h}` ou `null` (rétablit le recadrage centré) ; toute autre forme est refusée. */
-    private static Crop readCrop(JsonNode zone) {
+    /**
+     * Zone `{x, y, w, h}` ou `null` (rétablit le recadrage centré) ; toute autre forme est refusée avec une erreur sur
+     * {@code field} ({@code crop} ou {@code featuredCrop}, SPEC 003.1).
+     */
+    private static Crop readCrop(JsonNode zone, String field) {
         if (zone == null || zone.isNull()) {
             return null;
         }
-        for (var field : List.of("x", "y", "w", "h")) {
-            if (!zone.isObject() || !zone.has(field) || !zone.get(field).isIntegralNumber()) {
+        for (var coordinate : List.of("x", "y", "w", "h")) {
+            if (!zone.isObject()
+                    || !zone.has(coordinate)
+                    || !zone.get(coordinate).isIntegralNumber()
+                    || !zone.get(coordinate).canConvertToInt()) {
                 throw new ApiError(
                         HttpStatus.UNPROCESSABLE_CONTENT,
                         "Recadrage invalide",
                         "La zone choisie est invalide.",
                         null,
-                        List.of(new ApiError.FieldError("crop", "La zone choisie est invalide.")));
+                        List.of(new ApiError.FieldError(field, "La zone choisie est invalide.")));
             }
         }
         return new Crop(
@@ -168,11 +176,13 @@ class MediaAdminController {
                 media.getOriginalName(),
                 media.getTypeMime(),
                 media.getSlot().name(),
-                media.getSlot().ratio(),
+                media.getSlot().ratio().toString(),
+                media.getSlot().featuredRatio().map(Object::toString).orElse(null),
                 media.getWidth(),
                 media.getHeight(),
                 media.getWeight(),
                 media.getCrop(),
+                media.getFeaturedCrop(),
                 media.getRevision(),
                 variants,
                 preview(media),

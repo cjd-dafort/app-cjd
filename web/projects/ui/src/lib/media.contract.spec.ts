@@ -26,8 +26,14 @@ describe('contrat des médias', () => {
     expect([...FIELDS_MEDIA].sort()).toEqual(properties('Media').sort());
   });
 
-  it('ModificationMedia : version, recadrage et descriptions', () => {
-    expect(properties('ModificationMedia').sort()).toEqual(['altAr', 'altFr', 'crop', 'version']);
+  it('ModificationMedia : version, recadrages et descriptions', () => {
+    expect(properties('ModificationMedia').sort()).toEqual([
+      'altAr',
+      'altFr',
+      'crop',
+      'featuredCrop',
+      'version',
+    ]);
   });
 
   it('Recadrage et Variante : mêmes champs que les types', () => {

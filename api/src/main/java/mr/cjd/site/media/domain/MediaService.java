@@ -99,7 +99,7 @@ public class MediaService {
             written.add(media.getOriginalKey());
             written.add(keys.preview(media.getId(), media.getCreatedAt()));
         }
-        media.getVariants().forEach(v -> written.add(v.key()));
+        written.addAll(media.allVariantKeys());
         org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
                 new org.springframework.transaction.support.TransactionSynchronization() {
                     @Override
@@ -157,7 +157,14 @@ public class MediaService {
                 written.add(key);
                 variants.add(new MediaVariant(v.width(), v.height(), v.format(), key, v.bytes().length));
             }
-            media.attachFiles(originalKey, variants);
+            var featured = new ArrayList<MediaVariant>();
+            for (var v : processed.featuredVariants()) {
+                var key = keys.featuredVersion(media.getId(), now, 1, v.width(), v.format());
+                storage.save(key, new java.io.ByteArrayInputStream(v.bytes()), typeVersion(v.format()));
+                written.add(key);
+                featured.add(new MediaVariant(v.width(), v.height(), v.format(), key, v.bytes().length));
+            }
+            media.attachFiles(originalKey, variants, featured);
         } catch (RuntimeException e) {
             deleteFiles(written);
             throw e;
@@ -183,16 +190,33 @@ public class MediaService {
         if (media.getVersion() != modification.version()) {
             throw conflict(media);
         }
-        if (modification.withCrop() && media.isSvg()) {
+        if ((modification.withCrop() || modification.withFeaturedCrop()) && media.isSvg()) {
+            var field = modification.withCrop() ? "crop" : "featuredCrop";
             throw new ApiError(
                     HttpStatus.UNPROCESSABLE_CONTENT,
                     "Recadrage impossible",
                     "Un logo vectoriel (SVG) ne se recadre pas.",
                     null,
-                    List.of(new ApiError.FieldError("crop", "Un logo vectoriel (SVG) ne se recadre pas.")));
+                    List.of(new ApiError.FieldError(field, "Un logo vectoriel (SVG) ne se recadre pas.")));
         }
         if (modification.withCrop() && modification.crop() != null) {
             modification.crop().validate(media.getSlot(), media.getWidth(), media.getHeight());
+        }
+        if (modification.withFeaturedCrop()) {
+            var featuredRatio = media.getSlot()
+                    .featuredRatio()
+                    .orElseThrow(() -> new ApiError(
+                            HttpStatus.UNPROCESSABLE_CONTENT,
+                            "Recadrage invalide",
+                            "Seule la photo d'une action a un cadrage de mise en avant.",
+                            null,
+                            List.of(new ApiError.FieldError(
+                                    "featuredCrop", "Seule la photo d'une action a un cadrage de mise en avant."))));
+            if (modification.featuredCrop() != null) {
+                modification
+                        .featuredCrop()
+                        .validate(featuredRatio, "featuredCrop", media.getWidth(), media.getHeight());
+            }
         }
         var errors = new ArrayList<ApiError.FieldError>();
         var altFr = modification.withAltFr() ? normalize(modification.altFr(), "altFr", errors) : media.getAltFr();
@@ -211,13 +235,13 @@ public class MediaService {
         if (describes) {
             media.describe(altFr, altAr, actor.id(), now);
         }
-        boolean cropped = modification.withCrop() && !java.util.Objects.equals(modification.crop(), media.getCrop());
+        var zone = modification.withCrop() ? modification.crop() : media.getCrop();
+        var featuredZone = modification.withFeaturedCrop() ? modification.featuredCrop() : media.getFeaturedCrop();
+        boolean cropped = !java.util.Objects.equals(zone, media.getCrop())
+                || !java.util.Objects.equals(featuredZone, media.getFeaturedCrop());
         if (cropped) {
             limit.reserve(actor.id()); // un recadrage décode l'original : même limite que l'envoi
-            processing.exclusive(() -> {
-                applyCrop(media, modification.crop(), actor, now);
-                return null;
-            });
+            applyCrop(media, zone, featuredZone, actor.id(), now);
         }
         try {
             mediaRepository.saveAndFlush(media);
@@ -250,7 +274,7 @@ public class MediaService {
      * sous des noms de révision suivante : un nom de fichier ne désigne jamais deux contenus (FR-007). Les anciennes
      * versions ne sont supprimées qu'une fois la transaction validée ; si elle est annulée, ce sont les nouvelles.
      */
-    private void applyCrop(Media media, Crop zone, CurrentUser actor, java.time.Instant now) {
+    public void applyCrop(Media media, Crop zone, Crop featuredZone, UUID author, java.time.Instant now) {
         byte[] original;
         try (var stream = storage.read(media.getOriginalKey())) {
             original = stream.readAllBytes();
@@ -258,23 +282,30 @@ public class MediaService {
             throw new java.io.UncheckedIOException(e);
         }
         var zoneEffective = zone != null ? zone : Crop.center(media.getSlot(), media.getWidth(), media.getHeight());
-        var generated = processing.regenerate(original, zoneEffective, media.getSlot());
+        var generated = processing.regenerateAll(original, zoneEffective, featuredZone, media.getSlot());
         int revision = media.getRevision() + 1;
-        var old = media.getVariants().stream().map(MediaVariant::key).toList();
+        var old = media.allVariantKeys();
         var fresh = new ArrayList<MediaVariant>();
+        var freshFeatured = new ArrayList<MediaVariant>();
         var written = new ArrayList<String>();
         try {
-            for (var v : generated) {
+            for (var v : generated.variants()) {
                 var key = keys.version(media.getId(), media.getCreatedAt(), revision, v.width(), v.format());
                 storage.save(key, new java.io.ByteArrayInputStream(v.bytes()), typeVersion(v.format()));
                 written.add(key);
                 fresh.add(new MediaVariant(v.width(), v.height(), v.format(), key, v.bytes().length));
             }
+            for (var v : generated.featuredVariants()) {
+                var key = keys.featuredVersion(media.getId(), media.getCreatedAt(), revision, v.width(), v.format());
+                storage.save(key, new java.io.ByteArrayInputStream(v.bytes()), typeVersion(v.format()));
+                written.add(key);
+                freshFeatured.add(new MediaVariant(v.width(), v.height(), v.format(), key, v.bytes().length));
+            }
         } catch (RuntimeException e) {
             deleteFiles(written);
             throw e;
         }
-        media.crop(zone, fresh, actor.id(), now);
+        media.crop(zone, featuredZone, fresh, freshFeatured, author, now);
         org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
                 new org.springframework.transaction.support.TransactionSynchronization() {
                     @Override
@@ -345,7 +376,7 @@ public class MediaService {
         if (!media.isSvg()) {
             files.add(keys.preview(media.getId(), media.getCreatedAt()));
         }
-        media.getVariants().forEach(v -> files.add(v.key()));
+        files.addAll(media.allVariantKeys());
         mediaRepository.delete(media);
         mediaRepository.flush();
         events.publishEvent(new ActivityPerformed(
@@ -395,7 +426,8 @@ public class MediaService {
             deleteFiles(List.of(key));
             throw e;
         }
-        media.attachFiles(null, List.of(new MediaVariant(own.width(), own.height(), "svg", key, own.bytes().length)));
+        media.attachFiles(
+                null, List.of(new MediaVariant(own.width(), own.height(), "svg", key, own.bytes().length)), List.of());
         events.publishEvent(new ActivityPerformed(
                 actor.id(),
                 "media.uploaded",

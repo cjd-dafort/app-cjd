@@ -304,7 +304,7 @@ public class ActionService implements ActionsApi {
                 content.description().forLocale(language),
                 results.isEmpty() ? content.shortNote().forLocale(language) : null,
                 content.featured(),
-                photo(content.photoId(), language),
+                content.featured() ? featuredPhoto(content.photoId(), language) : photo(content.photoId(), language),
                 results);
     }
 
@@ -335,6 +335,17 @@ public class ActionService implements ActionsApi {
             return null;
         }
         return mediaApi.image(photoId, language);
+    }
+
+    /**
+     * L'image « mise en avant » (16:9) d'une action mise en avant ; à défaut (photo sans grand format), l'image 3:2
+     * (SPEC 003.1).
+     */
+    private PublicImage featuredPhoto(UUID photoId, Language language) {
+        if (photoId == null || mediaApi.slotOf(photoId).isEmpty()) {
+            return null;
+        }
+        return mediaApi.featuredImage(photoId, language).orElseGet(() -> mediaApi.image(photoId, language));
     }
 
     /** La photo choisie existe et est prévue pour une action (format 3:2). Le brouillon peut rester sans photo. */

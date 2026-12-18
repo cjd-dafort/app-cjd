@@ -119,6 +119,8 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Texte bilingue | `BilingualText` |
 | Recadrage | `Crop` |
 | Emplacement (d'un média) | `Slot` |
+| Cadrage de mise en avant (16:9, action) | `featuredCrop` | colonne `featured_crop` ; versions `featured_variants` (SPEC 003.1) |
+| Format (ratio d'un cadrage) | `Ratio` | `16:9`, `3:2`, `1:1` ; bannière d'accueil `HERO` en 16:9 (SPEC 003.1) |
 | Erreurs (champ de formulaire) | `errors` |
 | Modifié par / le | `updatedBy` / `updatedAt` |
 | Barre d'onglets | `TabBar` |

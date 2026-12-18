@@ -3,21 +3,38 @@ package mr.cjd.site.media.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Arrays;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class SlotTests {
 
     @Test
-    void heroActionsAndNewsAreThreeByTwo() {
-        for (var e : new Slot[] {Slot.HERO, Slot.ACTION, Slot.NEWS}) {
-            assertThat(e.ratio()).as(e.name()).isEqualTo("3:2");
+    @DisplayName("SPEC 003.1 : la bannière d'accueil est en 16:9")
+    void heroIsSixteenByNine() {
+        assertThat(Slot.HERO.ratio()).hasToString("16:9");
+        assertThat(Slot.HERO.featuredRatio()).isEmpty();
+    }
+
+    @Test
+    void actionsAndNewsAreThreeByTwo() {
+        for (var e : new Slot[] {Slot.ACTION, Slot.NEWS}) {
+            assertThat(e.ratio()).as(e.name()).hasToString("3:2");
         }
+    }
+
+    @Test
+    @DisplayName("SPEC 003.1 : seule l'action a un second cadrage, en 16:9")
+    void onlyActionHasAFeaturedRatio() {
+        assertThat(Slot.ACTION.featuredRatio()).contains(Ratio.WIDE);
+        Arrays.stream(Slot.values())
+                .filter(e -> e != Slot.ACTION)
+                .forEach(e -> assertThat(e.featuredRatio()).as(e.name()).isEmpty());
     }
 
     @Test
     void portraitsAndLogosAreSquare() {
         for (var e : new Slot[] {Slot.PORTRAIT, Slot.CLUB_LOGO, Slot.PARTNER_LOGO}) {
-            assertThat(e.ratio()).as(e.name()).isEqualTo("1:1");
+            assertThat(e.ratio()).as(e.name()).hasToString("1:1");
         }
     }
 

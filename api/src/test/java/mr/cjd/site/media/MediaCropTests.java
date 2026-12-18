@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.UUID;
 import javax.imageio.ImageIO;
 import mr.cjd.site.auth.TestHttpClient;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
@@ -105,7 +106,7 @@ class MediaCropTests extends MediaIntegrationTest {
 
         assertStatus(response, HttpStatus.OK);
         var jpeg = publicKeys().stream()
-                .filter(c -> c.endsWith(".jpg"))
+                .filter(c -> c.endsWith(".jpg") && !c.contains("-r2-f")) // hors versions « mise en avant » (16:9)
                 .findFirst()
                 .orElseThrow();
         var image = ImageIO.read(new ByteArrayInputStream(content(jpeg)));
@@ -196,5 +197,55 @@ class MediaCropTests extends MediaIntegrationTest {
                 .doesNotContain("media.described");
         assertThat(jdbc.queryForObject("select user_id from audit_log where action = 'media.cropped'", UUID.class))
                 .isEqualTo(editor.id());
+    }
+
+    // ------------------------------------------------------------------ SPEC 003.1 : bannière d'accueil en 16:9
+
+    @Test
+    @DisplayName("SPEC 003.1 US1-1 : une accroche se recadre en 16:9 et ses versions sont en 16:9")
+    void heroIsCroppedSixteenByNine() throws Exception {
+        var browser = openSession("EDITOR").browser();
+        var created = photo(browser, "HERO", 2000, 1500);
+        assertThat(created.body()).contains("\"ratio\":\"16:9\"").contains("\"featuredRatio\":null");
+        var original = originalKey();
+        var fingerprintBefore = fingerprint(original);
+
+        var response =
+                browser.patch("/api/admin/media/" + idDe(created), body(versionDe(created), zone(100, 200, 1600, 900)));
+
+        assertStatus(response, HttpStatus.OK);
+        assertThat(response.body()).contains("\"revision\":2");
+        assertThat(fingerprint(original)).as("SC-002 : original intact").isEqualTo(fingerprintBefore);
+        for (var key : publicKeys()) {
+            var image = ImageIO.read(new ByteArrayInputStream(content(key.replace(".webp", ".jpg"))));
+            assertThat(Math.abs(image.getHeight() - image.getWidth() * 9.0 / 16))
+                    .as(key)
+                    .isLessThanOrEqualTo(1.0);
+        }
+    }
+
+    @Test
+    @DisplayName("SPEC 003.1 : un cadrage 3:2 sur une accroche est refusé (format 16:9)")
+    void heroRejectsThreeByTwo() {
+        var browser = openSession("EDITOR").browser();
+        var created = photo(browser, "HERO", 2000, 1500);
+
+        var response =
+                browser.patch("/api/admin/media/" + idDe(created), body(versionDe(created), zone(0, 0, 900, 600)));
+
+        assertStatus(response, HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(response.body()).contains("\"field\":\"crop\"").contains("16:9");
+    }
+
+    @Test
+    @DisplayName("SPEC 003.1 : une couverture d'actualité reste en 3:2")
+    void newsStaysThreeByTwo() {
+        var browser = openSession("EDITOR").browser();
+        var created = photo(browser, "NEWS", 2000, 1500);
+        assertThat(created.body()).contains("\"ratio\":\"3:2\"");
+
+        assertStatus(
+                browser.patch("/api/admin/media/" + idDe(created), body(versionDe(created), zone(0, 0, 1500, 1000))),
+                HttpStatus.OK);
     }
 }

@@ -8,10 +8,13 @@ import { MediaPicker } from './media-picker';
 const photo = {
   id: 'abc',
   typeMime: 'image/jpeg',
+  slot: 'ACTION',
   ratio: '3:2',
+  featuredRatio: '16:9',
   width: 4000,
   height: 3000,
   crop: null,
+  featuredCrop: null,
   preview: '/media/abc-480.jpg',
   previewComplete: '/api/admin/media/abc/preview',
   altFr: 'Les jeunes du club',
@@ -22,10 +25,11 @@ const photo = {
 
 @Component({
   imports: [MediaPicker],
-  template: `<ui-media-picker slot="ACTION" [(media)]="chosen" />`,
+  template: `<ui-media-picker slot="ACTION" [featured]="featured()" [(media)]="chosen" />`,
 })
 class Parent {
   readonly chosen = signal<Media | null>(null);
+  readonly featured = signal(false);
 }
 
 async function wait(fixture: ComponentFixture<unknown>) {
@@ -39,10 +43,12 @@ describe('MediaPicker — recadrage', () => {
 
   const button = (name: string) =>
     Array.from(fixture.nativeElement.querySelectorAll('button')).find(
-      (b) => (b as HTMLElement).textContent?.trim() === name,
+      (b) =>
+        (b as HTMLElement).textContent?.trim() === name ||
+        (b as HTMLElement).getAttribute('aria-label') === name,
     ) as HTMLButtonElement | undefined;
 
-  async function open(media: Media) {
+  async function open(media: Media, featured = false) {
     TestBed.configureTestingModule({
       imports: [Parent],
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -50,13 +56,14 @@ describe('MediaPicker — recadrage', () => {
     fixture = TestBed.createComponent(Parent);
     http = TestBed.inject(HttpTestingController);
     fixture.componentInstance.chosen.set(media);
+    fixture.componentInstance.featured.set(featured);
     await wait(fixture);
   }
 
   afterEach(() => http.verify());
 
   it('ouvre la fenêtre sur la photo entière et enregistre la zone avec la version du média', async () => {
-    await open(photo);
+    await open({ ...photo, crop: { x: 0, y: 167, w: 4000, h: 2667 } });
 
     button('Recadrer')!.click();
     await wait(fixture);
@@ -65,14 +72,20 @@ describe('MediaPicker — recadrage', () => {
     expect((dialog.querySelector('img') as HTMLImageElement).getAttribute('src')).toBe(
       '/api/admin/media/abc/preview',
     );
+    expect(dialog.textContent).toContain('Carte · 3:2');
+    expect(dialog.querySelector('[data-testid=breadcrumb]')?.textContent).toContain(
+      'Actions › Recadrer',
+    );
+    button('Déplacer vers le haut')!.click();
+    await wait(fixture);
 
-    button('Enregistrer')!.click();
+    button('Appliquer le recadrage')!.click();
     await wait(fixture);
     const httpRequest = http.expectOne('/api/admin/media/abc');
     expect(httpRequest.request.method).toBe('PATCH');
     expect(httpRequest.request.body).toEqual({
       version: 7,
-      crop: { x: 0, y: 167, w: 4000, h: 2667 },
+      crop: { x: 0, y: 197, w: 4000, h: 2667 },
     });
     httpRequest.flush({ ...photo, version: 8, crop: { x: 0, y: 167, w: 4000, h: 2667 } });
     await wait(fixture);
@@ -94,12 +107,14 @@ describe('MediaPicker — recadrage', () => {
     expect(fixture.componentInstance.chosen()).toEqual(photo);
   });
 
-  it('« Recadrage automatique » envoie recadrage: null', async () => {
+  it('« Réinitialiser » puis « Appliquer » envoie crop: null (recadrage automatique)', async () => {
     await open({ ...photo, crop: { x: 10, y: 10, w: 2000, h: 1333 } });
     button('Recadrer')!.click();
     await wait(fixture);
 
-    button('Recadrage automatique')!.click();
+    button('Réinitialiser')!.click();
+    await wait(fixture);
+    button('Appliquer le recadrage')!.click();
     await wait(fixture);
 
     const httpRequest = http.expectOne('/api/admin/media/abc');
@@ -111,7 +126,7 @@ describe('MediaPicker — recadrage', () => {
     await open(photo);
     button('Recadrer')!.click();
     await wait(fixture);
-    button('Enregistrer')!.click();
+    button('Appliquer le recadrage')!.click();
     await wait(fixture);
 
     http
@@ -132,5 +147,45 @@ describe('MediaPicker — recadrage', () => {
 
     expect(button('Recadrer')).toBeUndefined();
     expect(button('Changer')).toBeDefined();
+  });
+
+  it('SPEC 003.1 US3 : action mise en avant → deux onglets et PATCH {crop, featuredCrop}', async () => {
+    await open(photo, true);
+    button('Recadrer')!.click();
+    await wait(fixture);
+
+    const tabs = Array.from(fixture.nativeElement.querySelectorAll('[role=tab]')) as HTMLElement[];
+    expect(tabs.map((t) => t.textContent?.trim())).toEqual(['Carte · 3:2', 'Mise en avant · 16:9']);
+    tabs[1].click();
+    await wait(fixture);
+    button('Déplacer vers le haut')!.click();
+    await wait(fixture);
+    button('Appliquer le recadrage')!.click();
+    await wait(fixture);
+
+    const httpRequest = http.expectOne('/api/admin/media/abc');
+    expect(httpRequest.request.body).toEqual({
+      version: 7,
+      crop: null,
+      featuredCrop: { x: 0, y: 405, w: 4000, h: 2250 },
+    });
+    httpRequest.flush({ ...photo, version: 8 });
+  });
+
+  it('SPEC 003.1 US3-2 : action non mise en avant → un seul format, la mention, PATCH {crop}', async () => {
+    await open(photo, false);
+    button('Recadrer')!.click();
+    await wait(fixture);
+
+    expect(fixture.nativeElement.querySelector('[role=tablist]')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Mettez l’action en avant pour régler aussi le grand format (16:9).',
+    );
+    button('Appliquer le recadrage')!.click();
+    await wait(fixture);
+
+    const httpRequest = http.expectOne('/api/admin/media/abc');
+    expect(httpRequest.request.body).toEqual({ version: 7, crop: null });
+    httpRequest.flush({ ...photo, version: 8 });
   });
 });

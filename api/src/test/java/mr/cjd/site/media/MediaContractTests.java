@@ -151,13 +151,15 @@ class MediaContractTests extends MediaIntegrationTest {
 
         // Chaque champ du contrat est réellement pris en compte.
         var body =
-                "{\"version\":%d,\"altFr\":\"Français\",\"altAr\":\"عربي\",\"crop\":{\"x\":0,\"y\":0,\"w\":600,\"h\":400}}"
+                ("{\"version\":%d,\"altFr\":\"Français\",\"altAr\":\"عربي\",\"crop\":{\"x\":0,\"y\":0,\"w\":600,\"h\":400},"
+                                + "\"featuredCrop\":{\"x\":0,\"y\":0,\"w\":640,\"h\":360}}")
                         .formatted(versionDe(created));
         assertThat(keys(JSON.readTree(body))).isEqualTo(expected);
         var response = browser.patch("/api/admin/media/" + idDe(created), body);
 
         assertThat(response.status()).isEqualTo(200);
         assertThat(response.body()).contains("\"altFr\":\"Français\"").contains("\"altAr\":\"عربي\"");
+        assertThat(response.body()).contains("\"featuredCrop\":{\"x\":0,\"y\":0,\"w\":640,\"h\":360}");
         assertThat(JSON.readTree(response.body()).get("crop").get("w").intValue())
                 .isEqualTo(600);
     }
