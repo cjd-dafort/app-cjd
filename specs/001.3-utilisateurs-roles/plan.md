@@ -27,14 +27,14 @@ Aucune migration de base de données.
 **Target Platform**: backoffice PWA (`web/projects/admin`)
 **Project Type**: web (monorepo `api/` + `web/`)
 **Performance Goals**: liste < 50 comptes ; affichage immédiat (budget front existant)
-**Constraints**: FR/AR + RTL, propriétés CSS logiques, jetons de design, aucun défilement horizontal 360–1920 px
+**Constraints**: interface française (backoffice), propriétés CSS logiques, jetons de design, aucun défilement horizontal 360–1920 px
 **Scale/Scope**: une page, deux onglets, deux panneaux ; 1 route API nouvelle, 1 champ de DTO nouveau
 
 ## Constitution Check
 
 | Principe | Statut | Note |
 |---|---|---|
-| I. Bilingue à égalité | ✅ | toutes les chaînes en clés Transloco FR et AR |
+| I. Bilingue à égalité | ✅ | vise le site public ; l'interface du backoffice est en français (convention existante) |
 | II. Mobile et desktop à égalité | ✅ | les deux planches livrées et testées ensemble |
 | III. Sobre en données | ✅ | aucun nouveau champ personnel |
 | IV. Accessible | ✅ | `tablist`/`tab`, `radiogroup`, cellules de matrice avec `aria-label` (Autorisé / Non autorisé) |
@@ -74,7 +74,6 @@ web/projects/admin/src/app/
 │   └── role-permissions.ts             # matrice statique rôle × fonction (lecture seule)
 ├── pages/more/more.html                # entrée « Utilisateurs et rôles » (mobile, admin seulement)
 └── layout/navigation.ts                # entrée Réglages (desktop), déjà présente : vérifiée
-web/projects/admin/src/i18n/{fr,ar}.json   # nouvelles clés
 web/e2e/ (Playwright)                   # parcours mobile ET desktop
 ```
 

@@ -131,10 +131,9 @@ L'administrateur ouvre l'onglet « Rôles et permissions » pour voir ce que cha
 - Invitation expirée → mention « expirée » à côté du statut Invitation envoyée ; renvoi possible.
 - Désactivation d'un compte invité → son lien d'invitation n'est plus valable ; réactivé, il faut renvoyer
   l'invitation.
-- Changement de rôle d'une personne connectée → ses nouveaux droits s'appliquent à sa prochaine action.
+- Changement de rôle d'une personne connectée → ses sessions sont fermées ; elle se reconnecte avec son nouveau rôle.
 - Liste vide pour un filtre → message « aucun compte » plutôt qu'un tableau vide.
-- Nom long ou e-mail long, en arabe comme en français → pas de défilement horizontal, lecture droite à gauche
-  correcte.
+- Nom long ou e-mail long (y compris en caractères arabes) → pas de défilement horizontal, texte tronqué ou replié.
 
 ## Requirements *(mandatory)*
 
@@ -161,8 +160,8 @@ L'administrateur ouvre l'onglet « Rôles et permissions » pour voir ce que cha
   fonction, cohérente avec les droits appliqués.
 - **FR-011**: Chaque invitation, renvoi, changement de rôle, fermeture de sessions, désactivation et réactivation
   DOIT être inscrit au journal d'activité.
-- **FR-012**: L'écran DOIT être livré en mobile et desktop, en français et en arabe (droite à gauche), conformément
-  aux planches de référence.
+- **FR-012**: L'écran DOIT être livré en mobile et desktop, conformément aux planches de référence ; l'interface est
+  en français comme le reste du backoffice (le bilinguisme FR/AR de la constitution I vise le site public).
 
 ### Key Entities
 
@@ -182,7 +181,7 @@ L'administrateur ouvre l'onglet « Rôles et permissions » pour voir ce que cha
 - **SC-003**: 100 % des tentatives de retirer le dernier administrateur actif sont refusées avec une explication.
 - **SC-004**: 100 % des actions de gestion apparaissent au journal d'activité.
 - **SC-005**: Aucun utilisateur non administrateur ne peut voir l'écran ni appeler ses actions.
-- **SC-006**: L'écran ne présente aucun défilement horizontal de 360 à 1920 px, en FR et en AR.
+- **SC-006**: L'écran ne présente aucun défilement horizontal de 360 à 1920 px.
 
 ## Assumptions
 
