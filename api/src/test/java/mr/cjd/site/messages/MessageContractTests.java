@@ -73,7 +73,8 @@ class MessageContractTests extends MessageIntegrationTest {
 
         var body = json(openSession("ADMIN").browser().get("/api/admin/counters"));
 
-        assertThat(fields(body)).containsExactly("unreadMessages");
+        // SPEC 026 : l'administrateur reçoit aussi les dépenses à valider.
+        assertThat(fields(body)).containsExactly("unreadMessages", "pendingExpenses");
         assertThat(body.get("unreadMessages").asInt()).isEqualTo(1);
     }
 }

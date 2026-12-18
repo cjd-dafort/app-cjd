@@ -5,6 +5,7 @@ import { Role } from '../auth/auth.models';
 import { SessionService } from '../auth/session.service';
 import { verifyAccessibility } from '../testing/axe';
 import { BoShell } from './bo-shell';
+import { SidebarState } from './sidebar-state';
 import { member, shellProviders } from './testing';
 
 describe('BoShell', () => {
@@ -39,6 +40,16 @@ describe('BoShell', () => {
     link.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
     expect(document.activeElement?.id).toBe('content');
+  });
+
+  it('SPEC 026 : menu réduit, la zone de contenu gagne 192 px (264 → 72)', async () => {
+    const { page, fixture } = await create();
+    const grid = page.querySelector('#content')!.parentElement!;
+    expect(grid.className).toContain('lg:grid-cols-[264px_minmax(0,1fr)]');
+    TestBed.inject(SidebarState).setCollapsed(true);
+    fixture.detectChanges();
+    expect(grid.className).toContain('lg:grid-cols-[72px_minmax(0,1fr)]');
+    localStorage.clear();
   });
 
   it('porte le menu latéral, la barre d’onglets et la page courante, sans second repère principal', async () => {

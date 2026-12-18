@@ -26,8 +26,12 @@ export interface NavItem {
 }
 
 export interface NavGroup {
+  /** Identifiant du menu principal (SPEC 026) ; `dashboard` pour l'entrée seule du tableau de bord. */
+  id: string;
   /** Titre du groupe ; vide pour l'entrée seule du tableau de bord. */
   title: string;
+  /** Icône du menu principal dans le menu latéral (SPEC 026, planche BoSidebar). */
+  icon: UiIconName;
   items: NavItem[];
 }
 
@@ -41,7 +45,9 @@ const EVERYONE: Role[] = ['ADMIN', 'EDITOR', 'TREASURER'];
 
 export const NAV_GROUPS: NavGroup[] = [
   {
+    id: 'dashboard',
     title: '',
+    icon: 'home',
     items: [
       {
         id: 'dashboard',
@@ -57,7 +63,9 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    id: 'content',
     title: 'Contenu du site',
+    icon: 'file',
     items: [
       {
         id: 'home-page',
@@ -121,7 +129,9 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    id: 'exchanges',
     title: 'Échanges',
+    icon: 'mail',
     items: [
       {
         id: 'messages',
@@ -135,7 +145,9 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    id: 'finance',
     title: 'Finances',
+    icon: 'wallet',
     items: [
       {
         id: 'cash',
@@ -167,7 +179,9 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    id: 'settings',
     title: 'Réglages',
+    icon: 'settings',
     items: [
       {
         id: 'settings',

@@ -4,8 +4,9 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
 
 /**
- * Nombre de messages « Nouveau » : pastille de l'onglet « Messages » (SPEC 009, FR-009). Relu à chaque navigation et
- * toutes les 60 secondes ; `null` tant qu'il est inconnu (ou pour qui n'a pas accès aux messages).
+ * Compteurs du backoffice (`/api/admin/counters`) : messages « Nouveau », pastille de « Messages » (SPEC 009, FR-009),
+ * et dépenses à valider, pastille de « Caisse » pour l'administrateur (SPEC 026, FR-003). Relus à chaque navigation et
+ * toutes les 60 secondes ; `null` tant qu'ils sont inconnus (ou pour qui n'y a pas droit : l'API omet le champ).
  */
 @Injectable({ providedIn: 'root' })
 export class MessagesCounter {
@@ -15,6 +16,7 @@ export class MessagesCounter {
   private timer: ReturnType<typeof setInterval> | null = null;
 
   readonly unread = signal<number | null>(null);
+  readonly pendingExpenses = signal<number | null>(null);
 
   /** Démarre le suivi (une seule fois) pour un compte qui lit les messages. */
   start(): void {
@@ -38,14 +40,16 @@ export class MessagesCounter {
       this.timer = null;
     }
     this.unread.set(null);
+    this.pendingExpenses.set(null);
   }
 
   async refresh(): Promise<void> {
     try {
       const counters = await firstValueFrom(
-        this.http.get<{ unreadMessages?: number }>('/api/admin/counters'),
+        this.http.get<{ unreadMessages?: number; pendingExpenses?: number }>('/api/admin/counters'),
       );
       this.unread.set(counters.unreadMessages ?? null);
+      this.pendingExpenses.set(counters.pendingExpenses ?? null);
     } catch {
       // Le compteur est un confort : en cas d'échec, on garde la dernière valeur connue.
     }

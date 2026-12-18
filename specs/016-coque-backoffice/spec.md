@@ -38,6 +38,11 @@ Un membre du bureau, connecté sur son téléphone, passe d'un écran à l'autre
 
 ### User Story 2 - Naviguer sur ordinateur (Priority: P1)
 
+> **Évolution (SPEC 026, 2026-12-17)** : sur ordinateur, les groupes à plat de cette user story sont remplacés par des
+> menus principaux en accordéon, avec un mode réduit aux icônes (72 px). Voir
+> `specs/026-menu-lateral-repliable/spec.md`. Entrées, rôles, « Voir le site », carte et déconnexion restent ceux
+> décrits ici.
+
 Une personne du bureau, sur un ordinateur, garde un menu latéral visible en permanence et un en-tête de page avec ses actions.
 
 **Why this priority**: les écrans d'édition (deux colonnes FR / AR) sont plus confortables sur grand écran ; le menu latéral y remplace la barre d'onglets.

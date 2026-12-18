@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { BoSidebar } from './bo-sidebar';
 import { BoTabBar } from './bo-tab-bar';
+import { SidebarState } from './sidebar-state';
 
 /**
  * Coque du backoffice (SPEC 016) : menu latéral dès 1024 px, barre d'onglets en dessous, et la page courante au
@@ -18,7 +19,14 @@ import { BoTabBar } from './bo-tab-bar';
       (click)="skipToContent($event)"
       >Aller au contenu</a
     >
-    <div class="min-h-dvh lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
+    <div
+      class="min-h-dvh lg:grid"
+      [class]="
+        sidebar.collapsed()
+          ? 'lg:grid-cols-[72px_minmax(0,1fr)]'
+          : 'lg:grid-cols-[264px_minmax(0,1fr)]'
+      "
+    >
       <bo-sidebar />
       <div id="content" tabindex="-1" class="min-w-0 pb-24 outline-none focus:outline-none lg:pb-0">
         <router-outlet />
@@ -28,6 +36,9 @@ import { BoTabBar } from './bo-tab-bar';
   `,
 })
 export class BoShell {
+  /** SPEC 026 : menu réduit, la zone de contenu s'élargit d'autant (264 → 72 px). */
+  protected readonly sidebar = inject(SidebarState);
+
   /** Le lien d'évitement ne change pas l'adresse (balise `base` du backoffice) : il déplace seulement le focus. */
   protected skipToContent(event: Event): void {
     event.preventDefault();

@@ -4,6 +4,7 @@ import {
   cleanAccounts,
   expectNoHorizontalScroll,
   resetCash,
+  openSidebarMenu,
   signIn,
   verifyAccessibility,
 } from './support';
@@ -79,6 +80,7 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
 
   // 1. Trésorier : la caisse est dans sa navigation, pas les contenus du site.
   await signIn(page, request, 'TREASURER');
+  await openSidebarMenu(page, 'Finances');
   await page.getByRole('link', { name: 'Caisse' }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/admin\/cash$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Caisse' })).toBeVisible();

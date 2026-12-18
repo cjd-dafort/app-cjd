@@ -7,6 +7,7 @@ import {
   cleanAccounts,
   verifyAccessibility,
   openAccountMenu,
+  openSidebarMenu,
 } from './support';
 
 /**
@@ -48,6 +49,7 @@ test("l'administrateur invite un éditeur qui n'accède pas aux paramètres", as
       .getByRole('link', { name: 'Plus' })
       .tap();
   }
+  await openSidebarMenu(pageAdmin, 'Réglages');
   await pageAdmin.getByRole('link', { name: 'Utilisateurs', exact: true }).click();
   await expect(pageAdmin).toHaveURL(/\/admin\/settings\/users$/);
   await expect(pageAdmin).toHaveTitle(/Utilisateurs/);

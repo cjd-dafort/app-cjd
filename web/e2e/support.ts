@@ -395,6 +395,22 @@ export async function openAccountMenu(page: Page): Promise<void> {
 }
 
 /**
+ * SPEC 026 : sur ordinateur, les entrées sont rangées dans des menus principaux en accordéon. Ouvre le menu `title`
+ * (« Contenu du site », « Échanges », « Finances », « Réglages ») s'il est fermé ; sans effet au téléphone.
+ */
+export async function openSidebarMenu(page: Page, title: string): Promise<void> {
+  const sidebar = page.getByRole('navigation', { name: 'Menu du backoffice' });
+  if (!(await sidebar.isVisible())) {
+    return;
+  }
+  const button = sidebar.getByRole('button', { name: new RegExp(`^${title}`) });
+  if ((await button.getAttribute('aria-expanded')) !== 'true') {
+    await button.click();
+  }
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+}
+
+/**
  * NFR-07 : la page ne défile pas horizontalement. Un tableau large défile dans son conteneur, jamais dans la page ;
  * le message d'échec nomme l'écran et la largeur.
  */
