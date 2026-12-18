@@ -250,9 +250,9 @@
     [source]="m.previewComplete ?? m.preview"
     [width]="m.width"
     [height]="m.height"
-    [ratio]="m.ratio"
-    [zoneInitial]="m.crop"
-    [alt]="m.altFr || 'Photo entière'"
+    [frames]="cropFrames()"
+    [note]="cropNote()"
+    [breadcrumb]="cropSection()"
     (validate)="saveCrop($event)"
     (cancel)="cropOpen.set(false)"
   />

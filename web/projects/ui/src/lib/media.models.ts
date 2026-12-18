@@ -9,6 +9,9 @@ export interface Crop {
   h: number;
 }
 
+/** Format d'un cadrage (SPEC 003.1 : bannière d'accueil et « mise en avant » d'une action en 16:9). */
+export type Ratio = '16:9' | '3:2' | '1:1';
+
 export interface Variant {
   width: number;
   height: number;
@@ -22,11 +25,15 @@ export interface Media {
   originalName: string;
   typeMime: string;
   slot: Slot;
-  ratio: '3:2' | '1:1';
+  ratio: Ratio;
+  /** Format du cadrage « mise en avant » (action : `16:9`), sinon `null` (SPEC 003.1). */
+  featuredRatio: '16:9' | null;
   width: number;
   height: number;
   weight: number;
   crop: Crop | null;
+  /** Cadrage « mise en avant » enregistré ; `null` = 16:9 centré par défaut. */
+  featuredCrop: Crop | null;
   revision: number;
   variants: Variant[];
   preview: string;
@@ -45,6 +52,8 @@ export interface Media {
 export interface ModificationMedia {
   version: number;
   crop?: Crop | null;
+  /** Photo d'action seulement (SPEC 003.1). */
+  featuredCrop?: Crop | null;
   altFr?: string | null;
   altAr?: string | null;
 }
@@ -92,10 +101,12 @@ export const FIELDS_MEDIA = [
   'typeMime',
   'slot',
   'ratio',
+  'featuredRatio',
   'width',
   'height',
   'weight',
   'crop',
+  'featuredCrop',
   'revision',
   'variants',
   'preview',

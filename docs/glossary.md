@@ -127,10 +127,17 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Texte bilingue | `BilingualText` |
 | Recadrage | `Crop` |
 | Emplacement (d'un média) | `Slot` |
+| Cadrage de mise en avant (16:9, action) | `featuredCrop` | colonne `featured_crop` ; versions `featured_variants` (SPEC 003.1) |
+| Format (ratio d'un cadrage) | `Ratio` | `16:9`, `3:2`, `1:1` ; bannière d'accueil `HERO` en 16:9 (SPEC 003.1) |
 | Erreurs (champ de formulaire) | `errors` |
 | Modifié par / le | `updatedBy` / `updatedAt` |
 | Barre d'onglets | `TabBar` |
 | Menu latéral | `Sidebar` |
+| Menu principal (groupe du menu latéral) | `NavGroup` / `group` | `id` : `content`, `exchanges`, `finance`, `settings` (spec 026) |
+| Menu réduit (aux icônes) | `collapsed` | service `SidebarState`, clé `cjd-bo-sidebar-collapsed` (spec 026) |
+| Panneau flottant (sous-menus du menu réduit) | `flyout` | spec 026 |
+| Total à traiter (d'un menu principal) | `total` | somme des pastilles numériques (spec 026) |
+| Dépenses à valider (compteur) | `pendingExpenses` | `/api/admin/counters`, administrateur seulement (spec 026) |
 | « Plus » (écran mobile) | `More` |
 | Coque (layout du backoffice) | `Shell` |
 | Mise en page des écrans hors coque (connexion, lien) | `AuthShell` | composant `bo-auth-shell` (spec 017) |

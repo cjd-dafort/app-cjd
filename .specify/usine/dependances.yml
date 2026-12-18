@@ -1,0 +1,28 @@
+# Dépendances entre specs pour l'orchestrateur de l'usine (ADR-0010, lot 3).
+# Une ligne par spec à produire : « nom: [dépendances] ». Une dépendance est satisfaite quand
+# specs/<dépendance>/ existe sur main (spec fusionnée). Les specs 001 à 025 sont livrées.
+# Seule la dépendance au parent est connue ; ajouter les autres quand une spec les révèle.
+limite_parallele: 3
+specs:
+  001.1-mot-de-passe-oublie: [001-auth-utilisateurs]
+  001.2-mon-compte: [001-auth-utilisateurs]
+  001.3-utilisateurs-roles: [001-auth-utilisateurs]
+  003.1-recadrage: [003-gestion-medias]
+  004.1-apercu-non-publie: [004-page-accueil]
+  006.1-liste-actions-mobile: [006-actions]
+  006.2-historique-suppression-action: [006-actions]
+  007.1-membre-bureau: [007-bureau-partenaires]
+  007.2-partenaire: [007-bureau-partenaires]
+  008.1-pages-secondaires-ar: [008-site-public]
+  008.2-maintenance: [008-site-public]
+  010.1-page-404: [010-actualites]
+  011.1-journal-activite: [011-tableau-de-bord]
+  013.1-detail-operation: [013-caisse]
+  013.2-justificatif: [013-caisse]
+  013.3-controle-cloture: [013-caisse]
+  014.1-registre-membres: [014-membres-cotisations]
+  014.2-bareme: [014-membres-cotisations]
+  014.3-relance-whatsapp: [014-membres-cotisations]
+  015.1-subvention: [015-rapports-transparence]
+  015.2-publier-transparence: [015-rapports-transparence]
+  021.1-revocation-reemission: [021-cartes-membre]

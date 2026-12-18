@@ -52,12 +52,22 @@ public class Media {
     @Column(columnDefinition = "jsonb")
     private Crop crop;
 
+    /** Cadrage « mise en avant » (16:9) d'une photo d'action ; {@code null} : centré par défaut (SPEC 003.1). */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "featured_crop", columnDefinition = "jsonb")
+    private Crop featuredCrop;
+
     @Column(nullable = false)
     private int revision;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false, columnDefinition = "jsonb")
     private List<MediaVariant> variants;
+
+    /** Versions publiques du cadrage « mise en avant » ; vide hors photo d'action (SPEC 003.1). */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "featured_variants", nullable = false, columnDefinition = "jsonb")
+    private List<MediaVariant> featuredVariants = List.of();
 
     @Column(name = "alt_fr")
     private String altFr;
@@ -115,16 +125,29 @@ public class Media {
     }
 
     /** Renseigne l'original et les versions une fois les fichiers écrits (l'identifiant n'existe qu'après l'insertion). */
-    public void attachFiles(String originalKeyWritten, List<MediaVariant> variantsWritten) {
+    public void attachFiles(
+            String originalKeyWritten, List<MediaVariant> variantsWritten, List<MediaVariant> featuredWritten) {
         this.originalKey = originalKeyWritten;
         this.variants = List.copyOf(variantsWritten);
+        this.featuredVariants = List.copyOf(featuredWritten);
     }
 
-    /** Applique un nouveau recadrage (ou le recadrage par défaut si {@code null}) et ses nouvelles versions. */
-    public void crop(Crop zone, List<MediaVariant> newVariants, UUID author, Instant now) {
+    /**
+     * Applique les cadrages (chacun {@code null} = centré par défaut) et leurs nouvelles versions, sous la révision
+     * suivante : les deux jeux de versions changent toujours ensemble (SPEC 003.1, R-03).
+     */
+    public void crop(
+            Crop zone,
+            Crop featuredZone,
+            List<MediaVariant> newVariants,
+            List<MediaVariant> newFeaturedVariants,
+            UUID author,
+            Instant now) {
         this.crop = zone;
+        this.featuredCrop = featuredZone;
         this.revision++;
         this.variants = List.copyOf(newVariants);
+        this.featuredVariants = List.copyOf(newFeaturedVariants);
         touch(author, now);
     }
 
@@ -195,6 +218,23 @@ public class Media {
     /** Zone choisie, ou {@code null} : recadrage centré par défaut. */
     public Crop getCrop() {
         return crop;
+    }
+
+    /** Cadrage « mise en avant », ou {@code null} : 16:9 centré par défaut. */
+    public Crop getFeaturedCrop() {
+        return featuredCrop;
+    }
+
+    public List<MediaVariant> getFeaturedVariants() {
+        return featuredVariants == null ? List.of() : featuredVariants;
+    }
+
+    /** Clés de toutes les versions publiques (principales et « mise en avant ») : suppression et nettoyage. */
+    public List<String> allVariantKeys() {
+        var keys = new java.util.ArrayList<String>();
+        variants.forEach(v -> keys.add(v.key()));
+        getFeaturedVariants().forEach(v -> keys.add(v.key()));
+        return keys;
     }
 
     public int getRevision() {

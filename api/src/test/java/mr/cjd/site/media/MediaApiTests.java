@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.UUID;
 import mr.cjd.site.common.Language;
 import mr.cjd.site.media.api.MediaApi;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -51,5 +52,23 @@ class MediaApiTests extends MediaIntegrationTest {
         assertThatThrownBy(() -> api.image(UUID.randomUUID(), Language.FR))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Média inconnu");
+    }
+
+    @Test
+    @DisplayName("SPEC 003.1 : featuredImage donne l'image 16:9 d'une action, rien pour une actualité ou un inconnu")
+    void featuredImageOnlyForActions() {
+        var browser = openSession("EDITOR").browser();
+        var action = idDe(uploadPhoto(browser, ImageFactory.jpeg(ImageFactory.realisticPhoto(4000, 3000)), "ACTION"));
+        var news = idDe(uploadPhoto(browser, ImageFactory.jpeg(ImageFactory.realisticPhoto(4000, 3000)), "NEWS"));
+
+        var wide = api.featuredImage(action, Language.FR).orElseThrow();
+
+        assertThat(wide.src()).endsWith("-r1-f960.jpg");
+        assertThat(wide.width()).isEqualTo(960);
+        assertThat(wide.height()).isEqualTo(540);
+        assertThat(wide.srcsetWebp()).contains("-r1-f1600.webp 1600w");
+        assertThat(api.image(action, Language.FR).src()).endsWith("-r1-960.jpg"); // l'image 3:2 ne change pas
+        assertThat(api.featuredImage(news, Language.FR)).isEmpty();
+        assertThat(api.featuredImage(UUID.randomUUID(), Language.FR)).isEmpty();
     }
 }

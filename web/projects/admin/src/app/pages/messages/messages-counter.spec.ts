@@ -56,6 +56,17 @@ describe('MessagesCounter', () => {
     http.expectOne('/api/admin/counters').flush({});
     await vi.advanceTimersByTimeAsync(0);
     expect(counter.unread()).toBeNull();
+    expect(counter.pendingExpenses()).toBeNull();
+  });
+
+  it('lit aussi les dépenses à valider (SPEC 026, administrateur)', async () => {
+    counter.start();
+    http.expectOne('/api/admin/counters').flush({ unreadMessages: 1, pendingExpenses: 2 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(counter.pendingExpenses()).toBe(2);
+
+    counter.stop();
+    expect(counter.pendingExpenses()).toBeNull();
   });
 
   it('garde la dernière valeur si la lecture échoue', async () => {

@@ -17,9 +17,10 @@ import {
   ModificationMedia,
   WEIGHT_MAX_BYTES,
   Crop,
+  Ratio,
   UsageMedia,
 } from '../media.models';
-import { MediaCrop } from '../media-crop/media-crop';
+import { CropFrame, MediaCrop } from '../media-crop/media-crop';
 import { MediaService, isOutageNetwork, messageError, problemDe } from '../media.service';
 import { convertHeic, isHeic } from './conversion-heic';
 
@@ -52,6 +53,11 @@ export class MediaPicker {
   readonly media = model<Media | null>(null);
   readonly label = input('Photo');
   readonly idBase = input(`media-${++counter}`);
+  /**
+   * Photo d'action seulement (SPEC 003.1) : l'action est mise en avant ; le recadrage propose alors aussi le grand
+   * format 16:9.
+   */
+  readonly featured = input(false);
 
   protected readonly state = signal<State>('rest');
   protected readonly dragging = signal(false);
@@ -105,9 +111,69 @@ export class MediaPicker {
       ? 'JPEG, PNG, WebP ou SVG, 15 Mo au plus.'
       : 'JPEG, PNG ou WebP, 15 Mo au plus.',
   );
-  protected readonly classRatio = computed(() =>
-    this.media()?.ratio === '1:1' || this.ratioSlot() === '1:1' ? 'aspect-square' : 'aspect-3/2',
+  protected readonly classRatio = computed(
+    () =>
+      ({ '1:1': 'aspect-square', '16:9': 'aspect-video', '3:2': 'aspect-3/2' })[
+        this.media()?.ratio ?? this.ratioSlot()
+      ],
   );
+
+  /** Cadrages proposés par l'écran de recadrage (SPEC 003.1) : le principal, plus le 16:9 d'une action mise en avant. */
+  protected readonly cropFrames = computed<CropFrame[]>(() => {
+    const media = this.media();
+    if (!media) {
+      return [];
+    }
+    const frames: CropFrame[] = [
+      {
+        id: 'crop',
+        label: MediaPicker.frameLabel(media.slot, media.ratio),
+        ratio: media.ratio,
+        initial: media.crop,
+      },
+    ];
+    if (media.featuredRatio && this.featured()) {
+      frames.push({
+        id: 'featuredCrop',
+        label: `Mise en avant · ${media.featuredRatio}`,
+        ratio: media.featuredRatio,
+        initial: media.featuredCrop,
+        within: 'crop',
+      });
+    }
+    return frames;
+  });
+  protected readonly cropNote = computed(() =>
+    this.media()?.featuredRatio && !this.featured()
+      ? 'Mettez l’action en avant pour régler aussi le grand format (16:9).'
+      : null,
+  );
+
+  /** Rubrique du backoffice (libellés de la navigation) pour le fil d'Ariane de l'écran de recadrage. */
+  protected readonly cropSection = computed(() => {
+    const sections: Record<Slot, string> = {
+      HERO: 'Page d’accueil',
+      NEWS: 'Actualités',
+      ACTION: 'Actions',
+      PORTRAIT: 'Bureau',
+      CLUB_LOGO: 'Paramètres du site',
+      PARTNER_LOGO: 'Partenaires',
+    };
+    return sections[this.media()?.slot ?? this.slot()];
+  });
+
+  /** Libellé d'un cadrage, tel que les planches le nomment. */
+  private static frameLabel(slot: Slot, ratio: Ratio): string {
+    const names: Record<Slot, string> = {
+      HERO: 'Bannière d’accueil',
+      NEWS: 'Image d’une actualité',
+      ACTION: 'Carte',
+      PORTRAIT: 'Portrait',
+      CLUB_LOGO: 'Logo',
+      PARTNER_LOGO: 'Logo',
+    };
+    return `${names[slot]} · ${ratio}`;
+  }
   /** Poids de la version que charge un téléphone (WebP, 960 px au plus), pour la légende. */
   protected readonly weightMobile = computed(() => {
     const variants = (this.media()?.variants ?? []).filter(
@@ -172,25 +238,30 @@ export class MediaPicker {
   }
 
   /** Enregistre le recadrage choisi (ou `null` : retour au recadrage automatique) avec la version du média. */
-  protected saveCrop(zone: Crop | null): Promise<void> {
-    return this.queue(() => this.saveCropNow(zone));
+  protected saveCrop(zones: Record<string, Crop | null>): Promise<void> {
+    return this.queue(() => this.saveCropNow(zones));
   }
 
-  private async saveCropNow(zone: Crop | null): Promise<void> {
+  /** Envoie les cadrages réglés (le 16:9 seulement si son onglet était proposé), en une seule requête. */
+  private async saveCropNow(zones: Record<string, Crop | null>): Promise<void> {
     const media = this.media();
     if (!media) {
       return;
     }
+    const modification: ModificationMedia = { version: media.version, crop: zones['crop'] ?? null };
+    if ('featuredCrop' in zones) {
+      modification.featuredCrop = zones['featuredCrop'];
+    }
     this.savingCrop.set(true);
     this.errorDescription.set(null);
     try {
-      this.media.set(await this.service.modify(media.id, { version: media.version, crop: zone }));
-      this.cropOpen.set(false);
+      this.media.set(await this.service.modify(media.id, modification));
     } catch (e) {
-      this.cropOpen.set(false);
       this.errorDescription.set(messageError(e));
     } finally {
+      // Le bouton « Recadrer » est réactivé avant la fermeture : le piège de focus peut lui rendre le focus.
       this.savingCrop.set(false);
+      this.cropOpen.set(false);
     }
   }
 
@@ -233,8 +304,12 @@ export class MediaPicker {
     (field === 'altFr' ? this.altFr : this.altAr).set(text);
   }
 
-  private ratioSlot(): '3:2' | '1:1' {
+  /** Format de l'emplacement avant tout envoi (même table que `Slot` côté API, SPEC 003.1). */
+  private ratioSlot(): Ratio {
     const e = this.slot();
+    if (e === 'HERO') {
+      return '16:9';
+    }
     return e === 'PORTRAIT' || e === 'CLUB_LOGO' || e === 'PARTNER_LOGO' ? '1:1' : '3:2';
   }
 

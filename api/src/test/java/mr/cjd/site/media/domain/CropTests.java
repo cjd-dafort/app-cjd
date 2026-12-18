@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import mr.cjd.site.common.ApiError;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class CropTests {
@@ -67,5 +68,63 @@ class CropTests {
             var zone = Crop.center(e, 4032, 3024);
             assertThatCode(() -> zone.validate(e, 4032, 3024)).doesNotThrowAnyException();
         }
+    }
+
+    @Test
+    @DisplayName("SPEC 003.1 : un cadrage 16:9 se centre sur une photo en paysage comme en portrait")
+    void wideCenteringOnLandscapeAndPortrait() {
+        assertThat(Crop.center(Ratio.WIDE, 4000, 3000)).isEqualTo(new Crop(0, 375, 4000, 2250));
+        assertThat(Crop.center(Ratio.WIDE, 3000, 4000)).isEqualTo(new Crop(0, 1156, 3000, 1688));
+        assertThat(Crop.center(Slot.HERO, 1920, 1080)).isEqualTo(new Crop(0, 0, 1920, 1080));
+    }
+
+    @Test
+    @DisplayName("SPEC 003.1 : le 16:9 tolère un pixel d'arrondi, pas deux")
+    void wideRatioToleratesOnePixel() {
+        assertThatCode(() -> new Crop(0, 0, 1600, 900).validate(Slot.HERO, 4000, 3000))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> new Crop(0, 0, 1600, 901).validate(Slot.HERO, 4000, 3000))
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> new Crop(0, 0, 1600, 902).validate(Slot.HERO, 4000, 3000))
+                .isInstanceOf(ApiError.class);
+        assertThatThrownBy(() -> new Crop(0, 0, 1500, 1000).validate(Slot.HERO, 4000, 3000))
+                .isInstanceOfSatisfying(
+                        ApiError.class, e -> assertThat(e.getMessage()).contains("16:9"));
+    }
+
+    @Test
+    @DisplayName("SPEC 003.1 : l'erreur d'un cadrage de mise en avant porte le champ featuredCrop")
+    void featuredErrorCarriesFeaturedCropField() {
+        assertThatThrownBy(() -> new Crop(0, 0, 300, 200).validate(Ratio.WIDE, "featuredCrop", 1000, 800))
+                .isInstanceOfSatisfying(
+                        ApiError.class,
+                        e -> assertThat(e.errors())
+                                .extracting(ApiError.FieldError::field)
+                                .containsExactly("featuredCrop"));
+    }
+
+    @Test
+    @DisplayName("Revue sécurité 003.1 : une coordonnée énorme ne déborde pas et est refusée")
+    void hugeCoordinateIsRejectedWithoutOverflow() {
+        assertThatThrownBy(() ->
+                        new Crop(Integer.MAX_VALUE - 10, 0, 48, 27).validate(Ratio.WIDE, "featuredCrop", 4000, 3000))
+                .isInstanceOfSatisfying(
+                        ApiError.class,
+                        e -> assertThat(e.errors())
+                                .extracting(ApiError.FieldError::message)
+                                .containsExactly("La zone choisie sort de l'image."));
+    }
+
+    @Test
+    void centerWithinStaysInsideOuterArea() {
+        var outer = new Crop(1000, 500, 1500, 1000);
+        var inner = Crop.centerWithin(Ratio.WIDE, outer);
+
+        assertThat(inner.x()).isGreaterThanOrEqualTo(outer.x());
+        assertThat(inner.y()).isGreaterThanOrEqualTo(outer.y());
+        assertThat(inner.x() + inner.w()).isLessThanOrEqualTo(outer.x() + outer.w());
+        assertThat(inner.y() + inner.h()).isLessThanOrEqualTo(outer.y() + outer.h());
+        assertThat(Ratio.WIDE.matches(inner.w(), inner.h())).isTrue();
+        assertThat(inner.w()).isEqualTo(1500);
     }
 }

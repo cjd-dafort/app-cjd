@@ -52,7 +52,8 @@ import { splitTitle } from '../../hero/split-title';
         </div>
         <div class="flex-1" data-testid="photo-hero">
           @if (hero().photo; as photo) {
-            <!-- Photo d'accroche : chargée en priorité (LCP). La description manquante reste lisible sur fond nuit. -->
+            <!-- Photo d'accroche en 16:9 (SPEC 003.1), chargée en priorité (LCP). La description manquante reste lisible
+                 sur fond nuit ; ui-image prend le format des dimensions de l'image. -->
             <div
               class="overflow-hidden rounded-2xl outline-2 outline-offset-4 outline-gold [&_p]:text-gold"
             >
@@ -66,7 +67,7 @@ import { splitTitle } from '../../hero/split-title';
           } @else {
             <div
               id="hero-photo-missing"
-              class="flex aspect-3/2 w-full items-center justify-center rounded-2xl border border-white/30 bg-white/10 p-4 text-center font-bold"
+              class="flex aspect-video w-full items-center justify-center rounded-2xl border border-white/30 bg-white/10 p-4 text-center font-bold"
             >
               {{ t('hero.placeholder') }}
             </div>

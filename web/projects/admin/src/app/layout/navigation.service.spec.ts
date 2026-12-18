@@ -8,6 +8,7 @@ import { routes } from '../app.routes';
 import { BoShell } from './bo-shell';
 import { NAV_GROUPS } from './navigation';
 import { NavigationService } from './navigation.service';
+import { MessagesCounter } from '../pages/messages/messages-counter';
 
 function user(role: Role): Me {
   return { id: 'u1', name: 'Salou Camara', initials: 'SC', role, hasPassword: true };
@@ -210,5 +211,58 @@ describe('NavigationService', () => {
       .sort((a, b) => a.treasurerTab! - b.treasurerTab!)
       .map((i) => i.id);
     expect(rank).toEqual(['dashboard', 'cash', 'dues', 'reports']);
+  });
+  describe('SPEC 026 : menus principaux', () => {
+    it('chaque menu a un identifiant et une icône ; le total ne compte que les pastilles numériques', () => {
+      const { navigation } = create('ADMIN');
+      const counters = TestBed.inject(MessagesCounter);
+      counters.unread.set(3);
+      counters.pendingExpenses.set(2);
+      const groups = navigation.sidebarGroups();
+      expect(groups.map((g) => [g.id, g.icon])).toEqual([
+        ['dashboard', 'home'],
+        ['content', 'file'],
+        ['exchanges', 'mail'],
+        ['finance', 'wallet'],
+        ['settings', 'settings'],
+      ]);
+      const total = (id: string) => groups.find((g) => g.id === id)!.total;
+      expect(total('exchanges')).toBe(3);
+      expect(total('finance')).toBe(2);
+      expect(total('settings')).toBe(0);
+    });
+
+    it('la pastille des dépenses à valider n’est que pour l’administrateur', () => {
+      const { navigation } = create('TREASURER');
+      TestBed.inject(MessagesCounter).pendingExpenses.set(2);
+      const cash = navigation
+        .sidebarGroups()
+        .flatMap((g) => g.items)
+        .find((i) => i.id === 'cash')!;
+      expect(cash.badge).toBeNull();
+    });
+
+    it('la barre d’onglets et « Plus » restent sans pastille des dépenses (FR-009)', () => {
+      const { navigation } = create('ADMIN');
+      TestBed.inject(MessagesCounter).pendingExpenses.set(2);
+      const mobile = [...navigation.tabs(), ...navigation.moreGroups().flatMap((g) => g.items)];
+      expect(mobile.find((i) => i.id === 'cash')?.badge ?? null).toBeNull();
+      const sidebarCash = navigation
+        .sidebarGroups()
+        .flatMap((g) => g.items)
+        .find((i) => i.id === 'cash')!;
+      expect(sidebarCash.badge).toBe('2');
+    });
+
+    it('menu d’une adresse : route exacte ou parente, sans requête ni ancre ; aucun pour le tableau de bord', () => {
+      const { navigation } = create('ADMIN');
+      expect(navigation.groupIdFor('/')).toBeNull();
+      expect(navigation.groupIdFor('/cash')).toBe('finance');
+      expect(navigation.groupIdFor('/cash/42?status=PENDING')).toBe('finance');
+      expect(navigation.groupIdFor('/board#partners')).toBe('content');
+      expect(navigation.groupIdFor('/settings/users')).toBe('settings');
+      expect(navigation.groupIdFor('/cashier')).toBeNull();
+      expect(navigation.groupIdFor('/password')).toBeNull();
+    });
   });
 });

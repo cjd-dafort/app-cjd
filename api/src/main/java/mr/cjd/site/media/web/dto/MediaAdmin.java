@@ -12,10 +12,14 @@ public record MediaAdmin(
         String typeMime,
         String slot,
         String ratio,
+        /** Format du cadrage « mise en avant » (« 16:9 » pour une action), ou {@code null} (SPEC 003.1). */
+        String featuredRatio,
         int width,
         int height,
         int weight,
         Crop crop,
+        /** Cadrage « mise en avant » enregistré, ou {@code null} : 16:9 centré par défaut. */
+        Crop featuredCrop,
         int revision,
         List<AdminVariant> variants,
         String preview,

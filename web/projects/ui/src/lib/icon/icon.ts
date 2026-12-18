@@ -95,6 +95,16 @@ const ICONS = {
     { cx: 9, cy: 18, r: 1 },
     { cx: 15, cy: 18, r: 1 },
   ],
+  /** Menus principaux du menu latéral (planche BoSidebar, SPEC 026) : document, portefeuille, panneau à réduire. */
+  file: [
+    { d: 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h6' },
+  ],
+  wallet: [
+    {
+      d: 'M4 7h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h11v3M16 13.5h.01',
+    },
+  ],
+  sidebar: [{ d: 'M4 4h16v16H4zM9 4v16M16 9l-3 3 3 3' }],
 } satisfies Record<string, Shape[]>;
 
 export type UiIconName = keyof typeof ICONS;

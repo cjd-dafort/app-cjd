@@ -46,7 +46,7 @@ class MediaRepositoryTests extends AuthIntegrationTest {
         assertThat(reread.getRevision()).isEqualTo(1);
         assertThat(reread.getSlot()).isEqualTo(Slot.ACTION);
 
-        reread.crop(new Crop(10, 20, 3000, 2000), variants, author, now.plusSeconds(5));
+        reread.crop(new Crop(10, 20, 3000, 2000), null, variants, List.of(), author, now.plusSeconds(5));
         reread.describe("  Les jeunes du club  ", " ", author, now.plusSeconds(5));
         mediaRepository.saveAndFlush(reread);
         var updated = mediaRepository.findById(reread.getId()).orElseThrow();

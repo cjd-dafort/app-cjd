@@ -61,7 +61,8 @@ class EnglishNamingMigrationTests {
                 "update accroche set statut = 'PUBLIE_MODIFIE', brouillon = ?::jsonb where id = 1",
                 "{\"titre\":{\"fr\":\"Titre\"},\"motValeur\":{\"fr\":\"mot\"},\"bouton1\":{\"fr\":\"B1\"},\"photoId\":null}");
 
-        flyway("latest").migrate();
+        // Jusqu'à V015 : V016 (SPEC 003.1) remet à NULL le recadrage d'une accroche, vérifié par MigrationV016Tests.
+        flyway("15").migrate();
 
         // Schéma et valeurs.
         assertThat(jdbc.queryForList("select name, role, status from users order by name"))
