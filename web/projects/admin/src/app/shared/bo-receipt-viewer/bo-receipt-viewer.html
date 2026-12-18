@@ -1,0 +1,222 @@
+<dialog
+  #dialog
+  id="receipt-viewer"
+  aria-label="Justificatif en plein écran"
+  class="m-0 h-dvh max-h-none w-dvw max-w-none overflow-hidden bg-ink p-0 text-white backdrop:bg-black"
+  (cancel)="onCancel($event)"
+  (keydown)="onKey($event)"
+>
+  <div class="flex h-full flex-col lg:flex-row">
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+      <!-- En-tête : titre « n sur N », téléchargement, fermeture -->
+      <header class="flex items-center justify-between gap-2 border-b border-white/15 px-3 py-2">
+        <h2 id="receipt-viewer-title" class="min-w-0 truncate text-[16px] font-semibold">
+          Justificatif
+          @if (count() > 1) {
+            <span id="receipt-viewer-count" class="font-normal text-white/80">
+              · {{ index() + 1 }} sur {{ count() }}</span
+            >
+          }
+        </h2>
+        <div class="flex items-center gap-1">
+          @if (current(); as item) {
+            <a
+              id="receipt-viewer-download"
+              [href]="item.downloadSrc"
+              download
+              class="flex min-h-11 items-center rounded-field px-3 text-[14px] font-medium text-white hover:bg-white/10"
+              >Télécharger</a
+            >
+          }
+          <button
+            id="receipt-viewer-close"
+            type="button"
+            class="flex min-h-11 items-center rounded-field px-3 text-[14px] font-bold text-white hover:bg-white/10"
+            (click)="close()"
+          >
+            Fermer
+          </button>
+        </div>
+      </header>
+
+      <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
+
+      <!-- Scène : image (zoom, déplacement, rotation) ou PDF (pages défilantes) -->
+      <div
+        class="relative min-h-0 flex-1"
+        [class.overflow-auto]="isPdf()"
+        [class.overflow-hidden]="!isPdf()"
+      >
+        @if (current(); as item) {
+          @if (status() === 'session') {
+            <p id="receipt-viewer-session" role="alert" class="m-6 text-center text-[16px]">
+              Votre session a expiré. Reconnectez-vous pour consulter ce justificatif.
+            </p>
+          } @else {
+            @if (isPdf()) {
+              <div
+                id="receipt-viewer-pdf"
+                #pdfHost
+                class="mx-auto p-3"
+                tabindex="0"
+                aria-label="Pages du justificatif"
+              ></div>
+            } @else {
+              @if (status() !== 'error') {
+                <div
+                  id="receipt-viewer-stage"
+                  class="flex h-full w-full touch-none items-center justify-center"
+                  (wheel)="onWheel($event)"
+                  (pointerdown)="onPointerDown($event)"
+                  (pointermove)="onPointerMove($event)"
+                  (pointerup)="onPointerUp($event)"
+                  (pointercancel)="onPointerUp($event)"
+                >
+                  @for (shown of [item]; track shown.id + '-' + attempt()) {
+                    <img
+                      id="receipt-viewer-image"
+                      [src]="shown.src"
+                      alt="Justificatif de l’opération"
+                      draggable="false"
+                      class="max-h-full max-w-full select-none object-contain motion-safe:transition-transform"
+                      [style]="imageStyle()"
+                      (load)="imageLoaded()"
+                      (error)="imageFailed()"
+                    />
+                  }
+                </div>
+              }
+            }
+            @if (status() === 'loading') {
+              <p
+                id="receipt-viewer-loading"
+                role="status"
+                class="absolute inset-x-0 top-4 text-center text-white/80"
+              >
+                Chargement du justificatif…
+              </p>
+            }
+            @if (status() === 'error') {
+              <div
+                id="receipt-viewer-error"
+                role="alert"
+                class="m-6 flex flex-col items-center gap-3 text-center"
+              >
+                <p>Impossible d’afficher ce justificatif. Vérifiez la connexion puis réessayez.</p>
+                <button
+                  id="receipt-viewer-retry"
+                  type="button"
+                  class="min-h-12 rounded-field bg-gold px-5 font-bold text-navy"
+                  (click)="retry()"
+                >
+                  Réessayer
+                </button>
+              </div>
+            }
+          }
+        }
+      </div>
+
+      <!-- Barre d'outils : navigation, zoom, rotation -->
+      <footer
+        class="flex flex-wrap items-center justify-center gap-1 border-t border-white/15 px-2 py-2"
+      >
+        @if (count() > 1) {
+          <button
+            id="receipt-viewer-previous"
+            type="button"
+            class="flex min-h-11 min-w-11 items-center justify-center rounded-field px-2 hover:bg-white/10 disabled:opacity-40"
+            aria-label="Justificatif précédent"
+            [disabled]="index() === 0"
+            (click)="go(-1)"
+          >
+            <ui-icon name="chevron" [flip]="true" [size]="22" class="inline-block rotate-180" />
+          </button>
+          <button
+            id="receipt-viewer-next"
+            type="button"
+            class="flex min-h-11 min-w-11 items-center justify-center rounded-field px-2 hover:bg-white/10 disabled:opacity-40"
+            aria-label="Justificatif suivant"
+            [disabled]="index() === count() - 1"
+            (click)="go(1)"
+          >
+            <ui-icon name="chevron" [flip]="true" [size]="22" />
+          </button>
+          <span class="mx-1 h-6 w-px bg-white/20" aria-hidden="true"></span>
+        }
+        <button
+          id="receipt-viewer-zoom-out"
+          type="button"
+          class="flex min-h-11 min-w-11 items-center justify-center rounded-field px-2 hover:bg-white/10 disabled:opacity-40"
+          aria-label="Réduire"
+          [disabled]="!canZoomOut()"
+          (click)="zoomBy(1 / 1.25)"
+        >
+          <ui-icon name="minus" [size]="22" />
+        </button>
+        <span
+          id="receipt-viewer-zoom"
+          class="min-w-14 text-center text-[14px] tabular-nums"
+          aria-live="off"
+          >{{ zoomPercent() }}</span
+        >
+        <button
+          id="receipt-viewer-zoom-in"
+          type="button"
+          class="flex min-h-11 min-w-11 items-center justify-center rounded-field px-2 hover:bg-white/10 disabled:opacity-40"
+          aria-label="Agrandir"
+          [disabled]="!canZoomIn()"
+          (click)="zoomBy(1.25)"
+        >
+          <ui-icon name="plus" [size]="22" />
+        </button>
+        <button
+          id="receipt-viewer-rotate"
+          type="button"
+          class="flex min-h-11 items-center justify-center rounded-field px-3 text-[14px] hover:bg-white/10"
+          (click)="rotate()"
+        >
+          Pivoter
+        </button>
+        <button
+          id="receipt-viewer-reset"
+          type="button"
+          class="flex min-h-11 items-center justify-center rounded-field px-3 text-[14px] hover:bg-white/10"
+          (click)="resetView()"
+        >
+          Taille d’origine
+        </button>
+      </footer>
+    </div>
+
+    <!-- Opération liée : ordinateur seulement (BO-PC-Justificatif) -->
+    @if (wide() && operation(); as op) {
+      <aside
+        id="receipt-viewer-operation"
+        aria-labelledby="receipt-viewer-operation-title"
+        class="flex w-[360px] shrink-0 flex-col gap-3 border-s border-white/15 bg-navy p-5"
+      >
+        <h3
+          id="receipt-viewer-operation-title"
+          class="text-[13px] font-semibold uppercase tracking-wide text-white/70"
+        >
+          Opération liée
+        </h3>
+        <ui-amount kind="signed" [value]="op.signedAmount" class="text-[28px] font-extrabold" />
+        <p class="text-[17px] font-semibold">{{ op.label }}</p>
+        <p class="text-[14px] text-white/80">
+          {{ op.account }} · {{ op.date }}
+          @if (op.author) {
+            · saisie par {{ op.author }}
+          }
+        </p>
+        <p class="text-[14px]">
+          <span class="rounded-full bg-white/15 px-2.5 py-1">{{ op.status }}</span>
+        </p>
+        <p class="mt-auto text-[13px] text-white/70">
+          Justificatif privé : visible seulement par les trésoriers et les administrateurs.
+        </p>
+      </aside>
+    }
+  </div>
+</dialog>
