@@ -11,7 +11,7 @@
 ## R-02 — Lecture d'un PDF dans la visionneuse
 - **Decision**: images en `<img>` (même origine, cookie de session) ; PDF rendus par `pdfjs-dist` (chunk chargé à la
   demande) sur `<canvas>`, page par page, avec le même zoom ; repli « Télécharger » si le chunk ne charge pas.
-  **`[À CONFIRMER]`** (dépendance > 20 ko, `conventions.md`).
+  Dépendance > 20 ko **acceptée par le porteur le 2026-12-18** (`conventions.md`).
 - **Rationale**: la CSP interdit `frame-ancestors` (donc `<iframe>`/`<object>` du justificatif) et les PDF intégrés ne
   s'affichent pas sur la plupart des navigateurs mobiles ; le moteur par canvas marche partout, hors ligne de
   rendu natif, sans `blob:`. Worker servi depuis `'self'`.

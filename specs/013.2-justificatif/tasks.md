@@ -2,7 +2,7 @@
 
 **Input**: `specs/013.2-justificatif/` (plan, spec, research, data-model, contracts, quickstart)
 **Prérequis**: SPEC 013 livrée. Un test par scénario d'acceptation (`qualite-revues.md`). Mobile ET desktop.
-**Décision en attente**: dépendance `pdfjs-dist` (> 20 ko, `conventions.md`) — voir T012 et l'essai CSP T012b ; le reste ne la requiert pas.
+**Décision prise**: `pdfjs-dist` accepté (2026-12-18) ; l'essai CSP T012b reste à faire avant T018.
 
 ## Phase 1 : Mise en place
 
@@ -30,7 +30,7 @@
 
 **Test indépendant** : ouvrir un justificatif image puis PDF depuis le détail d'une dépense, zoomer, pivoter, télécharger, fermer (mobile 390 px et desktop 1440 px).
 
-- [ ] T012 [US1] **[À CONFIRMER, à trancher avant `/speckit-implement`]** Décision sur `pdfjs-dist` : si acceptée, l'ajouter à `web/package.json`, chargée à la demande (`import()`), worker servi depuis `'self'`, justification dans le message de commit ; sinon, T018 se limite à « Télécharger » et « Ouvrir dans un onglet » et la spec (US1-3) est amendée
+- [x] T012 [US1] Dépendance `pdfjs-dist` ACCEPTÉE par le porteur le 2026-12-18 et ajoutée à `web/package.json` (6.5.438, Apache-2.0, licence permissive). Reste à faire en T018 : chargement à la demande (`import()`), worker servi depuis `'self'`, justification dans le message de commit et `plan.md`. Si T012b révèle une CSP incompatible, repli « Télécharger » / « Ouvrir dans un onglet »
 - [ ] T013 [P] [US1] Tests Vitest de la visionneuse : ouverture plein écran sur fond sombre, zoom et rotation, retour à la taille d'origine, « Fermer » et Échap rendent le focus à la vignette, erreur avec « Réessayer », rotation de l'écran ou redimensionnement qui conserve zoom et page, opération annulée ou refusée consultable en lecture seule, dans `web/projects/admin/src/app/shared/bo-receipt-viewer/bo-receipt-viewer.spec.ts` (scénarios 1, 2, 4, 6)
 - [ ] T014 [P] [US1] Modèle d'éléments et du résumé d'opération liée (`ReceiptViewerItem`, `ReceiptViewerOperation`) dans `web/projects/admin/src/app/shared/bo-receipt-viewer/receipt-viewer.models.ts`
 - [ ] T015 [US1] Composant `bo-receipt-viewer` (`<dialog>` natif modal plein écran, fond sombre, focus piégé puis rendu, entrée d'historique fermée par le retour arrière ; l'état d'historique ne contient ni l'adresse ni l'identifiant du justificatif, FR-010) dans `bo-receipt-viewer.ts` et `.html`, propriétés CSS logiques uniquement
