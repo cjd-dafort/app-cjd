@@ -43,7 +43,7 @@ Aucune migration de base de données.
 | VII. Sécurité par défaut | ✅ | `hasRole('ADMIN')` sur le contrôleur ; tests 401/403 de la nouvelle route |
 | VIII. Simple à exploiter | ✅ | pas de migration, pas de dépendance |
 | IX. Testé avant d'être livré | ✅ | un test par scénario d'acceptation |
-| X. Fidèle aux maquettes | ⚠️ | écart de contenu de la matrice : voir research.md R3 (soumis à l'utilisateur) |
+| X. Fidèle aux maquettes | ✅ | écart de contenu de la matrice validé par l'utilisateur (research.md R3) |
 
 Aucune violation ; pas de Complexity Tracking. Re-vérifié après la phase 1 : inchangé.
 

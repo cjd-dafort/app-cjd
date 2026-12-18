@@ -18,7 +18,8 @@
   droits réels de l'API (FR-010, US4.2) : l'accroche (Hero) et le constat (Findings) sont réservés à
   l'administrateur dans l'API, alors que la maquette les range dans « Contenu du site » ouvert à l'éditeur.
   Proposition : ligne « Contenu du site (actions, actualités, bureau, partenaires) » (Admin, Éditeur) + ligne
-  « Accroche et constat de la page d'accueil » (Admin). `[À CONFIRMER]` par l'utilisateur (écart de maquette).
+  « Accroche et constat de la page d'accueil » (Admin). **Validé par l'utilisateur le 2026-12-18** : la matrice
+  compte donc 12 lignes.
 - **Rationale**: la spec exige que la matrice dise vrai ; changer les droits de l'API serait hors périmètre.
 - **Alternatives**: ouvrir Hero/Findings aux éditeurs (change la sécurité, hors spec) ; recopier la maquette telle
   quelle (matrice fausse).
