@@ -111,7 +111,8 @@ class AuthorizationsTests extends AuthIntegrationTest {
                         "GET /api/admin/users",
                         "POST /api/admin/users",
                         "PATCH /api/admin/users/{id}",
-                        "POST /api/admin/users/{id}/invitation");
+                        "POST /api/admin/users/{id}/invitation",
+                        "DELETE /api/admin/users/{id}/sessions");
     }
 
     @Test
@@ -164,5 +165,41 @@ class AuthorizationsTests extends AuthIntegrationTest {
     void adminAccessesManagementRoutes() {
         var admin = openSession("ADMIN");
         assertThat(admin.browser().get("/api/admin/users").status()).isEqualTo(200);
+    }
+
+    /**
+     * SPEC 001.3 (FR-010) : la matrice « Rôles et permissions » du backoffice dit vrai. Une route représentative de
+     * chaque ligne marquée « non » est refusée au rôle concerné.
+     */
+    @Test
+    void permissionMatrixMatchesEnforcedRights() {
+        var editor = openSession("EDITOR");
+        var treasurer = openSession("TREASURER");
+        // Éditeur : accroche et constat, caisse, cotisations, rapports, paramètres, utilisateurs, journal.
+        for (var path : List.of(
+                "/api/admin/hero",
+                "/api/admin/findings",
+                "/api/admin/cashbook/transactions",
+                "/api/admin/members",
+                "/api/admin/settings",
+                "/api/admin/users",
+                "/api/admin/audit-log")) {
+            assertThat(editor.browser().get(path).status())
+                    .as("GET %s pour un éditeur", path)
+                    .isEqualTo(403);
+        }
+        assertThat(editor.browser().put("/api/admin/hero", "{}").status()).isEqualTo(403);
+        // Trésorier : contenu du site, accroche, messages, paramètres, utilisateurs, journal.
+        for (var path : List.of(
+                "/api/admin/news",
+                "/api/admin/hero",
+                "/api/admin/messages",
+                "/api/admin/settings",
+                "/api/admin/users",
+                "/api/admin/audit-log")) {
+            assertThat(treasurer.browser().get(path).status())
+                    .as("GET %s pour un trésorier", path)
+                    .isEqualTo(403);
+        }
     }
 }

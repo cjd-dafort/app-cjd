@@ -19,6 +19,11 @@ public interface LoginTokenRepository extends JpaRepository<LoginToken, UUID> {
     @Query("delete from LoginToken j where j.userId = :userId and j.type = :type and j.usedAt is null")
     int deleteNonUsed(@Param("userId") UUID userId, @Param("type") TokenType type);
 
+    /** Comptes ayant une invitation encore valable (non utilisée, non expirée) : une requête pour toute la liste. */
+    @Query("select distinct j.userId from LoginToken j where j.type = mr.cjd.site.auth.domain.TokenType.INVITATION"
+            + " and j.usedAt is null and j.expiresAt > :now")
+    java.util.Set<UUID> findUsersWithValidInvitation(@Param("now") Instant now);
+
     /** Tous les jetons non utilisés d'un compte, de tout type (désactivation). */
     @Modifying
     @Query("delete from LoginToken j where j.userId = :userId and j.usedAt is null")

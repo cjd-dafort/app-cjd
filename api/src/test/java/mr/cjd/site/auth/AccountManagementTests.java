@@ -216,4 +216,76 @@ class AccountManagementTests extends AuthIntegrationTest {
         var fresh = mailpit.token(mailpit.wait(invited, 2).get(0));
         assertThat(browser().post("/api/auth/link/" + fresh, "{}").status()).isEqualTo(200);
     }
+
+    // --- SPEC 001.3 ---
+
+    @Test
+    void listFlagsExpiredInvitations() {
+        var admin = openSession("ADMIN");
+        var invited = address();
+        admin.browser().post("/api/admin/users", invitation("Oumar Sow", invited, "EDITOR"));
+
+        assertThat(admin.browser().get("/api/admin/users").body()).contains("\"invitationExpired\":false");
+        jdbc.update("update login_token set expires_at = now() - interval '1 minute' where type = 'INVITATION'");
+
+        var body = admin.browser().get("/api/admin/users").body();
+        assertThat(body).contains("\"invitationExpired\":true");
+        // Le compte reste « Invité » (clarification 2026-12-18).
+        assertThat(jdbc.queryForObject("select status from users where email = ?", String.class, invited))
+                .isEqualTo("INVITED");
+    }
+
+    @Test
+    void adminClosesAllSessionsOfAnAccount() {
+        var admin = openSession("ADMIN");
+        var editor = openSession("EDITOR");
+        assertThat(editor.browser().get("/api/auth/me").status()).isEqualTo(200);
+
+        var response = admin.browser().call("DELETE", "/api/admin/users/" + editor.id() + "/sessions", "");
+
+        assertThat(response.status()).isEqualTo(204);
+        assertThat(editor.browser().get("/api/auth/me").status()).isEqualTo(401);
+        assertThat(status(editor.id())).isEqualTo("ACTIVE");
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from audit_log where action = 'SESSIONS_REVOKED' and user_id = ?",
+                        Integer.class,
+                        admin.id()))
+                .isEqualTo(1);
+        assertThat(admin.browser()
+                        .call("DELETE", "/api/admin/users/" + UUID.randomUUID() + "/sessions", "")
+                        .status())
+                .isEqualTo(404);
+    }
+
+    @Test
+    void treasurerCannotCloseSessions() {
+        var treasurer = openSession("TREASURER");
+        var editor = openSession("EDITOR");
+
+        var response = treasurer.browser().call("DELETE", "/api/admin/users/" + editor.id() + "/sessions", "");
+
+        assertThat(response.status()).isEqualTo(403);
+        assertThat(editor.browser().get("/api/auth/me").status()).isEqualTo(200);
+    }
+
+    @Test
+    void roleChangeClosesTheTargetSessions() {
+        var admin = openSession("ADMIN");
+        var editor = openSession("EDITOR");
+
+        admin.browser().patch("/api/admin/users/" + editor.id(), "{\"role\":\"TREASURER\"}");
+
+        assertThat(editor.browser().get("/api/auth/me").status()).isEqualTo(401);
+    }
+
+    @Test
+    void adminWhoIsNotTheLastCanDisableThemself() {
+        var admin = openSession("ADMIN");
+        openSession("ADMIN");
+
+        var response = admin.browser().patch("/api/admin/users/" + admin.id(), disable());
+
+        assertThat(response.status()).isEqualTo(200);
+        assertThat(admin.browser().get("/api/auth/me").status()).isEqualTo(401);
+    }
 }

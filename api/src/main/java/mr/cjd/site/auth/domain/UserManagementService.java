@@ -60,6 +60,28 @@ public class UserManagementService {
                 .toList();
     }
 
+    /** Identifiants des comptes invités dont le lien d'invitation a expiré (clarification 2026-12-18). */
+    @Transactional(readOnly = true)
+    public java.util.Set<UUID> expiredInvitations(List<User> listed) {
+        var valid = tokens.findUsersWithValidInvitation(clock.instant());
+        var expired = new java.util.HashSet<UUID>();
+        for (var u : listed) {
+            if (u.getStatus() == UserStatus.INVITED && !valid.contains(u.getId())) {
+                expired.add(u.getId());
+            }
+        }
+        return expired;
+    }
+
+    /** Ferme toutes les sessions d'un compte (SPEC 001.3, FR-006). */
+    @Transactional
+    public void revokeSessions(UUID actor, UUID id) {
+        var now = clock.instant();
+        var target = find(id);
+        revocation.revokeAll(target.getId());
+        log(actor, "SESSIONS_REVOKED", target, "Sessions fermées", now);
+    }
+
     /** @throws ApiError 409 si l'adresse (normalisée) est déjà utilisée */
     @Transactional
     public User invite(UUID actor, String name, String email, Role role) {

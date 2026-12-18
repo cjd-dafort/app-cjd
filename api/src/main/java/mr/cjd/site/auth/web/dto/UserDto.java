@@ -16,9 +16,15 @@ public record UserDto(
         Role role,
         UserStatus status,
         LoginMethod loginMethod,
-        Instant lastActivity) {
+        Instant lastActivity,
+        boolean invitationExpired) {
 
     public static UserDto since(User u) {
+        return since(u, false);
+    }
+
+    /** {@code invitationExpired} : compte invité sans lien d'invitation encore valable. */
+    public static UserDto since(User u, boolean invitationExpired) {
         return new UserDto(
                 u.getId(),
                 u.getName(),
@@ -27,6 +33,7 @@ public record UserDto(
                 u.getRole(),
                 u.getStatus(),
                 u.loginMethod(),
-                u.getLastActivity());
+                u.getLastActivity(),
+                invitationExpired);
     }
 }
