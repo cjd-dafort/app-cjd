@@ -43,6 +43,10 @@ const ORIGIN =
 /** Passages par écran et par profil (`numberOfRuns` de `lighthouserc.*.json`) ; `LH_RUNS=1` pour un essai rapide. */
 const RUNS = Number(process.env['LH_RUNS'] ?? 3);
 
+/** PDF d'une page (texte seul) pour le justificatif de démonstration. */
+const PDF_TEXT =
+  '%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] >>\nendobj\ntrailer\n<< /Size 4 /Root 1 0 R >>\n%%EOF\n';
+
 type LighthouseResult = { finalDisplayedUrl?: string; audits: Record<string, any> };
 
 test.afterAll(() => {
@@ -54,8 +58,8 @@ test.afterAll(() => {
  * Caisse dans un état réaliste (deux comptes, une recette) : sans compte, l'écran mesuré serait l'écran vide
  * (« Aucun compte actif »), qui n'est pas celui du trésorier. Les comptes « E2E … » sont désactivés à la fin.
  */
-async function seedCash(page: import('@playwright/test').Page): Promise<void> {
-  const failed = await page.evaluate(async (suffix) => {
+async function seedCash(page: import('@playwright/test').Page): Promise<string> {
+  const result = await page.evaluate(async ({ suffix, pdfText }) => {
     const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
     const post = async (url: string, body: unknown) => {
       const response = await fetch(url, {
@@ -87,12 +91,39 @@ async function seedCash(page: import('@playwright/test').Page): Promise<void> {
         categoryId: '00000000-0000-7013-8000-000000000001',
         label: 'E2E Don (Lighthouse)',
       });
-      return null;
+      const categories = (await (await fetch('/api/admin/cashbook/categories')).json()) as {
+        id: string;
+        direction: string;
+      }[];
+      const expenseCategory = categories.find((c) => c.direction === 'EXPENSE')!.id;
+      // Dépense portant un justificatif PDF (SPEC 013.2) : le détail est l'écran mesuré, la visionneuse (et le
+      // chunk pdf.js) ne doit pas peser tant qu'on ne l'ouvre pas.
+      const form = new FormData();
+      form.append('file', new Blob([pdfText], { type: 'application/pdf' }), 'facture.pdf');
+      const upload = await fetch('/api/admin/cashbook/receipts', {
+        method: 'POST',
+        headers: { 'X-XSRF-TOKEN': xsrf },
+        body: form,
+      });
+      if (!upload.ok) throw new Error(`receipts : ${upload.status}`);
+      const receipt = (await upload.json()) as { id: string };
+      const expense = await post('/api/admin/cashbook/transactions', {
+        type: 'EXPENSE',
+        date: yesterday,
+        amount: 1500,
+        accountId: cash.id,
+        categoryId: expenseCategory,
+        label: 'E2E Dépense (Lighthouse)',
+        payee: 'Librairie [essai]',
+        receiptId: receipt.id,
+      });
+      return { id: expense.id as string };
     } catch (error) {
-      return String(error);
+      return { error: String(error) };
     }
-  }, String(Date.now()));
-  expect(failed, 'données de caisse pour Lighthouse').toBeNull();
+  }, { suffix: String(Date.now()), pdfText: PDF_TEXT });
+  expect(result.error, 'données de caisse pour Lighthouse').toBeUndefined();
+  return `/cash/${result.id}`;
 }
 
 test('backoffice : Lighthouse de la caisse en mobile 4G lente et desktop', async ({
@@ -102,7 +133,8 @@ test('backoffice : Lighthouse de la caisse en mobile 4G lente et desktop', async
 }) => {
   test.setTimeout(1_800_000);
   await signIn(page, request, 'TREASURER');
-  await seedCash(page);
+  const detail = await seedCash(page);
+  const screens = [...SCREENS, detail];
   const cookie = (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join('; ');
   const lighthouse = join(__dirname, '..', 'node_modules', 'lighthouse', 'cli', 'index.js');
   const out = mkdtempSync(join(tmpdir(), 'cjd-lh-'));
@@ -116,7 +148,7 @@ test('backoffice : Lighthouse de la caisse en mobile 4G lente et desktop', async
       ['mobile', MOBILE],
       ['desktop', DESKTOP],
     ] as const) {
-      for (const screen of SCREENS) {
+      for (const screen of screens) {
         // Comme `lighthouserc.*.json` : trois passages, on garde le passage médian (LCP), pas le meilleur.
         const runs: LighthouseResult[] = [];
         let refused = false;

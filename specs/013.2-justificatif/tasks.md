@@ -58,9 +58,9 @@
 ## Phase 6 : Finition transversale
 
 - [x] T029 Accessibilité et RTL : rôle de dialogue, noms des commandes, alternative textuelle, contraste sur fond sombre ; aucun défilement horizontal de 360 à 1920 px ; vérification en `dir="rtl"` — fait : axe (Vitest et E2E), contraste, RTL, clavier (WCAG 2.5.7), pas de défilement horizontal en 390 et 1440 px ; balayage 360 à 1920 px non refait
-- [ ] T030 Lighthouse « mobile 4G lente » ET « desktop » (accessibilité ≥ 95, LCP < 2,5 s) ; vérifier que le chunk PDF n'alourdit pas l'ouverture du détail (SC-001, SC-006)
+- [x] T030 Lighthouse « mobile 4G lente » ET « desktop » (accessibilité ≥ 95, LCP < 2,5 s) ; vérifier que le chunk PDF n'alourdit pas l'ouverture du détail (SC-001, SC-006) — fait (2026-12-19, build servi en HTTP/2, médiane de 3 passages, `e2e/admin-lighthouse.spec.ts` étendu au détail d'une dépense avec justificatif PDF) : mobile 1 988 ms / accessibilité 100, desktop 522 ms / accessibilité 100 ; aucune requête pdf.js à l'ouverture du détail (chunk chargé à l'ouverture de la visionneuse seulement). Un passage isolé à 2 595 ms en mobile est du bruit de mesure (médiane retenue, relancé : 1 978 / 1 988 / 2 108)
 - [x] T031 `cd api && ./mvnw spotless:apply && ./mvnw verify` ; `cd web && npm run build && npm test` ; `node --test '.claude/hooks/tests/*.test.mjs'` — fait : `./mvnw verify` vert (en UTC : entre 00:00 et 01:00 heure de Paris, des tests de cotisations et de rapports échouent déjà sur `main` car ils calculent « aujourd'hui » dans le fuseau local), build et tests front (221 + 500 + 185), garde-fous 20/20
-- [ ] T032 Lancer `revue-spec`, `revue-securite`, `revue-a11y-rtl` et `verification-maquette` (mode A) sur le diff ; corriger les bloquants ; mettre à jour la carte Trello de la SPEC 013.2 (étape « implement ») ; ouvrir la PR (`gh pr create`)
+- [x] T032 Lancer `revue-spec`, `revue-securite`, `revue-a11y-rtl` et `verification-maquette` (mode A) sur le diff ; corriger les bloquants ; mettre à jour la carte Trello de la SPEC 013.2 (étape « implement ») ; ouvrir la PR (`gh pr create`)
 
 ## Dépendances
 
