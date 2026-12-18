@@ -56,8 +56,8 @@ télécharger, fermer ; refaire avec un PDF ; vérifier le retour exact à l'éc
    commandes de zoom et de rotation.
 2. **Given** un justificatif image ouvert, **When** je zoome puis pivote, **Then** l'image suit (pincement ou molette,
    boutons +/−, rotation par quarts de tour) sans quitter le plein écran ; un retour à la taille d'origine est offert.
-3. **Given** un justificatif PDF ouvert, **When** je le consulte, **Then** il est lisible page par page avec zoom et
-   défilement dans la visionneuse, et « Télécharger » enregistre le fichier d'origine.
+3. **Given** un justificatif PDF ouvert, **When** je le consulte, **Then** il est obligatoirement lisible dans la
+   visionneuse (téléphone comme ordinateur, sans passer par un autre onglet), page par page avec zoom et défilement, et « Télécharger » enregistre le fichier d'origine.
 4. **Given** la visionneuse ouverte, **When** j'appuie sur « Fermer » (ou la touche Échap), **Then** je reviens à
    l'écran d'origine dans le même état (défilement, saisie en cours, filtre) et le focus retourne à la vignette.
 5. **Given** un écran d'ordinateur (≥ 1024 px), **When** j'ouvre le justificatif depuis le détail d'une opération,
@@ -141,7 +141,7 @@ administrateur ; observer 401, 403, 200, 200.
 - **FR-003**: Toucher la vignette d'un justificatif, depuis tout écran qui en affiche une, DOIT l'ouvrir en plein écran
   sur fond sombre, au téléphone comme sur ordinateur, dans un composant de visionneuse unique et partagé.
 - **FR-004**: Pour une image, la visionneuse DOIT permettre le zoom (pincement, molette, boutons), le déplacement de
-  l'image zoomée, la rotation par quarts de tour et le retour à la taille d'origine ; pour un PDF, la lecture page par
+  l'image zoomée, la rotation par quarts de tour et le retour à la taille d'origine ; pour un PDF, la lecture OBLIGATOIRE dans la visionneuse, page par
   page avec zoom.
 - **FR-005**: La visionneuse DOIT proposer « Télécharger » (fichier d'origine) et « Fermer » (touche Échap incluse) ;
   « Fermer » ramène à l'écran d'origine dans son état, et rend le focus à la vignette.

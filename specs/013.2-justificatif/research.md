@@ -10,7 +10,7 @@
 
 ## R-02 — Lecture d'un PDF dans la visionneuse
 - **Decision**: images en `<img>` (même origine, cookie de session) ; PDF rendus par `pdfjs-dist` (chunk chargé à la
-  demande) sur `<canvas>`, page par page, avec le même zoom ; repli « Télécharger » si le chunk ne charge pas.
+  demande) sur `<canvas>`, page par page, avec le même zoom  ; en cas d’échec de chargement, message « Réessayer » (FR-007) avec « Télécharger » en complément.
   Dépendance > 20 ko **acceptée par le porteur le 2026-12-18** (`conventions.md`).
 - **Rationale**: la CSP interdit `frame-ancestors` (donc `<iframe>`/`<object>` du justificatif) et les PDF intégrés ne
   s'affichent pas sur la plupart des navigateurs mobiles ; le moteur par canvas marche partout, hors ligne de
@@ -18,8 +18,8 @@
 - **Alternatives**: iframe/`<object>` (bloqué par la CSP, absent sur mobile) ; assouplir la CSP (affaiblit la sécurité
   pour toute l'application) ; PDF ouvert dans un nouvel onglet comme aujourd'hui (ne satisfait pas la spec sur
   téléphone) ; convertir les PDF en images côté serveur (nouvelle dépendance serveur, altère le fichier).
-- **Risque CSP (analyse C1)**: la CSP actuelle n'a ni `worker-src` ni `'wasm-unsafe-eval'` ; pdf.js récent charge un worker et des modules WebAssembly (JPX, couleurs). « CSP inchangée » n'est donc **pas démontré** : l'essai T012b tranche. Sans solution compatible, retomber sur le repli ci-dessous ; ne jamais assouplir la CSP sans l'accord du porteur.
-- **Si refusée**: les PDF gardent « Télécharger » et « Ouvrir dans un onglet » ; US1 scénario 3 est alors à amender.
+- **Risque CSP (analyse C1)**: la CSP actuelle n'a ni `worker-src` ni `'wasm-unsafe-eval'` ; pdf.js récent charge un worker et des modules WebAssembly (JPX, couleurs). « CSP inchangée » n'est donc **pas démontré** : l'essai T012b tranche. La lecture du PDF dans la visionneuse est obligatoire (décision du porteur, 2026-12-18) : on cherche d'abord une configuration sans WebAssembly (pdf.js sans décodeurs WASM), puis `worker-src 'self'`, puis en dernier recours `'wasm-unsafe-eval'`, ce dernier changement de CSP étant soumis au porteur avant application.
+- **Exigence**: la lecture du PDF dans la visionneuse est obligatoire ; « Télécharger » reste un complément, jamais un remplacement.
 
 ## R-03 — Téléchargement et en-têtes
 - **Decision**: `GET /receipts/{id}?download=1` renvoie `Content-Disposition: attachment` ; sans paramètre, `inline`

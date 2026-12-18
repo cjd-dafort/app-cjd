@@ -18,7 +18,7 @@ ordinateur. Aucune migration : les données (`cash_receipt.replaced_from`) exist
 **Language/Version**: Java 25, Spring Boot 4.1 ; TypeScript, Angular 22 (`admin`)
 **Primary Dependencies**: existantes (Spring Web/Security, Angular CDK, Tailwind, Transloco). Une seule dépendance
 nouvelle, **acceptée par le porteur le 2026-12-18** : `pdfjs-dist` 6.5.438 (Apache-2.0), chargée à la demande (chunk différé) pour lire un
-PDF sur téléphone, zoom compris (voir research R-02). Sans elle : repli sur « Télécharger / Ouvrir dans un onglet ».
+PDF sur téléphone, zoom compris (voir research R-02). La lecture du PDF dans la visionneuse est obligatoire : pas de repli sur un autre onglet.
 **Storage**: aucun changement (table `cash_receipt`, stockage privé SPEC 003)
 **Testing**: JUnit + Testcontainers (série, droits 401/403, en-têtes) ; Vitest (visionneuse) ; Playwright mobile ET desktop
 **Target Platform**: backoffice (PWA), 360 à 1920 px ; navigateurs récents
