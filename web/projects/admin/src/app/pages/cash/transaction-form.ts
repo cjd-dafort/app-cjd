@@ -23,6 +23,8 @@ import {
 } from './cash.models';
 import { CashService, cashError, fieldErrors, warningsOf } from './cash.service';
 import { today } from './dates';
+import { viewerItems } from './receipt-viewer-data';
+import { BoReceiptViewer } from '../../shared/bo-receipt-viewer/bo-receipt-viewer';
 
 /** État du justificatif : rien, envoi en cours, envoyé, ou échec (la saisie est conservée). */
 type ReceiptState =
@@ -60,7 +62,7 @@ function acceptedReceipt(file: File): boolean {
  */
 @Component({
   selector: 'bo-transaction-form',
-  imports: [ReactiveFormsModule, RouterLink, UiAmount, UiChoiceChips, UiIcon],
+  imports: [BoReceiptViewer, ReactiveFormsModule, RouterLink, UiAmount, UiChoiceChips, UiIcon],
   templateUrl: './transaction-form.html',
   host: {
     // Un fichier lâché à côté de la zone de dépôt ne doit pas remplacer la page (saisie perdue).
@@ -86,6 +88,12 @@ export class TransactionForm {
   readonly busy = signal(false);
   readonly warnings = signal<CashWarning[] | null>(null);
   readonly receipt = signal<ReceiptState>({ kind: 'none' });
+  /** Visionneuse du justificatif joint ouverte (SPEC 013.2) : la saisie en cours est conservée. */
+  readonly viewing = signal(false);
+  protected readonly receiptItems = computed(() => {
+    const state = this.receipt();
+    return state.kind === 'done' ? viewerItems(this.service, [state.receipt]) : [];
+  });
   /** Au-delà de 1024 px : actions dans l'en-tête et zone de dépôt (le balisage diffère). */
   readonly wide = signal(false);
   /** Un fichier est glissé au-dessus de la zone de dépôt. */

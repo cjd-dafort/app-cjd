@@ -7,7 +7,7 @@ import { SessionService } from '../../auth/session.service';
 import { verifyAccessibility } from '../../testing/axe';
 import { CashPage, periodRange } from './cash-page';
 import { AccountList, TransactionPage } from './cash.models';
-import { CATEGORIES, overview, page, wait } from './cash.testing';
+import { CATEGORIES, detail, overview, page, wait } from './cash.testing';
 
 function stubMatchMedia(matches: boolean): void {
   vi.stubGlobal('matchMedia', () => ({
@@ -192,16 +192,33 @@ describe('CashPage (caisse)', () => {
     }
   });
 
+  it('« Pièce » charge le détail puis ouvre la visionneuse avec la série (SPEC 013.2)', async () => {
+    await open({ wide: true });
+    q<HTMLButtonElement>('#pending-receipt-t1').click();
+    await wait(fixture);
+    http.expectOne('/api/admin/cashbook/transactions/t1').flush(
+      detail({
+        receipts: [
+          { id: 'r1', contentType: 'image/jpeg', size: 1 },
+          { id: 'r0', contentType: 'image/jpeg', size: 1 },
+        ],
+      }),
+    );
+    await wait(fixture);
+    expect(q('#receipt-viewer')).toBeTruthy();
+    expect(q('#receipt-viewer-count').textContent).toContain('1 sur 2');
+    expect(q('#receipt-viewer-operation').textContent).toContain('Cahiers et stylos');
+  });
+
   it('sur ordinateur : panneau « À valider » à la place du bandeau (FR-018)', async () => {
     await open({ wide: true });
     expect(root().querySelector('#pending-banner')).toBeNull();
     const panel = q('#pending-panel');
     expect(panel.textContent!.replace(/\s/g, ' ')).toContain('2 dépenses, total · 20 500');
     // Le trésorier voit la pièce et « Voir », pas de décision.
-    expect(q<HTMLAnchorElement>('#pending-receipt-t1').getAttribute('href')).toBe(
-      '/api/admin/cashbook/receipts/r1',
+    expect(q<HTMLButtonElement>('#pending-receipt-t1').getAttribute('aria-haspopup')).toBe(
+      'dialog',
     );
-    expect(q('#pending-receipt-t1').getAttribute('rel')).toBe('noopener');
     expect(q('#pending-open-t1')).toBeTruthy();
     expect(root().querySelector('#pending-validate-t1')).toBeNull();
     // « Voir les N dépenses » seulement quand la liste ne montre pas tout.

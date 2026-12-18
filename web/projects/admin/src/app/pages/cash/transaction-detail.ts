@@ -22,13 +22,13 @@ import {
 import {
   CashWarning,
   HISTORY_LABELS,
-  STATUS_NAMES,
   TYPE_LABELS,
   TransactionDetail as Detail,
 } from './cash.models';
 import { CashService, cashError, fieldErrors, warningsOf } from './cash.service';
 import { AllocationField } from './allocation-field';
 import { longDate, moment } from './dates';
+import { seriesOf, viewerItems, viewerOperation } from './receipt-viewer-data';
 
 /** Décision en cours de saisie : refus ou annulation demandent un motif. */
 type Pending = 'REJECT' | 'CANCEL' | null;
@@ -103,28 +103,13 @@ export class TransactionDetail {
   /** Série de justificatifs de l'opération : l'actuel d'abord, puis les versions remplacées (FR-002). */
   protected readonly receiptItems = computed<ReceiptViewerItem[]>(() => {
     const t = this.transaction();
-    const series = t?.receipts?.length ? t.receipts : t?.receipt ? [t.receipt] : [];
-    return series.map((r) => ({
-      id: r.id,
-      contentType: r.contentType,
-      src: this.service.receiptAddress(r.id),
-      downloadSrc: this.service.receiptAddress(r.id, { download: true }),
-    }));
+    return t ? viewerItems(this.service, seriesOf(t)) : [];
   });
 
   /** Opération liée affichée à côté du fichier sur ordinateur (FR-006). */
-  protected readonly viewerOperation = computed<ReceiptViewerOperation | null>(() => {
+  protected readonly operationSummary = computed<ReceiptViewerOperation | null>(() => {
     const t = this.transaction();
-    return t
-      ? {
-          label: t.label,
-          account: t.accountName,
-          signedAmount: t.signedAmount,
-          author: t.createdBy,
-          date: longDate(t.date),
-          status: STATUS_NAMES[t.status] ?? t.status,
-        }
-      : null;
+    return t ? viewerOperation(t) : null;
   });
 
   constructor() {

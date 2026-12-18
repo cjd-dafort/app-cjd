@@ -28,6 +28,12 @@ import {
 } from './cash.models';
 import { CashService, cashError } from './cash.service';
 import { shortDate, today } from './dates';
+import { seriesOf, viewerItems, viewerOperation } from './receipt-viewer-data';
+import { BoReceiptViewer } from '../../shared/bo-receipt-viewer/bo-receipt-viewer';
+import {
+  ReceiptViewerItem,
+  ReceiptViewerOperation,
+} from '../../shared/bo-receipt-viewer/receipt-viewer.models';
 
 /** Période du journal : mois en cours, mois précédent, exercice en cours ou tout. */
 export type Period = 'MONTH' | 'PREVIOUS_MONTH' | 'FISCAL_YEAR' | 'ALL';
@@ -88,6 +94,7 @@ export function periodRange(
     UiIcon,
     UiStatusPill,
     AccountsDialog,
+    BoReceiptViewer,
     CategoriesDialog,
   ],
   templateUrl: './cash-page.html',
@@ -282,8 +289,25 @@ export class CashPage {
     }
   }
 
-  protected receiptAddress(id: string): string {
-    return this.service.receiptAddress(id);
+  /** Visionneuse ouverte depuis « Pièce » du panneau « À valider » (SPEC 013.2) ; null quand elle est fermée. */
+  protected readonly viewer = signal<{
+    items: ReceiptViewerItem[];
+    operation: ReceiptViewerOperation;
+  } | null>(null);
+  protected readonly viewerFailed = signal(false);
+
+  /** Charge le détail de la dépense (série de justificatifs et opération liée) puis ouvre la visionneuse. */
+  protected async openReceipt(id: string): Promise<void> {
+    this.viewerFailed.set(false);
+    try {
+      const detail = await this.service.read(id);
+      const items = viewerItems(this.service, seriesOf(detail));
+      if (items.length) {
+        this.viewer.set({ items, operation: viewerOperation(detail) });
+      }
+    } catch {
+      this.viewerFailed.set(true);
+    }
   }
 
   /** Carte de compte : filtre le journal sur ce compte ; un second appui retire le filtre. */

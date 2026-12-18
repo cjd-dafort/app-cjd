@@ -417,7 +417,7 @@
 @if (viewing()) {
   <bo-receipt-viewer
     [items]="receiptItems()"
-    [operation]="viewerOperation()"
+    [operation]="operationSummary()"
     (closed)="viewing.set(false)"
   />
 }

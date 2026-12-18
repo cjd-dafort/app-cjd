@@ -383,6 +383,15 @@
                   </span>
                   <span class="flex shrink-0 flex-col">
                     <button
+                      id="receipt-view"
+                      type="button"
+                      aria-haspopup="dialog"
+                      class="min-h-11 px-2 font-medium text-blue"
+                      (click)="viewing.set(true)"
+                    >
+                      Voir
+                    </button>
+                    <button
                       id="receipt-retake"
                       type="button"
                       class="min-h-11 px-2 font-medium text-blue"
@@ -500,4 +509,8 @@
       </div>
     }
   </form>
+}
+
+@if (viewing() && receiptItems().length) {
+  <bo-receipt-viewer [items]="receiptItems()" (closed)="viewing.set(false)" />
 }
