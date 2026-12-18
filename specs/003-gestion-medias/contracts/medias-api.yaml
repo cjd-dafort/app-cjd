@@ -63,6 +63,8 @@ paths:
         Les champs absents ne sont pas modifiés. Un nouveau recadrage fabrique de nouvelles versions (révision + 1) à
         partir de l'original, puis supprime les anciennes. `version` est celle lue avec le média (verrou optimiste).
         `crop: null` rétablit le recadrage centré. Interdit pour un SVG (aucun recadrage ; descriptions permises).
+        SPEC 003.1 : `featuredCrop` (16:9) pour une photo d'action seulement (422 `featuredCrop` sinon) ; les deux jeux de
+        versions sont refaits ensemble sous la même révision. La bannière d'accueil (`HERO`) est en 16:9.
       security: [{ session: [] }]
       requestBody:
         required: true
@@ -149,11 +151,13 @@ components:
         originalName: { type: string }
         typeMime: { type: string }
         slot: { $ref: '#/components/schemas/Slot' }
-        ratio: { type: string, enum: ['3:2', '1:1'], description: Ratio imposé par l'slot }
+        ratio: { type: string, enum: ['16:9', '3:2', '1:1'], description: "Format imposé par l'emplacement (HERO 16:9 depuis la SPEC 003.1)" }
+        featuredRatio: { type: [string, 'null'], enum: ['16:9', null], description: "Format du cadrage « mise en avant » (ACTION : 16:9), sinon null — SPEC 003.1" }
         width: { type: integer, description: Width de l'original redressé }
         height: { type: integer }
         weight: { type: integer }
         crop: { oneOf: [{ $ref: '#/components/schemas/Crop' }, { type: 'null' }] }
+        featuredCrop: { oneOf: [{ $ref: '#/components/schemas/Crop' }, { type: 'null' }], description: "Cadrage « mise en avant » enregistré ; null = 16:9 centré (SPEC 003.1)" }
         revision: { type: integer }
         variants: { type: array, items: { $ref: '#/components/schemas/Variant' } }
         preview: { type: string, description: "URL publique de la plus grande version JPEG jusqu'à 960 px (résultat recadré, pour l'aperçu du sélecteur)" }
@@ -171,6 +175,7 @@ components:
       properties:
         version: { type: integer }
         crop: { oneOf: [{ $ref: '#/components/schemas/Crop' }, { type: 'null' }] }
+        featuredCrop: { oneOf: [{ $ref: '#/components/schemas/Crop' }, { type: 'null' }], description: "Photo d'action seulement (SPEC 003.1)" }
         altFr: { type: [string, 'null'], maxLength: 300 }
         altAr: { type: [string, 'null'], maxLength: 300 }
     Problem:
