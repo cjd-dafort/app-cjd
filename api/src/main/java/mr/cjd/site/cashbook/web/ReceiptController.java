@@ -50,7 +50,8 @@ class ReceiptController {
     }
 
     @GetMapping("/{id}")
-    ResponseEntity<InputStreamResource> read(@PathVariable UUID id) {
+    ResponseEntity<InputStreamResource> read(
+            @PathVariable UUID id, @RequestParam(name = "download", defaultValue = "false") boolean download) {
         var receipt = service.receipt(id);
         var pdf = receipt.getContentType().equals(MediaType.APPLICATION_PDF_VALUE);
         return ResponseEntity.ok()
@@ -60,7 +61,7 @@ class ReceiptController {
                 .header("X-Content-Type-Options", "nosniff")
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.inline()
+                        (download ? ContentDisposition.attachment() : ContentDisposition.inline())
                                 .filename("justificatif-" + id + (pdf ? ".pdf" : ".jpg"))
                                 .build()
                                 .toString())

@@ -141,6 +141,15 @@ describe('TransactionForm (saisie d’une opération)', () => {
       .flush({ id: 'r1', contentType: 'application/pdf', size: 2048 });
     await wait(fixture);
     expect(q('#receipt-name').textContent).toContain('facture.pdf');
+    // « Voir » ouvre la visionneuse sans perdre la saisie en cours (SPEC 013.2, SC-005)
+    q<HTMLButtonElement>('#receipt-view').click();
+    await wait(fixture);
+    expect(q('#receipt-viewer')).toBeTruthy();
+    q<HTMLButtonElement>('#receipt-viewer-close').click();
+    await new Promise((r) => setTimeout(r, 30));
+    await wait(fixture);
+    expect(root().querySelector('#receipt-viewer')).toBeNull();
+    expect(q<HTMLInputElement>('#transaction-amount').value).toBe('1500');
     q<HTMLButtonElement>('#receipt-remove').click();
     await wait(fixture);
     expect(q('#receipt-add')).toBeTruthy();

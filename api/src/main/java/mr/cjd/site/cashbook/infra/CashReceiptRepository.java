@@ -11,5 +11,8 @@ public interface CashReceiptRepository extends JpaRepository<CashReceipt, UUID> 
 
     Optional<CashReceipt> findByTransactionId(UUID transactionId);
 
+    /** Justificatifs retirés (remplacés) d'une opération, conservés et jamais purgés (V013_1). */
+    List<CashReceipt> findByReplacedFromOrderByUploadedAtDesc(UUID transactionId);
+
     List<CashReceipt> findByTransactionIdIsNullAndReplacedFromIsNullAndUploadedAtBefore(Instant limit);
 }

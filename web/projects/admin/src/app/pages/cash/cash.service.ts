@@ -160,8 +160,8 @@ export class CashService {
   }
 
   /** Adresse du justificatif, lue avec la session (jamais publique). */
-  receiptAddress(id: string): string {
-    return `${BASE}/receipts/${id}`;
+  receiptAddress(id: string, options: { download?: boolean } = {}): string {
+    return `${BASE}/receipts/${id}${options.download ? '?download=1' : ''}`;
   }
 
   journal(filter: JournalFilter, page = 0, size = 50): Promise<TransactionPage> {

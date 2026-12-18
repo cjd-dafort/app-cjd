@@ -77,7 +77,14 @@ describe('TransactionDetail (détail et validation)', () => {
     expect(image.getAttribute('src')).toBe('/api/admin/cashbook/receipts/r1');
     q<HTMLButtonElement>('#receipt-zoom').click();
     await wait(fixture);
-    expect(q('#receipt-zoom').getAttribute('aria-expanded')).toBe('true');
+    // SPEC 013.2 : la vignette ouvre la visionneuse plein écran (plus d'agrandissement en place)
+    expect(q('#receipt-viewer')).toBeTruthy();
+    expect(q<HTMLImageElement>('#receipt-viewer-image').getAttribute('src')).toBe(
+      '/api/admin/cashbook/receipts/r1',
+    );
+    expect(q<HTMLAnchorElement>('#receipt-viewer-download').getAttribute('href')).toBe(
+      '/api/admin/cashbook/receipts/r1?download=1',
+    );
     expect(root().textContent).toContain('Saisie');
   });
 
@@ -205,9 +212,16 @@ describe('TransactionDetail (détail et validation)', () => {
     expect(validate.closest('header')).toBeTruthy();
     expect(validate.textContent).toContain('Valider la dépense');
     expect(q('#transaction-reject').closest('header')).toBeTruthy();
-    const full = q<HTMLAnchorElement>('#receipt-full');
-    expect(full.getAttribute('href')).toBe('/api/admin/cashbook/receipts/r1');
-    expect(full.getAttribute('rel')).toBe('noopener');
+    // « Ouvrir en grand » ouvre la visionneuse avec l'opération liée à côté du fichier (FR-006)
+    q<HTMLButtonElement>('#receipt-full').click();
+    await wait(fixture);
+    expect(q('#receipt-viewer')).toBeTruthy();
+    expect(q('#receipt-viewer-operation').textContent).toContain('Cahiers et stylos');
+    expect(q('#receipt-viewer-operation').textContent).toContain('Justificatif privé');
+    q<HTMLButtonElement>('#receipt-viewer-close').click();
+    await new Promise((r) => setTimeout(r, 20));
+    await wait(fixture);
+    expect(root().querySelector('#receipt-viewer')).toBeNull();
     // Une seule paire de boutons : pas de barre fixée en bas sur ordinateur.
     expect(root().querySelectorAll('#transaction-validate')).toHaveLength(1);
     q<HTMLButtonElement>('#transaction-reject').click();

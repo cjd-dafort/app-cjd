@@ -14,6 +14,11 @@ import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { UiAmount, UiIcon, UiStatusPill } from 'ui';
+import { BoReceiptViewer } from '../../shared/bo-receipt-viewer/bo-receipt-viewer';
+import {
+  ReceiptViewerItem,
+  ReceiptViewerOperation,
+} from '../../shared/bo-receipt-viewer/receipt-viewer.models';
 import {
   CashWarning,
   HISTORY_LABELS,
@@ -23,6 +28,7 @@ import {
 import { CashService, cashError, fieldErrors, warningsOf } from './cash.service';
 import { AllocationField } from './allocation-field';
 import { longDate, moment } from './dates';
+import { seriesOf, viewerItems, viewerOperation } from './receipt-viewer-data';
 
 /** Décision en cours de saisie : refus ou annulation demandent un motif. */
 type Pending = 'REJECT' | 'CANCEL' | null;
@@ -36,7 +42,15 @@ type Pending = 'REJECT' | 'CANCEL' | null;
  */
 @Component({
   selector: 'bo-transaction-detail',
-  imports: [AllocationField, NgTemplateOutlet, RouterLink, UiAmount, UiIcon, UiStatusPill],
+  imports: [
+    AllocationField,
+    BoReceiptViewer,
+    NgTemplateOutlet,
+    RouterLink,
+    UiAmount,
+    UiIcon,
+    UiStatusPill,
+  ],
   templateUrl: './transaction-detail.html',
 })
 export class TransactionDetail {
@@ -64,7 +78,8 @@ export class TransactionDetail {
     this.warnings.set(null);
     setTimeout(() => document.getElementById('transaction-validate')?.focus());
   }
-  readonly zoomed = signal(false);
+  /** Visionneuse de justificatif ouverte (SPEC 013.2) : null quand elle est fermée. */
+  readonly viewing = signal(false);
   /** Au-delà de 1024 px : décision dans l'en-tête et justificatif à droite (le balisage diffère). */
   readonly wide = signal(false);
 
@@ -85,9 +100,16 @@ export class TransactionDetail {
       : TYPE_LABELS[t.type];
   });
 
-  protected readonly receiptAddress = computed(() => {
-    const r = this.transaction()?.receipt;
-    return r ? this.service.receiptAddress(r.id) : null;
+  /** Série de justificatifs de l'opération : l'actuel d'abord, puis les versions remplacées (FR-002). */
+  protected readonly receiptItems = computed<ReceiptViewerItem[]>(() => {
+    const t = this.transaction();
+    return t ? viewerItems(this.service, seriesOf(t)) : [];
+  });
+
+  /** Opération liée affichée à côté du fichier sur ordinateur (FR-006). */
+  protected readonly operationSummary = computed<ReceiptViewerOperation | null>(() => {
+    const t = this.transaction();
+    return t ? viewerOperation(t) : null;
   });
 
   constructor() {
@@ -108,7 +130,7 @@ export class TransactionDetail {
       untracked(() => {
         this.pending.set(null);
         this.warnings.set(null);
-        this.zoomed.set(false);
+        this.viewing.set(false);
         void this.load(id);
       });
     });

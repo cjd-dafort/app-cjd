@@ -338,48 +338,51 @@
     >
       <div class="flex items-center justify-between gap-3">
         <h3 id="receipt-heading" class="font-semibold">Justificatif</h3>
-        @if (wide() && receiptAddress(); as address) {
-          <a
+        @if (wide() && receiptItems().length) {
+          <button
             id="receipt-full"
-            [href]="address"
-            target="_blank"
-            rel="noopener"
+            type="button"
+            aria-haspopup="dialog"
             class="flex min-h-11 items-center text-[14px] font-medium text-blue"
+            (click)="viewing.set(true)"
           >
-            Ouvrir en grand<span class="sr-only"> (nouvel onglet)</span>
-          </a>
+            Ouvrir en grand
+          </button>
         }
       </div>
-      @if (t.receipt && receiptAddress(); as address) {
+      @if (t.receipt && receiptItems().length) {
         @if (t.receipt.contentType === 'application/pdf') {
-          <a
+          <button
             id="receipt-open"
-            [href]="address"
-            target="_blank"
-            rel="noopener"
-            class="flex min-h-14 items-center gap-2 rounded-card border border-line bg-white p-3 font-medium text-blue"
+            type="button"
+            aria-haspopup="dialog"
+            class="flex min-h-14 items-center gap-2 rounded-card border border-line bg-white p-3 text-start font-medium text-blue"
+            (click)="viewing.set(true)"
           >
             <ui-icon name="paperclip" [size]="20" /> Ouvrir le PDF
-            <span class="sr-only">(nouvel onglet)</span>
-          </a>
+          </button>
         } @else {
           <button
             id="receipt-zoom"
             type="button"
             class="overflow-hidden rounded-card border border-line bg-white"
-            [attr.aria-expanded]="zoomed()"
-            (click)="zoomed.set(!zoomed())"
+            aria-haspopup="dialog"
+            (click)="viewing.set(true)"
           >
             <img
-              [src]="address"
+              [src]="receiptItems()[0].src"
               alt="Justificatif de l’opération"
               class="w-full object-contain"
-              [class]="zoomed() ? 'max-h-none' : wide() ? 'max-h-[520px]' : 'max-h-72'"
+              [class]="wide() ? 'max-h-[520px]' : 'max-h-72'"
             />
-            <span class="block p-2 text-[13px] text-blue">
-              {{ zoomed() ? 'Réduire' : 'Agrandir' }}
-            </span>
+            <span class="block p-2 text-[13px] text-blue">Ouvrir en plein écran</span>
           </button>
+        }
+        @if (receiptItems().length > 1) {
+          <p id="receipt-count" class="text-[13px] text-gray">
+            {{ receiptItems().length }} justificatifs, dont
+            {{ receiptItems().length - 1 }} remplacé{{ receiptItems().length > 2 ? 's' : '' }}.
+          </p>
         }
       } @else {
         <p class="text-gray">Aucun justificatif.</p>
@@ -411,4 +414,12 @@
       </button>
     </div>
   }
+}
+
+@if (viewing()) {
+  <bo-receipt-viewer
+    [items]="receiptItems()"
+    [operation]="operationSummary()"
+    (closed)="viewing.set(false)"
+  />
 }

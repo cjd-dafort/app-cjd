@@ -187,6 +187,7 @@ class TransactionController {
                 t.getReversalOfId(),
                 service.reversalOf(t.getId()),
                 ReceiptDto.of(service.receiptOf(t.getId())),
+                service.receiptSeriesOf(t.getId()).stream().map(ReceiptDto::of).toList(),
                 names.get(t.getCreatedBy()),
                 t.getCreatedAt(),
                 t.getDecidedBy() == null ? null : names.get(t.getDecidedBy()),

@@ -136,6 +136,7 @@ export function detail(partial: Partial<TransactionDetail> = {}): TransactionDet
     reversalOfId: null,
     reversedById: null,
     receipt: { id: 'r1', contentType: 'image/jpeg', size: 120000 },
+    receipts: [{ id: 'r1', contentType: 'image/jpeg', size: 120000 }],
     createdBy: 'Membre essai',
     createdAt: '2026-10-07T09:12:00Z',
     decidedBy: null,

@@ -39,6 +39,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Recette / Dépense / Transfert | `INCOME` / `EXPENSE` / `TRANSFER` (`TransactionType`) | |
 | Catégorie (d'opération) | `CashCategory` | sens `INCOME` / `EXPENSE` (`CategoryDirection`) |
 | Justificatif | `Receipt` | `CashReceipt`, table `cash_receipt` |
+| Visionneuse de justificatif | `ReceiptViewer` | composant `bo-receipt-viewer` (SPEC 013.2) ; série de justificatifs d'une opération : `receipts` |
 | Bénéficiaire (« Payé à ») | `payee` | |
 | Libellé (d'une opération) | `label` | |
 | À valider / Validée / Rejetée / Annulée | `PENDING` / `VALIDATED` / `REJECTED` / `CANCELLED` (`TransactionStatus`) | |

@@ -137,7 +137,7 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
     await expect(admin).toHaveURL(new RegExp(`${expenseUrl}\\?decision=validate$`));
     await expect(admin.locator('#transaction-validate')).toBeFocused();
     await expect(admin.locator('#journal-heading')).toHaveCount(0);
-    await expect(admin.getByRole('link', { name: /Ouvrir en grand/ })).toBeVisible();
+    await expect(admin.getByRole('button', { name: 'Ouvrir en grand' })).toBeVisible();
   } else {
     await admin.goto(expenseUrl);
   }

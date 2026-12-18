@@ -74,8 +74,10 @@ paths:
         '415': { description: Format refusé (ni JPEG, PNG, WebP ni PDF) }
   /receipts/{id}:
     get:
-      summary: Lire un justificatif (Cache-Control private, no-store ; inline ; nosniff)
-      parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+      summary: Lire un justificatif (Cache-Control private, no-store ; inline ; nosniff) ; `?download=1` le sert en pièce jointe (SPEC 013.2)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: download, in: query, required: false, schema: { type: boolean, default: false }, description: "Vrai : Content-Disposition attachment (SPEC 013.2)" }
       responses:
         '200': { description: Le fichier, content: { image/jpeg: {}, application/pdf: {} } }
         '404': { description: Inconnu }
@@ -282,6 +284,10 @@ components:
             targetAccountId: { type: [string, 'null'], format: uuid }
             categoryId: { type: [string, 'null'], format: uuid }
             receipt: { oneOf: [ { $ref: '#/components/schemas/Receipt' }, { type: 'null' } ] }
+            receipts:
+              type: array
+              description: "SPEC 013.2 : série parcourable dans la visionneuse, justificatif actuel d'abord puis versions remplacées (récentes d'abord) ; vide sans pièce"
+              items: { $ref: '#/components/schemas/Receipt' }
             createdBy: { type: string }
             createdAt: { type: string, format: date-time }
             rejectReason: { type: [string, 'null'] }

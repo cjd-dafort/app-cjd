@@ -141,15 +141,13 @@ describe('TransparencyEditor (préparation de la synthèse publique)', () => {
   it('exercice vide (422) : message de l’API ; conflit (409) : propose de recharger', async () => {
     await open(true);
     await click('#transparency-publish');
-    http
-      .expectOne('/api/admin/transparency/2025/publish')
-      .flush(
-        {
-          detail: 'Cet exercice n’a aucune opération : il n’y a rien à publier.',
-          code: 'EMPTY_YEAR',
-        },
-        { status: 422, statusText: 'Unprocessable' },
-      );
+    http.expectOne('/api/admin/transparency/2025/publish').flush(
+      {
+        detail: 'Cet exercice n’a aucune opération : il n’y a rien à publier.',
+        code: 'EMPTY_YEAR',
+      },
+      { status: 422, statusText: 'Unprocessable' },
+    );
     await wait(fixture);
     expect(root().querySelector('[role="alert"]')!.textContent).toContain('rien à publier');
     await click('#transparency-save');
@@ -168,13 +166,11 @@ describe('TransparencyEditor (préparation de la synthèse publique)', () => {
     const opened = vi.fn();
     vi.stubGlobal('open', opened);
     await click('#transparency-preview');
-    http
-      .expectOne('/api/admin/transparency/2025/preview')
-      .flush({
-        token: 't',
-        expiresAt: '2026-12-11T10:10:00Z',
-        url: 'https://site/fr/transparence?preview=t',
-      });
+    http.expectOne('/api/admin/transparency/2025/preview').flush({
+      token: 't',
+      expiresAt: '2026-12-11T10:10:00Z',
+      url: 'https://site/fr/transparence?preview=t',
+    });
     await wait(fixture);
     expect(opened).toHaveBeenCalledWith(
       'https://site/fr/transparence?preview=t',

@@ -4,6 +4,14 @@ import { UiStatus } from 'ui';
 export type AccountType = 'CASH' | 'BANKILY' | 'MASRVI' | 'BANK';
 export type TransactionType = 'INCOME' | 'EXPENSE' | 'TRANSFER';
 export type TransactionStatus = UiStatus;
+
+/** Libellé du statut d'une opération (visionneuse de justificatif, SPEC 013.2). */
+export const STATUS_NAMES: Record<string, string> = {
+  PENDING: 'À valider',
+  VALIDATED: 'Validée',
+  REJECTED: 'Rejetée',
+  CANCELLED: 'Annulée',
+};
 export type CategoryDirection = 'INCOME' | 'EXPENSE';
 export type WarningCode = 'DUPLICATE' | 'NEGATIVE_BALANCE';
 
@@ -154,6 +162,8 @@ export interface TransactionDetail {
   reversalOfId: string | null;
   reversedById: string | null;
   receipt: Receipt | null;
+  /** Série parcourable dans la visionneuse : l'actuel d'abord, puis les versions remplacées (SPEC 013.2). */
+  receipts: Receipt[];
   createdBy: string | null;
   createdAt: string;
   decidedBy: string | null;
