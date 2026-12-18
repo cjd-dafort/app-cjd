@@ -13,6 +13,7 @@ import mr.cjd.site.media.ImageFactory;
 import mr.cjd.site.media.domain.Crop;
 import mr.cjd.site.media.domain.FileType;
 import mr.cjd.site.media.domain.Slot;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /** Redressement, métadonnées, versions : le cœur du traitement d'une photo (R-05, R-09, SC-002, SC-004). */
@@ -202,6 +203,63 @@ class ImageProcessingTests {
                         .distinct()
                         .toList())
                 .containsExactly(480, 960);
+    }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName(
+            "SPEC 003.1 : une action a des versions 16:9, une actualité ou une accroche n'en a pas")
+    void actionGetsWideVersionsOthersDoNot() {
+        var source = ImageFactory.jpeg(ImageFactory.realisticPhoto(2000, 1500));
+
+        var action = processing.process(source, FileType.JPEG, Slot.ACTION);
+        var hero = processing.process(source, FileType.JPEG, Slot.HERO);
+        var news = processing.process(source, FileType.JPEG, Slot.NEWS);
+
+        assertThat(action.featuredVariants()).isNotEmpty();
+        for (var v : action.featuredVariants()) {
+            assertThat(Math.abs(v.height() - v.width() * 9.0 / 16)).isLessThanOrEqualTo(1.0);
+        }
+        for (var v : hero.variants()) {
+            assertThat(Math.abs(v.height() - v.width() * 9.0 / 16))
+                    .as("accroche 16:9")
+                    .isLessThanOrEqualTo(1.0);
+        }
+        assertThat(hero.featuredVariants()).isEmpty();
+        assertThat(news.featuredVariants()).isEmpty();
+    }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("SPEC 003.1 : regenerateAll refait les deux jeux selon leurs zones")
+    void regenerateAllUsesBothAreas() {
+        var processed = processing.process(
+                ImageFactory.jpeg(ImageFactory.realisticPhoto(2000, 1500)), FileType.JPEG, Slot.ACTION);
+
+        var both = processing.regenerateAll(
+                processed.original(), new Crop(0, 0, 1500, 1000), new Crop(0, 0, 640, 360), Slot.ACTION);
+
+        assertThat(both.variants().stream()
+                        .map(ImageProcessing.GeneratedVariant::width)
+                        .distinct())
+                .containsExactly(480, 960);
+        assertThat(both.featuredVariants().stream()
+                        .map(ImageProcessing.GeneratedVariant::width)
+                        .distinct())
+                .containsExactly(480);
+    }
+
+    @Test
+    @DisplayName("Revue sécurité 003.1 : sans cadrage choisi, la mise en avant reste dans la zone principale")
+    void defaultFeaturedStaysInsideMainArea() {
+        var processed = processing.process(
+                ImageFactory.jpeg(ImageFactory.realisticPhoto(2000, 1500)), FileType.JPEG, Slot.ACTION);
+
+        // Zone principale étroite (600 px) : le 16:9 par défaut ne peut pas être plus large, donc rien d'écarté n'en
+        // sort.
+        var both = processing.regenerateAll(processed.original(), new Crop(1400, 1100, 600, 400), null, Slot.ACTION);
+
+        assertThat(both.featuredVariants()).isNotEmpty();
+        assertThat(both.featuredVariants().stream().map(ImageProcessing.GeneratedVariant::width))
+                .allMatch(w -> w <= 600);
     }
 
     @Test

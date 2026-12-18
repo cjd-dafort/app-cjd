@@ -101,7 +101,7 @@ public class MediaCleanup {
             if (!media.isSvg()) {
                 known.add(keys.preview(media.getId(), media.getCreatedAt()));
             }
-            media.getVariants().forEach(v -> known.add(v.key()));
+            known.addAll(media.allVariantKeys()); // versions principales et « mise en avant » (SPEC 003.1)
         }
         for (var file : storage.list("")) {
             if (!MANAGED_KEY.matcher(file.key()).matches() || known.contains(file.key())) {

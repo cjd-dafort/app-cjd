@@ -29,6 +29,11 @@ public class StorageKeys {
         return folder(upload) + "/" + id + "-r" + revision + "-" + width + "." + extension;
     }
 
+    /** {@code 2026/10/<uuid>-r1-f960.webp} : version du cadrage « mise en avant » (16:9) d'une action, SPEC 003.1. */
+    public String featuredVersion(UUID id, Instant upload, int revision, int width, String format) {
+        return folder(upload) + "/" + id + "-r" + revision + "-f" + width + "." + format;
+    }
+
     /** {@code 2026/10/<uuid>-r1.svg} : un SVG n'a ni largeur ni recadrage. */
     public String svg(UUID id, Instant upload) {
         return folder(upload) + "/" + id + "-r1.svg";

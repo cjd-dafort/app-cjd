@@ -44,14 +44,21 @@ public class ImageProcessing {
     /** Un fichier servi : ses octets et ses dimensions réelles. */
     public record GeneratedVariant(int width, int height, String format, byte[] bytes) {}
 
-    /** Résultat d'un envoi : original redressé et nettoyé, ses dimensions, et les versions du recadrage par défaut. */
+    /**
+     * Résultat d'un envoi : original redressé et nettoyé, ses dimensions, les versions du recadrage par défaut et, pour une
+     * photo d'action, celles du cadrage « mise en avant » 16:9 centré (vide sinon, SPEC 003.1).
+     */
     public record Processed(
             byte[] original,
             byte[] preview,
             String extensionOriginal,
             int width,
             int height,
-            List<GeneratedVariant> variants) {}
+            List<GeneratedVariant> variants,
+            List<GeneratedVariant> featuredVariants) {}
+
+    /** Versions refaites d'un recadrage : principales et « mise en avant » (vide hors photo d'action). */
+    public record Regenerated(List<GeneratedVariant> variants, List<GeneratedVariant> featuredVariants) {}
 
     static {
         SafeReaders.guarantee(); // jamais de décodage WebP natif sur un fichier reçu
@@ -83,13 +90,15 @@ public class ImageProcessing {
             var original = transparency ? write(image, "png", -1f, false) : write(image, "jpg", qualityOriginal, false);
             var zone = Crop.center(slot, image.getWidth(), image.getHeight());
             var variants = build(image, zone, slot);
+            var featured = buildFeatured(image, zone, null, slot);
             return new Processed(
                     original,
                     previewComplete(image),
                     transparency ? "png" : "jpg",
                     image.getWidth(),
                     image.getHeight(),
-                    variants);
+                    variants,
+                    featured);
         });
     }
 
@@ -112,17 +121,31 @@ public class ImageProcessing {
 
     /** Refabrique les versions d'un recadrage à partir de l'original conservé (US3, jamais depuis une ancienne version). */
     public List<GeneratedVariant> regenerate(byte[] original, Crop zone, Slot slot) {
+        return exclusive(() -> build(decodeOriginal(original), zone, slot));
+    }
+
+    /**
+     * Refabrique, en un seul décodage de l'original, les versions du cadrage principal et, pour une photo d'action,
+     * celles du cadrage « mise en avant » ({@code featuredZone} {@code null} : plus grand 16:9 centré <em>dans</em> la zone
+     * principale, pour qu'aucune partie écartée par l'éditeur ne devienne publique). SPEC 003.1.
+     */
+    public Regenerated regenerateAll(byte[] original, Crop zone, Crop featuredZone, Slot slot) {
         return exclusive(() -> {
-            try {
-                var image = ImageIO.read(new ByteArrayInputStream(original));
-                if (image == null) {
-                    throw MediaErrors.imageUnreadable();
-                }
-                return build(toSrgb(image), zone, slot);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
+            var image = decodeOriginal(original);
+            return new Regenerated(build(image, zone, slot), buildFeatured(image, zone, featuredZone, slot));
         });
+    }
+
+    private static BufferedImage decodeOriginal(byte[] original) {
+        try {
+            var image = ImageIO.read(new ByteArrayInputStream(original));
+            if (image == null) {
+                throw MediaErrors.imageUnreadable();
+            }
+            return toSrgb(image);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     // ------------------------------------------------------------------ décodage
@@ -170,8 +193,32 @@ public class ImageProcessing {
 
     // ------------------------------------------------------------------ versions
 
+    /**
+     * Versions du cadrage « mise en avant », ou liste vide si l'emplacement n'en a pas. Sans cadrage choisi, la zone est
+     * tirée de la zone principale : ces versions sont publiques et leur adresse se déduit de celle de la carte, elles ne
+     * doivent donc rien montrer que l'éditeur a écarté (revue sécurité SPEC 003.1).
+     */
+    private List<GeneratedVariant> buildFeatured(BufferedImage image, Crop mainZone, Crop featuredZone, Slot slot) {
+        return slot.featuredRatio()
+                .map(ratio -> {
+                    var zone = featuredZone != null ? featuredZone : Crop.centerWithin(ratio, mainZone);
+                    return widths(image.getSubimage(zone.x(), zone.y(), zone.w(), zone.h()));
+                })
+                .orElse(List.of());
+    }
+
     private List<GeneratedVariant> build(BufferedImage image, Crop zone, Slot slot) {
         var cut = image.getSubimage(zone.x(), zone.y(), zone.w(), zone.h());
+        var variants = widths(cut);
+        if (slot == Slot.NEWS) {
+            variants.add(shareImage(cut));
+        }
+        return variants;
+    }
+
+    /** Les versions WebP et JPEG d'une zone découpée, aux largeurs servies qu'elle permet (jamais agrandie). */
+    private List<GeneratedVariant> widths(BufferedImage cut) {
+        var zone = new Crop(0, 0, cut.getWidth(), cut.getHeight());
         var widths = new ArrayList<Integer>();
         for (int width : WIDTHS) {
             if (width <= zone.w()) {
@@ -191,9 +238,6 @@ public class ImageProcessing {
                     reduced.getHeight(),
                     "jpg",
                     write(withoutTransparency(reduced), "jpg", qualityJpeg, true)));
-        }
-        if (slot == Slot.NEWS) {
-            variants.add(shareImage(cut));
         }
         return variants;
     }

@@ -17,6 +17,12 @@ public interface MediaApi {
     PublicImage image(UUID mediaId, Language language);
 
     /**
+     * L'image « mise en avant » (16:9) d'une photo d'action, avec la description de la langue demandée (SPEC 003.1).
+     * Vide si le média n'existe pas ou n'a pas de versions « mise en avant » (autre emplacement, SVG).
+     */
+    Optional<PublicImage> featuredImage(UUID mediaId, Language language);
+
+    /**
      * Nom de l'emplacement d'un média ({@code HERO}, {@code ACTION}, {@code PORTRAIT}…), ou vide s'il n'existe pas.
      * Un contenu s'en sert pour refuser une photo prévue pour une autre place (format de recadrage différent).
      */

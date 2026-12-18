@@ -52,19 +52,37 @@ class MediaApiImpl implements MediaApi {
         var media = mediaRepository
                 .findById(mediaId)
                 .orElseThrow(() -> new IllegalArgumentException("Média inconnu : " + mediaId));
-        var description = language == Language.AR ? media.getAltAr() : media.getAltFr();
-        boolean missing = description == null || description.isBlank();
-        var alt = missing ? "" : description;
-
         if (media.isSvg()) {
             var svg = media.getVariants().get(0);
-            return new PublicImage(url(svg), "", "", media.getWidth(), media.getHeight(), alt, missing);
+            var alt = alt(media, language);
+            return new PublicImage(url(svg), "", "", media.getWidth(), media.getHeight(), alt, alt.isEmpty());
         }
-        var webp = byFormat(media.getVariants(), "webp");
-        var jpeg = byFormat(media.getVariants(), "jpg");
+        return publicImage(media, media.getVariants(), language);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<PublicImage> featuredImage(UUID mediaId, Language language) {
+        return mediaRepository
+                .findById(mediaId)
+                .filter(media -> !media.isSvg() && !media.getFeaturedVariants().isEmpty())
+                .map(media -> publicImage(media, media.getFeaturedVariants(), language));
+    }
+
+    /** Image publique d'un jeu de versions : JPEG médian en repli, {@code srcset} WebP et JPEG. */
+    private PublicImage publicImage(Media media, List<MediaVariant> variants, Language language) {
+        var alt = alt(media, language);
+        var webp = byFormat(variants, "webp");
+        var jpeg = byFormat(variants, "jpg");
         var fallback = jpeg.get(jpeg.size() / 2); // JPEG médian : 960 px quand trois largeurs existent
         return new PublicImage(
-                url(fallback), srcset(webp), srcset(jpeg), fallback.width(), fallback.height(), alt, missing);
+                url(fallback), srcset(webp), srcset(jpeg), fallback.width(), fallback.height(), alt, alt.isEmpty());
+    }
+
+    /** Description dans la langue demandée, ou chaîne vide (le site affiche alors un repère). */
+    private static String alt(Media media, Language language) {
+        var description = language == Language.AR ? media.getAltAr() : media.getAltFr();
+        return description == null || description.isBlank() ? "" : description;
     }
 
     @Override
