@@ -387,8 +387,14 @@ export class BoReceiptViewer {
       return;
     }
     const token = ++this.drawToken;
-    const scale = this.zoom() * 1.5;
     const rotation = this.rotation();
+    // À 100 %, la page tient dans la largeur disponible (pas de défilement horizontal au téléphone, NFR-07) ; au
+    // plus 1,5 pour rester net sur grand écran. Le zoom part de là.
+    const first = await doc.getPage(1);
+    const natural = first.getViewport({ scale: 1, rotation }).width;
+    const room = host.clientWidth - 24;
+    const fit = natural > 0 && room > 0 ? Math.min(1.5, room / natural) : 1.5;
+    const scale = this.zoom() * fit;
     const canvases: HTMLCanvasElement[] = [];
     for (let n = 1; n <= doc.numPages; n++) {
       const page = await doc.getPage(n);

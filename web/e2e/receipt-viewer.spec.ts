@@ -209,6 +209,9 @@ test('un PDF se lit dans la visionneuse, page par page (US1-3)', async ({ browse
   await treasurer.locator('#receipt-open').click();
   await expect(treasurer.locator('#receipt-viewer-pdf canvas')).toHaveCount(2);
   await expect(treasurer.locator('#receipt-viewer-error')).toHaveCount(0);
+  // À 100 %, la page tient dans la largeur de l'écran (pas de défilement horizontal, NFR-07)
+  const canvas = await treasurer.locator('#receipt-viewer-pdf canvas').first().boundingBox();
+  expect(canvas!.width).toBeLessThanOrEqual(treasurer.viewportSize()!.width);
   await treasurer.locator('#receipt-viewer-zoom-in').click();
   await expect(treasurer.locator('#receipt-viewer-pdf canvas')).toHaveCount(2);
   expect(violations).toEqual([]);

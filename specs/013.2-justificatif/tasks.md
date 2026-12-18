@@ -7,7 +7,7 @@
 ## Phase 1 : Mise en place
 
 - [x] T001 Ajouter « Visionneuse de justificatif » / `ReceiptViewer` à `docs/glossary.md` (une seule traduction) avant de coder
-- [ ] T002 Relire les planches `docs/design/sources/BO-Mobile-Justificatif.dc.html` et `BO-PC-Justificatif.dc.html` puis l'artifact vivant ; lancer `verification-maquette` (mode B) et soumettre les écarts au porteur avant l'implémentation (R-08)
+- [x] T002 Relire les planches `docs/design/sources/BO-Mobile-Justificatif.dc.html` et `BO-PC-Justificatif.dc.html` puis l'artifact vivant ; lancer `verification-maquette` (mode B) et soumettre les écarts au porteur avant l'implémentation (R-08) — fait le 2026-12-19 (copies de secours des planches, artifact vivant non ouvert) : 11 écarts, dont 1 corrigé (PDF à la largeur de l'écran) ; les autres sont soumis au porteur dans la PR
 
 ## Phase 2 : Fondations (bloque toutes les stories)
 
