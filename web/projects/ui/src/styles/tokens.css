@@ -21,6 +21,8 @@
   --color-navy-muted: #8fa6cc; /* texte atténué sur navy : contraste 5,4:1 */
   --color-line-soft: #efece3; /* séparateurs de listes */
   --color-blue-soft: #eaf1fb; /* fond des pastilles d'icônes */
+  --color-gold-soft: #fff4cc; /* fond de la pastille « Trésorier » (BO-*-Utilisateurs) */
+  --color-gold-ink: #7a5a00; /* texte de la pastille « Trésorier », contraste ≥ 4,5:1 sur gold-soft */
   --color-neutral-bg: #eef0f3; /* pastille « Exempté », piste de la jauge (BO-Mobile-Cotisations) */
   --color-neutral: #344054; /* texte des pastilles neutres : contraste 9,6:1 sur neutral-bg */
   --color-warning-line: #f7c97a; /* bordure d'une case « Partiel » de la grille des cotisations */

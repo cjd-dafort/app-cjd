@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  CropFrame,
   MediaCrop,
   UiChoice,
   UiChoiceChips,
@@ -87,6 +88,11 @@ export class CardPanel {
     { value: 'LEFT_CLUB', label: 'Départ du club' },
     { value: 'ERROR', label: 'Erreur de saisie' },
   ];
+  /** Cadrage carré de la photo du membre (`ui-media-crop` à cadrages multiples depuis la SPEC 003.1). */
+  protected readonly photoFrames: readonly CropFrame[] = [
+    { id: 'photo', label: 'Photo du membre · 1:1', ratio: '1:1', initial: null },
+  ];
+
   readonly pending = signal<PendingPhoto | null>(null);
   /** Change à chaque photo enregistrée : l'image n'est pas reprise du cache. */
   private readonly photoVersion = signal(0);

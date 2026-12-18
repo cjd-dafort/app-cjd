@@ -29,6 +29,11 @@ export class UsersService {
     return firstValueFrom(this.http.patch<User>(`/api/admin/users/${id}`, { status: 'ACTIVE' }));
   }
 
+  /** Ferme toutes les sessions du compte (SPEC 001.3). */
+  revokeSessions(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`/api/admin/users/${id}/sessions`));
+  }
+
   returnInvitation(id: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`/api/admin/users/${id}/invitation`, {}));
   }

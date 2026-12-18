@@ -408,9 +408,8 @@
     [source]="p.url"
     [width]="p.width"
     [height]="p.height"
-    ratio="1:1"
-    alt="Photo du membre"
-    (validate)="savePhoto($event)"
+    [frames]="photoFrames"
+    (validate)="savePhoto($event['photo'] ?? null)"
     (cancel)="closeCrop()"
   />
 }

@@ -106,7 +106,13 @@ describe('BoSidebar', () => {
       await render();
       expect(menu('Finances').getAttribute('aria-expanded')).toBe('true');
       expect(menu('Réglages').getAttribute('aria-expanded')).toBe('false');
-      expect(links()).toEqual(['Tableau de bord', 'Caisse', 'Cotisations', 'Rapports']);
+      expect(links()).toEqual([
+        'Tableau de bord',
+        'Caisse',
+        'Cotisations',
+        'Cartes de membre',
+        'Rapports',
+      ]);
       const panel = page.querySelector('#menu-finance')!;
       expect(panel.getAttribute('role')).toBe('group');
       expect(panel.querySelector('ui-icon')).toBeNull();

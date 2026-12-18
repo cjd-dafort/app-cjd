@@ -10,20 +10,55 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { UiAvatar, UiChoice, UiChoiceChips, UiSegmentedTabs, UiTab } from 'ui';
 import { Role } from '../../../auth/auth.models';
 import { messageError } from '../../../auth/errors';
+import { SessionService } from '../../../auth/session.service';
+import { BoFormDialog } from '../../../shared/bo-form-dialog';
 import { since } from './activity';
+import { ROLE_PERMISSIONS } from './role-permissions';
 import { User } from './users.models';
 import { UsersService } from './users.service';
 
-/** Paramètres · Utilisateurs (maquette BO mobile · Paramètres, section « Utilisateurs ») — administrateur. */
+export type UsersFilter = 'ALL' | 'ADMIN' | 'EDITOR' | 'TREASURER' | 'INVITED';
+type Tab = 'accounts' | 'roles';
+
+const ROLES: Record<Role, { label: string; short: string; desc: string; pill: string }> = {
+  ADMIN: {
+    label: 'Administrateur',
+    short: 'Admin',
+    desc: 'Tout le backoffice : paramètres, comptes, suppression, validation des dépenses.',
+    pill: 'bg-navy text-white',
+  },
+  EDITOR: {
+    label: 'Éditeur',
+    short: 'Éditeur',
+    desc: 'Contenu du site (actions, actualités, bureau, partenaires) et messages.',
+    pill: 'bg-blue-soft text-blue',
+  },
+  TREASURER: {
+    label: 'Trésorier',
+    short: 'Trésorier',
+    desc: 'Caisse, cotisations, cartes de membre et rapports ; ne valide pas ses propres dépenses.',
+    pill: 'bg-gold-soft text-gold-ink',
+  },
+};
+
+const ROLE_ORDER: Role[] = ['ADMIN', 'EDITOR', 'TREASURER'];
+
+/**
+ * Utilisateurs et rôles (SPEC 001.3 ; `BO-PC-Utilisateurs`, `BO-Mobile-Utilisateurs`) — administrateur.
+ * Onglets Comptes / Rôles et permissions ; « Gérer le compte » et « Inviter un membre » en panneau latéral sur grand
+ * écran, en fenêtre sur mobile.
+ */
 @Component({
   selector: 'bo-users',
-  imports: [RouterLink, NgTemplateOutlet],
+  imports: [RouterLink, NgTemplateOutlet, UiSegmentedTabs, UiChoiceChips, UiAvatar, BoFormDialog],
   templateUrl: './users.html',
 })
 export class Users implements OnInit {
   private readonly service = inject(UsersService);
+  private readonly session = inject(SessionService);
   private readonly injector = inject(Injector);
 
   readonly users = signal<User[]>([]);
@@ -31,29 +66,74 @@ export class Users implements OnInit {
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly enCours = signal(false);
-  /**
-   * Écran de 1024 px ou plus : tableau (`BO-PC-Parametres`) au lieu de la liste, bouton d'invitation dans l'en-tête de
-   * carte. Un seul des deux balisages est dans le DOM à la fois ; les actions et les identifiants sont les mêmes.
-   */
+  /** Grand écran : tableau et panneau latéral ; sinon liste et fenêtres. */
   protected readonly wide = signal(false);
 
-  readonly formOpen = signal(false);
+  readonly tab = signal<string>('accounts' satisfies Tab);
+  readonly filter = signal<UsersFilter>('ALL');
+  readonly permissions = ROLE_PERMISSIONS;
+
+  /** Compte ouvert dans « Gérer le compte ». */
+  readonly selectedId = signal<string | null>(null);
+  /** Rôle choisi dans le panneau, avant « Enregistrer le rôle ». */
+  readonly draftRole = signal<string | null>(null);
+  readonly confirmDisable = signal(false);
+
+  readonly inviteOpen = signal(false);
   readonly name = signal('');
   readonly email = signal('');
-  readonly role = signal<Role>('EDITOR');
-  /** Erreurs du formulaire d'invitation, rattachées à leur champ. */
+  readonly inviteRole = signal<string | null>('EDITOR');
   readonly errorName = signal<string | null>(null);
   readonly errorEmail = signal<string | null>(null);
 
-  /** Ligne dont les actions sont affichées. */
-  readonly open = signal<string | null>(null);
-  /** Compte dont la désactivation attend une confirmation. */
-  readonly aConfirm = signal<User | null>(null);
+  readonly tabs = computed<UiTab[]>(() => [
+    { value: 'accounts', label: `Comptes (${this.users().length})` },
+    { value: 'roles', label: 'Rôles et permissions' },
+  ]);
 
-  readonly count = computed(() => {
-    const n = this.users().length;
-    return n === 1 ? '1 compte' : `${n} comptes`;
+  readonly panelFor = (value: string): string => 'panel-' + value;
+
+  readonly filters: { value: UsersFilter; label: string }[] = [
+    { value: 'ALL', label: 'Tous' },
+    { value: 'ADMIN', label: 'Administrateurs' },
+    { value: 'EDITOR', label: 'Éditeurs' },
+    { value: 'TREASURER', label: 'Trésoriers' },
+    { value: 'INVITED', label: 'Invitations' },
+  ];
+
+  readonly visible = computed(() => {
+    const f = this.filter();
+    return this.users().filter((u) =>
+      f === 'ALL' ? true : f === 'INVITED' ? u.status === 'INVITED' : u.role === f,
+    );
   });
+
+  readonly activeAdmins = computed(
+    () => this.users().filter((u) => u.role === 'ADMIN' && u.status === 'ACTIVE').length,
+  );
+
+  readonly selected = computed(() => this.users().find((u) => u.id === this.selectedId()) ?? null);
+
+  /** Seul administrateur actif : rôle et désactivation bloqués (FR-009). */
+  readonly selectedIsLastAdmin = computed(() => {
+    const u = this.selected();
+    return !!u && u.role === 'ADMIN' && u.status === 'ACTIVE' && this.activeAdmins() <= 1;
+  });
+
+  readonly roleChoices = computed<UiChoice[]>(() =>
+    ROLE_ORDER.map((r) => ({
+      value: r,
+      label: ROLES[r].label,
+      hint: ROLES[r].desc,
+      disabled: this.selectedIsLastAdmin() || this.selected()?.status === 'DISABLED',
+    })),
+  );
+
+  readonly inviteChoices: UiChoice[] = ROLE_ORDER.map((r) => ({
+    value: r,
+    label: ROLES[r].label,
+    hint: ROLES[r].desc,
+  }));
 
   constructor() {
     if (typeof matchMedia === 'function') {
@@ -80,71 +160,88 @@ export class Users implements OnInit {
   }
 
   labelRole(role: Role): string {
-    return { ADMIN: 'Admin', EDITOR: 'Éditeur', TREASURER: 'Trésorier' }[role];
+    return ROLES[role].short;
   }
 
-  /** Pastille de rôle : la couleur accompagne le texte, elle ne porte jamais seule le sens. */
   pillClass(role: Role): string {
+    return ROLES[role].pill;
+  }
+
+  statusLabel(u: User): string {
+    return { ACTIVE: 'Actif', INVITED: 'Invitation envoyée', DISABLED: 'Désactivé' }[u.status];
+  }
+
+  statusClass(u: User): string {
     return {
-      ADMIN: 'bg-navy text-white',
-      EDITOR: 'bg-blue/10 text-blue',
-      TREASURER: 'bg-success-bg text-success',
-    }[role];
+      ACTIVE: 'bg-success-bg text-success',
+      INVITED: 'bg-warning-bg text-warning',
+      DISABLED: 'bg-neutral-bg text-gray',
+    }[u.status];
   }
 
-  /** Rôles vers lesquels un compte peut passer (SPEC 013 : le trésorier s'ajoute à éditeur et administrateur). */
-  otherRoles(u: User): Role[] {
-    return (['EDITOR', 'TREASURER', 'ADMIN'] as Role[]).filter((r) => r !== u.role);
-  }
-
-  switchLabel(target: Role): string {
-    return {
-      ADMIN: 'Passer en administrateur',
-      EDITOR: 'Passer en éditeur',
-      TREASURER: 'Passer en trésorier',
-    }[target];
-  }
-
-  /** « Lien par e-mail · aujourd'hui », « Invitation envoyée »… (maquette). */
-  meta(u: User): string {
-    if (u.status === 'INVITED') {
-      return 'Invitation envoyée';
-    }
+  avatarTone(u: User): 'gold' | 'soft' | 'success' | 'neutral' {
     if (u.status === 'DISABLED') {
-      return 'Compte désactivé';
+      return 'neutral';
     }
-    const method = u.loginMethod === 'PASSWORD' ? 'Mot de passe' : 'Lien par e-mail';
-    return `${method} · ${since(u.lastActivity)}`;
+    return u.role === 'ADMIN' ? 'gold' : u.role === 'TREASURER' ? 'success' : 'soft';
   }
 
-  /** Colonne « Connexion » du tableau : « Lien par e-mail », « Mot de passe » ou l'état du compte. */
-  methodConnection(u: User): string {
+  /** Colonne « Connexion » : méthode, ou « — » tant que l'invitation n'est pas ouverte. */
+  method(u: User): string {
     if (u.status === 'INVITED') {
-      return 'Invitation envoyée';
-    }
-    if (u.status === 'DISABLED') {
-      return 'Compte désactivé';
+      return '—';
     }
     return u.loginMethod === 'PASSWORD' ? 'Mot de passe' : 'Lien par e-mail';
   }
 
-  /** Colonne « Dernière activité » du tableau (« — » pour une invitation en attente). */
   activity(u: User): string {
     return u.status === 'INVITED' ? '—' : since(u.lastActivity);
   }
 
-  classAvatar(u: User): string {
-    if (u.status === 'DISABLED') {
-      return 'bg-line text-gray';
+  adminsNotice(): string {
+    const n = this.activeAdmins();
+    return n === 1
+      ? '1 administrateur actif · il doit toujours en rester au moins un.'
+      : `${n} administrateurs actifs · il doit toujours en rester au moins un.`;
+  }
+
+  setFilter(value: UsersFilter): void {
+    this.filter.set(value);
+  }
+
+  /** Ouvre « Gérer le compte » (ferme l'invitation). */
+  manage(u: User): void {
+    this.inviteOpen.set(false);
+    this.selectedId.set(u.id);
+    this.draftRole.set(u.role);
+    this.confirmDisable.set(false);
+    this.error.set(null);
+    this.message.set(null);
+    this.focus('manage-title');
+  }
+
+  closeManage(): void {
+    const id = this.selectedId();
+    this.selectedId.set(null);
+    this.confirmDisable.set(false);
+    if (id) {
+      this.focus('manage-' + id);
     }
-    if (u.status === 'INVITED') {
-      return 'bg-success-bg text-success';
-    }
-    return u.role === 'ADMIN'
-      ? 'bg-gold text-navy'
-      : u.role === 'TREASURER'
-        ? 'bg-success-bg text-success'
-        : 'bg-blue/10 text-blue';
+  }
+
+  openInvite(): void {
+    this.selectedId.set(null);
+    this.inviteOpen.set(true);
+    this.error.set(null);
+    this.message.set(null);
+    this.errorName.set(null);
+    this.errorEmail.set(null);
+    this.focus('invited-name');
+  }
+
+  closeInvite(): void {
+    this.inviteOpen.set(false);
+    this.focus('button-invite');
   }
 
   enterName(event: Event): void {
@@ -155,114 +252,117 @@ export class Users implements OnInit {
     this.email.set((event.target as HTMLInputElement).value);
   }
 
-  chooseRole(event: Event): void {
-    this.role.set((event.target as HTMLSelectElement).value as Role);
-  }
-
-  /** Ouvre le formulaire (focus sur le premier champ) ou le ferme (focus rendu au bouton). */
-  toggleForm(): void {
-    const opens = !this.formOpen();
-    this.formOpen.set(opens);
-    this.error.set(null);
-    this.eraseErrorsForm();
-    this.focus(opens ? 'invited-name' : 'button-invite');
-  }
-
-  toggleLine(id: string): void {
-    this.open.update((current) => (current === id ? null : id));
-    this.aConfirm.set(null);
-    this.error.set(null);
-  }
-
   async invite(event: Event): Promise<void> {
     event.preventDefault();
     if (this.enCours()) {
       return;
     }
-    this.eraseErrorsForm();
-    if (!this.name().trim()) {
-      this.errorName.set('Saisissez le nom du membre.');
-    }
-    if (!this.email().trim()) {
-      this.errorEmail.set('Saisissez l’adresse e-mail du membre.');
-    }
+    this.errorName.set(this.name().trim() ? null : 'Saisissez le nom du membre.');
+    this.errorEmail.set(this.email().trim() ? null : 'Saisissez l’adresse e-mail du membre.');
     if (this.errorName() || this.errorEmail()) {
-      this.focus(this.errorName() ? 'invited-name' : 'invited-email'); // premier champ en erreur
+      this.focus(this.errorName() ? 'invited-name' : 'invited-email');
       return;
     }
-    await this.execute(async () => {
+    const ok = await this.execute(async () => {
       await this.service.invite({
         name: this.name().trim(),
         email: this.email().trim(),
-        role: this.role(),
+        role: (this.inviteRole() ?? 'EDITOR') as Role,
       });
-      this.message.set('Invitation envoyée.');
+      this.message.set('Invitation envoyée : le lien est valable 7 jours.');
+    });
+    if (ok) {
       this.name.set('');
       this.email.set('');
-      this.role.set('EDITOR');
-      this.formOpen.set(false);
+      this.inviteRole.set('EDITOR');
+      this.inviteOpen.set(false);
+      this.filter.set('ALL');
       this.focus('button-invite');
-    });
-  }
-
-  async changeRole(u: User, target: Role): Promise<void> {
-    const names: Record<Role, string> = {
-      ADMIN: 'admin',
-      EDITOR: 'éditeur',
-      TREASURER: 'trésorier',
-    };
-    await this.execute(async () => {
-      await this.service.changeRole(u.id, target);
-      this.message.set(`${u.name} est maintenant ${names[target]}.`);
-    });
-  }
-
-  /** Ouvre la confirmation : le focus va sur « Annuler », le choix le plus sûr pour une action destructive. */
-  requestDeactivation(u: User): void {
-    this.aConfirm.set(u);
-    this.error.set(null);
-    this.focus('cancel-deactivation');
-  }
-
-  /** Annule : le focus revient au bouton qui avait ouvert la confirmation. */
-  cancel(): void {
-    const u = this.aConfirm();
-    this.aConfirm.set(null);
-    if (u) {
-      this.focus('disable-' + u.id);
     }
   }
 
-  async confirmDeactivation(): Promise<void> {
-    const u = this.aConfirm();
+  async saveRole(): Promise<void> {
+    const u = this.selected();
+    const target = this.draftRole() as Role | null;
+    if (!u || !target || target === u.role || this.selectedIsLastAdmin()) {
+      return;
+    }
+    const self = u.id === this.session.user()?.id;
+    const ok = await this.execute(async () => {
+      await this.service.changeRole(u.id, target);
+      this.message.set(
+        `${u.name} est maintenant ${ROLES[target].label.toLowerCase()} : ses sessions sont fermées.`,
+      );
+    });
+    if (ok && self) {
+      await this.session.logout();
+    }
+  }
+
+  async resendInvitation(): Promise<void> {
+    const u = this.selected();
     if (!u) {
       return;
     }
-    await this.execute(async () => {
-      await this.service.disable(u.id);
-      this.message.set(`${u.name} est désactivé : ses sessions sont fermées.`);
-    });
-    this.aConfirm.set(null);
-    this.focus('line-' + u.id); // le bouton « Désactiver » a disparu avec le changement de statut
-  }
-
-  async reactivate(u: User): Promise<void> {
-    await this.execute(async () => {
-      await this.service.reactivate(u.id);
-      this.message.set(`${u.name} est réactivé.`);
-    });
-  }
-
-  async returnValue(u: User): Promise<void> {
     await this.execute(async () => {
       await this.service.returnInvitation(u.id);
       this.message.set('Invitation renvoyée : l’ancien lien ne fonctionne plus.');
     });
   }
 
-  private eraseErrorsForm(): void {
-    this.errorName.set(null);
-    this.errorEmail.set(null);
+  async revokeSessions(): Promise<void> {
+    const u = this.selected();
+    if (!u) {
+      return;
+    }
+    const self = u.id === this.session.user()?.id;
+    const ok = await this.execute(async () => {
+      await this.service.revokeSessions(u.id);
+      this.message.set(`Toutes les sessions de ${u.name} sont fermées.`);
+    });
+    if (ok && self) {
+      await this.session.logout();
+    }
+  }
+
+  requestDisable(): void {
+    if (this.selectedIsLastAdmin()) {
+      return;
+    }
+    this.confirmDisable.set(true);
+    this.focus('cancel-deactivation');
+  }
+
+  cancelDisable(): void {
+    this.confirmDisable.set(false);
+    this.focus('disable-account');
+  }
+
+  async disable(): Promise<void> {
+    const u = this.selected();
+    if (!u) {
+      return;
+    }
+    const self = u.id === this.session.user()?.id;
+    const ok = await this.execute(async () => {
+      await this.service.disable(u.id);
+      this.message.set(`${u.name} est désactivé : ses sessions sont fermées.`);
+    });
+    this.confirmDisable.set(false);
+    if (ok && self) {
+      await this.session.logout();
+    }
+  }
+
+  async reactivate(): Promise<void> {
+    const u = this.selected();
+    if (!u) {
+      return;
+    }
+    await this.execute(async () => {
+      await this.service.reactivate(u.id);
+      this.message.set(`${u.name} est réactivé.`);
+    });
   }
 
   /** Place le focus une fois la vue mise à jour (l'élément visé peut venir d'apparaître). */
@@ -271,9 +371,9 @@ export class Users implements OnInit {
   }
 
   /** Exécute une action puis recharge la liste ; l'erreur de l'API (en français) est affichée telle quelle. */
-  private async execute(action: () => Promise<void>): Promise<void> {
+  private async execute(action: () => Promise<void>): Promise<boolean> {
     if (this.enCours()) {
-      return; // les boutons restent « aria-disabled » (ils gardent le focus) : on bloque ici le double envoi
+      return false;
     }
     this.enCours.set(true);
     this.error.set(null);
@@ -281,8 +381,14 @@ export class Users implements OnInit {
     try {
       await action();
       await this.load();
+      const u = this.selected();
+      if (u) {
+        this.draftRole.set(u.role);
+      }
+      return true;
     } catch (error) {
       this.error.set(messageError(error));
+      return false;
     } finally {
       this.enCours.set(false);
     }

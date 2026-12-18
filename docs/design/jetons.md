@@ -20,6 +20,7 @@ Implémentation : `web/projects/ui/src/styles/tokens.css` (thème Tailwind 4). U
 | `success` / `success-bg` (ok) | `#067647` / `#ECFDF3` | Statut « Publié », « Complet » |
 | `warning` / `warning-bg` (alerte) | `#B54708` / `#FFFAEB` | « À confirmer », « AR incomplet » |
 | `warning-dot` / `warning-field` | `#F79009` / `#FFFCF5` | Pastille « traduction incomplète » (doublée d'un texte), fond d'un champ arabe vide (`BO-*-Action`) ; la bordure de ce champ reste `warning` (contraste 3:1) |
+| `gold-soft` / `gold-ink` | `#FFF4CC` / `#7A5A00` | Pastille de rôle « Trésorier » (`BO-*-Utilisateurs`) |
 | `error` (erreur) | `#B42318` | Erreurs, suppression |
 | `neutral-bg` | `#EEF0F3` | Pastille « Exempté », piste de la jauge d'encaissement (BO · Cotisations) |
 | `neutral` | `#344054` | Texte des pastilles neutres (9,6:1 sur `neutral-bg`) |
