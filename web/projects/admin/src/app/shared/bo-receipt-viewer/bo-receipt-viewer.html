@@ -1,7 +1,7 @@
 <dialog
   #dialog
   id="receipt-viewer"
-  aria-label="Justificatif en plein écran"
+  aria-labelledby="receipt-viewer-title"
   class="m-0 h-dvh max-h-none w-dvw max-w-none overflow-hidden bg-ink p-0 text-white backdrop:bg-black"
   (cancel)="onCancel($event)"
   (keydown)="onKey($event)"
@@ -24,6 +24,7 @@
               id="receipt-viewer-download"
               [href]="item.downloadSrc"
               download
+              (click)="download($event, item.downloadSrc)"
               class="flex min-h-11 items-center rounded-field px-3 text-[14px] font-medium text-white hover:bg-white/10"
               >Télécharger</a
             >
@@ -39,7 +40,9 @@
         </div>
       </header>
 
-      <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
+      <p class="sr-only" role="status" aria-live="polite">
+        {{ count() > 1 ? announcement() : '' }}
+      </p>
 
       <!-- Scène : image (zoom, déplacement, rotation) ou PDF (pages défilantes) -->
       <div
@@ -58,6 +61,7 @@
                 id="receipt-viewer-pdf"
                 #pdfHost
                 class="mx-auto p-3"
+                role="region"
                 tabindex="0"
                 aria-label="Pages du justificatif"
               ></div>

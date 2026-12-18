@@ -196,6 +196,7 @@ administrateur ; observer 401, 403, 200, 200.
 - Les justificatifs d'une subvention (SPEC 015.1) réutiliseront la visionneuse quand cette spec sera livrée ; ils ne
   sont pas testés ici faute d'écran.
 - Lecture par identifiant : tout administrateur ou trésorier lit un justificatif par son identifiant (UUID v7 non devinable), sans contrôle par opération ; les deux rôles ont le même périmètre sur la caisse (SPEC 013 / FR-012). À revoir si les rôles se différencient.
+- Sur le détail d'une opération, une ligne « N justificatifs, dont N−1 remplacés » signale la série ; la saisie propose « Voir » pour relire le justificatif joint avant d'enregistrer.
 - Pas de retouche (recadrage, annotation), d'impression ni de partage externe du justificatif : hors périmètre.
 - Les planches `BO-Mobile-Justificatif` et `BO-PC-Justificatif` de l'artifact font foi ; si elles sont illisibles à la
   planification, le signaler plutôt que d'inventer.

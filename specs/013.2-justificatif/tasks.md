@@ -57,7 +57,7 @@
 
 ## Phase 6 : Finition transversale
 
-- [ ] T029 Accessibilité et RTL : rôle de dialogue, noms des commandes, alternative textuelle, contraste sur fond sombre ; aucun défilement horizontal de 360 à 1920 px ; vérification en `dir="rtl"`
+- [x] T029 Accessibilité et RTL : rôle de dialogue, noms des commandes, alternative textuelle, contraste sur fond sombre ; aucun défilement horizontal de 360 à 1920 px ; vérification en `dir="rtl"` — fait : axe (Vitest et E2E), contraste, RTL, clavier (WCAG 2.5.7), pas de défilement horizontal en 390 et 1440 px ; balayage 360 à 1920 px non refait
 - [ ] T030 Lighthouse « mobile 4G lente » ET « desktop » (accessibilité ≥ 95, LCP < 2,5 s) ; vérifier que le chunk PDF n'alourdit pas l'ouverture du détail (SC-001, SC-006)
 - [ ] T031 `cd api && ./mvnw spotless:apply && ./mvnw verify` ; `cd web && npm run build && npm test` ; `node --test '.claude/hooks/tests/*.test.mjs'`
 - [ ] T032 Lancer `revue-spec`, `revue-securite`, `revue-a11y-rtl` et `verification-maquette` (mode A) sur le diff ; corriger les bloquants ; mettre à jour la carte Trello de la SPEC 013.2 (étape « implement ») ; ouvrir la PR (`gh pr create`)

@@ -265,10 +265,16 @@ export class BoReceiptViewer {
   protected onKey(event: KeyboardEvent): void {
     const forward = this.rtl() ? 'ArrowLeft' : 'ArrowRight';
     const backward = this.rtl() ? 'ArrowRight' : 'ArrowLeft';
+    if (event.shiftKey && this.pan(event)) {
+      event.preventDefault();
+      return;
+    }
     if (event.key === forward) {
       this.go(1);
     } else if (event.key === backward) {
       this.go(-1);
+    } else if (this.pan(event)) {
+      // déplacement de l'image zoomée au clavier (WCAG 2.5.7) : flèches haut/bas, Maj + flèches gauche/droite
     } else if (event.key === '+' || event.key === '=') {
       this.zoomBy(ZOOM_STEP);
     } else if (event.key === '-') {
@@ -279,6 +285,22 @@ export class BoReceiptViewer {
     event.preventDefault();
   }
 
+  /** Déplace l'image zoomée au clavier ; sans effet sur un PDF (la zone défile) ou à 100 % et moins. */
+  private pan(event: KeyboardEvent): boolean {
+    const horizontal = event.shiftKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight');
+    const vertical = event.key === 'ArrowUp' || event.key === 'ArrowDown';
+    if (this.isPdf() || this.zoom() <= 1 || !(horizontal || vertical)) {
+      return false;
+    }
+    const step = 48;
+    if (vertical) {
+      this.panY.update((y) => y + (event.key === 'ArrowUp' ? step : -step));
+    } else {
+      this.panX.update((x) => x + (event.key === 'ArrowLeft' ? step : -step));
+    }
+    return true;
+  }
+
   // --- Chargement ---
   protected imageLoaded(): void {
     this.status.set('ready');
@@ -286,6 +308,31 @@ export class BoReceiptViewer {
 
   protected async imageFailed(): Promise<void> {
     this.status.set(await this.probe());
+  }
+
+  /** Téléchargement : une session expirée donne le message de reconnexion au lieu d'une page d'erreur (US3-4). */
+  protected async download(event: Event, address: string): Promise<void> {
+    const link = event.currentTarget as HTMLAnchorElement;
+    if (link.dataset['checked'] === address) {
+      link.dataset['checked'] = '';
+      return; // second passage : le navigateur télécharge
+    }
+    event.preventDefault();
+    try {
+      const response = await fetch(address, {
+        method: 'HEAD',
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      if (response.status === 401) {
+        this.status.set('session');
+        return;
+      }
+    } catch {
+      // hors ligne : on laisse le navigateur tenter le téléchargement
+    }
+    link.dataset['checked'] = address;
+    link.click();
   }
 
   protected retry(): void {

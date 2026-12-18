@@ -238,6 +238,14 @@ describe('BoReceiptViewer', () => {
     expect(root().querySelector('#receipt-viewer-pdf')).toBeNull();
   });
 
+  it('télécharger avec une session expirée affiche la reconnexion (US3-4)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ status: 401 }));
+    await show([photo('a')]);
+    q<HTMLAnchorElement>('#receipt-viewer-download').click();
+    await wait(10);
+    expect(q('#receipt-viewer-session').textContent).toContain('session a expiré');
+  });
+
   it('sur ordinateur, l’opération liée s’affiche à côté du fichier (US1-5)', async () => {
     await show([photo('a')], { wide: true, op: true });
     const aside = q('#receipt-viewer-operation');
@@ -312,6 +320,22 @@ describe('BoReceiptViewer', () => {
       expect(root().querySelector('#receipt-viewer-previous')).toBeNull();
       expect(root().querySelector('#receipt-viewer-next')).toBeNull();
     });
+  });
+
+  it('une image zoomée se déplace au clavier : flèches haut/bas, Maj + gauche/droite (WCAG 2.5.7)', async () => {
+    await show([photo('a')]);
+    const dialog = () => q<HTMLDialogElement>('#receipt-viewer');
+    const key = (k: string, shiftKey = false) =>
+      dialog().dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey, bubbles: true }));
+    key('ArrowDown');
+    await wait();
+    expect(q('#receipt-viewer-image').getAttribute('style')).toContain('translate(0px, 0px)');
+    q<HTMLButtonElement>('#receipt-viewer-zoom-in').click();
+    await wait();
+    key('ArrowDown');
+    key('ArrowRight', true);
+    await wait();
+    expect(q('#receipt-viewer-image').getAttribute('style')).toContain('translate(-48px, -48px)');
   });
 
   it('le redimensionnement conserve le zoom courant (cas limite)', async () => {
