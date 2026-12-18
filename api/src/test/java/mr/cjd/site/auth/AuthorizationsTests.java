@@ -189,6 +189,22 @@ class AuthorizationsTests extends AuthIntegrationTest {
                     .isEqualTo(403);
         }
         assertThat(editor.browser().put("/api/admin/hero", "{}").status()).isEqualTo(403);
+        // Supprimer un contenu (hors brouillon d'actualité) : réservé à l'administrateur.
+        assertThat(editor.browser()
+                        .call("DELETE", "/api/admin/actions/" + UUID.randomUUID(), "")
+                        .status())
+                .isEqualTo(403);
+        // Caisse : valider une dépense ; révoquer une carte de membre : pas le trésorier.
+        assertThat(treasurer
+                        .browser()
+                        .post("/api/admin/cashbook/transactions/" + UUID.randomUUID() + "/validate", "{}")
+                        .status())
+                .isEqualTo(403);
+        assertThat(treasurer
+                        .browser()
+                        .post("/api/admin/cards/" + UUID.randomUUID() + "/revoke", "{}")
+                        .status())
+                .isEqualTo(403);
         // Trésorier : contenu du site, accroche, messages, paramètres, utilisateurs, journal.
         for (var path : List.of(
                 "/api/admin/news",

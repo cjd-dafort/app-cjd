@@ -2,6 +2,7 @@ package mr.cjd.site.auth.infra;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import mr.cjd.site.auth.domain.LoginToken;
 import mr.cjd.site.auth.domain.TokenType;
@@ -22,7 +23,7 @@ public interface LoginTokenRepository extends JpaRepository<LoginToken, UUID> {
     /** Comptes ayant une invitation encore valable (non utilisée, non expirée) : une requête pour toute la liste. */
     @Query("select distinct j.userId from LoginToken j where j.type = mr.cjd.site.auth.domain.TokenType.INVITATION"
             + " and j.usedAt is null and j.expiresAt > :now")
-    java.util.Set<UUID> findUsersWithValidInvitation(@Param("now") Instant now);
+    Set<UUID> findUsersWithValidInvitation(@Param("now") Instant now);
 
     /** Tous les jetons non utilisés d'un compte, de tout type (désactivation). */
     @Modifying

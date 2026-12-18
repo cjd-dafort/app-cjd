@@ -24,7 +24,7 @@ export const ROLE_PERMISSIONS: readonly RolePermission[] = [
     editor: false,
     treasurer: false,
   },
-  { label: 'Supprimer un contenu', admin: true, editor: false, treasurer: false },
+  { label: 'Supprimer un contenu (l’éditeur peut supprimer un brouillon d’actualité)', admin: true, editor: false, treasurer: false },
   { label: 'Messages du formulaire', admin: true, editor: true, treasurer: false },
   { label: 'Caisse : saisir recettes et dépenses', admin: true, editor: false, treasurer: true },
   { label: 'Caisse : valider une dépense', admin: true, editor: false, treasurer: false },

@@ -3,7 +3,9 @@ package mr.cjd.site.auth.domain;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import mr.cjd.site.auth.infra.LoginTokenRepository;
 import mr.cjd.site.auth.infra.RevocationSessions;
@@ -62,9 +64,9 @@ public class UserManagementService {
 
     /** Identifiants des comptes invités dont le lien d'invitation a expiré (clarification 2026-12-18). */
     @Transactional(readOnly = true)
-    public java.util.Set<UUID> expiredInvitations(List<User> listed) {
+    public Set<UUID> expiredInvitations(List<User> listed) {
         var valid = tokens.findUsersWithValidInvitation(clock.instant());
-        var expired = new java.util.HashSet<UUID>();
+        var expired = new HashSet<UUID>();
         for (var u : listed) {
             if (u.getStatus() == UserStatus.INVITED && !valid.contains(u.getId())) {
                 expired.add(u.getId());
