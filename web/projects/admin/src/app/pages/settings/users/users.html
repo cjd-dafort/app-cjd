@@ -268,65 +268,64 @@
   class="mx-auto grid w-full max-w-md grid-cols-1 items-start gap-5 px-4 py-6 lg:max-w-none lg:px-8 lg:py-5 lg:data-[tab=accounts]:grid-cols-[minmax(0,1fr)_400px]"
   [attr.data-tab]="tab()"
 >
-  <div class="flex min-w-0 flex-col gap-4">
-    <header
-      class="-mx-4 -mt-6 flex h-[60px] items-center gap-1 border-b border-line bg-white px-2 lg:mx-0 lg:mt-0 lg:h-auto lg:flex-wrap lg:items-end lg:justify-between lg:gap-3 lg:bg-transparent lg:px-0 lg:pb-4"
+  <header
+    class="-mx-4 -mt-6 flex lg:col-span-full h-[60px] items-center gap-1 border-b border-line bg-white px-2 lg:mx-0 lg:mt-0 lg:h-auto lg:flex-wrap lg:items-end lg:justify-between lg:gap-3 lg:bg-transparent lg:px-0 lg:pb-4"
+  >
+    <a
+      routerLink="/"
+      aria-label="Retour"
+      class="flex size-11 shrink-0 items-center justify-center rounded-xl text-navy lg:hidden"
     >
-      <a
-        routerLink="/"
-        aria-label="Retour"
-        class="flex size-11 shrink-0 items-center justify-center rounded-xl text-navy lg:hidden"
+      <svg
+        aria-hidden="true"
+        class="rtl:rotate-180"
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
       >
-        <svg
-          aria-hidden="true"
-          class="rtl:rotate-180"
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
+        <path d="M15 6l-6 6 6 6"></path>
+      </svg>
+    </a>
+    <div class="flex min-w-0 flex-col gap-1">
+      <h1
+        id="title-users"
+        class="truncate text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
+      >
+        Utilisateurs et rôles
+      </h1>
+      <p class="hidden text-sm text-gray lg:block">
+        Comptes du backoffice · réservé aux administrateurs
+      </p>
+    </div>
+    @if (wide()) {
+      <div class="flex items-center gap-3">
+        <ui-segmented-tabs
+          class="w-[340px]"
+          label="Vue"
+          idPrefix="users-tab"
+          [tabs]="tabs()"
+          [(selected)]="tab"
+          [panelFor]="panelFor"
+        />
+        <button
+          type="button"
+          id="button-invite"
+          class="flex min-h-11 items-center gap-2 rounded-xl bg-navy px-4 text-[15px] font-semibold text-white"
+          [attr.aria-expanded]="inviteOpen()"
+          aria-controls="panel-invite"
+          (click)="openInvite()"
         >
-          <path d="M15 6l-6 6 6 6"></path>
-        </svg>
-      </a>
-      <div class="flex min-w-0 flex-col gap-1">
-        <h1
-          id="title-users"
-          class="truncate text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
-        >
-          Utilisateurs et rôles
-        </h1>
-        <p class="hidden text-sm text-gray lg:block">
-          Comptes du backoffice · réservé aux administrateurs
-        </p>
+          <ui-icon name="plus" [size]="18" /> Inviter un membre
+        </button>
       </div>
-      @if (wide()) {
-        <div class="flex items-center gap-3">
-          <ui-segmented-tabs
-            class="w-[340px]"
-            label="Vue"
-            idPrefix="users-tab"
-            [tabs]="tabs()"
-            [(selected)]="tab"
-            [panelFor]="panelFor"
-          />
-          <button
-            type="button"
-            id="button-invite"
-            class="flex min-h-11 items-center gap-2 rounded-xl bg-navy px-4 text-[15px] font-semibold text-white"
-            [attr.aria-expanded]="inviteOpen()"
-            aria-controls="panel-invite"
-            (click)="openInvite()"
-          >
-            <ui-icon name="plus" [size]="18" /> Inviter un membre
-          </button>
-        </div>
-      }
-    </header>
-
+    }
+  </header>
+  <div class="flex min-w-0 flex-col gap-4">
     @if (!wide()) {
       <ui-segmented-tabs
         label="Vue"
