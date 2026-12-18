@@ -6,7 +6,7 @@
 
 ## Phase 1 : Mise en place
 
-- [ ] T001 Ajouter « Visionneuse de justificatif » / `ReceiptViewer` à `docs/glossary.md` (une seule traduction) avant de coder
+- [x] T001 Ajouter « Visionneuse de justificatif » / `ReceiptViewer` à `docs/glossary.md` (une seule traduction) avant de coder
 - [ ] T002 Relire les planches `docs/design/sources/BO-Mobile-Justificatif.dc.html` et `BO-PC-Justificatif.dc.html` puis l'artifact vivant ; lancer `verification-maquette` (mode B) et soumettre les écarts au porteur avant l'implémentation (R-08)
 
 ## Phase 2 : Fondations (bloque toutes les stories)
@@ -14,8 +14,8 @@
 - [x] T003 [P] Ajouter `findByReplacedFrom(UUID)` à `api/src/main/java/mr/cjd/site/cashbook/infra/CashReceiptRepository.java`
 - [x] T004 Ajouter `receiptSeriesOf(UUID transactionId)` dans `api/src/main/java/mr/cjd/site/cashbook/domain/TransactionService.java` : justificatif actuel d'abord, puis versions remplacées triées par `uploaded_at` décroissant ; liste vide sans pièce (data-model)
 - [x] T005 Ajouter `List<ReceiptDto> receipts` à `api/src/main/java/mr/cjd/site/cashbook/web/dto/TransactionDetail.java` et le remplir dans `web/TransactionController.java` (garder `receipt` = `receipts[0]`)
-- [ ] T006 [P] Ajouter `receipts: Receipt[]` à `web/projects/admin/src/app/pages/cash/cash.models.ts` et `receiptAddress(id, { download })` dans `cash.service.ts` (`?download=1`)
-- [ ] T007 Mettre à jour `specs/013-caisse/contracts/cashbook-api.yaml` d'après `contracts/receipt-viewer-api.yaml`
+- [x] T006 [P] Ajouter `receipts: Receipt[]` à `web/projects/admin/src/app/pages/cash/cash.models.ts` et `receiptAddress(id, { download })` dans `cash.service.ts` (`?download=1`)
+- [x] T007 Mettre à jour `specs/013-caisse/contracts/cashbook-api.yaml` d'après `contracts/receipt-viewer-api.yaml`
 
 ## Phase 3 : US3 — Accès réservé (P1, socle sécurité)
 
@@ -31,18 +31,18 @@
 **Test indépendant** : ouvrir un justificatif image puis PDF depuis le détail d'une dépense, zoomer, pivoter, télécharger, fermer (mobile 390 px et desktop 1440 px).
 
 - [x] T012 [US1] Dépendance `pdfjs-dist` ACCEPTÉE par le porteur le 2026-12-18 et ajoutée à `web/package.json` (6.5.438, Apache-2.0, licence permissive). Reste à faire en T018 : chargement à la demande (`import()`), worker servi depuis `'self'`, justification dans le message de commit et `plan.md`. La lecture du PDF dans la visionneuse est OBLIGATOIRE (décision du porteur, 2026-12-18) : aucun repli « nouvel onglet » ne remplace le rendu
-- [ ] T013 [P] [US1] Tests Vitest de la visionneuse : ouverture plein écran sur fond sombre, zoom et rotation, retour à la taille d'origine, « Fermer » et Échap rendent le focus à la vignette, erreur avec « Réessayer », rotation de l'écran ou redimensionnement qui conserve zoom et page, opération annulée ou refusée consultable en lecture seule, dans `web/projects/admin/src/app/shared/bo-receipt-viewer/bo-receipt-viewer.spec.ts` (scénarios 1, 2, 4, 6)
-- [ ] T014 [P] [US1] Modèle d'éléments et du résumé d'opération liée (`ReceiptViewerItem`, `ReceiptViewerOperation`) dans `web/projects/admin/src/app/shared/bo-receipt-viewer/receipt-viewer.models.ts`
-- [ ] T015 [US1] Composant `bo-receipt-viewer` (`<dialog>` natif modal plein écran, fond sombre, focus piégé puis rendu, entrée d'historique fermée par le retour arrière ; l'état d'historique ne contient ni l'adresse ni l'identifiant du justificatif, FR-010) dans `bo-receipt-viewer.ts` et `.html`, propriétés CSS logiques uniquement
-- [ ] T016 [US1] Image : `<img>` avec zoom 25 % à 400 % (boutons, molette, pincement Pointer Events), déplacement, rotation par quarts de tour, réinitialisation, `prefers-reduced-motion` respecté (R-05)
-- [ ] T011 [US1] Gérer l'expiration de session pendant la visionneuse (scénario 4) : sur 401, afficher le message de reconnexion habituel et vider le contenu affiché, dans `web/projects/admin/src/app/shared/bo-receipt-viewer/`
-- [ ] T017 [US1] « Télécharger » (lien vers `receiptAddress(id, { download: true })`) et « Fermer » nommés et au clavier ; état chargement et erreur « Réessayer / Fermer » (FR-007)
-- [ ] T012b [US1] Essai CSP (avant T018) : ouvrir un PDF réel avec pdf.js sous la CSP de `infra/snippets.caddy` (`default-src 'self'`, sans `blob:`) ; relever ce qui est bloqué (worker, WebAssembly, polices). La lecture est obligatoire : essayer dans l'ordre (1) worker de même origine, sans `eval` ni WebAssembly (désactiver les décodeurs WASM de pdf.js ; seuls les PDF à images JPEG 2000 en pâtissent), (2) `worker-src 'self'` explicite, (3) en dernier recours `'wasm-unsafe-eval'` dans la CSP, à soumettre au porteur avant de l'appliquer ; consigner le résultat dans `research.md` R-02
-- [ ] T018 [US1] PDF : rendu page par page avec zoom (scénario 3, obligatoire) ; si le moteur ne charge pas, message « Réessayer / Télécharger » comme pour toute erreur (FR-007), jamais en remplacement du rendu
-- [ ] T019 [US1] Mise en page desktop (≥ 1024 px, BO-PC-Justificatif) : fichier plus panneau « Opération liée » (libellé, compte, montant signé, auteur, date, statut, mention « Justificatif privé… », « Retour à la dépense ») ; mobile (BO-Mobile-Justificatif) : fichier et commandes seuls ; test du scénario 5
-- [ ] T020 [US1] Brancher la visionneuse dans `web/projects/admin/src/app/pages/cash/transaction-detail.{ts,html}` : remplacer « Ouvrir en grand », « Ouvrir le PDF » et « Agrandir » ; adapter `transaction-detail.spec.ts`
-- [ ] T021 [P] [US1] Brancher « Pièce » du panneau « À valider » dans `cash-page.{ts,html}` : charger le détail (`GET /transactions/{id}`) puis ouvrir la visionneuse ; adapter `cash-page.spec.ts`
-- [ ] T022 [P] [US1] Brancher la vignette du justificatif joint dans `transaction-form.{ts,html}` (état de saisie conservé, SC-005) ; adapter `transaction-form.spec.ts`
+- [x] T013 [P] [US1] Tests Vitest de la visionneuse : ouverture plein écran sur fond sombre, zoom et rotation, retour à la taille d'origine, « Fermer » et Échap rendent le focus à la vignette, erreur avec « Réessayer », rotation de l'écran ou redimensionnement qui conserve zoom et page, opération annulée ou refusée consultable en lecture seule, dans `web/projects/admin/src/app/shared/bo-receipt-viewer/bo-receipt-viewer.spec.ts` (scénarios 1, 2, 4, 6)
+- [x] T014 [P] [US1] Modèle d'éléments et du résumé d'opération liée (`ReceiptViewerItem`, `ReceiptViewerOperation`) dans `web/projects/admin/src/app/shared/bo-receipt-viewer/receipt-viewer.models.ts`
+- [x] T015 [US1] Composant `bo-receipt-viewer` (`<dialog>` natif modal plein écran, fond sombre, focus piégé puis rendu, entrée d'historique fermée par le retour arrière ; l'état d'historique ne contient ni l'adresse ni l'identifiant du justificatif, FR-010) dans `bo-receipt-viewer.ts` et `.html`, propriétés CSS logiques uniquement
+- [x] T016 [US1] Image : `<img>` avec zoom 25 % à 400 % (boutons, molette, pincement Pointer Events), déplacement, rotation par quarts de tour, réinitialisation, `prefers-reduced-motion` respecté (R-05)
+- [x] T011 [US1] Gérer l'expiration de session pendant la visionneuse (scénario 4) : sur 401, afficher le message de reconnexion habituel et vider le contenu affiché, dans `web/projects/admin/src/app/shared/bo-receipt-viewer/`
+- [x] T017 [US1] « Télécharger » (lien vers `receiptAddress(id, { download: true })`) et « Fermer » nommés et au clavier ; état chargement et erreur « Réessayer / Fermer » (FR-007)
+- [x] T012b [US1] Essai CSP (avant T018) : ouvrir un PDF réel avec pdf.js sous la CSP de `infra/snippets.caddy` (`default-src 'self'`, sans `blob:`) ; relever ce qui est bloqué (worker, WebAssembly, polices). La lecture est obligatoire : essayer dans l'ordre (1) worker de même origine, sans `eval` ni WebAssembly (désactiver les décodeurs WASM de pdf.js ; seuls les PDF à images JPEG 2000 en pâtissent), (2) `worker-src 'self'` explicite, (3) en dernier recours `'wasm-unsafe-eval'` dans la CSP, à soumettre au porteur avant de l'appliquer ; consigner le résultat dans `research.md` R-02
+- [x] T018 [US1] PDF : rendu page par page avec zoom (scénario 3, obligatoire) ; si le moteur ne charge pas, message « Réessayer / Télécharger » comme pour toute erreur (FR-007), jamais en remplacement du rendu
+- [x] T019 [US1] Mise en page desktop (≥ 1024 px, BO-PC-Justificatif) : fichier plus panneau « Opération liée » (libellé, compte, montant signé, auteur, date, statut, mention « Justificatif privé… », « Retour à la dépense ») ; mobile (BO-Mobile-Justificatif) : fichier et commandes seuls ; test du scénario 5
+- [x] T020 [US1] Brancher la visionneuse dans `web/projects/admin/src/app/pages/cash/transaction-detail.{ts,html}` : remplacer « Ouvrir en grand », « Ouvrir le PDF » et « Agrandir » ; adapter `transaction-detail.spec.ts`
+- [x] T021 [P] [US1] Brancher « Pièce » du panneau « À valider » dans `cash-page.{ts,html}` : charger le détail (`GET /transactions/{id}`) puis ouvrir la visionneuse ; adapter `cash-page.spec.ts`
+- [x] T022 [P] [US1] Brancher la vignette du justificatif joint dans `transaction-form.{ts,html}` (état de saisie conservé, SC-005) ; adapter `transaction-form.spec.ts`
 - [ ] T023 [US1] E2E Playwright mobile ET desktop (ouvrir, zoomer, pivoter, télécharger, fermer, retour à l'état d'origine, retour arrière du navigateur, justificatif d'une opération annulée ou refusée) dans `web/e2e/cash.spec.ts` ou `web/e2e/receipt-viewer.spec.ts`
 
 ## Phase 5 : US2 — Parcourir plusieurs justificatifs (P1)
@@ -50,9 +50,9 @@
 **Test indépendant** : remplacer le justificatif d'une dépense, ouvrir la visionneuse, lire « 1 sur 2 », naviguer, vérifier les bornes.
 
 - [x] T024 [P] [US2] Test JUnit : la série d'une opération remplacée renvoie l'actuel puis l'archivé (ordre), vide sans pièce, un seul élément sans remplacement, dans `api/src/test/java/mr/cjd/site/cashbook/ReceiptTests.java` (scénarios 1 et 3)
-- [ ] T025 [P] [US2] Tests Vitest de navigation : compteur « n sur N », précédent/suivant désactivés aux bornes sans rebouclage, aucun contrôle si N = 1, remise à zéro du zoom et de la rotation, annonce `aria-live`, dans `bo-receipt-viewer.spec.ts` (scénarios 1 à 4)
-- [ ] T026 [US2] Navigation dans `bo-receipt-viewer.{ts,html}` : compteur, « Précédent / Suivant », flèches du clavier, balayage tactile, inversion en RTL (R-05)
-- [ ] T027 [US2] Passer `receipts` du détail à la visionneuse dans `transaction-detail.ts` et `cash-page.ts`
+- [x] T025 [P] [US2] Tests Vitest de navigation : compteur « n sur N », précédent/suivant désactivés aux bornes sans rebouclage, aucun contrôle si N = 1, remise à zéro du zoom et de la rotation, annonce `aria-live`, dans `bo-receipt-viewer.spec.ts` (scénarios 1 à 4)
+- [x] T026 [US2] Navigation dans `bo-receipt-viewer.{ts,html}` : compteur, « Précédent / Suivant », flèches du clavier, balayage tactile, inversion en RTL (R-05)
+- [x] T027 [US2] Passer `receipts` du détail à la visionneuse dans `transaction-detail.ts` et `cash-page.ts`
 - [ ] T028 [US2] E2E mobile ET desktop : corriger une dépense (remplacement), ouvrir, « 1 sur 2 », naviguer, dans `web/e2e/receipt-viewer.spec.ts`
 
 ## Phase 6 : Finition transversale
