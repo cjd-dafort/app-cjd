@@ -202,7 +202,12 @@
         >
           Opération liée
         </h3>
-        <ui-amount kind="signed" [value]="op.signedAmount" class="text-[28px] font-extrabold" />
+        <bdi
+          dir="ltr"
+          id="receipt-viewer-amount"
+          class="text-[28px] font-extrabold whitespace-nowrap tabular-nums"
+          >{{ amountText(op.signedAmount) }}</bdi
+        >
         <p class="text-[17px] font-semibold">{{ op.label }}</p>
         <p class="text-[14px] text-white/80">
           {{ op.account }} · {{ op.date }}

@@ -14,7 +14,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { UiAmount, UiIcon } from 'ui';
+import { UiIcon, formatMru } from 'ui';
 import {
   PdfDocumentLike,
   RECEIPT_PDF_ENGINE,
@@ -36,7 +36,7 @@ type Status = 'loading' | 'ready' | 'error' | 'session';
  */
 @Component({
   selector: 'bo-receipt-viewer',
-  imports: [UiAmount, UiIcon],
+  imports: [UiIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './bo-receipt-viewer.html',
 })
@@ -183,6 +183,11 @@ export class BoReceiptViewer {
     if (next >= 0 && next < this.count()) {
       this.index.set(next);
     }
+  }
+
+  /** « −8 500 MRU » : sur le fond sombre, la couleur ne double pas le signe (contraste), le signe suffit. */
+  protected amountText(value: number): string {
+    return `${value < 0 ? '−' : '+'}${formatMru(value)} MRU`;
   }
 
   protected announcement(): string {

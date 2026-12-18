@@ -43,7 +43,7 @@
 - [x] T020 [US1] Brancher la visionneuse dans `web/projects/admin/src/app/pages/cash/transaction-detail.{ts,html}` : remplacer « Ouvrir en grand », « Ouvrir le PDF » et « Agrandir » ; adapter `transaction-detail.spec.ts`
 - [x] T021 [P] [US1] Brancher « Pièce » du panneau « À valider » dans `cash-page.{ts,html}` : charger le détail (`GET /transactions/{id}`) puis ouvrir la visionneuse ; adapter `cash-page.spec.ts`
 - [x] T022 [P] [US1] Brancher la vignette du justificatif joint dans `transaction-form.{ts,html}` (état de saisie conservé, SC-005) ; adapter `transaction-form.spec.ts`
-- [ ] T023 [US1] E2E Playwright mobile ET desktop (ouvrir, zoomer, pivoter, télécharger, fermer, retour à l'état d'origine, retour arrière du navigateur, justificatif d'une opération annulée ou refusée) dans `web/e2e/cash.spec.ts` ou `web/e2e/receipt-viewer.spec.ts`
+- [x] T023 [US1] E2E Playwright mobile ET desktop (ouvrir, zoomer, pivoter, télécharger, fermer, retour à l'état d'origine, retour arrière du navigateur, justificatif d'une opération annulée ou refusée) dans `web/e2e/cash.spec.ts` ou `web/e2e/receipt-viewer.spec.ts`
 
 ## Phase 5 : US2 — Parcourir plusieurs justificatifs (P1)
 
@@ -53,7 +53,7 @@
 - [x] T025 [P] [US2] Tests Vitest de navigation : compteur « n sur N », précédent/suivant désactivés aux bornes sans rebouclage, aucun contrôle si N = 1, remise à zéro du zoom et de la rotation, annonce `aria-live`, dans `bo-receipt-viewer.spec.ts` (scénarios 1 à 4)
 - [x] T026 [US2] Navigation dans `bo-receipt-viewer.{ts,html}` : compteur, « Précédent / Suivant », flèches du clavier, balayage tactile, inversion en RTL (R-05)
 - [x] T027 [US2] Passer `receipts` du détail à la visionneuse dans `transaction-detail.ts` et `cash-page.ts`
-- [ ] T028 [US2] E2E mobile ET desktop : corriger une dépense (remplacement), ouvrir, « 1 sur 2 », naviguer, dans `web/e2e/receipt-viewer.spec.ts`
+- [x] T028 [US2] E2E mobile ET desktop : corriger une dépense (remplacement), ouvrir, « 1 sur 2 », naviguer, dans `web/e2e/receipt-viewer.spec.ts`
 
 ## Phase 6 : Finition transversale
 
