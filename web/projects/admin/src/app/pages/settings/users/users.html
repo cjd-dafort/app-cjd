@@ -39,6 +39,7 @@
           [attr.aria-disabled]="
             enCours() || selectedIsLastAdmin() || draftRole() === u.role ? 'true' : null
           "
+          [attr.aria-describedby]="selectedIsLastAdmin() ? 'last-admin-note' : null"
           (click)="saveRole()"
         >
           Enregistrer le rôle
@@ -214,7 +215,7 @@
       routerLink="/"
       class="flex min-h-11 items-center gap-1 text-[15px] font-semibold text-blue lg:hidden"
     >
-      <span aria-hidden="true">←</span> Retour
+      <span aria-hidden="true" class="rtl:rotate-180">←</span> Retour
     </a>
 
     <header class="flex flex-wrap items-end justify-between gap-3">
@@ -458,7 +459,7 @@
               <tr data-permission class="border-t border-line-soft">
                 <th
                   scope="row"
-                  class="px-4 py-3 text-start text-[14.5px] font-normal text-ink lg:px-5"
+                  class="break-words px-4 py-3 text-start text-[14.5px] font-normal text-ink lg:px-5"
                 >
                   {{ p.label }}
                 </th>
