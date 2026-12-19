@@ -7,6 +7,7 @@ import { News } from '../../components/news/news';
 import { NewsCard } from '../../news/news.models';
 import { Contact } from '../../components/contact/contact';
 import { Findings } from '../../components/findings/findings';
+import { PreviewBanner } from '../../components/preview-banner/preview-banner';
 import { Hero } from '../../components/hero/hero';
 import { Maintenance } from '../../components/maintenance/maintenance';
 import { Partners } from '../../components/team/partners';
@@ -39,11 +40,13 @@ import { TransparencySection } from '../../transparency/transparency-section';
  */
 @Component({
   selector: 'cjd-home',
+  host: { '[style.--cjd-preview-offset]': "preview() ? '3.5rem' : null" },
   imports: [
     TranslocoDirective,
     SiteHeader,
     SiteFooter,
     Hero,
+    PreviewBanner,
     Findings,
     Actions,
     News,
@@ -63,13 +66,7 @@ import { TransparencySection } from '../../transparency/transparency-section';
         <span id="top"></span>
         <cjd-site-header [lang]="lang()" [sections]="sections()" [logo]="logo()" />
         @if (preview()) {
-          <div
-            role="status"
-            class="bg-gold px-4 py-2 text-center text-sm font-bold text-navy"
-            id="banner-preview"
-          >
-            {{ t('hero.preview') }}
-          </div>
+          <cjd-preview-banner />
         }
         <!-- Tout le contenu est dans <main> (repère de la page, WCAG 1.3.1 / 2.4.1) ; le pied de page reste en dehors. -->
         <main id="main" tabindex="-1" class="outline-none">

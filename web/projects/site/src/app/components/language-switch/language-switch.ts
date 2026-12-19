@@ -46,12 +46,20 @@ export class LanguageSwitch {
   readonly path = input('');
   protected readonly other = computed(() => otherLanguage(this.lang()));
   private readonly hash = signal('');
-  protected readonly href = computed(() => `/${this.other()}${this.path()}${this.hash()}`);
+  /** `?preview=<jeton>` conservé : changer de langue ne quitte pas l'aperçu (SPEC 004.1). */
+  private readonly search = signal('');
+  protected readonly href = computed(
+    () => `/${this.other()}${this.path()}${this.search()}${this.hash()}`,
+  );
 
   constructor() {
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
-      const read = () => this.hash.set(window.location.hash);
+      const read = () => {
+        this.hash.set(window.location.hash);
+        const token = new URLSearchParams(window.location.search).get('preview');
+        this.search.set(token ? `?preview=${encodeURIComponent(token)}` : '');
+      };
       read();
       window.addEventListener('hashchange', read);
       destroyRef.onDestroy(() => window.removeEventListener('hashchange', read));

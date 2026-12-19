@@ -144,7 +144,14 @@ test('un administrateur enregistre, prévisualise puis publie l’accroche', asy
     page.locator('#button-preview').click(),
   ]);
   await preview.waitForURL(/\/fr\?preview=/, { timeout: 30_000 });
-  await expect(preview.locator('#banner-preview')).toHaveText('Aperçu — non publié');
+  await expect(preview.locator('#banner-preview')).toContainText('Aperçu — non publié');
+  // SPEC 004.1 : bandeau fixe au défilement, « Retour » partout, « Publier » sur ordinateur seulement.
+  await preview.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(preview.locator('#banner-preview')).toBeInViewport();
+  await expect(preview.locator('#button-preview-back')).toBeVisible();
+  const desktop = (preview.viewportSize()?.width ?? 0) >= 1024;
+  await expect(preview.locator('#button-preview-publish')).toBeVisible({ visible: desktop });
+  await preview.evaluate(() => window.scrollTo(0, 0));
   await expect(preview.locator('h1')).toHaveText(title);
   // US2 : le mot mis en valeur est en or (#F5B400) dans le titre, le reste du titre garde sa couleur.
   await expect(preview.locator('#hero-highlighted-word')).toHaveText('réussir');
