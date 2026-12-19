@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
@@ -15,14 +15,13 @@ import { firstValueFrom } from 'rxjs';
   template: `
     <div
       *transloco="let t"
-      role="status"
       id="banner-preview"
-      class="bg-warning fixed inset-x-0 top-0 z-50 flex min-h-[52px] text-white items-center justify-between gap-3 px-3 lg:px-8 text-xs font-bold sm:text-sm"
+      class="bg-warning fixed inset-x-0 top-0 z-50 flex min-h-[52px] text-white items-center justify-between gap-2.5 px-3 text-sm font-bold lg:px-8 lg:text-[15px]"
     >
       @if (message(); as text) {
-        <span class="font-normal leading-tight">{{ t(text) }}</span>
+        <span role="status" class="font-normal leading-tight">{{ t(text) }}</span>
       } @else {
-        <span class="inline-flex items-center gap-2 font-semibold">
+        <span role="status" class="inline-flex items-center gap-2 font-semibold">
           <svg
             aria-hidden="true"
             width="18"
@@ -40,23 +39,25 @@ import { firstValueFrom } from 'rxjs';
           {{ t('hero.preview') }}
         </span>
       }
-      <button
-        type="button"
-        id="button-preview-back"
-        class="inline-flex border-white/60 min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 font-bold"
-        (click)="back()"
-      >
-        {{ t('preview.back') }}
-      </button>
-      <button
-        type="button"
-        id="button-preview-publish"
-        class="hidden bg-gold text-navy min-h-11 min-w-11 items-center justify-center rounded-lg px-3 font-bold lg:inline-flex"
-        [disabled]="busy()"
-        (click)="publish()"
-      >
-        {{ t('preview.publish') }}
-      </button>
+      <span class="ms-auto flex items-center gap-2">
+        <button
+          type="button"
+          id="button-preview-back"
+          class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border-[1.5px] border-white/60 px-3 font-medium focus-visible:outline-white"
+          (click)="back()"
+        >
+          {{ t('preview.back') }}
+        </button>
+        <button
+          type="button"
+          id="button-preview-publish"
+          class="hidden min-h-11 min-w-11 items-center justify-center rounded-xl bg-gold px-3 font-bold text-navy focus-visible:outline-white lg:inline-flex"
+          [disabled]="busy()"
+          (click)="publish()"
+        >
+          {{ t('preview.publish') }}
+        </button>
+      </span>
     </div>
   `,
 })
@@ -88,8 +89,9 @@ export class PreviewBanner {
         ),
       );
       this.message.set('preview.published');
-    } catch {
-      this.message.set('preview.reconnect');
+    } catch (error) {
+      const status = error instanceof HttpErrorResponse ? error.status : 0;
+      this.message.set(status === 401 || status === 403 ? 'preview.reconnect' : 'preview.error');
     } finally {
       this.busy.set(false);
     }

@@ -30,6 +30,7 @@
     "back": "Retour",
     "publish": "Publier",
     "reconnect": "Reconnectez-vous au backoffice pour publier.",
+    "error": "La publication a échoué. Réessayez depuis le backoffice.",
     "published": "Accroche publiée."
   },
   "hero": {

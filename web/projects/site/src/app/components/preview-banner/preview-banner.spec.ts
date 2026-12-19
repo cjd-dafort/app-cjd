@@ -11,7 +11,9 @@ beforeEach(() => configureTranslation([provideHttpClient(), provideHttpClientTes
 describe('PreviewBanner', () => {
   it('affiche le libellé, Retour et Publier (Publier masqué sous 1024 px par CSS)', async () => {
     const { page } = await render(PreviewBanner, {});
-    expect(page.querySelector('[role=status]')!.textContent).toContain('Aperçu — non publié');
+    expect(page.querySelector('#banner-preview [role=status]')!.textContent).toContain(
+      'Aperçu — non publié',
+    );
     expect(page.querySelector('#button-preview-back')!.textContent).toContain('Retour');
     const publish = page.querySelector('#button-preview-publish')!;
     expect(publish.className).toContain('hidden');
@@ -20,7 +22,7 @@ describe('PreviewBanner', () => {
 
   it('est fixe au défilement et a des cibles de 44 px', async () => {
     const { page } = await render(PreviewBanner, {});
-    expect(page.querySelector('[role=status]')!.className).toContain('fixed');
+    expect(page.querySelector('#banner-preview')!.className).toContain('fixed');
     for (const button of page.querySelectorAll('button')) {
       expect(button.className).toContain('min-h-11');
     }
@@ -44,5 +46,27 @@ describe('PreviewBanner', () => {
     post.flush({}, { status: 401, statusText: 'Unauthorized' });
     await settle(fixture);
     expect(page.querySelector('[role=status]')!.textContent).toContain('Reconnectez-vous');
+  });
+
+  it('Publier : une erreur 409 ou 500 affiche un message générique, pas « Reconnectez-vous »', async () => {
+    const { fixture, page } = await render(PreviewBanner, {});
+    const http = TestBed.inject(HttpTestingController);
+    (page.querySelector('#button-preview-publish') as HTMLButtonElement).click();
+    http.expectOne('/api/admin/hero').flush({ version: 3 });
+    await settle(fixture);
+    http.expectOne('/api/admin/hero/publish').flush({}, { status: 409, statusText: 'Conflict' });
+    await settle(fixture);
+    const text = page.querySelector('[role=status]')!.textContent!;
+    expect(text).toContain('La publication a échoué');
+    expect(text).not.toContain('Reconnectez-vous');
+  });
+
+  it('les boutons ont un focus visible blanc sur fond orange, une graisse moyenne pour Retour', async () => {
+    const { page } = await render(PreviewBanner, {});
+    expect(page.querySelector('#button-preview-back')!.className).toContain(
+      'focus-visible:outline-white',
+    );
+    expect(page.querySelector('#button-preview-back')!.className).toContain('font-medium');
+    expect(page.querySelector('#button-preview-publish')!.className).toContain('font-bold');
   });
 });

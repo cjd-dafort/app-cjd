@@ -116,7 +116,7 @@ describe('Accueil — accessibilité de l’accroche', () => {
 
   it('est accessible sous le bandeau d’aperçu', async () => {
     const page = await create({ ...FR, preview: true }, 'fr');
-    expect(page.querySelector('#banner-preview')?.getAttribute('role')).toBe('status');
+    expect(page.querySelector('#banner-preview [role=status]')).not.toBeNull();
     await verifyAccessibility(page);
     await verifyAccessibility(await create({ ...AR, preview: true }, 'ar'));
   });
