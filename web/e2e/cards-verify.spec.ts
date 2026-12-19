@@ -74,16 +74,9 @@ async function cardFor(
     phone,
     joinedOn: new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10),
     category: 'ACTIVE_MEMBER',
+    exemption: { reason: 'Décision du bureau' },
   });
   expect(member.status).toBe(201);
-  expect(
-    (
-      await api(page, 'PUT', `/api/admin/dues/${member.body.id}/${YEAR}/exception`, {
-        amount: 0,
-        reason: 'Décision du bureau',
-      })
-    ).status,
-  ).toBe(204);
   const card = await api(page, 'POST', `/api/admin/members/${member.body.id}/cards`);
   expect(card.status).toBe(201);
   return { id: card.body.id as string, code: card.body.verificationCode as string, phone };

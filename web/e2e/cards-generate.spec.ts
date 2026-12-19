@@ -71,12 +71,13 @@ function phone(): string {
   return '4' + String(Math.floor(Math.random() * 10_000_000)).padStart(7, '0');
 }
 
-async function createMember(page: Page, name: string): Promise<string> {
+async function createMember(page: Page, name: string, exempt = false): Promise<string> {
   const created = await api(page, 'POST', '/api/admin/members', {
     name,
     phone: phone(),
     joinedOn: new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10),
     category: 'ACTIVE_MEMBER',
+    ...(exempt ? { exemption: { reason: 'Décision du bureau' } } : {}),
   });
   expect(created.status).toBe(201);
   return created.body.id as string;
@@ -89,15 +90,7 @@ test('générer et télécharger la carte d’un membre à jour ; membre en reta
   const admin = await newSession(browser, 'ADMIN');
   await admin.goto('/admin/');
   expect((await setScale(admin)).status).toBeLessThan(300);
-  const exempt = await createMember(admin, `E2E Carte ${suffix}`);
-  expect(
-    (
-      await api(admin, 'PUT', `/api/admin/dues/${exempt}/${YEAR}/exception`, {
-        amount: 0,
-        reason: 'Décision du bureau',
-      })
-    ).status,
-  ).toBe(204);
+  const exempt = await createMember(admin, `E2E Carte ${suffix}`, true);
   const late = await createMember(admin, `E2E Retard ${suffix}`);
 
   const treasurer = await newSession(browser, 'TREASURER');

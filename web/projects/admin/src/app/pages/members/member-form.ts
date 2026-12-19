@@ -1,13 +1,25 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { problemOf } from '../../shared/api-errors';
 import { cashError, fieldErrors } from '../cash/cash.service';
-import { CATEGORY_LABELS, MemberCategory, MemberDetail, todayIso } from '../dues/dues.models';
+import {
+  CATEGORY_LABELS,
+  LANGUAGE_LABELS,
+  MemberCategory,
+  MemberDetail,
+  MemberInput,
+  PreferredLanguage,
+  currentFiscalYear,
+  fiscalYearOf,
+  todayIso,
+} from '../dues/dues.models';
 import { DuesService } from '../dues/dues.service';
 
 /**
- * Ajout ou modification d'un membre (US1) : nom, téléphone, e-mail facultatif, date d'adhésion, notes. Un téléphone ou
+ * Ajout ou modification d'un membre (US1) : nom, téléphone, e-mail facultatif, date d'adhésion, notes,
+ * catégorie, langue des messages et exemption motivée (SPEC 022, US4). Un téléphone ou
  * un e-mail déjà utilisé déclenche un avertissement qui propose d'ouvrir la fiche existante (US1-2).
  */
 @Component({
@@ -33,6 +45,10 @@ export class MemberForm {
     (value) => ({ value, label: CATEGORY_LABELS[value] }),
   );
 
+  protected readonly languages = (Object.keys(LANGUAGE_LABELS) as PreferredLanguage[]).map(
+    (value) => ({ value, label: LANGUAGE_LABELS[value] }),
+  );
+
   readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(120)]],
     phone: ['', Validators.required],
@@ -40,6 +56,27 @@ export class MemberForm {
     joinedOn: [todayIso(), Validators.required],
     notes: ['', Validators.maxLength(1000)],
     category: this.fb.control<MemberCategory | ''>(''),
+    preferredLanguage: this.fb.control<PreferredLanguage>('FR'),
+    exempt: [false],
+    exemptReason: ['', Validators.maxLength(500)],
+    removal: this.fb.control<'FROM_NOW' | 'MISTAKE'>('FROM_NOW'),
+  });
+
+  private readonly exempt = toSignal(this.form.controls.exempt.valueChanges, {
+    initialValue: false,
+  });
+  protected readonly category = toSignal(this.form.controls.category.valueChanges, {
+    initialValue: '' as MemberCategory | '',
+  });
+  /** Case cochée : le motif est demandé. */
+  protected readonly needsReason = computed(() => this.exempt());
+  /** Exemption retirée : « par erreur » n'est possible que pendant l'exercice où elle a été posée. */
+  protected readonly removing = computed(() => {
+    const exemption = this.existing()?.exemption;
+    if (!exemption || this.exempt()) {
+      return null;
+    }
+    return fiscalYearOf(exemption.since) === currentFiscalYear() ? 'CHOICE' : 'FROM_NOW';
   });
 
   async ngOnInit(): Promise<void> {
@@ -57,10 +94,30 @@ export class MemberForm {
         joinedOn: member.joinedOn,
         notes: member.notes ?? '',
         category: member.category ?? '',
+        preferredLanguage: member.preferredLanguage,
+        exempt: member.exemption !== null,
+        exemptReason: member.exemption?.reason ?? '',
       });
     } catch (error) {
       this.error.set(cashError(error));
     }
+  }
+
+  /** Ce que l'écran change à l'exemption ; rien à envoyer si elle reste telle quelle. */
+  private exemptionChange(
+    existing: MemberDetail | null,
+  ): Pick<MemberInput, 'exemption' | 'exemptionMistake'> {
+    const value = this.form.getRawValue();
+    const reason = value.exemptReason.trim();
+    if (value.exempt) {
+      return reason === existing?.exemption?.reason ? {} : { exemption: { reason } };
+    }
+    if (!existing?.exemption) {
+      return {};
+    }
+    return this.removing() === 'CHOICE' && value.removal === 'MISTAKE'
+      ? { exemption: null, exemptionMistake: true }
+      : { exemption: null };
   }
 
   protected fieldError(name: string): string | null {
@@ -80,20 +137,26 @@ export class MemberForm {
     if (!value.joinedOn) {
       local['joinedOn'] = "Indiquez la date d'adhésion";
     }
+    if (value.exempt && !value.exemptReason.trim()) {
+      local['exemptReason'] = 'Indiquez le motif de l’exemption';
+    }
     if (Object.keys(local).length > 0) {
       this.errors.set(local);
       document.getElementById(`member-${Object.keys(local)[0]}`)?.focus();
       return;
     }
+    this.errors.set({});
     this.busy.set(true);
     const existing = this.existing();
-    const input = {
+    const input: MemberInput = {
       name: value.name,
       phone: value.phone,
       email: value.email.trim() || null,
       joinedOn: value.joinedOn,
       notes: value.notes.trim() || null,
       category: value.category || null,
+      preferredLanguage: value.preferredLanguage,
+      ...this.exemptionChange(existing),
       confirmedWarnings: confirmed ? ['DUPLICATE_CONTACT'] : [],
       ...(existing ? { status: existing.status, version: existing.version } : {}),
     };
@@ -108,7 +171,8 @@ export class MemberForm {
         this.duplicateOf.set(String(problem['existingMemberId']));
         this.error.set(null);
       } else {
-        const errors = fieldErrors(error);
+        const { 'exemption.reason': exemptReason, ...others } = fieldErrors(error);
+        const errors = exemptReason ? { ...others, exemptReason } : others;
         this.errors.set(errors);
         this.error.set(cashError(error));
         const first = Object.keys(errors)[0];

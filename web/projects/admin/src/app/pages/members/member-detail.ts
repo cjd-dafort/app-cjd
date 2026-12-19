@@ -16,6 +16,8 @@ import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
 import { cashError } from '../cash/cash.service';
 import {
   DueLine,
+  CATEGORY_LABELS,
+  LANGUAGE_LABELS,
   MemberDetail as Detail,
   MemberPayment,
   currentFiscalYear,
@@ -64,6 +66,8 @@ export class MemberDetail {
   protected readonly formatPhone = formatPhone;
   protected readonly months = MONTHS;
   protected readonly detail = lineDetail;
+  protected readonly languageLabels = LANGUAGE_LABELS;
+  protected readonly categoryLabels = CATEGORY_LABELS;
 
   readonly hasPayments = computed(() => (this.member()?.history.length ?? 0) > 0);
 
@@ -167,17 +171,19 @@ export class MemberDetail {
   protected saveException(event: Event): void {
     event.preventDefault();
     const amount = this.exceptionAmount();
-    if (amount === null || amount < 0 || !Number.isInteger(amount)) {
-      this.error.set('Le montant doit être un nombre entier de MRU (0 pour une exonération)');
+    if (amount === null || amount < 1 || !Number.isInteger(amount)) {
+      this.error.set(
+        'Le montant doit être un nombre entier de MRU supérieur à 0. Pour ne rien faire payer, cochez « Exempté » sur la fiche.',
+      );
       return;
     }
     if (!this.exceptionReason().trim()) {
-      this.error.set('Indiquez le motif de la réduction ou de l’exonération');
+      this.error.set('Indiquez le motif de la mensualité particulière');
       return;
     }
     void this.run(
       () => this.service.setException(this.id(), this.year, amount, this.exceptionReason()),
-      'Cotisation particulière enregistrée.',
+      'Mensualité particulière enregistrée.',
     );
   }
 

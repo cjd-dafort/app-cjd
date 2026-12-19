@@ -35,6 +35,9 @@ export interface MemberDetail {
   leftAt: string | null;
   notes: string | null;
   category: MemberCategory | null;
+  preferredLanguage: PreferredLanguage;
+  /** Exemption en cours ; nulle si le membre n'est pas exempté. */
+  exemption: { since: string; reason: string } | null;
   anonymized: boolean;
   version: number;
   history: { fiscalYear: number; label: string; payments: MemberPayment[] }[];
@@ -50,6 +53,11 @@ export interface MemberInput {
   status?: MemberStatus;
   confirmedWarnings?: string[];
   version?: number;
+  preferredLanguage?: PreferredLanguage;
+  /** Objet = exempter ; `null` = retirer ; absent = inchangée. */
+  exemption?: { reason: string } | null;
+  /** Retrait « posée par erreur » : les mois dus redeviennent dus. */
+  exemptionMistake?: boolean;
 }
 
 /** Un mois de la grille : `due` nul si le montant est encore à confirmer. */
@@ -168,6 +176,11 @@ export const CATEGORY_LABELS: Record<MemberCategory, string> = {
   SUPPORTER: 'Sympathisant',
 };
 
+export const LANGUAGE_LABELS: Record<PreferredLanguage, string> = {
+  FR: 'Français',
+  AR: 'Arabe',
+};
+
 /** Mois de l'exercice, de septembre à août (libellés de la maquette). */
 export const MONTHS = [
   'sept.',
@@ -225,7 +238,7 @@ export function lineDetail(line: DueLine): string {
     case 'UNKNOWN_AMOUNT':
       return AMOUNT_PLACEHOLDER;
     case 'EXEMPT':
-      return line.customReason ?? 'Décision du bureau';
+      return 'Décision du bureau';
     case 'PARTIAL': {
       const month = line.dueMonths[0];
       return `Reste ${formatMru(line.months[month]?.remaining ?? 0)} sur ${MONTHS[month]}`;
@@ -300,6 +313,12 @@ export function formatPhone(phone: string | null): string {
     return '—';
   }
   return /^[0-9]{8}$/.test(phone) ? phone.replace(/(\d{2})(?=\d)/g, '$1 ') : phone;
+}
+
+/** Exercice d'une date ISO (septembre à août). */
+export function fiscalYearOf(isoDate: string): number {
+  const [year, month] = isoDate.split('-').map(Number);
+  return month >= 9 ? year : year - 1;
 }
 
 export function currentFiscalYear(today = new Date()): number {

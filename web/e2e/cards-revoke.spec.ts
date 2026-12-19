@@ -78,12 +78,9 @@ test('réémettre (trésorier), révoquer (administrateur) ; menu masqué pour l
     phone: '4' + String(Math.floor(Math.random() * 10_000_000)).padStart(7, '0'),
     joinedOn: new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10),
     category: 'ACTIVE_MEMBER',
+    exemption: { reason: 'Décision du bureau' },
   });
   const id = member.body.id as string;
-  await api(admin, 'PUT', `/api/admin/dues/${id}/${YEAR}/exception`, {
-    amount: 0,
-    reason: 'Décision du bureau',
-  });
   const first = await api(admin, 'POST', `/api/admin/members/${id}/cards`);
   expect(first.status).toBe(201);
   const firstCode = (first.body.verificationCode as string).replace(/-/g, '');

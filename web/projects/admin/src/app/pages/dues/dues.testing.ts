@@ -119,6 +119,8 @@ export function memberDetail(partial: Partial<MemberDetail> = {}): MemberDetail 
     leftAt: null,
     notes: null,
     category: null,
+    preferredLanguage: 'FR',
+    exemption: null,
     anonymized: false,
     version: 0,
     history: [],
