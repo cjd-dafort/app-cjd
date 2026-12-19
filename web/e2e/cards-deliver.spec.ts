@@ -79,6 +79,7 @@ test('envoyer la carte sur WhatsApp et imprimer une planche', async ({ browser }
     name: `E2E Envoi ${randomUUID().slice(0, 6)}`,
     phone: '4' + String(Math.floor(Math.random() * 10_000_000)).padStart(7, '0'),
     joinedOn: new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10),
+    category: 'ACTIVE_MEMBER',
   });
   const id = member.body.id as string;
   await api(page, 'PUT', `/api/admin/dues/${id}/${YEAR}/exception`, {

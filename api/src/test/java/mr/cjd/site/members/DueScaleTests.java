@@ -31,7 +31,7 @@ class DueScaleTests extends MembersIntegrationTest {
         assertThat(line.get("monthly").asLong()).isEqualTo(50);
         assertThat(line.get("due").asLong()).isEqualTo(600);
         assertThat(line.get("months").size()).isEqualTo(12);
-        assertThat(line.get("months").get(0).asString()).isEqualTo("DUE");
+        assertThat(line.get("months").get(0).get("state").asString()).isEqualTo("DUE");
         assertThat(lineOf(overview, b).get("status").asString()).isEqualTo("LATE");
         assertThat(overview.get("expected").asLong()).isEqualTo(1200);
         assertThat(overview.get("expectedToDate").asLong()).isEqualTo(1200);
@@ -46,7 +46,7 @@ class DueScaleTests extends MembersIntegrationTest {
         scale(admin, currentYear() + 1, 50);
         var line = lineOf(overview(admin, currentYear() + 1), id);
         assertThat(line.get("status").asString()).isEqualTo("UP_TO_DATE");
-        assertThat(line.get("months").get(0).asString()).isEqualTo("UPCOMING");
+        assertThat(line.get("months").get(0).get("state").asString()).isEqualTo("UPCOMING");
         assertThat(line.get("remainingDue").asLong()).isZero();
     }
 
@@ -74,7 +74,7 @@ class DueScaleTests extends MembersIntegrationTest {
         var overview = overview(admin, pastYear());
         var line = lineOf(overview, id);
         assertThat(line.get("status").asString()).isEqualTo("EXEMPT");
-        assertThat(line.get("months").get(5).asString()).isEqualTo("EXEMPT");
+        assertThat(line.get("months").get(5).get("state").asString()).isEqualTo("EXEMPT");
         assertThat(overview.get("counts").get("exempt").asLong()).isEqualTo(1);
         expected(admin.put(path, body(Map.of("amount", 20, "reason", "Étudiant"))), HttpStatus.NO_CONTENT);
         assertThat(lineOf(overview(admin, pastYear()), id).get("due").asLong()).isEqualTo(240);

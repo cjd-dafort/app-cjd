@@ -21,7 +21,8 @@ class DuesSummaryTests extends ReportsIntegrationTest {
         var fields = new LinkedHashMap<String, Object>();
         fields.put("name", name);
         fields.put("phone", String.valueOf(++phone));
-        fields.put("joinedOn", LocalDate.now().minusMonths(1).toString());
+        fields.put("joinedOn", LocalDate.now().minusYears(3).toString());
+        fields.put("category", "ACTIVE_MEMBER");
         return id(json(expected(admin.post("/api/admin/members", body(fields)), HttpStatus.CREATED)));
     }
 

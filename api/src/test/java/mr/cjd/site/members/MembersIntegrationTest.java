@@ -29,7 +29,11 @@ public abstract class MembersIntegrationTest extends CashBookIntegrationTest {
         var fields = new LinkedHashMap<String, Object>();
         fields.put("name", name);
         fields.put("phone", phone);
-        fields.put("joinedOn", LocalDate.now().minusMonths(1).toString());
+        // Inscrit depuis longtemps : les exercices passés comptent leurs douze mois ; catégorie fixée pour que le
+        // barème
+        // donne un montant (SPEC 022).
+        fields.put("joinedOn", LocalDate.now().minusYears(3).toString());
+        fields.put("category", "ACTIVE_MEMBER");
         return fields;
     }
 

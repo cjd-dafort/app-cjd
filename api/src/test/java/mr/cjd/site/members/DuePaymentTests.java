@@ -41,9 +41,9 @@ class DuePaymentTests extends MembersIntegrationTest {
         assertThat(line.get("remainingDue").asLong()).isEqualTo(480);
         assertThat(line.get("paidThrough").asInt()).isEqualTo(1);
         assertThat(line.get("dueMonths").get(0).asInt()).isEqualTo(2);
-        assertThat(line.get("months").get(1).asString()).isEqualTo("PAID");
-        assertThat(line.get("months").get(2).asString()).isEqualTo("PARTIAL");
-        assertThat(line.get("months").get(3).asString()).isEqualTo("DUE");
+        assertThat(line.get("months").get(1).get("state").asString()).isEqualTo("PAID");
+        assertThat(line.get("months").get(2).get("state").asString()).isEqualTo("PARTIAL");
+        assertThat(line.get("months").get(3).get("state").asString()).isEqualTo("DUE");
         expected(pay(treasurer, id, pastYear(), payment(account, 480)), HttpStatus.CREATED);
         assertThat(lineOf(overview(treasurer, pastYear()), id).get("status").asString())
                 .isEqualTo("UP_TO_DATE");

@@ -71,6 +71,7 @@ async function cardFor(
     name,
     phone,
     joinedOn: new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10),
+    category: 'ACTIVE_MEMBER',
   });
   expect(member.status).toBe(201);
   expect(

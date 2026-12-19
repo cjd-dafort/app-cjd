@@ -3,7 +3,9 @@ package mr.cjd.site.members.web.dto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import mr.cjd.site.common.Language;
 import mr.cjd.site.members.domain.DueService;
 import mr.cjd.site.members.domain.DueStatus;
 import mr.cjd.site.members.domain.MemberCategory;
@@ -50,23 +52,31 @@ public final class DueDtos {
             long expectedToDate,
             long remainingDue,
             DueStatus status,
-            List<MonthState> months,
+            List<MonthView> months,
             Integer paidThrough,
             List<Integer> dueMonths,
-            String customReason) {}
+            String customReason,
+            Language preferredLanguage,
+            long unallocated) {}
+
+    /** Un mois de la grille : {@code due} nul si le montant est inconnu. */
+    public record MonthView(MonthState state, Long due, long paid, long remaining) {}
+
+    /** Barème de l'exercice : délai de paiement et montant par catégorie (nul = à confirmer). */
+    public record ScaleView(int graceDays, Map<MemberCategory, Long> amounts) {}
 
     public record Overview(
             int fiscalYear,
             String label,
             boolean amountKnown,
-            Long scaleAmount,
-            int graceDays,
+            ScaleView scale,
             Counts counts,
             long collected,
             long expected,
             long expectedToDate,
             long remainingDue,
             int memberCount,
+            long missingCategory,
             List<Line> lines) {
 
         public static Overview of(DueService.Overview o) {
@@ -75,8 +85,7 @@ public final class DueDtos {
                     o.fiscalYear(),
                     new mr.cjd.site.cashbook.api.FiscalYear(o.fiscalYear()).label(),
                     o.amountKnown(),
-                    o.scaleAmount(),
-                    o.graceDays(),
+                    new ScaleView(o.graceDays(), o.scaleAmounts()),
                     new Counts(
                             c.get(DueStatus.UP_TO_DATE),
                             c.get(DueStatus.PARTIAL),
@@ -88,6 +97,7 @@ public final class DueDtos {
                     o.expectedToDate(),
                     o.remainingDue(),
                     o.memberCount(),
+                    o.missingCategory(),
                     o.lines().stream()
                             .map(l -> new Line(
                                     l.member().getId(),
@@ -102,10 +112,14 @@ public final class DueDtos {
                                     l.expectedToDate(),
                                     l.remainingDue(),
                                     l.status(),
-                                    l.months(),
+                                    l.months().stream()
+                                            .map(m -> new MonthView(m.state(), m.due(), m.paid(), m.remaining()))
+                                            .toList(),
                                     l.paidThrough(),
                                     l.dueMonths(),
-                                    l.customReason()))
+                                    l.customReason(),
+                                    l.member().getPreferredLanguage(),
+                                    l.unallocated()))
                             .toList());
         }
     }

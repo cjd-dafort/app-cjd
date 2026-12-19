@@ -50,8 +50,8 @@ public final class DueCalculator {
             long unallocated,
             LocalDate today) {}
 
-    /** Un mois : {@code due} nul si le montant est inconnu. */
-    public record Month(MonthState state, Long due, long paid, long remaining) {}
+    /** Un mois : {@code due} nul si le montant est inconnu ; {@code overdue} : le délai de paiement est passé. */
+    public record Month(MonthState state, Long due, long paid, long remaining, boolean overdue) {}
 
     public record Result(
             List<Month> months,
@@ -132,20 +132,20 @@ public final class DueCalculator {
         for (int i = 0; i < MONTHS; i++) {
             var state = kind[i];
             if (state == MonthState.NOT_OWED) {
-                months.add(new Month(MonthState.NOT_OWED, 0L, 0, 0));
+                months.add(new Month(MonthState.NOT_OWED, 0L, 0, 0, false));
                 continue;
             }
             anyConcerned = true;
             paidTotal += paid[i];
             if (state == MonthState.EXEMPT) {
-                months.add(new Month(MonthState.EXEMPT, paid[i], paid[i], 0));
+                months.add(new Month(MonthState.EXEMPT, paid[i], paid[i], 0, overdue[i]));
                 continue;
             }
             allExempt = false;
             var amount = amounts[i];
             if (amount == null) {
                 unknownOverdue |= overdue[i];
-                months.add(new Month(MonthState.UPCOMING, null, paid[i], 0));
+                months.add(new Month(MonthState.UPCOMING, null, paid[i], 0, overdue[i]));
                 continue;
             }
             anyKnown = true;
@@ -153,7 +153,7 @@ public final class DueCalculator {
             state = rest == 0
                     ? MonthState.PAID
                     : paid[i] > 0 ? MonthState.PARTIAL : overdue[i] ? MonthState.DUE : MonthState.UPCOMING;
-            months.add(new Month(state, amount, paid[i], rest));
+            months.add(new Month(state, amount, paid[i], rest, overdue[i]));
             due += amount;
             remaining += rest;
             if (overdue[i]) {

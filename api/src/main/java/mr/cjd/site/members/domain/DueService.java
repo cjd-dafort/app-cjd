@@ -17,8 +17,11 @@ import mr.cjd.site.cashbook.api.FiscalYear;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.CsvWriter;
+import mr.cjd.site.members.infra.DueMonthRepository;
+import mr.cjd.site.members.infra.DuePaymentMonthRepository;
 import mr.cjd.site.members.infra.DuePaymentRepository;
 import mr.cjd.site.members.infra.DueRepository;
+import mr.cjd.site.members.infra.DueScaleAmountRepository;
 import mr.cjd.site.members.infra.DueScaleRepository;
 import mr.cjd.site.members.infra.MemberRepository;
 import org.springframework.context.ApplicationEventPublisher;
@@ -42,6 +45,9 @@ public class DueService {
 
     private final MemberRepository members;
     private final DueScaleRepository scales;
+    private final DueScaleAmountRepository scaleAmounts;
+    private final DueMonthRepository dueMonths;
+    private final DuePaymentMonthRepository paymentMonths;
     private final DueRepository dues;
     private final DuePaymentRepository payments;
     private final DueIncomes incomes;
@@ -51,6 +57,9 @@ public class DueService {
     DueService(
             MemberRepository members,
             DueScaleRepository scales,
+            DueScaleAmountRepository scaleAmounts,
+            DueMonthRepository dueMonths,
+            DuePaymentMonthRepository paymentMonths,
             DueRepository dues,
             DuePaymentRepository payments,
             DueIncomes incomes,
@@ -58,6 +67,9 @@ public class DueService {
             Clock clock) {
         this.members = members;
         this.scales = scales;
+        this.scaleAmounts = scaleAmounts;
+        this.dueMonths = dueMonths;
+        this.paymentMonths = paymentMonths;
         this.dues = dues;
         this.payments = payments;
         this.incomes = incomes;
@@ -74,9 +86,10 @@ public class DueService {
     public record PaymentInput(BigDecimal amount, LocalDate paidOn, UUID accountId, Overpayment overpayment) {}
 
     /**
-     * Ligne de suivi d'un membre pour un exercice. {@code monthly} est la mensualité, {@code due} le total de l'exercice ;
-     * le payé est imputé mois par mois à partir de septembre ({@code months}). {@code paidThrough} est le dernier mois
-     * entièrement payé (0 = septembre), {@code dueMonths} les mois échus non soldés.
+     * Ligne de suivi d'un membre pour un exercice. {@code monthly} est la mensualité actuelle (nulle si inconnue),
+     * {@code due} le total de l'exercice, {@code months} les douze mois (septembre → août) ; {@code unallocated} est la
+     * part de paiements qu'aucun mois ne peut encore recevoir. {@code paidThrough} est le dernier mois de la suite
+     * continue de mois payés (0 = septembre), {@code dueMonths} les mois échus non soldés.
      */
     public record Line(
             Member member,
@@ -87,16 +100,17 @@ public class DueService {
             long expectedToDate,
             long remainingDue,
             DueStatus status,
-            List<MonthState> months,
+            List<DueCalculator.Month> months,
             Integer paidThrough,
             List<Integer> dueMonths,
-            String customReason) {}
+            String customReason,
+            long unallocated) {}
 
-    /** Suivi d'un exercice (US4-1). */
+    /** Suivi d'un exercice (US1). {@code scaleAmounts} : montant par catégorie, nul = à confirmer. */
     public record Overview(
             int fiscalYear,
             boolean amountKnown,
-            Long scaleAmount,
+            Map<MemberCategory, Long> scaleAmounts,
             int graceDays,
             Map<DueStatus, Long> counts,
             long collected,
@@ -104,6 +118,7 @@ public class DueService {
             long expectedToDate,
             long remainingDue,
             int memberCount,
+            long missingCategory,
             List<Line> lines) {}
 
     /** Paiement tel que l'historique le montre (US5). */
@@ -138,6 +153,11 @@ public class DueService {
         }
         scale.set(value, grace, admin, clock.instant());
         scale = scales.saveAndFlush(scale);
+        // Pont (T008) : le montant unique vaut pour les quatre catégories jusqu'à la saisie par catégorie (T013).
+        for (var category : MemberCategory.values()) {
+            scaleAmounts.save(new DueScaleAmount(fiscalYear, category, value));
+        }
+        scaleAmounts.flush();
         events.publishEvent(new ActivityPerformed(
                 admin,
                 "due.scale.updated",
@@ -203,7 +223,7 @@ public class DueService {
         if (input.accountId() == null) {
             throw MemberErrors.field("accountId", "Choisissez le compte de trésorerie");
         }
-        var line = line(member, fiscalYear, scales.findById(fiscalYear).orElse(null));
+        var line = line(member, fiscalYear);
         var remaining = line.remaining();
         var recorded = new ArrayList<DuePayment>();
         if (remaining != null && amount > remaining) {
@@ -271,11 +291,8 @@ public class DueService {
     @Transactional(readOnly = true)
     public Overview overview(int fiscalYear, DueStatus filter, MemberCategory category) {
         requireYear(fiscalYear);
-        var scale = scales.findById(fiscalYear).orElse(null);
+        var data = load(fiscalYear, dues.findByFiscalYear(fiscalYear));
         var active = members.findByStatusOrderBySearchKeyAsc(MemberStatus.ACTIVE);
-        var yearDues = dues.findByFiscalYear(fiscalYear).stream()
-                .collect(Collectors.toMap(Due::getMemberId, Function.identity()));
-        var paid = paidByDue(yearDues.values().stream().map(Due::getId).toList());
         var lines = new ArrayList<Line>();
         var counts = new HashMap<DueStatus, Long>();
         for (var status : DueStatus.values()) {
@@ -284,35 +301,46 @@ public class DueService {
         long expected = 0;
         long expectedToDate = 0;
         long remainingDue = 0;
+        long missingCategory = 0;
         for (var member : active) {
+            if (member.getCategory() == null) {
+                missingCategory++;
+            }
             // La catégorie restreint tout le suivi (compteurs, totaux, lignes, export) ; le statut ne filtre que les
             // lignes.
             if (category != null && category != member.getCategory()) {
                 continue;
             }
-            var due = yearDues.get(member.getId());
-            var line = line(member, due, due == null ? 0L : paid.getOrDefault(due.getId(), 0L), scale);
+            var line = line(member, data);
             counts.merge(line.status(), 1L, Long::sum);
             expected += line.due() == null ? 0 : line.due();
             expectedToDate += line.expectedToDate();
             remainingDue += line.remainingDue();
-            if ((filter == null || filter == line.status()) && (category == null || category == member.getCategory())) {
+            if (filter == null || filter == line.status()) {
                 lines.add(line);
             }
         }
         // Total encaissé de l'exercice : tous les paiements non annulés, anciens membres compris (SC-002).
-        long collected = paid.values().stream().mapToLong(Long::longValue).sum();
+        long collected = data.payments().values().stream()
+                .flatMap(List::stream)
+                .mapToLong(ActivePayment::amount)
+                .sum();
+        var amounts = new java.util.LinkedHashMap<MemberCategory, Long>();
+        for (var c : MemberCategory.values()) {
+            amounts.put(c, data.amounts().get(c));
+        }
         return new Overview(
                 fiscalYear,
-                scale != null,
-                scale == null ? null : scale.getAmount(),
-                scale == null ? DEFAULT_GRACE_DAYS : scale.getGraceDays(),
+                data.scale() != null,
+                amounts,
+                data.scale() == null ? DEFAULT_GRACE_DAYS : data.scale().getGraceDays(),
                 counts,
                 collected,
                 expected,
                 expectedToDate,
                 remainingDue,
                 (int) counts.values().stream().mapToLong(Long::longValue).sum(),
+                missingCategory,
                 lines);
     }
 
@@ -336,7 +364,7 @@ public class DueService {
             row.add(label(line.status()));
             row.add(line.monthly() == null ? "[MONTANT DE LA COTISATION À CONFIRMER]" : String.valueOf(line.monthly()));
             for (var month : line.months()) {
-                row.add(label(month));
+                row.add(label(month.state()));
             }
             row.add(String.valueOf(line.paid()));
             row.add(String.valueOf(line.remainingDue()));
@@ -429,100 +457,116 @@ public class DueService {
 
     // ------------------------------------------------------------------ calculs
 
-    private Line line(Member member, int fiscalYear, DueScale scale) {
-        var due = dues.findByMemberIdAndFiscalYear(member.getId(), fiscalYear).orElse(null);
-        long paid = due == null ? 0 : paidByDue(List.of(due.getId())).getOrDefault(due.getId(), 0L);
-        return line(member, due, paid, scale);
+    /** Paiement non annulé, avec ses parts par mois. */
+    record ActivePayment(UUID id, long amount, long[] parts) {
+
+        long allocated() {
+            return java.util.Arrays.stream(parts).sum();
+        }
     }
 
-    /** Calcul d'une ligne (visible pour les tests unitaires à horloge fixe). */
-    Line line(Member member, Due due, long paid, DueScale scale) {
-        Long monthly = due != null && due.getCustomAmount() != null
-                ? due.getCustomAmount()
-                : scale == null ? null : scale.getAmount();
-        var reason = due == null ? null : due.getCustomReason();
-        if (monthly == null) {
-            return new Line(
-                    member,
-                    null,
-                    null,
-                    paid,
-                    null,
-                    0,
-                    0,
-                    DueStatus.UNKNOWN_AMOUNT,
-                    java.util.Collections.nCopies(MONTHS, MonthState.UPCOMING),
-                    null,
-                    List.of(),
-                    reason);
-        }
-        if (monthly == 0) {
-            return new Line(
-                    member,
-                    0L,
-                    0L,
-                    paid,
-                    0L,
-                    0,
-                    0,
-                    DueStatus.EXEMPT,
-                    java.util.Collections.nCopies(MONTHS, MonthState.EXEMPT),
-                    null,
-                    List.of(),
-                    reason);
-        }
-        int fiscalYear = due != null ? due.getFiscalYear() : scale.getFiscalYear();
-        int grace = scale == null ? DEFAULT_GRACE_DAYS : scale.getGraceDays();
-        var first = new FiscalYear(fiscalYear).firstDay();
-        var today = LocalDate.now(clock);
-        int elapsed = 0;
-        var months = new ArrayList<MonthState>(MONTHS);
-        for (int i = 0; i < MONTHS; i++) {
-            boolean overdue = today.isAfter(first.plusMonths(i).plusDays(grace));
-            if (overdue) {
-                elapsed++;
+    /** Ce qu'il faut lire en base pour calculer un exercice (une lecture par table, pas une par membre). */
+    record YearData(
+            int fiscalYear,
+            DueScale scale,
+            Map<MemberCategory, Long> amounts,
+            Map<UUID, Due> dues,
+            Map<UUID, Map<Integer, DueCalculator.Frozen>> frozen,
+            Map<UUID, List<ActivePayment>> payments) {}
+
+    YearData load(int fiscalYear, List<Due> yearDues) {
+        var scale = scales.findById(fiscalYear).orElse(null);
+        var amounts = new HashMap<MemberCategory, Long>();
+        scaleAmounts.findByFiscalYear(fiscalYear).forEach(a -> amounts.put(a.getCategory(), a.getAmount()));
+        var byMember = yearDues.stream().collect(Collectors.toMap(Due::getMemberId, Function.identity()));
+        var ids = yearDues.stream().map(Due::getId).toList();
+        var frozen = new HashMap<UUID, Map<Integer, DueCalculator.Frozen>>();
+        var payments = new HashMap<UUID, List<ActivePayment>>();
+        if (!ids.isEmpty()) {
+            dueMonths
+                    .findByDueIdIn(ids)
+                    .forEach(m -> frozen.computeIfAbsent(m.getDueId(), k -> new HashMap<>())
+                            .put(m.getMonth(), new DueCalculator.Frozen(m.getAmount(), m.getOrigin())));
+            var list = this.payments.findByDueIdIn(ids);
+            Set<UUID> cancelled = incomes.cancelled(
+                    list.stream().map(DuePayment::getCashTransactionId).toList());
+            var active = list.stream()
+                    .filter(p -> !cancelled.contains(p.getCashTransactionId()))
+                    .toList();
+            var parts = new HashMap<UUID, long[]>();
+            if (!active.isEmpty()) {
+                paymentMonths
+                        .findByPaymentIdIn(
+                                active.stream().map(DuePayment::getId).toList())
+                        .forEach(m -> parts.computeIfAbsent(m.getPaymentId(), k -> new long[DueCalculator.MONTHS])[
+                                        m.getMonth()] +=
+                                m.getAmount());
             }
-            long covered = Math.max(0, Math.min(monthly, paid - i * monthly));
-            months.add(
-                    covered >= monthly
-                            ? MonthState.PAID
-                            : covered > 0 ? MonthState.PARTIAL : overdue ? MonthState.DUE : MonthState.UPCOMING);
+            // Ordre chronologique : la répartition d'un paiement sans parts commence par le plus ancien.
+            active.stream()
+                    .sorted(Comparator.comparing(DuePayment::getPaidOn).thenComparing(DuePayment::getId))
+                    .forEach(p -> payments.computeIfAbsent(p.getDueId(), k -> new ArrayList<>())
+                            .add(new ActivePayment(
+                                    p.getId(),
+                                    p.getAmount(),
+                                    parts.getOrDefault(p.getId(), new long[DueCalculator.MONTHS]))));
         }
-        long total = monthly * MONTHS;
-        long expectedToDate = monthly * elapsed;
-        long remainingDue = Math.max(0, expectedToDate - paid);
-        int fullMonths = (int) Math.min(MONTHS, paid / monthly);
-        var dueMonths = new ArrayList<Integer>();
-        for (int i = fullMonths; i < elapsed; i++) {
-            dueMonths.add(i);
+        return new YearData(fiscalYear, scale, amounts, byMember, frozen, payments);
+    }
+
+    /** Ligne de suivi d'un membre dans les données d'un exercice. */
+    Line line(Member member, YearData data) {
+        var due = data.dues().get(member.getId());
+        var parts = new long[DueCalculator.MONTHS];
+        long unallocated = 0;
+        long paid = 0;
+        if (due != null) {
+            for (var payment : data.payments().getOrDefault(due.getId(), List.of())) {
+                for (int i = 0; i < parts.length; i++) {
+                    parts[i] += payment.parts()[i];
+                }
+                unallocated += payment.amount() - payment.allocated();
+                paid += payment.amount();
+            }
         }
-        DueStatus status =
-                remainingDue == 0 ? DueStatus.UP_TO_DATE : paid % monthly > 0 ? DueStatus.PARTIAL : DueStatus.LATE;
+        var scale = data.scale() == null
+                ? null
+                : new DueCalculator.Scale(data.amounts(), data.scale().getGraceDays());
+        var result = DueCalculator.compute(new DueCalculator.Input(
+                data.fiscalYear(),
+                DueCalculator.Subject.of(member),
+                scale,
+                due == null ? null : due.getCustomAmount(),
+                due == null ? Map.of() : data.frozen().getOrDefault(due.getId(), Map.of()),
+                parts,
+                unallocated,
+                LocalDate.now(clock)));
+        Long monthly = due != null && due.getCustomAmount() != null && due.getCustomAmount() > 0
+                ? due.getCustomAmount()
+                : member.getCategory() == null ? null : data.amounts().get(member.getCategory());
+        boolean known = result.status() != DueStatus.UNKNOWN_AMOUNT || result.due() > 0;
         return new Line(
                 member,
                 monthly,
-                total,
+                known ? result.due() : null,
                 paid,
-                Math.max(0, total - paid),
-                expectedToDate,
-                remainingDue,
-                status,
-                List.copyOf(months),
-                fullMonths == 0 ? null : fullMonths - 1,
-                List.copyOf(dueMonths),
-                reason);
+                known ? result.remaining() : null,
+                result.expectedToDate(),
+                result.remainingDue(),
+                result.status(),
+                result.months(),
+                result.paidThrough(),
+                result.dueMonths(),
+                due == null ? null : due.getCustomReason(),
+                result.unallocated());
     }
 
-    private Map<UUID, Long> paidByDue(List<UUID> dueIds) {
-        if (dueIds.isEmpty()) {
-            return Map.of();
-        }
-        var list = payments.findByDueIdIn(dueIds);
-        Set<UUID> cancelled = incomes.cancelled(
-                list.stream().map(DuePayment::getCashTransactionId).toList());
-        return list.stream()
-                .filter(p -> !cancelled.contains(p.getCashTransactionId()))
-                .collect(Collectors.groupingBy(DuePayment::getDueId, Collectors.summingLong(DuePayment::getAmount)));
+    /** Ligne d'un membre pour un exercice (lectures limitées à son exercice). */
+    Line line(Member member, int fiscalYear) {
+        var due = dues.findByMemberIdAndFiscalYear(member.getId(), fiscalYear)
+                .map(List::of)
+                .orElse(List.of());
+        return line(member, load(fiscalYear, due));
     }
 
     private Due dueOf(UUID memberId, int fiscalYear) {

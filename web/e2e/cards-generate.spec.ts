@@ -74,6 +74,7 @@ async function createMember(page: Page, name: string): Promise<string> {
     name,
     phone: phone(),
     joinedOn: new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10),
+    category: 'ACTIVE_MEMBER',
   });
   expect(created.status).toBe(201);
   return created.body.id as string;
