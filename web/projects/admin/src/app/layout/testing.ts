@@ -28,6 +28,7 @@ export function shellProviders(): (Provider | EnvironmentProviders)[] {
       { path: 'cash/:id', component: EmptyPage },
       { path: 'activity', component: EmptyPage },
       { path: 'password', component: EmptyPage },
+      { path: 'account', component: EmptyPage },
       { path: 'login', component: EmptyPage },
     ]),
     provideHttpClient(),

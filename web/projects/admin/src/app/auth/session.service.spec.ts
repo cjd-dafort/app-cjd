@@ -147,7 +147,7 @@ describe('SessionService', () => {
       service.accessRefused.set('Accès réservé aux administrateurs');
 
       const logout = service.logout();
-      const httpRequest = http.expectOne('/api/auth/logout');
+      const httpRequest = http.expectOne('/api/auth/deconnexion');
       expect(httpRequest.request.method).toBe('POST');
       httpRequest.flush(null, { status: 204, statusText: 'No Content' });
       await logout;
@@ -162,7 +162,9 @@ describe('SessionService', () => {
       service.user.set(me);
 
       const logout = service.logout();
-      http.expectOne('/api/auth/logout').flush(null, { status: 401, statusText: 'Unauthorized' });
+      http
+        .expectOne('/api/auth/deconnexion')
+        .flush(null, { status: 401, statusText: 'Unauthorized' });
       await logout;
 
       expect(service.user()).toBeNull();

@@ -1,0 +1,137 @@
+import {
+  Component,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { UiAvatar, UiBadge, UiIcon, capitalize, relativeDate } from 'ui';
+import { messageError } from '../../auth/errors';
+import { SessionService } from '../../auth/session.service';
+import { BoPageHeader } from '../../layout/bo-page-header';
+import { roleLabel } from '../../layout/navigation';
+import { PasswordForm } from '../password/password-form';
+import { AccountService, AccountSession } from './account.service';
+
+const NAME_MAX = 100;
+
+/**
+ * « Mon compte » (SPEC 001.2) : identité en lecture seule, nom modifiable, mot de passe, sessions ouvertes et
+ * déconnexion. Maquettes `BO-Mobile-Compte` / `BO-PC-Compte` ; les textes sans maquette restent `[À CONFIRMER]`.
+ */
+@Component({
+  selector: 'bo-account',
+  imports: [BoPageHeader, PasswordForm, UiAvatar, UiBadge, UiIcon],
+  templateUrl: './account.html',
+})
+export class Account implements OnInit {
+  private readonly service = inject(AccountService);
+  private readonly injector = inject(Injector);
+  protected readonly session = inject(SessionService);
+  protected readonly roleLabel = roleLabel;
+
+  readonly nameMax = NAME_MAX;
+  readonly name = signal('');
+  readonly nameSaving = signal(false);
+  readonly nameError = signal<string | null>(null);
+  readonly nameStatus = signal('');
+  readonly passwordStatus = signal('');
+
+  readonly sessions = signal<AccountSession[]>([]);
+  readonly sessionsLoaded = signal(false);
+  readonly sessionsError = signal<string | null>(null);
+  readonly sessionsStatus = signal('');
+  readonly others = computed(() => this.sessions().filter((s) => !s.current));
+
+  async ngOnInit(): Promise<void> {
+    await this.session.load();
+    this.name.set(this.session.user()?.name ?? '');
+    await this.loadSessions();
+  }
+
+  enterName(event: Event): void {
+    this.name.set((event.target as HTMLInputElement).value);
+  }
+
+  async saveName(event: Event): Promise<void> {
+    event.preventDefault();
+    if (this.nameSaving()) {
+      return;
+    }
+    const stripped = this.name().trim();
+    this.nameStatus.set('');
+    if (stripped.length === 0 || stripped.length > NAME_MAX) {
+      this.nameError.set(
+        stripped.length === 0
+          ? 'Saisissez votre nom.'
+          : `Le nom ne doit pas dépasser ${NAME_MAX} caractères.`,
+      );
+      this.focus('account-name');
+      return;
+    }
+    this.nameSaving.set(true);
+    this.nameError.set(null);
+    try {
+      const me = await this.service.rename(stripped);
+      this.name.set(me.name);
+      this.nameStatus.set('Nom enregistré.');
+    } catch (error) {
+      this.nameError.set(messageError(error));
+      this.focus('account-name');
+    } finally {
+      this.nameSaving.set(false);
+    }
+  }
+
+  passwordSaved(): void {
+    this.passwordStatus.set('Mot de passe enregistré. Vos autres sessions ont été fermées.');
+    void this.loadSessions();
+  }
+
+  async loadSessions(): Promise<void> {
+    try {
+      this.sessions.set(await this.service.sessions());
+      this.sessionsError.set(null);
+    } catch (error) {
+      this.sessionsError.set(messageError(error));
+    } finally {
+      this.sessionsLoaded.set(true);
+    }
+  }
+
+  async closeSession(session: AccountSession): Promise<void> {
+    this.sessionsStatus.set('');
+    try {
+      await this.service.revokeOne(session.id);
+      this.sessionsStatus.set('Session fermée.');
+      await this.loadSessions();
+    } catch (error) {
+      this.sessionsError.set(messageError(error));
+    }
+  }
+
+  async closeOthers(): Promise<void> {
+    this.sessionsStatus.set('');
+    try {
+      await this.service.revokeOthers();
+      this.sessionsStatus.set('Les autres sessions ont été fermées.');
+      await this.loadSessions();
+    } catch (error) {
+      this.sessionsError.set(messageError(error));
+    }
+  }
+
+  device(session: AccountSession): string {
+    return session.device || 'Appareil non identifié';
+  }
+
+  activity(session: AccountSession): string {
+    return capitalize(relativeDate(session.lastActivity));
+  }
+
+  private focus(id: string): void {
+    afterNextRender(() => document.getElementById(id)?.focus(), { injector: this.injector });
+  }
+}

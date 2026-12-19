@@ -75,6 +75,11 @@ export class SessionService {
     }
   }
 
+  /** Remplace l'utilisateur courant (ex. après modification du nom) : avatar et menus suivent. */
+  replaceUser(me: Me): void {
+    this.user.set(me);
+  }
+
   /** Consomme le lien reçu par e-mail ; l'API ouvre la session sur cet appareil. */
   async consumeLink(token: string): Promise<LoginSucceeded> {
     await this.load(); // cookie XSRF-TOKEN posé avant l'envoi
@@ -92,7 +97,7 @@ export class SessionService {
    */
   async logout(): Promise<void> {
     try {
-      await firstValueFrom(this.http.post('/api/auth/logout', {}));
+      await firstValueFrom(this.http.post('/api/auth/deconnexion', {}));
     } catch {
       // Session déjà fermée côté serveur : rien d'autre à faire.
     } finally {
