@@ -196,4 +196,23 @@ class ForgotPasswordTests extends AuthIntegrationTest {
                         .status())
                 .isEqualTo(401);
     }
+
+    @Test
+    void leavingWithoutSavingKeepsSessionAndPasswordUnchanged() {
+        var email = address();
+        createUser(email, "EDITOR", "ACTIVE");
+        definePassword(email, "ancien-mot-de-passe");
+        var browser = browser();
+        browser.post("/api/auth/link", reset(email));
+        var token = mailpit.token(mailpit.wait(email, 1).get(0));
+        browser.post("/api/auth/link/" + token, "{}");
+
+        // Aucun PUT : la personne ferme la page.
+        assertThat(browser.get("/api/auth/me").status()).isEqualTo(200);
+        assertThat(browser().post("/api/auth/link/" + token, "{}").status()).isEqualTo(410);
+        assertThat(browser()
+                        .post("/api/auth/login", identifiers(email, "ancien-mot-de-passe"))
+                        .status())
+                .isEqualTo(200);
+    }
 }

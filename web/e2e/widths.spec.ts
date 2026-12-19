@@ -28,7 +28,7 @@ const SCREENS = [
     // Écrans livrés hors navigation : « Plus », mot de passe, utilisateurs, saisie et détail de caisse (SPEC 013,
     // pages entières au-delà de 1024 px, FR-017).
     '/more',
-    '/password',
+    '/new-password',
     '/settings/users',
     '/cash/new?type=EXPENSE',
   ]),

@@ -52,8 +52,8 @@ test("un membre se connecte par lien magique en moins d'une minute", async ({ pa
 
   // Le lien est à usage unique : le rouvrir affiche l'écran « lien expiré ».
   await page.goto(link);
-  await expect(page.getByRole('heading', { name: 'Lien expiré ou déjà utilisé' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Demander un nouveau lien' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "Ce lien n'est plus valable" })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Recevoir un nouveau lien' })).toBeVisible();
   await verifyAccessibility(page, 'écran « lien expiré »');
 });
 
@@ -116,7 +116,7 @@ test('la connexion suit la planche du format : panneau d’accroche en desktop, 
   // Mode mot de passe : « Mot de passe oublié ? » sur la ligne de l'étiquette en desktop, sous le champ en mobile.
   await page.getByRole('button', { name: 'Utiliser un mot de passe' }).click();
   const label = await page.getByText('Mot de passe', { exact: true }).boundingBox();
-  const forgotten = await page.getByRole('button', { name: 'Mot de passe oublié ?' }).boundingBox();
+  const forgotten = await page.getByRole('link', { name: 'Mot de passe oublié ?' }).boundingBox();
   const field = await page.getByLabel('Mot de passe', { exact: true }).boundingBox();
   if (desktop) {
     expect(Math.abs(forgotten!.y - label!.y)).toBeLessThan(12);
@@ -145,9 +145,9 @@ test('la page d’ouverture du lien suit la planche du format (lien invalide)', 
   const desktop = testInfo.project.name === 'desktop';
   await page.goto('/admin/login/link/jeton-invalide-de-test');
   await expect(
-    page.getByRole('heading', { name: 'Lien expiré ou déjà utilisé', level: 1 }),
+    page.getByRole('heading', { name: "Ce lien n'est plus valable", level: 1 }),
   ).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Demander un nouveau lien' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Recevoir un nouveau lien' })).toBeVisible();
   const tagline = page.getByText('Le site du club, entre les mains du bureau.');
   if (desktop) {
     await expect(tagline).toBeVisible();
@@ -164,10 +164,11 @@ test('« Mon mot de passe » : carte centrée dans la coque en desktop, même co
 }, testInfo) => {
   const desktop = testInfo.project.name === 'desktop';
   await signIn(page, request, 'ADMIN');
-  await page.goto('/admin/password');
-  await expect(page.getByRole('heading', { name: 'Votre mot de passe', level: 1 })).toBeVisible();
-  await expect(page.getByLabel('Nouveau mot de passe')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Enregistrer le mot de passe' })).toBeVisible();
+  await page.goto('/admin/password'); // ancienne adresse : redirigée vers /new-password
+  await expect(page).toHaveURL(/\/admin\/new-password$/);
+  await expect(page.getByRole('heading', { name: 'Nouveau mot de passe', level: 1 })).toBeVisible();
+  await expect(page.getByLabel('Nouveau mot de passe', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enregistrer et continuer' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Plus tard' })).toBeVisible();
   const card = (await page.locator('main').boundingBox())!;
   if (desktop) {
