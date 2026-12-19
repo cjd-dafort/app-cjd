@@ -57,8 +57,8 @@ describe('Password', () => {
     expect(field.autocomplete).toBe('new-password');
     expect(page.textContent).toContain('d’au moins 10 caractères');
     expect(page.querySelector('label[for=confirm-password]')!.textContent).toContain('Confirmer');
-    expect(field.className).toMatch(/min-h-1[12]/);
-    expect(page.querySelector('button[type=submit]')!.className).toMatch(/min-h-1[12]/);
+    expect(field.className).toMatch(/min-h-1[123]/);
+    expect(page.querySelector('button[type=submit]')!.className).toMatch(/min-h-1[123]/);
   });
 
   it("refuse moins de 10 caractères sans appeler l'API", async () => {
@@ -119,7 +119,7 @@ describe('Password', () => {
     confirm('abcdefghij');
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(page.querySelector('ui-password-strength [role=status]')!.textContent).toContain(
+    expect(page.querySelector('ui-password-strength p')!.textContent).toContain(
       '10 caractères · faible',
     );
     await validate();

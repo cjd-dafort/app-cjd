@@ -148,17 +148,16 @@ test('la page d’ouverture du lien suit la planche du format (lien invalide)', 
     page.getByRole('heading', { name: "Ce lien n'est plus valable", level: 1 }),
   ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Recevoir un nouveau lien' })).toBeVisible();
-  const tagline = page.getByText('Le site du club, entre les mains du bureau.');
+  // Planche autonome (SPEC 001.1) : marque et carte de 440 px en desktop, pas de panneau d'accroche.
+  await expect(page.getByText('C.J.D. · Backoffice')).toBeVisible();
+  await expect(page.getByTestId('auth-panel')).toHaveCount(0);
   if (desktop) {
-    await expect(tagline).toBeVisible();
-    expect(Math.round((await page.getByTestId('auth-panel').boundingBox())!.width)).toBe(560);
-  } else {
-    await expect(tagline).toBeHidden();
+    expect(Math.round((await page.locator('main > div').boundingBox())!.width)).toBe(440);
   }
   await verifyAccessibility(page, `lien invalide (${testInfo.project.name})`);
 });
 
-test('« Mon mot de passe » : carte centrée dans la coque en desktop, même contenu en mobile', async ({
+test('« Nouveau mot de passe » : écran autonome de la planche, sans menu, carte de 440 px en desktop', async ({
   page,
   request,
 }, testInfo) => {
@@ -170,12 +169,14 @@ test('« Mon mot de passe » : carte centrée dans la coque en desktop, même co
   await expect(page.getByLabel('Nouveau mot de passe', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Enregistrer et continuer' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Plus tard' })).toBeVisible();
-  const card = (await page.locator('main').boundingBox())!;
+  await expect(page.getByText('C.J.D. · Backoffice')).toBeVisible();
+  // Hors coque : ni menu latéral ni barre d'onglets, et un seul repère `main`.
+  await expect(page.getByRole('navigation')).toHaveCount(0);
+  await expect(page.locator('main')).toHaveCount(1);
   if (desktop) {
-    await expect(page.getByRole('navigation', { name: 'Menu du backoffice' })).toBeVisible();
-    expect(card.width).toBeLessThanOrEqual(448);
-    // Centrée dans la zone de contenu, à droite du menu latéral de 264 px.
-    expect(card.x).toBeGreaterThan(264);
+    const card = (await page.locator('main > div').boundingBox())!;
+    expect(Math.round(card.width)).toBe(440);
+    expect(Math.abs(card.x + card.width / 2 - 720)).toBeLessThan(2);
   }
   await verifyAccessibility(page, `mot de passe (${testInfo.project.name})`);
 });

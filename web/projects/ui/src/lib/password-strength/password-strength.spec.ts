@@ -21,8 +21,8 @@ describe('UiPasswordStrength', () => {
 
   it('dit le niveau en toutes lettres dans une région annoncée', () => {
     const root = create('abcdefghIJ12');
-    const status = root.querySelector('[role=status]')!;
-    expect(status.textContent).toContain('12 caractères · bon');
+    expect(root.querySelector('p')!.textContent).toContain('12 caractères · bon');
+    expect(root.querySelector('[role=status]')!.textContent).toContain('Solidité : bon');
   });
 
   it('garde la région annoncée présente et vide quand rien n’est saisi', () => {
@@ -31,7 +31,7 @@ describe('UiPasswordStrength', () => {
   });
 
   it('ne bloque jamais : un mot de passe faible est seulement décrit', () => {
-    expect(create('a').querySelector('[role=status]')!.textContent).toContain('faible');
+    expect(create('a').querySelector('p')!.textContent).toContain('faible');
   });
 
   it('est accessible (axe)', async () => {

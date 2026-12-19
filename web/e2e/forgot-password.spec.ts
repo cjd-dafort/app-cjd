@@ -59,9 +59,7 @@ test('un membre retrouve son accès sans aide, et le lien ne sert qu’une fois'
   const first = page.getByLabel('Nouveau mot de passe', { exact: true });
   const second = page.getByLabel('Confirmer');
   await first.fill('Un-bon-mot-de-passe-12');
-  await expect(page.getByRole('status').filter({ hasText: 'caractères ·' })).toContainText(
-    'solide',
-  );
+  await expect(page.locator('ui-password-strength p')).toContainText('solide');
   await second.fill('Un-autre-mot-de-passe');
   await page.getByRole('button', { name: 'Enregistrer et continuer' }).click();
   await expect(page.getByText('Les deux mots de passe ne sont pas identiques.')).toBeVisible();

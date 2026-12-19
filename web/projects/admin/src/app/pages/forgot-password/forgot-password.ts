@@ -2,7 +2,7 @@ import { Component, Injector, afterNextRender, inject, signal } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
-import { BoAuthShell } from '../../layout/bo-auth-shell';
+import { BoCardShell } from '../../layout/bo-card-shell';
 
 /**
  * « Mot de passe oublié » (SPEC 001.1, maquettes BO-Mobile-MotDePasse et BO-PC-MotDePasse) : étape 1, demande du lien ;
@@ -11,7 +11,7 @@ import { BoAuthShell } from '../../layout/bo-auth-shell';
  */
 @Component({
   selector: 'bo-forgot-password',
-  imports: [BoAuthShell, RouterLink],
+  imports: [BoCardShell, RouterLink],
   templateUrl: './forgot-password.html',
 })
 export class ForgotPassword {

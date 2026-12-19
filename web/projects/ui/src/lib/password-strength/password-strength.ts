@@ -37,7 +37,9 @@ export function passwordStrength(password: string): PasswordStrengthLevel {
         ></span>
       }
     </div>
-    <p role="status" class="text-sm text-gray">{{ text() }}</p>
+    <p class="text-sm text-gray">{{ text() }}</p>
+    <!-- Annonce seulement le changement de niveau (pas chaque frappe) : le contenu ne change qu'avec le niveau. -->
+    <span role="status" class="sr-only">{{ levelLabel() }}</span>
   `,
 })
 export class UiPasswordStrength {
@@ -48,6 +50,10 @@ export class UiPasswordStrength {
   protected readonly color = computed(() => {
     const level = this.level();
     return level <= 1 ? 'bg-error' : level === 2 ? 'bg-warning-dot' : 'bg-success';
+  });
+  protected readonly levelLabel = computed(() => {
+    const level = this.level();
+    return level === 0 ? '' : `Solidité : ${LABELS[level]}`;
   });
   protected readonly text = computed(() => {
     const length = this.password().length;

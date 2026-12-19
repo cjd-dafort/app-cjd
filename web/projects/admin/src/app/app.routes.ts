@@ -62,6 +62,13 @@ export const routes: Routes = [
       import('./pages/forgot-password/forgot-password').then((m) => m.ForgotPassword),
   },
   {
+    // Nouveau mot de passe (SPEC 001.1) : autonome comme la planche, hors coque ; session requise.
+    path: 'new-password',
+    title: 'Nouveau mot de passe · Backoffice C.J.D.',
+    canActivate: [connectedGuard],
+    loadComponent: () => import('./pages/password/password').then((m) => m.Password),
+  },
+  {
     // Ancienne adresse : redirigée vers l'écran « Nouveau mot de passe ».
     path: 'password',
     pathMatch: 'full',
@@ -109,12 +116,6 @@ export const routes: Routes = [
         path: 'more',
         title: 'Plus · Backoffice C.J.D.',
         loadComponent: () => import('./pages/more/more').then((m) => m.More),
-      },
-      {
-        // Nouveau mot de passe (SPEC 001.1) : après le lien de réinitialisation ou depuis « Mon mot de passe ».
-        path: 'new-password',
-        title: 'Nouveau mot de passe · Backoffice C.J.D.',
-        loadComponent: () => import('./pages/password/password').then((m) => m.Password),
       },
       {
         // Accroche de la page d'accueil (SPEC 004) : administrateurs seulement ; l'API reste l'autorité.

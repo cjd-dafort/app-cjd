@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { UiPasswordStrength } from 'ui';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
+import { BoCardShell } from '../../layout/bo-card-shell';
 
 const LENGTH_MINIMUM = 10;
 
@@ -13,7 +14,7 @@ const LENGTH_MINIMUM = 10;
  */
 @Component({
   selector: 'bo-password',
-  imports: [RouterLink, UiPasswordStrength],
+  imports: [BoCardShell, RouterLink, UiPasswordStrength],
   templateUrl: './password.html',
 })
 export class Password {
