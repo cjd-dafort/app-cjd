@@ -152,6 +152,14 @@ test('un administrateur enregistre, prévisualise puis publie l’accroche', asy
   const desktop = (preview.viewportSize()?.width ?? 0) >= 1024;
   await expect(preview.locator('#button-preview-publish')).toBeVisible({ visible: desktop });
   await preview.evaluate(() => window.scrollTo(0, 0));
+  // Changement de langue : l'aperçu est conservé (bandeau, jeton), en arabe et en RTL.
+  await preview.locator('a[hreflang=ar]').first().click();
+  await preview.waitForURL(/\/ar\?preview=/);
+  await expect(preview.locator('#banner-preview')).toContainText('معاينة — غير منشورة');
+  await expect(preview.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(preview.locator('#button-preview-back')).toHaveText('رجوع');
+  await preview.goBack();
+  await preview.waitForURL(/\/fr\?preview=/);
   await expect(preview.locator('h1')).toHaveText(title);
   // US2 : le mot mis en valeur est en or (#F5B400) dans le titre, le reste du titre garde sa couleur.
   await expect(preview.locator('#hero-highlighted-word')).toHaveText('réussir');
