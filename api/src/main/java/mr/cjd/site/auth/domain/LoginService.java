@@ -112,14 +112,19 @@ public class LoginService {
      * ouverte.
      */
     @Transactional
-    public void changePassword(UUID userId, String newPassword, String currentSessionId) {
+    public void changePassword(UUID userId, String newPassword, String currentSessionId, boolean viaResetLink) {
         var now = clock.instant();
         var user = users.findById(userId)
                 .filter(User::isActive)
                 .orElseThrow(() -> new ApiError(HttpStatus.UNAUTHORIZED, "Non connecté", "Connexion requise."));
         user.definePassword(encoder.encode(newPassword), now);
         events.publishEvent(new ActivityPerformed(
-                user.getId(), "PASSWORD_CHANGED", "USER", user.getId().toString(), "Changement de mot de passe", now));
+                user.getId(),
+                "PASSWORD_CHANGED",
+                "USER",
+                user.getId().toString(),
+                viaResetLink ? "Réinitialisation du mot de passe" : "Changement de mot de passe",
+                now));
         revocation.revokeExcept(userId, currentSessionId);
     }
 }

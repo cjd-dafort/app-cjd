@@ -46,7 +46,12 @@ public class LinkRequestService {
     @Transactional
     public void request(String emailEntered, LinkReason reason, String ip) {
         var email = User.normalize(emailEntered);
-        limiter.consumeLinkRequest(email, ip); // 429 pour toute adresse, connue ou non
+        // 429 par IP toujours. Par adresse : 429 pour une connexion, mais réponse neutre sans e-mail pour une
+        // réinitialisation (SPEC 001.1, FR-005) : le refus ne révèle rien sur l'existence du compte.
+        var withinAddressLimit = limiter.consumeLinkRequest(email, ip, reason == LinkReason.PASSWORD_RESET);
+        if (!withinAddressLimit) {
+            return;
+        }
         var type = reason.typeToken();
         users.findByEmail(email).filter(User::isActive).ifPresent(user -> {
             var now = clock.instant();
