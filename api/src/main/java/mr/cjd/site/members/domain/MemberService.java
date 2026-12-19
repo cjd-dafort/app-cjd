@@ -112,6 +112,7 @@ public class MemberService {
 
     @Transactional
     public Member edit(UUID id, Input input, UUID author) {
+        freezer.lockForChange(id);
         var member = find(id);
         if (input.version() == null || input.version() != member.getVersion()) {
             throw MemberErrors.stale();
@@ -192,6 +193,7 @@ public class MemberService {
     /** Suppression d'un membre ajouté par erreur ; refusée dès qu'il a un paiement (US1-5, FR-010). */
     @Transactional
     public void delete(UUID id, UUID author) {
+        freezer.lockForChange(id);
         var member = find(id);
         if (payments.existsForMember(id)) {
             throw MemberErrors.conflict(
@@ -213,12 +215,14 @@ public class MemberService {
     /** Effacement sur demande (FR-007) : suppression sans paiement, anonymisation sinon. */
     @Transactional
     public Member anonymize(UUID id, UUID admin) {
+        freezer.lockForChange(id);
         var member = find(id);
         var wasActive = member.getStatus() == MemberStatus.ACTIVE;
         var photo = member.getPhotoKey();
         member.anonymize(LocalDate.now(clock), clock.instant());
         members.flush();
         payments.eraseNotesOfMember(id);
+        dues.eraseReasonsOfMember(id);
         log(admin, "member.anonymized", member, "Membre anonymisé à sa demande");
         if (wasActive) {
             events.publishEvent(new MemberBecameFormer(member.getId(), admin));
@@ -270,7 +274,7 @@ public class MemberService {
                 input.category());
     }
 
-    private static String clean(String field, String value, int max) {
+    static String clean(String field, String value, int max) {
         if (value == null) {
             return null;
         }

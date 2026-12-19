@@ -223,4 +223,13 @@ class MemberExemptionTests extends MembersIntegrationTest {
                         .asLong())
                 .isEqualTo(20);
     }
+
+    @Test
+    void categoryChangeKeepsPastYearsWithoutAnyPayment() {
+        var admin = openSession("ADMIN").browser();
+        scale(admin, pastYear(), Map.of("ACTIVE_MEMBER", 50, "STUDENT", 20));
+        var id = member(admin, "Jamais payé");
+        expected(editMember(admin, id, Map.of("category", "STUDENT")), HttpStatus.OK);
+        assertThat(line(admin, pastYear(), id).get("remainingDue").asLong()).isEqualTo(600);
+    }
 }

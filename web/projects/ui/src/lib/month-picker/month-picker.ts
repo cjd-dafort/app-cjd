@@ -37,7 +37,7 @@ export interface UiPickableMonth {
           (click)="toggle($index)"
         >
           <span class="text-[14.5px] font-semibold">{{ month.label }}</span>
-          <span class="text-[11.5px] leading-tight">{{ stateText(month, $index) }}</span>
+          <span class="text-[12px] leading-tight">{{ stateText(month, $index) }}</span>
           <span class="sr-only">({{ month.name }}{{ precision(month) }})</span>
         </button>
       }

@@ -176,7 +176,9 @@ export class PaymentPage {
       if (line?.status === 'EXEMPT') {
         this.error.set(`${line.name} est exempté : aucun mois à payer.`);
       } else if (member && !line) {
-        this.error.set('Ce membre n’a pas de cotisation sur cet exercice.');
+        this.error.set(
+          'Ce membre est « Ancien » ou introuvable : seuls les membres actifs sont proposés.',
+        );
       } else {
         this.choose(line ?? null);
       }

@@ -64,7 +64,7 @@ describe('DuesPage (cotisations)', () => {
     const popup = { location: { href: '' }, opener: {}, close: vi.fn() };
     vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
     const button = (name: string) =>
-      root().querySelector<HTMLButtonElement>(`button[aria-label^="Relancer ${name}"]`);
+      root().querySelector<HTMLButtonElement>(`button[aria-label*="${name}"]`);
     expect(button('Salou Camara')).toBeNull();
     // Sans téléphone : bouton désactivé et expliqué.
     expect(button('Oumar Ba')!.disabled).toBe(true);

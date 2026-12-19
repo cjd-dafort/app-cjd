@@ -107,13 +107,14 @@ public class DuePaymentService {
         if (input.paidOn().isAfter(LocalDate.now(clock))) {
             throw MemberErrors.field("paidOn", "La date ne peut pas être dans le futur");
         }
-        var note = note(input.note());
+        if (FiscalYear.of(input.paidOn()).start() < 2000) {
+            throw MemberErrors.field("paidOn", "La date du paiement est trop ancienne");
+        }
+        var note = MemberService.clean("note", input.note(), MAX_NOTE);
 
         // Verrous d'abord, lecture ensuite : la fiche lue est celle d'après la transaction concurrente.
-        if (!members.existsById(memberId)) {
-            throw MemberErrors.notFound("Membre");
-        }
         scales.findForShare(fiscalYear);
+        members.lockForShare(memberId).orElseThrow(() -> MemberErrors.notFound("Membre"));
         dues.createIfMissing(memberId, fiscalYear);
         var due = dues.findForUpdate(memberId, fiscalYear).orElseThrow();
         var member = members.findById(memberId).orElseThrow();
@@ -258,14 +259,6 @@ public class DuePaymentService {
         } catch (ArithmeticException e) {
             throw MemberErrors.field("amount", MemberErrors.AMOUNT);
         }
-    }
-
-    private static String note(String note) {
-        var text = note == null ? "" : note.strip();
-        if (text.length() > MAX_NOTE) {
-            throw MemberErrors.field("note", "La note ne doit pas dépasser " + MAX_NOTE + " caractères");
-        }
-        return text.isEmpty() ? null : text;
     }
 
     private void log(UUID author, String action, UUID memberId, String label) {

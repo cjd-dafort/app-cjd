@@ -117,7 +117,10 @@ public class DueReceiptService {
         var member = members.findById(memberId).orElseThrow(() -> MemberErrors.notFound("Membre"));
         var line = overview.line(member, fiscalYear);
         // Un ancien membre sort des relances (cas limite de la spec).
-        if (line.remainingDue() == 0 || member.getStatus() != MemberStatus.ACTIVE) {
+        if (member.getStatus() != MemberStatus.ACTIVE) {
+            throw MemberErrors.conflict("NOTHING_DUE", "Ce membre est « Ancien » : il n'est plus relancé.");
+        }
+        if (line.remainingDue() == 0) {
             throw MemberErrors.conflict("NOTHING_DUE", "Ce membre ne doit rien à ce jour : aucune relance à envoyer.");
         }
         var chosen = language == null ? member.getPreferredLanguage() : language;

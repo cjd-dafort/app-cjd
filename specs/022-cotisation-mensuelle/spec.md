@@ -215,6 +215,8 @@ Le trésorier ouvre WhatsApp avec un rappel déjà rédigé dans la langue du me
 - Le reçu numéroté est décrit dans la spécification fonctionnelle de la caisse (SPEC 013, US7) mais n'a pas été livré : la 022 le livre pour les cotisations, avec une numérotation que les reçus de don pourront prolonger. Le format vient de la SPEC 013 ; celui de la planche (`2026-27/…`) est un exemple.
 - Le reçu PDF est en français ; seul le message WhatsApp suit la langue du membre. Version arabe du reçu : `[À CONFIRMER]` (question ouverte de la SPEC 013).
 - WhatsApp ne permet pas de joindre le PDF depuis un lien prérempli : le message cite le numéro du reçu, et le PDF est partagé à part par le trésorier.
+- Les écrans Cotisations, Barème et Encaisser proposent l'exercice en cours et le précédent ; l'API accepte les plus anciens.
+- Corriger la date d'adhésion d'un membre recalcule les mois qui le concernent : c'est la correction d'une erreur de saisie, pas un changement de montant (FR-006 ne s'y applique pas).
 - L'exemption est saisie par le Trésorier ou l'Administrateur, comme la mensualité particulière de la 014. Elle dure jusqu'à son retrait, d'un exercice à l'autre, et ne modifie pas les exercices passés.
 
 ## Dependencies

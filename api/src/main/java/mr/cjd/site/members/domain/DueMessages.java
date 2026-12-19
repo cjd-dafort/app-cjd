@@ -48,8 +48,8 @@ public final class DueMessages {
             String number) {
         var period = months(language, fiscalYear, months);
         if (language == Language.AR) {
-            return "مرحبا " + name + "، استلم " + club + " اشتراكك بمبلغ " + amount(language, amount) + " عن " + period
-                    + ".\nرقم الوصل: " + isolate(number) + ". شكرا لك.";
+            return "مرحبا " + isolateName(name) + "، استلم " + isolateName(club) + " اشتراكك بمبلغ "
+                    + amount(language, amount) + " عن " + period + ".\nرقم الوصل: " + isolate(number) + ". شكرا لك.";
         }
         return "Bonjour " + name + ", le " + club + " a bien reçu votre cotisation de " + amount(language, amount)
                 + " pour " + period + ".\nReçu n° " + number + ". Merci !";
@@ -68,8 +68,9 @@ public final class DueMessages {
         if (language == Language.AR) {
             var started =
                     partial.isEmpty() ? "" : " مع احتساب ما دفعته عن " + months(language, fiscalYear, partial) + "،";
-            return "مرحبا " + name + "، معك مكتب " + club + ".\nتذكير ودي: لم يكتمل بعد دفع اشتراكك عن " + period + "."
-                    + started + " المبلغ المتبقي: " + amount(language, amount) + ". شكرا لك.";
+            return "مرحبا " + isolateName(name) + "، معك مكتب " + isolateName(club)
+                    + ".\nتذكير ودي: لم يكتمل بعد دفع اشتراكك عن " + period + "." + started + " المبلغ المتبقي: "
+                    + amount(language, amount) + ". شكرا لك.";
         }
         var started = partial.isEmpty()
                 ? ""
@@ -115,5 +116,10 @@ public final class DueMessages {
     /** Nombre ou numéro lu de gauche à droite dans un texte arabe (marques d'isolement Unicode). */
     private static String isolate(String text) {
         return "\u2066" + text + "\u2069";
+    }
+
+    /** Nom dont le sens suit sa première lettre : latin ou arabe, il ne déplace pas la ponctuation voisine. */
+    private static String isolateName(String text) {
+        return "\u2068" + text + "\u2069";
     }
 }

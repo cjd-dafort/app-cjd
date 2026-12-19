@@ -1,6 +1,7 @@
 package mr.cjd.site.members.infra;
 
 import jakarta.persistence.LockModeType;
+import java.util.List;
 import java.util.Optional;
 import mr.cjd.site.members.domain.DueScale;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,6 +14,11 @@ public interface DueScaleRepository extends JpaRepository<DueScale, Integer> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from DueScale s where s.fiscalYear = :fiscalYear")
     Optional<DueScale> findForUpdate(int fiscalYear);
+
+    /** Tous les barèmes en partage : un changement de fiche peut toucher plusieurs exercices. */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select s from DueScale s order by s.fiscalYear")
+    List<DueScale> findAllForShare();
 
     /** Lecture partagée : un encaissement attend la fin d'un changement de barème, et l'inverse. */
     @Lock(LockModeType.PESSIMISTIC_READ)

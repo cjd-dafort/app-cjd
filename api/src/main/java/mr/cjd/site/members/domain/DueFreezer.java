@@ -7,6 +7,7 @@ import java.util.List;
 import mr.cjd.site.members.infra.DueMonthRepository;
 import mr.cjd.site.members.infra.DuePaymentMonthRepository;
 import mr.cjd.site.members.infra.DueRepository;
+import mr.cjd.site.members.infra.DueScaleRepository;
 import mr.cjd.site.members.infra.MemberRepository;
 import org.springframework.stereotype.Component;
 
@@ -21,6 +22,7 @@ class DueFreezer {
     private final MemberRepository members;
     private final DueRepository dues;
     private final DueMonthRepository dueMonths;
+    private final DueScaleRepository scales;
     private final DuePaymentMonthRepository paymentMonths;
     private final DueLoader loader;
     private final Clock clock;
@@ -29,15 +31,26 @@ class DueFreezer {
             MemberRepository members,
             DueRepository dues,
             DueMonthRepository dueMonths,
+            DueScaleRepository scales,
             DuePaymentMonthRepository paymentMonths,
             DueLoader loader,
             Clock clock) {
         this.members = members;
         this.dues = dues;
         this.dueMonths = dueMonths;
+        this.scales = scales;
         this.paymentMonths = paymentMonths;
         this.loader = loader;
         this.clock = clock;
+    }
+
+    /**
+     * Verrous d'un changement de fiche ou de mensualité, à prendre avant toute lecture : barèmes puis membre, dans le même
+     * ordre que l'encaissement. Sans eux, un encaissement simultané verrait un mois figé que ce changement libère.
+     */
+    void lockForChange(java.util.UUID memberId) {
+        scales.findAllForShare();
+        members.lockForUpdate(memberId).orElseThrow(() -> MemberErrors.notFound("Membre"));
     }
 
     /** Avant un changement de barème d'un exercice : tous les membres concernés. */
@@ -75,10 +88,19 @@ class DueFreezer {
         dueMonths.flush();
     }
 
-    /** Avant un changement de catégorie : les exercices du membre qui ont une cotisation, et l'exercice courant. */
+    /**
+     * Avant un changement de catégorie : l'exercice courant, ceux du membre qui ont une cotisation, et chaque exercice
+     * passé qui a un barème depuis son adhésion (ses mois dus sans aucun paiement n'ont encore rien d'écrit en base).
+     */
     void beforeCategoryChange(Member member) {
         var years = new java.util.TreeSet<Integer>();
         dues.findByMemberId(member.getId()).forEach(d -> years.add(d.getFiscalYear()));
+        int joined =
+                mr.cjd.site.cashbook.api.FiscalYear.of(member.getJoinedOn()).start();
+        scales.findAll().stream()
+                .map(DueScale::getFiscalYear)
+                .filter(year -> year >= joined && year < currentYear())
+                .forEach(years::add);
         years.add(currentYear());
         years.forEach(year -> beforeMemberChange(member, year));
     }

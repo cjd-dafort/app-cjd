@@ -48,7 +48,7 @@ Détail et alternatives : [research.md](research.md). Schéma : [data-model.md](
 6. **Exemption** (R-06) : surcouche portée par le membre, à partir de l'exercice de la pose ; les vrais montants restent figés en dessous. Retrait ordinaire, ou annulation d'une erreur pendant le même exercice.
 7. **Reçu** (R-07, R-08) : numéro attribué par `cashbook` dans la transaction du paiement ; PDF rendu en Java2D puis assemblé par PDFBox. `CardText` et `CardFonts` passent dans `common` sous les noms `PrintText` et `PrintFonts`.
 8. **Messages** (R-09) : `DueMessages` côté serveur, FR et AR ; partage natif du PDF au téléphone, téléchargement puis WhatsApp sur ordinateur.
-9. **Compatibilité N-1** (R-10) : `due_scale.amount` et `due.custom_amount = 0` restent lisibles par l'ancienne API ; retrait dans une migration ultérieure.
+9. **Compatibilité N-1** (R-10) : `due_scale.amount` et `due.custom_amount = 0` restent lisibles par l'ancienne API ; retrait dans une migration ultérieure. `V022_1` efface les motifs des membres anonymisés et laisse l'API N-1 supprimer une cotisation qui a des mois figés. Après un retour à l'API N-1 puis une nouvelle mise à jour, repasser l'effacement de `exempt_reason`, `custom_reason` et `due_payment.note` pour les membres anonymisés entre-temps.
 10. **Écrans** (R-11) : routes `/dues/pay` et `/dues/scale` ; les boîtes `payment-dialog` et `scale-dialog` sont supprimées.
 11. **Membres sans catégorie** (accepté par l'utilisateur) : statut « Montant à confirmer », carte SPEC 021 indisponible ; l'écran Cotisations affiche leur nombre avec un lien vers le registre.
 

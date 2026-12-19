@@ -60,6 +60,8 @@ class DueMessagesTests extends MembersIntegrationTest {
 
         expected(editMember(admin, id, Map.of("preferredLanguage", "AR")), HttpStatus.OK);
         assertThat(plain(read(admin, receiptPath(recorded)))).contains("مرحبا", "ديسمبر", "يناير", "1 000 MRU", number);
+        // Un nom en lettres latines reste isolé du texte arabe.
+        assertThat(plain(read(admin, receiptPath(recorded)))).contains("\u2068Mariem\u2069");
         // La langue demandée l'emporte sur celle du membre.
         assertThat(plain(read(admin, receiptPath(recorded) + "?language=FR"))).contains("Bonjour");
         expected(admin.get(receiptPath(recorded) + "?language=EN"), HttpStatus.BAD_REQUEST);

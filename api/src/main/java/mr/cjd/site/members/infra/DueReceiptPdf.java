@@ -62,6 +62,7 @@ public class DueReceiptPdf {
         var size = new PDRectangle(WIDTH / 254f * 72f, HEIGHT / 254f * 72f);
         try (var document = new PDDocument()) {
             document.getDocumentInformation().setTitle("Reçu " + receipt.number());
+            document.getDocumentCatalog().setLanguage("fr");
             var page = new PDPage(size);
             document.addPage(page);
             try (var content = new PDPageContentStream(document, page)) {

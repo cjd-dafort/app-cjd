@@ -147,6 +147,16 @@
             }
           </div>
         }
+        <!-- Zone toujours présente : le lecteur d'écran annonce le texte quand il change. -->
+        <p id="member-removal-status" role="status" class="sr-only">
+          {{
+            removing() === 'CHOICE'
+              ? 'Choisissez comment retirer l’exemption.'
+              : removing()
+                ? 'L’exemption sera retirée à partir de ce mois.'
+                : ''
+          }}
+        </p>
         @if (removing() === 'CHOICE') {
           <div
             id="member-removal"

@@ -128,7 +128,7 @@ public class DueService {
     @Transactional
     public Due setException(UUID memberId, int fiscalYear, BigDecimal amount, String reason, UUID author) {
         requireYear(fiscalYear);
-        requireMember(memberId);
+        freezer.lockForChange(memberId);
         if (amount != null && amount.signum() == 0) {
             throw MemberErrors.field(
                     "amount", "Pour ne rien faire payer à ce membre, cochez « Exempté » sur sa fiche, avec un motif");
@@ -136,14 +136,17 @@ public class DueService {
         if (amount == null || amount.signum() < 0 || amount.stripTrailingZeros().scale() > 0) {
             throw MemberErrors.field("amount", MemberErrors.AMOUNT);
         }
-        var motive = reason == null ? "" : reason.strip();
-        if (motive.isEmpty()) {
+        if (amount.compareTo(BigDecimal.valueOf(Integer.MAX_VALUE)) > 0) {
+            throw MemberErrors.field("amount", "Ce montant est trop élevé");
+        }
+        var motive = MemberService.clean("reason", reason, 500);
+        if (motive == null) {
             throw MemberErrors.field("reason", "Indiquez le motif de la mensualité particulière");
         }
-        if (motive.length() > 500) {
-            throw MemberErrors.field("reason", "Le motif ne doit pas dépasser 500 caractères");
-        }
         var member = requireMember(memberId);
+        if (member.isAnonymized()) {
+            throw MemberErrors.conflict("ANONYMIZED", "Ce membre a été anonymisé : sa cotisation ne change plus.");
+        }
         freezer.beforeMemberChange(member, fiscalYear);
         var due = dueOf(memberId, fiscalYear);
         freezer.releaseLegacyExemption(due, 0);
@@ -160,6 +163,7 @@ public class DueService {
 
     @Transactional
     public void clearException(UUID memberId, int fiscalYear, UUID author) {
+        freezer.lockForChange(memberId);
         dues.findByMemberIdAndFiscalYear(memberId, fiscalYear).ifPresent(due -> {
             freezer.beforeMemberChange(requireMember(memberId), fiscalYear);
             freezer.releaseLegacyExemption(due, 0);

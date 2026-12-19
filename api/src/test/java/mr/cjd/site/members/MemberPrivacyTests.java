@@ -6,6 +6,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -87,6 +88,36 @@ class MemberPrivacyTests extends MembersIntegrationTest {
                     .doesNotContain("44556677");
         } finally {
             root.detachAppender(appender);
+        }
+    }
+
+    @Test
+    void anonymizationErasesTheReasonOfACustomAmount() {
+        var admin = openSession("ADMIN").browser();
+        currentScale(admin, 500);
+        var account = account(admin, "Caisse motif", "CASH", 0);
+        var id = member(admin, "Mensualité réduite");
+        var exception = DUES + "/" + id + "/" + currentYear() + "/exception";
+        expected(
+                admin.put(exception, body(Map.of("amount", 100, "reason", "Situation privée"))), HttpStatus.NO_CONTENT);
+        expected(pay(admin, id, currentYear(), payment(account, 100)), HttpStatus.CREATED);
+        expected(admin.post(MEMBERS + "/" + id + "/anonymize", "{}"), HttpStatus.OK);
+
+        assertThat(dueLine(admin, id, currentYear()).get("customReason").asString())
+                .isEqualTo("Motif effacé");
+        assertThat(jdbc.queryForObject("select count(*) from due where custom_reason like '%privée%'", Long.class))
+                .isZero();
+        expected(admin.put(exception, body(Map.of("amount", 200, "reason", "Encore"))), HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void aCustomAmountHasACeiling() {
+        var admin = openSession("ADMIN").browser();
+        var id = member(admin, "Plafond");
+        var exception = DUES + "/" + id + "/" + currentYear() + "/exception";
+        for (var amount : java.util.List.of(
+                new java.math.BigDecimal("2147483648"), new java.math.BigDecimal("99999999999999999999"))) {
+            expected(admin.put(exception, body(Map.of("amount", amount, "reason", "Essai"))), HttpStatus.BAD_REQUEST);
         }
     }
 }

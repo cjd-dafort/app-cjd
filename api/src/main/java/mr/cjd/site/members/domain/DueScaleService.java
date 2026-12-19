@@ -139,6 +139,7 @@ public class DueScaleService {
                     case PAID, PARTIAL -> kept++;
                     default -> {
                         // Exempté ou non concerné : rien ne change à l'écran.
+                        // (un prix figé sous une exemption est corrigé aussi : il ne reparaît qu'à son annulation.)
                     }
                 }
             }
@@ -153,12 +154,9 @@ public class DueScaleService {
         DueService.requireYear(fiscalYear);
         requireCategory(category);
         long value = amount("amount", amount);
-        var motive = reason == null ? "" : reason.strip();
-        if (motive.isEmpty()) {
+        var motive = MemberService.clean("reason", reason, MAX_REASON);
+        if (motive == null) {
             throw MemberErrors.field("reason", "Indiquez le motif de la correction");
-        }
-        if (motive.length() > MAX_REASON) {
-            throw MemberErrors.field("reason", "Le motif ne doit pas dépasser 500 caractères");
         }
         var scale = scales.findForUpdate(fiscalYear).orElse(null);
         long previous = requireAmountSet(scale, fiscalYear, category);

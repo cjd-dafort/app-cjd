@@ -153,7 +153,7 @@ class MigrationV022Tests {
                         + " where d.fiscal_year = 2025 and t.status <> 'CANCELLED'",
                 Long.class);
 
-        flyway("latest").migrate();
+        flyway("22").migrate();
 
         assertThat(jdbc.queryForList(
                         "select category || ':' || amount from due_scale_amount where fiscal_year = 2025 order by 1",
@@ -214,5 +214,19 @@ class MigrationV022Tests {
         assertThat(parts(10)).isEmpty();
         assertThat(jdbc.queryForObject("select count(*) from due_payment", Long.class))
                 .isEqualTo(10L);
+
+        // V022_1 : motifs effacés pour un membre anonymisé seulement ; une cotisation emporte ses mois figés.
+        jdbc.update("update member set anonymized_at = now(), phone = null where id = ?::uuid", id(3));
+        flyway("22.1").migrate();
+        assertThat(jdbc.queryForObject("select exempt_reason from member where id = ?::uuid", String.class, id(3)))
+                .isEqualTo("Motif effacé");
+        assertThat(jdbc.queryForList("select custom_reason from due where member_id = ?::uuid", String.class, id(3)))
+                .containsOnly("Motif effacé");
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from due where custom_reason = 'Décision du bureau'", Long.class))
+                .isEqualTo(1L);
+        jdbc.update("delete from due where id = ?::uuid", d3now);
+        assertThat(jdbc.queryForObject("select count(*) from due_month where due_id = ?::uuid", Long.class, d3now))
+                .isZero();
     }
 }

@@ -278,7 +278,8 @@
                           target="_blank"
                           rel="noopener"
                           class="min-h-11 content-center font-medium text-blue tabular-nums"
-                          >Reçu {{ p.receiptNumber }}</a
+                          >Reçu {{ p.receiptNumber
+                          }}<span class="sr-only"> (nouvel onglet)</span></a
                         >
                         @if (!p.cancelled && m.phone) {
                           <button

@@ -195,7 +195,7 @@
           (selectedChange)="setFilter($event)"
         />
         <label
-          class="flex min-h-12 items-center gap-2 rounded-field border-[1.5px] border-field bg-white px-3.5"
+          class="flex min-h-12 items-center gap-2 rounded-field border-[1.5px] border-field bg-white px-3.5 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-navy"
         >
           <ui-icon name="search" [size]="18" />
           <span class="sr-only">Rechercher un membre</span>
@@ -211,7 +211,11 @@
         @if (lines().length === 0) {
           <p class="rounded-card border border-line bg-white p-4 text-gray">
             Aucun membre ne correspond.
-            <a routerLink="/members/new" class="font-medium text-blue">Ajouter un membre</a>
+            <a
+              routerLink="/members/new"
+              class="inline-flex min-h-11 items-center font-medium text-blue"
+              >Ajouter un membre</a
+            >
           </p>
         } @else {
           <ul class="overflow-hidden rounded-card border border-line bg-white">
@@ -241,7 +245,9 @@
                     type="button"
                     [disabled]="!l.phone"
                     [attr.aria-label]="
-                      'Relancer ' + l.name + (l.phone ? ' sur WhatsApp' : ' : pas de téléphone')
+                      l.phone
+                        ? 'Relancer ' + l.name + ' sur WhatsApp'
+                        : 'Sans téléphone : relance de ' + l.name + ' impossible'
                     "
                     class="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[10px] border-[1.5px] border-success bg-white px-3 text-[14px] font-semibold text-success disabled:border-line disabled:text-gray"
                     (click)="remind(l)"
@@ -254,7 +260,9 @@
             }
           </ul>
         }
-        <a routerLink="/members" class="self-center py-2 text-[14px] font-medium text-blue"
+        <a
+          routerLink="/members"
+          class="inline-flex min-h-11 items-center self-center text-[14px] font-medium text-blue"
           >Voir tout le registre</a
         >
       </section>
@@ -289,7 +297,7 @@
         </div>
         <div class="flex items-center gap-2 border-b border-line-soft px-5 py-3">
           <label
-            class="flex min-h-11 w-[280px] items-center gap-2 rounded-[10px] border-[1.5px] border-field bg-white px-3"
+            class="flex min-h-11 w-[280px] items-center gap-2 rounded-[10px] border-[1.5px] border-field bg-white px-3 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-navy"
           >
             <ui-icon name="search" [size]="16" />
             <span class="sr-only">Rechercher un membre</span>
@@ -337,12 +345,21 @@
         @if (lines().length === 0) {
           <p class="p-5 text-gray">
             Aucun membre ne correspond.
-            <a routerLink="/members/new" class="font-medium text-blue">Ajouter un membre</a>
+            <a
+              routerLink="/members/new"
+              class="inline-flex min-h-11 items-center font-medium text-blue"
+              >Ajouter un membre</a
+            >
           </p>
         } @else {
           <!-- « relative » : les libellés « sr-only » (position absolue) restent dans la zone défilante
                au lieu de faire déborder la page à 1024 px (widths.spec.ts). -->
-          <div class="relative overflow-x-auto">
+          <div
+            class="relative overflow-x-auto"
+            role="group"
+            aria-label="Grille des mois, à faire défiler"
+            tabindex="0"
+          >
             <table class="w-full border-collapse">
               <thead>
                 <tr class="text-[13px] text-gray">
@@ -395,9 +412,9 @@
                           type="button"
                           [disabled]="!l.phone"
                           [attr.aria-label]="
-                            'Relancer ' +
-                            l.name +
-                            (l.phone ? ' sur WhatsApp' : ' : pas de téléphone')
+                            l.phone
+                              ? 'Relancer ' + l.name + ' sur WhatsApp'
+                              : 'Sans téléphone : relance de ' + l.name + ' impossible'
                           "
                           class="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border-[1.5px] border-success bg-white px-2.5 text-[14px] font-semibold whitespace-nowrap text-success disabled:border-line disabled:text-gray"
                           (click)="remind(l)"

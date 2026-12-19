@@ -262,6 +262,8 @@ class DuePaymentTests extends MembersIntegrationTest {
                 with(valid, "accountId", null),
                 with(valid, "paidOn", "2999-01-01"),
                 with(valid, "paidOn", null),
+                with(valid, "paidOn", "1999-01-01"),
+                with(valid, "note", "caractère \u0000 interdit"),
                 with(valid, "note", "x".repeat(501)))) {
             expected(pay(treasurer, id, currentYear(), wrong), HttpStatus.BAD_REQUEST);
         }

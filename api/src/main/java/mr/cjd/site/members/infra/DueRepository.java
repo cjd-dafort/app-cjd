@@ -35,5 +35,11 @@ public interface DueRepository extends JpaRepository<Due, UUID> {
     @Query("select d from Due d where d.id = :id")
     Optional<Due> findForUpdate(UUID id);
 
+    /** Anonymisation : le motif d'une mensualité particulière peut décrire la personne ; la base en exige un. */
+    @Modifying
+    @Query(
+            "update Due d set d.customReason = 'Motif effacé' where d.memberId = :memberId and d.customReason is not null")
+    void eraseReasonsOfMember(UUID memberId);
+
     void deleteByMemberId(UUID memberId);
 }
