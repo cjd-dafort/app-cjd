@@ -246,6 +246,20 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/dues/dues-page').then((m) => m.DuesPage),
       },
       {
+        // Encaisser une cotisation (SPEC 022, US2) : `?member=` et `?year=` facultatifs.
+        path: 'dues/pay',
+        title: 'Encaisser une cotisation · Backoffice C.J.D.',
+        canActivate: [roleGuard('TREASURER')],
+        loadComponent: () => import('./pages/dues/payment-page').then((m) => m.PaymentPage),
+      },
+      {
+        // Barème par catégorie (SPEC 022, US3) : administrateurs seulement ; l'API reste l'autorité.
+        path: 'dues/scale',
+        title: 'Barème des cotisations · Backoffice C.J.D.',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () => import('./pages/dues/scale-page').then((m) => m.ScalePage),
+      },
+      {
         // Cartes de membre (SPEC 021) : trésorier et administrateurs ; révocation réservée aux administrateurs (API).
         path: 'cards',
         canActivate: [roleGuard('TREASURER')],

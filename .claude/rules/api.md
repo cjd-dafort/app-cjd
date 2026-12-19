@@ -14,7 +14,7 @@ Base de données : voir `base-de-donnees.md`.
 - Dans un module : `api/` (ce que les autres modules peuvent utiliser), `web/` (contrôleurs + DTO `record`),
   `domain/` (entités, règles), `infra/` (repositories).
 - Un module n'importe jamais l'intérieur d'un autre ; sinon passer par son `api/` ou par un événement
-  (`ContentPublished`, `MessageReceived`). `ModulesTests` vérifie ces frontières : il doit toujours passer.
+  exposé dans cet `api/` (`MemberAnonymized`). `ModulesTests` vérifie ces frontières : il doit toujours passer.
 
 ## Conventions
 

@@ -77,8 +77,8 @@ Ne lis que les fichiers des vues retenues à l'étape 0 ; les chemins ci-dessous
 
 - Landing : `web/projects/site/src/app/app.routes.ts`, `pages/`, `hero/`, `components/` et sections (`actions/`,
   `news/`, `team/`, `transparency/`, `findings/`, `about/`) ; dictionnaires `fr.json` / `ar.json` du site.
-- Backoffice : `web/projects/admin/src/app/` (routes, `layout/`, `shared/`, écrans par fonctionnalité) ; dictionnaires
-  de l'admin ; manifeste PWA.
+- Backoffice : `web/projects/admin/src/app/` (routes, `layout/`, `shared/`, écrans dans `pages/`) ; libellés français
+  écrits dans les gabarits ; manifeste PWA.
 - Communs : `web/projects/ui/src/public-api.ts`, jetons `web/projects/ui/src/styles/tokens.css`.
 - Comparaison statique du code (templates, classes, jetons, dictionnaires), complétée si possible par des captures :
   vue du code (serveur lancé si besoin) et planche de la maquette, en 390 px et 1440 px, FR et AR si concerné ; nomme-les

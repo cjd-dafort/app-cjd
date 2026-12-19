@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 
 /** Une puce : sa valeur, son libellé et une précision facultative (ex. le solde d'un compte). */
 export interface UiChoice {
@@ -12,7 +12,7 @@ export interface UiChoice {
  * Choix unique en puces (BO-Mobile-Operation : compte, catégorie, « Depuis » / « Vers ») : motif WAI-ARIA
  * `radiogroup`, puces d'au moins 44 px, tabindex itinérant, flèches selon le sens d'écriture, Début et Fin, Espace
  * pour choisir. Chaque puce a l'identifiant `idPrefix-valeur`. Variante `segmented` : colonnes égales sur une piste,
- * le choix en bleu nuit (type d'opération, BO-Mobile-Operation et BO-PC-Operation) ; même comportement au clavier.
+ * le choix en blanc ; `segmented-navy` : le choix en bleu nuit (BO-Mobile-Cotisations). Même comportement au clavier.
  */
 @Component({
   selector: 'ui-choice-chips',
@@ -25,7 +25,7 @@ export interface UiChoice {
       [attr.aria-invalid]="invalid() ? 'true' : null"
       [attr.aria-describedby]="describedBy()"
       [class]="
-        variant() === 'segmented'
+        segmented()
           ? 'grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-track p-1'
           : variant() === 'cards'
             ? 'flex flex-col gap-2'
@@ -80,11 +80,19 @@ export class UiChoiceChips {
   readonly idPrefix = input.required<string>();
   readonly invalid = input(false);
   readonly describedBy = input<string | null>(null);
-  /** `chips` : puces à la ligne ; `segmented` : sélecteur segmenté sur toute la largeur. */
-  readonly variant = input<'chips' | 'segmented' | 'cards'>('chips');
+  /** `chips` : puces à la ligne ; `segmented` et `segmented-navy` : sélecteur segmenté sur toute la largeur. */
+  readonly variant = input<'chips' | 'segmented' | 'segmented-navy' | 'cards'>('chips');
+
+  protected readonly segmented = computed(() => this.variant().startsWith('segmented'));
 
   protected chipClass(choice: UiChoice): string {
     const on = this.selected() === choice.value;
+    if (this.variant() === 'segmented-navy') {
+      return (
+        'flex min-h-11 items-center justify-center rounded-[10px] px-2 text-sm ' +
+        (on ? 'bg-navy font-semibold text-white' : 'text-navy')
+      );
+    }
     if (this.variant() === 'segmented') {
       return (
         'flex min-h-11 items-center justify-center rounded-[10px] px-2 text-sm ' +

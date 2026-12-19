@@ -11,93 +11,216 @@
       {{ existing() ? 'Modifier le membre' : 'Ajouter un membre' }}
     </h1>
   </header>
-  <form
-    class="flex max-w-xl flex-col gap-4 px-4 pt-4 pb-28 lg:px-8 lg:pb-10"
-    novalidate
-    [formGroup]="form"
-    (submit)="save($event)"
-  >
-    <div role="alert" class="empty:hidden">
-      @if (error(); as e) {
-        <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+  @if (id() && !existing()) {
+    <!-- Fiche pas encore lue : une saisie serait écrasée, ou créerait un second membre. -->
+    @if (error(); as e) {
+      <p role="alert" class="m-4 rounded-field bg-error-bg p-3 text-error lg:mx-8">{{ e }}</p>
+    } @else {
+      <p role="status" class="px-4 pt-6 text-gray lg:px-8">Chargement…</p>
+    }
+  } @else {
+    <form
+      class="flex max-w-xl flex-col gap-4 px-4 pt-4 lg:px-8 lg:pb-10"
+      novalidate
+      [formGroup]="form"
+      (submit)="save($event)"
+    >
+      <div role="alert" class="empty:hidden">
+        @if (error(); as e) {
+          <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+        }
+      </div>
+      @if (duplicateOf(); as other) {
+        <div role="alert" class="flex flex-col gap-3 rounded-field bg-warning-bg p-3 text-warning">
+          <p>Ce téléphone ou cet e-mail est déjà utilisé par un autre membre.</p>
+          <a
+            id="member-open-existing"
+            [routerLink]="['/members', other]"
+            class="flex min-h-11 items-center justify-center rounded-field bg-navy px-4 font-semibold text-white"
+            >Ouvrir la fiche existante</a
+          >
+          <button
+            id="member-save-anyway"
+            type="button"
+            class="min-h-11 rounded-field border-[1.5px] border-navy bg-white px-4 font-semibold text-navy"
+            [disabled]="busy()"
+            (click)="save($event, true)"
+          >
+            Enregistrer quand même
+          </button>
+        </div>
       }
-    </div>
-    @if (duplicateOf(); as other) {
-      <div role="alert" class="flex flex-col gap-3 rounded-field bg-warning-bg p-3 text-warning">
-        <p>Ce téléphone ou cet e-mail est déjà utilisé par un autre membre.</p>
+
+      @for (
+        f of [
+          { id: 'name', label: 'Nom', type: 'text', auto: 'name' },
+          { id: 'phone', label: 'Téléphone (WhatsApp)', type: 'tel', auto: 'tel' },
+          { id: 'email', label: 'E-mail (facultatif)', type: 'email', auto: 'email' },
+          { id: 'joinedOn', label: 'Date d’adhésion', type: 'date', auto: 'off' },
+        ];
+        track f.id
+      ) {
+        <div class="flex flex-col gap-1">
+          <label [for]="'member-' + f.id" class="font-medium text-gray">{{ f.label }}</label>
+          <input
+            [id]="'member-' + f.id"
+            [type]="f.type"
+            [formControlName]="f.id"
+            [attr.autocomplete]="f.auto"
+            class="min-h-11 rounded-field border-[1.5px] border-field px-3 text-base"
+            [attr.aria-invalid]="fieldError(f.id) ? 'true' : null"
+            [attr.aria-describedby]="fieldError(f.id) ? 'member-' + f.id + '-error' : null"
+          />
+          @if (fieldError(f.id); as e) {
+            <p [id]="'member-' + f.id + '-error'" class="text-[14px] text-error">{{ e }}</p>
+          }
+        </div>
+      }
+      <div class="flex flex-col gap-1">
+        <label for="member-category" class="font-medium text-gray">Catégorie (facultatif)</label>
+        <select
+          id="member-category"
+          formControlName="category"
+          [attr.aria-describedby]="category() ? null : 'member-category-hint'"
+          class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
+        >
+          <option value="">Aucune</option>
+          @for (c of categories; track c.value) {
+            <option [value]="c.value">{{ c.label }}</option>
+          }
+        </select>
+        @if (!category()) {
+          <p id="member-category-hint" class="text-[13px] text-gray">
+            Sans catégorie, le montant de sa cotisation reste « à confirmer ».
+          </p>
+        }
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="member-preferredLanguage" class="font-medium text-gray">Langue préférée</label>
+        <select
+          id="member-preferredLanguage"
+          aria-describedby="member-preferredLanguage-hint"
+          formControlName="preferredLanguage"
+          class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
+        >
+          @for (l of languages; track l.value) {
+            <option [value]="l.value">{{ l.label }}</option>
+          }
+        </select>
+        <p id="member-preferredLanguage-hint" class="text-[13px] text-gray">
+          Langue des messages de reçu et de relance.
+        </p>
+      </div>
+      <fieldset class="flex flex-col gap-3 rounded-card border border-line bg-white p-4">
+        <legend class="sr-only">Exemption de cotisation</legend>
+        <label class="flex min-h-11 items-center gap-3 font-medium" for="member-exempt">
+          <input
+            id="member-exempt"
+            type="checkbox"
+            formControlName="exempt"
+            class="size-6 shrink-0 accent-navy"
+            aria-describedby="member-exempt-hint"
+          />
+          Exempté de cotisation
+        </label>
+        <p id="member-exempt-hint" class="text-[13px] text-gray">
+          À partir de l’exercice en cours, et jusqu’au retrait. Les exercices passés ne changent
+          pas.
+        </p>
+        @if (needsReason()) {
+          <div class="flex flex-col gap-1">
+            <label for="member-exemptReason" class="font-medium text-gray"
+              >Motif de l’exemption</label
+            >
+            <input
+              id="member-exemptReason"
+              type="text"
+              maxlength="500"
+              autocomplete="off"
+              formControlName="exemptReason"
+              class="min-h-11 rounded-field border-[1.5px] border-field px-3 text-base"
+              [attr.aria-invalid]="fieldError('exemptReason') ? 'true' : null"
+              [attr.aria-describedby]="
+                fieldError('exemptReason') ? 'member-exemptReason-error' : null
+              "
+            />
+            @if (fieldError('exemptReason'); as e) {
+              <p id="member-exemptReason-error" class="text-[14px] text-error">{{ e }}</p>
+            }
+          </div>
+        }
+        <!-- Zone toujours présente : le lecteur d'écran annonce le texte quand il change. -->
+        <p id="member-removal-status" role="status" class="sr-only">
+          {{
+            removing() === 'CHOICE'
+              ? 'Choisissez comment retirer l’exemption.'
+              : removing()
+                ? 'L’exemption sera retirée à partir de ce mois.'
+                : ''
+          }}
+        </p>
+        @if (removing() === 'CHOICE') {
+          <div
+            id="member-removal"
+            role="radiogroup"
+            aria-label="Retrait de l’exemption"
+            class="flex flex-col gap-1 rounded-field bg-warning-bg p-3 text-warning-ink"
+          >
+            <label class="flex min-h-11 items-center gap-3">
+              <input
+                type="radio"
+                name="removal"
+                value="FROM_NOW"
+                formControlName="removal"
+                class="size-5 shrink-0 accent-navy"
+              />
+              <span>Retirer à partir de ce mois : les mois précédents restent exemptés</span>
+            </label>
+            <label class="flex min-h-11 items-center gap-3">
+              <input
+                type="radio"
+                name="removal"
+                value="MISTAKE"
+                formControlName="removal"
+                class="size-5 shrink-0 accent-navy"
+              />
+              <span>Exemption posée par erreur : les mois dus redeviennent dus</span>
+            </label>
+          </div>
+        } @else if (removing()) {
+          <p class="rounded-field bg-warning-bg p-3 text-[14px] text-warning-ink">
+            L’exemption sera retirée à partir de ce mois ; les mois précédents restent exemptés.
+          </p>
+        }
+      </fieldset>
+      <div class="flex flex-col gap-1">
+        <label for="member-notes" class="font-medium text-gray">Notes internes (facultatif)</label>
+        <textarea
+          id="member-notes"
+          formControlName="notes"
+          rows="3"
+          maxlength="1000"
+          class="rounded-field border-[1.5px] border-field px-3 py-2 text-base"
+        ></textarea>
+      </div>
+      <div
+        class="sticky bottom-[var(--tabbar-h)] z-10 -mx-4 flex gap-2.5 border-t border-line bg-white px-4 py-3 lg:static lg:mx-0 lg:justify-end lg:border-0 lg:bg-transparent lg:p-0"
+      >
         <a
-          id="member-open-existing"
-          [routerLink]="['/members', other]"
-          class="flex min-h-11 items-center justify-center rounded-field bg-navy px-4 font-semibold text-white"
-          >Ouvrir la fiche existante</a
+          id="member-cancel"
+          [routerLink]="existing() ? ['/members', existing()!.id] : '/members'"
+          class="flex min-h-12 flex-1 items-center justify-center rounded-field border-[1.5px] border-line bg-white px-4 text-base font-medium text-navy lg:flex-none"
+          >Annuler</a
         >
         <button
-          id="member-save-anyway"
-          type="button"
-          class="min-h-11 rounded-field border-[1.5px] border-navy bg-white px-4 font-semibold text-navy"
+          id="member-save"
+          type="submit"
+          class="min-h-12 flex-[2] rounded-field bg-navy px-4 text-base font-semibold text-white lg:flex-none"
           [disabled]="busy()"
-          (click)="save($event, true)"
         >
-          Enregistrer quand même
+          Enregistrer
         </button>
       </div>
-    }
-
-    @for (
-      f of [
-        { id: 'name', label: 'Nom', type: 'text', auto: 'name' },
-        { id: 'phone', label: 'Téléphone', type: 'tel', auto: 'tel' },
-        { id: 'email', label: 'E-mail (facultatif)', type: 'email', auto: 'email' },
-        { id: 'joinedOn', label: 'Date d’adhésion', type: 'date', auto: 'off' },
-      ];
-      track f.id
-    ) {
-      <div class="flex flex-col gap-1">
-        <label [for]="'member-' + f.id" class="font-medium text-gray">{{ f.label }}</label>
-        <input
-          [id]="'member-' + f.id"
-          [type]="f.type"
-          [formControlName]="f.id"
-          [attr.autocomplete]="f.auto"
-          class="min-h-11 rounded-field border-[1.5px] border-field px-3 text-base"
-          [attr.aria-invalid]="fieldError(f.id) ? 'true' : null"
-          [attr.aria-describedby]="fieldError(f.id) ? 'member-' + f.id + '-error' : null"
-        />
-        @if (fieldError(f.id); as e) {
-          <p [id]="'member-' + f.id + '-error'" class="text-[14px] text-error">{{ e }}</p>
-        }
-      </div>
-    }
-    <div class="flex flex-col gap-1">
-      <label for="member-category" class="font-medium text-gray">Catégorie (facultatif)</label>
-      <select
-        id="member-category"
-        formControlName="category"
-        class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
-      >
-        <option value="">Aucune</option>
-        @for (c of categories; track c.value) {
-          <option [value]="c.value">{{ c.label }}</option>
-        }
-      </select>
-    </div>
-    <div class="flex flex-col gap-1">
-      <label for="member-notes" class="font-medium text-gray">Notes internes (facultatif)</label>
-      <textarea
-        id="member-notes"
-        formControlName="notes"
-        rows="3"
-        maxlength="1000"
-        class="rounded-field border-[1.5px] border-field px-3 py-2 text-base"
-      ></textarea>
-    </div>
-    <button
-      id="member-save"
-      type="submit"
-      class="min-h-12 rounded-field bg-gold px-4 text-base font-bold text-navy"
-      [disabled]="busy()"
-    >
-      Enregistrer
-    </button>
-  </form>
+    </form>
+  }
 </main>

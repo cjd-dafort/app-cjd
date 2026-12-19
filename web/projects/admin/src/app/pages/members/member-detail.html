@@ -44,6 +44,14 @@
             <dd class="break-all">{{ m.email ?? '—' }}</dd>
             <dt class="text-gray">Adhésion</dt>
             <dd>{{ m.joinedOn }}</dd>
+            <dt class="text-gray">Catégorie</dt>
+            <dd>{{ m.category ? categoryLabels[m.category] : '[À CONFIRMER]' }}</dd>
+            <dt class="text-gray">Langue</dt>
+            <dd id="member-language">{{ languageLabels[m.preferredLanguage] }}</dd>
+            @if (m.exemption; as x) {
+              <dt class="text-gray">Exempté</dt>
+              <dd id="member-exemption">depuis le {{ x.since }} · {{ x.reason }}</dd>
+            }
             @if (m.notes) {
               <dt class="text-gray">Notes</dt>
               <dd class="whitespace-pre-line">{{ m.notes }}</dd>
@@ -135,16 +143,34 @@
               </p>
               <p class="text-[14px] text-gray">{{ detail(c) }}</p>
               <ul class="grid grid-cols-6 gap-x-1 gap-y-2" aria-label="Mois de l’exercice">
-                @for (state of c.months; track $index) {
+                @for (cell of c.months; track $index) {
                   <li class="flex flex-col items-center gap-1 text-[12px] text-gray">
-                    <ui-month-cell [state]="state" [month]="months[$index]" />
+                    <ui-month-cell [state]="cell.state" [month]="months[$index]" />
                     <span aria-hidden="true">{{ months[$index] }}</span>
                   </li>
                 }
               </ul>
-              @if (c.customReason) {
+              @if (!m.category && !m.anonymized) {
+                <p
+                  id="member-missing-category"
+                  class="rounded-field bg-warning-bg p-3 text-[14px] text-warning-ink"
+                >
+                  Sans catégorie, son montant reste à confirmer.
+                  <a
+                    [routerLink]="['/members', m.id, 'edit']"
+                    class="inline-flex min-h-11 items-center font-semibold underline"
+                    >Compléter la fiche</a
+                  >
+                </p>
+              }
+              @if (c.unallocated > 0) {
+                <p id="member-unallocated" class="text-[14px] text-gray">
+                  {{ formatMru(c.unallocated) }} encaissés ne correspondent encore à aucun mois.
+                </p>
+              }
+              @if (c.customReason && !m.exemption) {
                 <p class="text-[14px] text-gray">
-                  Cotisation particulière : {{ c.customReason }}
+                  Mensualité particulière : {{ c.customReason }}
                   <button
                     type="button"
                     class="min-h-11 font-medium text-blue"
@@ -154,51 +180,69 @@
                   </button>
                 </p>
               }
-              <button
-                id="member-pay"
-                type="button"
-                class="min-h-12 rounded-field bg-gold px-4 font-bold text-navy"
-                (click)="pay()"
-              >
-                Encaisser une cotisation
-              </button>
-              <details class="rounded-field border border-line p-3">
-                <summary class="min-h-11 cursor-pointer content-center font-medium text-navy">
-                  Réduction ou exonération
-                </summary>
-                <form class="mt-2 flex flex-col gap-3" (submit)="saveException($event)">
-                  <label for="exception-amount" class="font-medium text-gray"
-                    >Montant dû (MRU, 0 = exonération)</label
-                  >
-                  <input
-                    id="exception-amount"
-                    name="amount"
-                    type="number"
-                    min="0"
-                    step="1"
-                    inputmode="numeric"
-                    class="min-h-11 rounded-field border-[1.5px] border-field px-3 text-base"
-                    [ngModel]="exceptionAmount()"
-                    (ngModelChange)="exceptionAmount.set($event)"
-                  />
-                  <label for="exception-reason" class="font-medium text-gray">Motif</label>
-                  <input
-                    id="exception-reason"
-                    name="reason"
-                    type="text"
-                    maxlength="500"
-                    class="min-h-11 rounded-field border-[1.5px] border-field px-3 text-base"
-                    [ngModel]="exceptionReason()"
-                    (ngModelChange)="exceptionReason.set($event)"
-                  />
+              @if (c.status !== 'EXEMPT') {
+                <a
+                  id="member-pay"
+                  routerLink="/dues/pay"
+                  [queryParams]="{ member: m.id, year: year }"
+                  class="flex min-h-12 items-center justify-center rounded-field bg-gold px-4 font-bold text-navy"
+                  >Encaisser une cotisation</a
+                >
+                @if (behind(c.status)) {
                   <button
-                    type="submit"
-                    class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
+                    id="member-remind"
+                    type="button"
+                    class="min-h-12 rounded-field border-[1.5px] border-success bg-white px-4 font-semibold text-success disabled:border-line disabled:text-gray"
+                    [disabled]="!m.phone"
+                    [attr.aria-describedby]="m.phone ? null : 'member-no-phone'"
+                    (click)="remind()"
                   >
-                    Enregistrer la cotisation particulière
+                    Relancer sur WhatsApp
                   </button>
-                </form>
-              </details>
+                  @if (!m.phone) {
+                    <p id="member-no-phone" class="text-[13px] text-gray">
+                      Aucun téléphone sur la fiche : relance impossible.
+                    </p>
+                  }
+                }
+                <details class="rounded-field border border-line p-3">
+                  <summary class="min-h-11 cursor-pointer content-center font-medium text-navy">
+                    Mensualité particulière
+                  </summary>
+                  <form class="mt-2 flex flex-col gap-3" (submit)="saveException($event)">
+                    <label for="exception-amount" class="font-medium text-gray"
+                      >Montant par mois (MRU)</label
+                    >
+                    <input
+                      id="exception-amount"
+                      name="amount"
+                      type="number"
+                      min="1"
+                      step="1"
+                      inputmode="numeric"
+                      class="min-h-11 rounded-field border-[1.5px] border-field px-3 text-base"
+                      [ngModel]="exceptionAmount()"
+                      (ngModelChange)="exceptionAmount.set($event)"
+                    />
+                    <label for="exception-reason" class="font-medium text-gray">Motif</label>
+                    <input
+                      id="exception-reason"
+                      name="reason"
+                      type="text"
+                      maxlength="500"
+                      class="min-h-11 rounded-field border-[1.5px] border-field px-3 text-base"
+                      [ngModel]="exceptionReason()"
+                      (ngModelChange)="exceptionReason.set($event)"
+                    />
+                    <button
+                      type="submit"
+                      class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
+                    >
+                      Enregistrer la mensualité particulière
+                    </button>
+                  </form>
+                </details>
+              }
             </section>
           }
 
@@ -224,6 +268,34 @@
                       <span class="text-[14px] text-gray">le {{ p.paidOn }}</span>
                       @if (p.cancelled) {
                         <span class="rounded-full bg-line px-2 py-0.5 text-[12.5px]">Annulé</span>
+                      }
+                      @if (p.months.length > 0) {
+                        <span class="text-[14px] text-gray">{{ covered(p) }}</span>
+                      }
+                      @if (p.receiptNumber) {
+                        <a
+                          [href]="receiptUrl(p)"
+                          target="_blank"
+                          rel="noopener"
+                          class="min-h-11 content-center font-medium text-blue tabular-nums"
+                          >Reçu {{ p.receiptNumber
+                          }}<span class="sr-only"> (nouvel onglet)</span></a
+                        >
+                        @if (!p.cancelled && m.phone) {
+                          <button
+                            type="button"
+                            class="min-h-11 font-medium text-success"
+                            [attr.aria-label]="
+                              'Envoyer le reçu ' + p.receiptNumber + ' sur WhatsApp'
+                            "
+                            (click)="sendReceipt(p)"
+                          >
+                            WhatsApp
+                          </button>
+                        }
+                      }
+                      @if (p.note) {
+                        <span class="w-full text-[14px] text-gray">{{ p.note }}</span>
                       }
                       <a
                         [routerLink]="['/cash', p.cashTransactionId]"
@@ -321,9 +393,3 @@
   À la demande du membre : nom, téléphone, e-mail et notes sont effacés définitivement. Ses
   paiements restent en caisse.
 </bo-confirm-dialog>
-<bo-payment-dialog
-  [open]="paying() !== null"
-  [target]="paying()"
-  (closed)="paying.set(null)"
-  (paid)="paid()"
-/>

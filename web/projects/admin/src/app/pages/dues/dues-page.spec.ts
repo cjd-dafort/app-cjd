@@ -57,13 +57,36 @@ describe('DuesPage (cotisations)', () => {
     await verifyAccessibility(root());
   }, 20_000);
 
-  it('propose la relance WhatsApp aux membres en retard ou partiels, sans envoi automatique', async () => {
-    await open();
-    const links = [...root().querySelectorAll<HTMLAnchorElement>('a[href^="https://wa.me/"]')];
-    expect(links.length).toBeGreaterThan(0);
-    expect(links[0].href).toContain('https://wa.me/22222334455?text=');
-    expect(links[0].target).toBe('_blank');
-    expect(links.some((a) => a.getAttribute('aria-label')?.includes('Salou Camara'))).toBe(false);
+  it('relance avec le message de l’API, sans envoi automatique (US5)', async () => {
+    const data = dueOverview();
+    data.lines[1].phone = null;
+    await open('TREASURER', data);
+    const popup = { location: { href: '' }, opener: {}, close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+    const button = (name: string) =>
+      root().querySelector<HTMLButtonElement>(`button[aria-label*="${name}"]`);
+    expect(button('Salou Camara')).toBeNull();
+    // Sans téléphone : bouton désactivé et expliqué.
+    expect(button('Oumar Ba')!.disabled).toBe(true);
+    expect(button('Oumar Ba')!.textContent).toContain('Sans téléphone');
+    button('Aminetou')!.click();
+    http.expectOne(`/api/admin/dues/m1/${fixture.componentInstance.year()}/reminder`).flush({
+      language: 'AR',
+      text: 'x',
+      whatsappUrl: 'https://wa.me/22222334455?text=x',
+    });
+    await wait(fixture);
+    expect(popup.location.href).toBe('https://wa.me/22222334455?text=x');
+    vi.restoreAllMocks();
+  });
+
+  it('signale les membres sans catégorie et le reste d’un mois partiel (US1)', async () => {
+    await open('TREASURER', dueOverview({ missingCategory: 2 }));
+    const notice = root().querySelector('#dues-missing-category')!;
+    expect(notice.textContent).toContain('2');
+    expect(notice.querySelector('a')!.getAttribute('href')).toBe('/members');
+    expect(root().querySelector('[aria-label="oct. : Partiel, reste 200 MRU"]')).not.toBeNull();
+    expect(root().querySelector('#dues-pay')!.getAttribute('href')).toContain('/dues/pay?year=');
   });
 
   it('filtre sur place, sans requête', async () => {
@@ -79,7 +102,16 @@ describe('DuesPage (cotisations)', () => {
   });
 
   it('affiche le repère quand le barème n’est pas fixé', async () => {
-    await open('TREASURER', dueOverview({ amountKnown: false, scaleAmount: null }));
+    await open(
+      'TREASURER',
+      dueOverview({
+        amountKnown: false,
+        scale: {
+          graceDays: 30,
+          amounts: { STUDENT: null, ACTIVE_MEMBER: null, BOARD: null, SUPPORTER: null },
+        },
+      }),
+    );
     expect(root().textContent).toContain('[MONTANT DE LA COTISATION À CONFIRMER]');
   });
 

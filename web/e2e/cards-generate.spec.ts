@@ -61,19 +61,23 @@ async function api(page: Page, method: string, path: string, body?: unknown) {
 /** Barème de l'exercice à 500 MRU ; si un barème existe déjà, sa version est requise (verrou optimiste). */
 async function setScale(page: Page) {
   const current = await api(page, 'GET', `/api/admin/dues/scales/${YEAR}`);
-  const version = current.status === 200 ? current.body.version : undefined;
-  return api(page, 'PUT', `/api/admin/dues/scales/${YEAR}`, { amount: 500, version });
+  return api(page, 'PUT', `/api/admin/dues/scales/${YEAR}`, {
+    amounts: { STUDENT: 500, ACTIVE_MEMBER: 500, BOARD: 500, SUPPORTER: 500 },
+    version: current.body.version,
+  });
 }
 
 function phone(): string {
   return '4' + String(Math.floor(Math.random() * 10_000_000)).padStart(7, '0');
 }
 
-async function createMember(page: Page, name: string): Promise<string> {
+async function createMember(page: Page, name: string, exempt = false): Promise<string> {
   const created = await api(page, 'POST', '/api/admin/members', {
     name,
     phone: phone(),
     joinedOn: new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10),
+    category: 'ACTIVE_MEMBER',
+    ...(exempt ? { exemption: { reason: 'Décision du bureau' } } : {}),
   });
   expect(created.status).toBe(201);
   return created.body.id as string;
@@ -86,15 +90,7 @@ test('générer et télécharger la carte d’un membre à jour ; membre en reta
   const admin = await newSession(browser, 'ADMIN');
   await admin.goto('/admin/');
   expect((await setScale(admin)).status).toBeLessThan(300);
-  const exempt = await createMember(admin, `E2E Carte ${suffix}`);
-  expect(
-    (
-      await api(admin, 'PUT', `/api/admin/dues/${exempt}/${YEAR}/exception`, {
-        amount: 0,
-        reason: 'Décision du bureau',
-      })
-    ).status,
-  ).toBe(204);
+  const exempt = await createMember(admin, `E2E Carte ${suffix}`, true);
   const late = await createMember(admin, `E2E Retard ${suffix}`);
 
   const treasurer = await newSession(browser, 'TREASURER');

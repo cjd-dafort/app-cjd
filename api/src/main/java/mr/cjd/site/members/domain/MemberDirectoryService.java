@@ -94,7 +94,12 @@ class MemberDirectoryService implements MemberDirectory {
             case UP_TO_DATE, EXEMPT -> new Eligibility(year, status.name(), true, null);
             case UNKNOWN_AMOUNT ->
                 new Eligibility(
-                        year, status.name(), false, "Barème de cotisation à confirmer : la carte attend son montant.");
+                        year,
+                        status.name(),
+                        false,
+                        member.getCategory() == null
+                                ? "Catégorie à compléter sur la fiche du membre : la carte attend son montant."
+                                : "Barème de cotisation à confirmer : la carte attend son montant.");
             case PARTIAL, LATE -> new Eligibility(year, status.name(), false, dueReason(line));
         };
     }

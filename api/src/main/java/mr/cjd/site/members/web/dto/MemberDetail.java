@@ -3,6 +3,7 @@ package mr.cjd.site.members.web.dto;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import mr.cjd.site.common.Language;
 import mr.cjd.site.members.domain.DueService;
 import mr.cjd.site.members.domain.Member;
 import mr.cjd.site.members.domain.MemberCategory;
@@ -19,11 +20,26 @@ public record MemberDetail(
         LocalDate leftAt,
         String notes,
         MemberCategory category,
+        Language preferredLanguage,
+        Exemption exemption,
         boolean anonymized,
         int version,
         List<YearHistory> history) {
 
-    public record Payment(UUID id, long amount, LocalDate paidOn, UUID cashTransactionId, boolean cancelled) {}
+    /** Exemption en cours ; nulle si le membre n'est pas exempté. */
+    public record Exemption(LocalDate since, String reason) {}
+
+    /** {@code receiptNumber} nul pour un paiement antérieur à la SPEC 022. */
+    public record Payment(
+            UUID id,
+            long amount,
+            LocalDate paidOn,
+            UUID cashTransactionId,
+            boolean cancelled,
+            List<DueService.Part> months,
+            String receiptNumber,
+            String note,
+            long unallocated) {}
 
     public record YearHistory(int fiscalYear, String label, List<Payment> payments) {}
 
@@ -31,7 +47,16 @@ public record MemberDetail(
         var byYear = new java.util.TreeMap<Integer, List<Payment>>(java.util.Comparator.reverseOrder());
         for (var p : payments) {
             byYear.computeIfAbsent(p.fiscalYear(), y -> new java.util.ArrayList<>())
-                    .add(new Payment(p.id(), p.amount(), p.paidOn(), p.cashTransactionId(), p.cancelled()));
+                    .add(new Payment(
+                            p.id(),
+                            p.amount(),
+                            p.paidOn(),
+                            p.cashTransactionId(),
+                            p.cancelled(),
+                            p.months(),
+                            p.receiptNumber(),
+                            p.note(),
+                            p.unallocated()));
         }
         var history = byYear.entrySet().stream()
                 .map(e -> new YearHistory(
@@ -47,6 +72,8 @@ public record MemberDetail(
                 m.getLeftAt(),
                 m.getNotes(),
                 m.getCategory(),
+                m.getPreferredLanguage(),
+                m.isExempt() ? new Exemption(m.getExemptSince(), m.getExemptReason()) : null,
                 m.isAnonymized(),
                 m.getVersion(),
                 history);

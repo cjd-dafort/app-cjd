@@ -1,6 +1,6 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DOCUMENT, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { AvatarTone, UiAvatar, UiChoiceChips, UiDueStatusPill, UiIcon, UiMonthCell } from 'ui';
+import { UiAvatar, UiChoiceChips, UiDueStatusPill, UiIcon, UiMonthCell } from 'ui';
 import { SessionService } from '../../auth/session.service';
 import { cashError } from '../cash/cash.service';
 import {
@@ -8,10 +8,12 @@ import {
   CATEGORY_LABELS,
   DUE_STATUS_LABELS,
   DueLine,
+  DueMonth,
   DueOverview,
   DueStatus,
   MONTHS,
   MemberCategory,
+  STATUS_TONES,
   currentFiscalYear,
   formatMru,
   formatPhone,
@@ -19,22 +21,12 @@ import {
   isBehind,
   lineDetail,
   matches,
-  reminderMessage,
-  whatsappLink,
+  scaleSummary,
 } from './dues.models';
 import { DuesService } from './dues.service';
-import { PaymentDialog, PaymentTarget } from './payment-dialog';
-import { ScaleDialog } from './scale-dialog';
+import { NO_PHONE, openWhatsapp } from './whatsapp';
 
 type Filter = 'ALL' | 'BEHIND' | 'UP_TO_DATE';
-
-const AVATAR_TONES: Record<DueStatus, AvatarTone> = {
-  UNKNOWN_AMOUNT: 'soft',
-  EXEMPT: 'neutral',
-  UP_TO_DATE: 'success',
-  PARTIAL: 'warning',
-  LATE: 'error',
-};
 
 /**
  * Écran Cotisations (US4, maquettes BO-Mobile-Cotisations et BO-PC-Cotisations) : cotisation mensuelle, encaissé sur
@@ -43,36 +35,24 @@ const AVATAR_TONES: Record<DueStatus, AvatarTone> = {
  */
 @Component({
   selector: 'bo-dues-page',
-  imports: [
-    RouterLink,
-    UiAvatar,
-    UiChoiceChips,
-    UiDueStatusPill,
-    UiIcon,
-    UiMonthCell,
-    PaymentDialog,
-    ScaleDialog,
-  ],
+  imports: [RouterLink, UiAvatar, UiChoiceChips, UiDueStatusPill, UiIcon, UiMonthCell],
   templateUrl: './dues-page.html',
 })
 export class DuesPage {
   private readonly service = inject(DuesService);
+  private readonly document = inject(DOCUMENT);
   protected readonly session = inject(SessionService);
 
   readonly year = signal(currentFiscalYear());
   readonly overview = signal<DueOverview | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly message = signal<string | null>(null);
   /** Onglets du téléphone. */
   readonly filter = signal<Filter>('ALL');
   /** Filtres du registre (ordinateur). */
   readonly statusFilter = signal<DueStatus | ''>('');
   readonly categoryFilter = signal<MemberCategory | ''>('');
   readonly query = signal('');
-  readonly paying = signal<PaymentTarget | null>(null);
-  readonly payingAny = signal(false);
-  readonly scaleOpen = signal(false);
 
   protected readonly placeholder = AMOUNT_PLACEHOLDER;
   protected readonly formatMru = formatMru;
@@ -80,8 +60,9 @@ export class DuesPage {
   protected readonly initials = initials;
   protected readonly detail = lineDetail;
   protected readonly behind = (line: DueLine) => isBehind(line.status);
-  protected readonly tone = (line: DueLine) => AVATAR_TONES[line.status];
+  protected readonly tone = (line: DueLine) => STATUS_TONES[line.status];
   protected readonly months = MONTHS;
+  protected readonly scaleSummary = scaleSummary;
   protected readonly categoryLabels = CATEGORY_LABELS;
   protected readonly years = [currentFiscalYear(), currentFiscalYear() - 1];
   protected readonly filters = [
@@ -127,12 +108,6 @@ export class DuesPage {
     this.service.exportUrl(this.year(), this.statusFilter() || null, this.categoryFilter() || null),
   );
 
-  /** Membres proposés par « Encaisser » (en-tête, bouton du téléphone). */
-  readonly payChoices = computed(() => {
-    const o = this.overview();
-    return o ? o.lines.filter((l) => l.status !== 'EXEMPT').map((l) => this.target(o, l)) : [];
-  });
-
   constructor() {
     // Lien « Cotisations en retard » du tableau de bord (SPEC 011) : `?status=LATE`.
     if (inject(ActivatedRoute).snapshot.queryParamMap.get('status') === 'LATE') {
@@ -163,44 +138,24 @@ export class DuesPage {
     this.filter.set((value as Filter | null) ?? 'ALL');
   }
 
-  protected reminder(line: DueLine): string | null {
-    const o = this.overview();
-    return o
-      ? whatsappLink(line.phone, reminderMessage(line.name, o.label, line.remainingDue))
-      : null;
-  }
-
-  private target(o: DueOverview, line: DueLine): PaymentTarget {
-    return {
-      memberId: line.memberId,
-      name: line.name,
-      fiscalYear: o.fiscalYear,
-      label: o.label,
-      remaining: line.remainingDue > 0 ? line.remainingDue : line.monthly,
-    };
-  }
-
-  protected pay(line: DueLine): void {
-    const o = this.overview();
-    if (o) {
-      this.paying.set(this.target(o, line));
+  /** Relance (US5) : message rédigé par l'API dans la langue du membre, relu puis envoyé par la personne. */
+  protected async remind(line: DueLine): Promise<void> {
+    this.error.set(null);
+    try {
+      if (
+        !(await openWhatsapp(this.document, () =>
+          this.service.reminder(line.memberId, this.year()),
+        ))
+      ) {
+        this.error.set(NO_PHONE);
+      }
+    } catch (error) {
+      this.error.set(cashError(error));
     }
   }
 
-  protected closePayment(): void {
-    this.paying.set(null);
-    this.payingAny.set(false);
-  }
-
-  protected async paid(): Promise<void> {
-    this.closePayment();
-    this.message.set('Paiement enregistré : la recette « Cotisation » est en caisse.');
-    await this.load();
-  }
-
-  protected async scaleSaved(): Promise<void> {
-    this.scaleOpen.set(false);
-    this.message.set('Barème enregistré.');
-    await this.load();
+  /** Reste d'un mois, ajouté au libellé de sa case. */
+  protected rest(cell: DueMonth): string | null {
+    return cell.state === 'PARTIAL' ? `reste ${formatMru(cell.remaining)}` : null;
   }
 }

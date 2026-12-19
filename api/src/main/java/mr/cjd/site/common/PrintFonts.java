@@ -1,4 +1,4 @@
-package mr.cjd.site.cards.infra;
+package mr.cjd.site.common;
 
 import java.awt.Font;
 import java.awt.FontFormatException;
@@ -12,14 +12,14 @@ import org.springframework.stereotype.Component;
  * Grotesque 800 pour le nom (README.md des polices). Un fichier absent fait échouer le démarrage plutôt que d'imprimer une carte avec une police de repli.
  */
 @Component
-public class CardFonts {
+public class PrintFonts {
 
-    final Font heading;
+    public final Font heading;
     final Font regular;
     final Font semibold;
     final Font bold;
 
-    CardFonts() {
+    public PrintFonts() {
         heading = load("bricolage-grotesque-800-arabic.ttf");
         regular = load("readex-pro-400-normal.ttf");
         semibold = load("readex-pro-600-normal.ttf");
@@ -27,7 +27,7 @@ public class CardFonts {
     }
 
     private static Font load(String file) {
-        try (InputStream in = CardFonts.class.getResourceAsStream("/fonts/cards/" + file)) {
+        try (InputStream in = PrintFonts.class.getResourceAsStream("/fonts/cards/" + file)) {
             if (in == null) {
                 throw new IllegalStateException("Police de la carte absente : " + file);
             }
@@ -40,11 +40,11 @@ public class CardFonts {
     }
 
     /** Readex Pro, latin et arabe dans le même fichier. */
-    Font latin(int weight) {
+    public Font latin(int weight) {
         return weight >= 700 ? bold : weight >= 600 ? semibold : regular;
     }
 
-    Font arabic(int weight) {
+    public Font arabic(int weight) {
         return latin(weight);
     }
 }

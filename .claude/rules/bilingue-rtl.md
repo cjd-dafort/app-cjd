@@ -23,5 +23,5 @@ paths:
 - Exception admise : les variantes `ltr:` / `rtl:` (surcharge explicite d'un sens, ex. icône directionnelle).
 - Limite du hook : en `.ts`, seules les chaînes `class`/`host`/`template` sont analysées ; une constante de classes
   (`const BTN = 'ml-2…'`) lui échappe : la revue `revue-a11y-rtl` reste le filet.
-- La langue et `dir` sont posés par `LangueService` dans le résolveur de route du site, pour que le HTML serveur
+- La langue et `dir` sont posés par `LanguageService` dans le résolveur de route du site, pour que le HTML serveur
   soit déjà correct.

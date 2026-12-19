@@ -56,8 +56,10 @@ async function api(page: Page, method: string, path: string, body?: unknown) {
 /** Barème de l'exercice à 500 MRU ; si un barème existe déjà, sa version est requise (verrou optimiste). */
 async function setScale(page: Page) {
   const current = await api(page, 'GET', `/api/admin/dues/scales/${YEAR}`);
-  const version = current.status === 200 ? current.body.version : undefined;
-  return api(page, 'PUT', `/api/admin/dues/scales/${YEAR}`, { amount: 500, version });
+  return api(page, 'PUT', `/api/admin/dues/scales/${YEAR}`, {
+    amounts: { STUDENT: 500, ACTIVE_MEMBER: 500, BOARD: 500, SUPPORTER: 500 },
+    version: current.body.version,
+  });
 }
 
 /** Membre exonéré pour l'exercice, avec sa carte générée ; renvoie l'identifiant et le code affiché. */
@@ -71,16 +73,10 @@ async function cardFor(
     name,
     phone,
     joinedOn: new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10),
+    category: 'ACTIVE_MEMBER',
+    exemption: { reason: 'Décision du bureau' },
   });
   expect(member.status).toBe(201);
-  expect(
-    (
-      await api(page, 'PUT', `/api/admin/dues/${member.body.id}/${YEAR}/exception`, {
-        amount: 0,
-        reason: 'Décision du bureau',
-      })
-    ).status,
-  ).toBe(204);
   const card = await api(page, 'POST', `/api/admin/members/${member.body.id}/cards`);
   expect(card.status).toBe(201);
   return { id: card.body.id as string, code: card.body.verificationCode as string, phone };

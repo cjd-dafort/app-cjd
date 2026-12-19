@@ -21,7 +21,8 @@ class DuesSummaryTests extends ReportsIntegrationTest {
         var fields = new LinkedHashMap<String, Object>();
         fields.put("name", name);
         fields.put("phone", String.valueOf(++phone));
-        fields.put("joinedOn", LocalDate.now().minusMonths(1).toString());
+        fields.put("joinedOn", LocalDate.now().minusYears(3).toString());
+        fields.put("category", "ACTIVE_MEMBER");
         return id(json(expected(admin.post("/api/admin/members", body(fields)), HttpStatus.CREATED)));
     }
 
@@ -30,6 +31,8 @@ class DuesSummaryTests extends ReportsIntegrationTest {
         fields.put("amount", amount);
         fields.put("paidOn", LocalDate.now().toString());
         fields.put("accountId", account);
+        fields.put("months", java.util.List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11));
+        fields.put("expectedDue", amount);
         expected(admin.post(DUES + "/" + member + "/" + year + "/payments", body(fields)), HttpStatus.CREATED);
     }
 
@@ -37,7 +40,7 @@ class DuesSummaryTests extends ReportsIntegrationTest {
     private int scenario() {
         var admin = openSession("ADMIN").browser();
         int year = currentYear().start() - 1;
-        expected(admin.put(DUES + "/scales/" + year, "{\"amount\":50}"), HttpStatus.OK);
+        expected(admin.put(DUES + "/scales/" + year, "{\"amounts\":{\"ACTIVE_MEMBER\":50}}"), HttpStatus.OK);
         var account = account(admin, "Caisse cotisations", "CASH", 0);
         for (int i = 0; i < NAMES.length; i++) {
             var id = member(admin, NAMES[i]);

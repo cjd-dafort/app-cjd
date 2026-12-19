@@ -25,9 +25,15 @@ class MembersAuthorizationTests extends MembersIntegrationTest {
                 new Route("GET", DUES + "/export.csv", null),
                 new Route("GET", DUES + "/scales/2026", null),
                 new Route("PUT", DUES + "/scales/2026", "{}"),
+                new Route("GET", DUES + "/scales/2026/correction?category=STUDENT&amount=5", null),
+                new Route("POST", DUES + "/scales/2026/correction", "{}"),
                 new Route("PUT", DUES + "/" + id + "/2026/exception", "{}"),
                 new Route("DELETE", DUES + "/" + id + "/2026/exception", null),
+                new Route("GET", DUES + "/" + id + "/2026", null),
                 new Route("POST", DUES + "/" + id + "/2026/payments", "{}"),
+                new Route("GET", DUES + "/" + id + "/2026/reminder", null),
+                new Route("GET", DUES + "/payments/" + id + "/receipt.pdf", null),
+                new Route("GET", DUES + "/payments/" + id + "/message", null),
                 new Route("POST", DUES + "/payments/" + id + "/cancel", "{}"));
     }
 

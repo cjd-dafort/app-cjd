@@ -2,6 +2,9 @@
 
 **Spec parente** SPEC 014 (US4, FR-002) · **Branche** `014.2-bareme` · **Priorité** P1 · **Dépend de** 014
 
+> **Couvert par la SPEC 022** (US3, `specs/022-cotisation-mensuelle/spec.md`) : barème par catégorie, réservé aux
+> administrateurs, et correction d'une erreur. Ne pas ouvrir de spec séparée. Les montants restent `[À CONFIRMER]`.
+
 ### Maquettes de référence
 
 | Écran | Mobile (390 px) | Desktop (1440 px) |

@@ -29,7 +29,11 @@ public abstract class MembersIntegrationTest extends CashBookIntegrationTest {
         var fields = new LinkedHashMap<String, Object>();
         fields.put("name", name);
         fields.put("phone", phone);
-        fields.put("joinedOn", LocalDate.now().minusMonths(1).toString());
+        // Inscrit depuis longtemps : les exercices passés comptent leurs douze mois ; catégorie fixée pour que le
+        // barème
+        // donne un montant (SPEC 022).
+        fields.put("joinedOn", LocalDate.now().minusYears(3).toString());
+        fields.put("category", "ACTIVE_MEMBER");
         return fields;
     }
 
@@ -37,20 +41,66 @@ public abstract class MembersIntegrationTest extends CashBookIntegrationTest {
         return id(json(expected(browser.post(MEMBERS, body(memberFields(name, nextPhone()))), HttpStatus.CREATED)));
     }
 
+    protected JsonNode memberDetail(TestHttpClient browser, UUID id) {
+        return json(expected(browser.get(MEMBERS + "/" + id), HttpStatus.OK));
+    }
+
+    /** Modifie la fiche : les champs actuels, remplacés ou complétés par {@code changes} (valeur nulle comprise). */
+    protected TestHttpClient.Reply editMember(TestHttpClient browser, UUID id, Map<String, ?> changes) {
+        var current = memberDetail(browser, id);
+        var fields = new LinkedHashMap<String, Object>();
+        for (var name : new String[] {"name", "phone", "email", "joinedOn", "notes", "category"}) {
+            var value = current.get(name);
+            fields.put(name, value == null || value.isNull() ? null : value.asString());
+        }
+        fields.put("version", current.get("version").asInt());
+        fields.putAll(changes);
+        return browser.patch(MEMBERS + "/" + id, body(fields));
+    }
+
+    /** Exempte un membre à partir de l'exercice courant (SPEC 022, US4). */
+    protected void exempt(TestHttpClient browser, UUID id) {
+        expected(editMember(browser, id, Map.of("exemption", Map.of("reason", "Décision du bureau"))), HttpStatus.OK);
+    }
+
     /** Exercice précédent : ses douze mois sont échus, ce qui rend les statuts indépendants de la date du jour. */
     protected static int pastYear() {
         return currentYear() - 1;
     }
 
-    /** Barème mensuel d'un exercice, délai de grâce par défaut (30 jours). */
+    /** Barème d'un exercice, même montant pour les quatre catégories, délai par défaut (30 jours). */
     protected void scale(TestHttpClient admin, int year, long monthly) {
+        scale(
+                admin,
+                year,
+                Map.of("ACTIVE_MEMBER", monthly, "STUDENT", monthly, "BOARD", monthly, "SUPPORTER", monthly));
+    }
+
+    /** Barème d'un exercice avec un montant par catégorie. */
+    protected JsonNode scale(TestHttpClient admin, int year, Map<String, ?> amounts) {
+        return json(expected(
+                admin.put(DUES + "/scales/" + year, body(scaleFields(amounts, scaleVersion(admin, year)))),
+                HttpStatus.OK));
+    }
+
+    protected static Map<String, Object> scaleFields(Map<String, ?> amounts, Integer version) {
         var fields = new LinkedHashMap<String, Object>();
-        fields.put("amount", monthly);
-        var existing = admin.get(DUES + "/scales/" + year);
-        if (existing.status() == 200) {
-            fields.put("version", json(existing).get("version").asInt());
-        }
-        expected(admin.put(DUES + "/scales/" + year, body(fields)), HttpStatus.OK);
+        fields.put("amounts", amounts);
+        fields.put("version", version);
+        return fields;
+    }
+
+    /** Version du barème, nulle s'il n'existe pas encore. */
+    protected Integer scaleVersion(TestHttpClient browser, int year) {
+        var version = json(expected(browser.get(DUES + "/scales/" + year), HttpStatus.OK))
+                .get("version");
+        return version == null || version.isNull() ? null : version.asInt();
+    }
+
+    protected UUID member(TestHttpClient browser, String name, String category) {
+        var fields = memberFields(name, nextPhone());
+        fields.put("category", category);
+        return id(json(expected(browser.post(MEMBERS, body(fields)), HttpStatus.CREATED)));
     }
 
     /** Barème mensuel de l'exercice courant. */
@@ -66,8 +116,40 @@ public abstract class MembersIntegrationTest extends CashBookIntegrationTest {
         return fields;
     }
 
+    /**
+     * Encaisse comme l'écran : sans mois précisés, les premiers mois non soldés que le montant atteint, et le dû affiché
+     * pour ces mois.
+     */
     protected TestHttpClient.Reply pay(TestHttpClient browser, UUID member, int year, Map<String, Object> fields) {
-        return browser.post(DUES + "/" + member + "/" + year + "/payments", body(fields));
+        var sent = new LinkedHashMap<>(fields);
+        if (!sent.containsKey("months")) {
+            var months = new java.util.ArrayList<Integer>();
+            long covered = 0;
+            var states = dueLine(browser, member, year).get("months");
+            for (int i = 0; i < states.size() && covered < ((Number) sent.get("amount")).longValue(); i++) {
+                long remaining = states.get(i).get("remaining").asLong();
+                if (remaining > 0) {
+                    months.add(i);
+                    covered += remaining;
+                }
+            }
+            sent.put("months", months);
+            sent.put("expectedDue", covered);
+        }
+        return browser.post(DUES + "/" + member + "/" + year + "/payments", body(sent));
+    }
+
+    /** Encaissement de mois choisis, avec le dû affiché. */
+    protected static Map<String, Object> payment(
+            UUID account, long amount, long expectedDue, java.util.List<Integer> months) {
+        var fields = payment(account, amount);
+        fields.put("months", months);
+        fields.put("expectedDue", expectedDue);
+        return fields;
+    }
+
+    protected JsonNode dueLine(TestHttpClient browser, UUID member, int year) {
+        return json(expected(browser.get(DUES + "/" + member + "/" + year), HttpStatus.OK));
     }
 
     protected JsonNode overview(TestHttpClient browser, int year) {

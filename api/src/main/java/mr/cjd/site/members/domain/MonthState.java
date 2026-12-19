@@ -6,5 +6,7 @@ public enum MonthState {
     PARTIAL,
     DUE,
     UPCOMING,
-    EXEMPT
+    EXEMPT,
+    /** Avant le mois d'adhésion ou après le mois de départ du membre. */
+    NOT_OWED
 }

@@ -8,7 +8,7 @@ paths:
 ## La maquette fait foi
 
 - Maquette vivante (source primaire) : https://claude.ai/artifact/YFL9PSt9dtQCKgJ1QmHkz4. Avant tout travail
-  d'écran, lire la ou les planches avec l'outil Artifact (`list` des fichiers, puis `read` de
+  d'écran, lire la ou les planches avec les outils d'artifact (`list_files`, puis `read_file` de
   `project/<Planche>.dc.html`).
 - `docs/design/` = jetons et copie de secours, possiblement en retard : ne coder depuis elle que si l'artifact est
   illisible, et le signaler.

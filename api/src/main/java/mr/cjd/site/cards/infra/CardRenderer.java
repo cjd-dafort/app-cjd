@@ -1,8 +1,8 @@
 package mr.cjd.site.cards.infra;
 
-import static mr.cjd.site.cards.infra.CardText.Align.CENTER;
-import static mr.cjd.site.cards.infra.CardText.Align.END;
-import static mr.cjd.site.cards.infra.CardText.Align.START;
+import static mr.cjd.site.common.PrintText.Align.CENTER;
+import static mr.cjd.site.common.PrintText.Align.END;
+import static mr.cjd.site.common.PrintText.Align.START;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -19,7 +19,9 @@ import java.time.format.DateTimeFormatter;
 import javax.imageio.ImageIO;
 import mr.cjd.site.cards.domain.CardPrint;
 import mr.cjd.site.cards.domain.ClubIdentity;
-import mr.cjd.site.cards.infra.CardText.Style;
+import mr.cjd.site.common.PrintFonts;
+import mr.cjd.site.common.PrintText;
+import mr.cjd.site.common.PrintText.Style;
 import org.springframework.stereotype.Component;
 
 /**
@@ -48,9 +50,9 @@ public class CardRenderer {
     static final Color BLUE = new Color(0x1654A6);
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    private final CardFonts fonts;
+    private final PrintFonts fonts;
 
-    CardRenderer(CardFonts fonts) {
+    CardRenderer(PrintFonts fonts) {
         this.fonts = fonts;
     }
 
@@ -122,21 +124,21 @@ public class CardRenderer {
 
         logo(g, club.logo(), 40, 36, 84);
         var title = new Style(fonts.heading, fonts.heading, 30f, Color.WHITE, 1.1, 0f);
-        CardText.line(g, club.nameFr(), title, 142, 39, 420, START);
-        CardText.line(g, club.nameAr(), latin(400, 26f, GOLD, 1.2), 142, 77, 420, START);
-        CardText.line(g, "CARTE DE MEMBRE", tracked(600, 19f, GOLD, 1.25, 0.12f), 456, 42, 360, END);
-        CardText.line(g, "بطاقة عضو", latin(400, 24f, Color.WHITE, 1.25), 456, 42 + 19 * 1.25, 360, END, true);
+        PrintText.line(g, club.nameFr(), title, 142, 39, 420, START);
+        PrintText.line(g, club.nameAr(), latin(400, 26f, GOLD, 1.2), 142, 77, 420, START);
+        PrintText.line(g, "CARTE DE MEMBRE", tracked(600, 19f, GOLD, 1.25, 0.12f), 456, 42, 360, END);
+        PrintText.line(g, "بطاقة عضو", latin(400, 24f, Color.WHITE, 1.25), 456, 42 + 19 * 1.25, 360, END, true);
 
         photo(g, card);
 
-        var nameStyle = CardText.fitName(
+        var nameStyle = PrintText.fitName(
                 g,
                 card.printedName(),
                 new Style(fonts.heading, fonts.heading, 40f, Color.WHITE, 1.08, 0f),
                 315,
                 2,
                 22f);
-        CardText.paragraph(g, card.printedName(), nameStyle, 260, 146, 315, START, false);
+        PrintText.paragraph(g, card.printedName(), nameStyle, 260, 146, 315, START, false);
 
         double top = 254;
         top = field(g, "Catégorie · الفئة", card.categoryLabel(), top);
@@ -150,7 +152,7 @@ public class CardRenderer {
         // Le carré blanc sert de zone de silence (4 modules).
         QrCode.draw(g, card.verificationUrl(), 596, 130, 220);
 
-        CardText.line(
+        PrintText.line(
                 g,
                 mr.cjd.site.cards.domain.VerificationCode.display(card.verificationCode()),
                 tracked(600, 19.5f, Color.WHITE, 1.25, 0.06f),
@@ -158,16 +160,16 @@ public class CardRenderer {
                 364,
                 220,
                 CENTER);
-        CardText.line(g, "Scannez pour vérifier", latin(400, 16f, MUTED, 1.3), 596, 396, 220, CENTER);
-        CardText.line(g, "امسح للتحقق", latin(400, 16f, MUTED, 1.3), 596, 396 + 16 * 1.3, 220, CENTER, true);
+        PrintText.line(g, "Scannez pour vérifier", latin(400, 16f, MUTED, 1.3), 596, 396, 220, CENTER);
+        PrintText.line(g, "امسح للتحقق", latin(400, 16f, MUTED, 1.3), 596, 396 + 16 * 1.3, 220, CENTER, true);
 
         goldBand(g);
     }
 
     private double field(Graphics2D g, String label, String value, double top) {
-        CardText.line(g, label, latin(400, 17.5f, MUTED, 1.2), 260, top, 315, START);
+        PrintText.line(g, label, latin(400, 17.5f, MUTED, 1.2), 260, top, 315, START);
         double valueTop = top + 17.5 * 1.2;
-        CardText.line(
+        PrintText.line(
                 g,
                 value == null || value.isBlank() ? "—" : value,
                 latin(600, 27f, Color.WHITE, 1.25),
@@ -204,7 +206,7 @@ public class CardRenderer {
             g.setColor(BLUE);
             g.fill(inner);
             var initials = new Style(fonts.heading, fonts.heading, 72f, Color.WHITE, 1.0, 0f);
-            CardText.line(g, card.initials(), initials, 46, 156 + (223 - 72) / 2.0, 178, CENTER);
+            PrintText.line(g, card.initials(), initials, 46, 156 + (223 - 72) / 2.0, 178, CENTER);
         }
         g.setClip(clip);
     }
@@ -217,10 +219,11 @@ public class CardRenderer {
         g.setColor(NAVY);
         g.fill(new Rectangle2D.Double(-BLEED, -BLEED, WIDTH + 2 * BLEED, 74 + BLEED));
         logo(g, club.logo(), 40, 13, 48);
-        CardText.line(g, "C.J.D · Soutien scolaire", latin(600, 22f, Color.WHITE, 1.2), 104, 37 - 22 * 0.6, 400, START);
-        CardText.line(g, club.nameAr(), latin(400, 23f, GOLD, 1.2), 456, 37 - 23 * 0.6, 360, END, true);
+        PrintText.line(
+                g, "C.J.D · Soutien scolaire", latin(600, 22f, Color.WHITE, 1.2), 104, 37 - 22 * 0.6, 400, START);
+        PrintText.line(g, club.nameAr(), latin(400, 23f, GOLD, 1.2), 456, 37 - 23 * 0.6, 360, END, true);
 
-        CardText.paragraph(
+        PrintText.paragraph(
                 g,
                 "Cette carte atteste que son titulaire est membre du " + club.nameFr() + " pour l’exercice "
                         + card.fiscalYearLabel() + ". Elle est strictement personnelle.",
@@ -230,7 +233,7 @@ public class CardRenderer {
                 776,
                 START,
                 false);
-        CardText.paragraph(
+        PrintText.paragraph(
                 g,
                 "تشهد هذه البطاقة بأن حاملها عضو في " + club.nameAr() + " للسنة \u202A" + card.fiscalYearLabel()
                         + "\u202C" + ". وهي بطاقة شخصية.",
@@ -248,8 +251,8 @@ public class CardRenderer {
         g.setColor(NAVY);
         g.setStroke(new BasicStroke(3.5f));
         g.draw(box);
-        CardText.line(g, "Vérifier cette carte · التحقق من البطاقة", latin(700, 21f, NAVY, 1.2), 66, 272, 724, START);
-        CardText.line(
+        PrintText.line(g, "Vérifier cette carte · التحقق من البطاقة", latin(700, 21f, NAVY, 1.2), 66, 272, 724, START);
+        PrintText.line(
                 g,
                 "Scannez le QR code au recto, ou ouvrez " + club.siteDomain() + "/verifier et saisissez :",
                 latin(400, 18.5f, TEXT, 1.35),
@@ -257,7 +260,7 @@ public class CardRenderer {
                 306,
                 724,
                 START);
-        CardText.line(
+        PrintText.line(
                 g,
                 mr.cjd.site.cards.domain.VerificationCode.display(card.verificationCode()),
                 tracked(700, 33f, NAVY, 1.2, 0.08f),
@@ -267,10 +270,10 @@ public class CardRenderer {
                 START);
 
         var small = latin(400, 17f, SOFT, 1.35);
-        CardText.line(g, "Récépissé " + club.receipt(), small, 40, 426, 500, START);
-        CardText.line(g, "Carte trouvée ? " + club.phone(), small, 40, 426 + 17 * 1.35, 500, START);
-        CardText.line(g, "إذا وجدت هذه البطاقة", small, 516, 426, 300, END, true);
-        CardText.line(g, "يرجى الاتصال بالنادي", small, 516, 426 + 17 * 1.35, 300, END, true);
+        PrintText.line(g, "Récépissé " + club.receipt(), small, 40, 426, 500, START);
+        PrintText.line(g, "Carte trouvée ? " + club.phone(), small, 40, 426 + 17 * 1.35, 500, START);
+        PrintText.line(g, "إذا وجدت هذه البطاقة", small, 516, 426, 300, END, true);
+        PrintText.line(g, "يرجى الاتصال بالنادي", small, 516, 426 + 17 * 1.35, 300, END, true);
 
         goldBand(g);
     }

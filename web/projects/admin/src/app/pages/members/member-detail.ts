@@ -1,5 +1,6 @@
 import {
   Component,
+  DOCUMENT,
   computed,
   effect,
   inject,
@@ -16,16 +17,20 @@ import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
 import { cashError } from '../cash/cash.service';
 import {
   DueLine,
+  CATEGORY_LABELS,
+  LANGUAGE_LABELS,
   MemberDetail as Detail,
   MemberPayment,
   currentFiscalYear,
   formatMru,
   formatPhone,
   MONTHS,
+  isBehind,
   lineDetail,
+  monthList,
 } from '../dues/dues.models';
 import { DuesService } from '../dues/dues.service';
-import { PaymentDialog, PaymentTarget } from '../dues/payment-dialog';
+import { NO_PHONE, openWhatsapp, sendReceipt } from '../dues/whatsapp';
 
 /**
  * Fiche d'un membre (US1, US2-3, US3, US5, FR-007) : coordonnées, cotisation de l'exercice (exception motivée,
@@ -34,12 +39,13 @@ import { PaymentDialog, PaymentTarget } from '../dues/payment-dialog';
  */
 @Component({
   selector: 'bo-member-detail',
-  imports: [BoConfirmDialog, FormsModule, PaymentDialog, RouterLink, UiDueStatusPill, UiMonthCell],
+  imports: [BoConfirmDialog, FormsModule, RouterLink, UiDueStatusPill, UiMonthCell],
   templateUrl: './member-detail.html',
 })
 export class MemberDetail {
   private readonly service = inject(DuesService);
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
   protected readonly session = inject(SessionService);
 
   readonly id = input.required<string>();
@@ -49,7 +55,6 @@ export class MemberDetail {
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly busy = signal(false);
-  readonly paying = signal<PaymentTarget | null>(null);
   readonly cancelling = signal<MemberPayment | null>(null);
   readonly cancelReason = signal('');
   readonly exceptionAmount = signal<number | null>(null);
@@ -64,6 +69,9 @@ export class MemberDetail {
   protected readonly formatPhone = formatPhone;
   protected readonly months = MONTHS;
   protected readonly detail = lineDetail;
+  protected readonly behind = isBehind;
+  protected readonly languageLabels = LANGUAGE_LABELS;
+  protected readonly categoryLabels = CATEGORY_LABELS;
 
   readonly hasPayments = computed(() => (this.member()?.history.length ?? 0) > 0);
 
@@ -167,17 +175,19 @@ export class MemberDetail {
   protected saveException(event: Event): void {
     event.preventDefault();
     const amount = this.exceptionAmount();
-    if (amount === null || amount < 0 || !Number.isInteger(amount)) {
-      this.error.set('Le montant doit être un nombre entier de MRU (0 pour une exonération)');
+    if (amount === null || amount < 1 || !Number.isInteger(amount)) {
+      this.error.set(
+        'Le montant doit être un nombre entier de MRU supérieur à 0. Pour ne rien faire payer, cochez « Exempté » sur la fiche.',
+      );
       return;
     }
     if (!this.exceptionReason().trim()) {
-      this.error.set('Indiquez le motif de la réduction ou de l’exonération');
+      this.error.set('Indiquez le motif de la mensualité particulière');
       return;
     }
     void this.run(
       () => this.service.setException(this.id(), this.year, amount, this.exceptionReason()),
-      'Cotisation particulière enregistrée.',
+      'Mensualité particulière enregistrée.',
     );
   }
 
@@ -185,23 +195,38 @@ export class MemberDetail {
     void this.run(() => this.service.clearException(this.id(), this.year), 'Retour au barème.');
   }
 
-  protected pay(): void {
-    const m = this.member();
-    if (m) {
-      this.paying.set({
-        memberId: m.id,
-        name: m.name,
-        fiscalYear: this.year,
-        label: this.yearLabel,
-        remaining: this.current() ? this.current()!.remainingDue || this.current()!.monthly : null,
-      });
+  protected receiptUrl(payment: MemberPayment): string {
+    return this.service.receiptUrl(payment.id);
+  }
+
+  /** Mois couverts par un paiement : « sept. et oct. ». */
+  protected covered(payment: MemberPayment): string {
+    return monthList(payment.months.map((part) => part.month));
+  }
+
+  private async whatsapp(open: () => Promise<boolean>): Promise<void> {
+    this.error.set(null);
+    try {
+      if (!(await open())) {
+        this.error.set(NO_PHONE);
+      }
+    } catch (error) {
+      this.error.set(cashError(error));
     }
   }
 
-  protected async paid(): Promise<void> {
-    this.paying.set(null);
-    this.message.set('Paiement enregistré : la recette « Cotisation » est en caisse.');
-    await this.load(this.id());
+  protected sendReceipt(payment: MemberPayment): void {
+    const { id, receiptNumber } = payment;
+    if (receiptNumber) {
+      void this.whatsapp(() => sendReceipt(this.document, this.service, { id, receiptNumber }));
+    }
+  }
+
+  /** Relance (US5) : message de l'API, relu puis envoyé par la personne. */
+  protected remind(): void {
+    void this.whatsapp(() =>
+      openWhatsapp(this.document, () => this.service.reminder(this.id(), this.year)),
+    );
   }
 
   protected confirmCancel(event: Event): void {

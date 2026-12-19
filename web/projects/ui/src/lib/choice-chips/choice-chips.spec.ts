@@ -20,7 +20,7 @@ import { UiChoice, UiChoiceChips } from './choice-chips';
 })
 class Host {
   readonly dir = signal('ltr');
-  readonly variant = signal<'chips' | 'segmented'>('chips');
+  readonly variant = signal<'chips' | 'segmented' | 'segmented-navy'>('chips');
   readonly selected = signal<string | null>(null);
   readonly choices: UiChoice[] = [
     { value: 'cash', label: 'Espèces', hint: '18 400 MRU' },
@@ -95,6 +95,17 @@ describe('UiChoiceChips', () => {
     expect(radio(root, 'bankily').className).toContain('bg-white');
     expect(radio(root, 'bankily').getAttribute('aria-checked')).toBe('true');
     expect(radio(root, 'cash').className).not.toContain('bg-white');
+    await verifyAccessibility(root);
+  });
+
+  it('variante segmentée bleu nuit : le choix en blanc sur bleu nuit, aucune violation axe', async () => {
+    const { fixture, root, host } = await create();
+    host.variant.set('segmented-navy');
+    host.selected.set('bankily');
+    fixture.detectChanges();
+    expect(root.querySelector('[role=radiogroup]')!.className).toContain('grid');
+    expect(radio(root, 'bankily').className).toContain('bg-navy');
+    expect(radio(root, 'cash').className).not.toContain('bg-navy');
     await verifyAccessibility(root);
   });
 

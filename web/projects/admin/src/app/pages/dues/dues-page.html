@@ -16,14 +16,13 @@
       </p>
     </div>
     @if (session.isAdmin()) {
-      <button
+      <a
         id="dues-scale-mobile"
-        type="button"
+        routerLink="/dues/scale"
+        [queryParams]="{ year: year() }"
         class="flex min-h-11 items-center text-[14.5px] font-medium text-blue lg:hidden"
-        (click)="scaleOpen.set(true)"
+        >Barème</a
       >
-        Barème
-      </button>
     }
     <div class="hidden items-center gap-2 lg:flex">
       <label for="dues-year" class="sr-only">Exercice</label>
@@ -38,14 +37,13 @@
         }
       </select>
       @if (session.isAdmin()) {
-        <button
+        <a
           id="dues-scale"
-          type="button"
-          class="min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
-          (click)="scaleOpen.set(true)"
+          routerLink="/dues/scale"
+          [queryParams]="{ year: year() }"
+          class="flex items-center min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
+          >Barème</a
         >
-          Barème
-        </button>
       }
       <a
         id="dues-export"
@@ -55,23 +53,18 @@
       >
         <ui-icon name="arrow-down" [size]="16" /> Exporter
       </a>
-      <button
+      <a
         id="dues-pay"
-        type="button"
+        routerLink="/dues/pay"
+        [queryParams]="{ year: year() }"
         class="flex min-h-11 items-center gap-2 rounded-field bg-gold px-4 font-bold text-navy"
-        (click)="payingAny.set(true)"
       >
         <ui-icon name="plus" [size]="18" /> Encaisser
-      </button>
+      </a>
     </div>
   </header>
 
   <div class="flex flex-col gap-4 px-4 pt-2.5 pb-44 lg:gap-[18px] lg:px-8 lg:py-5">
-    <div role="status" class="empty:hidden">
-      @if (message(); as m) {
-        <p class="rounded-field bg-success-bg p-3 text-success">{{ m }}</p>
-      }
-    </div>
     <div role="alert" class="empty:hidden">
       @if (error(); as e) {
         <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
@@ -126,7 +119,7 @@
               >
             </div>
             <p class="text-[13px] text-gray lg:hidden">
-              Barème : {{ formatMru(o.scaleAmount ?? 0) }} par mois et par membre.
+              Barème : {{ scaleSummary(o.scale) }} par mois et par membre.
             </p>
           } @else {
             <p class="font-bold tabular-nums">{{ formatMru(o.collected) }} encaissés</p>
@@ -176,6 +169,19 @@
         </div>
       </div>
 
+      @if (o.missingCategory > 0) {
+        <p
+          id="dues-missing-category"
+          class="flex flex-wrap items-center gap-x-2 rounded-field bg-warning-bg px-3 py-1 text-[14px] text-warning-ink"
+        >
+          {{ o.missingCategory }}
+          {{ o.missingCategory > 1 ? 'membres' : 'membre' }} sans catégorie : montant à confirmer.
+          <a routerLink="/members" class="inline-flex min-h-11 items-center font-semibold underline"
+            >Compléter les fiches</a
+          >
+        </p>
+      }
+
       <!-- Téléphone : onglets, recherche, liste -->
       <section aria-labelledby="dues-list-heading" class="flex flex-col gap-4 lg:hidden">
         <h2 id="dues-list-heading" class="sr-only">Membres et cotisations</h2>
@@ -183,13 +189,13 @@
         <ui-choice-chips
           idPrefix="dues-filter"
           labelledBy="dues-filter-label"
-          variant="segmented"
+          variant="segmented-navy"
           [choices]="filters"
           [selected]="filter()"
           (selectedChange)="setFilter($event)"
         />
         <label
-          class="flex min-h-12 items-center gap-2 rounded-field border-[1.5px] border-field bg-white px-3.5"
+          class="flex min-h-12 items-center gap-2 rounded-field border-[1.5px] border-field bg-white px-3.5 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-navy"
         >
           <ui-icon name="search" [size]="18" />
           <span class="sr-only">Rechercher un membre</span>
@@ -205,7 +211,11 @@
         @if (lines().length === 0) {
           <p class="rounded-card border border-line bg-white p-4 text-gray">
             Aucun membre ne correspond.
-            <a routerLink="/members/new" class="font-medium text-blue">Ajouter un membre</a>
+            <a
+              routerLink="/members/new"
+              class="inline-flex min-h-11 items-center font-medium text-blue"
+              >Ajouter un membre</a
+            >
           </p>
         } @else {
           <ul class="overflow-hidden rounded-card border border-line bg-white">
@@ -230,22 +240,29 @@
                     <span class="text-[13px] text-gray">{{ detail(l) }}</span>
                   </span>
                 </span>
-                @if (behind(l) && reminder(l); as link) {
-                  <a
-                    [href]="link"
-                    target="_blank"
-                    rel="noopener"
-                    [attr.aria-label]="'Relancer ' + l.name + ' sur WhatsApp'"
-                    class="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[10px] border-[1.5px] border-success bg-white px-3 text-[14px] font-semibold text-success"
+                @if (behind(l)) {
+                  <button
+                    type="button"
+                    [disabled]="!l.phone"
+                    [attr.aria-label]="
+                      l.phone
+                        ? 'Relancer ' + l.name + ' sur WhatsApp'
+                        : 'Sans téléphone : relance de ' + l.name + ' impossible'
+                    "
+                    class="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[10px] border-[1.5px] border-success bg-white px-3 text-[14px] font-semibold text-success disabled:border-line disabled:text-gray"
+                    (click)="remind(l)"
                   >
-                    <ui-icon name="chat" [size]="16" /> Relancer
-                  </a>
+                    <ui-icon name="chat" [size]="16" />
+                    {{ l.phone ? 'Relancer' : 'Sans téléphone' }}
+                  </button>
                 }
               </li>
             }
           </ul>
         }
-        <a routerLink="/members" class="self-center py-2 text-[14px] font-medium text-blue"
+        <a
+          routerLink="/members"
+          class="inline-flex min-h-11 items-center self-center text-[14px] font-medium text-blue"
           >Voir tout le registre</a
         >
       </section>
@@ -273,11 +290,14 @@
             <li class="flex items-center gap-1.5">
               <ui-month-cell state="EXEMPT" size="sm" />Exempté
             </li>
+            <li class="flex items-center gap-1.5">
+              <ui-month-cell state="NOT_OWED" size="sm" />Non concerné
+            </li>
           </ul>
         </div>
         <div class="flex items-center gap-2 border-b border-line-soft px-5 py-3">
           <label
-            class="flex min-h-11 w-[280px] items-center gap-2 rounded-[10px] border-[1.5px] border-field bg-white px-3"
+            class="flex min-h-11 w-[280px] items-center gap-2 rounded-[10px] border-[1.5px] border-field bg-white px-3 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-navy"
           >
             <ui-icon name="search" [size]="16" />
             <span class="sr-only">Rechercher un membre</span>
@@ -316,7 +336,7 @@
           </select>
           <span class="ms-auto text-[13px] text-gray">
             @if (o.amountKnown) {
-              Barème : {{ formatMru(o.scaleAmount ?? 0) }} / mois
+              Barème : {{ scaleSummary(o.scale) }} / mois
             } @else {
               {{ placeholder }}
             }
@@ -325,12 +345,21 @@
         @if (lines().length === 0) {
           <p class="p-5 text-gray">
             Aucun membre ne correspond.
-            <a routerLink="/members/new" class="font-medium text-blue">Ajouter un membre</a>
+            <a
+              routerLink="/members/new"
+              class="inline-flex min-h-11 items-center font-medium text-blue"
+              >Ajouter un membre</a
+            >
           </p>
         } @else {
           <!-- « relative » : les libellés « sr-only » (position absolue) restent dans la zone défilante
                au lieu de faire déborder la page à 1024 px (widths.spec.ts). -->
-          <div class="relative overflow-x-auto">
+          <div
+            class="relative overflow-x-auto"
+            role="group"
+            aria-label="Grille des mois, à faire défiler"
+            tabindex="0"
+          >
             <table class="w-full border-collapse">
               <thead>
                 <tr class="text-[13px] text-gray">
@@ -361,9 +390,13 @@
                     <td class="px-3 py-2.5 whitespace-nowrap text-neutral">
                       {{ l.category ? categoryLabels[l.category] : '—' }}
                     </td>
-                    @for (state of l.months; track $index) {
+                    @for (cell of l.months; track $index) {
                       <td class="px-0.5 py-2">
-                        <ui-month-cell [state]="state" [month]="months[$index]" />
+                        <ui-month-cell
+                          [state]="cell.state"
+                          [month]="months[$index]"
+                          [detail]="rest(cell)"
+                        />
                       </td>
                     }
                     <td
@@ -374,16 +407,21 @@
                       {{ l.remainingDue > 0 ? formatMru(l.remainingDue) : '—' }}
                     </td>
                     <td class="ps-3 pe-5 py-2.5 text-end">
-                      @if (behind(l) && reminder(l); as link) {
-                        <a
-                          [href]="link"
-                          target="_blank"
-                          rel="noopener"
-                          [attr.aria-label]="'Relancer ' + l.name + ' sur WhatsApp'"
-                          class="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border-[1.5px] border-success bg-white px-2.5 text-[14px] font-semibold whitespace-nowrap text-success"
+                      @if (behind(l)) {
+                        <button
+                          type="button"
+                          [disabled]="!l.phone"
+                          [attr.aria-label]="
+                            l.phone
+                              ? 'Relancer ' + l.name + ' sur WhatsApp'
+                              : 'Sans téléphone : relance de ' + l.name + ' impossible'
+                          "
+                          class="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border-[1.5px] border-success bg-white px-2.5 text-[14px] font-semibold whitespace-nowrap text-success disabled:border-line disabled:text-gray"
+                          (click)="remind(l)"
                         >
-                          <ui-icon name="chat" [size]="15" /> Relancer
-                        </a>
+                          <ui-icon name="chat" [size]="15" />
+                          {{ l.phone ? 'Relancer' : 'Sans téléphone' }}
+                        </button>
                       }
                     </td>
                   </tr>
@@ -412,30 +450,13 @@
   <div
     class="fixed inset-x-0 bottom-[76px] bg-linear-to-b from-transparent to-sand to-30% px-4 py-2.5 lg:hidden"
   >
-    <button
+    <a
       id="dues-pay-mobile"
-      type="button"
+      routerLink="/dues/pay"
+      [queryParams]="{ year: year() }"
       class="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-gold text-base font-bold text-navy"
-      (click)="payingAny.set(true)"
     >
       <ui-icon name="plus" [size]="18" /> Encaisser une cotisation
-    </button>
+    </a>
   </div>
 </main>
-
-<bo-payment-dialog
-  [open]="paying() !== null || payingAny()"
-  [target]="paying()"
-  [choices]="payChoices()"
-  (closed)="closePayment()"
-  (paid)="paid()"
-/>
-@if (overview(); as o) {
-  <bo-scale-dialog
-    [open]="scaleOpen()"
-    [fiscalYear]="year()"
-    [label]="o.label"
-    (closed)="scaleOpen.set(false)"
-    (saved)="scaleSaved()"
-  />
-}

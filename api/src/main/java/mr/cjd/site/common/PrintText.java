@@ -1,4 +1,4 @@
-package mr.cjd.site.cards.infra;
+package mr.cjd.site.common;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -16,25 +16,25 @@ import java.util.List;
  * bidirectionnel et la mise en forme arabe sont faits par le JDK. Les positions suivent la planche {@code Carte-Membre}
  * (10 unités = 1 mm, {@code top} CSS et {@code line-height}).
  */
-final class CardText {
+public final class PrintText {
 
-    enum Align {
+    public enum Align {
         START,
         CENTER,
         END
     }
 
     /** Style d'un texte : polices latine et arabe à la même graisse, taille en unités, couleur, interlettrage (em). */
-    record Style(Font latin, Font arabic, float size, Color color, double lineHeight, float tracking) {
+    public record Style(Font latin, Font arabic, float size, Color color, double lineHeight, float tracking) {
 
-        Style withSize(float newSize) {
+        public Style withSize(float newSize) {
             return new Style(latin, arabic, newSize, color, lineHeight, tracking);
         }
     }
 
-    private CardText() {}
+    private PrintText() {}
 
-    static boolean isArabic(int codePoint) {
+    public static boolean isArabic(int codePoint) {
         return (codePoint >= 0x0600 && codePoint <= 0x06FF)
                 || (codePoint >= 0x0750 && codePoint <= 0x077F)
                 || (codePoint >= 0x08A0 && codePoint <= 0x08FF)
@@ -42,7 +42,7 @@ final class CardText {
                 || (codePoint >= 0xFE70 && codePoint <= 0xFEFF);
     }
 
-    static AttributedString attributed(String text, Style style, boolean rtl) {
+    public static AttributedString attributed(String text, Style style, boolean rtl) {
         var string = new AttributedString(text);
         var latin = style.latin().deriveFont(style.size());
         var arabic = style.arabic().deriveFont(style.size());
@@ -72,16 +72,16 @@ final class CardText {
         return false;
     }
 
-    static TextLayout layout(Graphics2D g, String text, Style style, boolean rtl) {
+    public static TextLayout layout(Graphics2D g, String text, Style style, boolean rtl) {
         return new TextLayout(attributed(text, style, rtl).getIterator(), g.getFontRenderContext());
     }
 
     /** Une ligne : {@code top} est le haut de la boîte CSS ; l'alignement se fait dans {@code [x, x + width]}. */
-    static void line(Graphics2D g, String text, Style style, double x, double top, double width, Align align) {
+    public static void line(Graphics2D g, String text, Style style, double x, double top, double width, Align align) {
         line(g, text, style, x, top, width, align, false);
     }
 
-    static void line(
+    public static void line(
             Graphics2D g, String text, Style style, double x, double top, double width, Align align, boolean rtl) {
         if (text == null || text.isEmpty()) {
             return;
@@ -103,14 +103,14 @@ final class CardText {
     }
 
     /** Ligne de base d'une ligne CSS de hauteur {@code lineHeight × size} commençant à {@code top}. */
-    static double baseline(TextLayout layout, Style style, double top) {
+    public static double baseline(TextLayout layout, Style style, double top) {
         double box = style.lineHeight() * style.size();
         double glyphs = layout.getAscent() + layout.getDescent();
         return top + (box - glyphs) / 2 + layout.getAscent();
     }
 
     /** Coupe aux espaces (jamais au milieu d'un mot) ; un mot plus large que la boîte reste seul sur sa ligne. */
-    static List<TextLayout> wrap(Graphics2D g, String text, Style style, double width, boolean rtl) {
+    public static List<TextLayout> wrap(Graphics2D g, String text, Style style, double width, boolean rtl) {
         var iterator = attributed(text, style, rtl).getIterator();
         FontRenderContext frc = g.getFontRenderContext();
         var measurer = new LineBreakMeasurer(iterator, frc);
@@ -132,7 +132,7 @@ final class CardText {
     }
 
     /** Paragraphe : lignes successives de hauteur {@code lineHeight × size}. Renvoie le nombre de lignes. */
-    static int paragraph(
+    public static int paragraph(
             Graphics2D g, String text, Style style, double x, double top, double width, Align align, boolean rtl) {
         var lines = wrap(g, text, style, width, rtl);
         double lineBox = style.lineHeight() * style.size();
@@ -146,7 +146,7 @@ final class CardText {
      * Le nom (cas limite « nom long ») : deux lignes au plus, puis taille réduite jusqu'à ce que tout tienne sans couper
      * un mot ; jamais sous {@code minSize}.
      */
-    static Style fitName(Graphics2D g, String text, Style style, double width, int maxLines, float minSize) {
+    public static Style fitName(Graphics2D g, String text, Style style, double width, int maxLines, float minSize) {
         var current = style;
         while (current.size() > minSize) {
             var lines = wrap(g, text, current, width, false);

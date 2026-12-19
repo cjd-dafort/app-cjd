@@ -1,7 +1,7 @@
 # Specification Quality Checklist: Cotisation mensuelle
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
-**Created**: 2026-12-06
+**Created**: 2026-12-06 · **Revalidée**: 2026-12-19
 **Feature**: [spec.md](../spec.md)
 
 ## Content Quality
@@ -31,4 +31,6 @@
 
 ## Notes
 
-- Montants par catégorie et délai de 30 jours : `[À CONFIRMER]` par le bureau (valeurs, pas périmètre).
+- Revalidation du 2026-12-19 après révision de la spec : 16 points sur 16 conformes, aucun marqueur `[NEEDS CLARIFICATION]`.
+- `[À CONFIRMER]` par le bureau (valeurs, pas périmètre) : montants par catégorie, délai de 30 jours, périodicité mensuelle, version arabe du reçu.
+- PDF, CSV et WhatsApp sont des formats demandés par les utilisateurs, pas des choix d'implémentation.

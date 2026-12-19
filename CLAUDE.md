@@ -8,7 +8,7 @@ Méthode : **spec-driven development avec GitHub Spec Kit**. On ne code rien qui
 
 1. `.specify/memory/constitution.md` — principes non négociables.
 2. `specs/NNN-*/spec.md`, `plan.md`, `tasks.md` — la spec en cours.
-3. `docs/reference/specification-fonctionnelle-cjd.md` — les 15 specs d'origine (SPEC 001 à 015, version 1.2).
+3. `docs/reference/specification-fonctionnelle-cjd.md` — les specs racines et leurs specs enfants (`NNN.x`).
 4. `docs/reference/specification-technique-cjd.md` + `docs/adr/` — choix techniques. En cas de conflit avec la spec
    fonctionnelle, **la spec technique gagne** pour la technique.
 5. Maquette vivante (**source primaire**) : https://claude.ai/artifact/YFL9PSt9dtQCKgJ1QmHkz4 ; `docs/design/` =
@@ -22,8 +22,6 @@ Ne lis pas ces documents en entier par réflexe : ouvre la section de la spec co
 §2 de la spec technique + `docs/specs-input/NNN-*/plan-input.md`) → `/speckit-tasks` → `/speckit-analyze` →
 `/speckit-implement`. Spec Kit est installé en *skills* (`.claude/skills/speckit-*`) : `/speckit.xxx` des docs
 anciennes = même commande.
-Ordre des specs : 012 (en parallèle), 001 à 009, puis 010, 011. Finances : 013 → 014 → 015, dès que 001 à 003 sont
-livrées.
 **Trello** : mettre à jour la carte de la spec sur le tableau C.J.D. après chaque étape, de `clarify` à `tasks`.
 
 ## Commandes
