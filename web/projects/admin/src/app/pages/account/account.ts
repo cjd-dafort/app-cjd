@@ -7,6 +7,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { UiAvatar, UiBadge, UiIcon, capitalize, relativeDate } from 'ui';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
@@ -23,7 +24,7 @@ const NAME_MAX = 100;
  */
 @Component({
   selector: 'bo-account',
-  imports: [BoPageHeader, PasswordForm, UiAvatar, UiBadge, UiIcon],
+  imports: [RouterLink, BoPageHeader, PasswordForm, UiAvatar, UiBadge, UiIcon],
   templateUrl: './account.html',
 })
 export class Account implements OnInit {

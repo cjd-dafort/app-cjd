@@ -167,7 +167,7 @@ test('« Mon mot de passe » : carte centrée dans la coque en desktop, même co
   await page.goto('/admin/password');
   await expect(page.getByRole('heading', { name: 'Votre mot de passe', level: 1 })).toBeVisible();
   await expect(page.getByLabel('Nouveau mot de passe')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Enregistrer le mot de passe' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Définir le mot de passe' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Plus tard' })).toBeVisible();
   const card = (await page.locator('main').boundingBox())!;
   if (desktop) {

@@ -1,4 +1,19 @@
-<bo-page-header title="Mon compte" />
+<a
+  routerLink="/more"
+  class="flex min-h-11 items-center gap-2 bg-sand px-4 text-[15px] font-semibold text-blue no-underline lg:hidden"
+>
+  <ui-icon name="chevron" [size]="18" class="ltr:rotate-180" />
+  Retour
+</a>
+<bo-page-header title="Mon compte">
+  <button
+    type="button"
+    class="hidden min-h-11 items-center rounded-field border border-error bg-white px-4 text-[15px] font-semibold text-error lg:flex"
+    (click)="session.logout()"
+  >
+    Se déconnecter
+  </button>
+</bo-page-header>
 <main
   class="mx-auto grid w-full max-w-5xl gap-5 px-4 py-5 lg:grid-cols-2 lg:items-start lg:px-8 lg:py-7"
 >
@@ -11,77 +26,67 @@
             <h2 id="account-identity" class="truncate text-lg font-semibold text-ink">
               {{ user.name }}
             </h2>
-            <span class="text-[13.5px] text-gray">{{ roleLabel(user.role) }}</span>
+            <span class="text-[13.5px] text-gray"
+              >{{ roleLabel(user.role) }} · rôle donné par un administrateur</span
+            >
           </div>
         </div>
-        <dl class="mt-4 mb-0 flex flex-col gap-3 text-[15px]">
-          <div class="flex flex-col gap-0.5">
-            <dt class="text-[13.5px] text-gray">Adresse e-mail</dt>
-            <dd class="m-0 break-all text-ink">{{ user.email }}</dd>
+        <form class="mt-4 flex flex-col gap-3" novalidate (submit)="saveName($event)">
+          <div class="flex flex-col gap-1.5">
+            <label for="account-name" class="font-medium text-gray">Nom affiché</label>
+            <input
+              id="account-name"
+              name="account-name"
+              type="text"
+              autocomplete="name"
+              class="min-h-12 rounded-field border border-field bg-white px-4 text-base text-ink"
+              [value]="name()"
+              [attr.maxlength]="nameMax + 20"
+              [attr.aria-invalid]="nameError() ? 'true' : null"
+              [attr.aria-describedby]="nameError() ? 'account-name-error' : null"
+              (input)="enterName($event)"
+            />
+            <div role="alert" id="account-name-error">
+              @if (nameError()) {
+                <p class="m-0 text-sm text-error">{{ nameError() }}</p>
+              }
+            </div>
           </div>
-          <div class="flex flex-col gap-0.5">
-            <dt class="text-[13.5px] text-gray">Rôle</dt>
-            <dd class="m-0 text-ink">{{ roleLabel(user.role) }}</dd>
+          <div class="flex flex-col gap-1.5">
+            <label for="account-email" class="font-medium text-gray">E-mail</label>
+            <input
+              id="account-email"
+              type="email"
+              readonly
+              class="min-h-12 rounded-field border border-field bg-sand px-4 text-base text-ink"
+              [value]="user.email ?? ''"
+              aria-describedby="account-email-help"
+            />
+            <p id="account-email-help" class="m-0 text-[13.5px] text-gray">
+              Pour changer d’adresse, demandez à un autre administrateur.
+            </p>
           </div>
-        </dl>
-        <p class="mt-3 mb-0 text-[13.5px] text-gray">
-          L’adresse e-mail et le rôle sont gérés par un administrateur.
-        </p>
+          <button
+            type="submit"
+            class="min-h-12 rounded-field bg-navy px-4 text-base font-semibold text-white aria-disabled:opacity-60"
+            [attr.aria-disabled]="nameSaving() ? 'true' : null"
+          >
+            Enregistrer le nom
+          </button>
+          <div role="status" class="text-sm text-gray">{{ nameStatus() }}</div>
+        </form>
       }
-    </section>
-
-    <section
-      aria-labelledby="account-name-title"
-      class="rounded-2xl border border-line bg-white p-5"
-    >
-      <h2 id="account-name-title" class="mb-3 text-lg font-semibold text-ink">Mon nom</h2>
-      <form class="flex flex-col gap-3" novalidate (submit)="saveName($event)">
-        <div class="flex flex-col gap-1.5">
-          <label for="account-name" class="font-medium text-gray">Nom affiché</label>
-          <input
-            id="account-name"
-            name="account-name"
-            type="text"
-            autocomplete="name"
-            class="min-h-12 rounded-field border border-field bg-white px-4 text-base text-ink"
-            [value]="name()"
-            [attr.maxlength]="nameMax + 20"
-            [attr.aria-invalid]="nameError() ? 'true' : null"
-            [attr.aria-describedby]="nameError() ? 'account-name-error' : null"
-            (input)="enterName($event)"
-          />
-          <div role="alert" id="account-name-error">
-            @if (nameError()) {
-              <p class="m-0 text-sm text-error">{{ nameError() }}</p>
-            }
-          </div>
-        </div>
-        <button
-          type="submit"
-          class="min-h-12 rounded-field bg-navy px-4 text-base font-semibold text-white aria-disabled:opacity-60"
-          [attr.aria-disabled]="nameSaving() ? 'true' : null"
-        >
-          Enregistrer le nom
-        </button>
-        <div role="status" class="text-sm text-gray">{{ nameStatus() }}</div>
-      </form>
     </section>
 
     <section
       aria-labelledby="account-password-title"
       class="rounded-2xl border border-line bg-white p-5"
     >
-      <h2 id="account-password-title" class="mb-1 text-lg font-semibold text-ink">
-        Mon mot de passe
-      </h2>
+      <h2 id="account-password-title" class="mb-1 text-lg font-semibold text-ink">Mot de passe</h2>
       <p class="mb-3 text-[15px] text-gray">
-        {{
-          session.user()?.hasPassword
-            ? 'Changer de mot de passe ferme vos sessions sur les autres appareils.'
-            : 'Choisissez un mot de passe pour vous connecter sans lien par e-mail.'
-        }}
+        Vous vous connectez par lien e-mail. Un mot de passe est facultatif.
       </p>
-      <bo-password-form submitLabel="Changer le mot de passe" (saved)="passwordSaved()" />
+      <bo-password-form (saved)="passwordSaved()" />
       <div role="status" class="mt-3 text-sm text-gray">{{ passwordStatus() }}</div>
     </section>
   </div>
@@ -91,7 +96,20 @@
       aria-labelledby="account-sessions-title"
       class="rounded-2xl border border-line bg-white p-5"
     >
-      <h2 id="account-sessions-title" class="mb-3 text-lg font-semibold text-ink">Mes sessions</h2>
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="account-sessions-title" class="m-0 text-lg font-semibold text-ink">
+          Sessions ouvertes · {{ sessions().length }}
+        </h2>
+        @if (sessionsLoaded() && others().length > 0) {
+          <button
+            type="button"
+            class="min-h-11 rounded-field border border-field bg-white px-4 text-[15px] font-semibold text-ink"
+            (click)="closeOthers()"
+          >
+            Fermer les autres
+          </button>
+        }
+      </div>
       @if (sessionsError()) {
         <p role="alert" class="m-0 mb-3 text-sm text-error">{{ sessionsError() }}</p>
       }
@@ -104,10 +122,17 @@
               <span class="flex flex-wrap items-center gap-2 text-base font-semibold text-ink">
                 {{ device(item) }}
                 @if (item.current) {
-                  <ui-badge tone="success">Cet appareil</ui-badge>
+                  <ui-badge tone="success">Active</ui-badge>
                 }
               </span>
-              <span class="text-[13.5px] text-gray">Dernière activité : {{ activity(item) }}</span>
+              <span class="text-[13.5px] text-gray">
+                @if (item.current) {
+                  Cette session
+                  <!-- [À CONFIRMER] ville : non fournie par l'API -->
+                } @else {
+                  {{ activity(item) }}
+                }
+              </span>
             </span>
             @if (!item.current) {
               <button
@@ -121,24 +146,17 @@
           </li>
         }
       </ul>
-      @if (sessionsLoaded() && others().length > 0) {
-        <button
-          type="button"
-          class="mt-3 min-h-12 w-full rounded-field border border-field bg-white px-4 text-base font-semibold text-ink"
-          (click)="closeOthers()"
-        >
-          Fermer les autres sessions
-        </button>
-      }
-      <div role="status" class="mt-3 text-sm text-gray">{{ sessionsStatus() }}</div>
+      <p class="mt-3 mb-0 text-[13.5px] text-gray">
+        Une session expire après 30 jours sans activité.
+      </p>
+      <div role="status" class="text-sm text-gray">{{ sessionsStatus() }}</div>
     </section>
 
     <button
       type="button"
-      class="flex min-h-12 items-center justify-center gap-2 rounded-field border border-field bg-white px-4 text-base font-semibold text-error"
+      class="flex min-h-12 items-center justify-center rounded-field border border-error bg-white px-4 text-base font-semibold text-error lg:hidden"
       (click)="session.logout()"
     >
-      <ui-icon name="logout" [size]="18" />
       Se déconnecter
     </button>
   </div>

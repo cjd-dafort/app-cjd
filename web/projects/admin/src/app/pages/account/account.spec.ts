@@ -52,16 +52,18 @@ describe('Account', () => {
   afterEach(() => http.verify());
 
   it('affiche l’identité en lecture seule (nom, e-mail, rôle)', () => {
-    expect(page.textContent).toContain('salou@exemple.test');
+    expect(page.querySelector<HTMLInputElement>('#account-email')!.value).toBe(
+      'salou@exemple.test',
+    );
     expect(page.textContent).toContain('Éditeur');
     expect(page.querySelector('#account-name')!.getAttribute('maxlength')).not.toBeNull();
-    expect(page.querySelectorAll('input[type=email]').length).toBe(0);
+    expect(page.querySelector<HTMLInputElement>('#account-email')!.readOnly).toBe(true);
   });
 
   it('marque la session courante sans bouton « Fermer »', () => {
-    const items = page.querySelectorAll('#account-sessions-title ~ ul > li');
+    const items = page.querySelectorAll('[aria-labelledby=account-sessions-title] ul > li');
     expect(items.length).toBe(2);
-    expect(items[0].textContent).toContain('Cet appareil');
+    expect(items[0].textContent).toContain('Active');
     expect(items[0].querySelector('button')).toBeNull();
     expect(items[1].querySelector('button')).not.toBeNull();
     expect(items[1].textContent).toContain('Appareil non identifié');
@@ -94,7 +96,9 @@ describe('Account', () => {
   });
 
   it('ferme une session puis recharge la liste', async () => {
-    page.querySelectorAll<HTMLButtonElement>('#account-sessions-title ~ ul button')[0].click();
+    page
+      .querySelectorAll<HTMLButtonElement>('[aria-labelledby=account-sessions-title] ul button')[0]
+      .click();
     await wait(fixture);
     const request = http.expectOne('/api/auth/me/sessions/b');
     expect(request.request.method).toBe('DELETE');
@@ -102,7 +106,9 @@ describe('Account', () => {
     await wait(fixture);
     http.expectOne('/api/auth/me/sessions').flush([SESSIONS[0]]);
     await wait(fixture);
-    expect(page.querySelectorAll('#account-sessions-title ~ ul > li').length).toBe(1);
+    expect(page.querySelectorAll('[aria-labelledby=account-sessions-title] ul > li').length).toBe(
+      1,
+    );
   });
 
   it('ferme les autres sessions', async () => {

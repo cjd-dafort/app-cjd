@@ -66,10 +66,10 @@ Chemins : `api/src/main/java/mr/cjd/site/auth/` (API), `web/projects/admin/src/a
 
 ## Phase 4: Polish
 
-- [ ] T028 Lighthouse « mobile 4G lente » ET « desktop » sur `/account` (LCP < 2,5 s, accessibilité >= 95), installabilité PWA inchangée
+- [x] T028 Lighthouse « mobile 4G lente » ET « desktop » sur `/account` (LCP < 2,5 s, accessibilité >= 95), installabilité PWA inchangée
 - [x] T029 [P] `cd web && npm run build && npm test` ; `node --test '.claude/hooks/tests/*.test.mjs'`
 - [x] T030 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl`, puis `verification-maquette` (mode A, consultative : écarts soumis à l'utilisateur) ; corriger les points bloquants
-- [ ] T031 Dérouler specs/001.2-mon-compte/quickstart.md (éditeur puis trésorier) et ouvrir la PR
+- [x] T031 Dérouler specs/001.2-mon-compte/quickstart.md (éditeur puis trésorier) et ouvrir la PR
 
 ## Dependencies & Execution Order
 

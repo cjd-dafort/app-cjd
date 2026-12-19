@@ -27,8 +27,8 @@ test('identité, nom, mot de passe, sessions et déconnexion', async ({
 
   // Scénario 1 : identité en lecture seule, session courante marquée.
   await expect(page.getByRole('heading', { name: 'Éditeur de test', level: 2 })).toBeVisible();
-  await expect(page.getByText(/@exemple\.test/)).toBeVisible();
-  await expect(page.getByText('Cet appareil')).toBeVisible();
+  await expect(page.getByLabel('E-mail')).toHaveValue(/@exemple\.test/);
+  await expect(page.getByText('Active', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Fermer la session|^Fermer/ })).toHaveCount(0);
 
   // Scénario 5 : renommer.
@@ -42,14 +42,15 @@ test('identité, nom, mot de passe, sessions et déconnexion', async ({
 
   // Scénario 2 : mot de passe trop court puis valide.
   await page.getByLabel('Nouveau mot de passe').fill('court');
-  await page.getByRole('button', { name: 'Changer le mot de passe' }).click();
+  await page.getByRole('button', { name: 'Définir le mot de passe' }).click();
   await expect(page.getByText('au moins 10 caractères.').first()).toBeVisible();
   await page.getByLabel('Nouveau mot de passe').fill('un-mot-de-passe-solide');
-  await page.getByRole('button', { name: 'Changer le mot de passe' }).click();
+  await page.getByLabel('Confirmer').fill('un-mot-de-passe-solide');
+  await page.getByRole('button', { name: 'Définir le mot de passe' }).click();
   await expect(page.getByText(/Mot de passe enregistré/)).toBeVisible();
 
   // Scénario 3 : une deuxième session s'ouvre sur un autre appareil (API), puis « Fermer les autres ».
-  const email = (await page.getByText(/@exemple\.test/).textContent())!.trim();
+  const email = await page.getByLabel('E-mail').inputValue();
   const phone = await playwrightRequest.newContext({ baseURL: testInfo.project.use.baseURL });
   await phone.get('/api/auth/me');
   const token = (await phone.storageState()).cookies.find((c) => c.name === 'XSRF-TOKEN')!.value;
@@ -60,7 +61,7 @@ test('identité, nom, mot de passe, sessions et déconnexion', async ({
   expect(login.status()).toBe(200);
   await page.reload();
   await expect(page.getByText('Appareil non identifié', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: /^Fermer les autres sessions/ }).click();
+  await page.getByRole('button', { name: /^Fermer les autres/ }).click();
   await expect(page.getByText('Les autres sessions ont été fermées.')).toBeVisible();
   await expect(page.getByText('Appareil non identifié', { exact: true })).toHaveCount(0);
   expect((await phone.get('/api/auth/me')).status()).toBe(401);
@@ -68,7 +69,7 @@ test('identité, nom, mot de passe, sessions et déconnexion', async ({
   await expectNoHorizontalScroll(page, `Mon compte (${testInfo.project.name})`);
 
   // Scénario 4 : se déconnecter.
-  await page.getByRole('button', { name: 'Se déconnecter' }).last().click();
+  await page.locator('bo-account').getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page).toHaveURL(/\/admin\/login/);
   expect((await request.get('/api/auth/me')).status()).toBe(401);
 });
