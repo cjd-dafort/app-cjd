@@ -77,6 +77,10 @@ public class DuePayment {
         return amount;
     }
 
+    public Instant getRecordedAt() {
+        return recordedAt;
+    }
+
     public LocalDate getPaidOn() {
         return paidOn;
     }

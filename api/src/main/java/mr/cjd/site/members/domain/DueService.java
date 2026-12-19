@@ -8,9 +8,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import mr.cjd.site.cashbook.api.DueIncomes;
 import mr.cjd.site.cashbook.api.FiscalYear;
@@ -51,6 +49,8 @@ public class DueService {
     private final DueRepository dues;
     private final DuePaymentRepository payments;
     private final DueIncomes incomes;
+    private final DueLoader loader;
+    private final DueFreezer freezer;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
@@ -63,6 +63,8 @@ public class DueService {
             DueRepository dues,
             DuePaymentRepository payments,
             DueIncomes incomes,
+            DueLoader loader,
+            DueFreezer freezer,
             ApplicationEventPublisher events,
             Clock clock) {
         this.members = members;
@@ -73,6 +75,8 @@ public class DueService {
         this.dues = dues;
         this.payments = payments;
         this.incomes = incomes;
+        this.loader = loader;
+        this.freezer = freezer;
         this.events = events;
         this.clock = clock;
     }
@@ -151,6 +155,10 @@ public class DueService {
         } else if (version == null || version != scale.getVersion()) {
             throw MemberErrors.stale();
         }
+        if (scale.getUpdatedAt() != null) {
+            // Les mois déjà dus ou payés gardent leur montant (R-02) : figés avant le changement.
+            freezer.beforeScaleChange(fiscalYear);
+        }
         scale.set(value, grace, admin, clock.instant());
         scale = scales.saveAndFlush(scale);
         // Pont (T008) : le montant unique vaut pour les quatre catégories jusqu'à la saisie par catégorie (T013).
@@ -185,6 +193,8 @@ public class DueService {
         if (motive.length() > 500) {
             throw MemberErrors.field("reason", "Le motif ne doit pas dépasser 500 caractères");
         }
+        var member = requireMember(memberId);
+        freezer.beforeMemberChange(member, fiscalYear);
         var due = dueOf(memberId, fiscalYear);
         due.setException(amount.longValueExact(), motive);
         dues.flush();
@@ -200,6 +210,7 @@ public class DueService {
     @Transactional
     public void clearException(UUID memberId, int fiscalYear, UUID author) {
         dues.findByMemberIdAndFiscalYear(memberId, fiscalYear).ifPresent(due -> {
+            freezer.beforeMemberChange(requireMember(memberId), fiscalYear);
             due.clearException();
             dues.flush();
             log(author, "due.exception.cleared", memberId, "Retour au barème " + new FiscalYear(fiscalYear).label());
@@ -223,6 +234,7 @@ public class DueService {
         if (input.accountId() == null) {
             throw MemberErrors.field("accountId", "Choisissez le compte de trésorerie");
         }
+        freezer.beforeMemberChange(member, fiscalYear);
         var line = line(member, fiscalYear);
         var remaining = line.remaining();
         var recorded = new ArrayList<DuePayment>();
@@ -257,6 +269,7 @@ public class DueService {
         var transaction = incomes.record(input.accountId(), input.paidOn(), amount, label, author);
         var payment = payments.saveAndFlush(
                 new DuePayment(due.getId(), transaction, amount, input.paidOn(), author, clock.instant()));
+        freezer.afterPayment(member, fiscalYear);
         log(
                 author,
                 "due.payment.recorded",
@@ -291,7 +304,7 @@ public class DueService {
     @Transactional(readOnly = true)
     public Overview overview(int fiscalYear, DueStatus filter, MemberCategory category) {
         requireYear(fiscalYear);
-        var data = load(fiscalYear, dues.findByFiscalYear(fiscalYear));
+        var data = loader.load(fiscalYear, dues.findByFiscalYear(fiscalYear));
         var active = members.findByStatusOrderBySearchKeyAsc(MemberStatus.ACTIVE);
         var lines = new ArrayList<Line>();
         var counts = new HashMap<DueStatus, Long>();
@@ -323,7 +336,7 @@ public class DueService {
         // Total encaissé de l'exercice : tous les paiements non annulés, anciens membres compris (SC-002).
         long collected = data.payments().values().stream()
                 .flatMap(List::stream)
-                .mapToLong(ActivePayment::amount)
+                .mapToLong(DueLoader.ActivePayment::amount)
                 .sum();
         var amounts = new java.util.LinkedHashMap<MemberCategory, Long>();
         for (var c : MemberCategory.values()) {
@@ -457,90 +470,15 @@ public class DueService {
 
     // ------------------------------------------------------------------ calculs
 
-    /** Paiement non annulé, avec ses parts par mois. */
-    record ActivePayment(UUID id, long amount, long[] parts) {
-
-        long allocated() {
-            return java.util.Arrays.stream(parts).sum();
-        }
-    }
-
-    /** Ce qu'il faut lire en base pour calculer un exercice (une lecture par table, pas une par membre). */
-    record YearData(
-            int fiscalYear,
-            DueScale scale,
-            Map<MemberCategory, Long> amounts,
-            Map<UUID, Due> dues,
-            Map<UUID, Map<Integer, DueCalculator.Frozen>> frozen,
-            Map<UUID, List<ActivePayment>> payments) {}
-
-    YearData load(int fiscalYear, List<Due> yearDues) {
-        var scale = scales.findById(fiscalYear).orElse(null);
-        var amounts = new HashMap<MemberCategory, Long>();
-        scaleAmounts.findByFiscalYear(fiscalYear).forEach(a -> amounts.put(a.getCategory(), a.getAmount()));
-        var byMember = yearDues.stream().collect(Collectors.toMap(Due::getMemberId, Function.identity()));
-        var ids = yearDues.stream().map(Due::getId).toList();
-        var frozen = new HashMap<UUID, Map<Integer, DueCalculator.Frozen>>();
-        var payments = new HashMap<UUID, List<ActivePayment>>();
-        if (!ids.isEmpty()) {
-            dueMonths
-                    .findByDueIdIn(ids)
-                    .forEach(m -> frozen.computeIfAbsent(m.getDueId(), k -> new HashMap<>())
-                            .put(m.getMonth(), new DueCalculator.Frozen(m.getAmount(), m.getOrigin())));
-            var list = this.payments.findByDueIdIn(ids);
-            Set<UUID> cancelled = incomes.cancelled(
-                    list.stream().map(DuePayment::getCashTransactionId).toList());
-            var active = list.stream()
-                    .filter(p -> !cancelled.contains(p.getCashTransactionId()))
-                    .toList();
-            var parts = new HashMap<UUID, long[]>();
-            if (!active.isEmpty()) {
-                paymentMonths
-                        .findByPaymentIdIn(
-                                active.stream().map(DuePayment::getId).toList())
-                        .forEach(m -> parts.computeIfAbsent(m.getPaymentId(), k -> new long[DueCalculator.MONTHS])[
-                                        m.getMonth()] +=
-                                m.getAmount());
-            }
-            // Ordre chronologique : la répartition d'un paiement sans parts commence par le plus ancien.
-            active.stream()
-                    .sorted(Comparator.comparing(DuePayment::getPaidOn).thenComparing(DuePayment::getId))
-                    .forEach(p -> payments.computeIfAbsent(p.getDueId(), k -> new ArrayList<>())
-                            .add(new ActivePayment(
-                                    p.getId(),
-                                    p.getAmount(),
-                                    parts.getOrDefault(p.getId(), new long[DueCalculator.MONTHS]))));
-        }
-        return new YearData(fiscalYear, scale, amounts, byMember, frozen, payments);
-    }
-
     /** Ligne de suivi d'un membre dans les données d'un exercice. */
-    Line line(Member member, YearData data) {
+    Line line(Member member, DueLoader.YearData data) {
         var due = data.dues().get(member.getId());
-        var parts = new long[DueCalculator.MONTHS];
-        long unallocated = 0;
-        long paid = 0;
-        if (due != null) {
-            for (var payment : data.payments().getOrDefault(due.getId(), List.of())) {
-                for (int i = 0; i < parts.length; i++) {
-                    parts[i] += payment.parts()[i];
-                }
-                unallocated += payment.amount() - payment.allocated();
-                paid += payment.amount();
-            }
-        }
-        var scale = data.scale() == null
-                ? null
-                : new DueCalculator.Scale(data.amounts(), data.scale().getGraceDays());
-        var result = DueCalculator.compute(new DueCalculator.Input(
-                data.fiscalYear(),
-                DueCalculator.Subject.of(member),
-                scale,
-                due == null ? null : due.getCustomAmount(),
-                due == null ? Map.of() : data.frozen().getOrDefault(due.getId(), Map.of()),
-                parts,
-                unallocated,
-                LocalDate.now(clock)));
+        long paid = due == null
+                ? 0
+                : data.payments().getOrDefault(due.getId(), List.of()).stream()
+                        .mapToLong(DueLoader.ActivePayment::amount)
+                        .sum();
+        var result = DueCalculator.compute(loader.input(member, data, LocalDate.now(clock), true, true));
         Long monthly = due != null && due.getCustomAmount() != null && due.getCustomAmount() > 0
                 ? due.getCustomAmount()
                 : member.getCategory() == null ? null : data.amounts().get(member.getCategory());
@@ -566,7 +504,7 @@ public class DueService {
         var due = dues.findByMemberIdAndFiscalYear(member.getId(), fiscalYear)
                 .map(List::of)
                 .orElse(List.of());
-        return line(member, load(fiscalYear, due));
+        return line(member, loader.load(fiscalYear, due));
     }
 
     private Due dueOf(UUID memberId, int fiscalYear) {

@@ -77,7 +77,8 @@ class DueScaleTests extends MembersIntegrationTest {
         assertThat(line.get("months").get(5).get("state").asString()).isEqualTo("EXEMPT");
         assertThat(overview.get("counts").get("exempt").asLong()).isEqualTo(1);
         expected(admin.put(path, body(Map.of("amount", 20, "reason", "Étudiant"))), HttpStatus.NO_CONTENT);
-        assertThat(lineOf(overview(admin, pastYear()), id).get("due").asLong()).isEqualTo(240);
+        // SPEC 022, FR-006 : les douze mois de l'exercice passé sont déjà dus, ils gardent leur montant (12 x 50).
+        assertThat(lineOf(overview(admin, pastYear()), id).get("due").asLong()).isEqualTo(600);
         expected(admin.call("DELETE", path, ""), HttpStatus.NO_CONTENT);
         assertThat(lineOf(overview(admin, pastYear()), id).get("monthly").asLong())
                 .isEqualTo(50);
@@ -93,7 +94,8 @@ class DueScaleTests extends MembersIntegrationTest {
         scale(admin, pastYear(), 60);
         var line = lineOf(overview(admin, pastYear()), id);
         assertThat(line.get("paid").asLong()).isEqualTo(30);
-        assertThat(line.get("remainingDue").asLong()).isEqualTo(690);
+        // SPEC 022, FR-006 : les mois déjà dus gardent leur ancien montant (12 x 50 - 30).
+        assertThat(line.get("remainingDue").asLong()).isEqualTo(570);
         assertThat(line.get("status").asString()).isEqualTo("PARTIAL");
     }
 }

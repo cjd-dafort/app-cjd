@@ -97,9 +97,10 @@ public final class DueCalculator {
                                     ? null
                                     : in.scale().amounts().get(subject.category());
             boolean frozenExempt = frozen != null && frozen.origin() == DueOrigin.EXEMPT;
-            boolean zeroCustom = frozen == null && in.customAmount() != null && in.customAmount() == 0;
+            // Mensualité particulière à 0 (héritage de la 014) : lue comme une exemption de l'exercice.
+            boolean zeroCustom = in.customAmount() != null && in.customAmount() == 0;
             boolean settled = base != null && base > 0 && part >= base && !frozenExempt;
-            if (frozenExempt || zeroCustom || (exemptYear && !settled)) {
+            if (frozenExempt || ((exemptYear || zeroCustom) && !settled)) {
                 kind[i] = MonthState.EXEMPT;
             }
             amounts[i] = base;
