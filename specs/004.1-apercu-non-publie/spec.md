@@ -8,6 +8,15 @@
 
 **Input**: User description: "docs/specs-input/004.1-apercu-non-publie/spec-input.md (SPEC 004.1 — priorité P2, spec parente SPEC 004 US3 scénario 3, dépend des SPEC 004 et 008)"
 
+## Clarifications
+
+### Session 2026-12-19
+
+- Q: Que voit une personne non connectée qui ouvre l'adresse de l'aperçu ? → A: Elle est redirigée vers la connexion du backoffice, jamais la version de travail ni une page d'erreur détaillée (option recommandée ; FR-001 et principe VI).
+- Q: Que montre l'aperçu quand il n'y a aucune version de travail distincte ? → A: La version publiée, avec le bandeau et la mention « Aucune modification non publiée ».
+- Q: L'aperçu est-il propre à un utilisateur ? → A: Oui, il s'appuie sur la session de l'utilisateur connecté (tout rôle autorisé à éditer le contenu) ; aucun lien partageable (hors périmètre).
+- Q: Où s'ouvre l'aperçu ? → A: Dans le même onglet, avec « Retour » vers l'écran d'édition d'origine.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Voir avant de publier (Priority: P2)
@@ -38,7 +47,7 @@ Un visiteur ou un moteur de recherche ne doit jamais pouvoir voir une version no
 
 **Acceptance Scenarios**:
 
-1. **Given** une personne non connectée (ou dont la session a expiré), **When** elle ouvre l'adresse de l'aperçu, **Then** elle ne voit jamais la version de travail : elle est invitée à se connecter ou voit la version publiée, sans fuite d'information.
+1. **Given** une personne non connectée (ou dont la session a expiré), **When** elle ouvre l'adresse de l'aperçu, **Then** elle ne voit jamais la version de travail : elle est redirigée vers la connexion du backoffice, sans fuite d'information.
 2. **Given** une page d'aperçu affichée, **When** un moteur de recherche ou un cache intermédiaire la lit, **Then** elle porte l'interdiction d'indexation et de mise en cache.
 3. **Given** un aperçu ouvert, **When** la version de travail est modifiée puis l'aperçu rechargé, **Then** la dernière version enregistrée s'affiche (jamais une version périmée).
 
@@ -46,7 +55,7 @@ Un visiteur ou un moteur de recherche ne doit jamais pouvoir voir une version no
 
 ### Edge Cases
 
-- Aucune version de travail (rien à prévisualiser) : l'aperçu affiche la version publiée avec le bandeau, ou indique qu'il n'y a pas de modification non publiée.
+- Aucune version de travail distincte : l'aperçu affiche la version publiée avec le bandeau et la mention « Aucune modification non publiée ».
 - Version de travail incomplète (champs arabes manquants) : l'aperçu montre les repères `[À CONFIRMER]` comme le ferait la publication.
 - Session expirée pendant l'aperçu : reconnexion demandée, puis retour à l'aperçu.
 - Lien d'aperçu partagé à une personne non connectée : elle ne voit pas la version de travail (voir hypothèse sur le lien signé de la SPEC 004).
