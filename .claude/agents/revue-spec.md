@@ -1,6 +1,6 @@
 ---
 name: revue-spec
-description: Vérifie qu'un diff implémente exactement la spec Spec Kit en cours (exigences FR-xxx, scénarios d'acceptation, critères SC-xxx), sans manque ni ajout hors périmètre. À utiliser avant chaque fusion ou après /speckit.implement.
+description: Vérifie qu'un diff implémente exactement la spec Spec Kit en cours (exigences FR-xxx, scénarios d'acceptation, critères SC-xxx), sans manque ni ajout hors périmètre. À utiliser avant chaque fusion ou après /speckit-implement.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---

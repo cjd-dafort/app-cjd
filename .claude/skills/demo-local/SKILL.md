@@ -7,7 +7,7 @@ description: Lance le projet C.J.D. en local (PostgreSQL, Mailpit, API Spring Bo
 
 Un site neuf n'affiche que des repères `[À CONFIRMER]`. Avec `CJD_DEMO_MODE=true`, l'API charge elle-même le contenu de
 la maquette au démarrage (SPEC 025) : lots `api/src/main/resources/db/demo`, appliqués une seule fois, sans doublon, sans
-écraser ce qui a été modifié à la main. Il n'y a plus de script à lancer.
+écraser ce qui a été modifié à la main.
 
 ## Lancer
 
@@ -50,5 +50,4 @@ manquent sur une API lancée autrement (sans ces variables), arrête-la (`demo-s
 Donne les adresses (site FR/AR, backoffice, Mailpit), la connexion (`admin@cjd.local`, lien dans Mailpit), la ligne
 « Démonstration : … » du journal de l'API, et ce qui reste `[À CONFIRMER]` : numéros Bankily et Masrvi, bénéficiaire,
 e-mail de réception des messages, textes arabes de la synthèse de transparence. Les serveurs continuent de
-tourner après la réponse ; pour les arrêter : tuer les processus `spring-boot:run` / `ng serve` et
-`docker compose -f infra/compose.dev.yml stop`.
+tourner après la réponse ; pour les arrêter : skill `demo-stop`.

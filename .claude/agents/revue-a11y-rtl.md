@@ -14,7 +14,7 @@ Sur le diff (`git diff main...HEAD -- web/`) :
    Commande utile : `git diff main...HEAD -- web/ | grep -nE "\b(ml|mr|pl|pr|left|right)-|text-(left|right)|margin-(left|right)"`.
 3. **Accessibilité** : libellé associé à chaque champ ; erreurs reliées (`aria-describedby`) ; zones tactiles ≥ 44 px sur mobile ; clavier, souris et glisser-déposer sur desktop ; focus visible ; ordre de tabulation logique ; images avec `alt` (FR/AR) ; contrastes conformes aux jetons ; animations désactivées sous `prefers-reduced-motion`.
 4. **SSR** : pas d'accès à `window` / `document` hors `afterNextRender` dans `projects/site`.
-5. **Maquettes** : comparer aux DEUX planches de chaque écran, mobile (`BO-Mobile-*`, 390 px) et desktop (`BO-PC-*`, 1440 px), dans l'artifact distant (outil Artifact, voir `CLAUDE.md`), `docs/design/` en secours ; un écran sans version desktop (ou sans version mobile) est bloquant ; couleurs et polices via les jetons uniquement ; libellés conformes.
+5. **Maquettes** : un écran sans version desktop (ou sans version mobile) est bloquant ; couleurs et polices via les jetons uniquement. La comparaison aux planches de l'artifact relève de `verification-maquette`.
 6. **Parité mobile/desktop** : aucun défilement horizontal de 360 à 1920 px (`document.documentElement.scrollWidth <= innerWidth`) ; bascule à 1024 px ; parcours E2E exécuté dans les formats mobile et desktop ; Lighthouse « mobile 4G lente » et « desktop ».
 7. **Composants** : motif répété sur deux écrans non extrait dans `projects/ui` ; composant `ui` sans test axe ; identifiants français (voir `docs/glossary.md`).
 

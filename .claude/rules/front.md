@@ -24,7 +24,8 @@ Référence : spec technique §9, ADR-0005. Bilingue et RTL : `bilingue-rtl.md` 
 - Accessibilité WCAG 2.2 AA : libellé sur chaque champ, zones tactiles ≥ 44 px (`min-h-11`), focus visible,
   `prefers-reduced-motion` respecté.
 - Formulaires : Reactive Forms typés, message d'erreur sous le champ, focus sur le premier champ en erreur.
-- Appels API : `HttpClient` / `httpResource` ; types générés depuis l'OpenAPI de l'API.
+- Appels API : `HttpClient` / `httpResource` ; types écrits à la main dans les fichiers `*.models.ts`, alignés sur les
+  DTO de l'API.
 - Images du site : `NgOptimizedImage`, photo d'accroche en `priority`.
 - Budget : page d'accueil < 1 Mo ; signaler toute dépendance qui ajoute plus de 20 ko.
 - Écrans hors coque (connexion, lien magique) : `bo-auth-shell` (`admin/src/app/layout/`). Écrans à deux mises en
