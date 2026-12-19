@@ -13,6 +13,7 @@ import mr.cjd.site.common.PhoneNumbers;
 import mr.cjd.site.media.api.PrivateDocuments;
 import mr.cjd.site.members.api.MemberAnonymized;
 import mr.cjd.site.members.api.MemberBecameFormer;
+import mr.cjd.site.members.infra.DueMonthRepository;
 import mr.cjd.site.members.infra.DuePaymentRepository;
 import mr.cjd.site.members.infra.DueRepository;
 import mr.cjd.site.members.infra.MemberRepository;
@@ -36,6 +37,7 @@ public class MemberService {
 
     private final MemberRepository members;
     private final DueRepository dues;
+    private final DueMonthRepository dueMonths;
     private final DuePaymentRepository payments;
     private final ApplicationEventPublisher events;
     private final PrivateDocuments documents;
@@ -44,12 +46,14 @@ public class MemberService {
     MemberService(
             MemberRepository members,
             DueRepository dues,
+            DueMonthRepository dueMonths,
             DuePaymentRepository payments,
             ApplicationEventPublisher events,
             PrivateDocuments documents,
             Clock clock) {
         this.members = members;
         this.dues = dues;
+        this.dueMonths = dueMonths;
         this.payments = payments;
         this.events = events;
         this.documents = documents;
@@ -121,6 +125,7 @@ public class MemberService {
                     "Ce membre a des paiements : il ne peut pas être supprimé. Passez-le en « Ancien ».");
         }
         var photo = member.getPhotoKey();
+        dueMonths.deleteOfMember(id);
         dues.deleteByMemberId(id);
         members.delete(member);
         members.flush();

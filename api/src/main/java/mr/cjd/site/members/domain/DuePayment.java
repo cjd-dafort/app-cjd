@@ -39,6 +39,9 @@ public class DuePayment {
     @Column(name = "recorded_at", nullable = false, updatable = false)
     private Instant recordedAt;
 
+    @Column(length = 500)
+    private String note;
+
     protected DuePayment() {}
 
     public DuePayment(UUID dueId, UUID cashTransactionId, long amount, LocalDate paidOn, UUID author, Instant now) {
@@ -48,6 +51,14 @@ public class DuePayment {
         this.paidOn = paidOn;
         this.recordedBy = author;
         this.recordedAt = now;
+    }
+
+    public void setNote(String note) {
+        this.note = note;
+    }
+
+    public String getNote() {
+        return note;
     }
 
     public UUID getId() {

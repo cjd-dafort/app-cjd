@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.UUID;
+import mr.cjd.site.common.Language;
 import org.hibernate.annotations.UuidGenerator;
 
 /**
@@ -49,6 +50,18 @@ public class Member {
 
     @Enumerated(EnumType.STRING)
     private MemberCategory category;
+
+    /** Langue des messages (reçu, relance) ; français par défaut (FR-001). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "preferred_language", nullable = false)
+    private Language preferredLanguage = Language.FR;
+
+    /** Début de l'exemption (jour, dans l'exercice de la pose) ; nul = non exempté. Renseigné avec le motif. */
+    @Column(name = "exempt_since")
+    private LocalDate exemptSince;
+
+    @Column(name = "exempt_reason")
+    private String exemptReason;
 
     @Column(name = "anonymized_at")
     private Instant anonymizedAt;
@@ -124,12 +137,35 @@ public class Member {
         this.email = null;
         this.notes = null;
         this.photoKey = null;
+        if (exemptSince != null) {
+            this.exemptReason = "Motif effacé";
+        }
         this.searchKey = searchKey(ANONYMIZED_NAME);
         if (status == MemberStatus.ACTIVE) {
             this.status = MemberStatus.FORMER;
             this.leftAt = today;
         }
         this.anonymizedAt = now;
+        this.updatedAt = now;
+    }
+
+    public void changeLanguage(Language language, Instant now) {
+        requireNotAnonymized();
+        this.preferredLanguage = language == null ? Language.FR : language;
+        this.updatedAt = now;
+    }
+
+    /** Pose de l'exemption : motif obligatoire, effet à partir du jour donné (FR-001, US4). */
+    public void exempt(LocalDate since, String reason, Instant now) {
+        requireNotAnonymized();
+        this.exemptSince = since;
+        this.exemptReason = reason;
+        this.updatedAt = now;
+    }
+
+    public void clearExemption(Instant now) {
+        this.exemptSince = null;
+        this.exemptReason = null;
         this.updatedAt = now;
     }
 
@@ -205,6 +241,22 @@ public class Member {
 
     public String getNotes() {
         return notes;
+    }
+
+    public Language getPreferredLanguage() {
+        return preferredLanguage;
+    }
+
+    public LocalDate getExemptSince() {
+        return exemptSince;
+    }
+
+    public String getExemptReason() {
+        return exemptReason;
+    }
+
+    public boolean isExempt() {
+        return exemptSince != null;
     }
 
     public boolean isAnonymized() {

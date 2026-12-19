@@ -411,6 +411,7 @@ public class DueService {
             case DUE -> "Dû";
             case UPCOMING -> "À venir";
             case EXEMPT -> "Exempté";
+            case NOT_OWED -> "Non concerné";
         };
     }
 
