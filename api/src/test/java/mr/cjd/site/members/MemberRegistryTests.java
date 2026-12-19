@@ -82,6 +82,7 @@ class MemberRegistryTests extends MembersIntegrationTest {
     @Test
     void memberWithPaymentsCannotBeDeletedButOneWithoutCan() {
         var treasurer = openSession("TREASURER").browser();
+        currentScale(openSession("ADMIN").browser(), 200);
         var account = account(treasurer, "Caisse registre", "CASH", 0);
         var paid = member(treasurer, "Khadijetou");
         expected(pay(treasurer, paid, currentYear(), payment(account, 200)), HttpStatus.CREATED);

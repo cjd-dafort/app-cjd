@@ -31,6 +31,8 @@ class DuesSummaryTests extends ReportsIntegrationTest {
         fields.put("amount", amount);
         fields.put("paidOn", LocalDate.now().toString());
         fields.put("accountId", account);
+        fields.put("months", java.util.List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11));
+        fields.put("expectedDue", amount);
         expected(admin.post(DUES + "/" + member + "/" + year + "/payments", body(fields)), HttpStatus.CREATED);
     }
 

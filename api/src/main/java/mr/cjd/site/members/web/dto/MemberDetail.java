@@ -29,7 +29,17 @@ public record MemberDetail(
     /** Exemption en cours ; nulle si le membre n'est pas exempté. */
     public record Exemption(LocalDate since, String reason) {}
 
-    public record Payment(UUID id, long amount, LocalDate paidOn, UUID cashTransactionId, boolean cancelled) {}
+    /** {@code receiptNumber} nul pour un paiement antérieur à la SPEC 022. */
+    public record Payment(
+            UUID id,
+            long amount,
+            LocalDate paidOn,
+            UUID cashTransactionId,
+            boolean cancelled,
+            List<DueService.Part> months,
+            String receiptNumber,
+            String note,
+            long unallocated) {}
 
     public record YearHistory(int fiscalYear, String label, List<Payment> payments) {}
 
@@ -37,7 +47,16 @@ public record MemberDetail(
         var byYear = new java.util.TreeMap<Integer, List<Payment>>(java.util.Comparator.reverseOrder());
         for (var p : payments) {
             byYear.computeIfAbsent(p.fiscalYear(), y -> new java.util.ArrayList<>())
-                    .add(new Payment(p.id(), p.amount(), p.paidOn(), p.cashTransactionId(), p.cancelled()));
+                    .add(new Payment(
+                            p.id(),
+                            p.amount(),
+                            p.paidOn(),
+                            p.cashTransactionId(),
+                            p.cancelled(),
+                            p.months(),
+                            p.receiptNumber(),
+                            p.note(),
+                            p.unallocated()));
         }
         var history = byYear.entrySet().stream()
                 .map(e -> new YearHistory(

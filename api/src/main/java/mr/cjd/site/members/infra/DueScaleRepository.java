@@ -13,4 +13,9 @@ public interface DueScaleRepository extends JpaRepository<DueScale, Integer> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from DueScale s where s.fiscalYear = :fiscalYear")
     Optional<DueScale> findForUpdate(int fiscalYear);
+
+    /** Lecture partagée : un encaissement attend la fin d'un changement de barème, et l'inverse. */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select s from DueScale s where s.fiscalYear = :fiscalYear")
+    Optional<DueScale> findForShare(int fiscalYear);
 }

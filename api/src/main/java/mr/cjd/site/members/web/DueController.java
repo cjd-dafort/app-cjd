@@ -1,12 +1,13 @@
 package mr.cjd.site.members.web;
 
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.cashbook.api.FiscalYear;
+import mr.cjd.site.members.domain.DuePaymentService;
 import mr.cjd.site.members.domain.DueService;
 import mr.cjd.site.members.domain.DueStatus;
+import mr.cjd.site.members.domain.DuesChangedException;
 import mr.cjd.site.members.domain.MemberCategory;
 import mr.cjd.site.members.web.dto.DueDtos;
 import org.springframework.http.ContentDisposition;
@@ -34,9 +35,11 @@ import org.springframework.web.bind.annotation.RestController;
 class DueController {
 
     private final DueService service;
+    private final DuePaymentService payments;
 
-    DueController(DueService service) {
+    DueController(DueService service, DuePaymentService payments) {
         this.service = service;
+        this.payments = payments;
     }
 
     @GetMapping
@@ -82,16 +85,23 @@ class DueController {
         service.clearException(memberId, fiscalYear, actor.id());
     }
 
+    @GetMapping("/{memberId}/{fiscalYear}")
+    DueDtos.Line line(@PathVariable UUID memberId, @PathVariable int fiscalYear) {
+        return DueDtos.Line.of(service.memberLine(memberId, fiscalYear));
+    }
+
     @PostMapping("/{memberId}/{fiscalYear}/payments")
     @ResponseStatus(HttpStatus.CREATED)
-    List<DueDtos.Recorded> pay(
+    DueDtos.Recorded pay(
             @PathVariable UUID memberId,
             @PathVariable int fiscalYear,
             @RequestBody DueDtos.PaymentInput input,
             @AuthenticationPrincipal CurrentUser actor) {
-        return service.pay(memberId, fiscalYear, input.toInput(), actor.id()).stream()
-                .map(p -> new DueDtos.Recorded(p.getId(), fiscalYear, p.getAmount(), p.getCashTransactionId()))
-                .toList();
+        try {
+            return DueDtos.Recorded.of(payments.pay(memberId, fiscalYear, input.toInput(), actor.id()));
+        } catch (DuesChangedException e) {
+            throw e.with("line", DueDtos.Line.of(e.line()));
+        }
     }
 
     @PostMapping("/payments/{id}/cancel")
@@ -101,7 +111,7 @@ class DueController {
             @PathVariable UUID id,
             @RequestBody(required = false) DueDtos.CancelInput input,
             @AuthenticationPrincipal CurrentUser actor) {
-        service.cancelPayment(id, input == null ? null : input.reason(), actor.id());
+        payments.cancel(id, input == null ? null : input.reason(), actor.id());
     }
 
     private int year(Integer fiscalYear) {

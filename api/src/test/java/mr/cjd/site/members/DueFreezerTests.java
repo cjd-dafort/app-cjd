@@ -28,7 +28,7 @@ class DueFreezerTests extends MembersIntegrationTest {
         var recorded = json(expected(pay(admin, id, pastYear(), payment(account, 120)), HttpStatus.CREATED));
 
         // Le paiement est réparti dès l'encaissement : 50 + 50 + 20, mois figés à 50.
-        var paymentId = recorded.get(0).get("id").asString();
+        var paymentId = recorded.get("id").asString();
         assertThat(paymentParts(paymentId)).isEqualTo(120);
         assertThat(jdbc.queryForObject(
                         "select count(*) from due_payment_month where payment_id = ?::uuid", Long.class, paymentId))
@@ -63,7 +63,7 @@ class DueFreezerTests extends MembersIntegrationTest {
         var account = account(admin, "Caisse N-1", "CASH", 0);
         var id = member(admin, "Fatimetou");
         var recorded = json(expected(pay(admin, id, pastYear(), payment(account, 120)), HttpStatus.CREATED));
-        var paymentId = recorded.get(0).get("id").asString();
+        var paymentId = recorded.get("id").asString();
         // État laissé par l'API N-1 : le paiement existe, sans parts ni mois figés.
         jdbc.update("delete from due_payment_month where payment_id = ?::uuid", paymentId);
         jdbc.update("delete from due_month");
@@ -93,7 +93,7 @@ class DueFreezerTests extends MembersIntegrationTest {
                 .isEqualTo(12L);
         expected(
                 admin.post(
-                        DUES + "/payments/" + recorded.get(0).get("id").asString() + "/cancel",
+                        DUES + "/payments/" + recorded.get("id").asString() + "/cancel",
                         body(Map.of("reason", "Erreur de saisie"))),
                 HttpStatus.NO_CONTENT);
 

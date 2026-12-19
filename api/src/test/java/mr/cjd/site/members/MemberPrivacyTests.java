@@ -16,6 +16,7 @@ class MemberPrivacyTests extends MembersIntegrationTest {
     @Test
     void adminAnonymizesAMemberAndCashbookStaysIntact() {
         var admin = openSession("ADMIN").browser();
+        currentScale(admin, 500);
         var account = account(admin, "Caisse vie privée", "CASH", 0);
         var id = member(admin, "Hawa Mint Ahmed");
         expected(pay(admin, id, currentYear(), payment(account, 500)), HttpStatus.CREATED);
@@ -35,10 +36,14 @@ class MemberPrivacyTests extends MembersIntegrationTest {
     @Test
     void anonymizationErasesTheExemptionReasonAndThePaymentNotes() {
         var admin = openSession("ADMIN").browser();
+        currentScale(admin, 500);
         var account = account(admin, "Caisse notes", "CASH", 0);
         var id = member(admin, "Notes à effacer");
-        expected(pay(admin, id, currentYear(), payment(account, 500)), HttpStatus.CREATED);
-        jdbc.update("update due_payment set note = 'Versé par son frère Ahmed'");
+        expected(
+                pay(admin, id, currentYear(), with(payment(account, 500), "note", "Versé par son frère Ahmed")),
+                HttpStatus.CREATED);
+        assertThat(jdbc.queryForObject("select note from due_payment", String.class))
+                .isEqualTo("Versé par son frère Ahmed");
         exempt(admin, id);
         var anonymized = json(expected(admin.post(MEMBERS + "/" + id + "/anonymize", "{}"), HttpStatus.OK));
         assertThat(anonymized.get("exemption").get("reason").asString()).isEqualTo("Motif effacé");
@@ -63,6 +68,7 @@ class MemberPrivacyTests extends MembersIntegrationTest {
         root.addAppender(appender);
         try {
             var treasurer = openSession("TREASURER").browser();
+            currentScale(openSession("ADMIN").browser(), 100);
             var account = account(treasurer, "Caisse journaux", "CASH", 0);
             var created = json(expected(
                     treasurer.post(MEMBERS, body(memberFields("Nom Secret Témoin", "44 55 66 77"))),

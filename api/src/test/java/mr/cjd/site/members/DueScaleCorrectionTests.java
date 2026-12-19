@@ -133,7 +133,7 @@ class DueScaleCorrectionTests extends MembersIntegrationTest {
         var recorded = json(expected(pay(admin, id, pastYear(), payment(account, 5000)), HttpStatus.CREATED));
         expected(
                 admin.post(
-                        DUES + "/payments/" + recorded.get(0).get("id").asString() + "/cancel",
+                        DUES + "/payments/" + recorded.get("id").asString() + "/cancel",
                         body(Map.of("reason", "Erreur"))),
                 HttpStatus.NO_CONTENT);
 

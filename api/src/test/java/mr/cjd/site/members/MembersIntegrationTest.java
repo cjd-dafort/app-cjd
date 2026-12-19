@@ -116,8 +116,40 @@ public abstract class MembersIntegrationTest extends CashBookIntegrationTest {
         return fields;
     }
 
+    /**
+     * Encaisse comme l'écran : sans mois précisés, les premiers mois non soldés que le montant atteint, et le dû affiché
+     * pour ces mois.
+     */
     protected TestHttpClient.Reply pay(TestHttpClient browser, UUID member, int year, Map<String, Object> fields) {
-        return browser.post(DUES + "/" + member + "/" + year + "/payments", body(fields));
+        var sent = new LinkedHashMap<>(fields);
+        if (!sent.containsKey("months")) {
+            var months = new java.util.ArrayList<Integer>();
+            long covered = 0;
+            var states = dueLine(browser, member, year).get("months");
+            for (int i = 0; i < states.size() && covered < ((Number) sent.get("amount")).longValue(); i++) {
+                long remaining = states.get(i).get("remaining").asLong();
+                if (remaining > 0) {
+                    months.add(i);
+                    covered += remaining;
+                }
+            }
+            sent.put("months", months);
+            sent.put("expectedDue", covered);
+        }
+        return browser.post(DUES + "/" + member + "/" + year + "/payments", body(sent));
+    }
+
+    /** Encaissement de mois choisis, avec le dû affiché. */
+    protected static Map<String, Object> payment(
+            UUID account, long amount, long expectedDue, java.util.List<Integer> months) {
+        var fields = payment(account, amount);
+        fields.put("months", months);
+        fields.put("expectedDue", expectedDue);
+        return fields;
+    }
+
+    protected JsonNode dueLine(TestHttpClient browser, UUID member, int year) {
+        return json(expected(browser.get(DUES + "/" + member + "/" + year), HttpStatus.OK));
     }
 
     protected JsonNode overview(TestHttpClient browser, int year) {

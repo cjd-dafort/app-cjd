@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import mr.cjd.site.cashbook.api.DueIncomes;
+import mr.cjd.site.cashbook.infra.CashAccountRepository;
 import mr.cjd.site.cashbook.infra.CashTransactionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -17,10 +18,13 @@ class DueIncomesService implements DueIncomes {
 
     private final TransactionService transactions;
     private final CashTransactionRepository repository;
+    private final CashAccountRepository accounts;
 
-    DueIncomesService(TransactionService transactions, CashTransactionRepository repository) {
+    DueIncomesService(
+            TransactionService transactions, CashTransactionRepository repository, CashAccountRepository accounts) {
         this.transactions = transactions;
         this.repository = repository;
+        this.accounts = accounts;
     }
 
     @Override
@@ -33,6 +37,13 @@ class DueIncomesService implements DueIncomes {
     @Transactional(propagation = Propagation.MANDATORY)
     public void cancel(UUID transactionId, String reason, UUID author) {
         transactions.cancelDue(transactionId, reason, author);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String accountName(UUID transactionId) {
+        var transaction = repository.findById(transactionId).orElseThrow();
+        return accounts.findById(transaction.getAccountId()).orElseThrow().getName();
     }
 
     @Override

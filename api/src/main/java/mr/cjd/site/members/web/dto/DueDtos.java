@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import mr.cjd.site.common.Language;
+import mr.cjd.site.members.domain.DuePaymentService;
 import mr.cjd.site.members.domain.DueScaleService;
 import mr.cjd.site.members.domain.DueService;
 import mr.cjd.site.members.domain.DueStatus;
@@ -45,15 +46,40 @@ public final class DueDtos {
 
     public record ExceptionInput(BigDecimal amount, String reason) {}
 
+    /** Encaissement : mois choisis (0 = septembre) et dû affiché à l'écran pour ces mois. */
     public record PaymentInput(
-            BigDecimal amount, LocalDate paidOn, UUID accountId, DueService.Overpayment overpayment) {
+            List<Integer> months,
+            BigDecimal amount,
+            BigDecimal expectedDue,
+            UUID accountId,
+            LocalDate paidOn,
+            String note) {
 
-        public DueService.PaymentInput toInput() {
-            return new DueService.PaymentInput(amount, paidOn, accountId, overpayment);
+        public DuePaymentService.PaymentInput toInput() {
+            return new DuePaymentService.PaymentInput(months, amount, expectedDue, accountId, paidOn, note);
         }
     }
 
-    public record Recorded(UUID id, int fiscalYear, long amount, UUID cashTransactionId) {}
+    public record Recorded(
+            UUID id,
+            UUID cashTransactionId,
+            String accountName,
+            long amount,
+            List<DueService.Part> months,
+            String receiptNumber,
+            Line line) {
+
+        public static Recorded of(DuePaymentService.Recorded r) {
+            return new Recorded(
+                    r.id(),
+                    r.cashTransactionId(),
+                    r.accountName(),
+                    r.amount(),
+                    r.months(),
+                    r.receiptNumber(),
+                    Line.of(r.line()));
+        }
+    }
 
     public record CancelInput(String reason) {}
 
@@ -78,7 +104,32 @@ public final class DueDtos {
             List<Integer> dueMonths,
             String customReason,
             Language preferredLanguage,
-            long unallocated) {}
+            long unallocated) {
+
+        public static Line of(DueService.Line l) {
+            return new Line(
+                    l.member().getId(),
+                    l.member().getName(),
+                    l.member().getPhone(),
+                    l.member().getCategory(),
+                    l.member().getStatus(),
+                    l.monthly(),
+                    l.due(),
+                    l.paid(),
+                    l.remaining(),
+                    l.expectedToDate(),
+                    l.remainingDue(),
+                    l.status(),
+                    l.months().stream()
+                            .map(m -> new MonthView(m.state(), m.due(), m.paid(), m.remaining()))
+                            .toList(),
+                    l.paidThrough(),
+                    l.dueMonths(),
+                    l.customReason(),
+                    l.member().getPreferredLanguage(),
+                    l.unallocated());
+        }
+    }
 
     /** Un mois de la grille : {@code due} nul si le montant est inconnu. */
     public record MonthView(MonthState state, Long due, long paid, long remaining) {}
@@ -119,29 +170,7 @@ public final class DueDtos {
                     o.remainingDue(),
                     o.memberCount(),
                     o.missingCategory(),
-                    o.lines().stream()
-                            .map(l -> new Line(
-                                    l.member().getId(),
-                                    l.member().getName(),
-                                    l.member().getPhone(),
-                                    l.member().getCategory(),
-                                    l.member().getStatus(),
-                                    l.monthly(),
-                                    l.due(),
-                                    l.paid(),
-                                    l.remaining(),
-                                    l.expectedToDate(),
-                                    l.remainingDue(),
-                                    l.status(),
-                                    l.months().stream()
-                                            .map(m -> new MonthView(m.state(), m.due(), m.paid(), m.remaining()))
-                                            .toList(),
-                                    l.paidThrough(),
-                                    l.dueMonths(),
-                                    l.customReason(),
-                                    l.member().getPreferredLanguage(),
-                                    l.unallocated()))
-                            .toList());
+                    o.lines().stream().map(Line::of).toList());
         }
     }
 }

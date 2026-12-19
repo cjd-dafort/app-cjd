@@ -13,30 +13,31 @@ import java.util.stream.Collectors;
 import mr.cjd.site.cashbook.api.DueIncomes;
 import mr.cjd.site.cashbook.api.FiscalYear;
 import mr.cjd.site.common.ActivityPerformed;
-import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.CsvWriter;
+import mr.cjd.site.members.infra.DuePaymentMonthRepository;
 import mr.cjd.site.members.infra.DuePaymentRepository;
+import mr.cjd.site.members.infra.DueReceiptRepository;
 import mr.cjd.site.members.infra.DueRepository;
 import mr.cjd.site.members.infra.MemberRepository;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Barème, cotisations et paiements (US2 à US5). Le statut est calculé à la lecture (FR-005, research R2) : le payé est la
- * somme des paiements dont l'opération de caisse n'est pas annulée.
+ * Suivi, export, historique et mensualité particulière. Le statut est calculé à la lecture : le payé est la somme des
+ * paiements dont l'opération de caisse n'est pas annulée. Encaissement : {@link DuePaymentService} ; barème :
+ * {@link DueScaleService}.
  */
 @Service
 public class DueService {
 
     static final String TYPE = "DUE";
-    public static final String OVERPAYMENT = "OVERPAYMENT";
-    static final int MONTHS = 12;
 
     private final MemberRepository members;
     private final DueRepository dues;
     private final DuePaymentRepository payments;
+    private final DuePaymentMonthRepository paymentMonths;
+    private final DueReceiptRepository receipts;
     private final DueIncomes incomes;
     private final DueLoader loader;
     private final DueFreezer freezer;
@@ -47,6 +48,8 @@ public class DueService {
             MemberRepository members,
             DueRepository dues,
             DuePaymentRepository payments,
+            DuePaymentMonthRepository paymentMonths,
+            DueReceiptRepository receipts,
             DueIncomes incomes,
             DueLoader loader,
             DueFreezer freezer,
@@ -55,20 +58,14 @@ public class DueService {
         this.members = members;
         this.dues = dues;
         this.payments = payments;
+        this.paymentMonths = paymentMonths;
+        this.receipts = receipts;
         this.incomes = incomes;
         this.loader = loader;
         this.freezer = freezer;
         this.events = events;
         this.clock = clock;
     }
-
-    /** Choix de l'utilisateur devant un paiement supérieur au reste dû (US3-3). */
-    public enum Overpayment {
-        CARRY_FORWARD,
-        KEEP
-    }
-
-    public record PaymentInput(BigDecimal amount, LocalDate paidOn, UUID accountId, Overpayment overpayment) {}
 
     /**
      * Ligne de suivi d'un membre pour un exercice. {@code monthly} est la mensualité actuelle (nulle si inconnue),
@@ -106,9 +103,21 @@ public class DueService {
             long missingCategory,
             List<Line> lines) {}
 
-    /** Paiement tel que l'historique le montre (US5). */
+    /** Paiement tel que l'historique le montre (US5) ; {@code receiptNumber} nul avant la SPEC 022. */
     public record PaymentView(
-            UUID id, int fiscalYear, long amount, LocalDate paidOn, UUID cashTransactionId, boolean cancelled) {}
+            UUID id,
+            int fiscalYear,
+            long amount,
+            LocalDate paidOn,
+            UUID cashTransactionId,
+            boolean cancelled,
+            List<Part> months,
+            String receiptNumber,
+            String note,
+            long unallocated) {}
+
+    /** Part d'un paiement imputée à un mois (0 = septembre). */
+    public record Part(int month, long amount) {}
 
     public int currentYear() {
         return FiscalYear.of(LocalDate.now(clock)).start();
@@ -158,83 +167,6 @@ public class DueService {
             dues.flush();
             log(author, "due.exception.cleared", memberId, "Retour au barème " + new FiscalYear(fiscalYear).label());
         });
-    }
-
-    // ------------------------------------------------------------------ paiements (US3)
-
-    /** Enregistre un paiement et sa recette en caisse, dans la même transaction (FR-004). */
-    @Transactional
-    public List<DuePayment> pay(UUID memberId, int fiscalYear, PaymentInput input, UUID author) {
-        requireYear(fiscalYear);
-        var member = requireMember(memberId);
-        if (member.isAnonymized()) {
-            throw MemberErrors.conflict("ANONYMIZED", "Ce membre a été anonymisé : aucun paiement possible.");
-        }
-        long amount = amount(input.amount());
-        if (input.paidOn() == null) {
-            throw MemberErrors.field("paidOn", "Indiquez la date du paiement");
-        }
-        if (input.accountId() == null) {
-            throw MemberErrors.field("accountId", "Choisissez le compte de trésorerie");
-        }
-        freezer.beforeMemberChange(member, fiscalYear);
-        var line = line(member, fiscalYear);
-        var remaining = line.remaining();
-        var recorded = new ArrayList<DuePayment>();
-        if (remaining != null && amount > remaining) {
-            if (input.overpayment() == null) {
-                throw new ApiError(
-                                HttpStatus.CONFLICT,
-                                "Confirmation demandée",
-                                "Ce paiement dépasse le reste de l'exercice (" + remaining
-                                        + " MRU). Voulez-vous lier l'excédent à l'exercice suivant ?")
-                        .with("code", OVERPAYMENT)
-                        .with("remaining", remaining)
-                        .with("warnings", List.of(Map.of("code", OVERPAYMENT, "message", "Paiement supérieur au dû")));
-            }
-            if (input.overpayment() == Overpayment.CARRY_FORWARD) {
-                if (remaining > 0) {
-                    recorded.add(record(member, fiscalYear, remaining, input, author));
-                }
-                recorded.add(record(member, fiscalYear + 1, amount - remaining, input, author));
-                return recorded;
-            }
-        }
-        recorded.add(record(member, fiscalYear, amount, input, author));
-        return recorded;
-    }
-
-    private DuePayment record(Member member, int fiscalYear, long amount, PaymentInput input, UUID author) {
-        requireYear(fiscalYear);
-        var due = dueOf(member.getId(), fiscalYear);
-        // Libellé sans donnée personnelle : la caisse garde l'opération même si le membre est anonymisé (FR-007).
-        var label = "Cotisation " + new FiscalYear(fiscalYear).label();
-        var transaction = incomes.record(input.accountId(), input.paidOn(), amount, label, author);
-        var payment = payments.saveAndFlush(
-                new DuePayment(due.getId(), transaction, amount, input.paidOn(), author, clock.instant()));
-        freezer.afterPayment(member, fiscalYear);
-        log(
-                author,
-                "due.payment.recorded",
-                member.getId(),
-                "Paiement de cotisation " + new FiscalYear(fiscalYear).label() + " : " + amount + " MRU");
-        return payment;
-    }
-
-    /** Annulation d'un paiement (administrateur, US3-4) : contre-passation en caisse, statut recalculé. */
-    @Transactional
-    public void cancelPayment(UUID paymentId, String reason, UUID admin) {
-        var payment = payments.findById(paymentId).orElseThrow(() -> MemberErrors.notFound("Paiement"));
-        if (!incomes.cancelled(List.of(payment.getCashTransactionId())).isEmpty()) {
-            throw MemberErrors.conflict("ALREADY_CANCELLED", "Ce paiement est déjà annulé.");
-        }
-        incomes.cancel(payment.getCashTransactionId(), reason, admin);
-        var due = dues.findById(payment.getDueId()).orElseThrow();
-        log(
-                admin,
-                "due.payment.cancelled",
-                due.getMemberId(),
-                "Paiement de cotisation annulé : " + payment.getAmount() + " MRU");
     }
 
     // ------------------------------------------------------------------ suivi (US4) et historique (US5)
@@ -302,6 +234,13 @@ public class DueService {
                 lines);
     }
 
+    /** Ligne de suivi d'un membre pour un exercice, ancien membre compris (page Encaisser, fiche). */
+    @Transactional(readOnly = true)
+    public Line memberLine(UUID memberId, int fiscalYear) {
+        requireYear(fiscalYear);
+        return line(requireMember(memberId), fiscalYear);
+    }
+
     /** Export CSV (US4-3) : membre, statut, montant dû, payé, reste ; inscrit au journal. */
     @Transactional
     public byte[] export(int fiscalYear, DueStatus filter, UUID author) {
@@ -362,14 +301,30 @@ public class DueService {
         var list = payments.findByDueIdIn(years.keySet());
         var cancelled = incomes.cancelled(
                 list.stream().map(DuePayment::getCashTransactionId).toList());
+        var ids = list.stream().map(DuePayment::getId).toList();
+        var parts = paymentMonths.findByPaymentIdIn(ids).stream()
+                .sorted(Comparator.comparingInt(DuePaymentMonth::getMonth))
+                .collect(Collectors.groupingBy(
+                        DuePaymentMonth::getPaymentId,
+                        Collectors.mapping(m -> new Part(m.getMonth(), m.getAmount()), Collectors.toList())));
+        var numbers = receipts.findByPaymentIdIn(ids).stream()
+                .collect(Collectors.toMap(DueReceipt::getPaymentId, DueReceipt::label));
         return list.stream()
-                .map(p -> new PaymentView(
-                        p.getId(),
-                        years.get(p.getDueId()),
-                        p.getAmount(),
-                        p.getPaidOn(),
-                        p.getCashTransactionId(),
-                        cancelled.contains(p.getCashTransactionId())))
+                .map(p -> {
+                    var months = parts.getOrDefault(p.getId(), List.of());
+                    return new PaymentView(
+                            p.getId(),
+                            years.get(p.getDueId()),
+                            p.getAmount(),
+                            p.getPaidOn(),
+                            p.getCashTransactionId(),
+                            cancelled.contains(p.getCashTransactionId()),
+                            months,
+                            numbers.get(p.getId()),
+                            p.getNote(),
+                            p.getAmount()
+                                    - months.stream().mapToLong(Part::amount).sum());
+                })
                 .sorted(Comparator.comparingInt(PaymentView::fiscalYear)
                         .reversed()
                         .thenComparing(PaymentView::paidOn))
@@ -464,19 +419,6 @@ public class DueService {
     static void requireYear(int fiscalYear) {
         if (fiscalYear < 2000 || fiscalYear > 2100) {
             throw MemberErrors.field("fiscalYear", "Exercice hors plage");
-        }
-    }
-
-    private static long amount(BigDecimal amount) {
-        if (amount == null
-                || amount.signum() <= 0
-                || amount.stripTrailingZeros().scale() > 0) {
-            throw MemberErrors.field("amount", MemberErrors.AMOUNT);
-        }
-        try {
-            return amount.longValueExact();
-        } catch (ArithmeticException e) {
-            throw MemberErrors.field("amount", MemberErrors.AMOUNT);
         }
     }
 

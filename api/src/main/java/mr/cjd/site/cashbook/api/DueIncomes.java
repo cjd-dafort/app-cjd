@@ -17,6 +17,9 @@ public interface DueIncomes {
     /** Annule la recette par contre-passation (réservé à l'administrateur, contrôlé par l'appelant). */
     void cancel(UUID transactionId, String reason, UUID author);
 
+    /** Nom du compte de trésorerie qui a reçu l'opération (reçu remis au membre, SPEC 022). */
+    String accountName(UUID transactionId);
+
     /** Parmi les opérations données, celles qui sont annulées. */
     Set<UUID> cancelled(Collection<UUID> transactionIds);
 }

@@ -1,0 +1,119 @@
+package mr.cjd.site.members.domain;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import mr.cjd.site.common.Language;
+
+/**
+ * Textes WhatsApp des cotisations, en français et en arabe (R-09). Formulation sobre ; les textes arabes sont
+ * [À CONFIRMER] par le bureau avant la production. Rien ne part sans l'action du trésorier.
+ */
+public final class DueMessages {
+
+    private static final List<String> MONTHS_FR = List.of(
+            "septembre",
+            "octobre",
+            "novembre",
+            "décembre",
+            "janvier",
+            "février",
+            "mars",
+            "avril",
+            "mai",
+            "juin",
+            "juillet",
+            "août");
+
+    /** Noms des mois en arabe : [À CONFIRMER] par le bureau. */
+    private static final List<String> MONTHS_AR = List.of(
+            "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر", "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو",
+            "أغسطس");
+
+    /** Janvier est le cinquième mois de l'exercice : à partir de lui, l'année civile est la suivante. */
+    private static final int JANUARY = 4;
+
+    private DueMessages() {}
+
+    static String receipt(
+            Language language,
+            String name,
+            String club,
+            long amount,
+            int fiscalYear,
+            List<Integer> months,
+            String number) {
+        var period = months(language, fiscalYear, months);
+        if (language == Language.AR) {
+            return "مرحبا " + name + "، استلم " + club + " اشتراكك بمبلغ " + amount(language, amount) + " عن " + period
+                    + ".\nرقم الوصل: " + isolate(number) + ". شكرا لك.";
+        }
+        return "Bonjour " + name + ", le " + club + " a bien reçu votre cotisation de " + amount(language, amount)
+                + " pour " + period + ".\nReçu n° " + number + ". Merci !";
+    }
+
+    /** {@code partial} : parmi les mois dus, ceux dont une part est déjà versée. */
+    static String reminder(
+            Language language,
+            String name,
+            String club,
+            long amount,
+            int fiscalYear,
+            List<Integer> months,
+            List<Integer> partial) {
+        var period = months(language, fiscalYear, months);
+        if (language == Language.AR) {
+            var started =
+                    partial.isEmpty() ? "" : " مع احتساب ما دفعته عن " + months(language, fiscalYear, partial) + "،";
+            return "مرحبا " + name + "، معك مكتب " + club + ".\nتذكير ودي: لم يكتمل بعد دفع اشتراكك عن " + period + "."
+                    + started + " المبلغ المتبقي: " + amount(language, amount) + ". شكرا لك.";
+        }
+        var started = partial.isEmpty()
+                ? ""
+                : ", en tenant compte de votre versement pour " + months(language, fiscalYear, partial);
+        return "Bonjour " + name + ", c'est le bureau du " + club + ".\nPetit rappel : votre cotisation de " + period
+                + " n'est pas encore soldée. Reste à payer : " + amount(language, amount) + started + ". Merci !";
+    }
+
+    /** « novembre et décembre 2026 », « décembre 2026 et janvier 2027 » : l'année suit le dernier mois qui la porte. */
+    public static String months(Language language, int fiscalYear, List<Integer> months) {
+        var names = language == Language.AR ? MONTHS_AR : MONTHS_FR;
+        var labels = new ArrayList<String>();
+        for (int i = 0; i < months.size(); i++) {
+            int month = months.get(i);
+            boolean lastOfYear = i == months.size() - 1 || (month < JANUARY && months.get(i + 1) >= JANUARY);
+            int year = month < JANUARY ? fiscalYear : fiscalYear + 1;
+            var yearText = language == Language.AR ? isolate(String.valueOf(year)) : String.valueOf(year);
+            labels.add(names.get(month) + (lastOfYear ? " " + yearText : ""));
+        }
+        if (labels.size() <= 1) {
+            return String.join("", labels);
+        }
+        var head = labels.subList(0, labels.size() - 1);
+        return language == Language.AR
+                ? String.join("، ", head) + " و" + labels.getLast()
+                : String.join(", ", head) + " et " + labels.getLast();
+    }
+
+    /** Montant groupé par milliers avec une espace insécable ordinaire, présente dans toutes les polices. */
+    public static String mru(long amount) {
+        return NumberFormat.getIntegerInstance(Locale.FRANCE).format(amount).replace('\u202F', '\u00A0') + "\u00A0MRU";
+    }
+
+    static String whatsappUrl(String number, String text) {
+        return "https://wa.me/" + number + "?text="
+                + URLEncoder.encode(text, StandardCharsets.UTF_8).replace("+", "%20");
+    }
+
+    private static String amount(Language language, long amount) {
+        return language == Language.AR ? isolate(mru(amount)) : mru(amount);
+    }
+
+    /** Nombre ou numéro lu de gauche à droite dans un texte arabe (marques d'isolement Unicode). */
+    private static String isolate(String text) {
+        return "\u2066" + text + "\u2069";
+    }
+}

@@ -83,8 +83,11 @@ class DueFreezer {
         years.forEach(year -> beforeMemberChange(member, year));
     }
 
-    /** Après un encaissement : les parts du nouveau paiement sont écrites et les mois touchés figés. */
-    void afterPayment(Member member, int fiscalYear) {
+    /**
+     * Autour d'un encaissement : écrit les parts qui manquent aux anciens paiements et fige les mois échus ou payés. Ne
+     * défige rien, pour que le dû reste celui que l'écran affiche.
+     */
+    void settlePayments(Member member, int fiscalYear) {
         var data = loader.load(
                 fiscalYear,
                 dues.findByMemberIdAndFiscalYear(member.getId(), fiscalYear)
