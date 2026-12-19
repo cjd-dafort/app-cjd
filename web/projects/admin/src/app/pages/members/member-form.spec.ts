@@ -34,6 +34,7 @@ describe('MemberForm (ajouter un membre)', () => {
     expect(root().textContent).toContain('Saisissez le nom du membre');
     expect(root().textContent).toContain('Saisissez le numéro de téléphone');
     http.expectNone('/api/admin/members');
+    expect(root().querySelector('#member-cancel')!.getAttribute('href')).toBe('/members');
     await verifyAccessibility(root());
   });
 

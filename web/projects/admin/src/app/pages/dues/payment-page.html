@@ -1,6 +1,6 @@
 <main class="flex min-h-full flex-col">
   <header
-    class="flex items-center gap-1 border-b border-line bg-white py-2 ps-1 pe-4 lg:items-end lg:justify-between lg:gap-6 lg:bg-transparent lg:px-8 lg:pt-5 lg:pb-4"
+    class="flex items-center gap-1 border-b border-line bg-white py-2 ps-1 pe-4 lg:items-end lg:justify-between lg:gap-2 lg:bg-transparent lg:px-8 lg:pt-5 lg:pb-4"
   >
     <a
       routerLink="/dues"
@@ -20,6 +20,18 @@
       </h1>
     </div>
     @if (!recorded()) {
+      <!-- Ordinateur : l'exercice est dans l'en-tête (BO-PC-Encaissement) ; téléphone : en tête du formulaire. -->
+      <select
+        id="payment-year-desktop"
+        aria-label="Exercice"
+        class="hidden min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-[14.5px] lg:block"
+        [disabled]="busy()"
+        (change)="changeYear($any($event.target).value)"
+      >
+        @for (y of years; track y) {
+          <option [value]="y" [selected]="y === fiscalYear()">Exercice {{ y }}-{{ y + 1 }}</option>
+        }
+      </select>
       <a
         routerLink="/dues"
         class="hidden min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy lg:flex"
@@ -50,7 +62,7 @@
             <p id="payment-error" class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
           }
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 lg:hidden">
           <label for="payment-year" class="text-[14px] font-medium text-neutral">Exercice</label>
           <select
             id="payment-year"

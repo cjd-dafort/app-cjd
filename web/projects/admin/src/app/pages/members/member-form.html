@@ -20,7 +20,7 @@
     }
   } @else {
     <form
-      class="flex max-w-xl flex-col gap-4 px-4 pt-4 pb-28 lg:px-8 lg:pb-10"
+      class="flex max-w-xl flex-col gap-4 px-4 pt-4 lg:px-8 lg:pb-10"
       novalidate
       [formGroup]="form"
       (submit)="save($event)"
@@ -54,7 +54,7 @@
       @for (
         f of [
           { id: 'name', label: 'Nom', type: 'text', auto: 'name' },
-          { id: 'phone', label: 'Téléphone', type: 'tel', auto: 'tel' },
+          { id: 'phone', label: 'Téléphone (WhatsApp)', type: 'tel', auto: 'tel' },
           { id: 'email', label: 'E-mail (facultatif)', type: 'email', auto: 'email' },
           { id: 'joinedOn', label: 'Date d’adhésion', type: 'date', auto: 'off' },
         ];
@@ -96,11 +96,10 @@
         }
       </div>
       <div class="flex flex-col gap-1">
-        <label for="member-preferredLanguage" class="font-medium text-gray"
-          >Langue des messages</label
-        >
+        <label for="member-preferredLanguage" class="font-medium text-gray">Langue préférée</label>
         <select
           id="member-preferredLanguage"
+          aria-describedby="member-preferredLanguage-hint"
           formControlName="preferredLanguage"
           class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
         >
@@ -108,6 +107,9 @@
             <option [value]="l.value">{{ l.label }}</option>
           }
         </select>
+        <p id="member-preferredLanguage-hint" class="text-[13px] text-gray">
+          Langue des messages de reçu et de relance.
+        </p>
       </div>
       <fieldset class="flex flex-col gap-3 rounded-card border border-line bg-white p-4">
         <legend class="sr-only">Exemption de cotisation</legend>
@@ -201,14 +203,24 @@
           class="rounded-field border-[1.5px] border-field px-3 py-2 text-base"
         ></textarea>
       </div>
-      <button
-        id="member-save"
-        type="submit"
-        class="min-h-12 rounded-field bg-gold px-4 text-base font-bold text-navy"
-        [disabled]="busy()"
+      <div
+        class="sticky bottom-[var(--tabbar-h)] z-10 -mx-4 flex gap-2.5 border-t border-line bg-white px-4 py-3 lg:static lg:mx-0 lg:justify-end lg:border-0 lg:bg-transparent lg:p-0"
       >
-        Enregistrer
-      </button>
+        <a
+          id="member-cancel"
+          [routerLink]="existing() ? ['/members', existing()!.id] : '/members'"
+          class="flex min-h-12 flex-1 items-center justify-center rounded-field border-[1.5px] border-line bg-white px-4 text-base font-medium text-navy lg:flex-none"
+          >Annuler</a
+        >
+        <button
+          id="member-save"
+          type="submit"
+          class="min-h-12 flex-[2] rounded-field bg-navy px-4 text-base font-semibold text-white lg:flex-none"
+          [disabled]="busy()"
+        >
+          Enregistrer
+        </button>
+      </div>
     </form>
   }
 </main>

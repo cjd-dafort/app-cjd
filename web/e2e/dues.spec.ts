@@ -172,7 +172,7 @@ test('exempter un membre, puis retirer l’exemption', async ({ browser }) => {
   await treasurer.getByLabel('Nom', { exact: true }).fill(name);
   await treasurer.getByLabel('Téléphone').fill(phone());
   // Arrivé ce mois-ci : les mois antérieurs ne le concernent pas.
-  await treasurer.getByLabel('Langue des messages').selectOption({ label: 'Arabe' });
+  await treasurer.getByLabel('Langue préférée').selectOption({ label: 'Arabe' });
   await treasurer.getByLabel('Exempté de cotisation').check();
   await treasurer.locator('#member-save').click();
   await expect(treasurer.locator('#member-exemptReason-error')).toBeVisible();

@@ -170,7 +170,9 @@ describe('PaymentPage (encaisser une cotisation)', () => {
 
   it('ouvre un exercice passé (US2, mois d’un exercice passé)', async () => {
     await open({ member: 'm1', year: String(YEAR - 1) });
-    expect(root().querySelector<HTMLSelectElement>('#payment-year')!.value).toBe(String(YEAR - 1));
+    for (const id of ['#payment-year', '#payment-year-desktop']) {
+      expect(root().querySelector<HTMLSelectElement>(id)!.value).toBe(String(YEAR - 1));
+    }
     expect(root().querySelector('[role="group"]')!.getAttribute('aria-label')).toContain(
       `${YEAR - 1}-${YEAR}`,
     );
