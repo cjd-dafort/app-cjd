@@ -15,12 +15,8 @@ import mr.cjd.site.cashbook.api.FiscalYear;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.CsvWriter;
-import mr.cjd.site.members.infra.DueMonthRepository;
-import mr.cjd.site.members.infra.DuePaymentMonthRepository;
 import mr.cjd.site.members.infra.DuePaymentRepository;
 import mr.cjd.site.members.infra.DueRepository;
-import mr.cjd.site.members.infra.DueScaleAmountRepository;
-import mr.cjd.site.members.infra.DueScaleRepository;
 import mr.cjd.site.members.infra.MemberRepository;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -36,16 +32,9 @@ public class DueService {
 
     static final String TYPE = "DUE";
     public static final String OVERPAYMENT = "OVERPAYMENT";
-    /** Délai de grâce proposé : un mois impayé devient « dû » 30 jours après son 1er jour (hypothèse, à confirmer). */
-    static final int DEFAULT_GRACE_DAYS = 30;
-
     static final int MONTHS = 12;
 
     private final MemberRepository members;
-    private final DueScaleRepository scales;
-    private final DueScaleAmountRepository scaleAmounts;
-    private final DueMonthRepository dueMonths;
-    private final DuePaymentMonthRepository paymentMonths;
     private final DueRepository dues;
     private final DuePaymentRepository payments;
     private final DueIncomes incomes;
@@ -56,10 +45,6 @@ public class DueService {
 
     DueService(
             MemberRepository members,
-            DueScaleRepository scales,
-            DueScaleAmountRepository scaleAmounts,
-            DueMonthRepository dueMonths,
-            DuePaymentMonthRepository paymentMonths,
             DueRepository dues,
             DuePaymentRepository payments,
             DueIncomes incomes,
@@ -68,10 +53,6 @@ public class DueService {
             ApplicationEventPublisher events,
             Clock clock) {
         this.members = members;
-        this.scales = scales;
-        this.scaleAmounts = scaleAmounts;
-        this.dueMonths = dueMonths;
-        this.paymentMonths = paymentMonths;
         this.dues = dues;
         this.payments = payments;
         this.incomes = incomes;
@@ -131,49 +112,6 @@ public class DueService {
 
     public int currentYear() {
         return FiscalYear.of(LocalDate.now(clock)).start();
-    }
-
-    // ------------------------------------------------------------------ barème (US2)
-
-    @Transactional(readOnly = true)
-    public DueScale scale(int fiscalYear) {
-        return scales.findById(fiscalYear).orElseThrow(() -> MemberErrors.notFound("Barème de cet exercice"));
-    }
-
-    @Transactional
-    public DueScale setScale(int fiscalYear, BigDecimal amount, Integer graceDays, Integer version, UUID admin) {
-        requireYear(fiscalYear);
-        long value = amount(amount);
-        var year = new FiscalYear(fiscalYear);
-        int grace = graceDays == null ? DEFAULT_GRACE_DAYS : graceDays;
-        if (grace < 0 || grace > 30) {
-            throw MemberErrors.field("graceDays", "Le délai de paiement doit être compris entre 0 et 30 jours");
-        }
-        var scale = scales.findById(fiscalYear).orElse(null);
-        if (scale == null) {
-            scale = new DueScale(fiscalYear);
-        } else if (version == null || version != scale.getVersion()) {
-            throw MemberErrors.stale();
-        }
-        if (scale.getUpdatedAt() != null) {
-            // Les mois déjà dus ou payés gardent leur montant (R-02) : figés avant le changement.
-            freezer.beforeScaleChange(fiscalYear);
-        }
-        scale.set(value, grace, admin, clock.instant());
-        scale = scales.saveAndFlush(scale);
-        // Pont (T008) : le montant unique vaut pour les quatre catégories jusqu'à la saisie par catégorie (T013).
-        for (var category : MemberCategory.values()) {
-            scaleAmounts.save(new DueScaleAmount(fiscalYear, category, value));
-        }
-        scaleAmounts.flush();
-        events.publishEvent(new ActivityPerformed(
-                admin,
-                "due.scale.updated",
-                TYPE,
-                String.valueOf(fiscalYear),
-                "Barème " + year.label() + " : " + value + " MRU par mois",
-                clock.instant()));
-        return scale;
     }
 
     // ------------------------------------------------------------------ exceptions (US2-3)
@@ -346,7 +284,9 @@ public class DueService {
                 fiscalYear,
                 data.scale() != null,
                 amounts,
-                data.scale() == null ? DEFAULT_GRACE_DAYS : data.scale().getGraceDays(),
+                data.scale() == null
+                        ? DueCalculator.DEFAULT_GRACE_DAYS
+                        : data.scale().getGraceDays(),
                 counts,
                 collected,
                 expected,
@@ -516,7 +456,7 @@ public class DueService {
         return members.findById(id).orElseThrow(() -> MemberErrors.notFound("Membre"));
     }
 
-    private static void requireYear(int fiscalYear) {
+    static void requireYear(int fiscalYear) {
         if (fiscalYear < 2000 || fiscalYear > 2100) {
             throw MemberErrors.field("fiscalYear", "Exercice hors plage");
         }

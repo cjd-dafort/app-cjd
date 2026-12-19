@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import mr.cjd.site.common.Language;
+import mr.cjd.site.members.domain.DueScaleService;
 import mr.cjd.site.members.domain.DueService;
 import mr.cjd.site.members.domain.DueStatus;
 import mr.cjd.site.members.domain.MemberCategory;
@@ -17,10 +18,30 @@ public final class DueDtos {
 
     private DueDtos() {}
 
-    public record ScaleInput(BigDecimal amount, Integer graceDays, Integer version) {}
+    public record ScaleInput(Integer graceDays, Map<MemberCategory, BigDecimal> amounts, Integer version) {}
 
-    /** Barème : {@code amount} est la mensualité en MRU. */
-    public record Scale(int fiscalYear, String label, long amount, int graceDays, int version) {}
+    /** Barème : montant par catégorie (nul = à confirmer) ; {@code version} nulle s'il n'existe pas encore. */
+    public record Scale(
+            int fiscalYear, String label, int graceDays, Map<MemberCategory, Long> amounts, Integer version) {
+
+        public static Scale of(DueScaleService.ScaleState s) {
+            return new Scale(
+                    s.fiscalYear(),
+                    new mr.cjd.site.cashbook.api.FiscalYear(s.fiscalYear()).label(),
+                    s.graceDays(),
+                    s.amounts(),
+                    s.version());
+        }
+    }
+
+    public record CorrectionInput(MemberCategory category, BigDecimal amount, String reason, Integer version) {}
+
+    public record CorrectionPreview(int members, int months, int keptMonths, int version) {
+
+        public static CorrectionPreview of(DueScaleService.CorrectionPreview p) {
+            return new CorrectionPreview(p.members(), p.months(), p.keptMonths(), p.version());
+        }
+    }
 
     public record ExceptionInput(BigDecimal amount, String reason) {}
 

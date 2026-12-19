@@ -16,6 +16,8 @@ class MembersAuthorizations implements SecurityCustomization {
     public void customize(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.PUT, "/api/admin/dues/scales/*")
                 .hasRole("ADMIN")
+                .requestMatchers("/api/admin/dues/scales/*/correction")
+                .hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/admin/dues/payments/*/cancel", "/api/admin/members/*/anonymize")
                 .hasRole("ADMIN")
                 .requestMatchers("/api/admin/members", "/api/admin/members/**", "/api/admin/dues", "/api/admin/dues/**")

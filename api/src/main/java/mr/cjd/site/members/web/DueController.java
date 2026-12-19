@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Cotisations (US2 à US4) : ADMIN et TREASURER ; barème et annulation d'un paiement ADMIN. */
+/** Suivi, exceptions et paiements : ADMIN et TREASURER ; annulation d'un paiement ADMIN. Barème : DueScaleController. */
 @RestController
 @RequestMapping("/api/admin/dues")
 @PreAuthorize("hasAnyRole('ADMIN', 'TREASURER')")
@@ -63,20 +63,6 @@ class DueController {
                                 .build()
                                 .toString())
                 .body(service.export(year, status, category, actor.id()));
-    }
-
-    @GetMapping("/scales/{fiscalYear}")
-    DueDtos.Scale scale(@PathVariable int fiscalYear) {
-        return scale(service.scale(fiscalYear));
-    }
-
-    @PutMapping("/scales/{fiscalYear}")
-    @PreAuthorize("hasRole('ADMIN')")
-    DueDtos.Scale setScale(
-            @PathVariable int fiscalYear,
-            @RequestBody DueDtos.ScaleInput input,
-            @AuthenticationPrincipal CurrentUser actor) {
-        return scale(service.setScale(fiscalYear, input.amount(), input.graceDays(), input.version(), actor.id()));
     }
 
     @PutMapping("/{memberId}/{fiscalYear}/exception")
@@ -120,14 +106,5 @@ class DueController {
 
     private int year(Integer fiscalYear) {
         return fiscalYear == null ? service.currentYear() : fiscalYear;
-    }
-
-    private static DueDtos.Scale scale(mr.cjd.site.members.domain.DueScale s) {
-        return new DueDtos.Scale(
-                s.getFiscalYear(),
-                new FiscalYear(s.getFiscalYear()).label(),
-                s.getAmount(),
-                s.getGraceDays(),
-                s.getVersion());
     }
 }

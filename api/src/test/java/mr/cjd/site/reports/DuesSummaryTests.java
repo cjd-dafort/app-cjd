@@ -38,7 +38,7 @@ class DuesSummaryTests extends ReportsIntegrationTest {
     private int scenario() {
         var admin = openSession("ADMIN").browser();
         int year = currentYear().start() - 1;
-        expected(admin.put(DUES + "/scales/" + year, "{\"amount\":50}"), HttpStatus.OK);
+        expected(admin.put(DUES + "/scales/" + year, "{\"amounts\":{\"ACTIVE_MEMBER\":50}}"), HttpStatus.OK);
         var account = account(admin, "Caisse cotisations", "CASH", 0);
         for (int i = 0; i < NAMES.length; i++) {
             var id = member(admin, NAMES[i]);

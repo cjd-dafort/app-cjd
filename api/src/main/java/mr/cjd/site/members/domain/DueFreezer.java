@@ -44,6 +44,14 @@ class DueFreezer {
     void beforeScaleChange(int fiscalYear) {
         var yearDues = dues.findByFiscalYear(fiscalYear);
         var data = loader.load(fiscalYear, yearDues);
+        for (var member : concerned(yearDues)) {
+            settle(member, data, true);
+        }
+        dueMonths.flush();
+    }
+
+    /** Membres d'un exercice : les membres actifs, et les anciens qui y ont une cotisation. */
+    List<Member> concerned(List<Due> yearDues) {
         var concerned = new ArrayList<>(members.findByStatusOrderBySearchKeyAsc(MemberStatus.ACTIVE));
         var known = concerned.stream().map(Member::getId).collect(java.util.stream.Collectors.toSet());
         var others = yearDues.stream()
@@ -53,10 +61,7 @@ class DueFreezer {
         if (!others.isEmpty()) {
             concerned.addAll(members.findAllById(others));
         }
-        for (var member : concerned) {
-            settle(member, data, true);
-        }
-        dueMonths.flush();
+        return concerned;
     }
 
     /** Avant un changement de catégorie, de mensualité particulière ou d'exemption d'un membre. */
@@ -118,7 +123,8 @@ class DueFreezer {
                 }
                 continue;
             }
-            if (row.due() == null || !(row.overdue() || row.paid() > 0)) {
+            // Exempté par une mensualité à 0 (héritage de la 014) : pas de montant à figer.
+            if (row.state() == MonthState.EXEMPT || row.due() == null || !(row.overdue() || row.paid() > 0)) {
                 continue;
             }
             if (due == null) {

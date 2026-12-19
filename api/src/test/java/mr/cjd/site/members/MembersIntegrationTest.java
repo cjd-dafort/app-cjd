@@ -46,15 +46,39 @@ public abstract class MembersIntegrationTest extends CashBookIntegrationTest {
         return currentYear() - 1;
     }
 
-    /** Barème mensuel d'un exercice, délai de grâce par défaut (30 jours). */
+    /** Barème d'un exercice, même montant pour les quatre catégories, délai par défaut (30 jours). */
     protected void scale(TestHttpClient admin, int year, long monthly) {
+        scale(
+                admin,
+                year,
+                Map.of("ACTIVE_MEMBER", monthly, "STUDENT", monthly, "BOARD", monthly, "SUPPORTER", monthly));
+    }
+
+    /** Barème d'un exercice avec un montant par catégorie. */
+    protected JsonNode scale(TestHttpClient admin, int year, Map<String, ?> amounts) {
+        return json(expected(
+                admin.put(DUES + "/scales/" + year, body(scaleFields(amounts, scaleVersion(admin, year)))),
+                HttpStatus.OK));
+    }
+
+    protected static Map<String, Object> scaleFields(Map<String, ?> amounts, Integer version) {
         var fields = new LinkedHashMap<String, Object>();
-        fields.put("amount", monthly);
-        var existing = admin.get(DUES + "/scales/" + year);
-        if (existing.status() == 200) {
-            fields.put("version", json(existing).get("version").asInt());
-        }
-        expected(admin.put(DUES + "/scales/" + year, body(fields)), HttpStatus.OK);
+        fields.put("amounts", amounts);
+        fields.put("version", version);
+        return fields;
+    }
+
+    /** Version du barème, nulle s'il n'existe pas encore. */
+    protected Integer scaleVersion(TestHttpClient browser, int year) {
+        var version = json(expected(browser.get(DUES + "/scales/" + year), HttpStatus.OK))
+                .get("version");
+        return version == null || version.isNull() ? null : version.asInt();
+    }
+
+    protected UUID member(TestHttpClient browser, String name, String category) {
+        var fields = memberFields(name, nextPhone());
+        fields.put("category", category);
+        return id(json(expected(browser.post(MEMBERS, body(fields)), HttpStatus.CREATED)));
     }
 
     /** Barème mensuel de l'exercice courant. */
