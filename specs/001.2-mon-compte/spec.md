@@ -22,6 +22,22 @@ défilement horizontal de 360 à 1920 px.
 |---|---|---|
 | Mon compte (identité, mot de passe, sessions) | `BO-Mobile-Compte` (depuis Plus) | `BO-PC-Compte` (menu Réglages) |
 
+## Clarifications
+
+### Session 2026-12-19
+
+- Q: Faut-il saisir l'ancien mot de passe pour en changer ? → A: (hypothèse, tranchée par la SPEC 001 US2 : le lien
+  « Mot de passe oublié » mène directement au formulaire de changement sans ancien mot de passe) non ; la session
+  ouverte fait foi.
+- Q: Le changement de mot de passe ferme-t-il aussi la session courante ? → A: non, seules les autres sont fermées
+  (SPEC 001 US4).
+- Q: Que fait la fermeture de la session courante depuis la liste ? → A: (hypothèse) équivalent à « Se déconnecter » ;
+  l'écran ne propose pas de bouton de fermeture sur la session courante, seulement « Se déconnecter ».
+- Q: Longueur maximale du nom affiché ? → A: (hypothèse) 100 caractères après suppression des espaces de bord ; au-delà,
+  refus avec message clair.
+- Q: Le nom modifié est-il visible aux autres administrateurs ? → A: oui, il s'agit du nom du compte (liste des
+  utilisateurs, journal d'activité) ; les entrées passées du journal gardent le nom d'origine consigné à l'époque.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Gérer mon mot de passe et mes sessions (Priority: P2)
@@ -52,12 +68,12 @@ sécurité (mot de passe, appareils perdus ou partagés) sans dépendre d'un adm
 
 - Changer d'adresse e-mail : impossible soi-même ; un autre administrateur le fait (SPEC 001, FR-006).
 - Le rôle n'est pas modifiable ici.
-- Fermer la session courante depuis la liste : elle équivaut à « Se déconnecter » (retour à la connexion).
+- La session courante n'a pas de bouton « Fermer » : seule l'action « Se déconnecter » la termine.
 - Une session déjà expirée ou déjà fermée par ailleurs : la fermer de nouveau ne provoque pas d'erreur visible et la
   liste est rafraîchie.
 - Tenter de fermer la session d'un autre compte : refusé, sans révéler qu'elle existe.
 - Un compte sans mot de passe (connexion par lien uniquement) peut en définir un ; il garde la connexion par lien.
-- Nom affiché vide ou composé d'espaces : refusé.
+- Nom affiché vide, composé d'espaces ou de plus de 100 caractères : refusé.
 - Utilisateur non connecté ou session expirée : l'accès à l'écran et à ses actions est refusé (retour à la
   connexion).
 
@@ -113,6 +129,5 @@ sécurité (mot de passe, appareils perdus ou partagés) sans dépendre d'un adm
 - « Appareil » et « navigateur » sont déduits des informations envoyées par le navigateur à la connexion ; si
   elles manquent, un libellé générique est affiché (rien d'inventé).
 - La modification de l'adresse e-mail et du rôle relève de la SPEC 001.3 (administrateur).
-- Le changement de mot de passe ne demande pas l'ancien mot de passe : la session ouverte fait foi (la spec parente
-  ne l'exige pas).
+- Le changement de mot de passe ne demande pas l'ancien mot de passe : la session ouverte fait foi.
 - Un compte qui a un mot de passe conserve la connexion par lien.
