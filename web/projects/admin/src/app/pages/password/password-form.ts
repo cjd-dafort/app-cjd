@@ -1,4 +1,5 @@
 import { Component, Injector, afterNextRender, inject, input, output, signal } from '@angular/core';
+import { UiPasswordStrength } from 'ui';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
 
@@ -10,6 +11,7 @@ const LENGTH_MINIMUM = 10;
  */
 @Component({
   selector: 'bo-password-form',
+  imports: [UiPasswordStrength],
   templateUrl: './password-form.html',
 })
 export class PasswordForm {

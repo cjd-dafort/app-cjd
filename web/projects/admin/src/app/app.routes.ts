@@ -55,6 +55,26 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
   },
   {
+    // « Mot de passe oublié » (SPEC 001.1) : demande du lien puis « Vérifiez votre boîte e-mail ».
+    path: 'forgot-password',
+    title: 'Mot de passe oublié · Backoffice C.J.D.',
+    loadComponent: () =>
+      import('./pages/forgot-password/forgot-password').then((m) => m.ForgotPassword),
+  },
+  {
+    // Nouveau mot de passe (SPEC 001.1) : autonome comme la planche, hors coque ; session requise.
+    path: 'new-password',
+    title: 'Nouveau mot de passe · Backoffice C.J.D.',
+    canActivate: [connectedGuard],
+    loadComponent: () => import('./pages/password/password').then((m) => m.Password),
+  },
+  {
+    // Ancienne adresse : redirigée vers l'écran « Nouveau mot de passe ».
+    path: 'password',
+    pathMatch: 'full',
+    redirectTo: 'new-password',
+  },
+  {
     // Page ouverte depuis l'e-mail : elle consomme le jeton par POST (jamais par GET, R-03).
     path: 'login/link/:token',
     title: 'Connexion en cours · Backoffice C.J.D.',
@@ -102,11 +122,6 @@ export const routes: Routes = [
         path: 'account',
         title: 'Mon compte · Backoffice C.J.D.',
         loadComponent: () => import('./pages/account/account').then((m) => m.Account),
-      },
-      {
-        path: 'password',
-        title: 'Mon mot de passe · Backoffice C.J.D.',
-        loadComponent: () => import('./pages/password/password').then((m) => m.Password),
       },
       {
         // Accroche de la page d'accueil (SPEC 004) : administrateurs seulement ; l'API reste l'autorité.

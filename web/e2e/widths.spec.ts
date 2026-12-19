@@ -28,7 +28,7 @@ const SCREENS = [
     // Écrans livrés hors navigation : « Plus », mot de passe, utilisateurs, saisie et détail de caisse (SPEC 013,
     // pages entières au-delà de 1024 px, FR-017).
     '/more',
-    '/password',
+    '/new-password',
     '/account',
     '/settings/users',
     '/cash/new?type=EXPENSE',
@@ -63,7 +63,7 @@ test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ pag
       // L'écran attendu est réellement affiché (ni connexion, ni redirection) avant de mesurer ; le tableau de bord
       // a un titre par format (salutation au téléphone, « Tableau de bord » sur ordinateur) : on prend le visible.
       expect(page.url(), `${label} : redirigé`).toContain(`/admin${route === '/' ? '/' : route}`);
-      await expect(page.locator('#content h1').filter({ visible: true }).first(), `${label} : titre absent`).toBeVisible();
+      await expect(page.locator(route === '/new-password' ? 'main h1' : '#content h1').filter({ visible: true }).first(), `${label} : titre absent`).toBeVisible();
       const { scrollWidth, innerWidth } = await page.evaluate(() => ({
         scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
         innerWidth: window.innerWidth,

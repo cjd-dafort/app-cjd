@@ -114,6 +114,9 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Connexion / Déconnexion | `login` / `logout` |
 | Moi (utilisateur courant) | `me` / `CurrentUser` |
 | Mot de passe | `password` |
+| Mot de passe oublié | `forgot-password` (route `/admin/forgot-password`) |
+| Nouveau mot de passe | `new-password` (route `/admin/new-password`) |
+| Solidité (du mot de passe) | `strength` (composant `password-strength`) |
 | Publier | `publish` |
 | Dépublier | `unpublish` | |
 | Programmer / déprogrammer | `schedule` / `unschedule` |

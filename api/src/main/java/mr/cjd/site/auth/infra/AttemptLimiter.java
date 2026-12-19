@@ -99,8 +99,22 @@ public class AttemptLimiter {
 
     /** Une demande de lien : limitée par adresse (FR-004) et par IP. @throws ApiError 429 */
     public void consumeLinkRequest(String email, String ip) {
-        consume("link:email:" + email, maxLinks);
+        consumeLinkRequest(email, ip, false);
+    }
+
+    /**
+     * Comme {@link #consumeLinkRequest(String, String)}, mais avec {@code silentByAddress} le dépassement par adresse
+     * n'est pas une erreur : retourne {@code false} (l'appelant répond sans rien envoyer). La limite par IP reste 429.
+     *
+     * @return {@code false} si l'adresse a épuisé ses demandes et que le refus doit rester silencieux
+     */
+    public boolean consumeLinkRequest(String email, String ip, boolean silentByAddress) {
+        var probe = counter("link:email:" + email, maxLinks).tryConsumeAndReturnRemaining(1);
+        if (!probe.isConsumed() && !silentByAddress) {
+            throw ApiError.tooManyRequests(seconds(probe.getNanosToWaitForRefill()));
+        }
         consume("link:ip:" + ip, maxLinksPerIp);
+        return probe.isConsumed();
     }
 
     /** Une ouverture de lien (`POST /api/auth/lien/{jeton}`) : limitée par IP. @throws ApiError 429 */

@@ -63,14 +63,12 @@
           @if (errorPassword()) {
             <p id="password-error" class="text-sm text-error">{{ errorPassword() }}</p>
           }
-          <button
-            type="button"
+          <a
+            routerLink="/forgot-password"
             class="flex min-h-11 items-center self-end text-sm font-medium text-blue lg:absolute lg:end-0 lg:top-0 lg:min-h-8 lg:self-auto"
-            [attr.aria-disabled]="enCours() ? 'true' : null"
-            (click)="passwordForgotten()"
           >
             Mot de passe oublié ?
-          </button>
+          </a>
         </div>
       }
 

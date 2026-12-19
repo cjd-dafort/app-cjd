@@ -44,6 +44,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/auth")
 class AuthController {
 
+    /** Attribut de session posé à l'ouverture d'un lien de réinitialisation (SPEC 001.1). */
+    private static final String RESET_SESSION_ATTRIBUTE = "cjd.passwordReset";
+
     private final LinkRequestService requestLink;
     private final LinkConsumptionService linkConsumption;
     private final LoginService login;
@@ -85,6 +88,8 @@ class AuthController {
             // que le nouveau mot de passe soit enregistré (la personne peut fermer la page avant).
             revocation.revokeExcept(
                     result.user().getId(), httpRequest.getSession().getId());
+            // Mémorisé pour que le journal distingue une réinitialisation d'un simple changement de mot de passe.
+            httpRequest.getSession().setAttribute(RESET_SESSION_ATTRIBUTE, true);
         }
         return new LoginSucceeded(Me.since(result.user()), result.destination());
     }
@@ -105,8 +110,10 @@ class AuthController {
             @AuthenticationPrincipal CurrentUser current,
             @Valid @RequestBody NewPassword body,
             HttpServletRequest httpRequest) {
-        login.changePassword(
-                current.id(), body.password(), httpRequest.getSession().getId());
+        var session = httpRequest.getSession();
+        var viaResetLink = session.getAttribute(RESET_SESSION_ATTRIBUTE) != null;
+        login.changePassword(current.id(), body.password(), session.getId(), viaResetLink);
+        session.removeAttribute(RESET_SESSION_ATTRIBUTE);
     }
 
     /** Détruit la session côté serveur (la ligne disparaît de la base) et efface le cookie. */

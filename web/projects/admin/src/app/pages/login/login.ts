@@ -1,13 +1,13 @@
 import { BoAuthShell } from '../../layout/bo-auth-shell';
 import { Component, Injector, afterNextRender, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
 
 /** Écran « Connexion » (maquette BO mobile · Connexion) : lien magique ou mot de passe. */
 @Component({
   selector: 'bo-login',
-  imports: [BoAuthShell],
+  imports: [BoAuthShell, RouterLink],
   templateUrl: './login.html',
 })
 export class Login {
@@ -65,24 +65,6 @@ export class Login {
     }
     await this.execute(async () => {
       await this.session.requestLink(email);
-      this.confirmUpload();
-    });
-  }
-
-  /** « Mot de passe oublié ? » : un lien de connexion qui mène au formulaire de changement de mot de passe. */
-  async passwordForgotten(): Promise<void> {
-    if (this.enCours()) {
-      return;
-    }
-    this.eraseErrors();
-    const email = this.email().trim();
-    if (!email) {
-      this.errorEmail.set('Saisissez votre adresse e-mail.');
-      this.focus('email');
-      return;
-    }
-    await this.execute(async () => {
-      await this.session.requestLink(email, 'PASSWORD_RESET');
       this.confirmUpload();
     });
   }

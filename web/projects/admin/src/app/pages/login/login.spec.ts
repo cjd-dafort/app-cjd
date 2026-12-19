@@ -206,40 +206,13 @@ describe('Connexion', () => {
       expect(document.activeElement!.id).toBe('password');
     });
 
-    it('« Mot de passe oublié ? » demande un lien de réinitialisation', async () => {
+    it('« Mot de passe oublié ? » est un lien vers l’écran dédié (SPEC 001.1)', async () => {
       await toggle();
-      enter('prenom@exemple.com');
-      const forgotten = [...page.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
-        b.textContent!.includes('Mot de passe oublié ?'),
+      const forgotten = [...page.querySelectorAll<HTMLAnchorElement>('a')].find((a) =>
+        a.textContent!.includes('Mot de passe oublié ?'),
       )!;
-      forgotten.click();
-      await wait(fixture);
-
-      const httpRequest = http.expectOne('/api/auth/link');
-      expect(httpRequest.request.body).toEqual({
-        email: 'prenom@exemple.com',
-        reason: 'PASSWORD_RESET',
-      });
-      httpRequest.flush({}, { status: 202, statusText: 'Accepted' });
-      await wait(fixture);
-
-      expect(page.querySelector('[role=status]')!.textContent).toContain(
-        'Vérifiez votre boîte e-mail',
-      );
-    });
-
-    it("« Mot de passe oublié ? » exige d'abord une adresse", async () => {
-      await toggle();
-      const forgotten = [...page.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
-        b.textContent!.includes('Mot de passe oublié ?'),
-      )!;
-      forgotten.click();
-      await wait(fixture);
+      expect(forgotten.getAttribute('href')).toBe('/forgot-password');
       http.expectNone('/api/auth/link');
-      expect(page.querySelector('#email-error')!.textContent).toContain(
-        'Saisissez votre adresse e-mail.',
-      );
-      expect(document.activeElement!.id).toBe('email');
     });
 
     it("une erreur de l'API est annoncée dans la région d'alerte sans marquer l'adresse invalide", async () => {

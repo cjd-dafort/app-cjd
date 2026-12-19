@@ -66,11 +66,24 @@ describe('Lien', () => {
     await wait(fixture);
 
     const page: HTMLElement = fixture.nativeElement;
-    expect(page.textContent).toContain('Demandez un nouveau lien');
+    expect(page.querySelector('h1')!.textContent).toContain("Ce lien n'est plus valable");
     expect(page.querySelector('[role=status]')!.textContent).toContain('Le lien est invalide');
     const link = page.querySelector('a')!;
-    expect(link.textContent).toContain('Demander un nouveau lien');
-    expect(link.getAttribute('href')).toBe('/login');
+    expect(link.textContent).toContain('Recevoir un nouveau lien');
+    expect(link.getAttribute('href')).toBe('/forgot-password');
+  });
+
+  it('un lien de réinitialisation mène au nouveau mot de passe', async () => {
+    const navigation = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    fixture.detectChanges();
+    await sessionChecked();
+    http.expectOne('/api/auth/link/token-de-test').flush({
+      user: { id: 'u1', name: 'A', initials: 'A', role: 'EDITOR', hasPassword: true },
+      destination: 'PASSWORD',
+    });
+    await wait(fixture);
+
+    expect(navigation).toHaveBeenCalledWith('/new-password', { replaceUrl: true });
   });
 
   it('accessibilité (axe-core) : état de chargement puis lien expiré, aucune violation', async () => {

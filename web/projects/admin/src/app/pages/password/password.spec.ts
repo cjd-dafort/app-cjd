@@ -55,9 +55,10 @@ describe('Password', () => {
     );
     expect(field.type).toBe('password');
     expect(field.autocomplete).toBe('new-password');
-    expect(page.querySelector('#password-help')!.textContent).toContain('Au moins 10 caractères.');
-    expect(field.className).toMatch(/min-h-1[12]/);
-    expect(page.querySelector('button[type=submit]')!.className).toMatch(/min-h-1[12]/);
+    expect(page.textContent).toContain('d’au moins 10 caractères');
+    expect(page.querySelector('label[for=confirm-password]')!.textContent).toContain('Confirmer');
+    expect(field.className).toMatch(/min-h-1[123]/);
+    expect(page.querySelector('button[type=submit]')!.className).toMatch(/min-h-1[123]/);
   });
 
   it("refuse moins de 10 caractères sans appeler l'API", async () => {
@@ -106,6 +107,38 @@ describe('Password', () => {
     await wait(fixture);
 
     expect(page.querySelector('[role=alert]')!.textContent).toContain('au moins 10 caractères');
+  });
+
+  it('deux champs différents : message sous le second champ, aucun appel API (FR-007)', async () => {
+    enter('0123456789');
+    confirm('0123456780');
+    await validate();
+
+    http.expectNone('/api/auth/me/password');
+    const second = page.querySelector('#confirm-password')!;
+    expect(second.getAttribute('aria-invalid')).toBe('true');
+    expect(second.getAttribute('aria-describedby')).toBe('password-error');
+    expect(page.querySelector('#password-error')!.textContent).toContain('pas identiques');
+    expect(document.activeElement).toBe(second);
+  });
+
+  it('affiche la solidité sans bloquer l’enregistrement', async () => {
+    enter('abcdefghij');
+    confirm('abcdefghij');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(page.querySelector('ui-password-strength p')!.textContent).toContain(
+      '10 caractères · faible',
+    );
+    await validate();
+    http.expectOne('/api/auth/me/password').flush(null, { status: 204, statusText: 'No Content' });
+    await wait(fixture);
+  });
+
+  it('quitter sans enregistrer : « Plus tard » ne fait aucun appel, la session reste ouverte', () => {
+    http.expectNone('/api/auth/me/password');
+    http.expectNone('/api/auth/logout');
+    expect(page.querySelector('a[href="/"]')!.textContent).toContain('Plus tard');
   });
 
   it("« Plus tard » ramène à l'accueil", () => {
