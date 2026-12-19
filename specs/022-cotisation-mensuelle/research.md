@@ -74,4 +74,4 @@ Entrées : [spec.md](spec.md), planches Cotisations, Encaissement et Barème (co
 - **Décision** : deux pages plutôt que deux boîtes, comme sur les planches ; récapitulatif en colonne sur ordinateur, en bas sur téléphone. `ui-month-picker` : boutons à bascule (`aria-pressed`), état en texte, cibles de 44 px.
 - « Annuelle » n'est pas proposée sur la page Barème. « Corriger une erreur » est un bouton secondaire, visible pour l'administrateur quand un montant existe.
 
-**Relecture de l'artifact distant (T001, 2026-12-19)** : `BO-Mobile-Encaissement` (185 lignes), `BO-PC-Encaissement` (195), `BO-Mobile-Bareme` (68) et `BO-PC-Bareme` (73) correspondent à la copie du 2026-12-15 : aucun écart. `BO-Mobile-Cotisations` et `BO-PC-Cotisations` n'ont pas été relues (lecture refusée par l'utilisateur) : la copie locale fait foi, à revérifier avec `verification-maquette` avant la PR.
+**Relecture de l'artifact distant (T001, 2026-12-19)** : les six planches (`BO-Mobile-Cotisations` 106 lignes, `BO-PC-Cotisations` 116, `BO-Mobile-Encaissement` 185, `BO-PC-Encaissement` 195, `BO-Mobile-Bareme` 68, `BO-PC-Bareme` 73) correspondent à la copie du 2026-12-15 : aucun écart.
