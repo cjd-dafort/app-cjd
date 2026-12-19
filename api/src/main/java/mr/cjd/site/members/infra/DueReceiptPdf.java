@@ -172,7 +172,8 @@ public class DueReceiptPdf {
     private double row(Graphics2D g, double y, String label, String value) {
         rule(g, y);
         PrintText.line(g, label, style(34, 400, GRAY), LEFT, y + 26, VALUE - LEFT, Align.START);
-        boolean rtl = value.codePoints().anyMatch(PrintText::isArabic);
+        // Sens donné par la première lettre : « Moussa محمد » reste de gauche à droite.
+        boolean rtl = value.codePoints().filter(Character::isLetter).limit(1).anyMatch(PrintText::isArabic);
         double width = WIDTH - LEFT - VALUE;
         var fitted = PrintText.fitName(g, value, style(38, 600, INK), width, 3, 24f);
         int lines = PrintText.paragraph(g, value, fitted, VALUE, y + 22, width, Align.START, rtl);

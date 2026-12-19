@@ -84,10 +84,10 @@ description: "Tâches de la SPEC 022 — Cotisation mensuelle"
 - [X] T030 [US2] `MAIN/members/web/DueController.java` : `GET /dues/{memberId}/{fiscalYear}`, `POST …/payments` et erreurs du contrat ; droits dans `MembersAuthorizationTests.java`
 - [X] T031 [US2] Reçu : `MAIN/members/infra/DueReceiptPdf.java` (A5, `PrintText`, membre, montant en chiffres et en lettres, date, compte, mois, « Annulé ») et `MAIN/members/web/DueReceiptController.java` (`receipt.pdf`, `no-store`, 404 sans reçu) ; test `TEST/members/DueReceiptTests.java` (US2-7, nom arabe, membre anonymisé, 401 et 403)
 - [X] T032 [US2] `MAIN/members/domain/DueMessages.java` (reçu, FR et AR) et `GET /dues/payments/{id}/message` ; test `TEST/members/DueMessagesTests.java` (US2-8, langue par défaut, sans téléphone)
-- [ ] T033 [P] [US2] Composant `UI/month-picker/month-picker.ts|spec.ts` (`aria-pressed`, état en texte, cibles ≥ 44 px, mois payés ou non concernés désactivés), test axe, export dans `web/projects/ui/src/public-api.ts`
-- [ ] T034 [US2] Page `ADMIN/dues/payment-page.ts|html|spec.ts`, route `/dues/pay?member=&year=` (exercice en cours par défaut, exercice passé possible et affiché) : membres en retard puis recherche, mois présélectionnés, montant proposé, partiel annoncé, dépassement bloqué, récapitulatif, rechargement sur `DUES_CHANGED` ; exemptés non proposés ; supprimer `payment-dialog.ts|html|spec.ts`
-- [ ] T035 [US2] Confirmation `ADMIN/dues/payment-receipt.ts|html|spec.ts` : recette, nouveau statut, numéro, « Reçu PDF », « WhatsApp » (`navigator.share` avec le PDF, sinon lien), autre membre, retour ; reçus et mois couverts dans la fiche `ADMIN/members/member-detail`
-- [ ] T036 [US2] E2E `web/e2e/dues-payment.spec.ts` (mobile et desktop, balayage 360 à 1920 px) : deux mois, avance, mois d'un exercice passé, partiel, dépassement, reçu, double validation dans deux onglets ; durée du parcours mobile < 1 minute (SC-002)
+- [X] T033 [P] [US2] Composant `UI/month-picker/month-picker.ts|spec.ts` (`aria-pressed`, état en texte, cibles ≥ 44 px, mois payés ou non concernés désactivés), test axe, export dans `web/projects/ui/src/public-api.ts`
+- [X] T034 [US2] Page `ADMIN/dues/payment-page.ts|html|spec.ts`, route `/dues/pay?member=&year=` (exercice en cours par défaut, exercice passé possible et affiché) : membres en retard puis recherche, mois présélectionnés, montant proposé, partiel annoncé, dépassement bloqué, récapitulatif, rechargement sur `DUES_CHANGED` ; exemptés non proposés ; supprimer `payment-dialog.ts|html|spec.ts`
+- [X] T035 [US2] Confirmation `ADMIN/dues/payment-receipt.ts|html|spec.ts` : recette, nouveau statut, numéro, « Reçu PDF », « WhatsApp » (`navigator.share` avec le PDF, sinon lien), autre membre, retour ; reçus et mois couverts dans la fiche `ADMIN/members/member-detail`
+- [X] T036 [US2] E2E `web/e2e/dues-payment.spec.ts` (mobile et desktop, balayage 360 à 1920 px) : deux mois, avance, mois d'un exercice passé, partiel, dépassement, reçu, double validation dans deux onglets ; durée du parcours mobile < 1 minute (SC-002)
 
 **Checkpoint** : US2, US3 et US4 testables seules.
 
@@ -99,9 +99,9 @@ description: "Tâches de la SPEC 022 — Cotisation mensuelle"
 **Independent Test** : 500 MRU par mois, délai 30 jours, sept. et oct. payés : au 15 décembre, nov. « Dû », déc. « À venir », membre « En retard » avec 500 MRU dus.
 
 - [X] T037 [P] [US1] Tests `TEST/members/DueOverviewTests.java` : US1-1 à US1-5, montants mélangés, filtres, `missingCategory`, anciens comptés dans l'encaissé, exemptés et « montant à confirmer » jamais en retard (SC-004), export avec une colonne par mois et « Non concerné » (FR-010), 200 membres sans requête par membre
-- [ ] T038 [P] [US1] État « Non concerné » dans `UI/month-cell/month-cell.ts|spec.ts`
-- [ ] T039 [US1] `ADMIN/dues/dues-page.ts|html|spec.ts` et `dues.models.ts` : détail et reste par mois, « Payé jusqu'à » sur la suite continue, rappel des montants du barème, avertissement des membres sans catégorie avec lien vers le registre, liens vers `/dues/pay` et `/dues/scale`
-- [ ] T040 [US1] E2E dans `web/e2e/dues.spec.ts` (mobile et desktop) : indicateurs, grille, liste, filtres, recherche, avertissement ; SC-001 : avec 200 membres, retards et montant dû visibles sans défilement en moins d'une seconde
+- [X] T038 [P] [US1] État « Non concerné » dans `UI/month-cell/month-cell.ts|spec.ts`
+- [X] T039 [US1] `ADMIN/dues/dues-page.ts|html|spec.ts` et `dues.models.ts` : détail et reste par mois, « Payé jusqu'à » sur la suite continue, rappel des montants du barème, avertissement des membres sans catégorie avec lien vers le registre, liens vers `/dues/pay` et `/dues/scale`
+- [X] T040 [US1] E2E dans `web/e2e/dues.spec.ts` (mobile et desktop) : indicateurs, grille, liste, filtres, recherche, avertissement ; SC-001 : avec 200 membres, retards et montant dû visibles sans défilement en moins d'une seconde
 
 **Checkpoint** : toutes les stories P1 livrées.
 
@@ -114,15 +114,15 @@ description: "Tâches de la SPEC 022 — Cotisation mensuelle"
 
 - [X] T041 [P] [US5] Tests de relance dans `TEST/members/DueMessagesTests.java` : US5-1 et US5-2, FR et AR, un ou plusieurs mois, reste d'un mois partiel, 409 `NOTHING_DUE`, 401 et 403
 - [X] T042 [US5] Relance dans `MAIN/members/domain/DueMessages.java` et `GET /dues/{memberId}/{fiscalYear}/reminder` dans `MAIN/members/web/DueController.java` ; textes arabes marqués `[À CONFIRMER]` dans la Javadoc
-- [ ] T043 [US5] « Relancer » dans `ADMIN/dues/dues-page` et `ADMIN/members/member-detail` : message de l'API, bouton désactivé et expliqué sans téléphone ; retirer `reminderMessage` de `dues.models.ts` ; E2E dans `web/e2e/dues.spec.ts`
+- [X] T043 [US5] « Relancer » dans `ADMIN/dues/dues-page` et `ADMIN/members/member-detail` : message de l'API, bouton désactivé et expliqué sans téléphone ; retirer `reminderMessage` de `dues.models.ts` ; E2E dans `web/e2e/dues.spec.ts`
 
 ---
 
 ## Phase 8: Polish & transverse
 
-- [ ] T044 Cohérence FR-012 : `TEST/members/DashboardLateDuesTests.java`, `MemberDirectoryTests.java`, `TEST/reports/DuesSummaryTests.java` et `TEST/cards/CardGenerationTests.java` donnent les statuts et totaux du suivi ; adapter `ADMIN/reports/` et `ADMIN/cards/` si besoin
+- [X] T044 Cohérence FR-012 : `TEST/members/DashboardLateDuesTests.java`, `MemberDirectoryTests.java`, `TEST/reports/DuesSummaryTests.java` et `TEST/cards/CardGenerationTests.java` donnent les statuts et totaux du suivi ; adapter `ADMIN/reports/` et `ADMIN/cards/` si besoin
 - [X] T045 [P] Journal d'activité (FR-011) : test `TEST/members/DueActivityLogTests.java`, une entrée par action et aucun nom, téléphone ni motif d'exemption dans les journaux applicatifs
-- [ ] T046 [P] Mettre à jour `specs/014-membres-cotisations/spec.md` (règles remplacées par la 022) et `docs/specs-input/014.2-bareme/spec-input.md` (couvert par l'US3)
+- [X] T046 [P] Mettre à jour `specs/014-membres-cotisations/spec.md` (règles remplacées par la 022) et `docs/specs-input/014.2-bareme/spec-input.md` (couvert par l'US3)
 - [ ] T047 `cd api && ./mvnw verify`, `cd web && npm run build && npm test && npm run e2e`, Lighthouse sur `/dues`, `/dues/pay` et `/dues/scale` (ajoutés à `SCREENS` de `web/e2e/admin-lighthouse.spec.ts`, accessibilité ≥ 95)
 - [ ] T048 Dérouler les neuf parcours de `specs/022-cotisation-mensuelle/quickstart.md` à 390 px et 1440 px
 - [ ] T049 Revues `revue-spec`, `revue-securite` et `revue-a11y-rtl` sur le diff ; corriger les points bloquants et relancer

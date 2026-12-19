@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
+  DueMessage,
   DueOverview,
   DueScale,
   DueScaleCorrectionInput,
@@ -12,6 +13,7 @@ import {
   MemberInput,
   MemberSummary,
   PaymentInput,
+  RecordedPayment,
   MemberCategory,
 } from './dues.models';
 
@@ -121,8 +123,27 @@ export class DuesService {
     return firstValueFrom(this.http.delete<void>(`${DUES}/${memberId}/${fiscalYear}/exception`));
   }
 
-  pay(memberId: string, fiscalYear: number, input: PaymentInput): Promise<unknown> {
-    return firstValueFrom(this.http.post(`${DUES}/${memberId}/${fiscalYear}/payments`, input));
+  pay(memberId: string, fiscalYear: number, input: PaymentInput): Promise<RecordedPayment> {
+    return firstValueFrom(
+      this.http.post<RecordedPayment>(`${DUES}/${memberId}/${fiscalYear}/payments`, input),
+    );
+  }
+
+  /** Reçu PDF d'un paiement, lu avec la session (jamais public). */
+  receiptUrl(paymentId: string): string {
+    return `${DUES}/payments/${paymentId}/receipt.pdf`;
+  }
+
+  receipt(paymentId: string): Promise<Blob> {
+    return firstValueFrom(this.http.get(this.receiptUrl(paymentId), { responseType: 'blob' }));
+  }
+
+  receiptMessage(paymentId: string): Promise<DueMessage> {
+    return firstValueFrom(this.http.get<DueMessage>(`${DUES}/payments/${paymentId}/message`));
+  }
+
+  reminder(memberId: string, fiscalYear: number): Promise<DueMessage> {
+    return firstValueFrom(this.http.get<DueMessage>(`${DUES}/${memberId}/${fiscalYear}/reminder`));
   }
 
   cancelPayment(paymentId: string, reason: string): Promise<void> {

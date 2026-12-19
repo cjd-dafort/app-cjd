@@ -168,4 +168,9 @@ J'ouvre la fiche d'un membre et je vois ses paiements par exercice, avec un lien
 
 - SPEC 001 (rôles), SPEC 002 (normalisation des numéros), SPEC 013 (caisse : chaque paiement y crée une recette). Prérequis de la SPEC 021 (table `member`).
 
-> **Évolution** : la cotisation mensuelle, le barème par catégorie et l'écran Encaisser sont spécifiés dans [SPEC 022](../022-cotisation-mensuelle/spec.md).
+> **Évolution** : la cotisation mensuelle, le barème par catégorie et l'écran Encaisser sont spécifiés dans [SPEC 022](../022-cotisation-mensuelle/spec.md). En cas d'écart, **la SPEC 022 l'emporte**. Règles remplacées :
+>
+> - **FR-003** : un montant par mois et par catégorie remplace la mensualité par défaut unique ; l'exemption n'est plus une mensualité à 0 mais un choix motivé de la fiche du membre (022, FR-001 et FR-002).
+> - **FR-005** : un paiement solde les mois choisis par le trésorier, et non plus automatiquement les mois à partir de septembre ; le montant d'un mois dû ou payé ne change plus avec le barème (022, FR-003, FR-005 et FR-006).
+> - **US3-3 et clarifications du 2026-12-06 sur l'excédent** : un montant supérieur au dû des mois choisis est refusé ; rien n'est plus reporté sur l'exercice suivant (022, US2-6).
+> - **FR-006** : le message de relance est rédigé dans la langue du membre, avec les mois dus et leur total (022, US5). Il reste envoyé par la personne, jamais automatiquement.

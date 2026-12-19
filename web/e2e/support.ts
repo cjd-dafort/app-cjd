@@ -249,6 +249,25 @@ export function resetMembers(): void {
   `);
 }
 
+/**
+ * SPEC 022, SC-001 : `count` membres actifs « E2E … » inscrits avant l'exercice, plus un membre de langue arabe et un membre
+ * sans catégorie. Supprimés par `resetMembers`.
+ */
+export function seedMembers(count: number, name: string, year: number): void {
+  const insert = `insert into member (id, name, search_key, phone, joined_on, status, category, preferred_language,
+      created_by, created_at, updated_at)`;
+  const joined = `'${year}-09-01'`;
+  const author = '(select id from users limit 1), now(), now()';
+  sql(`
+    ${insert} select gen_random_uuid(), '${name} ' || n, lower('${name} ' || n), (47000000 + n)::text, ${joined},
+      'ACTIVE', 'STUDENT', 'FR', ${author} from generate_series(1, ${count}) n;
+    ${insert} values (gen_random_uuid(), '${name} arabe', lower('${name} arabe'), '46000001', ${joined}, 'ACTIVE',
+      'STUDENT', 'AR', ${author});
+    ${insert} values (gen_random_uuid(), '${name} à compléter', lower('${name} a completer'), '46000002', ${joined},
+      'ACTIVE', null, 'FR', ${author});
+  `);
+}
+
 export function resetCash(): void {
   sql(`update cash_account set active = false where name like 'E2E %';`);
 }

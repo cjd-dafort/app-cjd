@@ -34,6 +34,7 @@ const SCREENS = [
     '/cash/new?type=EXPENSE',
     // Barème par catégorie (SPEC 022, US3).
     '/dues/scale',
+    '/dues/pay',
   ]),
 ];
 

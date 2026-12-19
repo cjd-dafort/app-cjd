@@ -7,7 +7,7 @@ import { SessionService } from '../../auth/session.service';
 import { verifyAccessibility } from '../../testing/axe';
 import { wait } from '../cash/cash.testing';
 import { DueLine, MemberDetail as Detail } from '../dues/dues.models';
-import { dueOverview, grid, line, memberDetail } from '../dues/dues.testing';
+import { dueOverview, grid, line, memberDetail, payment } from '../dues/dues.testing';
 import { MemberDetail } from './member-detail';
 
 describe('MemberDetail (fiche d’un membre)', () => {
@@ -37,15 +37,7 @@ describe('MemberDetail (fiche d’un membre)', () => {
           {
             fiscalYear: 2026,
             label: '2026-2027',
-            payments: [
-              {
-                id: 'p1',
-                amount: 200,
-                paidOn: '2026-10-02',
-                cashTransactionId: 't1',
-                cancelled: false,
-              },
-            ],
+            payments: [payment({ amount: 200, months: [{ month: 1, amount: 200 }] })],
           },
         ],
         ...member,
@@ -65,6 +57,37 @@ describe('MemberDetail (fiche d’un membre)', () => {
     await open('TREASURER');
     expect(root().querySelector('a[href="/cash/t1"]')).not.toBeNull();
     await verifyAccessibility(root());
+  });
+
+  it('montre le reçu et les mois couverts, et l’envoie sur WhatsApp (SPEC 022, US2-8)', async () => {
+    await open('TREASURER');
+    expect(
+      root().querySelector('a[href="/api/admin/dues/payments/p1/receipt.pdf"]')!.textContent,
+    ).toContain('CJD-2026-0148');
+    expect(root().querySelector('[aria-labelledby="member-history"]')!.textContent).toContain(
+      'oct.',
+    );
+    const popup = { location: { href: '' }, opener: {}, close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+    root()
+      .querySelector<HTMLButtonElement>('button[aria-label^="Envoyer le reçu CJD-2026-0148"]')!
+      .click();
+    http.expectOne('/api/admin/dues/payments/p1/message').flush({
+      language: 'FR',
+      text: 'x',
+      whatsappUrl: 'https://wa.me/22222334455?text=x',
+    });
+    await wait(fixture);
+    expect(popup.location.href).toContain('https://wa.me/');
+    vi.restoreAllMocks();
+  });
+
+  it('désactive la relance sans téléphone, avec l’explication (US5)', async () => {
+    await open('TREASURER', { phone: null });
+    const remind = root().querySelector<HTMLButtonElement>('#member-remind')!;
+    expect(remind.disabled).toBe(true);
+    expect(remind.getAttribute('aria-describedby')).toBe('member-no-phone');
+    expect(root().querySelector('#member-no-phone')).not.toBeNull();
   });
 
   it('désactive l’annulation pour le trésorier, avec l’explication', async () => {

@@ -5,7 +5,9 @@ import {
   DueScale,
   MemberDetail,
   MemberSummary,
+  MemberPayment,
   MonthState,
+  RecordedPayment,
   currentFiscalYear,
 } from './dues.models';
 
@@ -135,6 +137,44 @@ export function dueScale(partial: Partial<DueScale> = {}): DueScale {
     graceDays: 30,
     amounts: { STUDENT: 200, ACTIVE_MEMBER: 5000, BOARD: null, SUPPORTER: null },
     version: 3,
+    ...partial,
+  };
+}
+
+export function payment(partial: Partial<MemberPayment> = {}): MemberPayment {
+  return {
+    id: 'p1',
+    amount: 1000,
+    paidOn: '2026-10-14',
+    cashTransactionId: 't1',
+    cancelled: false,
+    months: [
+      { month: 0, amount: 500 },
+      { month: 1, amount: 500 },
+    ],
+    receiptNumber: 'CJD-2026-0148',
+    note: null,
+    unallocated: 0,
+    ...partial,
+  };
+}
+
+export function recorded(partial: Partial<RecordedPayment> = {}): RecordedPayment {
+  return {
+    id: 'p1',
+    cashTransactionId: 't1',
+    accountName: 'Espèces',
+    amount: 1000,
+    months: payment().months,
+    receiptNumber: 'CJD-2026-0148',
+    line: line({
+      status: 'UP_TO_DATE',
+      paid: 1000,
+      remainingDue: 0,
+      months: grid('PAID', 'PAID'),
+      paidThrough: 1,
+      dueMonths: [],
+    }),
     ...partial,
   };
 }

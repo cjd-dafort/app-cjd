@@ -181,14 +181,30 @@
                 </p>
               }
               @if (c.status !== 'EXEMPT') {
-                <button
+                <a
                   id="member-pay"
-                  type="button"
-                  class="min-h-12 rounded-field bg-gold px-4 font-bold text-navy"
-                  (click)="pay()"
+                  routerLink="/dues/pay"
+                  [queryParams]="{ member: m.id, year: year }"
+                  class="flex min-h-12 items-center justify-center rounded-field bg-gold px-4 font-bold text-navy"
+                  >Encaisser une cotisation</a
                 >
-                  Encaisser une cotisation
-                </button>
+                @if (behind(c.status)) {
+                  <button
+                    id="member-remind"
+                    type="button"
+                    class="min-h-12 rounded-field border-[1.5px] border-success bg-white px-4 font-semibold text-success disabled:border-line disabled:text-gray"
+                    [disabled]="!m.phone"
+                    [attr.aria-describedby]="m.phone ? null : 'member-no-phone'"
+                    (click)="remind()"
+                  >
+                    Relancer sur WhatsApp
+                  </button>
+                  @if (!m.phone) {
+                    <p id="member-no-phone" class="text-[13px] text-gray">
+                      Aucun téléphone sur la fiche : relance impossible.
+                    </p>
+                  }
+                }
                 <details class="rounded-field border border-line p-3">
                   <summary class="min-h-11 cursor-pointer content-center font-medium text-navy">
                     Mensualité particulière
@@ -252,6 +268,33 @@
                       <span class="text-[14px] text-gray">le {{ p.paidOn }}</span>
                       @if (p.cancelled) {
                         <span class="rounded-full bg-line px-2 py-0.5 text-[12.5px]">Annulé</span>
+                      }
+                      @if (p.months.length > 0) {
+                        <span class="text-[14px] text-gray">{{ covered(p) }}</span>
+                      }
+                      @if (p.receiptNumber) {
+                        <a
+                          [href]="receiptUrl(p)"
+                          target="_blank"
+                          rel="noopener"
+                          class="min-h-11 content-center font-medium text-blue tabular-nums"
+                          >Reçu {{ p.receiptNumber }}</a
+                        >
+                        @if (!p.cancelled && m.phone) {
+                          <button
+                            type="button"
+                            class="min-h-11 font-medium text-success"
+                            [attr.aria-label]="
+                              'Envoyer le reçu ' + p.receiptNumber + ' sur WhatsApp'
+                            "
+                            (click)="sendReceipt(p)"
+                          >
+                            WhatsApp
+                          </button>
+                        }
+                      }
+                      @if (p.note) {
+                        <span class="w-full text-[14px] text-gray">{{ p.note }}</span>
                       }
                       <a
                         [routerLink]="['/cash', p.cashTransactionId]"
@@ -349,9 +392,3 @@
   À la demande du membre : nom, téléphone, e-mail et notes sont effacés définitivement. Ses
   paiements restent en caisse.
 </bo-confirm-dialog>
-<bo-payment-dialog
-  [open]="paying() !== null"
-  [target]="paying()"
-  (closed)="paying.set(null)"
-  (paid)="paid()"
-/>

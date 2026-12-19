@@ -1,3 +1,5 @@
+import type { AvatarTone } from 'ui';
+
 /** Modèles des cotisations (SPEC 014, puis SPEC 022 : specs/022-cotisation-mensuelle/contracts/dues-api.md). */
 
 export type MemberStatus = 'ACTIVE' | 'FORMER';
@@ -5,7 +7,6 @@ export type DueStatus = 'UNKNOWN_AMOUNT' | 'EXEMPT' | 'UP_TO_DATE' | 'PARTIAL' |
 export type MonthState = 'PAID' | 'PARTIAL' | 'DUE' | 'UPCOMING' | 'EXEMPT' | 'NOT_OWED';
 export type PreferredLanguage = 'FR' | 'AR';
 export type MemberCategory = 'STUDENT' | 'ACTIVE_MEMBER' | 'BOARD' | 'SUPPORTER';
-export type Overpayment = 'CARRY_FORWARD' | 'KEEP';
 
 export interface MemberSummary {
   id: string;
@@ -23,6 +24,18 @@ export interface MemberPayment {
   paidOn: string;
   cashTransactionId: string;
   cancelled: boolean;
+  /** Mois couverts, du plus ancien au plus récent. */
+  months: PaymentPart[];
+  /** Nul pour un paiement antérieur à la SPEC 022 : pas de reçu. */
+  receiptNumber: string | null;
+  note: string | null;
+  unallocated: number;
+}
+
+/** Part d'un paiement versée à un mois (0 = septembre). */
+export interface PaymentPart {
+  month: number;
+  amount: number;
 }
 
 export interface MemberDetail {
@@ -152,10 +165,32 @@ export interface DueScaleCorrectionInput {
 }
 
 export interface PaymentInput {
+  /** Mois choisis (0 = septembre). */
+  months: number[];
   amount: number;
+  /** Dû affiché pour ces mois : l'API refuse (409 `DUES_CHANGED`) s'il a changé entre-temps. */
+  expectedDue: number;
   paidOn: string;
   accountId: string;
-  overpayment?: Overpayment;
+  note: string | null;
+}
+
+/** Encaissement enregistré : recette en caisse, reçu numéroté et nouvelle situation du membre. */
+export interface RecordedPayment {
+  id: string;
+  cashTransactionId: string;
+  accountName: string;
+  amount: number;
+  months: PaymentPart[];
+  receiptNumber: string;
+  line: DueLine;
+}
+
+/** Message rédigé par l'API dans la langue du membre ; `whatsappUrl` nul sans téléphone. */
+export interface DueMessage {
+  language: PreferredLanguage;
+  text: string;
+  whatsappUrl: string | null;
 }
 
 /** Repère affiché tant que le bureau n'a pas fixé le montant (principe V, US2-2). */
@@ -167,6 +202,15 @@ export const DUE_STATUS_LABELS: Record<DueStatus, string> = {
   UP_TO_DATE: 'À jour',
   PARTIAL: 'Partiel',
   LATE: 'En retard',
+};
+
+/** Couleur de la pastille à initiales selon le statut (planches BO-*-Cotisations). */
+export const STATUS_TONES: Record<DueStatus, AvatarTone> = {
+  UNKNOWN_AMOUNT: 'soft',
+  EXEMPT: 'neutral',
+  UP_TO_DATE: 'success',
+  PARTIAL: 'warning',
+  LATE: 'error',
 };
 
 export const CATEGORY_LABELS: Record<MemberCategory, string> = {
@@ -197,6 +241,21 @@ export const MONTHS = [
   'août',
 ] as const;
 
+export const MONTH_NAMES = [
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre',
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+] as const;
+
 export const MONTH_STATE_LABELS: Record<MonthState, string> = {
   PAID: 'Payé',
   PARTIAL: 'Partiel',
@@ -224,12 +283,62 @@ export function parseAmount(value: string): number | null {
   return amount > 0 ? amount : null;
 }
 
-/** « sept. et oct. », « sept., oct. et nov. » */
-function monthList(indexes: number[]): string {
+/** « sept. et oct. », « sept., oct. et nov. », « sept. à août » dès quatre mois qui se suivent. */
+export function monthList(indexes: readonly number[]): string {
+  if (indexes.length > 3 && isContinuous(indexes)) {
+    return `${MONTHS[indexes[0]]} à ${MONTHS[indexes.at(-1)!]}`;
+  }
   const names = indexes.map((i) => MONTHS[i]);
   return names.length <= 1
     ? (names[0] ?? '')
     : `${names.slice(0, -1).join(', ')} et ${names.at(-1)}`;
+}
+
+function isContinuous(indexes: readonly number[]): boolean {
+  return indexes.every((month, i) => i === 0 || month === indexes[i - 1] + 1);
+}
+
+/** Périodes d'un paiement : « Septembre 2026 », « 3 mois : septembre → novembre », « sept. et nov. ». */
+export function periodLabel(months: readonly number[], fiscalYear: number): string {
+  if (months.length === 0) {
+    return 'Aucune période choisie';
+  }
+  if (months.length === 1) {
+    const name = MONTH_NAMES[months[0]];
+    return `${name[0].toUpperCase()}${name.slice(1)} ${months[0] < 4 ? fiscalYear : fiscalYear + 1}`;
+  }
+  return isContinuous(months)
+    ? `${months.length} mois : ${MONTH_NAMES[months[0]]} → ${MONTH_NAMES[months.at(-1)!]}`
+    : `${months.length} mois : ${monthList(months)}`;
+}
+
+/** Total restant à payer pour les mois choisis. */
+export function dueFor(line: DueLine, months: readonly number[]): number {
+  return months.reduce((sum, month) => sum + line.months[month].remaining, 0);
+}
+
+/**
+ * Annonce d'un paiement partiel (US2-5) : le premier mois choisi que le montant ne solde pas, partiel ou non couvert, et
+ * le reste dû des mois choisis. Nul si le montant les couvre tous.
+ */
+export function partialNotice(
+  line: DueLine,
+  months: readonly number[],
+  amount: number,
+): { month: string; partial: boolean; remaining: number } | null {
+  let left = amount;
+  for (const month of months) {
+    const { remaining } = line.months[month];
+    if (left < remaining) {
+      return {
+        month: MONTH_NAMES[month],
+        partial: left > 0 || line.months[month].state === 'PARTIAL',
+        remaining: dueFor(line, months) - amount,
+      };
+    }
+    left -= remaining;
+  }
+  return null;
 }
 
 /** Détail sous la pastille (maquette mobile) : « Payé jusqu'à déc. », « Doit sept. et oct. · 1 000 MRU »… */
@@ -241,6 +350,10 @@ export function lineDetail(line: DueLine): string {
       return 'Décision du bureau';
     case 'PARTIAL': {
       const month = line.dueMonths[0];
+      if (line.dueMonths.length > 1) {
+        // D'autres mois sont dus après le mois entamé : le total évite de laisser croire au seul reste du mois.
+        return `Doit ${monthList(line.dueMonths)} · ${formatMru(line.remainingDue)}`;
+      }
       return `Reste ${formatMru(line.months[month]?.remaining ?? 0)} sur ${MONTHS[month]}`;
     }
     case 'LATE':
@@ -282,25 +395,6 @@ export function matches(member: { name: string; phone: string | null }, query: s
     searchKey(member.name).includes(q) ||
     (digits.length > 0 && (member.phone ?? '').replace(/[^0-9]/g, '').includes(digits))
   );
-}
-
-/** Message de relance prérempli, en français (US4-2) ; aucun envoi automatique. */
-export function reminderMessage(name: string, label: string, remaining: number | null): string {
-  const amount = remaining === null ? '' : ` (reste : ${formatMru(remaining)})`;
-  return (
-    `Bonjour ${name}, c'est le bureau du Club des Jeunes de Dafort. ` +
-    `Petit rappel : votre cotisation de l'exercice ${label} n'est pas encore réglée${amount}. Merci !`
-  );
-}
-
-/** Lien WhatsApp vers le numéro du membre (8 chiffres → indicatif 222), ou `null` sans numéro. */
-export function whatsappLink(phone: string | null, message: string): string | null {
-  if (!phone) {
-    return null;
-  }
-  const digits = phone.replace(/[^0-9]/g, '');
-  const international = phone.startsWith('+') ? digits : `222${digits}`;
-  return `https://wa.me/${international}?text=${encodeURIComponent(message)}`;
 }
 
 export function formatMru(amount: number): string {

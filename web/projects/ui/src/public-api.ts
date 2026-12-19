@@ -19,6 +19,7 @@ export * from './lib/status-pill/status-pill';
 export * from './lib/choice-chips/choice-chips';
 export * from './lib/due-status/due-status';
 export * from './lib/month-cell/month-cell';
+export * from './lib/month-picker/month-picker';
 export * from './lib/relative-date/relative-date';
 export * from './lib/activity-feed/activity-feed';
 export * from './lib/stat-tile/stat-tile';

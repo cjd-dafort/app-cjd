@@ -29,7 +29,7 @@ export function monthStateLabel(state: UiMonthState): string {
   template: `<span
     [class]="classes()"
     [attr.role]="month() ? 'img' : null"
-    [attr.aria-label]="month() ? month() + ' : ' + label() : null"
+    [attr.aria-label]="month() ? accessibleName() : null"
     [attr.aria-hidden]="month() ? null : 'true'"
     >{{ glyph() }}</span
   >`,
@@ -38,10 +38,15 @@ export class UiMonthCell {
   readonly state = input.required<UiMonthState>();
   /** Mois (« oct. ») ; absent pour la légende. */
   readonly month = input<string | null>(null);
+  /** Précision ajoutée au libellé accessible : « reste 200 MRU ». */
+  readonly detail = input<string | null>(null);
   readonly size = input<'sm' | 'md'>('md');
 
   protected readonly glyph = computed(() => STATES[this.state()].glyph);
   protected readonly label = computed(() => STATES[this.state()].label);
+  protected readonly accessibleName = computed(
+    () => `${this.month()} : ${this.label()}` + (this.detail() ? `, ${this.detail()}` : ''),
+  );
   protected readonly classes = computed(
     () =>
       'flex items-center justify-center rounded-lg text-[13px] font-bold ' +

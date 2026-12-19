@@ -7,6 +7,7 @@ import {
   resetCash,
   resetMembers,
   restoreDueScale,
+  seedMembers,
   signIn,
   verifyAccessibility,
 } from './support';
@@ -113,14 +114,18 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
 
   // 4. Encaissement des douze mois : la recette arrive en caisse, chaque mois est payé.
   await treasurer.locator('#dues-pay, #dues-pay-mobile').locator('visible=true').click();
-  const dialog = treasurer.locator('#payment-dialog');
-  await dialog.getByLabel('Membre').selectOption({ label: name });
-  await dialog.getByLabel('Montant (MRU)').fill('6000');
-  await dialog.getByLabel('Compte de trésorerie').selectOption({ label: `E2E Espèces ${suffix}` });
-  await dialog.locator('#payment-save').click();
-  await expect(
-    treasurer.getByRole('status').filter({ hasText: 'Paiement enregistré' }),
-  ).toBeVisible();
+  await treasurer.locator('#payment-search').fill(name);
+  await treasurer.getByText(name).locator('visible=true').first().click();
+  await expect(treasurer.locator('#month-0')).toBeVisible();
+  for (let i = 0; i < 12; i++) {
+    const button = treasurer.locator(`#month-${i}`);
+    if ((await button.getAttribute('aria-pressed')) === 'false') await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+  }
+  await treasurer.getByRole('radio', { name: `E2E Espèces ${suffix}` }).click();
+  await treasurer.locator('#payment-save, #payment-save-mobile').locator('visible=true').click();
+  await expect(treasurer.getByRole('heading', { name: 'Cotisation encaissée' })).toBeVisible();
+  await treasurer.getByRole('link', { name: 'Retour aux cotisations' }).last().click();
   await treasurer.locator(search).locator('visible=true').fill(suffix);
   if (test.info().project.use.isMobile) {
     await expect(treasurer.getByText('Payé jusqu’à août')).toBeVisible();
@@ -204,5 +209,59 @@ test('exempter un membre, puis retirer l’exemption', async ({ browser }) => {
   await treasurer.locator('#member-save').click();
   await expect(treasurer.locator('#member-edit')).toBeVisible();
   await expect(treasurer.locator('#member-exemption')).toHaveCount(0);
+  await treasurer.context().close();
+});
+
+test('suivi de 200 membres, avertissement et relance', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 6);
+  const name = `E2E Relance ${suffix}`;
+  // Barème sans délai : le mois en cours est déjà dû. 200 membres actifs, un membre arabophone, un sans catégorie.
+  restoreDueScale(YEAR, '500;0;STUDENT=500');
+  seedMembers(200, name, YEAR);
+  const treasurer = await newSession(browser, 'TREASURER');
+
+  // SC-001 : retards et montant dû visibles sans défilement, moins d'une seconde après l'ouverture de l'écran.
+  await treasurer.goto('/admin/');
+  await treasurer.goto('/admin/dues');
+  const late = treasurer
+    .getByText(/En retard( ou partiel)?/)
+    .locator('visible=true')
+    .first();
+  await expect(late).toBeInViewport();
+  const read = await treasurer.evaluate(async (year) => {
+    const start = performance.now();
+    await (await fetch(`/api/admin/dues?fiscalYear=${year}`)).json();
+    return performance.now() - start;
+  }, YEAR);
+  expect(read).toBeLessThan(1000);
+  await treasurer.reload();
+  const start = Date.now();
+  await treasurer.locator('#dues-export, #dues-pay-mobile').locator('visible=true').waitFor();
+  await treasurer.locator('#dues-missing-category').waitFor();
+  expect(Date.now() - start).toBeLessThan(1000);
+  await expect(treasurer.locator('#dues-missing-category a')).toHaveAttribute('href', /\/members$/);
+  await expectNoHorizontalScroll(treasurer, 'Cotisations, 200 membres');
+
+  // US5 : le message est rédigé dans la langue du membre ; WhatsApp n'est jamais joint pendant le test.
+  await treasurer
+    .context()
+    .route('https://wa.me/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>WhatsApp</title>' }),
+    );
+  await treasurer
+    .locator('#dues-search, #dues-search-desktop')
+    .locator('visible=true')
+    .fill(`${name} arabe`);
+  const popup = treasurer.waitForEvent('popup');
+  await treasurer
+    .getByRole('button', { name: `Relancer ${name} arabe sur WhatsApp` })
+    .locator('visible=true')
+    .click();
+  const opened = await popup;
+  await opened.waitForURL(/^https:\/\/wa\.me\/222/);
+  const text = new URL(opened.url()).searchParams.get('text')!;
+  expect(text).toContain('سبتمبر');
+  expect(text).toContain('MRU');
   await treasurer.context().close();
 });
