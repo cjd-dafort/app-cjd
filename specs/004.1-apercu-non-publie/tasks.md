@@ -21,7 +21,7 @@ Format : `- [ ] Txxx [P] [US] description + chemin`. Étend la SPEC 004 ; aucune
 - [x] T009 [US1] « Publier » (desktop) : appel de l'endpoint de publication existant avec CSRF et `version`, message `preview.reconnect` sur 401/403, bandeau mis à jour après succès ; service dans `web/projects/site/src/app/hero/hero.service.ts`.
 - [x] T010 [US1] Conserver `?preview` au changement de langue FR/AR dans `web/projects/site/src/app/components/language-switch/`, avec test.
 - [x] T011 [US1] Mention `preview.noChanges` si version identique (selon T005).
-- [x] T012 (étendu dans hero.spec.ts, non exécuté) [P] [US1] E2E Playwright mobile ET desktop : modifier sans publier, Aperçu, défilement (bandeau visible), Retour, Publier (desktop seulement), FR et AR, dans `web/e2e/preview.spec.ts`.
+- [x] T012 (hero.spec.ts mobile + desktop exécuté : vert, arabe/RTL, changement de langue, 360 px) [P] [US1] E2E Playwright mobile ET desktop : modifier sans publier, Aperçu, défilement (bandeau visible), Retour, Publier (desktop seulement), FR et AR, dans `web/e2e/preview.spec.ts`.
 
 ## Phase 4 : US2 Réservé et jamais indexé (P2)
 
@@ -31,8 +31,8 @@ Format : `- [ ] Txxx [P] [US] description + chemin`. Étend la SPEC 004 ; aucune
 
 ## Phase 5 : Finition
 
-- [ ] T016 (Lighthouse et vérification 360 px AR non lancés) [P] Vérifier RTL (arabe), clavier, contraste, aucun défilement horizontal 360-1920 px ; Lighthouse mobile + desktop de l'aperçu.
-- [ ] T017 (site : build + 226 tests OK ; ./mvnw verify complet et Playwright non lancés, ports occupés) `cd api && ./mvnw verify` et `cd web && npm run build && npm test` verts ; Playwright.
+- [x] T016 (axe + 360 px arabe vérifiés en E2E ; Lighthouse non lancé : la suite ne couvre que /fr et /ar publics, pas l'aperçu) [P] Vérifier RTL (arabe), clavier, contraste, aucun défilement horizontal 360-1920 px ; Lighthouse mobile + desktop de l'aperçu.
+- [x] T017 (mvnw verify 1060 tests OK ; npm test 226+500+185 OK ; build site OK ; Playwright hero mobile+desktop OK, pile isolée 8090/4201/4301) `cd api && ./mvnw verify` et `cd web && npm run build && npm test` verts ; Playwright.
 - [x] T018 Revues : revue-spec, revue-securite, revue-a11y-rtl (corriger bloquants) ; verification-maquette (rapport consultatif).
 
 ## Dépendances

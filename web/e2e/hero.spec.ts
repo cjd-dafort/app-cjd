@@ -158,6 +158,13 @@ test('un administrateur enregistre, prévisualise puis publie l’accroche', asy
   await expect(preview.locator('#banner-preview')).toContainText('معاينة — غير منشورة');
   await expect(preview.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(preview.locator('#button-preview-back')).toHaveText('رجوع');
+  // Bandeau arabe à 360 px : lisible (rien de coupé) et sans défilement horizontal de la page.
+  await preview.setViewportSize({ width: 360, height: 800 });
+  const banner = await preview.locator('#banner-preview').evaluate((el) => ({
+    clipped: el.scrollWidth > el.clientWidth,
+    page: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  }));
+  expect(banner).toEqual({ clipped: false, page: false });
   await preview.goBack();
   await preview.waitForURL(/\/fr\?preview=/);
   await expect(preview.locator('h1')).toHaveText(title);
