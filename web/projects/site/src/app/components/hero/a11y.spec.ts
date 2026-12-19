@@ -136,8 +136,9 @@ describe('Accueil — accessibilité de l’accroche', () => {
 
     expect(page.querySelector('#hero-button-principal')?.className).toContain('bg-gold');
     expect(page.querySelector('#hero-button-principal')?.className).toContain('text-navy');
-    expect(page.querySelector('#banner-preview')?.className).toContain('bg-gold');
-    expect(contrast(token('navy'), token('gold'))).toBeGreaterThanOrEqual(4.5); // bouton principal et bandeau
+    expect(page.querySelector('#banner-preview')?.className).toContain('bg-warning');
+    expect(contrast(token('navy'), token('gold'))).toBeGreaterThanOrEqual(4.5); // bouton principal et bouton Publier
+    expect(contrast(token('white'), token('warning'))).toBeGreaterThanOrEqual(4.5); // bandeau d'aperçu
     expect(contrast(token('white'), token('navy'))).toBeGreaterThanOrEqual(4.5); // texte courant sur fond nuit
   });
 });

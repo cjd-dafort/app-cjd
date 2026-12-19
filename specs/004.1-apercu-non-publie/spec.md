@@ -15,7 +15,7 @@
 - Q: Que voit une personne qui ouvre l'adresse d'aperçu sans lien valide (non connectée, lien expiré ou altéré) ? → A: La version publiée, sans bandeau ni message d'erreur (comportement de la SPEC 004 conservé) ; le lien d'aperçu n'est délivré qu'à un utilisateur connecté. Révisé au plan (R-01) : le site et le backoffice étant deux origines, la session n'est pas lisible par le rendu serveur.
 - Q: Que montre l'aperçu quand il n'y a aucune version de travail distincte ? → A: La version publiée, avec le bandeau (mention dédiée reportée).
 - Q: L'aperçu est-il propre à un utilisateur ? → A: Oui, il s'appuie sur la session de l'utilisateur connecté (tout rôle autorisé à éditer le contenu) ; aucun lien partageable (hors périmètre).
-- Q: Où s'ouvre l'aperçu ? → A: Dans le même onglet, avec « Retour » vers l'écran d'édition d'origine.
+- Q: Où s'ouvre l'aperçu et que fait « Retour » ? → A: Le backoffice l'ouvre dans une nouvelle fenêtre ; « Retour » revient en arrière dans l'historique s'il existe, sinon ferme la fenêtre d'aperçu (le backoffice reste ouvert).
 
 ## User Scenarios & Testing *(mandatory)*
 

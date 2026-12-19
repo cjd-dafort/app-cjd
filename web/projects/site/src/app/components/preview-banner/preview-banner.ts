@@ -17,17 +17,33 @@ import { firstValueFrom } from 'rxjs';
       *transloco="let t"
       role="status"
       id="banner-preview"
-      class="bg-gold text-navy fixed inset-x-0 top-0 z-50 flex h-14 items-center justify-between gap-3 px-3 lg:px-8 text-xs font-bold sm:text-sm"
+      class="bg-warning fixed inset-x-0 top-0 z-50 flex min-h-[52px] text-white items-center justify-between gap-3 px-3 lg:px-8 text-xs font-bold sm:text-sm"
     >
       @if (message(); as text) {
         <span class="font-normal leading-tight">{{ t(text) }}</span>
       } @else {
-        <span>{{ t('hero.preview') }}</span>
+        <span class="inline-flex items-center gap-2 font-semibold">
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          {{ t('hero.preview') }}
+        </span>
       }
       <button
         type="button"
         id="button-preview-back"
-        class="inline-flex border-navy min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 font-bold"
+        class="inline-flex border-white/60 min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 font-bold"
         (click)="back()"
       >
         {{ t('preview.back') }}
@@ -35,7 +51,7 @@ import { firstValueFrom } from 'rxjs';
       <button
         type="button"
         id="button-preview-publish"
-        class="hidden bg-navy text-white min-h-11 min-w-11 items-center justify-center rounded-lg px-3 font-bold text-white lg:inline-flex"
+        class="hidden bg-gold text-navy min-h-11 min-w-11 items-center justify-center rounded-lg px-3 font-bold lg:inline-flex"
         [disabled]="busy()"
         (click)="publish()"
       >
