@@ -22,6 +22,16 @@ défilement horizontal de 360 à 1920 px.
 |---|---|---|
 | Mot de passe oublié (3 étapes : demande, lien envoyé, nouveau mot de passe) | `BO-Mobile-MotDePasse` | `BO-PC-MotDePasse` |
 
+## Clarifications
+
+### Session 2026-12-19
+
+- Q: Le lien de réinitialisation est-il distinct du lien de connexion de la SPEC 001, et plusieurs demandes à la suite ? → A: (hypothèse, SPEC 001 tranche) même mécanisme : à usage unique, seul le dernier lien demandé est valable, jeton stocké haché.
+- Q: Un compte sans mot de passe défini peut-il utiliser le parcours ? → A: (hypothèse) oui ; le parcours définit alors le mot de passe pour la première fois.
+- Q: Un administrateur est-il prévenu (e-mail ou journal) d'une réinitialisation ? → A: (hypothèse) inscription au journal d'activité uniquement (FR-003) ; pas d'e-mail de notification supplémentaire dans cette spec.
+- Q: Que se passe-t-il si l'utilisateur ouvre le lien mais quitte l'écran « Nouveau mot de passe » sans enregistrer ? → A: (hypothèse) il reste connecté (le lien l'a connecté) et son mot de passe est inchangé ; le lien est consommé.
+- Q: L'indicateur de solidité bloque-t-il l'enregistrement ? → A: (hypothèse) non, seul le minimum de 10 caractères bloque (déjà en Assumptions).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Retrouver l'accès sans aide (Priority: P1)
