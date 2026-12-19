@@ -40,7 +40,10 @@ import { TransparencySection } from '../../transparency/transparency-section';
  */
 @Component({
   selector: 'cjd-home',
-  host: { '[style.--cjd-preview-offset]': "preview() ? '3.5rem' : null" },
+  host: {
+    '[style.--cjd-preview-offset]': "preview() ? '3.5rem' : null",
+    '[style.padding-top]': "preview() ? '3.5rem' : null",
+  },
   imports: [
     TranslocoDirective,
     SiteHeader,

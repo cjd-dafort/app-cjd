@@ -29,7 +29,6 @@
   "preview": {
     "back": "Retour",
     "publish": "Publier",
-    "noChanges": "Aucune modification non publiée",
     "reconnect": "Reconnectez-vous au backoffice pour publier.",
     "published": "Accroche publiée."
   },

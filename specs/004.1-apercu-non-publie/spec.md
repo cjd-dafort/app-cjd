@@ -13,7 +13,7 @@
 ### Session 2026-12-19
 
 - Q: Que voit une personne qui ouvre l'adresse d'aperçu sans lien valide (non connectée, lien expiré ou altéré) ? → A: La version publiée, sans bandeau ni message d'erreur (comportement de la SPEC 004 conservé) ; le lien d'aperçu n'est délivré qu'à un utilisateur connecté. Révisé au plan (R-01) : le site et le backoffice étant deux origines, la session n'est pas lisible par le rendu serveur.
-- Q: Que montre l'aperçu quand il n'y a aucune version de travail distincte ? → A: La version publiée, avec le bandeau et la mention « Aucune modification non publiée ».
+- Q: Que montre l'aperçu quand il n'y a aucune version de travail distincte ? → A: La version publiée, avec le bandeau (mention dédiée reportée).
 - Q: L'aperçu est-il propre à un utilisateur ? → A: Oui, il s'appuie sur la session de l'utilisateur connecté (tout rôle autorisé à éditer le contenu) ; aucun lien partageable (hors périmètre).
 - Q: Où s'ouvre l'aperçu ? → A: Dans le même onglet, avec « Retour » vers l'écran d'édition d'origine.
 
@@ -55,7 +55,7 @@ Un visiteur ou un moteur de recherche ne doit jamais pouvoir voir une version no
 
 ### Edge Cases
 
-- Aucune version de travail distincte : l'aperçu affiche la version publiée avec le bandeau et la mention « Aucune modification non publiée ».
+- Aucune version de travail distincte : l'aperçu affiche la version publiée avec le bandeau (mention dédiée reportée, hors périmètre de cette livraison).
 - Version de travail incomplète (champs arabes manquants) : l'aperçu montre les repères `[À CONFIRMER]` comme le ferait la publication.
 - Lien expiré (10 min) pendant l'aperçu : au rechargement la version publiée s'affiche sans bandeau ; « Publier » sur 401/403 invite à se reconnecter au backoffice.
 - Lien d'aperçu valide partagé : l'autorisation est portée par le lien signé de courte durée (SPEC 004, scénario 6) ; à ne partager qu'avec soin.

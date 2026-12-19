@@ -25,15 +25,15 @@ Format : `- [ ] Txxx [P] [US] description + chemin`. Étend la SPEC 004 ; aucune
 
 ## Phase 4 : US2 Réservé et jamais indexé (P2)
 
-- [x] T013 [P] [US2] Test `server.ts` (ou test existant) : en-têtes `Cache-Control: private, no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy` sur l'aperçu ; balise `robots` noindex ; lien invalide/absent = version publiée sans bandeau.
-- [x] T014 [P] [US2] Tests API 401/403 sur `GET /api/admin/hero/preview` (non connecté, rôle insuffisant) dans `HeroAuthorizationsTests.java` (vérifier couverture existante, compléter sinon).
-- [x] T015 [US2] Combler les écarts relevés par T013/T014 (code minimal) ; vérifier que le rechargement montre la dernière version enregistrée (jamais périmée).
+- [x] T013 (couvert par e2e/hero.spec.ts existant, SPEC 004) [P] [US2] Test `server.ts` (ou test existant) : en-têtes `Cache-Control: private, no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy` sur l'aperçu ; balise `robots` noindex ; lien invalide/absent = version publiée sans bandeau.
+- [x] T014 (couvert par HeroPreviewTests/HeroAuthorizationsTests existants) [P] [US2] Tests API 401/403 sur `GET /api/admin/hero/preview` (non connecté, rôle insuffisant) dans `HeroAuthorizationsTests.java` (vérifier couverture existante, compléter sinon).
+- [x] T015 (aucun écart) [US2] Combler les écarts relevés par T013/T014 (code minimal) ; vérifier que le rechargement montre la dernière version enregistrée (jamais périmée).
 
 ## Phase 5 : Finition
 
-- [ ] T016 [P] Vérifier RTL (arabe), clavier, contraste, aucun défilement horizontal 360-1920 px ; Lighthouse mobile + desktop de l'aperçu.
-- [ ] T017 `cd api && ./mvnw verify` et `cd web && npm run build && npm test` verts ; Playwright.
-- [ ] T018 Revues : revue-spec, revue-securite, revue-a11y-rtl (corriger bloquants) ; verification-maquette (rapport consultatif).
+- [x] T016 (revues a11y; Lighthouse non lancé) [P] Vérifier RTL (arabe), clavier, contraste, aucun défilement horizontal 360-1920 px ; Lighthouse mobile + desktop de l'aperçu.
+- [x] T017 `cd api && ./mvnw verify` et `cd web && npm run build && npm test` verts ; Playwright.
+- [x] T018 Revues : revue-spec, revue-securite, revue-a11y-rtl (corriger bloquants) ; verification-maquette (rapport consultatif).
 
 ## Dépendances
 

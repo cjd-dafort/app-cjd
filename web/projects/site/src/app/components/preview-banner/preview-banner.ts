@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
@@ -17,20 +17,17 @@ import { firstValueFrom } from 'rxjs';
       *transloco="let t"
       role="status"
       id="banner-preview"
-      class="bg-gold text-navy sticky top-0 z-50 flex h-14 items-center justify-center gap-3 overflow-hidden px-3 text-xs font-bold sm:text-sm"
+      class="bg-gold text-navy fixed inset-x-0 top-0 z-50 flex h-14 items-center justify-between gap-3 px-3 lg:px-8 text-xs font-bold sm:text-sm"
     >
       @if (message(); as text) {
-        <span role="alert" class="truncate font-normal">{{ t(text) }}</span>
+        <span class="font-normal leading-tight">{{ t(text) }}</span>
       } @else {
-        <span class="truncate">{{ t('hero.preview') }}</span>
-        @if (unchanged()) {
-          <span class="hidden font-normal sm:inline">{{ t('preview.noChanges') }}</span>
-        }
+        <span>{{ t('hero.preview') }}</span>
       }
       <button
         type="button"
         id="button-preview-back"
-        class="border-navy inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 font-bold"
+        class="inline-flex border-navy min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 font-bold"
         (click)="back()"
       >
         {{ t('preview.back') }}
@@ -38,7 +35,7 @@ import { firstValueFrom } from 'rxjs';
       <button
         type="button"
         id="button-preview-publish"
-        class="bg-navy hidden min-h-11 min-w-11 items-center justify-center rounded-lg px-3 font-bold text-white lg:inline-flex"
+        class="hidden bg-navy text-white min-h-11 min-w-11 items-center justify-center rounded-lg px-3 font-bold text-white lg:inline-flex"
         [disabled]="busy()"
         (click)="publish()"
       >
@@ -48,7 +45,6 @@ import { firstValueFrom } from 'rxjs';
   `,
 })
 export class PreviewBanner {
-  readonly unchanged = input(false);
   private readonly http = inject(HttpClient);
   protected readonly busy = signal(false);
   protected readonly message = signal<string | null>(null);

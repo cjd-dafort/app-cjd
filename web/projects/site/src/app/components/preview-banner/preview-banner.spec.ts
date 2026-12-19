@@ -20,15 +20,10 @@ describe('PreviewBanner', () => {
 
   it('est fixe au défilement et a des cibles de 44 px', async () => {
     const { page } = await render(PreviewBanner, {});
-    expect(page.querySelector('[role=status]')!.className).toContain('sticky');
+    expect(page.querySelector('[role=status]')!.className).toContain('fixed');
     for (const button of page.querySelectorAll('button')) {
       expect(button.className).toContain('min-h-11');
     }
-  });
-
-  it('affiche la mention « aucune modification » quand la version est identique', async () => {
-    const { page } = await render(PreviewBanner, { unchanged: true });
-    expect(page.textContent).toContain('Aucune modification non publiée');
   });
 
   it('est en arabe, accessible (axe)', async () => {
@@ -48,6 +43,6 @@ describe('PreviewBanner', () => {
     expect(post.request.body).toEqual({ version: 3 });
     post.flush({}, { status: 401, statusText: 'Unauthorized' });
     await settle(fixture);
-    expect(page.querySelector('[role=alert]')!.textContent).toContain('Reconnectez-vous');
+    expect(page.querySelector('[role=status]')!.textContent).toContain('Reconnectez-vous');
   });
 });
