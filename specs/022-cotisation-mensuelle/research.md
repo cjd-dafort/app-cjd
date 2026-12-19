@@ -4,7 +4,7 @@ Entrées : [spec.md](spec.md), planches Cotisations, Encaissement et Barème (co
 
 ## R-01 — Montant d'un mois
 
-- **Décision** : calcul à la lecture, dans cet ordre : mois hors période d'adhésion → non concerné ; `due_month` figé ; exemption du membre ; mensualité particulière ; montant de la catégorie ; sinon inconnu. `DueCalculator` est une classe pure, testée sans base.
+- **Décision** : calcul à la lecture, dans cet ordre : mois hors période d'adhésion → non concerné ; exemption couvrant l'exercice, si le mois n'est pas soldé ; `due_month` figé ; mensualité particulière ; montant de la catégorie ; sinon inconnu. `DueCalculator` est une classe pure, testée sans base.
 - **Raison** : garde le principe de la 014 (aucune tâche planifiée) et n'écrit une ligne que lorsqu'elle protège un montant.
 - **Écarté** : générer 12 lignes par membre et par exercice (à maintenir à chaque changement) ; dater chaque montant, catégorie et exemption (quatre historiques à croiser).
 
@@ -24,7 +24,7 @@ Entrées : [spec.md](spec.md), planches Cotisations, Encaissement et Barème (co
 ## R-04 — Imputer un paiement
 
 - **Décision** : les mois choisis sont soldés du plus ancien au plus récent ; `due_payment_month` garde la part de chacun. Seuls les paiements dont la recette n'est pas annulée comptent.
-- Part non imputée = montant du paiement moins ses parts. Elle n'existe que pour des paiements repris de la 014 ; elle est répartie quand un montant devient connu, sinon affichée sur la fiche.
+- Part non imputée = montant du paiement moins ses parts. Elle n'existe que pour des paiements repris de la 014 ou écrits par l'API N-1 pendant un déploiement ; le calcul la compte dès que les montants sont connus, et elle est écrite en parts avant toute écriture sur la cotisation du membre. Seul le surplus au-delà d'août est affiché sur la fiche.
 - **Conséquence** : des trous sont possibles (décembre payé, novembre dû) ; « Payé jusqu'à » désigne le dernier mois de la suite continue.
 
 ## R-05 — Deux encaissements simultanés
@@ -35,7 +35,10 @@ Entrées : [spec.md](spec.md), planches Cotisations, Encaissement et Barème (co
 
 ## R-06 — Exemption
 
-- **Décision** : `exempt_since` et `exempt_reason` sur `member`. À la pose, les mois non soldés de l'exercice en cours sont figés `EXEMPT` ; la part déjà versée d'un mois partiel reste encaissée. Au retrait, les mois antérieurs au mois courant sont figés `EXEMPT` depuis `exempt_since`, et les suivants redeviennent calculés.
+- **Décision** : `exempt_since` et `exempt_reason` sur `member`. L'exemption est une surcouche : à la pose, les mois échus sont figés à leur vrai montant, puis les mois non soldés s'affichent « Exempté » à partir de l'exercice de la pose. La part déjà versée d'un mois partiel reste encaissée.
+- **Retrait ordinaire** : les mois non soldés antérieurs au mois courant deviennent `EXEMPT` définitivement ; les suivants redeviennent calculés.
+- **Retrait « posée par erreur »**, permis pendant l'exercice de la pose : l'exemption est effacée et les vrais montants reprennent effet. Aucune copie d'un ancien montant n'est nécessaire.
+- Une correction de barème met aussi à jour les montants gardés sous une exemption, sans effet visible ; l'aperçu ne compte pas ces membres.
 - Les exercices antérieurs à la pose ne changent pas.
 - Une mensualité particulière à 0 devient une erreur de saisie : l'écran renvoie vers l'exemption.
 
@@ -63,7 +66,7 @@ Entrées : [spec.md](spec.md), planches Cotisations, Encaissement et Barème (co
 
 - **Décision** : `V022` ajoute, remplit et ne retire rien. La nouvelle API continue d'écrire `due_scale.amount` (premier montant fixé dans l'ordre Membre actif, Étudiant, Bureau, Sympathisant).
 - Ordre : montants copiés dans les quatre catégories ; `custom_amount = 0` repris en mois exemptés, et en exemption du membre pour l'exercice en cours ; paiements non annulés répartis depuis le premier mois dû, au prix d'origine, qui est figé.
-- Un paiement écrit par l'ancienne API après la migration n'a pas de parts : il est traité comme un paiement repris (R-04), donc jamais perdu.
+- Un paiement écrit par l'ancienne API après la migration n'a pas de parts : il est compté dès la première lecture (R-04), donc jamais perdu ni compté en retard.
 - Les lots de démonstration passent après la structure : un lot `V022_1` ajoute montants et parts aux lignes `[DÉMO]`.
 
 ## R-11 — Écrans

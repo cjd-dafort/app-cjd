@@ -43,9 +43,9 @@ Détail et alternatives : [research.md](research.md). Schéma : [data-model.md](
 1. **Montant d'un mois** (R-01) : ligne `due_month` si elle existe, sinon mensualité particulière, sinon montant de la catégorie, sinon inconnu.
 2. **Figer avant de changer** (R-02) : tout changement de barème, catégorie, mensualité particulière ou exemption fige d'abord les mois échus des membres concernés, avec l'ancien délai de paiement.
 3. **Corriger une erreur** (R-03) : change le montant de la catégorie et des mois figés issus du barème sans paiement actif. Aperçu obligatoire à l'écran, confirmation avec motif.
-4. **Imputation explicite** (R-04) : `due_payment_month` remplace l'imputation implicite depuis septembre. La part non imputée est calculée, jamais stockée.
+4. **Imputation explicite** (R-04) : `due_payment_month` remplace l'imputation implicite depuis septembre. La part non imputée est calculée, jamais stockée, et comptée dans le suivi dès que les montants sont connus.
 5. **Concurrence** (R-05) : verrou sur la cotisation du membre, et `expectedDue` envoyé par l'écran ; écart = 409 `DUES_CHANGED`.
-6. **Exemption** (R-06) : portée par le membre ; au retrait, les mois antérieurs sont figés « exemptés ».
+6. **Exemption** (R-06) : surcouche portée par le membre, à partir de l'exercice de la pose ; les vrais montants restent figés en dessous. Retrait ordinaire, ou annulation d'une erreur pendant le même exercice.
 7. **Reçu** (R-07, R-08) : numéro attribué par `cashbook` dans la transaction du paiement ; PDF rendu en Java2D puis assemblé par PDFBox. `CardText` et `CardFonts` passent dans `common` sous les noms `PrintText` et `PrintFonts`.
 8. **Messages** (R-09) : `DueMessages` côté serveur, FR et AR ; partage natif du PDF au téléphone, téléchargement puis WhatsApp sur ordinateur.
 9. **Compatibilité N-1** (R-10) : `due_scale.amount` et `due.custom_amount = 0` restent lisibles par l'ancienne API ; retrait dans une migration ultérieure.
@@ -108,7 +108,7 @@ web/e2e/                   # dues.spec.ts étendu, dues-payment.spec.ts, dues-sc
 5. US1 : suivi et export ; US5 : relance.
 6. Tableau de bord, rapports, cartes (FR-012), E2E, revues, `verification-maquette`.
 
-Le calcul précède tout le reste : US1 reste affichable à chaque étape grâce au contrat de suivi.
+Dès l'étape 1, les services existants écrivent les nouvelles tables (quatre montants identiques, parts réparties), pour que chaque étape reste verte. Le calcul précède tout le reste : US1 reste affichable à chaque étape grâce au contrat de suivi.
 
 ## Risques
 

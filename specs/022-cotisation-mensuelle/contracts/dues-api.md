@@ -18,7 +18,7 @@ Une colonne par mois, catégorie, payé, reste dû à ce jour. « Non concerné 
 200 toujours : `{ fiscalYear, label, graceDays, amounts, version }` ; `version` nulle si le barème n'existe pas encore.
 
 ### `PUT /dues/scales/{fiscalYear}` **[A]** (modifié)
-`{ graceDays, amounts, version }`. 400 : montant non entier ou ≤ 0, délai hors 0 à 30, montant déjà fixé remis à vide. 409 : version périmée.
+`{ graceDays, amounts, version }`. 400 : montant non entier ou ≤ 0, délai hors 0 à 30, montant déjà fixé remis à vide, aucun montant dans tout le barème. 409 : version périmée.
 
 ### `GET /dues/scales/{fiscalYear}/correction?category=&amount=` **[A]**
 Aperçu : `{ members, months, keptMonths, version }` ; `keptMonths` compte les mois payés ou partiels laissés tels quels.
@@ -62,7 +62,7 @@ Ligne de suivi d'un membre, pour la page Encaisser.
 
 ## Membre
 
-`POST /members`, `PUT /members/{id}` : s'ajoutent `preferredLanguage` (`FR` si absent) et `exemption` (`{ reason }` ou nul ; champ absent = inchangé). 400 sans motif. `GET /members/{id}` : s'ajoutent ces deux champs et, par paiement, `months`, `receiptNumber`, `note`, `unallocated`.
+`POST /members`, `PUT /members/{id}` : s'ajoutent `preferredLanguage` (`FR` si absent) et `exemption` (`{ reason }` ou nul ; champ absent = inchangé). 400 sans motif. Retrait : `exemption` nul, avec `exemptionMistake: true` pour « posée par erreur » (409 `EXEMPTION_OLD` si l'exemption date d'un exercice antérieur). `GET /members/{id}` : s'ajoutent ces deux champs et, par paiement, `months`, `receiptNumber`, `note`, `unallocated`.
 
 `PUT /dues/{memberId}/{fiscalYear}/exception` : le montant doit être > 0 ; à 0, 400 avec renvoi vers l'exemption.
 

@@ -51,6 +51,7 @@ La première réponse est une décision de l'utilisateur ; les suivantes sont d�
 - Q: À quel exercice rattacher un paiement reçu cette année pour des mois d'un exercice passé ? → A: Aux mois couverts pour le suivi des cotisations ; à la date du paiement pour la caisse et pour la série de numéros du reçu.
 - Q: Les paiements enregistrés avant la SPEC 022 reçoivent-ils un numéro de reçu ? → A: Non ; la numérotation commence avec les encaissements de la SPEC 022.
 - Q: Que devient la part déjà versée d'un mois « Partiel » quand le membre est exempté ? → A: Elle reste comptée dans l'encaissé et en caisse ; seul le reste du mois n'est plus dû.
+- Q: Que se passe-t-il si une exemption a été posée par erreur ? → A: Pendant l'exercice où elle a été posée, son retrait propose « Exemption posée par erreur », qui rétablit les mois dus à leur ancien montant (décision de l'utilisateur) ; sinon, le retrait ordinaire s'applique.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -128,6 +129,8 @@ Le trésorier complète la fiche du membre pour que son dû et ses messages soie
 3. **Given** un membre exempté, **When** je retire l'exemption, **Then** les mois à partir du mois de retrait sont calculés normalement et les précédents restent « Exempté ».
 4. **Given** un membre arrivé en cours d'exercice, **Then** il ne doit que les mois à partir de son mois d'adhésion ; les mois antérieurs ne sont ni dus ni affichés comme dus.
 5. **Given** un membre sans catégorie, **Then** il apparaît « Montant à confirmer », sans retard, avec une invitation à compléter sa fiche.
+6. **Given** une exemption posée par erreur pendant l'exercice en cours, **When** je la retire en choisissant « Exemption posée par erreur », **Then** les mois dus redeviennent dus à leur ancien montant, comme si elle n'avait pas existé, et le retrait est inscrit au journal.
+7. **Given** un membre exempté cette année et qui devait des mois de l'exercice précédent, **When** je consulte l'exercice précédent, **Then** ces mois y sont toujours « Dû » et son statut y est « En retard ».
 
 ---
 
@@ -166,10 +169,10 @@ Le trésorier ouvre WhatsApp avec un rappel déjà rédigé dans la langue du me
 
 ### Functional Requirements
 
-- **FR-001**: Le registre DOIT porter, en plus des champs de la 014 : catégorie (Étudiant, Membre actif, Bureau, Sympathisant), langue préférée (français ou arabe), exemption (oui/non) et motif obligatoire si exempté.
-- **FR-002**: Le barème DOIT être défini par exercice : montant mensuel par catégorie (MRU, entier > 0, ou non fixé) et délai de paiement en jours (0 à 30, défaut 30). Montants : `[À CONFIRMER]` par le bureau. Seul l'administrateur PEUT le modifier.
+- **FR-001**: Le registre DOIT porter, en plus des champs de la 014 : catégorie (Étudiant, Membre actif, Bureau, Sympathisant), langue préférée (français ou arabe), exemption (oui/non) et motif obligatoire si exempté. L'exemption s'applique à partir de l'exercice où elle est posée ; elle peut être retirée pour l'avenir, ou annulée comme erreur pendant ce même exercice.
+- **FR-002**: Le barème DOIT être défini par exercice : montant mensuel par catégorie (MRU, entier > 0, ou non fixé) et délai de paiement en jours (0 à 30, défaut 30). Montants : `[À CONFIRMER]` par le bureau. Seul l'administrateur PEUT le modifier. Un barème DOIT avoir au moins un montant ; un montant déjà fixé se modifie mais ne se vide pas.
 - **FR-003**: Le système DOIT calculer pour chaque membre et chaque mois de l'exercice (sept. → août) : dû, payé, reste et état (Payé, Partiel, Dû, À venir, Exempté) ; un mois est échu quand le 1er du mois + délai est dépassé. Les mois antérieurs à l'adhésion ne sont pas dus.
-- **FR-004**: Le système DOIT résumer chaque membre en un statut : À jour (rien de dû à ce jour), Partiel (le premier mois dû est partiellement payé), En retard (les autres cas avec un reste dû à ce jour), Exempté, Montant à confirmer.
+- **FR-004**: Le système DOIT résumer chaque membre en un statut : À jour (rien de dû à ce jour), Partiel (le premier mois dû est partiellement payé), En retard (les autres cas avec un reste dû à ce jour), Exempté, Montant à confirmer. Le statut est celui de l'exercice consulté : une exemption ne change pas le statut des exercices antérieurs à sa pose.
 - **FR-005**: Un encaissement DOIT préciser les mois couverts, d'un seul membre et d'un seul exercice ; il crée une recette « Cotisations » en caisse (FR-004 de la 014 inchangée). Un montant supérieur au dû des mois choisis, ou un mois déjà payé, DOIT être refusé. Le report d'excédent sur l'exercice suivant est supprimé.
 - **FR-006**: Un changement de barème, de catégorie ou de mensualité particulière NE DOIT PAS modifier le montant des mois déjà dus, partiels ou payés ; seuls les mois à venir encore impayés changent. Seule exception : l'action « Corriger une erreur » du barème (FR-015).
 - **FR-007**: L'écran Cotisations DOIT afficher les indicateurs, la grille mensuelle (ordinateur) et la liste avec détail (téléphone) décrits en US1, filtrables par statut et catégorie.
@@ -195,10 +198,10 @@ Le trésorier ouvre WhatsApp avec un rappel déjà rédigé dans la langue du me
 
 ### Measurable Outcomes
 
-- **SC-001**: Le trésorier sait en moins de 10 secondes combien de membres sont en retard et pour quel montant, au téléphone comme sur ordinateur.
+- **SC-001**: Le trésorier sait en moins de 10 secondes combien de membres sont en retard et pour quel montant, au téléphone comme sur ordinateur : avec 200 membres, ces chiffres s'affichent en moins d'une seconde et sans défilement.
 - **SC-002**: Un encaissement de deux mois, reçu compris, se fait en moins de 1 minute au téléphone.
 - **SC-003**: Pour tout exercice de cotisation, la somme des montants imputés aux mois, plus les excédents repris de la SPEC 014, égale la somme des recettes « Cotisations » non annulées liées à ces paiements, quelle que soit leur date (contrôle automatisé).
-- **SC-004**: 0 membre exempté ou « montant à confirmer » compté en retard (contrôle automatisé).
+- **SC-004**: 0 membre exempté pour l'exercice consulté, ou « montant à confirmer », compté en retard dans cet exercice (contrôle automatisé).
 - **SC-005**: 0 mois déjà dû ou payé change de montant après une modification ordinaire du barème, et 0 mois payé ou partiel après une correction d'erreur (contrôle automatisé).
 - **SC-006**: 100 % des encaissements enregistrés avec cette spec ont un numéro de reçu unique (contrôle automatisé).
 
