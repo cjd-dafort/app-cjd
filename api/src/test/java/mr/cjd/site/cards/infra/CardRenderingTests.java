@@ -17,14 +17,16 @@ import javax.imageio.ImageIO;
 import mr.cjd.site.cards.domain.CardPrint;
 import mr.cjd.site.cards.domain.ClubIdentity;
 import mr.cjd.site.cards.infra.CardRenderer.Edge;
-import mr.cjd.site.cards.infra.CardText.Style;
+import mr.cjd.site.common.PrintFonts;
+import mr.cjd.site.common.PrintText;
+import mr.cjd.site.common.PrintText.Style;
 import org.apache.pdfbox.Loader;
 import org.junit.jupiter.api.Test;
 
 /** SPEC 021, T015 : PDF d'une carte, image, QR décodé, nom long, données manquantes. */
 class CardRenderingTests {
 
-    private static final CardFonts FONTS = new CardFonts();
+    private static final PrintFonts FONTS = new PrintFonts();
     private final CardRenderer renderer = new CardRenderer(FONTS);
     private final CardPdf files = new CardPdf(renderer);
 
@@ -86,8 +88,8 @@ class CardRenderingTests {
         Graphics2D g = image.createGraphics();
         var style = new Style(FONTS.heading, FONTS.heading, 40f, java.awt.Color.WHITE, 1.08, 0f);
         var name = "Mohamed Lemine Abdallahi Ould Sidi Mohamed Vall";
-        var fitted = CardText.fitName(g, name, style, 315, 2, 22f);
-        var lines = CardText.wrap(g, name, fitted, 315, false);
+        var fitted = PrintText.fitName(g, name, style, 315, 2, 22f);
+        var lines = PrintText.wrap(g, name, fitted, 315, false);
         assertThat(fitted.size()).isLessThan(40f);
         assertThat(lines).hasSizeLessThanOrEqualTo(2);
         int chars = lines.stream().mapToInt(l -> l.getCharacterCount()).sum();

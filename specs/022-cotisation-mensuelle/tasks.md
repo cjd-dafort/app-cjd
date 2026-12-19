@@ -17,8 +17,8 @@ description: "Tâches de la SPEC 022 — Cotisation mensuelle"
 
 ## Phase 1: Setup
 
-- [ ] T001 Relire dans l'artifact distant les six planches `BO-Mobile/PC-Cotisations`, `-Encaissement`, `-Bareme` et noter tout écart avec la copie du 2026-12-15 dans `specs/022-cotisation-mensuelle/research.md` (R-11)
-- [ ] T002 [P] Déplacer `MAIN/cards/infra/CardText.java` et `CardFonts.java` vers `MAIN/common/PrintText.java` et `PrintFonts.java` (publics), adapter `CardRenderer.java` ; `TEST/cards/infra/CardRenderingTests.java` et `ModulesTests` restent verts
+- [X] T001 Relire dans l'artifact distant les six planches `BO-Mobile/PC-Cotisations`, `-Encaissement`, `-Bareme` et noter tout écart avec la copie du 2026-12-15 dans `specs/022-cotisation-mensuelle/research.md` (R-11)
+- [X] T002 [P] Déplacer `MAIN/cards/infra/CardText.java` et `CardFonts.java` vers `MAIN/common/PrintText.java` et `PrintFonts.java` (publics), adapter `CardRenderer.java` ; `TEST/cards/infra/CardRenderingTests.java` et `ModulesTests` restent verts
 
 ---
 
