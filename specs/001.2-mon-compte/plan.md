@@ -34,7 +34,7 @@ front : `SessionService`, page `password`, barre latérale). Aucune table nouvel
 | IV. Accessible | OK : formulaires étiquetés, erreurs annoncées, focus géré, axe + Lighthouse >= 95 |
 | V. Rien d'inventé | OK : appareil/navigateur absents affichent un libellé générique ; textes sans maquette marqués `[À CONFIRMER]` |
 | VI. Bureau garde la main | OK : n'affecte pas la publication ; modifications du compte journalisées |
-| VII. Sécurité | OK : sessions cookie HttpOnly, CSRF, mot de passe haché (déjà en place), propriétaire seul, 404 uniforme sur session d'autrui |
+| VII. Sécurité | OK : sessions cookie HttpOnly, CSRF, mot de passe haché (déjà en place), propriétaire seul, 204 uniforme sans effet sur session d'autrui |
 | VIII. Simple à exploiter | OK : aucun service, aucune migration |
 | IX. Testé | OK : un test par scénario (voir quickstart) |
 | X. Fidèle maquettes | À vérifier en revue `verification-maquette` (consultative) |
@@ -87,8 +87,7 @@ via un composant de formulaire partagé, sans le dupliquer.
 2. `GET /api/auth/me` existe déjà ; on y ajoute seulement `email` à `Me` (affichage en lecture seule), champ additif compatible N-1.
 3. Fermer toutes les autres : `DELETE /api/auth/me/sessions?others=true` (l'ancien `autres=true` est traduit).
 4. Identifiant de session exposé : identifiant opaque dérivé (HMAC du session id) et non l'identifiant de cookie, pour ne jamais divulguer un cookie valide ; correspondance faite côté serveur parmi les sessions du compte.
-5. Fermer une session inconnue, déjà fermée, d'autrui ou la session courante : 204 pour inconnue/fermée, 404 uniforme pour d'autrui (indiscernable de « inconnue »), 409 pour la courante.
-   Choix retenu simple : 204 pour tout cas non actionnable sauf la courante (409), sans révéler l'existence.
+5. Fermer une session inconnue, déjà fermée ou d'autrui : 204 sans effet ni fuite (indiscernable, aligné sur le contrat, la spec et T009) ; session courante : 409 (utiliser « Se déconnecter »).
 6. Libellé appareil/navigateur : dérivé du `User-Agent` abrégé stocké (`device`) par un analyseur léger maison (familles Chrome/Firefox/Safari/Edge, Android/iOS/Windows/macOS/Linux) ; sinon libellé générique. Pas de dépendance.
 7. Dernière activité d'une session : `last_access_time` de `spring_session` (déjà tenu à jour par Spring Session).
 8. Journal : événements `PASSWORD_CHANGED`, `SESSIONS_REVOKED` (réutilisé), `ACCOUNT_RENAMED` ; jamais de mot de passe.

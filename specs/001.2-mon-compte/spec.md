@@ -85,8 +85,8 @@ sécurité (mot de passe, appareils perdus ou partagés) sans dépendre d'un adm
   et marquer la session courante.
 - **FR-002**: Le nom affiché DOIT être modifiable par l'utilisateur ; l'e-mail et le rôle NE DOIVENT PAS l'être.
 - **FR-003**: L'écran DOIT afficher l'e-mail et le rôle de l'utilisateur en lecture seule.
-- **FR-004**: L'utilisateur DOIT pouvoir définir ou changer son mot de passe ; le mot de passe DOIT faire au moins
-  10 caractères, et toutes les autres sessions du compte DOIVENT être fermées à l'enregistrement.
+- **FR-004**: L'utilisateur DOIT pouvoir définir ou changer son mot de passe ; le mot de passe DOIT faire de 10 à 128
+  caractères (borne haute alignée sur la SPEC 001), et toutes les autres sessions du compte DOIVENT être fermées à l'enregistrement.
 - **FR-005**: L'utilisateur DOIT pouvoir fermer une session précise, ou toutes les autres d'un coup ; l'appareil
   concerné DOIT être déconnecté au plus tard à sa prochaine requête.
 - **FR-006**: L'utilisateur DOIT pouvoir se déconnecter ; sa session DOIT être détruite et il DOIT revenir à
