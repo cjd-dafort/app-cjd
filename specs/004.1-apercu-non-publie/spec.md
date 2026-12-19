@@ -12,7 +12,7 @@
 
 ### Session 2026-12-19
 
-- Q: Que voit une personne non connectée qui ouvre l'adresse de l'aperçu ? → A: Elle est redirigée vers la connexion du backoffice, jamais la version de travail ni une page d'erreur détaillée (option recommandée ; FR-001 et principe VI).
+- Q: Que voit une personne qui ouvre l'adresse d'aperçu sans lien valide (non connectée, lien expiré ou altéré) ? → A: La version publiée, sans bandeau ni message d'erreur (comportement de la SPEC 004 conservé) ; le lien d'aperçu n'est délivré qu'à un utilisateur connecté. Révisé au plan (R-01) : le site et le backoffice étant deux origines, la session n'est pas lisible par le rendu serveur.
 - Q: Que montre l'aperçu quand il n'y a aucune version de travail distincte ? → A: La version publiée, avec le bandeau et la mention « Aucune modification non publiée ».
 - Q: L'aperçu est-il propre à un utilisateur ? → A: Oui, il s'appuie sur la session de l'utilisateur connecté (tout rôle autorisé à éditer le contenu) ; aucun lien partageable (hors périmètre).
 - Q: Où s'ouvre l'aperçu ? → A: Dans le même onglet, avec « Retour » vers l'écran d'édition d'origine.
@@ -47,7 +47,7 @@ Un visiteur ou un moteur de recherche ne doit jamais pouvoir voir une version no
 
 **Acceptance Scenarios**:
 
-1. **Given** une personne non connectée (ou dont la session a expiré), **When** elle ouvre l'adresse de l'aperçu, **Then** elle ne voit jamais la version de travail : elle est redirigée vers la connexion du backoffice, sans fuite d'information.
+1. **Given** une personne non connectée (ou dont la session a expiré), **When** elle ouvre l'adresse de l'aperçu, **Then** elle ne voit jamais la version de travail : elle voit la version publiée, sans bandeau ni fuite d'information (le lien valide n'est délivré qu'à un utilisateur connecté).
 2. **Given** une page d'aperçu affichée, **When** un moteur de recherche ou un cache intermédiaire la lit, **Then** elle porte l'interdiction d'indexation et de mise en cache.
 3. **Given** un aperçu ouvert, **When** la version de travail est modifiée puis l'aperçu rechargé, **Then** la dernière version enregistrée s'affiche (jamais une version périmée).
 
