@@ -56,7 +56,17 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Barème (de cotisation) | `DueScale` | table `due_scale` |
 | Paiement de cotisation | `DuePayment` | table `due_payment` |
 | Mensualité, délai de grâce | `amount` (barème), `graceDays` | colonnes `due_scale.amount`, `due_scale.grace_days` |
-| État d'un mois (Payé, Partiel, Dû, À venir, Exempté) | `MonthState` (`PAID`, `PARTIAL`, `DUE`, `UPCOMING`, `EXEMPT`) | |
+| État d'un mois (Payé, Partiel, Dû, À venir, Exempté, Non concerné) | `MonthState` (`PAID`, `PARTIAL`, `DUE`, `UPCOMING`, `EXEMPT`, `NOT_OWED`) | `NOT_OWED` : avant l'adhésion ou après le départ (SPEC 022) |
+| Mois de cotisation (figé) | `DueMonth` | table `due_month` ; origine `SCALE`, `CUSTOM`, `EXEMPT` (SPEC 022) |
+| Montant du barème par catégorie | `DueScaleAmount` | table `due_scale_amount` |
+| Part d'un paiement imputée à un mois | `DuePaymentMonth` | table `due_payment_month` ; part non imputée : `unallocated` |
+| Reçu de cotisation (remis au membre) | `DueReceipt` | table `due_receipt` ; ne pas confondre avec `Receipt` (justificatif) |
+| Numéro de reçu | `receiptNumber` | `CJD-2026-0001` ; série `IncomeReceiptNumbers`, table `income_receipt_counter` |
+| Corriger une erreur (de barème) | `correction` | `/api/admin/dues/scales/{year}/correction` |
+| Exemption (de cotisation) | `exemption` | colonnes `member.exempt_since`, `member.exempt_reason` |
+| Langue préférée | `preferredLanguage` | colonne `member.preferred_language` |
+| Encaisser (une cotisation) | `pay` | écran `/dues/pay` |
+| Relance | `reminder` | |
 | Catégorie de membre (Étudiant, Membre actif, Bureau, Sympathisant) | `MemberCategory` (`STUDENT`, `ACTIVE_MEMBER`, `BOARD`, `SUPPORTER`) | colonne `member.category` |
 | Ancien (membre) / Actif | `FORMER` / `ACTIVE` | |
 | Membre | `Member` | `/api/admin/members`, table `member` |
