@@ -26,7 +26,7 @@ test('identité, nom, mot de passe, sessions et déconnexion', async ({
   await openAccount(page);
 
   // Scénario 1 : identité en lecture seule, session courante marquée.
-  await expect(page.getByText('Éditeur de test').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Éditeur de test', level: 2 })).toBeVisible();
   await expect(page.getByText(/@exemple\.test/)).toBeVisible();
   await expect(page.getByText('Cet appareil')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Fermer la session|^Fermer/ })).toHaveCount(0);
@@ -59,10 +59,10 @@ test('identité, nom, mot de passe, sessions et déconnexion', async ({
   });
   expect(login.status()).toBe(200);
   await page.reload();
-  await expect(page.getByText('Appareil non identifié')).toBeVisible();
+  await expect(page.getByText('Appareil non identifié', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /^Fermer les autres sessions/ }).click();
   await expect(page.getByText('Les autres sessions ont été fermées.')).toBeVisible();
-  await expect(page.getByText('Appareil non identifié')).toHaveCount(0);
+  await expect(page.getByText('Appareil non identifié', { exact: true })).toHaveCount(0);
   expect((await phone.get('/api/auth/me')).status()).toBe(401);
   await phone.dispose();
   await expectNoHorizontalScroll(page, `Mon compte (${testInfo.project.name})`);

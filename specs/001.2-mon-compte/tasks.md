@@ -11,7 +11,7 @@ description: "Liste de tâches — Mon compte (SPEC 001.2)"
 
 ## Format: `[ID] [P?] [Story] Description`
 
-Chemins : `api/src/main/java/mr/cjd/site/auth/` (API), `web/projects/admin/src/app/` (front), `web/projects/admin/e2e/`.
+Chemins : `api/src/main/java/mr/cjd/site/auth/` (API), `web/projects/admin/src/app/` (front), `web/e2e/`.
 
 ## Phase 1: Setup
 
@@ -41,8 +41,8 @@ Chemins : `api/src/main/java/mr/cjd/site/auth/` (API), `web/projects/admin/src/a
 - [x] T011 [P] [US1] Test API scénario 5 : `PATCH /api/auth/me` renomme (nom rogné) ; vide, espaces ou > 100 caractères refusés ; journal `ACCOUNT_RENAMED`, anciennes entrées inchangées dans api/src/test/java/mr/cjd/site/auth/AccountRenameTest.java
 - [x] T012 [P] [US1] Test API FR-007/FR-010/SC-004 : 401 sans session et 403 sans jeton CSRF sur toutes les routes ; isolation entre deux comptes dans api/src/test/java/mr/cjd/site/auth/AccountSecurityTest.java
 - [x] T013 [P] [US1] Tests Vitest : composant `account` (identité en lecture seule, erreurs de nom et de mot de passe, session courante sans bouton « Fermer ») et `account.service` dans web/projects/admin/src/app/pages/account/account.spec.ts
-- [x] T014 [P] [US1] E2E Playwright scénarios 1 à 5 en mobile 390 px ET desktop 1440 px, FR ET AR (RTL), sans défilement horizontal 360-1920 px dans web/projects/admin/e2e/account.spec.ts
-- [x] T015 [P] [US1] Test axe-core de `/account` en mobile et desktop, FR et AR dans web/projects/admin/e2e/account.a11y.spec.ts
+- [x] T014 [P] [US1] E2E Playwright scénarios 1 à 5 en mobile 390 px ET desktop 1440 px, FR ET AR (RTL), sans défilement horizontal 360-1920 px dans web/e2e/account.spec.ts
+- [x] T015 [P] [US1] Test axe-core de `/account` en mobile et desktop, FR et AR dans web/e2e/account.a11y.spec.ts
 
 ### Implémentation API
 
@@ -67,8 +67,8 @@ Chemins : `api/src/main/java/mr/cjd/site/auth/` (API), `web/projects/admin/src/a
 ## Phase 4: Polish
 
 - [ ] T028 Lighthouse « mobile 4G lente » ET « desktop » sur `/account` (LCP < 2,5 s, accessibilité >= 95), installabilité PWA inchangée
-- [ ] T029 [P] `cd web && npm run build && npm test` ; `node --test '.claude/hooks/tests/*.test.mjs'`
-- [ ] T030 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl`, puis `verification-maquette` (mode A, consultative : écarts soumis à l'utilisateur) ; corriger les points bloquants
+- [x] T029 [P] `cd web && npm run build && npm test` ; `node --test '.claude/hooks/tests/*.test.mjs'`
+- [x] T030 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl`, puis `verification-maquette` (mode A, consultative : écarts soumis à l'utilisateur) ; corriger les points bloquants
 - [ ] T031 Dérouler specs/001.2-mon-compte/quickstart.md (éditeur puis trésorier) et ouvrir la PR
 
 ## Dependencies & Execution Order

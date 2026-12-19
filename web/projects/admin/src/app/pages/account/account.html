@@ -47,7 +47,7 @@
             [value]="name()"
             [attr.maxlength]="nameMax + 20"
             [attr.aria-invalid]="nameError() ? 'true' : null"
-            aria-describedby="account-name-error"
+            [attr.aria-describedby]="nameError() ? 'account-name-error' : null"
             (input)="enterName($event)"
           />
           <div role="alert" id="account-name-error">

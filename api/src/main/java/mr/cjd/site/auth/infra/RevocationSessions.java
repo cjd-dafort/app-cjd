@@ -63,6 +63,7 @@ public class RevocationSessions {
     /** Sessions du seul compte demandé, la plus récente d'abord. */
     public List<SessionView> list(UUID userId, String currentSessionId) {
         return sessions.findByPrincipalName(userId.toString()).values().stream()
+                .filter(s -> !s.isExpired())
                 .sorted(Comparator.comparing((Session s) -> s.getLastAccessedTime())
                         .reversed())
                 .map(s -> new SessionView(
