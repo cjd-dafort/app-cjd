@@ -3,6 +3,7 @@ package mr.cjd.site.auth.web;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import java.util.List;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.auth.domain.LinkConsumptionService;
 import mr.cjd.site.auth.domain.LinkConsumptionService.Destination;
@@ -17,6 +18,8 @@ import mr.cjd.site.auth.web.dto.LoginSucceeded;
 import mr.cjd.site.auth.web.dto.Me;
 import mr.cjd.site.auth.web.dto.NeutralResponse;
 import mr.cjd.site.auth.web.dto.NewPassword;
+import mr.cjd.site.auth.web.dto.ProfileUpdate;
+import mr.cjd.site.auth.web.dto.SessionDto;
 import mr.cjd.site.common.ApiError;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,12 +27,15 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.authentication.logout.CookieClearingLogoutHandler;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -124,5 +130,47 @@ class AuthController {
         return profile.active(current.id())
                 .map(Me::since)
                 .orElseThrow(() -> new ApiError(HttpStatus.UNAUTHORIZED, "Non connecté", "Connexion requise."));
+    }
+
+    /** Renomme son propre compte (SPEC 001.2) ; l'e-mail et le rôle ne se modifient pas ici. */
+    @PatchMapping("/me")
+    Me rename(@AuthenticationPrincipal CurrentUser current, @Valid @RequestBody ProfileUpdate body) {
+        return Me.since(profile.rename(current.id(), body.name()));
+    }
+
+    /** Sessions du seul compte connecté, la courante marquée. */
+    @GetMapping("/me/sessions")
+    List<SessionDto> sessions(@AuthenticationPrincipal CurrentUser current, HttpServletRequest httpRequest) {
+        return revocation.list(current.id(), httpRequest.getSession().getId()).stream()
+                .map(s -> new SessionDto(s.id(), s.device(), s.lastActivity(), s.createdAt(), s.current()))
+                .toList();
+    }
+
+    /** Ferme une session ; inconnue ou d'autrui : 204 sans effet ni fuite, la courante : 409. */
+    @DeleteMapping("/me/sessions/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void closeSession(
+            @AuthenticationPrincipal CurrentUser current, @PathVariable String id, HttpServletRequest httpRequest) {
+        var result =
+                revocation.revokeOne(current.id(), id, httpRequest.getSession().getId());
+        if (result == RevocationSessions.Result.CURRENT) {
+            throw new ApiError(
+                    HttpStatus.CONFLICT,
+                    "Session courante",
+                    "C'est la session de cet appareil : utilisez « Se déconnecter ».");
+        }
+    }
+
+    /** Ferme toutes les autres sessions ; `others=true` est obligatoire. */
+    @DeleteMapping("/me/sessions")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void closeOtherSessions(
+            @AuthenticationPrincipal CurrentUser current,
+            @RequestParam(name = "others", required = false) Boolean others,
+            HttpServletRequest httpRequest) {
+        if (!Boolean.TRUE.equals(others)) {
+            throw new ApiError(HttpStatus.BAD_REQUEST, "Paramètre manquant", "Le paramètre others=true est requis.");
+        }
+        revocation.revokeOthers(current.id(), httpRequest.getSession().getId());
     }
 }

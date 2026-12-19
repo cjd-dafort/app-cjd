@@ -230,9 +230,9 @@ const ICON_BUTTON =
           </a>
           @if (session.user(); as user) {
             <a
-              routerLink="/password"
+              routerLink="/account"
               [class]="iconButton"
-              [attr.aria-label]="user.name + ', mon mot de passe'"
+              [attr.aria-label]="user.name + ', mon compte'"
             >
               <ui-avatar [initials]="user.initials" [name]="user.name" [size]="32" />
               <span aria-hidden="true" [class]="tip">{{ user.name }}</span>
@@ -262,7 +262,7 @@ const ICON_BUTTON =
         @if (session.user(); as user) {
           <div class="flex items-center gap-2.5 rounded-xl bg-white/[0.06] p-3">
             <a
-              routerLink="/password"
+              routerLink="/account"
               class="flex min-h-11 grow items-center gap-2.5 rounded-lg text-navy-text no-underline hover:text-white"
             >
               <ui-avatar [initials]="user.initials" [name]="user.name" [size]="36" />
@@ -271,7 +271,7 @@ const ICON_BUTTON =
                 <span class="truncate text-[12.5px] text-navy-muted">{{
                   roleLabel(user.role)
                 }}</span>
-                <span class="sr-only">Mon mot de passe</span>
+                <span class="sr-only">Mon compte</span>
               </span>
             </a>
             <button

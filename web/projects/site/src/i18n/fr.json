@@ -26,6 +26,13 @@
   "image": {
     "descriptionMissing": "[DESCRIPTION À CONFIRMER]"
   },
+  "preview": {
+    "back": "Retour",
+    "publish": "Publier",
+    "reconnect": "Reconnectez-vous au backoffice pour publier.",
+    "error": "La publication a échoué. Réessayez depuis le backoffice.",
+    "published": "Accroche publiée."
+  },
   "hero": {
     "placeholder": "[À CONFIRMER]",
     "preview": "Aperçu — non publié"

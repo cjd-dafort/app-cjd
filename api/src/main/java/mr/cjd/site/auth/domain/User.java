@@ -77,6 +77,13 @@ public class User {
         return email == null ? "" : email.strip().toLowerCase(Locale.ROOT);
     }
 
+    /** Le nom est rogné ; 1 à 100 caractères (vérifié par l'appelant). */
+    public void rename(String newName, Instant now) {
+        this.name = newName.strip();
+        this.updatedAt = now;
+        this.updatedBy = this.id;
+    }
+
     public void activate(Instant now) {
         this.status = UserStatus.ACTIVE;
         this.updatedAt = now;

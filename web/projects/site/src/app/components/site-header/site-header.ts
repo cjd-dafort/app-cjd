@@ -22,10 +22,13 @@ import { LanguageSwitch } from '../language-switch/language-switch';
   selector: 'cjd-site-header',
   imports: [TranslocoDirective, LanguageSwitch],
   template: `
-    <header *transloco="let t" class="sticky top-0 z-30 bg-navy text-white">
+    <header
+      *transloco="let t"
+      class="sticky top-[var(--cjd-preview-offset,0px)] z-30 bg-navy text-white"
+    >
       <a
         href="#main"
-        class="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-40 focus:rounded-lg focus:bg-gold focus:px-4 focus:py-3 focus:font-bold focus:text-navy"
+        class="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-[calc(var(--cjd-preview-offset,0px)+0.5rem)] focus:z-[60] focus:rounded-lg focus:bg-gold focus:px-4 focus:py-3 focus:font-bold focus:text-navy"
         >{{ t('nav.skipToContent') }}</a
       >
       <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 lg:px-8">

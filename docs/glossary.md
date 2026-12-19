@@ -7,10 +7,13 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 
 | Français | Anglais | Notes |
 |---|---|---|
-| Accroche (page d'accueil) | `Hero` | `/api/admin/hero`, table `hero` |
+| Accroche (page d'accueil) | `Hero` | `/api/admin/hero`, table `hero` ; arabe : مقدّمة الصفحة الرئيسية |
 | Actualité | `News` | invariable : `NewsItem` pour un élément |
 | Action | `Action` | `/api/admin/actions`, table `action` |
 | Fermer les sessions (d'un compte) | `revokeSessions` | `DELETE /api/admin/users/{id}/sessions`, journal `SESSIONS_REVOKED` (SPEC 001.3) |
+| Mon compte | `Account` | écran `/account` du backoffice (SPEC 001.2) ; AR : حسابي |
+| Session (d'un compte) | `session` | AR : جلسة ; liste `GET /api/auth/me/sessions` |
+| Appareil | `device` | AR : جهاز ; libellé « navigateur · système » d'une session |
 | Résultat (d'une action) | `ActionResult` | table `action_result` |
 | Lieu | `place` | |
 | Mention courte | `shortNote` | |

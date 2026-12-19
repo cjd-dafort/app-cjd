@@ -47,7 +47,7 @@ test("un membre se connecte par lien magique en moins d'une minute", async ({ pa
   await expect(page).toHaveURL(/\/admin\/$/);
   await openAccountMenu(page);
   await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Mon mot de passe' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Mon compte' })).toBeVisible();
   expect(Date.now() - start, "SC-001 : moins d'une minute").toBeLessThan(60_000);
 
   // Le lien est à usage unique : le rouvrir affiche l'écran « lien expiré ».

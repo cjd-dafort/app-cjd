@@ -118,6 +118,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/more/more').then((m) => m.More),
       },
       {
+        // Mon compte (SPEC 001.2) : tous les rôles ; l'API ne renvoie jamais que les données du compte connecté.
+        path: 'account',
+        title: 'Mon compte · Backoffice C.J.D.',
+        loadComponent: () => import('./pages/account/account').then((m) => m.Account),
+      },
+      {
         // Accroche de la page d'accueil (SPEC 004) : administrateurs seulement ; l'API reste l'autorité.
         path: 'home-page',
         title: 'Page d’accueil · Backoffice C.J.D.',

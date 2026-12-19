@@ -190,13 +190,13 @@ describe('BoSidebar', () => {
       }
     });
 
-    it('la carte (initiales, nom, rôle) mène à « Mon mot de passe »', async () => {
+    it('la carte (initiales, nom, rôle) mène à « Mon compte »', async () => {
       const { page } = await create('ADMIN');
-      const card = page.querySelector('a[href="/password"]')!;
+      const card = page.querySelector('a[href="/account"]')!;
       expect(card.textContent).toContain('SC');
       expect(card.textContent).toContain('Salou Camara');
       expect(card.textContent).toContain('Administrateur');
-      expect(card.textContent).toContain('Mon mot de passe');
+      expect(card.textContent).toContain('Mon compte');
     });
 
     it('« Voir le site » ouvre le site public dans un nouvel onglet (SPEC 016, FR-007)', async () => {
@@ -351,10 +351,10 @@ describe('BoSidebar', () => {
       expect(aside.hasAttribute('data-tips')).toBe(false);
     });
 
-    it('le pied garde « Mon mot de passe », « Voir le site » et « Se déconnecter » (FR-007)', async () => {
+    it('le pied garde « Mon compte », « Voir le site » et « Se déconnecter » (FR-007)', async () => {
       const { page } = await create('ADMIN', '/', true);
-      expect(page.querySelector('a[href="/password"]')!.getAttribute('aria-label')).toBe(
-        'Salou Camara, mon mot de passe',
+      expect(page.querySelector('a[href="/account"]')!.getAttribute('aria-label')).toBe(
+        'Salou Camara, mon compte',
       );
       const site = page.querySelector('a[target="_blank"]')!;
       expect(site.getAttribute('aria-label')).toBe('Voir le site (nouvel onglet)');

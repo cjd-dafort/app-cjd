@@ -29,6 +29,7 @@ const SCREENS = [
     // pages entières au-delà de 1024 px, FR-017).
     '/more',
     '/new-password',
+    '/account',
     '/settings/users',
     '/cash/new?type=EXPENSE',
   ]),

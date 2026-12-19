@@ -29,7 +29,7 @@ describe('More', () => {
     const { page, http } = await create();
     http.expectOne('/api/admin/settings/summary').flush({ fieldsToComplete: 0 });
     expect(page.querySelector('h1')!.textContent).toBe('Plus');
-    const card = page.querySelector('a[href="/password"]')!;
+    const card = page.querySelector('a[href="/account"]')!;
     expect(card.textContent).toContain('Salou Camara');
     expect(card.textContent).toContain('Administrateur');
     const groups = Array.from(page.querySelectorAll('h2')).map((h) => h.textContent!.trim());

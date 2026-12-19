@@ -84,6 +84,14 @@ describe('Password', () => {
     expect(navigation).toHaveBeenCalledWith('/');
   });
 
+  it('refuse deux saisies différentes sans appeler l’API', async () => {
+    enter('0123456789');
+    confirm('0123456780');
+    await validate();
+    http.expectNone('/api/auth/me/password');
+    expect(page.querySelector('[role=alert]')!.textContent).toContain('pas identiques');
+  });
+
   it("affiche l'erreur de l'API", async () => {
     enter('0123456789');
     confirm('0123456789');
@@ -109,8 +117,8 @@ describe('Password', () => {
     http.expectNone('/api/auth/me/password');
     const second = page.querySelector('#confirm-password')!;
     expect(second.getAttribute('aria-invalid')).toBe('true');
-    expect(second.getAttribute('aria-describedby')).toBe('confirm-error');
-    expect(page.querySelector('#confirm-error')!.textContent).toContain('pas identiques');
+    expect(second.getAttribute('aria-describedby')).toBe('password-error');
+    expect(page.querySelector('#password-error')!.textContent).toContain('pas identiques');
     expect(document.activeElement).toBe(second);
   });
 
