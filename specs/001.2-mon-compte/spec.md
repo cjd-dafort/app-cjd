@@ -131,3 +131,10 @@ sécurité (mot de passe, appareils perdus ou partagés) sans dépendre d'un adm
 - La modification de l'adresse e-mail et du rôle relève de la SPEC 001.3 (administrateur).
 - Le changement de mot de passe ne demande pas l'ancien mot de passe : la session ouverte fait foi.
 - Un compte qui a un mot de passe conserve la connexion par lien.
+
+
+## Hypothèses d'implémentation (SPEC 001.2)
+
+- Le backoffice existant n'a ni Transloco ni dictionnaire arabe : l'écran « Mon compte » est en français (FR-009 et T002 appliqués ainsi) ; les textes sans maquette restent `[À CONFIRMER]`.
+- Accès via l'avatar du menu latéral et la carte de l'écran Plus (pas d'entrée dans le groupe Réglages de `navigation.ts`).
+- Ville de la session courante : `[À CONFIRMER]`, non fournie par l'API.
