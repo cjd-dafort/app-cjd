@@ -33,6 +33,20 @@ class MemberPrivacyTests extends MembersIntegrationTest {
     }
 
     @Test
+    void anonymizationErasesTheExemptionReasonAndThePaymentNotes() {
+        var admin = openSession("ADMIN").browser();
+        var account = account(admin, "Caisse notes", "CASH", 0);
+        var id = member(admin, "Notes à effacer");
+        expected(pay(admin, id, currentYear(), payment(account, 500)), HttpStatus.CREATED);
+        jdbc.update("update due_payment set note = 'Versé par son frère Ahmed'");
+        exempt(admin, id);
+        var anonymized = json(expected(admin.post(MEMBERS + "/" + id + "/anonymize", "{}"), HttpStatus.OK));
+        assertThat(anonymized.get("exemption").get("reason").asString()).isEqualTo("Motif effacé");
+        assertThat(jdbc.queryForObject("select count(*) from due_payment where note is not null", Long.class))
+                .isZero();
+    }
+
+    @Test
     void exportIsLogged() {
         var treasurer = openSession("TREASURER").browser();
         var id = member(treasurer, "Export");

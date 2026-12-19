@@ -41,6 +41,28 @@ public abstract class MembersIntegrationTest extends CashBookIntegrationTest {
         return id(json(expected(browser.post(MEMBERS, body(memberFields(name, nextPhone()))), HttpStatus.CREATED)));
     }
 
+    protected JsonNode memberDetail(TestHttpClient browser, UUID id) {
+        return json(expected(browser.get(MEMBERS + "/" + id), HttpStatus.OK));
+    }
+
+    /** Modifie la fiche : les champs actuels, remplacés ou complétés par {@code changes} (valeur nulle comprise). */
+    protected TestHttpClient.Reply editMember(TestHttpClient browser, UUID id, Map<String, ?> changes) {
+        var current = memberDetail(browser, id);
+        var fields = new LinkedHashMap<String, Object>();
+        for (var name : new String[] {"name", "phone", "email", "joinedOn", "notes", "category"}) {
+            var value = current.get(name);
+            fields.put(name, value == null || value.isNull() ? null : value.asString());
+        }
+        fields.put("version", current.get("version").asInt());
+        fields.putAll(changes);
+        return browser.patch(MEMBERS + "/" + id, body(fields));
+    }
+
+    /** Exempte un membre à partir de l'exercice courant (SPEC 022, US4). */
+    protected void exempt(TestHttpClient browser, UUID id) {
+        expected(editMember(browser, id, Map.of("exemption", Map.of("reason", "Décision du bureau"))), HttpStatus.OK);
+    }
+
     /** Exercice précédent : ses douze mois sont échus, ce qui rend les statuts indépendants de la date du jour. */
     protected static int pastYear() {
         return currentYear() - 1;

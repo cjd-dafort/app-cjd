@@ -120,13 +120,16 @@ public class DueService {
     public Due setException(UUID memberId, int fiscalYear, BigDecimal amount, String reason, UUID author) {
         requireYear(fiscalYear);
         requireMember(memberId);
-        if (amount == null || amount.signum() < 0 || amount.stripTrailingZeros().scale() > 0) {
+        if (amount != null && amount.signum() == 0) {
             throw MemberErrors.field(
-                    "amount", "La mensualité doit être un nombre entier de MRU (0 pour une exonération)");
+                    "amount", "Pour ne rien faire payer à ce membre, cochez « Exempté » sur sa fiche, avec un motif");
+        }
+        if (amount == null || amount.signum() < 0 || amount.stripTrailingZeros().scale() > 0) {
+            throw MemberErrors.field("amount", MemberErrors.AMOUNT);
         }
         var motive = reason == null ? "" : reason.strip();
         if (motive.isEmpty()) {
-            throw MemberErrors.field("reason", "Indiquez le motif de la réduction ou de l'exonération");
+            throw MemberErrors.field("reason", "Indiquez le motif de la mensualité particulière");
         }
         if (motive.length() > 500) {
             throw MemberErrors.field("reason", "Le motif ne doit pas dépasser 500 caractères");
@@ -134,6 +137,7 @@ public class DueService {
         var member = requireMember(memberId);
         freezer.beforeMemberChange(member, fiscalYear);
         var due = dueOf(memberId, fiscalYear);
+        freezer.releaseLegacyExemption(due, 0);
         due.setException(amount.longValueExact(), motive);
         dues.flush();
         log(
@@ -149,6 +153,7 @@ public class DueService {
     public void clearException(UUID memberId, int fiscalYear, UUID author) {
         dues.findByMemberIdAndFiscalYear(memberId, fiscalYear).ifPresent(due -> {
             freezer.beforeMemberChange(requireMember(memberId), fiscalYear);
+            freezer.releaseLegacyExemption(due, 0);
             due.clearException();
             dues.flush();
             log(author, "due.exception.cleared", memberId, "Retour au barème " + new FiscalYear(fiscalYear).label());

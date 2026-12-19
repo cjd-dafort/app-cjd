@@ -94,6 +94,61 @@ class DueFreezer {
         dueMonths.flush();
     }
 
+    /**
+     * Retrait ordinaire de l'exemption (R-06) : de l'exercice de la pose à aujourd'hui, les mois non soldés antérieurs au
+     * mois courant restent « Exempté » pour de bon ; les suivants redeviennent calculés.
+     */
+    void endExemption(Member member) {
+        int current = currentYear();
+        int currentMonth = (int) java.time.temporal.ChronoUnit.MONTHS.between(
+                new mr.cjd.site.cashbook.api.FiscalYear(current).firstDay(),
+                LocalDate.now(clock).withDayOfMonth(1));
+        int first =
+                mr.cjd.site.cashbook.api.FiscalYear.of(member.getExemptSince()).start();
+        for (int year = first; year <= current; year++) {
+            beforeMemberChange(member, year);
+            var found = dues.findByMemberIdAndFiscalYear(member.getId(), year).orElse(null);
+            var data = loader.load(year, found == null ? List.of() : List.of(found));
+            var rows = DueCalculator.compute(loader.input(member, data, LocalDate.now(clock), true, false))
+                    .months();
+            if (found != null) {
+                releaseLegacyExemption(found, year == current ? currentMonth : DueCalculator.MONTHS);
+            }
+            int end = year == current ? currentMonth : DueCalculator.MONTHS;
+            for (int i = 0; i < end; i++) {
+                if (rows.get(i).state() != MonthState.EXEMPT) {
+                    continue;
+                }
+                if (found == null) {
+                    found = dues.saveAndFlush(new Due(member.getId(), year));
+                }
+                // La part déjà versée d'un mois partiel reste encaissée : c'est tout ce qui était dû.
+                dueMonths.save(
+                        new DueMonth(found.getId(), i, rows.get(i).paid(), DueOrigin.EXEMPT, member.getCategory()));
+            }
+        }
+        dueMonths.flush();
+    }
+
+    /** Retrait « posée par erreur » : seuls les mois repris de l'ancienne mensualité à 0 sont à libérer. */
+    void cancelExemption(Member member) {
+        dues.findByMemberIdAndFiscalYear(member.getId(), currentYear())
+                .ifPresent(due -> releaseLegacyExemption(due, 0));
+    }
+
+    /** Mensualité à 0 (SPEC 014, reprise par la V022) : retirée, ses mois exemptés à partir de {@code from} libérés. */
+    void releaseLegacyExemption(Due due, int from) {
+        if (due.getCustomAmount() == null || due.getCustomAmount() != 0) {
+            return;
+        }
+        due.clearException();
+        dues.flush();
+        dueMonths.findByDueIdIn(List.of(due.getId())).stream()
+                .filter(m -> m.getOrigin() == DueOrigin.EXEMPT && m.getMonth() >= from)
+                .forEach(dueMonths::delete);
+        dueMonths.flush();
+    }
+
     private int currentYear() {
         return mr.cjd.site.cashbook.api.FiscalYear.of(LocalDate.now(clock)).start();
     }

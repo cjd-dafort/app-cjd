@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 import mr.cjd.site.auth.TestHttpClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -101,13 +102,15 @@ class DueScaleCorrectionTests extends MembersIntegrationTest {
         var admin = openSession("ADMIN").browser();
         var custom = member(admin, "Mensualité particulière");
         var exempt = member(admin, "Exempté");
-        for (var entry : Map.of(custom, 100, exempt, 0).entrySet()) {
+        for (var id : new UUID[] {custom, exempt}) {
             expected(
                     admin.put(
-                            DUES + "/" + entry.getKey() + "/" + pastYear() + "/exception",
-                            body(Map.of("amount", entry.getValue(), "reason", "Décision du bureau"))),
+                            DUES + "/" + id + "/" + pastYear() + "/exception",
+                            body(Map.of("amount", 100, "reason", "Décision du bureau"))),
                     HttpStatus.NO_CONTENT);
         }
+        // Mensualité à 0 laissée par la SPEC 014 : lue comme une exemption.
+        jdbc.update("update due set custom_amount = 0 where member_id = ?::uuid", exempt.toString());
         scale(admin, pastYear(), Map.of("ACTIVE_MEMBER", 5000));
 
         assertThat(preview(admin, pastYear(), "ACTIVE_MEMBER", 500)

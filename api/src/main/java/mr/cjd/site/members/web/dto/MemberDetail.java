@@ -3,6 +3,7 @@ package mr.cjd.site.members.web.dto;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import mr.cjd.site.common.Language;
 import mr.cjd.site.members.domain.DueService;
 import mr.cjd.site.members.domain.Member;
 import mr.cjd.site.members.domain.MemberCategory;
@@ -19,9 +20,14 @@ public record MemberDetail(
         LocalDate leftAt,
         String notes,
         MemberCategory category,
+        Language preferredLanguage,
+        Exemption exemption,
         boolean anonymized,
         int version,
         List<YearHistory> history) {
+
+    /** Exemption en cours ; nulle si le membre n'est pas exempté. */
+    public record Exemption(LocalDate since, String reason) {}
 
     public record Payment(UUID id, long amount, LocalDate paidOn, UUID cashTransactionId, boolean cancelled) {}
 
@@ -47,6 +53,8 @@ public record MemberDetail(
                 m.getLeftAt(),
                 m.getNotes(),
                 m.getCategory(),
+                m.getPreferredLanguage(),
+                m.isExempt() ? new Exemption(m.getExemptSince(), m.getExemptReason()) : null,
                 m.isAnonymized(),
                 m.getVersion(),
                 history);

@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-import java.util.Map;
 import java.util.UUID;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.members.api.MemberDirectory;
@@ -43,8 +42,7 @@ class MemberDirectoryTests extends MembersIntegrationTest {
         var admin = openSession("ADMIN").browser();
         currentScale(admin, 300);
         var id = member(admin, "Exempté carte");
-        var path = DUES + "/" + id + "/" + currentYear() + "/exception";
-        expected(admin.put(path, body(Map.of("amount", 0, "reason", "Décision du bureau"))), HttpStatus.NO_CONTENT);
+        exempt(admin, id);
         var eligibility = directory.eligibility(id);
         assertThat(eligibility.eligible()).isTrue();
         assertThat(eligibility.dueStatus()).isEqualTo("EXEMPT");

@@ -1,6 +1,5 @@
 package mr.cjd.site.cards;
 
-import java.util.Map;
 import java.util.UUID;
 import mr.cjd.site.auth.TestHttpClient;
 import mr.cjd.site.members.MembersIntegrationTest;
@@ -16,8 +15,7 @@ abstract class CardsIntegrationTest extends MembersIntegrationTest {
     UUID eligibleMember(TestHttpClient admin, String name) {
         currentScale(admin, 300);
         var id = member(admin, name);
-        var path = DUES + "/" + id + "/" + currentYear() + "/exception";
-        expected(admin.put(path, body(Map.of("amount", 0, "reason", "Décision du bureau"))), HttpStatus.NO_CONTENT);
+        exempt(admin, id);
         return id;
     }
 

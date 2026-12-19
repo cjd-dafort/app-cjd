@@ -122,24 +122,39 @@ class DueScaleTests extends MembersIntegrationTest {
     }
 
     @Test
-    void exemptionNeedsAReasonAndShowsExemptMonths() {
+    void customAmountNeedsAReasonAndZeroPointsToTheExemption() {
         var admin = openSession("ADMIN").browser();
-        scale(admin, pastYear(), 50);
         var id = member(admin, "Moussa");
         var path = DUES + "/" + id + "/" + pastYear() + "/exception";
-        expected(admin.put(path, body(Map.of("amount", 0))), HttpStatus.BAD_REQUEST);
-        expected(admin.put(path, body(Map.of("amount", 0, "reason", "Décision du bureau"))), HttpStatus.NO_CONTENT);
-        var overview = overview(admin, pastYear());
-        var line = lineOf(overview, id);
-        assertThat(line.get("status").asString()).isEqualTo("EXEMPT");
-        assertThat(line.get("months").get(5).get("state").asString()).isEqualTo("EXEMPT");
-        assertThat(overview.get("counts").get("exempt").asLong()).isEqualTo(1);
+        expected(admin.put(path, body(Map.of("amount", 20))), HttpStatus.BAD_REQUEST);
+        var refused = expected(admin.put(path, body(Map.of("amount", 0, "reason", "x"))), HttpStatus.BAD_REQUEST);
+        assertThat(refused.body()).contains("Exempté");
+        // Posée avant tout barème : elle vaut pour les douze mois.
         expected(admin.put(path, body(Map.of("amount", 20, "reason", "Étudiant"))), HttpStatus.NO_CONTENT);
-        // SPEC 022, FR-006 : les douze mois de l'exercice passé sont déjà dus, ils gardent leur montant (12 x 50).
-        assertThat(lineOf(overview(admin, pastYear()), id).get("due").asLong()).isEqualTo(600);
+        assertThat(lineOf(overview(admin, pastYear()), id).get("due").asLong()).isEqualTo(240);
+        scale(admin, pastYear(), 50);
+        assertThat(lineOf(overview(admin, pastYear()), id).get("due").asLong()).isEqualTo(240);
+        // FR-006 : les douze mois de l'exercice passé, déjà dus, gardent leur montant ; la mensualité suit le barème.
         expected(admin.call("DELETE", path, ""), HttpStatus.NO_CONTENT);
-        assertThat(lineOf(overview(admin, pastYear()), id).get("monthly").asLong())
-                .isEqualTo(50);
+        var line = lineOf(overview(admin, pastYear()), id);
+        assertThat(line.get("due").asLong()).isEqualTo(240);
+        assertThat(line.get("monthly").asLong()).isEqualTo(50);
+    }
+
+    @Test
+    void legacyZeroAmountStillReadsAsExemptAndCanBeReplaced() {
+        var admin = openSession("ADMIN").browser();
+        var id = member(admin, "Reprise 014");
+        var path = DUES + "/" + id + "/" + pastYear() + "/exception";
+        expected(admin.put(path, body(Map.of("amount", 20, "reason", "Reprise"))), HttpStatus.NO_CONTENT);
+        jdbc.update("update due set custom_amount = 0 where member_id = ?::uuid", id.toString());
+        jdbc.update("delete from due_month");
+        scale(admin, pastYear(), 50);
+        var overview = overview(admin, pastYear());
+        assertThat(lineOf(overview, id).get("status").asString()).isEqualTo("EXEMPT");
+        assertThat(overview.get("counts").get("exempt").asLong()).isEqualTo(1);
+        expected(admin.call("DELETE", path, ""), HttpStatus.NO_CONTENT);
+        assertThat(lineOf(overview(admin, pastYear()), id).get("due").asLong()).isEqualTo(600);
     }
 
     @Test

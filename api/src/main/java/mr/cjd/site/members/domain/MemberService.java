@@ -6,9 +6,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import mr.cjd.site.cashbook.api.FiscalYear;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.InputNormalizer;
+import mr.cjd.site.common.Language;
 import mr.cjd.site.common.PhoneNumbers;
 import mr.cjd.site.media.api.PrivateDocuments;
 import mr.cjd.site.members.api.MemberAnonymized;
@@ -39,6 +41,7 @@ public class MemberService {
     private final DueRepository dues;
     private final DueMonthRepository dueMonths;
     private final DuePaymentRepository payments;
+    private final DueFreezer freezer;
     private final ApplicationEventPublisher events;
     private final PrivateDocuments documents;
     private final Clock clock;
@@ -48,6 +51,7 @@ public class MemberService {
             DueRepository dues,
             DueMonthRepository dueMonths,
             DuePaymentRepository payments,
+            DueFreezer freezer,
             ApplicationEventPublisher events,
             PrivateDocuments documents,
             Clock clock) {
@@ -55,6 +59,7 @@ public class MemberService {
         this.dues = dues;
         this.dueMonths = dueMonths;
         this.payments = payments;
+        this.freezer = freezer;
         this.events = events;
         this.documents = documents;
         this.clock = clock;
@@ -70,7 +75,15 @@ public class MemberService {
             MemberCategory category,
             MemberStatus status,
             Set<String> confirmedWarnings,
-            Integer version) {}
+            Integer version,
+            Language preferredLanguage,
+            ExemptionChange exemption) {}
+
+    /**
+     * Changement d'exemption demandé (FR-001) ; nul = inchangée. {@code reason} est le motif à la pose ; {@code remove}
+     * la retire, et {@code mistake} l'annule comme si elle n'avait pas existé.
+     */
+    public record ExemptionChange(boolean remove, boolean mistake, String reason) {}
 
     @Transactional(readOnly = true)
     public List<Member> list(MemberStatus status) {
@@ -88,8 +101,12 @@ public class MemberService {
     public Member create(Input input, UUID author) {
         var fields = check(input);
         requireNoDuplicate(null, fields, input.confirmedWarnings());
-        var member = members.saveAndFlush(Member.create(fields, author, clock.instant()));
+        var created = Member.create(fields, author, clock.instant());
+        created.changeLanguage(input.preferredLanguage(), clock.instant());
+        var member = members.saveAndFlush(created);
         log(author, "member.created", member, "Membre ajouté au registre");
+        changeExemption(member, input.exemption(), author);
+        members.flush();
         return member;
     }
 
@@ -101,7 +118,25 @@ public class MemberService {
         }
         var fields = check(input);
         requireNoDuplicate(id, fields, input.confirmedWarnings());
+        var category = member.getCategory();
+        if (category != fields.category()) {
+            // Les mois déjà dus gardent le montant de l'ancienne catégorie (FR-006).
+            freezer.beforeCategoryChange(member);
+        }
         member.edit(fields, clock.instant());
+        if (category != fields.category()) {
+            log(
+                    author,
+                    "member.category.updated",
+                    member,
+                    "Catégorie d'un membre : " + DueService.label(category) + " → "
+                            + DueService.label(fields.category()));
+        }
+        if (input.preferredLanguage() != null && input.preferredLanguage() != member.getPreferredLanguage()) {
+            member.changeLanguage(input.preferredLanguage(), clock.instant());
+            log(author, "member.language.updated", member, "Langue des messages d'un membre modifiée");
+        }
+        changeExemption(member, input.exemption(), author);
         if (input.status() == MemberStatus.FORMER && member.getStatus() == MemberStatus.ACTIVE) {
             member.markFormer(LocalDate.now(clock), clock.instant());
             log(author, "member.former", member, "Membre passé « Ancien »");
@@ -113,6 +148,45 @@ public class MemberService {
         members.flush();
         log(author, "member.updated", member, "Fiche d'un membre modifiée");
         return member;
+    }
+
+    /** Pose, motif ou retrait de l'exemption (US4) ; le motif, donnée personnelle, n'entre pas au journal. */
+    private void changeExemption(Member member, ExemptionChange change, UUID author) {
+        if (change == null || (change.remove() && !member.isExempt())) {
+            return;
+        }
+        var today = LocalDate.now(clock);
+        if (!change.remove()) {
+            var reason = clean("exemption.reason", change.reason(), 500);
+            if (reason == null) {
+                throw MemberErrors.field("exemption.reason", "Indiquez le motif de l'exemption");
+            }
+            if (member.isExempt()) {
+                if (!reason.equals(member.getExemptReason())) {
+                    member.exempt(member.getExemptSince(), reason, clock.instant());
+                    log(author, "member.exemption.updated", member, "Motif d'exemption d'un membre modifié");
+                }
+                return;
+            }
+            // Vrais montants des mois échus gardés sous l'exemption (R-06).
+            freezer.beforeMemberChange(member, FiscalYear.of(today).start());
+            member.exempt(today, reason, clock.instant());
+            log(author, "member.exemption.set", member, "Membre exempté de cotisation");
+        } else if (change.mistake()) {
+            if (FiscalYear.of(member.getExemptSince()).start()
+                    != FiscalYear.of(today).start()) {
+                throw MemberErrors.conflict(
+                        "EXEMPTION_OLD",
+                        "Cette exemption date d'un exercice antérieur : elle se retire à partir de ce mois.");
+            }
+            freezer.cancelExemption(member);
+            member.clearExemption(clock.instant());
+            log(author, "member.exemption.cancelled", member, "Exemption posée par erreur annulée");
+        } else {
+            freezer.endExemption(member);
+            member.clearExemption(clock.instant());
+            log(author, "member.exemption.removed", member, "Exemption d'un membre retirée à partir de ce mois");
+        }
     }
 
     /** Suppression d'un membre ajouté par erreur ; refusée dès qu'il a un paiement (US1-5, FR-010). */
@@ -144,6 +218,7 @@ public class MemberService {
         var photo = member.getPhotoKey();
         member.anonymize(LocalDate.now(clock), clock.instant());
         members.flush();
+        payments.eraseNotesOfMember(id);
         log(admin, "member.anonymized", member, "Membre anonymisé à sa demande");
         if (wasActive) {
             events.publishEvent(new MemberBecameFormer(member.getId(), admin));
