@@ -143,10 +143,7 @@ public class DueService {
         if (motive == null) {
             throw MemberErrors.field("reason", "Indiquez le motif de la mensualité particulière");
         }
-        var member = requireMember(memberId);
-        if (member.isAnonymized()) {
-            throw MemberErrors.conflict("ANONYMIZED", "Ce membre a été anonymisé : sa cotisation ne change plus.");
-        }
+        var member = requireChangeableMember(memberId);
         freezer.beforeMemberChange(member, fiscalYear);
         var due = dueOf(memberId, fiscalYear);
         freezer.releaseLegacyExemption(due, 0);
@@ -165,12 +162,20 @@ public class DueService {
     public void clearException(UUID memberId, int fiscalYear, UUID author) {
         freezer.lockForChange(memberId);
         dues.findByMemberIdAndFiscalYear(memberId, fiscalYear).ifPresent(due -> {
-            freezer.beforeMemberChange(requireMember(memberId), fiscalYear);
+            freezer.beforeMemberChange(requireChangeableMember(memberId), fiscalYear);
             freezer.releaseLegacyExemption(due, 0);
             due.clearException();
             dues.flush();
             log(author, "due.exception.cleared", memberId, "Retour au barème " + new FiscalYear(fiscalYear).label());
         });
+    }
+
+    private Member requireChangeableMember(UUID memberId) {
+        var member = requireMember(memberId);
+        if (member.isAnonymized()) {
+            throw MemberErrors.conflict("ANONYMIZED", "Ce membre a été anonymisé : sa cotisation ne change plus.");
+        }
+        return member;
     }
 
     // ------------------------------------------------------------------ suivi (US4) et historique (US5)

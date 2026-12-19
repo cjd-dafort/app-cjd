@@ -108,6 +108,7 @@ class MemberPrivacyTests extends MembersIntegrationTest {
         assertThat(jdbc.queryForObject("select count(*) from due where custom_reason like '%privée%'", Long.class))
                 .isZero();
         expected(admin.put(exception, body(Map.of("amount", 200, "reason", "Encore"))), HttpStatus.CONFLICT);
+        expected(admin.call("DELETE", exception, ""), HttpStatus.CONFLICT);
     }
 
     @Test

@@ -123,11 +123,11 @@ description: "Tâches de la SPEC 022 — Cotisation mensuelle"
 - [X] T044 Cohérence FR-012 : `TEST/members/DashboardLateDuesTests.java`, `MemberDirectoryTests.java`, `TEST/reports/DuesSummaryTests.java` et `TEST/cards/CardGenerationTests.java` donnent les statuts et totaux du suivi ; adapter `ADMIN/reports/` et `ADMIN/cards/` si besoin
 - [X] T045 [P] Journal d'activité (FR-011) : test `TEST/members/DueActivityLogTests.java`, une entrée par action et aucun nom, téléphone ni motif d'exemption dans les journaux applicatifs
 - [X] T046 [P] Mettre à jour `specs/014-membres-cotisations/spec.md` (règles remplacées par la 022) et `docs/specs-input/014.2-bareme/spec-input.md` (couvert par l'US3)
-- [ ] T047 `cd api && ./mvnw verify`, `cd web && npm run build && npm test && npm run e2e`, Lighthouse sur `/dues`, `/dues/pay` et `/dues/scale` (ajoutés à `SCREENS` de `web/e2e/admin-lighthouse.spec.ts`, accessibilité ≥ 95)
-- [ ] T048 Dérouler les neuf parcours de `specs/022-cotisation-mensuelle/quickstart.md` à 390 px et 1440 px
-- [ ] T049 Revues `revue-spec`, `revue-securite` et `revue-a11y-rtl` sur le diff ; corriger les points bloquants et relancer
-- [ ] T050 `verification-maquette` (mode A) sur les fichiers `web/` modifiés ; présenter le rapport et n'appliquer que les lots validés par l'utilisateur
-- [ ] T051 Ouvrir la PR vers `main` avec les hypothèses et les points `[À CONFIRMER]` ; mettre à jour la carte Trello
+- [x] T047 `cd api && ./mvnw verify`, `cd web && npm run build && npm test && npm run e2e`, Lighthouse sur `/dues`, `/dues/pay` et `/dues/scale` (ajoutés à `SCREENS` de `web/e2e/admin-lighthouse.spec.ts`, accessibilité ≥ 95)
+- [x] T048 Dérouler les neuf parcours de `specs/022-cotisation-mensuelle/quickstart.md` à 390 px et 1440 px
+- [x] T049 Revues `revue-spec`, `revue-securite` et `revue-a11y-rtl` sur le diff ; corriger les points bloquants et relancer
+- [x] T050 `verification-maquette` (mode A) sur les fichiers `web/` modifiés ; présenter le rapport et n'appliquer que les lots validés par l'utilisateur
+- [x] T051 Ouvrir la PR vers `main` avec les hypothèses et les points `[À CONFIRMER]` ; mettre à jour la carte Trello
 
 ---
 

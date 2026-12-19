@@ -12,8 +12,11 @@ public interface MemberRepository extends JpaRepository<Member, UUID> {
 
     List<Member> findAllByOrderBySearchKeyAsc();
 
-    /** Verrou de la fiche pendant son changement ; à prendre avant de la lire (R-05). */
-    @Query(value = "select id from member where id = :id for update", nativeQuery = true)
+    /**
+     * Verrou de la fiche pendant son changement ; à prendre avant de la lire (R-05). « no key » : exclut le verrou
+     * partagé de l'encaissement, mais pas les insertions qui ne font que référencer le membre (cartes).
+     */
+    @Query(value = "select id from member where id = :id for no key update", nativeQuery = true)
     Optional<UUID> lockForUpdate(UUID id);
 
     /** Verrou partagé pendant un encaissement : la fiche ne change pas, deux encaissements passent. */
