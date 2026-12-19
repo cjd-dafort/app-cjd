@@ -22,15 +22,13 @@ const DESKTOP = '(min-width: 64rem)';
     <main class="mx-auto flex max-w-md flex-col gap-5 px-4 pt-3 pb-6">
       @if (session.user(); as user) {
         <a
-          routerLink="/password"
+          routerLink="/account"
           class="flex min-h-14 items-center gap-3 rounded-2xl border border-line bg-white p-3.5 no-underline text-ink"
         >
           <ui-avatar [initials]="user.initials" [name]="user.name" [size]="44" />
           <span class="flex min-w-0 grow flex-col">
             <span class="truncate text-base font-semibold">{{ user.name }}</span>
-            <span class="text-[13.5px] text-gray"
-              >{{ roleLabel(user.role) }} · Mon mot de passe</span
-            >
+            <span class="text-[13.5px] text-gray">{{ roleLabel(user.role) }} · Mon compte</span>
           </span>
           <ui-icon name="chevron" [size]="18" [flip]="true" class="text-gray" />
         </a>

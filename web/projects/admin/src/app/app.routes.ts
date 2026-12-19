@@ -98,6 +98,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/more/more').then((m) => m.More),
       },
       {
+        // Mon compte (SPEC 001.2) : tous les rôles ; l'API ne renvoie jamais que les données du compte connecté.
+        path: 'account',
+        title: 'Mon compte · Backoffice C.J.D.',
+        loadComponent: () => import('./pages/account/account').then((m) => m.Account),
+      },
+      {
         path: 'password',
         title: 'Mon mot de passe · Backoffice C.J.D.',
         loadComponent: () => import('./pages/password/password').then((m) => m.Password),

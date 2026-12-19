@@ -1,0 +1,81 @@
+openapi: 3.1.0
+info:
+  title: C.J.D. — Mon compte (extension du contrat de la SPEC 001)
+  version: 0.1.0
+  description: |
+    Étend `specs/001-auth-utilisateurs/contracts/auth-api.yaml`. Mêmes règles : cookie `SESSION`, CSRF (`X-XSRF-TOKEN`),
+    erreurs RFC 9457, 401 sans session. Déjà livrés et inchangés : `POST /api/auth/deconnexion`, `PUT /api/auth/me/password`.
+paths:
+  /api/auth/me:
+    get:
+      summary: Compte courant (ajout du champ `email`, compatible N-1)
+      responses:
+        '200': { description: Compte, content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
+        '401': { description: Non connecté }
+    patch:
+      summary: Modifier son nom affiché
+      description: E-mail et rôle ne sont pas modifiables ici. Nom rogné, 1 à 100 caractères. Journal `ACCOUNT_RENAMED`.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProfileUpdate' } } }
+      responses:
+        '200': { description: Compte mis à jour, content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
+        '400': { description: Nom vide ou trop long (ProblemDetail) }
+        '401': { description: Non connecté }
+        '403': { description: Jeton CSRF absent ou invalide }
+  /api/auth/me/sessions:
+    get:
+      summary: Lister mes sessions actives
+      responses:
+        '200':
+          description: Sessions du compte connecté uniquement, plus récente d'abord
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Session' } } } }
+        '401': { description: Non connecté }
+    delete:
+      summary: Fermer toutes mes autres sessions
+      parameters:
+        - { name: others, in: query, required: true, schema: { type: boolean, enum: [true] } }
+      responses:
+        '204': { description: Autres sessions fermées, la courante reste ouverte }
+        '400': { description: Paramètre `others=true` absent }
+        '401': { description: Non connecté }
+        '403': { description: Jeton CSRF absent ou invalide }
+  /api/auth/me/sessions/{id}:
+    delete:
+      summary: Fermer une de mes sessions
+      description: |
+        `id` est l'identifiant opaque de la liste. Déjà fermée, expirée, inconnue ou appartenant à un autre compte :
+        204 sans effet ni fuite. Session courante : 409 (utiliser la déconnexion).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Session fermée (ou rien à fermer) }
+        '401': { description: Non connecté }
+        '403': { description: Jeton CSRF absent ou invalide }
+        '409': { description: C'est la session courante }
+components:
+  schemas:
+    Me:
+      type: object
+      required: [id, name, initials, role, hasPassword, email]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        initials: { type: string }
+        role: { type: string, enum: [ADMIN, EDITOR, TREASURER] }
+        hasPassword: { type: boolean }
+        email: { type: string, format: email }
+    ProfileUpdate:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+    Session:
+      type: object
+      required: [id, device, lastActivity, current]
+      properties:
+        id: { type: string, description: Identifiant opaque, jamais l'identifiant du cookie }
+        device: { type: string, description: 'Appareil et navigateur, ou libellé générique' }
+        lastActivity: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        current: { type: boolean }

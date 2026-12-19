@@ -8,6 +8,8 @@ export interface Me {
   initials: string;
   role: Role;
   hasPassword: boolean;
+  /** Ajouté par la SPEC 001.2 (additif, compatible N-1) : affiché en lecture seule dans « Mon compte ». */
+  email?: string;
 }
 
 export type Destination = 'DASHBOARD' | 'PASSWORD';

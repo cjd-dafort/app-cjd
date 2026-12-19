@@ -47,7 +47,7 @@ test("un membre se connecte par lien magique en moins d'une minute", async ({ pa
   await expect(page).toHaveURL(/\/admin\/$/);
   await openAccountMenu(page);
   await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Mon mot de passe' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Mon compte' })).toBeVisible();
   expect(Date.now() - start, "SC-001 : moins d'une minute").toBeLessThan(60_000);
 
   // Le lien est à usage unique : le rouvrir affiche l'écran « lien expiré ».
@@ -167,7 +167,7 @@ test('« Mon mot de passe » : carte centrée dans la coque en desktop, même co
   await page.goto('/admin/password');
   await expect(page.getByRole('heading', { name: 'Votre mot de passe', level: 1 })).toBeVisible();
   await expect(page.getByLabel('Nouveau mot de passe')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Enregistrer le mot de passe' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Définir le mot de passe' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Plus tard' })).toBeVisible();
   const card = (await page.locator('main').boundingBox())!;
   if (desktop) {

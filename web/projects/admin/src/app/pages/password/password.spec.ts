@@ -37,6 +37,12 @@ describe('Password', () => {
     field.dispatchEvent(new Event('input'));
   }
 
+  function confirm(value: string) {
+    const field = page.querySelector<HTMLInputElement>('#confirm-password')!;
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+  }
+
   async function validate() {
     page.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
     await wait(fixture);
@@ -65,6 +71,7 @@ describe('Password', () => {
   it('enregistre le mot de passe puis retourne au tableau de bord', async () => {
     const navigation = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     enter('0123456789');
+    confirm('0123456789');
     await validate();
 
     const httpRequest = http.expectOne('/api/auth/me/password');
@@ -76,8 +83,17 @@ describe('Password', () => {
     expect(navigation).toHaveBeenCalledWith('/');
   });
 
+  it('refuse deux saisies différentes sans appeler l’API', async () => {
+    enter('0123456789');
+    confirm('0123456780');
+    await validate();
+    http.expectNone('/api/auth/me/password');
+    expect(page.querySelector('[role=alert]')!.textContent).toContain('pas identiques');
+  });
+
   it("affiche l'erreur de l'API", async () => {
     enter('0123456789');
+    confirm('0123456789');
     await validate();
     http.expectOne('/api/auth/me/password').flush(
       {
