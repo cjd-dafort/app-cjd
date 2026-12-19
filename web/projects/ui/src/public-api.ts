@@ -27,3 +27,4 @@ export * from './lib/month-bars/month-bars';
 export * from './lib/progress-bar/progress-bar';
 export * from './lib/stacked-bar/stacked-bar';
 export * from './lib/membership-card/membership-card';
+export * from './lib/password-strength/password-strength';

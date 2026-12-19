@@ -22,3 +22,13 @@ Aucun `NEEDS CLARIFICATION` restant.
 
 ## R6. E-mail
 - **Decision** : gabarit `PASSWORD_RESET` existant dans `AuthEmailSender` ; texte vérifié contre la maquette, sinon `[À CONFIRMER]`.
+
+## R7. Textes de la maquette (T002)
+Sources : `docs/design/sources/BO-Mobile-MotDePasse.dc.html` et `BO-PC-MotDePasse.dc.html` (copie de l'artifact).
+- **Étape 1** : titre « Mot de passe oublié » ; texte « Saisissez votre e-mail. Vous recevrez un lien qui vous connecte et vous amène au choix d’un nouveau mot de passe. » ; champ « E-mail » ; bouton « Recevoir le lien » ; lien « Retour à la connexion ».
+- **Étape 2** : titre « Vérifiez votre boîte e-mail » ; « Si un compte existe pour cette adresse, un lien valable 15 minutes vient d’être envoyé. Pensez aux courriers indésirables. » ; indication « Au plus 3 demandes par 15 minutes. » ; le bouton « J’ai ouvert le lien » est un artifice de démonstration (le vrai lien arrive par e-mail), non repris.
+- **Étape 3** : titre « Nouveau mot de passe » ; « Vous êtes connecté. Choisissez un mot de passe d’au moins 10 caractères. » ; champs « Nouveau mot de passe » et « Confirmer » ; indicateur « 12 caractères · solide » ; note « Vos autres sessions seront fermées. » ; bouton « Enregistrer et continuer ».
+- **Solidité** : la maquette ne montre qu'un exemple (« solide ») ; les 4 niveaux (faible, moyen, bon, solide) sont l'hypothèse du plan (R2). `[À CONFIRMER]` : libellés des trois autres niveaux.
+- **Arabe** : le backoffice n'a pas de dictionnaire (écrans en français uniquement, comme toutes les pages de `admin`) et la maquette n'a pas de version arabe de ces planches : `[À CONFIRMER]` ; les clés Transloco de T004 sont sans objet.
+- **État « lien plus valable »** : absent de la maquette ; texte « Ce lien n'est plus valable » + « Recevoir un nouveau lien » repris de la spec, mise en page bâtie sur les jetons de la connexion `[À CONFIRMER]`.
+- **E-mail `PASSWORD_RESET`** : absent de la maquette ; gabarit existant conservé (objet « Réinitialisation de votre mot de passe C.J.D. ») `[À CONFIRMER]`.
