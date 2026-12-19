@@ -34,6 +34,10 @@ class DemoDataTests extends DemoTestSupport {
                 .isEqualTo(3);
         assertThat(count(url, "SELECT count(*) FROM member WHERE name LIKE '[DÉMO]%'"))
                 .isEqualTo(3);
+        // SPEC 022 : le barème de démonstration a ses quatre catégories, les paiements sont répartis par mois.
+        assertThat(count(url, "SELECT count(*) FROM due_scale_amount")).isEqualTo(4);
+        assertThat(count(url, "SELECT coalesce(sum(amount), 0) FROM due_payment_month"))
+                .isEqualTo(2700);
         assertThat(count(url, "SELECT count(*) FROM hero WHERE status = 'PUBLISHED' AND title_ar IS NOT NULL"))
                 .isEqualTo(1);
         assertThat(count(url, "SELECT count(*) FROM findings WHERE status = 'PUBLISHED' AND title_ar IS NOT NULL"))
