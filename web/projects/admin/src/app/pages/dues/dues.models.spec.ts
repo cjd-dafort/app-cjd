@@ -1,4 +1,12 @@
-import { lineDetail, matches, reminderMessage, searchKey, whatsappLink } from './dues.models';
+import {
+  lineDetail,
+  matches,
+  parseAmount,
+  reminderMessage,
+  scaleSummary,
+  searchKey,
+  whatsappLink,
+} from './dues.models';
 import { grid, line } from './dues.testing';
 
 describe('dues.models', () => {
@@ -37,5 +45,21 @@ describe('dues.models', () => {
     ).toBe('Reste 200 MRU sur oct.');
     expect(lineDetail(line({ status: 'UP_TO_DATE', paidThrough: 3 }))).toBe('Payé jusqu’à déc.');
     expect(lineDetail(line({ status: 'EXEMPT', customReason: null }))).toBe('Décision du bureau');
+  });
+
+  it('résume le barème et lit un montant entier positif', () => {
+    const amounts = { STUDENT: 200, ACTIVE_MEMBER: 500, BOARD: null, SUPPORTER: null };
+    expect(scaleSummary({ graceDays: 30, amounts })).toBe('200 à 500 MRU');
+    expect(scaleSummary({ graceDays: 30, amounts: { ...amounts, STUDENT: 500 } })).toBe('500 MRU');
+    expect(
+      scaleSummary({
+        graceDays: 30,
+        amounts: { STUDENT: null, ACTIVE_MEMBER: null, BOARD: null, SUPPORTER: null },
+      }),
+    ).toContain('À CONFIRMER');
+    expect(parseAmount('1 500')).toBe(1500);
+    for (const wrong of ['', '0', '-5', '12,5', 'abc']) {
+      expect(parseAmount(wrong)).toBeNull();
+    }
   });
 });

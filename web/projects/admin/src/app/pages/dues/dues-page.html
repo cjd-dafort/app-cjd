@@ -16,14 +16,13 @@
       </p>
     </div>
     @if (session.isAdmin()) {
-      <button
+      <a
         id="dues-scale-mobile"
-        type="button"
+        routerLink="/dues/scale"
+        [queryParams]="{ year: year() }"
         class="flex min-h-11 items-center text-[14.5px] font-medium text-blue lg:hidden"
-        (click)="scaleOpen.set(true)"
+        >Barème</a
       >
-        Barème
-      </button>
     }
     <div class="hidden items-center gap-2 lg:flex">
       <label for="dues-year" class="sr-only">Exercice</label>
@@ -38,14 +37,13 @@
         }
       </select>
       @if (session.isAdmin()) {
-        <button
+        <a
           id="dues-scale"
-          type="button"
-          class="min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
-          (click)="scaleOpen.set(true)"
+          routerLink="/dues/scale"
+          [queryParams]="{ year: year() }"
+          class="flex items-center min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
+          >Barème</a
         >
-          Barème
-        </button>
       }
       <a
         id="dues-export"
@@ -126,7 +124,7 @@
               >
             </div>
             <p class="text-[13px] text-gray lg:hidden">
-              Barème : {{ formatMru(scaleMonthly(o.scale) ?? 0) }} par mois et par membre.
+              Barème : {{ scaleSummary(o.scale) }} par mois et par membre.
             </p>
           } @else {
             <p class="font-bold tabular-nums">{{ formatMru(o.collected) }} encaissés</p>
@@ -316,7 +314,7 @@
           </select>
           <span class="ms-auto text-[13px] text-gray">
             @if (o.amountKnown) {
-              Barème : {{ formatMru(scaleMonthly(o.scale) ?? 0) }} / mois
+              Barème : {{ scaleSummary(o.scale) }} / mois
             } @else {
               {{ placeholder }}
             }
@@ -430,12 +428,3 @@
   (closed)="closePayment()"
   (paid)="paid()"
 />
-@if (overview(); as o) {
-  <bo-scale-dialog
-    [open]="scaleOpen()"
-    [fiscalYear]="year()"
-    [label]="o.label"
-    (closed)="scaleOpen.set(false)"
-    (saved)="scaleSaved()"
-  />
-}

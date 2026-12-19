@@ -68,6 +68,7 @@ const ICONS = {
   transfer: [{ d: 'M4 8h14l-3-3M20 16H6l3 3' }], // BO-Mobile-Caisse
   minus: [{ d: 'M5 12h14' }], // BO-Mobile-Caisse, « Dépense »
   check: [{ d: 'M5 12l5 5L20 7' }], // BO-Mobile-Validation, « Valider »
+  info: [{ d: 'M12 8h.01M11 12h1v5h1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z' }], // BO-*-Bareme
   warning: [{ d: 'M12 3l9 16H3zM12 10v4M12 17h.01' }], // BO-Mobile-Caisse, dépenses à valider
   paperclip: [
     {

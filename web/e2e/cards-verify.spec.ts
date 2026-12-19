@@ -56,8 +56,10 @@ async function api(page: Page, method: string, path: string, body?: unknown) {
 /** Barème de l'exercice à 500 MRU ; si un barème existe déjà, sa version est requise (verrou optimiste). */
 async function setScale(page: Page) {
   const current = await api(page, 'GET', `/api/admin/dues/scales/${YEAR}`);
-  const version = current.status === 200 ? current.body.version : undefined;
-  return api(page, 'PUT', `/api/admin/dues/scales/${YEAR}`, { amount: 500, version });
+  return api(page, 'PUT', `/api/admin/dues/scales/${YEAR}`, {
+    amounts: { STUDENT: 500, ACTIVE_MEMBER: 500, BOARD: 500, SUPPORTER: 500 },
+    version: current.body.version,
+  });
 }
 
 /** Membre exonéré pour l'exercice, avec sa carte générée ; renvoie l'identifiant et le code affiché. */

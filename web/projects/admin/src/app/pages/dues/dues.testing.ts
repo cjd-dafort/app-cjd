@@ -2,9 +2,11 @@ import {
   DueLine,
   DueMonth,
   DueOverview,
+  DueScale,
   MemberDetail,
   MemberSummary,
   MonthState,
+  currentFiscalYear,
 } from './dues.models';
 
 /** Mois de la grille : montant de 500 MRU, payé en entier ou non selon l'état. */
@@ -120,6 +122,17 @@ export function memberDetail(partial: Partial<MemberDetail> = {}): MemberDetail 
     anonymized: false,
     version: 0,
     history: [],
+    ...partial,
+  };
+}
+
+export function dueScale(partial: Partial<DueScale> = {}): DueScale {
+  return {
+    fiscalYear: currentFiscalYear(),
+    label: 'exercice',
+    graceDays: 30,
+    amounts: { STUDENT: 200, ACTIVE_MEMBER: 5000, BOARD: null, SUPPORTER: null },
+    version: 3,
     ...partial,
   };
 }

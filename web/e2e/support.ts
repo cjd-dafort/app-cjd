@@ -207,21 +207,31 @@ export function latestCashTransaction(): string | null {
   return readSql('select id from cash_transaction order by created_at desc limit 1;') || null;
 }
 
-/** Barème de l'exercice (montant;date limite), pour le restaurer après un parcours ; `null` s'il n'existe pas. */
+/** Barème de l'exercice (montant;délai;montants par catégorie), à restaurer après un parcours ; `null` sans barème. */
 export function readDueScale(year: number): string | null {
   return (
-    readSql(`select amount || ';' || grace_days from due_scale where fiscal_year = ${year};`) ||
-    null
+    readSql(
+      `select s.amount || ';' || s.grace_days || ';' || coalesce((select string_agg(a.category || '=' || a.amount, ',') from due_scale_amount a where a.fiscal_year = s.fiscal_year), '') from due_scale s where s.fiscal_year = ${year};`,
+    ) || null
   );
 }
 
 export function restoreDueScale(year: number, saved: string | null): void {
+  sql(`delete from due_scale_amount where fiscal_year = ${year};`);
   if (saved === null) {
     sql(`delete from due_scale where fiscal_year = ${year};`);
-  } else {
-    const [amount, graceDays] = saved.split(';');
+    return;
+  }
+  const [amount, graceDays, amounts] = saved.split(';');
+  sql(`
+    insert into due_scale (fiscal_year, amount, grace_days, updated_by, updated_at, version)
+      select ${year}, ${Number(amount)}, ${Number(graceDays)}, (select id from users limit 1), now(), 0
+      on conflict (fiscal_year) do update set amount = excluded.amount, grace_days = excluded.grace_days;
+  `);
+  for (const entry of amounts.split(',').filter(Boolean)) {
+    const [category, value] = entry.split('=');
     sql(
-      `update due_scale set amount = ${Number(amount)}, grace_days = ${Number(graceDays)} where fiscal_year = ${year};`,
+      `insert into due_scale_amount (fiscal_year, category, amount) values (${year}, '${category}', ${Number(value)});`,
     );
   }
 }
@@ -229,6 +239,8 @@ export function restoreDueScale(year: number, saved: string | null): void {
 /** Membres « E2E … » : supprimés s'ils n'ont aucun paiement, sinon passés « Anciens » (les paiements restent). */
 export function resetMembers(): void {
   sql(`
+    delete from due_month where due_id in (select d.id from due d join member m on m.id = d.member_id
+      where m.name like 'E2E %' and not exists (select 1 from due_payment p where p.due_id = d.id));
     delete from due where member_id in (select id from member where name like 'E2E %')
       and not exists (select 1 from due_payment p where p.due_id = due.id);
     delete from member m where name like 'E2E %'

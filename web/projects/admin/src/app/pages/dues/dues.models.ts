@@ -115,12 +115,31 @@ export interface DueOverview {
   lines: DueLine[];
 }
 
-export interface DueScale {
+export interface DueScale extends DueScaleView {
   fiscalYear: number;
   label: string;
-  /** Mensualité en MRU. */
-  amount: number;
+  /** Nulle tant que le barème de l'exercice n'existe pas. */
+  version: number | null;
+}
+
+export interface DueScaleInput {
   graceDays: number;
+  amounts: Partial<Record<MemberCategory, number>>;
+  version: number | null;
+}
+
+/** Effet d'une correction : mois qui changent et mois payés ou partiels laissés tels quels. */
+export interface DueScaleCorrectionPreview {
+  members: number;
+  months: number;
+  keptMonths: number;
+  version: number;
+}
+
+export interface DueScaleCorrectionInput {
+  category: MemberCategory;
+  amount: number;
+  reason: string;
   version: number;
 }
 
@@ -174,16 +193,22 @@ export const MONTH_STATE_LABELS: Record<MonthState, string> = {
   NOT_OWED: 'Non concerné',
 };
 
-/** Mensualité à afficher pour le barème (le premier montant fixé, dans l'ordre des catégories). */
-export function scaleMonthly(scale: DueScaleView): number | null {
-  const order: MemberCategory[] = ['ACTIVE_MEMBER', 'STUDENT', 'BOARD', 'SUPPORTER'];
-  for (const category of order) {
-    const amount = scale.amounts[category];
-    if (amount !== null && amount !== undefined) {
-      return amount;
-    }
+/** Montants du barème en une ligne : « 500 MRU », « 200 à 500 MRU » selon la catégorie. */
+export function scaleSummary(scale: DueScaleView): string {
+  const amounts = Object.values(scale.amounts).filter((a): a is number => a !== null);
+  if (amounts.length === 0) {
+    return AMOUNT_PLACEHOLDER;
   }
-  return null;
+  const min = Math.min(...amounts);
+  const max = Math.max(...amounts);
+  return min === max ? formatMru(min) : `${min.toLocaleString('fr-FR')} à ${formatMru(max)}`;
+}
+
+/** Saisie d'un montant en MRU : entier strictement positif, espaces admis ; `null` si invalide. */
+export function parseAmount(value: string): number | null {
+  const digits = value.replace(/\s/g, '');
+  const amount = /^[0-9]{1,9}$/.test(digits) ? Number(digits) : 0;
+  return amount > 0 ? amount : null;
 }
 
 /** « sept. et oct. », « sept., oct. et nov. » */

@@ -1,0 +1,94 @@
+<bo-form-dialog
+  dialogId="correction-dialog"
+  heading="Corriger une erreur"
+  [sheet]="true"
+  [open]="open()"
+  (closed)="closed.emit()"
+>
+  <p class="text-[14px] text-gray">
+    Le bon montant remplace l’ancien sur les mois à venir impayés et sur les mois déjà dus sans
+    aucun paiement. Les mois payés ou partiels ne changent pas.
+  </p>
+  <div role="alert" class="empty:hidden">
+    @if (error(); as e) {
+      <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+    }
+  </div>
+  <form class="flex flex-col gap-4" novalidate [formGroup]="form" (submit)="submit($event)">
+    <div class="flex flex-col gap-1">
+      <label for="correction-category" class="font-medium text-gray">Catégorie</label>
+      <select
+        id="correction-category"
+        formControlName="category"
+        class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
+        [attr.aria-invalid]="fieldError('category') ? 'true' : null"
+        [attr.aria-describedby]="fieldError('category') ? 'correction-category-error' : null"
+      >
+        <option value="">Choisir une catégorie</option>
+        @for (c of categories(); track c.value) {
+          <option [value]="c.value">{{ c.label }}</option>
+        }
+      </select>
+      @if (fieldError('category'); as e) {
+        <p id="correction-category-error" class="text-[14px] text-error">{{ e }}</p>
+      }
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="correction-amount" class="font-medium text-gray"
+        >Bon montant par mois (MRU)</label
+      >
+      <input
+        id="correction-amount"
+        type="text"
+        inputmode="numeric"
+        maxlength="12"
+        autocomplete="off"
+        formControlName="amount"
+        class="min-h-11 rounded-field border-[1.5px] border-field px-3 text-base"
+        [attr.aria-invalid]="fieldError('amount') ? 'true' : null"
+        [attr.aria-describedby]="fieldError('amount') ? 'correction-amount-error' : null"
+      />
+      @if (fieldError('amount'); as e) {
+        <p id="correction-amount-error" class="text-[14px] text-error">{{ e }}</p>
+      }
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="correction-reason" class="font-medium text-gray">Motif</label>
+      <textarea
+        id="correction-reason"
+        formControlName="reason"
+        rows="2"
+        maxlength="500"
+        class="rounded-field border-[1.5px] border-field px-3 py-2 text-base"
+        [attr.aria-invalid]="fieldError('reason') ? 'true' : null"
+        [attr.aria-describedby]="
+          'correction-reason-hint' + (fieldError('reason') ? ' correction-reason-error' : '')
+        "
+      ></textarea>
+      <p id="correction-reason-hint" class="text-[13px] text-gray">
+        Inscrit au journal d’activité.
+      </p>
+      @if (fieldError('reason'); as e) {
+        <p id="correction-reason-error" class="text-[14px] text-error">{{ e }}</p>
+      }
+    </div>
+    <div role="status" class="empty:hidden">
+      @if (preview(); as p) {
+        <p id="correction-preview" class="rounded-field bg-warning-bg p-3 text-warning-ink">
+          <strong>{{ p.months }} mois</strong> de
+          <strong>{{ p.members }} membre{{ p.members > 1 ? 's' : '' }}</strong>
+          changeront de montant. {{ p.keptMonths }} mois payés ou partiels gardent le leur.
+        </p>
+      }
+    </div>
+    <button
+      id="correction-submit"
+      type="submit"
+      class="min-h-12 rounded-field px-4 text-base font-bold"
+      [class]="preview() ? 'bg-gold text-navy' : 'bg-navy text-white'"
+      [disabled]="busy()"
+    >
+      {{ preview() ? 'Confirmer la correction' : 'Voir l’effet de la correction' }}
+    </button>
+  </form>
+</bo-form-dialog>

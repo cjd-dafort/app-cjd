@@ -19,13 +19,12 @@ import {
   isBehind,
   lineDetail,
   matches,
-  scaleMonthly,
   reminderMessage,
+  scaleSummary,
   whatsappLink,
 } from './dues.models';
 import { DuesService } from './dues.service';
 import { PaymentDialog, PaymentTarget } from './payment-dialog';
-import { ScaleDialog } from './scale-dialog';
 
 type Filter = 'ALL' | 'BEHIND' | 'UP_TO_DATE';
 
@@ -52,7 +51,6 @@ const AVATAR_TONES: Record<DueStatus, AvatarTone> = {
     UiIcon,
     UiMonthCell,
     PaymentDialog,
-    ScaleDialog,
   ],
   templateUrl: './dues-page.html',
 })
@@ -73,7 +71,6 @@ export class DuesPage {
   readonly query = signal('');
   readonly paying = signal<PaymentTarget | null>(null);
   readonly payingAny = signal(false);
-  readonly scaleOpen = signal(false);
 
   protected readonly placeholder = AMOUNT_PLACEHOLDER;
   protected readonly formatMru = formatMru;
@@ -83,7 +80,7 @@ export class DuesPage {
   protected readonly behind = (line: DueLine) => isBehind(line.status);
   protected readonly tone = (line: DueLine) => AVATAR_TONES[line.status];
   protected readonly months = MONTHS;
-  protected readonly scaleMonthly = scaleMonthly;
+  protected readonly scaleSummary = scaleSummary;
   protected readonly categoryLabels = CATEGORY_LABELS;
   protected readonly years = [currentFiscalYear(), currentFiscalYear() - 1];
   protected readonly filters = [
@@ -197,12 +194,6 @@ export class DuesPage {
   protected async paid(): Promise<void> {
     this.closePayment();
     this.message.set('Paiement enregistré : la recette « Cotisation » est en caisse.');
-    await this.load();
-  }
-
-  protected async scaleSaved(): Promise<void> {
-    this.scaleOpen.set(false);
-    this.message.set('Barème enregistré.');
     await this.load();
   }
 }

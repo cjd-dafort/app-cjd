@@ -46,9 +46,9 @@ description: "Tâches de la SPEC 022 — Cotisation mensuelle"
 - [X] T012 [P] [US3] Tests `TEST/members/DueScaleCorrectionTests.java` : US3-6 et US3-7, aperçu égal au résultat, mois payés ou partiels intacts (SC-005), mensualité particulière et exemption non touchées, paiement annulé puis correction, motif au journal, 409 si la version a changé
 - [X] T013 [US3] `MAIN/members/domain/DueScaleService.java` : lecture, modification (gel d'abord), aperçu et correction (R-03), verrou sur `due_scale`, journal `due.scale.updated` et `due.scale.corrected`
 - [X] T014 [US3] `MAIN/members/web/DueScaleController.java` : `GET` et `PUT /scales/{fiscalYear}`, `GET` et `POST /scales/{fiscalYear}/correction` ; correction réservée à ADMIN dans `MAIN/members/infra/MembersAuthorizations.java` ; 401 et 403 (éditeur et trésorier) dans `TEST/members/MembersAuthorizationTests.java`
-- [ ] T015 [P] [US3] Page `ADMIN/dues/scale-page.ts|html|spec.ts`, route `/dues/scale` (ADMIN) dans `web/projects/admin/src/app/app.routes.ts` : exercice, périodicité « Mensuelle », quatre montants, délai, avertissement sur les mois à venir, repère `[À CONFIRMER]` ; supprimer `scale-dialog.ts|html`
-- [ ] T016 [US3] Boîte `ADMIN/dues/scale-correction-dialog.ts|html|spec.ts` : catégorie, bon montant, motif obligatoire, aperçu du nombre de membres et de mois, confirmation ; ouverte par « Corriger une erreur »
-- [ ] T017 [US3] E2E `web/e2e/dues-scale.spec.ts` (mobile et desktop, balayage 360 à 1920 px) : fixer, changer, corriger ; trésorier sans modification ; adapter les appels au barème de `web/e2e/cards-{generate,deliver,revoke,verify}.spec.ts` et `dues.spec.ts`
+- [X] T015 [P] [US3] Page `ADMIN/dues/scale-page.ts|html|spec.ts`, route `/dues/scale` (ADMIN) dans `web/projects/admin/src/app/app.routes.ts` : exercice, périodicité « Mensuelle », quatre montants, délai, avertissement sur les mois à venir, repère `[À CONFIRMER]` ; supprimer `scale-dialog.ts|html`
+- [X] T016 [US3] Boîte `ADMIN/dues/scale-correction-dialog.ts|html|spec.ts` : catégorie, bon montant, motif obligatoire, aperçu du nombre de membres et de mois, confirmation ; ouverte par « Corriger une erreur »
+- [X] T017 [US3] E2E `web/e2e/dues-scale.spec.ts` (mobile et desktop, balayage 360 à 1920 px) : fixer, changer, corriger ; trésorier sans modification ; adapter les appels au barème de `web/e2e/cards-{generate,deliver,revoke,verify}.spec.ts` et `dues.spec.ts`
 
 **Checkpoint** : US3 testable seule.
 

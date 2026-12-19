@@ -4,6 +4,9 @@ import { firstValueFrom } from 'rxjs';
 import {
   DueOverview,
   DueScale,
+  DueScaleCorrectionInput,
+  DueScaleCorrectionPreview,
+  DueScaleInput,
   DueStatus,
   MemberDetail,
   MemberInput,
@@ -80,11 +83,27 @@ export class DuesService {
     return firstValueFrom(this.http.get<DueScale>(`${DUES}/scales/${fiscalYear}`));
   }
 
-  setScale(
-    fiscalYear: number,
-    input: { amount: number; graceDays: number; version?: number },
-  ): Promise<DueScale> {
+  setScale(fiscalYear: number, input: DueScaleInput): Promise<DueScale> {
     return firstValueFrom(this.http.put<DueScale>(`${DUES}/scales/${fiscalYear}`, input));
+  }
+
+  previewCorrection(
+    fiscalYear: number,
+    category: MemberCategory,
+    amount: number,
+  ): Promise<DueScaleCorrectionPreview> {
+    const params = new HttpParams().set('category', category).set('amount', amount);
+    return firstValueFrom(
+      this.http.get<DueScaleCorrectionPreview>(`${DUES}/scales/${fiscalYear}/correction`, {
+        params,
+      }),
+    );
+  }
+
+  correctScale(fiscalYear: number, input: DueScaleCorrectionInput): Promise<DueScale> {
+    return firstValueFrom(
+      this.http.post<DueScale>(`${DUES}/scales/${fiscalYear}/correction`, input),
+    );
   }
 
   setException(

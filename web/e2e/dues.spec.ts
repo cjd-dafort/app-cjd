@@ -75,8 +75,10 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   await createCashAccount(admin, `E2E Espèces ${suffix}`);
   await admin.goto('/admin/dues');
   await admin.locator('#dues-scale, #dues-scale-mobile').locator('visible=true').click();
-  await admin.getByLabel('Cotisation mensuelle (MRU)').fill('500');
-  await admin.locator('#scale-save').click();
+  for (const category of ['Étudiant', 'Membre actif', 'Bureau', 'Sympathisant']) {
+    await admin.getByLabel(category, { exact: true }).fill('500');
+  }
+  await admin.locator('#scale-save, #scale-save-mobile').locator('visible=true').click();
   await expect(admin.getByRole('status').filter({ hasText: 'Barème enregistré.' })).toBeVisible();
   await admin.context().close();
 
@@ -86,6 +88,8 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   await verifyAccessibility(treasurer, 'Ajouter un membre');
   await treasurer.getByLabel('Nom', { exact: true }).fill(name);
   await treasurer.getByLabel('Téléphone').fill(number);
+  // Inscrit dès le premier mois : les douze mois de l'exercice sont dus (SPEC 022).
+  await treasurer.getByLabel('Date d’adhésion').fill(`${YEAR}-09-01`);
   await treasurer.getByLabel('Catégorie (facultatif)').selectOption({ label: 'Étudiant' });
   await treasurer.locator('#member-save').click();
   await expect(treasurer).toHaveURL(/\/admin\/members\/[0-9a-f-]+$/);
