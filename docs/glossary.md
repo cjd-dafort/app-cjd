@@ -7,7 +7,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 
 | Français | Anglais | Notes |
 |---|---|---|
-| Accroche (page d'accueil) | `Hero` | `/api/admin/hero`, table `hero` |
+| Accroche (page d'accueil) | `Hero` | `/api/admin/hero`, table `hero` ; arabe : مقدّمة الصفحة الرئيسية |
 | Actualité | `News` | invariable : `NewsItem` pour un élément |
 | Action | `Action` | `/api/admin/actions`, table `action` |
 | Fermer les sessions (d'un compte) | `revokeSessions` | `DELETE /api/admin/users/{id}/sessions`, journal `SESSIONS_REVOKED` (SPEC 001.3) |

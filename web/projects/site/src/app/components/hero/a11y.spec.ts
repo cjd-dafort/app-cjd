@@ -116,7 +116,7 @@ describe('Accueil — accessibilité de l’accroche', () => {
 
   it('est accessible sous le bandeau d’aperçu', async () => {
     const page = await create({ ...FR, preview: true }, 'fr');
-    expect(page.querySelector('#banner-preview')?.getAttribute('role')).toBe('status');
+    expect(page.querySelector('#banner-preview [role=status]')).not.toBeNull();
     await verifyAccessibility(page);
     await verifyAccessibility(await create({ ...AR, preview: true }, 'ar'));
   });
@@ -136,8 +136,9 @@ describe('Accueil — accessibilité de l’accroche', () => {
 
     expect(page.querySelector('#hero-button-principal')?.className).toContain('bg-gold');
     expect(page.querySelector('#hero-button-principal')?.className).toContain('text-navy');
-    expect(page.querySelector('#banner-preview')?.className).toContain('bg-gold');
-    expect(contrast(token('navy'), token('gold'))).toBeGreaterThanOrEqual(4.5); // bouton principal et bandeau
+    expect(page.querySelector('#banner-preview')?.className).toContain('bg-warning');
+    expect(contrast(token('navy'), token('gold'))).toBeGreaterThanOrEqual(4.5); // bouton principal et bouton Publier
+    expect(contrast(token('white'), token('warning'))).toBeGreaterThanOrEqual(4.5); // bandeau d'aperçu
     expect(contrast(token('white'), token('navy'))).toBeGreaterThanOrEqual(4.5); // texte courant sur fond nuit
   });
 });

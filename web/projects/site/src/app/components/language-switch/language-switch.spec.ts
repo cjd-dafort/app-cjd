@@ -37,6 +37,12 @@ describe('LanguageSwitch', () => {
     expect(page.querySelector('a')!.getAttribute('href')).toBe('/ar#about');
   });
 
+  it('conserve le jeton d’aperçu au changement de langue', async () => {
+    history.replaceState(null, '', '/fr?preview=abc.def');
+    const { page } = await render(LanguageSwitch, { lang: 'fr' });
+    expect(page.querySelector('a')!.getAttribute('href')).toBe('/ar?preview=abc.def');
+  });
+
   it('est accessible (axe) et a des cibles d’au moins 44 px', async () => {
     const { page } = await render(LanguageSwitch, { lang: 'fr' });
     await verifyAccessibility(page);
