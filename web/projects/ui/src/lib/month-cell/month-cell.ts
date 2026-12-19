@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-export type UiMonthState = 'PAID' | 'PARTIAL' | 'DUE' | 'UPCOMING' | 'EXEMPT';
+export type UiMonthState = 'PAID' | 'PARTIAL' | 'DUE' | 'UPCOMING' | 'EXEMPT' | 'NOT_OWED';
 
 const STATES: Record<UiMonthState, { glyph: string; label: string; classes: string }> = {
   PAID: { glyph: '✓', label: 'Payé', classes: 'bg-success-bg text-success' },
@@ -12,6 +12,7 @@ const STATES: Record<UiMonthState, { glyph: string; label: string; classes: stri
   DUE: { glyph: '!', label: 'Dû', classes: 'border-[1.5px] border-error bg-white text-error' },
   UPCOMING: { glyph: '·', label: 'À venir', classes: 'bg-sand text-muted' },
   EXEMPT: { glyph: '–', label: 'Exempté', classes: 'bg-neutral-bg text-gray' },
+  NOT_OWED: { glyph: '/', label: 'Non concerné', classes: 'bg-neutral-bg text-muted' },
 };
 
 export function monthStateLabel(state: UiMonthState): string {

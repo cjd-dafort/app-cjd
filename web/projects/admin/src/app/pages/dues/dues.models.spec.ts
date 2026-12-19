@@ -1,5 +1,5 @@
 import { lineDetail, matches, reminderMessage, searchKey, whatsappLink } from './dues.models';
-import { line } from './dues.testing';
+import { grid, line } from './dues.testing';
 
 describe('dues.models', () => {
   it('cherche sans tenir compte de la casse ni des accents, et par numéro', () => {
@@ -25,7 +25,15 @@ describe('dues.models', () => {
       ),
     );
     expect(
-      lineDetail(line({ status: 'PARTIAL', paid: 800, dueMonths: [1], remainingDue: 200 })),
+      lineDetail(
+        line({
+          status: 'PARTIAL',
+          paid: 800,
+          dueMonths: [1],
+          remainingDue: 200,
+          months: grid('PAID', 'PARTIAL'),
+        }),
+      ),
     ).toBe('Reste 200 MRU sur oct.');
     expect(lineDetail(line({ status: 'UP_TO_DATE', paidThrough: 3 }))).toBe('Payé jusqu’à déc.');
     expect(lineDetail(line({ status: 'EXEMPT', customReason: null }))).toBe('Décision du bureau');

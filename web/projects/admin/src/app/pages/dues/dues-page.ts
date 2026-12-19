@@ -19,6 +19,7 @@ import {
   isBehind,
   lineDetail,
   matches,
+  scaleMonthly,
   reminderMessage,
   whatsappLink,
 } from './dues.models';
@@ -82,6 +83,7 @@ export class DuesPage {
   protected readonly behind = (line: DueLine) => isBehind(line.status);
   protected readonly tone = (line: DueLine) => AVATAR_TONES[line.status];
   protected readonly months = MONTHS;
+  protected readonly scaleMonthly = scaleMonthly;
   protected readonly categoryLabels = CATEGORY_LABELS;
   protected readonly years = [currentFiscalYear(), currentFiscalYear() - 1];
   protected readonly filters = [

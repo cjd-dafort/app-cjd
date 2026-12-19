@@ -79,7 +79,16 @@ describe('DuesPage (cotisations)', () => {
   });
 
   it('affiche le repère quand le barème n’est pas fixé', async () => {
-    await open('TREASURER', dueOverview({ amountKnown: false, scaleAmount: null }));
+    await open(
+      'TREASURER',
+      dueOverview({
+        amountKnown: false,
+        scale: {
+          graceDays: 30,
+          amounts: { STUDENT: null, ACTIVE_MEMBER: null, BOARD: null, SUPPORTER: null },
+        },
+      }),
+    );
     expect(root().textContent).toContain('[MONTANT DE LA COTISATION À CONFIRMER]');
   });
 

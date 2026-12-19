@@ -1,8 +1,9 @@
-/** Modèles de la SPEC 014 (contrat : specs/014-membres-cotisations/contracts/members-api.md). */
+/** Modèles des cotisations (SPEC 014, puis SPEC 022 : specs/022-cotisation-mensuelle/contracts/dues-api.md). */
 
 export type MemberStatus = 'ACTIVE' | 'FORMER';
 export type DueStatus = 'UNKNOWN_AMOUNT' | 'EXEMPT' | 'UP_TO_DATE' | 'PARTIAL' | 'LATE';
-export type MonthState = 'PAID' | 'PARTIAL' | 'DUE' | 'UPCOMING' | 'EXEMPT';
+export type MonthState = 'PAID' | 'PARTIAL' | 'DUE' | 'UPCOMING' | 'EXEMPT' | 'NOT_OWED';
+export type PreferredLanguage = 'FR' | 'AR';
 export type MemberCategory = 'STUDENT' | 'ACTIVE_MEMBER' | 'BOARD' | 'SUPPORTER';
 export type Overpayment = 'CARRY_FORWARD' | 'KEEP';
 
@@ -51,6 +52,14 @@ export interface MemberInput {
   version?: number;
 }
 
+/** Un mois de la grille : `due` nul si le montant est encore à confirmer. */
+export interface DueMonth {
+  state: MonthState;
+  due: number | null;
+  paid: number;
+  remaining: number;
+}
+
 export interface DueLine {
   memberId: string;
   name: string;
@@ -68,20 +77,27 @@ export interface DueLine {
   remainingDue: number;
   status: DueStatus;
   /** Grille de septembre à août. */
-  months: MonthState[];
+  months: DueMonth[];
   /** Dernier mois entièrement payé (0 = septembre). */
   paidThrough: number | null;
   dueMonths: number[];
   customReason: string | null;
+  preferredLanguage: PreferredLanguage;
+  /** Part de paiements qu'aucun mois ne peut encore recevoir. */
+  unallocated: number;
+}
+
+/** Barème de l'exercice : montant par catégorie (nul = à confirmer) et délai de paiement. */
+export interface DueScaleView {
+  graceDays: number;
+  amounts: Record<MemberCategory, number | null>;
 }
 
 export interface DueOverview {
   fiscalYear: number;
   label: string;
   amountKnown: boolean;
-  /** Mensualité du barème. */
-  scaleAmount: number | null;
-  graceDays: number;
+  scale: DueScaleView;
   counts: {
     upToDate: number;
     partial: number;
@@ -94,6 +110,8 @@ export interface DueOverview {
   expectedToDate: number;
   remainingDue: number;
   memberCount: number;
+  /** Membres actifs sans catégorie : leur montant reste à confirmer. */
+  missingCategory: number;
   lines: DueLine[];
 }
 
@@ -153,7 +171,20 @@ export const MONTH_STATE_LABELS: Record<MonthState, string> = {
   DUE: 'Dû',
   UPCOMING: 'À venir',
   EXEMPT: 'Exempté',
+  NOT_OWED: 'Non concerné',
 };
+
+/** Mensualité à afficher pour le barème (le premier montant fixé, dans l'ordre des catégories). */
+export function scaleMonthly(scale: DueScaleView): number | null {
+  const order: MemberCategory[] = ['ACTIVE_MEMBER', 'STUDENT', 'BOARD', 'SUPPORTER'];
+  for (const category of order) {
+    const amount = scale.amounts[category];
+    if (amount !== null && amount !== undefined) {
+      return amount;
+    }
+  }
+  return null;
+}
 
 /** « sept. et oct. », « sept., oct. et nov. » */
 function monthList(indexes: number[]): string {
@@ -172,8 +203,7 @@ export function lineDetail(line: DueLine): string {
       return line.customReason ?? 'Décision du bureau';
     case 'PARTIAL': {
       const month = line.dueMonths[0];
-      const covered = line.paid - (line.monthly ?? 0) * month;
-      return `Reste ${formatMru((line.monthly ?? 0) - covered)} sur ${MONTHS[month]}`;
+      return `Reste ${formatMru(line.months[month]?.remaining ?? 0)} sur ${MONTHS[month]}`;
     }
     case 'LATE':
       return `Doit ${monthList(line.dueMonths)} · ${formatMru(line.remainingDue)}`;

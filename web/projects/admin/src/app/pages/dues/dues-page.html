@@ -126,7 +126,7 @@
               >
             </div>
             <p class="text-[13px] text-gray lg:hidden">
-              Barème : {{ formatMru(o.scaleAmount ?? 0) }} par mois et par membre.
+              Barème : {{ formatMru(scaleMonthly(o.scale) ?? 0) }} par mois et par membre.
             </p>
           } @else {
             <p class="font-bold tabular-nums">{{ formatMru(o.collected) }} encaissés</p>
@@ -316,7 +316,7 @@
           </select>
           <span class="ms-auto text-[13px] text-gray">
             @if (o.amountKnown) {
-              Barème : {{ formatMru(o.scaleAmount ?? 0) }} / mois
+              Barème : {{ formatMru(scaleMonthly(o.scale) ?? 0) }} / mois
             } @else {
               {{ placeholder }}
             }
@@ -361,9 +361,9 @@
                     <td class="px-3 py-2.5 whitespace-nowrap text-neutral">
                       {{ l.category ? categoryLabels[l.category] : '—' }}
                     </td>
-                    @for (state of l.months; track $index) {
+                    @for (cell of l.months; track $index) {
                       <td class="px-0.5 py-2">
-                        <ui-month-cell [state]="state" [month]="months[$index]" />
+                        <ui-month-cell [state]="cell.state" [month]="months[$index]" />
                       </td>
                     }
                     <td

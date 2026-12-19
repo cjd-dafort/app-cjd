@@ -135,9 +135,9 @@
               </p>
               <p class="text-[14px] text-gray">{{ detail(c) }}</p>
               <ul class="grid grid-cols-6 gap-x-1 gap-y-2" aria-label="Mois de l’exercice">
-                @for (state of c.months; track $index) {
+                @for (cell of c.months; track $index) {
                   <li class="flex flex-col items-center gap-1 text-[12px] text-gray">
-                    <ui-month-cell [state]="state" [month]="months[$index]" />
+                    <ui-month-cell [state]="cell.state" [month]="months[$index]" />
                     <span aria-hidden="true">{{ months[$index] }}</span>
                   </li>
                 }
