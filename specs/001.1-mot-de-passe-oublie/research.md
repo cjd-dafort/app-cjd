@@ -15,10 +15,10 @@ Aucun `NEEDS CLARIFICATION` restant.
 - **Decision** : vérification côté client uniquement ; l'API reçoit un seul mot de passe. Message sous le second champ, `aria-describedby`.
 
 ## R4. Lien expiré (FR-004)
-- **Decision** : le 401/410 de `POST /api/auth/link/{token}` (voir contrat parent) affiche l'état « Ce lien n'est plus valable » sur `/login/link/:token` avec bouton vers `/forgot-password`.
+- **Decision** : le `410` de `POST /api/auth/link/{token}` (voir contrat parent) affiche l'état « Ce lien n'est plus valable » sur `/login/link/:token` avec bouton vers `/forgot-password`.
 
 ## R5. Anti-énumération (FR-001, SC-002)
-- **Decision** : l'écran « lien envoyé » est atteint sur toute réponse 202 ; le dépassement de limite reste un 202 neutre côté `reason=PASSWORD_RESET` pour l'adresse (à vérifier par test ; la limite par IP renvoie 429 comme en SPEC 001).
+- **Decision** : l'écran « lien envoyé » est atteint sur toute réponse 202 ; le dépassement de limite reste un 202 neutre côté `reason=PASSWORD_RESET` pour l'adresse (à vérifier par test) ; la limite par IP renvoie 429 comme en SPEC 001, exception acceptée par l'utilisateur (spec FR-005).
 
 ## R6. E-mail
 - **Decision** : gabarit `PASSWORD_RESET` existant dans `AuthEmailSender` ; texte vérifié contre la maquette, sinon `[À CONFIRMER]`.

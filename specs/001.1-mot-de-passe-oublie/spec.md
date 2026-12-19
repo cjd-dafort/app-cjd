@@ -75,11 +75,11 @@ arriver sur le tableau de bord.
 - **FR-002**: Le nouveau mot de passe DOIT faire au moins 10 caractères ; un indicateur de solidité DOIT
   l'accompagner.
 - **FR-003**: L'enregistrement DOIT fermer toutes les autres sessions et être inscrit au journal d'activité
-  (SPEC 001, FR-010).
+  (SPEC 001, FR-010) sous l'action `PASSWORD_CHANGED` (le FR-010 parent ne la liste pas ; confirmé par l'utilisateur), avec le libellé « Réinitialisation du mot de passe » lorsque la session vient d'un lien de réinitialisation.
 - **FR-004**: Le lien reçu DOIT être à usage unique et valable 15 minutes ; un lien expiré ou déjà utilisé DOIT
   mener à un message « Ce lien n'est plus valable » et à la possibilité d'en demander un nouveau.
 - **FR-005**: Les demandes DOIVENT respecter la limite de SPEC 001 (3 demandes de lien par 15 minutes et par adresse),
-  sans que l'écran ne révèle le dépassement.
+  sans que l'écran ne révèle le dépassement pour une adresse (202 neutre). **Exception acceptée** : la limite par IP de la SPEC 001 renvoie un 429 visible ; elle ne dépend pas de l'existence d'un compte.
 - **FR-006**: L'écran DOIT être disponible en français et en arabe (écriture de droite à gauche), sur mobile et sur
   desktop, avec les mêmes fonctions.
 - **FR-007**: Le message d'erreur sur des champs différents DOIT apparaître sous le second champ et DOIT

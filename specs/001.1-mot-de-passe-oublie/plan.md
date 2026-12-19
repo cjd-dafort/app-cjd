@@ -52,7 +52,7 @@ Règles vérifiables : aucune nouvelle route `/api/admin/**` (donc pas de test 4
 specs/001.1-mot-de-passe-oublie/
 ├── plan.md  research.md  data-model.md  quickstart.md
 ├── contracts/auth-api-delta.md
-└── tasks.md   # /speckit-tasks, hors de cette étape
+└── tasks.md
 ```
 
 ### Source Code (extension du code existant)
@@ -76,6 +76,6 @@ web/e2e/forgot-password.spec.ts
 
 1. Routes : `/admin/forgot-password` et `/admin/new-password` (traduction de `mot-de-passe-oublie`, `nouveau-mot-de-passe`) ; l'ancienne route `/password` redirige vers `/new-password`.
 2. Pas de nouvelle API : le contrat de la SPEC 001 suffit (voir `contracts/`).
-3. Journal : on garde l'action `PASSWORD_CHANGED` ; le libellé distingue la voie « réinitialisation » (à confirmer au tasks).
+3. Journal : on garde l'action `PASSWORD_CHANGED` (confirmé) ; le libellé devient « Réinitialisation du mot de passe » pour la voie lien `PASSWORD_RESET`, « Changement de mot de passe » sinon.
 4. Solidité : 4 niveaux calculés côté client (longueur, classes de caractères), informatif seulement.
 5. « Quitter sans enregistrer » : l'utilisateur reste connecté, mot de passe inchangé, lien consommé (clarification).
