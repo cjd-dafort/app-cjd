@@ -57,8 +57,8 @@ Un visiteur ou un moteur de recherche ne doit jamais pouvoir voir une version no
 
 - Aucune version de travail distincte : l'aperçu affiche la version publiée avec le bandeau et la mention « Aucune modification non publiée ».
 - Version de travail incomplète (champs arabes manquants) : l'aperçu montre les repères `[À CONFIRMER]` comme le ferait la publication.
-- Session expirée pendant l'aperçu : reconnexion demandée, puis retour à l'aperçu.
-- Lien d'aperçu partagé à une personne non connectée : elle ne voit pas la version de travail (voir hypothèse sur le lien signé de la SPEC 004).
+- Lien expiré (10 min) pendant l'aperçu : au rechargement la version publiée s'affiche sans bandeau ; « Publier » sur 401/403 invite à se reconnecter au backoffice.
+- Lien d'aperçu valide partagé : l'autorisation est portée par le lien signé de courte durée (SPEC 004, scénario 6) ; à ne partager qu'avec soin.
 - Écrans de 360 à 1920 px, FR et AR : le bandeau ne masque pas le contenu et n'ajoute aucun défilement horizontal.
 
 ## Requirements *(mandatory)*
