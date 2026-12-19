@@ -37,7 +37,7 @@ export function passwordStrength(password: string): PasswordStrengthLevel {
         ></span>
       }
     </div>
-    <p class="text-sm text-gray">{{ text() }}</p>
+    <p id="strength-text" class="text-sm text-gray">{{ text() }}</p>
     <!-- Annonce seulement le changement de niveau (pas chaque frappe) : le contenu ne change qu'avec le niveau. -->
     <span role="status" class="sr-only">{{ levelLabel() }}</span>
   `,
