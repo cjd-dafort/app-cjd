@@ -3,7 +3,6 @@
 infra/.env
 infra/.env.staging
 infra/.deploy-staging/
-infra/caddy-sites/*.caddy
 *.pem
 *.key
 

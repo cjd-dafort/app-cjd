@@ -9,6 +9,3 @@ import snippets.caddy
 www.{$DOMAINE} {
 	redir https://{$DOMAINE}{uri} permanent
 }
-
-# SPEC 024 : sites supplémentaires (recette.<domaine>), présents seulement si un fichier .caddy y est copié.
-import caddy-sites/*.caddy

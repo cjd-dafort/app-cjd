@@ -188,4 +188,4 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 - Commentaires, messages utilisateur, libellés du backoffice, documentation, specs, commits.
 - `@DisplayName` des tests (le nom de méthode, lui, est en anglais).
 
-Environnement de recette (SPEC 024) : `staging` dans le code (à ne pas confondre avec la recette de caisse, `INCOME`) ; son adresse publique reste `recette.<domaine>`.
+Environnement de recette (SPEC 024) : `staging` dans le code (à ne pas confondre avec la recette de caisse, `INCOME`) ; son adresse est `http://<IP du VPS>:9091`.

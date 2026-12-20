@@ -151,7 +151,7 @@ jobs:
         run: infra/tests/staging-workflow.sh
       - name: Recette — isolation de la production (US2, FR-009 à FR-014)
         run: infra/tests/staging-isolation.sh
-      - name: Caddy — production sans recette, avec recette, proxy interne
+      - name: Caddy — production et recette
         run: infra/tests/caddy-validate.sh
       - name: Recette — surface HTTP (401, noindex, version, e-mails capturés)
         run: infra/tests/staging-http.sh

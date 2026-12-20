@@ -6,7 +6,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 
-printf '%s\n' DOMAINE=cjd.example.mr GHCR_COMPTE=local STAGING_COMMIT=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+printf '%s\n' STAGING_HOST=203.0.113.10 STAGING_AUTH_USER=recette 'STAGING_AUTH_HASH=hash' GHCR_COMPTE=local STAGING_COMMIT=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
   DB_PASSWORD=mot-de-passe-recette CJD_PREVIEW_SECRET=cle-recette-0123456789012345678901234567 LOG_DRIVER=json-file > "$work/recette.env"
 # Valeurs de production distinctes de celles de la recette : toute fuite d'une valeur à l'autre se verrait.
 sed -e 's/^DB_PASSWORD=.*/DB_PASSWORD=mot-de-passe-production/' -e 's/^CJD_PREVIEW_SECRET=.*/CJD_PREVIEW_SECRET=cle-production-0123456789012345678901234567/' \
@@ -35,7 +35,8 @@ check(rec["name"] == "cjd-staging" and rec["name"] != prod["name"], "projet Comp
 check(not (volumes(prod) & volumes(rec)), "aucun volume commun avec la production (FR-011)")
 check(all(v.get("name", "").startswith("cjd-staging_") for v in (rec.get("volumes") or {}).values()),
       "volumes de recette nommés cjd-staging_* (le reset ne peut viser qu'eux)")
-check(not any(s.get("ports") for s in rec["services"].values()), "aucun port publié par la recette")
+published = [(n, p["published"]) for n, s in rec["services"].items() for p in (s.get("ports") or [])]
+check(published == [("proxy", "9091")], "seul le port 9091 du proxy est publié par la recette")
 check(not ({"backup", "restore", "monitor", "mail"} & set(rec["services"])),
       "ni sauvegarde, ni restauration, ni supervision, ni serveur de messagerie (FR-014)")
 api = rec["services"]["api"]["environment"]
@@ -50,14 +51,10 @@ check("mot-de-passe-recette" not in json.dumps(prod), "aucun secret de recette d
 check(all(s.get("deploy", {}).get("resources", {}).get("limits", {}).get("memory")
           and s["deploy"]["resources"]["limits"].get("cpus") for s in rec["services"].values()),
       "mémoire et CPU limités sur chaque service de recette (US2-6, SC-004)")
-check(prod["networks"]["staging-edge"]["name"] == "cjd-staging-edge" and not prod["networks"]["staging-edge"].get("external"),
-      "réseau cjd-staging-edge créé par la production : « docker compose up -d » suffit (constitution VIII)")
-check(rec["networks"]["staging-edge"].get("external") is True, "… et déclaré externe par la recette")
-check("staging-proxy" in rec["services"]["proxy"]["networks"]["staging-edge"]["aliases"], "proxy de recette joignable sous staging-proxy")
-check(set(rec["services"]["proxy"]["networks"]) == {"default", "staging-edge"}
-      and "staging-edge" in prod["services"]["proxy"]["networks"]
-      and all("staging-edge" not in (s.get("networks") or {}) for n, s in prod["services"].items() if n != "proxy"),
-      "seul le proxy de production rejoint le réseau de la recette")
+check("staging-edge" not in (prod.get("networks") or {}) and "staging-edge" not in (rec.get("networks") or {}),
+      "aucun réseau partagé : chaque environnement a son propre Caddy")
+check(not (set(prod["services"]["proxy"].get("ports") and [p["published"] for p in prod["services"]["proxy"]["ports"]] or []) & {"9091"}),
+      "le port 9091 n'est pas pris par la production")
 env_example = open(f"{root}/infra/.env.staging.example").read()
 check(all(f"{v}=" in env_example for v in ("DB_PASSWORD", "CJD_PREVIEW_SECRET", "STAGING_ADMIN_EMAILS")),
       "modèle de variables propre à la recette")
