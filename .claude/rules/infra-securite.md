@@ -26,7 +26,7 @@ Référence : spec technique §11 et §12, ADR-0004 (e-mail), ADR-0006 (Compose 
 ## Recette (SPEC 024)
 
 - La recette tourne sur le VPS de production : son serveur, sa clé et son déploiement manuel suivent les mêmes règles de
-  confirmation que la production. Déploiement : uniquement `staging.yml` → `infra/deploy-staging.sh`.
+  confirmation que la production. Déploiement : uniquement `staging.yml` → `staging-entry.sh` (installé une fois à la main dans `/opt/cjd-staging/bin`) → `infra/deploy-staging.sh`, que la CI envoie dans `/opt/cjd-staging/infra` (liste blanche).
 
 ## Exploitation (SPEC 012)
 

@@ -1,5 +1,14 @@
 # Contracts: commandes de la recette
 
+## `infra/staging-entry.sh` (commande forcée de la clé SSH de la CI)
+
+```text
+sync                  archive tar sur stdin : fichiers de déploiement (liste blanche) copiés dans /opt/cjd-staging/infra
+<sha40> | reset       lance infra/deploy-staging.sh --from-ssh
+```
+
+Installé une fois à la main (root) ; toute autre commande ou archive hors liste : code 1.
+
 ## `infra/deploy-staging.sh`
 
 ```text
