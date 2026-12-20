@@ -29,13 +29,17 @@ automate hors de la chaîne prévue.
    sudo adduser --disabled-password --gecos "" cjd-staging && sudo passwd -l cjd-staging
    sudo usermod -aG docker cjd-staging
    sudo -u cjd-staging install -d -m 700 /home/cjd-staging/.ssh
+   # Dossier propre à la recette ; la CI y envoie elle-même les fichiers de déploiement (étape « sync »).
+   sudo install -d -o root -g root -m 755 /opt/cjd-staging/bin
+   sudo install -d -o cjd-staging -g cjd-staging -m 750 /opt/cjd-staging/infra /opt/cjd-staging/infra/.deploy-staging
+   # Point d'entrée SSH, installé UNE FOIS depuis le dépôt (root, non modifiable par cjd-staging ; jamais remplacé par la CI) :
+   sudo install -o root -g root -m 755 infra/staging-entry.sh /opt/cjd-staging/bin/staging-entry.sh
    # Une ligne dans /home/cjd-staging/.ssh/authorized_keys (droits 600) :
-   # command="/opt/cjd/infra/deploy-staging.sh --from-ssh",restrict ssh-ed25519 AAAA… recette-ci
-   sudo install -d -o cjd-staging -m 700 /opt/cjd/infra/.deploy-staging   # seul dossier où ce compte écrit
+   # command="/opt/cjd-staging/bin/staging-entry.sh",restrict ssh-ed25519 AAAA… recette-ci
    sudo -u cjd-staging docker login ghcr.io   # jeton en lecture seule des paquets (read:packages)
    ```
 
-4. **Variables** : `infra/.env.staging` depuis `infra/.env.staging.example`, propriétaire `cjd-staging`, droits 600.
+4. **Variables** : `/opt/cjd-staging/infra/.env.staging` depuis `.env.staging.example` (envoyé par la CI au premier déploiement ; sinon le copier depuis le dépôt), propriétaire `cjd-staging`, droits 600.
    Jamais de droit d'écriture sur `infra/` pour ce compte. Mots de passe et clés **différents** de la production ; `STAGING_ADMIN_EMAILS` = les adresses du développeur et du
    bureau. La version en service est écrite par le script dans `.deploy-staging/version.env`.
 5. **Accès public** : dans `infra/.env`, `STAGING_AUTH_USER` et `STAGING_AUTH_HASH`
@@ -57,9 +61,11 @@ automate hors de la chaîne prévue.
 
 ## Fichiers lus sur le serveur
 
-Les images viennent du commit déployé, mais `compose.staging.yml`, `Caddyfile.staging`, `routes.caddy`,
-`snippets.caddy` et `deploy-staging.sh` sont lus dans le clone `/opt/cjd`, mis à jour à la main. Après une fusion qui
-les modifie (ou qui ajoute une variable), faire `git pull` sur le serveur.
+Les images viennent du commit déployé. `compose.staging.yml`, `Caddyfile.staging`, `routes.caddy`, `snippets.caddy`,
+`.env.staging.example` et `deploy-staging.sh` sont envoyés par la CI à chaque déploiement dans `/opt/cjd-staging/infra`
+(`staging-entry.sh sync`, liste blanche) : plus de `git pull` à faire pour la recette. Seul `staging-entry.sh` est installé à
+la main ; le réinstaller si `infra/staging-entry.sh` change. Une variable ajoutée à `.env.staging.example` reste à
+reporter à la main dans `.env.staging`.
 
 ## Exploiter
 

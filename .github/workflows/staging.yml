@@ -93,6 +93,8 @@ jobs:
       contents: read
       deployments: write
     steps:
+      - uses: actions/checkout@v5
+        with: { ref: '${{ needs.gate.outputs.sha }}' }
       - name: Déployer sur le serveur
         env:
           SHA: ${{ needs.gate.outputs.sha }}
@@ -104,9 +106,14 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          # La clé est restreinte côté serveur : command="/opt/cjd/infra/deploy-staging.sh --from-ssh" ; seul le commit passe.
+          # La clé est restreinte côté serveur : command="/opt/cjd-staging/bin/staging-entry.sh" (installé une fois à la main) ;
+          # seules « sync » et un commit passent. Les fichiers de déploiement sont envoyés à chaque fois (liste blanche).
           set -o pipefail
-          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes "cjd-staging@$DEPLOY_HOST" "$SHA" \
+          ssh_cmd=(ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20
+            "cjd-staging@$DEPLOY_HOST")
+          tar -C infra -cf - deploy-staging.sh compose.staging.yml Caddyfile.staging routes.caddy snippets.caddy .env.staging.example \
+            | "${ssh_cmd[@]}" sync
+          "${ssh_cmd[@]}" "$SHA" \
             | tee "$RUNNER_TEMP/deploy.log"
           # SC-001 : durée push sur main → « DEPLOY OK », dans le résumé du workflow ; avertissement au-delà de 10 min.
           elapsed=$(( $(date +%s) - $(date -d "${PUSHED_AT:-now}" +%s) ))
