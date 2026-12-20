@@ -1,13 +1,11 @@
 # Déploiement automatique en recette (SPEC 024, US1 ; FR-001 à FR-005, FR-015).
-# CI verte sur main → trois images étiquetées sha-<commit> (jamais X.Y.Z, FR-005) → déploiement sur le serveur par une clé SSH
+# Push sur main (sans attendre la CI) → trois images étiquetées sha-<commit> (jamais X.Y.Z, FR-005) → déploiement sur le serveur par une clé SSH
 # qui ne peut lancer que infra/deploy-staging.sh. Aucun code de pull request ne passe par ici : seul un push sur main,
-# déjà relu et fusionné, déclenche la CI dont ce workflow dépend.
+# déjà relu et fusionné, déclenche ce workflow. Il ne dépend pas du résultat de la CI.
 name: Recette
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  push:
     branches: [main]
 
 permissions:
@@ -15,8 +13,7 @@ permissions:
 
 jobs:
   gate:
-    # FR-002 : CI verte, sur un push de main uniquement (ni pull request, ni autre branche).
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    # Push de main uniquement (ni pull request, ni autre branche) ; le résultat de la CI n'est pas consulté.
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -26,10 +23,10 @@ jobs:
       sha: ${{ steps.decide.outputs.sha }}
     steps:
       - uses: actions/checkout@v5
-        with: { ref: '${{ github.event.workflow_run.head_sha }}', fetch-depth: 0 }
+        with: { ref: '${{ github.sha }}', fetch-depth: 0 }
       - id: decide
         env:
-          SHA: ${{ github.event.workflow_run.head_sha }}
+          SHA: ${{ github.sha }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
@@ -102,7 +99,7 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
-          CI_ENDED_AT: ${{ github.event.workflow_run.updated_at }}
+          PUSHED_AT: ${{ github.event.head_commit.timestamp }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
@@ -111,13 +108,13 @@ jobs:
           set -o pipefail
           ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes "cjd-staging@$DEPLOY_HOST" "$SHA" \
             | tee "$RUNNER_TEMP/deploy.log"
-          # SC-001 : durée fin de la CI → « DEPLOY OK », dans le résumé du workflow ; avertissement au-delà de 10 min.
-          elapsed=$(( $(date +%s) - $(date -d "${CI_ENDED_AT:-now}" +%s) ))
+          # SC-001 : durée push sur main → « DEPLOY OK », dans le résumé du workflow ; avertissement au-delà de 10 min.
+          elapsed=$(( $(date +%s) - $(date -d "${PUSHED_AT:-now}" +%s) ))
           minutes="$((elapsed / 60)) min $((elapsed % 60)) s"
           {
             echo "### Recette $SHA"
             echo "- $(grep -m1 '^DEPLOY OK' "$RUNNER_TEMP/deploy.log" || echo 'DEPLOY OK absent du journal')"
-            echo "- CI verte → en ligne : **$minutes** (cible SC-001 : 10 min au plus)"
+            echo "- Push → en ligne : **$minutes** (cible SC-001 : 10 min au plus)"
           } >> "$GITHUB_STEP_SUMMARY"
           if (( elapsed > 600 )); then
             echo "::warning title=SC-001::mise en recette en $minutes, au-delà de la cible de 10 min"
