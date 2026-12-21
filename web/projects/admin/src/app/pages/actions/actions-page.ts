@@ -1,4 +1,14 @@
-import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { UiBadge, UiIcon, UiSegmentedTabs, UiSortableList, UiTab } from 'ui';
@@ -25,8 +35,9 @@ const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', {
 });
 
 /**
- * Liste des actions (maquette `BO-PC-Actions`, colonne de gauche ; pas de planche mobile : même liste en pleine largeur,
- * spec § Hypothèses) : onglets d'années scolaires avec compteur, filtre de statut, recherche, lignes réordonnables.
+ * Liste des actions : `BO-Mobile-Actions` au téléphone (en-tête collé, années à segments avec compteur, lignes dans une
+ * carte, aide sous la carte) et colonne de gauche de `BO-PC-Actions` sur ordinateur (SPEC 006.1). Recherche, filtre de
+ * statut et lignes réordonnables viennent de la SPEC 006 (absents des planches, voir research.md R-04).
  * Sur ordinateur, l'éditeur s'ouvre à côté (`router-outlet`) ; au téléphone, il remplace la liste.
  */
 @Component({
@@ -59,6 +70,8 @@ export class ActionsPage {
   readonly search = signal('');
 
   protected readonly statusLabels = STATUS_LABELS;
+  /** En-tête collé du téléphone (titre, « Nouvelle », années) ; absent quand l'éditeur le remplace. */
+  private readonly stickyHeader = viewChild<ElementRef<HTMLElement>>('stickyHeader');
   protected readonly panelOf = () => 'actions-panel';
   protected readonly statusOptions: { value: StatusFilter; label: string }[] = [
     { value: 'ALL', label: 'Tous les statuts' },
@@ -88,6 +101,11 @@ export class ActionsPage {
 
   protected readonly filtered = computed(() => this.yearActions().length !== this.visible().length);
 
+  /** L'ordre peut être changé : aucun filtre actif et au moins deux actions dans l'année. */
+  protected readonly reorderable = computed(
+    () => !this.filtered() && this.yearActions().length > 1,
+  );
+
   protected readonly visible = computed(() => {
     const words = this.search().trim().toLocaleLowerCase('fr');
     return this.yearActions().filter(
@@ -105,6 +123,29 @@ export class ActionsPage {
       query.addEventListener('change', follow);
       inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
     }
+    // WCAG 2.4.11 : l'en-tête collé publie sa hauteur (`--sticky-header-h`, lue par `scroll-padding-top` dans
+    // styles.css) pour qu'un élément qui reçoit le focus ne se retrouve pas dessous ; 0 quand il n'est plus collé
+    // (ordinateur). La hauteur varie : une ou plusieurs lignes d'années, zoom du texte.
+    effect((onCleanup) => {
+      const header = this.stickyHeader()?.nativeElement;
+      const root = header?.ownerDocument.documentElement;
+      if (!header || !root || typeof ResizeObserver === 'undefined') {
+        return;
+      }
+      const publish = () => {
+        const sticky = getComputedStyle(header).position === 'sticky';
+        // + 8 px : l'anneau de focus (3 px, décalé de 2 px) reste lui aussi entièrement visible.
+        const height = sticky ? Math.ceil(header.getBoundingClientRect().height) + 8 : 0;
+        root.style.setProperty('--sticky-header-h', `${height}px`);
+      };
+      const observer = new ResizeObserver(publish);
+      observer.observe(header);
+      publish();
+      onCleanup(() => {
+        observer.disconnect();
+        root.style.removeProperty('--sticky-header-h');
+      });
+    });
     // Chargement initial, puis rechargement après chaque changement fait dans l'éditeur.
     effect(() => {
       this.service.changes();

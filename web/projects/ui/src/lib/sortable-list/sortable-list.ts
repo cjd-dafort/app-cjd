@@ -24,7 +24,8 @@ export interface SortableItem {
  * (`dragEnabled`) et boutons « Monter » / « Descendre » au toucher et au clavier (WCAG 2.5.7), avec annonce du
  * déplacement aux lecteurs d'écran et focus conservé sur le bouton utilisé. Le contenu d'une ligne est un
  * `<ng-template let-item let-index="index">` projeté ; le composant ne fait que **proposer** le nouvel ordre
- * (`reordered`), c'est l'écran qui l'enregistre.
+ * (`reordered`), c'est l'écran qui l'enregistre. `listClass` remplace la disposition du conteneur (par défaut une
+ * colonne espacée), par exemple pour en faire une carte à lignes séparées (SPEC 006.1).
  */
 @Component({
   selector: 'ui-sortable-list',
@@ -37,7 +38,8 @@ export interface SortableItem {
     </p>
     <ul
       cdkDropList
-      class="flex flex-col gap-1.5 motion-reduce:[&_.cdk-drag-animating]:transition-none"
+      [class]="listClass() || 'flex flex-col gap-1.5'"
+      class="motion-reduce:[&_.cdk-drag-animating]:transition-none"
       [cdkDropListDisabled]="!dragActive()"
       (cdkDropListDropped)="dropped($event)"
     >
@@ -104,6 +106,8 @@ export class UiSortableList<T extends SortableItem> {
   readonly announcementId = input('');
   /** Classes supplémentaires de chaque ligne (carte, bordure). */
   readonly itemClass = input('');
+  /** Classes du conteneur `<ul>` (carte, séparateurs) ; vide : colonne espacée par défaut. */
+  readonly listClass = input('');
   /** Le glisser-déposer est offert (ordinateur) ; sinon seuls les boutons le sont. */
   readonly dragEnabled = input(false);
   /** Faux quand la liste est filtrée : l'ordre d'une sous-liste n'a pas de sens. */
