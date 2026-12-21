@@ -34,6 +34,27 @@ une carte unique contenant les actions de l'année, une par ligne : photo carré
 les actions publiées de l'année choisie. Touchez une action pour la modifier. » ; barre d'onglets du bas avec
 « Actions » actif.
 
+## Clarifications
+
+### Session 2026-12-21
+
+Réponses prises par défaut (option recommandée, appuyée sur la SPEC 006, la planche ou la constitution) ;
+réexaminables par le bureau.
+
+- Q: Le compteur d'une année compte-t-il toutes les actions ou seulement les publiées ? → A: Toutes (brouillons
+  compris) : la planche affiche « 2025-2026 · 5 » pour cinq lignes dont un brouillon.
+- Q: Quels statuts la liste affiche-t-elle : les deux de la planche (« Brouillon », « Publié ») ou les trois de la
+  SPEC 006 ? → A: Les trois : « Brouillon », « Publié », « Modifications non publiées » (SPEC 006 FR-004) ; la planche
+  ne montre simplement aucun cas du troisième.
+- Q: Recherche et filtre de statut, absents de la planche : les retire-t-on sur mobile ? → A: Non, conservés sur
+  mobile comme sur ordinateur (SPEC 006 FR-005, constitution II), placés sous le sélecteur d'année ; l'écart est
+  soumis à `verification-maquette`.
+- Q: Comment le sélecteur d'année tient-il quand les années s'accumulent (2027-2028 et au-delà) ? → A: Tous les
+  segments restent visibles et passent à la ligne (trois par ligne au plus à 390 px), sans défilement horizontal ni
+  libellé tronqué ; pas de menu « années précédentes ».
+- Q: La ligne « modifié par … le … » (SPEC 006 FR-005) reste-t-elle sur mobile, absente de la planche ? → A: Oui,
+  conservée sous le statut, en petit ; écart soumis à `verification-maquette`.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Retrouver une action au téléphone (Priority: P1)
@@ -103,6 +124,8 @@ sans quitter la liste.
   inventée ; revenir sur l'onglet relance le chargement.
 - **Rôle sans accès aux actions** (trésorier) : l'onglet « Actions » n'est pas proposé et l'adresse de la liste est
   refusée (règles de la SPEC 006 et de la coque 016).
+- **Plus de trois années scolaires** (à partir de 2027-2028) : les segments passent à la ligne ; tous restent
+  lisibles et touchables, sans défilement horizontal.
 - **Changement d'année scolaire au 1er septembre** : l'année proposée par défaut suit la bascule de la SPEC 006
   (le 1er septembre 2026, 2026-2027 devient l'année en cours).
 
@@ -114,7 +137,8 @@ sans quitter la liste.
   (« AR incomplet ») ; la complétude AR suit la règle de la SPEC 006 (FR-011).
 - **FR-002** : À l'ouverture, la liste DOIT afficher l'année scolaire en cours (bascule au 1er septembre, SPEC 006
   FR-010) ; les années proposées vont de 2024-2025 à l'année en cours, la plus récente d'abord, chacune avec son
-  nombre d'actions.
+  nombre total d'actions (brouillons compris). Les segments d'année passent à la ligne (trois par ligne au plus à
+  390 px) plutôt que d'être tronqués ou de défiler.
 - **FR-003** : Choisir une année DOIT afficher les actions de cette année, et seulement elles, dans l'ordre défini
   pour le site.
 - **FR-004** : Toucher une action DOIT ouvrir son éditeur ; toucher « Nouvelle » DOIT ouvrir l'éditeur d'une nouvelle
@@ -124,9 +148,10 @@ sans quitter la liste.
   « Nouvelle », sélecteur d'année à segments avec compteur, lignes d'action dans une carte (photo, titre, statut,
   alerte AR, chevron), aide « Le site affiche les actions publiées de l'année choisie. Touchez une action pour la
   modifier. ».
-- **FR-007** : La liste DOIT conserver les fonctions de la SPEC 006 absentes de la planche : recherche sur le titre,
-  filtre par statut, statut « Modifications non publiées », pastille « Mise en avant », réordonnancement par boutons
-  « Monter » / « Descendre » au téléphone et au clavier.
+- **FR-007** : La liste DOIT conserver les fonctions de la SPEC 006 absentes de la planche : recherche sur le titre
+  et filtre par statut (sous le sélecteur d'année), statut « Modifications non publiées », pastille « Mise en
+  avant », ligne « modifié par … le … », réordonnancement par boutons « Monter » / « Descendre » au téléphone et au
+  clavier.
 - **FR-008** : Chaque ligne d'action et chaque commande DOIT offrir une zone tactile d'au moins 44 × 44 px, être
   atteignable au clavier, et le nom accessible d'une ligne DOIT contenir le titre, le statut et l'alerte AR ;
   l'année choisie DOIT être annoncée comme sélectionnée.
@@ -160,8 +185,8 @@ sans quitter la liste.
   d'onglets) sont livrées ; une grande partie de cette liste existe déjà : la spec en garantit le comportement et
   l'aligne sur la planche mobile. Aucune donnée ni aucune route nouvelle n'est prévue.
 - **Fonctions de la 006 absentes de la planche** (recherche, filtre de statut, consigne d'ordre, boutons Monter /
-  Descendre, pastille « Mise en avant », ligne « modifié par ») : conservées, car exigées par la SPEC 006 ; leur
-  placement sur mobile est choisi au plan et l'écart est signalé à `verification-maquette`.
+  Descendre, pastille « Mise en avant », ligne « modifié par ») : conservées, car exigées par la SPEC 006 ; recherche
+  et filtre sous le sélecteur d'année (Clarifications) ; l'écart est signalé à `verification-maquette`.
 - **Libellé du bouton** : « Nouvelle » sur mobile comme sur ordinateur, comme sur la planche (le code actuel affiche
   « Nouvelle action » au téléphone).
 - **Photo** : la planche montre une vignette carrée de 64 px sur mobile ; la colonne desktop garde sa vignette de la
