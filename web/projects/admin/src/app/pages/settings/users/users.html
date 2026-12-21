@@ -265,7 +265,7 @@
 </ng-template>
 
 <main
-  class="mx-auto grid w-full max-w-md grid-cols-1 items-start gap-5 px-4 py-6 lg:max-w-none lg:px-8 lg:py-5 lg:data-[tab=accounts]:grid-cols-[minmax(0,1fr)_400px]"
+  class="mx-auto grid w-full max-w-md grid-cols-1 items-start gap-5 px-4 py-6 lg:max-w-none lg:px-8 lg:py-5 min-[90rem]:data-[tab=accounts]:grid-cols-[minmax(0,1fr)_400px]"
   [attr.data-tab]="tab()"
 >
   <header
@@ -400,7 +400,8 @@
                     class="border-t border-line-soft align-middle hover:bg-paper"
                     [class.bg-blue-soft]="selectedId() === u.id"
                   >
-                    <td class="px-5 py-3">
+                    <!-- Colonne élastique : la seule qui cède de la place, le courriel s'y tronque. -->
+                    <td class="w-full min-w-44 max-w-0 px-5 py-3">
                       <span class="flex items-center gap-3">
                         <span aria-hidden="true"
                           ><ui-avatar
@@ -410,13 +411,13 @@
                             [tone]="avatarTone(u)"
                         /></span>
                         <span class="flex min-w-0 flex-col">
-                          <span class="whitespace-nowrap font-semibold text-ink"
+                          <span class="break-words hyphens-auto font-semibold text-ink"
                             >{{ u.name }}
                             @if (isMe(u)) {
                               <span class="font-normal text-gray">(vous)</span>
                             }
                           </span>
-                          <span class="max-w-[240px] truncate text-[13px] text-gray">{{
+                          <span class="truncate text-[13px] text-gray" [title]="u.email">{{
                             u.email
                           }}</span>
                         </span>
@@ -429,7 +430,7 @@
                         >{{ labelRole(u.role) }}</span
                       >
                     </td>
-                    <td class="whitespace-nowrap px-3 py-3">
+                    <td class="px-3 py-3">
                       <span
                         class="inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[12.5px] font-medium"
                         [class]="statusClass(u)"
@@ -439,8 +440,8 @@
                         <span class="ms-1 text-[13px] font-medium text-warning">expirée</span>
                       }
                     </td>
-                    <td class="whitespace-nowrap px-3 py-3 text-sm text-gray">{{ method(u) }}</td>
-                    <td class="whitespace-nowrap px-3 py-3 text-sm text-gray">
+                    <td class="px-3 py-3 text-sm text-gray">{{ method(u) }}</td>
+                    <td class="px-3 py-3 text-sm text-gray">
                       {{ activity(u) }}
                     </td>
                     <td class="px-5 py-3 text-end">
@@ -719,8 +720,9 @@
         <ng-container *ngTemplateOutlet="inviteBody" />
       </aside>
     } @else {
+      <!-- Aide sans objet quand le panneau passe sous le tableau (< 1440 px) : masquée. -->
       <aside
-        class="flex flex-col items-center gap-3 rounded-card border border-line bg-white px-3 py-8 text-center text-[15px] text-gray"
+        class="hidden flex-col items-center gap-3 rounded-card border border-line bg-white px-3 py-8 text-center text-[15px] text-gray min-[90rem]:flex"
       >
         <span
           aria-hidden="true"

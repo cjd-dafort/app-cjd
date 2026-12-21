@@ -95,3 +95,34 @@ test('l’administrateur filtre, ferme les sessions d’un compte et consulte la
   await expectNoHorizontalScroll(page, 'matrice des permissions');
   await verifyAccessibility(page, 'rôles et permissions');
 });
+
+test('ordinateur étroit : le tableau des comptes tient dans sa carte, « Gérer » reste visible et le panneau s’ouvre', async ({
+  page,
+}) => {
+  test.skip(
+    test.info().project.name !== 'desktop',
+    'mise en page à colonnes : ordinateur seulement',
+  );
+  await signIn(page, page.context().request, 'ADMIN');
+  for (const width of [1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/admin/settings/users');
+    const card = page.locator('#panel-accounts');
+    const manage = card.locator('table [id^="manage-"]').first();
+    await expect(manage).toBeVisible();
+    const box = await card.boundingBox();
+    const table = await card.locator('table').boundingBox();
+    const button = await manage.boundingBox();
+    // Le tableau n'est pas coupé par la carte (overflow caché) : sa dernière colonne et « Gérer » y tiennent.
+    expect(table!.x + table!.width, `tableau à ${width}px`).toBeLessThanOrEqual(
+      box!.x + box!.width + 1,
+    );
+    expect(button!.x + button!.width, `« Gérer » à ${width}px`).toBeLessThanOrEqual(
+      box!.x + box!.width,
+    );
+    await expectNoHorizontalScroll(page, `/settings/users @ ${width}px`);
+    await manage.click();
+    await expect(page.locator('#manage-title')).toBeFocused();
+    await expect(page.locator('#manage-title')).toBeInViewport();
+  }
+});
