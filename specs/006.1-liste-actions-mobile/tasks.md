@@ -162,9 +162,10 @@ l'ouvre à droite et la ligne est mise en évidence.
   **Fait** : `npm test` (site 228, admin 560, ui 201) et `npm run build` verts ; Prettier propre sur les fichiers de la spec (`password-form.html` déjà mal formaté sur `main`, hors périmètre).
 - [X] T020 Dérouler `specs/006.1-liste-actions-mobile/quickstart.md` à la main en 390 px et 1440 px
   **Fait** : étapes 1 à 5 du guide vérifiées par E2E et captures à 390 et 1440 px ; l'étape 6 (4 années) est couverte par le test unitaire de `maxColumns`, une 4ᵉ année ne pouvant pas exister avant 2027.
-- [ ] T021 Revues avant PR : `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff ; corriger les points
+- [X] T021 Revues avant PR : `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff ; corriger les points
   bloquants. `verification-maquette` (mode A, fichiers `web/` modifiés) : présenter le rapport et les écarts R-04 à
   l'utilisateur, n'implémenter que les lots validés
+  **Fait** : `revue-securite` sans remarque ; `revue-spec` sans écart (remarque : test de la ligne « modifié par » ajouté) ; `revue-a11y-rtl` : focus sous l'en-tête collé et direction des titres arabes corrigés (research R-09) ; `verification-maquette` : écarts soumis à l'utilisateur, lot validé appliqué (research R-10).
 - [ ] T022 Mettre la spec au statut « Implemented », cocher les tâches, mettre à jour la carte Trello, ouvrir la PR
   (`gh pr create`)
 

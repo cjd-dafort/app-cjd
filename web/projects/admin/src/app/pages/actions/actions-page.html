@@ -115,7 +115,7 @@
               <ui-sortable-list
                 idPrefix="action"
                 announcementId="actions-announcement"
-                listClass="divide-y divide-line overflow-hidden rounded-card border border-line bg-white lg:flex lg:flex-col lg:gap-1.5 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent"
+                listClass="divide-y divide-line-soft overflow-hidden rounded-card border border-line bg-white lg:flex lg:flex-col lg:gap-1.5 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent"
                 itemClass="px-3.5 py-3 lg:rounded-card lg:border-[1.5px] lg:border-transparent lg:p-2 lg:has-[a[aria-current=page]]:border-navy lg:has-[a[aria-current=page]]:bg-white"
                 [items]="visible()"
                 [label]="actionLabel"
@@ -168,7 +168,7 @@
                       }
                     </span>
                     <!-- Chevron décoratif : ouvre l'éditeur au toucher ; masqué sur ordinateur. -->
-                    <span data-chevron aria-hidden="true" class="shrink-0 text-gray lg:hidden">
+                    <span data-chevron aria-hidden="true" class="shrink-0 text-muted lg:hidden">
                       <ui-icon name="chevron" [size]="18" [flip]="true" />
                     </span>
                   </a>

@@ -96,3 +96,13 @@ Ces écarts sont présentés à `verification-maquette` (mode A) ; rien d'autre 
 - **Flèches Haut/Bas dans les années sur deux lignes** : non ajoutées. Le motif WAI-ARIA des onglets horizontaux ne
   prévoit que Gauche/Droite (avec Début/Fin) ; l'ordre de la grille suit l'ordre du document, donc Gauche/Droite
   parcourt toutes les années. Ajouter Haut/Bas changerait le composant partagé (langues de saisie) sans exigence.
+
+## R-10 — Écarts de la revue maquette tranchés par l'utilisateur (2026-12-21)
+
+- **Appliqué** : pastille neutre (`ui-badge` ton `neutral`) en `neutral-bg` / `neutral`, comme « Brouillon » sur
+  la planche (change aussi les autres écrans qui l'emploient : actualités, tableau de bord, cartes, cotisations,
+  utilisateurs) ; séparateurs de la carte en `line-soft` ; chevron en `muted` (le #98A2B3 de la planche ne fait que
+  2,5:1).
+- **Conservé** : année choisie en segment blanc sur ordinateur aussi (BO-PC la dessine en navy) ; piste `track`,
+  rayon 10 px, fond de colonne `sand`, pas d'ombre sur la ligne ouverte, rayon 12 et polices 15-16 px des champs
+  (adaptations aux zones de 44 px et au contraste).

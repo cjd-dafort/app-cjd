@@ -7,7 +7,7 @@ const TONES: Record<UiBadgeTone, string> = {
   error: 'bg-error text-white',
   warning: 'bg-warning-bg text-warning',
   success: 'bg-success-bg text-success',
-  neutral: 'bg-line text-ink',
+  neutral: 'bg-neutral-bg text-neutral', // « Brouillon », « Exempté » (BO-Mobile-Actions, BO-Mobile-Cotisations)
   info: 'bg-blue-soft text-blue', // « Programmé » (BO-PC-Actualites)
 };
 
