@@ -47,6 +47,6 @@ npm run build
 | US2-1 mêmes informations sur ordinateur | E2E (desktop) |
 | US2-2 éditeur à droite, ligne ouverte mise en évidence | E2E (desktop) |
 | Cas limites : liste vide, sans photo, erreur de chargement, filtres et compteurs | `actions-page.spec.ts` |
-| Cas limite : plus de trois années | `segmented-tabs.spec.ts` (`maxColumns`, 4 onglets) ; `widths.spec.ts` (années réelles, titre de 140 caractères) |
+| Cas limite : plus de deux années (segments à la ligne) | `segmented-tabs.spec.ts` (`maxColumns`, 4 onglets) ; `widths.spec.ts` (années réelles, titre de 140 caractères) |
 | Cas limite : trésorier refusé | E2E (`/actions` → onglet absent, API 403) |
 | SC-004 largeurs et accessibilité | `widths.spec.ts` ; `admin-lighthouse.spec.ts` ; axe des composants `ui` |

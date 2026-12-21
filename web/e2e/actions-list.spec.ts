@@ -1,6 +1,12 @@
 import { Browser, Page, expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { cleanAccounts, expectNoHorizontalScroll, signIn, verifyAccessibility } from './support';
+import {
+  cleanAccounts,
+  expectNoHorizontalScroll,
+  openSidebarMenu,
+  signIn,
+  verifyAccessibility,
+} from './support';
 
 /**
  * SPEC 006.1 — liste des actions, en format mobile ET desktop : l'éditeur retrouve ses actions par année scolaire
@@ -121,9 +127,17 @@ async function seed(page: Page): Promise<Seed> {
   };
 }
 
-/** L'onglet « Actions » de la barre du bas (téléphone) ou du menu latéral (ordinateur). */
-const actionsTab = (page: Page) =>
-  page.locator('nav a[href$="/actions"]').filter({ visible: true }).first();
+/** Les liens « Actions » du menu (barre du bas au téléphone, menu latéral sur ordinateur), visibles ou non. */
+const actionsLinks = (page: Page) => page.locator('nav a[href$="/actions"]');
+
+/**
+ * Ouvre la liste par le menu : un toucher sur l'onglet « Actions » de la barre du bas au téléphone ; sur ordinateur,
+ * « Actions » est rangé dans le menu « Contenu du site » (SPEC 026), à ouvrir d'abord.
+ */
+async function openActions(page: Page): Promise<void> {
+  await openSidebarMenu(page, 'Contenu du site'); // sans effet au téléphone
+  await actionsLinks(page).filter({ visible: true }).first().click();
+}
 
 const row = (page: Page, title: string) => page.locator('#actions-panel li', { hasText: title });
 
@@ -141,7 +155,7 @@ test('US1-1 à US1-3 : l’année en cours avec statuts et alerte AR, puis l’a
   const data = await prepare(page, request);
 
   await page.goto('/admin/');
-  await actionsTab(page).click();
+  await openActions(page);
   await expect(page).toHaveURL(/\/admin\/actions$/);
 
   // US1-1 : année en cours choisie, actions de l'année avec statut et « AR incomplet ».
@@ -178,8 +192,8 @@ test('US1-4 et US1-6 / SC-001 : ouvrir une action de l’année précédente en 
   const data = await prepare(page, request);
   await page.goto('/admin/');
 
-  // Trois touchers depuis le tableau de bord : onglet « Actions », année précédente, action.
-  await actionsTab(page).click();
+  // SC-001 (téléphone) : trois touchers depuis le tableau de bord : onglet « Actions », année précédente, action.
+  await openActions(page);
   await page.locator(`#actions-year-${data.year - 1}`).click();
   await row(page, data.older).locator('a').click();
   await expect(page).toHaveURL(new RegExp(`/admin/actions/${data.olderId}$`));
@@ -269,7 +283,7 @@ test('US2-1 et US2-2 : sur ordinateur, la colonne de gauche montre la même list
   await expect(page.locator('#action-title-fr')).toHaveValue('');
 });
 
-test('rôle : un trésorier ne voit pas l’onglet « Actions » et l’API le refuse (403) ; sans session, 401', async ({
+test('rôle : un trésorier n’a pas d’onglet « Actions », la page le renvoie à l’accueil et l’API le refuse (403) ; sans session, 401', async ({
   page,
   request,
   browser,
@@ -277,7 +291,10 @@ test('rôle : un trésorier ne voit pas l’onglet « Actions » et l’API le r
   test.setTimeout(120_000);
   await signIn(page, request, 'TREASURER');
   await page.goto('/admin/');
-  await expect(actionsTab(page)).toHaveCount(0);
+  await expect(actionsLinks(page)).toHaveCount(0);
+  await page.goto('/admin/actions');
+  await expect(page).toHaveURL(/\/admin\/$/);
+  await expect(page.locator('#actions-heading')).toHaveCount(0);
   expect((await api(page, 'GET', '/api/admin/actions')).status).toBe(403);
   expect(await anonymousStatus(browser, page)).toBe(401);
 });

@@ -54,6 +54,39 @@ test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ pag
     });
   }
   await signIn(page, request, 'ADMIN');
+  // SPEC 006.1 : une action au titre de 140 caractères (limite de la SPEC 006) donne la ligne la plus large possible
+  // à la liste des actions. Créée par l'API, supprimée avec les comptes de test.
+  await page.goto('/admin/');
+  const seeded = await page.evaluate(async () => {
+    const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+    const headers = { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf };
+    const list = await (await fetch('/api/admin/actions')).json();
+    const year: number = list.currentSchoolYear;
+    const empty = { fr: null, ar: null };
+    const response = await fetch('/api/admin/actions', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        photoId: null,
+        date: `${year}-10-15`,
+        schoolYear: year,
+        place: empty,
+        title: {
+          fr: 'Journée de sensibilisation « Éducation pour tous » au collège de Dafort avec les familles, les enseignants et les anciens élèves du village '.slice(
+            0,
+            140,
+          ),
+          ar: null,
+        },
+        description: empty,
+        shortNote: empty,
+        featured: false,
+        results: [],
+      }),
+    });
+    return response.status;
+  });
+  expect(seeded, 'action au titre de 140 caractères créée').toBe(201);
   const failures: string[] = [];
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
@@ -66,13 +99,31 @@ test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ pag
       // L'écran attendu est réellement affiché (ni connexion, ni redirection) avant de mesurer ; le tableau de bord
       // a un titre par format (salutation au téléphone, « Tableau de bord » sur ordinateur) : on prend le visible.
       expect(page.url(), `${label} : redirigé`).toContain(`/admin${route === '/' ? '/' : route}`);
-      await expect(page.locator(route === '/new-password' ? 'main h1' : '#content h1').filter({ visible: true }).first(), `${label} : titre absent`).toBeVisible();
+      await expect(
+        page
+          .locator(route === '/new-password' ? 'main h1' : '#content h1')
+          .filter({ visible: true })
+          .first(),
+        `${label} : titre absent`,
+      ).toBeVisible();
       const { scrollWidth, innerWidth } = await page.evaluate(() => ({
         scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
         innerWidth: window.innerWidth,
       }));
       if (scrollWidth > innerWidth && !KNOWN_GAPS.has(label)) {
         failures.push(`${label} (${scrollWidth} > ${innerWidth})`);
+      }
+      if (route === '/actions') {
+        // Un titre long passe à la ligne : il n'est ni coupé ni débordant (SPEC 006.1, cas limite « titre long »).
+        const clipped = await page.evaluate(
+          () =>
+            [...document.querySelectorAll('[data-title]')].filter(
+              (title) => title.scrollWidth > title.clientWidth + 1,
+            ).length,
+        );
+        if (clipped > 0) {
+          failures.push(`${label} (${clipped} titre(s) d'action coupé(s))`);
+        }
       }
     }
   }

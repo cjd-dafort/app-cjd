@@ -17,7 +17,7 @@ import { cleanAccounts, resetCash, signIn } from './support';
  * Variables : `LH_SCREENS` (adresses séparées par des virgules), `LH_RUNS` (3 par défaut, médiane retenue),
  * `LH_DETAILS=1` (requêtes, travail du processeur, phases du LCP du passage médian).
  */
-const SCREENS = (process.env['LH_SCREENS'] ?? '/cash,/cash/new?type=EXPENSE,/dues,/dues/pay,/dues/scale,/members,/forgot-password,/new-password,/account').split(',');
+const SCREENS = (process.env['LH_SCREENS'] ?? '/cash,/cash/new?type=EXPENSE,/dues,/dues/pay,/dues/scale,/members,/actions,/forgot-password,/new-password,/account').split(',');
 
 /** Même réglage que `lighthouserc.mobile.json` : RTT 150 ms, 1,6 Mb/s, processeur ralenti × 4. */
 const MOBILE = [

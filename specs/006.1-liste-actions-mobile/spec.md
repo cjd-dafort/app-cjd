@@ -50,7 +50,8 @@ réexaminables par le bureau.
   mobile comme sur ordinateur (SPEC 006 FR-005, constitution II), placés sous le sélecteur d'année ; l'écart est
   soumis à `verification-maquette`.
 - Q: Comment le sélecteur d'année tient-il quand les années s'accumulent (2027-2028 et au-delà) ? → A: Tous les
-  segments restent visibles et passent à la ligne (trois par ligne au plus à 390 px), sans défilement horizontal ni
+  segments restent visibles et passent à la ligne (deux par ligne au plus ; mesuré à l'implémentation, le 2026-12-21 : « 2026-2027 · 12 » demande
+  120 px par segment, que trois colonnes n'offrent ni à 360 px, ni à 390 px, ni dans la colonne desktop), sans défilement horizontal ni
   libellé tronqué ; pas de menu « années précédentes ».
 - Q: La ligne « modifié par … le … » (SPEC 006 FR-005) reste-t-elle sur mobile, absente de la planche ? → A: Oui,
   conservée sous le statut, en petit ; écart soumis à `verification-maquette`.
@@ -124,7 +125,8 @@ sans quitter la liste.
   inventée ; revenir sur l'onglet relance le chargement.
 - **Rôle sans accès aux actions** (trésorier) : l'onglet « Actions » n'est pas proposé et l'adresse de la liste est
   refusée (règles de la SPEC 006 et de la coque 016).
-- **Plus de trois années scolaires** (à partir de 2027-2028) : les segments passent à la ligne ; tous restent
+- **Plus de deux années scolaires** (dès 2026-2027 : trois années existent déjà) : les segments passent à la ligne,
+  deux par ligne ; tous restent
   lisibles et touchables, sans défilement horizontal.
 - **Changement d'année scolaire au 1er septembre** : l'année proposée par défaut suit la bascule de la SPEC 006
   (le 1er septembre 2026, 2026-2027 devient l'année en cours).
@@ -137,8 +139,8 @@ sans quitter la liste.
   (« AR incomplet ») ; la complétude AR suit la règle de la SPEC 006 (FR-011).
 - **FR-002** : À l'ouverture, la liste DOIT afficher l'année scolaire en cours (bascule au 1er septembre, SPEC 006
   FR-010) ; les années proposées vont de 2024-2025 à l'année en cours, la plus récente d'abord, chacune avec son
-  nombre total d'actions (brouillons compris). Les segments d'année passent à la ligne (trois par ligne au plus à
-  390 px) plutôt que d'être tronqués ou de défiler.
+  nombre total d'actions (brouillons compris). Les segments d'année passent à la ligne (deux par ligne au plus, libellé toujours sur une
+  seule ligne) plutôt que d'être tronqués ou de défiler.
 - **FR-003** : Choisir une année DOIT afficher les actions de cette année, et seulement elles, dans l'ordre défini
   pour le site.
 - **FR-004** : Toucher une action DOIT ouvrir son éditeur ; toucher « Nouvelle » DOIT ouvrir l'éditeur d'une nouvelle

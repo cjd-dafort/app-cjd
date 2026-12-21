@@ -274,10 +274,10 @@ describe('ActionsPage (liste des actions)', () => {
     expect(hint()).not.toContain('flèches');
   });
 
-  it('le sélecteur d’année passe à la ligne au-delà de trois années', async () => {
+  it('le sélecteur d’année garde deux colonnes au plus : les suivantes passent à la ligne', async () => {
     const f = await open(false, MANY_YEARS);
     const tablist = root(f).querySelector('[role="tablist"]') as HTMLElement;
-    expect(tablist.style.gridTemplateColumns).toBe('repeat(3, minmax(0, 1fr))');
+    expect(tablist.style.gridTemplateColumns).toBe('repeat(2, minmax(0, 1fr))');
   });
 
   it('le bouton « Nouvelle » a le même libellé et une zone de 44 px sur mobile et ordinateur', async () => {

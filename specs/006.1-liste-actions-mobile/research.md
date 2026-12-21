@@ -28,11 +28,17 @@ par la SPEC 006 (`web/projects/admin/src/app/pages/actions/`), planches `BO-Mobi
 - **Decision** : ajouter à `ui-segmented-tabs` une entrée facultative `maxColumns` ; la grille utilise
   `min(nombre d'onglets, maxColumns)` colonnes et les segments suivants passent à la ligne. Valeur par défaut :
   inchangée (tous sur une ligne) pour les dix autres écrans qui utilisent le composant. La liste des actions passe
-  `3`. Navigation au clavier (flèches, Début, Fin) inchangée, elle suit l'ordre des onglets.
-- **Rationale** : clarification du 2026-12-21 ; « 2026-2027 · 12 » mesure ≈ 110 px, trois segments tiennent à
-  360 px, quatre non.
-- **Alternatives** : défilement horizontal dans le sélecteur (contraire à la règle des largeurs et peu visible) ;
-  liste déroulante (s'écarte de la planche).
+  `2`. Navigation au clavier (flèches, Début, Fin) inchangée, elle suit l'ordre des onglets.
+- **Rationale** : clarification du 2026-12-21. Valeur **mesurée** à l'implémentation (police réelle, 14 px, marge
+  interne de 12 px de chaque côté) : « 2026-2027 · 2 » = 88 px, « … · 12 » = 96 px, « … · 123 » = 104 px de texte,
+  soit 112 à 128 px par segment. Un segment mesure 104 px à 360 px, 114 px à 390 px et 108 px dans la colonne desktop
+  avec trois colonnes : le libellé passerait sur deux lignes dès 10 actions (la 006 prévoit une vingtaine par année),
+  et même dès la première à 360 px et sur ordinateur. Deux colonnes (158 px à 360 px) gardent toujours le libellé sur
+  une ligne, et correspondent à la planche (deux années côte à côte). Une première valeur de 3, estimée sans mesure, a
+  été abandonnée.
+- **Alternatives** : trois colonnes (libellés coupés en deux lignes, constaté sur captures) ; colonnes automatiques
+  selon la largeur (`auto-fit`, plus de code pour un gain faible à ce volume) ; défilement horizontal dans le sélecteur
+  (contraire à la règle des largeurs et peu visible) ; liste déroulante (s'écarte de la planche).
 
 ## R-04 — Écarts assumés avec la planche mobile
 

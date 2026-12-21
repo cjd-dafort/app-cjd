@@ -31,7 +31,7 @@
             label="Année scolaire"
             idPrefix="actions-year"
             [tabs]="yearTabs()"
-            [maxColumns]="3"
+            [maxColumns]="2"
             [(selected)]="year"
             [panelFor]="panelOf"
           />
@@ -147,7 +147,7 @@
                     <span class="flex min-w-0 grow flex-col gap-1.5 lg:gap-1">
                       <span
                         data-title
-                        class="text-[15.5px] leading-snug font-semibold text-ink lg:text-[14.5px] lg:leading-tight lg:font-medium"
+                        class="break-words text-[15.5px] leading-snug font-semibold text-ink lg:text-[14.5px] lg:leading-tight lg:font-medium"
                         >{{ item.title ?? 'Sans titre' }}</span
                       >
                       <span class="flex flex-wrap items-center gap-2 lg:gap-1.5">
