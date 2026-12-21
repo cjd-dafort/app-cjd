@@ -166,7 +166,7 @@ l'ouvre à droite et la ligne est mise en évidence.
   bloquants. `verification-maquette` (mode A, fichiers `web/` modifiés) : présenter le rapport et les écarts R-04 à
   l'utilisateur, n'implémenter que les lots validés
   **Fait** : `revue-securite` sans remarque ; `revue-spec` sans écart (remarque : test de la ligne « modifié par » ajouté) ; `revue-a11y-rtl` : focus sous l'en-tête collé et direction des titres arabes corrigés (research R-09) ; `verification-maquette` : écarts soumis à l'utilisateur, lot validé appliqué (research R-10).
-- [ ] T022 Mettre la spec au statut « Implemented », cocher les tâches, mettre à jour la carte Trello, ouvrir la PR
+- [X] T022 Mettre la spec au statut « Implemented », cocher les tâches, mettre à jour la carte Trello, ouvrir la PR
   (`gh pr create`)
 
 ---

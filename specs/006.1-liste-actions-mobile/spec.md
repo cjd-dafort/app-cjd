@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-21
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "docs/specs-input/006.1-liste-actions-mobile/spec-input.md (SPEC 006.1 — Liste des actions sur mobile, enfant de la 006, priorité P1, dépend de la SPEC 006)"
 
