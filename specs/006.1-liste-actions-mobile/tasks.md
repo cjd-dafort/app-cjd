@@ -58,18 +58,18 @@ d'année, ouvrir l'action, revenir : même année.
 
 ### Tests for User Story 1 ⚠️ (écrits d'abord, en échec)
 
-- [ ] T004 [P] [US1] `admin/pages/actions/actions-page.spec.ts` : US1-1 — à l'ouverture, l'onglet de
+- [X] T004 [P] [US1] `admin/pages/actions/actions-page.spec.ts` : US1-1 — à l'ouverture, l'onglet de
   `currentSchoolYear` est `aria-selected="true"` et seules ses actions s'affichent, chacune avec vignette (ou
   emplacement neutre si `thumbnail` est `null`), titre, statut (« Brouillon » / « Publié ») et « AR incomplet » quand
   `arIncomplete` est vrai ; FR-008 — le nom accessible du lien `#action-<id>` (texte calculé du lien) contient le
   titre, le statut et « AR incomplet » quand elle s'applique, et le chevron n'y figure pas (`aria-hidden`)
-- [ ] T005 [P] [US1] `admin/pages/actions/actions-page.spec.ts` : US1-2 — libellé « AAAA-AAAA · n » où n compte toutes
+- [X] T005 [P] [US1] `admin/pages/actions/actions-page.spec.ts` : US1-2 — libellé « AAAA-AAAA · n » où n compte toutes
   les actions de l'année, brouillons compris ; une recherche ou un filtre de statut ne change pas n ; l'année en
   cours sans action est proposée avec « · 0 »
-- [ ] T006 [P] [US1] `admin/pages/actions/actions-page.spec.ts` : US1-3 — choisir une autre année n'affiche que ses
+- [X] T006 [P] [US1] `admin/pages/actions/actions-page.spec.ts` : US1-3 — choisir une autre année n'affiche que ses
   actions, dans l'ordre du site (mise en avant d'abord, puis `position`) ; US1-7 — une action `PUBLISHED_MODIFIED`
   affiche « Modifications non publiées »
-- [ ] T007 [P] [US1] `admin/pages/actions/actions-page.spec.ts` : US1-6 — après `editing` vrai puis faux et un
+- [X] T007 [P] [US1] `admin/pages/actions/actions-page.spec.ts` : US1-6 — après `editing` vrai puis faux et un
   rechargement (`service.changes()`), l'année choisie (non courante) est conservée ; cas limites : année vide →
   `#actions-empty` « Aucune action pour cette année. » ; erreur de chargement → `role=alert`, aucune ligne ; après
   l'erreur, une nouvelle instance de la page (retour sur l'onglet) relance `service.list()` et affiche la liste ;
@@ -91,24 +91,24 @@ d'année, ouvrir l'action, revenir : même année.
 
 ### Implementation for User Story 1
 
-- [ ] T010 [US1] `admin/pages/actions/actions-page.html` — en-tête mobile (R-02) : titre « Actions », lien
+- [X] T010 [US1] `admin/pages/actions/actions-page.html` — en-tête mobile (R-02) : titre « Actions », lien
   `#button-new-action` libellé « Nouvelle » dans les deux formats (supprimer la variante « Nouvelle action »), hauteur
   ≥ 44 px (`min-h-11`), et `ui-segmented-tabs` avec `[maxColumns]="3"`, regroupés dans un en-tête `sticky top-0`
   `bg-white` `border-b border-line` au téléphone (`lg:static` sur ordinateur) ; c'est la fenêtre qui défile (aucun
   conteneur à `overflow` dans `layout/bo-shell.ts`, vérifié le 2026-12-21) : ne pas ajouter d'`overflow` sur
   `<main>` ni sur la section, sinon `sticky` cesse de fonctionner ; sur ordinateur (`lg:`), présentation actuelle de
   la colonne ; recherche et filtre de statut sous l'en-tête
-- [ ] T011 [US1] `admin/pages/actions/actions-page.html` — lignes (R-05, R-06) : `ui-sortable-list` avec `listClass`
+- [X] T011 [US1] `admin/pages/actions/actions-page.html` — lignes (R-05, R-06) : `ui-sortable-list` avec `listClass`
   carte au téléphone (`bg-white border border-line rounded-card overflow-hidden divide-y divide-line`, aspect actuel
   rétabli en `lg:`) ; vignette `size-16 rounded-[10px] object-cover` au téléphone et `lg:h-10 lg:w-[52px]
   lg:rounded-lg` sur ordinateur, `loading="lazy"`, `alt=""` ; emplacement neutre même taille sans photo ; titre
   `text-[15.5px] font-semibold` ; chevron `ui-icon name="chevron"` décoratif, retourné en RTL, `lg:hidden` ; ligne
   « modifié par » et pastille « Mise en avant » conservées ; jetons seulement, propriétés logiques seulement
-- [ ] T012 [US1] `admin/pages/actions/actions-page.html` — aide `#actions-hint` sous la carte au téléphone : « Le site
+- [X] T012 [US1] `admin/pages/actions/actions-page.html` — aide `#actions-hint` sous la carte au téléphone : « Le site
   affiche les actions publiées de l’année choisie. Touchez une action pour la modifier, les flèches pour changer son
   ordre. » (sans la seconde moitié si la liste n'est pas réordonnable) ; remplace au téléphone la consigne « Utilisez
   les flèches… » ; consigne desktop « Glissez les actions ou utilisez les flèches… » inchangée
-- [ ] T013 [US1] `admin/pages/actions/actions-page.ts` : mettre à jour le commentaire de classe (planche
+- [X] T013 [US1] `admin/pages/actions/actions-page.ts` : mettre à jour le commentaire de classe (planche
   `BO-Mobile-Actions` au téléphone, `BO-PC-Actions` sur ordinateur) ; aucune logique nouvelle attendue (R-07) — si
   T007 échoue, corriger `load()` pour ne réinitialiser `year` que si l'année choisie a disparu
 
@@ -129,12 +129,12 @@ l'ouvre à droite et la ligne est mise en évidence.
   compteurs, titres, statuts et « AR incomplet » que le projet `mobile` (mêmes assertions partagées) ; US2-2 — clic sur
   une ligne : éditeur dans le panneau de droite, liste toujours visible, lien `aria-current="page"` ; clic sur
   « Nouvelle » : `#actions-choose` disparaît, éditeur vide à droite
-- [ ] T015 [P] [US2] `admin/pages/actions/actions-page.spec.ts` : en mode `wide`, liste et éditeur coexistent ; pas de
+- [X] T015 [P] [US2] `admin/pages/actions/actions-page.spec.ts` : en mode `wide`, liste et éditeur coexistent ; pas de
   chevron visible ; aide mobile `#actions-hint` masquée ; consigne « Glissez… » présente
 
 ### Implementation for User Story 2
 
-- [ ] T016 [US2] `admin/pages/actions/actions-page.html` : vérifier que les classes `lg:` de T010-T012 rétablissent
+- [X] T016 [US2] `admin/pages/actions/actions-page.html` : vérifier que les classes `lg:` de T010-T012 rétablissent
   exactement la colonne `BO-PC-Actions` (fond `bg-sand`, vignette 52 × 40, ligne ouverte encadrée `border-navy`
   sur fond blanc) ; corriger si T014/T015 échouent
 

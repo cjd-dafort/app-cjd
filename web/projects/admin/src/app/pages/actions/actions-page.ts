@@ -25,8 +25,9 @@ const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', {
 });
 
 /**
- * Liste des actions (maquette `BO-PC-Actions`, colonne de gauche ; pas de planche mobile : même liste en pleine largeur,
- * spec § Hypothèses) : onglets d'années scolaires avec compteur, filtre de statut, recherche, lignes réordonnables.
+ * Liste des actions : `BO-Mobile-Actions` au téléphone (en-tête collé, années à segments avec compteur, lignes dans une
+ * carte, aide sous la carte) et colonne de gauche de `BO-PC-Actions` sur ordinateur (SPEC 006.1). Recherche, filtre de
+ * statut et lignes réordonnables viennent de la SPEC 006 (absents des planches, voir research.md R-04).
  * Sur ordinateur, l'éditeur s'ouvre à côté (`router-outlet`) ; au téléphone, il remplace la liste.
  */
 @Component({
@@ -87,6 +88,11 @@ export class ActionsPage {
   );
 
   protected readonly filtered = computed(() => this.yearActions().length !== this.visible().length);
+
+  /** L'ordre peut être changé : aucun filtre actif et au moins deux actions dans l'année. */
+  protected readonly reorderable = computed(
+    () => !this.filtered() && this.yearActions().length > 1,
+  );
 
   protected readonly visible = computed(() => {
     const words = this.search().trim().toLocaleLowerCase('fr');

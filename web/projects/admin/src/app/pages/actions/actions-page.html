@@ -3,157 +3,184 @@
   @if (wide() || !editing()) {
     <section
       aria-labelledby="actions-heading"
-      class="flex flex-col gap-3 px-4 pt-6 pb-28 lg:border-e lg:border-line lg:bg-sand lg:px-5 lg:pb-8"
+      class="flex flex-col lg:gap-3 lg:border-e lg:border-line lg:bg-sand lg:px-5 lg:pt-6 lg:pb-8"
     >
-      <div class="flex items-center justify-between gap-3">
-        <h1 id="actions-heading" class="font-heading text-[26px] font-extrabold text-ink">
-          Actions
-        </h1>
-        <a
-          id="button-new-action"
-          routerLink="/actions/new"
-          class="flex min-h-11 items-center gap-1.5 rounded-field bg-navy px-4 text-[15px] font-semibold text-white"
-        >
-          <ui-icon name="plus" [size]="16" />
-          <span class="lg:hidden">Nouvelle action</span
-          ><span class="hidden lg:inline">Nouvelle</span>
-        </a>
-      </div>
-
-      <label
-        class="flex min-h-11 items-center gap-2 rounded-field border border-field bg-white px-3 text-gray focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-gold"
+      <!-- En-tête (BO-Mobile-Actions) : collé en haut au téléphone, simple bloc de la colonne sur ordinateur. -->
+      <header
+        class="sticky top-0 z-10 flex flex-col gap-3 border-b border-line bg-white px-4 pt-3.5 pb-3 lg:static lg:border-b-0 lg:bg-transparent lg:p-0"
       >
-        <ui-icon name="search" [size]="17" />
-        <span class="sr-only">Rechercher une action</span>
-        <input
-          id="actions-search"
-          type="search"
-          placeholder="Rechercher"
-          class="min-h-10 grow bg-transparent text-base text-ink outline-none"
-          [ngModel]="search()"
-          (ngModelChange)="search.set($event)"
-        />
-      </label>
+        <div class="flex items-center justify-between gap-3">
+          <h1
+            id="actions-heading"
+            class="font-heading text-2xl font-extrabold text-ink lg:text-[26px]"
+          >
+            Actions
+          </h1>
+          <a
+            id="button-new-action"
+            routerLink="/actions/new"
+            class="flex min-h-11 items-center gap-1.5 rounded-field bg-navy px-3.5 text-[15px] font-semibold text-white lg:px-4"
+          >
+            <ui-icon name="plus" [size]="18" />
+            Nouvelle
+          </a>
+        </div>
 
-      @if (yearTabs().length > 0) {
-        <ui-segmented-tabs
-          label="Année scolaire"
-          idPrefix="actions-year"
-          [tabs]="yearTabs()"
-          [(selected)]="year"
-          [panelFor]="panelOf"
-        />
-      }
+        @if (yearTabs().length > 0) {
+          <ui-segmented-tabs
+            label="Année scolaire"
+            idPrefix="actions-year"
+            [tabs]="yearTabs()"
+            [maxColumns]="3"
+            [(selected)]="year"
+            [panelFor]="panelOf"
+          />
+        }
+      </header>
 
-      <label class="flex flex-col gap-1 text-sm font-medium text-gray">
-        Statut
-        <select
-          id="actions-status"
-          class="min-h-11 rounded-field border border-field bg-white px-3 text-base text-ink"
-          [ngModel]="status()"
-          (ngModelChange)="status.set($event)"
+      <div class="flex flex-col gap-3 px-4 pt-4 pb-28 lg:px-0 lg:pt-0 lg:pb-0">
+        <label
+          class="flex min-h-11 items-center gap-2 rounded-field border border-field bg-white px-3 text-gray focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-gold"
         >
-          @for (option of statusOptions; track option.value) {
-            <option [value]="option.value">{{ option.label }}</option>
+          <ui-icon name="search" [size]="17" />
+          <span class="sr-only">Rechercher une action</span>
+          <input
+            id="actions-search"
+            type="search"
+            placeholder="Rechercher"
+            class="min-h-10 grow bg-transparent text-base text-ink outline-none"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+          />
+        </label>
+
+        <label class="flex flex-col gap-1 text-sm font-medium text-gray">
+          Statut
+          <select
+            id="actions-status"
+            class="min-h-11 rounded-field border border-field bg-white px-3 text-base text-ink"
+            [ngModel]="status()"
+            (ngModelChange)="status.set($event)"
+          >
+            @for (option of statusOptions; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+
+        <div role="status" class="empty:hidden">
+          @if (message(); as text) {
+            <p class="rounded-field bg-success-bg p-3 text-sm text-success">{{ text }}</p>
+          } @else if (loading()) {
+            <p class="text-gray">Chargement…</p>
           }
-        </select>
-      </label>
-
-      <div role="status" class="empty:hidden">
-        @if (message(); as text) {
-          <p class="rounded-field bg-success-bg p-3 text-sm text-success">{{ text }}</p>
-        } @else if (loading()) {
-          <p class="text-gray">Chargement…</p>
-        }
-      </div>
-      <div role="alert" class="empty:hidden">
-        @if (error(); as text) {
-          <p class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
-        }
-      </div>
-
-      <div
-        id="actions-panel"
-        role="tabpanel"
-        [attr.aria-labelledby]="'actions-year-' + year()"
-        class="flex flex-col gap-2"
-      >
-        @if (!loading()) {
-          @if (filtered()) {
-            <p class="text-sm text-gray">
-              Effacez la recherche et le filtre pour changer l’ordre des actions.
-            </p>
-          } @else if (yearActions().length > 1) {
-            <p class="text-sm text-gray">
-              <span class="hidden lg:inline">Glissez les actions ou utilisez les flèches</span
-              ><span class="lg:hidden">Utilisez les flèches</span> pour changer leur ordre sur le
-              site.
-            </p>
+        </div>
+        <div role="alert" class="empty:hidden">
+          @if (error(); as text) {
+            <p class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
           }
+        </div>
 
-          @if (visible().length === 0) {
-            <p
-              id="actions-empty"
-              class="rounded-card border border-dashed border-line p-4 text-gray"
-            >
-              {{
-                yearActions().length === 0
-                  ? 'Aucune action pour cette année.'
-                  : 'Aucune action ne correspond.'
-              }}
-            </p>
-          } @else {
-            <ui-sortable-list
-              idPrefix="action"
-              announcementId="actions-announcement"
-              itemClass="rounded-card border-[1.5px] border-transparent bg-white p-2 has-[a[aria-current=page]]:border-navy lg:bg-transparent lg:has-[a[aria-current=page]]:bg-white"
-              [items]="visible()"
-              [label]="actionLabel"
-              [dragEnabled]="wide()"
-              [reorderable]="!filtered()"
-              (reordered)="reorderIds($event)"
-            >
-              <ng-template let-item>
-                <a
-                  [id]="'action-' + item.id"
-                  [routerLink]="['/actions', item.id]"
-                  routerLinkActive
-                  ariaCurrentWhenActive="page"
-                  class="flex min-h-14 min-w-0 grow items-center gap-3"
-                >
-                  @if (item.thumbnail) {
-                    <img
-                      [src]="item.thumbnail"
-                      alt=""
-                      class="h-10 w-[52px] shrink-0 rounded-lg object-cover"
-                    />
-                  } @else {
-                    <span
-                      class="h-10 w-[52px] shrink-0 rounded-lg bg-line"
-                      aria-hidden="true"
-                    ></span>
-                  }
-                  <span class="flex min-w-0 flex-col gap-1">
-                    <span data-title class="text-[14.5px] leading-tight font-medium text-ink">{{
-                      item.title ?? 'Sans titre'
-                    }}</span>
-                    <span class="flex flex-wrap items-center gap-1.5">
-                      <ui-badge [tone]="statusTone(item)">{{ statusOf(item) }}</ui-badge>
-                      @if (item.featured) {
-                        <ui-badge tone="gold">Mise en avant</ui-badge>
-                      }
-                      @if (item.arIncomplete) {
-                        <span class="text-xs font-medium text-warning">AR incomplet</span>
+        <div
+          id="actions-panel"
+          role="tabpanel"
+          [attr.aria-labelledby]="'actions-year-' + year()"
+          class="flex flex-col gap-2"
+        >
+          @if (!loading()) {
+            @if (filtered()) {
+              <p class="text-sm text-gray">
+                Effacez la recherche et le filtre pour changer l’ordre des actions.
+              </p>
+            } @else if (yearActions().length > 1) {
+              <p class="hidden text-sm text-gray lg:block">
+                Glissez les actions ou utilisez les flèches pour changer leur ordre sur le site.
+              </p>
+            }
+
+            @if (visible().length === 0) {
+              <p
+                id="actions-empty"
+                class="rounded-card border border-dashed border-line p-4 text-gray"
+              >
+                {{
+                  yearActions().length === 0
+                    ? 'Aucune action pour cette année.'
+                    : 'Aucune action ne correspond.'
+                }}
+              </p>
+            } @else {
+              <!-- Au téléphone : une seule carte à lignes séparées (BO-Mobile-Actions) ; sur ordinateur : lignes espacées. -->
+              <ui-sortable-list
+                idPrefix="action"
+                announcementId="actions-announcement"
+                listClass="divide-y divide-line overflow-hidden rounded-card border border-line bg-white lg:flex lg:flex-col lg:gap-1.5 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent"
+                itemClass="px-3.5 py-3 lg:rounded-card lg:border-[1.5px] lg:border-transparent lg:p-2 lg:has-[a[aria-current=page]]:border-navy lg:has-[a[aria-current=page]]:bg-white"
+                [items]="visible()"
+                [label]="actionLabel"
+                [dragEnabled]="wide()"
+                [reorderable]="!filtered()"
+                (reordered)="reorderIds($event)"
+              >
+                <ng-template let-item>
+                  <a
+                    [id]="'action-' + item.id"
+                    [routerLink]="['/actions', item.id]"
+                    routerLinkActive
+                    ariaCurrentWhenActive="page"
+                    class="flex min-h-16 min-w-0 grow items-center gap-3 lg:min-h-14"
+                  >
+                    @if (item.thumbnail) {
+                      <img
+                        [src]="item.thumbnail"
+                        alt=""
+                        loading="lazy"
+                        class="size-16 shrink-0 rounded-[10px] object-cover lg:h-10 lg:w-[52px] lg:rounded-lg"
+                      />
+                    } @else {
+                      <span
+                        data-thumb-empty
+                        class="size-16 shrink-0 rounded-[10px] bg-line lg:h-10 lg:w-[52px] lg:rounded-lg"
+                        aria-hidden="true"
+                      ></span>
+                    }
+                    <span class="flex min-w-0 grow flex-col gap-1.5 lg:gap-1">
+                      <span
+                        data-title
+                        class="text-[15.5px] leading-snug font-semibold text-ink lg:text-[14.5px] lg:leading-tight lg:font-medium"
+                        >{{ item.title ?? 'Sans titre' }}</span
+                      >
+                      <span class="flex flex-wrap items-center gap-2 lg:gap-1.5">
+                        <ui-badge [tone]="statusTone(item)">{{ statusOf(item) }}</ui-badge>
+                        @if (item.featured) {
+                          <ui-badge tone="gold">Mise en avant</ui-badge>
+                        }
+                        @if (item.arIncomplete) {
+                          <span class="text-[12.5px] font-medium text-warning lg:text-xs"
+                            >AR incomplet</span
+                          >
+                        }
+                      </span>
+                      @if (modifiedLine(item); as line) {
+                        <span class="text-xs text-gray">{{ line }}</span>
                       }
                     </span>
-                    @if (modifiedLine(item); as line) {
-                      <span class="text-xs text-gray">{{ line }}</span>
-                    }
-                  </span>
-                </a>
-              </ng-template>
-            </ui-sortable-list>
+                    <!-- Chevron décoratif : ouvre l'éditeur au toucher ; masqué sur ordinateur. -->
+                    <span data-chevron aria-hidden="true" class="shrink-0 text-gray lg:hidden">
+                      <ui-icon name="chevron" [size]="18" [flip]="true" />
+                    </span>
+                  </a>
+                </ng-template>
+              </ui-sortable-list>
+            }
           }
+        </div>
+
+        @if (!loading() && visible().length > 0) {
+          <p id="actions-hint" class="mx-1 text-[13px] leading-normal text-gray lg:hidden">
+            Le site affiche les actions publiées de l’année choisie. Touchez une action pour la
+            modifier{{ reorderable() ? ', les flèches pour changer son ordre.' : '.' }}
+          </p>
         }
       </div>
     </section>
