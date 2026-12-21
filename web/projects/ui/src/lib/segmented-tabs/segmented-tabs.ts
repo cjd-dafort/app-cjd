@@ -65,8 +65,18 @@ export class UiSegmentedTabs {
   readonly label = input.required<string>();
   readonly idPrefix = input.required<string>();
   readonly panelFor = input<(value: string) => string | null>(() => null);
+  /**
+   * Nombre maximal de colonnes ; les onglets suivants passent à la ligne (années scolaires du backoffice, qui
+   * s'accumulent). Sans valeur : tous les onglets sur une seule ligne.
+   */
+  readonly maxColumns = input<number | null>(null);
 
-  protected readonly columns = computed(() => `repeat(${this.tabs().length}, minmax(0, 1fr))`);
+  protected readonly columns = computed(() => {
+    const max = this.maxColumns();
+    const count =
+      max === null ? this.tabs().length : Math.min(this.tabs().length, Math.max(1, max));
+    return `repeat(${count}, minmax(0, 1fr))`;
+  });
 
   protected key(event: KeyboardEvent): void {
     const tabs = this.tabs();

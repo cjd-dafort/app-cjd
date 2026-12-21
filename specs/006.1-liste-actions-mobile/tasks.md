@@ -25,7 +25,7 @@ ordinateur. Aucun changement dans `api/`.
 
 ## Phase 1: Setup
 
-- [ ] T001 Vérifier que la planche n'a pas changé depuis le plan : relire `project/BO-Mobile-Actions.dc.html` dans
+- [X] T001 Vérifier que la planche n'a pas changé depuis le plan : relire `project/BO-Mobile-Actions.dc.html` dans
   l'artifact (lecture seule) ; si elle diffère de `docs/design/sources/BO-Mobile-Actions.dc.html`, noter l'écart dans
   `specs/006.1-liste-actions-mobile/research.md` (R-04) avant de coder
 
@@ -33,12 +33,12 @@ ordinateur. Aucun changement dans `api/`.
 
 **⚠️ CRITICAL** : US1 en dépend ; les deux tâches sont indépendantes l'une de l'autre.
 
-- [ ] T002 [P] `ui/segmented-tabs/segmented-tabs.ts` : entrée facultative `maxColumns = input<number | null>(null)` ;
+- [X] T002 [P] `ui/segmented-tabs/segmented-tabs.ts` : entrée facultative `maxColumns = input<number | null>(null)` ;
   `columns()` = `repeat(min(nombre d'onglets, maxColumns), minmax(0, 1fr))`, segments suivants à la ligne ; défaut
   inchangé (tous sur une ligne) ; navigation clavier (flèches, Début, Fin) inchangée. Tests dans
   `ui/segmented-tabs/segmented-tabs.spec.ts` : 4 onglets avec `maxColumns=3` → 3 colonnes ; sans `maxColumns` → 4 ;
   flèche droite du 3ᵉ au 4ᵉ onglet ; axe sans violation
-- [ ] T003 [P] `ui/sortable-list/sortable-list.ts` : entrée facultative `listClass = input('')` ajoutée aux classes du
+- [X] T003 [P] `ui/sortable-list/sortable-list.ts` : entrée facultative `listClass = input('')` ajoutée aux classes du
   `<ul>` (défaut : `flex flex-col gap-1.5` actuel conservé quand vide) ; documenter dans le commentaire du composant.
   Tests dans `ui/sortable-list/sortable-list.spec.ts` : la classe est appliquée au `<ul>` ; boutons Monter /
   Descendre et annonce inchangés ; axe sans violation

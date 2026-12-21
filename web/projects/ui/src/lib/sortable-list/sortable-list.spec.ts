@@ -16,6 +16,7 @@ interface Row {
       [items]="items()"
       [label]="labelOf"
       [reorderable]="reorderable()"
+      [listClass]="listClass()"
       (reordered)="orders.push($event)"
     >
       <ng-template let-item>
@@ -31,6 +32,7 @@ class Host {
     { id: 'c', name: 'Charlie' },
   ]);
   readonly reorderable = signal(true);
+  readonly listClass = signal('');
   readonly orders: string[][] = [];
   readonly labelOf = (row: Row) => row.name;
 }
@@ -54,6 +56,17 @@ describe('UiSortableList', () => {
       (e as HTMLElement).textContent?.trim(),
     );
     expect(rows).toEqual(['Alpha', 'Bravo', 'Charlie']);
+  });
+
+  it('applique listClass au conteneur de la liste et garde la disposition par défaut sans elle', () => {
+    const list = () => fixture.nativeElement.querySelector('ul') as HTMLElement;
+    expect(list().classList.contains('flex-col')).toBe(true);
+    host.listClass.set('overflow-hidden divide-y');
+    fixture.detectChanges();
+    expect(list().classList.contains('overflow-hidden')).toBe(true);
+    expect(list().classList.contains('divide-y')).toBe(true);
+    expect(list().classList.contains('flex-col')).toBe(false);
+    expect(button('rows-b-up')).not.toBeNull();
   });
 
   it('propose le nouvel ordre avec les boutons Monter et Descendre', () => {
