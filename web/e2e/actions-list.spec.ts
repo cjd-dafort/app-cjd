@@ -251,6 +251,34 @@ test('R-02 : au téléphone, le titre et les années restent visibles quand la l
   await expect(page.locator('[role="tablist"][aria-label="Année scolaire"]')).toBeInViewport();
 });
 
+test('WCAG 2.4.11 : au téléphone, une ligne qui reçoit le focus ne passe pas sous l’en-tête collé', async ({
+  page,
+  request,
+}) => {
+  test.skip(isDesktop(), 'en-tête collé : présentation mobile seulement');
+  test.setTimeout(120_000);
+  const data = await prepare(page, request);
+  await page.setViewportSize({ width: 390, height: 420 });
+  await page.goto('/admin/actions');
+  const first = row(page, data.published).locator('a');
+  await expect(first).toBeVisible();
+  // Bas de page, puis Maj+Tab depuis la dernière commande de la liste jusqu'au lien de la première ligne.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.locator('#actions-panel button').last().focus();
+  for (let i = 0; i < 12 && !(await first.evaluate((a) => a === document.activeElement)); i++) {
+    await page.keyboard.press('Shift+Tab');
+  }
+  await expect(first).toBeFocused();
+  const headerBottom = await page
+    .locator('header:has(#actions-heading)')
+    .evaluate((h) => h.getBoundingClientRect().bottom);
+  // L'anneau de focus (3 px, décalé de 2 px) déborde de 5 px au-dessus du lien : il doit rester sous l'en-tête.
+  const focusTop = await first.evaluate((a) => a.getBoundingClientRect().top - 5);
+  expect(focusTop, 'l’anneau de focus commence sous l’en-tête').toBeGreaterThanOrEqual(
+    headerBottom - 1, // arrondi des sous-pixels
+  );
+});
+
 test('US2-1 et US2-2 : sur ordinateur, la colonne de gauche montre la même liste à côté de l’éditeur', async ({
   page,
   request,

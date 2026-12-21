@@ -180,6 +180,15 @@ describe('ActionsPage (liste des actions)', () => {
     expect(chevron.closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
+  it('chaque ligne garde la ligne « modifié par » et un titre à direction automatique (titre arabe)', async () => {
+    const f = await open();
+    const link = root(f).querySelector('#action-a') as HTMLElement;
+    expect(link.textContent).toContain('Salou Camara ·');
+    const title = link.querySelector('[data-title]') as HTMLElement;
+    expect(title.getAttribute('dir')).toBe('auto');
+    expect(title.className).toContain('text-start');
+  });
+
   it('US1-2 : l’année en cours est proposée et choisie même sans action, avec « · 0 »', async () => {
     const f = await open(false, MANY_YEARS);
     expect(root(f).querySelector('#actions-year-2027')!.textContent).toContain('2027-2028 · 0');

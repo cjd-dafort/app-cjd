@@ -1,4 +1,14 @@
-import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { UiBadge, UiIcon, UiSegmentedTabs, UiSortableList, UiTab } from 'ui';
@@ -60,6 +70,8 @@ export class ActionsPage {
   readonly search = signal('');
 
   protected readonly statusLabels = STATUS_LABELS;
+  /** En-tête collé du téléphone (titre, « Nouvelle », années) ; absent quand l'éditeur le remplace. */
+  private readonly stickyHeader = viewChild<ElementRef<HTMLElement>>('stickyHeader');
   protected readonly panelOf = () => 'actions-panel';
   protected readonly statusOptions: { value: StatusFilter; label: string }[] = [
     { value: 'ALL', label: 'Tous les statuts' },
@@ -111,6 +123,29 @@ export class ActionsPage {
       query.addEventListener('change', follow);
       inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
     }
+    // WCAG 2.4.11 : l'en-tête collé publie sa hauteur (`--sticky-header-h`, lue par `scroll-padding-top` dans
+    // styles.css) pour qu'un élément qui reçoit le focus ne se retrouve pas dessous ; 0 quand il n'est plus collé
+    // (ordinateur). La hauteur varie : une ou plusieurs lignes d'années, zoom du texte.
+    effect((onCleanup) => {
+      const header = this.stickyHeader()?.nativeElement;
+      const root = header?.ownerDocument.documentElement;
+      if (!header || !root || typeof ResizeObserver === 'undefined') {
+        return;
+      }
+      const publish = () => {
+        const sticky = getComputedStyle(header).position === 'sticky';
+        // + 8 px : l'anneau de focus (3 px, décalé de 2 px) reste lui aussi entièrement visible.
+        const height = sticky ? Math.ceil(header.getBoundingClientRect().height) + 8 : 0;
+        root.style.setProperty('--sticky-header-h', `${height}px`);
+      };
+      const observer = new ResizeObserver(publish);
+      observer.observe(header);
+      publish();
+      onCleanup(() => {
+        observer.disconnect();
+        root.style.removeProperty('--sticky-header-h');
+      });
+    });
     // Chargement initial, puis rechargement après chaque changement fait dans l'éditeur.
     effect(() => {
       this.service.changes();

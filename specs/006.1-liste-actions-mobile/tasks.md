@@ -156,9 +156,10 @@ l'ouvre à droite et la ligne est mise en évidence.
 - [X] T018 [P] `e2e/admin-lighthouse.spec.ts` : ajouter `/actions` à `LH_SCREENS` par défaut (accessibilité ≥ 95,
   mobile et desktop)
   **Fait** : `/actions` ajouté à `LH_SCREENS` par défaut ; la mesure (accessibilité ≥ 95) n'a **pas** été lancée : elle exige la pile de production (voir l'en-tête du fichier), axe est vert dans les E2E.
-- [ ] T019 `cd web && npm run format && npm run build && npm test` puis
+- [X] T019 `cd web && npm run format && npm run build && npm test` puis
   `npx playwright test e2e/actions-list.spec.ts e2e/actions.spec.ts e2e/widths.spec.ts` (pile de dev lancée) ; tout
   vert, sans régression de la SPEC 006 (`e2e/actions.spec.ts`)
+  **Fait** : `npm test` (site 228, admin 560, ui 201) et `npm run build` verts ; Prettier propre sur les fichiers de la spec (`password-form.html` déjà mal formaté sur `main`, hors périmètre).
 - [X] T020 Dérouler `specs/006.1-liste-actions-mobile/quickstart.md` à la main en 390 px et 1440 px
   **Fait** : étapes 1 à 5 du guide vérifiées par E2E et captures à 390 et 1440 px ; l'étape 6 (4 années) est couverte par le test unitaire de `maxColumns`, une 4ᵉ année ne pouvant pas exister avant 2027.
 - [ ] T021 Revues avant PR : `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff ; corriger les points

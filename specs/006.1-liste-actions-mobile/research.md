@@ -84,3 +84,15 @@ Ces écarts sont présentés à `verification-maquette` (mode A) ; rien d'autre 
   `desktop`) avec données créées par l'API comme `e2e/actions.spec.ts` ; `/actions` ajouté à `widths.spec.ts` et à
   `LH_SCREENS` de `admin-lighthouse.spec.ts`. Le refus pour un trésorier est déjà couvert par la 006 (API) et la 016
   (navigation) ; un cas E2E le reprend.
+
+## R-09 — Corrections de la revue accessibilité (2026-12-21)
+
+- **Focus sous l'en-tête collé (WCAG 2.4.11)** : la page publie la hauteur de l'en-tête collé dans
+  `--sticky-header-h` (observée, car elle varie avec les lignes d'années et le zoom), lue par `scroll-padding-top`
+  sur `html` (styles.css) ; 0 quand l'en-tête n'est plus collé (ordinateur). Test E2E mobile : Maj+Tab jusqu'à une
+  ligne cachée sous l'en-tête, l'anneau de focus reste visible (le test échoue sans la correction).
+- **Titre arabe** : `dir="auto"` et `text-start` sur le titre de la ligne, pour qu'un titre saisi en arabe soit
+  ordonné et aligné à droite dans un backoffice en français.
+- **Flèches Haut/Bas dans les années sur deux lignes** : non ajoutées. Le motif WAI-ARIA des onglets horizontaux ne
+  prévoit que Gauche/Droite (avec Début/Fin) ; l'ordre de la grille suit l'ordre du document, donc Gauche/Droite
+  parcourt toutes les années. Ajouter Haut/Bas changerait le composant partagé (langues de saisie) sans exigence.
