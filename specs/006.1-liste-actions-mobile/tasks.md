@@ -61,7 +61,8 @@ d'année, ouvrir l'action, revenir : même année.
 - [ ] T004 [P] [US1] `admin/pages/actions/actions-page.spec.ts` : US1-1 — à l'ouverture, l'onglet de
   `currentSchoolYear` est `aria-selected="true"` et seules ses actions s'affichent, chacune avec vignette (ou
   emplacement neutre si `thumbnail` est `null`), titre, statut (« Brouillon » / « Publié ») et « AR incomplet » quand
-  `arIncomplete` est vrai
+  `arIncomplete` est vrai ; FR-008 — le nom accessible du lien `#action-<id>` (texte calculé du lien) contient le
+  titre, le statut et « AR incomplet » quand elle s'applique, et le chevron n'y figure pas (`aria-hidden`)
 - [ ] T005 [P] [US1] `admin/pages/actions/actions-page.spec.ts` : US1-2 — libellé « AAAA-AAAA · n » où n compte toutes
   les actions de l'année, brouillons compris ; une recherche ou un filtre de statut ne change pas n ; l'année en
   cours sans action est proposée avec « · 0 »
@@ -70,14 +71,21 @@ d'année, ouvrir l'action, revenir : même année.
   affiche « Modifications non publiées »
 - [ ] T007 [P] [US1] `admin/pages/actions/actions-page.spec.ts` : US1-6 — après `editing` vrai puis faux et un
   rechargement (`service.changes()`), l'année choisie (non courante) est conservée ; cas limites : année vide →
-  `#actions-empty` « Aucune action pour cette année. » ; erreur de chargement → `role=alert`, aucune ligne ; aide
-  `#actions-hint` présente au téléphone ; sélecteur d'année passé avec `maxColumns` = 3
+  `#actions-empty` « Aucune action pour cette année. » ; erreur de chargement → `role=alert`, aucune ligne ; après
+  l'erreur, une nouvelle instance de la page (retour sur l'onglet) relance `service.list()` et affiche la liste ;
+  aide `#actions-hint` présente au téléphone, complète avec plusieurs actions, sans « les flèches… » quand la liste
+  n'est pas réordonnable (filtre actif ou une seule action) ; sélecteur d'année passé avec `maxColumns` = 3.
+  « Aucune action ne correspond. » reste couvert par le test existant « filtre par statut et recherche (US6.2) »,
+  à garder vert
 - [ ] T008 [P] [US1] `e2e/actions-list.spec.ts` (nouveau, projets `mobile` et `desktop`) : données créées par l'API
   comme dans `e2e/actions.spec.ts` (deux actions dans l'année en cours dont une publiée sans description AR, un
   brouillon ; une dans l'année précédente ; nettoyage en `afterAll`) ; US1-1 (onglet « Actions » de la barre ou du
   menu → statuts, « AR incomplet »), US1-2 (compteurs), US1-3 (changer d'année), US1-4 (toucher une ligne → URL
   `/actions/<id>`, éditeur visible ; au téléphone la liste est masquée), US1-5 (« Nouvelle » → `/actions/new`), US1-6
-  (au téléphone, retour à la liste : même année) ; `expectNoHorizontalScroll` et `verifyAccessibility`
+  (au téléphone, retour à la liste : même année) ; SC-001 — parcours sans étape superflue depuis le tableau de bord :
+  onglet « Actions », année précédente, action (3 touchers, compter les `click` du parcours) ; R-02 — au téléphone,
+  après défilement de la fenêtre jusqu'à la dernière ligne, `#actions-heading` et le sélecteur d'année restent dans
+  la zone visible ; `expectNoHorizontalScroll` et `verifyAccessibility`
 - [ ] T009 [P] [US1] `e2e/actions-list.spec.ts` : cas limite rôle — un compte trésorier ne voit pas l'onglet
   « Actions » et `GET /api/admin/actions` lui répond 403 ; sans session, 401
 
@@ -86,8 +94,10 @@ d'année, ouvrir l'action, revenir : même année.
 - [ ] T010 [US1] `admin/pages/actions/actions-page.html` — en-tête mobile (R-02) : titre « Actions », lien
   `#button-new-action` libellé « Nouvelle » dans les deux formats (supprimer la variante « Nouvelle action »), hauteur
   ≥ 44 px (`min-h-11`), et `ui-segmented-tabs` avec `[maxColumns]="3"`, regroupés dans un en-tête `sticky top-0`
-  `bg-white` `border-b border-line` au téléphone ; sur ordinateur (`lg:`), présentation actuelle de la colonne ;
-  recherche et filtre de statut sous l'en-tête
+  `bg-white` `border-b border-line` au téléphone (`lg:static` sur ordinateur) ; c'est la fenêtre qui défile (aucun
+  conteneur à `overflow` dans `layout/bo-shell.ts`, vérifié le 2026-12-21) : ne pas ajouter d'`overflow` sur
+  `<main>` ni sur la section, sinon `sticky` cesse de fonctionner ; sur ordinateur (`lg:`), présentation actuelle de
+  la colonne ; recherche et filtre de statut sous l'en-tête
 - [ ] T011 [US1] `admin/pages/actions/actions-page.html` — lignes (R-05, R-06) : `ui-sortable-list` avec `listClass`
   carte au téléphone (`bg-white border border-line rounded-card overflow-hidden divide-y divide-line`, aspect actuel
   rétabli en `lg:`) ; vignette `size-16 rounded-[10px] object-cover` au téléphone et `lg:h-10 lg:w-[52px]
@@ -134,8 +144,10 @@ l'ouvre à droite et la ligne est mise en évidence.
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T017 [P] `e2e/widths.spec.ts` : ajouter `/actions` aux écrans balayés de 360 à 1920 px (SC-004), avec un jeu de
-  données d'au moins 4 années scolaires si l'année en cours le permet (sinon vérifier 3 années)
+- [ ] T017 [P] `e2e/widths.spec.ts` : ajouter `/actions` aux écrans balayés de 360 à 1920 px (SC-004), avec les
+  années réelles (calculées de 2024-2025 à l'année en cours : 3 au 2026-12-21 ; une 4ᵉ ne peut pas être créée par des
+  données, le passage à la ligne à 4 années est couvert par le test unitaire de T002) et une action au titre de
+  140 caractères (limite de la SPEC 006) : aucun défilement horizontal, titre entièrement lisible
 - [ ] T018 [P] `e2e/admin-lighthouse.spec.ts` : ajouter `/actions` à `LH_SCREENS` par défaut (accessibilité ≥ 95,
   mobile et desktop)
 - [ ] T019 `cd web && npm run format && npm run build && npm test` puis

@@ -42,9 +42,11 @@ npm run build
 | US1-5 « Nouvelle » ouvre une action vide | E2E |
 | US1-6 année conservée au retour | `actions-page.spec.ts` ; E2E (mobile) |
 | US1-7 « Modifications non publiées » | `actions-page.spec.ts` |
+| SC-001 trois touchers ; en-tête collé (R-02) | E2E (mobile) |
+| FR-008 nom accessible d'une ligne | `actions-page.spec.ts` |
 | US2-1 mêmes informations sur ordinateur | E2E (desktop) |
 | US2-2 éditeur à droite, ligne ouverte mise en évidence | E2E (desktop) |
 | Cas limites : liste vide, sans photo, erreur de chargement, filtres et compteurs | `actions-page.spec.ts` |
-| Cas limite : plus de trois années | `segmented-tabs.spec.ts` (`maxColumns`) ; `widths.spec.ts` |
+| Cas limite : plus de trois années | `segmented-tabs.spec.ts` (`maxColumns`, 4 onglets) ; `widths.spec.ts` (années réelles, titre de 140 caractères) |
 | Cas limite : trésorier refusé | E2E (`/actions` → onglet absent, API 403) |
 | SC-004 largeurs et accessibilité | `widths.spec.ts` ; `admin-lighthouse.spec.ts` ; axe des composants `ui` |

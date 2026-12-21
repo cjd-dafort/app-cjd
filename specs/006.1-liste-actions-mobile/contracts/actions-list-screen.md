@@ -14,7 +14,7 @@ Ce contrat fixe les repères stables utilisés par les tests (identifiants exist
 | `#actions-panel` | panneau de l'année (`role=tabpanel`) | contient la liste ou `#actions-empty` |
 | `#action-<id>` | lien d'une ligne → `/actions/<id>` | texte : titre, statut, « Mise en avant » éventuelle, « AR incomplet » éventuelle, ligne « modifié par » ; `aria-current="page"` si ouverte |
 | `#action-<id>-up`, `#action-<id>-down` | boutons Monter / Descendre | hors du lien ; absents si filtre actif ou une seule action |
-| `#actions-hint` | aide sous la carte (mobile) | « Le site affiche les actions publiées de l'année choisie. Touchez une action pour la modifier, les flèches pour changer son ordre. » |
+| `#actions-hint` | aide sous la carte (mobile) | liste réordonnable : « Le site affiche les actions publiées de l'année choisie. Touchez une action pour la modifier, les flèches pour changer son ordre. » ; sinon (filtre actif, une seule action) : « Le site affiche les actions publiées de l'année choisie. Touchez une action pour la modifier. » |
 | `#actions-empty` | liste vide | « Aucune action pour cette année. » ou « Aucune action ne correspond. » |
 | `[role=alert]` | erreur de chargement | message d'erreur, aucune ligne affichée |
 
