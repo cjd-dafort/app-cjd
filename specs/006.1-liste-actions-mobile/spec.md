@@ -147,7 +147,7 @@ sans quitter la liste.
 - **FR-006** : La liste mobile DOIT suivre la planche `BO-Mobile-Actions` : en-tête avec titre « Actions » et bouton
   « Nouvelle », sélecteur d'année à segments avec compteur, lignes d'action dans une carte (photo, titre, statut,
   alerte AR, chevron), aide « Le site affiche les actions publiées de l'année choisie. Touchez une action pour la
-  modifier. ».
+  modifier. », complétée par la consigne d'ordre de la SPEC 006 (« … les flèches pour changer son ordre. »).
 - **FR-007** : La liste DOIT conserver les fonctions de la SPEC 006 absentes de la planche : recherche sur le titre
   et filtre par statut (sous le sélecteur d'année), statut « Modifications non publiées », pastille « Mise en
   avant », ligne « modifié par … le … », réordonnancement par boutons « Monter » / « Descendre » au téléphone et au
