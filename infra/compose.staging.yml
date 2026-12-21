@@ -1,8 +1,9 @@
-# Recette (SPEC 024) : second projet Compose, sur le même VPS que la production, sous https://recette.<domaine>.
+# Recette (SPEC 024) : second projet Compose, sur le même VPS que la production, avec son propre Caddy publié sur le
+# port 9091 : http://<IP du VPS>:9091 (HTTP, derrière basic_auth). La production reste sur le domaine (80/443).
 # Démarrée par infra/deploy-staging.sh uniquement (projet « cjd-staging », fichier de variables infra/.env.staging).
-# Isolée de la production : base, volumes, secrets et fichier de variables propres, aucun port publié, e-mails capturés
+# Isolée de la production : base, volumes, secrets et fichier de variables propres, seul le port 9091 publié, e-mails capturés
 # par Mailpit, données de démonstration (SPEC 025) seulement. Pas de sauvegarde, de restauration ni de supervision (FR-014).
-# Le proxy de production la joint par le réseau cjd-staging-edge (déclaré par compose.yml) : c'est le seul lien.
+# Aucun lien réseau avec la production.
 name: cjd-staging
 
 x-logging: &logging
@@ -15,9 +16,9 @@ services:
     image: ghcr.io/${GHCR_COMPTE:?définir GHCR_COMPTE}/cjd-proxy:sha-${STAGING_COMMIT:?définir STAGING_COMMIT}
     environment:
       STAGING_COMMIT: ${STAGING_COMMIT:?définir STAGING_COMMIT}   # servi par /__version (FR-006)
-    networks:
-      default: {}
-      staging-edge: { aliases: [staging-proxy] }
+      STAGING_AUTH_USER: ${STAGING_AUTH_USER:?définir STAGING_AUTH_USER}   # FR-007 : identifiants de recette
+      STAGING_AUTH_HASH: ${STAGING_AUTH_HASH:?définir STAGING_AUTH_HASH}   # hash bcrypt (caddy hash-password)
+    ports: ["9091:80"]
     volumes:
       - ./Caddyfile.staging:/etc/caddy/Caddyfile:ro
       - ./snippets.caddy:/etc/caddy/snippets.caddy:ro
@@ -39,12 +40,12 @@ services:
     image: ghcr.io/${GHCR_COMPTE:?définir GHCR_COMPTE}/cjd-site:sha-${STAGING_COMMIT:?définir STAGING_COMMIT}
     environment:
       API_INTERNAL_URL: http://api:8080
-      SITE_URL: https://recette.${DOMAINE:?définir DOMAINE}
-      NG_ALLOWED_HOSTS: recette.${DOMAINE:?définir DOMAINE}
+      SITE_URL: http://${STAGING_HOST:?définir STAGING_HOST}:9091
+      NG_ALLOWED_HOSTS: ${STAGING_HOST:?définir STAGING_HOST}
     depends_on:
       api: { condition: service_started }
     healthcheck:   # l'en-tête Host passe le contrôle allowedHosts d'Angular
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--header", "Host: recette.${DOMAINE:?définir DOMAINE}", "http://127.0.0.1:4000/fr"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--header", "Host: ${STAGING_HOST:?définir STAGING_HOST}", "http://127.0.0.1:4000/fr"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -65,8 +66,9 @@ services:
       CJD_SMTP_STARTTLS: "false"
       CJD_SENDER: staging@localhost
       CJD_MEDIA_ROOT: /data/media
-      CJD_SITE_URL: https://recette.${DOMAINE:?définir DOMAINE}
-      CJD_ADMIN_URL: https://recette.${DOMAINE:?définir DOMAINE}/admin
+      CJD_SITE_URL: http://${STAGING_HOST:?définir STAGING_HOST}:9091
+      CJD_ADMIN_URL: http://${STAGING_HOST:?définir STAGING_HOST}:9091/admin
+      CJD_COOKIE_SECURE: "false"        # la recette est servie en HTTP (IP:9091)
       # Profil « recette » (pas « prod ») : la garde de la SPEC 025 refuse le mode démonstration sous « prod ».
       SPRING_PROFILES_ACTIVE: staging
       CJD_DEMO_MODE: "true"            # SPEC 025 : données de démonstration chargées au démarrage
@@ -109,8 +111,3 @@ services:
     restart: unless-stopped
 
 volumes: { pgdata: {}, media: {} }   # cjd-staging_pgdata et cjd-staging_media : jamais ceux de la production
-
-networks:
-  staging-edge:
-    name: cjd-staging-edge
-    external: true

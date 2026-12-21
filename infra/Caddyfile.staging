@@ -1,23 +1,32 @@
-# Proxy interne de la recette (SPEC 024). HTTP seul, sans port publié : le Caddy de production reçoit le trafic
-# (HTTPS, mot de passe, X-Robots-Tag) et le relaie ici par le réseau cjd-staging-edge (caddy-sites/staging.caddy).
+# Caddy de la recette (SPEC 024), indépendant de celui de la production. HTTP seul, publié sur le port 9091 :
+# http://<IP du VPS>:9091. Mot de passe de recette et X-Robots-Tag posés ici.
 {
 	auto_https off
-	# Le Caddy de production est le seul client : ses X-Forwarded-* (https, adresse du visiteur) sont transmis à
-	# l'application (cookie Secure, limites de débit par visiteur).
-	servers {
-		trusted_proxies static private_ranges
-	}
 }
 
 import snippets.caddy
 
 :80 {
 	encode zstd gzip
-	import entetes
+	# En-têtes de sécurité sans HSTS (HTTP seul).
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	# FR-008 : toute la recette est marquée « ne pas indexer ».
+	header X-Robots-Tag "noindex, nofollow"
+	# FR-007 : identifiants propres à la recette (hash bcrypt, jamais le mot de passe en clair).
+	basic_auth {
+		{$STAGING_AUTH_USER} {$STAGING_AUTH_HASH}
+	}
+	# Le mot de passe de recette reste au proxy : l'application ne le reçoit pas (basic_auth s'exécute avant).
+	request_header -Authorization
 	# Même CSP que la production, pour voir ses violations avant une version ; l'interface de Mailpit garde la sienne.
 	@application not path *.svg /mailpit/*
 	import csp @application
-	# FR-006 : le commit servi par cette recette (derrière les identifiants de recette posés par le Caddy de production).
+	# FR-006 : le commit servi par cette recette (derrière les identifiants de recette).
 	handle /__version {
 		header Content-Type "text/plain; charset=utf-8"
 		header Cache-Control "no-store"

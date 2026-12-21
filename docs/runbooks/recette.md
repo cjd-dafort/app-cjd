@@ -1,7 +1,8 @@
 # Runbook : activer et exploiter la recette (SPEC 024)
 
-La recette est un second projet Docker Compose (`cjd-staging`) sur le **même VPS** que la production, sous
-`https://recette.<domaine>`, protégée par mot de passe, déployée automatiquement après chaque CI verte sur `main`.
+La recette est un second projet Docker Compose (`cjd-staging`) sur le **même VPS** que la production, avec
+**son propre Caddy**, indépendant de celui de la production (qui sert le domaine sur 80/443). La recette est servie
+en HTTP sur `http://<IP du VPS>:9091`, protégée par mot de passe, déployée automatiquement après chaque CI verte sur `main`.
 Elle n'a ni sauvegarde ni supervision ; tout ce qui s'y trouve est jetable (données de démonstration, SPEC 025).
 
 Les commandes sur le serveur sont des actions sur la machine de production : à faire par une personne, jamais par un
@@ -18,11 +19,9 @@ automate hors de la chaîne prévue.
 
 ## Activation, dans cet ordre
 
-1. **DNS** : `recette.<domaine>` pointe vers le VPS. À faire en premier : sans cela Caddy réessaie sans fin d'obtenir
-   le certificat.
-2. **Production** : une version `X.Y.Z` qui contient `import caddy-sites/*.caddy` et le réseau `cjd-staging-edge`
-   est en service. Sur le serveur, enchaîner `git pull` et le déploiement sans délai (les fichiers Compose et Caddy
-   sont lus dans le dépôt cloné : un redémarrage entre les deux empêcherait le proxy de démarrer).
+1. **Pare-feu** : ouvrir `9091/tcp` sur le VPS (`sudo ufw allow 9091/tcp`). Pas de DNS ni de certificat : la recette
+   est jointe par l'adresse IP du VPS. La production n'est pas modifiée.
+2. **Production** : aucune action (ses fichiers n'ont plus de lien avec la recette).
 3. **Compte dédié** (la clé ne peut lancer que le script de recette) :
 
    ```bash
@@ -42,19 +41,10 @@ automate hors de la chaîne prévue.
 4. **Variables** : `/opt/cjd-staging/infra/.env.staging` depuis `.env.staging.example` (envoyé par la CI au premier déploiement ; sinon le copier depuis le dépôt), propriétaire `cjd-staging`, droits 600.
    Jamais de droit d'écriture sur `infra/` pour ce compte. Mots de passe et clés **différents** de la production ; `STAGING_ADMIN_EMAILS` = les adresses du développeur et du
    bureau. La version en service est écrite par le script dans `.deploy-staging/version.env`.
-5. **Accès public** : dans `infra/.env`, `STAGING_AUTH_USER` et `STAGING_AUTH_HASH`
-   (`docker run --rm -it caddy:2.10.2 caddy hash-password`), puis :
-
-   ```bash
-   cd /opt/cjd/infra
-   cp caddy-sites/staging.caddy.disabled caddy-sites/staging.caddy
-   # Valider AVANT de recréer le proxy : une configuration fausse ferait aussi tomber le site de production.
-   docker compose run --rm --no-deps proxy caddy validate --config /etc/caddy/Caddyfile \
-     && docker compose up -d proxy && docker compose exec proxy caddy reload --config /etc/caddy/Caddyfile
-   ```
-
-   Le hash contient des `$` : l'écrire entre apostrophes (`STAGING_AUTH_HASH='$2a$…'`). Si la validation échoue,
-   supprimer `caddy-sites/staging.caddy`. Choisir un mot de passe long et aléatoire (aucune limite d'essais).
+5. **Accès** : dans `/opt/cjd-staging/infra/.env.staging`, renseigner `STAGING_HOST` (IP du VPS), `STAGING_AUTH_USER` et
+   `STAGING_AUTH_HASH` (`docker run --rm -it caddy:2 caddy hash-password`). Le hash contient des `$` : l'écrire entre
+   apostrophes (`STAGING_AUTH_HASH='$2a$…'`). Choisir un mot de passe long et aléatoire (aucune limite d'essais).
+   Le trafic est en HTTP : ne jamais réutiliser un mot de passe de production.
 6. **GitHub** : environnement `recette`, « Deployment branches » limité à **`main`** (sinon une branche modifiée
    pourrait lire la clé ; vérifier de même l'environnement `production`), avec les secrets `DEPLOY_HOST`, `STAGING_SSH_KEY`, `STAGING_KNOWN_HOSTS`, `STAGING_ALERT_WEBHOOK_URL`
    (`ssh-keyscan <serveur>`, empreinte vérifiée).
@@ -69,17 +59,18 @@ reporter à la main dans `.env.staging`.
 
 ## Exploiter
 
-- Version servie : `https://recette.<domaine>/__version`. E-mails capturés : `/mailpit/`.
+- Version servie : `http://<IP du VPS>:9091/__version`. E-mails capturés : `/mailpit/`.
 - Remise à zéro : GitHub → Actions → « Recette — remise à zéro ».
 - Échec d'un déploiement : la version précédente reste en ligne, une alerte part (`ALERT_WEBHOOK_URL`). La base n'est
   pas restaurée ; si l'ancienne version ne démarre plus dessus, lancer la remise à zéro.
-- Arrêter : supprimer `caddy-sites/staging.caddy`, recharger Caddy, puis
+- Arrêter :
   `docker compose -p cjd-staging -f compose.staging.yml --env-file .env.staging --env-file .deploy-staging/version.env down`.
 
 ## Limites assumées
 
-La recette est un sous-domaine du site : du code non encore publié qui y contiendrait une faille XSS pourrait poser des
-cookies pour tout le domaine et affaiblir la protection CSRF de la production. Un domaine distinct l'éviterait.
+La recette est servie en HTTP clair sur l'IP du VPS : le mot de passe de recette et les cookies de session de
+démonstration circulent sans chiffrement (aucune donnée réelle, aucun secret de production). En contrepartie, elle ne
+partage ni domaine ni cookies avec la production.
 
 `cjd-staging` est dans le groupe `docker`, ce qui permettrait en théorie d'agir sur les conteneurs de production. Seule
 la restriction `command=…,restrict` de sa clé l'empêche (même limite que la clé de production). Ne jamais ajouter de clé
