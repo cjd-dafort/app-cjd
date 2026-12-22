@@ -7,6 +7,35 @@ const FIELDS: Record<string, string> = {
   shortNote: 'de la note',
 };
 const LANGUAGES: Record<string, string> = { fr: 'français', ar: 'arabe' };
+const ZONE = 'Africa/Nouakchott';
+const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: ZONE }); // AAAA-MM-JJ, pour comparer des jours
+const TIME = new Intl.DateTimeFormat('fr-FR', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: ZONE,
+});
+const FULL = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: ZONE,
+});
+/** Au-delà, le résumé se termine par « et N autres modifications » (cas limite « résumé long »). */
+const NAMED_CHANGES = 3;
+
+/** « Aujourd’hui à 09:40 », « Hier à 18:02 », sinon « 12 oct. 2026 à 18:02 » (heure de Nouakchott). */
+export function revisionDate(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso);
+  const time = TIME.format(date);
+  const day = DAY.format(date);
+  if (day === DAY.format(now)) {
+    return `Aujourd’hui à ${time}`;
+  }
+  if (day === DAY.format(new Date(now.getTime() - 86_400_000))) {
+    return `Hier à ${time}`;
+  }
+  return `${FULL.format(date)} à ${time}`;
+}
 
 /** Une modification en une phrase : « Texte arabe du titre ajouté », « 2 résultats ajoutés »… (R-04). */
 export function changeLabel(change: RevisionChange): string {
@@ -40,17 +69,9 @@ export function revisionSummary(revision: Revision): string {
     return 'Création de l’action';
   }
   if (revision.kind === 'RESTORED') {
-    const when = revision.restoredFromDate
-      ? new Intl.DateTimeFormat('fr-FR', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          timeZone: 'Africa/Nouakchott',
-        }).format(new Date(revision.restoredFromDate))
-      : '';
-    return `Restauration de la version du ${when}`.trim();
+    return revision.restoredFromDate
+      ? `Version du ${revisionDate(revision.restoredFromDate)} restaurée`
+      : 'Ancienne version restaurée';
   }
   if (revision.firstPublication) {
     return 'Première publication';
@@ -58,7 +79,12 @@ export function revisionSummary(revision: Revision): string {
   if (revision.changes.length === 0) {
     return revision.kind === 'PUBLISHED' ? 'Publication sans modification' : 'Enregistrement';
   }
-  return revision.changes.map(changeLabel).join(' · ');
+  const named = revision.changes.slice(0, NAMED_CHANGES).map(changeLabel);
+  const others = revision.changes.length - named.length;
+  if (others > 0) {
+    named.push(`et ${others} ${others > 1 ? 'autres modifications' : 'autre modification'}`);
+  }
+  return named.join(' · ');
 }
 
 /** Titre de la ligne : « Version de travail », « Publiée », « Brouillon ». */

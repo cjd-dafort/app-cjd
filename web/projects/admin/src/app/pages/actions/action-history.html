@@ -5,17 +5,20 @@
   >
     <a
       [routerLink]="['/actions', id()]"
-      aria-label="Retour"
+      aria-label="Retour à l’action"
       class="flex size-11 items-center justify-center text-ink lg:hidden"
     >
       <span aria-hidden="true" class="rtl:rotate-180">←</span>
     </a>
     <div class="flex grow flex-col gap-1">
-      <span class="hidden text-[13px] text-gray lg:block">
-        <a routerLink="/actions" class="text-blue underline">Actions</a> › {{ title() }}
-      </span>
+      <nav aria-label="Fil d’Ariane" class="hidden text-[13px] text-gray lg:block">
+        <a routerLink="/actions" class="text-blue underline">Actions</a>
+        <span aria-hidden="true"> › </span>
+        <span aria-current="page">{{ title() }}</span>
+      </nav>
       <h1
         id="history-heading"
+        tabindex="-1"
         class="text-[17px] font-semibold lg:font-heading lg:text-[26px] lg:font-extrabold"
       >
         <span class="lg:hidden">Historique</span>
@@ -105,7 +108,7 @@
           [attr.aria-disabled]="busy() ? 'true' : null"
           (click)="more()"
         >
-          Voir les versions plus anciennes
+          Voir les versions précédentes
         </button>
       }
       <p class="m-0 text-[13px] leading-normal text-gray">

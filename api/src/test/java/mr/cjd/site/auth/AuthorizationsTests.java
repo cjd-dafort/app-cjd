@@ -36,6 +36,9 @@ class AuthorizationsTests extends AuthIntegrationTest {
             "POST /api/admin/actions/{id}/publish",
             "POST /api/admin/actions/{id}/unpublish",
             "GET /api/admin/actions/{id}/preview",
+            // SPEC 006.2 : historique et restauration, comme les autres routes de l'action
+            "GET /api/admin/actions/{id}/revisions",
+            "POST /api/admin/actions/{id}/revisions/{id}/restore",
             // SPEC 010 : les éditeurs gèrent toutes les actualités, suppression des brouillons comprise
             "GET /api/admin/news",
             "POST /api/admin/news",

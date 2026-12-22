@@ -123,6 +123,11 @@ export class ActionsPage {
     const navigation = this.router.events.subscribe((e) => {
       if (e instanceof NavigationEnd) {
         this.historyOpen.set(e.urlAfterRedirects.split(/[?#]/)[0].endsWith('/history'));
+        const notice = typeof history === 'undefined' ? null : history.state?.notice;
+        if (typeof notice === 'string') {
+          this.message.set(notice);
+          history.replaceState({ ...history.state, notice: null }, '');
+        }
       }
     });
     inject(DestroyRef).onDestroy(() => navigation.unsubscribe());

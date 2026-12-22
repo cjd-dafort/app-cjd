@@ -126,6 +126,7 @@ describe('BoConfirmDialog', () => {
       expect(confirm.querySelector('.lg\\:hidden')?.textContent).toBe('Supprimer');
       expect(confirm.querySelector('.hidden')?.textContent).toBe('Supprimer l’action');
       expect((root.querySelector('#s') as HTMLElement).className).toContain('mt-auto');
+      expect(document.activeElement?.id).toBe('s-ko'); // suppression : focus sur « Annuler »
       root.remove();
     });
 

@@ -500,7 +500,11 @@ export class ActionEditor {
    * Lien « Historique » : s'il y a une saisie non enregistrée, « Quitter sans enregistrer ? » est demandé d'abord
    * (SPEC 006.2, FR-011) ; sinon on y va directement.
    */
-  protected openHistory(event: Event): void {
+  protected openHistory(event: MouseEvent): void {
+    // Ctrl/Cmd/Maj + clic ou clic du milieu : le navigateur ouvre l'adresse lui-même (nouvel onglet, fenêtre).
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
+      return;
+    }
     event.preventDefault();
     if (this.isUpdated()) {
       this.confirmLeave().open();

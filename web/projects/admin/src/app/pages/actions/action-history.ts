@@ -1,18 +1,20 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { messageError } from '../../auth/errors';
 import { ActionsService } from './actions.service';
-import { ActionAdmin, Revision, RestoreWarning } from './actions.models';
-import { revisionSummary, revisionTitle } from './revision-summary';
-
-const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'Africa/Nouakchott',
-});
+import { ActionAdmin, Revision } from './actions.models';
+import { revisionDate, revisionSummary, revisionTitle } from './revision-summary';
+import { HttpErrorResponse } from '@angular/common/http';
 
 /**
  * Historique des versions d'une action (SPEC 006.2) : `BO-Mobile-Action-Historique` et `BO-PC-Action-Historique`.
@@ -26,6 +28,7 @@ const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', {
 export class ActionHistory {
   private readonly service = inject(ActionsService);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
 
   readonly id = input.required<string>();
 
@@ -36,7 +39,6 @@ export class ActionHistory {
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
-  readonly warnings = signal<RestoreWarning[]>([]);
 
   protected readonly title = computed(() => this.action()?.working.title.fr ?? 'Sans titre');
 
@@ -59,9 +61,13 @@ export class ActionHistory {
       this.items.set(page.items);
       this.hasMore.set(page.hasMore);
     } catch (e) {
-      this.error.set(messageError(e));
+      await this.goneOr(e);
     } finally {
       this.loading.set(false);
+      // Arrivée sur l'écran : le focus va au titre, pour que le lecteur d'écran annonce la nouvelle page.
+      afterNextRender(() => document.getElementById('history-heading')?.focus(), {
+        injector: this.injector,
+      });
     }
   }
 
@@ -90,20 +96,18 @@ export class ActionHistory {
     this.busy.set(true);
     this.error.set(null);
     this.message.set(null);
-    this.warnings.set([]);
     try {
       const result = await this.service.restore(action.id, revision.id, action.version);
       this.service.notifyChange();
       if (result.unchanged) {
-        this.message.set('Cette version est déjà la version de travail : rien n’a changé.');
+        this.message.set('Cette version est déjà la version de travail.');
         return;
       }
-      this.warnings.set(result.warnings);
       await this.router.navigate(['/actions', action.id], {
         state: { restored: true, warnings: result.warnings },
       });
     } catch (e) {
-      this.error.set(messageError(e));
+      await this.goneOr(e);
     } finally {
       this.busy.set(false);
     }
@@ -118,7 +122,19 @@ export class ActionHistory {
   }
 
   protected whenOf(revision: Revision): string {
-    return FORMAT_DATE.format(new Date(revision.createdAt));
+    return revisionDate(revision.createdAt);
+  }
+
+  /** Action supprimée entre-temps (autre onglet, autre administrateur) : retour à la liste avec un message. */
+  private async goneOr(e: unknown): Promise<void> {
+    if (e instanceof HttpErrorResponse && e.status === 404) {
+      this.service.notifyChange();
+      await this.router.navigate(['/actions'], {
+        state: { notice: 'Cette action n’existe plus.' },
+      });
+      return;
+    }
+    this.error.set(messageError(e));
   }
 
   /** « 12 oct. 2026 à 18:02 · Fatoumata N’Diaye ». */

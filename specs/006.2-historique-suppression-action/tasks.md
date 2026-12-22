@@ -219,7 +219,7 @@ est dans la médiathèque, le journal contient l'entrée ; en éditeur, pas de b
   actions ; l'historique est contrôlé par axe (Vitest `action-history.spec.ts` et `verifyAccessibility` dans
   `e2e/action-history.spec.ts`, mobile et desktop, sans violation). Mesure Lighthouse de l'historique : `[À CONFIRMER]`.
 - [X] T029 [P] Mettre à jour `docs/design/sources/` si T001 a relevé un changement de planche ; sinon rien
-- [ ] T030 Lancer `cd api && ./mvnw spotless:apply && ./mvnw verify`, `cd web && npm run build && npm test`, l'E2E
+- [X] T030 Lancer `cd api && ./mvnw spotless:apply && ./mvnw verify`, `cd web && npm run build && npm test`, l'E2E
   `e2e/action-history.spec.ts` et `node --test '.claude/hooks/tests/*.test.mjs'` ; corriger jusqu'au vert
 - [ ] T031 Dérouler `specs/006.2-historique-suppression-action/quickstart.md` (vérification manuelle 390 px puis
   1440 px) ; cocher les tâches ; passer la spec en « Implemented »

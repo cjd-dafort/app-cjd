@@ -153,7 +153,9 @@ export class BoConfirmDialog {
             ? dialog.showModal()
             : dialog.setAttribute('open', '');
         }
-        document.getElementById(this.confirmId())?.focus();
+        // Suppression : le focus va sur « Annuler », pour qu'une touche Entrée par réflexe ne détruise rien.
+        const first = this.tone() === 'danger' ? this.cancelId() : this.confirmId();
+        document.getElementById(first)?.focus();
       },
       { injector: this.injector },
     );

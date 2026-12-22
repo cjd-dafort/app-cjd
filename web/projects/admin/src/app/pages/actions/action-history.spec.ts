@@ -133,7 +133,7 @@ describe('ActionHistory (historique d’une action, SPEC 006.2)', () => {
       .expectOne('/api/admin/actions/a1/revisions/r1/restore')
       .flush({ action: ACTION, unchanged: true, warnings: [] });
     await wait(f);
-    expect(root(f).textContent).toContain('rien n’a changé');
+    expect(root(f).textContent).toContain('Cette version est déjà la version de travail.');
     expect(navigate).not.toHaveBeenCalled();
   });
 
@@ -173,5 +173,26 @@ describe('ActionHistory (historique d’une action, SPEC 006.2)', () => {
   it('accessible (axe)', async () => {
     const f = await open();
     await verifyAccessibility(root(f));
+  });
+
+  it('action supprimée entre-temps : « Cette action n’existe plus. » et retour à la liste', async () => {
+    await TestBed.configureTestingModule({
+      imports: [ActionHistory],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(ActionHistory);
+    fixture.componentRef.setInput('id', 'a1');
+    fixture.detectChanges();
+    await wait(fixture);
+    http.expectOne('/api/admin/actions/a1').flush({}, { status: 404, statusText: 'Not Found' });
+    http
+      .expectOne('/api/admin/actions/a1/revisions')
+      .flush({}, { status: 404, statusText: 'Not Found' });
+    await wait(fixture);
+    expect(navigate).toHaveBeenCalledWith(['/actions'], {
+      state: { notice: 'Cette action n’existe plus.' },
+    });
   });
 });
