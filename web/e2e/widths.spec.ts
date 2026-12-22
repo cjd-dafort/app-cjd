@@ -44,7 +44,7 @@ test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ pag
   test.setTimeout(240_000);
   // Détail d'une opération : la plus récente de la base de développement (le parcours `cash.spec.ts` en crée).
   const transaction = latestCashTransaction();
-  const screens = /^[0-9a-f-]{36}$/i.test(transaction ?? '')
+  let screens = /^[0-9a-f-]{36}$/i.test(transaction ?? '')
     ? [...SCREENS, `/cash/${transaction}`]
     : SCREENS;
   if (screens === SCREENS) {
@@ -84,9 +84,11 @@ test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ pag
         results: [],
       }),
     });
-    return response.status;
+    return { status: response.status, id: (await response.json()).id as string };
   });
-  expect(seeded, 'action au titre de 140 caractères créée').toBe(201);
+  expect(seeded.status, 'action au titre de 140 caractères créée').toBe(201);
+  // SPEC 006.2 : l'éditeur de cette action et son historique (titre long, deux formats) font partie du balayage.
+  screens = [...screens, `/actions/${seeded.id}`, `/actions/${seeded.id}/history`];
   const failures: string[] = [];
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
@@ -112,6 +114,21 @@ test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ pag
       }));
       if (scrollWidth > innerWidth && !KNOWN_GAPS.has(label)) {
         failures.push(`${label} (${scrollWidth} > ${innerWidth})`);
+      }
+      if (route === `/actions/${seeded.id}`) {
+        // Confirmation de suppression ouverte (feuille sous 1024 px, boîte au-delà) : rien ne déborde non plus.
+        await page.locator('#button-delete').click();
+        await expect(page.locator('#confirmation-delete'), `${label} : confirmation`).toBeVisible();
+        const open = await page.evaluate(() => ({
+          scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+          innerWidth: window.innerWidth,
+        }));
+        if (open.scrollWidth > open.innerWidth) {
+          failures.push(
+            `${label} confirmation de suppression (${open.scrollWidth} > ${open.innerWidth})`,
+          );
+        }
+        await page.locator('#button-delete-cancel').click();
       }
       if (route === '/actions') {
         // Un titre long passe à la ligne : il n'est ni coupé ni débordant (SPEC 006.1, cas limite « titre long »).

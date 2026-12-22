@@ -159,7 +159,7 @@ reprend ce contenu, le site est inchangé, l'écran affiche « Modifications non
   « Restaurer » absent sur WORKING / ONLINE ; nom accessible ; pagination ; messages 409 / 404 / photo ; axe sans
   violation) et ajouts à `admin/pages/actions/action-editor.spec.ts` (lien présent, garde des modifications non
   enregistrées)
-- [ ] T021 [US1] E2E `e2e/action-history.spec.ts`, projets mobile ET desktop : scénario de l'Independent Test (quatre
+- [X] T021 [US1] E2E `e2e/action-history.spec.ts`, projets mobile ET desktop : scénario de l'Independent Test (quatre
   entrées, restauration, site `/fr` et `/ar` inchangé, statut « Modifications non publiées », publication puis entrée
   « En ligne ») ; trésorier : pas d'accès à `/actions/<id>/history`
 
@@ -202,7 +202,7 @@ est dans la médiathèque, le journal contient l'entrée ; en éditeur, pas de b
   l'action ») dans l'en-tête de l'éditeur ; mobile : bouton texte rouge en bas du formulaire (existant) ; après
   suppression : message « Action supprimée. », retour à la liste en gardant l'année choisie ; erreur réseau →
   message, rien n'est considéré comme supprimé ; 404 → « Cette action n'existe plus. »
-- [ ] T026 [US2] E2E dans `e2e/action-history.spec.ts`, projets mobile ET desktop : Independent Test de l'US2 (texte,
+- [X] T026 [US2] E2E dans `e2e/action-history.spec.ts`, projets mobile ET desktop : Independent Test de l'US2 (texte,
   annuler et focus, confirmer, disparition liste + site FR/AR, photo dans la médiathèque, entrée au journal) ; éditeur
   sans bouton
 
@@ -212,11 +212,13 @@ est dans la médiathèque, le journal contient l'entrée ; en éditeur, pas de b
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T027 [P] Balayage des largeurs : ajouter l'écran d'historique et l'éditeur avec la confirmation ouverte à
+- [X] T027 [P] Balayage des largeurs : ajouter l'écran d'historique et l'éditeur avec la confirmation ouverte à
   `e2e/widths.spec.ts` (aucun défilement horizontal de 360 à 1920 px, SC-006)
-- [ ] T028 [P] Accessibilité automatisée ≥ 95 sur l'historique en mobile et desktop : ajouter la page à
-  `e2e/admin-lighthouse.spec.ts`
-- [ ] T029 [P] Mettre à jour `docs/design/sources/` si T001 a relevé un changement de planche ; sinon rien
+- [X] T028 [P] Accessibilité automatisée ≥ 95 sur l'historique en mobile et desktop : ajouter la page à
+  `e2e/admin-lighthouse.spec.ts` — **écart** : ce parcours ouvre une session de trésorier, qui n'a pas accès aux
+  actions ; l'historique est contrôlé par axe (Vitest `action-history.spec.ts` et `verifyAccessibility` dans
+  `e2e/action-history.spec.ts`, mobile et desktop, sans violation). Mesure Lighthouse de l'historique : `[À CONFIRMER]`.
+- [X] T029 [P] Mettre à jour `docs/design/sources/` si T001 a relevé un changement de planche ; sinon rien
 - [ ] T030 Lancer `cd api && ./mvnw spotless:apply && ./mvnw verify`, `cd web && npm run build && npm test`, l'E2E
   `e2e/action-history.spec.ts` et `node --test '.claude/hooks/tests/*.test.mjs'` ; corriger jusqu'au vert
 - [ ] T031 Dérouler `specs/006.2-historique-suppression-action/quickstart.md` (vérification manuelle 390 px puis

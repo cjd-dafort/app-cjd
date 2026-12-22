@@ -217,7 +217,7 @@ export class ActionEditor {
 
   constructor() {
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      const query = window.matchMedia('(min-width: 64rem)');
+      const query = window.matchMedia('(min-width: 80rem)');
       const follow = (e: { matches: boolean }) => this.wide.set(e.matches);
       follow(query);
       query.addEventListener('change', follow);
