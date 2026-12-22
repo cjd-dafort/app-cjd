@@ -26,11 +26,11 @@ sont P2 et indépendantes une fois la phase 2 faite.
 
 ## Phase 1: Setup
 
-- [ ] T001 Relire dans l'artifact (lecture seule) `project/BO-Mobile-Action-Historique.dc.html`,
+- [X] T001 Relire dans l'artifact (lecture seule) `project/BO-Mobile-Action-Historique.dc.html`,
   `project/BO-PC-Action-Historique.dc.html`, `project/BO-Mobile-Action.dc.html`, `project/BO-PC-Actions.dc.html` ; si
   une planche a changé depuis le 2026-12-22, noter l'écart dans `specs/006.2-historique-suppression-action/research.md`
   (R-10) avant de coder
-- [ ] T002 [P] Ajouter au glossaire `docs/glossary.md` (R-11) : « Version d'une action » = `revision` (table
+- [X] T002 [P] Ajouter au glossaire `docs/glossary.md` (R-11) : « Version d'une action » = `revision` (table
   `action_revision`), « Restaurer une version » = `restore` (distinct de la restauration de sauvegarde
   `infra/backup/restore.sh`), « Historique » = `history` (route du backoffice)
 
@@ -38,7 +38,7 @@ sont P2 et indépendantes une fois la phase 2 faite.
 
 **⚠️ CRITICAL** : US1 en dépend entièrement ; US2 dépend de T003 (cascade) et de T010.
 
-- [ ] T003 Créer `migration/V006_2__action_revisions.sql` (data-model) : table `action_revision` — `id uuid` PK (UUID
+- [X] T003 Créer `migration/V006_2__action_revisions.sql` (data-model) : table `action_revision` — `id uuid` PK (UUID
   v7) ; `action_id uuid NOT NULL REFERENCES action(id) ON DELETE CASCADE` ; `kind text NOT NULL CHECK (kind IN
   ('CREATED','SAVED','PUBLISHED','RESTORED'))` ; `content jsonb NOT NULL` (format du JSON `draft` de la 006) ;
   `restored_from_id uuid NULL REFERENCES action_revision(id) ON DELETE SET NULL` ; `created_by uuid NULL REFERENCES
@@ -49,20 +49,23 @@ sont P2 et indépendantes une fois la phase 2 faite.
   `label`), auteur `published_by`, date `published_at` ; puis, si `draft IS NOT NULL`, une `SAVED` avec `draft`,
   `updated_by`, `updated_at` ; sinon, si aucune des deux, une `CREATED` avec la version de travail, `created_by`,
   `created_at`. Identifiants `uuidv7()`. Aucune instruction non transactionnelle ; ajout seul (N-1)
-- [ ] T004 [P] Créer `content/domain/RevisionKind.java` (`CREATED`, `SAVED`, `PUBLISHED`, `RESTORED`) et l'entité
+- [X] T003b Lot de démonstration `api/src/main/resources/db/demo/V006_2__action_revisions.sql` : le lot de la SPEC 025
+  insère les huit actions de démonstration par SQL **après** la migration de structure, qui ne peut donc pas les
+  reprendre ; ce lot leur crée leur version `PUBLISHED` initiale (seulement celles sans aucune version)
+- [X] T004 [P] Créer `content/domain/RevisionKind.java` (`CREATED`, `SAVED`, `PUBLISHED`, `RESTORED`) et l'entité
   `content/domain/ActionRevision.java` (champs du data-model, `content` en `@JdbcTypeCode(SqlTypes.JSON)` de type
   `ActionContent`, jamais modifiée après création ; fabrique `ActionRevision.of(Action, RevisionKind, UUID actor,
   Instant when)` qui prend `action.workingVersion()` sauf pour `PUBLISHED` qui prend `action.contentPublished()`) et
   `content/infra/ActionRevisionRepository.java` (page de 21 lignes par `action_id` et `id < before`, ordre `id DESC` ;
   première `PUBLISHED` d'une action ; existence par `id` et `action_id`)
-- [ ] T005 Écrire la version dans la même transaction que l'opération dans `content/domain/ActionService.java` (R-02) :
+- [X] T005 Écrire la version dans la même transaction que l'opération dans `content/domain/ActionService.java` (R-02) :
   `create` → `CREATED` ; `save` → `SAVED` seulement si `action.saveDraft(...)` renvoie vrai ; `publish` → `PUBLISHED`.
   Dépublier et réordonner n'écrivent rien
-- [ ] T006 [P] Test `ctest/ActionRevisionWritingTests.java` (Testcontainers) : création → 1 `CREATED` ;
+- [X] T006 [P] Test `ctest/ActionRevisionWritingTests.java` (Testcontainers) : création → 1 `CREATED` ;
   enregistrement modifiant le titre AR → `SAVED` ; enregistrement identique → aucune version (cas limite) ; changer la
   mise en avant puis enregistrer → `SAVED` (Clarifications) ; publier → `PUBLISHED` au contenu publié ; dépublier et
   réordonner → aucune version ; échec de validation à l'enregistrement → aucune version (atomicité)
-- [ ] T007 [P] Test `ctest/ActionRevisionMigrationTests.java` : base migrée jusqu'à `V006` puis peuplée (une action
+- [X] T007 [P] Test `ctest/ActionRevisionMigrationTests.java` : base migrée jusqu'à `V006` puis peuplée (une action
   publiée sans brouillon, une publiée avec brouillon, un brouillon jamais publié), puis migration `V006_2` : versions
   initiales, auteurs et dates attendus, contenu `PUBLISHED` égal à `contentPublished()` (résultats compris) ; action sans `published_by` → version à
   `created_by` nul ; via l'API, la plus ancienne version porte `initial: true`
@@ -84,11 +87,11 @@ reprend ce contenu, le site est inchangé, l'écran affiche « Modifications non
 
 > Écrire ces tests d'abord ; ils doivent échouer avant l'implémentation.
 
-- [ ] T008 [P] [US1] Test de contrat et d'autorisation `ctest/ActionRevisionSecurityTests.java` (scénario 6) :
+- [X] T008 [P] [US1] Test de contrat et d'autorisation `ctest/ActionRevisionSecurityTests.java` (scénario 6) :
   `GET /api/admin/actions/{id}/revisions` et `POST /api/admin/actions/{id}/revisions/{revisionId}/restore` → 401
   sans session, 403 pour TREASURER, 200 pour EDITOR et ADMIN ; POST sans jeton CSRF → 403 ; `revisionId` d'une autre
   action → 404 ; action inconnue → 404
-- [ ] T009 [P] [US1] Tests `ctest/ActionRevisionTests.java` : scénario 1 `listsRevisionsNewestFirstWithRoles` (ordre,
+- [X] T009 [P] [US1] Tests `ctest/ActionRevisionTests.java` : scénario 1 `listsRevisionsNewestFirstWithRoles` (ordre,
   `role` WORKING / ONLINE / PAST selon data-model « États calculés », `createdBy`, `changes`, `firstPublication`,
   `initial`) ;
   scénario 2 `restoreCopiesIntoWorkingVersionOnly` (contenu champ par champ, mise en avant comprise ; lecture
@@ -100,27 +103,27 @@ reprend ce contenu, le site est inchangé, l'écran affiche « Modifications non
   au contenu publié → pas d'entrée WORKING ; action jamais publiée → aucune ONLINE ; 45 versions → pages de 20, 20, 5
   et `hasMore` ; auteur désactivé → nom toujours renvoyé ; version initiale reprise par la migration (plus ancienne,
   `kind` ≠ `CREATED`) → `initial: true`, `changes` vide, `firstPublication: false`
-- [ ] T010 [P] [US1] Test unitaire `ctest/RevisionChangesTests.java` : titre AR ajouté → `title/ar/ADDED` ; photo
+- [X] T010 [P] [US1] Test unitaire `ctest/RevisionChangesTests.java` : titre AR ajouté → `title/ar/ADDED` ; photo
   remplacée → `photo/MODIFIED` ; 2 résultats ajoutés → `results/ADDED/count=2` ; mise en avant activée →
   `featured/ADDED` ; contenu identique → liste vide
 
 ### Implementation for User Story 1
 
-- [ ] T011 [P] [US1] `content/domain/RevisionChanges.java` (+ record `Change(field, language, kind, count)`) :
+- [X] T011 [P] [US1] `content/domain/RevisionChanges.java` (+ record `Change(field, language, kind, count)`) :
   comparaison de deux `ActionContent` sur `photo`, `date`, `schoolYear`, `place`, `title`, `description`,
   `shortNote` (par langue `fr` / `ar`), `featured`, `results` ; `kind` ∈ `ADDED`, `MODIFIED`, `REMOVED` (R-04)
-- [ ] T012 [US1] `ActionService.history(UUID id, UUID before)` dans `content/domain/ActionService.java` : lit 21
+- [X] T012 [US1] `ActionService.history(UUID id, UUID before)` dans `content/domain/ActionService.java` : lit 21
   lignes, calcule `role` (R-03 : ONLINE = `PUBLISHED` la plus récente si `isOnline()` ; WORKING = la plus récente si
   statut `DRAFT` ou `PUBLISHED_MODIFIED` ; sinon PAST), `restorable` (PAST seulement), `changes` (avec la version
   précédente, y compris la 21ᵉ), `firstPublication`, `initial` (plus ancienne version de l'action et `kind` ≠
   `CREATED` : `changes` vide, `firstPublication` faux), `restoredFromDate` ; 404 si l'action n'existe pas
-- [ ] T013 [US1] `ActionService.restore(UUID id, UUID revisionId, int version, UUID actor)` (R-06) : verrou optimiste
+- [X] T013 [US1] `ActionService.restore(UUID id, UUID revisionId, int version, UUID actor)` (R-06) : verrou optimiste
   existant ; 404 si la version n'appartient pas à l'action ; 409 `REVISION_NOT_RESTORABLE` si WORKING ou ONLINE ;
   photo absente de la médiathèque (via `media.api`) → `photoId` nul et avertissement ; contenu identique à la version
   de travail → `unchanged` sans écriture ; sinon `action.saveDraft(content, actor, now)`, version `RESTORED` avec
   `restored_from_id`, `ActivityPerformed` `action.restored` (« Action « <titre> » : version du <date> restaurée »),
   vidage du cache public comme pour `save`
-- [ ] T014 [US1] Routes dans `content/web/ActionAdminController.java` et DTO `content/web/dto/RevisionPage.java`,
+- [X] T014 [US1] Routes dans `content/web/ActionAdminController.java` et DTO `content/web/dto/RevisionPage.java`,
   `RevisionView.java`, `RestoreResult.java` conformes à `contracts/action-revisions-api.yaml` ; noms d'auteurs via le
   service de noms déjà utilisé par `toDto` ; aucune règle à ajouter dans `ActionAuthorizations` (déjà
   `/api/admin/actions/**` ADMIN, EDITOR) — le vérifier par T008
@@ -174,7 +177,7 @@ est dans la médiathèque, le journal contient l'entrée ; en éditeur, pas de b
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T022 [P] [US2] Tests `ctest/ActionDeletionTests.java` : scénario 3 `deleteRemovesRevisionsAndLogs` (action et
+- [X] T022 [P] [US2] Tests `ctest/ActionDeletionTests.java` : scénario 3 `deleteRemovesRevisionsAndLogs` (action et
   versions supprimées, `GET /api/public/actions?lang=fr|ar` sans elle, journal `action.deleted` avec le titre) ;
   scénario 4 `deleteKeepsMedia` (photo toujours dans la médiathèque, réutilisable) ; scénario 5 : rejouer le 403
   EDITOR existant de `ActionAuthorizationsTests`

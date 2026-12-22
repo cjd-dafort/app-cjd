@@ -19,6 +19,7 @@ import mr.cjd.site.common.Language;
 import mr.cjd.site.content.api.ActionsApi;
 import mr.cjd.site.content.api.ActionsDisplay;
 import mr.cjd.site.content.infra.ActionRepository;
+import mr.cjd.site.content.infra.ActionRevisionRepository;
 import mr.cjd.site.content.infra.ActionsCache;
 import mr.cjd.site.content.infra.PreviewToken;
 import mr.cjd.site.media.api.MediaApi;
@@ -47,6 +48,7 @@ public class ActionService implements ActionsApi {
     public record Publication(Action action, List<String> unfeatured) {}
 
     private final ActionRepository actions;
+    private final ActionRevisionRepository revisions;
     private final ActionsCache cache;
     private final PreviewToken tokens;
     private final MediaApi mediaApi;
@@ -58,6 +60,7 @@ public class ActionService implements ActionsApi {
 
     ActionService(
             ActionRepository actions,
+            ActionRevisionRepository revisions,
             ActionsCache cache,
             PreviewToken tokens,
             MediaApi mediaApi,
@@ -67,6 +70,7 @@ public class ActionService implements ActionsApi {
             Clock clock,
             @Value("${cjd.site-url}") String urlSite) {
         this.actions = actions;
+        this.revisions = revisions;
         this.cache = cache;
         this.tokens = tokens;
         this.mediaApi = mediaApi;
@@ -108,6 +112,7 @@ public class ActionService implements ActionsApi {
         var content = validForSave(raw);
         var action = Action.create(content, actor, now());
         var created = actions.saveAndFlush(action);
+        revisions.save(ActionRevision.of(created, RevisionKind.CREATED, actor, now()));
         trace(actor, "action.created", created, "créée");
         return created;
     }
@@ -117,8 +122,11 @@ public class ActionService implements ActionsApi {
     public Action save(UUID id, int version, ActionContent raw, UUID actor) {
         var action = readForUpdate(id, version);
         var content = validForSave(raw);
-        action.saveDraft(content, actor, now());
+        boolean changed = action.saveDraft(content, actor, now());
         var saved = save(action);
+        if (changed) {
+            revisions.save(ActionRevision.of(saved, RevisionKind.SAVED, actor, now()));
+        }
         trace(actor, "action.saved", saved, "version de travail enregistrée");
         return saved;
     }
@@ -154,6 +162,7 @@ public class ActionService implements ActionsApi {
         int nextPosition = actions.maxPosition(content.schoolYear()) + 1;
         action.publish(actor, now(), nextPosition);
         var published = save(action);
+        revisions.save(ActionRevision.of(published, RevisionKind.PUBLISHED, actor, now()));
         events.publishEvent(new ActionsChanged());
         trace(actor, "action.published", published, "publiée");
         return new Publication(published, unfeatured);
@@ -219,6 +228,191 @@ public class ActionService implements ActionsApi {
                 String.valueOf(year),
                 "Actions " + new SchoolYear(year).label() + " : ordre modifié",
                 now()));
+    }
+
+    // --- Historique des versions (SPEC 006.2) ---------------------------------------------------------------------
+
+    /** Rôle d'une version dans l'historique : calculé à la lecture, jamais stocké (data-model, « États calculés »). */
+    public enum RevisionRole {
+        /** Version de travail non publiée. */
+        WORKING,
+        /** Version actuellement en ligne. */
+        ONLINE,
+        /** Ancienne version : seule restaurable. */
+        PAST
+    }
+
+    /** Une ligne de l'historique : la version, son rôle et ce qui a changé par rapport à la précédente. */
+    public record RevisionEntry(
+            ActionRevision revision,
+            RevisionRole role,
+            boolean firstPublication,
+            boolean initial,
+            Instant restoredFromDate,
+            List<RevisionChanges.Change> changes) {
+
+        public boolean restorable() {
+            return role == RevisionRole.PAST;
+        }
+    }
+
+    /** Une page de l'historique ; {@code hasMore} indique qu'il reste des versions plus anciennes. */
+    public record RevisionPage(List<RevisionEntry> items, boolean hasMore) {}
+
+    /** Résultat d'une restauration. {@code unchanged} : la version était déjà la version de travail, rien n'est écrit. */
+    public record Restoration(Action action, boolean unchanged, boolean photoMissing) {}
+
+    static final int PAGE_SIZE = 20;
+
+    /**
+     * Versions d'une action, de la plus récente à la plus ancienne, par pages de {@value #PAGE_SIZE}. {@code before}
+     * est l'identifiant de la dernière version déjà reçue (curseur).
+     */
+    @Transactional(readOnly = true)
+    public RevisionPage history(UUID id, UUID before) {
+        var action = read(id);
+        var entries = entries(action, revisions.findByActionIdOrderByIdDesc(id));
+        int start = 0;
+        if (before != null) {
+            start = -1;
+            for (int i = 0; i < entries.size(); i++) {
+                if (entries.get(i).revision().getId().equals(before)) {
+                    start = i + 1;
+                    break;
+                }
+            }
+            if (start < 0) {
+                throw new ApiError(
+                        HttpStatus.BAD_REQUEST, "Curseur inconnu", "Cette version n'appartient pas à l'action.");
+            }
+        }
+        int end = Math.min(start + PAGE_SIZE, entries.size());
+        return new RevisionPage(List.copyOf(entries.subList(start, end)), end < entries.size());
+    }
+
+    /**
+     * Recopie une ancienne version dans la version de travail ; rien n'est publié (FR-006). Refusée pour la version de
+     * travail et la version en ligne ; sans effet si le contenu est déjà celui de la version de travail.
+     */
+    @Transactional
+    public Restoration restore(UUID id, UUID revisionId, int version, UUID actor) {
+        var action = readForUpdate(id, version);
+        var all = revisions.findByActionIdOrderByIdDesc(id);
+        var entries = entries(action, all);
+        var entry = entries.stream()
+                .filter(e -> e.revision().getId().equals(revisionId))
+                .findFirst()
+                .orElseThrow(() -> new ApiError(
+                        HttpStatus.NOT_FOUND, "Version introuvable", "Cette version n'existe pas pour cette action."));
+        if (!entry.restorable()) {
+            throw new ApiError(
+                            HttpStatus.CONFLICT,
+                            "Version non restaurable",
+                            "Cette version est déjà la version de travail ou la version en ligne.")
+                    .with("code", "REVISION_NOT_RESTORABLE");
+        }
+        var source = entry.revision().getContent();
+        boolean photoMissing =
+                source.photoId() != null && mediaApi.slotOf(source.photoId()).isEmpty();
+        var restored = photoMissing ? withoutPhoto(source) : source;
+        var content = validForSave(restored);
+        if (content.equals(action.workingVersion())) {
+            return new Restoration(action, true, photoMissing);
+        }
+        action.saveDraft(content, actor, now());
+        var saved = save(action);
+        revisions.save(ActionRevision.of(saved, RevisionKind.RESTORED, actor, now(), revisionId));
+        events.publishEvent(new ActivityPerformed(
+                actor,
+                "action.restored",
+                TYPE,
+                id.toString(),
+                "Action « " + titleOf(saved.workingVersion().title()) + " » : version du "
+                        + entry.revision()
+                                .getCreatedAt()
+                                .atZone(java.time.ZoneOffset.UTC)
+                                .toLocalDate()
+                        + " restaurée",
+                now()));
+        return new Restoration(saved, false, photoMissing);
+    }
+
+    private static ActionContent withoutPhoto(ActionContent c) {
+        return new ActionContent(
+                null,
+                c.date(),
+                c.schoolYear(),
+                c.place(),
+                c.title(),
+                c.description(),
+                c.shortNote(),
+                c.featured(),
+                c.results());
+    }
+
+    /**
+     * Rôles, résumés et indicateurs de toutes les versions, de la plus récente à la plus ancienne (R-03, R-04). La
+     * version en ligne est la dernière publication si l'action est en ligne ; la version de travail est la plus récente
+     * si elle n'est pas en ligne et que l'action a des modifications non publiées ou n'est pas publiée.
+     */
+    private List<RevisionEntry> entries(Action action, List<ActionRevision> all) {
+        if (all.isEmpty()) {
+            return List.of();
+        }
+        var byId = new LinkedHashMap<UUID, ActionRevision>();
+        all.forEach(r -> byId.put(r.getId(), r));
+        ActionRevision online = null;
+        if (action.isOnline()) {
+            online = all.stream()
+                    .filter(r -> r.getKind() == RevisionKind.PUBLISHED)
+                    .findFirst()
+                    .orElse(null);
+        }
+        var newest = all.get(0);
+        boolean workingExists =
+                action.getStatus() != mr.cjd.site.common.PublicationStatus.PUBLISHED && newest != online;
+        var oldest = all.get(all.size() - 1);
+        var firstPublished = all.stream()
+                .filter(r -> r.getKind() == RevisionKind.PUBLISHED)
+                .reduce((first, second) -> second)
+                .orElse(null);
+        var entries = new ArrayList<RevisionEntry>();
+        for (int i = 0; i < all.size(); i++) {
+            var revision = all.get(i);
+            var role = revision == online
+                    ? RevisionRole.ONLINE
+                    : revision == newest && workingExists ? RevisionRole.WORKING : RevisionRole.PAST;
+            boolean initial = revision == oldest && revision.getKind() != RevisionKind.CREATED;
+            boolean firstPublication = revision == firstPublished && !initial;
+            var changes = initial || revision.getKind() == RevisionKind.CREATED
+                    ? List.<RevisionChanges.Change>of()
+                    : changesOf(all, i);
+            var restoredFrom = revision.getRestoredFromId() == null ? null : byId.get(revision.getRestoredFromId());
+            entries.add(new RevisionEntry(
+                    revision,
+                    role,
+                    firstPublication,
+                    initial,
+                    restoredFrom == null ? null : restoredFrom.getCreatedAt(),
+                    changes));
+        }
+        return entries;
+    }
+
+    /**
+     * Une publication se compare à la publication précédente (ce qui a changé sur le site) ; les autres versions à la
+     * version qui les précède.
+     */
+    private static List<RevisionChanges.Change> changesOf(List<ActionRevision> all, int index) {
+        var revision = all.get(index);
+        ActionRevision reference = null;
+        for (int j = index + 1; j < all.size(); j++) {
+            if (revision.getKind() != RevisionKind.PUBLISHED || all.get(j).getKind() == RevisionKind.PUBLISHED) {
+                reference = all.get(j);
+                break;
+            }
+        }
+        return reference == null ? List.of() : RevisionChanges.between(reference.getContent(), revision.getContent());
     }
 
     /** Adresse d'aperçu de la version de travail d'une action, dans la langue demandée (R-07). */

@@ -40,6 +40,9 @@ de versions n'existe ; l'éditeur n'a pas de garde des modifications non enregis
 - **Decision** : calculé par l'API à la lecture, en comparant chaque version à la précédente ; renvoyé sous forme
   structurée (`changes: [{field, language, kind, count}]`) ; mis en phrases françaises par le backoffice
   (`revision-summary.ts`, testé avec Vitest), trois changements nommés au plus puis « et N autres modifications ».
+  Référence de comparaison : une `PUBLISHED` se compare à la **publication précédente** (ce qui a changé sur le
+  site : « Photo recadrée · 2 résultats ajoutés » dans les planches) ; les autres versions à la version qui les
+  précède immédiatement.
   Cas particuliers : première version → `CREATED` (« Création de l'action ») ; première `PUBLISHED` → « Première
   publication » ; `RESTORED` → « Version du <date> restaurée » (date de la version d'origine) ; plus ancienne version
   d'une action qui n'est pas `CREATED` (reprise par la migration, R-07) → indicateur `initial`, `changes` vide,
@@ -52,7 +55,9 @@ de versions n'existe ; l'éditeur n'a pas de garde des modifications non enregis
 ## R-05 — Pagination
 
 - **Decision** : 20 versions par page, curseur `before=<revisionId>` (UUID v7, donc ordonné par création) ; l'API lit
-  21 lignes pour calculer le résumé de la plus ancienne de la page ; réponse `{ items, hasMore }`.
+  **toutes** les versions de l'action (quelques dizaines, < 2 Ko chacune), calcule rôles et résumés sur l'ensemble,
+  puis découpe la page ; réponse `{ items, hasMore }`. (Simplification de mise en œuvre : évite la lecture d'une
+  21ᵉ ligne et de la version publiée précédente.)
 - **Alternatives** : pagination par numéro de page (décalage si une version s'ajoute pendant la lecture).
 
 ## R-06 — Restauration

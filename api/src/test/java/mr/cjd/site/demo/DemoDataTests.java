@@ -25,6 +25,14 @@ class DemoDataTests extends DemoTestSupport {
 
         assertThat(count(url, "SELECT count(*) FROM action WHERE status = 'PUBLISHED' AND title_ar IS NOT NULL"))
                 .isEqualTo(8);
+        // SPEC 006.2 : chaque action de démonstration a sa version publiée dans l'historique.
+        assertThat(count(url, "SELECT count(*) FROM action_revision WHERE kind = 'PUBLISHED'"))
+                .isEqualTo(8);
+        assertThat(count(
+                        url,
+                        "SELECT count(*) FROM action a WHERE NOT EXISTS"
+                                + " (SELECT 1 FROM action_revision r WHERE r.action_id = a.id)"))
+                .isZero();
         assertThat(count(url, "SELECT count(*) FROM board_member WHERE role_ar IS NOT NULL"))
                 .isEqualTo(6);
         assertThat(count(url, "SELECT count(*) FROM partner WHERE visible")).isEqualTo(3);
