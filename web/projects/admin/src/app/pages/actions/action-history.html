@@ -1,0 +1,117 @@
+<section aria-labelledby="history-heading" class="flex min-h-full flex-col">
+  <!-- Téléphone (BO-Mobile-Action-Historique) : barre avec retour. Ordinateur (BO-PC-Action-Historique) : fil d'Ariane. -->
+  <header
+    class="flex min-h-15 items-center gap-1 border-b border-line bg-white ps-1 pe-2 lg:items-end lg:justify-between lg:gap-6 lg:bg-transparent lg:px-8 lg:pt-5 lg:pb-4"
+  >
+    <a
+      [routerLink]="['/actions', id()]"
+      aria-label="Retour"
+      class="flex size-11 items-center justify-center text-ink lg:hidden"
+    >
+      <span aria-hidden="true" class="rtl:rotate-180">←</span>
+    </a>
+    <div class="flex grow flex-col gap-1">
+      <span class="hidden text-[13px] text-gray lg:block">
+        <a routerLink="/actions" class="text-blue">Actions</a> › {{ title() }}
+      </span>
+      <h1
+        id="history-heading"
+        class="text-[17px] font-semibold lg:font-heading lg:text-[26px] lg:font-extrabold"
+      >
+        <span class="lg:hidden">Historique</span>
+        <span class="hidden lg:inline">Historique de l’action</span>
+      </h1>
+    </div>
+    <a
+      id="link-back-to-editing"
+      [routerLink]="['/actions', id()]"
+      class="hidden min-h-11 items-center rounded-field border-[1.5px] border-field bg-white px-4 text-[15px] font-medium text-navy lg:inline-flex"
+    >
+      Retour à l’édition
+    </a>
+  </header>
+
+  <div class="flex max-w-205 flex-col gap-4 px-4 pt-4.5 pb-8 lg:px-8 lg:pt-5.5">
+    <div class="flex flex-col gap-1 lg:hidden">
+      <span class="text-[13px] text-gray">Action</span>
+      <strong class="text-[17px]">{{ title() }}</strong>
+    </div>
+
+    <div role="status" class="empty:hidden">
+      @if (loading()) {
+        <p class="text-gray">Chargement…</p>
+      } @else if (message(); as text) {
+        <p class="rounded-field bg-success-bg p-3 text-sm text-success">{{ text }}</p>
+      }
+    </div>
+    <div role="alert" class="empty:hidden">
+      @if (error(); as text) {
+        <p class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
+      }
+    </div>
+
+    @if (!loading() && items().length > 0) {
+      <section class="rounded-card border border-line bg-white px-4.5 py-1">
+        <ul id="history-list" class="m-0 list-none p-0">
+          @for (revision of items(); track revision.id) {
+            <li
+              class="flex gap-3 border-t border-line-soft py-3.5 first:border-t-0"
+              [attr.data-role]="revision.role"
+            >
+              <span
+                aria-hidden="true"
+                class="mt-1.25 size-3 shrink-0 rounded-full"
+                [class]="dot(revision)"
+              ></span>
+              <span class="flex min-w-0 grow flex-col gap-0.75">
+                <span class="flex flex-wrap items-center gap-2">
+                  <strong class="font-semibold">{{ titleOf(revision) }}</strong>
+                  @if (revision.role === 'WORKING') {
+                    <span
+                      class="inline-flex rounded-full bg-warning-bg px-2.25 py-0.75 text-[12.5px] font-medium text-warning"
+                      >Non publiée</span
+                    >
+                  } @else if (revision.role === 'ONLINE') {
+                    <span
+                      class="inline-flex rounded-full bg-success-bg px-2.25 py-0.75 text-[12.5px] font-medium text-success"
+                      >En ligne</span
+                    >
+                  }
+                </span>
+                <span>{{ summaryOf(revision) }}</span>
+                <span class="text-[13px] text-gray">{{ traceOf(revision) }}</span>
+              </span>
+              @if (revision.restorable) {
+                <button
+                  type="button"
+                  class="min-h-11 self-start rounded-field border-[1.5px] border-field bg-white px-2.5 text-sm font-medium text-navy aria-disabled:opacity-60"
+                  [attr.id]="'button-restore-' + revision.id"
+                  [attr.aria-disabled]="busy() ? 'true' : null"
+                  [attr.aria-label]="'Restaurer la version du ' + whenOf(revision)"
+                  (click)="restore(revision)"
+                >
+                  Restaurer
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+      @if (hasMore()) {
+        <button
+          id="button-more-history"
+          type="button"
+          class="min-h-11 self-start rounded-field border-[1.5px] border-field bg-white px-4 font-medium text-navy aria-disabled:opacity-60"
+          [attr.aria-disabled]="busy() ? 'true' : null"
+          (click)="more()"
+        >
+          Voir les versions plus anciennes
+        </button>
+      }
+      <p class="m-0 text-[13px] leading-normal text-gray">
+        « Restaurer » recopie une ancienne version dans la version de travail. Rien n’est publié
+        avant « Publier ».
+      </p>
+    }
+  </div>
+</section>

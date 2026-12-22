@@ -1,13 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { FIELDS_ACTION_ADMIN, FIELDS_INPUT, FIELDS_LIST } from './actions.models';
+import {
+  FIELDS_ACTION_ADMIN,
+  FIELDS_INPUT,
+  FIELDS_LIST,
+  FIELDS_RESTORE_RESULT,
+  FIELDS_REVISION,
+  FIELDS_REVISION_PAGE,
+} from './actions.models';
 
 /** Les types TypeScript des écrans suivent le contrat `actions-api.yaml`. */
 describe('contrat des actions (administration)', () => {
-  const contract = readFileSync(
-    resolve(process.cwd(), '../specs/006-actions/contracts/actions-api.yaml'),
-    'utf-8',
-  );
+  const read = (path: string) => readFileSync(resolve(process.cwd(), '..', path), 'utf-8');
+  let contract = read('specs/006-actions/contracts/actions-api.yaml');
 
   /** Propriétés de premier niveau d'un schéma de `components.schemas` (lecture simple du YAML). */
   function properties(schema: string): string[] {
@@ -30,5 +35,25 @@ describe('contrat des actions (administration)', () => {
 
   it('ActionList', () => {
     expect([...FIELDS_LIST].sort()).toEqual(properties('ActionList').sort());
+  });
+
+  describe('historique des versions (SPEC 006.2)', () => {
+    beforeAll(() => {
+      contract = read(
+        'specs/006.2-historique-suppression-action/contracts/action-revisions-api.yaml',
+      );
+    });
+
+    it('Revision', () => {
+      expect([...FIELDS_REVISION].sort()).toEqual(properties('Revision').sort());
+    });
+
+    it('RevisionPage', () => {
+      expect([...FIELDS_REVISION_PAGE].sort()).toEqual(properties('RevisionPage').sort());
+    });
+
+    it('RestoreResult', () => {
+      expect([...FIELDS_RESTORE_RESULT].sort()).toEqual(properties('RestoreResult').sort());
+    });
   });
 });

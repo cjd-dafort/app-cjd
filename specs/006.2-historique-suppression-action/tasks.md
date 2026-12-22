@@ -127,15 +127,15 @@ reprend ce contenu, le site est inchangé, l'écran affiche « Modifications non
   `RevisionView.java`, `RestoreResult.java` conformes à `contracts/action-revisions-api.yaml` ; noms d'auteurs via le
   service de noms déjà utilisé par `toDto` ; aucune règle à ajouter dans `ActionAuthorizations` (déjà
   `/api/admin/actions/**` ADMIN, EDITOR) — le vérifier par T008
-- [ ] T015 [P] [US1] Modèles et appels dans `admin/pages/actions/actions.models.ts` et
+- [X] T015 [P] [US1] Modèles et appels dans `admin/pages/actions/actions.models.ts` et
   `admin/pages/actions/actions.service.ts` : `revisions(id, before?)`, `restore(id, revisionId, version)` (+ tests
   dans `actions.service.spec.ts` et `actions.contract.spec.ts`)
-- [ ] T016 [P] [US1] `admin/pages/actions/revision-summary.ts` (+ `revision-summary.spec.ts`) : mise en phrases
+- [X] T016 [P] [US1] `admin/pages/actions/revision-summary.ts` (+ `revision-summary.spec.ts`) : mise en phrases
   françaises des `changes` (« Texte arabe du titre ajouté », « Photo remplacée », « 2 résultats ajoutés », « Mise en
   avant activée »…) ; `CREATED` → « Création de l'action » ; première publication → « Première publication » ;
   `RESTORED` → « Version du <date> restaurée » ; `initial` → « Version initiale (avant l'historique) » ; au plus 3 changements puis « et N autres modifications » ; dates
   « Aujourd'hui à HH:MM », « Hier à HH:MM », sinon « 12 oct. 2026 à 18:02 » (fuseau du navigateur)
-- [ ] T017 [US1] Écran `admin/pages/actions/action-history.ts` / `.html` (planches `BO-Mobile-Action-Historique` et
+- [X] T017 [US1] Écran `admin/pages/actions/action-history.ts` / `.html` (planches `BO-Mobile-Action-Historique` et
   `BO-PC-Action-Historique`, R-09) : mobile — en-tête blanc, bouton « Retour » vers `actions/:id`, titre
   « Historique », rappel « Action » + titre ; desktop — fil d'Ariane « Actions › <titre> », titre « Historique de
   l'action », bouton « Retour à l'édition », colonne ≤ 820 px. Frise en `<ol>` dans une carte : point de couleur
@@ -146,16 +146,16 @@ reprend ce contenu, le site est inchangé, l'écran affiche « Modifications non
   « Publier ». » ; après restauration : message de succès (ou « Cette version est déjà la version de travail. », ou
   avertissement photo), retour à l'éditeur ; 409 → message de conflit de la 006 avec « Recharger » ; 404 → « Cette
   action n'existe plus. » et retour à la liste ; propriétés CSS logiques, extraits AR en `dir="rtl"`
-- [ ] T018 [US1] Route `actions/:id/history` dans `admin/app.routes.ts` (enfant de `actions`, titre « Historique de
+- [X] T018 [US1] Route `actions/:id/history` dans `admin/app.routes.ts` (enfant de `actions`, titre « Historique de
   l'action · Backoffice C.J.D. ») ; `admin/pages/actions/actions-page.ts` / `.html` : au téléphone l'historique
   remplace la liste comme l'éditeur ; sur ordinateur il occupe toute la zone de contenu, sans la colonne de liste
   (planche PC)
-- [ ] T019 [US1] Lien « Historique » dans `admin/pages/actions/action-editor.html` / `.ts` : mobile dans la carte
+- [X] T019 [US1] Lien « Historique » dans `admin/pages/actions/action-editor.html` / `.ts` : mobile dans la carte
   « Dernière modification » (à côté de « modifié par … »), desktop dans l'en-tête de l'éditeur avec l'icône
   d'historique, avant le bouton de suppression ; absent pour une action non encore créée. Si le formulaire a des
   modifications non enregistrées, `bo-confirm-dialog` « Quitter sans enregistrer ? » (« Quitter » / « Rester ») avant
   de naviguer (R-09)
-- [ ] T020 [P] [US1] Tests Vitest `admin/pages/actions/action-history.spec.ts` (scénarios 1 et 5 : entrées, pastilles,
+- [X] T020 [P] [US1] Tests Vitest `admin/pages/actions/action-history.spec.ts` (scénarios 1 et 5 : entrées, pastilles,
   « Restaurer » absent sur WORKING / ONLINE ; nom accessible ; pagination ; messages 409 / 404 / photo ; axe sans
   violation) et ajouts à `admin/pages/actions/action-editor.spec.ts` (lien présent, garde des modifications non
   enregistrées)
@@ -181,7 +181,7 @@ est dans la médiathèque, le journal contient l'entrée ; en éditeur, pas de b
   versions supprimées, `GET /api/public/actions?lang=fr|ar` sans elle, journal `action.deleted` avec le titre) ;
   scénario 4 `deleteKeepsMedia` (photo toujours dans la médiathèque, réutilisable) ; scénario 5 : rejouer le 403
   EDITOR existant de `ActionAuthorizationsTests`
-- [ ] T023 [P] [US2] Tests Vitest dans `admin/pages/actions/action-editor.spec.ts` (scénarios 1 et 2) : titre
+- [X] T023 [P] [US2] Tests Vitest dans `admin/pages/actions/action-editor.spec.ts` (scénarios 1 et 2) : titre
   « Supprimer cette action ? » ; texte en ligne « « <titre> » disparaît du site, en français et en arabe. Ses photos
   restent dans la médiathèque. Pour la retirer sans la perdre, repassez-la plutôt en brouillon. » ; variante non en
   ligne « « <titre> » n'est pas en ligne. Ses photos restent dans la médiathèque. » ; bouton « Supprimer » < 1024 px,
@@ -190,13 +190,13 @@ est dans la médiathèque, le journal contient l'entrée ; en éditeur, pas de b
 
 ### Implementation for User Story 2
 
-- [ ] T024 [US2] Étendre `admin/shared/bo-confirm-dialog.ts` (+ `bo-confirm-dialog.spec.ts`) sans changer le défaut des
+- [X] T024 [US2] Étendre `admin/shared/bo-confirm-dialog.ts` (+ `bo-confirm-dialog.spec.ts`) sans changer le défaut des
   écrans existants : entrée `tone = input<'default' | 'danger'>('default')` (bouton de confirmation rouge, jeton
   `error`) ; entrée `sheet = input(false)` (sous 1024 px : feuille du bas, coins supérieurs arrondis, boutons
   « Annuler » / confirmation côte à côte ; ≥ 1024 px : dialogue centré inchangé) ; bouton « Fermer » (nom accessible)
   dans l'en-tête ≥ 1024 px quand `sheet` est vrai ; focus gardé et rendu à `returnFocusId` (R-08). Tests :
   défaut inchangé pour `board-page` et `home-page`, variantes `danger` et `sheet`
-- [ ] T025 [US2] Confirmation dans `admin/pages/actions/action-editor.html` / `.ts` : `tone="danger"`, `sheet`, textes
+- [X] T025 [US2] Confirmation dans `admin/pages/actions/action-editor.html` / `.ts` : `tone="danger"`, `sheet`, textes
   de T023 (titre de l'action en texte brut), libellé du bouton selon la largeur (« Supprimer » / « Supprimer
   l'action »), mention administrateur ≥ 1024 px ; desktop : bouton icône corbeille (nom accessible « Supprimer
   l'action ») dans l'en-tête de l'éditeur ; mobile : bouton texte rouge en bas du formulaire (existant) ; après

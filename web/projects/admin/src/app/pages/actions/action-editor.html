@@ -444,6 +444,17 @@
         </section>
       }
 
+      @if (!isNew()) {
+        <a
+          id="link-history"
+          [href]="historyHref()"
+          class="flex min-h-11 items-center gap-1.5 self-start px-1 font-medium text-blue"
+          (click)="openHistory($event)"
+        >
+          Historique
+        </a>
+      }
+
       @if (online() || canDelete()) {
         <div class="flex flex-wrap gap-3">
           @if (online()) {
@@ -503,10 +514,28 @@
   </bo-confirm-dialog>
 
   <bo-confirm-dialog
+    #confirmLeave
+    dialogId="confirmation-leave"
+    heading="Quitter sans enregistrer ?"
+    confirmLabel="Quitter sans enregistrer"
+    confirmId="button-leave-confirm"
+    cancelLabel="Rester sur l’action"
+    cancelId="button-leave-cancel"
+    returnFocusId="link-history"
+    (confirm)="goToHistory()"
+    (cancel)="confirmLeave.close()"
+  >
+    <p>Vos modifications non enregistrées seront perdues.</p>
+  </bo-confirm-dialog>
+
+  <bo-confirm-dialog
     #confirmDeletion
     dialogId="confirmation-delete"
     heading="Supprimer cette action ?"
-    confirmLabel="Supprimer définitivement"
+    confirmLabel="Supprimer"
+    confirmLabelWide="Supprimer l’action"
+    tone="danger"
+    [sheet]="true"
     confirmId="button-delete-confirm"
     cancelLabel="Annuler"
     cancelId="button-delete-cancel"
@@ -514,6 +543,18 @@
     (confirm)="deleteAction()"
     (cancel)="confirmDeletion.close()"
   >
-    <p>L’action disparaîtra du backoffice et du site. Sa photo reste dans la médiathèque.</p>
+    <p id="delete-text">
+      @if (action()?.status === 'DRAFT') {
+        « {{ action()?.working?.title?.fr ?? 'Sans titre' }} » sera supprimée du backoffice. Elle
+        n’a jamais été publiée : le site n’est pas touché. Ses photos restent dans la médiathèque.
+      } @else {
+        « {{ action()?.working?.title?.fr ?? 'Sans titre' }} » disparaît du site, en français et en
+        arabe. Ses photos restent dans la médiathèque. Pour la retirer sans la perdre, repassez-la
+        plutôt en brouillon.
+      }
+    </p>
+    <p class="mt-3 hidden text-[13px] lg:block">
+      Réservé aux administrateurs. L’action est inscrite au journal.
+    </p>
   </bo-confirm-dialog>
 </section>

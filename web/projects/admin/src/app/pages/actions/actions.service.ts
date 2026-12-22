@@ -8,6 +8,8 @@ import {
   ActionPublicationResult,
   Language,
   PreviewLink,
+  RestoreResult,
+  RevisionPage,
 } from './actions.models';
 
 /** Appels des actions (éditeurs et administrateurs ; suppression réservée aux administrateurs côté API). */
@@ -52,6 +54,24 @@ export class ActionsService {
 
   reorder(schoolYear: number, ids: string[]): Promise<void> {
     return firstValueFrom(this.http.put<void>('/api/admin/actions/order', { schoolYear, ids }));
+  }
+
+  /** Une page de l'historique (20 versions, de la plus récente à la plus ancienne) ; `before` = dernière vue. */
+  revisions(id: string, before?: string): Promise<RevisionPage> {
+    return firstValueFrom(
+      this.http.get<RevisionPage>(`/api/admin/actions/${id}/revisions`, {
+        params: before ? { before } : {},
+      }),
+    );
+  }
+
+  /** Recopie une ancienne version dans la version de travail (rien n'est publié). */
+  restore(id: string, revisionId: string, version: number): Promise<RestoreResult> {
+    return firstValueFrom(
+      this.http.post<RestoreResult>(`/api/admin/actions/${id}/revisions/${revisionId}/restore`, {
+        version,
+      }),
+    );
   }
 
   /** Adresse d'aperçu (jeton de 10 minutes), ouverte sur la section des actions, dans la langue choisie. */

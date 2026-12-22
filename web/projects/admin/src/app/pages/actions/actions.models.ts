@@ -88,6 +88,48 @@ export interface PreviewLink {
 
 export type Language = 'fr' | 'ar';
 
+/** Historique des versions (SPEC 006.2) : types alignés sur contracts/action-revisions-api.yaml. */
+export type RevisionKind = 'CREATED' | 'SAVED' | 'PUBLISHED' | 'RESTORED';
+export type RevisionRole = 'WORKING' | 'ONLINE' | 'PAST';
+
+export interface RevisionChange {
+  /** `photo`, `date`, `schoolYear`, `place`, `title`, `description`, `shortNote`, `featured` ou `results`. */
+  field: string;
+  language: Language | null;
+  kind: 'ADDED' | 'MODIFIED' | 'REMOVED';
+  /** Nombre de résultats concernés (`results` seulement). */
+  count: number | null;
+}
+
+export interface Revision {
+  id: string;
+  kind: RevisionKind;
+  role: RevisionRole;
+  restorable: boolean;
+  firstPublication: boolean;
+  initial: boolean;
+  restoredFromDate: string | null;
+  createdAt: string;
+  createdBy: string | null;
+  changes: RevisionChange[];
+}
+
+export interface RevisionPage {
+  items: Revision[];
+  hasMore: boolean;
+}
+
+export interface RestoreWarning {
+  code: string;
+  message: string;
+}
+
+export interface RestoreResult {
+  action: ActionAdmin;
+  unchanged: boolean;
+  warnings: RestoreWarning[];
+}
+
 /** Limites en points de code (research.md R-11). */
 export const LIMITS = {
   title: 140,
@@ -128,3 +170,17 @@ export const FIELDS_ACTION_ADMIN = [
   'completeness',
 ] as const;
 export const FIELDS_LIST = ['schoolYears', 'currentSchoolYear', 'canDelete', 'actions'] as const;
+export const FIELDS_REVISION = [
+  'id',
+  'kind',
+  'role',
+  'restorable',
+  'firstPublication',
+  'initial',
+  'restoredFromDate',
+  'createdAt',
+  'createdBy',
+  'changes',
+] as const;
+export const FIELDS_REVISION_PAGE = ['items', 'hasMore'] as const;
+export const FIELDS_RESTORE_RESULT = ['action', 'unchanged', 'warnings'] as const;

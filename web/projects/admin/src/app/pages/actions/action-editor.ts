@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -107,6 +108,7 @@ export class ActionEditor {
   private readonly injector = inject(Injector);
   private readonly confirmPublication = viewChild.required<BoConfirmDialog>('confirmPublication');
   private readonly confirmDeletion = viewChild.required<BoConfirmDialog>('confirmDeletion');
+  private readonly confirmLeave = viewChild.required<BoConfirmDialog>('confirmLeave');
 
   /** Identifiant de l'action (paramètre de route) ; absent pour une nouvelle action. */
   readonly id = input<string | undefined>(undefined);
@@ -150,6 +152,13 @@ export class ActionEditor {
     return this.form.controls.featured.value;
   });
   protected readonly isNew = computed(() => !this.id());
+  private readonly location = inject(Location);
+  /** Adresse réelle du lien « Historique » (clic droit, nouvel onglet) ; le clic simple passe par `openHistory`. */
+  protected readonly historyHref = computed(() =>
+    this.location.prepareExternalUrl(
+      this.router.serializeUrl(this.router.createUrlTree(['/actions', this.id() ?? '', 'history'])),
+    ),
+  );
   protected readonly canDelete = computed(() => this.session.isAdmin() && !this.isNew());
   protected readonly online = computed(() => {
     const status = this.action()?.status;
@@ -248,6 +257,7 @@ export class ActionEditor {
         const action = await this.service.read(id);
         this.action.set(action);
         this.apply(action.working);
+        this.announceRestoration();
       } else {
         this.action.set(null);
         this.apply(this.emptyContent(list.currentSchoolYear));
@@ -256,6 +266,23 @@ export class ActionEditor {
       this.error.set(messageError(e));
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  /** Arrivée depuis l'historique après une restauration : la version de travail vient d'être remplacée. */
+  private announceRestoration(): void {
+    const state = typeof history === 'undefined' ? null : history.state;
+    if (state?.restored) {
+      this.message.set(
+        'Version restaurée dans la version de travail. Rien n’est publié avant « Publier ».',
+      );
+      this.warnings.set(
+        (state.warnings ?? []).map((w: { message: string }) => ({
+          field: 'photo',
+          message: w.message,
+        })),
+      );
+      history.replaceState({ ...state, restored: false }, '');
     }
   }
 
@@ -466,6 +493,27 @@ export class ActionEditor {
       this.processError(e);
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  /**
+   * Lien « Historique » : s'il y a une saisie non enregistrée, « Quitter sans enregistrer ? » est demandé d'abord
+   * (SPEC 006.2, FR-011) ; sinon on y va directement.
+   */
+  protected openHistory(event: Event): void {
+    event.preventDefault();
+    if (this.isUpdated()) {
+      this.confirmLeave().open();
+      return;
+    }
+    void this.goToHistory();
+  }
+
+  protected async goToHistory(): Promise<void> {
+    this.confirmLeave().close();
+    const id = this.action()?.id;
+    if (id) {
+      await this.router.navigate(['/actions', id, 'history']);
     }
   }
 
