@@ -59,7 +59,7 @@ import {
             </button>
           }
         </div>
-        <div [id]="dialogId() + '-text'" class="mt-2 text-gray"><ng-content /></div>
+        <div [id]="dialogId() + '-text'" [class]="textClasses()"><ng-content /></div>
         <div [class]="buttonsClasses()">
           <button
             [id]="confirmId()"
@@ -120,6 +120,10 @@ export class BoConfirmDialog {
     this.sheet()
       ? 'text-[19px] font-bold lg:text-xl lg:font-semibold'
       : 'font-heading text-[20px] font-extrabold',
+  );
+  /** Texte : gris au téléphone ; encre sur ordinateur pour la feuille de suppression (BO-PC-Actions). */
+  protected readonly textClasses = computed(() =>
+    this.sheet() ? 'mt-2 text-[15px] leading-normal text-gray lg:text-ink' : 'mt-2 text-gray',
   );
   protected readonly buttonsClasses = computed(() =>
     this.sheet()

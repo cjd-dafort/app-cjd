@@ -232,6 +232,26 @@ describe('ActionEditor (éditeur d’une action)', () => {
     expect(navigate).toHaveBeenCalledWith(['/actions', 'a1', 'history']);
   });
 
+  it('au téléphone : « Historique » dans la carte « Dernière modification », suppression en bas (BO-Mobile-Action)', async () => {
+    const f = await open('a1');
+    const card = el(f, 'action-last-modification').closest('div')!.parentElement!;
+    expect(card.textContent).toContain('Dernière modification');
+    expect(el(f, 'action-last-modification').textContent).toContain('Salou Camara ·');
+    expect(card.querySelector('#link-history')).not.toBeNull();
+    expect(el(f, 'button-delete').textContent).toContain('Supprimer l’action');
+    expect(root(f).querySelector('header #button-delete')).toBeNull();
+  });
+
+  it('sur ordinateur : « Historique » et la corbeille seule dans l’en-tête (BO-PC-Actions)', async () => {
+    const f = await open('a1', action(), true);
+    expect(root(f).querySelector('header #link-history ui-icon')).not.toBeNull();
+    const trash = root(f).querySelector<HTMLButtonElement>('header #button-delete')!;
+    expect(trash.getAttribute('aria-label')).toBe('Supprimer l’action');
+    expect(trash.textContent?.trim()).toBe('');
+    expect(el(f, 'action-last-modification')).toBeNull();
+    await verifyAccessibility(root(f));
+  });
+
   it('une nouvelle action n’a pas de lien « Historique »', async () => {
     const f = await open(undefined);
     expect(el(f, 'link-history')).toBeNull();

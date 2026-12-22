@@ -34,6 +34,7 @@ import {
   Warning,
 } from './actions.models';
 import { ActionsService } from './actions.service';
+import { revisionDate } from './revision-summary';
 import { schoolYearLabel, schoolYearOf } from './school-year';
 
 type TextGroup = FormGroup<{ fr: FormControl<string>; ar: FormControl<string> }>;
@@ -119,6 +120,8 @@ export class ActionEditor {
   protected readonly limits = LIMITS;
 
   readonly wide = signal(false);
+  /** À partir de 1024 px (en-tête d'ordinateur) ; `wide` (1280 px) règle les colonnes du formulaire. */
+  readonly desktop = signal(false);
   readonly action = signal<ActionAdmin | null>(null);
   readonly schoolYears = signal<SchoolYearOption[]>([]);
   readonly loading = signal(true);
@@ -159,6 +162,15 @@ export class ActionEditor {
       this.router.serializeUrl(this.router.createUrlTree(['/actions', this.id() ?? '', 'history'])),
     ),
   );
+  /** « Salou Camara · Hier à 18:40 » (carte « Dernière modification » du téléphone). */
+  protected readonly lastModification = computed(() => {
+    const action = this.action();
+    if (!action?.updatedAt) {
+      return 'Aucune modification enregistrée';
+    }
+    const when = revisionDate(action.updatedAt);
+    return action.updatedBy ? `${action.updatedBy} · ${when}` : when;
+  });
   protected readonly canDelete = computed(() => this.session.isAdmin() && !this.isNew());
   protected readonly online = computed(() => {
     const status = this.action()?.status;
@@ -222,6 +234,13 @@ export class ActionEditor {
       follow(query);
       query.addEventListener('change', follow);
       inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
+      // Bascule téléphone / ordinateur (1024 px) : « Historique » et la suppression changent de place (balisage
+      // différent, mêmes identifiants), voir BO-Mobile-Action et BO-PC-Actions.
+      const desktopQuery = window.matchMedia('(min-width: 64rem)');
+      const followDesktop = (e: { matches: boolean }) => this.desktop.set(e.matches);
+      followDesktop(desktopQuery);
+      desktopQuery.addEventListener('change', followDesktop);
+      inject(DestroyRef).onDestroy(() => desktopQuery.removeEventListener('change', followDesktop));
     }
     this.form.valueChanges.subscribe(() => this.revision.update((n) => n + 1));
     // La date préremplit l'année scolaire, tant que l'année n'a pas été choisie à la main (US1.6).

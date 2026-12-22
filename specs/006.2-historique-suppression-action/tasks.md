@@ -223,7 +223,7 @@ est dans la médiathèque, le journal contient l'entrée ; en éditeur, pas de b
   `e2e/action-history.spec.ts` et `node --test '.claude/hooks/tests/*.test.mjs'` ; corriger jusqu'au vert
 - [ ] T031 Dérouler `specs/006.2-historique-suppression-action/quickstart.md` (vérification manuelle 390 px puis
   1440 px) ; cocher les tâches ; passer la spec en « Implemented »
-- [ ] T032 Revues avant PR (`qualite-revues.md`) : `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff, puis
+- [X] T032 Revues avant PR (`qualite-revues.md`) : `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff, puis
   `verification-maquette` (mode A, fichiers `web/` modifiés) avec les écarts R-10 ; soumettre son rapport à
   l'utilisateur avant toute correction visuelle ; corriger les points bloquants des trois autres revues
 
