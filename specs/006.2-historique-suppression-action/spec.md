@@ -53,11 +53,27 @@ Ce que montrent les planches :
 
 Les noms, dates et contenus des planches sont des exemples ; rien n'en est recopié comme contenu.
 
+## Clarifications
+
+### Session 2026-12-22
+
+Réponses prises par défaut (option recommandée, appuyée sur la SPEC 006, la SPEC 003.1, les planches ou le code
+livré) ; réexaminables par le bureau.
+
+- Q: La mise en avant fait-elle partie d'une version (et donc de ce que « Restaurer » reprend) ? → A: Oui : elle est
+  enregistrée avec la version de travail (modèle de données de la SPEC 006) ; la changer puis enregistrer crée une
+  version.
+- Q: Une version conserve-t-elle les cadrages de la photo (carte 3:2, mise en avant 16:9) ? → A: Non : les cadrages
+  appartiennent à la photo dans la médiathèque (SPEC 003.1) ; une version conserve la photo choisie, et restaurer la
+  reprend avec ses cadrages actuels. Le résumé « Photo recadrée » des planches n'est pas produit.
+- Q: Faut-il un « Restaurer » sur la version en ligne pour abandonner les modifications non publiées ? → A: Non,
+  fidèle aux planches ; abandonner ses modifications d'un geste est hors périmètre `[À CONFIRMER]`.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Revenir à une version précédente (Priority: P2)
 
-Un éditeur ou un administrateur a enregistré ou publié une modification malheureuse (photo mal recadrée, texte
+Un éditeur ou un administrateur a enregistré ou publié une modification malheureuse (mauvaise photo, texte
 effacé). Il ouvre « Historique » depuis l'éditeur de l'action, voit la liste des versions avec, pour chacune, la date,
 l'auteur et ce qui a changé, repère la version en ligne et la version de travail, puis restaure une ancienne version :
 elle est recopiée dans la version de travail, qu'il vérifie en aperçu avant de publier.
@@ -65,7 +81,7 @@ elle est recopiée dans la version de travail, qu'il vérifie en aperçu avant d
 **Why this priority**: évite de retaper à la main un contenu perdu ; utile mais non bloquant pour publier des
 actions (P2, comme dans la spec d'entrée).
 
-**Independent Test**: créer une action (brouillon), la publier, modifier sa photo et publier, puis modifier le titre
+**Independent Test**: créer une action (brouillon), la publier, remplacer sa photo et publier, puis modifier le titre
 arabe et enregistrer ; ouvrir « Historique » en 390 px puis en 1440 px ; vérifier les quatre entrées, leurs libellés,
 résumés, dates et auteurs ; restaurer la première publication ; vérifier que la version de travail reprend son
 contenu, que le site affiche toujours la version publiée et que l'écran indique « Modifications non publiées ».
@@ -77,7 +93,7 @@ contenu, que le site affiche toujours la version publiée et que l'écran indiqu
    de ce qui a changé ; la version en ligne porte « En ligne » et, si elle diffère, la version de travail porte « Non
    publiée ».
 2. **Given** l'historique ouvert, **When** je touche « Restaurer » sur une ancienne version, **Then** son contenu
-   (photo et cadrages, date, année scolaire, textes FR et AR, résultats) est recopié dans la version de travail,
+   (photo, date, année scolaire, textes FR et AR, mise en avant, résultats) est recopié dans la version de travail,
    un message confirme la restauration et l'éditeur s'ouvre sur ce contenu ; le site affiche toujours la version
    publiée tant que je n'ai pas touché « Publier ».
 3. **Given** une ancienne version restaurée, **Then** la restauration apparaît en tête de l'historique comme nouvelle
@@ -138,6 +154,12 @@ le journal contient l'entrée ; en éditeur, vérifier que le bouton est absent 
 - **Photo d'une ancienne version supprimée de la médiathèque** depuis : la version reste listée ; « Restaurer » la
   recopie sans photo et un message invite à choisir une photo avant de publier (la règle de publication de la SPEC
   006 s'applique).
+- **Cadrages** : ils appartiennent à la photo dans la médiathèque (SPEC 003.1), pas à la version ; restaurer une
+  version reprend la photo choisie avec ses cadrages actuels. Aucun résumé « Photo recadrée » n'est produit (écart
+  avec l'exemple des planches, signalé à `verification-maquette`).
+- **Mise en avant restaurée** : si la version restaurée était mise en avant alors qu'une autre action de l'année
+  l'est déjà, la règle de publication de la SPEC 006 s'applique (à la publication, l'autre action perd la mise en
+  avant).
 - **Ancienne version dans une autre année scolaire** : restaurer reprend aussi l'année scolaire ; l'action change
   d'année dans la version de travail, comme pour une modification ordinaire.
 - **Auteur dont le compte a été supprimé ou désactivé** : son nom reste affiché tel qu'enregistré, sinon « Compte
@@ -159,8 +181,8 @@ le journal contient l'entrée ; en éditeur, vérifier que le bouton est absent 
 ### Functional Requirements
 
 - **FR-001** : Chaque enregistrement qui change le contenu d'une action et chaque publication DOIVENT créer une
-  version consultable, conservant : le contenu complet de l'action à cet instant (photo et cadrages, date, année
-  scolaire, lieu, titre, description et mention courte en FR et en AR, résultats), le type (enregistrement ou
+  version consultable, conservant : le contenu complet de l'action à cet instant (photo choisie, date, année
+  scolaire, lieu, titre, description et mention courte en FR et en AR, mise en avant, résultats), le type (enregistrement ou
   publication), l'auteur, la date et l'heure. La création de l'action est la première version.
 - **FR-002** : Seul un administrateur DOIT pouvoir supprimer une action (interface et serveur) ; un éditeur, un
   trésorier ou un visiteur non connecté DOIT être refusé.
@@ -173,7 +195,7 @@ le journal contient l'entrée ; en éditeur, vérifier que le bouton est absent 
   en ligne, DOIT porter « Non publiée ».
 - **FR-005** : Le résumé de ce qui a changé DOIT être produit automatiquement en français à partir des différences
   avec la version précédente, en nommant les champs et la langue concernés (ex. « Texte arabe du titre ajouté »,
-  « Photo recadrée », « 2 résultats ajoutés ») ; la première version porte « Création de l'action » et la première
+  « Photo remplacée », « 2 résultats ajoutés ») ; la première version porte « Création de l'action » et la première
   publication « Première publication ».
 - **FR-006** : Chaque ancienne version (ni version de travail, ni version en ligne) DOIT offrir « Restaurer ». Restaurer
   DOIT recopier le contenu de cette version dans la version de travail, sans rien publier ; le site DOIT continuer
@@ -207,8 +229,8 @@ le journal contient l'entrée ; en éditeur, vérifier que le bouton est absent 
 
 - **Action** (SPEC 006) : version de travail, version publiée, statut, numéro de version pour le verrou optimiste.
   Inchangée, sinon qu'elle possède désormais un historique.
-- **Version d'action** (nouvelle) : instantané complet du contenu d'une action (photo et cadrages, date, année
-  scolaire, textes FR/AR, résultats) ; type (création, enregistrement, publication, restauration) ; auteur ; date et
+- **Version d'action** (nouvelle) : instantané complet du contenu d'une action (photo choisie, date, année
+  scolaire, textes FR/AR, mise en avant, résultats ; sans les cadrages, qui appartiennent à la photo) ; type (création, enregistrement, publication, restauration) ; auteur ; date et
   heure ; version d'origine pour une restauration ; résumé des changements. Appartient à une action et disparaît avec
   elle.
 - **Entrée du journal** (SPEC 001 / 011) : trace de la restauration et de la suppression (auteur, opération, titre de
@@ -246,12 +268,12 @@ le journal contient l'entrée ; en éditeur, vérifier que le bouton est absent 
   antérieure n'est inventée.
 - **Conservation** : toutes les versions sont conservées tant que l'action existe ; elles disparaissent avec elle
   (la trace de la suppression reste au journal, conservé 24 mois selon la SPEC 011).
-- **Ce qui crée une version** : création, enregistrement modifiant le contenu, publication, restauration. Dépublier,
-  changer l'ordre et mettre en avant ne créent pas de version (ce ne sont pas des changements de contenu) ; ils
+- **Ce qui crée une version** : création, enregistrement modifiant le contenu (mise en avant comprise),
+  publication, restauration. Dépublier et changer l'ordre ne créent pas de version (le contenu ne change pas) ; ils
   restent inscrits au journal (SPEC 006 FR-018).
-- **Pas de « Restaurer » sur la version en ligne** (fidèle aux planches) : pour abandonner ses modifications non
-  publiées, l'utilisateur restaure la version qui a été publiée en dernier si elle figure parmi les anciennes
-  versions, ou republie.
+- **Pas de « Restaurer » sur la version en ligne** (fidèle aux planches) : abandonner d'un geste ses modifications
+  non publiées pour revenir à la version en ligne est hors périmètre `[À CONFIRMER]` ; l'utilisateur peut restaurer
+  une version plus ancienne ou corriger la version de travail à la main.
 - **Restauration sans confirmation** : elle ne publie rien et reste elle-même restaurable ; un message confirme
   l'opération.
 - **Suggestion « repasser en brouillon »** : texte seulement, comme sur les planches ; pas de bouton « Dépublier »
