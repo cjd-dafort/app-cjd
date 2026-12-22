@@ -41,8 +41,8 @@ sont P2 et indépendantes une fois la phase 2 faite.
 - [ ] T003 Créer `migration/V006_2__action_revisions.sql` (data-model) : table `action_revision` — `id uuid` PK (UUID
   v7) ; `action_id uuid NOT NULL REFERENCES action(id) ON DELETE CASCADE` ; `kind text NOT NULL CHECK (kind IN
   ('CREATED','SAVED','PUBLISHED','RESTORED'))` ; `content jsonb NOT NULL` (format du JSON `draft` de la 006) ;
-  `restored_from_id uuid NULL REFERENCES action_revision(id) ON DELETE SET NULL` ; `created_by uuid REFERENCES
-  users(id) ON DELETE SET NULL` ; `created_at timestamptz NOT NULL` ; index `(action_id, id DESC)`. Dans la même
+  `restored_from_id uuid NULL REFERENCES action_revision(id) ON DELETE SET NULL` ; `created_by uuid NULL REFERENCES
+  users(id)` (sans `ON DELETE`, comme `action`) ; `created_at timestamptz NOT NULL` ; index `(action_id, id DESC)`. Dans la même
   migration, versions initiales (R-07) : pour chaque action avec `published_at IS NOT NULL`, une `PUBLISHED`
   construite par `jsonb_build_object` depuis les colonnes publiées et `action_result` (clés `photoId`, `date`,
   `schoolYear`, `place`, `title`, `description`, `shortNote`, `featured`, `results` avec `admitted`, `total`,
@@ -64,7 +64,8 @@ sont P2 et indépendantes une fois la phase 2 faite.
   réordonner → aucune version ; échec de validation à l'enregistrement → aucune version (atomicité)
 - [ ] T007 [P] Test `ctest/ActionRevisionMigrationTests.java` : base migrée jusqu'à `V006` puis peuplée (une action
   publiée sans brouillon, une publiée avec brouillon, un brouillon jamais publié), puis migration `V006_2` : versions
-  initiales, auteurs et dates attendus, contenu `PUBLISHED` égal à `contentPublished()` (résultats compris)
+  initiales, auteurs et dates attendus, contenu `PUBLISHED` égal à `contentPublished()` (résultats compris) ; action sans `published_by` → version à
+  `created_by` nul ; via l'API, la plus ancienne version porte `initial: true`
 
 **Checkpoint** : `./mvnw verify` vert ; chaque opération laisse sa version.
 
@@ -88,7 +89,8 @@ reprend ce contenu, le site est inchangé, l'écran affiche « Modifications non
   sans session, 403 pour TREASURER, 200 pour EDITOR et ADMIN ; POST sans jeton CSRF → 403 ; `revisionId` d'une autre
   action → 404 ; action inconnue → 404
 - [ ] T009 [P] [US1] Tests `ctest/ActionRevisionTests.java` : scénario 1 `listsRevisionsNewestFirstWithRoles` (ordre,
-  `role` WORKING / ONLINE / PAST selon data-model « États calculés », `createdBy`, `changes`, `firstPublication`) ;
+  `role` WORKING / ONLINE / PAST selon data-model « États calculés », `createdBy`, `changes`, `firstPublication`,
+  `initial`) ;
   scénario 2 `restoreCopiesIntoWorkingVersionOnly` (contenu champ par champ, mise en avant comprise ; lecture
   publique `GET /api/public/actions` inchangée) ; scénario 3 `restoreCreatesRevisionAndActivity` (`RESTORED` en tête
   avec `restored_from_id`, entrée de journal `action.restored`) ; scénario 4 `publishAfterRestoreAddsOnlineRevision` ;
@@ -96,7 +98,8 @@ reprend ce contenu, le site est inchangé, l'écran affiche « Modifications non
   200 `unchanged: true` sans nouvelle version ; version périmée → 409 de la 006 (auteur et heure) ; photo supprimée de
   la médiathèque → `photoId` nul et avertissement `PHOTO_MISSING` ; statut `PUBLISHED` après un enregistrement revenu
   au contenu publié → pas d'entrée WORKING ; action jamais publiée → aucune ONLINE ; 45 versions → pages de 20, 20, 5
-  et `hasMore` ; auteur supprimé → `createdBy` nul
+  et `hasMore` ; auteur désactivé → nom toujours renvoyé ; version initiale reprise par la migration (plus ancienne,
+  `kind` ≠ `CREATED`) → `initial: true`, `changes` vide, `firstPublication: false`
 - [ ] T010 [P] [US1] Test unitaire `ctest/RevisionChangesTests.java` : titre AR ajouté → `title/ar/ADDED` ; photo
   remplacée → `photo/MODIFIED` ; 2 résultats ajoutés → `results/ADDED/count=2` ; mise en avant activée →
   `featured/ADDED` ; contenu identique → liste vide
@@ -109,7 +112,8 @@ reprend ce contenu, le site est inchangé, l'écran affiche « Modifications non
 - [ ] T012 [US1] `ActionService.history(UUID id, UUID before)` dans `content/domain/ActionService.java` : lit 21
   lignes, calcule `role` (R-03 : ONLINE = `PUBLISHED` la plus récente si `isOnline()` ; WORKING = la plus récente si
   statut `DRAFT` ou `PUBLISHED_MODIFIED` ; sinon PAST), `restorable` (PAST seulement), `changes` (avec la version
-  précédente, y compris la 21ᵉ), `firstPublication`, `restoredFromDate` ; 404 si l'action n'existe pas
+  précédente, y compris la 21ᵉ), `firstPublication`, `initial` (plus ancienne version de l'action et `kind` ≠
+  `CREATED` : `changes` vide, `firstPublication` faux), `restoredFromDate` ; 404 si l'action n'existe pas
 - [ ] T013 [US1] `ActionService.restore(UUID id, UUID revisionId, int version, UUID actor)` (R-06) : verrou optimiste
   existant ; 404 si la version n'appartient pas à l'action ; 409 `REVISION_NOT_RESTORABLE` si WORKING ou ONLINE ;
   photo absente de la médiathèque (via `media.api`) → `photoId` nul et avertissement ; contenu identique à la version
@@ -126,14 +130,14 @@ reprend ce contenu, le site est inchangé, l'écran affiche « Modifications non
 - [ ] T016 [P] [US1] `admin/pages/actions/revision-summary.ts` (+ `revision-summary.spec.ts`) : mise en phrases
   françaises des `changes` (« Texte arabe du titre ajouté », « Photo remplacée », « 2 résultats ajoutés », « Mise en
   avant activée »…) ; `CREATED` → « Création de l'action » ; première publication → « Première publication » ;
-  `RESTORED` → « Version du <date> restaurée » ; au plus 3 changements puis « et N autres modifications » ; dates
+  `RESTORED` → « Version du <date> restaurée » ; `initial` → « Version initiale (avant l'historique) » ; au plus 3 changements puis « et N autres modifications » ; dates
   « Aujourd'hui à HH:MM », « Hier à HH:MM », sinon « 12 oct. 2026 à 18:02 » (fuseau du navigateur)
 - [ ] T017 [US1] Écran `admin/pages/actions/action-history.ts` / `.html` (planches `BO-Mobile-Action-Historique` et
   `BO-PC-Action-Historique`, R-09) : mobile — en-tête blanc, bouton « Retour » vers `actions/:id`, titre
   « Historique », rappel « Action » + titre ; desktop — fil d'Ariane « Actions › <titre> », titre « Historique de
   l'action », bouton « Retour à l'édition », colonne ≤ 820 px. Frise en `<ol>` dans une carte : point de couleur
   (orange WORKING, vert ONLINE, gris PAST, jetons du thème, pas d'hexadécimal), libellé, pastille « Non publiée » /
-  « En ligne », résumé, « date · auteur » (« Compte supprimé » si nul) ; « Restaurer » sur PAST seulement, nom
+  « En ligne », résumé, « date · auteur » (« Auteur inconnu » si nul) ; « Restaurer » sur PAST seulement, nom
   accessible « Restaurer la version « <libellé> » du <date> », zone ≥ 44 px ; « Voir les versions précédentes » si
   `hasMore` ; aide « « Restaurer » recopie une ancienne version dans la version de travail. Rien n'est publié avant
   « Publier ». » ; après restauration : message de succès (ou « Cette version est déjà la version de travail. », ou

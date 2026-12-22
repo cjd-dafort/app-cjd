@@ -54,16 +54,17 @@ components:
         hasMore: { type: boolean }
     Revision:
       type: object
-      required: [id, kind, role, restorable, createdAt, changes]
+      required: [id, kind, role, restorable, initial, createdAt, changes]
       properties:
         id: { type: string, format: uuid }
         kind: { enum: [CREATED, SAVED, PUBLISHED, RESTORED] }
         role: { enum: [WORKING, ONLINE, PAST], description: Calculé (data-model, états calculés) }
         restorable: { type: boolean, description: vrai seulement pour PAST }
-        firstPublication: { type: boolean, description: première PUBLISHED de l'action }
+        firstPublication: { type: boolean, description: première PUBLISHED de l'action (faux si initial) }
+        initial: { type: boolean, description: plus ancienne version, reprise par la migration (kind ≠ CREATED) ; changes vide }
         restoredFromDate: { type: [string, 'null'], format: date-time, description: date de la version d'origine (RESTORED) }
         createdAt: { type: string, format: date-time }
-        createdBy: { type: [string, 'null'], description: Nom affiché ; null si le compte n'existe plus (« Compte supprimé ») }
+        createdBy: { type: [string, 'null'], description: Nom affiché (compte désactivé compris) ; null si aucun auteur n'est enregistré (« Auteur inconnu ») }
         changes:
           type: array
           description: Différences avec la version précédente ; vide pour CREATED

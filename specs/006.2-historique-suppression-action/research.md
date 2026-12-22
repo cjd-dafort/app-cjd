@@ -41,7 +41,9 @@ de versions n'existe ; l'éditeur n'a pas de garde des modifications non enregis
   structurée (`changes: [{field, language, kind, count}]`) ; mis en phrases françaises par le backoffice
   (`revision-summary.ts`, testé avec Vitest), trois changements nommés au plus puis « et N autres modifications ».
   Cas particuliers : première version → `CREATED` (« Création de l'action ») ; première `PUBLISHED` → « Première
-  publication » ; `RESTORED` → « Version du <date> restaurée » (date de la version d'origine).
+  publication » ; `RESTORED` → « Version du <date> restaurée » (date de la version d'origine) ; plus ancienne version
+  d'une action qui n'est pas `CREATED` (reprise par la migration, R-07) → indicateur `initial`, `changes` vide,
+  « Version initiale (avant l'historique) » — prioritaire sur « Première publication », qu'on ne peut pas affirmer.
 - **Rationale** : la comparaison exige les instantanés (côté API) ; les libellés relèvent de l'interface (backoffice
   en français, aucun texte en dur côté `site` n'est concerné).
 - **Alternatives** : résumé stocké à l'écriture (texte figé, intestable sans base) ; diff côté front (il faudrait
@@ -73,6 +75,9 @@ de versions n'existe ; l'éditeur n'a pas de garde des modifications non enregis
   `published_at` ; puis, si `draft` est non nul, une `SAVED` avec `draft`, auteur `updated_by`, date `updated_at` ;
   pour une action jamais publiée sans brouillon (cas impossible en 006 mais couvert) : une `CREATED`. Identifiants
   générés avec `uuidv7()` (PostgreSQL 18).
+- **Auteurs** : `published_by`, `updated_by` ou `created_by` peuvent être nuls (données de démonstration, actions
+  anciennes) ; la version garde alors un auteur nul, affiché « Auteur inconnu ». Les comptes ne sont jamais supprimés
+  (seulement désactivés, SPEC 001.3) : `created_by` référence `users(id)` sans `ON DELETE`, comme la table `action`.
 - **Rationale** : spec, Hypothèses ; aucune version inventée ; une seule migration, transactionnelle.
 - **Test** : test de migration Testcontainers (base peuplée en V006, migration appliquée, versions vérifiées).
 

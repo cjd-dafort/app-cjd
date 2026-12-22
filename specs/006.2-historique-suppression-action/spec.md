@@ -146,8 +146,10 @@ le journal contient l'entrée ; en éditeur, vérifier que le bouton est absent 
 - **Enregistrement sans aucun changement** : aucune nouvelle version n'est créée.
 - **Restauration d'une version identique à la version de travail** : aucune nouvelle version ; message « Cette
   version est déjà la version de travail. »
-- **Modifications non enregistrées dans l'éditeur** au moment d'ouvrir l'historique : l'éditeur prévient (règle
-  existante des modifications non enregistrées) avant de quitter ; rien n'est enregistré à l'insu de l'utilisateur.
+- **Modifications non enregistrées dans l'éditeur** au moment d'ouvrir l'historique : avant de quitter l'éditeur,
+  une confirmation « Quitter sans enregistrer ? » propose « Quitter » ou « Rester » ; rien n'est enregistré à l'insu
+  de l'utilisateur. Cette garde ne vaut que pour le lien « Historique » (l'éditeur n'en avait pas ; l'étendre à toute
+  la navigation sort du périmètre).
 - **Modification concurrente** : si la version de travail a changé depuis l'ouverture de l'historique, la
   restauration est refusée avec le message de la SPEC 006 (auteur et heure de la modification concurrente) et la
   proposition de recharger.
@@ -162,8 +164,8 @@ le journal contient l'entrée ; en éditeur, vérifier que le bouton est absent 
   avant).
 - **Ancienne version dans une autre année scolaire** : restaurer reprend aussi l'année scolaire ; l'action change
   d'année dans la version de travail, comme pour une modification ordinaire.
-- **Auteur dont le compte a été supprimé ou désactivé** : son nom reste affiché tel qu'enregistré, sinon « Compte
-  supprimé ».
+- **Auteur dont le compte a été désactivé** : son nom reste affiché (les comptes ne sont jamais supprimés, SPEC
+  001.3). Auteur inconnu (version initiale reprise d'une action sans auteur enregistré) : « Auteur inconnu ».
 - **Historique long** : les 20 versions les plus récentes s'affichent, puis « Voir les versions précédentes » charge
   les suivantes ; aucun défilement horizontal.
 - **Résumé de modification long** (beaucoup de champs changés) : au plus trois changements nommés, puis « et N autres
@@ -196,7 +198,8 @@ le journal contient l'entrée ; en éditeur, vérifier que le bouton est absent 
 - **FR-005** : Le résumé de ce qui a changé DOIT être produit automatiquement en français à partir des différences
   avec la version précédente, en nommant les champs et la langue concernés (ex. « Texte arabe du titre ajouté »,
   « Photo remplacée », « 2 résultats ajoutés ») ; la première version porte « Création de l'action » et la première
-  publication « Première publication ».
+  publication « Première publication ». La plus ancienne version d'une action créée avant la mise en service de
+  l'historique n'a pas de version précédente : elle porte « Version initiale (avant l'historique) ».
 - **FR-006** : Chaque ancienne version (ni version de travail, ni version en ligne) DOIT offrir « Restaurer ». Restaurer
   DOIT recopier le contenu de cette version dans la version de travail, sans rien publier ; le site DOIT continuer
   d'afficher la version publiée jusqu'à « Publier ».

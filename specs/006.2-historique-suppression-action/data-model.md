@@ -11,7 +11,7 @@
 | `kind` | text | `NOT NULL`, `CHECK IN ('CREATED','SAVED','PUBLISHED','RESTORED')` | opération |
 | `content` | jsonb | `NOT NULL` | instantané `ActionContent` (format du JSON `draft` de la 006, mise en avant et résultats compris) |
 | `restored_from_id` | uuid | `NULL` ; FK → `action_revision(id)` `ON DELETE SET NULL` ; renseignée pour `RESTORED` seulement | version d'origine d'une restauration |
-| `created_by` | uuid | FK → `users(id)` `ON DELETE SET NULL` | auteur |
+| `created_by` | uuid | `NULL` (versions initiales sans auteur connu) ; FK → `users(id)`, sans `ON DELETE` (comptes jamais supprimés, comme pour `action`) | auteur |
 | `created_at` | timestamptz | `NOT NULL` | date |
 
 Index : `(action_id, id DESC)` (lecture paginée).
@@ -40,6 +40,9 @@ Reprise des actions existantes (même migration, R-07) : `PUBLISHED` depuis les 
 | En ligne | `PUBLISHED` la plus récente, si l'action est en ligne | « Publiée » | « En ligne » (vert) | non |
 | Version de travail | la plus récente, si statut `DRAFT` ou `PUBLISHED_MODIFIED` | « Version de travail » | « Non publiée » (orange) | non |
 | Ancienne | toutes les autres | « Publiée » (`PUBLISHED`) ou « Brouillon » | — (point gris) | oui |
+
+Version **initiale** : plus ancienne version d'une action dont le `kind` n'est pas `CREATED` (reprise par la
+migration) ; pas de version précédente, donc pas de changements ; résumé « Version initiale (avant l'historique) ».
 
 ## Journal (`ActivityPerformed`, SPEC 011)
 
