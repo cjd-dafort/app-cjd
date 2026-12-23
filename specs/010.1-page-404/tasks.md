@@ -5,21 +5,21 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Ajouter « Page introuvable → `notFound` » dans `docs/glossary.md`
-- [ ] T002 [P] Ajouter le jeton `line-strong` dans `web/projects/ui/src/styles/tokens.css` et `docs/design/jetons.md`
+- [X] T001 Ajouter « Page introuvable → `notFound` » dans `docs/glossary.md`
+- [X] T002 [P] Ajouter le jeton `line-strong` dans `web/projects/ui/src/styles/tokens.css` et `docs/design/jetons.md`
 
 ## Phase 2: User Story 1 — Ne pas laisser le visiteur sans issue (P2)
 
-- [ ] T003 [US1] Tests Vitest (FR, AR, liens, 404, noindex, logo, axe, résolveur) dans `web/projects/site/src/app/pages/not-found/not-found.spec.ts`
-- [ ] T004 [P] [US1] Bloc `notFound` dans `web/projects/site/src/i18n/fr.json` et `ar.json`
-- [ ] T005 [US1] Résolveur de langue dans `web/projects/site/src/app/pages/not-found/not-found.resolver.ts`
-- [ ] T006 [US1] Page des planches dans `web/projects/site/src/app/pages/not-found/not-found.ts`
-- [ ] T007 [US1] Résolveurs de la route `**` dans `app.routes.ts` ; `[settings]` passé par `pages/news/news-page.ts` et `transparency/transparency-page.ts`
-- [ ] T008 [US1] Scénarios 1 à 4 (mobile et desktop) dans `web/e2e/site.spec.ts`
+- [X] T003 [US1] Tests Vitest (FR, AR, liens, 404, noindex, logo, axe, résolveur) dans `web/projects/site/src/app/pages/not-found/not-found.spec.ts`
+- [X] T004 [P] [US1] Bloc `notFound` dans `web/projects/site/src/i18n/fr.json` et `ar.json`
+- [X] T005 [US1] Résolveur de langue dans `web/projects/site/src/app/pages/not-found/not-found.resolver.ts`
+- [X] T006 [US1] Page des planches dans `web/projects/site/src/app/pages/not-found/not-found.ts`
+- [X] T007 [US1] Résolveurs de la route `**` dans `app.routes.ts` ; `[settings]` passé par `pages/news/news-page.ts` et `transparency/transparency-page.ts`
+- [X] T008 [US1] Scénarios 1 à 4 (mobile et desktop) dans `web/e2e/site.spec.ts`
 
 ## Phase 3: Polish
 
-- [ ] T009 `npm run build && npm test`, Playwright, vérification du code 404 sur le serveur de rendu construit, captures 390 et 1440 px
+- [X] T009 `npm run build && npm test`, Playwright, vérification du code 404 sur le serveur de rendu construit, captures 390 et 1440 px
 
 **Dépendances** : T001-T002, puis T003-T005, puis T006, T007, T008, T009.
 

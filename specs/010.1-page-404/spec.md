@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "docs/specs-input/010.1-page-404/spec-input.md (SPEC 010.1 — Page introuvable, enfant de la
 010, priorité P2, dépend de la SPEC 010)"
