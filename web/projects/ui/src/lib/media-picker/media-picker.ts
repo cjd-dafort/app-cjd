@@ -58,8 +58,15 @@ export class MediaPicker {
    * format 16:9.
    */
   readonly featured = input(false);
+  /**
+   * `logo` (SPEC 007.2, planches `BO-*-Bureau-Partenaire`) : aperçu 120 × 80 du logo entier et « Remplacer », sans
+   * description (le site prend le nom du partenaire comme texte alternatif) ni suppression du média.
+   */
+  readonly variant = input<'photo' | 'logo'>('photo');
 
   protected readonly state = signal<State>('rest');
+  /** Un envoi est en cours : le formulaire parent attend avant d'enregistrer. */
+  readonly uploading = computed(() => this.state() === 'upload');
   protected readonly dragging = signal(false);
   protected readonly notice = signal<string | null>(null);
   protected readonly progress = signal(0);
