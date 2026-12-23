@@ -135,7 +135,7 @@ public class GrantService {
 
     @Transactional
     public View create(Input input, UUID author) {
-        var grant = grants.saveAndFlush(new Grant(fields(input), author, clock.instant()));
+        var grant = grants.saveAndFlush(new Grant(fields(input, null), author, clock.instant()));
         log(author, "grant.created", grant, "Subvention créée : " + describe(grant));
         return view(grant.getId());
     }
@@ -144,7 +144,7 @@ public class GrantService {
     public View update(UUID id, Input input, UUID author) {
         var grant = find(id);
         ReportErrors.checkVersion(input.version(), grant.getVersion());
-        grant.update(fields(input), author, clock.instant());
+        grant.update(fields(input, grant.getPartnerId()), author, clock.instant());
         grants.flush();
         log(author, "grant.updated", grant, "Subvention modifiée : " + describe(grant));
         return view(id);
@@ -244,7 +244,8 @@ public class GrantService {
         return titles;
     }
 
-    private Grant.Fields fields(Input input) {
+    /** {@code linked} : partenaire déjà rattaché, accepté tel quel même s'il a été masqué depuis (SPEC 007.2). */
+    private Grant.Fields fields(Input input, UUID linked) {
         var funder = text("funder", input.funder(), 100, "Indiquez le bailleur", "Le bailleur");
         var title = text("title", input.title(), 140, "Indiquez l'intitulé", "L'intitulé");
         if (input.grantedAmount() == null) {
@@ -279,6 +280,7 @@ public class GrantService {
             throw ReportErrors.field("actionId", "Action introuvable");
         }
         if (input.partnerId() != null
+                && !input.partnerId().equals(linked)
                 && team.visiblePartners().stream().noneMatch(p -> p.id().equals(input.partnerId()))) {
             throw ReportErrors.field("partnerId", "Partenaire introuvable ou masqué");
         }
