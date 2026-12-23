@@ -1,7 +1,8 @@
-import { inject } from '@angular/core';
+import { isPlatformServer } from '@angular/common';
+import { inject, PLATFORM_ID } from '@angular/core';
 import { CanMatchFn, ResolveFn, Routes, UrlSegment } from '@angular/router';
 import { TranslocoService, Translation } from '@jsverse/transloco';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { actionsResolver } from './actions/actions.resolver';
 import { newsPageResolver, newsResolver } from './news/news.resolver';
 import { findingsResolver } from './findings/findings.resolver';
@@ -10,7 +11,7 @@ import { teamResolver } from './team/team.resolver';
 import { aboutResolver } from './about/about.resolver';
 import { settingsResolver } from './settings/settings.resolver';
 import { transparencyResolver } from './transparency/transparency.resolver';
-import { isLanguage, Language, LanguageService } from './language';
+import { isLanguage, Language, LanguageService, otherLanguage } from './language';
 import { verifyCardResolver } from './verify-card/verify-card.resolver';
 
 const languageValid: CanMatchFn = (_route, segments: UrlSegment[]) => isLanguage(segments[0]?.path);
@@ -27,6 +28,15 @@ const languageResolver: ResolveFn<Translation> = (route): Observable<Translation
   return transloco.load(language);
 };
 
+/**
+ * La page de maintenance de l'accueil (SPEC 008.2) affiche les deux langues : le serveur charge aussi l'autre avant le
+ * rendu, sinon ses textes sortiraient vides. Rien de plus n'est téléchargé par le navigateur.
+ */
+export const otherLanguageResolver: ResolveFn<Translation | null> = (route) => {
+  if (!isPlatformServer(inject(PLATFORM_ID))) return of(null);
+  return inject(TranslocoService).load(otherLanguage(route.paramMap.get('lang') as Language));
+};
+
 export const routes: Routes = [
   // La redirection selon Accept-Language se fait dans server.ts ; ici, repli vers le français.
   { path: '', pathMatch: 'full', redirectTo: 'fr' },
@@ -35,6 +45,7 @@ export const routes: Routes = [
     canMatch: [languageValid],
     resolve: {
       i18n: languageResolver,
+      otherI18n: otherLanguageResolver,
       hero: heroResolver,
       findings: findingsResolver,
       actions: actionsResolver,

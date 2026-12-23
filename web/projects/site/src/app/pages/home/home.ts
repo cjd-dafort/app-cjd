@@ -124,7 +124,10 @@ export class Home {
   protected readonly sections = computed(() => navSections(!!this.transparency()));
   protected readonly footer = computed(() => footerSections());
   protected readonly logo = computed(() => valueOf(this.settings(), 'logo'));
-  protected readonly maintenanceWhatsapp = computed(() => linkWhatsApp(knownWhatsApp(this.lang())));
+  /** Le numéro est le même dans les deux langues : celui mémorisé par une page de l'autre langue convient. */
+  protected readonly maintenanceWhatsapp = computed(() =>
+    linkWhatsApp(knownWhatsApp(this.lang()) ?? knownWhatsApp(this.lang() === 'ar' ? 'fr' : 'ar')),
+  );
   /** Vrai si l'un des blocs montre sa version de travail. */
   protected readonly preview = computed(
     () =>
