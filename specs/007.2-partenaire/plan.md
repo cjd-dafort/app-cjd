@@ -28,4 +28,4 @@ Playwright. Aucune dépendance ajoutée.
 - `web/projects/ui/src/lib/switch/`, `media-picker/` (variante logo)
 - `web/projects/admin/src/app/pages/board/partner-page.{ts,html}` (remplace `partner-form.ts`), `board-page`,
   `audience-form`, `app.routes.ts` ; `pages/reports/grant-form`
-- `web/e2e/partner.spec.ts`, `board.spec.ts`
+- `web/e2e/partner.spec.ts`, `board.spec.ts`, `support.ts` (subvention de test)

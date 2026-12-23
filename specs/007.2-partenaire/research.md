@@ -36,4 +36,5 @@ Nouveau composant `ui-switch` (troisième usage du motif) ; les deux usages exis
 ## R-07 · Écarts avec les planches
 
 « Ils nous soutiennent » → « Ils nous accompagnent » (titre réel) ; barre d'onglets conservée au téléphone ; bouton
-« Recadrer » conservé ; note générique pour l'éditeur.
+« Recadrer » conservé ; note générique pour l'éditeur ; texte de confirmation adapté quand le partenaire est déjà
+masqué ; l'aide du logo ajoute « carré de préférence » (SPEC 007, US2.6).
