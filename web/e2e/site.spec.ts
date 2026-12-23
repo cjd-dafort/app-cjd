@@ -1,5 +1,12 @@
 import { Page, expect, test } from '@playwright/test';
-import { SITE_URL, readSetting, verifyAccessibility, writeSetting } from './support';
+import {
+  SITE_URL,
+  WIDTHS,
+  expectNoHorizontalScroll,
+  readSetting,
+  verifyAccessibility,
+  writeSetting,
+} from './support';
 
 /**
  * Spec 019, US3 — Site public de bout en bout, en mobile et en desktop (projets `site-mobile` et `site-desktop`).
@@ -275,6 +282,65 @@ test('une langue inconnue donne la page « introuvable » et une ancre inconnue 
   expect(response?.status()).toBe(404);
   await page.goto('/fr#xyz');
   await expect(page.locator('cjd-hero').getByRole('heading', { level: 1 })).toBeVisible();
+});
+
+/** SPEC 010.1 — page introuvable : actualité hors ligne ou lien incomplet, dans la langue de l'adresse. */
+for (const { lang, other, title, news, home } of [
+  {
+    lang: 'fr',
+    other: 'ar',
+    title: 'Cette page n’existe plus',
+    news: 'Voir les actualités',
+    home: 'Page d’accueil',
+  },
+  {
+    lang: 'ar',
+    other: 'fr',
+    title: 'هذه الصفحة لم تعد موجودة',
+    news: 'عرض الأخبار',
+    home: 'الصفحة الرئيسية',
+  },
+]) {
+  for (const path of [`/${lang}/actualites/actualite-retiree-e2e`, `/${lang}/actualites`]) {
+    test(`${path} : page introuvable en 404, sans impasse`, async ({ page }) => {
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(404);
+      // Le HTML du serveur est déjà dans la bonne langue.
+      expect(await response!.text()).toContain(title);
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+      await expect(page.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+      await expect(page.locator(`main p[lang="${other}"]`)).toBeVisible();
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+      await expect(page.getByRole('link', { name: news })).toHaveAttribute('href', `/${lang}#news`);
+      await verifyAccessibility(page, `page introuvable ${lang}`);
+      await expectNoHorizontalScroll(page, `page introuvable ${lang}`);
+    });
+  }
+
+  test(`/${lang} introuvable : les deux boutons mènent aux actualités et à l’accueil`, async ({
+    page,
+  }) => {
+    await page.goto(`/${lang}/nulle-part`);
+    await page.getByRole('link', { name: news }).click();
+    await expect(page).toHaveURL(new RegExp(`/${lang}#news$`));
+    await page.goto(`/${lang}/nulle-part`);
+    await page.getByRole('link', { name: home, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/${lang}$`));
+    await expect(page.locator('cjd-hero').getByRole('heading', { level: 1 })).toBeVisible();
+  });
+}
+
+test('page introuvable : aucun défilement horizontal de 360 à 1920 px (NFR-07)', async ({
+  page,
+}) => {
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const lang of ['fr', 'ar']) {
+      await page.goto(`/${lang}/nulle-part`);
+      await expectNoHorizontalScroll(page, `page introuvable ${lang} à ${width} px`);
+    }
+  }
 });
 
 test('plan du site et consignes d’exploration (US6)', async ({ request }) => {

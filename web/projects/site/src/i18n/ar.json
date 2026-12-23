@@ -150,6 +150,14 @@
     "message": "يُعاد تشغيل الموقع، عد بعد لحظات.",
     "retry": "إعادة المحاولة"
   },
+  "notFound": {
+    "title": "هذه الصفحة لم تعد موجودة",
+    "text": "ربما حُذف الخبر أو أن الرابط غير مكتمل. آخر أخبار النادي في الصفحة الرئيسية.",
+    "otherText": "Cette page n’existe plus. L’actualité a peut-être été retirée, ou le lien est incomplet.",
+    "otherTagline": "Soutien scolaire",
+    "news": "عرض الأخبار",
+    "home": "الصفحة الرئيسية"
+  },
   "news": {
     "title": "الأخبار",
     "intro": "آخر أخبار النادي وتلاميذنا.",

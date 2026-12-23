@@ -8,6 +8,7 @@
   --color-ink: #0b1b33; /* texte */
   --color-gray: #475467; /* texte secondaire */
   --color-line: #e4e0d4; /* bordures de carte */
+  --color-line-strong: #d5d0c2; /* bordure d'un bouton secondaire (Site-404) */
   --color-field: #7a7466; /* bordure des champs (contraste 3:1) */
   --color-success-bg: #ecfdf3;
   --color-success: #067647;
