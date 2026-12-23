@@ -18,6 +18,9 @@ import mr.cjd.site.content.web.dto.ActionPublicationResult;
 import mr.cjd.site.content.web.dto.OrderRequest;
 import mr.cjd.site.content.web.dto.PreviewLink;
 import mr.cjd.site.content.web.dto.PublicationResult;
+import mr.cjd.site.content.web.dto.RestoreResult;
+import mr.cjd.site.content.web.dto.RevisionPage;
+import mr.cjd.site.content.web.dto.RevisionView;
 import mr.cjd.site.content.web.dto.VersionRequest;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -128,6 +131,52 @@ class ActionAdminController {
     ResponseEntity<Void> delete(@AuthenticationPrincipal CurrentUser actor, @PathVariable UUID id) {
         service.delete(id, actor.id());
         return ResponseEntity.noContent().build();
+    }
+
+    /** Versions d'une action, de la plus récente à la plus ancienne, 20 par page (SPEC 006.2). */
+    @GetMapping("/{id}/revisions")
+    RevisionPage revisions(@PathVariable UUID id, @RequestParam(required = false) UUID before) {
+        var page = service.history(id, before);
+        var authors = new HashSet<UUID>();
+        page.items().forEach(e -> {
+            if (e.revision().getCreatedBy() != null) {
+                authors.add(e.revision().getCreatedBy());
+            }
+        });
+        var namesById = names.names(authors);
+        var items = page.items().stream()
+                .map(e -> new RevisionView(
+                        e.revision().getId(),
+                        e.revision().getKind(),
+                        e.role(),
+                        e.restorable(),
+                        e.firstPublication(),
+                        e.initial(),
+                        e.restoredFromDate(),
+                        e.revision().getCreatedAt(),
+                        e.revision().getCreatedBy() == null
+                                ? null
+                                : namesById.get(e.revision().getCreatedBy()),
+                        e.changes()))
+                .toList();
+        return new RevisionPage(items, page.hasMore());
+    }
+
+    /** Recopie une ancienne version dans la version de travail ; rien n'est publié (SPEC 006.2). */
+    @PostMapping("/{id}/revisions/{revisionId}/restore")
+    RestoreResult restore(
+            @AuthenticationPrincipal CurrentUser actor,
+            @PathVariable UUID id,
+            @PathVariable UUID revisionId,
+            @Valid @RequestBody VersionRequest request) {
+        var restoration = service.restore(id, revisionId, request.version(), actor.id());
+        var warnings = restoration.photoMissing()
+                ? List.of(
+                        new RestoreResult.Warning(
+                                "PHOTO_MISSING",
+                                "La photo de cette version n'est plus dans la médiathèque : choisissez-en une avant de publier."))
+                : List.<RestoreResult.Warning>of();
+        return new RestoreResult(toDto(restoration.action()), restoration.unchanged(), warnings);
     }
 
     @PutMapping("/order")

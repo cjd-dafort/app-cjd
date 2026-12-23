@@ -1,6 +1,9 @@
-<main class="flex min-h-full flex-col lg:grid lg:grid-cols-[380px_minmax(0,1fr)]">
+<main
+  class="flex min-h-full flex-col"
+  [class]="historyOpen() ? '' : 'lg:grid lg:grid-cols-[380px_minmax(0,1fr)]'"
+>
   <!-- Liste : toujours visible sur ordinateur ; au téléphone, seulement quand aucun éditeur n'est ouvert. -->
-  @if (wide() || !editing()) {
+  @if (!historyOpen() && (wide() || !editing())) {
     <section
       aria-labelledby="actions-heading"
       class="flex flex-col lg:gap-3 lg:border-e lg:border-line lg:bg-sand lg:px-5 lg:pt-6 lg:pb-8"

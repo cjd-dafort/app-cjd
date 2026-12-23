@@ -148,6 +148,10 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Cadrage de mise en avant (16:9, action) | `featuredCrop` | colonne `featured_crop` ; versions `featured_variants` (SPEC 003.1) |
 | Format (ratio d'un cadrage) | `Ratio` | `16:9`, `3:2`, `1:1` ; bannière d'accueil `HERO` en 16:9 (SPEC 003.1) |
 | Erreurs (champ de formulaire) | `errors` |
+| Version d'une action (instantané) | `revision` | table `action_revision`, entité `ActionRevision` (SPEC 006.2) ; types `CREATED`, `SAVED`, `PUBLISHED`, `RESTORED` |
+| Restaurer une version | `restore` | `POST …/revisions/{id}/restore` ; distinct de la restauration de sauvegarde (`infra/backup/restore.sh`) |
+| Historique (écran des versions) | `history` | route `actions/:id/history` du backoffice |
+| Version de travail / en ligne / ancienne (rôle dans l'historique) | `WORKING` / `ONLINE` / `PAST` | calculé à la lecture, jamais stocké (SPEC 006.2, data-model) |
 | Modifié par / le | `updatedBy` / `updatedAt` |
 | Barre d'onglets | `TabBar` |
 | Menu latéral | `Sidebar` |

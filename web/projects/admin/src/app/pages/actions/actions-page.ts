@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { UiBadge, UiIcon, UiSegmentedTabs, UiSortableList, UiTab } from 'ui';
 import { messageError } from '../../auth/errors';
 import { PublicationStatus } from '../../shared/bo-publication-header';
@@ -56,6 +56,10 @@ const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', {
 })
 export class ActionsPage {
   private readonly service = inject(ActionsService);
+  private readonly router = inject(Router);
+
+  /** L'historique d'une action occupe toute la largeur (BO-PC-Action-Historique) : la liste s'efface. */
+  readonly historyOpen = signal(this.router.url.split(/[?#]/)[0].endsWith('/history'));
 
   /** Au-delà de 1024 px : liste et éditeur côte à côte (le balisage diffère, voir web/CLAUDE.md). */
   readonly wide = signal(false);
@@ -116,6 +120,17 @@ export class ActionsPage {
   });
 
   constructor() {
+    const navigation = this.router.events.subscribe((e) => {
+      if (e instanceof NavigationEnd) {
+        this.historyOpen.set(e.urlAfterRedirects.split(/[?#]/)[0].endsWith('/history'));
+        const notice = typeof history === 'undefined' ? null : history.state?.notice;
+        if (typeof notice === 'string') {
+          this.message.set(notice);
+          history.replaceState({ ...history.state, notice: null }, '');
+        }
+      }
+    });
+    inject(DestroyRef).onDestroy(() => navigation.unsubscribe());
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       const query = window.matchMedia('(min-width: 64rem)');
       const follow = (e: { matches: boolean }) => this.wide.set(e.matches);

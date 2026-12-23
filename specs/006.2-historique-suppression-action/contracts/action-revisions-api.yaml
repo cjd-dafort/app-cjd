@@ -1,0 +1,88 @@
+openapi: 3.1.0
+info:
+  title: C.J.D. — Historique des actions (SPEC 006.2)
+  version: 1.0.0
+  description: >
+    Étend specs/006-actions/contracts/actions-api.yaml. Routes couvertes par ActionAuthorizations
+    (/api/admin/actions/** : ADMIN, EDITOR ; DELETE : ADMIN). CSRF exigé sur POST et DELETE.
+paths:
+  /api/admin/actions/{id}/revisions:
+    get:
+      summary: Versions d'une action, de la plus récente à la plus ancienne (ADMIN, EDITOR)
+      description: Un enregistrement publié tel quel par la même personne n'est pas listé si la publication montre déjà ses changements (FR-004).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: before, in: query, required: false, schema: { type: string, format: uuid }, description: Curseur — id de la dernière version déjà reçue }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/RevisionPage' } } } }
+        '401': {}
+        '403': { description: Trésorier ou autre rôle }
+        '404': { description: Action inconnue (« Cette action n'existe plus. ») }
+  /api/admin/actions/{id}/revisions/{revisionId}/restore:
+    post:
+      summary: Recopier une ancienne version dans la version de travail ; rien n'est publié (ADMIN, EDITOR)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: revisionId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [version], properties: { version: { type: integer, description: Verrou optimiste de l'action } } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/RestoreResult' } } } }
+        '401': {}
+        '403': {}
+        '404': { description: Action inconnue, ou version n'appartenant pas à l'action }
+        '409':
+          description: >
+            Version périmée (même corps que la SPEC 006 : auteur et heure de la modification concurrente) ;
+            ou code REVISION_NOT_RESTORABLE (version de travail ou version en ligne).
+  /api/admin/actions/{id}:
+    delete:
+      summary: Inchangé (SPEC 006) — supprime aussi les versions (cascade) ; journal action.deleted
+      responses:
+        '204': {}
+        '401': {}
+        '403': { description: Éditeur ou autre rôle }
+        '404': {}
+components:
+  schemas:
+    RevisionPage:
+      type: object
+      required: [items, hasMore]
+      properties:
+        items: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/Revision' } }
+        hasMore: { type: boolean }
+    Revision:
+      type: object
+      required: [id, kind, role, restorable, initial, createdAt, changes]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { enum: [CREATED, SAVED, PUBLISHED, RESTORED] }
+        role: { enum: [WORKING, ONLINE, PAST], description: Calculé (data-model, états calculés) }
+        restorable: { type: boolean, description: vrai seulement pour PAST }
+        firstPublication: { type: boolean, description: première PUBLISHED de l'action (faux si initial) }
+        initial: { type: boolean, description: plus ancienne version, reprise par la migration (kind ≠ CREATED) ; changes vide }
+        restoredFromDate: { type: [string, 'null'], format: date-time, description: date de la version d'origine (RESTORED) }
+        createdAt: { type: string, format: date-time }
+        createdBy: { type: [string, 'null'], description: Nom affiché (compte désactivé compris) ; null si aucun auteur n'est enregistré (« Auteur inconnu ») }
+        changes:
+          type: array
+          description: Différences avec la version précédente ; vide pour CREATED
+          items:
+            type: object
+            required: [field, kind]
+            properties:
+              field: { enum: [photo, date, schoolYear, place, title, description, shortNote, featured, results] }
+              language: { enum: [fr, ar, null] }
+              kind: { enum: [ADDED, MODIFIED, REMOVED] }
+              count: { type: integer, description: Nombre de résultats concernés (field = results) }
+    RestoreResult:
+      type: object
+      required: [action, unchanged, warnings]
+      properties:
+        action: { $ref: '../../006-actions/contracts/actions-api.yaml#/components/schemas/ActionAdmin' }
+        unchanged: { type: boolean, description: vrai si la version était identique à la version de travail (aucune version écrite) }
+        warnings:
+          type: array
+          items: { type: object, properties: { code: { enum: [PHOTO_MISSING] }, message: { type: string } } }

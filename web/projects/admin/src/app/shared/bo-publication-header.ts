@@ -47,6 +47,8 @@ const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', {
           </p>
         }
       </div>
+      <!-- Actions de l'en-tête (BO-PC-Actions : « Historique », corbeille) ; vide pour les autres écrans. -->
+      <ng-content select="[headerActions]" />
     </header>
   `,
 })

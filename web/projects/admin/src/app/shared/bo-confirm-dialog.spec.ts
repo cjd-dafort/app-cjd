@@ -85,4 +85,70 @@ describe('BoConfirmDialog', () => {
 
     expect(fixture.componentInstance.dialog().isOpen()).toBe(false);
   });
+
+  describe('variante suppression (SPEC 006.2)', () => {
+    @Component({
+      imports: [BoConfirmDialog],
+      template: `<bo-confirm-dialog
+        dialogId="s"
+        heading="Supprimer cette action ?"
+        confirmLabel="Supprimer"
+        confirmLabelWide="Supprimer l’action"
+        tone="danger"
+        [sheet]="true"
+        confirmId="s-ok"
+        cancelLabel="Annuler"
+        cancelId="s-ko"
+        (cancel)="cancelled = cancelled + 1"
+        ><p>Texte</p></bo-confirm-dialog
+      >`,
+    })
+    class SheetHost {
+      readonly dialog = viewChild.required(BoConfirmDialog);
+      cancelled = 0;
+    }
+
+    async function opened() {
+      const fixture = TestBed.createComponent(SheetHost);
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      document.body.appendChild(root);
+      fixture.componentInstance.dialog().open();
+      await settle(fixture);
+      return { fixture, root };
+    }
+
+    it('confirmation en rouge, feuille en bas sous 1024 px, deux libellés selon la largeur', async () => {
+      const { root } = await opened();
+      const confirm = root.querySelector('#s-ok') as HTMLElement;
+      expect(confirm.className).toContain('bg-error');
+      expect(confirm.className).not.toContain('bg-gold');
+      expect(confirm.querySelector('.lg\\:hidden')?.textContent).toBe('Supprimer');
+      expect(confirm.querySelector('.hidden')?.textContent).toBe('Supprimer l’action');
+      expect((root.querySelector('#s') as HTMLElement).className).toContain('mt-auto');
+      expect(document.activeElement?.id).toBe('s-ko'); // suppression : focus sur « Annuler »
+      root.remove();
+    });
+
+    it('la croix « Fermer » (ordinateur) annule comme le bouton « Annuler »', async () => {
+      const { fixture, root } = await opened();
+      (root.querySelector('#s-ko-close') as HTMLButtonElement).click();
+      (root.querySelector('#s-ko') as HTMLButtonElement).click();
+      expect(fixture.componentInstance.cancelled).toBe(2);
+      await verifyAccessibility(root);
+      root.remove();
+    });
+
+    it('par défaut la boîte reste celle de la publication (or, empilée, sans croix)', async () => {
+      const fixture = TestBed.createComponent(Host);
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      document.body.appendChild(root);
+      fixture.componentInstance.dialog().open();
+      await settle(fixture);
+      expect((root.querySelector('#ok') as HTMLElement).className).toContain('bg-gold');
+      expect(root.querySelector('#ko-close')).toBeNull();
+      root.remove();
+    });
+  });
 });

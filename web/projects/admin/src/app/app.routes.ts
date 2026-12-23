@@ -151,6 +151,12 @@ export const routes: Routes = [
               import('./pages/actions/action-editor').then((m) => m.ActionEditor),
           },
           {
+            path: ':id/history',
+            title: 'Historique de l’action · Backoffice C.J.D.',
+            loadComponent: () =>
+              import('./pages/actions/action-history').then((m) => m.ActionHistory),
+          },
+          {
             path: ':id',
             title: 'Modifier l’action · Backoffice C.J.D.',
             loadComponent: () =>

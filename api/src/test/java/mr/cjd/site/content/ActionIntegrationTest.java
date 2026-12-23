@@ -147,6 +147,33 @@ public abstract class ActionIntegrationTest extends MediaIntegrationTest {
         return browser.post("/api/admin/actions/" + id + "/unpublish", "{\"version\":" + version + "}");
     }
 
+    /** Historique des versions (SPEC 006.2), de la plus récente à la plus ancienne. */
+    protected TestHttpClient.Reply revisions(TestHttpClient browser, UUID id) {
+        return browser.get("/api/admin/actions/" + id + "/revisions");
+    }
+
+    protected TestHttpClient.Reply revisions(TestHttpClient browser, UUID id, UUID before) {
+        return browser.get("/api/admin/actions/" + id + "/revisions?before=" + before);
+    }
+
+    protected TestHttpClient.Reply restore(TestHttpClient browser, UUID id, UUID revisionId, int version) {
+        return browser.post(
+                "/api/admin/actions/" + id + "/revisions/" + revisionId + "/restore", "{\"version\":" + version + "}");
+    }
+
+    /** Éléments de la première page de l'historique. */
+    protected List<JsonNode> revisionItems(TestHttpClient browser, UUID id) {
+        var response = revisions(browser, id);
+        expected(response, HttpStatus.OK);
+        var items = new ArrayList<JsonNode>();
+        json(response).get("items").forEach(items::add);
+        return items;
+    }
+
+    protected static List<String> kinds(List<JsonNode> items) {
+        return items.stream().map(i -> i.get("kind").asText()).toList();
+    }
+
     protected TestHttpClient.Reply readPublic(String language) {
         return browser().get("/api/public/actions?lang=" + language);
     }

@@ -87,6 +87,7 @@ const ICONS = {
   shield: [{ d: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z' }],
   reissue: [{ d: 'M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5' }],
   close: [{ d: 'M6 6l12 12M18 6L6 18' }],
+  history: [{ d: 'M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5' }], // BO-PC-Actions, « Historique »
   /** Poignée de glisser-déposer (planche BO · PC · Constat). */
   grip: [
     { cx: 9, cy: 6, r: 1 },

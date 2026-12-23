@@ -1,7 +1,7 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { SessionService } from '../../auth/session.service';
 import { member } from '../../layout/testing';
 import { verifyAccessibility } from '../../testing/axe';
@@ -193,6 +193,98 @@ describe('ActionEditor (éditeur d’une action)', () => {
     const f = await open('a1', action(), false, 'EDITOR');
     expect(el(f, 'button-delete')).toBeNull();
     expect(el(f, 'button-unpublish')).not.toBeNull();
+  });
+
+  it('le lien « Historique » mène à l’historique sans demande quand rien n’est modifié (FR-011)', async () => {
+    const f = await open('a1');
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    el<HTMLAnchorElement>(f, 'link-history').click();
+    await wait(f);
+    expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/actions', 'a1', 'history']);
+  });
+
+  it('avec une saisie non enregistrée : « Quitter sans enregistrer ? » ; rester garde la saisie (FR-011)', async () => {
+    const f = await open('a1');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    enter(f, 'action-title-fr', 'Titre modifié');
+    el<HTMLAnchorElement>(f, 'link-history').click();
+    await wait(f);
+    expect(root(f).querySelector('#confirmation-leave-title')?.textContent).toContain(
+      'Quitter sans enregistrer ?',
+    );
+    expect(navigate).not.toHaveBeenCalled();
+    el<HTMLButtonElement>(f, 'button-leave-cancel').click();
+    await wait(f);
+    expect(el(f, 'action-title-fr').value).toBe('Titre modifié');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('« Quitter sans enregistrer » ouvre l’historique (FR-011)', async () => {
+    const f = await open('a1');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    enter(f, 'action-title-fr', 'Titre modifié');
+    el<HTMLAnchorElement>(f, 'link-history').click();
+    await wait(f);
+    el<HTMLButtonElement>(f, 'button-leave-confirm').click();
+    await wait(f);
+    expect(navigate).toHaveBeenCalledWith(['/actions', 'a1', 'history']);
+  });
+
+  it('au téléphone : « Historique » dans la carte « Dernière modification », suppression en bas (BO-Mobile-Action)', async () => {
+    const f = await open('a1');
+    const card = el(f, 'action-last-modification').closest('div')!.parentElement!;
+    expect(card.textContent).toContain('Dernière modification');
+    expect(el(f, 'action-last-modification').textContent).toContain('Salou Camara ·');
+    expect(card.querySelector('#link-history')).not.toBeNull();
+    expect(el(f, 'button-delete').textContent).toContain('Supprimer l’action');
+    expect(root(f).querySelector('header #button-delete')).toBeNull();
+  });
+
+  it('sur ordinateur : « Historique » et la corbeille seule dans l’en-tête (BO-PC-Actions)', async () => {
+    const f = await open('a1', action(), true);
+    expect(root(f).querySelector('header #link-history ui-icon')).not.toBeNull();
+    const trash = root(f).querySelector<HTMLButtonElement>('header #button-delete')!;
+    expect(trash.getAttribute('aria-label')).toBe('Supprimer l’action');
+    expect(trash.textContent?.trim()).toBe('');
+    expect(el(f, 'action-last-modification')).toBeNull();
+    await verifyAccessibility(root(f));
+  });
+
+  it('une nouvelle action n’a pas de lien « Historique »', async () => {
+    const f = await open(undefined);
+    expect(el(f, 'link-history')).toBeNull();
+  });
+
+  it('supprimer une action en ligne : le texte dit qu’elle disparaît du site, en FR et en AR (US2.1)', async () => {
+    const f = await open('a1');
+    el<HTMLButtonElement>(f, 'button-delete').click();
+    await wait(f);
+    const text = el(f, 'confirmation-delete-text').textContent ?? '';
+    expect(text).toContain('« Journée d’orientation » disparaît du site, en français et en arabe');
+    expect(text).toContain('Ses photos restent dans la médiathèque');
+    expect(text).toContain('repassez-la plutôt en brouillon');
+    expect(text).toContain('Réservé aux administrateurs');
+    expect(el(f, 'button-delete-confirm').className).toContain('bg-error');
+  });
+
+  it('supprimer un brouillon : le site n’est pas touché (US2.2)', async () => {
+    const f = await open('a1', action({ status: 'DRAFT', publishedAt: null }));
+    el<HTMLButtonElement>(f, 'button-delete').click();
+    await wait(f);
+    const text = el(f, 'confirmation-delete-text').textContent ?? '';
+    expect(text).toContain('jamais été publiée');
+    expect(text).not.toContain('disparaît du site');
+  });
+
+  it('annuler la suppression ne supprime rien', async () => {
+    const f = await open('a1');
+    el<HTMLButtonElement>(f, 'button-delete').click();
+    await wait(f);
+    el<HTMLButtonElement>(f, 'button-delete-cancel').click();
+    await wait(f);
+    http.expectNone('/api/admin/actions/a1');
   });
 
   it('dépublier rappelle l’API et affiche le brouillon (US5.1)', async () => {

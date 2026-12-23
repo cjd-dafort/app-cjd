@@ -1,0 +1,198 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { verifyAccessibility } from '../../testing/axe';
+import { ActionHistory } from './action-history';
+import { ActionAdmin, Revision, RevisionPage } from './actions.models';
+
+async function wait(fixture: ComponentFixture<unknown>) {
+  for (let i = 0; i < 3; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+    await fixture.whenStable();
+  }
+}
+
+function revision(over: Partial<Revision>): Revision {
+  return {
+    id: 'r',
+    kind: 'SAVED',
+    role: 'PAST',
+    restorable: true,
+    firstPublication: false,
+    initial: false,
+    restoredFromDate: null,
+    createdAt: '2026-10-10T21:15:00Z',
+    createdBy: 'Salou Camara',
+    changes: [],
+    ...over,
+  };
+}
+
+const ACTION = {
+  id: 'a1',
+  version: 4,
+  status: 'PUBLISHED_MODIFIED',
+  working: { title: { fr: 'Journée d’orientation « Après mon bac »', ar: null } },
+} as ActionAdmin;
+
+const PAGE: RevisionPage = {
+  hasMore: false,
+  items: [
+    revision({
+      id: 'r4',
+      role: 'WORKING',
+      restorable: false,
+      createdAt: '2026-12-22T09:40:00Z',
+      createdBy: 'Fatoumata N’Diaye',
+      changes: [{ field: 'title', language: 'ar', kind: 'ADDED', count: null }],
+    }),
+    revision({
+      id: 'r3',
+      kind: 'PUBLISHED',
+      role: 'ONLINE',
+      restorable: false,
+      createdAt: '2026-10-12T18:02:00Z',
+      createdBy: 'Fatoumata N’Diaye',
+      changes: [
+        { field: 'photo', language: null, kind: 'MODIFIED', count: null },
+        { field: 'results', language: null, kind: 'ADDED', count: 2 },
+      ],
+    }),
+    revision({ id: 'r2', kind: 'PUBLISHED', firstPublication: true }),
+    revision({ id: 'r1', kind: 'CREATED', createdAt: '2026-10-09T14:30:00Z' }),
+  ],
+};
+
+describe('ActionHistory (historique d’une action, SPEC 006.2)', () => {
+  let http: HttpTestingController;
+
+  async function open(page: RevisionPage = PAGE) {
+    await TestBed.configureTestingModule({
+      imports: [ActionHistory],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(ActionHistory);
+    fixture.componentRef.setInput('id', 'a1');
+    fixture.detectChanges();
+    await wait(fixture);
+    http.expectOne('/api/admin/actions/a1').flush(ACTION);
+    http.expectOne('/api/admin/actions/a1/revisions').flush(page);
+    await wait(fixture);
+    return fixture;
+  }
+
+  const root = (f: ComponentFixture<unknown>) => f.nativeElement as HTMLElement;
+  const rows = (f: ComponentFixture<unknown>) =>
+    Array.from(root(f).querySelectorAll<HTMLElement>('#history-list > li'));
+
+  afterEach(() => http.verify());
+
+  it('liste les versions de la plus récente à la plus ancienne, avec rôle, résumé et auteur (US1.1)', async () => {
+    const f = await open();
+    const lines = rows(f).map((r) => r.textContent?.replace(/\s+/g, ' ').trim());
+    expect(lines[0]).toContain('Version de travail');
+    expect(lines[0]).toContain('Non publiée');
+    expect(lines[0]).toContain('Texte arabe du titre ajouté');
+    expect(lines[0]).toContain('Fatoumata N’Diaye');
+    expect(lines[1]).toContain('En ligne');
+    expect(lines[1]).toContain('Photo remplacée · 2 résultats ajoutés');
+    expect(lines[2]).toContain('Première publication');
+    expect(lines[3]).toContain('Création de l’action');
+  });
+
+  it('« Restaurer » seulement sur les versions passées (US1.2)', async () => {
+    const f = await open();
+    const buttons = rows(f).map((r) => r.querySelector('button') !== null);
+    expect(buttons).toEqual([false, false, true, true]);
+  });
+
+  it('restaurer appelle l’API avec la version de l’action, puis revient à l’éditeur (US1.3)', async () => {
+    const f = await open();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    root(f).querySelector<HTMLButtonElement>('#button-restore-r2')!.click();
+    await wait(f);
+    const request = http.expectOne('/api/admin/actions/a1/revisions/r2/restore');
+    expect(request.request.body).toEqual({ version: 4 });
+    request.flush({ action: ACTION, unchanged: false, warnings: [] });
+    await wait(f);
+    expect(navigate).toHaveBeenCalledWith(
+      ['/actions', 'a1'],
+      expect.objectContaining({ state: expect.objectContaining({ restored: true }) }),
+    );
+  });
+
+  it('une version déjà en travail : message, sans quitter l’écran', async () => {
+    const f = await open();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    root(f).querySelector<HTMLButtonElement>('#button-restore-r1')!.click();
+    await wait(f);
+    http
+      .expectOne('/api/admin/actions/a1/revisions/r1/restore')
+      .flush({ action: ACTION, unchanged: true, warnings: [] });
+    await wait(f);
+    expect(root(f).textContent).toContain('Cette version est déjà la version de travail.');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('conflit de version : le message de l’API s’affiche', async () => {
+    const f = await open();
+    root(f).querySelector<HTMLButtonElement>('#button-restore-r1')!.click();
+    await wait(f);
+    http
+      .expectOne('/api/admin/actions/a1/revisions/r1/restore')
+      .flush(
+        { title: 'Conflit', detail: 'Modifiée par Salou Camara à 10:02.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await wait(f);
+    expect(root(f).querySelector('[role="alert"]')?.textContent).toContain('Salou Camara');
+  });
+
+  it('charge les versions plus anciennes avec le curseur (FR-004)', async () => {
+    const f = await open({ ...PAGE, hasMore: true });
+    root(f).querySelector<HTMLButtonElement>('#button-more-history')!.click();
+    await wait(f);
+    http
+      .expectOne(
+        (r) => r.url === '/api/admin/actions/a1/revisions' && r.params.get('before') === 'r1',
+      )
+      .flush({ items: [revision({ id: 'r0' })], hasMore: false });
+    await wait(f);
+    expect(rows(f)).toHaveLength(5);
+    expect(root(f).querySelector('#button-more-history')).toBeNull();
+  });
+
+  it('un auteur inconnu s’affiche « Auteur inconnu »', async () => {
+    const f = await open({ hasMore: false, items: [revision({ id: 'r1', createdBy: null })] });
+    expect(rows(f)[0].textContent).toContain('Auteur inconnu');
+  });
+
+  it('accessible (axe)', async () => {
+    const f = await open();
+    await verifyAccessibility(root(f));
+  });
+
+  it('action supprimée entre-temps : « Cette action n’existe plus. » et retour à la liste', async () => {
+    await TestBed.configureTestingModule({
+      imports: [ActionHistory],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(ActionHistory);
+    fixture.componentRef.setInput('id', 'a1');
+    fixture.detectChanges();
+    await wait(fixture);
+    http.expectOne('/api/admin/actions/a1').flush({}, { status: 404, statusText: 'Not Found' });
+    http
+      .expectOne('/api/admin/actions/a1/revisions')
+      .flush({}, { status: 404, statusText: 'Not Found' });
+    await wait(fixture);
+    expect(navigate).toHaveBeenCalledWith(['/actions'], {
+      state: { notice: 'Cette action n’existe plus.' },
+    });
+  });
+});

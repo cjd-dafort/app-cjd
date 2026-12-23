@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   ElementRef,
   Injector,
   afterNextRender,
@@ -25,29 +26,55 @@ import {
       [id]="dialogId()"
       [attr.aria-labelledby]="dialogId() + '-title'"
       [attr.aria-describedby]="dialogId() + '-text'"
-      class="m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-line bg-white p-5 text-ink backdrop:bg-navy/50"
+      [class]="dialogClasses()"
       (close)="closed()"
     >
       @if (isOpen()) {
-        <h2 [id]="dialogId() + '-title'" class="font-heading text-[20px] font-extrabold">
-          {{ heading() }}
-        </h2>
-        <div [id]="dialogId() + '-text'" class="mt-2 text-gray"><ng-content /></div>
-        <div class="mt-4 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-3">
+          <h2 [id]="dialogId() + '-title'" [class]="titleClasses()">
+            {{ heading() }}
+          </h2>
+          @if (sheet()) {
+            <!-- Ordinateur seulement (BO-PC-Actions) : au téléphone la feuille se ferme par « Annuler ». -->
+            <button
+              [id]="cancelId() + '-close'"
+              type="button"
+              aria-label="Fermer"
+              class="hidden size-11 shrink-0 items-center justify-center text-gray lg:flex"
+              (click)="cancel.emit()"
+            >
+              <svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          }
+        </div>
+        <div [id]="dialogId() + '-text'" [class]="textClasses()"><ng-content /></div>
+        <div [class]="buttonsClasses()">
           <button
             [id]="confirmId()"
             type="button"
-            class="min-h-12 rounded-field bg-gold px-4 text-base font-bold text-navy"
+            [class]="confirmClasses()"
             (click)="confirm.emit()"
           >
-            {{ confirmLabel() }}
+            @if (confirmLabelWide(); as wide) {
+              <span class="lg:hidden">{{ confirmLabel() }}</span>
+              <span class="hidden lg:inline">{{ wide }}</span>
+            } @else {
+              {{ confirmLabel() }}
+            }
           </button>
-          <button
-            [id]="cancelId()"
-            type="button"
-            class="min-h-12 rounded-field border border-navy bg-white px-4 text-base font-bold text-navy"
-            (click)="cancel.emit()"
-          >
+          <button [id]="cancelId()" type="button" [class]="cancelClasses()" (click)="cancel.emit()">
             {{ cancelLabel() }}
           </button>
         </div>
@@ -70,7 +97,50 @@ export class BoConfirmDialog {
   readonly cancelId = input.required<string>();
   /** Cible du focus à la fermeture si l'élément déclencheur n'est pas connu (Safari ne focalise pas un bouton cliqué). */
   readonly returnFocusId = input<string | null>(null);
+  /**
+   * Libellé de confirmation à partir de 1024 px, quand il diffère de celui du téléphone (« Supprimer » → « Supprimer
+   * l'action », BO-Mobile-Action et BO-PC-Actions).
+   */
+  readonly confirmLabelWide = input<string | null>(null);
+  /** `danger` : confirmation en rouge d'erreur (suppression) au lieu de l'or de la publication. */
+  readonly tone = input<'default' | 'danger'>('default');
+  /**
+   * Feuille en bas d'écran sous 1024 px (boutons côte à côte), boîte centrée de 520 px au-delà, avec une croix et des
+   * boutons alignés à droite. Faux : boîte centrée sur toute la largeur, boutons empilés (publication).
+   */
+  readonly sheet = input(false);
   readonly confirm = output<void>();
+
+  protected readonly dialogClasses = computed(() =>
+    this.sheet()
+      ? 'm-0 mt-auto w-full max-w-none rounded-t-[22px] rounded-b-none border-0 bg-white px-4 pt-5.5 pb-6.5 text-ink backdrop:bg-navy/45 lg:m-auto lg:w-130 lg:rounded-[20px] lg:border lg:border-line lg:p-6'
+      : 'm-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-line bg-white p-5 text-ink backdrop:bg-navy/50',
+  );
+  protected readonly titleClasses = computed(() =>
+    this.sheet()
+      ? 'text-[19px] font-bold lg:text-xl lg:font-semibold'
+      : 'font-heading text-[20px] font-extrabold',
+  );
+  /** Texte : gris au téléphone ; encre sur ordinateur pour la feuille de suppression (BO-PC-Actions). */
+  protected readonly textClasses = computed(() =>
+    this.sheet() ? 'mt-2 text-[15px] leading-normal text-gray lg:text-ink' : 'mt-2 text-gray',
+  );
+  protected readonly buttonsClasses = computed(() =>
+    this.sheet()
+      ? 'mt-3.5 grid grid-cols-2 gap-2.5 lg:mt-4 lg:flex lg:flex-row-reverse lg:justify-start lg:gap-2'
+      : 'mt-4 flex flex-col gap-2',
+  );
+  protected readonly confirmClasses = computed(() => {
+    const color = this.tone() === 'danger' ? 'bg-error text-white' : 'bg-gold text-navy';
+    return this.sheet()
+      ? `order-2 min-h-13 rounded-[14px] px-4 text-[15.5px] font-semibold lg:order-none lg:min-h-11 lg:rounded-xl lg:text-[15px] ${color}`
+      : `min-h-12 rounded-field px-4 text-base font-bold ${color}`;
+  });
+  protected readonly cancelClasses = computed(() =>
+    this.sheet()
+      ? 'order-1 min-h-13 rounded-[14px] border-[1.5px] border-field bg-white px-4 text-[15.5px] font-semibold text-navy lg:order-none lg:min-h-11 lg:rounded-xl lg:text-[15px] lg:font-medium'
+      : 'min-h-12 rounded-field border border-navy bg-white px-4 text-base font-bold text-navy',
+  );
   readonly cancel = output<void>();
 
   readonly isOpen = signal(false);
@@ -87,7 +157,9 @@ export class BoConfirmDialog {
             ? dialog.showModal()
             : dialog.setAttribute('open', '');
         }
-        document.getElementById(this.confirmId())?.focus();
+        // Suppression : le focus va sur « Annuler », pour qu'une touche Entrée par réflexe ne détruise rien.
+        const first = this.tone() === 'danger' ? this.cancelId() : this.confirmId();
+        document.getElementById(first)?.focus();
       },
       { injector: this.injector },
     );

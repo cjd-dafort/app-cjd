@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -33,6 +34,7 @@ import {
   Warning,
 } from './actions.models';
 import { ActionsService } from './actions.service';
+import { revisionDate } from './revision-summary';
 import { schoolYearLabel, schoolYearOf } from './school-year';
 
 type TextGroup = FormGroup<{ fr: FormControl<string>; ar: FormControl<string> }>;
@@ -107,6 +109,7 @@ export class ActionEditor {
   private readonly injector = inject(Injector);
   private readonly confirmPublication = viewChild.required<BoConfirmDialog>('confirmPublication');
   private readonly confirmDeletion = viewChild.required<BoConfirmDialog>('confirmDeletion');
+  private readonly confirmLeave = viewChild.required<BoConfirmDialog>('confirmLeave');
 
   /** Identifiant de l'action (paramètre de route) ; absent pour une nouvelle action. */
   readonly id = input<string | undefined>(undefined);
@@ -117,6 +120,8 @@ export class ActionEditor {
   protected readonly limits = LIMITS;
 
   readonly wide = signal(false);
+  /** À partir de 1024 px (en-tête d'ordinateur) ; `wide` (1280 px) règle les colonnes du formulaire. */
+  readonly desktop = signal(false);
   readonly action = signal<ActionAdmin | null>(null);
   readonly schoolYears = signal<SchoolYearOption[]>([]);
   readonly loading = signal(true);
@@ -150,6 +155,22 @@ export class ActionEditor {
     return this.form.controls.featured.value;
   });
   protected readonly isNew = computed(() => !this.id());
+  private readonly location = inject(Location);
+  /** Adresse réelle du lien « Historique » (clic droit, nouvel onglet) ; le clic simple passe par `openHistory`. */
+  protected readonly historyHref = computed(() =>
+    this.location.prepareExternalUrl(
+      this.router.serializeUrl(this.router.createUrlTree(['/actions', this.id() ?? '', 'history'])),
+    ),
+  );
+  /** « Salou Camara · Hier à 18:40 » (carte « Dernière modification » du téléphone). */
+  protected readonly lastModification = computed(() => {
+    const action = this.action();
+    if (!action?.updatedAt) {
+      return 'Aucune modification enregistrée';
+    }
+    const when = revisionDate(action.updatedAt);
+    return action.updatedBy ? `${action.updatedBy} · ${when}` : when;
+  });
   protected readonly canDelete = computed(() => this.session.isAdmin() && !this.isNew());
   protected readonly online = computed(() => {
     const status = this.action()?.status;
@@ -208,11 +229,18 @@ export class ActionEditor {
 
   constructor() {
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      const query = window.matchMedia('(min-width: 64rem)');
+      const query = window.matchMedia('(min-width: 80rem)');
       const follow = (e: { matches: boolean }) => this.wide.set(e.matches);
       follow(query);
       query.addEventListener('change', follow);
       inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
+      // Bascule téléphone / ordinateur (1024 px) : « Historique » et la suppression changent de place (balisage
+      // différent, mêmes identifiants), voir BO-Mobile-Action et BO-PC-Actions.
+      const desktopQuery = window.matchMedia('(min-width: 64rem)');
+      const followDesktop = (e: { matches: boolean }) => this.desktop.set(e.matches);
+      followDesktop(desktopQuery);
+      desktopQuery.addEventListener('change', followDesktop);
+      inject(DestroyRef).onDestroy(() => desktopQuery.removeEventListener('change', followDesktop));
     }
     this.form.valueChanges.subscribe(() => this.revision.update((n) => n + 1));
     // La date préremplit l'année scolaire, tant que l'année n'a pas été choisie à la main (US1.6).
@@ -248,6 +276,7 @@ export class ActionEditor {
         const action = await this.service.read(id);
         this.action.set(action);
         this.apply(action.working);
+        this.announceRestoration();
       } else {
         this.action.set(null);
         this.apply(this.emptyContent(list.currentSchoolYear));
@@ -256,6 +285,23 @@ export class ActionEditor {
       this.error.set(messageError(e));
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  /** Arrivée depuis l'historique après une restauration : la version de travail vient d'être remplacée. */
+  private announceRestoration(): void {
+    const state = typeof history === 'undefined' ? null : history.state;
+    if (state?.restored) {
+      this.message.set(
+        'Version restaurée dans la version de travail. Rien n’est publié avant « Publier ».',
+      );
+      this.warnings.set(
+        (state.warnings ?? []).map((w: { message: string }) => ({
+          field: 'photo',
+          message: w.message,
+        })),
+      );
+      history.replaceState({ ...state, restored: false }, '');
     }
   }
 
@@ -466,6 +512,31 @@ export class ActionEditor {
       this.processError(e);
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  /**
+   * Lien « Historique » : s'il y a une saisie non enregistrée, « Quitter sans enregistrer ? » est demandé d'abord
+   * (SPEC 006.2, FR-011) ; sinon on y va directement.
+   */
+  protected openHistory(event: MouseEvent): void {
+    // Ctrl/Cmd/Maj + clic ou clic du milieu : le navigateur ouvre l'adresse lui-même (nouvel onglet, fenêtre).
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    if (this.isUpdated()) {
+      this.confirmLeave().open();
+      return;
+    }
+    void this.goToHistory();
+  }
+
+  protected async goToHistory(): Promise<void> {
+    this.confirmLeave().close();
+    const id = this.action()?.id;
+    if (id) {
+      await this.router.navigate(['/actions', id, 'history']);
     }
   }
 
