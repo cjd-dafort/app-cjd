@@ -192,6 +192,19 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/board/board-page').then((m) => m.BoardPage),
       },
       {
+        // Partenaire (SPEC 007.2) : page dédiée ; la suppression reste réservée aux administrateurs (API).
+        path: 'board/partners/new',
+        title: 'Ajouter un partenaire · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
+        loadComponent: () => import('./pages/board/partner-page').then((m) => m.PartnerPage),
+      },
+      {
+        path: 'board/partners/:id',
+        title: 'Modifier un partenaire · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
+        loadComponent: () => import('./pages/board/partner-page').then((m) => m.PartnerPage),
+      },
+      {
         // Qui sommes-nous (SPEC 008) : éditeurs et administrateurs en lecture ; l'écriture est réservée aux administrateurs (API).
         path: 'about',
         title: 'Qui sommes-nous · Backoffice C.J.D.',

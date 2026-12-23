@@ -38,6 +38,8 @@ export interface Partner {
   position: number;
   updatedBy: string | null;
   updatedAt: string | null;
+  /** Subventions rattachées (SPEC 007.2) ; les intitulés ne sont envoyés qu'aux administrateurs. */
+  funding: { funded: boolean; grantTitles: string[] };
 }
 
 export interface PartnerInput {

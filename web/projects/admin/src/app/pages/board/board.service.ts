@@ -20,6 +20,13 @@ export class BoardService {
   /** Incrémenté après chaque changement : l'écran se recharge. */
   readonly changes = signal(0);
 
+  /** Message laissé par une page (partenaire) à afficher au retour sur la liste. */
+  readonly notice = signal<string | null>(null);
+
+  partner(id: string): Promise<Partner> {
+    return firstValueFrom(this.http.get<Partner>(`/api/admin/partners/${id}`));
+  }
+
   members(status: MemberStatus): Promise<BoardMember[]> {
     return firstValueFrom(
       this.http.get<BoardMember[]>('/api/admin/board-members', { params: { status } }),

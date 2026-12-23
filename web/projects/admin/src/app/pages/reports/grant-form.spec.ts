@@ -26,7 +26,7 @@ describe('GrantForm (subvention)', () => {
     }));
   }
 
-  async function open(id?: string, wide = false) {
+  async function open(id?: string, wide = false, partnerId: string | null = null) {
     screen(wide);
     await TestBed.configureTestingModule({
       imports: [GrantForm],
@@ -46,7 +46,7 @@ describe('GrantForm (subvention)', () => {
     http.expectOne('/api/admin/allocations/options').flush(OPTIONS);
     await wait(fixture);
     if (id) {
-      http.expectOne(`/api/admin/grants/${id}`).flush(grant({ id }));
+      http.expectOne(`/api/admin/grants/${id}`).flush(grant({ id, partnerId }));
       await wait(fixture);
     }
   }
@@ -110,6 +110,14 @@ describe('GrantForm (subvention)', () => {
     expect(root().textContent).toContain('Subvention clôturée.');
     expect(root().querySelector('#grant-status')!.textContent).toContain('Rouvrir');
     await verifyAccessibility(root());
+  });
+
+  it('garde choisi le partenaire masqué depuis le rattachement (SPEC 007.2, FR-005)', async () => {
+    await open('g1', true, 'masque');
+
+    const select = root().querySelector<HTMLSelectElement>('#grant-partnerId')!;
+    expect(select.value).toBe('masque');
+    expect(select.selectedOptions[0].textContent).toContain('Partenaire masqué');
   });
 
   it('refuse une convention qui n’est pas un PDF', async () => {

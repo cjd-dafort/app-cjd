@@ -55,6 +55,7 @@ function partner(id: string, name: string, remains: Partial<Partner> = {}): Part
     position: 0,
     updatedBy: null,
     updatedAt: null,
+    funding: { funded: false, grantTitles: [] },
     ...remains,
   };
 }
@@ -254,6 +255,34 @@ describe('BoardPage (bureau et partenaires)', () => {
     expect(dialog.querySelector('#member-name')).not.toBeNull();
     expect(dialog.querySelector('#member-role-fr')).not.toBeNull();
     expect(dialog.querySelector('#member-role-ar')).not.toBeNull();
+  });
+
+  it('un partenaire a sa page : la ligne et « Ajouter » sont des liens (SPEC 007.2, FR-002)', async () => {
+    const f = await open('EDITOR', true);
+
+    expect(root(f).querySelector('#partner-p')!.getAttribute('href')).toBe('/board/partners/p');
+    expect(root(f).querySelector('#board-add-partner')!.getAttribute('href')).toBe(
+      '/board/partners/new',
+    );
+  });
+
+  it('au téléphone, toucher un public ouvre sa feuille FR / AR (SPEC 007.2, US2.1)', async () => {
+    const f = await open('ADMIN');
+    (root(f).querySelector('#board-tab-audiences') as HTMLButtonElement).click();
+    await wait(f);
+    expect(root(f).textContent).toContain('AR incomplet');
+
+    (root(f).querySelector('#audience-PUBLIC') as HTMLButtonElement).click();
+    await wait(f);
+
+    const dialog = root(f).querySelector('#audience-dialog')!;
+    expect(dialog.textContent).toContain('Grand public et diaspora');
+    for (const id of ['title-fr', 'title-ar', 'text-fr', 'text-ar']) {
+      expect(dialog.querySelector(`#audience-${id}`)).not.toBeNull();
+    }
+    (dialog.querySelector('#audience-cancel') as HTMLButtonElement).click();
+    await wait(f);
+    expect(dialog.querySelector('#audience-title-fr')).toBeNull();
   });
 
   it('est accessible, au téléphone et sur ordinateur', async () => {

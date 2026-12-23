@@ -176,14 +176,13 @@
                   >{{ partners().length }} logo{{ partners().length > 1 ? 's' : '' }}</span
                 >
               </h2>
-              <button
+              <a
                 id="board-add-partner"
-                type="button"
+                routerLink="/board/partners/new"
                 class="flex min-h-11 items-center gap-1.5 rounded-field bg-navy px-4 text-[15px] font-semibold text-white"
-                (click)="editingPartner.set('new')"
               >
                 <ui-icon name="plus" [size]="16" /> Ajouter un partenaire
-              </button>
+              </a>
             </div>
             @if (partners().length > 1) {
               <p class="text-sm text-gray">
@@ -208,11 +207,10 @@
                 (reordered)="reorderPartners($event)"
               >
                 <ng-template let-p>
-                  <button
-                    type="button"
+                  <a
                     [id]="'partner-' + p.id"
+                    [routerLink]="['/board/partners', p.id]"
                     class="flex min-h-[72px] w-full items-center gap-3 rounded-card border border-line p-2 text-start hover:bg-sand"
-                    (click)="editingPartner.set(p)"
                   >
                     <span
                       class="flex size-14 shrink-0 items-center justify-center rounded-xl border border-line bg-sand"
@@ -232,7 +230,7 @@
                     </span>
                     <ui-icon name="chevron" [size]="18" [flip]="true" />
                     <span class="sr-only">Modifier {{ p.name }}</span>
-                  </button>
+                  </a>
                 </ng-template>
               </ui-sortable-list>
             }
@@ -245,9 +243,14 @@
             aria-labelledby="board-audiences-heading"
             class="flex flex-col gap-3 rounded-card border border-line bg-white p-4 lg:p-5"
           >
-            <h2 id="board-audiences-heading" class="text-[17px] font-semibold text-ink">
-              Textes « Devenir partenaire »
-            </h2>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="board-audiences-heading" class="text-[17px] font-semibold text-ink">
+                Textes « Devenir partenaire »
+              </h2>
+              @if (isAdmin() && !wide()) {
+                <ui-badge>Administrateur</ui-badge>
+              }
+            </div>
             @if (!isAdmin()) {
               <p class="text-sm text-gray">
                 Seuls les administrateurs peuvent modifier ces textes.
@@ -255,27 +258,47 @@
             }
             <ul class="flex flex-col">
               @for (a of audiences(); track a.key) {
-                <li class="flex items-center gap-3 border-b border-line py-3 last:border-b-0">
-                  <span class="flex min-w-0 grow flex-col gap-0.5">
-                    <span class="text-[15px] font-medium text-ink">{{
-                      a.title.fr ?? audienceLabels[a.key]
-                    }}</span>
-                    <span class="text-[13px] leading-snug text-gray">{{
-                      a.text.fr ?? 'Texte à renseigner [À CONFIRMER]'
-                    }}</span>
-                    @if (a.missingArabicFields > 0) {
-                      <span class="text-xs font-medium text-warning">AR incomplet</span>
-                    }
-                  </span>
-                  @if (isAdmin()) {
+                <li class="border-b border-line last:border-b-0">
+                  @if (isAdmin() && !wide()) {
+                    <!-- Téléphone : toute la ligne ouvre la feuille FR / AR (SPEC 007.2, US2). -->
                     <button
                       type="button"
                       [id]="'audience-' + a.key"
-                      class="min-h-11 shrink-0 rounded-field border border-navy bg-white px-3 text-sm font-semibold text-navy"
+                      class="flex min-h-16 w-full items-center gap-2.5 py-2.5 text-start"
                       (click)="editingAudience.set(a)"
                     >
-                      Modifier<span class="sr-only"> {{ audienceLabels[a.key] }}</span>
+                      <span class="flex min-w-0 grow flex-col gap-0.5">
+                        <span class="text-[15px] font-semibold text-ink">{{
+                          audienceLabels[a.key]
+                        }}</span>
+                        <span class="text-[13px] text-gray">{{ audienceStatus(a) }}</span>
+                      </span>
+                      <ui-icon name="chevron" [size]="18" [flip]="true" />
                     </button>
+                  } @else {
+                    <div class="flex items-center gap-3 py-3">
+                      <span class="flex min-w-0 grow flex-col gap-0.5">
+                        <span class="text-[15px] font-medium text-ink">{{
+                          a.title.fr ?? audienceLabels[a.key]
+                        }}</span>
+                        <span class="text-[13px] leading-snug text-gray">{{
+                          a.text.fr ?? 'Texte à renseigner [À CONFIRMER]'
+                        }}</span>
+                        @if (a.missingArabicFields > 0) {
+                          <span class="text-xs font-medium text-warning">AR incomplet</span>
+                        }
+                      </span>
+                      @if (isAdmin()) {
+                        <button
+                          type="button"
+                          [id]="'audience-' + a.key"
+                          class="min-h-11 shrink-0 rounded-field border border-navy bg-white px-3 text-sm font-semibold text-navy"
+                          (click)="editingAudience.set(a)"
+                        >
+                          Modifier<span class="sr-only"> {{ audienceLabels[a.key] }}</span>
+                        </button>
+                      }
+                    </div>
                   }
                 </li>
               }
@@ -298,33 +321,15 @@
         [canDelete]="isAdmin()"
         (saved)="saved('Le bureau est enregistré.')"
         (reload)="reloadAfterConflict()"
-        (deletionAsked)="askDeletion({ kind: 'member', item: $event })"
-      />
-    }
-  </bo-form-dialog>
-
-  <bo-form-dialog
-    dialogId="partner-dialog"
-    [heading]="
-      partnerFormValue() ? 'Modifier ' + partnerFormValue()!.name : 'Ajouter un partenaire'
-    "
-    [open]="editingPartner() !== null"
-    (closed)="editingPartner.set(null)"
-  >
-    @if (editingPartner() !== null) {
-      <bo-partner-form
-        [partner]="partnerFormValue()"
-        [canDelete]="isAdmin()"
-        (saved)="saved('Le partenaire est enregistré.')"
-        (reload)="reloadAfterConflict()"
-        (deletionAsked)="askDeletion({ kind: 'partner', item: $event })"
+        (deletionAsked)="askDeletion($event)"
       />
     }
   </bo-form-dialog>
 
   <bo-form-dialog
     dialogId="audience-dialog"
-    heading="Modifier le texte"
+    [heading]="editingAudience() ? audienceLabels[editingAudience()!.key] : ''"
+    [sheet]="!wide()"
     [open]="editingAudience() !== null"
     (closed)="editingAudience.set(null)"
   >
@@ -333,6 +338,7 @@
         [audience]="audience"
         (saved)="saved('Le texte est enregistré.')"
         (reload)="reloadAfterConflict()"
+        (cancelled)="editingAudience.set(null)"
       />
     }
   </bo-form-dialog>
