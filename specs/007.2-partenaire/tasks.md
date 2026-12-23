@@ -1,0 +1,37 @@
+# Tasks: Ajouter ou modifier un partenaire (SPEC 007.2)
+
+## Phase 1: Setup
+
+- [x] T001 Compléter `docs/glossary.md` (financement d'un partenaire : `PartnerFundings`, `funding`)
+
+## Phase 2: US1 — Gérer un logo partenaire (P1)
+
+- [ ] T002 [US1] Tests `api/src/test/java/mr/cjd/site/team/PartnerFundingTests.java` : note (administrateur,
+  éditeur), 401/403, suppression (nom conservé, rattachement retiré), subvention d'un partenaire masqué modifiable
+- [ ] T003 [US1] `team/api/{PartnerFundings,PartnerDeleted}.java`, `TeamService`, `PartnerAdminController`,
+  `dto/PartnerAdmin`
+- [ ] T004 [US1] `reports/infra/PartnerGrants.java`, `GrantRepository`, `GrantService` (rattachement inchangé)
+- [ ] T005 [P] [US1] `ui/src/lib/switch/` (test Vitest et axe), export
+- [ ] T006 [P] [US1] `ui` : `media-picker` `variant="logo"` et son test
+- [ ] T007 [US1] `admin/pages/board/partner-page.{ts,html,spec.ts}` ; supprimer `partner-form.ts` ; routes ;
+  `board-page` (liens, onglet d'après le fragment, message de retour)
+- [ ] T008 [US1] `admin/pages/reports/grant-form` : option du partenaire masqué, et son test
+- [ ] T009 [US1] `web/e2e/partner.spec.ts` (mobile et desktop)
+
+## Phase 3: US2 — Textes « Devenir partenaire » au téléphone (P2)
+
+- [ ] T010 [US2] `board-page` (ligne tactile, feuille), `audience-form` (« Annuler ») et tests
+- [ ] T011 [US2] `web/e2e/board.spec.ts` adapté
+
+## Phase 4: Vérifications
+
+- [ ] T012 `./mvnw spotless:apply verify`, `npm run build`, `npm test`, garde-fous, Playwright, `web/e2e/widths`
+
+## Dependencies
+
+T003 avant T004 ; T003, T005, T006 avant T007 ; US2 indépendante d'US1.
+
+## Analyse (speckit-analyze, 2026-12-24)
+
+FR-001..006 et les six scénarios ont au moins une tâche et un test ; aucun conflit avec la constitution ; aucune
+tâche sans exigence.

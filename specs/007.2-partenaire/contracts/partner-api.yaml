@@ -1,0 +1,21 @@
+openapi: 3.1.0
+info: {title: CJD — Partenaire (SPEC 007.2, complète contracts/team-api.yaml de la SPEC 007), version: 1.0.0}
+paths:
+  /api/admin/partners/{id}:
+    get:
+      summary: Lire un partenaire (ADMIN, EDITOR)
+      responses:
+        "200": {description: PartnerAdmin avec funding, content: {application/json: {schema: {$ref: "#/components/schemas/PartnerAdmin"}}}}
+        "401": {description: Sans session}
+        "403": {description: Trésorier}
+        "404": {description: Introuvable}
+components:
+  schemas:
+    PartnerAdmin:
+      type: object
+      properties:
+        funding:
+          type: object
+          properties:
+            funded: {type: boolean}
+            grantTitles: {type: array, items: {type: string}, description: Vide pour un non-administrateur}
