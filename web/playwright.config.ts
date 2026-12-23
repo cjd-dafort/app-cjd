@@ -17,7 +17,7 @@ export default defineConfig({
   workers: 1,
   timeout: 90_000,
   expect: { timeout: 10_000 },
-  defer: [['list']],
+  reporter: [['list']],
   use: {
     baseURL: process.env['E2E_BASE_URL'] ?? 'http://localhost:4300',
     locale: 'fr-FR',
