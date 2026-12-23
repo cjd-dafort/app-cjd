@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import mr.cjd.site.auth.api.UserNames;
 import mr.cjd.site.common.ActivityPerformed;
@@ -266,12 +267,15 @@ public class ActionService implements ActionsApi {
 
     /**
      * Versions d'une action, de la plus récente à la plus ancienne, par pages de {@value #PAGE_SIZE}. {@code before}
-     * est l'identifiant de la dernière version déjà reçue (curseur).
+     * est l'identifiant de la dernière version déjà reçue (curseur). Un enregistrement publié tel quel juste après
+     * n'est pas listé ({@link #publishedAsIs}).
      */
     @Transactional(readOnly = true)
     public RevisionPage history(UUID id, UUID before) {
         var action = read(id);
-        var entries = entries(action, revisions.findByActionIdOrderByIdDesc(id));
+        var all = revisions.findByActionIdOrderByIdDesc(id);
+        var entries = new ArrayList<>(entries(action, all));
+        entries.removeIf(e -> publishedAsIs(all, all.indexOf(e.revision())));
         int start = 0;
         if (before != null) {
             start = -1;
@@ -397,6 +401,26 @@ public class ActionService implements ActionsApi {
                     changes));
         }
         return entries;
+    }
+
+    /**
+     * Enregistrement dont la version suivante est la publication, par la même personne et sans autre changement : c'est
+     * ce que laisse « Publier » avec une saisie non enregistrée. Il reste en base mais ferait doublon dans la liste
+     * (FR-004). Gardé si l'auteur diffère, s'il est la plus ancienne version, ou si la publication ne montre pas tous
+     * ses changements (première publication, retour à une valeur déjà en ligne) : aucune information n'est perdue.
+     */
+    private static boolean publishedAsIs(List<ActionRevision> all, int index) {
+        if (index == 0 || index == all.size() - 1) {
+            return false;
+        }
+        var revision = all.get(index);
+        var next = all.get(index - 1);
+        return revision.getKind() == RevisionKind.SAVED
+                && next.getKind() == RevisionKind.PUBLISHED
+                && Objects.equals(revision.getCreatedBy(), next.getCreatedBy())
+                && RevisionChanges.between(revision.getContent(), next.getContent())
+                        .isEmpty()
+                && changesOf(all, index - 1).containsAll(changesOf(all, index));
     }
 
     /**

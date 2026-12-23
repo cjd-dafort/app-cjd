@@ -12,7 +12,10 @@ import tools.jackson.databind.JsonNode;
 /** SPEC 006.2, US1 : consulter les versions d'une action et en restaurer une dans la version de travail. */
 class ActionRevisionTests extends ActionIntegrationTest {
 
-    /** Création, publication, enregistrement, publication, enregistrement : cinq versions (l'arabe du titre en dernier). */
+    /**
+     * Création, publication, enregistrement, publication, enregistrement : cinq versions en base (l'arabe
+     * du titre en dernier), quatre listées : l'enregistrement publié tel quel juste après ne fait pas doublon.
+     */
     private UUID fiveRevisions(TestHttpClient editor, InputData input) {
         var id = createAndPublish(editor, input);
         expected(save(editor, id, input.title("V2", "ثاني").version(currentVersion(editor, id))), HttpStatus.OK);
@@ -40,20 +43,105 @@ class ActionRevisionTests extends ActionIntegrationTest {
 
         var items = revisionItems(editor, id);
 
-        assertThat(kinds(items)).containsExactly("SAVED", "PUBLISHED", "SAVED", "PUBLISHED", "CREATED");
+        assertThat(kinds(items)).containsExactly("SAVED", "PUBLISHED", "PUBLISHED", "CREATED");
         assertThat(items.stream().map(i -> i.get("role").asText()))
-                .containsExactly("WORKING", "ONLINE", "PAST", "PAST", "PAST");
-        assertThat(items.stream().map(i -> i.get("restorable").asBoolean()))
-                .containsExactly(false, false, true, true, true);
+                .containsExactly("WORKING", "ONLINE", "PAST", "PAST");
+        assertThat(items.stream().map(i -> i.get("restorable").asBoolean())).containsExactly(false, false, true, true);
         assertThat(items.stream().map(i -> i.get("firstPublication").asBoolean()))
-                .containsExactly(false, false, false, true, false);
+                .containsExactly(false, false, true, false);
         assertThat(items.get(0).get("changes").get(0).get("field").asText()).isEqualTo("title");
         assertThat(items.get(0).get("changes").get(0).get("language").asText()).isEqualTo("ar");
         assertThat(items.get(1).get("changes")).isNotEmpty(); // publication : ce qui a changé sur le site
-        assertThat(items.get(3).get("changes")).isEmpty(); // première publication
-        assertThat(items.get(4).get("changes")).isEmpty(); // création
+        assertThat(items.get(2).get("changes")).isEmpty(); // première publication
+        assertThat(items.get(3).get("changes")).isEmpty(); // création
         assertThat(items.get(0).get("createdBy").asText()).isNotBlank();
         assertThat(items.get(0).get("createdAt").asText()).isNotBlank();
+    }
+
+    @Test
+    void savePublishedAsIsIsHiddenButStaysStored() {
+        var editor = openSession("EDITOR").browser();
+        var id = fiveRevisions(editor, publishable("V1"));
+
+        assertThat(jdbc.queryForObject("select count(*) from action_revision where action_id = ?", Integer.class, id))
+                .isEqualTo(5); // FR-001 : rien n'est perdu
+        var online = revisionItems(editor, id).get(1);
+        assertThat(online.get("kind").asText()).isEqualTo("PUBLISHED");
+        assertThat(online.get("changes")).isNotEmpty(); // la publication dit ce qui a changé
+    }
+
+    @Test
+    void savePublishedBySomeoneElseStaysListed() {
+        var author = openSession("EDITOR").browser();
+        var input = publishable("V1");
+        var id = createAndPublish(author, input);
+        expected(save(author, id, input.title("V2", "ثاني").version(currentVersion(author, id))), HttpStatus.OK);
+        var publisher = openSession("ADMIN").browser();
+        expected(publish(publisher, id, currentVersion(publisher, id)), HttpStatus.OK);
+
+        assertThat(kinds(revisionItems(author, id))).containsExactly("PUBLISHED", "SAVED", "PUBLISHED", "CREATED");
+    }
+
+    @Test
+    void onlyTheLastSaveBeforeAPublicationIsHidden() {
+        var editor = openSession("EDITOR").browser();
+        var input = publishable("V1");
+        var id = createAndPublish(editor, input);
+        expected(save(editor, id, input.title("V2", "ثاني").version(currentVersion(editor, id))), HttpStatus.OK);
+        expected(save(editor, id, input.title("V3", "ثالث").version(currentVersion(editor, id))), HttpStatus.OK);
+        expected(publish(editor, id, currentVersion(editor, id)), HttpStatus.OK);
+
+        var items = revisionItems(editor, id);
+
+        assertThat(kinds(items)).containsExactly("PUBLISHED", "SAVED", "PUBLISHED", "CREATED");
+        assertThat(items.get(1).get("restorable").asBoolean()).isTrue(); // V2 reste récupérable
+    }
+
+    @Test
+    void saveBeforeTheFirstPublicationStaysListed() {
+        var editor = openSession("EDITOR").browser();
+        var input = publishable("V1");
+        var id = createId(editor, input);
+        expected(save(editor, id, input.title("V2", "ثاني").version(currentVersion(editor, id))), HttpStatus.OK);
+        expected(publish(editor, id, currentVersion(editor, id)), HttpStatus.OK);
+
+        var items = revisionItems(editor, id);
+
+        // « Première publication » ne nomme aucun champ : seul l'enregistrement dit ce qui a changé.
+        assertThat(kinds(items)).containsExactly("PUBLISHED", "SAVED", "CREATED");
+        assertThat(items.get(1).get("changes")).isNotEmpty();
+    }
+
+    @Test
+    void saveRevertingAnEarlierChangeStaysListed() {
+        var editor = openSession("EDITOR").browser();
+        var input = publishable("V1");
+        var id = createAndPublish(editor, input);
+        expected(save(editor, id, input.title("V2", "ثاني").version(currentVersion(editor, id))), HttpStatus.OK);
+        input.title("V1", "عنوان V1").text("place", "Sélibaby", "سيلبابي");
+        expected(save(editor, id, input.version(currentVersion(editor, id))), HttpStatus.OK);
+        expected(publish(editor, id, currentVersion(editor, id)), HttpStatus.OK);
+
+        var items = revisionItems(editor, id);
+
+        // La publication ne montre que le lieu ; l'enregistrement montre aussi le retour au premier titre.
+        assertThat(kinds(items)).containsExactly("PUBLISHED", "SAVED", "SAVED", "PUBLISHED", "CREATED");
+    }
+
+    @Test
+    void oldestVersionStaysListedEvenWhenPublishedAsIs() {
+        var editor = openSession("EDITOR").browser();
+        var id = fiveRevisions(editor, publishable("V1"));
+        jdbc.update(
+                "delete from action_revision where action_id = ? and id < (select id from action_revision"
+                        + " where action_id = ? and kind = 'SAVED' order by id limit 1)",
+                id,
+                id); // reprise d'une action d'avant l'historique : la plus ancienne version est un enregistrement
+
+        var items = revisionItems(editor, id);
+
+        assertThat(kinds(items)).containsExactly("SAVED", "PUBLISHED", "SAVED");
+        assertThat(items.get(2).get("initial").asBoolean()).isTrue();
     }
 
     @Test
@@ -71,7 +159,7 @@ class ActionRevisionTests extends ActionIntegrationTest {
     void restoreCopiesIntoWorkingVersionOnly() {
         var editor = openSession("EDITOR").browser();
         var id = fiveRevisions(editor, publishable("V1"));
-        var firstPublication = revisionItems(editor, id).get(3);
+        var firstPublication = revisionItems(editor, id).get(2);
 
         var response = restore(editor, id, idOf(firstPublication), currentVersion(editor, id));
 
@@ -87,7 +175,7 @@ class ActionRevisionTests extends ActionIntegrationTest {
     void restoreCreatesRevisionAndActivity() {
         var editor = openSession("EDITOR").browser();
         var id = fiveRevisions(editor, publishable("V1"));
-        var source = revisionItems(editor, id).get(3);
+        var source = revisionItems(editor, id).get(2);
 
         expected(restore(editor, id, idOf(source), currentVersion(editor, id)), HttpStatus.OK);
 
@@ -110,7 +198,7 @@ class ActionRevisionTests extends ActionIntegrationTest {
         var editor = openSession("EDITOR").browser();
         var id = fiveRevisions(editor, publishable("V1"));
         expected(
-                restore(editor, id, idOf(revisionItems(editor, id).get(3)), currentVersion(editor, id)), HttpStatus.OK);
+                restore(editor, id, idOf(revisionItems(editor, id).get(2)), currentVersion(editor, id)), HttpStatus.OK);
 
         expected(publish(editor, id, currentVersion(editor, id)), HttpStatus.OK);
 
@@ -133,7 +221,7 @@ class ActionRevisionTests extends ActionIntegrationTest {
             assertThat(response.status()).isEqualTo(409);
             assertThat(json(response).get("code").asText()).isEqualTo("REVISION_NOT_RESTORABLE");
         }
-        assertThat(kinds(revisionItems(editor, id))).hasSize(5);
+        assertThat(kinds(revisionItems(editor, id))).hasSize(4);
     }
 
     @Test
@@ -173,7 +261,7 @@ class ActionRevisionTests extends ActionIntegrationTest {
     void staleVersionIsRefusedWithAuthorAndTime() {
         var editor = openSession("EDITOR").browser();
         var id = fiveRevisions(editor, publishable("V1"));
-        var past = idOf(revisionItems(editor, id).get(3));
+        var past = idOf(revisionItems(editor, id).get(2));
         var stale = currentVersion(editor, id) - 1;
 
         var response = restore(editor, id, past, stale);
@@ -181,7 +269,7 @@ class ActionRevisionTests extends ActionIntegrationTest {
         assertThat(response.status()).isEqualTo(409);
         assertThat(json(response).get("updatedBy").asText()).isNotBlank();
         assertThat(json(response).get("updatedAt").asText()).isNotBlank();
-        assertThat(kinds(revisionItems(editor, id))).hasSize(5);
+        assertThat(kinds(revisionItems(editor, id))).hasSize(4);
     }
 
     @Test

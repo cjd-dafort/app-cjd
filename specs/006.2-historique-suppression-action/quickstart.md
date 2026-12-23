@@ -23,6 +23,7 @@ cd web && npx playwright test e2e/action-history.spec.ts   # projets mobile ET d
 | Scénario (spec) | Test |
 |---|---|
 | US1-1 liste des versions, libellés, « En ligne » / « Non publiée » | `ActionRevisionTests.listsRevisionsNewestFirstWithRoles` ; E2E `history lists versions` |
+| Enregistrement publié tel quel : non listé, conservé en base | `ActionRevisionTests.savePublishedAsIsIsHiddenButStaysStored`, `savePublishedBySomeoneElseStaysListed`, `onlyTheLastSaveBeforeAPublicationIsHidden`, `saveBeforeTheFirstPublicationStaysListed`, `saveRevertingAnEarlierChangeStaysListed`, `oldestVersionStaysListedEvenWhenPublishedAsIs` |
 | US1-2 restaurer → version de travail, site inchangé | `ActionRevisionTests.restoreCopiesIntoWorkingVersionOnly` ; E2E `restore keeps site` |
 | US1-3 restauration en tête + journal | `ActionRevisionTests.restoreCreatesRevisionAndActivity` |
 | US1-4 publier après restauration | `ActionRevisionTests.publishAfterRestoreAddsOnlineRevision` |
@@ -38,7 +39,8 @@ cd web && npx playwright test e2e/action-history.spec.ts   # projets mobile ET d
 
 ## Vérification manuelle (390 px puis 1440 px)
 
-1. En éditeur : créer une action, publier, remplacer la photo et publier, compléter le titre arabe et enregistrer.
+1. En éditeur : créer une action (photo et titre arabe compris, obligatoires pour publier), publier, remplacer la photo
+   et publier, modifier le titre arabe et enregistrer.
 2. « Historique » : quatre entrées (Version de travail · Non publiée ; Publiée · En ligne ; Publiée « Première
    publication » ; Brouillon « Création de l'action »), « Restaurer » sur les deux dernières seulement.
 3. Restaurer « Première publication » : message, retour à l'éditeur, statut « Modifications non publiées » ; le site

@@ -41,6 +41,9 @@ Reprise des actions existantes (même migration, R-07) : `PUBLISHED` depuis les 
 | Version de travail | la plus récente, si statut `DRAFT` ou `PUBLISHED_MODIFIED` | « Version de travail » | « Non publiée » (orange) | non |
 | Ancienne | toutes les autres | « Publiée » (`PUBLISHED`) ou « Brouillon » | — (point gris) | oui |
 
+Version **non listée** (FR-004, R-03) : `SAVED` ancienne dont la version suivante est une `PUBLISHED` de même contenu et
+de même auteur qui montre déjà tous ses changements ; conservée en base, absente de `history`. Jamais la plus ancienne.
+
 Version **initiale** : plus ancienne version d'une action dont le `kind` n'est pas `CREATED` (reprise par la
 migration) ; pas de version précédente, donc pas de changements ; résumé « Version initiale (avant l'historique) ».
 

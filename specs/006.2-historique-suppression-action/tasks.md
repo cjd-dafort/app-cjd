@@ -79,7 +79,7 @@ sont P2 et indépendantes une fois la phase 2 faite.
 **Goal**: consulter les versions d'une action (date, auteur, ce qui a changé, en ligne / de travail) et en restaurer
 une dans la version de travail sans rien publier.
 
-**Independent Test**: créer, publier, remplacer la photo et publier, compléter le titre AR et enregistrer ; ouvrir
+**Independent Test**: créer, publier, remplacer la photo et publier, modifier le titre AR et enregistrer ; ouvrir
 « Historique » en 390 px puis 1440 px ; quatre entrées ; restaurer « Première publication » ; la version de travail
 reprend ce contenu, le site est inchangé, l'écran affiche « Modifications non publiées ».
 
@@ -221,7 +221,9 @@ est dans la médiathèque, le journal contient l'entrée ; en éditeur, pas de b
 - [X] T029 [P] Mettre à jour `docs/design/sources/` si T001 a relevé un changement de planche ; sinon rien
 - [X] T030 Lancer `cd api && ./mvnw spotless:apply && ./mvnw verify`, `cd web && npm run build && npm test`, l'E2E
   `e2e/action-history.spec.ts` et `node --test '.claude/hooks/tests/*.test.mjs'` ; corriger jusqu'au vert
-- [ ] T031 Dérouler `specs/006.2-historique-suppression-action/quickstart.md` (vérification manuelle 390 px puis
+- [X] T033 [US1] Doublon enregistrement + publication non listé (`ActionService.publishedAsIs`, FR-004, R-03), tests dans
+  `ActionRevisionTests` — écart relevé par T031, décision de l'utilisateur du 2026-12-23
+- [X] T031 Dérouler `specs/006.2-historique-suppression-action/quickstart.md` (vérification manuelle 390 px puis
   1440 px) ; cocher les tâches ; passer la spec en « Implemented »
 - [X] T032 Revues avant PR (`qualite-revues.md`) : `revue-spec`, `revue-securite`, `revue-a11y-rtl` sur le diff, puis
   `verification-maquette` (mode A, fichiers `web/` modifiés) avec les écarts R-10 ; soumettre son rapport à

@@ -35,6 +35,13 @@ de versions n'existe ; l'éditeur n'a pas de garde des modifications non enregis
   même contenu que la version en ligne. Règle : si le statut est `PUBLISHED`, la plus récente version n'est pas
   marquée « Version de travail » ; la `PUBLISHED` la plus récente porte « En ligne ».
 
+- **Doublon enregistrement + publication** : l'éditeur enregistre avant de publier ; la liste masque une `SAVED` dont la
+  version suivante est une `PUBLISHED` de même contenu et de même auteur, et dont tous les changements figurent dans le
+  résumé de cette publication. Filtre à la lecture seule
+  (`ActionService.publishedAsIs`) : rien n'est retiré de la base, rôles et résumés sont calculés avant le filtre.
+  Jamais masquées : `CREATED`, `RESTORED`, la plus ancienne version, un enregistrement publié par quelqu'un d'autre ou
+  avant la première publication (son résumé ne nomme aucun champ).
+
 ## R-04 — Résumé de ce qui a changé
 
 - **Decision** : calculé par l'API à la lecture, en comparant chaque version à la précédente ; renvoyé sous forme

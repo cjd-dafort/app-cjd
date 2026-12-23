@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "docs/specs-input/006.2-historique-suppression-action/spec-input.md (SPEC 006.2 — Historique et
 suppression d'une action, enfant de la 006, priorité P2, dépend des SPEC 006 et 011)"
@@ -68,6 +68,12 @@ livré) ; réexaminables par le bureau.
   reprend avec ses cadrages actuels. Le résumé « Photo recadrée » des planches n'est pas produit.
 - Q: Faut-il un « Restaurer » sur la version en ligne pour abandonner les modifications non publiées ? → A: Non,
   fidèle aux planches ; abandonner ses modifications d'un geste est hors périmètre `[À CONFIRMER]`.
+
+### Session 2026-12-23
+
+- Q: « Publier » avec une saisie non enregistrée crée un enregistrement puis une publication au contenu identique :
+  faut-il afficher les deux ? → A: Non (décision de l'utilisateur, validation T031) : l'enregistrement reste conservé
+  mais n'est pas listé ; quatre entrées pour le test indépendant de l'US1, pas cinq.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -144,6 +150,10 @@ le journal contient l'entrée ; en éditeur, vérifier que le bouton est absent 
 - **Version de travail identique à la version en ligne** : une seule entrée en tête, « Publiée · En ligne » ; pas
   d'entrée « Version de travail · Non publiée ».
 - **Enregistrement sans aucun changement** : aucune nouvelle version n'est créée.
+- **Enregistrement publié tel quel juste après** (cas de « Publier » avec une saisie non enregistrée) : les deux
+  versions sont conservées, mais l'historique n'affiche que la publication, qui porte le résumé des changements.
+  L'enregistrement reste affiché si une autre personne a publié, s'il est la plus ancienne version, ou si la publication
+  ne montre pas tous ses changements (« Première publication », retour à une valeur déjà en ligne).
 - **Restauration d'une version identique à la version de travail** : aucune nouvelle version ; message « Cette
   version est déjà la version de travail. »
 - **Modifications non enregistrées dans l'éditeur** au moment d'ouvrir l'historique : avant de quitter l'éditeur,
@@ -183,9 +193,10 @@ le journal contient l'entrée ; en éditeur, vérifier que le bouton est absent 
 ### Functional Requirements
 
 - **FR-001** : Chaque enregistrement qui change le contenu d'une action et chaque publication DOIVENT créer une
-  version consultable, conservant : le contenu complet de l'action à cet instant (photo choisie, date, année
-  scolaire, lieu, titre, description et mention courte en FR et en AR, mise en avant, résultats), le type (enregistrement ou
-  publication), l'auteur, la date et l'heure. La création de l'action est la première version.
+  version conservée (et listée dans l'historique, sauf le doublon défini en FR-004), avec : le contenu complet de
+  l'action à cet instant (photo choisie, date, année scolaire, lieu, titre, description et mention courte en FR et en
+  AR, mise en avant, résultats), le type (enregistrement ou publication), l'auteur, la date et l'heure. La création de
+  l'action est la première version.
 - **FR-002** : Seul un administrateur DOIT pouvoir supprimer une action (interface et serveur) ; un éditeur, un
   trésorier ou un visiteur non connecté DOIT être refusé.
 - **FR-003** : L'éditeur d'une action DOIT proposer un lien « Historique » (mobile : carte « Dernière modification » ;
@@ -194,7 +205,9 @@ le journal contient l'entrée ; en éditeur, vérifier que le bouton est absent 
   libellé (« Version de travail », « Publiée » ou « Brouillon »), le résumé de ce qui a changé par rapport à la
   version précédente, la date (« Aujourd'hui à HH:MM », « Hier à HH:MM », sinon « J mois AAAA à HH:MM ») et l'auteur.
   La version actuellement en ligne DOIT porter « En ligne » ; la version de travail, quand elle diffère de la version
-  en ligne, DOIT porter « Non publiée ».
+  en ligne, DOIT porter « Non publiée ». Un enregistrement dont la version suivante est sa publication (même
+  contenu, même personne, quel que soit le délai) n'est pas listé quand la publication montre déjà tous ses changements ;
+  la plus ancienne version est toujours listée.
 - **FR-005** : Le résumé de ce qui a changé DOIT être produit automatiquement en français à partir des différences
   avec la version précédente, en nommant les champs et la langue concernés (ex. « Texte arabe du titre ajouté »,
   « Photo remplacée », « 2 résultats ajoutés ») ; la première version porte « Création de l'action » et la première
@@ -245,8 +258,8 @@ le journal contient l'entrée ; en éditeur, vérifier que le bouton est absent 
 
 - **SC-001** : Un éditeur retrouve et restaure une version antérieure d'une action en 3 touchers au plus depuis
   l'éditeur (« Historique », « Restaurer », confirmation éventuelle), sur mobile comme sur ordinateur.
-- **SC-002** : 100 % des enregistrements modifiant le contenu et des publications laissent une version dans
-  l'historique, avec date et auteur exacts.
+- **SC-002** : 100 % des enregistrements modifiant le contenu et des publications laissent une version conservée, avec
+  date et auteur exacts ; l'historique les affiche toutes, sauf l'enregistrement que représente sa publication (FR-004).
 - **SC-003** : Après une restauration, le site affiche la même version qu'avant dans 100 % des cas tant que
   « Publier » n'a pas été touché.
 - **SC-004** : Le contenu restauré est identique, champ par champ (FR et AR, photo, résultats), à la version choisie
