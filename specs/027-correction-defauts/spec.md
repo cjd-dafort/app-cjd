@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft
+**Status**: Clarifiée le 2026-12-24
 
 **Input**: User description: "docs/specs-input/027-correction-defauts/spec-input.md (SPEC 027 — corriger les défauts relevés pendant la SPEC 008.1 : site sans JavaScript, confirmations risquées, clavier et lecteur d'écran dans le backoffice, deux parcours automatiques en échec)"
 
@@ -20,6 +20,19 @@ JavaScript, qu'aucune planche ne décrit.
 | Historique d'une action | `BO-Mobile-Action-Historique` | `BO-PC-Action-Historique` |
 
 Chaque correction est acceptée sur mobile et desktop ensemble, sauf le menu latéral, qui n'existe que sur ordinateur.
+
+## Clarifications
+
+### Session 2026-12-24
+
+Réponses prises par l'assistant (CLAUDE.md, « Autonomie ») : l'option recommandée découle de la spec et de la constitution.
+
+- Q: Sans JavaScript, où s'affichent les liens du menu au téléphone ? → A: Dans l'en-tête, sous le nom de l'association, dans le
+  flux de la page ; l'en-tête ne reste alors pas collé en haut pendant le défilement, pour ne pas cacher le contenu.
+- Q: Quel est le « texte visible » du lien vers le compte dans le menu réduit ? → A: Les initiales affichées en permanence ; le nom
+  annoncé contient donc le nom de la personne, « mon compte » et ces initiales.
+- Q: Que voit une personne sans JavaScript dont le navigateur, antérieur à 2024, ne sait pas signaler cette absence ? → A: Une page
+  lisible et sans code affiché, mais le menu du téléphone reste fermé, comme aujourd'hui.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -111,7 +124,7 @@ Une personne qui pilote son ordinateur à la voix dit ce qu'elle voit dans le me
 
 1. **Given** le menu réduit, **When** le contrôle automatique d'accessibilité est lancé, **Then** il ne signale rien.
 2. **Given** le menu réduit, **When** un lecteur d'écran lit le lien, **Then** il annonce le nom de la personne et « mon
-   compte ».
+   compte », puis ses initiales.
 
 ---
 
@@ -133,6 +146,7 @@ cacher un vrai défaut.
 
 ### Edge Cases
 
+- Navigateur antérieur à 2024 et sans JavaScript : aucun code affiché ; le menu du téléphone peut rester fermé.
 - JavaScript activé mais qui ne se charge pas (réseau coupé) : hors de cette spec ; la page garde son comportement actuel.
 - Sans JavaScript et avec un écran d'ordinateur : le menu est déjà visible, il ne doit pas apparaître deux fois.
 - Sans JavaScript, sur la page introuvable, une actualité, Transparence ou la vérification d'une carte : mêmes règles que
@@ -150,7 +164,7 @@ cacher un vrai défaut.
 
 - **FR-001**: Sans JavaScript, aucune page du site NE DOIT afficher de code ou de règle de style, en français comme en arabe.
 - **FR-002**: Sans JavaScript, les liens de navigation DOIVENT être visibles et utilisables à toute largeur de 360 à 1920 px, sans
-  défilement horizontal et sans recouvrir le contenu de la page.
+  défilement horizontal et sans recouvrir le contenu de la page, y compris pendant le défilement (navigateurs de 2024 et après).
 - **FR-003**: Sans JavaScript, le bouton d'ouverture du menu NE DOIT PAS être affiché.
 - **FR-004**: Avec JavaScript, l'aspect et le comportement de l'en-tête NE DOIVENT PAS changer, y compris pendant le chargement.
 
@@ -174,8 +188,8 @@ cacher un vrai défaut.
 
 **Menu latéral et contrôles**
 
-- **FR-011**: Dans le menu réduit, le nom annoncé du lien vers le compte DOIT contenir son texte visible, le nom de la personne et
-  « mon compte ».
+- **FR-011**: Dans le menu réduit, le nom annoncé du lien vers le compte DOIT contenir son texte visible (les initiales), le nom de
+  la personne et « mon compte ».
 - **FR-012**: Les parcours automatiques du tableau de bord et du menu latéral DOIVENT réussir sur une base neuve, sans perdre
   aucune de leurs vérifications actuelles.
 - **FR-013**: Chaque défaut corrigé DOIT être couvert par un contrôle automatique qui échoue si le défaut revient.
