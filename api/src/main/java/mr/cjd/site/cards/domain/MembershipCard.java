@@ -175,7 +175,7 @@ public class MembershipCard implements Persistable<UUID> {
     }
 
     public static String formatNumber(int number) {
-        return String.format("CJD-%04d", number);
+        return mr.cjd.site.common.MemberNumbers.format(number);
     }
 
     public String fiscalYearLabel() {

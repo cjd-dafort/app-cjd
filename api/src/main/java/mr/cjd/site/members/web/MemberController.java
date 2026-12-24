@@ -7,13 +7,17 @@ import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.members.domain.DueService;
+import mr.cjd.site.members.domain.MemberCategory;
 import mr.cjd.site.members.domain.MemberPhotoService;
+import mr.cjd.site.members.domain.MemberRegistryExport;
 import mr.cjd.site.members.domain.MemberService;
 import mr.cjd.site.members.domain.MemberStatus;
 import mr.cjd.site.members.web.dto.MemberDetail;
 import mr.cjd.site.members.web.dto.MemberInput;
 import mr.cjd.site.members.web.dto.MemberSummary;
 import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -42,18 +46,45 @@ class MemberController {
     private final DueService dues;
     private final MemberPhotoService photos;
 
-    MemberController(MemberService members, DueService dues, MemberPhotoService photos) {
+    private final MemberRegistryExport registry;
+
+    MemberController(MemberService members, DueService dues, MemberPhotoService photos, MemberRegistryExport registry) {
+        this.registry = registry;
         this.members = members;
         this.dues = dues;
         this.photos = photos;
     }
 
     @GetMapping
-    List<MemberSummary> list(@RequestParam(required = false) MemberStatus status) {
+    List<MemberSummary> list(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) MemberStatus status,
+            @RequestParam(required = false) MemberCategory category) {
         var statuses = dues.currentStatuses();
-        return members.list(status).stream()
+        return members.search(q, status, category).stream()
                 .map(m -> MemberSummary.of(m, statuses.get(m.getId())))
                 .toList();
+    }
+
+    /** Registre en classeur, réservé aux administrateurs (SPEC 014.1, FR-001) ; inscrit au journal. */
+    @GetMapping("/export.xlsx")
+    @PreAuthorize("hasRole('ADMIN')")
+    ResponseEntity<byte[]> exportRegistry(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) MemberStatus status,
+            @RequestParam(required = false) MemberCategory category,
+            @AuthenticationPrincipal CurrentUser actor) {
+        return ResponseEntity.ok()
+                .contentType(
+                        MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename("registre-membres.xlsx")
+                                .build()
+                                .toString())
+                .cacheControl(CacheControl.noStore().cachePrivate())
+                .body(registry.export(q, status, category, actor.id()));
     }
 
     @PostMapping

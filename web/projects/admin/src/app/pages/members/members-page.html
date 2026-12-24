@@ -1,96 +1,242 @@
 <main class="flex min-h-full flex-col">
-  <header
-    class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line bg-sand px-4 py-4 lg:min-h-[76px] lg:px-8"
-  >
-    <div class="flex flex-col gap-0.5">
-      <a routerLink="/dues" class="text-[14px] font-medium text-blue">← Cotisations</a>
-      <h1 class="font-heading text-[26px] font-extrabold text-ink">Registre des membres</h1>
-      <p class="text-[13px] text-gray">Outil interne du bureau · {{ members().length }} membres</p>
-    </div>
-    <a
-      id="members-new"
-      routerLink="/members/new"
-      class="hidden min-h-11 items-center gap-2 rounded-field bg-gold px-4 font-bold text-navy lg:flex"
-    >
-      <ui-icon name="plus" [size]="18" /> Ajouter un membre
-    </a>
-  </header>
-
-  <div class="flex flex-col gap-4 px-4 pt-4 pb-28 lg:px-8 lg:pb-10">
-    <div role="alert" class="empty:hidden">
-      @if (error(); as e) {
-        <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
-      }
-    </div>
-    <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
-      <span id="members-status-label" class="sr-only">Statut des membres</span>
-      <div class="lg:w-80">
-        <ui-choice-chips
-          idPrefix="members-status"
-          labelledBy="members-status-label"
-          variant="segmented"
-          [choices]="statuses"
-          [selected]="status()"
-          (selectedChange)="setStatus($event)"
-        />
-      </div>
-      <label
-        class="flex min-h-12 items-center gap-2 rounded-field border-[1.5px] border-field bg-white px-3 lg:w-80"
-      >
-        <ui-icon name="search" [size]="18" />
-        <span class="sr-only">Rechercher par nom ou téléphone</span>
-        <input
-          id="members-search"
-          type="search"
-          placeholder="Nom ou téléphone"
-          class="min-w-0 grow bg-transparent text-base outline-none"
-          [value]="query()"
-          (input)="query.set($any($event.target).value)"
-        />
-      </label>
-    </div>
-
-    @if (loading()) {
-      <p role="status" class="text-gray">Chargement…</p>
-    } @else if (visible().length === 0) {
-      <p class="rounded-card border border-line bg-white p-4 text-gray">
-        Aucun membre ne correspond.
-      </p>
-    } @else {
-      <ul class="overflow-hidden rounded-card border border-line bg-white lg:grid lg:grid-cols-2">
-        @for (m of visible(); track m.id) {
-          <li class="border-b border-line last:border-b-0 lg:odd:border-e">
+  @if (view.split() || !child()) {
+    <header class="flex flex-col gap-3 border-b border-line bg-white px-4 py-4 lg:bg-sand lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 lg:items-end">
+        <div class="flex min-w-0 items-center gap-2 lg:flex-col lg:items-start lg:gap-1">
+          @if (wide()) {
+            <p class="text-[13px] text-gray">
+              <a routerLink="/dues" class="font-medium text-blue">Cotisations</a>
+              <span aria-hidden="true"> › </span>Registre
+            </p>
+          } @else {
             <a
-              [routerLink]="['/members', m.id]"
-              class="flex min-h-[68px] items-center gap-3 px-3.5 py-2.5"
+              routerLink="/more"
+              aria-label="Retour"
+              class="-ms-2 flex size-11 items-center justify-center text-ink"
             >
-              <ui-avatar [initials]="initials(m.name)" [name]="m.name" tone="soft" />
-              <span class="flex min-w-0 grow flex-col gap-1">
-                <span class="font-semibold text-ink">{{ m.name }}</span>
-                <span class="text-[13px] text-gray">{{ formatPhone(m.phone) }}</span>
-              </span>
-              @if (m.status === 'FORMER') {
-                <span class="rounded-full bg-line px-2.5 py-0.5 text-[12.5px] font-medium text-ink"
-                  >Ancien</span
-                >
-              } @else if (m.dueStatus) {
-                <ui-due-status [status]="m.dueStatus" />
-              }
+              <ui-icon name="chevron" [size]="22" class="rotate-180 rtl:rotate-0" />
             </a>
-          </li>
-        }
-      </ul>
-    }
-  </div>
+          }
+          <h1 class="font-heading text-[24px] font-extrabold text-ink lg:text-[26px]">
+            {{ wide() ? 'Registre des membres' : 'Membres' }}
+          </h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          @if (wide()) {
+            @if (isAdmin()) {
+              <a
+                id="members-export"
+                [href]="exportUrl()"
+                download
+                class="flex min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
+                >Exporter (administrateur)</a
+              >
+            } @else {
+              <button
+                id="members-export"
+                type="button"
+                disabled
+                aria-describedby="members-export-hint"
+                class="min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-gray"
+              >
+                Exporter
+              </button>
+              <span id="members-export-hint" class="text-[13px] text-gray"
+                >Réservé aux administrateurs</span
+              >
+            }
+          }
+          <a
+            id="members-new"
+            routerLink="/members/new"
+            class="flex min-h-11 items-center gap-2 rounded-field bg-navy px-3.5 font-semibold text-white"
+          >
+            <ui-icon name="plus" [size]="18" /> {{ wide() ? 'Ajouter un membre' : 'Ajouter' }}
+          </a>
+        </div>
+      </div>
+    </header>
+  }
 
   <div
-    class="fixed inset-x-0 bottom-[76px] bg-linear-to-b from-transparent to-sand px-4 py-2.5 lg:hidden"
+    class="flex flex-col"
+    [class]="
+      child()
+        ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_440px] xl:items-start xl:gap-5 xl:px-8 xl:py-5 min-[90rem]:grid-cols-[minmax(0,1fr)_520px]'
+        : ''
+    "
   >
-    <a
-      routerLink="/members/new"
-      class="flex min-h-[52px] items-center justify-center gap-2 rounded-field bg-gold font-bold text-navy"
-    >
-      <ui-icon name="plus" [size]="18" /> Ajouter un membre
-    </a>
+    @if (view.split() || !child()) {
+      <div
+        class="flex min-w-0 flex-col gap-4 px-4 pt-4 pb-6 lg:pt-5 lg:pb-10"
+        [class]="child() ? 'lg:px-8 xl:p-0' : 'lg:px-8'"
+      >
+        <div role="alert" class="empty:hidden">
+          @if (error(); as e) {
+            <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+          }
+        </div>
+        <div class="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
+          <label
+            class="flex min-h-11 items-center gap-2 rounded-field border-[1.5px] border-field bg-white px-3 lg:w-72"
+          >
+            <ui-icon name="search" [size]="18" />
+            <span class="sr-only">Rechercher un membre</span>
+            <input
+              id="members-search"
+              type="search"
+              placeholder="Nom, téléphone ou n° CJD"
+              class="min-w-0 grow bg-transparent text-base outline-none"
+              [value]="query()"
+              (input)="query.set($any($event.target).value)"
+            />
+          </label>
+          @if (wide()) {
+            <select
+              id="members-category"
+              aria-label="Catégorie"
+              class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
+              (change)="setCategory($any($event.target).value)"
+            >
+              <option value="">Toutes catégories</option>
+              @for (c of categories; track c) {
+                <option [value]="c" [selected]="category() === c">{{ categoryLabels[c] }}</option>
+              }
+            </select>
+          }
+          <span id="members-status-label" class="sr-only">Statut des membres</span>
+          <div class="lg:w-64">
+            <ui-choice-chips
+              idPrefix="members-status"
+              labelledBy="members-status-label"
+              variant="segmented"
+              [choices]="statuses()"
+              [selected]="status()"
+              (selectedChange)="setStatus($event)"
+            />
+          </div>
+        </div>
+
+        @if (loading()) {
+          <p role="status" class="text-gray">Chargement…</p>
+        } @else if (visible().length === 0) {
+          <p class="rounded-card border border-line bg-white p-4 text-gray">
+            Aucun membre ne correspond.
+          </p>
+        } @else if (wide()) {
+          <div class="@container overflow-x-auto rounded-card border border-line bg-white">
+            <table class="w-full border-collapse text-[14.5px]">
+              <caption class="sr-only">
+                Registre des membres
+              </caption>
+              <thead class="text-[13px] text-gray">
+                <tr>
+                  <th scope="col" class="px-3 py-2.5 text-start font-medium">Membre</th>
+                  <th scope="col" class="px-2 py-2.5 text-start font-medium">N°</th>
+                  <th scope="col" class="px-2 py-2.5 text-start font-medium">Catégorie</th>
+                  <th
+                    scope="col"
+                    class="hidden px-2 py-2.5 text-start font-medium @min-[40rem]:table-cell"
+                  >
+                    Téléphone
+                  </th>
+                  <th scope="col" class="px-2 py-2.5 text-start font-medium">Cotisation</th>
+                  <th scope="col" class="px-2 py-2.5"><span class="sr-only">Fiche</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (m of visible(); track m.id) {
+                  <tr class="border-t border-line-soft" routerLinkActive="bg-sand">
+                    <td class="px-3 py-2">
+                      <span class="flex items-center gap-2.5">
+                        <ui-avatar [initials]="initials(m.name)" [name]="m.name" tone="soft" />
+                        <span class="flex flex-col">
+                          <span class="font-semibold text-ink">{{ m.name }}</span>
+                          <!-- Liste étroite (fiche ouverte) : le téléphone passe sous le nom. -->
+                          <span
+                            class="whitespace-nowrap text-[13px] text-gray tabular-nums @min-[40rem]:hidden"
+                            >{{ formatPhone(m.phone) }}</span
+                          >
+                        </span>
+                      </span>
+                    </td>
+                    <td class="px-2 py-2 tabular-nums">{{ m.memberNumber ?? 'Sans numéro' }}</td>
+                    <td class="px-2 py-2">
+                      {{ m.category ? categoryLabels[m.category] : '[À CONFIRMER]' }}
+                    </td>
+                    <td class="hidden px-2 py-2 tabular-nums @min-[40rem]:table-cell">
+                      {{ formatPhone(m.phone) }}
+                    </td>
+                    <td class="px-2 py-2">
+                      @if (m.status === 'FORMER') {
+                        <span
+                          class="rounded-full bg-line px-2.5 py-0.5 text-[12.5px] font-medium text-ink"
+                          >Ancien</span
+                        >
+                      } @else if (m.dueStatus) {
+                        <ui-due-status [status]="m.dueStatus" />
+                      }
+                    </td>
+                    <td class="px-2 py-2 text-end">
+                      <a
+                        [id]="'member-row-' + m.id"
+                        [routerLink]="['/members', m.id]"
+                        routerLinkActive
+                        ariaCurrentWhenActive="page"
+                        (click)="opened(m.id)"
+                        [attr.aria-label]="'Ouvrir la fiche de ' + m.name"
+                        class="inline-flex min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-3 text-[14px] font-medium text-navy"
+                        >Ouvrir</a
+                      >
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="text-[13px] text-gray">
+            {{ visible().length }} sur {{ total() }} membres
+            {{ status() === 'ACTIVE' ? 'actifs' : 'anciens' }}
+          </p>
+        } @else {
+          <ul class="overflow-hidden rounded-card border border-line bg-white">
+            @for (m of visible(); track m.id) {
+              <li class="border-b border-line-soft last:border-b-0">
+                <a
+                  [id]="'member-row-' + m.id"
+                  [routerLink]="['/members', m.id]"
+                  (click)="opened(m.id)"
+                  class="flex min-h-[60px] items-center gap-3 px-3.5 py-2.5"
+                >
+                  <ui-avatar [initials]="initials(m.name)" [name]="m.name" tone="soft" />
+                  <span class="flex min-w-0 grow flex-col gap-0.5">
+                    <span class="text-[15px] font-semibold text-ink">{{ m.name }}</span>
+                    <span class="text-[13px] text-gray"
+                      >{{ m.memberNumber ?? 'Sans numéro' }} ·
+                      {{ m.category ? categoryLabels[m.category] : '[À CONFIRMER]' }}</span
+                    >
+                  </span>
+                  @if (m.status === 'FORMER') {
+                    <span
+                      class="rounded-full bg-line px-2.5 py-0.5 text-[12.5px] font-medium text-ink"
+                      >Ancien</span
+                    >
+                  } @else if (m.dueStatus) {
+                    <ui-due-status [status]="m.dueStatus" />
+                  }
+                </a>
+              </li>
+            }
+          </ul>
+        }
+        <p class="text-[13px] text-gray">
+          Coordonnées visibles par les trésoriers et les administrateurs seulement.
+        </p>
+      </div>
+    }
+
+    <div class="min-w-0" [class.hidden]="!child()">
+      <router-outlet (activate)="child.set(true)" (deactivate)="childClosed()" />
+    </div>
   </div>
 </main>

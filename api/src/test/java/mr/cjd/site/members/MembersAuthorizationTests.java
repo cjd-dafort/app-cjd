@@ -15,6 +15,7 @@ class MembersAuthorizationTests extends MembersIntegrationTest {
     private static List<Route> routes(UUID id) {
         return List.of(
                 new Route("GET", MEMBERS, null),
+                new Route("GET", MEMBERS + "/export.xlsx", null),
                 new Route("POST", MEMBERS, "{}"),
                 new Route("GET", MEMBERS + "/" + id, null),
                 new Route("PATCH", MEMBERS + "/" + id, "{}"),

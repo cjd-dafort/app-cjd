@@ -47,6 +47,7 @@ describe('NavigationService', () => {
       'messages',
       'cash',
       'dues',
+      'members',
       'cards',
       'reports',
       'settings',
@@ -61,6 +62,7 @@ describe('NavigationService', () => {
       'dashboard',
       'cash',
       'dues',
+      'members',
       'cards',
       'reports',
     ]);
@@ -127,6 +129,7 @@ describe('NavigationService', () => {
       'partners',
       'cash',
       'dues',
+      'members',
       'cards',
       'reports',
       'settings',

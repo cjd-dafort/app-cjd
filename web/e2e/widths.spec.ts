@@ -35,6 +35,8 @@ const SCREENS = [
     // Barème par catégorie (SPEC 022, US3).
     '/dues/scale',
     '/dues/pay',
+    // Registre (SPEC 014.1) : ajout d'un membre, à côté de la liste sur grand écran.
+    '/members/new',
     // Bureau et partenaires (SPEC 007.2) : onglet « Partenaires » au téléphone et page d'un partenaire.
     '/board',
     '/board#partners',

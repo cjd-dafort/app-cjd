@@ -1,6 +1,7 @@
 import {
   Component,
   DOCUMENT,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -11,35 +12,45 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { UiDueStatusPill, UiMonthCell } from 'ui';
+import { UiAvatar, UiDueStatusPill, UiMonthCell } from 'ui';
 import { SessionService } from '../../auth/session.service';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
 import { cashError } from '../cash/cash.service';
 import {
   DueLine,
-  CATEGORY_LABELS,
-  LANGUAGE_LABELS,
   MemberDetail as Detail,
   MemberPayment,
   currentFiscalYear,
   formatMru,
-  formatPhone,
+  initials,
   MONTHS,
   isBehind,
   lineDetail,
   monthList,
 } from '../dues/dues.models';
+import { MemberCard } from '../cards/cards.models';
+import { CardsService } from '../cards/cards.service';
 import { DuesService } from '../dues/dues.service';
 import { NO_PHONE, openWhatsapp, sendReceipt } from '../dues/whatsapp';
+import { MemberForm } from './member-form';
+import { MembersView } from './members-view';
 
 /**
- * Fiche d'un membre (US1, US2-3, US3, US5, FR-007) : coordonnées, cotisation de l'exercice (exception motivée,
- * encaissement), historique des paiements avec lien vers la caisse, passage « Ancien », suppression (sans paiement),
- * export et anonymisation (administrateur). Téléphone : plein écran ; ordinateur : deux colonnes.
+ * Fiche d'un membre (SPEC 014 ; SPEC 014.1, planches BO-Mobile-Membre et BO-PC-Registre) : numéro, cotisation et
+ * carte, « Encaisser » et « Relancer », informations modifiables sur place, puis détail de la cotisation (SPEC 022),
+ * historique des paiements, export des données, anonymisation et suppression.
  */
 @Component({
   selector: 'bo-member-detail',
-  imports: [BoConfirmDialog, FormsModule, RouterLink, UiDueStatusPill, UiMonthCell],
+  imports: [
+    BoConfirmDialog,
+    FormsModule,
+    MemberForm,
+    RouterLink,
+    UiAvatar,
+    UiDueStatusPill,
+    UiMonthCell,
+  ],
   templateUrl: './member-detail.html',
 })
 export class MemberDetail {
@@ -48,7 +59,12 @@ export class MemberDetail {
   private readonly document = inject(DOCUMENT);
   protected readonly session = inject(SessionService);
 
+  private readonly cards = inject(CardsService);
+  protected readonly view = inject(MembersView, { optional: true });
+
   readonly id = input.required<string>();
+  readonly card = signal<MemberCard | null>(null);
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
 
   readonly member = signal<Detail | null>(null);
   readonly current = signal<DueLine | null>(null);
@@ -66,12 +82,37 @@ export class MemberDetail {
   protected readonly year = currentFiscalYear();
   protected readonly yearLabel = `${this.year}-${this.year + 1}`;
   protected readonly formatMru = formatMru;
-  protected readonly formatPhone = formatPhone;
+  protected readonly initials = initials;
   protected readonly months = MONTHS;
   protected readonly detail = lineDetail;
   protected readonly behind = isBehind;
-  protected readonly languageLabels = LANGUAGE_LABELS;
-  protected readonly categoryLabels = CATEGORY_LABELS;
+
+  /** État de la carte (SPEC 021), tel qu'affiché sur la fiche. */
+  protected readonly cardLabel = computed(() => {
+    const c = this.card();
+    if (!c) {
+      return '—';
+    }
+    if (c.activeCard) {
+      return 'Active';
+    }
+    if (c.history.some((h) => h.status === 'REVOKED')) {
+      return 'Révoquée';
+    }
+    return c.eligibility.eligible ? 'À générer' : 'Bloquée tant que non à jour';
+  });
+
+  /** « septembre 2025 ». */
+  protected readonly since = computed(() => {
+    const joined = this.member()?.joinedOn;
+    return joined
+      ? new Intl.DateTimeFormat('fr-FR', {
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'UTC',
+        }).format(new Date(joined))
+      : '';
+  });
 
   readonly hasPayments = computed(() => (this.member()?.history.length ?? 0) > 0);
 
@@ -83,6 +124,11 @@ export class MemberDetail {
   }
 
   private async load(id: string): Promise<void> {
+    if (this.member() && this.member()!.id !== id) {
+      this.member.set(null);
+      this.card.set(null);
+      this.message.set(null);
+    }
     try {
       const [member, overview] = await Promise.all([
         this.service.member(id),
@@ -91,6 +137,8 @@ export class MemberDetail {
       this.member.set(member);
       this.current.set(overview.lines.find((l) => l.memberId === id) ?? null);
       this.error.set(null);
+      // La carte dépend de la cotisation : relue avec la fiche ; son échec ne masque pas la fiche.
+      this.card.set(await this.cards.memberCard(id).catch(() => null));
     } catch (error) {
       this.error.set(cashError(error));
     }
@@ -101,6 +149,7 @@ export class MemberDetail {
     try {
       await action();
       this.message.set(done);
+      this.view?.changed();
       await this.load(this.id());
     } catch (error) {
       this.error.set(cashError(error));
@@ -109,27 +158,15 @@ export class MemberDetail {
     }
   }
 
-  protected toggleFormer(): void {
-    const m = this.member();
-    if (!m) {
-      return;
-    }
-    const status = m.status === 'ACTIVE' ? 'FORMER' : 'ACTIVE';
-    void this.run(
-      () =>
-        this.service.updateMember(m.id, {
-          name: m.name,
-          phone: m.phone ?? '',
-          email: m.email,
-          category: m.category,
-          joinedOn: m.joinedOn,
-          notes: m.notes,
-          status,
-          version: m.version,
-          confirmedWarnings: ['DUPLICATE_CONTACT'],
-        }),
-      status === 'FORMER' ? 'Membre passé « Ancien ».' : 'Membre réactivé.',
-    );
+  protected async formSaved(): Promise<void> {
+    this.message.set('Fiche enregistrée.');
+    this.view?.changed();
+    await this.load(this.id());
+    this.heading()?.nativeElement.focus();
+  }
+
+  protected completeCategory(): void {
+    this.document.getElementById('member-category')?.focus();
   }
 
   protected askDelete(): void {
@@ -140,6 +177,7 @@ export class MemberDetail {
     this.deleteDialog().close();
     try {
       await this.service.deleteMember(this.id());
+      this.view?.changed();
       await this.router.navigate(['/members']);
     } catch (error) {
       this.error.set(cashError(error));
