@@ -258,7 +258,9 @@ test('WCAG 2.4.11 : au téléphone, une ligne qui reçoit le focus ne passe pas 
   test.skip(isDesktop(), 'en-tête collé : présentation mobile seulement');
   test.setTimeout(120_000);
   const data = await prepare(page, request);
-  await page.setViewportSize({ width: 390, height: 420 });
+  // Fenêtre basse, mais où la ligne (109 px) tient entre l'en-tête collé et la barre d'onglets : plus basse, aucune
+  // position ne la montrerait en entier.
+  await page.setViewportSize({ width: 390, height: 480 });
   await page.goto('/admin/actions');
   const first = row(page, data.published).locator('a');
   await expect(first).toBeVisible();
