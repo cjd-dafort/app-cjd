@@ -96,6 +96,45 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
     label: secret,
   });
   expect(income.status).toBe(201);
+  // Une dépense validée : sans elle, la part « directe » n'est pas affichée. La validation revient à un autre compte.
+  const categories = (await api(admin, 'GET', '/api/admin/cashbook/categories')).json as {
+    id: string;
+    direction: string;
+  }[];
+  // Une dépense exige un justificatif : une image d'un pixel suffit ici.
+  const receiptId = await admin.evaluate(async () => {
+    const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const image = await new Promise<Blob>((done) => canvas.toBlob((blob) => done(blob!), 'image/png'));
+    const form = new FormData();
+    form.append('file', image, 'recu.png');
+    const response = await fetch('/api/admin/cashbook/receipts', {
+      method: 'POST',
+      headers: { 'X-XSRF-TOKEN': xsrf },
+      body: form,
+    });
+    return ((await response.json()) as { id: string }).id;
+  });
+  const expense = await api(admin, 'POST', '/api/admin/cashbook/transactions', {
+    type: 'EXPENSE',
+    date: today.toISOString().slice(0, 10),
+    amount: 1000,
+    accountId: account.json.id,
+    categoryId: categories.find((c) => c.direction === 'EXPENSE')!.id,
+    label: `${secret} dépense`,
+    payee: 'Librairie [essai]',
+    receiptId,
+    confirmedWarnings: ['DUPLICATE', 'NEGATIVE_BALANCE'],
+  });
+  expect(expense.status).toBe(201);
+  const validator = await newSession(browser, 'ADMIN');
+  const validation = await api(validator, 'POST', `/api/admin/cashbook/transactions/${expense.json.id}/validate`, {
+    version: expense.json.version,
+    confirmedWarnings: ['NEGATIVE_BALANCE'],
+  });
+  expect(validation.status).toBe(200);
+  await validator.context().close();
   // Point de départ connu : aucune synthèse publiée, tous exercices confondus (restaurées en fin de parcours).
   await api(admin, 'GET', `/api/admin/transparency/${YEAR}`);
   for (const status of (await api(admin, 'GET', '/api/admin/transparency')).json) {
