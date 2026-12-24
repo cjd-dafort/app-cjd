@@ -229,10 +229,11 @@ const ICON_BUTTON =
             <span aria-hidden="true" [class]="tip">Voir le site</span>
           </a>
           @if (session.user(); as user) {
+            <!-- Le nom contient les initiales, seul texte affiché en permanence (WCAG 2.5.3, SPEC 027). -->
             <a
               routerLink="/account"
               [class]="iconButton"
-              [attr.aria-label]="user.name + ', mon compte'"
+              [attr.aria-label]="user.name + ', mon compte, ' + user.initials"
             >
               <ui-avatar [initials]="user.initials" [name]="user.name" [size]="32" />
               <span aria-hidden="true" [class]="tip">{{ user.name }}</span>

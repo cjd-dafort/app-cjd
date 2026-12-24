@@ -353,8 +353,9 @@ describe('BoSidebar', () => {
 
     it('le pied garde « Mon compte », « Voir le site » et « Se déconnecter » (FR-007)', async () => {
       const { page } = await create('ADMIN', '/', true);
+      // SPEC 027 : le nom annoncé contient aussi le texte visible, les initiales (WCAG 2.5.3).
       expect(page.querySelector('a[href="/account"]')!.getAttribute('aria-label')).toBe(
-        'Salou Camara, mon compte',
+        'Salou Camara, mon compte, SC',
       );
       const site = page.querySelector('a[target="_blank"]')!;
       expect(site.getAttribute('aria-label')).toBe('Voir le site (nouvel onglet)');
