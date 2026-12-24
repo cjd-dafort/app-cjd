@@ -144,11 +144,10 @@
     "email": "E-mail"
   },
   "maintenance": {
-    "title": "Site en maintenance",
-    "text": "Le site est momentanément indisponible. Revenez dans quelques minutes.",
-    "whatsapp": "Nous écrire sur WhatsApp",
-    "message": "Le site redémarre, revenez dans un instant.",
-    "retry": "Réessayer"
+    "title": "Le site revient dans quelques minutes",
+    "message": "Nous faisons une petite opération de maintenance. Pour nous joindre tout de suite, écrivez-nous sur WhatsApp.",
+    "whatsapp": "WhatsApp",
+    "placeholder": "[À CONFIRMER]"
   },
   "notFound": {
     "title": "Cette page n’existe plus",

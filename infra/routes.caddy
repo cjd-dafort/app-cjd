@@ -87,11 +87,17 @@ handle /admin* {
 	file_server
 }
 handle {
-	reverse_proxy site:4000
+	reverse_proxy site:4000 {
+		# SPEC 008.2 (FR-001) : le 503 du site (API indisponible sans version en mémoire, SPEC 008) est remplacé par la
+		# même page statique que ci-dessous.
+		@maintenance status 503
+		handle_response @maintenance {
+			error 503
+		}
+	}
 }
-# SPEC 012 (FR-026) : pendant une bascule de version, le site ou l'API ne répond pas (erreur produite par Caddy,
-# pas par l'application) → page de maintenance bilingue statique, en 503, à ne pas mettre en cache.
-# Une réponse 503 renvoyée par le site lui-même (mode maintenance de la SPEC 008) passe telle quelle.
+# SPEC 012 (FR-026) et SPEC 008.2 : le site ou l'API ne répond pas, ou le site répond 503 → page de maintenance
+# bilingue statique, en 503, à ne pas mettre en cache.
 handle_errors 502 503 504 {
 	# Mêmes en-têtes de sécurité que le reste du site (FR-005) : remplacés, jamais ajoutés en double.
 	import entetes
