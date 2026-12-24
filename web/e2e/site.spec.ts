@@ -356,6 +356,20 @@ test('plan du site et consignes d’exploration (US6)', async ({ request }) => {
   expect(await robots.text()).toContain('Disallow: /api/');
 });
 
+test('tout lien de section porte l’adresse de la page affichée (SPEC 027, FR-014)', async ({
+  page,
+}) => {
+  for (const lang of ['fr', 'ar']) {
+    await page.goto(`/${lang}`);
+    // Une ancre courte (« #contact ») mènerait à « / », donc à la langue du navigateur.
+    await expect(page.locator('a[href^="#"]')).toHaveCount(0);
+    for (const place of ['header', 'cjd-hero', 'cjd-findings', 'cjd-support', 'cjd-site-footer']) {
+      const links = page.locator(`${place} a[href^="/${lang}#"]`);
+      expect(await links.count(), `${place} sur /${lang}`).toBeGreaterThan(0);
+    }
+  }
+});
+
 test('« Aller au contenu » reste sur la page affichée (SPEC 027, FR-014)', async ({ page }) => {
   for (const path of ['/ar', '/ar/verifier']) {
     await page.goto(path);
@@ -439,6 +453,9 @@ test.describe('sans JavaScript (cas limite)', () => {
         await page.goto(`/${lang}`);
         await expect(page.locator('#site-menu a').first()).toBeVisible();
         await expectNoHorizontalScroll(page, `/${lang} sans JavaScript à ${width} px`);
+        const header = (await page.locator('cjd-site-header header').boundingBox())!;
+        const title = (await page.locator('h1').first().boundingBox())!;
+        expect(header.y + header.height, `titre à ${width} px`).toBeLessThanOrEqual(title.y);
       }
     }
   });

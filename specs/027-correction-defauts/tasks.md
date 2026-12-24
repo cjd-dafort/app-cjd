@@ -22,7 +22,7 @@ Aucune : les récits sont indépendants.
 - [ ] T004 [US1] Retirer le `<noscript>` de `web/projects/site/src/index.html` et styliser l'en-tête avec `noscript:` dans `web/projects/site/src/app/components/site-header/site-header.ts` (R-01, R-02)
 
 - [ ] T024 [US1] Tests de FR-014 : `web/projects/site/src/app/shared/anchor-link.spec.ts` et `web/e2e/site.spec.ts` (aucun rechargement, langue gardée, « Aller au contenu ») (scénario 6)
-- [ ] T025 [US1] Directive `cjdAnchor` dans `web/projects/site/src/app/shared/anchor-link.ts`, utilisée par l'en-tête, l'accroche, le constat, « Nous soutenir » et le pied de page (R-09)
+- [ ] T025 [US1] Directive `cjdAnchor` dans `web/projects/site/src/app/shared/anchor-link.ts`, utilisée par l'en-tête, l'accroche, le constat, « Nous soutenir », la transparence et le pied de page (R-09)
 
 ## Phase 4: US2 — Ne rien perdre par une touche Entrée réflexe (P1)
 
@@ -58,13 +58,13 @@ Aucune : les récits sont indépendants.
 - [ ] T017 [P] [US5] Attendre l'affichage du message avant de quitter la page dans `web/e2e/dashboard.spec.ts` (scénario 1)
 - [ ] T018 [P] [US5] Infobulle visée par `aria-hidden` et nom annoncé contrôlé dans `web/e2e/sidebar.spec.ts` (scénario 2)
 
-- [ ] T026 [P] [US5] Attendre le dictionnaire arabe dans le test de maintenance de `web/projects/site/src/app/pages/home/home.spec.ts` (scénario 3, R-10)
-- [ ] T027 [P] [US5] Créer une dépense validée dans `web/e2e/transparency.spec.ts` : ce parcours ne passait que sur une base déjà remplie (R-11)
+- [ ] T026 [P] [US5] Attendre le dictionnaire arabe dans le test de maintenance de `web/projects/site/src/app/pages/home/home.spec.ts` (scénario 4, R-10)
+- [ ] T027 [P] [US5] Créer une dépense validée dans `web/e2e/transparency.spec.ts` : ce parcours ne passait que sur une base déjà remplie (scénario 3, R-11)
 
 ## Phase 8: Finitions, revues et PR
 
 - [ ] T019 `npm run build && npm test` dans `web/`, garde-fous `.claude/hooks/tests/`
-- [ ] T020 Tous les parcours E2E sur base neuve, puis `dashboard` et `sidebar` trois fois (SC-005)
+- [ ] T020 Tous les parcours E2E sur base neuve, puis `dashboard`, `sidebar` et `transparency` trois fois (SC-005)
 - [ ] T021 Contrôle sans JavaScript sur la construction de production (CSS critique et CSP), Lighthouse mobile et desktop de l'accueil (SC-006)
 - [ ] T022 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl`, `verification-maquette` ; corriger les points bloquants
 - [ ] T023 Statut de `specs/027-correction-defauts/spec.md`, carte Trello et ouverture de la PR

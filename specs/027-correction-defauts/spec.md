@@ -139,10 +139,10 @@ Une personne qui pilote son ordinateur à la voix dit ce qu'elle voit dans le me
 
 La personne qui livre une version lit le résultat des contrôles sans devoir écarter de faux échecs.
 
-**Why this priority**: Deux parcours échouent sur une base neuve sans que l'application soit en cause ; ils finiraient par
+**Why this priority**: Trois parcours échouent sur une base neuve sans que l'application soit en cause ; ils finiraient par
 cacher un vrai défaut.
 
-**Independent Test**: Sur une base neuve, lancer trois fois de suite les deux parcours : ils réussissent à chaque fois.
+**Independent Test**: Sur une base neuve, lancer trois fois de suite les trois parcours : ils réussissent à chaque fois.
 
 **Acceptance Scenarios**:
 
@@ -150,7 +150,9 @@ cacher un vrai défaut.
    réussit et vérifie toujours qu'un message lu disparaît de la liste.
 2. **Given** un menu réduit dont un groupe n'a rien à traiter, **When** le parcours du menu latéral s'exécute, **Then** il réussit
    et vérifie toujours l'infobulle et le nom annoncé.
-3. **Given** le test de la page de maintenance, **When** les tests du site s'exécutent, **Then** il réussit et vérifie toujours le
+3. **Given** une base neuve, donc sans aucune dépense, **When** le parcours de la synthèse de transparence s'exécute, **Then** il
+   réussit et vérifie toujours la part versée aux élèves.
+4. **Given** le test de la page de maintenance, **When** les tests du site s'exécutent, **Then** il réussit et vérifie toujours le
    titre et le statut d'indisponibilité.
 
 ### Edge Cases
@@ -215,7 +217,7 @@ cacher un vrai défaut.
 - **SC-002**: Entrée à l'ouverture de chacune des 9 confirmations concernées : 0 donnée perdue, 0 contenu retiré du site.
 - **SC-003**: Dans l'historique d'une action, 0 perte de position au clavier après un chargement.
 - **SC-004**: Le contrôle automatique d'accessibilité ne signale aucun défaut sur les écrans touchés.
-- **SC-005**: Sur une base neuve, les deux parcours concernés réussissent 3 fois sur 3.
+- **SC-005**: Sur une base neuve, les trois parcours concernés réussissent 3 fois sur 3.
 - **SC-006**: Pour les visiteurs avec JavaScript, l'accueil garde ses seuils : contenu principal affiché en moins de 2,5 s au
   téléphone et note d'accessibilité d'au moins 95.
 

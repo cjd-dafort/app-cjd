@@ -66,7 +66,7 @@
   rapport à `<base href="/">` et mène à « / », redirigé selon la langue du navigateur. La page est donc rechargée, et `/ar` devient
   `/fr` si le navigateur est en français. « Aller au contenu » quitte de même les autres pages.
 - **Decision**: directive `a[cjdAnchor]` (`site/src/app/shared/anchor-link.ts`) qui écrit l'adresse complète de la page affichée,
-  dès le rendu serveur, pour les 7 emplacements concernés.
+  dès le rendu serveur, pour tous les liens de section, dont « Faire un don » de la transparence, qui quittait l'aperçu depuis l'accueil.
 - **Alternatives considered**: retirer `<base>` (requis par le routeur et les fichiers de l'application) ; gestionnaire de clic
   (inopérant sans JavaScript) ; adresse passée de page en page aux composants (plus de paramètres, oubli possible).
 

@@ -4,6 +4,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { UiShareBars, UiShareLine, UiStackedBar, formatMru } from 'ui';
 import { Language } from '../language';
 import { formatNewsDate } from '../news/format-date';
+import { AnchorLink } from '../shared/anchor-link';
 import { PublicTransparency } from './transparency.models';
 
 /**
@@ -15,7 +16,7 @@ import { PublicTransparency } from './transparency.models';
  */
 @Component({
   selector: 'cjd-transparency',
-  imports: [TranslocoDirective, NgOptimizedImage, UiStackedBar, UiShareBars],
+  imports: [TranslocoDirective, NgOptimizedImage, UiStackedBar, UiShareBars, AnchorLink],
   template: `
     <section
       *transloco="let t"
@@ -83,7 +84,8 @@ import { PublicTransparency } from './transparency.models';
 
           <div class="order-7 flex flex-wrap gap-3 print:hidden lg:order-none">
             <a
-              [href]="home() + '#donation'"
+              cjdAnchor="donation"
+              [anchorPage]="level() === 1 ? home() : ''"
               class="inline-flex min-h-11 items-center rounded-xl bg-gold px-5 font-bold text-navy"
               >{{ t('transparency.donate') }}</a
             >

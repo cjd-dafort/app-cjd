@@ -200,11 +200,33 @@ describe('ActionHistory (historique d’une action, SPEC 006.2)', () => {
       expect(document.activeElement).toBe(rows(f)[3]);
     });
 
+    it('aucune version ajoutée mais une suite annoncée : la position reste sur le bouton', async () => {
+      const f = await open({ ...PAGE, hasMore: true });
+      await more(f, { items: [], hasMore: true });
+      expect(document.activeElement?.id).toBe('button-more-history');
+    });
+
+    it('la personne est allée ailleurs pendant le chargement : sa position ne bouge pas', async () => {
+      const f = await open({ ...PAGE, hasMore: true });
+      root(f).querySelector<HTMLButtonElement>('#button-more-history')!.click();
+      await wait(f);
+      const elsewhere = root(f).querySelector<HTMLButtonElement>('#button-restore-r2')!;
+      elsewhere.focus();
+      http
+        .expectOne((r) => r.url === '/api/admin/actions/a1/revisions' && r.params.has('before'))
+        .flush({ items: added, hasMore: false });
+      await wait(f);
+      expect(document.activeElement).toBe(elsewhere);
+    });
+
     it('échec : la position reste sur le bouton, pour réessayer', async () => {
       const f = await open({ ...PAGE, hasMore: true });
       await more(f, { status: 500, statusText: 'Server Error' });
       expect(document.activeElement?.id).toBe('button-more-history');
-      expect(root(f).querySelector('[role="alert"]')?.textContent?.trim()).not.toBe('');
+      const alert = () => root(f).querySelector('[role="alert"]')?.textContent?.trim();
+      expect(alert()).not.toBe('');
+      await more(f, { items: added, hasMore: false });
+      expect(alert()).toBe('');
     });
   });
 

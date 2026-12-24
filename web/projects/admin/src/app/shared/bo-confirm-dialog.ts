@@ -16,7 +16,8 @@ import {
 /**
  * Confirmation avant publication (SPEC 004 : arabe incomplet ; SPEC 005 : chiffres à confirmer) : élément `<dialog>`
  * natif, donc focus piégé, Échap qui ferme et fond inerte. À l'ouverture le focus va sur le bouton qui ne change rien
- * (SPEC 027), sauf `initialFocus="confirm"` ; l'ordre des boutons dans le DOM est celui de l'écran. À la fermeture (Échap, annulation) il revient à ce qui a ouvert la boîte, ou à `returnFocusId`.
+ * (SPEC 027), sauf `initialFocus="confirm"` ; l'ordre des boutons dans le DOM est celui de l'écran. À la fermeture
+ * (Échap, annulation) il revient à ce qui a ouvert la boîte, ou à `returnFocusId`.
  */
 @Component({
   selector: 'bo-confirm-dialog',
