@@ -32,7 +32,8 @@ import {
   longDate,
   verificationCount,
 } from './cards.models';
-import { CardsService, saveBlob, whatsappUrl } from './cards.service';
+import { saveBlob } from '../../shared/save-blob';
+import { CardsService, whatsappUrl } from './cards.service';
 import { SessionService } from '../../auth/session.service';
 
 interface PendingPhoto {

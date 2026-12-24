@@ -40,18 +40,6 @@ describe('UiActivityFeed', () => {
     expect(items[1].querySelector('time')!.textContent!.trim()).toBe('Hier à 18:40');
   });
 
-  it('mode « exact » : date et heure complètes (journal)', () => {
-    const fixture = TestBed.createComponent(UiActivityFeed);
-    fixture.componentRef.setInput('items', [
-      { actorName: 'Dialla', label: 'Publié', at: '2026-12-13T18:40:00Z' },
-    ]);
-    fixture.componentRef.setInput('dateMode', 'exact');
-    fixture.detectChanges();
-    const time = (fixture.nativeElement as HTMLElement).querySelector('time')!.textContent!.trim();
-    expect(time).toContain('13 décembre 2026');
-    expect(time).toContain('18:40');
-  });
-
   it('sans activité : « Aucune activité récente »', () => {
     const root = create([]);
     expect(root.querySelector('ul')).toBeNull();

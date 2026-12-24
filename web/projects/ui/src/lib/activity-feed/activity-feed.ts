@@ -23,8 +23,7 @@ export function initialsOf(name: string): string {
 }
 
 /**
- * Fil d'activité (BO-Mobile-Accueil « Dernières modifications », BO-PC-Accueil « Activité de l'équipe », journal
- * complet) : pastille d'initiales, auteur en gras, libellé enregistré par le module, date relative (FR-004) dans une
+ * Fil d'activité (BO-Mobile-Accueil « Dernières modifications », BO-PC-Accueil « Activité de l'équipe ») : pastille d'initiales, auteur en gras, libellé enregistré par le module, date relative (FR-004) dans une
  * balise `time` qui porte la date exacte.
  */
 @Component({
@@ -66,8 +65,6 @@ export function initialsOf(name: string): string {
 export class UiActivityFeed {
   readonly items = input.required<UiActivity[]>();
   readonly emptyText = input('Aucune activité récente');
-  /** `exact` : date et heure complètes (journal), au lieu de la date relative (accueil). */
-  readonly dateMode = input<'relative' | 'exact'>('relative');
   /** Date de référence (tests) ; par défaut, l'heure de l'affichage. */
   readonly now = input<Date | null>(null);
 
@@ -85,9 +82,6 @@ export class UiActivityFeed {
   }
 
   protected when(iso: string): string {
-    if (this.dateMode() === 'exact') {
-      return capitalize(this.exact(iso));
-    }
     return capitalize(relativeDate(iso, this.now() ?? new Date()));
   }
 

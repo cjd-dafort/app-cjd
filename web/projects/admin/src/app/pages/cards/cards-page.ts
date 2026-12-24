@@ -14,7 +14,8 @@ import { DuesService } from '../dues/dues.service';
 import { CardPanel } from './card-panel';
 import { CardStateBadge } from './card-state';
 import { Card, CardState, cardState } from './cards.models';
-import { CardsService, saveBlob } from './cards.service';
+import { saveBlob } from '../../shared/save-blob';
+import { CardsService } from './cards.service';
 
 type Filter = 'ALL' | CardState;
 
