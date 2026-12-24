@@ -6,7 +6,9 @@ import java.util.Map;
 import java.util.UUID;
 import mr.cjd.site.cashbook.api.FiscalYear;
 import mr.cjd.site.cashbook.infra.CashAccountRepository;
+import mr.cjd.site.cashbook.infra.CashCountRepository;
 import mr.cjd.site.cashbook.infra.CashTransactionRepository;
+import mr.cjd.site.cashbook.infra.ClosingQueries;
 import mr.cjd.site.cashbook.infra.TransactionQueries;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
@@ -25,6 +27,8 @@ public class AccountService {
     private final CashAccountRepository accounts;
     private final CashTransactionRepository transactions;
     private final TransactionQueries queries;
+    private final CashCountRepository counts;
+    private final ClosingQueries closings;
     private final SettingsApi settings;
     private final ApplicationEventPublisher events;
     private final Clock clock;
@@ -33,12 +37,16 @@ public class AccountService {
             CashAccountRepository accounts,
             CashTransactionRepository transactions,
             TransactionQueries queries,
+            CashCountRepository counts,
+            ClosingQueries closings,
             SettingsApi settings,
             ApplicationEventPublisher events,
             Clock clock) {
         this.accounts = accounts;
         this.transactions = transactions;
         this.queries = queries;
+        this.counts = counts;
+        this.closings = closings;
         this.settings = settings;
         this.events = events;
         this.clock = clock;
@@ -95,7 +103,7 @@ public class AccountService {
             account.rename(cleanName, author, now);
         }
         if (openingBalance != null) {
-            account.changeOpeningBalance(opening(openingBalance), transactions.usesAccount(id), author, now);
+            account.changeOpeningBalance(opening(openingBalance), used(account), author, now);
         }
         if (active != null && active != account.isActive()) {
             account.activate(active, author, now);
@@ -115,11 +123,20 @@ public class AccountService {
     @Transactional
     public void delete(UUID id, UUID author) {
         var account = find(id);
-        if (transactions.usesAccount(id)) {
-            throw CashErrors.conflict("Ce compte a des opérations : désactivez-le plutôt.");
+        if (used(account)) {
+            throw CashErrors.conflict("Ce compte a des opérations, un contrôle ou une clôture : désactivez-le plutôt.");
         }
         accounts.delete(account);
         log(author, "cash.account.deleted", account, "Compte supprimé : " + account.getName());
+    }
+
+    /** Opération, contrôle de caisse ou clôture faite depuis sa création : solde d'ouverture figé (SPEC 013.3). */
+    private boolean used(CashAccount account) {
+        return transactions.usesAccount(account.getId())
+                || counts.existsByAccountId(account.getId())
+                || closings.last()
+                        .filter(c -> !account.getCreatedAt().isAfter(c.closedAt()))
+                        .isPresent();
     }
 
     CashAccount find(UUID id) {
@@ -132,10 +149,7 @@ public class AccountService {
             number = settings.donationNumber(account.getType().name()).orElse(null);
         }
         return new AccountView(
-                account,
-                balances.getOrDefault(account.getId(), account.getOpeningBalance()),
-                transactions.usesAccount(account.getId()),
-                number);
+                account, balances.getOrDefault(account.getId(), account.getOpeningBalance()), used(account), number);
     }
 
     private static String name(String name) {

@@ -172,4 +172,29 @@ class MonthClosingTests extends CashBookIntegrationTest {
             assertThat(new Integer[] {a.get(), b.get()}).containsExactlyInAnyOrder(201, 409);
         }
     }
+
+    @Test
+    void entriesSentDuringTheClosingAreEitherCountedOrRefused() throws Exception {
+        var admin = openSession("ADMIN").browser();
+        var treasurer = openSession("TREASURER").browser();
+        var cash = account(admin, "Espèces", "CASH", 1000);
+        record(admin, on(income(cash, 500, "Don"), LAST));
+
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var entries = pool.submit(() -> {
+                int accepted = 0;
+                for (int i = 0; i < 10; i++) {
+                    var entry = treasurer.post(BASE + "/transactions", body(on(income(cash, 5, "Don " + i), LAST)));
+                    assertThat(entry.status()).isIn(201, 400);
+                    accepted += entry.status() == 201 ? 1 : 0;
+                }
+                return accepted;
+            });
+            var closing = pool.submit(() -> close(admin, LAST).status());
+            assertThat(closing.get()).isEqualTo(201);
+            // Total gardé = tout ce qui a été accepté : rien n'est entré après la clôture.
+            assertThat(jdbc.queryForObject("select income from cash_month_closing", Long.class))
+                    .isEqualTo(500 + 5L * entries.get());
+        }
+    }
 }

@@ -105,6 +105,19 @@ class CashCountTests extends CashBookIntegrationTest {
     }
 
     @Test
+    void countedAccountKeepsItsOpeningBalance() {
+        var treasurer = openSession("TREASURER").browser();
+        var cash = account(treasurer, "Espèces", "CASH", 18400);
+        expected(count(treasurer, cash, 18400, 18400), HttpStatus.CREATED);
+
+        expected(
+                treasurer.call("PATCH", BASE + "/accounts/" + cash, body(Map.of("openingBalance", 18000))),
+                HttpStatus.CONFLICT);
+        expected(treasurer.call("DELETE", BASE + "/accounts/" + cash, ""), HttpStatus.CONFLICT);
+        assertThat(balance(treasurer, cash)).isEqualTo(18400);
+    }
+
+    @Test
     void pendingCashExpensesAreReported() {
         var treasurer = openSession("TREASURER").browser();
         var cash = account(treasurer, "Espèces", "CASH", 1000);

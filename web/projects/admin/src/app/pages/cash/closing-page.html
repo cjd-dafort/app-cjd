@@ -12,7 +12,7 @@
     <div class="flex min-w-0 flex-col gap-1">
       <nav aria-label="Fil d’Ariane" class="hidden text-[13px] text-gray lg:block">
         <a routerLink="/cash" class="text-blue">Caisse</a>
-        <span aria-hidden="true"> › </span>Clôture
+        <span aria-hidden="true"> › </span><span aria-current="page">Clôture</span>
       </nav>
       <h1
         class="text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
@@ -34,7 +34,7 @@
         id="closing-reload"
         type="button"
         class="min-h-11 self-start rounded-field border border-navy bg-white px-4 font-semibold text-navy"
-        (click)="load()"
+        (click)="retry()"
       >
         Réessayer
       </button>
@@ -118,6 +118,7 @@
                 <output
                   id="count-gap"
                   for="count-amount"
+                  aria-live="off"
                   class="text-end font-bold tabular-nums"
                   [class]="
                     gap() === null ? 'text-gray' : gap() === 0 ? 'text-success' : 'text-error'
@@ -162,9 +163,11 @@
                 Enregistrer le contrôle
               </button>
             </form>
-            <p role="status" class="text-sm font-medium text-success empty:hidden">
-              {{ countMessage() }}
-            </p>
+            <div role="status" class="empty:hidden">
+              @if (countMessage(); as message) {
+                <p class="text-sm font-medium text-success">{{ message }}</p>
+              }
+            </div>
             <p id="count-last" class="text-[13px] text-gray">{{ lastCount() }}</p>
           } @else {
             <p id="count-none" class="text-gray">
@@ -197,9 +200,11 @@
               </p>
             }
           </div>
-          <p role="status" class="text-sm font-medium text-success empty:hidden">
-            {{ closingMessage() }}
-          </p>
+          <div role="status" class="empty:hidden">
+            @if (closingMessage(); as message) {
+              <p class="text-sm font-medium text-success">{{ message }}</p>
+            }
+          </div>
           @if (o.last; as last) {
             <p
               id="closing-last"

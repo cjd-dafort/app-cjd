@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: In progress
+**Status**: Implemented (vérification complète à faire)
 
 **Input**: `docs/specs-input/013.3-controle-cloture/spec-input.md` (SPEC 013.3, enfant de la SPEC 013 ; P2 ; dépend de 013)
 
@@ -93,5 +93,8 @@ ce mois crée une opération du jour.
 
 - Pas de réouverture d'un mois clôturé : aucun document ne la prévoit.
 - Les noms arabes « عجز الصندوق » et « فائض الصندوق » des catégories d'écart sont à relire par le bureau `[À CONFIRMER]`.
+- Dès son premier contrôle, ou après une clôture, un compte garde son solde d'ouverture et ne se supprime plus : un
+  manque ne peut pas être effacé en changeant ce solde.
+- Un contrôle fait après la fin du mois vaut pour ce mois : la vérification est informative.
 - Un écart validé compte dans les rapports, dans sa catégorie.
 - La planche ne montre pas le chemin d'accès : un lien « Contrôle et clôture » est ajouté à l'écran Caisse.

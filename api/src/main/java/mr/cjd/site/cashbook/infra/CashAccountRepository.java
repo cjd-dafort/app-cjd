@@ -11,7 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface CashAccountRepository extends JpaRepository<CashAccount, UUID> {
 
-    /** Verrouille le compte : un seul contrôle de caisse à la fois, et aucune opération pendant ce temps (SPEC 013.3). */
+    /** Un seul contrôle de caisse à la fois par compte (SPEC 013.3) ; ne bloque pas les saisies. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from CashAccount a where a.id = ?1")
     Optional<CashAccount> lock(UUID id);

@@ -247,6 +247,7 @@ public class TransactionService {
 
     @Transactional
     public CashTransaction validate(UUID id, Integer version, Set<Warning> confirmed, UUID admin) {
+        closedMonths.awaitClosing();
         var transaction = find(id);
         requireVersion(transaction, version);
         if (transaction.getStatus() == TransactionStatus.PENDING
@@ -263,6 +264,7 @@ public class TransactionService {
 
     @Transactional
     public CashTransaction reject(UUID id, String reason, Integer version, UUID admin) {
+        closedMonths.awaitClosing();
         var transaction = find(id);
         requireVersion(transaction, version);
         var clean = reason(reason);
@@ -275,6 +277,7 @@ public class TransactionService {
     /** Annulation par contre-passation (US7-1) ; renvoie l'originale. */
     @Transactional
     public CashTransaction cancel(UUID id, String reason, Integer version, UUID admin) {
+        closedMonths.awaitClosing();
         var transaction = find(id);
         requireVersion(transaction, version);
         var clean = reason(reason);
@@ -327,6 +330,7 @@ public class TransactionService {
      * a déjà contrôlé la demande. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void cancelDue(UUID id, String reason, UUID admin) {
+        closedMonths.awaitClosing();
         var transaction = find(id);
         var category = transaction.getCategoryId() == null
                 ? null

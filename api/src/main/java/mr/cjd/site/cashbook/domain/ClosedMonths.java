@@ -24,6 +24,11 @@ class ClosedMonths {
                 .isPresent();
     }
 
+    /** Décision ou annulation : attend une clôture en cours, dont les totaux doivent rester cohérents entre eux. */
+    void awaitClosing() {
+        queries.lockForEntry();
+    }
+
     /** Refuse une date fermée, après avoir attendu une clôture en cours. */
     void requireOpen(LocalDate date) {
         queries.lockForEntry();

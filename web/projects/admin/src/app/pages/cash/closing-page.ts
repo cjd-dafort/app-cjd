@@ -162,6 +162,15 @@ export class ClosingPage {
     }
   }
 
+  /** « Réessayer » disparaît en cas de succès : le focus passe au titre, ou revient au bouton. */
+  protected async retry(): Promise<void> {
+    await this.load();
+    afterNextRender(
+      () => document.getElementById(this.error() ? 'closing-reload' : 'closing-heading')?.focus(),
+      { injector: this.injector },
+    );
+  }
+
   protected chooseAccount(event: Event): void {
     this.accountId.set((event.target as HTMLSelectElement).value);
     this.typed.set('');

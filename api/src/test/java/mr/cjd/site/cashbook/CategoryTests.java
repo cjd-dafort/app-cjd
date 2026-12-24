@@ -2,6 +2,7 @@ package mr.cjd.site.cashbook;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -13,11 +14,13 @@ class CategoryTests extends CashBookIntegrationTest {
     void initialCategoriesAreThoseOfTheClarifications() {
         var treasurer = openSession("TREASURER").browser();
         var list = json(treasurer.get(BASE + "/categories"));
-        assertThat(list).hasSize(11);
+        // 11 de la SPEC 013, plus les deux « Écart de caisse » de la SPEC 013.3 (recette et dépense).
+        assertThat(list).hasSize(13);
         var due = json(treasurer.get(BASE + "/categories")).findValues("nameFr");
         assertThat(due.stream().map(n -> n.asString())).contains("Don", "Cotisation", "Subvention", "Autre");
         for (var category : list) {
-            if (category.get("nameFr").asString().equals("Cotisation")) {
+            if (List.of("Cotisation", "Écart de caisse")
+                    .contains(category.get("nameFr").asString())) {
                 assertThat(category.get("selectable").asBoolean()).isFalse();
             }
         }
@@ -43,6 +46,7 @@ class CategoryTests extends CashBookIntegrationTest {
                         "Communication",
                         "Frais financiers",
                         "Fonctionnement",
+                        "Écart de caisse",
                         "Autre");
 
         // Toujours renommables et désactivables par un administrateur.
