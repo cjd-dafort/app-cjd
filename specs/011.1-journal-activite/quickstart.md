@@ -24,7 +24,7 @@ cd web && npx playwright test e2e/activity.spec.ts       # projets mobile ET des
 |---|---|
 | US1-1 liste, ordre, cinq informations | `AuditLogTests.listsNewestFirstWithActionDetailAndDomain` ; E2E `activity.spec.ts` (US1) |
 | US1-2 rôle : personne, ancien et nouveau | `AccountManagementTests.roleChangeRecordsNameAndBothRoles` ; E2E `activity.spec.ts` (US1) |
-| US1-3 opération : deux champs changés | `TransactionActivityTests.updateRecordsOnlyChangedFields` |
+| US1-3 opération : deux champs changés | `TransactionActivityTests.updatedOperationShowsChangedFieldsOnly` |
 | US1-4 donnée sensible sans valeur | `ActivityPrivacyTests` ; `SettingsAuditLogTests` |
 | US1-5 par jour (mobile), tableau (desktop) | Vitest `activity-page` ; E2E, deux formats |
 | US1-6 accès refusé | `AuditLogSecurityTests` : 401, 403 éditeur et trésorier, quatre routes ; Vitest `navigation` |
@@ -69,7 +69,7 @@ Les deux tests sont stabilisés dans un commit à part.
 
 ## Résultats (2026-12-24, après fusion de la SPEC 013.1)
 
-- `./mvnw verify` : 1 309 tests, 0 échec. Front : `admin` 644, `ui` 208, `site` 237, 0 échec.
+- `./mvnw verify` : 1 309 tests, 0 échec (puis un test ajouté, vert). Front : `admin` 644, `ui` 208, `site` 237, 0 échec.
 - E2E, base neuve, mobile et ordinateur : suite complète passée avant la fusion de la SPEC 013.1 ; après la fusion, parcours du
   journal, de l'accueil, du menu, de la caisse, des cotisations, des cartes et des rapports. `media`, `media-crop` et le PDF
   de `receipt-viewer` échouent sur le backoffice construit et passent sur `ng serve admin`.

@@ -2,9 +2,11 @@ package mr.cjd.site.cashbook;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 import mr.cjd.site.auth.TestHttpClient;
+import mr.cjd.site.common.ActivityChange;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -35,6 +37,35 @@ class TransactionActivityTests extends CashBookIntegrationTest {
                 .isEqualTo("Cahiers (20) · 1 400 MRU | bénéficiaire modifié ; justificatif modifié");
         assertThat(jdbc.queryForList("select audit_log::text from audit_log", String.class))
                 .allSatisfy(row -> assertThat(row).doesNotContain("Repère", "Librairie de test"));
+    }
+
+    @Test
+    @DisplayName("US1-3 : date, compte et catégorie sont cités par leur nom, avant et après")
+    void updatedOperationNamesAccountAndCategory() {
+        var treasurer = openSession("TREASURER").browser();
+        var cash = account(treasurer, "Espèces", "CASH", 5000);
+        var bank = account(treasurer, "Banque", "BANK", 5000);
+        var receipt = receipt(treasurer);
+        var category = jdbc.queryForMap(
+                "select id, name_fr from cash_category where direction = 'EXPENSE' and id <> ? limit 1", OTHER_EXPENSE);
+        var first = with(
+                expense(cash, 1500, "Cahiers", receipt),
+                "date",
+                LocalDate.now().minusDays(1).toString());
+        var operation = id(record(treasurer, first));
+
+        var second = with(expense(bank, 1500, "Cahiers", receipt), "categoryId", category.get("id"));
+        edit(
+                treasurer,
+                operation,
+                with(second, "date", LocalDate.now().minusDays(2).toString()));
+
+        assertThat(journal("cash.transaction.updated"))
+                .last()
+                .isEqualTo("Cahiers · 1 500 MRU | date : "
+                        + ActivityChange.day(LocalDate.now().minusDays(1)) + " → "
+                        + ActivityChange.day(LocalDate.now().minusDays(2))
+                        + " ; compte : Espèces → Banque ; catégorie : Autre → " + category.get("name_fr"));
     }
 
     @Test

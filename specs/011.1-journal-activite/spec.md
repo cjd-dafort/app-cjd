@@ -363,6 +363,6 @@ Choix par défaut, réexaminables au `/speckit-clarify` ou par le bureau.
   (coque mobile et desktop).
 - Modules dont les activités sont complétées : SPEC 001.3 (rôles et statuts), 013 (caisse), 014 (membres), 015
   (subventions), et les contenus (SPEC 004 à 007, 010) pour les champs modifiés.
-- **SPEC 013.1** (détail d'une opération, PR ouverte, non fusionnée au 2026-12-24) : fournit les valeurs avant / après
+- **SPEC 013.1** (détail d'une opération, fusionnée le 2026-12-24) : fournit les valeurs avant / après
   des opérations. Seul le scénario 3 de l'US1 en dépend : le reste peut être réalisé avant sa fusion, mais la présente
   spec n'est pas finie sans lui.

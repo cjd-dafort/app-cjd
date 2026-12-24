@@ -207,7 +207,7 @@ en tête du journal.
   consigner les résultats
 - [ ] T049 Lancer les revues de `.claude/agents/` : `revue-spec`, `revue-securite` et `revue-a11y-rtl` ; corriger les points bloquants et relancer ; lancer
   `verification-maquette` (mode A) et soumettre son rapport à l'utilisateur sans corriger d'office
-- [ ] T050 Passer `specs/011.1-journal-activite/spec.md` à « Implemented », noter dans `specs/011-tableau-de-bord/spec.md` que l'écran du
+- [X] T050 Passer `specs/011.1-journal-activite/spec.md` à « Implemented », noter dans `specs/011-tableau-de-bord/spec.md` que l'écran du
   journal est remplacé par la 011.1, puis ouvrir la PR (`gh pr create`)
 
 ## Dependencies & Execution Order
