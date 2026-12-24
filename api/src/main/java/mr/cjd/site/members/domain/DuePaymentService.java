@@ -12,7 +12,7 @@ import mr.cjd.site.cashbook.api.FiscalYear;
 import mr.cjd.site.cashbook.api.IncomeReceiptNumbers;
 import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
-import mr.cjd.site.members.api.MemberNumbers;
+import mr.cjd.site.common.MemberNumbers;
 import mr.cjd.site.members.infra.DuePaymentMonthRepository;
 import mr.cjd.site.members.infra.DuePaymentRepository;
 import mr.cjd.site.members.infra.DueReceiptRepository;

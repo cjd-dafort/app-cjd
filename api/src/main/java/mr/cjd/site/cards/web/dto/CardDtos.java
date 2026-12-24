@@ -8,9 +8,9 @@ import mr.cjd.site.cards.domain.MembershipCard;
 import mr.cjd.site.cards.domain.PublicStatus;
 import mr.cjd.site.cards.domain.VerificationCode;
 import mr.cjd.site.cards.infra.QrCode;
+import mr.cjd.site.common.MemberNumbers;
 import mr.cjd.site.members.api.MemberDirectory.Eligibility;
 import mr.cjd.site.members.api.MemberDirectory.MemberSummary;
-import mr.cjd.site.members.api.MemberNumbers;
 
 /** Réponses du backoffice des cartes (contracts/cards-api.md). */
 public final class CardDtos {

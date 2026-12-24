@@ -74,6 +74,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Catégorie de membre (Étudiant, Membre actif, Bureau, Sympathisant) | `MemberCategory` (`STUDENT`, `ACTIVE_MEMBER`, `BOARD`, `SUPPORTER`) | colonne `member.category` |
 | Ancien (membre) / Actif | `FORMER` / `ACTIVE` | |
 | Membre | `Member` | `/api/admin/members`, table `member` |
+| Registre des membres | `registry` | export `/api/admin/members/export.xlsx` (SPEC 014.1) |
 | Carte de membre | `MembershipCard` | `/api/admin/cards`, table `membership_card` ; page publique `/:lang/verifier`, lien court `/v/:code` |
 | Numéro de membre | `memberNumber` | colonne `member.member_number`, affiché `CJD-0042` |
 | Code de vérification | `verificationCode` | 12 caractères Crockford, affiché `XXXX-XXXX-XXXX` |

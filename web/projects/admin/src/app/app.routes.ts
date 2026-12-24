@@ -332,25 +332,20 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/reports/grant-form').then((m) => m.GrantForm),
       },
       {
-        // Registre des membres (SPEC 014, US1 et US5), ouvert depuis l'écran Cotisations.
+        // Registre des membres (SPEC 014 et 014.1) : la fiche et l'ajout s'ouvrent à côté de la liste (grand écran) ou
+        // à sa place.
         path: 'members',
+        title: 'Registre des membres · Backoffice C.J.D.',
         canActivate: [roleGuard('TREASURER')],
+        loadComponent: () => import('./pages/members/members-page').then((m) => m.MembersPage),
         children: [
-          {
-            path: '',
-            title: 'Registre des membres · Backoffice C.J.D.',
-            loadComponent: () => import('./pages/members/members-page').then((m) => m.MembersPage),
-          },
           {
             path: 'new',
             title: 'Ajouter un membre · Backoffice C.J.D.',
             loadComponent: () => import('./pages/members/member-form').then((m) => m.MemberForm),
           },
-          {
-            path: ':id/edit',
-            title: 'Modifier un membre · Backoffice C.J.D.',
-            loadComponent: () => import('./pages/members/member-form').then((m) => m.MemberForm),
-          },
+          // Ancienne adresse de modification : la fiche se modifie sur place.
+          { path: ':id/edit', redirectTo: ':id' },
           {
             path: ':id',
             title: 'Membre · Backoffice C.J.D.',

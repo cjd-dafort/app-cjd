@@ -110,6 +110,7 @@ describe('BoSidebar', () => {
         'Tableau de bord',
         'Caisse',
         'Cotisations',
+        'Membres',
         'Cartes de membre',
         'Rapports',
       ]);

@@ -141,6 +141,10 @@ class ActivityPrivacyTests extends MembersIntegrationTest {
         expected(admin.putFile(picture + "?x=0&y=0&size=300", "file", "p.jpg", "image/jpeg", photo()), HttpStatus.OK);
         expected(admin.call("DELETE", picture, ""), HttpStatus.NO_CONTENT);
         expected(admin.get(path + "/export"), HttpStatus.OK);
+        assertThat(admin.getBytes(MEMBERS + "/export.xlsx?status=ACTIVE&category=BOARD")
+                        .status())
+                .isEqualTo(200);
+        assertThat(journal("member.registry.exported")).containsExactly("1 membre · Actif · Bureau");
 
         var card = json(expected(admin.post(path + "/cards", "{}"), HttpStatus.CREATED));
         var cards = "/api/admin/cards/";

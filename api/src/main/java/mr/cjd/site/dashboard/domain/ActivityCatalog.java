@@ -91,6 +91,7 @@ public final class ActivityCatalog {
         add(ActivityDomain.MEMBERS, "member.exemption.cancelled", "a annulé une exemption posée par erreur");
         add(ActivityDomain.MEMBERS, "member.exemption.removed", "a retiré une exemption");
         add(ActivityDomain.MEMBERS, "member.exported", "a exporté les données d’un membre");
+        add(ActivityDomain.MEMBERS, "member.registry.exported", "a exporté le registre des membres");
         add(ActivityDomain.MEMBERS, "member.anonymized", "a anonymisé un membre");
         add(ActivityDomain.MEMBERS, "member.deleted", "a supprimé un membre");
         add(ActivityDomain.MEMBERS, "due.payment.recorded", "a enregistré un paiement de cotisation");

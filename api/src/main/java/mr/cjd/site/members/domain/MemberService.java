@@ -12,11 +12,11 @@ import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.InputNormalizer;
 import mr.cjd.site.common.Language;
+import mr.cjd.site.common.MemberNumbers;
 import mr.cjd.site.common.PhoneNumbers;
 import mr.cjd.site.media.api.PrivateDocuments;
 import mr.cjd.site.members.api.MemberAnonymized;
 import mr.cjd.site.members.api.MemberBecameFormer;
-import mr.cjd.site.members.api.MemberNumbers;
 import mr.cjd.site.members.infra.DueMonthRepository;
 import mr.cjd.site.members.infra.DuePaymentRepository;
 import mr.cjd.site.members.infra.DueRepository;
@@ -92,6 +92,15 @@ public class MemberService {
         return status == null
                 ? members.findAllByOrderBySearchKeyAsc()
                 : members.findByStatusOrderBySearchKeyAsc(status);
+    }
+
+    /** Registre filtré (SPEC 014.1) ; chaque critère nul est ignoré. */
+    @Transactional(readOnly = true)
+    public List<Member> search(String query, MemberStatus status, MemberCategory category) {
+        return list(status).stream()
+                .filter(m -> category == null || m.getCategory() == category)
+                .filter(m -> query == null || MemberSearch.matches(m, query))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -333,7 +342,7 @@ public class MemberService {
         }
         same.removeIf(m -> m.getId().equals(id));
         if (!same.isEmpty()) {
-            var message = "Ce téléphone ou cet e-mail est déjà utilisé par un autre membre.";
+            var message = "Doublon possible : ce téléphone ou cet e-mail est déjà utilisé par un autre membre.";
             throw new ApiError(HttpStatus.CONFLICT, "Confirmation demandée", message)
                     .with("code", DUPLICATE_CONTACT)
                     .with("existingMemberId", same.getFirst().getId())

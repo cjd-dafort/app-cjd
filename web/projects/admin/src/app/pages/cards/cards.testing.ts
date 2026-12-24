@@ -29,6 +29,7 @@ export function card(partial: Partial<Card> = {}): Card {
 export function memberSummary(partial: Partial<MemberSummary> = {}): MemberSummary {
   return {
     id: 'm1',
+    memberNumber: null,
     name: 'Aminetou Mint Ahmed',
     phone: '22334455',
     category: 'STUDENT',

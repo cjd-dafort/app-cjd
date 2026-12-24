@@ -1,14 +1,34 @@
-<main class="flex min-h-full flex-col">
+<div class="flex min-h-full flex-col bg-sand xl:rounded-card xl:border xl:border-line">
   <header
-    class="flex flex-col gap-0.5 border-b border-line bg-sand px-4 py-4 lg:min-h-[76px] lg:px-8"
+    class="flex flex-col gap-2 border-b border-line bg-white px-4 py-3 lg:px-8 xl:rounded-t-card xl:px-5"
   >
-    <a routerLink="/members" class="text-[14px] font-medium text-blue">← Registre</a>
-    <h1 class="font-heading text-[26px] font-extrabold text-ink">
-      {{ member()?.name ?? 'Membre' }}
-    </h1>
+    <a routerLink="/members" class="min-h-11 content-center text-[14px] font-medium text-blue">{{
+      view?.split() ? 'Fermer la fiche' : '← Membres'
+    }}</a>
+    <div class="flex items-center gap-3">
+      @if (member(); as m) {
+        <ui-avatar [initials]="initials(m.name)" [name]="m.name" tone="soft" />
+      }
+      <div class="flex min-w-0 flex-col">
+        @if (view?.split()) {
+          <h2 #heading tabindex="-1" class="text-[18px] font-semibold text-ink">
+            {{ member()?.name ?? 'Membre' }}
+          </h2>
+        } @else {
+          <h1 #heading tabindex="-1" class="font-heading text-[22px] font-extrabold text-ink">
+            {{ member()?.name ?? 'Membre' }}
+          </h1>
+        }
+        @if (member(); as m) {
+          <p class="text-[13px] text-gray">
+            {{ m.memberNumber ?? 'Sans numéro' }} · membre depuis {{ since() }}
+          </p>
+        }
+      </div>
+    </div>
   </header>
 
-  <div class="flex flex-col gap-4 px-4 pt-4 pb-28 lg:px-8 lg:pb-10">
+  <div class="flex flex-col gap-4 px-4 pt-4 pb-6 lg:px-8 lg:pb-10 xl:px-5 xl:pb-5">
     <div role="status" class="empty:hidden">
       @if (message(); as m) {
         <p class="rounded-field bg-success-bg p-3 text-success">{{ m }}</p>
@@ -21,350 +41,338 @@
     </div>
 
     @if (member(); as m) {
-      <div class="grid gap-4 lg:grid-cols-2 lg:items-start">
-        <section
-          aria-labelledby="member-info"
-          class="flex flex-col gap-3 rounded-card border border-line bg-white p-4"
+      <dl class="rounded-card border border-line bg-white px-4">
+        <div class="flex min-h-12 items-center justify-between gap-3 border-b border-line-soft">
+          <dt class="text-gray">N° de membre</dt>
+          <dd id="member-number" class="text-end font-medium">
+            {{ m.memberNumber ?? 'Sans numéro' }}
+          </dd>
+        </div>
+        <div
+          class="flex min-h-12 items-center justify-between gap-3 border-b border-line-soft py-1"
         >
-          <h2 id="member-info" class="text-[17px] font-semibold">Coordonnées</h2>
-          <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-            <dt class="text-gray">Statut</dt>
-            <dd>
-              {{ m.status === 'ACTIVE' ? 'Actif' : 'Ancien' }}
-              @if (m.leftAt) {
-                <span class="text-gray">depuis le {{ m.leftAt }}</span>
+          <dt class="text-gray">Cotisation {{ yearLabel }}</dt>
+          <dd id="member-due-state" class="flex flex-wrap items-center justify-end gap-2 text-end">
+            @if (current(); as c) {
+              <ui-due-status [status]="c.status" />
+              @if (c.remainingDue) {
+                <span class="font-semibold text-error tabular-nums">{{
+                  formatMru(c.remainingDue)
+                }}</span>
               }
-              @if (m.anonymized) {
-                <span class="text-gray">· anonymisé</span>
-              }
-            </dd>
-            <dt class="text-gray">Téléphone</dt>
-            <dd>{{ formatPhone(m.phone) }}</dd>
-            <dt class="text-gray">E-mail</dt>
-            <dd class="break-all">{{ m.email ?? '—' }}</dd>
-            <dt class="text-gray">Adhésion</dt>
-            <dd>{{ m.joinedOn }}</dd>
-            <dt class="text-gray">Catégorie</dt>
-            <dd>{{ m.category ? categoryLabels[m.category] : '[À CONFIRMER]' }}</dd>
-            <dt class="text-gray">Langue</dt>
-            <dd id="member-language">{{ languageLabels[m.preferredLanguage] }}</dd>
-            @if (m.exemption; as x) {
-              <dt class="text-gray">Exempté</dt>
-              <dd id="member-exemption">depuis le {{ x.since }} · {{ x.reason }}</dd>
+            } @else {
+              <span class="text-gray">{{ m.status === 'FORMER' ? 'Membre ancien' : '—' }}</span>
             }
-            @if (m.notes) {
-              <dt class="text-gray">Notes</dt>
-              <dd class="whitespace-pre-line">{{ m.notes }}</dd>
-            }
-          </dl>
-          @if (!m.anonymized) {
-            <div class="flex flex-wrap gap-2">
-              <a
-                id="member-edit"
-                [routerLink]="['/members', m.id, 'edit']"
-                class="flex min-h-11 items-center rounded-field border-[1.5px] border-navy bg-white px-4 font-semibold text-navy"
-                >Modifier</a
-              >
+          </dd>
+        </div>
+        <div class="flex min-h-12 items-center justify-between gap-3 py-1">
+          <dt class="text-gray">Carte de membre</dt>
+          <dd class="text-end">
+            @if (m.anonymized) {
+              <span class="text-gray">—</span>
+            } @else {
               <a
                 id="member-card"
                 [routerLink]="['/cards', m.id]"
-                class="flex min-h-11 items-center rounded-field border-[1.5px] border-navy bg-white px-4 font-semibold text-navy"
-                >Carte de membre</a
+                class="inline-flex min-h-11 items-center font-medium text-blue"
+                >{{ cardLabel() }}</a
               >
-              <button
-                id="member-toggle-former"
-                type="button"
-                class="min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
-                [disabled]="busy()"
-                (click)="toggleFormer()"
-              >
-                {{ m.status === 'ACTIVE' ? 'Passer « Ancien »' : 'Réactiver' }}
-              </button>
-              @if (!hasPayments()) {
-                <button
-                  id="member-delete"
-                  type="button"
-                  class="min-h-11 rounded-field border-[1.5px] border-error bg-white px-4 font-medium text-error"
-                  (click)="askDelete()"
-                >
-                  Supprimer
-                </button>
-              }
-            </div>
-          }
-          <div class="flex flex-wrap gap-2 border-t border-line pt-3">
+            }
+          </dd>
+        </div>
+      </dl>
+
+      @if (current(); as c) {
+        @if (c.status !== 'EXEMPT') {
+          <div class="grid grid-cols-2 gap-2.5">
+            <a
+              id="member-pay"
+              routerLink="/dues/pay"
+              [queryParams]="{ member: m.id, year: year }"
+              class="flex min-h-12 items-center justify-center rounded-field bg-gold px-4 font-bold text-navy"
+              >Encaisser</a
+            >
             <button
-              id="member-export"
+              id="member-remind"
               type="button"
-              class="min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
-              (click)="exportData()"
+              class="min-h-12 rounded-field border-[1.5px] border-success bg-white px-4 font-semibold text-success disabled:border-line disabled:text-gray"
+              [disabled]="!m.phone || !behind(c.status)"
+              [attr.aria-describedby]="m.phone && behind(c.status) ? null : 'member-no-remind'"
+              (click)="remind()"
             >
-              Exporter ses données
+              Relancer
             </button>
-            @if (session.isAdmin() && !m.anonymized && hasPayments()) {
-              <button
-                id="member-anonymize"
-                type="button"
-                class="min-h-11 rounded-field border-[1.5px] border-error bg-white px-4 font-medium text-error"
-                (click)="askAnonymize()"
-              >
-                Anonymiser (à sa demande)
-              </button>
-            }
           </div>
-        </section>
-
-        <div class="flex flex-col gap-4">
-          @if (current(); as c) {
-            <section
-              aria-labelledby="member-due"
-              class="flex flex-col gap-3 rounded-card border border-line bg-white p-4"
-            >
-              <div class="flex items-center justify-between gap-3">
-                <h2 id="member-due" class="text-[17px] font-semibold">
-                  Cotisation {{ yearLabel }}
-                </h2>
-                <ui-due-status [status]="c.status" />
-              </div>
-              <p class="tabular-nums">
-                Mensualité :
-                {{
-                  c.monthly === null
-                    ? '[MONTANT DE LA COTISATION À CONFIRMER]'
-                    : formatMru(c.monthly)
-                }}
-                · payé {{ formatMru(c.paid) }}
-                @if (c.remainingDue) {
-                  ·
-                  <span class="font-semibold text-error"
-                    >reste dû {{ formatMru(c.remainingDue) }}</span
-                  >
-                }
-              </p>
-              <p class="text-[14px] text-gray">{{ detail(c) }}</p>
-              <ul class="grid grid-cols-6 gap-x-1 gap-y-2" aria-label="Mois de l’exercice">
-                @for (cell of c.months; track $index) {
-                  <li class="flex flex-col items-center gap-1 text-[12px] text-gray">
-                    <ui-month-cell [state]="cell.state" [month]="months[$index]" />
-                    <span aria-hidden="true">{{ months[$index] }}</span>
-                  </li>
-                }
-              </ul>
-              @if (!m.category && !m.anonymized) {
-                <p
-                  id="member-missing-category"
-                  class="rounded-field bg-warning-bg p-3 text-[14px] text-warning-ink"
-                >
-                  Sans catégorie, son montant reste à confirmer.
-                  <a
-                    [routerLink]="['/members', m.id, 'edit']"
-                    class="inline-flex min-h-11 items-center font-semibold underline"
-                    >Compléter la fiche</a
-                  >
-                </p>
-              }
-              @if (c.unallocated > 0) {
-                <p id="member-unallocated" class="text-[14px] text-gray">
-                  {{ formatMru(c.unallocated) }} encaissés ne correspondent encore à aucun mois.
-                </p>
-              }
-              @if (c.customReason && !m.exemption) {
-                <p class="text-[14px] text-gray">
-                  Mensualité particulière : {{ c.customReason }}
-                  <button
-                    type="button"
-                    class="min-h-11 font-medium text-blue"
-                    (click)="clearException()"
-                  >
-                    Revenir au barème
-                  </button>
-                </p>
-              }
-              @if (c.status !== 'EXEMPT') {
-                <a
-                  id="member-pay"
-                  routerLink="/dues/pay"
-                  [queryParams]="{ member: m.id, year: year }"
-                  class="flex min-h-12 items-center justify-center rounded-field bg-gold px-4 font-bold text-navy"
-                  >Encaisser une cotisation</a
-                >
-                @if (behind(c.status)) {
-                  <button
-                    id="member-remind"
-                    type="button"
-                    class="min-h-12 rounded-field border-[1.5px] border-success bg-white px-4 font-semibold text-success disabled:border-line disabled:text-gray"
-                    [disabled]="!m.phone"
-                    [attr.aria-describedby]="m.phone ? null : 'member-no-phone'"
-                    (click)="remind()"
-                  >
-                    Relancer sur WhatsApp
-                  </button>
-                  @if (!m.phone) {
-                    <p id="member-no-phone" class="text-[13px] text-gray">
-                      Aucun téléphone sur la fiche : relance impossible.
-                    </p>
-                  }
-                }
-                <details class="rounded-field border border-line p-3">
-                  <summary class="min-h-11 cursor-pointer content-center font-medium text-navy">
-                    Mensualité particulière
-                  </summary>
-                  <form class="mt-2 flex flex-col gap-3" (submit)="saveException($event)">
-                    <label for="exception-amount" class="font-medium text-gray"
-                      >Montant par mois (MRU)</label
-                    >
-                    <input
-                      id="exception-amount"
-                      name="amount"
-                      type="number"
-                      min="1"
-                      step="1"
-                      inputmode="numeric"
-                      class="min-h-11 rounded-field border-[1.5px] border-field px-3 text-base"
-                      [ngModel]="exceptionAmount()"
-                      (ngModelChange)="exceptionAmount.set($event)"
-                    />
-                    <label for="exception-reason" class="font-medium text-gray">Motif</label>
-                    <input
-                      id="exception-reason"
-                      name="reason"
-                      type="text"
-                      maxlength="500"
-                      class="min-h-11 rounded-field border-[1.5px] border-field px-3 text-base"
-                      [ngModel]="exceptionReason()"
-                      (ngModelChange)="exceptionReason.set($event)"
-                    />
-                    <button
-                      type="submit"
-                      class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
-                    >
-                      Enregistrer la mensualité particulière
-                    </button>
-                  </form>
-                </details>
-              }
-            </section>
+          @if (!m.phone) {
+            <p id="member-no-remind" class="text-[13px] text-gray">
+              Aucun téléphone sur la fiche : relance impossible.
+            </p>
+          } @else if (!behind(c.status)) {
+            <p id="member-no-remind" class="text-[13px] text-gray">
+              Rien à relancer pour ce membre.
+            </p>
           }
+        }
+      }
 
-          <section
-            aria-labelledby="member-history"
-            class="flex flex-col gap-3 rounded-card border border-line bg-white p-4"
-          >
-            <h2 id="member-history" class="text-[17px] font-semibold">Historique des paiements</h2>
-            @if (m.history.length === 0) {
-              <p class="text-gray">Aucun paiement enregistré.</p>
+      <section aria-labelledby="member-info" class="flex flex-col gap-3">
+        <h2 id="member-info" class="text-[16px] font-semibold">Informations</h2>
+        @if (m.anonymized) {
+          <p class="rounded-card border border-line bg-white p-4 text-gray">
+            Membre anonymisé : sa fiche ne se modifie plus.
+          </p>
+        } @else {
+          @for (version of [m.id + ':' + m.version]; track version) {
+            <bo-member-form [member]="m" (saved)="formSaved()" />
+          }
+        }
+      </section>
+
+      @if (current(); as c) {
+        <section
+          aria-labelledby="member-due"
+          class="flex flex-col gap-3 rounded-card border border-line bg-white p-4"
+        >
+          <h2 id="member-due" class="text-[16px] font-semibold">Détail de la cotisation</h2>
+          <p class="tabular-nums">
+            Mensualité :
+            {{
+              c.monthly === null ? '[MONTANT DE LA COTISATION À CONFIRMER]' : formatMru(c.monthly)
+            }}
+            · payé {{ formatMru(c.paid) }}
+            @if (c.remainingDue) {
+              ·
+              <span class="font-semibold text-error">reste dû {{ formatMru(c.remainingDue) }}</span>
             }
-            @for (y of m.history; track y.fiscalYear) {
-              <div class="flex flex-col gap-1">
-                <h3 class="font-medium">Exercice {{ y.label }}</h3>
-                <ul class="flex flex-col">
-                  @for (p of y.payments; track p.id) {
-                    <li
-                      class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line py-2"
+          </p>
+          <p class="text-[14px] text-gray">{{ detail(c) }}</p>
+          <ul class="grid grid-cols-6 gap-x-1 gap-y-2" aria-label="Mois de l’exercice">
+            @for (cell of c.months; track $index) {
+              <li class="flex flex-col items-center gap-1 text-[12px] text-gray">
+                <ui-month-cell [state]="cell.state" [month]="months[$index]" />
+                <span aria-hidden="true">{{ months[$index] }}</span>
+              </li>
+            }
+          </ul>
+          @if (!m.category && !m.anonymized) {
+            <p
+              id="member-missing-category"
+              class="rounded-field bg-warning-bg p-3 text-[14px] text-warning-ink"
+            >
+              Sans catégorie, son montant reste à confirmer.
+              <button
+                type="button"
+                class="inline-flex min-h-11 items-center font-semibold underline"
+                (click)="completeCategory()"
+              >
+                Compléter la fiche
+              </button>
+            </p>
+          }
+          @if (c.unallocated > 0) {
+            <p id="member-unallocated" class="text-[14px] text-gray">
+              {{ formatMru(c.unallocated) }} encaissés ne correspondent encore à aucun mois.
+            </p>
+          }
+          @if (c.customReason && !m.exemption) {
+            <p class="text-[14px] text-gray">
+              Mensualité particulière : {{ c.customReason }}
+              <button
+                type="button"
+                class="min-h-11 font-medium text-blue"
+                (click)="clearException()"
+              >
+                Revenir au barème
+              </button>
+            </p>
+          }
+          @if (c.status !== 'EXEMPT') {
+            <details class="rounded-field border border-line p-3">
+              <summary class="min-h-11 cursor-pointer content-center font-medium text-navy">
+                Mensualité particulière
+              </summary>
+              <form class="mt-2 flex flex-col gap-3" (submit)="saveException($event)">
+                <label for="exception-amount" class="font-medium text-gray"
+                  >Montant par mois (MRU)</label
+                >
+                <input
+                  id="exception-amount"
+                  name="amount"
+                  type="number"
+                  min="1"
+                  step="1"
+                  inputmode="numeric"
+                  class="min-h-11 rounded-field border-[1.5px] border-field px-3 text-base"
+                  [ngModel]="exceptionAmount()"
+                  (ngModelChange)="exceptionAmount.set($event)"
+                />
+                <label for="exception-reason" class="font-medium text-gray">Motif</label>
+                <input
+                  id="exception-reason"
+                  name="reason"
+                  type="text"
+                  maxlength="500"
+                  class="min-h-11 rounded-field border-[1.5px] border-field px-3 text-base"
+                  [ngModel]="exceptionReason()"
+                  (ngModelChange)="exceptionReason.set($event)"
+                />
+                <button
+                  type="submit"
+                  class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
+                >
+                  Enregistrer la mensualité particulière
+                </button>
+              </form>
+            </details>
+          }
+        </section>
+      }
+
+      <section
+        aria-labelledby="member-history"
+        class="flex flex-col gap-3 rounded-card border border-line bg-white p-4"
+      >
+        <h2 id="member-history" class="text-[17px] font-semibold">Historique des paiements</h2>
+        @if (m.history.length === 0) {
+          <p class="text-gray">Aucun paiement enregistré.</p>
+        }
+        @for (y of m.history; track y.fiscalYear) {
+          <div class="flex flex-col gap-1">
+            <h3 class="font-medium">Exercice {{ y.label }}</h3>
+            <ul class="flex flex-col">
+              @for (p of y.payments; track p.id) {
+                <li class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line py-2">
+                  <span class="tabular-nums" [class.line-through]="p.cancelled">{{
+                    formatMru(p.amount)
+                  }}</span>
+                  <span class="text-[14px] text-gray">le {{ p.paidOn }}</span>
+                  @if (p.cancelled) {
+                    <span class="rounded-full bg-line px-2 py-0.5 text-[12.5px]">Annulé</span>
+                  }
+                  @if (p.months.length > 0) {
+                    <span class="text-[14px] text-gray">{{ covered(p) }}</span>
+                  }
+                  @if (p.receiptNumber) {
+                    <a
+                      [href]="receiptUrl(p)"
+                      target="_blank"
+                      rel="noopener"
+                      class="min-h-11 content-center font-medium text-blue tabular-nums"
+                      >Reçu {{ p.receiptNumber }}<span class="sr-only"> (nouvel onglet)</span></a
                     >
-                      <span class="tabular-nums" [class.line-through]="p.cancelled">{{
-                        formatMru(p.amount)
-                      }}</span>
-                      <span class="text-[14px] text-gray">le {{ p.paidOn }}</span>
-                      @if (p.cancelled) {
-                        <span class="rounded-full bg-line px-2 py-0.5 text-[12.5px]">Annulé</span>
-                      }
-                      @if (p.months.length > 0) {
-                        <span class="text-[14px] text-gray">{{ covered(p) }}</span>
-                      }
-                      @if (p.receiptNumber) {
-                        <a
-                          [href]="receiptUrl(p)"
-                          target="_blank"
-                          rel="noopener"
-                          class="min-h-11 content-center font-medium text-blue tabular-nums"
-                          >Reçu {{ p.receiptNumber
-                          }}<span class="sr-only"> (nouvel onglet)</span></a
-                        >
-                        @if (!p.cancelled && m.phone) {
-                          <button
-                            type="button"
-                            class="min-h-11 font-medium text-success"
-                            [attr.aria-label]="
-                              'Envoyer le reçu ' + p.receiptNumber + ' sur WhatsApp'
-                            "
-                            (click)="sendReceipt(p)"
-                          >
-                            WhatsApp
-                          </button>
-                        }
-                      }
-                      @if (p.note) {
-                        <span class="w-full text-[14px] text-gray">{{ p.note }}</span>
-                      }
-                      <a
-                        [routerLink]="['/cash', p.cashTransactionId]"
-                        class="ms-auto min-h-11 content-center font-medium text-blue"
-                        >Voir en caisse</a
+                    @if (!p.cancelled && m.phone) {
+                      <button
+                        type="button"
+                        class="min-h-11 font-medium text-success"
+                        [attr.aria-label]="'Envoyer le reçu ' + p.receiptNumber + ' sur WhatsApp'"
+                        (click)="sendReceipt(p)"
                       >
-                      @if (!p.cancelled) {
-                        @if (session.isAdmin()) {
-                          <button
-                            type="button"
-                            class="min-h-11 font-medium text-error"
-                            (click)="cancelling.set(p); cancelReason.set('')"
-                          >
-                            Annuler
-                          </button>
-                        } @else {
-                          <button
-                            type="button"
-                            disabled
-                            aria-describedby="cancel-admin-only"
-                            class="min-h-11 font-medium text-gray"
-                          >
-                            Annuler
-                          </button>
-                        }
-                      }
-                    </li>
-                    @if (cancelling()?.id === p.id) {
-                      <li>
-                        <form
-                          class="flex flex-col gap-2 rounded-field bg-sand p-3"
-                          (submit)="confirmCancel($event)"
-                        >
-                          <label for="cancel-reason" class="font-medium text-gray"
-                            >Motif de l'annulation</label
-                          >
-                          <input
-                            id="cancel-reason"
-                            name="reason"
-                            type="text"
-                            maxlength="500"
-                            class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
-                            [ngModel]="cancelReason()"
-                            (ngModelChange)="cancelReason.set($event)"
-                          />
-                          <button
-                            type="submit"
-                            class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
-                          >
-                            Confirmer l'annulation
-                          </button>
-                        </form>
-                      </li>
+                        WhatsApp
+                      </button>
                     }
                   }
-                </ul>
-              </div>
-            }
-            @if (!session.isAdmin()) {
-              <p id="cancel-admin-only" class="text-[13px] text-gray">
-                L'annulation d'un paiement est réservée aux administrateurs, comme en caisse.
-              </p>
-            }
-          </section>
-        </div>
+                  @if (p.note) {
+                    <span class="w-full text-[14px] text-gray">{{ p.note }}</span>
+                  }
+                  <a
+                    [routerLink]="['/cash', p.cashTransactionId]"
+                    class="ms-auto min-h-11 content-center font-medium text-blue"
+                    >Voir en caisse</a
+                  >
+                  @if (!p.cancelled) {
+                    @if (session.isAdmin()) {
+                      <button
+                        type="button"
+                        class="min-h-11 font-medium text-error"
+                        (click)="cancelling.set(p); cancelReason.set('')"
+                        [attr.aria-label]="'Annuler le paiement du ' + p.paidOn"
+                      >
+                        Annuler
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        disabled
+                        aria-describedby="cancel-admin-only"
+                        [attr.aria-label]="'Annuler le paiement du ' + p.paidOn"
+                        class="min-h-11 font-medium text-gray"
+                      >
+                        Annuler
+                      </button>
+                    }
+                  }
+                </li>
+                @if (cancelling()?.id === p.id) {
+                  <li>
+                    <form
+                      class="flex flex-col gap-2 rounded-field bg-sand p-3"
+                      (submit)="confirmCancel($event)"
+                    >
+                      <label for="cancel-reason" class="font-medium text-gray"
+                        >Motif de l'annulation</label
+                      >
+                      <input
+                        id="cancel-reason"
+                        name="reason"
+                        type="text"
+                        maxlength="500"
+                        class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
+                        [ngModel]="cancelReason()"
+                        (ngModelChange)="cancelReason.set($event)"
+                      />
+                      <button
+                        type="submit"
+                        class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
+                      >
+                        Confirmer l'annulation
+                      </button>
+                    </form>
+                  </li>
+                }
+              }
+            </ul>
+          </div>
+        }
+        @if (!session.isAdmin()) {
+          <p id="cancel-admin-only" class="text-[13px] text-gray">
+            L'annulation d'un paiement est réservée aux administrateurs, comme en caisse.
+          </p>
+        }
+      </section>
+
+      <div class="flex flex-wrap gap-2">
+        <button
+          id="member-export"
+          type="button"
+          class="min-h-11 rounded-field border-[1.5px] bg-white px-4 font-medium border-line text-navy"
+          (click)="exportData()"
+        >
+          Exporter ses données
+        </button>
+        @if (session.isAdmin() && !m.anonymized && hasPayments()) {
+          <button
+            id="member-anonymize"
+            type="button"
+            class="min-h-11 rounded-field border-[1.5px] bg-white px-4 font-medium border-error text-error"
+            (click)="askAnonymize()"
+          >
+            Anonymiser (à sa demande)
+          </button>
+        }
+        @if (!m.anonymized && !hasPayments()) {
+          <button
+            id="member-delete"
+            type="button"
+            class="min-h-11 rounded-field border-[1.5px] bg-white px-4 font-medium border-error text-error"
+            (click)="askDelete()"
+          >
+            Supprimer
+          </button>
+        }
       </div>
     }
   </div>
-</main>
+</div>
 
 <bo-confirm-dialog
   #deleteDialog

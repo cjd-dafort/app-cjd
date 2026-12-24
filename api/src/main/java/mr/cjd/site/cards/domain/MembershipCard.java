@@ -16,7 +16,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.UUID;
 import mr.cjd.site.common.ApiError;
-import mr.cjd.site.members.api.MemberNumbers;
+import mr.cjd.site.common.MemberNumbers;
 import org.springframework.data.domain.Persistable;
 import org.springframework.http.HttpStatus;
 

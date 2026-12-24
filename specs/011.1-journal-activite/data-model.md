@@ -165,6 +165,7 @@ Relevé dans le code le 2026-12-24. Phrase affichée après le nom de la personn
 | `member.exemption.cancelled` | a annulé une exemption posée par erreur |
 | `member.exemption.removed` | a retiré une exemption |
 | `member.exported` | a exporté les données d’un membre |
+| `member.registry.exported` | a exporté le registre des membres |
 | `member.anonymized` | a anonymisé un membre |
 | `member.deleted` | a supprimé un membre |
 | `due.payment.recorded` | a enregistré un paiement de cotisation |
