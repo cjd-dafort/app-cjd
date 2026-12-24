@@ -175,9 +175,9 @@ avec et sans JavaScript.
 - [X] T028 Mesurer Lighthouse, mobile et desktop, sur les trois pages arabes ; noter les résultats dans
   `specs/008.1-pages-secondaires-ar/quickstart.md` (SC-005) ; si le LCP atteint 2,5 s ou si l'accessibilité est sous 95,
   corriger et mesurer de nouveau avant T029
-- [ ] T029 Lancer `revue-spec`, `revue-securite` et `revue-a11y-rtl` sur le diff, corriger les points bloquants et relancer ;
+- [X] T029 Lancer `revue-spec`, `revue-securite` et `revue-a11y-rtl` sur le diff, corriger les points bloquants et relancer ;
   lancer `verification-maquette` et soumettre ses écarts avant toute correction (`.claude/rules/qualite-revues.md`)
-- [ ] T030 Passer `specs/008.1-pages-secondaires-ar/spec.md` à « Implemented », mettre la carte Trello à jour et ouvrir la PR
+- [X] T030 Passer `specs/008.1-pages-secondaires-ar/spec.md` à « Implemented », mettre la carte Trello à jour et ouvrir la PR
   avec les hypothèses et le relecteur `[À DÉSIGNER]`
 
 ---

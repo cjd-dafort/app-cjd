@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft
+**Status**: Implemented (2026-12-24) ; relecture des textes arabes à faire avant la mise en ligne
 
 **Input**: User description: "docs/specs-input/008.1-pages-secondaires-ar/spec-input.md (SPEC 008.1 — Pages secondaires du site en arabe, enfant de la 008, priorité P1, dépend des SPEC 008, 010, 015 et 021)"
 
@@ -47,6 +47,8 @@ La planche s'écarte aussi de règles déjà décidées ; dans ces cas, **la rè
 - date de fin affichée pour une carte expirée : texte général sans date (SPEC 021) ;
 - nom du membre écrit en lettres arabes dans la phrase de statut : le nom imprimé sur la carte n'est pas traduit ;
 - « Lien copié », resté en français sur la planche arabe : texte arabe.
+
+Écarts de mise en page communs au français, reportés dans une autre spec par décision du 2026-12-24 : `research.md`, R-14.
 
 ## Clarifications
 
