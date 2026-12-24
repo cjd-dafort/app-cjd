@@ -457,6 +457,13 @@ export async function expectNoHorizontalScroll(page: Page, label: string): Promi
   ).toBeLessThanOrEqual(innerWidth);
 }
 
+/** SPEC 027, FR-001 : aucun morceau de code (règle de style, script, balise) dans le texte affiché de la page. */
+export async function expectNoVisibleCode(page: Page, label: string): Promise<void> {
+  expect(await page.locator('body').innerText(), `${label} : code affiché`).not.toMatch(
+    /[{}]|!important|<\/?[a-z]+[^>]*>/i,
+  );
+}
+
 /** Connecte un compte de test par lien magique (même parcours que les autres specs). */
 export async function signIn(
   page: Page,

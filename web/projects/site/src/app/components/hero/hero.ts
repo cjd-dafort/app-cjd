@@ -3,6 +3,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { UiImage } from 'ui';
 import { HeroDisplay } from '../../hero/hero.models';
 import { splitTitle } from '../../hero/split-title';
+import { AnchorLink } from '../../shared/anchor-link';
 
 /**
  * Accroche du haut de la page d'accueil (maquettes « Desktop » et « Mobile ») : titre, introduction, deux boutons
@@ -12,7 +13,7 @@ import { splitTitle } from '../../hero/split-title';
  */
 @Component({
   selector: 'cjd-hero',
-  imports: [TranslocoDirective, UiImage],
+  imports: [TranslocoDirective, UiImage, AnchorLink],
   template: `
     <section *transloco="let t" aria-labelledby="title-hero" class="bg-navy text-white">
       <div
@@ -36,14 +37,14 @@ import { splitTitle } from '../../hero/split-title';
           <div class="flex flex-wrap gap-3">
             <a
               id="hero-button-principal"
-              href="#donation"
+              cjdAnchor="donation"
               class="inline-flex min-h-11 items-center rounded-xl bg-gold px-5 font-bold text-navy"
             >
               {{ hero().button1 ?? t('hero.placeholder') }}
             </a>
             <a
               id="hero-button-secondary"
-              href="#contact"
+              cjdAnchor="contact"
               class="inline-flex min-h-11 items-center rounded-xl border border-white/60 px-5 font-bold text-white"
             >
               {{ hero().button2 ?? t('hero.placeholder') }}
