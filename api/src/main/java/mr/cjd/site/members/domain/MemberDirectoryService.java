@@ -49,6 +49,15 @@ class MemberDirectoryService implements MemberDirectory {
     }
 
     @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<MemberSummary> lockIdentified(UUID id) {
+        return members.lockForShare(id)
+                .flatMap(members::findById)
+                .filter(m -> !m.isAnonymized())
+                .map(MemberDirectoryService::summary);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public Optional<String> whatsappNumber(UUID id) {
         return members.findById(id).map(Member::getPhone).flatMap(MemberDirectoryService::whatsapp);

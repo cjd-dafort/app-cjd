@@ -37,6 +37,10 @@ public class BoardMember {
     @Column(name = "portrait_id")
     private UUID portraitId;
 
+    /** Fiche du registre liée (SPEC 007.1), facultative ; montrée aux seuls administrateurs. */
+    @Column(name = "registry_member_id")
+    private UUID registryMemberId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Status status = Status.ACTIVE;
@@ -85,6 +89,11 @@ public class BoardMember {
         trace(actor, when);
     }
 
+    /** Lie le membre à une fiche du registre, ou retire le lien ({@code null}). */
+    public void linkRegistryMember(UUID registryMemberId) {
+        this.registryMemberId = registryMemberId;
+    }
+
     /** Change le statut ; un retour à « Actif » prend la dernière place (position fournie). */
     public void changeStatus(Status status, int position, UUID actor, Instant when) {
         this.status = status;
@@ -120,6 +129,10 @@ public class BoardMember {
 
     public UUID getPortraitId() {
         return portraitId;
+    }
+
+    public UUID getRegistryMemberId() {
+        return registryMemberId;
     }
 
     public Status getStatus() {
