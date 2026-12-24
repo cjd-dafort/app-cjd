@@ -63,6 +63,15 @@ le bureau.
   du bilan) restent de sa responsabilité.
 - Q: Une correction du relecteur différente de la planche est-elle admise ? → A: Oui, le texte relu l'emporte ; l'écart
   est noté et la planche n'est modifiée que sur demande.
+- Q: Où la condition « textes arabes relus » est-elle vérifiée avant la mise en ligne ? → A: Dans la procédure de mise en
+  production du projet, comme point à cocher qui renvoie à la liste de relecture ; pas de blocage automatique.
+- Q: Quelles formes la phrase arabe du nombre de dons doit-elle prendre ? → A: Celles de l'arabe : 1, 2, 3 à 10, 11 à 99,
+  puis 100 et plus selon les deux derniers chiffres ; une seule forme pour tous les pluriels, comme aujourd'hui, est
+  fautive. Les formes exactes sont soumises au relecteur.
+- Q: Le bilan imprimé ou enregistré en PDF depuis la page arabe est-il concerné ? → A: Oui, c'est la même page : arabe, de
+  droite à gauche, mêmes règles de montants.
+- Q: Le changement d'affichage des montants touche-t-il le backoffice, qui montre les mêmes graphiques ? → A: Non, ses
+  écrans restent en français et inchangés.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -116,7 +125,11 @@ valeur que si elle est comprise.
    arabe et le lien copié est celui de la page arabe.
 4. **Given** un bilan publié en arabe, **When** j'ouvre la page Transparence, **Then** chaque montant est en chiffres
    occidentaux, ses milliers dans le bon ordre, suivi de « أوقية » dans le sens de lecture arabe.
-5. **Given** un contenu sans traduction arabe, **When** je lis une page arabe, **Then** l'élément est masqué ; aucun
+5. **Given** la page Transparence en arabe, **When** je l'imprime ou l'enregistre en PDF, **Then** le document est en
+   arabe, de droite à gauche, avec les mêmes montants qu'à l'écran.
+6. **Given** un bilan qui compte 1, 2, 5, 11 ou 100 dons, **When** je lis la page en arabe, **Then** la phrase du nombre
+   de dons est accordée à ce nombre.
+7. **Given** un contenu sans traduction arabe, **When** je lis une page arabe, **Then** l'élément est masqué ; aucun
    texte français ne le remplace.
 
 ---
@@ -159,8 +172,8 @@ relire en entier et y noter ses corrections.
    chaque texte d'interface arabe figure à côté du français, avec la page où il apparaît.
 2. **Given** des corrections du relecteur, **When** elles sont appliquées, **Then** les pages affichent les textes
    corrigés et la liste indique le nom du relecteur et la date de son accord.
-3. **Given** une relecture sans accord consigné, **When** on prépare la mise en ligne, **Then** elle est signalée comme
-   condition non remplie.
+3. **Given** une relecture sans accord consigné, **When** on suit la procédure de mise en production, **Then** le point
+   « textes arabes relus » reste à cocher et renvoie à la liste de relecture.
 
 ---
 
@@ -173,7 +186,7 @@ relire en entier et y noter ses corrections.
   arabe ne dérange ni l'ordre des mots ni la ponctuation.
 - **Dates** : mois en arabe, chiffres occidentaux (« 24 أغسطس 2026 »).
 - **Pourcentages et exercices** (« 83 % », « 2025-2026 ») : non inversés dans une phrase arabe.
-- **Nombre de dons** : la phrase arabe s'accorde avec le nombre (1, 2, 3 à 10, 11 et plus).
+- **Aucun don** : la phrase du nombre de dons est absente (SPEC 015).
 - **Titre arabe long** : il passe à la ligne, sans débordement de 360 à 1920 px.
 - **Aperçu non publié du bilan** : changer de langue conserve l'aperçu.
 - **Vérification limitée ou indisponible** : message en arabe puis en français, comme pour les autres statuts.
@@ -197,7 +210,7 @@ relire en entier et y noter ses corrections.
   s'écrivent « واتساب » et « فيسبوك ».
 - **FR-006** : En arabe, un montant DOIT s'afficher en chiffres occidentaux, avec séparateur de milliers, suivi de
   « أوقية » dans le sens de lecture arabe, partout où il apparaît sur la section et la page Transparence, y compris dans
-  les textes lus par les lecteurs d'écran.
+  les textes lus par les lecteurs d'écran et la version imprimée.
 - **FR-007** : Les numéros de membre, codes de carte, pourcentages et exercices DOIVENT garder leur ordre de lecture de
   gauche à droite dans une page arabe.
 - **FR-008** : Les noms propres NE DOIVENT PAS être traduits ni transcrits par le site.
@@ -207,10 +220,14 @@ relire en entier et y noter ses corrections.
   comme français aux lecteurs d'écran.
 - **FR-011** : Les textes arabes d'interface des quatre écrans DOIVENT être relus par une personne arabophone,
   `[À DÉSIGNER]` par le bureau, avant la mise en ligne. Une liste français / arabe, lisible sans accès au code, DOIT être
-  fournie et conserver le nom du relecteur, la date et l'accord.
-- **FR-012** : Les pages françaises correspondantes NE DOIVENT PAS changer d'aspect ni de contenu.
+  fournie et conserver le nom du relecteur, la date et l'accord. La procédure de mise en production DOIT comporter ce
+  point à cocher.
+- **FR-012** : Les pages françaises correspondantes et les écrans du backoffice NE DOIVENT PAS changer d'aspect ni de
+  contenu.
 - **FR-013** : Les pages arabes DOIVENT respecter les règles transverses de la SPEC 008 (FR-016) : accessibilité WCAG 2.2
   AA, cibles tactiles d'au moins 44 × 44 px, aucun défilement horizontal de 360 à 1920 px.
+- **FR-014** : La phrase arabe du nombre de dons DOIT s'accorder avec le nombre : formes distinctes pour 1, 2, 3 à 10, 11 à
+  99, puis 100 et plus selon les deux derniers chiffres.
 
 ### Key Entities *(include if feature involves data)*
 
