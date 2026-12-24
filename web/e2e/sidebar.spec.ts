@@ -51,7 +51,7 @@ test('accordéon : un seul menu ouvert, celui de la page affichée', async ({
 test('mode réduit : icônes, panneau flottant, choix gardé', async ({ page, request }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', "menu latéral de l'ordinateur");
   await signIn(page, request, 'ADMIN');
-  const aside = page.getByRole('complementary');
+  const aside = page.locator('bo-sidebar aside');
   const menu = page.getByRole('navigation', { name: 'Menu du backoffice' });
 
   await page.getByRole('button', { name: 'Réduire le menu' }).click();
@@ -63,7 +63,7 @@ test('mode réduit : icônes, panneau flottant, choix gardé', async ({ page, re
   // Infobulle au survol, nom accessible inchangé.
   const finance = menu.getByRole('button', { name: /^Finances/ });
   await finance.hover();
-  await expect(finance.getByText('Finances', { exact: true })).toBeVisible();
+  await expect(finance.locator('[aria-hidden="true"]', { hasText: 'Finances' })).toBeVisible();
 
   // Panneau flottant : ouvert au clic, fermé par Échap avec le focus rendu à l'icône.
   await finance.click();
