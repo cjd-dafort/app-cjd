@@ -20,7 +20,8 @@ contracts/ui-components.md, contracts/arabic-review.md, quickstart.md
 - Abréviations : `site/` = `web/projects/site/src/app/`, `i18n/` = `web/projects/site/src/i18n/`,
   `ui/` = `web/projects/ui/src/lib/`, `e2e/` = `web/e2e/`
 - Pages françaises et backoffice inchangés (FR-012) : ne pas modifier les attentes de leurs tests existants
-- Vocabulaire : « bilan » pour le contenu publié, « page Transparence » pour l'écran
+- Vocabulaire : « bilan » pour le contenu publié, « page Transparence » pour l'écran ;
+  « Synthèse publique » reste le nom de l'écran du backoffice
 - Ne renommer aucun identifiant de page existant (`#transparency-*`, `#verify-*`, `#verified-code`, `#news`)
 
 ## Phase 1: Setup

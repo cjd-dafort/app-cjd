@@ -9,7 +9,7 @@ cd web && npm run start:site                            # terminal 2, port 4200
 cd web && npm run start:admin                           # terminal 3, port 4300
 ```
 
-Le bilan de démonstration n'a pas de textes arabes : les saisir dans le backoffice (Rapports, page Transparence) avant
+Le bilan de démonstration n'a pas de textes arabes : les saisir dans le backoffice (Rapports, « Synthèse publique ») avant
 de le publier en arabe. Les tests E2E créent leurs propres données.
 
 ## Vérifier à la main (390 px et 1440 px)

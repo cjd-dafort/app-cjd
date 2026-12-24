@@ -9,6 +9,9 @@
 
 Une clé attendue absente ou vide dans un dictionnaire arrête le script avec le nom de la clé.
 
+`--check` porte sur les clés, le français, l'arabe et l'empreinte actuelle, jamais sur l'accord : une relecture manquante
+ne bloque ni la CI ni la fusion. Elle se contrôle dans `docs/runbooks/mise-en-production.md`.
+
 ## Textes couverts
 
 | Écran | Clés |
@@ -42,6 +45,3 @@ et la colonne « arabe » de `fr.json`. Chaque colonne ne contient ainsi que sa 
 4. Le relecteur vérifie la liste, puis remplit son nom, la date, l'accord et l'empreinte relue.
 
 La consigne du fichier résume ces étapes en français simple.
-
-`--check` porte sur les clés, le français, l'arabe et l'empreinte actuelle, jamais sur l'accord : une relecture manquante
-ne bloque ni la CI ni la fusion. Elle se contrôle dans `docs/runbooks/mise-en-production.md`.
