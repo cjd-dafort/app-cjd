@@ -98,3 +98,22 @@
   propres, codes, « QR », données créées par le test).
 - **Rationale** : les tests existants cherchent quelques mots français connus ; un nouveau texte leur échapperait.
 - **Alternatives considered** : comparer aux valeurs de `fr.json` ; ne verrait pas un texte codé en dur.
+
+## R-12 — Sans JavaScript, le bloc `<noscript>` s'affiche en texte (défaut antérieur, hors périmètre)
+
+- **Constat** (2026-12-24, construction de production et serveur de développement) : le rendu serveur échappe le
+  `<style>` placé dans le `<noscript>` de `web/projects/site/src/index.html`. Sans JavaScript, ce texte apparaît en haut
+  de chaque page et la navigation ne s'affiche pas (SPEC 008, FR-014).
+- **Effet ici** : le changement de langue fonctionne (lien ordinaire). En développement, un commentaire de carte de
+  source rend ce texte très large ; les tests sans JavaScript suivent donc le lien au clavier.
+- **Decision** : ne pas corriger dans la SPEC 008.1 ; à traiter à part.
+
+## R-13 — Écarts relevés en comparant les captures aux huit planches (T017, T020)
+
+Captures en 390 et 1440 px de la section Actualités, d'une actualité, de Transparence et de la vérification.
+
+- **Corrigé** : le statut français (« Carte valide ») s'affichait au bord opposé au titre arabe ; il est sous le titre,
+  comme sur les deux planches. La page française a le même décalage pour le statut arabe : laissée telle quelle (FR-012),
+  à traiter dans une autre spec si le bureau le souhaite.
+- **Hors périmètre** : l'en-tête et le pied de page gardent « Facebook », « LinkedIn » et « WhatsApp » en lettres latines
+  (SPEC 008) ; seuls les boutons de partage d'une actualité sont en arabe.

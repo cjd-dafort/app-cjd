@@ -53,19 +53,19 @@ test en échec se corrige dans la page concernée.
 **Independent Test** : depuis une actualité, `/fr/transparence` et la vérification d'une carte, passer à l'arabe et revenir,
 avec et sans JavaScript.
 
-- [ ] T003 [P] [US1] Créer `site/pages/news/news-page.spec.ts` : lien de langue `/ar/actualites/<slug>` si `hasArabic`,
+- [X] T003 [P] [US1] Créer `site/pages/news/news-page.spec.ts` : lien de langue `/ar/actualites/<slug>` si `hasArabic`,
   `/ar` sinon (US1-5) ; liens alternatifs `hreflang` vers l'arabe seulement s'il existe (FR-003)
-- [ ] T004 [P] [US1] Compléter `site/transparency/transparency-page.spec.ts` : lien `/ar/transparence` si `languages`
+- [X] T004 [P] [US1] Compléter `site/transparency/transparency-page.spec.ts` : lien `/ar/transparence` si `languages`
   contient `ar`, `/ar` sinon (US1-5)
-- [ ] T005 [P] [US1] Compléter `site/verify-card/verify-card-page.spec.ts` : le lien garde le code normalisé, et mène à
+- [X] T005 [P] [US1] Compléter `site/verify-card/verify-card-page.spec.ts` : le lien garde le code normalisé, et mène à
   `/ar/verifier` sans code (US1-3)
-- [ ] T006 [P] [US1] Étendre `e2e/news.spec.ts` : actualité bilingue, aller-retour FR → AR → FR sur le même slug avec `lang`
+- [X] T006 [P] [US1] Étendre `e2e/news.spec.ts` : actualité bilingue, aller-retour FR → AR → FR sur le même slug avec `lang`
   et `dir` corrects (US1-1, US1-2) ; `#news` conservé depuis l'accueil (US1-4) ; actualité sans arabe → `/ar`, jamais 404,
   et absente de `/ar` (US1-5, US2-7) ; même aller-retour sans JavaScript (US1-6)
-- [ ] T007 [US1] Étendre `e2e/transparency.spec.ts` dans le parcours existant (le bilan publié est commun à toute la base,
+- [X] T007 [US1] Étendre `e2e/transparency.spec.ts` dans le parcours existant (le bilan publié est commun à toute la base,
   pas de test parallèle) : publié en français seul → `/ar` (US1-5) ; publié dans les deux langues → aller-retour, avec et
   sans JavaScript, et `#transparency` conservé (US1-1, 2, 4, 6) ; jeton d'aperçu conservé une fois l'arabe complété
-- [ ] T008 [US1] Étendre `e2e/cards-verify.spec.ts` : carte valide, passer à l'arabe puis au français sans ressaisir le
+- [X] T008 [US1] Étendre `e2e/cards-verify.spec.ts` : carte valide, passer à l'arabe puis au français sans ressaisir le
   code, même carte affichée (US1-3) ; même passage sans JavaScript (US1-6)
 
 **Checkpoint** : US1 validée seule ; FR-001 à FR-003 couvertes.
@@ -80,32 +80,32 @@ avec et sans JavaScript.
 
 ### Tests (écrits d'abord, en échec)
 
-- [ ] T009 [P] [US2] Créer `ui/money/money.spec.ts` selon `contracts/ui-components.md` : seul le nombre est isolé
+- [X] T009 [P] [US2] Créer `ui/money/money.spec.ts` selon `contracts/ui-components.md` : seul le nombre est isolé
   (`bdi dir="ltr"`), la devise est un élément séparé ; texte « 588 000 MRU » ; sans devise, nombre seul ; axe en ltr et rtl
-- [ ] T010 [P] [US2] Compléter `ui/stacked-bar/stacked-bar.spec.ts` et `ui/share-bars/share-bars.spec.ts` : pourcentages
+- [X] T010 [P] [US2] Compléter `ui/stacked-bar/stacked-bar.spec.ts` et `ui/share-bars/share-bars.spec.ts` : pourcentages
   isolés, « < 1 % » compris ; séparateurs du résumé fournis ou par défaut ; attentes existantes inchangées
-- [ ] T011 [P] [US2] Compléter `site/transparency/transparency-section.spec.ts` : en arabe, 1, 2, 5, 11 et 100 dons donnent
+- [X] T011 [P] [US2] Compléter `site/transparency/transparency-section.spec.ts` : en arabe, 1, 2, 5, 11 et 100 dons donnent
   les cinq phrases de `data-model.md`, 0 don aucune phrase (US2-6, FR-014) ; en français, 1 et 27 dons inchangés ; résumé
   du graphique ponctué en arabe ; libellés des planches (US2-4) ; exercices isolés dans les textes du bilan (FR-007)
-- [ ] T012 [P] [US2] Compléter `site/components/news/news.spec.ts` : « اقرأ الخبر », liens `/ar/actualites/…`, première
+- [X] T012 [P] [US2] Compléter `site/components/news/news.spec.ts` : « اقرأ الخبر », liens `/ar/actualites/…`, première
   carte en grand et suivantes compactes (US2-1)
 
 ### Implémentation
 
-- [ ] T013 [US2] Créer `ui/money/money.ts` (`UiMoney`, sélecteur `ui-money`, entrées `value` et `unit`), l'exporter dans
+- [X] T013 [US2] Créer `ui/money/money.ts` (`UiMoney`, sélecteur `ui-money`, entrées `value` et `unit`), l'exporter dans
   `web/projects/ui/src/public-api.ts`, puis l'utiliser dans `ui/stacked-bar/stacked-bar.ts` (entrées `labelSeparator` = `' : '`
   et `partSeparator` = `', '`) et `ui/share-bars/share-bars.ts` ; isoler les pourcentages
-- [ ] T014 [US2] Remplacer `transparency.donations` et `donationsOne` par `donations.{one,two,few,many,other}` dans
+- [X] T014 [US2] Remplacer `transparency.donations` et `donationsOne` par `donations.{one,two,few,many,other}` dans
   `i18n/fr.json` puis `i18n/ar.json` ; dans `site/transparency/transparency-section.ts`, choisir la clé par
   `Intl.PluralRules`, utiliser `ui-money` pour les totaux et le restant, passer les séparateurs au graphique et appliquer
   `isolateYears` aux quatre textes du bilan (R-03, R-06, R-07, R-10)
-- [ ] T015 [US2] Dans `site/pages/news/news-page.ts`, remplacer « WhatsApp » et « Facebook » codés en dur par
+- [X] T015 [US2] Dans `site/pages/news/news-page.ts`, remplacer « WhatsApp » et « Facebook » codés en dur par
   `news.whatsapp` et `news.facebook` ; compléter `site/pages/news/news-page.spec.ts` : fil d'Ariane, date, partage,
   « ادعمونا » et autres actualités en arabe, liens internes en `/ar` (US2-2)
-- [ ] T016 [US2] Étendre `e2e/news.spec.ts` sur la page arabe : copie du lien, bouton et message en arabe, lien copié en
+- [X] T016 [US2] Étendre `e2e/news.spec.ts` sur la page arabe : copie du lien, bouton et message en arabe, lien copié en
   `/ar/actualites/<slug>` (US2-3) ; axe et absence de défilement horizontal ; aucun français dans `main` par
   `expectNoFrench`, à créer dans `e2e/support.ts` (R-11, SC-003)
-- [ ] T017 [US2] Étendre `e2e/transparency.spec.ts` sur `/ar/transparence` : la devise est à gauche du nombre, par
+- [X] T017 [US2] Étendre `e2e/transparency.spec.ts` sur `/ar/transparence` : la devise est à gauche du nombre, par
   comparaison des positions à l'écran, et à droite sur `/fr/transparence` (US2-4) ; mêmes positions, `dir="rtl"` et boutons
   masqués en rendu d'impression (US2-5) ; « 2025-2026 » non inversé et « % » à droite du nombre (FR-007) ; `expectNoFrench`
   (SC-003) ; axe et absence de défilement horizontal. Pour clore US2, capturer la section Actualités, une actualité et la
@@ -122,16 +122,16 @@ avec et sans JavaScript.
 
 **Independent Test** : ouvrir en arabe une carte valide, expirée, révoquée, remplacée et un code inconnu.
 
-- [ ] T018 [US3] Compléter `site/verify-card/verify-card-page.spec.ts` (en échec d'abord) : pour `VALID`, `EXPIRED`,
+- [X] T018 [US3] Compléter `site/verify-card/verify-card-page.spec.ts` (en échec d'abord) : pour `VALID`, `EXPIRED`,
   `REVOKED`, `REPLACED`, `NOT_FOUND`, « limité » et « indisponible », titre arabe puis français marqué `lang="fr"` (US3-1,
   FR-010) ; nom tel qu'imprimé, numéro et code isolés de gauche à droite (US3-2) ; exercice isolé dans la phrase de statut
   (FR-007) ; « أغسطس » dans la date de fin ; heure « على الساعة 10:24 » ;
   « كيف تتحقق من بطاقة » présent (US3-3) ; page française inchangée
-- [ ] T019 [US3] Dans `site/news/format-date.ts`, ajouter la date et l'heure sur 24 h d'un instant au fuseau
+- [X] T019 [US3] Dans `site/news/format-date.ts`, ajouter la date et l'heure sur 24 h d'un instant au fuseau
   `Africa/Nouakchott` ; dans `site/verify-card/verify-card-page.ts`, utiliser ce format à la place de `ar-MR`, assembler
   date et heure par `verifyCard.dateTime`, appliquer `isolateYears` à l'exercice et afficher `verifyCard.codeVerified` à
   partir de 1024 px, `verifyCard.code` en dessous (R-04, R-05, R-10). Les dates françaises restent identiques
-- [ ] T020 [US3] Étendre `e2e/cards-verify.spec.ts` en arabe : carte valide avec statut arabe puis français, encart
+- [X] T020 [US3] Étendre `e2e/cards-verify.spec.ts` en arabe : carte valide avec statut arabe puis français, encart
   d'explication visible sur desktop, nom inchangé (US3-1 à US3-3) ; exercice non inversé, par comparaison des positions à
   l'écran (FR-007) ; `expectNoFrench` (SC-003) ; axe et absence de défilement horizontal. Pour clore US3, comparer les
   captures en 390 et 1440 px aux deux planches (FR-004), écarts traités comme en T017
@@ -146,18 +146,18 @@ avec et sans JavaScript.
 
 **Independent Test** : une personne arabophone sans accès au code relit la liste et y note ses corrections.
 
-- [ ] T021 [US4] Créer `web/scripts/arabic-review.test.mjs` (en échec d'abord) selon `contracts/arabic-review.md` : tous les
+- [X] T021 [US4] Créer `web/scripts/arabic-review.test.mjs` (en échec d'abord) selon `contracts/arabic-review.md` : tous les
   textes couverts, avec écran, français et arabe (US4-1) ; colonnes croisées pour `verifyCard.status.*.other` et
   `nav.languageOther`, donc aucun arabe dans la colonne française ni l'inverse ; correction vidée une fois reportée ; autres
   corrections, relecteur, date et accord conservés à la
   régénération (US4-2) ; `--check` à 0 si la liste est à jour, à 1 sinon ; relecture absente non bloquante ; clé manquante
   nommée
-- [ ] T022 [US4] Créer `web/scripts/arabic-review.mjs` et la commande `review:ar` dans `web/package.json`
-- [ ] T023 [US4] Générer `docs/relecture/008.1-textes-arabes.md` après T002, T014 et T019 ; relecteur `[À DÉSIGNER]`, points
+- [X] T022 [US4] Créer `web/scripts/arabic-review.mjs` et la commande `review:ar` dans `web/package.json`
+- [X] T023 [US4] Générer `docs/relecture/008.1-textes-arabes.md` après T002, T014 et T019 ; relecteur `[À DÉSIGNER]`, points
   à trancher : noms des mois et formes du nombre de dons ; consigne avec les étapes de report des corrections (US4-2)
-- [ ] T024 [P] [US4] Ajouter au job front de `.github/workflows/ci.yml` les tests `scripts/*.test.mjs` et
+- [X] T024 [P] [US4] Ajouter au job front de `.github/workflows/ci.yml` les tests `scripts/*.test.mjs` et
   `npm run review:ar -- --check`
-- [ ] T025 [P] [US4] Ajouter à `docs/runbooks/mise-en-production.md` le point à cocher « textes arabes relus » : accord
+- [X] T025 [P] [US4] Ajouter à `docs/runbooks/mise-en-production.md` le point à cocher « textes arabes relus » : accord
   consigné et empreinte relue identique à l'empreinte actuelle, avec lien vers la liste (US4-3)
 
 **Checkpoint** : liste prête à remettre au relecteur ; la relecture elle-même revient au bureau.
@@ -166,7 +166,7 @@ avec et sans JavaScript.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T026 Ajouter à `e2e/widths.spec.ts` une actualité arabe à titre long, `/ar/transparence` et `/ar/verifier`, de 360 à
+- [X] T026 Ajouter à `e2e/widths.spec.ts` une actualité arabe à titre long, `/ar/transparence` et `/ar/verifier`, de 360 à
   1920 px (FR-013, SC-004). Données créées par l'API : actualité `e2e-` dépubliée à la fin ; bilan publié avec des textes
   arabes de test, après avoir noté l'état de publication, puis remis dans cet état même si le test échoue (reprendre le
   mécanisme de `e2e/transparency.spec.ts`)
