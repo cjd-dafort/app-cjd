@@ -71,6 +71,11 @@ class BoardMemberRegistryLinkTests extends TeamIntegrationTest {
 
         expected(link(admin, id, sheet), HttpStatus.OK);
         assertThat(linkOf(admin, id).get("linked").asBoolean()).isTrue();
+        assertThat(auditLogLabels("board-member.registry-link"))
+                .containsExactly(
+                        "Membre « A » : relié à une fiche du registre",
+                        "Membre « A » : lien au registre retiré",
+                        "Membre « A » : relié à une fiche du registre");
     }
 
     @Test
@@ -79,13 +84,16 @@ class BoardMemberRegistryLinkTests extends TeamIntegrationTest {
         var admin = openSession("ADMIN").browser();
         var editor = openSession("EDITOR").browser();
         var sheet = registryMember(admin);
+        jdbc.update("update member set member_number = 9042 where id = ?", sheet);
         var id = addMember(admin, "A", "R", null);
         expected(link(admin, id, sheet), HttpStatus.OK);
+        assertThat(linkOf(admin, id).get("member").get("memberNumber").asText()).isEqualTo("CJD-9042");
 
         for (var path : new String[] {BOARD + id, "/api/admin/board-members"}) {
             assertThat(editor.get(path).body())
                     .contains("\"linked\":true")
                     .doesNotContain(REGISTRY_NAME)
+                    .doesNotContain("9042")
                     .doesNotContain(sheet.toString());
         }
         expected(link(editor, id, null), HttpStatus.FORBIDDEN);

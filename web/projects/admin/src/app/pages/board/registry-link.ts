@@ -50,8 +50,7 @@ const MAX_RESULTS = 6;
             class="min-h-11 rounded-xl border-[1.5px] border-line bg-white px-4 text-[15px] font-medium text-navy"
             [attr.aria-expanded]="searching()"
             [attr.aria-describedby]="
-              'member-registry-label member-registry-help' +
-              (error() ? ' member-registry-error' : '')
+              'member-registry-help' + (error() ? ' member-registry-error' : '')
             "
             (click)="toggle()"
           >
@@ -62,7 +61,6 @@ const MAX_RESULTS = 6;
               id="member-registry-remove"
               type="button"
               class="min-h-11 rounded-xl px-2 text-[15px] font-medium text-error underline"
-              aria-describedby="member-registry-label"
               (click)="choose(null)"
             >
               Retirer
@@ -76,7 +74,10 @@ const MAX_RESULTS = 6;
           Relie ce membre du bureau à sa fiche du registre (cotisations, carte).
         </p>
         @if (searching()) {
-          <div class="flex flex-col gap-2 rounded-[14px] border border-line bg-sand p-3">
+          <div
+            class="flex flex-col gap-2 rounded-[14px] border border-line bg-sand p-3"
+            (keydown.escape)="close()"
+          >
             <label
               class="flex min-h-12 items-center gap-2 rounded-field border border-field bg-white px-3.5 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-navy"
             >
@@ -94,7 +95,7 @@ const MAX_RESULTS = 6;
               />
             </label>
             @if (results().length > 0) {
-              <ul class="flex flex-col gap-1.5">
+              <ul aria-label="Fiches trouvées" class="flex flex-col gap-1.5">
                 @for (r of results(); track r.id) {
                   <li>
                     <button
@@ -112,12 +113,13 @@ const MAX_RESULTS = 6;
                 }
               </ul>
             }
-            <p role="status" class="text-sm text-gray empty:hidden">{{ status() }}</p>
             @if (failure(); as text) {
               <p role="alert" class="text-sm text-error">{{ text }}</p>
             }
           </div>
         }
+        <!-- Région toujours présente : seul son contenu change, il est donc annoncé. -->
+        <p role="status" class="text-sm text-gray empty:hidden">{{ status() }}</p>
       }
     </div>
   `,
@@ -143,7 +145,7 @@ export class RegistryLink {
   });
   protected readonly results = computed(() => this.found().slice(0, MAX_RESULTS));
   protected readonly status = computed(() => {
-    if (this.failure()) {
+    if (!this.searching() || this.failure()) {
       return '';
     }
     if (this.sheets() === null) {
@@ -191,6 +193,11 @@ export class RegistryLink {
 
   protected choose(sheet: RegistryMember | null): void {
     this.member.set(sheet && { id: sheet.id, name: sheet.name, memberNumber: sheet.memberNumber });
+    this.close();
+  }
+
+  /** Après un choix ou Échap : le focus revient sur le bouton qui a ouvert la recherche. */
+  protected close(): void {
     this.searching.set(false);
     this.focus('member-registry-choose');
   }

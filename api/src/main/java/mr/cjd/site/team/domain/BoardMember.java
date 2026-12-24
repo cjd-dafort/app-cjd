@@ -9,10 +9,15 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.UUID;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UuidGenerator;
 
-/** Un membre du bureau (SPEC 007). Publié dès l'enregistrement : pas de version de travail. */
+/**
+ * Un membre du bureau (SPEC 007). Publié dès l'enregistrement : pas de version de travail. Seules les colonnes modifiées
+ * sont écrites : un enregistrement ne rétablit pas le lien vers une fiche du registre supprimée entre-temps.
+ */
 @Entity
+@DynamicUpdate
 @Table(name = "board_member")
 public class BoardMember {
 

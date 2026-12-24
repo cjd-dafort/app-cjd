@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import mr.cjd.site.auth.api.UserNames;
@@ -129,6 +130,7 @@ public class TeamService implements TeamApi {
                 MEMBER_TYPE,
                 saved.getId(),
                 "Membre « " + saved.getName() + " » : ajouté");
+        registryLinkLogged(saved, null, actor);
         return saved;
     }
 
@@ -148,6 +150,7 @@ public class TeamService implements TeamApi {
         checkVersion(member.getVersion(), version, "board_member", id);
         var input = cleanMember(name, roleFr, roleAr, portraitId, link, member.getRegistryMemberId());
         member.edit(input.name(), input.roleFr(), input.roleAr(), input.portraitId(), actor, now());
+        var previousLink = member.getRegistryMemberId();
         if (link != null) {
             member.linkRegistryMember(link.memberId());
         }
@@ -157,6 +160,7 @@ public class TeamService implements TeamApi {
         }
         var saved = flush(() -> members.saveAndFlush(member), "board_member", id);
         changed(actor, "board-member.edited", MEMBER_TYPE, id, "Membre « " + saved.getName() + " » : modifié");
+        registryLinkLogged(saved, previousLink, actor);
         if (statusChanged) {
             statusLogged(saved, actor);
         }
@@ -175,6 +179,21 @@ public class TeamService implements TeamApi {
         var saved = flush(() -> members.saveAndFlush(member), "board_member", id);
         statusLogged(saved, actor);
         return saved;
+    }
+
+    /** Le journal dit que le lien change, jamais vers quelle fiche : le registre est réservé (SPEC 007.1, FR-006). */
+    private void registryLinkLogged(BoardMember member, UUID previous, UUID actor) {
+        var current = member.getRegistryMemberId();
+        if (Objects.equals(previous, current)) {
+            return;
+        }
+        changed(
+                actor,
+                "board-member.registry-link",
+                MEMBER_TYPE,
+                member.getId(),
+                "Membre « " + member.getName() + " » : "
+                        + (current == null ? "lien au registre retiré" : "relié à une fiche du registre"));
     }
 
     private void statusLogged(BoardMember member, UUID actor) {

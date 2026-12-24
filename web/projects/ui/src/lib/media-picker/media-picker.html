@@ -61,10 +61,10 @@
             <button
               type="button"
               [id]="idBase() + '-remove'"
-              class="min-h-11 rounded-xl px-2 text-[15px] font-medium text-error underline disabled:opacity-60"
+              class="min-h-11 rounded-xl px-2 text-[15px] font-medium text-error underline aria-disabled:opacity-60"
               [attr.aria-describedby]="idBase() + '-label'"
-              [disabled]="state() === 'upload'"
-              (click)="remove(choose)"
+              [attr.aria-disabled]="state() === 'upload' ? 'true' : null"
+              (click)="state() !== 'upload' && remove(choose)"
             >
               Retirer
             </button>

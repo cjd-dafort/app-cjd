@@ -82,6 +82,19 @@ describe('RegistryLink (SPEC 007.1, FR-001)', () => {
     expect(fixture.componentInstance.member()).toBeNull();
   });
 
+  it('Échap ferme la recherche et rend le focus au bouton', async () => {
+    await open();
+    element('#member-registry-choose').click();
+    await wait(fixture);
+    http.expectOne('/api/admin/members').flush([]);
+    element('#member-registry-search').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    await wait(fixture);
+    expect(element('#member-registry-search')).toBeNull();
+    expect(document.activeElement?.id).toBe('member-registry-choose');
+  });
+
   it('dit quand le registre ne peut pas être lu', async () => {
     await open();
     element('#member-registry-choose').click();

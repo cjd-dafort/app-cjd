@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl } from '@angular/forms';
 import { Media } from '../media.models';
 import { MESSAGE_HEIC_UNREADABLE, convertHeic, isHeic } from './conversion-heic';
+import { verifyAccessibility } from '../testing/axe';
 import { MediaPicker } from './media-picker';
 
 const media = {
@@ -278,6 +279,8 @@ describe('MediaPicker, variante portrait (SPEC 007.1)', () => {
     expect(choose.textContent).toContain('Changer');
     expect(root.textContent).toContain('Recadrer');
     expect(root.querySelector('textarea')).toBeNull();
+
+    await verifyAccessibility(root);
 
     root.querySelector<HTMLElement>('#portrait-remove')!.click();
     await fixture.whenStable();
