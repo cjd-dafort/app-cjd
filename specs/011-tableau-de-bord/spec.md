@@ -77,7 +77,7 @@ Réponses prises d'après la maquette, la constitution et le code des specs livr
 - Q : « Dépenses rejetées à corriger » ? → R : toutes les opérations de caisse au statut « Rejetée » (le trésorier les corrige ou les annule).
 - Q : Rôle et fil d'activité ? → R : même filtrage que la liste « À faire » (FR-006), car le journal financier contient des montants et des noms de membres.
 - Q : Forme d'une ligne du fil ? → R : le libellé enregistré par le module (« Action « … » : publiée »), précédé du prénom de l'auteur ; pas de reformulation qui inventerait un verbe.
-- Q : Écran du journal complet ? → R : écran administrateur « Journal d'activité » (Réglages), sans planche dans la maquette : construit avec les composants existants, mobile et desktop, à valider (`[À CONFIRMER]`).
+- Q : Écran du journal complet ? → R : écran administrateur « Journal d'activité » (Réglages), sans planche dans la maquette : construit avec les composants existants, mobile et desktop, à valider (`[À CONFIRMER]`). *Écran remplacé par la SPEC 011.1, d'après les planches BO-Mobile-Journal et BO-PC-Journal.*
 - Q : Champ « Rechercher » de la planche PC ? → R : hors périmètre (aucune exigence de la SPEC 011) ; non livré.
 - Q : Langue ? → R : le backoffice est en français seulement (spec technique) ; pas de dictionnaire AR côté admin.
 

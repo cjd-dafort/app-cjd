@@ -64,3 +64,17 @@ Java 25, Node 24, base Testcontainers. PR #66 non fusionnée, `origin/main` sans
 - `npm test`, projet `site` : 1 échec sur 237, reproductible. `home.spec.ts`, « affiche la page de maintenance en 503 » :
   la page de maintenance n'est pas encore rendue quand le test la lit (sans rapport avec le journal).
 - `npm test` s'arrête au premier projet en échec : `admin` et `ui` sont à lancer séparément.
+
+Les deux tests sont stabilisés dans un commit à part.
+
+## Résultats (2026-12-24, sans T019)
+
+- `./mvnw verify` : 1 301 tests, 0 échec. Front : `admin` 639, `ui` 208, `site` 237, 0 échec.
+- E2E, base neuve, mobile et ordinateur : tous les parcours passent, sauf `sidebar.spec.ts` « mode réduit » (ordinateur) : nom
+  accessible du lien de compte, défaut antérieur corrigé par la PR #68. `media`, `media-crop` et le PDF de `receipt-viewer`
+  se lancent sur `ng serve admin`.
+- 50 000 lignes (SC-004), mobile 4G lente et processeur ralenti 4 fois : filtre 0,3 s, recherche 0,7 s, ouverture depuis le menu
+  0,5 s, rechargement complet 1,9 s.
+- Lighthouse de `/activity` : LCP 1,96 s (mobile), 0,46 s (ordinateur) ; accessibilité 100.
+- Aucun défilement horizontal de 360 à 1920 px, avec un détail long et des valeurs arabes ; axe sans violation.
+- Non vérifié : point 2 de la vérification manuelle (opération de caisse), qui attend T019 et la PR #66.

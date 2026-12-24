@@ -130,7 +130,7 @@ changé un rôle », le nom, « Éditeur → Trésorier », « Utilisateurs » e
 - [X] T028 [US1] Refaire `admin/pages/activity/activity-page.ts` et `activity-page.spec.ts` : en-tête des planches (sous-titre sur
   ordinateur, « Retour » vers « Plus » au téléphone), signal `wide`, pagination et nombre conservés, filtres actuels gardés
   jusqu'à T038, erreur avec « Réessayer »
-- [ ] T029 [US1] Créer `e2e/activity.spec.ts`, mobile et desktop : changement de rôle visible en tête avec les deux rôles ; groupes par
+- [X] T029 [US1] Créer `e2e/activity.spec.ts`, mobile et desktop : changement de rôle visible en tête avec les deux rôles ; groupes par
   jour ou tableau ; éditeur et trésorier sans entrée de menu ni accès ; axe et aucun défilement horizontal
 
 **Checkpoint** : US1 utilisable et démontrable seule.
@@ -169,7 +169,7 @@ de carte, donnent la liste et le nombre exacts dans les deux formats.
 - [X] T038 [US2] Brancher les filtres dans `activity-page.ts` et son test : retour à la première page, réponse périmée ignorée, nombre
   annoncé, « Aucune activité pour ces filtres. » avec réinitialisation, période inversée signalée sans vider la liste, durées de
   conservation réelles en bas de page (FR-014)
-- [ ] T039 [US2] Compléter `e2e/activity.spec.ts` : chaque filtre, cumul, recherche, aucun résultat, réinitialisation ; y déplacer le
+- [X] T039 [US2] Compléter `e2e/activity.spec.ts` : chaque filtre, cumul, recherche, aucun résultat, réinitialisation ; y déplacer le
   test « journal d'activité filtrable » de `e2e/dashboard.spec.ts`
 
 **Checkpoint** : US1 et US2 fonctionnent ensemble.
@@ -191,7 +191,7 @@ en tête du journal.
   `cards-page.ts`, `card-panel.ts` et leurs tests
 - [X] T043 [US3] Ajouter « Exporter » à `activity-page.ts` et à son test, dans les deux formats : attente indiquée, second envoi empêché,
   indisponible si la liste est vide, échec signalé avec nouvel essai, filtres conservés (FR-022)
-- [ ] T044 [US3] Compléter `e2e/activity.spec.ts` : export filtré, nombre de lignes du fichier, trace en tête du journal
+- [X] T044 [US3] Compléter `e2e/activity.spec.ts` : export filtré, nombre de lignes du fichier, trace en tête du journal
 
 **Checkpoint** : les trois stories sont complètes.
 
@@ -200,9 +200,9 @@ en tête du journal.
 - [X] T045 [P] Créer `test/…/dashboard/AuditLogVolumeTests.java` (SC-004) : 50 000 lignes, page, filtre et recherche en moins de 200 ms
   chacun côté API
 - [X] T046 [P] Retirer le mode `exact` de `ui/activity-feed/activity-feed.ts` et de son test ; vérifier que l'accueil est inchangé
-- [ ] T047 [P] Ajouter `/admin/activity` à `e2e/widths.spec.ts` (360 à 1920 px, détail long) et à `e2e/admin-lighthouse.spec.ts`
+- [X] T047 [P] Ajouter `/admin/activity` à `e2e/widths.spec.ts` (360 à 1920 px, détail long) et à `e2e/admin-lighthouse.spec.ts`
   (accessibilité ≥ 95) ; vérifier le parcours au clavier
-- [ ] T048 Tout relancer : `./mvnw verify`, `npm run build && npm test`, garde-fous, E2E mobile et desktop sur une base neuve séparée ;
+- [X] T048 Tout relancer : `./mvnw verify`, `npm run build && npm test`, garde-fous, E2E mobile et desktop sur une base neuve séparée ;
   suivre `quickstart.md` à la main, mesure de l'écran avec 50 000 lignes comprise (SC-004 : moins de 2 s sur mobile), et y
   consigner les résultats
 - [ ] T049 Lancer les revues de `.claude/agents/` : `revue-spec`, `revue-securite` et `revue-a11y-rtl` ; corriger les points bloquants et relancer ; lancer
