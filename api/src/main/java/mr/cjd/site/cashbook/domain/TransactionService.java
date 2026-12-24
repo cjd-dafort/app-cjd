@@ -52,6 +52,7 @@ public class TransactionService {
     private final TransactionChanges changes;
     private final PrivateDocuments documents;
     private final UserNames names;
+    private final ClosedMonths closedMonths;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
@@ -64,6 +65,7 @@ public class TransactionService {
             TransactionChanges changes,
             PrivateDocuments documents,
             UserNames names,
+            ClosedMonths closedMonths,
             ApplicationEventPublisher events,
             Clock clock) {
         this.transactions = transactions;
@@ -74,6 +76,7 @@ public class TransactionService {
         this.changes = changes;
         this.documents = documents;
         this.names = names;
+        this.closedMonths = closedMonths;
         this.events = events;
         this.clock = clock;
     }
@@ -174,6 +177,7 @@ public class TransactionService {
                 || transaction.getStatus() == TransactionStatus.CANCELLED) {
             throw CashErrors.conflict("Une opération validée ou annulée ne se modifie pas : annulez-la plutôt.");
         }
+        closedMonths.requireEditable(transaction.getDate());
         var fields = check(new Input(
                 transaction.getType(),
                 input.date(),
@@ -246,6 +250,7 @@ public class TransactionService {
         var transaction = find(id);
         requireVersion(transaction, version);
         if (transaction.getStatus() == TransactionStatus.PENDING
+                && transaction.getType() == TransactionType.EXPENSE
                 && !admin.equals(transaction.getCreatedBy())
                 && queries.balance(transaction.getAccountId()) - transaction.getAmount() < 0) {
             requireConfirmed(List.of(Warning.NEGATIVE_BALANCE), confirmed);
@@ -299,6 +304,7 @@ public class TransactionService {
         if (date.isAfter(LocalDate.now(clock))) {
             throw CashErrors.field("date", "La date ne peut pas être dans le futur");
         }
+        closedMonths.requireOpen(date);
         var account = activeAccount("accountId", accountId);
         var category = categories
                 .findBySystemCode(CashCategory.DUE)
@@ -336,7 +342,36 @@ public class TransactionService {
         log(admin, "cash.transaction.created", reversal, describe(reversal, "enregistrée (contre-passation)"));
     }
 
+    // ------------------------------------------------------------------ écart de caisse (SPEC 013.3)
+
+    /** Écart d'un contrôle : dépense s'il manque de l'argent, recette s'il y en a trop ; attend une validation. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public CashTransaction recordCountGap(UUID accountId, long gap, UUID author) {
+        var code = gap < 0 ? CashCategory.COUNT_SHORTAGE : CashCategory.COUNT_SURPLUS;
+        var category = categories
+                .findBySystemCode(code)
+                .orElseThrow(() -> new IllegalStateException("Catégorie système « Écart de caisse » absente"));
+        var fields = new CashTransaction.Fields(
+                gap < 0 ? TransactionType.EXPENSE : TransactionType.INCOME,
+                LocalDate.now(clock),
+                Math.abs(gap),
+                accountId,
+                null,
+                category.getId(),
+                "Écart de caisse",
+                null);
+        var transaction = transactions.saveAndFlush(CashTransaction.recordCountGap(fields, author, clock.instant()));
+        log(author, "cash.transaction.created", transaction, describe(transaction, "à valider"));
+        return transaction;
+    }
+
     // ------------------------------------------------------------------ lecture
+
+    /** L'opération est dans un mois clôturé : elle ne se modifie plus (SPEC 013.3, FR-004). */
+    @Transactional(readOnly = true)
+    public boolean inClosedMonth(CashTransaction transaction) {
+        return closedMonths.contains(transaction.getDate());
+    }
 
     @Transactional(readOnly = true)
     public CashTransaction find(UUID id) {
@@ -427,6 +462,7 @@ public class TransactionService {
         if (input.date().isAfter(LocalDate.now(clock))) {
             throw CashErrors.field("date", "La date ne peut pas être dans le futur");
         }
+        closedMonths.requireOpen(input.date());
         var account = activeAccount("accountId", input.accountId());
         UUID target = null;
         UUID category = null;
@@ -452,6 +488,9 @@ public class TransactionService {
             if (CashCategory.DUE.equals(found.getSystemCode())) {
                 throw CashErrors.field(
                         "categoryId", "Les cotisations s'enregistrent depuis le paiement d'un membre, pas ici");
+            }
+            if (found.getSystemCode() != null) {
+                throw CashErrors.field("categoryId", "Un écart de caisse s'enregistre depuis le contrôle de caisse");
             }
             if (!found.isActive()) {
                 throw CashErrors.field("categoryId", "Cette catégorie est désactivée");

@@ -20,7 +20,8 @@ class CashBookAuthorizations implements SecurityCustomization {
                         "/api/admin/cashbook/transactions/*/validate",
                         "/api/admin/cashbook/transactions/*/reject",
                         "/api/admin/cashbook/transactions/*/cancel",
-                        "/api/admin/cashbook/categories")
+                        "/api/admin/cashbook/categories",
+                        "/api/admin/cashbook/closings/*")
                 .hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PATCH, "/api/admin/cashbook/categories/*")
                 .hasRole("ADMIN")

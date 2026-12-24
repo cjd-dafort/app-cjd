@@ -70,7 +70,7 @@
         [attr.aria-disabled]="busy() ? 'true' : null"
         (click)="validate()"
       >
-        Valider la dépense
+        {{ transaction()?.countGap ? 'Valider l’écart' : 'Valider la dépense' }}
       </button>
     }
     @if (wide() && transaction()?.canCancel) {
@@ -262,10 +262,21 @@
         </p>
       }
 
+      @if (t.monthClosed) {
+        <p id="detail-month-closed" class="text-[13.5px] text-gray">
+          Le mois de cette opération est clôturé : elle ne se modifie plus.
+        </p>
+      }
+
       @if (t.status === 'PENDING' && !t.canDecide) {
         <p class="text-[13.5px] text-gray">
-          Une dépense ne peut pas être validée par la personne qui l’a saisie : un autre
-          administrateur la validera.
+          @if (t.countGap) {
+            Un écart de caisse ne peut pas être validé par la personne qui a compté : un autre
+            administrateur le validera.
+          } @else {
+            Une dépense ne peut pas être validée par la personne qui l’a saisie : un autre
+            administrateur la validera.
+          }
         </p>
       }
 

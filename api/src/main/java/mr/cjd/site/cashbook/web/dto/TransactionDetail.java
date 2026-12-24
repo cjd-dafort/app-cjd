@@ -45,6 +45,8 @@ public record TransactionDetail(
         boolean canEdit,
         boolean canDecide,
         boolean canCancel,
+        boolean countGap,
+        boolean monthClosed,
         int version) {
 
     public record HistoryEntry(String action, String by, Instant at, List<Change> changes) {}

@@ -102,8 +102,8 @@
                   <span class="text-[15px] font-semibold">
                     {{
                       o.pendingCount === 1
-                        ? '1 dépense à valider'
-                        : o.pendingCount + ' dépenses à valider'
+                        ? '1 opération à valider'
+                        : o.pendingCount + ' opérations à valider'
                     }}
                   </span>
                   <span class="text-[13px] text-gray">
@@ -126,6 +126,12 @@
                     Tous les comptes
                   </button>
                 }
+                <a
+                  id="closing-link"
+                  routerLink="/cash/closing"
+                  class="flex min-h-11 items-center px-2 font-medium text-blue"
+                  >Contrôle et clôture</a
+                >
                 <button
                   id="manage-accounts"
                   type="button"
@@ -493,7 +499,7 @@
               }
             </section>
 
-            <!-- Dépenses à valider (ordinateur, BO-PC-Caisse, FR-018) ; au téléphone, le bandeau ci-dessus. -->
+            <!-- Opérations à valider (ordinateur, BO-PC-Caisse, FR-018) ; au téléphone, le bandeau ci-dessus. -->
             @if (wide()) {
               <section
                 id="pending-panel"
@@ -510,7 +516,7 @@
                     >
                       {{ o.pendingCount
                       }}<span class="sr-only">
-                        {{ o.pendingCount === 1 ? 'dépense, total' : 'dépenses, total' }}</span
+                        {{ o.pendingCount === 1 ? 'opération, total' : 'opérations, total' }}</span
                       >
                       · <ui-amount kind="plain" [value]="o.pendingAmount" />
                     </span>
@@ -518,12 +524,12 @@
                 </div>
                 @if (o.pendingCount === 0) {
                   <p id="pending-empty" class="px-4 py-4 text-[14px] text-gray">
-                    Aucune dépense à valider.
+                    Aucune opération à valider.
                   </p>
                 } @else if (pendingError()) {
                   <p id="pending-failed" role="alert" class="px-4 py-4 text-[14px] text-error">
-                    Impossible de charger les dépenses à valider. Le journal filtré sur « À valider
-                    » reste disponible.
+                    Impossible de charger les opérations à valider. Le journal filtré sur « À
+                    valider » reste disponible.
                   </p>
                 } @else if (pending(); as p) {
                   <ul>
@@ -582,7 +588,7 @@
                               class="flex min-h-11 grow items-center justify-center rounded-field bg-navy px-2.5 text-[14px] font-semibold text-white"
                             >
                               Valider<span class="sr-only">
-                                « {{ t.label }} » : ouvre la dépense à valider</span
+                                « {{ t.label }} » : ouvre l’opération à valider</span
                               >
                             </a>
                           } @else {
@@ -605,7 +611,7 @@
                       class="min-h-11 px-4 text-start font-medium text-blue"
                       (click)="showPending()"
                     >
-                      Voir les {{ o.pendingCount }} dépenses dans le journal
+                      Voir les {{ o.pendingCount }} opérations dans le journal
                     </button>
                   }
                 }

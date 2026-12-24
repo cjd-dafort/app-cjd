@@ -29,6 +29,35 @@ export function moment(instant: string): string {
   return TIME.format(new Date(instant));
 }
 
+const DAY = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Africa/Nouakchott',
+});
+const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'long' });
+
+/** « 7 octobre 2026 » pour un instant (jour de Nouakchott). */
+export function dayOf(instant: string): string {
+  return DAY.format(new Date(instant));
+}
+
+/** « septembre » pour « 2026-09 ». */
+export function monthOnly(month: string): string {
+  return MONTH.format(calendar(`${month}-01`));
+}
+
+/** « septembre 2026 » pour « 2026-09 ». */
+export function monthName(month: string): string {
+  return `${monthOnly(month)} ${month.slice(0, 4)}`;
+}
+
+/** « de septembre », « d’octobre » pour « 2026-09 », « 2026-10 ». */
+export function ofMonth(month: string): string {
+  const name = monthOnly(month);
+  return /^[aeiouyéèê]/i.test(name) ? `d’${name}` : `de ${name}`;
+}
+
 /** Date du jour au format ISO, dans le fuseau de l'appareil. */
 export function today(): string {
   const now = new Date();

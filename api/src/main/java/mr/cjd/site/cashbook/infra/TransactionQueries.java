@@ -31,6 +31,12 @@ public class TransactionQueries {
 
     private static final String COUNTED = "t.status IN ('VALIDATED', 'CANCELLED')";
 
+    /** Effets signés de chaque opération qui compte, une ligne par compte touché : {@code account_id, day, effect}. */
+    static final String EFFECTS = "SELECT t.account_id, t.transaction_date AS day, " + SOURCE_EFFECT + " AS effect"
+            + " FROM cash_transaction t WHERE " + COUNTED
+            + " UNION ALL SELECT t.target_account_id, t.transaction_date, " + TARGET_EFFECT
+            + " FROM cash_transaction t WHERE t.target_account_id IS NOT NULL AND " + COUNTED;
+
     private final JdbcClient jdbc;
 
     TransactionQueries(JdbcClient jdbc) {
@@ -66,8 +72,11 @@ public class TransactionQueries {
 
     /** Nombre d'opérations rejetées, à corriger ou annuler (tableau de bord, SPEC 011). */
     public int rejectedCount() {
-        // « À corriger » : seules les dépenses encore modifiables (moins de 7 jours, SPEC 013.1).
-        return jdbc.sql("SELECT count(*) FROM cash_transaction WHERE status = 'REJECTED'"
+        // « À corriger » : seules les dépenses encore modifiables (moins de 7 jours, SPEC 013.1 ; ni écart de caisse ni
+        // mois clôturé, SPEC 013.3).
+        return jdbc.sql("SELECT count(*) FROM cash_transaction WHERE status = 'REJECTED' AND NOT count_gap"
+                        + " AND transaction_date >= COALESCE("
+                        + "   (SELECT max(month) + interval '1 month' FROM cash_month_closing), transaction_date)"
                         + " AND created_at > now() - interval '7 days'")
                 .query(Integer.class)
                 .single();
