@@ -5,6 +5,14 @@ ne touche le serveur.
 
 ## 1. Publier une version (cas normal)
 
+### À cocher avant de poser l'étiquette
+
+- [ ] **Textes arabes relus** (SPEC 008.1) : dans [la liste de relecture](../relecture/008.1-textes-arabes.md), la partie
+  « Accord » porte un nom, une date et un accord, et l'empreinte relue est identique à l'empreinte actuelle. Sinon, la
+  relecture reste à faire : ne pas mettre en ligne. Ce point n'est pas contrôlé automatiquement.
+
+### Lancer la publication
+
 ```bash
 git switch main && git pull
 git tag -a v1.4.0 -m "v1.4.0"
