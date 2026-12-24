@@ -75,9 +75,10 @@ class ActivityPrivacyTests extends MembersIntegrationTest {
                 new String(admin.getBytes("/api/admin/audit-log/export.csv").bytes(), StandardCharsets.UTF_8);
         assertThat(export).contains("CJD-").doesNotContainIgnoringCase(FORBIDDEN);
         assertThat(jdbc.queryForObject(
-                        "select count(*) from audit_log where detail is null and action not like 'cash.transaction.%'",
+                        "select count(*) from audit_log where detail is null and action not like 'cash.transaction.%'"
+                                + " and action <> 'cash.export'",
                         Integer.class))
-                .as("chaque activité porte un détail (opérations de caisse : T019)")
+                .as("chaque activité porte un détail (opérations et export de la caisse : T019)")
                 .isZero();
     }
 
@@ -125,6 +126,8 @@ class ActivityPrivacyTests extends MembersIntegrationTest {
                         DUES + "/payments/" + paid.get("id").asString() + "/cancel", body(Map.of("reason", "Erreur"))),
                 HttpStatus.NO_CONTENT);
         expected(admin.get(DUES + "/export.csv"), HttpStatus.OK);
+        expected(admin.get("/api/admin/reports/dues/export.csv?year=" + pastYear()), HttpStatus.OK);
+        expected(admin.get("/api/admin/cashbook/transactions/export.csv"), HttpStatus.OK);
         record(admin, with(expense(account, 700, "Cahiers", receipt(admin)), "payee", "Bénéficiaire secret"));
 
         expected(editMember(admin, id, Map.of("category", "BOARD")), HttpStatus.OK);

@@ -91,6 +91,7 @@ class HeroAuditLogTests extends HeroIntegrationTest {
         saveAndReadVersion(admin, frenchInput());
         saveAndReadVersion(admin, frenchInput().button1("Donner", "تبرّع الآن"));
 
-        assertThat(journal("hero.saved").getLast()).isEqualTo("Version de travail | premier bouton (français) modifié");
+        assertThat(journal("hero.saved").getLast())
+                .isEqualTo("Version de travail | premier bouton (français) : Faire un don → Donner");
     }
 }

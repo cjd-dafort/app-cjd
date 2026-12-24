@@ -57,7 +57,7 @@ describe('activityMoment et dayHeading (SPEC 011.1, FR-012)', () => {
     expect(dayHeading('2026-12-14T00:01:00Z', NOW)).toBe('Aujourd’hui');
     expect(dayHeading('2026-12-13T23:59:00Z', NOW)).toBe('Hier');
     expect(dayHeading('2026-12-08T09:12:00Z', NOW)).toBe('Mardi');
-    expect(dayHeading('2026-12-07T09:12:00Z', NOW)).toBe('7 décembre 2026');
+    expect(dayHeading('2026-12-07T09:12:00Z', NOW)).toBe('7 déc. 2026');
   });
 
   it('jour civil', () => {

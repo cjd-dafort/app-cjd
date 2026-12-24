@@ -37,12 +37,12 @@ livrées (FR-002 et Clarifications de la spec). Montants : « 8 500 MRU ». Date
 | Compte de caisse | nom, solde d'ouverture, statut | — |
 | Catégorie de caisse | nom, nom arabe, statut | — |
 | Opération (SPEC 013.1) | montant, date, compte, catégorie, libellé | bénéficiaire, justificatif |
-| Subvention | bailleur, titre, montant accordé, dates, référence de la convention | fichier de la convention, action et partenaire liés |
+| Subvention | statut, bailleur, titre, montant accordé, dates, référence de la convention | fichier de la convention, action et partenaire liés |
 | Barème | montant par catégorie, délai | — |
 | Catégorie d'un membre | catégorie | — |
 | Fiche d'un membre | — | chaque champ changé |
-| Action | date, année scolaire, mise en avant | photo, textes FR / AR, résultats |
-| Actualité, accroche, constat, qui sommes-nous, publics | dates et valeurs courtes | textes FR / AR, image |
+| Action | titre, lieu, date, année scolaire, mise en avant | photo, description et mention courte FR / AR, résultats |
+| Actualité, accroche, constat, qui sommes-nous, publics | titre, mot mis en valeur, boutons, dates | textes longs FR / AR, image |
 | Bureau, partenaire | nom, fonction, lien, visibilité | portrait, logo |
 
 ## `ActivityDomain` (énumération, non stockée)

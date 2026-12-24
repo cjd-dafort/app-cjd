@@ -23,6 +23,9 @@ public record AuditLogFilter(
     /** @throws ApiError 400 avec un message français si les filtres sont incohérents */
     public static AuditLogFilter of(
             LocalDate from, LocalDate to, UUID userId, boolean automatic, String domain, String search) {
+        if (outOfBounds(from) || outOfBounds(to)) {
+            throw invalid("Date invalide", "L'année doit être comprise entre 1900 et 9999.");
+        }
         if (from != null && to != null && from.isAfter(to)) {
             throw invalid("Période invalide", "La date de début est après la date de fin.");
         }
@@ -32,7 +35,14 @@ public record AuditLogFilter(
         if (search != null && search.length() > SEARCH_MAX) {
             throw invalid("Recherche trop longue", "La recherche fait au plus " + SEARCH_MAX + " caractères.");
         }
-        return new AuditLogFilter(from, to, userId, automatic, domain(domain), SearchFold.words(search));
+        // Caractères de contrôle : jamais dans le journal, et PostgreSQL refuse le caractère nul.
+        var text = search == null ? null : search.replaceAll("\\p{Cntrl}", " ");
+        return new AuditLogFilter(from, to, userId, automatic, domain(domain), SearchFold.words(text));
+    }
+
+    /** Au-delà, le calcul du lendemain ou la base échoueraient. */
+    private static boolean outOfBounds(LocalDate day) {
+        return day != null && (day.getYear() < 1900 || day.getYear() > 9999);
     }
 
     private static ActivityDomain domain(String value) {

@@ -38,7 +38,7 @@ import { AuditLogEntry, DOMAIN_TONES } from './activity.models';
                     tone="soft"
                     aria-hidden="true"
                   />
-                  <bdi class="min-w-0 [overflow-wrap:anywhere]">{{ item.actorName }}</bdi>
+                  <bdi class="min-w-28 [overflow-wrap:anywhere]">{{ item.actorName }}</bdi>
                 </span>
               </td>
               <td class="px-3 py-2.5">{{ item.actionLabel }}</td>

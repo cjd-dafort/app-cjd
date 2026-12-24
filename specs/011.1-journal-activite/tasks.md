@@ -99,12 +99,13 @@ changé un rôle », le nom, « Éditeur → Trésorier », « Utilisateurs » e
   pour chaque activité ; pour une modification, passer à l'événement les changements déjà calculés, bénéficiaire et
   justificatif sans valeur (R-03) ; créer `test/…/cashbook/TransactionActivityTests.java` (deux champs changés, aucun champ
   inchangé, bénéficiaire absent) ; ajouter à la procédure d'effacement de `specs/013.1-detail-operation/data-model.md` la mise
-  à jour de `label`, `detail` et `changes` dans `audit_log` (data-model, « Conservation et effacement »)
+  à jour de `label`, `detail` et `changes` dans `audit_log` (data-model, « Conservation et effacement ») ;
+  donner aussi un détail à `cash.export` et aux autres activités de `TransactionService` (FR-003)
 - [X] T020 [P] [US1] Actions : `api/…/content/domain/ActionService.java`, titre en détail et champs modifiés d'après
-  `RevisionChanges` (date, année scolaire et mise en avant avec valeurs ; photo, textes et résultats sans valeur) ;
+  `RevisionChanges` (titre, lieu, date, année scolaire et mise en avant avec valeurs ; photo, textes longs et résultats sans valeur) ;
   `ActionAuditLogTests.java`
 - [X] T021 [P] [US1] Autres contenus : `api/…/content/domain/NewsService.java`, `HeroService.java`, `FindingsService.java`,
-  `AboutService.java` : titre s'il existe, champ et langue modifiés sans recopier les textes (FR-007) ;
+  `AboutService.java` : titres et valeurs courtes avec avant / après, textes longs nommés sans être recopiés (FR-002, FR-007) ;
   `NewsAuditLogTests.java`, `HeroAuditLogTests.java`, `FindingsAuditLogTests.java`, `AboutTests.java`
 - [X] T022 [P] [US1] Équipe, publics, médias, messages : `api/…/team/domain/TeamService.java` (bureau et partenaires : nom,
   fonction, statut, lien, visibilité avec valeurs, image sans valeur ; publics, `audience.edited` : nom français du public,

@@ -79,6 +79,12 @@ public record ActivityChange(String field, String from, String to, boolean maske
             return this;
         }
 
+        /** Texte bilingue court (titre, lieu, bouton) : les deux valeurs de chaque langue modifiée. */
+        public Collector text(String field, BilingualText before, BilingualText after) {
+            value(field + " (français)", before == null ? null : before.fr(), after == null ? null : after.fr());
+            return value(field + " (arabe)", before == null ? null : before.ar(), after == null ? null : after.ar());
+        }
+
         /** Champ cité sans valeur : donnée sensible, texte long ou image. */
         public Collector masked(String field, Object before, Object after) {
             var from = before instanceof String s ? blankToNull(s) : before;

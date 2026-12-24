@@ -93,6 +93,19 @@ class DueActivityLogTests extends MembersIntegrationTest {
         assertThat(journal("member.updated")).containsExactly("CJD-0009 | nom modifié ; notes modifié");
     }
 
+    /** FR-002 : une valeur enregistrée à l'identique n'est jamais citée. */
+    @Test
+    void unchangedCustomAmountIsNotCited() {
+        var admin = openSession("ADMIN").browser();
+        var path = DUES + "/" + member(admin, "Nom Confidentiel") + "/" + pastYear() + "/exception";
+        expected(admin.put(path, body(Map.of("amount", 200, "reason", "Motif Confidentiel"))), HttpStatus.NO_CONTENT);
+        expected(admin.put(path, body(Map.of("amount", 200, "reason", "Autre Confidentiel"))), HttpStatus.NO_CONTENT);
+
+        assertThat(journal("due.exception.set").getFirst())
+                .endsWith("cotisation mensuelle : barème → 200 MRU ; motif modifié");
+        assertThat(journal("due.exception.set").getLast()).endsWith("| motif modifié");
+    }
+
     @Test
     void journalShowsScaleAndPaymentAmounts() {
         var admin = openSession("ADMIN").browser();

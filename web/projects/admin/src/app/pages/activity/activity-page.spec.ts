@@ -165,6 +165,18 @@ describe('Journal d’activité (SPEC 011.1)', () => {
     expect(root.textContent).not.toContain('Le journal n’a pas pu être chargé.');
   });
 
+  it('choix des filtres en échec : signalé, puis nouvel essai', async () => {
+    await create();
+    void fixture.componentInstance['loadChoices']();
+    http.expectOne(`${LIST}/filters`).flush(null, { status: 500, statusText: 'x' });
+    await settle();
+    expect(root.textContent).toContain('n’ont pas pu être chargés');
+    button('Réessayer').click();
+    http.expectOne(`${LIST}/filters`).flush(CHOICES);
+    await settle();
+    expect(root.textContent).not.toContain('n’ont pas pu être chargés');
+  });
+
   it('conservation réellement appliquée, accès réservé et sens des valeurs (FR-014)', async () => {
     await create();
     expect(root.querySelector('[data-testid=activity-retention]')!.textContent).toBe(
@@ -192,6 +204,7 @@ describe('Journal d’activité (SPEC 011.1)', () => {
     expect(busy.getAttribute('aria-disabled')).toBe('true');
     expect(count()).toBe('Export en cours…');
     busy.click();
+    await Promise.resolve();
     const request = http.expectOne((r) => r.url === `${LIST}/export.csv`);
     expect(request.request.params.get('domain')).toBe('CASH');
     expect(request.request.params.has('page')).toBe(false);
@@ -205,6 +218,7 @@ describe('Journal d’activité (SPEC 011.1)', () => {
   it('export en échec : message, puis nouvel essai possible', async () => {
     await create();
     button('Exporter').click();
+    await Promise.resolve();
     http
       .expectOne((r) => r.url === `${LIST}/export.csv`)
       .flush(new Blob(), { status: 500, statusText: 'x' });
@@ -213,10 +227,20 @@ describe('Journal d’activité (SPEC 011.1)', () => {
     button('Exporter').click();
     fixture.detectChanges();
     expect(root.textContent).not.toContain('Le journal n’a pas pu être exporté.');
+    await Promise.resolve();
     http
       .expectOne((r) => r.url === `${LIST}/export.csv`)
       .flush(new Blob(), { status: 500, statusText: 'x' });
     await settle();
+  });
+
+  it('export demandé pendant un chargement : la liste est vide, rien n’est envoyé', async () => {
+    await create();
+    await choose('Domaine', 'CASH');
+    button('Exporter').click();
+    await reply([]);
+    http.expectNone((r) => r.url === `${LIST}/export.csv`);
+    expect(button('Exporter').disabled).toBe(true);
   });
 
   it('export indisponible quand la liste est vide', async () => {

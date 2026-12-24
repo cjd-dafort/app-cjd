@@ -324,8 +324,8 @@ public class TeamService implements TeamApi {
         var textAr = TeamValidation.text("text.ar", raw.textAr(), TeamValidation.TEXT_MAX, errors);
         errors.raise();
         var changes = ActivityChange.collect()
-                .masked("titre (français)", audience.getTitleFr(), titleFr)
-                .masked("titre (arabe)", audience.getTitleAr(), titleAr)
+                .value("titre (français)", audience.getTitleFr(), titleFr)
+                .value("titre (arabe)", audience.getTitleAr(), titleAr)
                 .masked("texte (français)", audience.getTextFr(), textFr)
                 .masked("texte (arabe)", audience.getTextAr(), textAr)
                 .list();

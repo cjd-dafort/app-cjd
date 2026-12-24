@@ -31,7 +31,8 @@ class ActionAuditLogTests extends ActionIntegrationTest {
 
         assertThat(journal("action.created")).containsExactly("Journée");
         assertThat(journal("action.saved"))
-                .containsExactly("Journée 2 | titre (français) modifié ; titre (arabe) modifié"
-                        + " ; mise en avant : non → oui");
+                .containsExactly(
+                        "Journée 2 | titre (français) : Journée → Journée 2 ; titre (arabe) : عنوان Journée → يوم"
+                                + " ; mise en avant : non → oui");
     }
 }

@@ -247,11 +247,11 @@ public class HeroService implements HeroApi {
     private static List<ActivityChange> changes(HeroContent before, HeroContent after) {
         var was = before == null ? HeroContent.EMPTY : before;
         return ActivityChange.collect()
-                .maskedText("titre", was.title(), after.title())
-                .maskedText("mot mis en valeur", was.highlightedWord(), after.highlightedWord())
+                .text("titre", was.title(), after.title())
+                .text("mot mis en valeur", was.highlightedWord(), after.highlightedWord())
                 .maskedText("introduction", was.intro(), after.intro())
-                .maskedText("premier bouton", was.button1(), after.button1())
-                .maskedText("second bouton", was.button2(), after.button2())
+                .text("premier bouton", was.button1(), after.button1())
+                .text("second bouton", was.button2(), after.button2())
                 .masked("photo", was.photoId(), after.photoId())
                 .list();
     }

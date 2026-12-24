@@ -171,6 +171,6 @@ class AboutTests extends AboutIntegrationTest {
         assertThat(journal("about.edited"))
                 .singleElement()
                 .asString()
-                .startsWith("Textes de la section | titre (français) modifié");
+                .startsWith("Textes de la section | titre (français) : (vide) → Une association d'étudiants.");
     }
 }

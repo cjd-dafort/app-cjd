@@ -210,7 +210,7 @@ public class FindingsService implements FindingsApi {
     private static List<ActivityChange> changes(FindingsContent before, FindingsContent after) {
         var was = before == null ? FindingsContent.EMPTY : before;
         return ActivityChange.collect()
-                .maskedText("titre", was.title(), after.title())
+                .text("titre", was.title(), after.title())
                 .maskedText("explication", was.explanation(), after.explanation())
                 .masked("chiffres clés", was.keyFigures(), after.keyFigures())
                 .masked("résultats d'examens", was.examResults(), after.examResults())

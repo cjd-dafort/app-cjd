@@ -93,6 +93,7 @@ class AuditLogExportTests extends JournalIntegrationTest {
                         + "{\"field\":\"photo\",\"from\":null,\"to\":null,\"masked\":true}]",
                 at(2026, 12, 2, 9, 0));
         insert(null, "cash.category.created", "=1+1", null, at(2026, 12, 1, 9, 0));
+        insert(null, "action.published", "Fête,=1+1", null, at(2026, 11, 1, 9, 0));
         insert(
                 null,
                 "ROLE_CHANGED",
@@ -106,6 +107,7 @@ class AuditLogExportTests extends JournalIntegrationTest {
                 .contains("\"Transport · nom arabe : \u2068نقل\u2069 → \u2068النقل\u2069 ; statut : (vide) → active"
                         + " ; photo : modifié\"");
         assertThat(rows.get(1)).contains(";'=1+1;");
+        assertThat(rows.get(3)).contains(";\"Fête,=1+1\";");
         assertThat(rows.get(2)).contains(";a changé un rôle;Aminata Diallo : Éditeur → Trésorier;Utilisateurs");
     }
 }

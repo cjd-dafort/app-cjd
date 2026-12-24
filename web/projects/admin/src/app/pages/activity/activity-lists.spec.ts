@@ -57,7 +57,7 @@ describe('ActivityDayList (BO-Mobile-Journal)', () => {
     expect([...root.querySelectorAll('h2')].map(text)).toEqual([
       'Aujourd’hui',
       'Hier',
-      '28 septembre 2026',
+      '28 sept. 2026',
     ]);
     root.querySelectorAll('section').forEach((section) => {
       const id = section.getAttribute('aria-labelledby')!;

@@ -77,6 +77,8 @@ class GrantTests extends ReportsIntegrationTest {
                 HttpStatus.OK));
         assertThat(reopened.get("status").asString()).isEqualTo("ONGOING");
         assertThat(auditActions()).contains("grant.closed", "grant.reopened");
+        assertThat(journal("grant.closed")).singleElement().asString().endsWith("statut : en cours → clôturée");
+        assertThat(journal("grant.reopened")).singleElement().asString().endsWith("statut : clôturée → en cours");
     }
 
     @Test

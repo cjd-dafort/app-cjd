@@ -667,7 +667,7 @@ public class ActionService implements ActionsApi {
                 .withChanges(changes));
     }
 
-    /** Champs modifiés, d'après l'historique (SPEC 006.2) ; textes, photo et résultats sont cités sans leur contenu. */
+    /** Champs modifiés, d'après l'historique (SPEC 006.2) ; textes longs, photo et résultats sans leur contenu. */
     private static List<ActivityChange> changes(ActionContent before, ActionContent now) {
         var changes = new java.util.LinkedHashSet<ActivityChange>();
         for (var change : RevisionChanges.between(before, now)) {
@@ -684,10 +684,21 @@ public class ActionService implements ActionsApi {
                                     "mise en avant",
                                     ActivityChange.yesNo(before.featured()),
                                     ActivityChange.yesNo(now.featured()));
+                        case "title" ->
+                            ActivityChange.of(fieldLabel(change), in(change, before.title()), in(change, now.title()));
+                        case "place" ->
+                            ActivityChange.of(fieldLabel(change), in(change, before.place()), in(change, now.place()));
                         default -> ActivityChange.masked(fieldLabel(change));
                     });
         }
         return List.copyOf(changes);
+    }
+
+    private static String in(RevisionChanges.Change change, BilingualText text) {
+        if (text == null) {
+            return null;
+        }
+        return "ar".equals(change.language()) ? text.ar() : text.fr();
     }
 
     private static String yearLabel(Integer year) {

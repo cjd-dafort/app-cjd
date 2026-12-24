@@ -206,8 +206,9 @@ public class DueScaleService {
                 "Barème " + label(fiscalYear) + " corrigé, " + name(category) + " : " + previous + " → " + value
                         + " MRU par mois. Motif : " + motive,
                 "Exercice " + label(fiscalYear) + " · motif : " + motive,
-                List.of(ActivityChange.of(
-                        name(category), ActivityChange.money(previous), ActivityChange.money(value))));
+                ActivityChange.collect()
+                        .value(name(category), ActivityChange.money(previous), ActivityChange.money(value))
+                        .list());
         return state(fiscalYear, scale);
     }
 

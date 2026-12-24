@@ -150,6 +150,7 @@ public class DueService {
         var due = dueOf(memberId, fiscalYear);
         freezer.releaseLegacyExemption(due, 0);
         var previous = due.getCustomAmount();
+        var previousReason = due.getCustomReason();
         due.setException(amount.longValueExact(), motive);
         dues.flush();
         log(
@@ -159,8 +160,10 @@ public class DueService {
                 "Cotisation particulière " + new FiscalYear(fiscalYear).label() + " : " + amount.longValueExact()
                         + " MRU par mois",
                 fiscalYear,
-                List.of(ActivityChange.of(
-                        "cotisation mensuelle", scaleOr(previous), scaleOr(amount.longValueExact()))));
+                ActivityChange.collect()
+                        .value("cotisation mensuelle", scaleOr(previous), scaleOr(amount.longValueExact()))
+                        .masked("motif", previousReason, motive)
+                        .list());
         return due;
     }
 

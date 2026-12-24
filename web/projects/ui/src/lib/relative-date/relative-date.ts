@@ -84,7 +84,7 @@ export function activityMoment(
   return `${days < 7 ? WEEKDAY.format(date) : SHORT.format(date)} à ${hour}`;
 }
 
-/** Intitulé d'un groupe de jour : « Aujourd’hui », « Hier », « Lundi », puis « 28 septembre 2026 ». */
+/** Intitulé d'un groupe de jour : « Aujourd’hui », « Hier », « Lundi », puis « 28 sept. 2026 ». */
 export function dayHeading(iso: string, now: Date = new Date()): string {
   const date = new Date(iso);
   const days = calendarDays(date, now);
@@ -94,7 +94,7 @@ export function dayHeading(iso: string, now: Date = new Date()): string {
   if (days === 1) {
     return 'Hier';
   }
-  return capitalize(days < 7 ? WEEKDAY.format(date) : FULL.format(date));
+  return capitalize(days < 7 ? WEEKDAY.format(date) : SHORT.format(date));
 }
 
 /** Majuscule initiale (« Il y a 2 h », « Hier à 18:40 », « Lundi »). */

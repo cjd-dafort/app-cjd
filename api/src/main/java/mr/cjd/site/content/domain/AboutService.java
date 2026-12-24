@@ -87,8 +87,8 @@ public class AboutService implements AboutApi {
     /** À calculer avant la mise à jour : l'entité est modifiée sur place. */
     private static List<ActivityChange> changes(About before, AboutContent after) {
         return ActivityChange.collect()
-                .masked("titre (français)", before.getTitleFr(), after.titleFr())
-                .masked("titre (arabe)", before.getTitleAr(), after.titleAr())
+                .value("titre (français)", before.getTitleFr(), after.titleFr())
+                .value("titre (arabe)", before.getTitleAr(), after.titleAr())
                 .masked("présentation (français)", before.getPresentationFr(), after.presentationFr())
                 .masked("présentation (arabe)", before.getPresentationAr(), after.presentationAr())
                 .masked("vision (français)", before.getVisionFr(), after.visionFr())

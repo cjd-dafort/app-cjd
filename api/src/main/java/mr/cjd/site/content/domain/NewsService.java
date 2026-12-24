@@ -131,7 +131,7 @@ public class NewsService implements NewsApi {
                                     "date affichée",
                                     ActivityChange.day(before.displayDate()),
                                     ActivityChange.day(content.displayDate()))
-                            .maskedText("titre", before.title(), content.title())
+                            .text("titre", before.title(), content.title())
                             .maskedText("résumé", before.summary(), content.summary())
                             .maskedText("texte", before.body(), content.body())
                             .list());

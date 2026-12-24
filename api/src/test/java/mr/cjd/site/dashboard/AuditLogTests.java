@@ -192,6 +192,8 @@ class AuditLogTests extends JournalIntegrationTest {
             "?from=2026-10-05&to=2026-10-01",
             "?automatic=true&userId=" + UUID.randomUUID(),
             "?domain=INCONNU",
+            "?to=%2B999999999-12-31",
+            "?from=1899-12-31",
             "?q=" + "a".repeat(101)
         }) {
             assertThat(admin.get(BASE + query).status()).as(query).isEqualTo(400);
@@ -199,6 +201,9 @@ class AuditLogTests extends JournalIntegrationTest {
                     .as(query)
                     .isEqualTo(400);
         }
+        assertThat(admin.get(BASE + "?q=%00").status())
+                .as("caractère nul ignoré")
+                .isEqualTo(200);
         assertThat(admin.get(BASE + "?domain=INCONNU").body()).contains("Ce domaine d'activité n'existe pas.");
         assertThat(journal("audit-log.exported")).isEmpty();
     }

@@ -22,8 +22,8 @@ cd web && npx playwright test e2e/activity.spec.ts       # projets mobile ET des
 
 | Scénario (spec) | Test |
 |---|---|
-| US1-1 liste, ordre, cinq informations | `AuditLogTests.listsNewestFirstWithActionDetailAndDomain` ; E2E `lists activities` |
-| US1-2 rôle : personne, ancien et nouveau | `AccountManagementTests.roleChangeRecordsNameAndBothRoles` ; E2E `role change shows both roles` |
+| US1-1 liste, ordre, cinq informations | `AuditLogTests.listsNewestFirstWithActionDetailAndDomain` ; E2E `activity.spec.ts` (US1) |
+| US1-2 rôle : personne, ancien et nouveau | `AccountManagementTests.roleChangeRecordsNameAndBothRoles` ; E2E `activity.spec.ts` (US1) |
 | US1-3 opération : deux champs changés | `TransactionActivityTests.updateRecordsOnlyChangedFields` |
 | US1-4 donnée sensible sans valeur | `ActivityPrivacyTests` ; `SettingsAuditLogTests` |
 | US1-5 par jour (mobile), tableau (desktop) | Vitest `activity-page` ; E2E, deux formats |
@@ -33,8 +33,8 @@ cd web && npx playwright test e2e/activity.spec.ts       # projets mobile ET des
 | US2-3 mot sans accents ni majuscules, arabe | `AuditLogSearchTests.ignoresCaseAccentsAndArabicVowels` |
 | US2-4 « 8500 » et « 8 500 » | `AuditLogSearchTests.findsAmountWithOrWithoutSpaces`, `findsSeveralNumbers` |
 | US2-5 cumul et réinitialisation | `AuditLogSearchTests.combinesAllFilters` ; Vitest `activity-filters` |
-| US2-6 aucun résultat | Vitest `activity-page` ; E2E `empty result` |
-| US3-1 toutes les pages, mêmes filtres | `AuditLogExportTests.exportsEveryFilteredRow` ; E2E `exports` |
+| US2-6 aucun résultat | Vitest `activity-page` ; E2E `activity.spec.ts` (US2) |
+| US3-1 toutes les pages, mêmes filtres | `AuditLogExportTests.exportsEveryFilteredRow` ; E2E `activity.spec.ts` (US3) |
 | US3-2 export inscrit, absent du fichier | `AuditLogExportTests.exportIsLoggedButNotInItsOwnFile`, `searchTextIsNeverLogged` |
 | US3-3 export refusé, rien d'inscrit | `AuditLogSecurityTests` |
 | US3-4 arabe, accents, formule | `AuditLogExportTests.keepsArabicAndNeutralizesFormulas` |

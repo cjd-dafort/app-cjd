@@ -2,10 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   inject,
   input,
   model,
+  viewChild,
 } from '@angular/core';
 import { UiIcon } from 'ui';
 import { ActivityDomain, AuditLogChoices, AuditLogQuery } from './activity.models';
@@ -23,6 +25,7 @@ export interface ActivityFilter {
   period: Period;
   from: string;
   to: string;
+  /** Texte tel que saisi : espace final compris, sinon le mot suivant s'y collerait. */
   search: string;
 }
 
@@ -38,7 +41,10 @@ export const INITIAL_FILTER: ActivityFilter = {
 
 export function isInitial(filter: ActivityFilter): boolean {
   return (
-    !filter.person && !filter.domain && !filter.search && filter.period === INITIAL_FILTER.period
+    !filter.person &&
+    !filter.domain &&
+    !filter.search.trim() &&
+    filter.period === INITIAL_FILTER.period
   );
 }
 
@@ -56,7 +62,7 @@ export function toQuery(filter: ActivityFilter, now: Date = new Date()): AuditLo
     userId: automatic ? '' : filter.person,
     automatic,
     domain: filter.domain,
-    q: filter.search,
+    q: filter.search.trim(),
   };
 }
 
@@ -72,7 +78,7 @@ export function toQuery(filter: ActivityFilter, now: Date = new Date()): AuditLo
       aria-label="Filtrer le journal"
       (submit)="$event.preventDefault(); commitSearch()"
     >
-      <select [class]="select" aria-label="Personne" (change)="set('person', $event)">
+      <select #first [class]="select" aria-label="Personne" (change)="set('person', $event)">
         <option value="" [selected]="!filter().person">Toutes les personnes</option>
         @for (author of choices()?.authors; track author.id) {
           <option [value]="author.id" [selected]="filter().person === author.id">
@@ -135,7 +141,9 @@ export function toQuery(filter: ActivityFilter, now: Date = new Date()): AuditLo
         <input
           type="search"
           aria-label="Rechercher"
-          placeholder="Rechercher (nom, montant, n° de carte…)"
+          [placeholder]="
+            compact() ? 'Nom, montant, n° de carte…' : 'Rechercher (nom, montant, n° de carte…)'
+          "
           maxlength="100"
           autocomplete="off"
           class="h-11 w-full rounded-field border-[1.5px] border-field bg-white ps-[42px] pe-3 text-[16px] text-ink placeholder:text-gray"
@@ -164,13 +172,16 @@ export function toQuery(filter: ActivityFilter, now: Date = new Date()): AuditLo
 export class ActivityFilters {
   readonly filter = model.required<ActivityFilter>();
   readonly choices = input<AuditLogChoices | null>(null);
+  /** Téléphone : texte indicatif court, qui tient dans le champ. */
+  readonly compact = input(false);
+  private readonly first = viewChild.required<ElementRef<HTMLSelectElement>>('first');
 
   protected readonly automatic = AUTOMATIC;
   protected readonly periods = PERIODS;
   protected readonly initial = computed(() => isInitial(this.filter()));
   protected readonly reversed = computed(() => isReversed(this.filter()));
   protected readonly select =
-    'h-11 w-full rounded-field border-[1.5px] border-field bg-white px-3 text-[16px] text-ink lg:w-[200px]';
+    'h-11 w-full rounded-field border-[1.5px] border-field bg-white px-3 text-[16px] text-ink lg:w-[216px]';
   protected readonly date =
     'h-11 w-full min-w-0 rounded-field border-[1.5px] border-field bg-white px-2 text-[16px] text-ink';
 
@@ -208,9 +219,9 @@ export class ActivityFilters {
   /** Entrée, sortie du champ ou fin de l'attente. */
   protected commitSearch(): void {
     clearTimeout(this.timer);
-    const search = this.pending?.trim();
+    const search = this.pending;
     this.pending = null;
-    if (search !== undefined && search !== this.filter().search) {
+    if (search !== null && search !== this.filter().search) {
       this.filter.update((current) => ({ ...current, search }));
     }
   }
@@ -219,5 +230,7 @@ export class ActivityFilters {
     clearTimeout(this.timer);
     this.pending = null;
     this.filter.set(INITIAL_FILTER);
+    // Le bouton disparaît : le focus revient au premier filtre.
+    this.first().nativeElement.focus();
   }
 }

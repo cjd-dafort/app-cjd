@@ -74,7 +74,7 @@ export function duration(months: number): string {
       <div
         class="border-b border-line bg-white px-4 pb-3 lg:border-0 lg:bg-transparent lg:px-8 lg:pt-5 lg:pb-0"
       >
-        <bo-activity-filters [(filter)]="filter" [choices]="choices()" />
+        <bo-activity-filters [(filter)]="filter" [choices]="choices()" [compact]="!wide()" />
       </div>
 
       <div class="flex flex-col gap-4 px-4 pt-4 pb-28 lg:px-8 lg:pb-10">
@@ -85,11 +85,19 @@ export function duration(months: number): string {
             </p>
           }
         </div>
+        @if (choicesFailed() && !error()) {
+          <div role="alert" class="flex flex-wrap items-center gap-3 rounded-card bg-error-bg p-4">
+            <p class="text-error">
+              Les filtres « Personne » et « Domaine » n’ont pas pu être chargés.
+            </p>
+            <button type="button" [class]="button" (click)="loadChoices()">Réessayer</button>
+          </div>
+        }
         <p
           #count
           tabindex="-1"
           role="status"
-          class="text-[14px] text-gray outline-none"
+          class="text-[14px] text-gray"
           data-testid="activity-count"
         >
           {{ status() }}
@@ -151,6 +159,7 @@ export class ActivityPage {
   readonly page = signal(0);
   readonly data = signal<AuditLogPage | null>(null);
   readonly choices = signal<AuditLogChoices | null>(null);
+  readonly choicesFailed = signal(false);
   readonly loading = signal(true);
   readonly error = signal(false);
   readonly exporting = signal(false);
@@ -191,6 +200,8 @@ export class ActivityPage {
 
   /** Numéro du dernier chargement : une réponse plus ancienne est ignorée. */
   private latest = 0;
+  /** Dernier chargement demandé, terminé ou non. */
+  private loaded: Promise<void> = Promise.resolve();
   /** Derniers filtres cohérents : la liste et ses pages y restent pendant qu'une période inversée est corrigée. */
   private applied = INITIAL_FILTER;
 
@@ -210,7 +221,7 @@ export class ActivityPage {
         if (!isReversed(filter)) {
           this.applied = filter;
           this.page.set(0);
-          void this.load();
+          this.loaded = this.load();
         }
       });
     });
@@ -218,20 +229,23 @@ export class ActivityPage {
 
   protected async go(step: number): Promise<void> {
     this.page.update((page) => page + step);
-    await this.load();
+    this.loaded = this.load();
+    await this.loaded;
     // Le bas de la page a changé : la lecture reprend en haut de la nouvelle.
     this.count().nativeElement.focus();
   }
 
   protected reset(): void {
     this.filter.set(INITIAL_FILTER);
+    // Le bouton disparaît avec le message : le focus passe au nombre d'activités.
+    this.count().nativeElement.focus();
   }
 
   protected retry(): void {
     if (!this.choices()) {
       void this.loadChoices();
     }
-    void this.load();
+    this.loaded = this.load();
   }
 
   protected async export(): Promise<void> {
@@ -241,6 +255,11 @@ export class ActivityPage {
     this.exporting.set(true);
     this.exportFailed.set(false);
     try {
+      // Un filtre vient de changer : la liste attendue peut être vide, rien n'est alors à exporter.
+      await this.loaded;
+      if (!this.canExport()) {
+        return;
+      }
       const file = await this.service.export(toQuery(this.filter()));
       saveBlob(file, `journal-activite-${dayKey(new Date())}.csv`, this.document);
     } catch {
@@ -250,11 +269,12 @@ export class ActivityPage {
     }
   }
 
-  private async loadChoices(): Promise<void> {
+  protected async loadChoices(): Promise<void> {
     try {
       this.choices.set(await this.service.choices());
+      this.choicesFailed.set(false);
     } catch {
-      this.choices.set(null);
+      this.choicesFailed.set(true);
     }
   }
 

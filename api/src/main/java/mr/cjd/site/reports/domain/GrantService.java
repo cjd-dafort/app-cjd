@@ -172,7 +172,13 @@ public class GrantService {
         if (grant.isOngoing()) {
             grant.close(author, clock.instant());
             grants.flush();
-            log(author, "grant.closed", grant, "Subvention clôturée : " + describe(grant), null, List.of());
+            log(
+                    author,
+                    "grant.closed",
+                    grant,
+                    "Subvention clôturée : " + describe(grant),
+                    null,
+                    List.of(ActivityChange.of("statut", "en cours", "clôturée")));
         }
         return view(id);
     }
@@ -184,7 +190,13 @@ public class GrantService {
         if (!grant.isOngoing()) {
             grant.reopen(author, clock.instant());
             grants.flush();
-            log(author, "grant.reopened", grant, "Subvention rouverte : " + describe(grant), null, List.of());
+            log(
+                    author,
+                    "grant.reopened",
+                    grant,
+                    "Subvention rouverte : " + describe(grant),
+                    null,
+                    List.of(ActivityChange.of("statut", "clôturée", "en cours")));
         }
         return view(id);
     }

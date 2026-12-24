@@ -79,13 +79,30 @@ describe('ActivityFilters (SPEC 011.1, FR-015 à FR-019)', () => {
     vi.useFakeTimers();
     type('85');
     vi.advanceTimersByTime(SEARCH_DELAY_MS - 1);
-    type(' 8500 ');
+    type('8500');
     vi.advanceTimersByTime(SEARCH_DELAY_MS - 1);
     expect(filter().search).toBe('');
     vi.advanceTimersByTime(1);
     expect(filter().search).toBe('8500');
     type('carte').dispatchEvent(new Event('change'));
     expect(filter().search).toBe('carte');
+  });
+
+  it('l’espace en fin de saisie reste dans le champ, mais n’est pas cherchée', () => {
+    vi.useFakeTimers();
+    const input = type('Dialla ');
+    vi.advanceTimersByTime(SEARCH_DELAY_MS);
+    fixture.detectChanges();
+    expect(input.value).toBe('Dialla ');
+    expect(toQuery(filter()).q).toBe('Dialla');
+    expect(isInitial({ ...INITIAL_FILTER, search: '  ' })).toBe(true);
+  });
+
+  it('« Réinitialiser » rend le focus au premier filtre', () => {
+    choose('Domaine', 'CASH');
+    const focus = vi.spyOn(field('Personne'), 'focus');
+    resetButton()!.click();
+    expect(focus).toHaveBeenCalledOnce();
   });
 
   it('période personnalisée : part des jours affichés, champs « Du » et « Au »', () => {
