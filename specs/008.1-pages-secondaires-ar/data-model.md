@@ -21,6 +21,7 @@ hook refuse un `ar.json` dont les clés divergent.
 | `transparency.partSeparator` | virgule et espace | « ، » et espace | nouvelle |
 | `transparency.donations.*` | voir ci-dessous | voir ci-dessous | remplace `donations` et `donationsOne` |
 | `verifyCard.codeVerified` | Code | الرمز المُتحقَّق منه: | nouvelle, à partir de 1024 px |
+| `verifyCard.dateTime` | {{date}} à {{time}} | {{date}} على الساعة {{time}} | nouvelle, heure sur 24 h |
 
 ### Nombre de dons
 
@@ -41,7 +42,7 @@ Fichier `docs/relecture/008.1-textes-arabes.md`, format dans [contracts/arabic-r
 | Champ | Origine | Règle |
 |---|---|---|
 | Écran | script | Actualités, Actualité, Transparence, Vérification, ou Commun (en-tête, pied de page) |
-| Clé, français, arabe | dictionnaires | recopiés tels quels |
+| Clé, français, arabe | dictionnaires | recopiés tels quels ; colonnes croisées pour les clés « autre langue » (contrat) |
 | Correction | relecteur | facultative, conservée à la régénération |
 | Empreinte actuelle | script | change dès qu'un texte de la liste change |
 | Relecteur, date, accord, empreinte relue | relecteur | `[À DÉSIGNER]` et vides au départ, conservés à la régénération |

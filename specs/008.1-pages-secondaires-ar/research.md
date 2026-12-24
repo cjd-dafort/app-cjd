@@ -32,7 +32,8 @@
 
 ## R-04 — Dates de la vérification
 
-- **Decision** : utiliser partout le format des actualités (`ar`, chiffres occidentaux), avec heure facultative.
+- **Decision** : utiliser partout le format des actualités (`ar`, chiffres occidentaux). Date et heure (24 h) sont
+  assemblées par la clé `verifyCard.dateTime`, « على الساعة » en arabe comme la planche ; le résultat français ne change pas.
 - **Rationale** : la vérification demande la variante mauritanienne `ar-MR`, qui donne « أغشت » et « شتمبر » (vérifié avec
   Node), alors que la planche et les actualités écrivent « أغسطس » et « سبتمبر ».
 - **Alternatives considered** : passer tout le site à `ar-MR`, proche de l'usage local mais contraire aux planches. Le
@@ -77,3 +78,23 @@
   échouerait au seuil de référencement commun. `/ar`, qui porte les deux sections, y est déjà contrôlé.
 - **Alternatives considered** : charger des données de démonstration dans ce job ; le bilan de démonstration n'a pas de
   textes arabes, et les inventer est exclu.
+
+## R-10 — Exercices dans une phrase arabe
+
+- **Decision** : fonction `isolateYears(texte, langue)` : en arabe, elle entoure chaque « AAAA-AAAA » des caractères
+  d'isolation Unicode U+2066 et U+2069 ; en français, elle rend le texte tel quel. Elle s'applique aux textes du bilan
+  et à l'exercice de la phrase d'une carte valide.
+- **Rationale** : mesuré dans Chromium le 2026-12-24, « للسنة 2026-2027 » s'affiche « 2027-2026 » ; avec ces caractères,
+  l'ordre est correct. Les textes du bilan arrivent de l'API en texte brut : une balise n'y est pas possible.
+- **Alternatives considered** : écrire les caractères dans les textes saisis, refusés à l'enregistrement (SPEC 008
+  FR-017) ; modifier l'API, hors périmètre.
+- **Limite** : le texte libre des actualités n'est pas traité ; un remplacement dans son HTML pourrait casser une adresse
+  de lien contenant une année.
+
+## R-11 — Aucun français dans le contenu arabe
+
+- **Decision** : aide E2E `expectNoFrench` limitée à `main` : elle relève les mots en lettres latines du texte visible et
+  des attributs `aria-label` et `alt`, hors éléments `lang="fr"` et hors liste d'exceptions donnée par le test (noms
+  propres, codes, « QR », données créées par le test).
+- **Rationale** : les tests existants cherchent quelques mots français connus ; un nouveau texte leur échapperait.
+- **Alternatives considered** : comparer aux valeurs de `fr.json` ; ne verrait pas un texte codé en dur.

@@ -9,7 +9,7 @@
 Les quatre écrans arabes (section Actualités, page d'une actualité, Transparence, vérification d'une carte) existent
 depuis les SPEC 010, 015 et 021. Cette spec **corrige l'existant**, sans nouvelle page, route, API, migration ni
 dépendance : montants et pourcentages affichés dans le bon sens, accord arabe du nombre de dons, dates de la vérification
-alignées sur les planches, libellés des planches, noms des services de partage sortis du code. Elle ajoute une liste de
+alignées sur les planches, exercices non inversés dans les phrases, libellés des planches, noms des services de partage sortis du code. Elle ajoute une liste de
 relecture français / arabe, contrôlée en CI, et un point à cocher dans la procédure de mise en production. Le sélecteur
 de langue garde déjà la page courante : il reçoit des tests, pas de code. Décisions : [research.md](research.md).
 
@@ -77,12 +77,14 @@ web/projects/ui/src/lib/stacked-bar/stacked-bar.ts (+ .spec.ts)     ui-money, po
 web/projects/ui/src/lib/share-bars/share-bars.ts (+ .spec.ts)       ui-money, pourcentage isolé
 web/projects/ui/src/public-api.ts                                   export de ui-money
 web/projects/site/src/app/transparency/transparency-section.ts      ui-money, accord du nombre de dons, séparateurs
-web/projects/site/src/app/news/format-date.ts                       format de date commun, avec heure facultative
+web/projects/site/src/app/shared/isolate-years.ts (+ .spec.ts)      nouveau : exercice « 2025-2026 » non inversé en arabe
+web/projects/site/src/app/news/format-date.ts                       format de date commun, et heure sur 24 h
 web/projects/site/src/app/verify-card/verify-card-page.ts           dates communes, libellé du code sur desktop
 web/projects/site/src/app/pages/news/news-page.ts                   noms des services de partage traduits
 web/projects/site/src/i18n/fr.json, ar.json                         clés de data-model.md
 web/projects/site/src/app/**/*.spec.ts                              tests des écrans touchés
 web/e2e/{news,transparency,cards-verify,widths}.spec.ts             parcours étendus, mobile ET desktop
+web/e2e/support.ts                                                  contrôle « aucun français » du contenu arabe
 web/scripts/arabic-review.mjs (+ .test.mjs)                         nouveau : liste de relecture
 web/package.json, .github/workflows/ci.yml                          commande et contrôle de la liste
 docs/relecture/008.1-textes-arabes.md                               nouveau : liste générée, corrections et accord

@@ -37,6 +37,9 @@ complétera.
 | Actualités | « اقرأ الخبر » | « قراءة الخبر » | FR-005 |
 | Transparence | « المصاريف », « موّلونا هذه السنة », « تبرّع الآن » | « النفقات », « مولونا هذا العام », « تبرّع » | FR-005 |
 | Vérification (desktop) | « الرمز المُتحقَّق منه: » | « الرمز » | FR-005 |
+| Vérification | Heure : « على الساعة 10:24 » | « في 10:24 ص » | FR-005 |
+| Transparence, Vérification | « 2026-2027 » dans une phrase | « 2027-2026 » (mesuré dans Chromium) | FR-007 |
+| Transparence | « 54 % » | « % 54 » (mesuré dans Chromium) | FR-007 |
 
 La planche s'écarte aussi de règles déjà décidées ; dans ces cas, **la règle l'emporte** :
 
@@ -72,6 +75,10 @@ le bureau.
   droite à gauche, mêmes règles de montants.
 - Q: Le changement d'affichage des montants touche-t-il le backoffice, qui montre les mêmes graphiques ? → A: Non, ses
   écrans restent en français et inchangés.
+- Q: L'en-tête et le pied de page sont-ils concernés par l'alignement des libellés ? → A: Non, ils servent à tout le site :
+  relus avec le reste, mais non modifiés ici. FR-005 et SC-003 portent sur le contenu propre aux quatre écrans.
+- Q: Quels exercices (« 2025-2026 ») le site doit-il protéger de l'inversion ? → A: Ceux du bilan et de la vérification
+  d'une carte. Le texte libre d'une actualité est affiché tel que saisi.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -205,14 +212,15 @@ relire en entier et y noter ses corrections.
   existe ; la page de vérification reste exclue des moteurs (SPEC 021).
 - **FR-004** : En arabe, les quatre écrans DOIVENT suivre leurs planches mobile et desktop, en miroir de droite à gauche,
   y compris le fil d'Ariane et les icônes directionnelles.
-- **FR-005** : Tous les textes d'interface des quatre écrans DOIVENT être en arabe et reprendre les libellés des planches,
-  sauf correction du relecteur ou règle contraire listée dans « Écarts constatés » ; les noms des services de partage
+- **FR-005** : Tous les textes d'interface des quatre écrans, hors en-tête et pied de page communs, DOIVENT être en arabe
+  et reprendre les libellés des planches, sauf correction du relecteur ou règle contraire listée dans « Écarts constatés » ; les noms des services de partage
   s'écrivent « واتساب » et « فيسبوك ».
 - **FR-006** : En arabe, un montant DOIT s'afficher en chiffres occidentaux, avec séparateur de milliers, suivi de
   « أوقية » dans le sens de lecture arabe, partout où il apparaît sur la section et la page Transparence, y compris dans
   les textes lus par les lecteurs d'écran et la version imprimée.
 - **FR-007** : Les numéros de membre, codes de carte, pourcentages et exercices DOIVENT garder leur ordre de lecture de
-  gauche à droite dans une page arabe.
+  gauche à droite dans une page arabe, y compris au milieu d'une phrase. Pour les exercices, la règle vaut pour les textes
+  du bilan et de la vérification, pas pour le texte libre d'une actualité.
 - **FR-008** : Les noms propres NE DOIVENT PAS être traduits ni transcrits par le site.
 - **FR-009** : Un contenu sans traduction arabe DOIT être masqué sur les pages arabes ; le français n'est jamais utilisé en
   remplacement (SPEC 008 FR-010).
@@ -243,8 +251,8 @@ relire en entier et y noter ses corrections.
 - **SC-001** : Sur les pages disponibles dans les deux langues, 100 % des changements de langue mènent à la même page, en
   un seul geste.
 - **SC-002** : Aucun changement de langue ne mène à une page introuvable.
-- **SC-003** : Aucun texte français n'apparaît sur les quatre écrans arabes, hors noms propres, lien vers le français et
-  statut bilingue de la carte.
+- **SC-003** : Aucun texte français n'apparaît dans le contenu des quatre écrans arabes (hors en-tête et pied de page
+  communs), sauf les noms propres, les codes et le statut bilingue de la carte.
 - **SC-004** : Les quatre écrans arabes sont acceptés face à leurs huit planches, au téléphone et sur ordinateur, sans
   défilement horizontal de 360 à 1920 px.
 - **SC-005** : Les quatre écrans arabes obtiennent au moins 95 sur 100 en accessibilité et affichent leur contenu principal

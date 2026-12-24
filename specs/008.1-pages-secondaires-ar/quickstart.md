@@ -9,7 +9,7 @@ cd web && npm run start:site                            # terminal 2, port 4200
 cd web && npm run start:admin                           # terminal 3, port 4300
 ```
 
-Le bilan de démonstration n'a pas de textes arabes : les saisir dans le backoffice (Rapports, synthèse publique) avant
+Le bilan de démonstration n'a pas de textes arabes : les saisir dans le backoffice (Rapports, page Transparence) avant
 de le publier en arabe. Les tests E2E créent leurs propres données.
 
 ## Vérifier à la main (390 px et 1440 px)
@@ -17,7 +17,8 @@ de le publier en arabe. Les tests E2E créent leurs propres données.
 1. Ouvrir une actualité, `/fr/transparence` et la vérification d'une carte ; toucher « عربي », puis revenir : même page.
 2. Ouvrir une actualité sans arabe et toucher « عربي » : accueil arabe.
 3. Sur `/ar/transparence` : « أوقية » à gauche de chaque nombre, « % » à droite du sien ; imprimer et comparer.
-4. Sur `/ar/verifier/<code>` : statut arabe puis français, « أغسطس » dans la date de fin.
+4. Sur `/ar/verifier/<code>` : statut arabe puis français, « أغسطس » dans la date de fin, heure sur 24 h, exercice dans le
+   bon ordre (« 2026-2027 »).
 5. Comparer `/fr` et le backoffice à `main` : aucun changement.
 
 ## Lancer les tests
@@ -46,6 +47,9 @@ npm run e2e
 | Aperçu conservé (cas limite) | E2E `transparency` : changement de langue avec le jeton d’aperçu, arabe complété |
 | US3.1 | Vitest `verify-card-page` : cinq statuts, plus « limité » et « indisponible » |
 | US3.2, US3.3 | Vitest `verify-card-page` ; E2E `cards-verify` en arabe |
+| Exercices dans une phrase (FR-007) | Vitest `isolate-years` ; E2E `transparency` et `cards-verify` : positions à l'écran |
+| Aucun français dans le contenu arabe (SC-003) | E2E `news`, `transparency`, `cards-verify` : `expectNoFrench` |
+| Fidélité aux planches (FR-004, SC-004) | Captures en 390 et 1440 px à la fin de US2 et US3, puis `verification-maquette` |
 | US4.1, US4.2 | `scripts/arabic-review.test.mjs` : contenu, corrections et accord conservés, `--check` |
 | US4.3 | Relecture de `docs/runbooks/mise-en-production.md` |
 | FR-012 | Tests français et backoffice existants, inchangés |
@@ -54,7 +58,8 @@ npm run e2e
 ## Lighthouse sur les pages secondaires arabes
 
 À lancer sur la version construite, avec une actualité et un bilan publiés en arabe. La vérification est `noindex` : son
-score de référencement est ignoré.
+score de référencement est ignoré. Seuils : LCP < 2,5 s et accessibilité ≥ 95 ; sous un seuil, corriger puis mesurer de
+nouveau avant la PR.
 
 | Page | Mobile : LCP / accessibilité | Desktop : LCP / accessibilité |
 |---|---|---|
