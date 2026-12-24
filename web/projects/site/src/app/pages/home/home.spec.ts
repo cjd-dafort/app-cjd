@@ -1,5 +1,7 @@
 import { RESPONSE_INIT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { TranslocoService } from '@jsverse/transloco';
+import { firstValueFrom } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DISPLAY_EMPTY } from '../../hero/hero.models';
 import { ApiHealth } from '../../shared/api-health';
@@ -48,6 +50,8 @@ describe('Home (assemblage et maintenance)', () => {
     const health = TestBed.inject(ApiHealth);
     health.markFailed('/api/public/settings');
     health.markFailed('/api/public/hero');
+    // La page affiche les deux langues : attendre aussi le dictionnaire arabe, sinon le titre n'est pas encore rendu.
+    await firstValueFrom(TestBed.inject(TranslocoService).load('ar'));
 
     const { page } = await render(Home, { lang: 'fr', hero: DISPLAY_EMPTY });
 

@@ -96,6 +96,42 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
     label: secret,
   });
   expect(income.status).toBe(201);
+  // Une dépense aussi : sans elle, l'encart « part aux élèves » est omis et le parcours échouait sur une base neuve
+  // (SPEC 027). Saisie par le trésorier, validée par l'administrateur : l'auteur ne valide pas sa propre dépense.
+  const treasurer = await newSession(browser, 'TREASURER');
+  const receiptId = await treasurer.evaluate(async () => {
+    const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+    const canvas = Object.assign(document.createElement('canvas'), { width: 40, height: 40 });
+    const image = await new Promise<Blob>((done) => canvas.toBlob((b) => done(b!), 'image/png'));
+    const form = new FormData();
+    form.append('file', image, 'facture.png');
+    const response = await fetch('/api/admin/cashbook/receipts', {
+      method: 'POST',
+      headers: { 'X-XSRF-TOKEN': xsrf },
+      body: form,
+    });
+    return ((await response.json()) as { id: string }).id;
+  });
+  const expense = await api(treasurer, 'POST', '/api/admin/cashbook/transactions', {
+    type: 'EXPENSE',
+    date: today.toISOString().slice(0, 10),
+    amount: 1500,
+    accountId: account.json.id,
+    categoryId: '00000000-0000-7013-8000-000000000006',
+    label: secret,
+    payee: 'Librairie [essai]',
+    receiptId,
+    confirmedWarnings: ['DUPLICATE', 'NEGATIVE_BALANCE'],
+  });
+  expect(expense.status).toBe(201);
+  await treasurer.context().close();
+  const validated = await api(
+    admin,
+    'POST',
+    `/api/admin/cashbook/transactions/${expense.json.id}/validate`,
+    { version: expense.json.version, confirmedWarnings: ['NEGATIVE_BALANCE'] },
+  );
+  expect(validated.status).toBe(200);
   // Point de départ connu : aucune synthèse publiée, tous exercices confondus (restaurées en fin de parcours).
   await api(admin, 'GET', `/api/admin/transparency/${YEAR}`);
   for (const status of (await api(admin, 'GET', '/api/admin/transparency')).json) {
@@ -135,7 +171,7 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   await expect(admin.getByText('Synthèse publiée en français.')).toBeVisible();
   let fr = await serverHtml(request, '/fr');
   expect(fr.html).toContain('id="transparency"');
-  expect(fr.html).toContain('href="#transparency"');
+  expect(fr.html).toContain('href="/fr#transparency"');
   expect((await serverHtml(request, '/ar')).html).not.toContain('id="transparency"');
   expect((await serverHtml(request, '/ar/transparence')).status).toBe(404);
   const sitemap = async () => (await request.get(`${SITE_URL}/api/public/sitemap.xml`)).text();
@@ -201,7 +237,7 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   await expect(admin.getByText('Synthèse retirée du site')).toBeVisible();
   fr = await serverHtml(request, '/fr');
   expect(fr.html).not.toContain('id="transparency"');
-  expect(fr.html).not.toContain('href="#transparency"');
+  expect(fr.html).not.toContain('href="/fr#transparency"');
   expect((await serverHtml(request, '/fr/transparence')).status).toBe(404);
   expect(await sitemap()).not.toContain('/transparence');
 });

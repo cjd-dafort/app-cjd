@@ -47,6 +47,8 @@ test('« À faire » : un nouveau message mène à la messagerie et disparaît u
   await todo.click();
   await expect(page).toHaveURL(/\/admin\/messages/);
   await page.getByRole('link', { name: /E2E Parent/ }).first().click();
+  // L'ouverture marque le message « Lu » : attendre qu'il soit affiché, sinon quitter la page annule la requête.
+  await expect(page.locator('#message-title')).toContainText('E2E Parent');
   await page.goto('/admin/');
   await expect(page.getByTestId('todo-NEW_MESSAGES')).toHaveCount(0);
   // Fil d'activité : présent aux deux formats, sous son titre propre à chacun.
