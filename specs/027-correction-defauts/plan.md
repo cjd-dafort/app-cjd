@@ -6,7 +6,8 @@
 
 Corriger cinq défauts existants, sans nouvel écran : navigation du site sans JavaScript (CSS seul), focus initial et ordre des
 boutons des confirmations du backoffice, focus et phrases datées de l'historique d'une action, nom du lien « mon compte » du
-menu réduit, attentes de deux parcours Playwright. Décisions et motifs : [research.md](research.md).
+menu réduit, attentes de deux parcours Playwright. S'y ajoutent les liens de section du site (R-09), découverts pendant
+l'implémentation, et un test unitaire en échec sur `main` (R-10). Décisions et motifs : [research.md](research.md).
 
 ## Technical Context
 
@@ -56,7 +57,10 @@ specs/027-correction-defauts/
 ```text
 web/projects/site/src/
 ├── index.html                                      # retrait du bloc <noscript>
-└── app/components/site-header/site-header.{ts,spec.ts}
+├── app/components/site-header/site-header.{ts,spec.ts}
+├── app/shared/anchor-link.{ts,spec.ts}              # liens vers une section (R-09)
+├── app/components/{hero,findings,support,site-footer}/*.ts
+└── app/pages/home/home.spec.ts                     # dictionnaire arabe attendu (R-10)
 
 web/projects/admin/src/app/
 ├── shared/bo-confirm-dialog.{ts,spec.ts}           # focus initial, ordre des boutons
@@ -69,9 +73,9 @@ web/projects/admin/src/app/
 └── layout/bo-sidebar.{ts,spec.ts}                  # nom du lien « mon compte »
 
 web/e2e/
-├── site.spec.ts          # sans JavaScript, FR et AR
-├── confirmations.spec.ts # touche Entrée et ordre de tabulation (nouveau)
-├── dashboard.spec.ts, sidebar.spec.ts
+├── site.spec.ts                                    # sans JavaScript, liens de section
+├── action-history.spec.ts, messages.spec.ts, news.spec.ts   # touche Entrée, ordre de tabulation
+├── dashboard.spec.ts, sidebar.spec.ts, hero.spec.ts, transparency.spec.ts, support.ts
 ```
 
 **Structure Decision**: aucun composant nouveau. La règle « ouvrir sur le bouton sans effet » vit dans `bo-confirm-dialog`, une

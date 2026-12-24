@@ -49,7 +49,7 @@
 
 ## R-07 Lien « mon compte » du menu réduit
 
-- **Decision**: nom annoncé « Salou Camara, mon compte (SC) ».
+- **Decision**: nom annoncé « Salou Camara, mon compte, SC » (axe compare des mots entiers : les parenthèses le faisaient échouer).
 - **Rationale**: WCAG 2.5.3 demande que le nom contienne le texte visible, ici les initiales. Le nom complet reste en tête.
 - **Alternatives considered**: masquer les initiales aux technologies d'assistance (le signalement disparaît, pas le défaut).
 
@@ -59,3 +59,23 @@
   attribut `aria-hidden` et contrôler à part le nom annoncé.
 - **Rationale**: le message passe à « Lu » quand l'API répond à son ouverture ; quitter avant annule la requête. Aucune
   vérification n'est retirée (FR-012).
+
+## R-09 Liens vers une section du site
+
+- **Constat** (2026-12-24, mesuré avec Playwright, avec et sans JavaScript) : sur l'accueil, `href="#findings"` se résout par
+  rapport à `<base href="/">` et mène à « / », redirigé selon la langue du navigateur. La page est donc rechargée, et `/ar` devient
+  `/fr` si le navigateur est en français. « Aller au contenu » quitte de même les autres pages.
+- **Decision**: directive `a[cjdAnchor]` (`site/src/app/shared/anchor-link.ts`) qui écrit l'adresse complète de la page affichée,
+  dès le rendu serveur, pour les 7 emplacements concernés.
+- **Alternatives considered**: retirer `<base>` (requis par le routeur et les fichiers de l'application) ; gestionnaire de clic
+  (inopérant sans JavaScript) ; adresse passée de page en page aux composants (plus de paramètres, oubli possible).
+
+## R-10 Test de la page de maintenance
+
+- **Decision**: charger aussi le dictionnaire arabe avant l'assertion dans `home.spec.ts`. La page affiche les deux langues, le test
+  n'attendait que le français.
+
+## R-11 Parcours de la synthèse de transparence
+
+- **Constat** : l'encart « part aux élèves » n'est affiché que s'il existe une dépense, et le parcours n'en créait pas.
+- **Decision**: le parcours crée sa dépense, avec justificatif, saisie par le trésorier et validée par l'administrateur.

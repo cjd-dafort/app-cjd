@@ -33,6 +33,11 @@ Réponses prises par l'assistant (CLAUDE.md, « Autonomie ») : l'option recomma
   annoncé contient donc le nom de la personne, « mon compte » et ces initiales.
 - Q: Que voit une personne sans JavaScript dont le navigateur, antérieur à 2024, ne sait pas signaler cette absence ? → A: Une page
   lisible et sans code affiché, mais le menu du téléphone reste fermé, comme aujourd'hui.
+- Q: Les liens de section du site rechargent la page et peuvent changer de langue, avec ou sans JavaScript (découvert pendant
+  l'implémentation) : dans cette spec ? → A: Oui. FR-002 ne peut pas être tenue sans cela et la cause est la même pour tous les
+  visiteurs (FR-014).
+- Q: Un test unitaire de la page de maintenance échoue sur `main` : dans cette spec ? → A: Oui, avec les contrôles fiables (US5),
+  comme le parcours de la synthèse de transparence, qui ne passait que sur une base déjà remplie.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -59,6 +64,8 @@ code visible, menu utilisable.
    proposé pour ouvrir le menu.
 5. **Given** JavaScript est actif, **When** j'ouvre une page, **Then** l'en-tête et le menu sont identiques à aujourd'hui, sans
    menu qui apparaît puis disparaît au chargement.
+6. **Given** une page du site en arabe et un navigateur réglé en français, avec ou sans JavaScript, **When** je suis un lien vers
+   une section de cette page ou « Aller au contenu », **Then** je reste sur la page arabe, sans rechargement.
 
 ---
 
@@ -143,6 +150,8 @@ cacher un vrai défaut.
    réussit et vérifie toujours qu'un message lu disparaît de la liste.
 2. **Given** un menu réduit dont un groupe n'a rien à traiter, **When** le parcours du menu latéral s'exécute, **Then** il réussit
    et vérifie toujours l'infobulle et le nom annoncé.
+3. **Given** le test de la page de maintenance, **When** les tests du site s'exécutent, **Then** il réussit et vérifie toujours le
+   titre et le statut d'indisponibilité.
 
 ### Edge Cases
 
@@ -166,7 +175,10 @@ cacher un vrai défaut.
 - **FR-002**: Sans JavaScript, les liens de navigation DOIVENT être visibles et utilisables à toute largeur de 360 à 1920 px, sans
   défilement horizontal et sans recouvrir le contenu de la page, y compris pendant le défilement (navigateurs de 2024 et après).
 - **FR-003**: Sans JavaScript, le bouton d'ouverture du menu NE DOIT PAS être affiché.
-- **FR-004**: Avec JavaScript, l'aspect et le comportement de l'en-tête NE DOIVENT PAS changer, y compris pendant le chargement.
+- **FR-004**: Avec JavaScript, l'aspect et le comportement de l'en-tête NE DOIVENT PAS changer, y compris pendant le chargement,
+  à l'exception de FR-014.
+- **FR-014**: Avec ou sans JavaScript, un lien vers une section de la page affichée (menu, logo, « Aller au contenu », boutons de
+  l'accueil, pied de page) DOIT y mener sans recharger la page, sans changer de langue et sans quitter l'aperçu.
 
 **Confirmations du backoffice**
 
@@ -190,8 +202,8 @@ cacher un vrai défaut.
 
 - **FR-011**: Dans le menu réduit, le nom annoncé du lien vers le compte DOIT contenir son texte visible (les initiales), le nom de
   la personne et « mon compte ».
-- **FR-012**: Les parcours automatiques du tableau de bord et du menu latéral DOIVENT réussir sur une base neuve, sans perdre
-  aucune de leurs vérifications actuelles.
+- **FR-012**: Les parcours automatiques du tableau de bord, du menu latéral et de la transparence DOIVENT réussir sur une base neuve, et le test de la
+  page de maintenance à chaque passage, sans perdre aucune de leurs vérifications actuelles.
 - **FR-013**: Chaque défaut corrigé DOIT être couvert par un contrôle automatique qui échoue si le défaut revient.
 
 ## Success Criteria *(mandatory)*
