@@ -30,6 +30,9 @@ BEGIN;
 ALTER TABLE cash_transaction_change DISABLE TRIGGER cash_transaction_change_guard;
 UPDATE cash_transaction_change SET old_value = NULL, new_value = NULL WHERE id IN (/* lignes identifiées */);
 ALTER TABLE cash_transaction_change ENABLE TRIGGER cash_transaction_change_guard;
+-- Copie au journal d'activité (SPEC 011.1) : le libellé y figure trois fois ; search_text se recalcule seul.
+UPDATE audit_log SET label = '[EFFACÉ]', detail = '[EFFACÉ]', changes = NULL
+ WHERE content_type = 'CASH_TRANSACTION' AND content_id IN (/* identifiants des opérations */);
 COMMIT;
 ```
 

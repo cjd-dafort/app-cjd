@@ -74,11 +74,8 @@ class ActivityPrivacyTests extends MembersIntegrationTest {
         var export =
                 new String(admin.getBytes("/api/admin/audit-log/export.csv").bytes(), StandardCharsets.UTF_8);
         assertThat(export).contains("CJD-").doesNotContainIgnoringCase(FORBIDDEN);
-        assertThat(jdbc.queryForObject(
-                        "select count(*) from audit_log where detail is null and action not like 'cash.transaction.%'"
-                                + " and action <> 'cash.export'",
-                        Integer.class))
-                .as("chaque activité porte un détail (opérations et export de la caisse : T019)")
+        assertThat(jdbc.queryForObject("select count(*) from audit_log where detail is null", Integer.class))
+                .as("chaque activité porte un détail")
                 .isZero();
     }
 

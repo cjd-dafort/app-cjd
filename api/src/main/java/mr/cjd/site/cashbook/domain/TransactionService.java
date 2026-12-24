@@ -21,6 +21,7 @@ import mr.cjd.site.cashbook.infra.CashReceiptRepository;
 import mr.cjd.site.cashbook.infra.CashTransactionRepository;
 import mr.cjd.site.cashbook.infra.TransactionChanges;
 import mr.cjd.site.cashbook.infra.TransactionQueries;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.media.api.PrivateDocuments;
@@ -203,6 +204,8 @@ public class TransactionService {
         // Une seule date pour la modification, sa trace et le journal : l'historique les rapproche (FR-004).
         var now = clock.instant().truncatedTo(ChronoUnit.MICROS);
         var before = snapshot(transaction);
+        var oldDate = transaction.getDate();
+        long oldAmount = transaction.getAmount();
         transaction.edit(fields, author, now);
         var after = snapshot(transaction);
         before.forEach((field, old) -> {
@@ -215,15 +218,29 @@ public class TransactionService {
             previous.detach(); // conservé : un justificatif remplacé n'est jamais purgé (V013_1)
             receipts.flush();
         }
-        if (!Objects.equals(previous == null ? null : previous.getId(), receipt == null ? null : receipt.getId())) {
+        var previousReceipt = previous == null ? null : previous.getId();
+        var newReceipt = receipt == null ? null : receipt.getId();
+        if (!Objects.equals(previousReceipt, newReceipt)) {
             changes.add(id, now, "RECEIPT", null, null);
         }
         if (receipt != null) {
             receipt.attachTo(id);
         }
         transactions.flush();
+        // Copie pour le journal (SPEC 011.1, R-03) : le bénéficiaire et le justificatif y sont cités sans valeur.
+        var journal = ActivityChange.collect()
+                .value("montant", ActivityChange.money(oldAmount), ActivityChange.money(transaction.getAmount()))
+                .value("date", ActivityChange.day(oldDate), ActivityChange.day(transaction.getDate()))
+                .value("compte", before.get("ACCOUNT"), after.get("ACCOUNT"))
+                .value("catégorie", before.get("CATEGORY"), after.get("CATEGORY"))
+                .value("libellé", before.get("LABEL"), after.get("LABEL"))
+                .masked("bénéficiaire", before.get("PAYEE"), after.get("PAYEE"))
+                .masked("justificatif", previousReceipt, newReceipt)
+                .list();
         events.publishEvent(new ActivityPerformed(
-                author, "cash.transaction.updated", TYPE, id.toString(), describe(transaction, "modifiée"), now));
+                        author, "cash.transaction.updated", TYPE, id.toString(), describe(transaction, "modifiée"), now)
+                .withDetail(detail(transaction))
+                .withChanges(journal));
         return transaction;
     }
 
@@ -406,12 +423,13 @@ public class TransactionService {
         var rows = queries.all(filter);
         var csv = mr.cjd.site.cashbook.infra.TransactionCsv.write(rows, names(TransactionQueries.users(rows)));
         events.publishEvent(new ActivityPerformed(
-                author,
-                "cash.export",
-                "CASH_EXPORT",
-                null,
-                "Export CSV de la caisse : " + rows.size() + " opération(s)",
-                clock.instant()));
+                        author,
+                        "cash.export",
+                        "CASH_EXPORT",
+                        null,
+                        "Export CSV de la caisse : " + rows.size() + " opération(s)",
+                        clock.instant())
+                .withDetail(rows.size() + (rows.size() > 1 ? " opérations" : " opération")));
         return csv;
     }
 
@@ -587,6 +605,12 @@ public class TransactionService {
 
     private void log(UUID author, String action, CashTransaction transaction, String label) {
         events.publishEvent(
-                new ActivityPerformed(author, action, TYPE, transaction.getId().toString(), label, clock.instant()));
+                new ActivityPerformed(author, action, TYPE, transaction.getId().toString(), label, clock.instant())
+                        .withDetail(detail(transaction)));
+    }
+
+    /** Objet affiché au journal d'activité : « Cahiers · 1 500 MRU » (SPEC 011.1). */
+    private static String detail(CashTransaction transaction) {
+        return transaction.getLabel() + " · " + ActivityChange.money(transaction.getAmount());
     }
 }
