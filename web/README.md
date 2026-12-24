@@ -40,11 +40,13 @@ npm run e2e
 
 ### Comme en CI (SPEC 028)
 
-La CI répartit les parcours en six lots, chacun sur une base neuve. API lancée avec
+La CI répartit les parcours en douze lots selon les durées de `e2e/durations.json` (secondes par projet et fichier, à
+actualiser quand un lot dépasse nettement les autres), chacun sur une base neuve. API lancée avec
 `SPRING_CACHE_CAFFEINE_SPEC=expireAfterWrite=1s` en plus des variables ci-dessus, puis :
 
 ```bash
-npm run e2e -- --shard=3/6   # rejouer un seul lot de la CI
+npm run e2e:shard -- 3/12             # rejouer un seul lot de la CI
+npm run e2e:shard -- 3/12 --dry-run   # voir la répartition sans rien lancer
 ```
 
 Tests de l'API d'un seul lot : `cd ../api && ./mvnw verify -Dsurefire.includesFile="$(scripts/test-shard.sh 2 4)"`.

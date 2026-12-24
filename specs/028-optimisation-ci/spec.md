@@ -24,10 +24,12 @@ Aucune interface : pas de planche.
 - **FR-003** : les lots de tests de l'API contiennent chaque classe exactement une fois (vérifié en CI).
 - **FR-004** : Lighthouse porte sur le code construit ; les E2E gardent les serveurs de développement.
 - **FR-005** : un changement de contrat (`specs/**/contracts/*.yaml`) relance la CI.
+- **FR-006** : chaque test E2E est dans un lot et un seul ; un test absent de son lot fait échouer la CI.
 
 ## Critères de succès
 
 - **SC-001** : CI complète verte en 5 minutes au plus (à mesurer).
+- **SC-002** : chaque job E2E dure 2 minutes au plus, préparation comprise (à mesurer).
 
 ## Hors périmètre
 

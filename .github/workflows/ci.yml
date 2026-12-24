@@ -86,14 +86,14 @@ jobs:
     needs: [build-api]   # le front tourne sur les serveurs de développement : rien à attendre de build-web
     strategy:
       fail-fast: false
-      matrix: { shard: [1, 2, 3, 4, 5, 6] }
+      matrix: { shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }
     services:
       db:
         image: postgres:18
         env: { POSTGRES_USER: cjd, POSTGRES_PASSWORD: cjd, POSTGRES_DB: cjd }
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U cjd" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "pg_isready -U cjd" --health-interval 1s --health-timeout 5s --health-retries 50
       mail:
         image: axllent/mailpit
         ports: ['1025:1025', '8025:8025']
@@ -107,18 +107,24 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '25' }
       - uses: actions/setup-node@v5
-        with: { node-version: '24', cache: npm, cache-dependency-path: web/package-lock.json }
+        with: { node-version: '24', package-manager-cache: false }   # node_modules est restauré tel quel plus bas
       - uses: actions/download-artifact@v5
         with: { name: api-jar, path: api/target }
       - name: API en tâche de fond
         working-directory: api
         run: java --enable-native-access=ALL-UNNAMED -jar target/cjd-api-*.jar > ../api.log 2>&1 &
       - uses: actions/cache@v4
+        id: deps
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
-      - working-directory: web
-        run: npm ci && npx playwright install --with-deps chromium
+          path: |
+            web/node_modules
+            ~/.cache/ms-playwright
+          key: e2e-deps-${{ runner.os }}-node24-${{ hashFiles('web/package-lock.json') }}
+      # Sans `--with-deps` : l'image du runner a déjà les bibliothèques de Chromium, et apt a pris jusqu'à 3 minutes.
+      - name: Dépendances et Chromium (si absents du cache)
+        if: steps.deps.outputs.cache-hit != 'true'
+        working-directory: web
+        run: npm ci && npx playwright install chromium
       - name: Bibliothèque ui (le site la résout depuis dist/ui)
         working-directory: web
         run: npx ng build ui
@@ -137,7 +143,7 @@ jobs:
       - working-directory: web
         env:
           E2E_PSQL: docker exec -i ${{ job.services.db.id }} psql -U cjd -d cjd
-        run: npm run e2e -- --shard=${{ matrix.shard }}/6
+        run: npm run e2e:shard -- ${{ matrix.shard }}/12   # répartition selon les durées mesurées
       - name: Journaux de la pile (en cas d'échec)
         if: failure()
         run: tail -n 200 api.log admin.log site.log || true

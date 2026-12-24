@@ -418,10 +418,21 @@ export async function verifyAccessibility(page: Page, context: string): Promise<
 }
 
 /**
+ * Attend que la navigation du format affiché soit là. `isVisible()` n'attend pas : juste après un chargement, la page
+ * est encore vide et un parcours sur ordinateur se croirait au téléphone.
+ */
+async function waitForNavigation(page: Page): Promise<void> {
+  await expect(
+    page.getByRole('navigation', { name: /^(Navigation|Menu) du backoffice$/ }),
+  ).toBeVisible();
+}
+
+/**
  * Page « Plus » (téléphone) ou menu latéral (ordinateur) : renvoie le conteneur où se trouvent « Se déconnecter »
  * et les liens de compte, pour que les parcours restent valables aux deux largeurs (SPEC 016).
  */
 export async function openAccountMenu(page: Page): Promise<void> {
+  await waitForNavigation(page);
   const tabBar = page.getByRole('navigation', { name: 'Navigation du backoffice' });
   if (await tabBar.isVisible()) {
     await tabBar.getByRole('link', { name: 'Plus' }).click();
@@ -434,6 +445,7 @@ export async function openAccountMenu(page: Page): Promise<void> {
  * (« Contenu du site », « Échanges », « Finances », « Réglages ») s'il est fermé ; sans effet au téléphone.
  */
 export async function openSidebarMenu(page: Page, title: string): Promise<void> {
+  await waitForNavigation(page);
   const sidebar = page.getByRole('navigation', { name: 'Menu du backoffice' });
   if (!(await sidebar.isVisible())) {
     return;

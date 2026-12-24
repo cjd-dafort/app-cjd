@@ -5,5 +5,7 @@
 - [X] T003 Workflow `ci.yml` : construction unique, lots, annulation, filtres (FR-001, FR-002, FR-005)
 - [X] T004 Corriger le numéro de téléphone de test dépendant de l'ordre
 - [X] T005 `web/README.md`
-- [ ] T006 Exécuter les six lots E2E
-- [ ] T007 Mesurer sur GitHub après déblocage de la facturation (SC-001)
+- [X] T008 Répartition des E2E selon les durées, douze lots (FR-006)
+- [X] T009 Supprimer les attentes inutiles des E2E et de leur préparation (SC-002)
+- [ ] T006 Exécuter les douze lots E2E
+- [ ] T007 Mesurer sur GitHub après déblocage de la facturation (SC-001, SC-002)
