@@ -229,6 +229,7 @@ describe('BoardPage (bureau et partenaires)', () => {
     expect(root(f).querySelector('#confirmation-delete-board')!.textContent).toContain(
       'Cissé Yamodou',
     );
+    expect(document.activeElement?.id).toBe('board-delete-cancel'); // SPEC 027
 
     (root(f).querySelector('#board-delete-confirm') as HTMLButtonElement).click();
     await wait(f);

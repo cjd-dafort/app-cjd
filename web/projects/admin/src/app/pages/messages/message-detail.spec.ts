@@ -230,6 +230,7 @@ describe('MessageDetail (détail d’un message)', () => {
     await wait(fixture);
     http.expectNone({ method: 'DELETE', url: '/api/admin/messages/m1' });
     expect(root().querySelector('#message-delete-confirm')).not.toBeNull();
+    expect(document.activeElement?.id).toBe('message-delete-cancel'); // SPEC 027
 
     q<HTMLButtonElement>('#message-delete-confirm').click();
     await wait(fixture);

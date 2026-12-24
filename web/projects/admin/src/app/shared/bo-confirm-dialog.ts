@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,11 +15,12 @@ import {
 
 /**
  * Confirmation avant publication (SPEC 004 : arabe incomplet ; SPEC 005 : chiffres à confirmer) : élément `<dialog>`
- * natif, donc focus piégé, Échap qui ferme et fond inerte. À l'ouverture le focus va sur le bouton de confirmation ; à la
- * fermeture (Échap, annulation) il revient à ce qui a ouvert la boîte, ou à `returnFocusId`.
+ * natif, donc focus piégé, Échap qui ferme et fond inerte. À l'ouverture le focus va sur le bouton qui ne change rien
+ * (SPEC 027), sauf `initialFocus="confirm"` ; l'ordre des boutons dans le DOM est celui de l'écran. À la fermeture (Échap, annulation) il revient à ce qui a ouvert la boîte, ou à `returnFocusId`.
  */
 @Component({
   selector: 'bo-confirm-dialog',
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog
@@ -61,6 +63,10 @@ import {
         </div>
         <div [id]="dialogId() + '-text'" [class]="textClasses()"><ng-content /></div>
         <div [class]="buttonsClasses()">
+          <ng-container [ngTemplateOutlet]="sheet() ? cancelButton : confirmButton" />
+          <ng-container [ngTemplateOutlet]="sheet() ? confirmButton : cancelButton" />
+        </div>
+        <ng-template #confirmButton>
           <button
             [id]="confirmId()"
             type="button"
@@ -74,10 +80,12 @@ import {
               {{ confirmLabel() }}
             }
           </button>
+        </ng-template>
+        <ng-template #cancelButton>
           <button [id]="cancelId()" type="button" [class]="cancelClasses()" (click)="cancel.emit()">
             {{ cancelLabel() }}
           </button>
-        </div>
+        </ng-template>
       }
     </dialog>
   `,
@@ -102,6 +110,11 @@ export class BoConfirmDialog {
    * l'action », BO-Mobile-Action et BO-PC-Actions).
    */
   readonly confirmLabelWide = input<string | null>(null);
+  /**
+   * Bouton qui reçoit le focus à l'ouverture (SPEC 027, FR-005). Par défaut l'annulation, pour qu'une touche Entrée par
+   * réflexe ne perde rien ; `confirm` seulement si la validation ne supprime, ne retire et n'abandonne rien.
+   */
+  readonly initialFocus = input<'cancel' | 'confirm'>('cancel');
   /** `danger` : confirmation en rouge d'erreur (suppression) au lieu de l'or de la publication. */
   readonly tone = input<'default' | 'danger'>('default');
   /**
@@ -127,18 +140,18 @@ export class BoConfirmDialog {
   );
   protected readonly buttonsClasses = computed(() =>
     this.sheet()
-      ? 'mt-3.5 grid grid-cols-2 gap-2.5 lg:mt-4 lg:flex lg:flex-row-reverse lg:justify-start lg:gap-2'
+      ? 'mt-3.5 grid grid-cols-2 gap-2.5 lg:mt-4 lg:flex lg:justify-end lg:gap-2'
       : 'mt-4 flex flex-col gap-2',
   );
   protected readonly confirmClasses = computed(() => {
     const color = this.tone() === 'danger' ? 'bg-error text-white' : 'bg-gold text-navy';
     return this.sheet()
-      ? `order-2 min-h-13 rounded-[14px] px-4 text-[15.5px] font-semibold lg:order-none lg:min-h-11 lg:rounded-xl lg:text-[15px] ${color}`
+      ? `min-h-13 rounded-[14px] px-4 text-[15.5px] font-semibold lg:min-h-11 lg:rounded-xl lg:text-[15px] ${color}`
       : `min-h-12 rounded-field px-4 text-base font-bold ${color}`;
   });
   protected readonly cancelClasses = computed(() =>
     this.sheet()
-      ? 'order-1 min-h-13 rounded-[14px] border-[1.5px] border-field bg-white px-4 text-[15.5px] font-semibold text-navy lg:order-none lg:min-h-11 lg:rounded-xl lg:text-[15px] lg:font-medium'
+      ? 'min-h-13 rounded-[14px] border-[1.5px] border-field bg-white px-4 text-[15.5px] font-semibold text-navy lg:min-h-11 lg:rounded-xl lg:text-[15px] lg:font-medium'
       : 'min-h-12 rounded-field border border-navy bg-white px-4 text-base font-bold text-navy',
   );
   readonly cancel = output<void>();
@@ -157,8 +170,7 @@ export class BoConfirmDialog {
             ? dialog.showModal()
             : dialog.setAttribute('open', '');
         }
-        // Suppression : le focus va sur « Annuler », pour qu'une touche Entrée par réflexe ne détruise rien.
-        const first = this.tone() === 'danger' ? this.cancelId() : this.confirmId();
+        const first = this.initialFocus() === 'confirm' ? this.confirmId() : this.cancelId();
         document.getElementById(first)?.focus();
       },
       { injector: this.injector },
