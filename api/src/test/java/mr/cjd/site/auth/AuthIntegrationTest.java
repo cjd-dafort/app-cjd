@@ -119,8 +119,8 @@ public abstract class AuthIntegrationTest {
         // refuse tout DELETE) ; les catégories initiales (identifiants fixes) sont remises à leur état d'origine.
         // SPEC 015 : rattachements, subventions et synthèses référencent la caisse et users ; vidés en même temps.
         jdbc.update("truncate transaction_allocation_history, transaction_allocation, grant_funding,"
-                + " transparency_report, cash_receipt, due_receipt, due_payment_month, due_payment, cash_transaction,"
-                + " income_receipt_counter, cash_account");
+                + " transparency_report, cash_receipt, due_receipt, due_payment_month, due_payment, cash_transaction_change, cash_transaction,"
+                + " cash_operation_counter, income_receipt_counter, cash_account");
         jdbc.update("delete from cash_category where id::text not like '00000000-0000-7013-8000-%'");
         jdbc.update("update cash_category set active = true, updated_by = null, updated_at = null");
         // SPEC 003 : media.televerse_par et updated_by référencent utilisateur.

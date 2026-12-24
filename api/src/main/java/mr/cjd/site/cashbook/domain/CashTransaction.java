@@ -7,9 +7,11 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
+import org.hibernate.annotations.Generated;
 import org.hibernate.annotations.UuidGenerator;
 
 /**
@@ -87,6 +89,15 @@ public class CashTransaction {
     @Column(name = "reversal_of_id", updatable = false)
     private UUID reversalOfId;
 
+    /** Numéro posé par la base à l'enregistrement (SPEC 013.1, FR-003). */
+    @Generated
+    @Column(name = "number_year", insertable = false, updatable = false)
+    private Integer numberYear;
+
+    @Generated
+    @Column(name = "number_seq", insertable = false, updatable = false)
+    private Integer numberSeq;
+
     @Version
     private int version;
 
@@ -137,6 +148,17 @@ public class CashTransaction {
         this.decidedAt = now;
     }
 
+    /** Délai pendant lequel une dépense non validée reste modifiable (SPEC 013 fonctionnelle, US5.1). */
+    static final Duration EDIT_WINDOW = Duration.ofDays(7);
+
+    /** Règle de « Modifier » (SPEC 013.1, FR-002) : dépense non validée, par son auteur, depuis moins de 7 jours. */
+    public boolean editableBy(UUID user, Instant now) {
+        return type == TransactionType.EXPENSE
+                && (status == TransactionStatus.PENDING || status == TransactionStatus.REJECTED)
+                && user.equals(createdBy)
+                && now.isBefore(createdAt.plus(EDIT_WINDOW));
+    }
+
     /** Modifie une dépense en attente ou rejetée, par son auteur seulement ; elle repasse « À valider » (US7-3). */
     public void edit(Fields fields, UUID author, Instant now) {
         if (status != TransactionStatus.PENDING && status != TransactionStatus.REJECTED) {
@@ -144,6 +166,9 @@ public class CashTransaction {
         }
         if (!author.equals(createdBy)) {
             throw CashErrors.forbidden("Seule la personne qui a saisi cette dépense peut la modifier.");
+        }
+        if (!now.isBefore(createdAt.plus(EDIT_WINDOW))) {
+            throw CashErrors.conflict("Cette dépense a plus de 7 jours : elle ne se modifie plus.");
         }
         if (fields.type() != type) {
             throw CashErrors.field("type", "Le type d'une opération ne change pas.");
@@ -179,7 +204,7 @@ public class CashTransaction {
         reversal.accountId = accountId;
         reversal.targetAccountId = targetAccountId;
         reversal.categoryId = categoryId;
-        reversal.label = abbreviate("Annulation : " + label, 140);
+        reversal.label = abbreviate("Annulation — " + label, 140);
         reversal.payee = payee;
         reversal.status = TransactionStatus.VALIDATED;
         reversal.createdBy = admin;
@@ -296,6 +321,11 @@ public class CashTransaction {
 
     public UUID getReversalOfId() {
         return reversalOfId;
+    }
+
+    /** « OP-2026-0142 » : exercice puis compteur sur quatre chiffres au moins. */
+    public String getNumber() {
+        return String.format("OP-%d-%04d", numberYear, numberSeq);
     }
 
     public int getVersion() {
