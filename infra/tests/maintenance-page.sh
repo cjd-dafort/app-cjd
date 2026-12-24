@@ -35,9 +35,15 @@ done
 code="$(curl -sk --max-time 15 -o /dev/null -w '%{http_code}' https://localhost/admin/)"
 if [[ "$code" == 200 ]]; then pass "/admin/ reste servi (200)"; else fail "/admin/ reste servi (reçu $code)"; fi
 
-# SPEC 008.2 : API arrêtée et site sans version en mémoire (redémarré) → le 503 du site est remplacé par la même page.
-stack stop api >/dev/null
 stack start site >/dev/null
+stack up -d --wait site >/dev/null
+code="$(curl -sk --max-time 15 -o /dev/null -w '%{http_code}' https://localhost/fr)"
+if [[ "$code" == 200 ]]; then pass "site redémarré : /fr répond 200"; else fail "site redémarré (reçu $code)"; fi
+
+# SPEC 008.2 : API arrêtée et site sans version en mémoire (redémarré) → le 503 du site est remplacé par la même page.
+# L'API est arrêtée une fois le site en route, et le site redémarré sans ses dépendances : « start » la relancerait.
+stack stop api >/dev/null
+stack restart --no-deps site >/dev/null
 # Attendre que le site réponde lui-même (503 sans API) : avant, le 503 viendrait du proxy et ne prouverait rien.
 own=""
 for _ in $(seq 60); do
@@ -56,7 +62,7 @@ expect "$(cat "$work/body")" '<h2 lang="ar" dir="rtl">' "API arrêtée : page st
 stack start api >/dev/null
 stack up -d --wait api site >/dev/null
 code="$(curl -sk --max-time 15 -o /dev/null -w '%{http_code}' https://localhost/fr)"
-if [[ "$code" == 200 ]]; then pass "site redémarré : /fr répond 200"; else fail "site redémarré (reçu $code)"; fi
+if [[ "$code" == 200 ]]; then pass "API relancée : /fr répond 200"; else fail "API relancée (reçu $code)"; fi
 
 if ((failures > 0)); then echo "$failures contrôle(s) en échec."; exit 1; fi
 echo "Page de maintenance conforme."

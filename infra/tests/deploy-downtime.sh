@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # SPEC 012, SC-001 et US1-4 : déployer B sur A en service avec deploy.sh, en interrogeant https://localhost/fr
 # toutes les 0,5 s. Échec si la coupure cumulée atteint 30 s ou si le déploiement dure 10 min ou plus ; pendant la
-# coupure, la réponse doit être une page de maintenance en 503 avec Retry-After : celle du proxy (statique, bilingue,
-# Retry-After 30, FR-026) quand le site ne répond pas, ou celle du site (SPEC 008, Retry-After 60) quand seule l'API
-# redémarre (research R-03, amendement).
+# coupure, la réponse doit être la page de maintenance du proxy en 503 (statique, bilingue, Retry-After 30, FR-026),
+# que le site soit arrêté ou qu'il réponde lui-même 503 pendant le redémarrage de l'API (SPEC 008.2).
 # Prérequis : infra/tests/test-stack.sh build && infra/tests/test-stack.sh up (version A en service).
 set -euo pipefail
 # shellcheck source=infra/tests/test-stack.sh
@@ -24,8 +23,6 @@ poll() {
       if [[ "$code" == "000" ]]; then verdict=proxy-swap; fi
       if [[ "$code" == "503" ]] && grep -qi '^retry-after: 30' "$work/headers" && grep -q 'lang="ar"' "$work/body"; then
         verdict=maintenance-proxy
-      elif [[ "$code" == "503" ]] && grep -qi '^retry-after: [0-9]' "$work/headers"; then
-        verdict=maintenance-site
       fi
       echo "$(date +%s.%N) $code $verdict" >> "$work/samples"
     else

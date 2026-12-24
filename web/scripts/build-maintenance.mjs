@@ -6,9 +6,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mainPhone } from './maintenance-phone.mjs';
 
 const web = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PLACEHOLDER = '[À CONFIRMER]';
 
 const escapeHtml = (value) =>
   value.replace(
@@ -24,6 +24,7 @@ function texts(lang) {
     'maintenance.title',
     'maintenance.message',
     'maintenance.whatsapp',
+    'maintenance.placeholder',
     'nav.brand',
     'nav.tagline',
   ];
@@ -39,31 +40,13 @@ function texts(lang) {
   );
 }
 
-/** Les 8 chiffres du téléphone principal, ou `null`. Une panne ne fait pas échouer la construction. */
-async function mainPhone(url) {
-  if (!url) return null;
-  try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-    if (!response.ok) throw new Error(`réponse ${response.status}`);
-    const digits = String((await response.json()).settings?.main_phone?.value ?? '').replace(
-      /\D/g,
-      '',
-    );
-    if (/^\d{8}$/.test(digits)) return digits;
-    console.warn('::warning::Page de maintenance : pas de téléphone principal dans les paramètres');
-  } catch (error) {
-    console.warn(`::warning::Page de maintenance : paramètres illisibles (${error.message})`);
-  }
-  return null;
-}
-
 const values = { fr: texts('fr'), ar: texts('ar') };
 const label = `${values.fr.whatsapp} · <span lang="ar" dir="rtl">${values.ar.whatsapp}</span>`;
 const phone = await mainPhone(process.env.CJD_SETTINGS_URL);
 // Indicatif 222 : même règle que linkWhatsApp du site (settings/formats.ts).
 const contact = phone
   ? `<a class="whatsapp" href="https://wa.me/222${phone}" rel="noopener noreferrer">${label}</a>`
-  : `<p>${label} : <span lang="fr">${PLACEHOLDER}</span></p>`;
+  : `<p>${label} : ${values.fr.placeholder} · <span lang="ar" dir="rtl">${values.ar.placeholder}</span></p>`;
 const logo = `data:image/png;base64,${readFileSync(join(web, 'maintenance/logo.png')).toString('base64')}`;
 
 const html = readFileSync(join(web, 'maintenance/index.template.html'), 'utf8').replace(
@@ -81,5 +64,5 @@ const out = join(web, 'dist/maintenance');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'index.html'), html);
 console.log(
-  `Page de maintenance écrite : ${join(out, 'index.html')} (WhatsApp : ${phone ? 'bouton' : PLACEHOLDER})`,
+  `Page de maintenance écrite : ${join(out, 'index.html')} (WhatsApp : ${phone ? 'bouton' : values.fr.placeholder})`,
 );

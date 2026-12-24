@@ -15,7 +15,11 @@ import { TranslocoDirective } from '@jsverse/transloco';
   template: `
     <ng-container *transloco="let fr; lang: 'fr'">
       <ng-container *transloco="let ar; lang: 'ar'">
-        <header dir="ltr" class="flex min-h-16 items-center bg-navy px-4 lg:min-h-18 lg:px-10">
+        <header
+          lang="fr"
+          dir="ltr"
+          class="flex min-h-16 items-center bg-navy px-4 lg:min-h-18 lg:px-10"
+        >
           <a href="/" class="inline-flex min-h-11 items-center gap-2.5 leading-tight">
             <img
               src="/logo-club.png"
@@ -37,6 +41,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
         </header>
         <main
           id="main"
+          lang="fr"
           dir="ltr"
           class="mx-auto flex w-full max-w-2xl grow flex-col items-center justify-center gap-4.5 px-5 py-8 text-center lg:p-10"
         >
@@ -81,7 +86,9 @@ import { TranslocoDirective } from '@jsverse/transloco';
           } @else {
             <p class="text-neutral">
               {{ fr('maintenance.whatsapp') }} ·
-              <span lang="ar" dir="rtl">{{ ar('maintenance.whatsapp') }}</span> : [À CONFIRMER]
+              <span lang="ar" dir="rtl">{{ ar('maintenance.whatsapp') }}</span> :
+              {{ fr('maintenance.placeholder') }} ·
+              <span lang="ar" dir="rtl">{{ ar('maintenance.placeholder') }}</span>
             </p>
           }
         </main>

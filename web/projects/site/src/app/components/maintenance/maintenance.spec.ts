@@ -22,6 +22,13 @@ describe('Maintenance', () => {
     // Numéro inconnu : repère, pas de lien WhatsApp.
     expect(page.querySelector('main a')).toBeNull();
     expect(page.querySelector('main')!.textContent).toContain('[À CONFIRMER]');
+    expect(page.querySelector('main')!.textContent).toContain('[بانتظار التأكيد]');
+  });
+
+  it('déclare le français sur ses fragments, même sur la page arabe', async () => {
+    const { page } = await render(Maintenance, { whatsapp: null }, 'ar');
+    expect(page.querySelector('header')!.getAttribute('lang')).toBe('fr');
+    expect(page.querySelector('main')!.getAttribute('lang')).toBe('fr');
   });
 
   it('propose WhatsApp quand le téléphone est connu, sur la page arabe aussi', async () => {

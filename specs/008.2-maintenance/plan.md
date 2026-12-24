@@ -28,6 +28,8 @@ X ✅ (deux écarts notés dans la spec).
   composant bilingue sortirait sans textes.
 - `infra/routes.caddy` : `handle_response` du 503 du site vers `handle_errors`.
 - `web/projects/site/public/logo-club.png` : logo pour le composant du site.
+- `web/scripts/maintenance-phone.mjs` : lecture du numéro (`https:` seul, `data:` pour les tests ; redirection refusée ;
+  journaux sans adresse ni message d'erreur).
 - Hors périmètre tant que non approuvé : `web/Dockerfile` et `.github/workflows/release.yml` (spec, « Points ouverts »).
 
 ## Décisions

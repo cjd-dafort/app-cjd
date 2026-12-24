@@ -66,6 +66,9 @@ SPEC 012 (FR-026, page servie par le proxy) · **Priorité** P2
   page statique servie en ligne affiche `[À CONFIRMER]` à la place du bouton. Pour l'activer, il faut déclarer cet
   argument dans `web/Dockerfile` et le passer depuis `.github/workflows/release.yml` : changement de la chaîne de mise en
   production, non approuvé à ce jour. Le scénario 1 (bouton WhatsApp) n'est donc pas rempli en ligne.
+- **Régression possible tant que T004 n'est pas faite** : quand seule l'API est indisponible, la page du site (SPEC 008)
+  proposait le bouton WhatsApp si le serveur avait le numéro en mémoire. Caddy la remplace désormais par la page
+  statique, sans numéro : la page en ligne peut donc perdre un bouton qu'elle avait auparavant.
 
 - **Sans le proxy** (développement, serveur de rendu seul) : après l'hydratation, le navigateur remplace le composant de
   maintenance par la page d'accueil vide, car l'état « API indisponible » n'existe que côté serveur (comportement hérité
