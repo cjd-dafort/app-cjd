@@ -170,9 +170,9 @@ avec et sans JavaScript.
   1920 px (FR-013, SC-004). Données créées par l'API : actualité `e2e-` dépubliée à la fin ; bilan publié avec des textes
   arabes de test, après avoir noté l'état de publication, puis remis dans cet état même si le test échoue (reprendre le
   mécanisme de `e2e/transparency.spec.ts`)
-- [ ] T027 Lancer `npm run build`, `npm test`, `npm run e2e`, les tests de scripts et `--check` depuis `web/` ; vérifier par
+- [X] T027 Lancer `npm run build`, `npm test`, `npm run e2e`, les tests de scripts et `--check` depuis `web/` ; vérifier par
   `git diff main` qu'aucune attente française ou backoffice n'a changé (FR-012)
-- [ ] T028 Mesurer Lighthouse, mobile et desktop, sur les trois pages arabes ; noter les résultats dans
+- [X] T028 Mesurer Lighthouse, mobile et desktop, sur les trois pages arabes ; noter les résultats dans
   `specs/008.1-pages-secondaires-ar/quickstart.md` (SC-005) ; si le LCP atteint 2,5 s ou si l'accessibilité est sous 95,
   corriger et mesurer de nouveau avant T029
 - [ ] T029 Lancer `revue-spec`, `revue-securite` et `revue-a11y-rtl` sur le diff, corriger les points bloquants et relancer ;

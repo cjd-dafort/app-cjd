@@ -63,6 +63,13 @@ nouveau avant la PR.
 
 | Page | Mobile : LCP / accessibilité | Desktop : LCP / accessibilité |
 |---|---|---|
-| `/ar/actualites/<slug>` | à mesurer | à mesurer |
-| `/ar/transparence` | à mesurer | à mesurer |
-| `/ar/verifier/<code>` | à mesurer | à mesurer |
+| `/ar/actualites/<slug>` | 2,48 s (HTTP/2) / 100 | 0,61 s / 100 |
+| `/ar/transparence` | 2,02 s / 98 | 0,53 s / 98 |
+| `/ar/verifier/<code>` | 2,01 s / 100 | 0,53 s / 100 |
+
+Mesuré le 2026-12-24 en local : version construite, relais compressé comme Caddy, médiane de 3 passages.
+
+- **Actualité sur mobile : marge très mince.** Passages à 2,48, 2,48 et 2,78 s en HTTP/2, protocole de la production ; 3,23 s en
+  HTTP/1.1. La page française donne la même médiane (2,48 s) : la limite vient de la page commune (photo de 74 ko, polices,
+  JavaScript), que cette spec ne change pas. À surveiller en recette.
+- **Transparence, 98** : un niveau de titre est sauté (`heading-order`), déjà présent avant cette spec.
