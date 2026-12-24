@@ -67,31 +67,31 @@ changé un rôle », le nom, « Éditeur → Trésorier », « Utilisateurs » e
 
 ### Tests
 
-- [ ] T010 [P] [US1] Étendre `test/…/dashboard/AuditLogTests.java` : ordre, action, détail, changements, domaine ; ancienne ligne
+- [X] T010 [P] [US1] Étendre `test/…/dashboard/AuditLogTests.java` : ordre, action, détail, changements, domaine ; ancienne ligne
   avec `label` en détail (FR-008) ; code inconnu en « Autre » ; compte désactivé nommé ; activité automatique
-- [ ] T011 [P] [US1] Créer `test/…/dashboard/AuditLogSecurityTests.java` : 401 sans session, 403 éditeur et trésorier sur
+- [X] T011 [P] [US1] Créer `test/…/dashboard/AuditLogSecurityTests.java` : 401 sans session, 403 éditeur et trésorier sur
   `/api/admin/audit-log` et `/authors` ; aucune route d'écriture (complété en T034 et T041)
-- [ ] T012 [P] [US1] Créer `test/…/dashboard/ActivityPrivacyTests.java` (FR-005, SC-003) : déclencher chaque type d'activité avec
+- [X] T012 [P] [US1] Créer `test/…/dashboard/ActivityPrivacyTests.java` (FR-005, SC-003) : déclencher chaque type d'activité avec
   un e-mail, un nom et un téléphone de membre, un contenu de message et un bénéficiaire repères ; aucun ne figure dans
   `detail`, `changes`, `search_text` ni `label` (encore renvoyé par l'API), hors texte libre saisi par l'équipe
 
 ### Modules : détail et changements
 
-- [ ] T013 [US1] Compléter `test/…/auth/AccountManagementTests.java` (nom, ancien et nouveau rôle en français ; statut), puis
+- [X] T013 [US1] Compléter `test/…/auth/AccountManagementTests.java` (nom, ancien et nouveau rôle en français ; statut), puis
   `api/…/auth/domain/UserManagementService.java`, `ProfileService.java` et `api/…/auth/infra/RevocationSessions.java`
-- [ ] T014 [P] [US1] Connexions (FR-010) : `api/…/auth/domain/LoginService.java`, `LinkConsumptionService.java` et
+- [X] T014 [P] [US1] Connexions (FR-010) : `api/…/auth/domain/LoginService.java`, `LinkConsumptionService.java` et
   `api/…/auth/web/AuthController.java` : « Mot de passe » ou « Lien e-mail », puis `DeviceLabel` s'il est connu ; ni en-tête
   brut ni adresse IP ; tests dans `PasswordLoginTests.java` et `MagicLinkTests.java`
-- [ ] T015 [P] [US1] Paramètres : `api/…/settings/domain/SettingsService.java`, libellé du champ en détail, valeurs avant et
+- [X] T015 [P] [US1] Paramètres : `api/…/settings/domain/SettingsService.java`, libellé du champ en détail, valeurs avant et
   après, sans valeur si `sensitive()` ; toujours une activité par paramètre ; `SettingsAuditLogTests.java`
-- [ ] T016 [P] [US1] Comptes et catégories de caisse : `api/…/cashbook/domain/AccountService.java` (nom, solde d'ouverture,
+- [X] T016 [P] [US1] Comptes et catégories de caisse : `api/…/cashbook/domain/AccountService.java` (nom, solde d'ouverture,
   statut) et `CategoryService.java` (nom, nom arabe, statut), une activité par enregistrement ; `CashAccountTests.java`,
   `CategoryTests.java`
-- [ ] T017 [P] [US1] Membres et cotisations : `api/…/members/domain/MemberService.java`, `MemberPhotoService.java`,
+- [X] T017 [P] [US1] Membres et cotisations : `api/…/members/domain/MemberService.java`, `MemberPhotoService.java`,
   `DueService.java`, `DuePaymentService.java`, `DueScaleService.java` : numéro en détail (FR-006), champs changés d'une fiche
   sans valeur, `member.updated` écrit seulement si un champ sans activité distincte a changé (FR-002, test compris),
   barème par catégorie et délai avec valeurs ; `DueActivityLogTests.java`, `MemberRegistryTests.java`
-- [ ] T018 [P] [US1] Cartes et rapports : `api/…/cards/domain/CardService.java` (numéro, motif), `api/…/reports/domain/`
+- [X] T018 [P] [US1] Cartes et rapports : `api/…/cards/domain/CardService.java` (numéro, motif), `api/…/reports/domain/`
   `GrantService.java` (bailleur, titre, montant accordé, dates, référence avec valeurs ; fichier, action et partenaire sans
   valeur), `AllocationService.java`, `TransparencyService.java`, `ExportLog.java` ; `GrantTests.java`,
   `CardRevocationTests.java`
@@ -100,13 +100,13 @@ changé un rôle », le nom, « Éditeur → Trésorier », « Utilisateurs » e
   justificatif sans valeur (R-03) ; créer `test/…/cashbook/TransactionActivityTests.java` (deux champs changés, aucun champ
   inchangé, bénéficiaire absent) ; ajouter à la procédure d'effacement de `specs/013.1-detail-operation/data-model.md` la mise
   à jour de `label`, `detail` et `changes` dans `audit_log` (data-model, « Conservation et effacement »)
-- [ ] T020 [P] [US1] Actions : `api/…/content/domain/ActionService.java`, titre en détail et champs modifiés d'après
+- [X] T020 [P] [US1] Actions : `api/…/content/domain/ActionService.java`, titre en détail et champs modifiés d'après
   `RevisionChanges` (date, année scolaire et mise en avant avec valeurs ; photo, textes et résultats sans valeur) ;
   `ActionAuditLogTests.java`
-- [ ] T021 [P] [US1] Autres contenus : `api/…/content/domain/NewsService.java`, `HeroService.java`, `FindingsService.java`,
+- [X] T021 [P] [US1] Autres contenus : `api/…/content/domain/NewsService.java`, `HeroService.java`, `FindingsService.java`,
   `AboutService.java` : titre s'il existe, champ et langue modifiés sans recopier les textes (FR-007) ;
   `NewsAuditLogTests.java`, `HeroAuditLogTests.java`, `FindingsAuditLogTests.java`, `AboutTests.java`
-- [ ] T022 [P] [US1] Équipe, publics, médias, messages : `api/…/team/domain/TeamService.java` (bureau et partenaires : nom,
+- [X] T022 [P] [US1] Équipe, publics, médias, messages : `api/…/team/domain/TeamService.java` (bureau et partenaires : nom,
   fonction, statut, lien, visibilité avec valeurs, image sans valeur ; publics, `audience.edited` : nom français du public,
   champ et langue modifiés sans les textes), `api/…/media/domain/MediaService.java` (nom du fichier, sans code d'emplacement),
   `api/…/messages/domain/MessageService.java` (rien sur l'expéditeur ni le contenu) ; `BoardMemberTests.java`,
@@ -114,19 +114,19 @@ changé un rôle », le nom, « Éditeur → Trésorier », « Utilisateurs » e
 
 ### Lecture et écran
 
-- [ ] T023 [US1] Créer `api/…/dashboard/domain/AuditLogEntry.java` et `AuditLogService.java` (lecture du journal sortie de
+- [X] T023 [US1] Créer `api/…/dashboard/domain/AuditLogEntry.java` et `AuditLogService.java` (lecture du journal sortie de
   `DashboardService.java`) ; étendre `api/…/dashboard/infra/AuditLogQueries.java` et `web/AuditLogController.java` au schéma
   `AuditLogEntry` du contrat, `label` compris ; `recent()` et `purge()` inchangés
-- [ ] T024 [P] [US1] Ajouter `activityMoment` et `dayHeading` à `ui/relative-date/relative-date.ts` (R-08 : « hier à 18:40 »,
+- [X] T024 [P] [US1] Ajouter `activityMoment` et `dayHeading` à `ui/relative-date/relative-date.ts` (R-08 : « hier à 18:40 »,
   « lundi à 09:12 », « 28 sept. 2026 à 16:02 », heure seule sous un jour passé), `relativeDate` inchangée, et la teinte
   `error-soft` (`bg-error-bg text-error`) à `ui/badge/badge.ts` ; tests des deux
-- [ ] T025 [US1] Créer `admin/pages/activity/activity.models.ts` et adapter `activity.service.ts` au contrat
-- [ ] T026 [US1] Créer `admin/pages/activity/activity-detail.ts` et son test : détail, puis « champ : ancienne → nouvelle », chaque
+- [X] T025 [US1] Créer `admin/pages/activity/activity.models.ts` et adapter `activity.service.ts` au contrat
+- [X] T026 [US1] Créer `admin/pages/activity/activity-detail.ts` et son test : détail, puis « champ : ancienne → nouvelle », chaque
   valeur dans son `<bdi>` ; « (vide) » ; « modifié » si `masked` ; champ omis s'il est nul ; « remplacé par » pour le lecteur
   d'écran, flèche décorative
-- [ ] T027 [US1] Créer `admin/pages/activity/activity-table.ts` (cinq colonnes Quand, Qui, Action, Détail, Domaine) et
+- [X] T027 [US1] Créer `admin/pages/activity/activity-table.ts` (cinq colonnes Quand, Qui, Action, Détail, Domaine) et
   `activity-day-list.ts` (intitulés de jour, prénom, moment et domaine), avec `ui-avatar` et `ui-badge` ; tests Vitest et axe
-- [ ] T028 [US1] Refaire `admin/pages/activity/activity-page.ts` et `activity-page.spec.ts` : en-tête des planches (sous-titre sur
+- [X] T028 [US1] Refaire `admin/pages/activity/activity-page.ts` et `activity-page.spec.ts` : en-tête des planches (sous-titre sur
   ordinateur, « Retour » vers « Plus » au téléphone), signal `wide`, pagination et nombre conservés, filtres actuels gardés
   jusqu'à T038, erreur avec « Réessayer »
 - [ ] T029 [US1] Créer `e2e/activity.spec.ts`, mobile et desktop : changement de rôle visible en tête avec les deux rôles ; groupes par
@@ -143,29 +143,29 @@ de carte, donnent la liste et le nombre exacts dans les deux formats.
 
 ### Tests
 
-- [ ] T030 [P] [US2] Créer `test/…/dashboard/AuditLogSearchTests.java` : casse, accents, arabe vocalisé ; « 8500 » et « 8 500 » ;
+- [X] T030 [P] [US2] Créer `test/…/dashboard/AuditLogSearchTests.java` : casse, accents, arabe vocalisé ; « 8500 » et « 8 500 » ;
   « CJD-0009 2026 », « 8500 9000 » et « 8 500 2026 » trouvés ; « automatique » trouve les activités sans personne ;
   personne et action ; plusieurs mots tous présents ; `%` et `_` pris au sens propre ; filtres cumulés ; ancienne valeur retrouvée
-- [ ] T031 [P] [US2] Créer `test/…/dashboard/AuditLogFoldTests.java` : le repli Java et `audit_fold` donnent le même résultat sur un
+- [X] T031 [P] [US2] Créer `test/…/dashboard/AuditLogFoldTests.java` : le repli Java et `audit_fold` donnent le même résultat sur un
   même jeu de textes (français, arabe, montants, espaces insécables)
-- [ ] T032 [P] [US2] Étendre `AuditLogTests.java` : personne, domaine, `OTHER`, activités automatiques, jours inclus à l'heure de
+- [X] T032 [P] [US2] Étendre `AuditLogTests.java` : personne, domaine, `OTHER`, activités automatiques, jours inclus à l'heure de
   Nouakchott ; 400 pour période inversée, `userId` avec `automatic`, domaine inconnu, `q` de plus de 100 caractères
 
 ### Implémentation
 
-- [ ] T033 [US2] Créer `api/…/dashboard/domain/AuditLogFilter.java` (validation, messages français) et étendre `AuditLogQueries.java`
+- [X] T033 [US2] Créer `api/…/dashboard/domain/AuditLogFilter.java` (validation, messages français) et étendre `AuditLogQueries.java`
   et `AuditLogService.java` : domaine par codes du catalogue ; dans la saisie, ne coller que les groupes de
   milliers, puis découper en mots et replier chacun ; par mot, `search_text LIKE` échappé, ou personne (dont l'auteur
   automatique), ou action (R-04)
-- [ ] T034 [US2] Exposer `automatic`, `domain`, `q` et `GET /api/admin/audit-log/filters` (personnes, domaines, durées réellement
+- [X] T034 [US2] Exposer `automatic`, `domain`, `q` et `GET /api/admin/audit-log/filters` (personnes, domaines, durées réellement
   configurées) dans `api/…/dashboard/web/AuditLogController.java` ; `/authors` conservée ; compléter `AuditLogSecurityTests.java`
-- [ ] T035 [P] [US2] Créer `admin/pages/activity/period.ts` et son test (FR-016) : 7 et 30 jours aujourd'hui compris, 3 et 12 mois au
+- [X] T035 [P] [US2] Créer `admin/pages/activity/period.ts` et son test (FR-016) : 7 et 30 jours aujourd'hui compris, 3 et 12 mois au
   même jour du mois (fins de mois), tout, période personnalisée ; jours de Nouakchott
-- [ ] T036 [US2] Créer `admin/pages/activity/activity-filters.ts` et son test : personne (dont « Activités automatiques »), domaine,
+- [X] T036 [US2] Créer `admin/pages/activity/activity-filters.ts` et son test : personne (dont « Activités automatiques »), domaine,
   période (30 jours par défaut), du / au si personnalisée, recherche avec courte attente ; empilés au téléphone, en ligne sur
   ordinateur ; zones ≥ 44 px ; « Réinitialiser » seulement si un filtre diffère de l'ouverture (FR-019)
-- [ ] T037 [US2] Étendre `activity.service.ts` et `activity.models.ts` : nouveaux paramètres et `/filters`
-- [ ] T038 [US2] Brancher les filtres dans `activity-page.ts` et son test : retour à la première page, réponse périmée ignorée, nombre
+- [X] T037 [US2] Étendre `activity.service.ts` et `activity.models.ts` : nouveaux paramètres et `/filters`
+- [X] T038 [US2] Brancher les filtres dans `activity-page.ts` et son test : retour à la première page, réponse périmée ignorée, nombre
   annoncé, « Aucune activité pour ces filtres. » avec réinitialisation, période inversée signalée sans vider la liste, durées de
   conservation réelles en bas de page (FR-014)
 - [ ] T039 [US2] Compléter `e2e/activity.spec.ts` : chaque filtre, cumul, recherche, aucun résultat, réinitialisation ; y déplacer le
@@ -180,15 +180,15 @@ de carte, donnent la liste et le nombre exacts dans les deux formats.
 **Independent Test** : filtre de plus d'une page, export dans les deux formats ; même nombre de lignes que l'écran ; l'export apparaît
 en tête du journal.
 
-- [ ] T040 [P] [US3] Créer `test/…/dashboard/AuditLogExportTests.java` : toutes les pages et mêmes filtres ; colonnes du contrat ; export
+- [X] T040 [P] [US3] Créer `test/…/dashboard/AuditLogExportTests.java` : toutes les pages et mêmes filtres ; colonnes du contrat ; export
   inscrit avec nombre de lignes, domaine et période, absent de son propre fichier ; texte recherché jamais inscrit ; arabe,
   accents et formule neutralisée ; aucune donnée repère de `ActivityPrivacyTests` dans le fichier (SC-003)
-- [ ] T041 [US3] Créer `api/…/dashboard/infra/AuditLogCsv.java` (`CsvWriter`, heure de Nouakchott à la seconde, isolats U+2068 / U+2069
+- [X] T041 [US3] Créer `api/…/dashboard/infra/AuditLogCsv.java` (`CsvWriter`, heure de Nouakchott à la seconde, isolats U+2068 / U+2069
   autour de l'arabe) et l'export dans `AuditLogService.java` (même transaction, `audit-log.exported`, type `AUDIT_LOG`) et
   `AuditLogController.java` (`/export.csv`) ; compléter `AuditLogSecurityTests.java` : 401, 403, rien d'inscrit
-- [ ] T042 [P] [US3] Déplacer `saveBlob` de `admin/pages/cards/cards.service.ts` vers `admin/shared/save-blob.ts` ; adapter
+- [X] T042 [P] [US3] Déplacer `saveBlob` de `admin/pages/cards/cards.service.ts` vers `admin/shared/save-blob.ts` ; adapter
   `cards-page.ts`, `card-panel.ts` et leurs tests
-- [ ] T043 [US3] Ajouter « Exporter » à `activity-page.ts` et à son test, dans les deux formats : attente indiquée, second envoi empêché,
+- [X] T043 [US3] Ajouter « Exporter » à `activity-page.ts` et à son test, dans les deux formats : attente indiquée, second envoi empêché,
   indisponible si la liste est vide, échec signalé avec nouvel essai, filtres conservés (FR-022)
 - [ ] T044 [US3] Compléter `e2e/activity.spec.ts` : export filtré, nombre de lignes du fichier, trace en tête du journal
 
@@ -196,9 +196,9 @@ en tête du journal.
 
 ## Phase 6: Polish & vérifications
 
-- [ ] T045 [P] Créer `test/…/dashboard/AuditLogVolumeTests.java` (SC-004) : 50 000 lignes, page, filtre et recherche en moins de 200 ms
+- [X] T045 [P] Créer `test/…/dashboard/AuditLogVolumeTests.java` (SC-004) : 50 000 lignes, page, filtre et recherche en moins de 200 ms
   chacun côté API
-- [ ] T046 [P] Retirer le mode `exact` de `ui/activity-feed/activity-feed.ts` et de son test ; vérifier que l'accueil est inchangé
+- [X] T046 [P] Retirer le mode `exact` de `ui/activity-feed/activity-feed.ts` et de son test ; vérifier que l'accueil est inchangé
 - [ ] T047 [P] Ajouter `/admin/activity` à `e2e/widths.spec.ts` (360 à 1920 px, détail long) et à `e2e/admin-lighthouse.spec.ts`
   (accessibilité ≥ 95) ; vérifier le parcours au clavier
 - [ ] T048 Tout relancer : `./mvnw verify`, `npm run build && npm test`, garde-fous, E2E mobile et desktop sur une base neuve séparée ;
