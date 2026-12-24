@@ -192,6 +192,25 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/board/board-page').then((m) => m.BoardPage),
       },
       {
+        // Membre du bureau (SPEC 007.1) : page dédiée ; suppression et lien au registre réservés aux administrateurs (API).
+        path: 'board/members/new',
+        title: 'Ajouter un membre du bureau · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
+        loadComponent: () => import('./pages/board/member-page').then((m) => m.MemberPage),
+      },
+      {
+        path: 'board/members/:id',
+        title: 'Modifier un membre du bureau · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
+        loadComponent: () => import('./pages/board/member-page').then((m) => m.MemberPage),
+      },
+      {
+        path: 'board/former',
+        title: 'Anciens membres du bureau · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
+        loadComponent: () => import('./pages/board/former-page').then((m) => m.FormerPage),
+      },
+      {
         // Partenaire (SPEC 007.2) : page dédiée ; la suppression reste réservée aux administrateurs (API).
         path: 'board/partners/new',
         title: 'Ajouter un partenaire · Backoffice C.J.D.',

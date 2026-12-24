@@ -37,6 +37,24 @@ class MemberDirectoryTests extends MembersIntegrationTest {
         assertThat(directory.find(UUID.randomUUID())).isEmpty();
     }
 
+    private boolean linkable(UUID id) {
+        return Boolean.TRUE.equals(
+                transactions.execute(t -> directory.lockIdentified(id).isPresent()));
+    }
+
+    /** SPEC 007.1 : seule une fiche existante et non anonymisée peut être reliée. */
+    @Test
+    void onlyIdentifiedMembersCanBeLinked() {
+        var admin = openSession("ADMIN").browser();
+        var id = member(admin, "À relier");
+        assertThat(linkable(id)).isTrue();
+        assertThat(linkable(UUID.randomUUID())).isFalse();
+
+        expected(admin.post(MEMBERS + "/" + id + "/anonymize", "{}"), HttpStatus.OK);
+
+        assertThat(linkable(id)).isFalse();
+    }
+
     @Test
     void exemptMemberIsEligible() {
         var admin = openSession("ADMIN").browser();

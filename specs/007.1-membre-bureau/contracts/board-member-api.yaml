@@ -1,0 +1,53 @@
+openapi: 3.1.0
+info: {title: CJD — Membre du bureau (SPEC 007.1, complète contracts/team-api.yaml de la SPEC 007), version: 1.0.0}
+paths:
+  /api/admin/board-members:
+    get:
+      summary: Lister les membres (ADMIN, EDITOR), chacun avec registryLink
+      responses: {"200": {description: Liste de BoardMemberAdmin}, "401": {description: Sans session}, "403": {description: Trésorier}}
+    post:
+      summary: Ajouter un membre, toujours actif (ADMIN, EDITOR)
+      requestBody: {content: {application/json: {schema: {$ref: "#/components/schemas/BoardMemberInput"}}}}
+      responses:
+        "201": {description: BoardMemberAdmin}
+        "401": {description: Sans session}
+        "403": {description: Trésorier, ou registryLink envoyé par un éditeur}
+        "422": {description: Saisie invalide (dont registryLink, fiche introuvable ou anonymisée)}
+  /api/admin/board-members/{id}:
+    put:
+      summary: Modifier un membre, son statut et son lien (ADMIN, EDITOR)
+      requestBody: {content: {application/json: {schema: {$ref: "#/components/schemas/BoardMemberInput"}}}}
+      responses:
+        "200": {description: BoardMemberAdmin}
+        "401": {description: Sans session}
+        "403": {description: Trésorier, ou registryLink envoyé par un éditeur}
+        "404": {description: Introuvable}
+        "409": {description: Modifié entre-temps}
+        "422": {description: Saisie invalide}
+components:
+  schemas:
+    BoardMemberInput:
+      type: object
+      description: Champs de la SPEC 007, plus les deux suivants
+      properties:
+        status: {type: [string, "null"], enum: [ACTIVE, FORMER, null], description: Absent = inchangé ; ignoré à l'ajout}
+        registryLink:
+          type: [object, "null"]
+          description: Absent = lien inchangé ; réservé à ADMIN
+          properties:
+            memberId: {type: [string, "null"], format: uuid, description: Nul = retirer le lien}
+    BoardMemberAdmin:
+      type: object
+      description: Champs de la SPEC 007, plus registryLink
+      properties:
+        registryLink:
+          type: object
+          properties:
+            linked: {type: boolean}
+            member:
+              type: [object, "null"]
+              description: Nul sans lien ou pour un non-administrateur
+              properties:
+                id: {type: string, format: uuid}
+                name: {type: string}
+                memberNumber: {type: [string, "null"], examples: [CJD-0042]}

@@ -46,6 +46,19 @@ class TeamAuthorizationTests extends TeamIntegrationTest {
                 .isEqualTo(403);
     }
 
+    /** SPEC 007.1 : le trésorier lit le registre mais n'a pas accès au bureau. */
+    @Test
+    void treasurerGets403OnBoardMembers() {
+        var treasurer = openSession("TREASURER").browser();
+        for (var route : ROUTES) {
+            if (route[1].startsWith("/api/admin/board-members")) {
+                assertThat(treasurer.call(route[0], route[1], route[2]).status())
+                        .as(route[0] + " " + route[1])
+                        .isEqualTo(403);
+            }
+        }
+    }
+
     @Test
     void editorKeepsMemberAfterRefusedDeletion() {
         var editor = openSession("EDITOR").browser();

@@ -126,6 +126,30 @@ class BoardMemberTests extends TeamIntegrationTest {
                 .isNotBlank();
     }
 
+    /** SPEC 007.1, US1.2 : statut et champs en un seul enregistrement ; absent, le statut ne change pas. */
+    @Test
+    void statusIsSavedWithTheForm() {
+        var editor = openSession("EDITOR").browser();
+        var id = addMember(editor, "A", "R", null);
+        var path = "/api/admin/board-members/" + id;
+        var change = member("A2", "R2", null);
+        change.put("version", version(editor, path));
+        change.put("status", "FORMER");
+
+        var saved = editor.put(path, body(change));
+
+        expected(saved, HttpStatus.OK);
+        assertThat(json(saved).get("status").asText()).isEqualTo("FORMER");
+        assertThat(json(saved).get("name").asText()).isEqualTo("A2");
+        assertThat(publicNames("/api/public/team?lang=fr")).isEmpty();
+        assertThat(auditLogLabels("board-member.status")).containsExactly("Membre « A2 » : passé en ancien");
+
+        change.remove("status");
+        change.put("version", version(editor, path));
+        assertThat(json(editor.put(path, body(change))).get("status").asText()).isEqualTo("FORMER");
+        assertThat(auditLogLabels("board-member.status")).hasSize(1);
+    }
+
     private static String ids(UUID... ids) {
         return body(Map.of("ids", List.of(ids).stream().map(UUID::toString).toList()));
     }

@@ -47,6 +47,9 @@ const SCREENS = [
     '/board',
     '/board#partners',
     '/board/partners/new',
+    // Membre du bureau et anciens membres (SPEC 007.1).
+    '/board/members/new',
+    '/board/former',
   ]),
 ];
 

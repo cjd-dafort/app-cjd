@@ -1,7 +1,5 @@
-import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
-  DestroyRef,
   ElementRef,
   Injector,
   OnInit,
@@ -13,12 +11,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { CountedField, Media, MediaPicker, MediaService, UiIcon, UiSwitch } from 'ui';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
 import { conflictMessage, conflictOf, errorsFields } from '../../shared/api-errors';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
+import { BoFormPage } from '../../shared/bo-form-page';
 import { Partner, PartnerInput } from './board.models';
 import { BoardService } from './board.service';
 
@@ -38,14 +37,13 @@ const FIELD_IDS: [string, string][] = [
 @Component({
   selector: 'bo-partner-page',
   imports: [
-    NgTemplateOutlet,
     ReactiveFormsModule,
-    RouterLink,
     CountedField,
     MediaPicker,
     UiIcon,
     UiSwitch,
     BoConfirmDialog,
+    BoFormPage,
   ],
   templateUrl: './partner-page.html',
 })
@@ -63,8 +61,6 @@ export class PartnerPage implements OnInit {
   private readonly picker = viewChild(MediaPicker);
   private readonly confirmDeletion = viewChild.required<BoConfirmDialog>('confirmDeletion');
 
-  /** Dès 1024 px, les actions sont dans l'en-tête ; en dessous, dans une barre en bas (le balisage diffère). */
-  readonly wide = signal(false);
   protected readonly isAdmin = this.session.isAdmin;
   protected readonly limits = LIMITS;
   protected readonly form = new FormGroup({
@@ -99,16 +95,6 @@ export class PartnerPage implements OnInit {
           : `des subventions ${titles.join(', ')}`;
     return `Ce partenaire est aussi bailleur ${what} : le nom reste lié dans les rapports financiers.`;
   });
-
-  constructor() {
-    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      const query = window.matchMedia('(min-width: 64rem)');
-      const follow = (e: { matches: boolean }) => this.wide.set(e.matches);
-      follow(query);
-      query.addEventListener('change', follow);
-      inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
-    }
-  }
 
   ngOnInit(): void {
     if (this.id()) {
