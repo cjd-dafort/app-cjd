@@ -11,8 +11,8 @@ import {
 
 /**
  * SPEC 011 — Tableau de bord, en format mobile ET desktop : liste « À faire » avec liens directs (US1), élément qui
- * disparaît une fois traité, raccourcis de création (US3), fil d'activité (US2), filtrage par rôle (trésorier), journal
- * complet de l'administrateur (FR-003). Pile de développement requise.
+ * disparaît une fois traité, raccourcis de création (US3), fil d'activité (US2), filtrage par rôle (trésorier).
+ * Le journal complet a ses parcours : `activity.spec.ts`. Pile de développement requise.
  */
 test.afterAll(() => {
   resetMessages();
@@ -79,15 +79,4 @@ test('trésorier : ni messages, ni contenus, ni raccourcis (scénario 3)', async
   await expect(page.getByRole('heading', { name: /^Actions / })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Messages récents' })).toHaveCount(0);
   await expectNoHorizontalScroll(page, 'tableau de bord (trésorier)');
-});
-
-test('administrateur : journal d’activité filtrable (FR-003)', async ({ page, request }) => {
-  await signIn(page, request, 'ADMIN');
-  await page.goto('/admin/activity');
-  await expect(page.getByRole('heading', { name: 'Journal d’activité', level: 1 })).toBeVisible();
-  await expect(page.getByRole('status').filter({ hasText: /activités?$/ })).toBeVisible();
-  await page.getByRole('textbox', { name: 'Du', exact: true }).fill('2000-01-01');
-  await page.getByRole('textbox', { name: 'Du', exact: true }).dispatchEvent('change');
-  await expectNoHorizontalScroll(page, 'journal');
-  await verifyAccessibility(page, 'journal d’activité');
 });

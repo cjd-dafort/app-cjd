@@ -6,6 +6,7 @@ import {
   cleanAccounts,
   expectNoHorizontalScroll,
   latestCashTransaction,
+  seedActivities,
   signIn,
 } from './support';
 
@@ -93,6 +94,19 @@ test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ pag
   expect(seeded.status, 'action au titre de 140 caractères créée').toBe(201);
   // SPEC 006.2 : l'éditeur de cette action et son historique (titre long, deux formats) font partie du balayage.
   screens = [...screens, `/actions/${seeded.id}`, `/actions/${seeded.id}/history`];
+  // SPEC 011.1 : une activité au détail très long, sans espace, avec beaucoup de champs changés et des valeurs arabes.
+  seedActivities('Personne au nom particulièrement long pour le journal', [
+    {
+      action: 'cash.category.updated',
+      detail: 'Fournituresscolairesettransportdesenseignants'.repeat(4),
+      changes: ['nom français', 'nom arabe', 'type', 'statut', 'ordre'].map((field) => ({
+        field,
+        from: 'نقل المعلمين والتلاميذ إلى المدرسة',
+        to: 'Transport des enseignants et des élèves vers le collège de Dafort',
+        masked: false,
+      })),
+    },
+  ]);
   const failures: string[] = [];
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
