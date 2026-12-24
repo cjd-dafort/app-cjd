@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-2">
-  @if (variant() === 'logo') {
+  @if (variant() !== 'photo') {
     <div
       class="flex items-center gap-3.5 rounded-xl"
       [class]="dragging() ? 'ring-2 ring-gold' : ''"
@@ -11,18 +11,26 @@
       (drop)="drop($event)"
     >
       <span
-        class="flex h-20 w-30 shrink-0 items-center justify-center rounded-xl border border-line bg-white p-2"
+        class="flex shrink-0 items-center justify-center overflow-hidden border border-line bg-white"
+        [class]="portrait() ? 'size-22 rounded-full' : 'h-20 w-30 rounded-xl p-2'"
       >
         @if (media(); as m) {
-          <img class="max-h-full max-w-full object-contain" [src]="m.preview" alt="Logo actuel" />
+          <img
+            [class]="portrait() ? 'size-full object-cover' : 'max-h-full max-w-full object-contain'"
+            [src]="m.preview"
+            [alt]="portrait() ? 'Portrait actuel' : 'Logo actuel'"
+          />
         } @else {
-          <span class="text-center text-[13px] text-gray">Aucun logo</span>
+          <span class="text-center text-[13px] text-gray">{{
+            portrait() ? 'Aucun portrait' : 'Aucun logo'
+          }}</span>
         }
       </span>
       <div class="flex min-w-0 flex-col items-start gap-2">
         <span class="text-sm font-medium text-gray" [id]="idBase() + '-label'">{{ label() }}</span>
         <div class="flex flex-wrap gap-2">
           <button
+            #choose
             type="button"
             [id]="idBase() + '-choose'"
             class="min-h-11 rounded-xl border-[1.5px] border-line bg-white px-4 text-[15px] font-medium text-navy aria-disabled:opacity-60"
@@ -32,7 +40,11 @@
             [attr.aria-disabled]="state() === 'upload' ? 'true' : null"
             (click)="state() !== 'upload' && file.click()"
           >
-            {{ media() ? 'Remplacer' : 'Choisir un logo' }}
+            @if (portrait()) {
+              {{ media() ? 'Changer' : 'Choisir une photo' }}
+            } @else {
+              {{ media() ? 'Remplacer' : 'Choisir un logo' }}
+            }
           </button>
           @if (media() && !isSvg()) {
             <button
@@ -45,13 +57,25 @@
               Recadrer
             </button>
           }
+          @if (media() && portrait()) {
+            <button
+              type="button"
+              [id]="idBase() + '-remove'"
+              class="min-h-11 rounded-xl px-2 text-[15px] font-medium text-error underline disabled:opacity-60"
+              [attr.aria-describedby]="idBase() + '-label'"
+              [disabled]="state() === 'upload'"
+              (click)="remove(choose)"
+            >
+              Retirer
+            </button>
+          }
         </div>
         <span class="text-[13px] text-gray" aria-live="polite" [id]="idBase() + '-help'">
           @if (state() === 'upload') {
             Envoi en cours…
             <span aria-hidden="true">{{ progress() }} %</span>
           } @else {
-            SVG ou PNG transparent, carré de préférence.
+            {{ portrait() ? helpFormats() : 'SVG ou PNG transparent, carré de préférence.' }}
           }
         </span>
       </div>

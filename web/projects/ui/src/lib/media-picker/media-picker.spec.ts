@@ -244,6 +244,50 @@ describe('MediaPicker — SVG', () => {
   });
 });
 
+describe('MediaPicker, variante portrait (SPEC 007.1)', () => {
+  it('montre un aperçu rond et retire le portrait sans supprimer le média', async () => {
+    TestBed.configureTestingModule({
+      imports: [MediaPicker],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(MediaPicker);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.componentRef.setInput('slot', 'PORTRAIT');
+    fixture.componentRef.setInput('variant', 'portrait');
+    fixture.componentRef.setInput('idBase', 'portrait');
+    const root = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(root);
+    await fixture.whenStable();
+    const choose = root.querySelector<HTMLElement>('#portrait-choose')!;
+    expect(choose.textContent).toContain('Choisir une photo');
+    expect(root.textContent).toContain('JPEG, PNG ou WebP, 15 Mo au plus.');
+    expect(root.querySelector('#portrait-remove')).toBeNull();
+
+    fixture.componentInstance.media.set({
+      id: 'm1',
+      typeMime: 'image/jpeg',
+      ratio: '1:1',
+      preview: '/media/m1.webp',
+      altFr: null,
+      altAr: null,
+      variants: [],
+      version: 0,
+    } as unknown as Media);
+    await fixture.whenStable();
+    expect(root.querySelector('img')!.getAttribute('alt')).toBe('Portrait actuel');
+    expect(choose.textContent).toContain('Changer');
+    expect(root.textContent).toContain('Recadrer');
+    expect(root.querySelector('textarea')).toBeNull();
+
+    root.querySelector<HTMLElement>('#portrait-remove')!.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.media()).toBeNull();
+    expect(document.activeElement).toBe(choose);
+    http.verify();
+    root.remove();
+  });
+});
+
 describe('conversion HEIC', () => {
   const heic = new File([new Uint8Array(10)], 'IMG_0042.HEIC', { type: '' });
   const bitmap = { width: 10, height: 10, close: () => undefined } as unknown as ImageBitmap;
