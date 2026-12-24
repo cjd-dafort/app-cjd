@@ -51,3 +51,8 @@ tâche sans exigence.
 - `npm run build`, `npm test` (228, 601, 205 tests), garde-fous (20) : verts.
 - Playwright : `partner` et `board` verts en mobile et desktop ; `dashboard` vert au second passage (un échec desktop
   au premier, message non lu restant) ; `widths` vert (la liste balayée ne contient pas `/board`).
+
+Après les corrections des revues : `verify` (même fuseau) 1249 tests, 0 échec ; `npm run build` et `npm test`
+(228, 604, 205 tests) verts ; Playwright `partner`, `board` et `widths` (qui balaie maintenant `/board#partners` et
+`/board/partners/new`) verts. `dashboard` « nouveau message » échoue en mobile et desktop à cette exécution (message
+resté non lu), sur un écran que la branche ne touche pas.
