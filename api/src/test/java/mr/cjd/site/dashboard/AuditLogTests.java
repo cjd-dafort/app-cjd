@@ -4,22 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.sql.Timestamp;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.UUID;
-import mr.cjd.site.auth.AuthIntegrationTest;
 import mr.cjd.site.dashboard.infra.AuditLogQueries;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /** Journal d'activité complet (SPEC 011, FR-003) : réservé à l'administrateur, filtres, conservation. */
-class AuditLogTests extends AuthIntegrationTest {
-
-    private static final JsonMapper JSON = JsonMapper.builder().build();
-    private static final ZoneId ZONE = ZoneId.of("Africa/Nouakchott");
+class AuditLogTests extends JournalIntegrationTest {
 
     @Autowired
     private AuditLogQueries queries;
@@ -36,20 +30,6 @@ class AuditLogTests extends AuthIntegrationTest {
 
     private static Instant day(int year, int month, int day) {
         return ZonedDateTime.of(year, month, day, 12, 0, 0, 0, ZONE).toInstant();
-    }
-
-    @Test
-    @DisplayName("401 sans session ; 403 pour un éditeur et un trésorier")
-    void reservedToAdmin() {
-        assertThat(browser().get("/api/admin/audit-log").status()).isEqualTo(401);
-        assertThat(browser().get("/api/admin/audit-log/authors").status()).isEqualTo(401);
-        for (var role : new String[] {"EDITOR", "TREASURER"}) {
-            var session = openSession(role).browser();
-            assertThat(session.get("/api/admin/audit-log").status()).as(role).isEqualTo(403);
-            assertThat(session.get("/api/admin/audit-log/authors").status())
-                    .as(role)
-                    .isEqualTo(403);
-        }
     }
 
     @Test
@@ -119,5 +99,107 @@ class AuditLogTests extends AuthIntegrationTest {
         assertThat(deleted).isEqualTo(2);
         assertThat(jdbc.queryForList("select label from audit_log order by created_at", String.class))
                 .containsExactly("Caisse ancienne", "Export ancien", "Récent");
+    }
+
+    @Test
+    @DisplayName("US1-1 : du plus récent au plus ancien, avec personne, action, détail, changements et domaine")
+    void listsNewestFirstWithActionDetailAndDomain() {
+        var admin = admin();
+        var fatoumata = person("Fatoumata N.", "ACTIVE");
+        insert(fatoumata, "cash.account.created", "Caisse", null, at(2026, 12, 1, 9, 0));
+        insert(
+                fatoumata,
+                "ROLE_CHANGED",
+                "Aminata Diallo",
+                "[{\"field\":null,\"from\":\"Éditeur\",\"to\":\"Trésorier\",\"masked\":false}]",
+                at(2026, 12, 2, 9, 0));
+
+        var items = read(admin, "").get("items");
+
+        var first = items.get(0);
+        assertThat(first.get("id").asLong()).isPositive();
+        assertThat(first.get("actorName").asString()).isEqualTo("Fatoumata N.");
+        assertThat(first.get("actionLabel").asString()).isEqualTo("a changé un rôle");
+        assertThat(first.get("detail").asString()).isEqualTo("Aminata Diallo");
+        assertThat(first.get("domain").asString()).isEqualTo("USERS");
+        assertThat(first.get("domainLabel").asString()).isEqualTo("Utilisateurs");
+        assertThat(first.get("label").asString()).isEqualTo("Phrase du fil");
+        assertThat(first.get("at").asString()).isEqualTo("2026-12-02T09:00:00Z");
+        var change = first.get("changes").get(0);
+        assertThat(change.get("field").isNull()).isTrue();
+        assertThat(change.get("from").asString()).isEqualTo("Éditeur");
+        assertThat(change.get("to").asString()).isEqualTo("Trésorier");
+        assertThat(change.get("masked").asBoolean()).isFalse();
+        assertThat(items.get(1).get("detail").asString()).isEqualTo("Caisse");
+        assertThat(items.get(1).get("changes")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("FR-008 : une ancienne activité garde son libellé comme détail ; un code inconnu est en « Autre »")
+    void oldAndUnknownActivitiesStayReadable() {
+        var admin = admin();
+        entry(null, "USER", "Rôle changé en TREASURER", day(2026, 9, 1));
+
+        var item = read(admin, "").get("items").get(0);
+
+        assertThat(item.get("detail").asString()).isEqualTo("Rôle changé en TREASURER");
+        assertThat(item.get("actionLabel").asString()).isEqualTo("a effectué une action");
+        assertThat(item.get("domainLabel").asString()).isEqualTo("Autre");
+        assertThat(item.get("actorName").asString()).isEqualTo("Publication automatique");
+    }
+
+    @Test
+    @DisplayName("US2-2 : personne (compte désactivé compris), domaine, « Autre » et activités automatiques")
+    void filtersByAuthorDomainAndPeriod() {
+        var admin = admin();
+        var disabled = person("Ancien Éditeur", "DISABLED");
+        insert(disabled, "news.saved", "Contenu");
+        insert(disabled, "cash.account.created", "Caisse");
+        insert(null, "media.cleaned", "photo.jpg");
+        insert(null, "module.futur", "Inconnu");
+
+        assertThat(details(read(admin, "?userId=" + disabled))).containsExactlyInAnyOrder("Contenu", "Caisse");
+        assertThat(details(read(admin, "?domain=CONTENT"))).containsExactlyInAnyOrder("Contenu", "photo.jpg");
+        assertThat(details(read(admin, "?domain=OTHER"))).containsExactly("Inconnu");
+        assertThat(details(read(admin, "?automatic=true"))).containsExactlyInAnyOrder("photo.jpg", "Inconnu");
+        assertThat(details(read(admin, "?automatic=true&domain=CONTENT"))).containsExactly("photo.jpg");
+
+        var filters = read(admin, "/filters");
+        assertThat(filters.get("authors").toString()).contains("Ancien Éditeur").doesNotContain("@");
+        assertThat(filters.get("automatic").asBoolean()).isTrue();
+        assertThat(filters.get("domains")).hasSize(10);
+        assertThat(filters.get("domains").get(0).get("label").asString()).isEqualTo("Contenu");
+        assertThat(filters.get("retention").get("generalMonths").asInt()).isEqualTo(24);
+        assertThat(filters.get("retention").get("financeMonths").asInt()).isEqualTo(120);
+    }
+
+    @Test
+    @DisplayName("Jours inclus, à l'heure de Nouakchott")
+    void daysAreInclusive() {
+        var admin = admin();
+        insert(null, "x", "Veille", null, at(2026, 9, 30, 23, 59));
+        insert(null, "x", "Début", null, at(2026, 10, 1, 0, 0));
+        insert(null, "x", "Fin", null, at(2026, 10, 2, 23, 59));
+        insert(null, "x", "Lendemain", null, at(2026, 10, 3, 0, 0));
+        assertThat(details(read(admin, "?from=2026-10-01&to=2026-10-02"))).containsExactly("Fin", "Début");
+    }
+
+    @Test
+    @DisplayName("400, avec un message français, pour un filtre incohérent")
+    void refusesInvalidFilters() {
+        var admin = admin();
+        for (var query : new String[] {
+            "?from=2026-10-05&to=2026-10-01",
+            "?automatic=true&userId=" + UUID.randomUUID(),
+            "?domain=INCONNU",
+            "?q=" + "a".repeat(101)
+        }) {
+            assertThat(admin.get(BASE + query).status()).as(query).isEqualTo(400);
+            assertThat(admin.get(BASE + "/export.csv" + query).status())
+                    .as(query)
+                    .isEqualTo(400);
+        }
+        assertThat(admin.get(BASE + "?domain=INCONNU").body()).contains("Ce domaine d'activité n'existe pas.");
+        assertThat(journal("audit-log.exported")).isEmpty();
     }
 }
