@@ -31,25 +31,46 @@ function describe(change: FieldChange): string {
     if (change.field === 'AMOUNT') {
       return formatMru(Number(value));
     }
-    return change.field === 'DATE' ? longDate(value) : `« ${value} »`;
+    return change.field === 'DATE' ? longDate(value) : `« ${isolate(value)} »`;
   };
   return `${FIELDS[change.field]} ${show(change.from)} → ${show(change.to)}`;
 }
 
+/** Isole un texte saisi (U+2068…U+2069) : un nom en arabe ne réordonne pas le reste de la ligne. */
+function isolate(value: string): string {
+  return `\u2068${value}\u2069`;
+}
+
+/**
+ * Montant à la création : la première ancienne valeur tracée, sinon le montant actuel. Inconnu (null) si une
+ * modification sans détail (antérieure à la SPEC 013.1) précède : elle a pu changer le montant.
+ */
+function initialAmount(t: TransactionDetail): number | null {
+  for (const h of t.history) {
+    const amount = h.changes?.find((c) => c.field === 'AMOUNT');
+    if (amount) {
+      return Number(amount.from);
+    }
+    if (h.action === 'cash.transaction.updated' && !h.changes?.length) {
+      return null;
+    }
+  }
+  return t.amount;
+}
+
 /** Lignes de l'historique d'une opération (BO-Mobile-Operation-Detail) : quand, quoi, par qui. */
 export function historyLines(t: TransactionDetail): string[] {
-  // Montant à la création : la première ancienne valeur tracée, sinon le montant actuel.
-  const initial = t.history.flatMap((h) => h.changes ?? []).find((c) => c.field === 'AMOUNT');
+  const initial = initialAmount(t);
   return t.history.map((h) => {
     const when = moment(h.at);
-    const by = h.by ?? '—';
+    const by = h.by ? isolate(h.by) : '—';
     const changes = h.changes ?? [];
     if (changes.length) {
       return `${when} — ${changes.map(describe).join(', ')}, par ${by}`;
     }
     const line = `${when} — ${VERBS[h.action] ?? h.action} par ${by}`;
-    return h.action === 'cash.transaction.created'
-      ? `${line} (montant ${formatMru(Number(initial?.from ?? t.amount))})`
+    return h.action === 'cash.transaction.created' && initial !== null
+      ? `${line} (montant ${formatMru(initial)})`
       : line;
   });
 }

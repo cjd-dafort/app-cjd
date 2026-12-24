@@ -102,10 +102,12 @@ export class TransactionDetail {
     if (!t) {
       return '';
     }
+    // Noms de comptes saisis : isolés (U+2068…U+2069) du reste de la phrase.
+    const account = `\u2068${t.accountName}\u2069`;
     if (t.type === 'TRANSFER') {
-      return `${formatMru(t.amount)} MRU, de ${t.targetAccountName} vers ${t.accountName}`;
+      return `${formatMru(t.amount)} MRU, de \u2068${t.targetAccountName}\u2069 vers ${account}`;
     }
-    return `${t.signedAmount > 0 ? '−' : '+'}${formatMru(t.amount)} MRU sur ${t.accountName}`;
+    return `${t.signedAmount > 0 ? '−' : '+'}${formatMru(t.amount)} MRU sur ${account}`;
   });
 
   protected readonly heading = computed(() => {
@@ -204,6 +206,7 @@ export class TransactionDetail {
 
   protected ask(kind: Pending): void {
     this.pending.set(kind);
+    this.error.set(null);
     this.reason.set('');
     this.reasonError.set(null);
     this.warnings.set(null);

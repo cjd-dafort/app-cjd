@@ -18,3 +18,20 @@ Migration `V013_4__operation_number_history.sql`.
 `id` uuid PK, `transaction_id` uuid FK, `changed_at` timestamptz, `field` text (`AMOUNT`, `DATE`, `ACCOUNT`, `CATEGORY`,
 `LABEL`, `PAYEE`, `RECEIPT`), `old_value`, `new_value` text null. `UPDATE` et `DELETE` refusés par déclencheur. Le
 justificatif ne porte aucune valeur (remplacement seulement).
+
+### Conservation et effacement
+
+Cette table garde les anciennes valeurs, **dont des noms de personnes** (`PAYEE`, parfois `LABEL`). Aucun effacement ni
+correction n'est possible sans désactiver le déclencheur `cash_transaction_change_guard`. Sur demande d'effacement d'une
+personne, un administrateur de la base agit en une seule transaction, après sauvegarde, et consigne l'intervention :
+
+```sql
+BEGIN;
+ALTER TABLE cash_transaction_change DISABLE TRIGGER cash_transaction_change_guard;
+UPDATE cash_transaction_change SET old_value = NULL, new_value = NULL WHERE id IN (/* lignes identifiées */);
+ALTER TABLE cash_transaction_change ENABLE TRIGGER cash_transaction_change_guard;
+COMMIT;
+```
+
+La valeur courante reste portée par `cash_transaction`, immuable elle aussi une fois l'opération validée : la procédure
+ci-dessus ne l'efface pas.

@@ -129,6 +129,19 @@ class OperationDetailTests extends CashBookIntegrationTest {
         expected(openSession("EDITOR").browser().get(BASE + "/transactions/" + operation), HttpStatus.FORBIDDEN);
     }
 
+    @Test
+    void editAndCancelAreClosedToEditorsAndAnonymousVisitors() {
+        var admin = openSession("ADMIN").browser();
+        var cash = account(admin, "Espèces", "CASH", 0);
+        var operation = BASE + "/transactions/" + id(record(admin, income(cash, 2000, "Don")));
+        var editor = openSession("EDITOR").browser();
+
+        expected(browser().call("PUT", operation, "{}"), HttpStatus.UNAUTHORIZED);
+        expected(browser().post(operation + "/cancel", "{\"reason\":\"x\"}"), HttpStatus.UNAUTHORIZED);
+        expected(editor.put(operation, "{}"), HttpStatus.FORBIDDEN);
+        expected(editor.post(operation + "/cancel", "{\"reason\":\"x\"}"), HttpStatus.FORBIDDEN);
+    }
+
     private static int sequence(JsonNode node) {
         var number = node.get("number").asString();
         return Integer.parseInt(number.substring(number.lastIndexOf('-') + 1));

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: `docs/specs-input/013.1-detail-operation/spec-input.md` (priorité P1, dépend de 013)
 

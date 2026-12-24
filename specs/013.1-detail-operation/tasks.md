@@ -16,4 +16,4 @@
 
 ## Phase 3 — Clôture
 
-- [ ] T009 Vérifications complètes, commits, PR
+- [x] T009 Vérifications complètes, commits, PR

@@ -93,7 +93,7 @@
   }
 </div>
 <div role="alert" class="mx-4 mt-3 empty:hidden lg:mx-8">
-  @if (error(); as e) {
+  @if (pending() !== 'CANCEL' && error(); as e) {
     <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
   }
 </div>
@@ -126,7 +126,9 @@
             [value]="t.signedAmount"
           />
         </p>
-        <p class="text-[17px] font-semibold text-ink">{{ t.label }}</p>
+        <p class="text-[17px] font-semibold text-ink">
+          <bdi>{{ t.label }}</bdi>
+        </p>
         @if (!reviewing()) {
           <ui-status-pill
             id="decision-status"
@@ -145,7 +147,9 @@
       @if (t.status === 'REJECTED') {
         <div class="rounded-field bg-error-bg p-3 text-error">
           <p class="font-semibold">Rejetée{{ t.decidedBy ? ' par ' + t.decidedBy : '' }}.</p>
-          <p class="text-ink">« {{ t.rejectReason }} »</p>
+          <p class="text-ink">
+            « <bdi>{{ t.rejectReason }}</bdi> »
+          </p>
           @if (t.canEdit) {
             <p class="mt-1 text-ink">
               Corrigez la dépense avec « Modifier » : elle repassera en validation.
@@ -154,16 +158,13 @@
         </div>
       }
       @if (t.status === 'CANCELLED') {
-        <div id="cancel-note" class="rounded-field bg-error-bg p-3 text-ink">
+        <div id="cancel-note" class="break-words rounded-field bg-error-bg p-3 text-ink">
           <p class="font-semibold text-error">
             Annulée par {{ t.cancelledBy ?? '—'
             }}{{ t.cancelledAt ? ', le ' + moment(t.cancelledAt) : '' }}.
           </p>
-          <p>
-            Contre-opération créée : {{ reversalEffect()
-            }}{{ t.reversalLabel ? ', « ' + t.reversalLabel + ' »' : '' }}. Motif : «
-            {{ t.cancelReason }} »
-          </p>
+          <!-- prettier-ignore -->
+          <p>Contre-opération créée : {{ reversalEffect() }}@if (t.reversalLabel) {, « <bdi>{{ t.reversalLabel }}</bdi> »}. Motif : « <bdi>{{ t.cancelReason }}</bdi> »</p>
           @if (t.reversedById) {
             <a
               id="reversal-link"
@@ -192,43 +193,50 @@
         @if (reviewing()) {
           <div class="flex justify-between gap-4 p-3">
             <dt class="text-gray">Type</dt>
-            <dd class="text-end font-medium">{{ typeLabels[t.type] }}</dd>
+            <dd class="min-w-0 break-words text-end font-medium">{{ typeLabels[t.type] }}</dd>
           </div>
           <div class="flex justify-between gap-4 p-3">
             <dt class="text-gray">Exercice</dt>
-            <dd class="text-end font-medium">{{ t.fiscalYear }}</dd>
+            <dd class="min-w-0 break-words text-end font-medium">{{ t.fiscalYear }}</dd>
           </div>
         }
         <div class="flex justify-between gap-4 p-3">
           <dt class="text-gray">Date</dt>
-          <dd class="text-end font-medium">{{ longDate(t.date) }}</dd>
+          <dd class="min-w-0 break-words text-end font-medium">{{ longDate(t.date) }}</dd>
         </div>
         <div class="flex justify-between gap-4 p-3">
           <dt class="text-gray">{{ t.type === 'TRANSFER' ? 'Comptes' : 'Compte' }}</dt>
-          <dd class="text-end font-medium">
-            {{ t.accountName }}{{ t.targetAccountName ? ' → ' + t.targetAccountName : '' }}
+          <dd class="min-w-0 break-words text-end font-medium">
+            <bdi>{{ t.accountName }}</bdi>
+            @if (t.targetAccountName) {
+              → <bdi>{{ t.targetAccountName }}</bdi>
+            }
           </dd>
         </div>
         <div class="flex justify-between gap-4 p-3">
           <dt class="text-gray">Catégorie</dt>
-          <dd class="text-end font-medium">{{ t.categoryName ?? typeLabels[t.type] }}</dd>
+          <dd class="min-w-0 break-words text-end font-medium">
+            <bdi>{{ t.categoryName ?? typeLabels[t.type] }}</bdi>
+          </dd>
         </div>
         @if (t.type !== 'TRANSFER') {
           <div class="flex justify-between gap-4 p-3">
             <dt class="text-gray">{{ t.type === 'EXPENSE' ? 'Payé à' : 'Donateur ou payeur' }}</dt>
-            <dd class="text-end font-medium">{{ t.payee ?? '—' }}</dd>
+            <dd class="min-w-0 break-words text-end font-medium">
+              <bdi>{{ t.payee ?? '—' }}</bdi>
+            </dd>
           </div>
         }
         <div class="flex justify-between gap-4 p-3">
           <dt class="text-gray">Saisie par</dt>
-          <dd class="text-end font-medium">
+          <dd class="min-w-0 break-words text-end font-medium">
             {{ t.createdBy ?? '—' }}
             <span class="block text-[13px] font-normal text-gray">{{ moment(t.createdAt) }}</span>
           </dd>
         </div>
         <div class="flex justify-between gap-4 p-3">
           <dt class="text-gray">N°</dt>
-          <dd id="operation-number" class="text-end font-medium">
+          <dd id="operation-number" class="min-w-0 break-words text-end font-medium">
             <bdi dir="ltr">{{ t.number }}</bdi>
           </dd>
         </div>
@@ -378,11 +386,7 @@
             @if (t.receipt.contentType === 'application/pdf') {
               <ui-icon name="paperclip" [size]="20" />
             } @else {
-              <img
-                [src]="receiptItems()[0].src"
-                alt="Justificatif de l’opération"
-                class="h-16 w-13 rounded-lg object-cover"
-              />
+              <img [src]="receiptItems()[0].src" alt="" class="h-16 w-13 rounded-lg object-cover" />
             }
             <span class="flex grow flex-col">
               <span class="font-semibold">Ouvrir le justificatif</span>

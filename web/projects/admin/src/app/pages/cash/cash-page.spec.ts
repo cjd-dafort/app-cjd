@@ -107,6 +107,18 @@ describe('CashPage (caisse)', () => {
     expect(q('#quick-expense')).toBeTruthy();
   });
 
+  it('une opération annulée est barrée au journal, au téléphone et sur ordinateur (013.1 FR-005)', async () => {
+    const [first, second] = page().items;
+    const journal = page({ items: [{ ...first, status: 'CANCELLED' }, second] });
+    for (const wide of [false, true]) {
+      TestBed.resetTestingModule();
+      await open({ wide, journal });
+      const amount = (id: string) => q(`#row-${id}`).closest(wide ? 'tr' : 'li')!;
+      expect(amount('t1').querySelector('ui-amount')!.classList).toContain('line-through');
+      expect(amount('t2').querySelector('ui-amount')!.classList).not.toContain('line-through');
+    }
+  });
+
   it('sur ordinateur : tableau du journal avec en-têtes et pied « N opérations »', async () => {
     await open({ wide: true });
     const headers = [...root().querySelectorAll('th')].map((th) => th.textContent!.trim());
