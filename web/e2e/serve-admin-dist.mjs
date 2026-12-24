@@ -12,13 +12,12 @@
 // Usage : npm run build && node e2e/serve-admin-dist.mjs   (PORT, HTTPS_PORT, API_URL modifiables ; HTTPS_PORT=0 : sans TLS)
 import { execFileSync } from 'node:child_process';
 import { createReadStream, existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, request } from 'node:http';
 import { createSecureServer } from 'node:http2';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createGzip, createZstdCompress } from 'node:zlib';
-import { relay } from './relay.mjs';
 
 const ROOT = fileURLToPath(new URL('../dist/admin/browser/', import.meta.url));
 const PORT = Number(process.env.PORT ?? 4300);
@@ -36,6 +35,36 @@ const TYPES = {
   '.woff2': 'font/woff2',
 };
 const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg']);
+/** En-têtes propres à une connexion HTTP/1.1, interdits en HTTP/2. */
+const HOP_BY_HOP = new Set([
+  'connection',
+  'keep-alive',
+  'proxy-connection',
+  'transfer-encoding',
+  'upgrade',
+]);
+
+function proxy(req, res) {
+  const headers = Object.fromEntries(
+    Object.entries(req.headers).filter(([name]) => !name.startsWith(':') && !HOP_BY_HOP.has(name)),
+  );
+  headers.host = req.headers[':authority'] ?? req.headers.host;
+  const upstream = request(
+    { host: API.hostname, port: API.port, path: req.url, method: req.method, headers },
+    (answer) => {
+      const back = Object.fromEntries(
+        Object.entries(answer.headers).filter(([name]) => !HOP_BY_HOP.has(name)),
+      );
+      res.writeHead(answer.statusCode ?? 502, back);
+      answer.pipe(res);
+    },
+  );
+  upstream.on('error', () => {
+    res.writeHead(502).end('API injoignable');
+  });
+  req.pipe(upstream);
+}
+
 function serveFile(req, res, path) {
   const ext = extname(path);
   const headers = {
@@ -58,7 +87,7 @@ function serveFile(req, res, path) {
 function handle(req, res) {
   const url = new URL(req.url ?? '/', 'http://localhost');
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/media/')) {
-    relay(API, req, res);
+    proxy(req, res);
     return;
   }
   if (!url.pathname.startsWith('/admin')) {

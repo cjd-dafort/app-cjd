@@ -38,16 +38,13 @@ npm run e2e
 - Mises en page desktop (spec 017) : connexion et lien magique (`bo-auth-shell`), paramètres en deux colonnes, utilisateurs en tableau, glisser-déposer du sélecteur de média ; les parcours `magic-link`, `settings`, `invitation` et `media` contrôlent les deux formats.
 - Un écart connu (écran sans mise en page desktop) est déclaré avec `test.fixme('spec 017: …')` ; il n'est jamais supprimé.
 
-### Sur le code construit, comme en CI (SPEC 028)
+### Comme en CI (SPEC 028)
 
-La CI construit une fois puis sert les fichiers produits, sans `ng serve`. API lancée avec
-`CJD_COOKIE_SECURE=false CJD_MEDIA_SERVE=true SPRING_CACHE_CAFFEINE_SPEC=expireAfterWrite=1s`, puis :
+La CI répartit les parcours en six lots, chacun sur une base neuve. API lancée avec
+`SPRING_CACHE_CAFFEINE_SPEC=expireAfterWrite=1s` en plus des variables ci-dessus, puis :
 
 ```bash
-npm run build
-HTTPS_PORT=0 node e2e/serve-admin-dist.mjs   # backoffice, 4300
-node e2e/serve-site-dist.mjs                 # site, 4200 (relaie /api et /media)
-npm run e2e -- --shard=3/6                   # rejouer un seul lot de la CI, sur une base neuve
+npm run e2e -- --shard=3/6   # rejouer un seul lot de la CI
 ```
 
 Tests de l'API d'un seul lot : `cd ../api && ./mvnw verify -Dsurefire.includesFile="$(scripts/test-shard.sh 2 4)"`.

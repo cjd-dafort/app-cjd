@@ -223,7 +223,11 @@ export function restoreDueScale(year: number, saved: string | null): void {
     return;
   }
   const [amount, graceDays, amounts] = saved.split(';');
+  // Base neuve (un lot de CI peut commencer par ce parcours) : le barème exige un auteur.
   sql(`
+    insert into users (id, email, name, role, status, created_at, updated_at)
+      select uuidv7(), 'bareme@exemple.test', 'Auteur de barème (test)', 'EDITOR', 'DISABLED', now(), now()
+      where not exists (select 1 from users);
     insert into due_scale (fiscal_year, amount, grace_days, updated_by, updated_at, version)
       select ${year}, ${Number(amount)}, ${Number(graceDays)}, (select id from users limit 1), now(), 0
       on conflict (fiscal_year) do update set amount = excluded.amount, grace_days = excluded.grace_days;

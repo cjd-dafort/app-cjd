@@ -6,7 +6,7 @@
 
 ```text
 build-api ──┬─> e2e ×6
-build-web ──┴─> lighthouse ×2
+build-web ──┴─> lighthouse ×2   (build-web n'est attendu que par Lighthouse)
 api-test ×4 · web-test · infra
 ```
 
@@ -15,7 +15,8 @@ api-test ×4 · web-test · infra
 - `api/scripts/test-shard.sh` + `surefire.includesFile` : pas de modification de `pom.xml`. Pas de parallélisme dans
   une JVM (les tests vident des tables partagées).
 - E2E : `shard` Playwright, une base par job, `workers: 1` conservé. Cache du site à 1 s pendant les E2E.
-- `web/e2e/serve-site-dist.mjs` relaie `/api` et `/media` ; relais partagé dans `web/e2e/relay.mjs`.
+- E2E sur `ng serve` : essayés sur le code construit, ils perdaient la page d'essai des médias (mode développement
+  seulement) et le type MIME du module PDF.
 - `paths-ignore` limité à `docs/**` et `specs/**/*.md` : des tests lisent les contrats YAML de `specs/`.
 - Aucune nouvelle dépendance.
 

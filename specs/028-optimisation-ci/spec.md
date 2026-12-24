@@ -20,9 +20,9 @@ Aucune interface : pas de planche.
 ## Exigences
 
 - **FR-001** : aucun test retiré ni seuil abaissé (JUnit, Vitest, garde-fous, Playwright, Lighthouse, infra).
-- **FR-002** : l'API et le front sont construits une fois et réutilisés par les E2E et Lighthouse.
+- **FR-002** : l'API et le front sont construits une fois ; les E2E réutilisent l'API, Lighthouse l'API et le front.
 - **FR-003** : les lots de tests de l'API contiennent chaque classe exactement une fois (vérifié en CI).
-- **FR-004** : E2E et Lighthouse portent sur le code construit.
+- **FR-004** : Lighthouse porte sur le code construit ; les E2E gardent les serveurs de développement.
 - **FR-005** : un changement de contrat (`specs/**/contracts/*.yaml`) relance la CI.
 
 ## Critères de succès
