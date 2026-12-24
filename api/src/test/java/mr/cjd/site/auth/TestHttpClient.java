@@ -20,6 +20,7 @@ public class TestHttpClient {
 
     private final String base;
     private String clientAddress;
+    private String userAgent;
     private final CookieManager cookies = new CookieManager();
     private final HttpClient client;
 
@@ -31,6 +32,12 @@ public class TestHttpClient {
     /** Simule un visiteur derrière le proxy : Caddy renseigne `X-Forwarded-For` avec l'adresse du visiteur. */
     public TestHttpClient fromIp(String ip) {
         this.clientAddress = ip;
+        return this;
+    }
+
+    /** En-tête du navigateur simulé. */
+    public TestHttpClient withUserAgent(String value) {
+        this.userAgent = value;
         return this;
     }
 
@@ -192,6 +199,9 @@ public class TestHttpClient {
     private Reply send(HttpRequest.Builder httpRequest) {
         if (clientAddress != null) {
             httpRequest.header("X-Forwarded-For", clientAddress);
+        }
+        if (userAgent != null) {
+            httpRequest.header("User-Agent", userAgent);
         }
         try {
             var response = client.send(httpRequest.build(), HttpResponse.BodyHandlers.ofString());

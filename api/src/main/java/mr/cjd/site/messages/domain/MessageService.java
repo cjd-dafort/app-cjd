@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import mr.cjd.site.auth.api.UserNames;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.messages.api.MessagesApi;
@@ -122,18 +123,20 @@ public class MessageService implements MessagesApi {
             boolean changed = handled ? message.markHandled(actor, when) : message.unmarkHandled();
             if (changed) {
                 events.publishEvent(new ActivityPerformed(
-                        actor,
-                        handled ? "message.handled" : "message.unhandled",
-                        TYPE,
-                        id.toString(),
-                        handled ? "Message marqué comme traité" : "Traitement du message annulé",
-                        when));
+                                actor,
+                                handled ? "message.handled" : "message.unhandled",
+                                TYPE,
+                                id.toString(),
+                                handled ? "Message marqué comme traité" : "Traitement du message annulé",
+                                when)
+                        .withDetail(received(message)));
             }
         }
         if (noteGiven) {
             message.editNote(MessageValidation.note(note), actor, when);
             events.publishEvent(new ActivityPerformed(
-                    actor, "message.note", TYPE, id.toString(), "Note interne d'un message modifiée", when));
+                            actor, "message.note", TYPE, id.toString(), "Note interne d'un message modifiée", when)
+                    .withDetail(received(message)));
         }
         return message;
     }
@@ -143,7 +146,25 @@ public class MessageService implements MessagesApi {
         var message = find(id);
         messages.delete(message);
         events.publishEvent(
-                new ActivityPerformed(actor, "message.deleted", TYPE, id.toString(), "Message supprimé", now()));
+                new ActivityPerformed(actor, "message.deleted", TYPE, id.toString(), "Message supprimé", now())
+                        .withDetail(received(message)));
+    }
+
+    /** Un message se désigne par sa date : rien sur l'expéditeur ni le contenu (SPEC 011.1, FR-005). */
+    private static String received(Message message) {
+        return "Message reçu le " + ActivityChange.moment(message.getReceivedAt());
+    }
+
+    private static String count(int messages) {
+        return messages + (messages > 1 ? " messages" : " message");
+    }
+
+    private static String label(MessageFilter filter) {
+        return switch (filter) {
+            case null -> "tous";
+            case UNREAD -> "non lus";
+            case HANDLED -> "traités";
+        };
     }
 
     /** CSV des messages du filtre courant ; l'export est journalisé (acteur, filtre, nombre de lignes). */
@@ -151,12 +172,13 @@ public class MessageService implements MessagesApi {
     public byte[] export(MessageFilter filter, String search, UUID actor) {
         var rows = queries.export(filter, term(search));
         events.publishEvent(new ActivityPerformed(
-                actor,
-                "messages.exported",
-                TYPE,
-                null,
-                "Export CSV : " + rows.size() + " message(s), filtre " + (filter == null ? "tous" : filter),
-                now()));
+                        actor,
+                        "messages.exported",
+                        TYPE,
+                        null,
+                        "Export CSV : " + rows.size() + " message(s), filtre " + (filter == null ? "tous" : filter),
+                        now())
+                .withDetail(count(rows.size()) + " · " + label(filter)));
         return MessageCsvWriter.write(rows);
     }
 
@@ -168,12 +190,13 @@ public class MessageService implements MessagesApi {
         if (count > 0) {
             LOG.info("Purge : {} message(s) traité(s) supprimé(s)", count);
             events.publishEvent(new ActivityPerformed(
-                    null,
-                    "messages.purged",
-                    TYPE,
-                    null,
-                    "Purge automatique : " + count + " message(s) supprimé(s)",
-                    now()));
+                            null,
+                            "messages.purged",
+                            TYPE,
+                            null,
+                            "Purge automatique : " + count + " message(s) supprimé(s)",
+                            now())
+                    .withDetail(count(count)));
         }
         return count;
     }

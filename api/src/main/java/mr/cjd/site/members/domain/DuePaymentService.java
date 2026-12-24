@@ -10,7 +10,9 @@ import java.util.UUID;
 import mr.cjd.site.cashbook.api.DueIncomes;
 import mr.cjd.site.cashbook.api.FiscalYear;
 import mr.cjd.site.cashbook.api.IncomeReceiptNumbers;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
+import mr.cjd.site.members.api.MemberNumbers;
 import mr.cjd.site.members.infra.DuePaymentMonthRepository;
 import mr.cjd.site.members.infra.DuePaymentRepository;
 import mr.cjd.site.members.infra.DueReceiptRepository;
@@ -158,7 +160,8 @@ public class DuePaymentService {
                 "due.payment.recorded",
                 memberId,
                 "Paiement de cotisation " + new FiscalYear(fiscalYear).label() + " : " + amount + " MRU, reçu "
-                        + receipt.label());
+                        + receipt.label(),
+                ActivityChange.money(amount) + " · reçu " + receipt.label());
         return new Recorded(
                 payment.getId(),
                 transaction,
@@ -182,7 +185,8 @@ public class DuePaymentService {
                 admin,
                 "due.payment.cancelled",
                 due.getMemberId(),
-                "Paiement de cotisation annulé : " + payment.getAmount() + " MRU");
+                "Paiement de cotisation annulé : " + payment.getAmount() + " MRU",
+                ActivityChange.money(payment.getAmount()));
     }
 
     /** Dû total des mois choisis ; refuse un mois qui ne peut pas être encaissé. */
@@ -261,8 +265,10 @@ public class DuePaymentService {
         }
     }
 
-    private void log(UUID author, String action, UUID memberId, String label) {
+    private void log(UUID author, String action, UUID memberId, String label, String detail) {
+        var number = members.findById(memberId).map(Member::getMemberNumber).orElse(null);
         events.publishEvent(
-                new ActivityPerformed(author, action, MemberService.TYPE, memberId.toString(), label, clock.instant()));
+                new ActivityPerformed(author, action, MemberService.TYPE, memberId.toString(), label, clock.instant())
+                        .withDetail(MemberNumbers.orUnnamed(number) + " · " + detail));
     }
 }

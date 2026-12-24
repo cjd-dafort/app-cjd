@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 import mr.cjd.site.cashbook.api.CashFigures;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.content.api.ActionDirectory;
@@ -139,7 +140,13 @@ public class GrantService {
     public View create(Input input, UUID author) {
         var created = new Grant(fields(input, null), author, clock.instant());
         var grant = checkingPartner(() -> grants.saveAndFlush(created));
-        log(author, "grant.created", grant, "Subvention créée : " + describe(grant));
+        log(
+                author,
+                "grant.created",
+                grant,
+                "Subvention créée : " + describe(grant),
+                ActivityChange.money(grant.getGrantedAmount()),
+                List.of());
         return view(grant.getId());
     }
 
@@ -147,12 +154,14 @@ public class GrantService {
     public View update(UUID id, Input input, UUID author) {
         var grant = find(id);
         ReportErrors.checkVersion(input.version(), grant.getVersion());
-        grant.update(fields(input, grant.getPartnerId()), author, clock.instant());
+        var fields = fields(input, grant.getPartnerId());
+        var changes = changes(grant, fields);
+        grant.update(fields, author, clock.instant());
         checkingPartner(() -> {
             grants.flush();
             return grant;
         });
-        log(author, "grant.updated", grant, "Subvention modifiée : " + describe(grant));
+        log(author, "grant.updated", grant, "Subvention modifiée : " + describe(grant), null, changes);
         return view(id);
     }
 
@@ -163,7 +172,7 @@ public class GrantService {
         if (grant.isOngoing()) {
             grant.close(author, clock.instant());
             grants.flush();
-            log(author, "grant.closed", grant, "Subvention clôturée : " + describe(grant));
+            log(author, "grant.closed", grant, "Subvention clôturée : " + describe(grant), null, List.of());
         }
         return view(id);
     }
@@ -175,7 +184,7 @@ public class GrantService {
         if (!grant.isOngoing()) {
             grant.reopen(author, clock.instant());
             grants.flush();
-            log(author, "grant.reopened", grant, "Subvention rouverte : " + describe(grant));
+            log(author, "grant.reopened", grant, "Subvention rouverte : " + describe(grant), null, List.of());
         }
         return view(id);
     }
@@ -194,7 +203,7 @@ public class GrantService {
         var key = grant.getAgreementKey();
         grants.delete(grant);
         grants.flush();
-        log(author, "grant.deleted", grant, "Subvention supprimée : " + describe(grant));
+        log(author, "grant.deleted", grant, "Subvention supprimée : " + describe(grant), null, List.of());
         if (key != null) {
             afterCommit(() -> documents.delete(key));
         }
@@ -217,7 +226,7 @@ public class GrantService {
         var previous = grant.attachAgreement(stored.key(), stored.size(), author, clock.instant());
         grants.flush();
         // Le journal ne contient jamais le contenu de la convention (FR-013).
-        log(author, "grant.agreement.attached", grant, "Convention jointe : " + describe(grant));
+        log(author, "grant.agreement.attached", grant, "Convention jointe : " + describe(grant), null, List.of());
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
@@ -344,9 +353,29 @@ public class GrantService {
         return grant.getFunder() + " · " + grant.getTitle();
     }
 
-    private void log(UUID author, String action, Grant grant, String label) {
+    private void log(
+            UUID author, String action, Grant grant, String label, String complement, List<ActivityChange> changes) {
         events.publishEvent(
-                new ActivityPerformed(author, action, TYPE, grant.getId().toString(), label, clock.instant()));
+                new ActivityPerformed(author, action, TYPE, grant.getId().toString(), label, clock.instant())
+                        .withDetail(complement == null ? describe(grant) : describe(grant) + " · " + complement)
+                        .withChanges(changes));
+    }
+
+    /** Champs modifiés, à calculer avant la mise à jour ; action et partenaire liés sont cités sans valeur. */
+    private static List<ActivityChange> changes(Grant before, Grant.Fields after) {
+        return ActivityChange.collect()
+                .value("bailleur", before.getFunder(), after.funder())
+                .value("intitulé", before.getTitle(), after.title())
+                .value(
+                        "montant accordé",
+                        ActivityChange.money(before.getGrantedAmount()),
+                        ActivityChange.money(after.grantedAmount()))
+                .value("début", ActivityChange.day(before.getStartDate()), ActivityChange.day(after.startDate()))
+                .value("fin", ActivityChange.day(before.getEndDate()), ActivityChange.day(after.endDate()))
+                .value("référence de la convention", before.getAgreementReference(), after.agreementReference())
+                .masked("action liée", before.getActionId(), after.actionId())
+                .masked("partenaire lié", before.getPartnerId(), after.partnerId())
+                .list();
     }
 
     private static void afterCommit(Runnable action) {

@@ -75,4 +75,21 @@ class CashAccountTests extends CashBookIntegrationTest {
                 treasurer.post(BASE + "/accounts", body(Map.of("name", "Autre", "type", "CASH", "openingBalance", -1))),
                 HttpStatus.BAD_REQUEST);
     }
+
+    @Test
+    void journalCitesEveryChangedFieldInOneActivity() {
+        var admin = openSession("ADMIN").browser();
+        var id = account(admin, "Espèces", "CASH", 5000);
+        expected(
+                admin.patch(BASE + "/accounts/" + id, "{\"name\":\"Caisse\",\"openingBalance\":8500,\"active\":false}"),
+                HttpStatus.OK);
+        expected(admin.patch(BASE + "/accounts/" + id, "{\"active\":true}"), HttpStatus.OK);
+
+        assertThat(journal("cash.account.created")).containsExactly("Espèces · 5 000 MRU");
+        assertThat(journal("cash.account.deactivated"))
+                .containsExactly("Caisse | nom : Espèces → Caisse ; solde d'ouverture : 5 000 MRU → 8 500 MRU"
+                        + " ; statut : actif → désactivé");
+        assertThat(journal("cash.account.activated")).containsExactly("Caisse | statut : désactivé → actif");
+        assertThat(journal("cash.account.updated")).isEmpty();
+    }
 }

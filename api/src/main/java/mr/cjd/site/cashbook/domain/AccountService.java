@@ -8,6 +8,7 @@ import mr.cjd.site.cashbook.api.FiscalYear;
 import mr.cjd.site.cashbook.infra.CashAccountRepository;
 import mr.cjd.site.cashbook.infra.CashTransactionRepository;
 import mr.cjd.site.cashbook.infra.TransactionQueries;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.settings.api.SettingsApi;
@@ -76,7 +77,13 @@ public class AccountService {
             throw nameTaken();
         }
         var account = accounts.saveAndFlush(new CashAccount(cleanName, type, opening, author, clock.instant()));
-        log(author, "cash.account.created", account, "Compte créé : " + cleanName + " (" + opening + " MRU)");
+        log(
+                author,
+                "cash.account.created",
+                account,
+                "Compte créé : " + cleanName + " (" + opening + " MRU)",
+                cleanName + " · " + ActivityChange.money(opening),
+                List.of());
         return view(account, queries.balances());
     }
 
@@ -87,6 +94,9 @@ public class AccountService {
             throw CashErrors.conflict("Ce compte vient d'être modifié par quelqu'un d'autre. Rechargez la page.");
         }
         var now = clock.instant();
+        var oldName = account.getName();
+        long oldOpening = account.getOpeningBalance();
+        boolean wasActive = account.isActive();
         if (name != null) {
             var cleanName = name(name);
             if (accounts.nameTaken(cleanName, id)) {
@@ -97,15 +107,35 @@ public class AccountService {
         if (openingBalance != null) {
             account.changeOpeningBalance(opening(openingBalance), transactions.usesAccount(id), author, now);
         }
-        if (active != null && active != account.isActive()) {
+        boolean statusChanged = active != null && active != wasActive;
+        if (statusChanged) {
             account.activate(active, author, now);
+        }
+        // Une activité par enregistrement : elle cite tous les champs changés (SPEC 011.1, FR-002).
+        var changes = ActivityChange.collect()
+                .value("nom", oldName, account.getName())
+                .value(
+                        "solde d'ouverture",
+                        ActivityChange.money(oldOpening),
+                        ActivityChange.money(account.getOpeningBalance()))
+                .value("statut", statusLabel(wasActive), statusLabel(account.isActive()))
+                .list();
+        if (statusChanged) {
             log(
                     author,
                     active ? "cash.account.activated" : "cash.account.deactivated",
                     account,
-                    (active ? "Compte réactivé : " : "Compte désactivé : ") + account.getName());
+                    (active ? "Compte réactivé : " : "Compte désactivé : ") + account.getName(),
+                    account.getName(),
+                    changes);
         } else {
-            log(author, "cash.account.updated", account, "Compte modifié : " + account.getName());
+            log(
+                    author,
+                    "cash.account.updated",
+                    account,
+                    "Compte modifié : " + account.getName(),
+                    account.getName(),
+                    changes);
         }
         accounts.flush();
         return view(account, queries.balances());
@@ -119,7 +149,13 @@ public class AccountService {
             throw CashErrors.conflict("Ce compte a des opérations : désactivez-le plutôt.");
         }
         accounts.delete(account);
-        log(author, "cash.account.deleted", account, "Compte supprimé : " + account.getName());
+        log(
+                author,
+                "cash.account.deleted",
+                account,
+                "Compte supprimé : " + account.getName(),
+                account.getName(),
+                List.of());
     }
 
     CashAccount find(UUID id) {
@@ -161,8 +197,20 @@ public class AccountService {
         return new ApiError(HttpStatus.CONFLICT, "Nom déjà utilisé", "Un compte porte déjà ce nom.");
     }
 
-    private void log(UUID author, String action, CashAccount account, String label) {
+    private void log(
+            UUID author,
+            String action,
+            CashAccount account,
+            String label,
+            String detail,
+            List<ActivityChange> changes) {
         events.publishEvent(
-                new ActivityPerformed(author, action, TYPE, account.getId().toString(), label, clock.instant()));
+                new ActivityPerformed(author, action, TYPE, account.getId().toString(), label, clock.instant())
+                        .withDetail(detail)
+                        .withChanges(changes));
+    }
+
+    private static String statusLabel(boolean active) {
+        return active ? "actif" : "désactivé";
     }
 }

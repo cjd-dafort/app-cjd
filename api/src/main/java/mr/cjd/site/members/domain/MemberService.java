@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import mr.cjd.site.cashbook.api.FiscalYear;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.InputNormalizer;
@@ -15,6 +16,7 @@ import mr.cjd.site.common.PhoneNumbers;
 import mr.cjd.site.media.api.PrivateDocuments;
 import mr.cjd.site.members.api.MemberAnonymized;
 import mr.cjd.site.members.api.MemberBecameFormer;
+import mr.cjd.site.members.api.MemberNumbers;
 import mr.cjd.site.members.infra.DueMonthRepository;
 import mr.cjd.site.members.infra.DuePaymentRepository;
 import mr.cjd.site.members.infra.DueRepository;
@@ -124,6 +126,13 @@ public class MemberService {
             // Les mois déjà dus gardent le montant de l'ancienne catégorie (FR-006).
             freezer.beforeCategoryChange(member);
         }
+        var changes = ActivityChange.collect()
+                .masked("nom", member.getName(), fields.name())
+                .masked("téléphone", member.getPhone(), fields.phone())
+                .masked("e-mail", member.getEmail(), fields.email())
+                .masked("date d'adhésion", member.getJoinedOn(), fields.joinedOn())
+                .masked("notes", member.getNotes(), fields.notes())
+                .list();
         member.edit(fields, clock.instant());
         if (category != fields.category()) {
             log(
@@ -131,7 +140,8 @@ public class MemberService {
                     "member.category.updated",
                     member,
                     "Catégorie d'un membre : " + DueService.label(category) + " → "
-                            + DueService.label(fields.category()));
+                            + DueService.label(fields.category()),
+                    List.of(ActivityChange.of(null, DueService.label(category), DueService.label(fields.category()))));
         }
         if (input.preferredLanguage() != null && input.preferredLanguage() != member.getPreferredLanguage()) {
             member.changeLanguage(input.preferredLanguage(), clock.instant());
@@ -147,7 +157,10 @@ public class MemberService {
             log(author, "member.reactivated", member, "Membre réactivé");
         }
         members.flush();
-        log(author, "member.updated", member, "Fiche d'un membre modifiée");
+        // Catégorie, langue, statut et exemption ont déjà leur propre activité (SPEC 011.1, FR-002).
+        if (!changes.isEmpty()) {
+            log(author, "member.updated", member, "Fiche d'un membre modifiée", changes);
+        }
         return member;
     }
 
@@ -208,8 +221,7 @@ public class MemberService {
         if (photo != null) {
             afterCommit(() -> documents.delete(photo));
         }
-        events.publishEvent(new ActivityPerformed(
-                author, "member.deleted", TYPE, id.toString(), "Membre supprimé du registre", clock.instant()));
+        log(author, "member.deleted", member, "Membre supprimé du registre");
     }
 
     /** Effacement sur demande (FR-007) : suppression sans paiement, anonymisation sinon. */
@@ -330,8 +342,15 @@ public class MemberService {
     }
 
     private void log(UUID author, String action, Member member, String label) {
+        log(author, action, member, label, List.of());
+    }
+
+    /** Le membre est désigné par son numéro, jamais par son nom (SPEC 011.1, FR-006). */
+    private void log(UUID author, String action, Member member, String label, List<ActivityChange> changes) {
         events.publishEvent(
-                new ActivityPerformed(author, action, TYPE, member.getId().toString(), label, clock.instant()));
+                new ActivityPerformed(author, action, TYPE, member.getId().toString(), label, clock.instant())
+                        .withDetail(MemberNumbers.orUnnamed(member.getMemberNumber()))
+                        .withChanges(changes));
     }
 
     /** Fichier supprimé seulement une fois la transaction validée : une annulation ne perd pas la photo. */

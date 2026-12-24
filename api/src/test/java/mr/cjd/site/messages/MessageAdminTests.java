@@ -72,6 +72,11 @@ class MessageAdminTests extends MessageIntegrationTest {
         assertThat(undone.get("status").asString()).isEqualTo("READ");
         assertThat(undone.get("handledAt").isNull()).isTrue();
         assertThat(undone.get("handledBy").isNull()).isTrue();
+        assertThat(journal("message.handled"))
+                .as("une date, rien sur l'expéditeur ni le contenu")
+                .singleElement()
+                .asString()
+                .matches("Message reçu le \\d{1,2} \\S+ \\d{4} à \\d{2}:\\d{2}");
     }
 
     @Test

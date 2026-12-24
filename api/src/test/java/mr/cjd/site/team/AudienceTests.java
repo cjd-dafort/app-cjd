@@ -37,6 +37,8 @@ class AudienceTests extends TeamIntegrationTest {
                         edit(0, "Entreprises privées", "", "Parrainez une session.", "")),
                 HttpStatus.OK);
 
+        assertThat(journal("audience.edited"))
+                .containsExactly("Entreprises privées | titre (français) modifié ; texte (français) modifié");
         var fr = json(browser().get("/api/public/audiences?lang=fr"));
         var ar = json(browser().get("/api/public/audiences?lang=ar"));
         assertThat(fr.get(2).get("title").asText()).isEqualTo("Entreprises privées");

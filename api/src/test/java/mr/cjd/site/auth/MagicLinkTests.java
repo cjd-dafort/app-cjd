@@ -103,4 +103,12 @@ class MagicLinkTests extends AuthIntegrationTest {
                         token))
                 .isZero();
     }
+
+    @Test
+    void linkLoginRecordsMethodAndDevice() {
+        var email = address();
+        createUser(email, "EDITOR", "ACTIVE");
+        connect(browser().withUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Version/18.0 Safari/604.1"), email);
+        assertThat(journal("LOGIN")).containsExactly("Lien e-mail · Safari · iOS");
+    }
 }

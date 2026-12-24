@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import mr.cjd.site.cashbook.api.FiscalYear;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.members.infra.DueMonthRepository;
 import mr.cjd.site.members.infra.DueRepository;
@@ -86,6 +87,7 @@ public class DueScaleService {
         requireVersion(scale, version);
         var current = amounts(fiscalYear);
         var wanted = validate(input == null ? Map.of() : input, current);
+        Integer previousGrace = scale == null ? null : scale.getGraceDays();
         if (scale == null) {
             scale = new DueScale(fiscalYear);
         } else {
@@ -95,7 +97,13 @@ public class DueScaleService {
         scale = save(scale);
         wanted.forEach((category, amount) -> scaleAmounts.save(new DueScaleAmount(fiscalYear, category, amount)));
         scaleAmounts.flush();
-        log(admin, "due.scale.updated", fiscalYear, "Barème " + label(fiscalYear) + " : " + describe(wanted));
+        log(
+                admin,
+                "due.scale.updated",
+                fiscalYear,
+                "Barème " + label(fiscalYear) + " : " + describe(wanted),
+                "Exercice " + label(fiscalYear),
+                scaleChanges(current, wanted, previousGrace, grace));
         return state(fiscalYear, scale);
     }
 
@@ -196,7 +204,10 @@ public class DueScaleService {
                 "due.scale.corrected",
                 fiscalYear,
                 "Barème " + label(fiscalYear) + " corrigé, " + name(category) + " : " + previous + " → " + value
-                        + " MRU par mois. Motif : " + motive);
+                        + " MRU par mois. Motif : " + motive,
+                "Exercice " + label(fiscalYear) + " · motif : " + motive,
+                List.of(ActivityChange.of(
+                        name(category), ActivityChange.money(previous), ActivityChange.money(value))));
         return state(fiscalYear, scale);
     }
 
@@ -299,8 +310,24 @@ public class DueScaleService {
         return new FiscalYear(fiscalYear).label();
     }
 
-    private void log(UUID admin, String action, int fiscalYear, String text) {
-        events.publishEvent(new ActivityPerformed(
-                admin, action, DueService.TYPE, String.valueOf(fiscalYear), text, clock.instant()));
+    private void log(
+            UUID admin, String action, int fiscalYear, String text, String detail, List<ActivityChange> changes) {
+        events.publishEvent(
+                new ActivityPerformed(admin, action, DueService.TYPE, String.valueOf(fiscalYear), text, clock.instant())
+                        .withDetail(detail)
+                        .withChanges(changes));
+    }
+
+    private static List<ActivityChange> scaleChanges(
+            Map<MemberCategory, Long> before, Map<MemberCategory, Long> after, Integer graceBefore, int graceAfter) {
+        var changes = ActivityChange.collect();
+        after.forEach((category, amount) -> changes.value(
+                name(category), ActivityChange.money(before.get(category)), ActivityChange.money(amount)));
+        return changes.value("délai de paiement", graceBefore == null ? null : days(graceBefore), days(graceAfter))
+                .list();
+    }
+
+    private static String days(int count) {
+        return count + (count > 1 ? " jours" : " jour");
     }
 }

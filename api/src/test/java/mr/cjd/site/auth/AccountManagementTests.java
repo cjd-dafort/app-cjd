@@ -288,4 +288,30 @@ class AccountManagementTests extends AuthIntegrationTest {
         assertThat(response.status()).isEqualTo(200);
         assertThat(admin.browser().get("/api/auth/me").status()).isEqualTo(401);
     }
+
+    @Test
+    void roleChangeRecordsNameAndBothRoles() {
+        var admin = openSession("ADMIN").browser();
+        var target = openSession("EDITOR").id();
+        jdbc.update("update users set name = 'Aminata Diallo' where id = ?", target);
+
+        admin.patch("/api/admin/users/" + target, "{\"role\":\"TREASURER\"}");
+        admin.patch("/api/admin/users/" + target, disable());
+        admin.patch("/api/admin/users/" + target, "{\"status\":\"ACTIVE\"}");
+        admin.call("DELETE", "/api/admin/users/" + target + "/sessions", "");
+        admin.post("/api/admin/users", invitation("Oumar Sow", address(), "EDITOR"));
+
+        assertThat(journal("ROLE_CHANGED")).containsExactly("Aminata Diallo | : Éditeur → Trésorier");
+        assertThat(journal("ACCOUNT_DISABLED")).containsExactly("Aminata Diallo | : Actif → Désactivé");
+        assertThat(journal("ACCOUNT_REACTIVATED")).containsExactly("Aminata Diallo | : Désactivé → Actif");
+        assertThat(journal("SESSIONS_REVOKED")).containsExactly("Aminata Diallo");
+        assertThat(journal("INVITATION")).containsExactly("Oumar Sow (Éditeur)");
+    }
+
+    @Test
+    void renamingOneselfRecordsBothNames() {
+        var editor = openSession("EDITOR").browser();
+        editor.patch("/api/auth/me", "{\"name\":\"Fatoumata N.\"}");
+        assertThat(journal("ACCOUNT_RENAMED")).containsExactly("Nom | : Membre de test → Fatoumata N.");
+    }
 }

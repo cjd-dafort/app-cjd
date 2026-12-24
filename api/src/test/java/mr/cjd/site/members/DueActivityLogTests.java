@@ -74,4 +74,40 @@ class DueActivityLogTests extends MembersIntegrationTest {
             root.detachAppender(appender);
         }
     }
+
+    /** SPEC 011.1, FR-002 et FR-006 : numéro du membre, jamais son nom ; champs de la fiche cités sans valeur. */
+    @Test
+    void journalNamesMembersByNumberAndHidesPersonalValues() {
+        var admin = openSession("ADMIN").browser();
+        var id = member(admin, "Nom Confidentiel");
+        jdbc.update("update member set member_number = 9 where id = ?", id);
+
+        expected(editMember(admin, id, Map.of("category", "BOARD")), HttpStatus.OK);
+        assertThat(journal("member.updated"))
+                .as("la catégorie a déjà sa propre activité")
+                .isEmpty();
+        expected(editMember(admin, id, Map.of("name", "Autre Nom", "notes", "Note Confidentielle")), HttpStatus.OK);
+
+        assertThat(journal("member.created")).containsExactly("un membre");
+        assertThat(journal("member.category.updated")).containsExactly("CJD-0009 | : Membre actif → Bureau");
+        assertThat(journal("member.updated")).containsExactly("CJD-0009 | nom modifié ; notes modifié");
+    }
+
+    @Test
+    void journalShowsScaleAndPaymentAmounts() {
+        var admin = openSession("ADMIN").browser();
+        var year = pastYear();
+        var label = year + "-" + (year + 1);
+        scale(admin, year, 500);
+        scale(admin, year, Map.of("ACTIVE_MEMBER", 600, "STUDENT", 500, "BOARD", 500, "SUPPORTER", 500));
+        var account = account(admin, "Caisse", "CASH", 0);
+        var id = member(admin, "Nom Confidentiel");
+        jdbc.update("update member set member_number = 12 where id = ?", id);
+        expected(pay(admin, id, year, payment(account, 600, 600, List.of(0))), HttpStatus.CREATED);
+
+        assertThat(journal("due.scale.updated").getLast())
+                .endsWith(label + " | Membre actif : 500 MRU → 600 MRU")
+                .startsWith("Exercice ");
+        assertThat(journal("due.payment.recorded")).singleElement().asString().startsWith("CJD-0012 · 600 MRU · reçu ");
+    }
 }

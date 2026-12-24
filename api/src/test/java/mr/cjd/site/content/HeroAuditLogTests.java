@@ -84,4 +84,13 @@ class HeroAuditLogTests extends HeroIntegrationTest {
             assertThat(label).doesNotContain("Aidons", "réussir", "Faire un don", "Devenir bénévole", "لنساعد");
         }
     }
+
+    @Test
+    void journalCitesChangedFieldsWithoutTexts() {
+        var admin = openSession("ADMIN").browser();
+        saveAndReadVersion(admin, frenchInput());
+        saveAndReadVersion(admin, frenchInput().button1("Donner", "تبرّع الآن"));
+
+        assertThat(journal("hero.saved").getLast()).isEqualTo("Version de travail | premier bouton (français) modifié");
+    }
 }

@@ -136,7 +136,12 @@ public class TransparencyService {
         var draft = validate(input);
         report.saveDraft(draft, actor, clock.instant());
         flush(report);
-        log(actor, "transparency.saved", report, "Synthèse " + year.label() + " enregistrée");
+        log(
+                actor,
+                "transparency.saved",
+                report,
+                "Synthèse " + year.label() + " enregistrée",
+                "Exercice " + year.label());
         return editor(report);
     }
 
@@ -168,7 +173,12 @@ public class TransparencyService {
         report.publish(computed.snapshot().publishedOn(today()), actor, clock.instant());
         flush(report);
         var languages = computed.snapshot().languages().contains("ar") ? "en français et en arabe" : "en français";
-        log(actor, "transparency.published", report, "Synthèse " + year.label() + " publiée " + languages);
+        log(
+                actor,
+                "transparency.published",
+                report,
+                "Synthèse " + year.label() + " publiée " + languages,
+                "Exercice " + year.label() + " · " + languages);
         return editor(report);
     }
 
@@ -181,7 +191,12 @@ public class TransparencyService {
         }
         report.unpublish(actor, clock.instant());
         flush(report);
-        log(actor, "transparency.unpublished", report, "Synthèse " + year.label() + " dépubliée");
+        log(
+                actor,
+                "transparency.unpublished",
+                report,
+                "Synthèse " + year.label() + " dépubliée",
+                "Exercice " + year.label());
         return editor(report);
     }
 
@@ -550,8 +565,9 @@ public class TransparencyService {
         }
     }
 
-    private void log(UUID actor, String action, TransparencyReport report, String label) {
+    private void log(UUID actor, String action, TransparencyReport report, String label, String detail) {
         events.publishEvent(new ActivityPerformed(
-                actor, action, TYPE, String.valueOf(report.getFiscalYear()), label, clock.instant()));
+                        actor, action, TYPE, String.valueOf(report.getFiscalYear()), label, clock.instant())
+                .withDetail(detail));
     }
 }

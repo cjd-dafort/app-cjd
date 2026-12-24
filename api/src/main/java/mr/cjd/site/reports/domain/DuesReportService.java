@@ -75,7 +75,8 @@ public class DuesReportService {
                 actor,
                 "DUES",
                 String.valueOf(year.start()),
-                "État des cotisations exporté (CSV, version publique) : exercice " + s.label());
+                "État des cotisations exporté (CSV, version publique) : exercice " + s.label(),
+                "État des cotisations · exercice " + s.label() + " · CSV");
         return csv.bytes();
     }
 }

@@ -20,4 +20,18 @@ class ActionAuditLogTests extends ActionIntegrationTest {
                 .containsExactly("action.created", "action.published", "action.saved", "action.unpublished");
         assertThat(auditLogLabels("action.published")).containsExactly("Action « Journée » : publiée");
     }
+
+    /** SPEC 011.1, FR-007 : valeurs courtes citées ; textes, photo et résultats sans leur contenu. */
+    @Test
+    void journalCitesChangedFieldsWithoutTexts() {
+        var editor = openSession("EDITOR").browser();
+        var input = publishable("Journée").featured(false);
+        var id = createId(editor, input);
+        save(editor, id, input.title("Journée 2", "يوم").featured(true).version(currentVersion(editor, id)));
+
+        assertThat(journal("action.created")).containsExactly("Journée");
+        assertThat(journal("action.saved"))
+                .containsExactly("Journée 2 | titre (français) modifié ; titre (arabe) modifié"
+                        + " ; mise en avant : non → oui");
+    }
 }

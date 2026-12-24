@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import mr.cjd.site.auth.infra.UserRepository;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import org.springframework.context.ApplicationEventPublisher;
@@ -47,12 +48,15 @@ public class ProfileService {
         var oldName = user.getName();
         user.rename(stripped, now);
         events.publishEvent(new ActivityPerformed(
-                id,
-                "ACCOUNT_RENAMED",
-                "USER",
-                id.toString(),
-                "Nom modifié : « " + oldName + " » devient « " + stripped + " »",
-                now));
+                        id,
+                        "ACCOUNT_RENAMED",
+                        "USER",
+                        id.toString(),
+                        "Nom modifié : « " + oldName + " » devient « " + stripped + " »",
+                        now)
+                .withDetail("Nom")
+                .withChanges(
+                        ActivityChange.collect().value(null, oldName, stripped).list()));
         return user;
     }
 

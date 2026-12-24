@@ -70,7 +70,8 @@ public class GrantReportService {
                 actor,
                 "GRANT",
                 grantId.toString(),
-                "Rapport de subvention exporté (CSV) : " + grant.getFunder() + " · " + grant.getTitle());
+                "Rapport de subvention exporté (CSV) : " + grant.getFunder() + " · " + grant.getTitle(),
+                "Rapport de subvention · " + grant.getFunder() + " · " + grant.getTitle() + " · CSV");
         return ReportCsv.grant(report);
     }
 }

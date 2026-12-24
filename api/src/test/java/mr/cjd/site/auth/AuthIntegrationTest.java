@@ -197,4 +197,22 @@ public abstract class AuthIntegrationTest {
                     "Statut %d attendu, reçu %d : %s".formatted(expected, response.status(), response.body()));
         }
     }
+
+    /**
+     * Activités d'un type, de la plus ancienne à la plus récente, telles que le journal les montre (SPEC 011.1) :
+     * « détail | champ : ancienne → nouvelle ; champ modifié ».
+     */
+    protected java.util.List<String> journal(String action) {
+        return jdbc.queryForList("""
+                select detail || coalesce(' | ' || (
+                    select string_agg(coalesce(c ->> 'field' || ' ', '') || case
+                        when (c ->> 'masked')::boolean then 'modifié'
+                        else ': ' || coalesce(c ->> 'from', '(vide)') || ' → ' || coalesce(c ->> 'to', '(vide)')
+                        end, ' ; ' order by n)
+                    from jsonb_array_elements(changes) with ordinality as x(c, n)), '')
+                from audit_log where action = ? order by id
+                """, String.class, action).stream()
+                .map(line -> line == null ? null : line.replace('\u00a0', ' '))
+                .toList();
+    }
 }

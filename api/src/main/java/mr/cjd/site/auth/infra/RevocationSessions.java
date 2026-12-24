@@ -88,7 +88,7 @@ public class RevocationSessions {
             return Result.CURRENT;
         }
         sessions.deleteById(found.get());
-        journal(userId, "Une session a été fermée");
+        journal(userId, "Une session a été fermée", "Une de ses sessions");
         return Result.REVOKED;
     }
 
@@ -96,12 +96,13 @@ public class RevocationSessions {
     @Transactional
     public void revokeOthers(UUID userId, String currentSessionId) {
         revokeExcept(userId, currentSessionId);
-        journal(userId, "Les autres sessions ont été fermées");
+        journal(userId, "Les autres sessions ont été fermées", "Toutes ses autres sessions");
     }
 
-    private void journal(UUID userId, String label) {
+    private void journal(UUID userId, String label, String detail) {
         events.publishEvent(
-                new ActivityPerformed(userId, "SESSIONS_REVOKED", "USER", userId.toString(), label, clock.instant()));
+                new ActivityPerformed(userId, "SESSIONS_REVOKED", "USER", userId.toString(), label, clock.instant())
+                        .withDetail(detail));
     }
 
     private String opaque(String sessionId) {

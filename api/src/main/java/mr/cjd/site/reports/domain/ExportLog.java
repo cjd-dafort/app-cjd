@@ -21,7 +21,8 @@ class ExportLog {
         this.clock = clock;
     }
 
-    void exported(UUID actor, String type, String contentId, String label) {
-        events.publishEvent(new ActivityPerformed(actor, "report.exported", type, contentId, label, clock.instant()));
+    void exported(UUID actor, String type, String contentId, String label, String detail) {
+        events.publishEvent(new ActivityPerformed(actor, "report.exported", type, contentId, label, clock.instant())
+                .withDetail(detail));
     }
 }

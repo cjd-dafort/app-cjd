@@ -1,6 +1,7 @@
 package mr.cjd.site.settings.domain;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -8,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.Language;
@@ -186,7 +188,23 @@ public class SettingsService implements SettingsApi {
         var label = key.sensitive()
                 ? key.label() + " modifié"
                 : key.label() + " : " + orEmpty(old) + " → " + orEmpty(fresh);
-        events.publishEvent(new ActivityPerformed(actor, "SETTING_UPDATED", "setting", key.key(), label, when));
+        events.publishEvent(new ActivityPerformed(actor, "SETTING_UPDATED", "setting", key.key(), label, when)
+                .withDetail(key.label())
+                .withChanges(List.of(
+                        key.sensitive()
+                                ? ActivityChange.masked(null)
+                                : ActivityChange.of(null, displayed(key, old), displayed(key, fresh)))));
+    }
+
+    private static String displayed(SettingKey key, String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return switch (key.type()) {
+            case PHONE -> PhoneNormalizer.group(value);
+            case DATE -> ActivityChange.day(LocalDate.parse(value));
+            default -> value;
+        };
     }
 
     private static String orEmpty(String value) {
