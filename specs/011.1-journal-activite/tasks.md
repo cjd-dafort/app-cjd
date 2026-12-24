@@ -205,7 +205,7 @@ en tête du journal.
 - [X] T048 Tout relancer : `./mvnw verify`, `npm run build && npm test`, garde-fous, E2E mobile et desktop sur une base neuve séparée ;
   suivre `quickstart.md` à la main, mesure de l'écran avec 50 000 lignes comprise (SC-004 : moins de 2 s sur mobile), et y
   consigner les résultats
-- [ ] T049 Lancer les revues de `.claude/agents/` : `revue-spec`, `revue-securite` et `revue-a11y-rtl` ; corriger les points bloquants et relancer ; lancer
+- [X] T049 Lancer les revues de `.claude/agents/` : `revue-spec`, `revue-securite` et `revue-a11y-rtl` ; corriger les points bloquants et relancer ; lancer
   `verification-maquette` (mode A) et soumettre son rapport à l'utilisateur sans corriger d'office
 - [X] T050 Passer `specs/011.1-journal-activite/spec.md` à « Implemented », noter dans `specs/011-tableau-de-bord/spec.md` que l'écran du
   journal est remplacé par la 011.1, puis ouvrir la PR (`gh pr create`)

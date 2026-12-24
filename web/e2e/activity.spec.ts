@@ -108,7 +108,7 @@ test('US1 : une dépense modifiée montre l’ancien et le nouveau montant, jama
   await openJournal(page);
   const first = activities(page).first();
   await expect(first).toContainText('a modifié une opération');
-  await expect(first).toContainText(`Sonorisation ${tag}`);
+  await expect(first).toContainText(`Dépense · Sonorisation ${tag} · −9`);
   await expect(first).toContainText(/8\s500\sMRU.*9\s000\sMRU/);
   await expect(first).toContainText(/bénéficiaire :\s*modifié/);
   await expect(first).not.toContainText('[essai]');

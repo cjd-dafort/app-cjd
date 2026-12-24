@@ -69,7 +69,7 @@ Les deux tests sont stabilisés dans un commit à part.
 
 ## Résultats (2026-12-24, après fusion de la SPEC 013.1)
 
-- `./mvnw verify` : 1 309 tests, 0 échec (puis un test ajouté, vert). Front : `admin` 644, `ui` 208, `site` 237, 0 échec.
+- `./mvnw verify` : 1 314 tests, 0 échec (après intégration de la SPEC 014.1). Front : `admin` 656, `ui` 208, `site` 237, 0 échec.
 - E2E, base neuve, mobile et ordinateur : suite complète passée avant la fusion de la SPEC 013.1 ; après la fusion, parcours du
   journal, de l'accueil, du menu, de la caisse, des cotisations, des cartes et des rapports. `media`, `media-crop` et le PDF
   de `receipt-viewer` échouent sur le backoffice construit et passent sur `ng serve admin`.
@@ -78,3 +78,6 @@ Les deux tests sont stabilisés dans un commit à part.
 - Lighthouse de `/activity` : LCP 1,96 s (mobile), 0,46 s (ordinateur) ; accessibilité 100.
 - Aucun défilement horizontal de 360 à 1920 px, avec un détail long et des valeurs arabes ; axe sans violation.
 - Opération de caisse modifiée : anciens et nouveaux montants au journal, bénéficiaire sans valeur (`activity.spec.ts`).
+- Maquette comparée (`BO-Mobile-Journal`, `BO-PC-Journal`), aucun écart bloquant. Corrigés après accord du porteur du projet : type et
+  signe d'une opération, bords du tableau, initiales, hauteur des lignes. Gardé : le montant d'une opération modifiée. Les polices
+  de la maquette, absentes de tout le backoffice, sont traitées dans une PR à part.
