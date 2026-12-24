@@ -390,6 +390,7 @@
                             </td>
                             <td class="px-3 py-2.5 text-end font-semibold">
                               <ui-amount
+                                [class.line-through]="t.status === 'CANCELLED'"
                                 [kind]="t.type === 'TRANSFER' ? 'transfer' : 'signed'"
                                 [value]="t.signedAmount"
                                 [unit]="false"
@@ -442,6 +443,7 @@
                           <span class="flex shrink-0 flex-col items-end gap-1">
                             <ui-amount
                               class="text-[15px] font-bold"
+                              [class.line-through]="t.status === 'CANCELLED'"
                               [kind]="t.type === 'TRANSFER' ? 'transfer' : 'signed'"
                               [value]="t.signedAmount"
                               [unit]="false"

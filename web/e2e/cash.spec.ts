@@ -167,7 +167,7 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
     .getByRole('radio', { name: new RegExp(bank) })
     .click();
   await admin.getByRole('button', { name: 'Enregistrer le transfert' }).click();
-  await expect(admin.getByRole('heading', { name: 'Transfert', exact: true })).toBeVisible();
+  await expect(admin.getByRole('heading', { name: /^Opération/ })).toBeVisible();
   await admin.goto('/admin/cash');
   await expect(accountCard(admin, cash)).toContainText(/2\s500/);
   await expect(accountCard(admin, bank)).toContainText(/1\s000/);

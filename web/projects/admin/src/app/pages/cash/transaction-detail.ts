@@ -13,37 +13,34 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
-import { UiAmount, UiIcon, UiStatusPill } from 'ui';
+import { UiAmount, UiIcon, UiStatusPill, formatMru } from 'ui';
+import { BoFormDialog } from '../../shared/bo-form-dialog';
 import { BoReceiptViewer } from '../../shared/bo-receipt-viewer/bo-receipt-viewer';
 import {
   ReceiptViewerItem,
   ReceiptViewerOperation,
 } from '../../shared/bo-receipt-viewer/receipt-viewer.models';
-import {
-  CashWarning,
-  HISTORY_LABELS,
-  TYPE_LABELS,
-  TransactionDetail as Detail,
-} from './cash.models';
+import { CashWarning, TYPE_LABELS, TransactionDetail as Detail } from './cash.models';
 import { CashService, cashError, fieldErrors, warningsOf } from './cash.service';
 import { AllocationField } from './allocation-field';
 import { longDate, moment } from './dates';
+import { fileSize, historyLines } from './history';
 import { seriesOf, viewerItems, viewerOperation } from './receipt-viewer-data';
 
 /** Décision en cours de saisie : refus ou annulation demandent un motif. */
 type Pending = 'REJECT' | 'CANCEL' | null;
 
 /**
- * Détail d'une opération (US4, US6, US7 ; planche BO-Mobile-Validation) : montant, lignes de détail, justificatif
- * affiché sans quitter l'écran, historique. Un administrateur autre que l'auteur valide ou refuse une dépense en
- * attente (motif obligatoire au refus) ; il annule une opération validée par contre-passation (motif obligatoire).
- * L'auteur d'une dépense en attente ou refusée peut la modifier. Sur ordinateur, page entière (BO-PC-Validation,
- * FR-017) : fil « Caisse › statut », décision dans l'en-tête, justificatif en grand dans une colonne à droite.
+ * Détail d'une opération (SPEC 013 et 013.1). Deux dispositions : une dépense « À valider » suit BO-*-Validation
+ * (justificatif en grand, décision) ; les autres opérations suivent BO-*-Operation-Detail (montant et statut, lignes,
+ * carte du justificatif, historique, « Modifier » et « Annuler l'opération »). Un administrateur autre que l'auteur
+ * valide ou refuse ; il annule une opération validée par contre-passation, avec un motif confirmé dans un dialogue.
  */
 @Component({
   selector: 'bo-transaction-detail',
   imports: [
     AllocationField,
+    BoFormDialog,
     BoReceiptViewer,
     NgTemplateOutlet,
     RouterLink,
@@ -86,18 +83,37 @@ export class TransactionDetail {
   protected readonly typeLabels = TYPE_LABELS;
   protected readonly longDate = longDate;
   protected readonly moment = moment;
+  protected readonly fileSize = fileSize;
+
+  /** Dépense en attente : disposition de validation. */
+  protected readonly reviewing = computed(() => {
+    const t = this.transaction();
+    return t?.type === 'EXPENSE' && t.status === 'PENDING';
+  });
+
+  protected readonly history = computed(() => {
+    const t = this.transaction();
+    return t ? historyLines(t) : [];
+  });
+
+  /** « +1 200 MRU sur Espèces » : ce que la contre-passation enregistre (effet inverse de l'originale). */
+  protected readonly reversalEffect = computed(() => {
+    const t = this.transaction();
+    if (!t) {
+      return '';
+    }
+    if (t.type === 'TRANSFER') {
+      return `${formatMru(t.amount)} MRU, de ${t.targetAccountName} vers ${t.accountName}`;
+    }
+    return `${t.signedAmount > 0 ? '−' : '+'}${formatMru(t.amount)} MRU sur ${t.accountName}`;
+  });
 
   protected readonly heading = computed(() => {
     const t = this.transaction();
-    if (!t) {
-      return 'Opération';
+    if (this.reviewing()) {
+      return 'Dépense à valider';
     }
-    if (t.reversal) {
-      return 'Contre-passation';
-    }
-    return t.type === 'EXPENSE' && t.status === 'PENDING'
-      ? 'Dépense à valider'
-      : TYPE_LABELS[t.type];
+    return t && this.wide() ? `Opération ${t.number}` : 'Opération';
   });
 
   /** Série de justificatifs de l'opération : l'actuel d'abord, puis les versions remplacées (FR-002). */
@@ -173,10 +189,6 @@ export class TransactionDetail {
     );
   }
 
-  protected historyLabel(action: string): string {
-    return HISTORY_LABELS[action] ?? action;
-  }
-
   protected async validate(confirmed = false): Promise<void> {
     const t = this.transaction();
     if (!t || this.busy()) {
@@ -200,6 +212,10 @@ export class TransactionDetail {
 
   protected closeReason(): void {
     const kind = this.pending();
+    // Le dialogue signale aussi sa fermeture après une annulation réussie : rien à faire alors.
+    if (!kind) {
+      return;
+    }
     this.pending.set(null);
     this.reasonError.set(null);
     setTimeout(() =>

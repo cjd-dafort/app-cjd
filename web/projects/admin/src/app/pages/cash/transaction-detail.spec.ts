@@ -177,12 +177,77 @@ describe('TransactionDetail (détail et validation)', () => {
         cancelReason: 'Doublon',
         cancelledBy: 'Admin essai',
         reversedById: 't2',
+        reversalLabel: 'Annulation — Cahiers et stylos (essai)',
         canDecide: false,
       }),
     );
     await wait(fixture);
     expect(root().textContent).toContain('Motif : « Doublon »');
     expect(q<HTMLAnchorElement>('#reversal-link').getAttribute('href')).toBe('/cash/t2');
+    expect(q('#cancel-note').textContent).toContain('« Annulation — Cahiers et stylos (essai) »');
+    expect(q('article ui-amount').classList).toContain('line-through');
+    expect(q('#decision-status').textContent).toContain('Annulée');
+    expect(root().querySelector('#transaction-cancel')).toBeNull();
+  });
+
+  const recorded = (partial: Partial<Detail> = {}) =>
+    detail({
+      status: 'VALIDATED',
+      canDecide: false,
+      canCancel: true,
+      payee: null,
+      history: [
+        { action: 'cash.transaction.created', by: 'Membre essai', at: '2026-10-07T09:12:00Z' },
+        {
+          action: 'cash.transaction.updated',
+          by: 'Membre essai',
+          at: '2026-10-07T09:31:00Z',
+          changes: [
+            { field: 'AMOUNT', from: '1200', to: '8500' },
+            { field: 'CATEGORY', from: 'Autre', to: 'Transport' },
+          ],
+        },
+      ],
+      ...partial,
+    });
+
+  it('013.1 US1-1 : montant, statut, lignes, numéro, justificatif et changements', async () => {
+    await open(recorded());
+    const text = root().textContent!.replace(/\s+/g, ' ');
+    expect(q('#detail-title').textContent).toContain('Opération');
+    for (const expected of ['Cahiers et stylos', 'Validée', 'Espèces', 'Autre', 'Membre essai']) {
+      expect(text).toContain(expected);
+    }
+    expect(q('#operation-number').textContent).toContain('OP-2026-0007');
+    expect(text).toMatch(/Payé à\s*—/);
+    expect(q('#receipt-zoom').textContent).toContain('Photo · 117 ko');
+    expect(text).toContain('créée par Membre essai (montant 1 200)');
+    expect(text).toContain('catégorie « Autre » → « Transport », par Membre essai');
+  });
+
+  it('013.1 US1-2 : « Modifier » mène au formulaire, seulement si l’API l’autorise', async () => {
+    await open(recorded({ status: 'REJECTED', canEdit: true, canCancel: false }));
+    expect(q<HTMLAnchorElement>('#transaction-edit').getAttribute('href')).toBe('/cash/t1/edit');
+    TestBed.resetTestingModule();
+    await open(recorded({ status: 'REJECTED', canEdit: false, canCancel: false }));
+    expect(root().querySelector('#transaction-edit')).toBeNull();
+  });
+
+  it('013.1 US1-3 : le dialogue annonce la contre-opération et exige un motif', async () => {
+    await open(recorded(), true);
+    expect(q('#detail-title').textContent).toContain('Opération OP-2026-0007');
+    expect(q('#transaction-cancel').closest('header')).toBeTruthy();
+    expect(root().querySelector('#cancel-dialog #decision-reason')).toBeNull();
+    q<HTMLButtonElement>('#transaction-cancel').click();
+    await wait(fixture);
+    expect(q('#cancel-dialog').textContent).toContain('sur Espèces');
+    q<HTMLButtonElement>('#decision-confirm').click();
+    await wait(fixture);
+    expect(q('#decision-reason-error').textContent).toContain('Indiquez le motif de l’annulation');
+    q<HTMLButtonElement>('#decision-back').click();
+    await wait(fixture);
+    expect(root().querySelector('#cancel-dialog #decision-reason')).toBeNull();
+    await verifyAccessibility(root());
   });
 
   it('opération introuvable', async () => {

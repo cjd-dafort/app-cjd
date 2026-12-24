@@ -1,6 +1,6 @@
 <!--
-  En-tête : au téléphone, barre avec retour (BO-Mobile-Validation) ; sur ordinateur, titre, fil « Caisse › statut » et
-  décision « Refuser » / « Valider la dépense » (BO-PC-Validation, FR-017).
+  En-tête : au téléphone, barre avec retour ; sur ordinateur, titre, fil « Caisse › … » et actions (BO-PC-Validation
+  pour une dépense en attente, BO-PC-Operation-Detail sinon).
 -->
 <header
   class="flex h-[60px] items-center gap-1 border-b border-line bg-white ps-1 pe-2 lg:h-auto lg:items-end lg:justify-between lg:gap-6 lg:bg-sand lg:px-8 lg:pt-5 lg:pb-4"
@@ -27,25 +27,25 @@
       <nav aria-label="Fil d’Ariane" class="flex items-center gap-1.5 text-[13px] text-gray">
         <a routerLink="/cash" class="text-blue underline underline-offset-2">Caisse</a>
         <span aria-hidden="true">›</span>
-        @if (transaction(); as t) {
+        @if (reviewing()) {
           <ui-status-pill
             id="decision-status"
             tabindex="-1"
             aria-current="page"
-            [status]="t.status"
+            [status]="transaction()!.status"
           />
+        } @else {
+          <span aria-current="page">Opération</span>
         }
       </nav>
     }
   </div>
-  <!-- Au téléphone, la pastille de statut termine la barre (BO-Mobile-Validation). -->
-  @if (!wide()) {
-    @if (transaction(); as t) {
-      <ui-status-pill id="decision-status" tabindex="-1" [status]="t.status" />
-    }
+  <!-- Au téléphone, la pastille de statut termine la barre d'une dépense à valider (BO-Mobile-Validation). -->
+  @if (!wide() && reviewing()) {
+    <ui-status-pill id="decision-status" tabindex="-1" [status]="transaction()!.status" />
   }
   <div class="flex items-center gap-2">
-    @if (transaction()?.canEdit) {
+    @if (transaction()?.canEdit && (wide() || reviewing())) {
       <a
         id="transaction-edit"
         [routerLink]="['/cash', transaction()!.id, 'edit']"
@@ -71,6 +71,17 @@
         (click)="validate()"
       >
         Valider la dépense
+      </button>
+    }
+    @if (wide() && transaction()?.canCancel) {
+      <button
+        id="transaction-cancel"
+        type="button"
+        aria-haspopup="dialog"
+        class="min-h-11 rounded-field border-[1.5px] border-error bg-white px-4 font-semibold text-error"
+        (click)="ask('CANCEL')"
+      >
+        Annuler l’opération
       </button>
     }
   </div>
@@ -99,7 +110,10 @@
 } @else if (transaction(); as t) {
   <article
     aria-labelledby="detail-title"
-    class="flex flex-col gap-5 px-4 pt-5 pb-40 lg:grid lg:grid-cols-[minmax(0,1fr)_520px] lg:items-start lg:px-8 lg:pb-10"
+    class="flex flex-col gap-5 px-4 pt-5 pb-40 lg:grid lg:items-start lg:px-8 lg:pb-10"
+    [class]="
+      reviewing() ? 'lg:grid-cols-[minmax(0,1fr)_520px]' : 'lg:grid-cols-[minmax(0,1fr)_420px]'
+    "
   >
     <div class="flex min-w-0 flex-col gap-5">
       <div
@@ -108,10 +122,19 @@
         <p class="font-heading text-[38px] leading-tight font-extrabold">
           <ui-amount
             [kind]="t.type === 'TRANSFER' ? 'transfer' : 'signed'"
+            [class.line-through]="t.status === 'CANCELLED'"
             [value]="t.signedAmount"
           />
         </p>
-        <p class="text-[17px] font-medium text-ink">{{ t.label }}</p>
+        <p class="text-[17px] font-semibold text-ink">{{ t.label }}</p>
+        @if (!reviewing()) {
+          <ui-status-pill
+            id="decision-status"
+            tabindex="-1"
+            [status]="t.status"
+            [text]="t.reversal ? 'Contre-passation' : null"
+          />
+        }
       </div>
 
       @if (t.status === 'VALIDATED' && t.decidedBy) {
@@ -131,12 +154,16 @@
         </div>
       }
       @if (t.status === 'CANCELLED') {
-        <div class="rounded-field bg-line p-3 text-ink">
-          <p class="font-semibold">
+        <div id="cancel-note" class="rounded-field bg-error-bg p-3 text-ink">
+          <p class="font-semibold text-error">
             Annulée par {{ t.cancelledBy ?? '—'
             }}{{ t.cancelledAt ? ', le ' + moment(t.cancelledAt) : '' }}.
           </p>
-          <p>Motif : « {{ t.cancelReason }} »</p>
+          <p>
+            Contre-opération créée : {{ reversalEffect()
+            }}{{ t.reversalLabel ? ', « ' + t.reversalLabel + ' »' : '' }}. Motif : «
+            {{ t.cancelReason }} »
+          </p>
           @if (t.reversedById) {
             <a
               id="reversal-link"
@@ -162,20 +189,20 @@
       }
 
       <dl class="flex flex-col divide-y divide-line-soft rounded-card border border-line bg-white">
-        <div class="flex justify-between gap-4 p-3">
-          <dt class="text-gray">Type</dt>
-          <dd class="text-end font-medium">{{ typeLabels[t.type] }}</dd>
-        </div>
-        <div class="flex justify-between gap-4 p-3">
-          <dt class="text-gray">Exercice</dt>
-          <dd class="text-end font-medium">{{ t.fiscalYear }}</dd>
-        </div>
-        @if (t.categoryName) {
+        @if (reviewing()) {
           <div class="flex justify-between gap-4 p-3">
-            <dt class="text-gray">Catégorie</dt>
-            <dd class="text-end font-medium">{{ t.categoryName }}</dd>
+            <dt class="text-gray">Type</dt>
+            <dd class="text-end font-medium">{{ typeLabels[t.type] }}</dd>
+          </div>
+          <div class="flex justify-between gap-4 p-3">
+            <dt class="text-gray">Exercice</dt>
+            <dd class="text-end font-medium">{{ t.fiscalYear }}</dd>
           </div>
         }
+        <div class="flex justify-between gap-4 p-3">
+          <dt class="text-gray">Date</dt>
+          <dd class="text-end font-medium">{{ longDate(t.date) }}</dd>
+        </div>
         <div class="flex justify-between gap-4 p-3">
           <dt class="text-gray">{{ t.type === 'TRANSFER' ? 'Comptes' : 'Compte' }}</dt>
           <dd class="text-end font-medium">
@@ -183,13 +210,13 @@
           </dd>
         </div>
         <div class="flex justify-between gap-4 p-3">
-          <dt class="text-gray">Date</dt>
-          <dd class="text-end font-medium">{{ longDate(t.date) }}</dd>
+          <dt class="text-gray">Catégorie</dt>
+          <dd class="text-end font-medium">{{ t.categoryName ?? typeLabels[t.type] }}</dd>
         </div>
-        @if (t.payee) {
+        @if (t.type !== 'TRANSFER') {
           <div class="flex justify-between gap-4 p-3">
             <dt class="text-gray">{{ t.type === 'EXPENSE' ? 'Payé à' : 'Donateur ou payeur' }}</dt>
-            <dd class="text-end font-medium">{{ t.payee }}</dd>
+            <dd class="text-end font-medium">{{ t.payee ?? '—' }}</dd>
           </div>
         }
         <div class="flex justify-between gap-4 p-3">
@@ -197,6 +224,12 @@
           <dd class="text-end font-medium">
             {{ t.createdBy ?? '—' }}
             <span class="block text-[13px] font-normal text-gray">{{ moment(t.createdAt) }}</span>
+          </dd>
+        </div>
+        <div class="flex justify-between gap-4 p-3">
+          <dt class="text-gray">N°</dt>
+          <dd id="operation-number" class="text-end font-medium">
+            <bdi dir="ltr">{{ t.number }}</bdi>
           </dd>
         </div>
       </dl>
@@ -209,18 +242,16 @@
         <ng-container *ngTemplateOutlet="receiptBlock; context: { $implicit: t }" />
       }
 
-      @if (t.history.length > 0) {
-        <section aria-labelledby="history-heading" class="flex flex-col gap-2">
-          <h3 id="history-heading" class="font-semibold">Historique</h3>
-          <ol class="flex flex-col gap-1 text-[14px]">
-            @for (h of t.history; track $index) {
-              <li>
-                <span class="font-medium">{{ historyLabel(h.action) }}</span>
-                <span class="text-gray"> · {{ h.by ?? '—' }} · {{ moment(h.at) }}</span>
-              </li>
-            }
-          </ol>
-        </section>
+      @if (!wide()) {
+        <ng-container *ngTemplateOutlet="historyBlock" />
+      }
+
+      @if (!reviewing()) {
+        <p class="text-[13px] leading-normal text-gray">
+          Modifiable par son auteur pendant 7 jours tant qu’elle n’est pas validée. Une opération
+          validée ne se corrige que par annulation : une opération inverse est créée et l’originale
+          reste visible, barrée. Rien n’est jamais supprimé.
+        </p>
       }
 
       @if (t.status === 'PENDING' && !t.canDecide) {
@@ -230,35 +261,12 @@
         </p>
       }
 
-      <!-- Motif d'un refus ou d'une annulation -->
-      @if (pending(); as kind) {
+      <!-- Motif d'un refus ; l'annulation a son dialogue -->
+      @if (pending() === 'REJECT') {
         <div class="flex flex-col gap-2 rounded-card border border-line bg-white p-4">
-          <label for="decision-reason" class="font-medium text-gray">
-            {{
-              kind === 'REJECT'
-                ? 'Motif du refus (obligatoire)'
-                : 'Motif de l’annulation (obligatoire)'
-            }}
-          </label>
-          <textarea
-            id="decision-reason"
-            rows="3"
-            maxlength="500"
-            class="rounded-field border-[1.5px] border-field p-3"
-            [value]="reason()"
-            [attr.aria-invalid]="reasonError() ? 'true' : null"
-            [attr.aria-describedby]="reasonError() ? 'decision-reason-error' : null"
-            (input)="typeReason($event)"
-          ></textarea>
-          @if (reasonError(); as e) {
-            <p id="decision-reason-error" class="text-[13.5px] text-error">{{ e }}</p>
-          }
-          @if (kind === 'CANCEL') {
-            <p class="text-[13px] text-gray">
-              Rien n’est effacé : une écriture inverse est ajoutée et le solde revient à son état
-              d’avant.
-            </p>
-          }
+          <ng-container
+            *ngTemplateOutlet="reasonField; context: { $implicit: 'Motif du refus (obligatoire)' }"
+          />
           <div class="flex flex-wrap gap-2">
             <button
               id="decision-confirm"
@@ -267,7 +275,7 @@
               [attr.aria-disabled]="busy() ? 'true' : null"
               (click)="confirmReason()"
             >
-              {{ kind === 'REJECT' ? 'Confirmer le refus' : 'Confirmer l’annulation' }}
+              Confirmer le refus
             </button>
             <button
               type="button"
@@ -312,23 +320,31 @@
           </div>
         </div>
       }
-
-      @if (t.canCancel && !pending()) {
-        <button
-          id="transaction-cancel"
-          type="button"
-          class="min-h-11 self-start rounded-field border border-error bg-white px-4 font-semibold text-error"
-          (click)="ask('CANCEL')"
-        >
-          Annuler l’opération
-        </button>
-      }
     </div>
 
     @if (wide()) {
-      <ng-container *ngTemplateOutlet="receiptBlock; context: { $implicit: t }" />
+      <div class="flex min-w-0 flex-col gap-4">
+        <ng-container *ngTemplateOutlet="receiptBlock; context: { $implicit: t }" />
+        <ng-container *ngTemplateOutlet="historyBlock" />
+      </div>
     }
   </article>
+
+  <ng-template #historyBlock>
+    @if (history().length) {
+      <section
+        aria-labelledby="history-heading"
+        class="flex flex-col gap-2 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5"
+      >
+        <h3 id="history-heading" class="font-semibold">Historique</h3>
+        <ol class="flex list-disc flex-col gap-1.5 ps-5 text-[14px] text-gray">
+          @for (line of history(); track $index) {
+            <li class="break-words">{{ line }}</li>
+          }
+        </ol>
+      </section>
+    }
+  </ng-template>
 
   <!-- Justificatif, affiché sans quitter l'écran (US4-1) : sous les lignes au téléphone, à droite sur ordinateur. -->
   <ng-template #receiptBlock let-t>
@@ -351,7 +367,33 @@
         }
       </div>
       @if (t.receipt && receiptItems().length) {
-        @if (t.receipt.contentType === 'application/pdf') {
+        @if (!reviewing()) {
+          <button
+            [id]="t.receipt.contentType === 'application/pdf' ? 'receipt-open' : 'receipt-zoom'"
+            type="button"
+            aria-haspopup="dialog"
+            class="flex min-h-14 items-center gap-3 rounded-card border border-line bg-white p-3 text-start text-ink"
+            (click)="viewing.set(true)"
+          >
+            @if (t.receipt.contentType === 'application/pdf') {
+              <ui-icon name="paperclip" [size]="20" />
+            } @else {
+              <img
+                [src]="receiptItems()[0].src"
+                alt="Justificatif de l’opération"
+                class="h-16 w-13 rounded-lg object-cover"
+              />
+            }
+            <span class="flex grow flex-col">
+              <span class="font-semibold">Ouvrir le justificatif</span>
+              <span class="text-[13px] text-gray">
+                {{ t.receipt.contentType === 'application/pdf' ? 'PDF' : 'Photo' }} ·
+                {{ fileSize(t.receipt.size) }}
+              </span>
+            </span>
+            <ui-icon name="chevron" [size]="18" [flip]="true" class="text-gray" />
+          </button>
+        } @else if (t.receipt.contentType === 'application/pdf') {
           <button
             id="receipt-open"
             type="button"
@@ -414,7 +456,93 @@
       </button>
     </div>
   }
+
+  <!-- Actions d'une opération au téléphone, fixées en bas (BO-Mobile-Operation-Detail) -->
+  @if (!wide() && !reviewing() && (t.canEdit || t.canCancel)) {
+    <div
+      class="fixed inset-x-0 bottom-[var(--tabbar-h)] z-10 flex gap-2 border-t border-line bg-white p-3"
+    >
+      @if (t.canEdit) {
+        <a
+          id="transaction-edit"
+          [routerLink]="['/cash', t.id, 'edit']"
+          class="flex min-h-13 flex-1 items-center justify-center rounded-card border-[1.5px] border-line bg-white font-semibold text-navy"
+        >
+          Modifier
+        </a>
+      }
+      @if (t.canCancel) {
+        <button
+          id="transaction-cancel"
+          type="button"
+          aria-haspopup="dialog"
+          class="min-h-13 flex-1 rounded-card border-[1.5px] border-error bg-white font-semibold text-error"
+          (click)="ask('CANCEL')"
+        >
+          Annuler l’opération
+        </button>
+      }
+    </div>
+  }
 }
+
+<bo-form-dialog
+  dialogId="cancel-dialog"
+  heading="Annuler cette opération ?"
+  [open]="pending() === 'CANCEL'"
+  [sheet]="true"
+  (closed)="closeReason()"
+>
+  <p>
+    Une contre-opération de <strong>{{ reversalEffect() }}</strong> sera créée, datée d’aujourd’hui.
+    L’opération d’origine reste visible, barrée.
+  </p>
+  <div class="flex flex-col gap-2">
+    <ng-container
+      *ngTemplateOutlet="reasonField; context: { $implicit: 'Motif de l’annulation (obligatoire)' }"
+    />
+  </div>
+  @if (error(); as e) {
+    <p role="alert" class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+  }
+  <div class="flex gap-2 lg:justify-end">
+    <button
+      type="button"
+      id="decision-back"
+      class="min-h-13 flex-1 rounded-field border border-navy bg-white px-4 font-semibold text-navy lg:min-h-11 lg:flex-none"
+      (click)="closeReason()"
+    >
+      Retour
+    </button>
+    <button
+      id="decision-confirm"
+      type="button"
+      class="min-h-13 flex-1 rounded-field bg-error px-4 font-semibold text-white lg:min-h-11 lg:flex-none"
+      [attr.aria-disabled]="busy() ? 'true' : null"
+      (click)="confirmReason()"
+    >
+      Confirmer<span class="max-lg:sr-only"> l’annulation</span>
+    </button>
+  </div>
+</bo-form-dialog>
+
+<ng-template #reasonField let-label>
+  <label for="decision-reason" class="font-medium text-gray">{{ label }}</label>
+  <textarea
+    id="decision-reason"
+    rows="3"
+    maxlength="500"
+    required
+    class="rounded-field border-[1.5px] border-field p-3"
+    [value]="reason()"
+    [attr.aria-invalid]="reasonError() ? 'true' : null"
+    [attr.aria-describedby]="reasonError() ? 'decision-reason-error' : null"
+    (input)="typeReason($event)"
+  ></textarea>
+  @if (reasonError(); as e) {
+    <p id="decision-reason-error" class="text-[13.5px] text-error">{{ e }}</p>
+  }
+</ng-template>
 
 @if (viewing()) {
   <bo-receipt-viewer
