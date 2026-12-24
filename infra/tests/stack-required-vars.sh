@@ -22,8 +22,10 @@ for variable in DB_PASSWORD CJD_PREVIEW_SECRET DOMAINE VERSION; do
   fi
 done
 
-# SPEC 024 : la recette refuse aussi de démarrer sans sa variable obligatoire, en la nommant.
-printf '%s\n' DOMAINE=cjd.example.mr GHCR_COMPTE=local DB_PASSWORD=x CJD_PREVIEW_SECRET=y > "$work/recette.env"
+# SPEC 024 : la recette refuse aussi de démarrer sans sa variable obligatoire, en la nommant. Seule STAGING_COMMIT
+# manque : s'il en manquait plusieurs, Compose nommerait l'une d'elles au hasard.
+printf '%s\n' DOMAINE=cjd.example.mr GHCR_COMPTE=local DB_PASSWORD=x CJD_PREVIEW_SECRET=y \
+  STAGING_HOST=recette.example.mr STAGING_AUTH_USER=u STAGING_AUTH_HASH=h > "$work/recette.env"
 if output="$(docker compose -f "$root/infra/compose.staging.yml" --env-file "$work/recette.env" config 2>&1)"; then
   echo "✗ STAGING_COMMIT absente : la recette a été acceptée"; failures=$((failures + 1))
 elif grep -q "required variable STAGING_COMMIT is missing" <<<"$output"; then
