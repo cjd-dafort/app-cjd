@@ -34,3 +34,12 @@ T003 et T004 avant T005 ; T005 avant T008 ; T006 et T007 avant T008 ; T008 et T0
 
 FR-001..007 et les cinq scénarios ont au moins une tâche et un test ; aucun conflit avec la constitution ; aucune tâche
 sans exigence.
+
+## Résultats (2026-12-24)
+
+- Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` : aucun point bloquant ; remarques utiles corrigées.
+- Avant ces corrections : tests d'API ciblés (31) et tests Vitest du bureau (39) verts. Après : compilation de l'API et
+  de ses tests, contrôle de types du backoffice.
+- Non faits : suite d'API complète (interrompue, disque plein), `npm run build`, `npm test` complet, garde-fous,
+  Playwright, rapport `verification-maquette`. T011 et T012 restent ouvertes ; la recette locale est faite par
+  l'utilisateur.

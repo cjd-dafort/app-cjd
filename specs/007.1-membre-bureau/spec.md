@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft
+**Status**: Implemented (vérification complète à faire, voir `tasks.md`)
 
 **Input**: `docs/specs-input/007.1-membre-bureau/spec-input.md` (SPEC 007.1, enfant de la SPEC 007 ; P1 ; dépend de 007 et 003)
 
