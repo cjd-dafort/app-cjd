@@ -33,9 +33,18 @@ test('le backoffice affiche les polices de la maquette, servies par le club', as
   // Aucun texte arabe sur cet écran : le sous-ensemble arabe n'est pas téléchargé.
   expect(fonts.filter((url) => url.includes('arabic'))).toEqual([]);
 
-  // Trois boutons de saisie rapide : le texte garde une marge dans son bouton, même à 360 px.
+  // Dès qu'un texte arabe s'affiche, son sous-ensemble arrive.
+  await page.evaluate(() => {
+    const text = document.createElement('p');
+    text.lang = 'ar';
+    text.textContent = 'نادي الشباب';
+    document.querySelector('main')!.append(text);
+  });
+  await expect.poll(() => fonts.some((url) => url.includes('readex-pro-arabic-400'))).toBe(true);
+
+  // Trois boutons de saisie rapide : le texte garde une marge dans son bouton, même à 320 px (agrandissement).
   if (test.info().project.name === 'mobile') {
-    await page.setViewportSize({ width: 360, height: 800 });
+    await page.setViewportSize({ width: 320, height: 800 });
     const margins = await page.evaluate(() =>
       ['quick-income', 'quick-expense', 'quick-transfer'].map((id) => {
         const button = document.getElementById(id)!;

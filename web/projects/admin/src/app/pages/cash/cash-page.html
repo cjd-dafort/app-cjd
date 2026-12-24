@@ -174,12 +174,12 @@
           </section>
 
           <!-- Saisie rapide au téléphone (BO-Mobile-Caisse) -->
-          <div class="grid grid-cols-[1fr_1.15fr_1.1fr] gap-2 lg:hidden">
+          <div class="flex flex-wrap gap-2 lg:hidden">
             <a
               id="quick-income"
               routerLink="new"
               [queryParams]="{ type: 'INCOME' }"
-              class="flex min-h-13 items-center justify-center gap-1 rounded-card border-[1.5px] border-navy bg-white text-[15px] font-semibold text-navy"
+              class="flex min-h-13 grow items-center justify-center gap-1 px-1.5 rounded-card border-[1.5px] border-navy bg-white text-[15px] font-semibold text-navy"
             >
               <ui-icon name="plus" [size]="18" /> Recette
             </a>
@@ -187,7 +187,7 @@
               id="quick-expense"
               routerLink="new"
               [queryParams]="{ type: 'EXPENSE' }"
-              class="flex min-h-13 items-center justify-center gap-1 rounded-card bg-navy text-[15px] font-semibold text-white"
+              class="flex min-h-13 grow items-center justify-center gap-1 px-1.5 rounded-card bg-navy text-[15px] font-semibold text-white"
             >
               <ui-icon name="minus" [size]="18" /> Dépense
             </a>
@@ -195,7 +195,7 @@
               id="quick-transfer"
               routerLink="new"
               [queryParams]="{ type: 'TRANSFER' }"
-              class="flex min-h-13 items-center justify-center gap-1 rounded-card border-[1.5px] border-navy bg-white text-[15px] font-semibold text-navy"
+              class="flex min-h-13 grow items-center justify-center gap-1 px-1.5 rounded-card border-[1.5px] border-navy bg-white text-[15px] font-semibold text-navy"
             >
               <ui-icon name="transfer" [size]="18" /> Transfert
             </a>
