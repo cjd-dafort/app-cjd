@@ -7,6 +7,7 @@ import java.util.UUID;
 import mr.cjd.site.cards.domain.MembershipCard;
 import mr.cjd.site.cards.domain.PublicStatus;
 import mr.cjd.site.cards.domain.RevocationReason;
+import mr.cjd.site.members.api.MemberNumbers;
 import org.junit.jupiter.api.Test;
 
 /** SPEC 021, FR-006 et cas limites : statut public calculé dans l'ordre de data-model.md. */
@@ -44,7 +45,7 @@ class PublicStatusTests {
 
     @Test
     void memberNumberIsDisplayedWithFourDigitsAtLeast() {
-        assertThat(MembershipCard.formatNumber(42)).isEqualTo("CJD-0042");
-        assertThat(MembershipCard.formatNumber(12345)).isEqualTo("CJD-12345");
+        assertThat(MemberNumbers.format(42)).isEqualTo("CJD-0042");
+        assertThat(MemberNumbers.format(12345)).isEqualTo("CJD-12345");
     }
 }

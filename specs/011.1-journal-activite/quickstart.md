@@ -54,3 +54,13 @@ cd web && npx playwright test e2e/activity.spec.ts       # projets mobile ET des
 6. En éditeur puis en trésorier : aucune entrée de menu ; `/admin/activity` est refusé.
 7. Avec 50 000 lignes, en réseau mobile simulé : ouverture, filtre et recherche en moins de 2 s (SC-004).
 8. De 360 à 1920 px : aucun défilement horizontal ; axe sans violation.
+
+## État de départ (2026-12-24, avant tout code de la spec)
+
+Java 25, Node 24, base Testcontainers. PR #66 non fusionnée, `origin/main` sans nouveau commit.
+
+- `./mvnw verify` : 1 échec sur 1 249. `ActionDisplayFeaturedPhotoTests.featuredActionCarriesWideImage` est instable : il
+  refuse « -f » dans une adresse d'image qui contient un UUID aléatoire. Relancé seul, il passe.
+- `npm test`, projet `site` : 1 échec sur 237, reproductible. `home.spec.ts`, « affiche la page de maintenance en 503 » :
+  la page de maintenance n'est pas encore rendue quand le test la lit (sans rapport avec le journal).
+- `npm test` s'arrête au premier projet en échec : `admin` et `ui` sont à lancer séparément.

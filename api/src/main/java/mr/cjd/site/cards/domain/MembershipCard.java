@@ -16,6 +16,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.UUID;
 import mr.cjd.site.common.ApiError;
+import mr.cjd.site.members.api.MemberNumbers;
 import org.springframework.data.domain.Persistable;
 import org.springframework.http.HttpStatus;
 
@@ -171,11 +172,7 @@ public class MembershipCard implements Persistable<UUID> {
     }
 
     public String memberNumberLabel() {
-        return formatNumber(memberNumber);
-    }
-
-    public static String formatNumber(int number) {
-        return String.format("CJD-%04d", number);
+        return MemberNumbers.format(memberNumber);
     }
 
     public String fiscalYearLabel() {

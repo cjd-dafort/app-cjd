@@ -10,6 +10,7 @@ import mr.cjd.site.cards.domain.VerificationCode;
 import mr.cjd.site.cards.infra.QrCode;
 import mr.cjd.site.members.api.MemberDirectory.Eligibility;
 import mr.cjd.site.members.api.MemberDirectory.MemberSummary;
+import mr.cjd.site.members.api.MemberNumbers;
 
 /** Réponses du backoffice des cartes (contracts/cards-api.md). */
 public final class CardDtos {
@@ -91,7 +92,7 @@ public final class CardDtos {
                     member.name(),
                     member.category(),
                     member.categoryLabel(),
-                    member.memberNumber() == null ? null : MembershipCard.formatNumber(member.memberNumber()),
+                    member.memberNumber() == null ? null : MemberNumbers.format(member.memberNumber()),
                     member.hasPhoto(),
                     member.active());
         }

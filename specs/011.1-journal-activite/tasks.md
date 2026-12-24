@@ -26,36 +26,36 @@ de sa story.
 
 ## Phase 1: Setup
 
-- [ ] T001 Relire dans l'artifact (lecture seule) `project/BO-Mobile-Journal.dc.html` et `project/BO-PC-Journal.dc.html` ;
+- [X] T001 Relire dans l'artifact (lecture seule) `project/BO-Mobile-Journal.dc.html` et `project/BO-PC-Journal.dc.html` ;
   noter tout changement depuis le 2026-12-24 dans `specs/011.1-journal-activite/research.md` (R-10) avant de coder
-- [ ] T002 Si la PR #66 est fusionnée, fusionner `origin/main` dans la branche ; relever l'état de départ (`./mvnw verify`,
+- [X] T002 Si la PR #66 est fusionnée, fusionner `origin/main` dans la branche ; relever l'état de départ (`./mvnw verify`,
   `npm run build && npm test`) et consigner tout échec déjà présent dans `specs/011.1-journal-activite/quickstart.md`
 
 ## Phase 2: Foundational (table, événement, catalogue)
 
 **⚠️ CRITICAL** : les trois stories en dépendent.
 
-- [ ] T003 [P] Écrire `test/…/dashboard/AuditLogMigrationTests.java` : une ligne antérieure garde son `label`, a `detail` et
+- [X] T003 [P] Écrire `test/…/dashboard/AuditLogMigrationTests.java` : une ligne antérieure garde son `label`, a `detail` et
   `changes` nuls et un `search_text` rempli ; une insertion qui ignore les nouvelles colonnes (API précédente) réussit ;
   « 8 500 », « ÉLÈVE » et « النَّقل » deviennent « 8500 », « eleve » et « النقل »
-- [ ] T004 Créer `api/src/main/resources/db/migration/V011_1__audit_log_details.sql` : fonctions `IMMUTABLE`
+- [X] T004 Créer `api/src/main/resources/db/migration/V011_1__audit_log_details.sql` : fonctions `IMMUTABLE`
   `audit_fold(text)` (NFD, minuscules, retrait de U+0300-036F, U+064B-065F et U+0670, espaces entre chiffres supprimés, y
   compris U+00A0 et U+202F) et `audit_search_text(label, detail, changes)` = repli de `coalesce(detail, label)` et des
   `field`, `from`, `to` ; colonnes `detail text NULL`, `changes jsonb NULL`, `search_text text GENERATED ALWAYS AS (…)
   STORED`. Ajout seul, aucune extension, aucune instruction non transactionnelle
-- [ ] T005 [P] Créer `api/…/common/ActivityChange.java` (record `field`, `from`, `to`, `masked` ; fabriques `of(field, from,
+- [X] T005 [P] Créer `api/…/common/ActivityChange.java` (record `field`, `from`, `to`, `masked` ; fabriques `of(field, from,
   to)` et `masked(field)` ; « vrai pour une donnée sensible, un texte long ou une image : `from` et `to` sont `null` » ;
   liste construite en ignorant les valeurs égales) et étendre `api/…/common/ActivityPerformed.java` : composants `detail` et
   `changes`, constructeur à six arguments conservé, `withDetail`, `withChanges`
-- [ ] T006 Écrire `detail` et `changes` (jsonb, `null` si vide) dans `api/…/common/AuditLogListener.java` ; compléter
+- [X] T006 Écrire `detail` et `changes` (jsonb, `null` si vide) dans `api/…/common/AuditLogListener.java` ; compléter
   `test/…/common/AuditLogListenerTests.java` (avec et sans détail, valeur arabe, valeur absente)
-- [ ] T007 [P] Créer `api/…/dashboard/domain/ActivityDomain.java` (dix valeurs et libellés du data-model) et
+- [X] T007 [P] Créer `api/…/dashboard/domain/ActivityDomain.java` (dix valeurs et libellés du data-model) et
   `api/…/dashboard/domain/ActivityCatalog.java` : chaque code de l'annexe du data-model avec sa phrase et son domaine ; code
   inconnu → `OTHER`, « a effectué une action » ; codes d'un domaine ; codes dont la phrase contient un mot replié
-- [ ] T008 Écrire `test/…/dashboard/ActivityCatalogTests.java` (SC-007) : tout littéral de `api/src/main/java` ayant la forme
+- [X] T008 Écrire `test/…/dashboard/ActivityCatalogTests.java` (SC-007) : tout littéral de `api/src/main/java` ayant la forme
   d'un code est au catalogue ou dans la liste d'exceptions du test ; aucun code connu en `OTHER` ; phrases non vides, sans
   code technique
-- [ ] T009 [P] Créer `api/…/members/api/MemberNumbers.java` (`CJD-0009`, ou « un membre » sans numéro) et l'utiliser dans
+- [X] T009 [P] Créer `api/…/members/api/MemberNumbers.java` (`CJD-0009`, ou « un membre » sans numéro) et l'utiliser dans
   `api/…/cards/domain/MembershipCard.java` et `api/…/cards/web/dto/CardDtos.java` à la place de `formatNumber` ; `ModulesTests` reste vert
 
 ## Phase 3: User Story 1 — Savoir qui a fait quoi (P2) 🎯 MVP
