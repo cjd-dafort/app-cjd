@@ -1,19 +1,26 @@
 package mr.cjd.site.team;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doReturn;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.auth.TestHttpClient;
+import mr.cjd.site.team.api.TeamApi;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import tools.jackson.databind.JsonNode;
 
 /** SPEC 007.2 : partenaire bailleur d'une subvention — note, suppression et masquage (FR-004, FR-005). */
 class PartnerFundingTests extends TeamIntegrationTest {
 
     private static final String TITLE = "Cours d'essai";
+
+    @MockitoSpyBean
+    private TeamApi team;
 
     private JsonNode grant(TestHttpClient admin, UUID partnerId) {
         var response = admin.post("/api/admin/grants", body(grantFields(partnerId, null)));
@@ -100,5 +107,36 @@ class PartnerFundingTests extends TeamIntegrationTest {
 
         assertThat(refused.status()).isGreaterThanOrEqualTo(400);
         assertThat(refused.body()).contains("partnerId");
+    }
+
+    @Test
+    @DisplayName("FR-005 : supprimé entre la vérification et l'écriture, le partenaire est refusé sur le champ")
+    void partnerDeletedDuringTheWriteIsRefusedOnTheField() {
+        var admin = openSession("ADMIN").browser();
+        var gone = UUID.randomUUID();
+        // L'ancienne liste des partenaires visibles, lue juste avant la suppression.
+        doReturn(List.of(new TeamApi.PartnerView(gone, "Bailleur", null, null)))
+                .when(team)
+                .visiblePartners();
+
+        var refused = admin.post("/api/admin/grants", body(grantFields(gone, null)));
+
+        expected(refused, HttpStatus.BAD_REQUEST);
+        assertThat(refused.body()).contains("partnerId");
+        assertThat(jdbc.queryForObject("select count(*) from grant_funding", Integer.class))
+                .isZero();
+    }
+
+    @Test
+    @DisplayName("FR-005 : la base vide le rattachement, même sans passer par l'application")
+    void databaseDetachesTheDeletedPartner() {
+        var admin = openSession("ADMIN").browser();
+        var funder = addPartner(admin, "Bailleur", null);
+        grant(admin, funder);
+
+        jdbc.update("delete from partner where id = ?", funder);
+
+        assertThat(jdbc.queryForObject("select count(*) from grant_funding where partner_id is null", Integer.class))
+                .isEqualTo(1);
     }
 }

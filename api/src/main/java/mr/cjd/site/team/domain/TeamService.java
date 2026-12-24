@@ -13,7 +13,6 @@ import mr.cjd.site.common.ApiError.FieldError;
 import mr.cjd.site.common.Language;
 import mr.cjd.site.media.api.MediaApi;
 import mr.cjd.site.media.api.PublicImage;
-import mr.cjd.site.team.api.PartnerDeleted;
 import mr.cjd.site.team.api.PartnerFundings;
 import mr.cjd.site.team.api.TeamApi;
 import mr.cjd.site.team.infra.AudienceRepository;
@@ -222,7 +221,6 @@ public class TeamService implements TeamApi {
         var partner = partner(id);
         partners.delete(partner);
         partners.flush();
-        events.publishEvent(new PartnerDeleted(id));
         changed(actor, "partner.deleted", PARTNER_TYPE, id, "Partenaire « " + partner.getName() + " » : supprimé");
     }
 
