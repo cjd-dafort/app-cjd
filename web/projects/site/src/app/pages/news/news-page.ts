@@ -97,14 +97,14 @@ import { footerSections, navSections } from '../home/nav-sections';
                       target="_blank"
                       rel="noopener"
                       class="inline-flex min-h-11 items-center gap-2 rounded-xl border-[1.5px] border-navy bg-navy px-4 font-semibold text-white"
-                      >WhatsApp<span class="sr-only"> — {{ t('news.newWindow') }}</span></a
+                      >{{ t('news.whatsapp') }}<span class="sr-only"> — {{ t('news.newWindow') }}</span></a
                     >
                     <a
                       [href]="facebook()"
                       target="_blank"
                       rel="noopener"
                       class="inline-flex min-h-11 items-center gap-2 rounded-xl border-[1.5px] border-navy bg-white px-4 font-semibold text-navy"
-                      >Facebook<span class="sr-only"> — {{ t('news.newWindow') }}</span></a
+                      >{{ t('news.facebook') }}<span class="sr-only"> — {{ t('news.newWindow') }}</span></a
                     >
                     @if (browser) {
                       <button

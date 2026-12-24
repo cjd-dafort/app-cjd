@@ -104,6 +104,96 @@ describe('VerifyCardPage (/:lang/verifier/:code, SPEC 021 US3)', () => {
     expect(page.querySelector('#verify-error')).toBeNull();
   });
 
+  const outcomes: [string, VerifyOutcome, string, string][] = [
+    ['VALID', valid, 'بطاقة صالحة', 'Carte valide'],
+    ...(
+      [
+        ['EXPIRED', 'بطاقة منتهية الصلاحية', 'Carte expirée'],
+        ['REVOKED', 'بطاقة ملغاة', 'Carte révoquée'],
+        ['REPLACED', 'بطاقة مستبدلة', 'Carte remplacée'],
+        ['NOT_FOUND', 'البطاقة غير موجودة', 'Carte introuvable'],
+      ] as const
+    ).map(([status, arabic, french]): [string, VerifyOutcome, string, string] => [
+      status,
+      { ...revoked, kind: 'result', verification: { status, card: null } },
+      arabic,
+      french,
+    ]),
+    [
+      'limited',
+      { kind: 'limited', code: valid.code, checkedAt: valid.checkedAt },
+      'عدد كبير من عمليات التحقق',
+      'Trop de vérifications',
+    ],
+    [
+      'unavailable',
+      { kind: 'unavailable', code: valid.code, checkedAt: valid.checkedAt },
+      'تعذّر التحقق',
+      'Vérification impossible',
+    ],
+  ];
+
+  it.each(outcomes)(
+    'en arabe, %s : statut en arabe puis en français, signalé comme tel (US3-1, FR-010)',
+    async (id, verification, arabic, french) => {
+      const { page } = await render(
+        VerifyCardPage,
+        { lang: 'ar', code: 'K7QF3M9PX2TA', verification },
+        'ar',
+      );
+      const status = page.querySelector('#verify-status')!;
+      expect(status.getAttribute('data-status')).toBe(id);
+      const other = status.querySelector('[lang="fr"]')!;
+      expect(other.textContent!.trim()).toBe(french);
+      expect(other.getAttribute('dir')).toBe('ltr');
+      const text = status.textContent!;
+      expect(text.indexOf(arabic)).toBeGreaterThan(-1);
+      expect(text.indexOf(arabic)).toBeLessThan(text.indexOf(french));
+    },
+  );
+
+  it('en arabe : nom imprimé, numéro et exercice non inversés, dates et libellés de la planche (US3-2, US3-3)', async () => {
+    const { page } = await render(
+      VerifyCardPage,
+      { lang: 'ar', code: 'K7QF3M9PX2TA', verification: valid },
+      'ar',
+    );
+    const card = page.querySelector('#verify-card')!;
+    expect(card.textContent).toContain('Awa Ba');
+    expect(card.querySelector('bdi[dir="ltr"]')!.textContent).toBe('CJD-0003');
+    expect(card.textContent).toContain('31 أغسطس 2027');
+    expect(page.querySelector('#verify-status')!.textContent).toContain('\u20662026-2027\u2069');
+    expect(page.textContent).toContain('14 أكتوبر 2026 على الساعة 10:24');
+    expect(page.querySelector('#verified-code')!.textContent).toContain('الرمز المُتحقَّق منه:');
+    expect(page.textContent).toContain('كيف تتحقق من بطاقة');
+  });
+
+  it('en français : date, heure et exercice inchangés (FR-012)', async () => {
+    const { page } = await render(VerifyCardPage, {
+      lang: 'fr',
+      code: 'K7QF3M9PX2TA',
+      verification: valid,
+    });
+    expect(page.textContent).toContain('Vérifié le 14 octobre 2026 à 10:24.');
+    expect(page.textContent).toContain('pour l’exercice 2026-2027.');
+    expect(page.querySelector('#verified-code')!.textContent).toMatch(/Code\s+K7QF-3M9P-X2TA/);
+  });
+
+  it('le sélecteur de langue garde le code normalisé, ou la page de saisie (US1-3)', async () => {
+    const withCode = await render(VerifyCardPage, {
+      lang: 'fr',
+      code: 'k7qf-3m9p-x2ta',
+      verification: valid,
+    });
+    expect(withCode.page.querySelector('cjd-language-switch a')!.getAttribute('href')).toBe(
+      '/ar/verifier/K7QF3M9PX2TA',
+    );
+    const without = await render(VerifyCardPage, { lang: 'fr' });
+    expect(without.page.querySelector('cjd-language-switch a')!.getAttribute('href')).toBe(
+      '/ar/verifier',
+    );
+  });
+
   it('trop de vérifications (429) : message « Réessayez dans une minute »', async () => {
     const { page } = await render(VerifyCardPage, {
       lang: 'fr',

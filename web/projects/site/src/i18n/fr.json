@@ -181,8 +181,13 @@
     "incomeLabel": "Ressources {{label}}",
     "expenses": "Dépenses",
     "funders": "Ils ont financé cette année",
-    "donations": "Et {{count}} dons de particuliers. Merci.",
-    "donationsOne": "Et 1 don de particulier. Merci.",
+    "donations": {
+      "one": "Et 1 don de particulier. Merci.",
+      "two": "Et {{count}} dons de particuliers. Merci.",
+      "few": "Et {{count}} dons de particuliers. Merci.",
+      "many": "Et {{count}} dons de particuliers. Merci.",
+      "other": "Et {{count}} dons de particuliers. Merci."
+    },
     "donate": "Faire un don",
     "full": "Bilan complet (PDF)",
     "print": "Imprimer ou enregistrer en PDF",

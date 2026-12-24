@@ -1,4 +1,4 @@
-import { APIRequestContext, Page, expect } from '@playwright/test';
+import { APIRequestContext, Locator, Page, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -56,6 +56,18 @@ export function readSetting(key: string): string | null {
 export function writeSetting(key: string, value: string | null): void {
   const text = value === null ? 'null' : `'${value.replace(/'/g, "''")}'`;
   sql(`update setting set value = ${text} where key = '${key.replace(/'/g, "''")}';`);
+}
+
+/**
+ * Suit un lien. Sans JavaScript, au clavier : le serveur de développement affiche alors le bloc `<noscript>` comme un
+ * texte très large, qui peut gêner le pointeur (défaut antérieur de `index.html`, voir research 008.1, R-12).
+ */
+export async function follow(link: Locator, javaScript: boolean): Promise<void> {
+  if (javaScript) {
+    await link.click();
+  } else {
+    await link.press('Enter');
+  }
 }
 
 /** Adresse fictive, unique pour un parcours : les comptes de test se reconnaissent à leur préfixe `e2e-`. */
@@ -495,4 +507,57 @@ export function grantFunder(title: string): string {
 
 export function removeGrant(title: string): void {
   sql(`delete from grant_funding where title = '${title}';`);
+}
+
+/**
+ * Aucun mot en lettres latines dans le contenu (`main`) d'une page arabe : texte, `aria-label` et `alt` (SPEC 008.1,
+ * SC-003). Les éléments `lang="fr"` (statut bilingue) sont ignorés ; `allowed` liste les noms propres et les codes.
+ */
+export async function expectNoFrench(page: Page, allowed: string[] = []): Promise<void> {
+  const texts = await page.locator('main').evaluate((main) => {
+    const found: string[] = [];
+    const french = (element: Element) => !!element.closest('[lang="fr"]');
+    const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const parent = walker.currentNode.parentElement!;
+      if (!french(parent) && parent.checkVisibility()) {
+        found.push(walker.currentNode.textContent ?? '');
+      }
+    }
+    for (const element of main.querySelectorAll('[aria-label], [alt]')) {
+      if (!french(element)) {
+        found.push(element.getAttribute('aria-label') ?? '', element.getAttribute('alt') ?? '');
+      }
+    }
+    return found;
+  });
+  let rest = texts.join(' ');
+  for (const value of allowed) {
+    rest = rest.split(value).join(' ');
+  }
+  expect(rest.match(/[A-Za-zÀ-ÖØ-öø-ÿ]{2,}/g) ?? []).toEqual([]);
+}
+
+/**
+ * Vrai si, à l'écran, le premier nombre de chaque exercice « AAAA-AAAA » de l'élément est à gauche du second (FR-007).
+ * L'ordre visuel n'apparaît pas dans le texte de la page : on compare les positions des caractères.
+ */
+export async function yearsReadLeftToRight(target: Locator): Promise<boolean> {
+  return target.evaluate((root) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const results: boolean[] = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Text;
+      for (const match of node.data.matchAll(/\d{4}-\d{4}/g)) {
+        const left = (offset: number) => {
+          const range = document.createRange();
+          range.setStart(node, match.index + offset);
+          range.setEnd(node, match.index + offset + 1);
+          return range.getBoundingClientRect().left;
+        };
+        results.push(left(0) < left(5));
+      }
+    }
+    return results.length > 0 && results.every(Boolean);
+  });
 }

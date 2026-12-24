@@ -44,4 +44,16 @@ describe('TransparencyPage (/:lang/transparence)', () => {
     expect(page.querySelector('cjd-not-found')).not.toBeNull();
     expect(response.status).toBe(404);
   });
+
+  it('le sélecteur garde la page si la synthèse existe dans l’autre langue, sinon accueil (US1-1, US1-5)', async () => {
+    const both = await render(TransparencyPage, { lang: 'fr', transparency: publicTransparency() });
+    expect(both.page.querySelector('cjd-language-switch a')!.getAttribute('href')).toBe(
+      '/ar/transparence',
+    );
+    const single = await render(TransparencyPage, {
+      lang: 'fr',
+      transparency: publicTransparency({ languages: ['fr'] }),
+    });
+    expect(single.page.querySelector('cjd-language-switch a')!.getAttribute('href')).toBe('/ar');
+  });
 });

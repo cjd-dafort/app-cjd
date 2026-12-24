@@ -37,6 +37,14 @@ describe('UiShareBars', () => {
     expect(bars[0].className).toContain('bg-expense');
   });
 
+  it('isole chaque pourcentage de gauche à droite (SPEC 008.1)', () => {
+    const isolated = [...create().querySelectorAll('#full li bdi[dir="ltr"]')].map(
+      (e) => e.textContent,
+    );
+    expect(isolated).toContain('99 %');
+    expect(isolated).toContain('< 1 %');
+  });
+
   it('dit quand il n’y a rien', () => {
     expect(create().querySelector('#none')!.textContent).toContain('Aucun montant');
   });

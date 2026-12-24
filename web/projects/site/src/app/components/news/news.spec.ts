@@ -59,6 +59,20 @@ describe('News (section Actualités du site)', () => {
     expect(root.querySelector('time')!.textContent).toMatch(/24/);
   });
 
+  it('suit la planche arabe : « اقرأ الخبر », première en grand, suivantes compactes (US2-1)', async () => {
+    const root = await create(
+      [card('rentree', 'الدخول'), card('bac', 'الباك'), card('cours', 'الدروس')],
+      'ar',
+    );
+    expect(root.textContent).toContain('اقرأ الخبر');
+    const links = [...root.querySelectorAll('h3 a')].map((a) => a.getAttribute('href'));
+    expect(links.every((href) => href!.startsWith('/ar/actualites/'))).toBe(true);
+    const compact = [...root.querySelectorAll('article')].map((a) =>
+      a.className.includes('items-center'),
+    );
+    expect(compact).toEqual([false, true, true]);
+  });
+
   it('est accessible', async () => {
     const root = await create([card('rentree', 'La rentrée'), card('bac', 'Après mon bac')]);
     await verifyAccessibility(root);

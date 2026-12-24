@@ -5,7 +5,10 @@ import {
   SITE_URL,
   cleanAccounts,
   expectNoHorizontalScroll,
+  instantTransparency,
   latestCashTransaction,
+  resetCash,
+  restoreTransparency,
   signIn,
 } from './support';
 
@@ -176,3 +179,96 @@ for (const lang of ['fr', 'ar']) {
     }
   });
 }
+
+test('site en arabe : actualité, transparence et vérification sans défilement de 360 à 1920 px (SPEC 008.1)', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  const saved = instantTransparency();
+  await signIn(page, request, 'ADMIN');
+  await page.goto('/admin/');
+  try {
+    // Le titre le plus long permis et de grands montants : le cas le plus large des trois pages.
+    const { slug, statuses } = await page.evaluate(async () => {
+      const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+      const statuses: number[] = [];
+      const call = async (method: string, path: string, body?: unknown) => {
+        const response = await fetch(`/api/admin/${path}`, {
+          method,
+          headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        statuses.push(response.status);
+        return response.json();
+      };
+      const news = await call('POST', 'news', {
+        coverId: null,
+        displayDate: '2026-08-24',
+        title: {
+          fr: 'E2E largeurs',
+          ar: 'انطلاق دروس التقوية المجانية لتلاميذ الإعدادية والثانوية في دافور '
+            .repeat(3)
+            .slice(0, 100)
+            .trim(),
+        },
+        summary: { fr: 'Résumé.', ar: 'تقوية المستوى.' },
+        body: { fr: 'Texte.', ar: 'نص الخبر.' },
+      });
+      await call('POST', `news/${news.id}/publish`, { version: news.version });
+
+      const today = new Date();
+      const year = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1;
+      const account = await call('POST', 'cashbook/accounts', {
+        name: `E2E Largeurs ${Date.now()}`,
+        type: 'CASH',
+        openingBalance: 0,
+      });
+      await call('POST', 'cashbook/transactions', {
+        type: 'INCOME',
+        date: today.toISOString().slice(0, 10),
+        amount: 9_876_543,
+        accountId: account.id,
+        categoryId: '00000000-0000-7013-8000-000000000001',
+        label: 'E2E largeurs',
+      });
+      const { draft } = await call('GET', `transparency/${year}`);
+      draft.expenseGroups.forEach((group: { labelAr: string }) => {
+        group.labelAr = 'دعم التلاميذ وشراء اللوازم المدرسية';
+      });
+      draft.texts.ar = {
+        intro: 'حصيلة السنة {exercice}.',
+        directShare: 'من النفقات ذهبت مباشرة إلى التلاميذ.',
+        remaining: 'ما زالت متاحة.',
+        remainingNone: 'لا يتبقى أي مبلغ.',
+      };
+      const editor = await call('PUT', `transparency/${year}`, draft);
+      await call('POST', `transparency/${year}/publish`, { version: editor.draft.version });
+      return { slug: news.slug as string, statuses };
+    });
+    expect(
+      statuses.filter((status) => status >= 300),
+      `réponses de l’API : ${statuses.join(', ')}`,
+    ).toEqual([]);
+
+    // Un seul chargement par page, puis redimensionnement : la vérification publique est limitée par minute.
+    for (const [path, ready] of [
+      [`/ar/actualites/${slug}`, 'main h1'],
+      ['/ar/transparence', '#transparency-title'],
+      ['/ar/verifier', '#verify-code'],
+      ['/ar/verifier/ZZZZZZZZZZZZ', '#verify-status'],
+    ]) {
+      await page.goto(`${SITE_URL}${path}`);
+      await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(page.locator(ready), `${path} @ ${width}px`).toBeVisible();
+        await expectNoHorizontalScroll(page, `${path} @ ${width}px`);
+      }
+    }
+  } finally {
+    // L'actualité est supprimée avec le compte de test (`afterAll`).
+    restoreTransparency(saved);
+    resetCash();
+  }
+});
