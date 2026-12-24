@@ -19,7 +19,9 @@ Aucune interface : pas de planche.
 
 ## Exigences
 
-- **FR-001** : aucun test retiré ni seuil abaissé (JUnit, Vitest, garde-fous, Playwright, Lighthouse, infra).
+- **FR-001** : aucun test retiré ni seuil abaissé (JUnit, Vitest, garde-fous, Playwright, Lighthouse).
+  Exception décidée par l'utilisateur le 2026-12-25 : le job `infra` est retiré de la CI ; ses contrôles
+  (`infra/tests/`) restent dans le dépôt et se lancent à la main.
 - **FR-002** : l'API et le front sont construits une fois ; les E2E réutilisent l'API, Lighthouse l'API et le front.
 - **FR-003** : les lots de tests de l'API contiennent chaque classe exactement une fois (vérifié en CI).
 - **FR-004** : Lighthouse porte sur le code construit ; les E2E gardent les serveurs de développement.

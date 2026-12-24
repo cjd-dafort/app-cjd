@@ -7,5 +7,6 @@
 - [X] T005 `web/README.md`
 - [X] T008 Répartition des E2E selon les durées, douze lots (FR-006)
 - [X] T009 Supprimer les attentes inutiles des E2E et de leur préparation (SC-002)
+- [X] T010 Retirer le job `infra` de la CI (décision du 2026-12-25)
 - [ ] T006 Exécuter les douze lots E2E
 - [ ] T007 Mesurer sur GitHub après déblocage de la facturation (SC-001, SC-002)

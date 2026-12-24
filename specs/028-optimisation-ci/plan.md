@@ -7,7 +7,7 @@
 ```text
 build-api ──┬─> e2e ×12
 build-web ──┴─> lighthouse ×2   (build-web n'est attendu que par Lighthouse)
-api-test ×4 · web-test · infra
+api-test ×4 · web-test
 ```
 
 ## Décisions
@@ -16,7 +16,7 @@ api-test ×4 · web-test · infra
   une JVM (les tests vident des tables partagées).
 - E2E : douze lots, une base par job, `workers: 1` conservé (les parcours partagent réglages et nettoyage). Répartition
   par `web/e2e/shard.mjs` selon les durées mesurées : `--shard` de Playwright compte les tests, pas leur durée.
-  Douze lots donnent 19 jobs simultanés, pour une limite de 20 sur l'offre gratuite.
+  Douze lots donnent au plus 19 jobs simultanés, pour une limite de 20 sur l'offre gratuite.
 - E2E : `node_modules` et Chromium en cache ; plus d'installation apt (jusqu'à 3 minutes sur un lot).
 - E2E : le balayage des largeurs du backoffice est un test par largeur, pour être réparti.
 - E2E : cache du site à 1 s pendant les E2E.
