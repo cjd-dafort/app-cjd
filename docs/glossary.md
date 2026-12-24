@@ -50,6 +50,8 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | À valider / Validée / Rejetée / Annulée | `PENDING` / `VALIDATED` / `REJECTED` / `CANCELLED` (`TransactionStatus`) | |
 | Valider / Rejeter / Annuler (une opération) | `validate` / `reject` / `cancel` | |
 | Contre-passation | `reversal` | colonne `reversal_of_id` |
+| Numéro d’opération | `number` | « OP-AAAA-NNNN », colonnes `number_year` et `number_seq` (SPEC 013.1) |
+| Trace des modifications (d’une opération) | `TransactionChange` | table `cash_transaction_change`, ancienne et nouvelle valeur |
 | Motif | `reason` | |
 | Exercice | `FiscalYear` | année de début, bascule au 1er septembre |
 | Compte source / destination (transfert) | `account` / `targetAccount` | |

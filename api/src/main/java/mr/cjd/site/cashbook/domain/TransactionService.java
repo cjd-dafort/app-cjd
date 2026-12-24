@@ -3,11 +3,15 @@ package mr.cjd.site.cashbook.domain;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import mr.cjd.site.auth.api.UserNames;
@@ -15,6 +19,7 @@ import mr.cjd.site.cashbook.infra.CashAccountRepository;
 import mr.cjd.site.cashbook.infra.CashCategoryRepository;
 import mr.cjd.site.cashbook.infra.CashReceiptRepository;
 import mr.cjd.site.cashbook.infra.CashTransactionRepository;
+import mr.cjd.site.cashbook.infra.TransactionChanges;
 import mr.cjd.site.cashbook.infra.TransactionQueries;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
@@ -44,6 +49,7 @@ public class TransactionService {
     private final CashCategoryRepository categories;
     private final CashReceiptRepository receipts;
     private final TransactionQueries queries;
+    private final TransactionChanges changes;
     private final PrivateDocuments documents;
     private final UserNames names;
     private final ApplicationEventPublisher events;
@@ -55,6 +61,7 @@ public class TransactionService {
             CashCategoryRepository categories,
             CashReceiptRepository receipts,
             TransactionQueries queries,
+            TransactionChanges changes,
             PrivateDocuments documents,
             UserNames names,
             ApplicationEventPublisher events,
@@ -64,6 +71,7 @@ public class TransactionService {
         this.categories = categories;
         this.receipts = receipts;
         this.queries = queries;
+        this.changes = changes;
         this.documents = documents;
         this.names = names;
         this.events = events;
@@ -192,18 +200,43 @@ public class TransactionService {
             warnings.add(Warning.DUPLICATE);
         }
         requireConfirmed(warnings, input.confirmedWarnings());
-        transaction.edit(fields, author, clock.instant());
+        // Une seule date pour la modification, sa trace et le journal : l'historique les rapproche (FR-004).
+        var now = clock.instant().truncatedTo(ChronoUnit.MICROS);
+        var before = snapshot(transaction);
+        transaction.edit(fields, author, now);
+        var after = snapshot(transaction);
+        before.forEach((field, old) -> {
+            if (!Objects.equals(old, after.get(field))) {
+                changes.add(id, now, field, old, after.get(field));
+            }
+        });
         var previous = receipts.findByTransactionId(id).orElse(null);
         if (previous != null && (receipt == null || !previous.getId().equals(receipt.getId()))) {
             previous.detach(); // conservé : un justificatif remplacé n'est jamais purgé (V013_1)
             receipts.flush();
         }
+        if (!Objects.equals(previous == null ? null : previous.getId(), receipt == null ? null : receipt.getId())) {
+            changes.add(id, now, "RECEIPT", null, null);
+        }
         if (receipt != null) {
             receipt.attachTo(id);
         }
         transactions.flush();
-        log(author, "cash.transaction.updated", transaction, describe(transaction, "modifiée"));
+        events.publishEvent(new ActivityPerformed(
+                author, "cash.transaction.updated", TYPE, id.toString(), describe(transaction, "modifiée"), now));
         return transaction;
+    }
+
+    /** Valeurs affichables des champs tracés, figées au moment du changement (un compte renommé ne les change pas). */
+    private Map<String, String> snapshot(CashTransaction t) {
+        var values = new LinkedHashMap<String, String>();
+        values.put("AMOUNT", Long.toString(t.getAmount()));
+        values.put("DATE", t.getDate().toString());
+        values.put("ACCOUNT", accountName(t.getAccountId()));
+        values.put("CATEGORY", categoryName(t.getCategoryId()));
+        values.put("LABEL", t.getLabel());
+        values.put("PAYEE", t.getPayee());
+        return values;
     }
 
     // ------------------------------------------------------------------ décisions
@@ -310,12 +343,15 @@ public class TransactionService {
         return transactions.findById(id).orElseThrow(() -> CashErrors.notFound("Opération"));
     }
 
+    /** Contre-passation d'une opération annulée ; null sinon. */
     @Transactional(readOnly = true)
-    public UUID reversalOf(UUID original) {
-        return transactions
-                .findByReversalOfId(original)
-                .map(CashTransaction::getId)
-                .orElse(null);
+    public CashTransaction reversalOf(UUID original) {
+        return transactions.findByReversalOfId(original).orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Instant, List<TransactionChanges.Change>> changesOf(UUID id) {
+        return changes.of(id);
     }
 
     /**

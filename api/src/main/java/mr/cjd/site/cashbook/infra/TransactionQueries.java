@@ -66,7 +66,9 @@ public class TransactionQueries {
 
     /** Nombre d'opérations rejetées, à corriger ou annuler (tableau de bord, SPEC 011). */
     public int rejectedCount() {
-        return jdbc.sql("SELECT count(*) FROM cash_transaction WHERE status = 'REJECTED'")
+        // « À corriger » : seules les dépenses encore modifiables (moins de 7 jours, SPEC 013.1).
+        return jdbc.sql("SELECT count(*) FROM cash_transaction WHERE status = 'REJECTED'"
+                        + " AND created_at > now() - interval '7 days'")
                 .query(Integer.class)
                 .single();
     }

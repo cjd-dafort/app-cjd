@@ -139,10 +139,21 @@ export interface HistoryEntry {
   action: string;
   by: string | null;
   at: string;
+  /** Champs modifiés (SPEC 013.1) ; vide hors modification. */
+  changes?: FieldChange[];
+}
+
+/** Ancienne et nouvelle valeur d'un champ, telles qu'au moment du changement. */
+export interface FieldChange {
+  field: 'AMOUNT' | 'DATE' | 'ACCOUNT' | 'CATEGORY' | 'LABEL' | 'PAYEE' | 'RECEIPT';
+  from: string | null;
+  to: string | null;
 }
 
 export interface TransactionDetail {
   id: string;
+  /** Numéro « OP-2026-0142 » (SPEC 013.1). */
+  number: string;
   type: TransactionType;
   date: string;
   /** Exercice de la date, par exemple « 2025-2026 ». */
@@ -161,6 +172,8 @@ export interface TransactionDetail {
   reversal: boolean;
   reversalOfId: string | null;
   reversedById: string | null;
+  /** Libellé de la contre-passation d'une opération annulée. */
+  reversalLabel: string | null;
   receipt: Receipt | null;
   /** Série parcourable dans la visionneuse : l'actuel d'abord, puis les versions remplacées (SPEC 013.2). */
   receipts: Receipt[];
@@ -199,12 +212,3 @@ export interface CashWarning {
 export function fiscalYearLabel(startYear: number): string {
   return `${startYear}-${startYear + 1}`;
 }
-
-/** Libellés des actions de l'historique d'une opération (journal d'activité). */
-export const HISTORY_LABELS: Record<string, string> = {
-  'cash.transaction.created': 'Saisie',
-  'cash.transaction.updated': 'Modifiée',
-  'cash.transaction.validated': 'Validée',
-  'cash.transaction.rejected': 'Rejetée',
-  'cash.transaction.cancelled': 'Annulée',
-};
