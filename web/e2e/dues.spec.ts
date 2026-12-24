@@ -115,8 +115,11 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   // 4. Encaissement des douze mois : la recette arrive en caisse, chaque mois est payé.
   await treasurer.locator('#dues-pay, #dues-pay-mobile').locator('visible=true').click();
   await treasurer.locator('#payment-search').fill(name);
-  await treasurer.getByText(name).locator('visible=true').first().click();
-  await expect(treasurer.locator('#month-0')).toBeVisible();
+  // La liste vient de s'afficher : un clic dans les premières millisecondes peut se perdre, on le répète alors.
+  await expect(async () => {
+    await treasurer.getByText(name).locator('visible=true').first().click();
+    await expect(treasurer.locator('#month-0')).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
   for (let i = 0; i < 12; i++) {
     const button = treasurer.locator(`#month-${i}`);
     if ((await button.getAttribute('aria-pressed')) === 'false') await button.click();

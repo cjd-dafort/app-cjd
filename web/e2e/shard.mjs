@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const DEFAULT_SECONDS = 3; // test sans mesure (nouveau fichier)
-const WIDTH_SECONDS = 20; // balayage du backoffice à une largeur
+const WIDTH_SECONDS = 23; // balayage du backoffice à une largeur
 
 const [, index, count] = (/^(\d+)\/(\d+)$/.exec(process.argv[2] ?? '') ?? []).map(Number);
 if (!(index >= 1 && index <= count)) {
@@ -72,7 +72,7 @@ for (const group of [...groups.values()].sort(
   lightest.lines.push(...group.lines);
 }
 shards.forEach((shard, i) =>
-  console.log(`lot ${i + 1} : ${shard.lines.length} tests, ~${shard.seconds} s`),
+  console.log(`lot ${i + 1} : ${shard.lines.length} tests, ~${Math.round(shard.seconds)} s`),
 );
 
 const shard = shards[index - 1];

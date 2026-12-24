@@ -14,7 +14,7 @@ api-test ×4 · web-test
 
 - `api/scripts/test-shard.sh` + `surefire.includesFile` : pas de modification de `pom.xml`. Pas de parallélisme dans
   une JVM (les tests vident des tables partagées).
-- E2E : douze lots, une base par job, `workers: 1` conservé (les parcours partagent réglages et nettoyage). Répartition
+- E2E : douze lots équilibrés, une base par job, `workers: 1` conservé (les parcours partagent réglages et nettoyage). Répartition
   par `web/e2e/shard.mjs` selon les durées mesurées : `--shard` de Playwright compte les tests, pas leur durée.
   Douze lots donnent au plus 19 jobs simultanés, pour une limite de 20 sur l'offre gratuite.
 - E2E : `node_modules` et Chromium en cache ; plus d'installation apt (jusqu'à 3 minutes sur un lot).
