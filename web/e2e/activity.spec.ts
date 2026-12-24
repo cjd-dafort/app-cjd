@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   cleanAccounts,
   expectNoHorizontalScroll,
+  resetCash,
   seedActivities,
   signIn,
   verifyAccessibility,
@@ -13,7 +14,10 @@ import {
  * SPEC 011.1 — Journal d'activité, en format mobile ET desktop : qui a changé quoi (US1), filtres et recherche (US2),
  * export (US3). Pile de développement requise.
  */
-test.afterAll(() => cleanAccounts());
+test.afterAll(() => {
+  resetCash();
+  cleanAccounts();
+});
 
 const isDesktop = () => test.info().project.name === 'desktop';
 const count = (page: Page) => page.getByTestId('activity-count');
@@ -44,6 +48,72 @@ async function call(page: Page, method: string, url: string, body?: unknown): Pr
     [method, url, body] as const,
   );
 }
+
+test('US1 : une dépense modifiée montre l’ancien et le nouveau montant, jamais le bénéficiaire', async ({
+  page,
+  request,
+}) => {
+  await signIn(page, request, 'ADMIN');
+  await page.goto('/admin/cash');
+  const tag = randomUUID().slice(0, 6);
+  // Caisse remplie par l'API : la saisie à l'écran est couverte par operation-detail.spec.ts.
+  const statuses = await page.evaluate(async (label) => {
+    const base = '/api/admin/cashbook';
+    const xsrf = () => decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+    const send = (method: string, url: string, body: unknown) =>
+      fetch(base + url, {
+        method,
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf() },
+        body: JSON.stringify(body),
+      });
+    const account = await send('POST', '/accounts', {
+      name: `E2E ${label}`,
+      type: 'CASH',
+      openingBalance: 5000,
+    });
+    const categories = await (await fetch(`${base}/categories`)).json();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 20;
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
+    const form = new FormData();
+    form.append('file', blob!, 'recu.png');
+    const receipt = await fetch(`${base}/receipts`, {
+      method: 'POST',
+      headers: { 'X-XSRF-TOKEN': xsrf() },
+      body: form,
+    });
+    const expense = {
+      type: 'EXPENSE',
+      date: new Date().toISOString().slice(0, 10),
+      amount: 8500,
+      accountId: (await account.json()).id,
+      categoryId: categories.find((c: { direction: string }) => c.direction === 'EXPENSE').id,
+      label,
+      payee: 'Bénéficiaire [essai]',
+      receiptId: (await receipt.json()).id,
+      confirmedWarnings: [],
+    };
+    const created = await send('POST', '/transactions', expense);
+    const { id, version } = await created.json();
+    const edited = await send('PUT', `/transactions/${id}`, {
+      ...expense,
+      amount: 9000,
+      payee: 'Autre bénéficiaire [essai]',
+      version,
+    });
+    return [created.status, edited.status];
+  }, `Sonorisation ${tag}`);
+  expect(statuses).toEqual([201, 200]);
+
+  await openJournal(page);
+  const first = activities(page).first();
+  await expect(first).toContainText('a modifié une opération');
+  await expect(first).toContainText(`Sonorisation ${tag}`);
+  await expect(first).toContainText(/8\s500\sMRU.*9\s000\sMRU/);
+  await expect(first).toContainText(/bénéficiaire :\s*modifié/);
+  await expect(first).not.toContainText('[essai]');
+  await verifyAccessibility(page, 'journal, opération de caisse');
+});
 
 test('US1 : un changement de rôle se lit en tête, avec les deux rôles', async ({
   page,

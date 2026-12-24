@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: En cours : tout est livré sauf T019, détail des opérations de caisse, qui attend la PR #66 (2026-12-24)
+**Status**: Implemented (2026-12-24)
 
 **Input**: User description: "docs/specs-input/011.1-journal-activite/spec-input.md (SPEC 011.1 — Journal d'activité,
 enfant de la 011, priorité P2, dépend de la SPEC 011)"

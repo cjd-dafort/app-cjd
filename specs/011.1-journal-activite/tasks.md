@@ -95,7 +95,7 @@ changé un rôle », le nom, « Éditeur → Trésorier », « Utilisateurs » e
   `GrantService.java` (bailleur, titre, montant accordé, dates, référence avec valeurs ; fichier, action et partenaire sans
   valeur), `AllocationService.java`, `TransparencyService.java`, `ExportLog.java` ; `GrantTests.java`,
   `CardRevocationTests.java`
-- [ ] T019 [US1] **Après la PR #66** — opérations : `api/…/cashbook/domain/TransactionService.java`, détail « libellé · montant »
+- [X] T019 [US1] **Après la PR #66** — opérations : `api/…/cashbook/domain/TransactionService.java`, détail « libellé · montant »
   pour chaque activité ; pour une modification, passer à l'événement les changements déjà calculés, bénéficiaire et
   justificatif sans valeur (R-03) ; créer `test/…/cashbook/TransactionActivityTests.java` (deux champs changés, aucun champ
   inchangé, bénéficiaire absent) ; ajouter à la procédure d'effacement de `specs/013.1-detail-operation/data-model.md` la mise

@@ -67,14 +67,14 @@ Java 25, Node 24, base Testcontainers. PR #66 non fusionnée, `origin/main` sans
 
 Les deux tests sont stabilisés dans un commit à part.
 
-## Résultats (2026-12-24, sans T019)
+## Résultats (2026-12-24, après fusion de la SPEC 013.1)
 
-- `./mvnw verify` : 1 301 tests, 0 échec. Front : `admin` 639, `ui` 208, `site` 237, 0 échec.
-- E2E, base neuve, mobile et ordinateur : tous les parcours passent, sauf `sidebar.spec.ts` « mode réduit » (ordinateur) : nom
-  accessible du lien de compte, défaut antérieur corrigé par la PR #68. `media`, `media-crop` et le PDF de `receipt-viewer`
-  se lancent sur `ng serve admin`.
+- `./mvnw verify` : 1 309 tests, 0 échec. Front : `admin` 644, `ui` 208, `site` 237, 0 échec.
+- E2E, base neuve, mobile et ordinateur : suite complète passée avant la fusion de la SPEC 013.1 ; après la fusion, parcours du
+  journal, de l'accueil, du menu, de la caisse, des cotisations, des cartes et des rapports. `media`, `media-crop` et le PDF
+  de `receipt-viewer` échouent sur le backoffice construit et passent sur `ng serve admin`.
 - 50 000 lignes (SC-004), mobile 4G lente et processeur ralenti 4 fois : filtre 0,3 s, recherche 0,7 s, ouverture depuis le menu
   0,5 s, rechargement complet 1,9 s.
 - Lighthouse de `/activity` : LCP 1,96 s (mobile), 0,46 s (ordinateur) ; accessibilité 100.
 - Aucun défilement horizontal de 360 à 1920 px, avec un détail long et des valeurs arabes ; axe sans violation.
-- Non vérifié : point 2 de la vérification manuelle (opération de caisse), qui attend T019 et la PR #66.
+- Opération de caisse modifiée : anciens et nouveaux montants au journal, bénéficiaire sans valeur (`activity.spec.ts`).
