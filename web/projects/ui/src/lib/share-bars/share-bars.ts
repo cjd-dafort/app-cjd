@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { formatMru } from '../amount/amount';
+import { UiMoney } from '../money/money';
 import { UiSeries } from '../stat-tile/stat-tile';
 
 export interface UiShareLine {
@@ -17,6 +17,7 @@ export interface UiShareLine {
 @Component({
   selector: 'ui-share-bars',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [UiMoney],
   template: `
     <ul class="flex flex-col gap-1">
       @for (line of rows(); track line.label) {
@@ -24,8 +25,10 @@ export interface UiShareLine {
           <span class="flex justify-between gap-2.5 text-[14px] lg:text-[14px]">
             <span class="min-w-0 text-neutral">{{ line.label }}</span>
             <span class="font-semibold whitespace-nowrap tabular-nums">
-              <bdi dir="ltr">{{ line.amount }}</bdi>
-              <span class="font-normal text-gray"> · {{ line.percent }}</span>
+              <ui-money [value]="line.amount" [unit]="unit()" />
+              <span class="font-normal text-gray">
+                · <bdi dir="ltr">{{ line.percent }}</bdi></span
+              >
             </span>
           </span>
           <span
@@ -56,7 +59,7 @@ export class UiShareBars {
     const max = Math.max(0, ...lines.map((l) => l.amount));
     return lines.map((l) => ({
       label: l.label,
-      amount: formatMru(l.amount) + (this.unit() ? ' ' + this.unit() : ''),
+      amount: l.amount,
       percent: l.percent === 0 && l.amount > 0 ? '< 1 %' : `${l.percent} %`,
       width: max > 0 ? Math.max(0.5, (l.amount / max) * 100) : 0,
     }));

@@ -16,6 +16,7 @@
     "e2e": "playwright test --project=mobile --project=desktop --project=site-mobile --project=site-desktop --project=widths",
     "lighthouse": "lhci autorun --config=lighthouserc.mobile.json && lhci autorun --config=lighthouserc.desktop.json && lhci autorun --config=lighthouserc.maintenance.mobile.json && lhci autorun --config=lighthouserc.maintenance.desktop.json",
     "lighthouse:admin": "playwright test --project=admin-lighthouse",
+    "review:ar": "node scripts/arabic-review.mjs",
     "serve:admin-dist": "node e2e/serve-admin-dist.mjs"
   },
   "private": true,

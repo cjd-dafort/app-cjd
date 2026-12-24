@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { formatMru } from '../amount/amount';
+import { UiMoney } from '../money/money';
 import { UiShareLine } from '../share-bars/share-bars';
 
 /** Couleurs des parts, dans l'ordre de la maquette (Site-Transparence) ; au-delà, on recommence. */
@@ -13,6 +13,7 @@ const COLORS = ['bg-blue', 'bg-plum', 'bg-expense', 'bg-muted', 'bg-navy', 'bg-s
 @Component({
   selector: 'ui-stacked-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [UiMoney],
   template: `
     <div
       role="img"
@@ -35,11 +36,11 @@ const COLORS = ['bg-blue', 'bg-plum', 'bg-expense', 'bg-muted', 'bg-navy', 'bg-s
           ></span>
           <span class="grow text-[15px] lg:text-base">{{ part.label }}</span>
           <span class="text-[15px] font-semibold tabular-nums lg:text-base"
-            ><bdi dir="ltr">{{ part.amount }}</bdi></span
+            ><ui-money [value]="part.amount" [unit]="unit()"
+          /></span>
+          <span class="w-11 text-end text-[14px] text-gray tabular-nums lg:w-13 lg:text-[15px]"
+            ><bdi dir="ltr">{{ part.percent }}</bdi></span
           >
-          <span class="w-11 text-end text-[14px] text-gray tabular-nums lg:w-13 lg:text-[15px]">{{
-            part.percent
-          }}</span>
         </li>
       }
     </ul>
@@ -51,6 +52,9 @@ export class UiStackedBar {
   readonly label = input.required<string>();
   /** Unité ajoutée aux montants de la légende (« MRU » sur ordinateur). */
   readonly unit = input('');
+  /** Ponctuation du résumé, à donner dans la langue de la page (français par défaut). */
+  readonly labelSeparator = input(' : ');
+  readonly partSeparator = input(', ');
 
   protected readonly rows = computed(() => {
     const parts = this.parts();
@@ -59,15 +63,17 @@ export class UiStackedBar {
       label: p.label,
       color: COLORS[i % COLORS.length],
       width: total > 0 ? (Math.max(0, p.amount) / total) * 100 : 0,
-      amount: formatMru(p.amount) + (this.unit() ? ' ' + this.unit() : ''),
+      amount: p.amount,
       percent: p.percent === 0 && p.amount > 0 ? '< 1 %' : `${p.percent} %`,
     }));
   });
 
   protected readonly summary = computed(
     () =>
-      `${this.label()} : ${this.rows()
+      this.label() +
+      this.labelSeparator() +
+      this.rows()
         .map((r) => `${r.label} ${r.percent}`)
-        .join(', ')}`,
+        .join(this.partSeparator()),
   );
 }

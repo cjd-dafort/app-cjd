@@ -15,6 +15,7 @@ export * from './lib/avatar/avatar';
 export * from './lib/segmented-tabs/segmented-tabs';
 export * from './lib/sortable-list/sortable-list';
 export * from './lib/amount/amount';
+export * from './lib/money/money';
 export * from './lib/status-pill/status-pill';
 export * from './lib/choice-chips/choice-chips';
 export * from './lib/due-status/due-status';

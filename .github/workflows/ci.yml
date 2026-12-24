@@ -30,6 +30,10 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      - name: Liste de relecture des textes arabes (spec 008.1)
+        run: |
+          node --test 'scripts/*.test.mjs'
+          npm run review:ar -- --check
       - name: Garde-fous Claude (spec 023)
         working-directory: .
         run: node --test '.claude/hooks/tests/*.test.mjs'
