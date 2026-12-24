@@ -115,5 +115,12 @@ Captures en 390 et 1440 px de la section Actualités, d'une actualité, de Trans
 - **Corrigé** : le statut français (« Carte valide ») s'affichait au bord opposé au titre arabe ; il est sous le titre,
   comme sur les deux planches. La page française a le même décalage pour le statut arabe : laissée telle quelle (FR-012),
   à traiter dans une autre spec si le bureau le souhaite.
+- **Corrigé après revue** : « لا تُنشر أبدًا مبالغ التبرعات الفردية. » et « تم نسخ رابط الصفحة. » reprennent les planches
+  (FR-005) ; l'exercice est isolé dans le titre et la description de la page Transparence (FR-007).
+- **À soumettre, non corrigé** : la planche mobile `Site-Article-AR` porte un encart « هل تريد مساعدة تلاميذ دافورت؟ » (texte et
+  bouton) sous l'actualité ; ni la planche arabe desktop, ni les planches françaises ne l'ont. La page garde le seul bouton
+  « ادعمونا ».
+- **À soumettre, non corrigé** : le nom du fil d'Ariane lu par les lecteurs d'écran est « مسار التنقل » (SPEC 010), la planche
+  écrit « مسار التصفح ».
 - **Hors périmètre** : l'en-tête et le pied de page gardent « Facebook », « LinkedIn » et « WhatsApp » en lettres latines
   (SPEC 008) ; seuls les boutons de partage d'une actualité sont en arabe.

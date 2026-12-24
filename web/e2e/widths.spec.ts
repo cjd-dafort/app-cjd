@@ -3,6 +3,7 @@ import { NAV_GROUPS } from '../projects/admin/src/app/layout/navigation';
 import {
   WIDTHS,
   SITE_URL,
+  cancelTransactions,
   cleanAccounts,
   expectNoHorizontalScroll,
   instantTransparency,
@@ -269,6 +270,8 @@ test('site en arabe : actualité, transparence et vérification sans défilement
   } finally {
     // L'actualité est supprimée avec le compte de test (`afterAll`).
     restoreTransparency(saved);
+    await page.goto('/admin/');
+    await cancelTransactions(page, 'E2E largeurs');
     resetCash();
   }
 });

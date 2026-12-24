@@ -2,6 +2,7 @@ import { APIRequestContext, Browser, Page, expect, test } from '@playwright/test
 import { randomUUID } from 'node:crypto';
 import {
   SITE_URL,
+  cancelTransactions,
   cleanAccounts,
   expectNoFrench,
   expectNoHorizontalScroll,
@@ -255,8 +256,11 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   const draft = await again;
   const draftLink = draft.locator('cjd-language-switch a').first();
   await expect(draftLink).toHaveAttribute('href', /\?preview=/);
+  const [from, to] = draft.url().includes('/ar/') ? ['ar', 'fr'] : ['fr', 'ar'];
+  await expect(draft.locator('html')).toHaveAttribute('lang', from);
   await draftLink.click();
-  await expect(draft).toHaveURL(/\/(ar|fr)\/transparence\?preview=/);
+  await expect(draft).toHaveURL(new RegExp(`/${to}/transparence\\?preview=`));
+  await expect(draft.locator('html')).toHaveAttribute('lang', to);
   await expect(draft.locator('#banner-preview')).toBeVisible();
   await draft.close();
 
@@ -283,4 +287,5 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   expect(fr.html).not.toContain('href="#transparency"');
   expect((await serverHtml(request, '/fr/transparence')).status).toBe(404);
   expect(await sitemap()).not.toContain('/transparence');
+  await cancelTransactions(admin, 'E2E Libellé secret');
 });

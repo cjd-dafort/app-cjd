@@ -284,6 +284,34 @@ export function resetCash(): void {
   sql(`update cash_account set active = false where name like 'E2E %';`);
 }
 
+/**
+ * Annule, par l'API de la session ADMIN ouverte sur `/admin/`, les opérations de test validées dont le libellé commence par
+ * `label` : une opération annulée ne compte plus dans les chiffres de l'exercice, alors qu'un compte désactivé, si.
+ */
+export async function cancelTransactions(page: Page, label: string): Promise<void> {
+  if (!label.startsWith('E2E ')) throw new Error(`Libellé de test attendu : ${label}`);
+  const found = readSql(
+    `select coalesce(string_agg(id::text, ','), '') from cash_transaction
+     where status = 'VALIDATED' and label like '${label.replace(/'/g, "''")}%';`,
+  );
+  const failures = await page.evaluate(async (ids) => {
+    const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+    const failed: string[] = [];
+    for (const id of ids) {
+      const path = `/api/admin/cashbook/transactions/${id}`;
+      const { version } = await (await fetch(path)).json();
+      const response = await fetch(`${path}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+        body: JSON.stringify({ reason: 'Fin du parcours E2E', version }),
+      });
+      if (!response.ok) failed.push(`${id} : ${response.status}`);
+    }
+    return failed;
+  }, found.trim().split(',').filter(Boolean));
+  expect(failures, 'opérations de test annulées').toEqual([]);
+}
+
 /** SPEC 015 : supprime les subventions « E2E … », leurs rattachements et leur historique. */
 export function resetGrants(): void {
   const grants = `select id from grant_funding where funder like 'E2E %'`;
@@ -301,9 +329,11 @@ export function instantTransparency(): string {
 
 /** Remet les synthèses de l'instantané (avant `cleanAccounts` : elles ne citent alors plus d'utilisateur `e2e-*`). */
 export function restoreTransparency(instant: string): void {
-  sql(`delete from transparency_report;
+  sql(`begin;
+    delete from transparency_report;
     insert into transparency_report
-    select * from json_populate_recordset(null::transparency_report, '${instant.replace(/'/g, "''")}');`);
+    select * from json_populate_recordset(null::transparency_report, '${instant.replace(/'/g, "''")}');
+    commit;`);
 }
 
 /** Utilisateurs `e2e-*` cités par la caisse : gardés (désactivés) car une écriture comptable ne perd pas son auteur. */

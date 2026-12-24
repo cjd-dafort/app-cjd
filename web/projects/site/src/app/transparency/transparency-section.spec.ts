@@ -100,7 +100,7 @@ describe('TransparencySection', () => {
       expect(text(page)).toContain(label);
     }
     expect(page.querySelector('[role="img"]')!.getAttribute('aria-label')).toBe(
-      'موارد 2025-2026: Dons 54 %، Subventions 33 %، Cotisations 13 %',
+      'موارد \u20662025-2026\u2069: Dons 54 %، Subventions 33 %، Cotisations 13 %',
     );
     expect(text(page)).toContain('حصيلة السنة \u20662025-2026\u2069.');
   });

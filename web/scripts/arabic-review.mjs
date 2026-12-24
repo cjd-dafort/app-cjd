@@ -109,7 +109,8 @@ function parse(list) {
     if (!line.trim().startsWith('|')) continue;
     const parts = cells(line);
     const key = /^`(.+)`$/.exec(parts[0])?.[1];
-    if (key) rows.push({ key, fr: parts[1], ar: parts[2], correction: parts[3] ?? '' });
+    if (key)
+      rows.push({ key, fr: parts[1], ar: parts[2], correction: parts.slice(3).join(' \\| ') }); // « | » tapé tel quel : gardé.
     else if (inApproval && parts[0] !== 'Relecteur' && !/^:?-+:?$/.test(parts[0])) approval = parts;
   }
   return { rows, approval, print: /Empreinte actuelle : `([0-9a-f]+)`/.exec(list)?.[1] ?? null };

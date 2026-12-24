@@ -200,7 +200,7 @@ test('une actualité en arabe : partage, copie du lien et aucun français (SPEC 
     await page.goto(address);
     await page.getByRole('button', { name: 'نسخ الرابط' }).click();
     await expect(page.getByRole('button', { name: 'تم نسخ الرابط' })).toBeVisible();
-    await expect(page.getByText('تم نسخ الرابط: الصقه حيث تشاء.')).toBeVisible();
+    await expect(page.getByText('تم نسخ رابط الصفحة.')).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
     // Les autres actualités de la base peuvent porter des noms propres en lettres latines.
     const others = await page.locator('section[aria-labelledby="news-others"] li').allInnerTexts();

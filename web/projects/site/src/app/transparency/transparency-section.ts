@@ -134,7 +134,7 @@ import { PublicTransparency } from './transparency.models';
               </p>
             </div>
             <ui-stacked-bar
-              [label]="t('transparency.incomeLabel', { label: data().label })"
+              [label]="t('transparency.incomeLabel', { label: yearLabel() })"
               [parts]="data().income.parts"
               [unit]="t('transparency.currency')"
               [labelSeparator]="t('transparency.labelSeparator')"
@@ -207,6 +207,8 @@ export class TransparencySection {
     const form = new Intl.PluralRules(this.lang()).select(this.data().donationCount);
     return form === 'zero' ? 'other' : form;
   });
+  protected readonly yearLabel = computed(() => isolateYears(this.data().label, this.lang()));
+
   /** Textes du bilan, exercices protégés de l'inversion en arabe. */
   protected readonly texts = computed(() => {
     const { texts } = this.data();

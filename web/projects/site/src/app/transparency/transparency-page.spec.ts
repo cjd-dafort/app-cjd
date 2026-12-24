@@ -28,6 +28,21 @@ describe('TransparencyPage (/:lang/transparence)', () => {
     expect(response.status).toBe(200);
   });
 
+  it('en arabe : exercice isolé dans le titre et les aperçus de lien (FR-007)', async () => {
+    const data = publicTransparency();
+    data.texts.intro = 'حصيلة السنة 2025-2026.';
+    await render(TransparencyPage, { lang: 'ar', transparency: data }, 'ar');
+    const year = '\u20662025-2026\u2069';
+    expect(document.title).toContain(year);
+    for (const tag of [
+      'meta[name="description"]',
+      'meta[property="og:title"]',
+      'meta[property="og:description"]',
+    ]) {
+      expect(document.head.querySelector(tag)!.getAttribute('content'), tag).toContain(year);
+    }
+  });
+
   it('aperçu : bandeau « Aperçu — non publié » et noindex', async () => {
     const { page } = await render(TransparencyPage, {
       lang: 'fr',

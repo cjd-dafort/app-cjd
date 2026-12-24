@@ -61,6 +61,12 @@ test('corrections, relecteur, date et accord survivent à la régénération (US
   assert.equal(render(fr, ar, next), next);
 });
 
+test('une barre verticale tapée sans échappement ne coupe pas la correction', () => {
+  const { fr, ar } = dictionaries();
+  const reviewed = render(fr, ar).replace(/(\| `news\.read` .*\|)  \|/, '$1 طالع | الخبر |');
+  assert.match(render(fr, ar, reviewed), /`news\.read` .*\| طالع \\\| الخبر \|/);
+});
+
 test('une correction reportée dans le dictionnaire est vidée', () => {
   const { fr, ar } = dictionaries();
   const reviewed = render(fr, ar).replace(/(\| `news\.read` .*\|)  \|/, '$1 طالع الخبر |');
