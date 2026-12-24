@@ -61,12 +61,15 @@ export class MediaPicker {
   /**
    * `logo` (SPEC 007.2, planches `BO-*-Bureau-Partenaire`) : aperçu 120 × 80 du logo entier et « Remplacer », sans
    * description (le site prend le nom du partenaire comme texte alternatif) ni suppression du média.
+   * `portrait` (SPEC 007.1, planches `BO-*-Bureau-Membre`) : même disposition, aperçu rond de 88 px, et « Retirer », qui
+   * vide la valeur sans supprimer le média.
    */
-  readonly variant = input<'photo' | 'logo'>('photo');
+  readonly variant = input<'photo' | 'logo' | 'portrait'>('photo');
+  protected readonly portrait = computed(() => this.variant() === 'portrait');
 
   protected readonly state = signal<State>('rest');
   /** Un envoi est en cours : le formulaire parent attend avant d'enregistrer. */
-  /** Variante `logo` : message d'erreur de l'écran, relié au bouton de choix. */
+  /** Variantes `logo` et `portrait` : message d'erreur de l'écran, relié au bouton de choix. */
   readonly errorId = input<string | null>(null);
   readonly uploading = computed(() => this.state() === 'upload');
   protected readonly dragging = signal(false);
@@ -397,6 +400,12 @@ export class MediaPicker {
       return;
     }
     this.send();
+  }
+
+  /** Variante `portrait` : le bouton disparaît avec la photo, le focus passe au bouton de choix. */
+  protected remove(choose: HTMLElement): void {
+    this.media.set(null);
+    choose.focus();
   }
 
   protected retry(): void {

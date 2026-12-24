@@ -76,6 +76,10 @@ jobs:
       - name: Bibliothèque ui (résolue depuis dist/ui)
         run: npx ng build ui
       - run: npm test
+      - name: Liste de relecture des textes arabes (spec 008.1)
+        run: |
+          node --test 'scripts/*.test.mjs'
+          npm run review:ar -- --check
       - name: Garde-fous Claude (spec 023)
         working-directory: .
         run: node --test '.claude/hooks/tests/*.test.mjs'

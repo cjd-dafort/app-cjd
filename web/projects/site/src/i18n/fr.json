@@ -170,7 +170,9 @@
     "copiedMessage": "Le lien est copié : collez-le où vous voulez.",
     "support": "Nous soutenir",
     "others": "Autres actualités",
-    "copyFailed": "Copie impossible : copiez l’adresse de la page dans la barre du navigateur."
+    "copyFailed": "Copie impossible : copiez l’adresse de la page dans la barre du navigateur.",
+    "whatsapp": "WhatsApp",
+    "facebook": "Facebook"
   },
   "transparency": {
     "eyebrow": "Transparence financière",
@@ -179,8 +181,13 @@
     "incomeLabel": "Ressources {{label}}",
     "expenses": "Dépenses",
     "funders": "Ils ont financé cette année",
-    "donations": "Et {{count}} dons de particuliers. Merci.",
-    "donationsOne": "Et 1 don de particulier. Merci.",
+    "donations": {
+      "one": "Et 1 don de particulier. Merci.",
+      "two": "Et {{count}} dons de particuliers. Merci.",
+      "few": "Et {{count}} dons de particuliers. Merci.",
+      "many": "Et {{count}} dons de particuliers. Merci.",
+      "other": "Et {{count}} dons de particuliers. Merci."
+    },
     "donate": "Faire un don",
     "full": "Bilan complet (PDF)",
     "print": "Imprimer ou enregistrer en PDF",
@@ -188,13 +195,17 @@
     "privacy": "Les montants individuels des dons ne sont jamais publiés.",
     "pageTitle": "Bilan financier {{label}}",
     "currency": "MRU",
-    "empty": "Aucune dépense sur cet exercice."
+    "empty": "Aucune dépense sur cet exercice.",
+    "labelSeparator": " : ",
+    "partSeparator": ", "
   },
   "verifyCard": {
     "pageTitle": "Vérification d’une carte de membre",
     "eyebrow": "Vérification de carte de membre",
     "title": "Cette carte est-elle authentique ?",
     "code": "Code",
+    "codeVerified": "Code",
+    "dateTime": "{{date}} à {{time}}",
     "status": {
       "valid": {
         "title": "Carte valide",

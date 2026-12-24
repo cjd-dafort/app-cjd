@@ -17,6 +17,7 @@
     "e2e:shard": "node e2e/shard.mjs",
     "lighthouse": "lhci autorun --config=lighthouserc.mobile.json && lhci autorun --config=lighthouserc.desktop.json && lhci autorun --config=lighthouserc.maintenance.mobile.json && lhci autorun --config=lighthouserc.maintenance.desktop.json",
     "lighthouse:admin": "playwright test --project=admin-lighthouse",
+    "review:ar": "node scripts/arabic-review.mjs",
     "serve:admin-dist": "node e2e/serve-admin-dist.mjs"
   },
   "private": true,

@@ -3,7 +3,9 @@ import { randomUUID } from 'node:crypto';
 import {
   SITE_URL,
   cleanAccounts,
+  expectNoFrench,
   expectNoHorizontalScroll,
+  follow,
   signIn,
   verifyAccessibility,
 } from './support';
@@ -93,6 +95,121 @@ test('un éditeur rédige, publie, modifie puis dépublie une actualité', async
       timeout: 70_000,
     })
     .toBe(404);
+});
+
+/** Crée et publie une actualité par l'API de la session ouverte ; sans `arabic`, elle n'existe qu'en français. */
+async function publish(page: Page, title: string, arabic: string | null) {
+  return page.evaluate(
+    async ({ title, arabic }) => {
+      const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+      const post = async (path: string, body: unknown) => {
+        const response = await fetch(path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+          body: JSON.stringify(body),
+        });
+        if (!response.ok) throw new Error(`${path} : ${response.status}`);
+        return response.json();
+      };
+      const created = await post('/api/admin/news', {
+        coverId: null,
+        displayDate: '2026-08-24',
+        title: { fr: title, ar: arabic },
+        summary: { fr: 'Résumé.', ar: arabic && 'تقوية المستوى.' },
+        body: { fr: 'Texte.', ar: arabic && 'نص الخبر.' },
+      });
+      await post(`/api/admin/news/${created.id}/publish`, { version: created.version });
+      return { id: created.id as string, slug: created.slug as string };
+    },
+    { title, arabic },
+  );
+}
+
+async function unpublish(page: Page, id: string) {
+  await page.evaluate(async (id) => {
+    const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+    const current = await (await fetch(`/api/admin/news/${id}`)).json();
+    await fetch(`/api/admin/news/${id}/unpublish`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+      body: JSON.stringify({ version: current.version }),
+    });
+  }, id);
+}
+
+test('changer de langue garde l’actualité, avec et sans JavaScript (SPEC 008.1)', async ({
+  page,
+  request,
+  browser,
+}) => {
+  const unique = randomUUID().slice(0, 6);
+  await signIn(page, request, 'EDITOR');
+  await page.goto('/admin/');
+  const both = await publish(page, `Rentrée bilingue ${unique}`, `الدخول المدرسي ${unique}`);
+  const french = await publish(page, `Rentrée en français ${unique}`, null);
+  const viewport = test.info().project.use.viewport;
+  const plain = await browser.newContext({ viewport, javaScriptEnabled: false });
+  try {
+    const script = await browser.newContext({ viewport });
+    for (const context of [script, plain]) {
+      const site = await context.newPage();
+      const switchLink = site.locator('cjd-language-switch a').first();
+      await site.goto(`${SITE_URL}/fr/actualites/${both.slug}`);
+      await follow(switchLink, context === script);
+      await expect(site).toHaveURL(`${SITE_URL}/ar/actualites/${both.slug}`);
+      await expect(site.locator('html')).toHaveAttribute('lang', 'ar');
+      await expect(site.locator('html')).toHaveAttribute('dir', 'rtl');
+      await follow(switchLink, context === script);
+      await expect(site).toHaveURL(`${SITE_URL}/fr/actualites/${both.slug}`);
+      await expect(site.locator('html')).toHaveAttribute('dir', 'ltr');
+    }
+
+    const site = await script.newPage();
+    const switchLink = site.locator('cjd-language-switch a').first();
+    await site.goto(`${SITE_URL}/fr#news`);
+    await expect(switchLink).toHaveAttribute('href', '/ar#news');
+    await switchLink.click();
+    await expect(site).toHaveURL(`${SITE_URL}/ar#news`);
+
+    // Sans version arabe : l'accueil arabe, jamais une page introuvable ; l'actualité y est absente.
+    await site.goto(`${SITE_URL}/fr/actualites/${french.slug}`);
+    await switchLink.click();
+    await expect(site).toHaveURL(`${SITE_URL}/ar`);
+    await expect(site.locator(`a[href$="/${french.slug}"]`)).toHaveCount(0);
+    expect((await siteHtml(request, `/ar/actualites/${french.slug}`)).status).toBe(404);
+    await script.close();
+  } finally {
+    await plain.close();
+    await unpublish(page, both.id);
+    await unpublish(page, french.id);
+  }
+});
+
+test('une actualité en arabe : partage, copie du lien et aucun français (SPEC 008.1)', async ({
+  page,
+  request,
+  context,
+}) => {
+  const unique = randomUUID().slice(0, 6);
+  await signIn(page, request, 'EDITOR');
+  await page.goto('/admin/');
+  const article = await publish(page, `Cours d’été ${unique}`, 'دروس العطلة');
+  try {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: SITE_URL });
+    const address = `${SITE_URL}/ar/actualites/${article.slug}`;
+    await page.goto(address);
+    await page.getByRole('button', { name: 'نسخ الرابط' }).click();
+    await expect(page.getByRole('button', { name: 'تم نسخ الرابط' })).toBeVisible();
+    await expect(page.getByText('تم نسخ رابط الصفحة.')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
+    // Les autres actualités de la base peuvent porter des noms propres en lettres latines.
+    const others = await page.locator('section[aria-labelledby="news-others"] li').allInnerTexts();
+    await expectNoFrench(page, others);
+    await verifyAccessibility(page, 'actualité en arabe');
+    await expectNoHorizontalScroll(page, 'actualité en arabe');
+  } finally {
+    await unpublish(page, article.id);
+  }
 });
 
 test('une date de programmation passée est refusée', async ({ page, request }) => {

@@ -6,6 +6,7 @@ import { NewsPage } from '../news/news.models';
 import { PublicTransparency } from '../transparency/transparency.models';
 import { Language, LANGUAGES, otherLanguage } from '../language';
 import { PublicSettings, valueOf } from '../settings/settings.models';
+import { isolateYears } from '../shared/isolate-years';
 import { SITE_URL } from '../shared/site-url';
 import { absolute, organizationJsonLd, serializeJsonLd } from './json-ld';
 
@@ -146,15 +147,18 @@ export class SeoService {
     heading: string,
   ): void {
     const name = valueOf(settings, 'name');
-    const title = [heading, name].filter((part): part is string => !!part).join(' — ');
+    // L'exercice « AAAA-AAAA » ne s'inverse pas dans l'onglet ni dans l'aperçu d'un lien arabe (SPEC 008.1, FR-007).
+    const isolated = isolateYears(heading, language);
+    const intro = isolateYears(data.texts.intro, language);
+    const title = [isolated, name].filter((part): part is string => !!part).join(' — ');
     const path = '/transparence';
     const canonical = `${this.siteUrl}/${language}${path}`;
     this.title.setTitle(title);
     this.document.documentElement.lang = language;
-    this.set('name', 'description', data.texts.intro);
+    this.set('name', 'description', intro);
     this.set('property', 'og:type', 'website');
-    this.set('property', 'og:title', heading);
-    this.set('property', 'og:description', data.texts.intro);
+    this.set('property', 'og:title', isolated);
+    this.set('property', 'og:description', intro);
     this.set('property', 'og:url', canonical);
     this.set('property', 'og:image', null);
     this.set('property', 'og:image:width', null);
@@ -168,8 +172,8 @@ export class SeoService {
       data.languages.includes(other) ? OG_LOCALE[other] : null,
     );
     this.set('name', 'twitter:card', 'summary');
-    this.set('name', 'twitter:title', heading);
-    this.set('name', 'twitter:description', data.texts.intro);
+    this.set('name', 'twitter:title', isolated);
+    this.set('name', 'twitter:description', intro);
     this.set('name', 'twitter:image', null);
 
     this.clear('link[data-seo]');
