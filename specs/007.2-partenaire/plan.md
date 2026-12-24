@@ -23,8 +23,9 @@ Playwright. Aucune dépendance ajoutée.
 
 ## Project Structure
 
-- `api/.../team/api/` : `PartnerFundings`, `PartnerDeleted` ; `team/domain/TeamService`, `team/web/`
-- `api/.../reports/infra/PartnerGrants` ; `reports/domain/GrantService`
+- `api/.../team/api/` : `PartnerFundings` ; `team/domain/TeamService`, `team/web/`
+- `api/.../reports/infra/PartnerGrants` ; `reports/domain/{Grant,GrantService}`
+- `api/src/main/resources/db/migration/V022_2__grant_partner_reference.sql`
 - `web/projects/ui/src/lib/switch/`, `media-picker/` (variante logo)
 - `web/projects/admin/src/app/pages/board/partner-page.{ts,html}` (remplace `partner-form.ts`), `board-page`,
   `audience-form`, `app.routes.ts` ; `pages/reports/grant-form`

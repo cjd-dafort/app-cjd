@@ -8,7 +8,7 @@
 
 - [x] T002 [US1] Tests `api/src/test/java/mr/cjd/site/team/PartnerFundingTests.java` : note (administrateur,
   éditeur), 401/403, suppression (nom conservé, rattachement retiré), subvention d'un partenaire masqué modifiable
-- [x] T003 [US1] `team/api/{PartnerFundings,PartnerDeleted}.java`, `TeamService`, `PartnerAdminController`,
+- [x] T003 [US1] `team/api/PartnerFundings.java`, `TeamService`, `PartnerAdminController`,
   `dto/PartnerAdmin`
 - [x] T004 [US1] `reports/infra/PartnerGrants.java`, `GrantRepository`, `GrantService` (rattachement inchangé)
 - [x] T005 [P] [US1] `ui/src/lib/switch/` (test Vitest et axe), export
@@ -26,6 +26,13 @@
 ## Phase 4: Vérifications
 
 - [x] T012 `./mvnw spotless:apply verify`, `npm run build`, `npm test`, garde-fous, Playwright, `web/e2e/widths`
+
+## Phase 5: Corrections des revues
+
+- [x] T013 Migration `V022_2`, violation rendue sur `partnerId`, tests (`MigrationV022_2Tests`, `PartnerFundingTests`)
+- [x] T014 Accessibilité : contour de la bascule, message de retour annoncé, erreur du logo liée, `aria-disabled`,
+  focus après suppression refusée et « Recharger », champ du lien
+- [x] T015 Tests : nouveau logo enregistré, partenaire introuvable, `widths` ; contrat et glossaire
 
 ## Dependencies
 

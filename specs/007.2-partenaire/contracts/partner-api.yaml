@@ -1,6 +1,20 @@
 openapi: 3.1.0
 info: {title: CJD — Partenaire (SPEC 007.2, complète contracts/team-api.yaml de la SPEC 007), version: 1.0.0}
 paths:
+  /api/admin/partners:
+    get:
+      summary: Lister les partenaires (ADMIN, EDITOR), chacun avec funding
+      responses:
+        "200": {description: Liste de PartnerAdmin, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/PartnerAdmin"}}}}}
+        "401": {description: Sans session}
+        "403": {description: Trésorier}
+    post:
+      summary: Ajouter un partenaire (ADMIN, EDITOR) ; corps de la SPEC 007
+      responses:
+        "201": {description: PartnerAdmin avec funding, content: {application/json: {schema: {$ref: "#/components/schemas/PartnerAdmin"}}}}
+        "401": {description: Sans session}
+        "403": {description: Trésorier}
+        "422": {description: Saisie invalide}
   /api/admin/partners/{id}:
     get:
       summary: Lire un partenaire (ADMIN, EDITOR)
@@ -9,6 +23,15 @@ paths:
         "401": {description: Sans session}
         "403": {description: Trésorier}
         "404": {description: Introuvable}
+    put:
+      summary: Modifier un partenaire (ADMIN, EDITOR) ; corps de la SPEC 007
+      responses:
+        "200": {description: PartnerAdmin avec funding, content: {application/json: {schema: {$ref: "#/components/schemas/PartnerAdmin"}}}}
+        "401": {description: Sans session}
+        "403": {description: Trésorier}
+        "404": {description: Introuvable}
+        "409": {description: Modifié entre-temps}
+        "422": {description: Saisie invalide}
 components:
   schemas:
     PartnerAdmin:

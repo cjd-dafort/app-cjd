@@ -15,8 +15,9 @@
 ## R-03 · Suppression et rapports
 
 Le nom du bailleur est la colonne `grant_funding.funder`, saisie sur la subvention : il survit à la suppression.
-`team` publie `PartnerDeleted` (dans `team::api`, synchrone, même transaction) ; `reports` retire `partner_id`
-(sans changer la version de la subvention).
+La référence `ON DELETE SET NULL` (data-model.md) retire `partner_id`, sans changer la version de la subvention. Un
+évènement applicatif ne suffisait pas : une écriture concurrente pouvait rétablir l'identifiant supprimé. `Grant`
+n'écrit que les colonnes modifiées (`@DynamicUpdate`), pour qu'une clôture ne réécrive pas un ancien partenaire.
 
 ## R-04 · Subvention liée à un partenaire masqué
 
