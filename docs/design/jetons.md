@@ -16,6 +16,7 @@ Implémentation : `web/projects/ui/src/styles/tokens.css` (thème Tailwind 4). U
 | `ink` (encre) | `#0B1B33` | Texte courant |
 | `gray` (gris) | `#475467` | Texte secondaire, aides |
 | `line` (bord) | `#E4E0D4` | Bordures de cartes |
+| `line-strong` | `#D5D0C2` | Bordure d'un bouton secondaire (`Site-404`, `Site-404-Desktop`) |
 | `field` (champ) | `#7A7466` | Bordure des champs (contraste 3:1 sur blanc) |
 | `success` / `success-bg` (ok) | `#067647` / `#ECFDF3` | Statut « Publié », « Complet » |
 | `warning` / `warning-bg` (alerte) | `#B54708` / `#FFFAEB` | « À confirmer », « AR incomplet » |

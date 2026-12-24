@@ -55,7 +55,7 @@ import { TransparencySection } from './transparency-section';
         </div>
       </ng-container>
     } @else {
-      <cjd-not-found />
+      <cjd-not-found [settings]="settings()" />
     }
   `,
 })

@@ -2,7 +2,12 @@ import { isPlatformServer } from '@angular/common';
 import { inject, PLATFORM_ID } from '@angular/core';
 import { CanMatchFn, ResolveFn, Routes, UrlSegment } from '@angular/router';
 import { TranslocoService, Translation } from '@jsverse/transloco';
-import { Observable, of } from 'rxjs';
+import { of } from 'rxjs';
+import {
+  loadLanguage,
+  notFoundLanguageResolver,
+  notFoundSettingsResolver,
+} from './pages/not-found/not-found.resolver';
 import { actionsResolver } from './actions/actions.resolver';
 import { newsPageResolver, newsResolver } from './news/news.resolver';
 import { findingsResolver } from './findings/findings.resolver';
@@ -11,7 +16,7 @@ import { teamResolver } from './team/team.resolver';
 import { aboutResolver } from './about/about.resolver';
 import { settingsResolver } from './settings/settings.resolver';
 import { transparencyResolver } from './transparency/transparency.resolver';
-import { isLanguage, Language, LanguageService, otherLanguage } from './language';
+import { isLanguage, Language, otherLanguage } from './language';
 import { verifyCardResolver } from './verify-card/verify-card.resolver';
 
 const languageValid: CanMatchFn = (_route, segments: UrlSegment[]) => isLanguage(segments[0]?.path);
@@ -20,13 +25,8 @@ const languageValid: CanMatchFn = (_route, segments: UrlSegment[]) => isLanguage
  * Applique la langue (lang/dir) et charge son dictionnaire AVANT le rendu :
  * le routeur attend le résolveur, donc le HTML rendu par le serveur contient déjà les textes.
  */
-const languageResolver: ResolveFn<Translation> = (route): Observable<Translation> => {
-  const language = route.paramMap.get('lang') as Language;
-  inject(LanguageService).apply(language);
-  const transloco = inject(TranslocoService);
-  transloco.setActiveLang(language);
-  return transloco.load(language);
-};
+const languageResolver: ResolveFn<Translation> = (route) =>
+  loadLanguage(route.paramMap.get('lang') as Language);
 
 /**
  * La page de maintenance de l'accueil (SPEC 008.2) affiche les deux langues : le serveur charge aussi l'autre avant le
@@ -93,6 +93,7 @@ export const routes: Routes = [
   },
   {
     path: '**',
+    resolve: { i18n: notFoundLanguageResolver, settings: notFoundSettingsResolver },
     loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound),
   },
 ];

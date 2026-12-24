@@ -28,6 +28,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Public cible (« Devenir partenaire ») | `Audience` | 4 lignes fixes : `PUBLIC`, `NGO`, `COMPANY`, `INSTITUTION` |
 | Qui sommes-nous (bloc) | `About` | `/api/admin/about`, table `about` ; écran `/about` |
 | Mission (du bloc) | `AboutMission` | table `about_mission` |
+| Page introuvable (404) | `NotFound` | composant `cjd-not-found`, clés `notFound.*` (SPEC 010.1) |
 | Vision / Présentation / Zone d'action | `vision` / `presentation` / `actionArea` | |
 | Constat et résultats | `Findings` | `/api/admin/findings`, table `findings` |
 | Texte d'explication (du constat) | `explanation` | |

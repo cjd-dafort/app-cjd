@@ -155,7 +155,7 @@ import { footerSections, navSections } from '../home/nav-sections';
         />
       </ng-container>
     } @else {
-      <cjd-not-found />
+      <cjd-not-found [settings]="settings()" />
     }
   `,
   styles: `

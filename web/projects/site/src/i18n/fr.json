@@ -149,6 +149,14 @@
     "whatsapp": "WhatsApp",
     "placeholder": "[À CONFIRMER]"
   },
+  "notFound": {
+    "title": "Cette page n’existe plus",
+    "text": "L’actualité a peut-être été retirée, ou le lien est incomplet. Les dernières nouvelles du club sont sur la page d’accueil.",
+    "otherText": "هذه الصفحة لم تعد موجودة. ربما حُذف الخبر أو أن الرابط غير مكتمل.",
+    "otherTagline": "دعم مدرسي",
+    "news": "Voir les actualités",
+    "home": "Page d’accueil"
+  },
   "news": {
     "title": "Actualités",
     "intro": "Les dernières nouvelles du club et de nos élèves.",
