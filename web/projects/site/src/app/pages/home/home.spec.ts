@@ -51,7 +51,9 @@ describe('Home (assemblage et maintenance)', () => {
 
     const { page } = await render(Home, { lang: 'fr', hero: DISPLAY_EMPTY });
 
-    expect(page.querySelector('cjd-maintenance h1')!.textContent).toContain('Site en maintenance');
+    expect(page.querySelector('cjd-maintenance h1')!.textContent).toContain(
+      'Le site revient dans quelques minutes',
+    );
     expect(page.querySelector('cjd-site-header')).toBeNull();
     expect(response.status).toBe(503);
     expect(new Headers(response.headers).get('Cache-Control')).toBe('no-store');
