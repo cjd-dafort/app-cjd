@@ -49,6 +49,8 @@ describe('MemberForm (ajouter un membre)', () => {
         { status: 409, statusText: 'Conflict' },
       );
     await wait(fixture);
+    expect(root().querySelector('[role="alert"] p:not(:empty)')).not.toBeNull();
+    expect(root().textContent).toContain('Doublon possible');
     expect(
       root().querySelector<HTMLAnchorElement>('#member-open-existing')!.getAttribute('href'),
     ).toBe('/members/m9');
@@ -99,13 +101,12 @@ describe('MemberForm (retirer une exemption)', () => {
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
-    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture = TestBed.createComponent(MemberForm);
-    fixture.componentRef.setInput('id', 'm1');
+    fixture.componentRef.setInput(
+      'member',
+      memberDetail({ exemption: { since, reason: 'Décision du bureau' } }),
+    );
     fixture.detectChanges();
-    http
-      .expectOne('/api/admin/members/m1')
-      .flush(memberDetail({ exemption: { since, reason: 'Décision du bureau' } }));
     await wait(fixture);
   }
 
@@ -121,21 +122,15 @@ describe('MemberForm (retirer une exemption)', () => {
 
   afterEach(() => http.verify());
 
-  it('ne montre le formulaire qu’une fois la fiche lue', async () => {
-    await TestBed.configureTestingModule({
-      imports: [MemberForm],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
-    }).compileComponents();
-    http = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(MemberForm);
-    fixture.componentRef.setInput('id', 'm1');
-    fixture.detectChanges();
-    expect(root().querySelector('form')).toBeNull();
-    expect(root().querySelector('[role="status"]')!.textContent).toContain('Chargement');
-    http.expectOne('/api/admin/members/m1').flush(null, { status: 500, statusText: 'Erreur' });
+  it('« Annuler » rend les valeurs enregistrées, sans requête', async () => {
+    await open(`${currentFiscalYear()}-09-01`);
+    fixture.componentInstance.form.patchValue({ name: 'Autre', status: 'FORMER' });
+    root().querySelector<HTMLButtonElement>('#member-cancel')!.click();
     await wait(fixture);
-    expect(root().querySelector('form')).toBeNull();
-    expect(root().querySelector('[role="alert"]')).not.toBeNull();
+    expect(root().querySelector<HTMLInputElement>('#member-name')!.value).toBe(
+      'Aminetou Mint Ahmed',
+    );
+    expect(root().querySelector<HTMLSelectElement>('#member-status')!.value).toBe('ACTIVE');
   });
 
   it('n’envoie rien sur l’exemption si elle ne change pas', async () => {

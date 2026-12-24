@@ -92,6 +92,15 @@ public class MemberService {
                 : members.findByStatusOrderBySearchKeyAsc(status);
     }
 
+    /** Registre filtré (SPEC 014.1) ; chaque critère nul est ignoré. */
+    @Transactional(readOnly = true)
+    public List<Member> search(String query, MemberStatus status, MemberCategory category) {
+        return list(status).stream()
+                .filter(m -> category == null || m.getCategory() == category)
+                .filter(m -> query == null || MemberSearch.matches(m, query))
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public Member find(UUID id) {
         return members.findById(id).orElseThrow(() -> MemberErrors.notFound("Membre"));
@@ -321,7 +330,7 @@ public class MemberService {
         }
         same.removeIf(m -> m.getId().equals(id));
         if (!same.isEmpty()) {
-            var message = "Ce téléphone ou cet e-mail est déjà utilisé par un autre membre.";
+            var message = "Doublon possible : ce téléphone ou cet e-mail est déjà utilisé par un autre membre.";
             throw new ApiError(HttpStatus.CONFLICT, "Confirmation demandée", message)
                     .with("code", DUPLICATE_CONTACT)
                     .with("existingMemberId", same.getFirst().getId())

@@ -25,6 +25,15 @@ const DUES = '/api/admin/dues';
 export class DuesService {
   private readonly http = inject(HttpClient);
 
+  /** Adresse du classeur du registre (administrateur) ; le texte cherché n'y entre pas (journaux d'accès). */
+  registryExportUrl(status: string, category: string | null): string {
+    const params = new URLSearchParams({ status });
+    if (category) {
+      params.set('category', category);
+    }
+    return `${MEMBERS}/export.xlsx?${params}`;
+  }
+
   members(status?: 'ACTIVE' | 'FORMER'): Promise<MemberSummary[]> {
     const params = status ? new HttpParams().set('status', status) : undefined;
     return firstValueFrom(this.http.get<MemberSummary[]>(MEMBERS, { params }));
