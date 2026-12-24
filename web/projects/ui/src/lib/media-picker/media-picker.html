@@ -25,10 +25,12 @@
           <button
             type="button"
             [id]="idBase() + '-choose'"
-            class="min-h-11 rounded-xl border-[1.5px] border-line bg-white px-4 text-[15px] font-medium text-navy disabled:opacity-60"
-            [attr.aria-describedby]="idBase() + '-label ' + idBase() + '-help'"
-            [disabled]="state() === 'upload'"
-            (click)="file.click()"
+            class="min-h-11 rounded-xl border-[1.5px] border-line bg-white px-4 text-[15px] font-medium text-navy aria-disabled:opacity-60"
+            [attr.aria-describedby]="
+              idBase() + '-label ' + idBase() + '-help' + (errorId() ? ' ' + errorId() : '')
+            "
+            [attr.aria-disabled]="state() === 'upload' ? 'true' : null"
+            (click)="state() !== 'upload' && file.click()"
           >
             {{ media() ? 'Remplacer' : 'Choisir un logo' }}
           </button>

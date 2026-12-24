@@ -1,9 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { Role } from '../../auth/auth.models';
 import { SessionService } from '../../auth/session.service';
+import { Media, MediaPicker } from 'ui';
 import { verifyAccessibility } from '../../testing/axe';
 import { wait } from '../cash/cash.testing';
 import { Partner } from './board.models';
@@ -179,6 +181,50 @@ describe('PartnerPage (SPEC 007.2)', () => {
     expect(TestBed.inject(BoardService).notice()).toContain('est supprimé');
   });
 
+  it('remplace le logo et enregistre le nouveau média', async () => {
+    await open({ id: 'p1' });
+    const picker = fixture.debugElement.query(By.directive(MediaPicker));
+    (picker.componentInstance as MediaPicker).media.set({ ...LOGO, id: 'l2' } as unknown as Media);
+    await wait(fixture);
+    element('#partner-save').click();
+    await wait(fixture);
+
+    const request = http.expectOne({ method: 'PUT', url: '/api/admin/partners/p1' });
+    expect(request.request.body.logoId).toBe('l2');
+    request.flush(PARTNER);
+    await wait(fixture);
+  });
+
+  it('partenaire introuvable : une alerte, pas de formulaire, rien à enregistrer', async () => {
+    await open({});
+    fixture.componentRef.setInput('id', 'absent');
+    fixture.componentInstance.ngOnInit();
+    await wait(fixture);
+    http
+      .expectOne('/api/admin/partners/absent')
+      .flush({ detail: 'Partenaire introuvable.' }, { status: 404, statusText: 'x' });
+    await wait(fixture);
+
+    expect(element('[role="alert"]').textContent!.trim()).not.toBe('');
+    expect(element('#partner-form')).toBeNull();
+    expect(element<HTMLButtonElement>('#partner-save').disabled).toBe(true);
+  });
+
+  it('suppression refusée : l’erreur s’affiche et le focus revient sur « Supprimer »', async () => {
+    await open({ id: 'p1' });
+    element('#partner-delete').click();
+    await wait(fixture);
+    element('#partner-delete-confirm').click();
+    await wait(fixture);
+    http
+      .expectOne({ method: 'DELETE', url: '/api/admin/partners/p1' })
+      .flush({}, { status: 500, statusText: 'x' });
+    await wait(fixture);
+
+    expect(element('[role="alert"]').textContent!.trim()).not.toBe('');
+    expect(document.activeElement?.id).toBe('partner-delete');
+  });
+
   it('après un conflit, « Recharger » relit le partenaire', async () => {
     await open({ id: 'p1' });
     element('#partner-save').click();
@@ -193,6 +239,8 @@ describe('PartnerPage (SPEC 007.2)', () => {
     http.expectOne('/api/admin/partners/p1').flush(PARTNER);
     await wait(fixture);
     http.expectOne('/api/admin/media/l1').flush(LOGO);
+    await wait(fixture);
+    expect(document.activeElement?.id).toBe('partner-name');
   });
 
   it('a une page accessible, au téléphone (barre en bas) et sur ordinateur (fil d’Ariane)', async () => {

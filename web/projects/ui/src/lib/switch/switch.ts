@@ -21,8 +21,8 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
     />
     <span
       aria-hidden="true"
-      class="flex h-7 w-12 rounded-full bg-gray p-0.75 transition-colors peer-checked:justify-end peer-checked:bg-navy peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold motion-reduce:transition-none"
-      ><span class="size-5.5 rounded-full bg-white shadow"></span
+      class="flex h-7 w-12 rounded-full border-2 border-transparent bg-gray p-px transition-colors peer-checked:justify-end peer-checked:bg-navy peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy motion-reduce:transition-none"
+      ><span class="size-5.5 rounded-full border-2 border-transparent bg-white shadow"></span
     ></span>
   `,
 })

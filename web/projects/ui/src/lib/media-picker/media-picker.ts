@@ -66,6 +66,8 @@ export class MediaPicker {
 
   protected readonly state = signal<State>('rest');
   /** Un envoi est en cours : le formulaire parent attend avant d'enregistrer. */
+  /** Variante `logo` : message d'erreur de l'écran, relié au bouton de choix. */
+  readonly errorId = input<string | null>(null);
   readonly uploading = computed(() => this.state() === 'upload');
   protected readonly dragging = signal(false);
   protected readonly notice = signal<string | null>(null);

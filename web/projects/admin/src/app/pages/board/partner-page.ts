@@ -134,6 +134,12 @@ export class PartnerPage implements OnInit {
     }
   }
 
+  /** « Recharger » disparaît avec le conflit : le focus revient sur le nom relu. */
+  protected async reload(): Promise<void> {
+    await this.load();
+    this.focusAfterRender('partner-name');
+  }
+
   protected errorOf(field: string): string | null {
     return this.fields()[field] ?? null;
   }
@@ -175,7 +181,7 @@ export class PartnerPage implements OnInit {
 
   protected cancelDeletion(): void {
     this.confirmDeletion().close();
-    afterNextRender(() => this.focus('partner-delete'), { injector: this.injector });
+    this.focusAfterRender('partner-delete');
   }
 
   protected async delete(): Promise<void> {
@@ -190,6 +196,8 @@ export class PartnerPage implements OnInit {
       await this.leave(`« ${p.name} » est supprimé.`);
     } catch (e) {
       this.error.set(messageError(e));
+      // Le bouton est désactivé pendant l'appel : on ne le refocalise qu'une fois réactivé.
+      this.focusAfterRender('partner-delete');
     } finally {
       this.busy.set(false);
     }
@@ -214,14 +222,16 @@ export class PartnerPage implements OnInit {
       this.error.set('Certains champs sont invalides ; rien n’a été enregistré.');
       const first = FIELD_IDS.find(([field]) => fields[field]);
       if (first) {
-        afterNextRender(() => this.focus(first[1]), { injector: this.injector });
+        this.focusAfterRender(first[1]);
       }
     } else {
       this.error.set(messageError(e));
     }
   }
 
-  private focus(id: string): void {
-    this.host.nativeElement.querySelector<HTMLElement>(`#${id}`)?.focus();
+  private focusAfterRender(id: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(`#${id}`)?.focus(), {
+      injector: this.injector,
+    });
   }
 }

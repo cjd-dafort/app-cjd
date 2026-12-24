@@ -71,7 +71,7 @@
         id="reload-conflict"
         type="button"
         class="min-h-12 self-start rounded-field border border-navy bg-white px-4 text-base font-semibold text-navy"
-        (click)="load()"
+        (click)="reload()"
       >
         Recharger
       </button>
@@ -91,6 +91,7 @@
             variant="logo"
             label="Logo"
             idBase="partner-logo"
+            [errorId]="errorOf('logoId') ? 'partner-logo-error' : null"
             [media]="media()"
             (mediaChange)="media.set($event)"
           />
@@ -110,7 +111,8 @@
             [check]="form.controls.link"
             [limit]="limits.link"
             [error]="errorOf('link')"
-            help="Sans lien, le logo n’est pas cliquable."
+            help="Adresse complète, commençant par https://. Sans lien, le logo n’est pas cliquable."
+            [url]="true"
           />
           <label class="flex min-h-13 cursor-pointer items-center justify-between gap-3">
             <span class="flex min-w-0 flex-col gap-0.5">

@@ -35,6 +35,10 @@ const SCREENS = [
     // Barème par catégorie (SPEC 022, US3).
     '/dues/scale',
     '/dues/pay',
+    // Bureau et partenaires (SPEC 007.2) : onglet « Partenaires » au téléphone et page d'un partenaire.
+    '/board',
+    '/board#partners',
+    '/board/partners/new',
   ]),
 ];
 

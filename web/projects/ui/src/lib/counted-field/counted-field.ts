@@ -47,7 +47,8 @@ export function lengthInput(text: string | null | undefined): number {
           type="text"
           autocomplete="off"
           [formControl]="check()"
-          [attr.dir]="arabic() ? 'rtl' : null"
+          [attr.inputmode]="url() ? 'url' : null"
+          [attr.dir]="arabic() ? 'rtl' : url() ? 'ltr' : null"
           [attr.lang]="arabic() ? 'ar' : null"
           [attr.aria-invalid]="invalid() ? 'true' : null"
           [attr.aria-describedby]="describes()"
@@ -91,6 +92,8 @@ export class CountedField {
   readonly multiline = input(false);
   readonly rows = input(2);
   readonly arabic = input(false);
+  /** Adresse web (une ligne) : clavier d'adresses et écriture de gauche à droite, même en contexte arabe. */
+  readonly url = input(false);
   readonly error = input<string | null>(null);
   readonly help = input<string | null>(null);
   /** Champ à compléter sans être en erreur (traduction arabe manquante, maquette `BO-*-Action`)  : bordure orange foncé (contraste 3:1, la teinte claire de la maquette ne l'atteint pas). */

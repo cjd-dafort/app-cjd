@@ -1,6 +1,7 @@
 import {
   Component,
   DestroyRef,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -85,8 +86,12 @@ export class BoardPage {
       inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
     }
     // Retour de la page d'un partenaire : son message, sur l'onglet « Partenaires ».
-    this.message.set(this.service.notice());
+    // Posé après le premier rendu : la région role="status" existe déjà, le message est donc annoncé.
+    const notice = this.service.notice();
     this.service.notice.set(null);
+    if (notice) {
+      afterNextRender(() => this.message.set(notice));
+    }
     inject(ActivatedRoute)
       .fragment.pipe(takeUntilDestroyed())
       .subscribe((fragment) => {
