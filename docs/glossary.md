@@ -100,6 +100,10 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Journal (d'activité) | `AuditLog` | `/api/admin/audit-log`, table `audit_log`, écran `/activity` (SPEC 011) |
 | À faire (tableau de bord) | `Todo` | `TodoItem`, `todo` dans `/api/admin/dashboard` (SPEC 011) |
 | Fil d'activité | `ActivityFeed` | `ui-activity-feed` |
+| Domaine (d'une activité) | `ActivityDomain` | `CONTENT`, `MESSAGES`, `CASH`, `MEMBERS`, `CARDS`, `REPORTS`, `USERS`, `SETTINGS`, `LOGIN`, `OTHER` (SPEC 011.1) |
+| Changement (ancienne → nouvelle valeur) | `ActivityChange` | `field`, `from`, `to`, `masked` ; colonne `audit_log.changes` (SPEC 011.1) |
+| Détail (d'une activité) | `detail` | objet concerné ; colonne `audit_log.detail` (SPEC 011.1) |
+| Activité automatique | `automatic` | activité sans personne (SPEC 011.1) |
 | Page d'accueil (écran du backoffice) | `HomePage` | |
 
 ## Rôles et statuts

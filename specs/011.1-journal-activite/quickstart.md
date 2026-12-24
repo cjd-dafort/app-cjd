@@ -1,0 +1,55 @@
+# Quickstart — SPEC 011.1 (validation)
+
+## Prérequis
+
+```bash
+docker compose -f infra/compose.dev.yml up -d
+cd api && CJD_DEMO_MODE=true ./mvnw spring-boot:run     # migration V011_1 appliquée au démarrage
+cd web && npm run start:admin                            # http://localhost:4300
+```
+
+Un administrateur, un éditeur et un trésorier. E2E : une base neuve, séparée de la base de développement.
+
+## Vérifications automatiques
+
+```bash
+cd api && ./mvnw verify
+cd web && npm run build && npm test
+cd web && npx playwright test e2e/activity.spec.ts       # projets mobile ET desktop
+```
+
+## Scénario → test
+
+| Scénario (spec) | Test |
+|---|---|
+| US1-1 liste, ordre, cinq informations | `AuditLogTests.listsNewestFirstWithActionDetailAndDomain` ; E2E `lists activities` |
+| US1-2 rôle : personne, ancien et nouveau | `AccountManagementTests.roleChangeRecordsNameAndBothRoles` ; E2E `role change shows both roles` |
+| US1-3 opération : deux champs changés | `TransactionActivityTests.updateRecordsOnlyChangedFields` |
+| US1-4 donnée sensible sans valeur | `ActivityPrivacyTests` ; `SettingsAuditLogTests` |
+| US1-5 par jour (mobile), tableau (desktop) | Vitest `activity-page` ; E2E, deux formats |
+| US1-6 accès refusé | `AuditLogSecurityTests` : 401, 403 éditeur et trésorier, quatre routes ; Vitest `navigation` |
+| US2-1 30 jours par défaut | Vitest `period`, `activity-page` |
+| US2-2 personne, domaine, période, retour page 1 | `AuditLogTests.filtersByAuthorDomainAndPeriod` ; Vitest `activity-filters` ; E2E |
+| US2-3 mot sans accents ni majuscules, arabe | `AuditLogSearchTests.ignoresCaseAccentsAndArabicVowels` |
+| US2-4 « 8500 » et « 8 500 » | `AuditLogSearchTests.findsAmountWithOrWithoutSpaces` |
+| US2-5 cumul et réinitialisation | `AuditLogSearchTests.combinesAllFilters` ; Vitest `activity-filters` |
+| US2-6 aucun résultat | Vitest `activity-page` ; E2E `empty result` |
+| US3-1 toutes les pages, mêmes filtres | `AuditLogExportTests.exportsEveryFilteredRow` ; E2E `exports` |
+| US3-2 export inscrit, absent du fichier | `AuditLogExportTests.exportIsLoggedButNotInItsOwnFile`, `searchTextIsNeverLogged` |
+| US3-3 export refusé, rien d'inscrit | `AuditLogSecurityTests` |
+| US3-4 arabe, accents, formule | `AuditLogExportTests.keepsArabicAndNeutralizesFormulas` |
+| Anciennes lignes ; lignes de l'ancienne API | `AuditLogMigrationTests` |
+| Catalogue complet (SC-007) ; repli Java = SQL | `ActivityCatalogTests` ; `AuditLogFoldTests` |
+| 50 000 lignes (SC-004) | `AuditLogVolumeTests` |
+| Non-régression (FR-025) | `DashboardTests`, `CashBookIntegrationTest`, test de purge existant |
+
+## Vérification manuelle (390 px puis 1440 px)
+
+1. En administrateur, passer un compte d'Éditeur à Trésorier, puis ouvrir « Journal d'activité » : première ligne « a changé
+   un rôle », nom de la personne, « Éditeur → Trésorier », « Utilisateurs », « à l'instant ».
+2. Modifier le montant et la catégorie d'une dépense : le détail montre les deux avant / après, et rien d'autre.
+3. Filtrer sur « Caisse », rechercher « 8500 », puis réinitialiser.
+4. Exporter : même nombre de lignes que l'écran ; l'export apparaît en tête après rechargement.
+5. Ouvrir une activité dont une valeur est en arabe : la flèche va bien de l'ancienne à la nouvelle.
+6. En éditeur puis en trésorier : aucune entrée de menu ; `/admin/activity` est refusé.
+7. De 360 à 1920 px : aucun défilement horizontal ; axe sans violation.

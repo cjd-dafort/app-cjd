@@ -340,8 +340,9 @@ Choix par défaut, réexaminables au `/speckit-clarify` ou par le bureau.
   personne), les modifications de comptes et de catégories de caisse, de subventions et la mise à jour du barème ne le
   font pas. Les compléter fait partie de cette spec, au-delà du seul écran.
 - **Opérations de caisse** : la SPEC 013.1 enregistre déjà les changements d'une opération (ancienne et nouvelle
-  valeur). Le journal les reprend ; il n'en crée pas une seconde trace. Il cite un changement de bénéficiaire sans ses
-  valeurs, qui restent visibles dans le détail de l'opération.
+  valeur) pour le détail de l'opération. Le journal en garde une copie, pour que la recherche et l'export les trouvent
+  (décision au plan, 2026-12-24). Il cite un changement de bénéficiaire sans ses valeurs, qui restent visibles dans le
+  détail de l'opération.
 - **Domaines** : les planches en montrent six (Caisse, Utilisateurs, Contenu, Rapports, Cartes, Connexion). Membres,
   Messages, Paramètres et Autre sont ajoutés pour couvrir toutes les activités existantes.
 - **Conservation** : 24 mois pour l'activité courante ; 10 ans pour l'activité financière, durée toujours
