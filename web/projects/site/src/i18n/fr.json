@@ -170,7 +170,9 @@
     "copiedMessage": "Le lien est copié : collez-le où vous voulez.",
     "support": "Nous soutenir",
     "others": "Autres actualités",
-    "copyFailed": "Copie impossible : copiez l’adresse de la page dans la barre du navigateur."
+    "copyFailed": "Copie impossible : copiez l’adresse de la page dans la barre du navigateur.",
+    "whatsapp": "WhatsApp",
+    "facebook": "Facebook"
   },
   "transparency": {
     "eyebrow": "Transparence financière",
@@ -188,13 +190,17 @@
     "privacy": "Les montants individuels des dons ne sont jamais publiés.",
     "pageTitle": "Bilan financier {{label}}",
     "currency": "MRU",
-    "empty": "Aucune dépense sur cet exercice."
+    "empty": "Aucune dépense sur cet exercice.",
+    "labelSeparator": " : ",
+    "partSeparator": ", "
   },
   "verifyCard": {
     "pageTitle": "Vérification d’une carte de membre",
     "eyebrow": "Vérification de carte de membre",
     "title": "Cette carte est-elle authentique ?",
     "code": "Code",
+    "codeVerified": "Code",
+    "dateTime": "{{date}} à {{time}}",
     "status": {
       "valid": {
         "title": "Carte valide",

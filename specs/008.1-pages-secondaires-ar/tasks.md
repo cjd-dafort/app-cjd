@@ -26,7 +26,7 @@ contracts/ui-components.md, contracts/arabic-review.md, quickstart.md
 
 ## Phase 1: Setup
 
-- [ ] T001 Relire les huit planches arabes dans l'artifact (lecture seule) et les comparer à
+- [X] T001 Relire les huit planches arabes dans l'artifact (lecture seule) et les comparer à
   `docs/design/sources/Site-{Actualites,Article,Transparence,Verification}{,-Desktop}-AR.dc.html` ; noter tout écart
   nouveau dans `specs/008.1-pages-secondaires-ar/research.md` avant de coder
 
@@ -34,7 +34,7 @@ contracts/ui-components.md, contracts/arabic-review.md, quickstart.md
 
 **⚠️ CRITICAL** : US2, US3 et US4 en dépendent.
 
-- [ ] T002 Écrire `i18n/fr.json` puis `i18n/ar.json` (dans cet ordre : hook i18n-keys) selon `data-model.md` : ajouter
+- [X] T002 Écrire `i18n/fr.json` puis `i18n/ar.json` (dans cet ordre : hook i18n-keys) selon `data-model.md` : ajouter
   `news.whatsapp`, `news.facebook`, `transparency.labelSeparator`, `transparency.partSeparator`,
   `verifyCard.codeVerified` (« Code » en français), `verifyCard.dateTime` ; changer les valeurs arabes de `news.read`, `transparency.expenses`,
   `transparency.funders`, `transparency.donate`, `transparency.empty`. Aucune valeur française existante ne change.

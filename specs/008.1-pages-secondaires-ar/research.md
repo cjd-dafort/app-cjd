@@ -1,7 +1,7 @@
 # Research: Pages secondaires du site en arabe (SPEC 008.1)
 
 État du code : `main` au 2026-12-24 (`4696700`). Planches lues dans l'artifact le même jour, identiques à
-`docs/design/sources/` pour les quatre planches mobiles arabes.
+`docs/design/sources/` pour les huit planches arabes (empreintes comparées au début de l'implémentation, T001).
 
 ## R-01 — Routes : rien à ajouter
 
