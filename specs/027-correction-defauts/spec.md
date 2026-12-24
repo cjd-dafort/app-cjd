@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Clarifiée le 2026-12-24
+**Status**: Implémentée le 2026-12-24, PR à relire
 
 **Input**: User description: "docs/specs-input/027-correction-defauts/spec-input.md (SPEC 027 — corriger les défauts relevés pendant la SPEC 008.1 : site sans JavaScript, confirmations risquées, clavier et lecteur d'écran dans le backoffice, deux parcours automatiques en échec)"
 
