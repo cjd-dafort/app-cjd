@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { cleanAccounts, signIn } from './support';
+import { cleanAccounts, resetCash, signIn } from './support';
 
 /** Polices de la maquette dans le backoffice (docs/design/jetons.md), en format mobile ET desktop. */
-test.afterAll(() => cleanAccounts());
+test.afterAll(() => {
+  resetCash();
+  cleanAccounts();
+});
 
 test('le backoffice affiche les polices de la maquette, servies par le club', async ({
   page,
@@ -13,6 +16,17 @@ test('le backoffice affiche les polices de la maquette, servies par le club', as
     if (r.resourceType() === 'font') fonts.push(r.url());
   });
   await signIn(page, request, 'TREASURER');
+  // Sur une base neuve, la caisse n'a aucun compte et ne montre pas les boutons de saisie mesurés plus bas.
+  const created = await page.evaluate(async () => {
+    const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+    const response = await fetch('/api/admin/cashbook/accounts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+      body: JSON.stringify({ name: `E2E Polices ${Date.now()}`, type: 'CASH', openingBalance: 0 }),
+    });
+    return response.status;
+  });
+  expect(created).toBe(201);
   await page.goto('/admin/cash');
   const title = page.getByRole('heading', { name: 'Caisse', level: 1 });
   await expect(title).toBeVisible();
@@ -45,6 +59,7 @@ test('le backoffice affiche les polices de la maquette, servies par le club', as
   // Trois boutons de saisie rapide : le texte garde une marge dans son bouton, même à 320 px (agrandissement).
   if (test.info().project.name === 'mobile') {
     await page.setViewportSize({ width: 320, height: 800 });
+    await expect(page.locator('#quick-transfer')).toBeVisible();
     const margins = await page.evaluate(() =>
       ['quick-income', 'quick-expense', 'quick-transfer'].map((id) => {
         const button = document.getElementById(id)!;
