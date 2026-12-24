@@ -38,7 +38,7 @@ interface DayGroup {
                   tone="soft"
                   aria-hidden="true"
                 />
-                <div class="flex min-w-0 flex-col gap-0.5 text-[14.5px] text-ink">
+                <div class="flex min-w-0 flex-col gap-0.5 text-[14.5px] leading-tight text-ink">
                   <p class="[overflow-wrap:anywhere]">
                     <strong class="font-semibold"
                       ><bdi>{{ shortName(item.actorName) }}</bdi></strong
@@ -50,7 +50,7 @@ interface DayGroup {
                     [detail]="item.detail"
                     [changes]="item.changes"
                   />
-                  <p class="text-[13px] text-gray">
+                  <p class="text-[13px] leading-tight text-gray">
                     <time [attr.datetime]="item.at" [title]="exact(item.at)">{{
                       when(item.at)
                     }}</time>

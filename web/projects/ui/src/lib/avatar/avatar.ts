@@ -1,13 +1,13 @@
 import { Component, computed, input } from '@angular/core';
 
 const SIZES: Record<number, string> = {
-  30: 'size-[30px] text-xs', // BO-PC-Journal
-  32: 'size-8 text-xs',
-  34: 'size-[34px] text-xs', // BO-Mobile-Journal
-  36: 'size-9 text-[13px]',
-  38: 'size-[38px] text-[13px]',
-  40: 'size-10 text-[13px]',
-  44: 'size-11 text-[15px]',
+  30: 'size-[30px] text-sm font-semibold', // BO-PC-Journal
+  32: 'size-8 text-xs font-bold',
+  34: 'size-[34px] text-sm font-semibold', // BO-Mobile-Journal
+  36: 'size-9 text-[13px] font-bold',
+  38: 'size-[38px] text-[13px] font-bold',
+  40: 'size-10 text-[13px] font-bold',
+  44: 'size-11 text-[15px] font-bold',
   48: 'size-12 text-[15px] font-bold',
 };
 
@@ -42,7 +42,7 @@ export class UiAvatar {
 
   protected readonly classes = computed(
     () =>
-      'inline-flex shrink-0 items-center justify-center rounded-full font-bold ' +
+      'inline-flex shrink-0 items-center justify-center rounded-full ' +
       SIZES[this.size()] +
       ' ' +
       TONES[this.tone()],

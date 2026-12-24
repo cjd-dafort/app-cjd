@@ -9,7 +9,7 @@ import { AuditLogEntry, DOMAIN_TONES } from './activity.models';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ActivityDetail, UiAvatar, UiBadge],
   template: `
-    <div class="overflow-hidden rounded-card border border-line bg-white px-2 pt-1 pb-2">
+    <div class="overflow-hidden rounded-card border border-line bg-white">
       <table class="w-full border-collapse text-start text-[14.5px] text-ink">
         <caption class="sr-only">
           Activités, de la plus récente à la plus ancienne

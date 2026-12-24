@@ -595,12 +595,7 @@ public class TransactionService {
     }
 
     private static String describe(CashTransaction t, String what) {
-        var kind = switch (t.getType()) {
-            case INCOME -> "Recette";
-            case EXPENSE -> "Dépense";
-            case TRANSFER -> "Transfert";
-        };
-        return kind + " " + what + " : " + t.getAmount() + " MRU, " + t.getLabel();
+        return kind(t.getType()) + " " + what + " : " + t.getAmount() + " MRU, " + t.getLabel();
     }
 
     private void log(UUID author, String action, CashTransaction transaction, String label) {
@@ -609,8 +604,21 @@ public class TransactionService {
                         .withDetail(detail(transaction)));
     }
 
-    /** Objet affiché au journal d'activité : « Cahiers · 1 500 MRU » (SPEC 011.1). */
-    private static String detail(CashTransaction transaction) {
-        return transaction.getLabel() + " · " + ActivityChange.money(transaction.getAmount());
+    /**
+     * Objet affiché au journal d'activité (SPEC 011.1) : « Dépense · Cahiers · −1 500 MRU ». Signe de l'écran de la
+     * caisse : inversé pour une contre-passation, absent pour un transfert.
+     */
+    private static String detail(CashTransaction t) {
+        boolean leaves = (t.getType() == TransactionType.EXPENSE) != (t.getReversalOfId() != null);
+        var sign = t.getType() == TransactionType.TRANSFER ? "" : leaves ? "−" : "+";
+        return kind(t.getType()) + " · " + t.getLabel() + " · " + sign + ActivityChange.money(t.getAmount());
+    }
+
+    private static String kind(TransactionType type) {
+        return switch (type) {
+            case INCOME -> "Recette";
+            case EXPENSE -> "Dépense";
+            case TRANSFER -> "Transfert";
+        };
     }
 }

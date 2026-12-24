@@ -26,7 +26,7 @@ class TransactionActivityTests extends CashBookIntegrationTest {
         assertThat(journal("cash.transaction.updated"))
                 .last()
                 .isEqualTo(
-                        "Cahiers (20) · 1 400 MRU | montant : 1 500 MRU → 1 400 MRU ; libellé : Cahiers → Cahiers (20)");
+                        "Dépense · Cahiers (20) · −1 400 MRU | montant : 1 500 MRU → 1 400 MRU ; libellé : Cahiers → Cahiers (20)");
 
         edit(
                 treasurer,
@@ -34,7 +34,7 @@ class TransactionActivityTests extends CashBookIntegrationTest {
                 with(expense(cash, 1400, "Cahiers (20)", receipt(treasurer)), "payee", "Nom Repère"));
         assertThat(journal("cash.transaction.updated"))
                 .last()
-                .isEqualTo("Cahiers (20) · 1 400 MRU | bénéficiaire modifié ; justificatif modifié");
+                .isEqualTo("Dépense · Cahiers (20) · −1 400 MRU | bénéficiaire modifié ; justificatif modifié");
         assertThat(jdbc.queryForList("select audit_log::text from audit_log", String.class))
                 .allSatisfy(row -> assertThat(row).doesNotContain("Repère", "Librairie de test"));
     }
@@ -62,7 +62,7 @@ class TransactionActivityTests extends CashBookIntegrationTest {
 
         assertThat(journal("cash.transaction.updated"))
                 .last()
-                .isEqualTo("Cahiers · 1 500 MRU | date : "
+                .isEqualTo("Dépense · Cahiers · −1 500 MRU | date : "
                         + ActivityChange.day(LocalDate.now().minusDays(1)) + " → "
                         + ActivityChange.day(LocalDate.now().minusDays(2))
                         + " ; compte : Espèces → Banque ; catégorie : Autre → " + category.get("name_fr"));
@@ -74,18 +74,26 @@ class TransactionActivityTests extends CashBookIntegrationTest {
         var admin = openSession("ADMIN").browser();
         var cash = account(admin, "Espèces", "CASH", 1000);
         var operation = id(record(admin, income(cash, 2000, "Don")));
-        assertThat(journal("cash.transaction.created")).last().isEqualTo("Don · 2 000 MRU");
+        assertThat(journal("cash.transaction.created")).last().isEqualTo("Recette · Don · +2 000 MRU");
 
         expected(
                 admin.post(
                         BASE + "/transactions/" + operation + "/cancel",
                         versioned(operation, "{\"reason\":\"Doublon\"}")),
                 HttpStatus.OK);
-        assertThat(journal("cash.transaction.cancelled")).last().isEqualTo("Don · 2 000 MRU");
-        assertThat(journal("cash.transaction.created")).last().isEqualTo("Annulation — Don · 2 000 MRU");
+        assertThat(journal("cash.transaction.cancelled")).last().isEqualTo("Recette · Don · +2 000 MRU");
+        assertThat(journal("cash.transaction.created")).last().isEqualTo("Recette · Annulation — Don · −2 000 MRU");
 
         expected(admin.get(BASE + "/transactions/export.csv"), HttpStatus.OK);
         assertThat(journal("cash.export")).last().isEqualTo("2 opérations");
+
+        var bank = account(admin, "Banque", "BANK", 0);
+        record(admin, transfer(cash, bank, 300));
+        assertThat(journal("cash.transaction.created"))
+                .last()
+                .asString()
+                .startsWith("Transfert · ")
+                .endsWith(" · 300 MRU");
     }
 
     private void edit(TestHttpClient browser, UUID operation, Map<String, Object> input) {
