@@ -6,20 +6,20 @@
 
 ## Phase 2: US1 — API (P1)
 
-- [ ] T002 [US1] Tests `BoardMemberRegistryLinkTests` (lien, retrait, éditeur, 403, 422, anonymisation, suppression, site
+- [x] T002 [US1] Tests `BoardMemberRegistryLinkTests` (lien, retrait, éditeur, 403, 422, anonymisation, suppression, site
   public), `BoardMemberTests` (statut dans le formulaire), `TeamContractTests`
-- [ ] T003 [US1] Migration `V022_3__board_member_registry_link.sql`
-- [ ] T004 [US1] `MemberDirectory.lockIdentified` et son test
-- [ ] T005 [US1] `BoardMember`, `TeamService`, `BoardMemberRepository`, `RegistryLinkListener`, contrôleur et DTO
+- [x] T003 [US1] Migration `V022_3__board_member_registry_link.sql`
+- [x] T004 [US1] `MemberDirectory.lockIdentified` et son test
+- [x] T005 [US1] `BoardMember`, `TeamService`, `BoardMemberRepository`, `RegistryLinkListener`, contrôleur et DTO
 
 ## Phase 3: US1 — Écrans (P1)
 
-- [ ] T006 [P] [US1] `ui` : `media-picker` `variant="portrait"` et son test
-- [ ] T007 [US1] `registry-link.ts` et son test (recherche, choix, retrait, phrase de l'éditeur)
-- [ ] T008 [US1] `member-page.{ts,html,spec.ts}` : champs, statut, aperçu, suppression, conflit ; supprimer
+- [x] T006 [P] [US1] `ui` : `media-picker` `variant="portrait"` et son test
+- [x] T007 [US1] `registry-link.ts` et son test (recherche, choix, retrait, phrase de l'éditeur)
+- [x] T008 [US1] `member-page.{ts,html,spec.ts}` : champs, statut, aperçu, suppression, conflit ; supprimer
   `member-form.ts` ; routes
-- [ ] T009 [US1] `former-page.ts` et son test ; `board-page` (liens) et son test
-- [ ] T010 [US1] `web/e2e/board-member.spec.ts`, `board.spec.ts`, `widths.spec.ts`
+- [x] T009 [US1] `former-page.ts` et son test ; `board-page` (liens) et son test
+- [x] T010 [US1] `web/e2e/board-member.spec.ts`, `board.spec.ts`, `widths.spec.ts`
 
 ## Phase 4: Vérifications
 
