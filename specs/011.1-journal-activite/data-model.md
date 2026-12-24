@@ -25,8 +25,8 @@ livrées : une évolution demande une nouvelle fonction et une nouvelle colonne.
 | `from`, `to` | texte ou `null` | valeurs affichables figées ; `null` = « (vide) » |
 | `masked` | booléen | vrai pour une donnée sensible, un texte long ou une image : `from` et `to` sont `null` |
 
-Règles : un champ inchangé n'est jamais cité ; un enregistrement donne une activité, sauf paramètres et catégorie d'un membre
-(FR-002). Montants : « 8 500 MRU ». Dates : « 24 déc. 2026 ». Rôles et statuts : noms français.
+Règles : un champ inchangé n'est jamais cité ; un enregistrement donne une activité, sauf les activités distinctes déjà
+livrées (FR-002 et Clarifications de la spec). Montants : « 8 500 MRU ». Dates : « 24 déc. 2026 ». Rôles et statuts : noms français.
 
 ## Modules complétés
 

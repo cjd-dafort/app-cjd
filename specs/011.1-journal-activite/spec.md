@@ -62,8 +62,9 @@ réexaminables par le bureau.
   demande (SPEC 014, FR-007), or une activité financière est conservée jusqu'à 10 ans. Un texte libre saisi par
   l'équipe (libellé d'une opération, par exemple) est repris tel quel.
 - Q: Un enregistrement qui change plusieurs champs crée-t-il une ou plusieurs activités ? → A: Une seule, avec tous les
-  champs changés. Les cas déjà livrés autrement restent : une activité par paramètre modifié (SPEC 002) et une activité
-  distincte pour la catégorie d'un membre.
+  champs changés. Les cas déjà livrés autrement restent : une activité par paramètre modifié (SPEC 002) ; des activités
+  distinctes pour la catégorie, la langue, le statut et l'exemption d'un membre, pour le recadrage et la description
+  d'un média, et pour le traitement et la note d'un message.
 - Q: Comment s'affiche une activité inscrite avant cette spec ? → A: Avec l'action en français et son domaine, comme les
   autres ; son libellé d'origine, inchangé, sert de détail.
 - Q: Quelles sont les bornes exactes des périodes et de l'export ? → A: Les périodes comptent en jours de Nouakchott,
@@ -173,8 +174,9 @@ apparaît en tête du journal.
   les textes ; le contenu des versions d'une action se lit dans son historique (SPEC 006.2).
 - **Beaucoup de champs modifiés** : tous sont conservés ; la ligne passe à la ligne sans être tronquée ni provoquer de
   défilement horizontal.
-- **Activité automatique** (publication programmée, purge) : sans personne ; la ligne porte le libellé d'auteur déjà
-  utilisé par la SPEC 011 et le filtre « Personne » permet de les isoler.
+- **Activité automatique** (purge des messages, nettoyage des médias) : sans personne ; la ligne porte le libellé
+  d'auteur déjà utilisé par la SPEC 011 et le filtre « Personne » permet de les isoler. Une publication programmée
+  reste attribuée à la personne qui l'a programmée.
 - **Compte désactivé** : son nom reste affiché et filtrable.
 - **Personne renommée** : toutes ses activités portent son nom actuel ; le renommage est lui-même au journal.
 - **Membre supprimé ou anonymisé** (SPEC 014) : aucune activité rédigée par le système ne permet de retrouver son nom.
@@ -207,7 +209,8 @@ apparaît en tête du journal.
   forme « champ : ancienne → nouvelle ». Cela vaut pour les valeurs courtes : rôle et statut d'un compte, paramètres,
   opérations, comptes et catégories de caisse, barème et catégories de cotisation, subventions, dates, montants,
   statuts, noms et titres courts. Un enregistrement DOIT créer une seule activité portant tous les champs changés, sauf
-  pour les paramètres et la catégorie d'un membre, qui gardent leurs activités distinctes.
+  là où des activités distinctes sont déjà livrées (liste dans les Clarifications). Un enregistrement sans aucun
+  changement ne DOIT pas créer d'activité « fiche modifiée » pour un membre.
 - **FR-003** : Chaque activité DOIT afficher : la personne, l'action sous forme de phrase courte en français (« a changé
   un rôle », « a publié une action »), le détail (l'objet concerné et, s'il y a lieu, les valeurs), le domaine et le
   moment. Aucun code technique ne DOIT être affiché.
@@ -361,4 +364,5 @@ Choix par défaut, réexaminables au `/speckit-clarify` ou par le bureau.
 - Modules dont les activités sont complétées : SPEC 001.3 (rôles et statuts), 013 (caisse), 014 (membres), 015
   (subventions), et les contenus (SPEC 004 à 007, 010) pour les champs modifiés.
 - **SPEC 013.1** (détail d'une opération, PR ouverte, non fusionnée au 2026-12-24) : fournit les valeurs avant / après
-  des opérations. Le scénario 3 de l'US1 en dépend ; la fusionner avant l'implémentation de la présente spec.
+  des opérations. Seul le scénario 3 de l'US1 en dépend : le reste peut être réalisé avant sa fusion, mais la présente
+  spec n'est pas finie sans lui.

@@ -31,7 +31,7 @@ cd web && npx playwright test e2e/activity.spec.ts       # projets mobile ET des
 | US2-1 30 jours par défaut | Vitest `period`, `activity-page` |
 | US2-2 personne, domaine, période, retour page 1 | `AuditLogTests.filtersByAuthorDomainAndPeriod` ; Vitest `activity-filters` ; E2E |
 | US2-3 mot sans accents ni majuscules, arabe | `AuditLogSearchTests.ignoresCaseAccentsAndArabicVowels` |
-| US2-4 « 8500 » et « 8 500 » | `AuditLogSearchTests.findsAmountWithOrWithoutSpaces` |
+| US2-4 « 8500 » et « 8 500 » | `AuditLogSearchTests.findsAmountWithOrWithoutSpaces`, `findsSeveralNumbers` |
 | US2-5 cumul et réinitialisation | `AuditLogSearchTests.combinesAllFilters` ; Vitest `activity-filters` |
 | US2-6 aucun résultat | Vitest `activity-page` ; E2E `empty result` |
 | US3-1 toutes les pages, mêmes filtres | `AuditLogExportTests.exportsEveryFilteredRow` ; E2E `exports` |
@@ -52,4 +52,5 @@ cd web && npx playwright test e2e/activity.spec.ts       # projets mobile ET des
 4. Exporter : même nombre de lignes que l'écran ; l'export apparaît en tête après rechargement.
 5. Ouvrir une activité dont une valeur est en arabe : la flèche va bien de l'ancienne à la nouvelle.
 6. En éditeur puis en trésorier : aucune entrée de menu ; `/admin/activity` est refusé.
-7. De 360 à 1920 px : aucun défilement horizontal ; axe sans violation.
+7. Avec 50 000 lignes, en réseau mobile simulé : ouverture, filtre et recherche en moins de 2 s (SC-004).
+8. De 360 à 1920 px : aucun défilement horizontal ; axe sans violation.

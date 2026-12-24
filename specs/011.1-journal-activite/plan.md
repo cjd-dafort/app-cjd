@@ -84,7 +84,8 @@ api/src/main/
     │   ├── domain/   ActivityCatalog, ActivityDomain, AuditLogEntry, AuditLogFilter, AuditLogService (nouveaux)
     │   ├── infra/    AuditLogQueries (filtres, recherche), AuditLogCsv (nouveau)
     │   └── web/      AuditLogController (filtres, export)
-    ├── auth/         UserManagementService, LoginService, LinkConsumptionService, AuthController
+    ├── auth/         UserManagementService, ProfileService, LoginService, LinkConsumptionService,
+    │                 RevocationSessions, AuthController
     ├── settings/     SettingsService
     ├── cashbook/     AccountService, CategoryService, TransactionService (après la PR #66)
     ├── members/      MemberService, DueService, DuePaymentService, DueScaleService, MemberPhotoService, api/

@@ -35,12 +35,15 @@ ne reste ouvert.
 
 - **Décision** : `search_text` est `GENERATED ALWAYS … STORED`, à partir de `coalesce(detail, label)` et des changements, repliés
   par une fonction SQL `audit_fold` : décomposition Unicode, minuscules, retrait des accents et des voyelles arabes, espaces
-  entre chiffres supprimés. Chaque mot saisi passe par la même fonction, puis `LIKE` avec échappement de `%`, `_` et `\`.
+  entre chiffres supprimés. Chaque mot saisi reçoit le même repli, puis `LIKE` avec échappement de `%`, `_` et `\`.
 - **Personne et action** ne sont pas dans la table : le service cherche le mot replié parmi les noms (`UserNames`, moins de dix
   comptes) et les phrases du catalogue, puis passe les identifiants et les codes trouvés à la requête. Pour chaque mot :
-  `search_text LIKE … OR user_id = ANY(…) OR action = ANY(…)` ; les mots se cumulent. Pour comparer côté Java, un repli
+  `search_text LIKE … OR user_id = ANY(…) OR action = ANY(…)` ; les mots se cumulent. Un mot du libellé d'auteur automatique
+  (« automatique ») ajoute `OR user_id IS NULL`. Pour comparer côté Java, un repli
   équivalent est testé contre la fonction SQL.
-- **« 8 500 »** : le repli est appliqué à la saisie entière avant de la découper en mots.
+- **« 8 500 »** : avant le découpage en mots, seuls les groupes de milliers de la saisie sont collés (un à trois chiffres, puis
+  des groupes d'exactement trois : `(?<!\d)\d{1,3}([\s\u00a0\u202f]\d{3})+(?!\d)`). Coller tous les nombres voisins, comme dans
+  `search_text`, rendrait « CJD-0009 2026 » ou « 8500 9000 » introuvables (analyse du 2026-12-24).
 - **Vérifié le 2026-12-24** sur `postgres:18` jetable : 50 000 lignes, ajout de la colonne en 0,6 s, recherche en 10 ms environ ;
   « 8 500 », « ÉLÈVE » et l'arabe vocalisé sont retrouvés ; une insertion qui ignore les nouvelles colonnes fonctionne.
 - **Écarté** : extensions `unaccent` ou `pg_trgm` (à installer sur le serveur, inutiles à cette échelle) ; `label` dans la recherche

@@ -56,7 +56,7 @@ de sa story.
   d'un code est au catalogue ou dans la liste d'exceptions du test ; aucun code connu en `OTHER` ; phrases non vides, sans
   code technique
 - [ ] T009 [P] Créer `api/…/members/api/MemberNumbers.java` (`CJD-0009`, ou « un membre » sans numéro) et l'utiliser dans
-  `api/…/cards/domain/MembershipCard.java` à la place de son propre format ; `ModulesTests` reste vert
+  `api/…/cards/domain/MembershipCard.java` et `api/…/cards/web/dto/CardDtos.java` à la place de `formatNumber` ; `ModulesTests` reste vert
 
 ## Phase 3: User Story 1 — Savoir qui a fait quoi (P2) 🎯 MVP
 
@@ -73,7 +73,7 @@ changé un rôle », le nom, « Éditeur → Trésorier », « Utilisateurs » e
   `/api/admin/audit-log` et `/authors` ; aucune route d'écriture (complété en T034 et T041)
 - [ ] T012 [P] [US1] Créer `test/…/dashboard/ActivityPrivacyTests.java` (FR-005, SC-003) : déclencher chaque type d'activité avec
   un e-mail, un nom et un téléphone de membre, un contenu de message et un bénéficiaire repères ; aucun ne figure dans
-  `detail`, `changes` ni `search_text`
+  `detail`, `changes`, `search_text` ni `label` (encore renvoyé par l'API), hors texte libre saisi par l'équipe
 
 ### Modules : détail et changements
 
@@ -89,7 +89,8 @@ changé un rôle », le nom, « Éditeur → Trésorier », « Utilisateurs » e
   `CategoryTests.java`
 - [ ] T017 [P] [US1] Membres et cotisations : `api/…/members/domain/MemberService.java`, `MemberPhotoService.java`,
   `DueService.java`, `DuePaymentService.java`, `DueScaleService.java` : numéro en détail (FR-006), champs changés d'une fiche
-  sans valeur, barème par catégorie et délai avec valeurs ; `DueActivityLogTests.java`, `MemberRegistryTests.java`
+  sans valeur, `member.updated` écrit seulement si un champ sans activité distincte a changé (FR-002, test compris),
+  barème par catégorie et délai avec valeurs ; `DueActivityLogTests.java`, `MemberRegistryTests.java`
 - [ ] T018 [P] [US1] Cartes et rapports : `api/…/cards/domain/CardService.java` (numéro, motif), `api/…/reports/domain/`
   `GrantService.java` (bailleur, titre, montant accordé, dates, référence avec valeurs ; fichier, action et partenaire sans
   valeur), `AllocationService.java`, `TransparencyService.java`, `ExportLog.java` ; `GrantTests.java`,
@@ -97,17 +98,19 @@ changé un rôle », le nom, « Éditeur → Trésorier », « Utilisateurs » e
 - [ ] T019 [US1] **Après la PR #66** — opérations : `api/…/cashbook/domain/TransactionService.java`, détail « libellé · montant »
   pour chaque activité ; pour une modification, passer à l'événement les changements déjà calculés, bénéficiaire et
   justificatif sans valeur (R-03) ; créer `test/…/cashbook/TransactionActivityTests.java` (deux champs changés, aucun champ
-  inchangé, bénéficiaire absent)
+  inchangé, bénéficiaire absent) ; ajouter à la procédure d'effacement de `specs/013.1-detail-operation/data-model.md` la mise
+  à jour de `label`, `detail` et `changes` dans `audit_log` (data-model, « Conservation et effacement »)
 - [ ] T020 [P] [US1] Actions : `api/…/content/domain/ActionService.java`, titre en détail et champs modifiés d'après
   `RevisionChanges` (date, année scolaire et mise en avant avec valeurs ; photo, textes et résultats sans valeur) ;
   `ActionAuditLogTests.java`
 - [ ] T021 [P] [US1] Autres contenus : `api/…/content/domain/NewsService.java`, `HeroService.java`, `FindingsService.java`,
   `AboutService.java` : titre s'il existe, champ et langue modifiés sans recopier les textes (FR-007) ;
   `NewsAuditLogTests.java`, `HeroAuditLogTests.java`, `FindingsAuditLogTests.java`, `AboutTests.java`
-- [ ] T022 [P] [US1] Équipe, médias, messages : `api/…/team/domain/TeamService.java` (nom, fonction, statut, lien, visibilité avec valeurs ;
-  image sans valeur), `api/…/media/domain/MediaService.java` (nom du fichier, sans code d'emplacement),
+- [ ] T022 [P] [US1] Équipe, publics, médias, messages : `api/…/team/domain/TeamService.java` (bureau et partenaires : nom,
+  fonction, statut, lien, visibilité avec valeurs, image sans valeur ; publics, `audience.edited` : nom français du public,
+  champ et langue modifiés sans les textes), `api/…/media/domain/MediaService.java` (nom du fichier, sans code d'emplacement),
   `api/…/messages/domain/MessageService.java` (rien sur l'expéditeur ni le contenu) ; `BoardMemberTests.java`,
-  `PartnerTests.java`, `MediaUploadTests.java`, `MessageAdminTests.java`
+  `PartnerTests.java`, `AudienceTests.java`, `MediaUploadTests.java`, `MessageAdminTests.java`
 
 ### Lecture et écran
 
@@ -141,6 +144,7 @@ de carte, donnent la liste et le nombre exacts dans les deux formats.
 ### Tests
 
 - [ ] T030 [P] [US2] Créer `test/…/dashboard/AuditLogSearchTests.java` : casse, accents, arabe vocalisé ; « 8500 » et « 8 500 » ;
+  « CJD-0009 2026 », « 8500 9000 » et « 8 500 2026 » trouvés ; « automatique » trouve les activités sans personne ;
   personne et action ; plusieurs mots tous présents ; `%` et `_` pris au sens propre ; filtres cumulés ; ancienne valeur retrouvée
 - [ ] T031 [P] [US2] Créer `test/…/dashboard/AuditLogFoldTests.java` : le repli Java et `audit_fold` donnent le même résultat sur un
   même jeu de textes (français, arabe, montants, espaces insécables)
@@ -150,8 +154,9 @@ de carte, donnent la liste et le nombre exacts dans les deux formats.
 ### Implémentation
 
 - [ ] T033 [US2] Créer `api/…/dashboard/domain/AuditLogFilter.java` (validation, messages français) et étendre `AuditLogQueries.java`
-  et `AuditLogService.java` : domaine par codes du catalogue ; saisie repliée **avant** découpage en mots ; par mot,
-  `search_text LIKE` échappé, ou personne, ou action (R-04)
+  et `AuditLogService.java` : domaine par codes du catalogue ; dans la saisie, ne coller que les groupes de
+  milliers, puis découper en mots et replier chacun ; par mot, `search_text LIKE` échappé, ou personne (dont l'auteur
+  automatique), ou action (R-04)
 - [ ] T034 [US2] Exposer `automatic`, `domain`, `q` et `GET /api/admin/audit-log/filters` (personnes, domaines, durées réellement
   configurées) dans `api/…/dashboard/web/AuditLogController.java` ; `/authors` conservée ; compléter `AuditLogSecurityTests.java`
 - [ ] T035 [P] [US2] Créer `admin/pages/activity/period.ts` et son test (FR-016) : 7 et 30 jours aujourd'hui compris, 3 et 12 mois au
@@ -177,7 +182,7 @@ en tête du journal.
 
 - [ ] T040 [P] [US3] Créer `test/…/dashboard/AuditLogExportTests.java` : toutes les pages et mêmes filtres ; colonnes du contrat ; export
   inscrit avec nombre de lignes, domaine et période, absent de son propre fichier ; texte recherché jamais inscrit ; arabe,
-  accents et formule neutralisée
+  accents et formule neutralisée ; aucune donnée repère de `ActivityPrivacyTests` dans le fichier (SC-003)
 - [ ] T041 [US3] Créer `api/…/dashboard/infra/AuditLogCsv.java` (`CsvWriter`, heure de Nouakchott à la seconde, isolats U+2068 / U+2069
   autour de l'arabe) et l'export dans `AuditLogService.java` (même transaction, `audit-log.exported`, type `AUDIT_LOG`) et
   `AuditLogController.java` (`/export.csv`) ; compléter `AuditLogSecurityTests.java` : 401, 403, rien d'inscrit
@@ -197,7 +202,8 @@ en tête du journal.
 - [ ] T047 [P] Ajouter `/admin/activity` à `e2e/widths.spec.ts` (360 à 1920 px, détail long) et à `e2e/admin-lighthouse.spec.ts`
   (accessibilité ≥ 95) ; vérifier le parcours au clavier
 - [ ] T048 Tout relancer : `./mvnw verify`, `npm run build && npm test`, garde-fous, E2E mobile et desktop sur une base neuve séparée ;
-  suivre `quickstart.md` à la main et y consigner les résultats
+  suivre `quickstart.md` à la main, mesure de l'écran avec 50 000 lignes comprise (SC-004 : moins de 2 s sur mobile), et y
+  consigner les résultats
 - [ ] T049 Lancer les revues de `.claude/agents/` : `revue-spec`, `revue-securite` et `revue-a11y-rtl` ; corriger les points bloquants et relancer ; lancer
   `verification-maquette` (mode A) et soumettre son rapport à l'utilisateur sans corriger d'office
 - [ ] T050 Passer `specs/011.1-journal-activite/spec.md` à « Implemented », noter dans `specs/011-tableau-de-bord/spec.md` que l'écran du
@@ -208,7 +214,7 @@ en tête du journal.
 - **Phase 1 → Phase 2 → US1 → US2 → US3 → Phase 6.** T004 avant T006 ; T005 avant T006 et tous les modules ; T007 avant T008 et T023 ;
   T009 avant T017 et T018.
 - **US1** : T010 à T012 d'abord ; T013 à T022 entre eux indépendants ; T023 avant T025 ; T024 à T027 avant T028 ; T029 en dernier.
-  `ActivityPrivacyTests` (T012) n'est entièrement vert qu'après T022.
+  `ActivityPrivacyTests` (T012) n'est entièrement vert qu'après T022 et, pour les opérations de caisse, T019.
 - **T019** attend la PR #66. Si elle tarde, tout le reste avance ; le scénario 3 de l'US1 reste alors ouvert et la spec n'est pas finie.
 - **US2** dépend de l'US1 (liste et page). **US3** ne dépend de l'US2 que par les filtres : l'export fonctionne avec ceux de l'US1.
 
