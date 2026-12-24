@@ -72,9 +72,9 @@ components:
     Domain: { type: string, enum: [CONTENT, MESSAGES, CASH, MEMBERS, CARDS, REPORTS, USERS, SETTINGS, LOGIN, OTHER] }
     Change:
       type: object
-      required: [field, masked]
+      required: [masked]
       properties:
-        field: { type: string, example: rôle }
+        field: { type: [string, 'null'], example: catégorie, description: Nul quand detail nomme déjà le champ }
         from: { type: [string, 'null'], example: Éditeur }
         to: { type: [string, 'null'], example: Trésorier }
         masked: { type: boolean, description: Vrai si les valeurs ne sont volontairement pas enregistrées }
