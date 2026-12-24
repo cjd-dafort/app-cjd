@@ -51,6 +51,9 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Valider / Rejeter / Annuler (une opération) | `validate` / `reject` / `cancel` | |
 | Contre-passation | `reversal` | colonne `reversal_of_id` |
 | Numéro d’opération | `number` | « OP-AAAA-NNNN », colonnes `number_year` et `number_seq` (SPEC 013.1) |
+| Contrôle de caisse (comptage des espèces) | `CashCount` | table `cash_count`, `/api/admin/cashbook/counts` |
+| Écart de caisse | `countGap` | opération à valider ; catégories système `COUNT_SHORTAGE`, `COUNT_SURPLUS` |
+| Clôture (du mois) | `MonthClosing` | table `cash_month_closing`, `/api/admin/cashbook/closings`, écran `/cash/closing` |
 | Trace des modifications (d’une opération) | `TransactionChange` | table `cash_transaction_change`, ancienne et nouvelle valeur |
 | Motif | `reason` | |
 | Exercice | `FiscalYear` | année de début, bascule au 1er septembre |
