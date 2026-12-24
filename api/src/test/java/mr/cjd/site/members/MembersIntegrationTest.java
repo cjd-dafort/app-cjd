@@ -15,7 +15,9 @@ public abstract class MembersIntegrationTest extends CashBookIntegrationTest {
 
     protected static final String MEMBERS = "/api/admin/members";
     protected static final String DUES = "/api/admin/dues";
-    private static int phoneCounter = 20000000;
+    // Aucun « 000 » dans les numéros produits : la recherche par numéro de membre (« 0007 ») ne doit pas les trouver,
+    // quel que soit le nombre de tests déjà exécutés dans la JVM.
+    private static int phoneCounter = 41111111;
 
     protected static int currentYear() {
         return FiscalYear.of(LocalDate.now()).start();
