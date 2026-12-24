@@ -90,7 +90,7 @@ export function duration(months: number): string {
             <p class="text-error">
               Les filtres « Personne » et « Domaine » n’ont pas pu être chargés.
             </p>
-            <button type="button" [class]="button" (click)="loadChoices()">Réessayer</button>
+            <button type="button" [class]="button" (click)="retry()">Réessayer</button>
           </div>
         }
         <p
@@ -241,11 +241,15 @@ export class ActivityPage {
     this.count().nativeElement.focus();
   }
 
+  /** Recharge ce qui a échoué ; le bouton disparaît alors, le focus passe au nombre d'activités. */
   protected retry(): void {
-    if (!this.choices()) {
+    if (this.choicesFailed()) {
       void this.loadChoices();
     }
-    this.loaded = this.load();
+    if (this.error()) {
+      this.loaded = this.load();
+    }
+    this.count().nativeElement.focus();
   }
 
   protected async export(): Promise<void> {
@@ -269,7 +273,7 @@ export class ActivityPage {
     }
   }
 
-  protected async loadChoices(): Promise<void> {
+  private async loadChoices(): Promise<void> {
     try {
       this.choices.set(await this.service.choices());
       this.choicesFailed.set(false);

@@ -171,7 +171,12 @@ describe('Journal d’activité (SPEC 011.1)', () => {
     http.expectOne(`${LIST}/filters`).flush(null, { status: 500, statusText: 'x' });
     await settle();
     expect(root.textContent).toContain('n’ont pas pu être chargés');
+    const focus = vi.spyOn(
+      root.querySelector<HTMLElement>('[data-testid=activity-count]')!,
+      'focus',
+    );
     button('Réessayer').click();
+    expect(focus).toHaveBeenCalledOnce();
     http.expectOne(`${LIST}/filters`).flush(CHOICES);
     await settle();
     expect(root.textContent).not.toContain('n’ont pas pu être chargés');
