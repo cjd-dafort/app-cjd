@@ -69,6 +69,7 @@ class MemberRegistrySearchTests extends MembersIntegrationTest {
         assertThat(parts.get("xl/worksheets/sheet1.xml")).doesNotContain("<f>");
         assertThat(auditActions()).contains("member.registry.exported");
         assertThat(String.join(" ", jdbc.queryForList("select label from audit_log", String.class)))
+                .contains("(statut : ACTIVE, catégorie : ALL)")
                 .doesNotContain("22446688")
                 .doesNotContain("HYPERLINK");
     }

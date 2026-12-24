@@ -73,6 +73,21 @@ describe('MembersPage (registre)', () => {
     expect(root.textContent).toContain('Anciens · 1');
   });
 
+  it('à la fermeture d’une fiche, rend le focus à la ligne, sinon à la recherche', async () => {
+    const page = fixture.componentInstance as unknown as {
+      opened(id: string): void;
+      childClosed(): void;
+    };
+    const root = fixture.nativeElement as HTMLElement;
+    page.opened('m2');
+    page.childClosed();
+    await wait(fixture);
+    expect(document.activeElement).toBe(root.querySelector('#member-row-m2'));
+    page.childClosed();
+    await wait(fixture);
+    expect(document.activeElement).toBe(root.querySelector('#members-search'));
+  });
+
   it('retrouve un membre par son numéro CJD (FR-003)', async () => {
     await search('cjd 14');
     expect(list().textContent).toContain('Aminetou');

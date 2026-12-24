@@ -7,6 +7,7 @@ import {
   expectNoHorizontalScroll,
   latestCashTransaction,
   signIn,
+  resetMembers,
 } from './support';
 
 /**
@@ -35,6 +36,7 @@ const SCREENS = [
     // Barème par catégorie (SPEC 022, US3).
     '/dues/scale',
     '/dues/pay',
+    '/members',
     // Registre (SPEC 014.1) : ajout d'un membre, à côté de la liste sur grand écran.
     '/members/new',
     // Bureau et partenaires (SPEC 007.2) : onglet « Partenaires » au téléphone et page d'un partenaire.
@@ -44,7 +46,10 @@ const SCREENS = [
   ]),
 ];
 
-test.afterAll(() => cleanAccounts());
+test.afterAll(() => {
+  resetMembers();
+  cleanAccounts();
+});
 
 test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ page, request }) => {
   test.setTimeout(240_000);
@@ -93,6 +98,26 @@ test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ pag
     return { status: response.status, id: (await response.json()).id as string };
   });
   expect(seeded.status, 'action au titre de 140 caractères créée').toBe(201);
+  // SPEC 014.1 : une fiche, au nom long, à côté du registre ou à sa place selon la largeur.
+  const member = await page.evaluate(async () => {
+    const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+    const phone = '4' + String(Math.floor(Math.random() * 10_000_000)).padStart(7, '0');
+    const response = await fetch('/api/admin/members', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+      body: JSON.stringify({
+        name: `E2E Largeur Mohamed Abderrahmane Ould Cheikh Ahmed ${phone}`,
+        phone,
+        email: `e2e-largeur-${phone}@example.test`,
+        joinedOn: '2025-09-15',
+        category: 'STUDENT',
+        preferredLanguage: 'FR',
+      }),
+    });
+    return { status: response.status, id: (await response.json()).id as string };
+  });
+  expect(member.status, 'membre au nom long créé').toBe(201);
+  screens = [...screens, `/members/${member.id}`];
   // SPEC 006.2 : l'éditeur de cette action et son historique (titre long, deux formats) font partie du balayage.
   screens = [...screens, `/actions/${seeded.id}`, `/actions/${seeded.id}/history`];
   const failures: string[] = [];

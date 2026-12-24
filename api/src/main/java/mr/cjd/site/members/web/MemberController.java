@@ -70,7 +70,6 @@ class MemberController {
     @GetMapping("/export.xlsx")
     @PreAuthorize("hasRole('ADMIN')")
     ResponseEntity<byte[]> exportRegistry(
-            @RequestParam(required = false) String q,
             @RequestParam(required = false) MemberStatus status,
             @RequestParam(required = false) MemberCategory category,
             @AuthenticationPrincipal CurrentUser actor) {
@@ -84,7 +83,7 @@ class MemberController {
                                 .build()
                                 .toString())
                 .cacheControl(CacheControl.noStore().cachePrivate())
-                .body(registry.export(q, status, category, actor.id()));
+                .body(registry.export(status, category, actor.id()));
     }
 
     @PostMapping

@@ -1,7 +1,10 @@
 import {
   Component,
   DOCUMENT,
+  DestroyRef,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -57,6 +60,7 @@ export class MemberDetail {
   private readonly service = inject(DuesService);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   protected readonly session = inject(SessionService);
 
   private readonly cards = inject(CardsService);
@@ -116,53 +120,107 @@ export class MemberDetail {
 
   readonly hasPayments = computed(() => (this.member()?.history.length ?? 0) > 0);
 
+  /** Fiche demandée en dernier, numéro de la dernière lecture : une réponse périmée est ignorée. */
+  private shownId: string | null = null;
+  private loadSequence = 0;
+  private destroyed = false;
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     effect(() => {
       const id = this.id();
       untracked(() => void this.load(id));
     });
   }
 
+  /** Vrai quand la réponse attendue pour `id` ne concerne plus la fiche à l'écran. */
+  private left(id: string): boolean {
+    return this.destroyed || this.id() !== id;
+  }
+
+  /** Autre membre : rien de la fiche précédente (données, saisies, confirmations) ne doit rester. */
+  private reset(): void {
+    this.member.set(null);
+    this.current.set(null);
+    this.card.set(null);
+    this.message.set(null);
+    this.error.set(null);
+    this.busy.set(false);
+    this.exceptionAmount.set(null);
+    this.exceptionReason.set('');
+    this.cancelling.set(null);
+    this.cancelReason.set('');
+    this.deleteDialog().close();
+    this.anonymizeDialog().close();
+  }
+
   private async load(id: string): Promise<void> {
-    if (this.member() && this.member()!.id !== id) {
-      this.member.set(null);
-      this.card.set(null);
-      this.message.set(null);
+    const opening = this.shownId !== id;
+    if (opening && this.shownId !== null) {
+      this.reset();
     }
+    this.shownId = id;
+    const sequence = ++this.loadSequence;
+    const stale = () => sequence !== this.loadSequence || this.left(id);
     try {
       const [member, overview] = await Promise.all([
         this.service.member(id),
         this.service.overview(this.year),
       ]);
+      if (stale()) {
+        return;
+      }
       this.member.set(member);
       this.current.set(overview.lines.find((l) => l.memberId === id) ?? null);
       this.error.set(null);
+      if (opening) {
+        this.focusHeading();
+      }
       // La carte dépend de la cotisation : relue avec la fiche ; son échec ne masque pas la fiche.
-      this.card.set(await this.cards.memberCard(id).catch(() => null));
+      const card = await this.cards.memberCard(id).catch(() => null);
+      if (!stale()) {
+        this.card.set(card);
+      }
     } catch (error) {
-      this.error.set(cashError(error));
+      if (!stale()) {
+        this.error.set(cashError(error));
+      }
     }
   }
 
+  private focusHeading(): void {
+    afterNextRender(() => this.heading()?.nativeElement.focus(), { injector: this.injector });
+  }
+
   private async run(action: () => Promise<unknown>, done: string): Promise<void> {
+    const id = this.id();
     this.busy.set(true);
     try {
       await action();
-      this.message.set(done);
       this.view?.changed();
-      await this.load(this.id());
+      if (!this.left(id)) {
+        this.message.set(done);
+        await this.load(id);
+      }
     } catch (error) {
-      this.error.set(cashError(error));
+      if (!this.left(id)) {
+        this.error.set(cashError(error));
+      }
     } finally {
-      this.busy.set(false);
+      if (!this.left(id)) {
+        this.busy.set(false);
+      }
     }
   }
 
   protected async formSaved(): Promise<void> {
+    const id = this.id();
     this.message.set('Fiche enregistrée.');
     this.view?.changed();
-    await this.load(this.id());
-    this.heading()?.nativeElement.focus();
+    await this.load(id);
+    if (!this.left(id)) {
+      this.focusHeading();
+    }
   }
 
   protected completeCategory(): void {
@@ -175,12 +233,18 @@ export class MemberDetail {
 
   protected async confirmDelete(): Promise<void> {
     this.deleteDialog().close();
+    const id = this.id();
     try {
-      await this.service.deleteMember(this.id());
+      await this.service.deleteMember(id);
       this.view?.changed();
-      await this.router.navigate(['/members']);
+      if (!this.left(id)) {
+        this.view?.forget();
+        await this.router.navigate(['/members']);
+      }
     } catch (error) {
-      this.error.set(cashError(error));
+      if (!this.left(id)) {
+        this.error.set(cashError(error));
+      }
     }
   }
 
@@ -195,8 +259,9 @@ export class MemberDetail {
 
   /** Données du membre (droit d'accès) : fichier JSON téléchargé, export inscrit au journal. */
   protected async exportData(): Promise<void> {
+    const id = this.id();
     try {
-      const data = await this.service.exportMember(this.id());
+      const data = await this.service.exportMember(id);
       const url = URL.createObjectURL(
         new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
       );
@@ -206,7 +271,9 @@ export class MemberDetail {
       link.click();
       URL.revokeObjectURL(url);
     } catch (error) {
-      this.error.set(cashError(error));
+      if (!this.left(id)) {
+        this.error.set(cashError(error));
+      }
     }
   }
 
@@ -243,13 +310,16 @@ export class MemberDetail {
   }
 
   private async whatsapp(open: () => Promise<boolean>): Promise<void> {
+    const id = this.id();
     this.error.set(null);
     try {
-      if (!(await open())) {
+      if (!(await open()) && !this.left(id)) {
         this.error.set(NO_PHONE);
       }
     } catch (error) {
-      this.error.set(cashError(error));
+      if (!this.left(id)) {
+        this.error.set(cashError(error));
+      }
     }
   }
 

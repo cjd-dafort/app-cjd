@@ -95,6 +95,7 @@ export class MembersPage {
     this.follow('(min-width: 64rem)', this.wide.set.bind(this.wide));
     this.follow('(min-width: 80rem)', this.view.split.set.bind(this.view.split));
     this.view.changed = () => void this.load();
+    this.view.forget = () => (this.openedId = null);
     void this.load();
   }
 
@@ -132,14 +133,23 @@ export class MembersPage {
     this.openedId = id;
   }
 
-  /** Au retour d'une fiche qui remplaçait la liste, le focus revient sur la ligne ouverte. */
+  /**
+   * Fiche fermée, à côté de la liste ou à sa place : le focus revient sur la ligne ouverte, à défaut sur la
+   * recherche (fiche supprimée, ligne filtrée, ajout).
+   */
   protected childClosed(): void {
     this.child.set(false);
     const id = this.openedId;
-    if (id && !this.view.split()) {
-      afterNextRender(() => document.getElementById(`member-row-${id}`)?.focus(), {
-        injector: this.injector,
-      });
-    }
+    this.openedId = null;
+    afterNextRender(
+      () => {
+        // Un autre écran a pris la place (ajout puis fiche) : il gère son propre focus.
+        if (!this.child()) {
+          const row = id ? document.getElementById(`member-row-${id}`) : null;
+          (row ?? document.getElementById('members-search'))?.focus();
+        }
+      },
+      { injector: this.injector },
+    );
   }
 }

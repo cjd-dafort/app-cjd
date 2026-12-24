@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -38,6 +38,12 @@ export class MemberForm {
   readonly member = input<MemberDetail | undefined>(undefined);
   readonly saved = output<void>();
   protected readonly view = inject(MembersView, { optional: true });
+  /** Formulaire quitté pendant un enregistrement : sa réponse n'agit plus sur l'écran. */
+  private destroyed = false;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+  }
 
   readonly error = signal<string | null>(null);
   readonly errors = signal<Record<string, string>>({});
@@ -172,14 +178,23 @@ export class MemberForm {
     try {
       if (existing) {
         await this.service.updateMember(existing.id, input);
+        if (this.destroyed) {
+          this.view?.changed();
+          return;
+        }
         this.duplicateOf.set(null);
         this.saved.emit();
       } else {
         const created = await this.service.createMember(input);
         this.view?.changed();
-        await this.router.navigate(['/members', created.id]);
+        if (!this.destroyed) {
+          await this.router.navigate(['/members', created.id]);
+        }
       }
     } catch (error) {
+      if (this.destroyed) {
+        return;
+      }
       const problem = problemOf(error);
       if (problem?.['code'] === 'DUPLICATE_CONTACT') {
         this.duplicateOf.set(String(problem['existingMemberId']));

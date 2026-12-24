@@ -45,8 +45,8 @@ public class MemberRegistryExport {
     }
 
     @Transactional
-    public byte[] export(String query, MemberStatus status, MemberCategory category, UUID author) {
-        var rows = members.search(query, status, category);
+    public byte[] export(MemberStatus status, MemberCategory category, UUID author) {
+        var rows = members.search(null, status, category);
         var statuses = dues.currentStatuses();
         var out = new ByteArrayOutputStream();
         try (var workbook = new Workbook(out, "CJD", "1.0")) {
@@ -85,8 +85,14 @@ public class MemberRegistryExport {
                 "member.registry.exported",
                 MemberService.TYPE,
                 "registry",
-                "Export du registre des membres : " + rows.size() + " membre(s)",
+                // Filtres : valeurs d'énumération seulement, jamais de texte libre.
+                "Export du registre des membres : " + rows.size() + " membre(s) (statut : " + filter(status)
+                        + ", catégorie : " + filter(category) + ")",
                 clock.instant()));
         return out.toByteArray();
+    }
+
+    private static String filter(Enum<?> value) {
+        return value == null ? "ALL" : value.name();
     }
 }

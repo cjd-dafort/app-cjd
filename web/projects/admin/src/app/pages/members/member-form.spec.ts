@@ -49,6 +49,8 @@ describe('MemberForm (ajouter un membre)', () => {
         { status: 409, statusText: 'Conflict' },
       );
     await wait(fixture);
+    expect(root().querySelector('[role="alert"] p:not(:empty)')).not.toBeNull();
+    expect(root().textContent).toContain('Doublon possible');
     expect(
       root().querySelector<HTMLAnchorElement>('#member-open-existing')!.getAttribute('href'),
     ).toBe('/members/m9');
