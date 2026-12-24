@@ -1,79 +1,138 @@
 <div class="flex flex-col gap-2">
-  <span class="font-medium text-gray" [id]="idBase() + '-label'">{{ label() }}</span>
-
-  <div
-    class="relative w-full overflow-hidden rounded-(--radius-carte) border bg-white"
-    [class]="classRatio() + (dragging() ? ' border-gold ring-2 ring-gold' : ' border-line')"
-    data-testid="dropzone"
-    [attr.data-dragging]="dragging()"
-    [attr.aria-describedby]="idBase() + '-help'"
-    (dragenter)="dragOver($event)"
-    (dragover)="dragOver($event)"
-    (dragleave)="dragLeave()"
-    (drop)="drop($event)"
-  >
-    @if (media(); as m) {
-      <img
-        class="absolute inset-0 h-full w-full object-cover"
-        [src]="m.preview"
-        [alt]="m.altFr || 'Aperçu de la photo'"
-      />
-    } @else {
-      <div
-        class="absolute inset-0 flex items-center justify-center p-4 text-center text-gray"
-        aria-hidden="true"
+  @if (variant() === 'logo') {
+    <div
+      class="flex items-center gap-3.5 rounded-xl"
+      [class]="dragging() ? 'ring-2 ring-gold' : ''"
+      data-testid="dropzone"
+      [attr.data-dragging]="dragging()"
+      (dragenter)="dragOver($event)"
+      (dragover)="dragOver($event)"
+      (dragleave)="dragLeave()"
+      (drop)="drop($event)"
+    >
+      <span
+        class="flex h-20 w-30 shrink-0 items-center justify-center rounded-xl border border-line bg-white p-2"
       >
-        Aucune photo
-      </div>
-    }
-
-    @if (state() === 'upload') {
-      <div class="absolute inset-x-0 bottom-0 bg-navy/85 p-3 text-white">
-        <div
-          role="progressbar"
-          aria-label="Envoi de la photo"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          [attr.aria-valuenow]="progress()"
-          class="h-2 w-full overflow-hidden rounded-full bg-white/30"
-        >
-          <div class="h-full bg-gold" [style.width.%]="progress()"></div>
-        </div>
-      </div>
-    }
-
-    @if (state() !== 'upload') {
-      <div class="absolute inset-s-2 bottom-2 flex gap-2">
-        <button
-          type="button"
-          class="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy/85 px-4 font-medium text-white"
-          [attr.aria-describedby]="idBase() + '-label'"
-          (click)="file.click()"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            class="size-5 fill-none stroke-current stroke-2"
+        @if (media(); as m) {
+          <img class="max-h-full max-w-full object-contain" [src]="m.preview" alt="Logo actuel" />
+        } @else {
+          <span class="text-center text-[13px] text-gray">Aucun logo</span>
+        }
+      </span>
+      <div class="flex min-w-0 flex-col items-start gap-2">
+        <span class="text-sm font-medium text-gray" [id]="idBase() + '-label'">{{ label() }}</span>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            [id]="idBase() + '-choose'"
+            class="min-h-11 rounded-xl border-[1.5px] border-line bg-white px-4 text-[15px] font-medium text-navy aria-disabled:opacity-60"
+            [attr.aria-describedby]="
+              idBase() + '-label ' + idBase() + '-help' + (errorId() ? ' ' + errorId() : '')
+            "
+            [attr.aria-disabled]="state() === 'upload' ? 'true' : null"
+            (click)="state() !== 'upload' && file.click()"
           >
-            <path d="M4 8h3l2-3h6l2 3h3v11H4z" stroke-linejoin="round" />
-            <circle cx="12" cy="13" r="3.5" />
-          </svg>
-          {{ media() ? 'Changer' : 'Choisir une photo' }}
-        </button>
-        @if (media() && !isSvg()) {
+            {{ media() ? 'Remplacer' : 'Choisir un logo' }}
+          </button>
+          @if (media() && !isSvg()) {
+            <button
+              type="button"
+              class="min-h-11 rounded-xl border-[1.5px] border-line bg-white px-4 text-[15px] font-medium text-navy disabled:opacity-60"
+              [attr.aria-describedby]="idBase() + '-label'"
+              [disabled]="savingCrop() || state() === 'upload'"
+              (click)="cropOpen.set(true)"
+            >
+              Recadrer
+            </button>
+          }
+        </div>
+        <span class="text-[13px] text-gray" aria-live="polite" [id]="idBase() + '-help'">
+          @if (state() === 'upload') {
+            Envoi en cours…
+            <span aria-hidden="true">{{ progress() }} %</span>
+          } @else {
+            SVG ou PNG transparent, carré de préférence.
+          }
+        </span>
+      </div>
+    </div>
+  } @else {
+    <span class="font-medium text-gray" [id]="idBase() + '-label'">{{ label() }}</span>
+
+    <div
+      class="relative w-full overflow-hidden rounded-(--radius-carte) border bg-white"
+      [class]="classRatio() + (dragging() ? ' border-gold ring-2 ring-gold' : ' border-line')"
+      data-testid="dropzone"
+      [attr.data-dragging]="dragging()"
+      [attr.aria-describedby]="idBase() + '-help'"
+      (dragenter)="dragOver($event)"
+      (dragover)="dragOver($event)"
+      (dragleave)="dragLeave()"
+      (drop)="drop($event)"
+    >
+      @if (media(); as m) {
+        <img
+          class="absolute inset-0 h-full w-full object-cover"
+          [src]="m.preview"
+          [alt]="m.altFr || 'Aperçu de la photo'"
+        />
+      } @else {
+        <div
+          class="absolute inset-0 flex items-center justify-center p-4 text-center text-gray"
+          aria-hidden="true"
+        >
+          Aucune photo
+        </div>
+      }
+
+      @if (state() === 'upload') {
+        <div class="absolute inset-x-0 bottom-0 bg-navy/85 p-3 text-white">
+          <div
+            role="progressbar"
+            aria-label="Envoi de la photo"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="progress()"
+            class="h-2 w-full overflow-hidden rounded-full bg-white/30"
+          >
+            <div class="h-full bg-gold" [style.width.%]="progress()"></div>
+          </div>
+        </div>
+      }
+
+      @if (state() !== 'upload') {
+        <div class="absolute inset-s-2 bottom-2 flex gap-2">
           <button
             type="button"
             class="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy/85 px-4 font-medium text-white"
             [attr.aria-describedby]="idBase() + '-label'"
-            [disabled]="savingCrop()"
-            (click)="cropOpen.set(true)"
+            (click)="file.click()"
           >
-            Recadrer
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              class="size-5 fill-none stroke-current stroke-2"
+            >
+              <path d="M4 8h3l2-3h6l2 3h3v11H4z" stroke-linejoin="round" />
+              <circle cx="12" cy="13" r="3.5" />
+            </svg>
+            {{ media() ? 'Changer' : 'Choisir une photo' }}
           </button>
-        }
-      </div>
-    }
-  </div>
+          @if (media() && !isSvg()) {
+            <button
+              type="button"
+              class="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy/85 px-4 font-medium text-white"
+              [attr.aria-describedby]="idBase() + '-label'"
+              [disabled]="savingCrop()"
+              (click)="cropOpen.set(true)"
+            >
+              Recadrer
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
 
   <input
     #file
@@ -85,17 +144,19 @@
     (change)="choose($event)"
   />
 
-  <p class="text-sm text-gray" aria-live="polite" [id]="idBase() + '-help'">
-    @if (state() === 'upload') {
-      Envoi en cours…
-      <span aria-hidden="true">{{ progress() }} %</span>
-    } @else if (media() && weightMobile(); as ko) {
-      Compressée automatiquement (≈ {{ ko }} Ko). Commune aux deux langues.
-    } @else {
-      <span class="hidden lg:inline">Glissez une image ici ou choisissez un fichier. </span>
-      {{ helpFormats() }}
-    }
-  </p>
+  @if (variant() === 'photo') {
+    <p class="text-sm text-gray" aria-live="polite" [id]="idBase() + '-help'">
+      @if (state() === 'upload') {
+        Envoi en cours…
+        <span aria-hidden="true">{{ progress() }} %</span>
+      } @else if (media() && weightMobile(); as ko) {
+        Compressée automatiquement (≈ {{ ko }} Ko). Commune aux deux langues.
+      } @else {
+        <span class="hidden lg:inline">Glissez une image ici ou choisissez un fichier. </span>
+        {{ helpFormats() }}
+      }
+    </p>
+  }
 
   <!-- Région annoncée présente en permanence : seul son contenu change. -->
   <div role="status" class="empty:hidden">
@@ -119,7 +180,7 @@
     </div>
   }
 
-  @if (media()) {
+  @if (media() && variant() === 'photo') {
     <div class="flex flex-col gap-1">
       <label class="font-medium text-gray" [for]="idBase() + '-alt-fr'"
         >Description de la photo (français)</label

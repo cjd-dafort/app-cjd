@@ -10,10 +10,13 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UuidGenerator;
 
 /** Subvention (FR-004) : montant accordé par un bailleur pour une période ; chiffres calculés par {@link GrantFigures}. */
 @Entity
+// Seules les colonnes modifiées sont écrites : clôturer ne réécrit pas un partenaire supprimé entre-temps (007.2).
+@DynamicUpdate
 @Table(name = "grant_funding")
 public class Grant {
 

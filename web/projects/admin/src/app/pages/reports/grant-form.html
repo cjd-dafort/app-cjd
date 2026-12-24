@@ -128,6 +128,9 @@
           @for (p of options().partners; track p.id) {
             <option [value]="p.id">{{ p.label }}</option>
           }
+          @if (hiddenPartner(); as id) {
+            <option [value]="id">Partenaire masqué (rattachement actuel)</option>
+          }
         </select>
         @if (fieldError('partnerId'); as e) {
           <p class="text-[14px] text-error">{{ e }}</p>

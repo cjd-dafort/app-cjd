@@ -1,0 +1,199 @@
+<ng-template #actions>
+  <a
+    id="partner-cancel"
+    routerLink="/board"
+    fragment="partners"
+    class="flex min-h-13 flex-1 items-center justify-center rounded-xl border-[1.5px] border-line bg-white px-4 text-[15px] font-medium text-navy lg:min-h-11 lg:flex-none"
+    >Annuler</a
+  >
+  <button
+    id="partner-save"
+    type="submit"
+    form="partner-form"
+    class="flex min-h-13 flex-2 items-center justify-center gap-2 rounded-xl bg-navy px-4 text-[15px] font-semibold text-white disabled:opacity-60 lg:min-h-11 lg:flex-none"
+    [disabled]="busy() || uploading() || loading() || (!!id() && !partner())"
+  >
+    @if (wide()) {
+      <ui-icon name="check" [size]="18" />
+    }
+    Enregistrer
+  </button>
+</ng-template>
+
+<main class="flex min-h-full flex-col pb-28 lg:pb-8">
+  <header
+    class="flex items-center gap-1 border-b border-line bg-white py-2 ps-1 pe-4 lg:items-end lg:justify-between lg:gap-6 lg:bg-sand lg:px-8 lg:pt-5 lg:pb-4"
+  >
+    @if (!wide()) {
+      <a
+        id="partner-back"
+        routerLink="/board"
+        fragment="partners"
+        aria-label="Retour"
+        class="flex size-11 shrink-0 items-center justify-center text-ink"
+      >
+        <ui-icon name="chevron" [size]="22" class="rotate-180 rtl:rotate-0" />
+      </a>
+    }
+    <div class="flex min-w-0 flex-col gap-1">
+      @if (wide()) {
+        <nav aria-label="Fil d’Ariane" class="text-[13px] text-gray">
+          <a routerLink="/board" class="text-blue">Bureau et partenaires</a>
+          <span aria-hidden="true"> › </span>Partenaire
+        </nav>
+      }
+      <h1
+        class="text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
+      >
+        {{ heading() }}
+      </h1>
+    </div>
+    @if (wide()) {
+      <div class="flex items-center gap-2">
+        <ng-container [ngTemplateOutlet]="actions" />
+      </div>
+    }
+  </header>
+
+  <div class="flex flex-col gap-4 px-4 pt-4.5 lg:px-8 lg:pt-5.5">
+    <div role="status" class="empty:hidden">
+      @if (loading()) {
+        <p class="text-gray">Chargement…</p>
+      }
+    </div>
+    <div role="alert" class="empty:hidden">
+      @if (error(); as text) {
+        <p class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
+      }
+    </div>
+    @if (conflicted()) {
+      <button
+        id="reload-conflict"
+        type="button"
+        class="min-h-12 self-start rounded-field border border-navy bg-white px-4 text-base font-semibold text-navy"
+        (click)="reload()"
+      >
+        Recharger
+      </button>
+    }
+
+    @if (!id() || partner()) {
+      <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-5">
+        <form
+          id="partner-form"
+          class="flex flex-col gap-4.5 lg:rounded-[18px] lg:border lg:border-line lg:bg-white lg:p-6"
+          [formGroup]="form"
+          (ngSubmit)="save()"
+          novalidate
+        >
+          <ui-media-picker
+            slot="PARTNER_LOGO"
+            variant="logo"
+            label="Logo"
+            idBase="partner-logo"
+            [errorId]="errorOf('logoId') ? 'partner-logo-error' : null"
+            [media]="media()"
+            (mediaChange)="media.set($event)"
+          />
+          @if (errorOf('logoId'); as e) {
+            <p id="partner-logo-error" role="alert" class="text-sm text-error">{{ e }}</p>
+          }
+          <ui-counted-field
+            identifier="partner-name"
+            label="Nom"
+            [check]="form.controls.name"
+            [limit]="limits.name"
+            [error]="errorOf('name')"
+          />
+          <ui-counted-field
+            identifier="partner-link"
+            label="Lien (facultatif)"
+            [check]="form.controls.link"
+            [limit]="limits.link"
+            [error]="errorOf('link')"
+            help="Adresse complète, commençant par https://. Sans lien, le logo n’est pas cliquable."
+            [url]="true"
+          />
+          <label class="flex min-h-13 cursor-pointer items-center justify-between gap-3">
+            <span class="flex min-w-0 flex-col gap-0.5">
+              <span id="partner-visible-label" class="text-sm font-medium text-ink"
+                >Visible sur le site</span
+              >
+              <span id="partner-visible-hint" class="text-[13px] text-gray">{{
+                visible()
+                  ? 'Logo affiché dans « Ils nous accompagnent ».'
+                  : 'Masqué du site, gardé ici.'
+              }}</span>
+            </span>
+            <ui-switch
+              inputId="partner-visible"
+              labelledBy="partner-visible-label"
+              describedBy="partner-visible-hint"
+              [(checked)]="visible"
+            />
+          </label>
+        </form>
+
+        @if (partner()) {
+          <div class="flex flex-col gap-4 empty:hidden">
+            @if (fundingNote(); as note) {
+              <p
+                id="partner-funding"
+                class="flex items-start gap-2.5 rounded-[14px] bg-neutral-bg px-3.5 py-3 text-[14.5px] leading-snug text-neutral"
+              >
+                <ui-icon name="info" [size]="20" class="shrink-0" />
+                <span>{{ note }}</span>
+              </p>
+            }
+            @if (isAdmin()) {
+              <button
+                id="partner-delete"
+                type="button"
+                class="flex min-h-12 items-center justify-center gap-2 rounded-xl border-[1.5px] border-error bg-white px-4 text-[15px] font-medium text-error disabled:opacity-60"
+                [disabled]="busy()"
+                (click)="askDeletion()"
+              >
+                <ui-icon name="trash" [size]="18" />
+                Supprimer (administrateur)
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  @if (!wide()) {
+    <div
+      class="fixed inset-x-0 bottom-[var(--tabbar-h)] z-10 flex gap-2.5 border-t border-line bg-white px-4 py-3"
+    >
+      <ng-container [ngTemplateOutlet]="actions" />
+    </div>
+  }
+
+  <bo-confirm-dialog
+    #confirmDeletion
+    dialogId="confirmation-delete-partner"
+    heading="Supprimer ce partenaire ?"
+    confirmLabel="Supprimer"
+    confirmId="partner-delete-confirm"
+    cancelLabel="Annuler"
+    cancelId="partner-delete-cancel"
+    tone="danger"
+    [sheet]="true"
+    returnFocusId="partner-delete"
+    (confirm)="delete()"
+    (cancel)="cancelDeletion()"
+  >
+    @if (partner(); as p) {
+      @if (p.visible) {
+        <p>
+          Le logo de « {{ p.name }} » disparaît du site. Pour le masquer sans le supprimer,
+          désactivez plutôt « Visible sur le site ».
+        </p>
+      } @else {
+        <p>« {{ p.name }} » est déjà masqué du site. La suppression est définitive.</p>
+      }
+    }
+  </bo-confirm-dialog>
+</main>

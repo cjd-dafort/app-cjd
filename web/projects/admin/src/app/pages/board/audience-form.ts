@@ -3,7 +3,7 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CountedField } from 'ui';
 import { messageError } from '../../auth/errors';
 import { conflictMessage, conflictOf, errorsFields } from '../../shared/api-errors';
-import { AUDIENCE_LABELS, Audience } from './board.models';
+import { Audience } from './board.models';
 import { BoardService } from './board.service';
 
 /** Titre et texte, FR et AR, d'un des quatre publics « Devenir partenaire » (administrateurs). */
@@ -12,7 +12,6 @@ import { BoardService } from './board.service';
   imports: [ReactiveFormsModule, CountedField],
   template: `
     <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <p class="text-gray">{{ label() }}</p>
       <ui-counted-field
         identifier="audience-title-fr"
         label="Titre (français)"
@@ -62,14 +61,24 @@ import { BoardService } from './board.service';
           Recharger
         </button>
       }
-      <button
-        id="audience-save"
-        type="submit"
-        class="min-h-12 rounded-field bg-navy px-4 text-base font-bold text-white"
-        [disabled]="busy()"
-      >
-        Enregistrer
-      </button>
+      <div class="flex gap-2.5">
+        <button
+          id="audience-cancel"
+          type="button"
+          class="min-h-13 flex-1 rounded-xl border-[1.5px] border-line bg-white px-4 text-[15px] font-medium text-navy"
+          (click)="cancelled.emit()"
+        >
+          Annuler
+        </button>
+        <button
+          id="audience-save"
+          type="submit"
+          class="min-h-13 flex-2 rounded-xl bg-navy px-4 text-[15px] font-semibold text-white"
+          [disabled]="busy()"
+        >
+          Enregistrer
+        </button>
+      </div>
     </form>
   `,
 })
@@ -80,6 +89,7 @@ export class AudienceForm implements OnInit {
   readonly saved = output<void>();
   /** Demande de rechargement après un conflit de version. */
   readonly reload = output<void>();
+  readonly cancelled = output<void>();
   protected readonly conflicted = signal(false);
 
   protected readonly form = new FormGroup({
@@ -91,10 +101,6 @@ export class AudienceForm implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly fields = signal<Record<string, string>>({});
-
-  protected label(): string {
-    return AUDIENCE_LABELS[this.audience().key];
-  }
 
   ngOnInit(): void {
     const a = this.audience();

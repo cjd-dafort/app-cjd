@@ -13,6 +13,7 @@ import mr.cjd.site.common.ApiError.FieldError;
 import mr.cjd.site.common.Language;
 import mr.cjd.site.media.api.MediaApi;
 import mr.cjd.site.media.api.PublicImage;
+import mr.cjd.site.team.api.PartnerFundings;
 import mr.cjd.site.team.api.TeamApi;
 import mr.cjd.site.team.infra.AudienceRepository;
 import mr.cjd.site.team.infra.BoardMemberRepository;
@@ -54,6 +55,7 @@ public class TeamService implements TeamApi {
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final List<PartnerFundings> fundings;
 
     TeamService(
             BoardMemberRepository members,
@@ -64,7 +66,9 @@ public class TeamService implements TeamApi {
             UserNames names,
             JdbcClient jdbc,
             ApplicationEventPublisher events,
-            Clock clock) {
+            Clock clock,
+            List<PartnerFundings> fundings) {
+        this.fundings = fundings;
         this.members = members;
         this.partners = partners;
         this.audiences = audiences;
@@ -177,6 +181,12 @@ public class TeamService implements TeamApi {
     @Transactional(readOnly = true)
     public Partner partner(UUID id) {
         return partners.findById(id).orElseThrow(() -> notFound("Partenaire introuvable"));
+    }
+
+    /** Intitulés des subventions rattachées au partenaire (SPEC 007.2). */
+    @Transactional(readOnly = true)
+    public List<String> grantTitles(UUID partnerId) {
+        return fundings.stream().flatMap(f -> f.grantTitles(partnerId).stream()).toList();
     }
 
     @Transactional

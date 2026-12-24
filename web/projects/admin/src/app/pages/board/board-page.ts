@@ -1,6 +1,7 @@
 import {
   Component,
   DestroyRef,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -8,6 +9,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UiAvatar, UiBadge, UiIcon, UiSegmentedTabs, UiSortableList, UiTab } from 'ui';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
@@ -17,18 +20,16 @@ import { AudienceForm } from './audience-form';
 import { AUDIENCE_LABELS, Audience, BoardMember, Partner } from './board.models';
 import { BoardService } from './board.service';
 import { MemberForm } from './member-form';
-import { PartnerForm } from './partner-form';
-
-type Deletion = { kind: 'member'; item: BoardMember } | { kind: 'partner'; item: Partner };
 
 /**
  * Bureau et partenaires (maquettes `BO-Mobile-Bureau` et `BO-PC-Bureau`) : au téléphone, onglets Bureau / Partenaires /
- * Textes ; sur ordinateur, les trois cartes ensemble. Les changements sont publiés immédiatement (FR-002). Formulaires
- * en feuille (`bo-form-dialog`), absents des planches (spec § Hypothèses).
+ * Textes ; sur ordinateur, les trois cartes ensemble. Les changements sont publiés immédiatement (FR-002). Membres et
+ * publics en feuille (`bo-form-dialog`) ; un partenaire a sa page (SPEC 007.2).
  */
 @Component({
   selector: 'bo-board-page',
   imports: [
+    RouterLink,
     UiAvatar,
     UiBadge,
     UiIcon,
@@ -37,7 +38,6 @@ type Deletion = { kind: 'member'; item: BoardMember } | { kind: 'partner'; item:
     BoConfirmDialog,
     BoFormDialog,
     MemberForm,
-    PartnerForm,
     AudienceForm,
   ],
   templateUrl: './board-page.html',
@@ -63,9 +63,8 @@ export class BoardPage {
 
   /** Ce qui est en cours d'édition : `'new'` pour un ajout, l'élément sinon, `null` fenêtre fermée. */
   readonly editingMember = signal<BoardMember | 'new' | null>(null);
-  readonly editingPartner = signal<Partner | 'new' | null>(null);
   readonly editingAudience = signal<Audience | null>(null);
-  protected readonly pendingDeletion = signal<Deletion | null>(null);
+  protected readonly pendingDeletion = signal<BoardMember | null>(null);
 
   protected readonly isAdmin = this.session.isAdmin;
   protected readonly audienceLabels = AUDIENCE_LABELS;
@@ -86,6 +85,20 @@ export class BoardPage {
       query.addEventListener('change', follow);
       inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
     }
+    // Retour de la page d'un partenaire : son message, sur l'onglet « Partenaires ».
+    // Posé après le premier rendu : la région role="status" existe déjà, le message est donc annoncé.
+    const notice = this.service.notice();
+    this.service.notice.set(null);
+    if (notice) {
+      afterNextRender(() => this.message.set(notice));
+    }
+    inject(ActivatedRoute)
+      .fragment.pipe(takeUntilDestroyed())
+      .subscribe((fragment) => {
+        if (fragment === 'partners') {
+          this.tab.set('partners');
+        }
+      });
     effect(() => {
       this.service.changes();
       untracked(() => void this.load());
@@ -118,7 +131,6 @@ export class BoardPage {
 
   protected saved(text: string): void {
     this.editingMember.set(null);
-    this.editingPartner.set(null);
     this.editingAudience.set(null);
     this.message.set(`${text} Le site est à jour dans la minute.`);
   }
@@ -126,7 +138,6 @@ export class BoardPage {
   /** Après un conflit de version : ferme la fenêtre et relit les listes. */
   protected reloadAfterConflict(): void {
     this.editingMember.set(null);
-    this.editingPartner.set(null);
     this.editingAudience.set(null);
     this.service.changes.update((n) => n + 1);
   }
@@ -134,11 +145,6 @@ export class BoardPage {
   protected memberFormValue(): BoardMember | null {
     const m = this.editingMember();
     return m === 'new' ? null : m;
-  }
-
-  protected partnerFormValue(): Partner | null {
-    const p = this.editingPartner();
-    return p === 'new' ? null : p;
   }
 
   // --- Ordre (FR-006) -----------------------------------------------------------------------------------------------
@@ -182,15 +188,14 @@ export class BoardPage {
 
   // --- Suppression (administrateurs, FR-015) ------------------------------------------------------------------------
 
-  protected askDeletion(deletion: Deletion): void {
+  protected askDeletion(member: BoardMember): void {
     this.editingMember.set(null);
-    this.editingPartner.set(null);
-    this.pendingDeletion.set(deletion);
+    this.pendingDeletion.set(member);
     this.confirmDeletion().open();
   }
 
   protected deletionName(): string {
-    return this.pendingDeletion()?.item.name ?? '';
+    return this.pendingDeletion()?.name ?? '';
   }
 
   protected cancelDeletion(): void {
@@ -199,24 +204,28 @@ export class BoardPage {
   }
 
   protected async confirmDeletionNow(): Promise<void> {
-    const deletion = this.pendingDeletion();
-    if (!deletion) {
+    const member = this.pendingDeletion();
+    if (!member) {
       return;
     }
     this.confirmDeletion().close();
     try {
-      if (deletion.kind === 'member') {
-        await this.service.deleteMember(deletion.item.id);
-      } else {
-        await this.service.deletePartner(deletion.item.id);
-      }
-      this.message.set(`« ${deletion.item.name} » est supprimé.`);
+      await this.service.deleteMember(member.id);
+      this.message.set(`« ${member.name} » est supprimé.`);
       this.service.changes.update((n) => n + 1);
     } catch (e) {
       this.error.set(messageError(e));
     } finally {
       this.pendingDeletion.set(null);
     }
+  }
+
+  /** Avancement d'un public au téléphone (planche `BO-Mobile-Bureau`). */
+  protected audienceStatus(a: Audience): string {
+    if (!a.title.fr || !a.text.fr) {
+      return 'Texte à renseigner [À CONFIRMER]';
+    }
+    return a.missingArabicFields > 0 ? 'AR incomplet' : 'FR et AR renseignés';
   }
 
   protected initials(name: string): string {

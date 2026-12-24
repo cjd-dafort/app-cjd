@@ -477,3 +477,22 @@ export async function signIn(
   await page.goto((await lastEmail(request, email)).link);
   await expect(page).toHaveURL(/\/admin\/$/);
 }
+
+/** Subvention de test rattachée au partenaire (SPEC 007.2), créée en base ; à retirer avant `cleanAccounts`. */
+export function addGrant(partnerName: string, title: string): void {
+  sql(
+    `insert into grant_funding (id, funder, title, granted_amount, start_date, end_date, partner_id, status,
+       created_by, created_at)
+     select uuidv7(), '${partnerName}', '${title}', 1, current_date, current_date, p.id, 'ONGOING', u.id, now()
+     from partner p, users u where p.name = '${partnerName}' and u.email like 'e2e-%' limit 1;`,
+  );
+}
+
+/** Nom du bailleur gardé par la subvention de test, ou chaîne vide. */
+export function grantFunder(title: string): string {
+  return readSql(`select funder from grant_funding where title = '${title}';`);
+}
+
+export function removeGrant(title: string): void {
+  sql(`delete from grant_funding where title = '${title}';`);
+}

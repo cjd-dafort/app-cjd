@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 import mr.cjd.site.cashbook.api.CashFigures;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
@@ -19,6 +20,7 @@ import mr.cjd.site.reports.infra.AllocationRepository;
 import mr.cjd.site.reports.infra.GrantRepository;
 import mr.cjd.site.team.api.TeamApi;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -135,7 +137,8 @@ public class GrantService {
 
     @Transactional
     public View create(Input input, UUID author) {
-        var grant = grants.saveAndFlush(new Grant(fields(input), author, clock.instant()));
+        var created = new Grant(fields(input, null), author, clock.instant());
+        var grant = checkingPartner(() -> grants.saveAndFlush(created));
         log(author, "grant.created", grant, "Subvention créée : " + describe(grant));
         return view(grant.getId());
     }
@@ -144,8 +147,11 @@ public class GrantService {
     public View update(UUID id, Input input, UUID author) {
         var grant = find(id);
         ReportErrors.checkVersion(input.version(), grant.getVersion());
-        grant.update(fields(input), author, clock.instant());
-        grants.flush();
+        grant.update(fields(input, grant.getPartnerId()), author, clock.instant());
+        checkingPartner(() -> {
+            grants.flush();
+            return grant;
+        });
         log(author, "grant.updated", grant, "Subvention modifiée : " + describe(grant));
         return view(id);
     }
@@ -244,7 +250,8 @@ public class GrantService {
         return titles;
     }
 
-    private Grant.Fields fields(Input input) {
+    /** {@code linked} : partenaire déjà rattaché, accepté tel quel même s'il a été masqué depuis (SPEC 007.2). */
+    private Grant.Fields fields(Input input, UUID linked) {
         var funder = text("funder", input.funder(), 100, "Indiquez le bailleur", "Le bailleur");
         var title = text("title", input.title(), 140, "Indiquez l'intitulé", "L'intitulé");
         if (input.grantedAmount() == null) {
@@ -279,8 +286,9 @@ public class GrantService {
             throw ReportErrors.field("actionId", "Action introuvable");
         }
         if (input.partnerId() != null
+                && !input.partnerId().equals(linked)
                 && team.visiblePartners().stream().noneMatch(p -> p.id().equals(input.partnerId()))) {
-            throw ReportErrors.field("partnerId", "Partenaire introuvable ou masqué");
+            throw unknownPartner();
         }
         return new Grant.Fields(
                 funder,
@@ -291,6 +299,22 @@ public class GrantService {
                 reference,
                 input.actionId(),
                 input.partnerId());
+    }
+
+    /** Le partenaire choisi peut être supprimé entre la vérification et l'écriture : la référence le refuse. */
+    private static Grant checkingPartner(Supplier<Grant> write) {
+        try {
+            return write.get();
+        } catch (DataIntegrityViolationException e) {
+            if (String.valueOf(e.getMostSpecificCause().getMessage()).contains("grant_funding_partner")) {
+                throw unknownPartner();
+            }
+            throw e;
+        }
+    }
+
+    private static ApiError unknownPartner() {
+        return ReportErrors.field("partnerId", "Partenaire introuvable ou masqué");
     }
 
     private static String text(String field, String value, int max, String missing, String name) {

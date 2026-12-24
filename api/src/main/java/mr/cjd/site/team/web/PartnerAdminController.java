@@ -35,33 +35,36 @@ class PartnerAdminController {
     }
 
     @GetMapping
-    List<PartnerAdmin> list() {
-        return service.partners().stream().map(this::view).toList();
+    List<PartnerAdmin> list(@AuthenticationPrincipal CurrentUser actor) {
+        return service.partners().stream().map(p -> view(p, actor)).toList();
     }
 
     @GetMapping("/{id}")
-    PartnerAdmin read(@PathVariable UUID id) {
-        return view(service.partner(id));
+    PartnerAdmin read(@PathVariable UUID id, @AuthenticationPrincipal CurrentUser actor) {
+        return view(service.partner(id), actor);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     PartnerAdmin create(@RequestBody PartnerInput input, @AuthenticationPrincipal CurrentUser actor) {
-        return view(service.createPartner(
-                input.name(), input.logoId(), input.link(), input.visibleOrDefault(), actor.id()));
+        return view(
+                service.createPartner(input.name(), input.logoId(), input.link(), input.visibleOrDefault(), actor.id()),
+                actor);
     }
 
     @PutMapping("/{id}")
     PartnerAdmin edit(
             @PathVariable UUID id, @RequestBody PartnerInput input, @AuthenticationPrincipal CurrentUser actor) {
-        return view(service.editPartner(
-                id,
-                BoardMemberAdminController.version(input.version()),
-                input.name(),
-                input.logoId(),
-                input.link(),
-                input.visibleOrDefault(),
-                actor.id()));
+        return view(
+                service.editPartner(
+                        id,
+                        BoardMemberAdminController.version(input.version()),
+                        input.name(),
+                        input.logoId(),
+                        input.link(),
+                        input.visibleOrDefault(),
+                        actor.id()),
+                actor);
     }
 
     @PutMapping("/order")
@@ -77,8 +80,9 @@ class PartnerAdminController {
         service.deletePartner(id, actor.id());
     }
 
-    private PartnerAdmin view(Partner p) {
+    private PartnerAdmin view(Partner p, CurrentUser actor) {
         var thumbnail = service.thumbnail(p.getLogoId());
+        var titles = service.grantTitles(p.getId());
         return new PartnerAdmin(
                 p.getId(),
                 p.getVersion(),
@@ -89,6 +93,7 @@ class PartnerAdminController {
                 p.isVisible(),
                 p.getPosition(),
                 service.authorName(p.getUpdatedBy()),
-                p.getUpdatedAt());
+                p.getUpdatedAt(),
+                new PartnerAdmin.Funding(!titles.isEmpty(), actor.admin() ? titles : List.of()));
     }
 }

@@ -38,6 +38,11 @@ export class GrantForm {
   readonly confirmDelete = signal(false);
 
   protected readonly formatMru = formatMru;
+  /** Partenaire rattaché mais masqué depuis : il reste choisi et la subvention reste enregistrable (SPEC 007.2). */
+  protected readonly hiddenPartner = computed(() => {
+    const id = this.existing()?.partnerId;
+    return id && !this.options().partners.some((p) => p.id === id) ? id : null;
+  });
   protected readonly agreementUrl = computed(() => {
     const g = this.existing();
     return g?.hasAgreement ? this.service.agreementUrl(g.id) : null;

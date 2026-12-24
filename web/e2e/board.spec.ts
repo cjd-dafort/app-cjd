@@ -115,11 +115,11 @@ test('un administrateur gère le bureau, les partenaires et les textes', async (
   // US2 : un partenaire avec logo et lien.
   await section(page, 'partners');
   await page.locator('#board-add-partner').click();
-  await page.locator('#partner-name').fill(partner);
   await page
     .locator('#partner-logo-file')
     .setInputFiles({ name: 'logo.jpg', mimeType: 'image/jpeg', buffer: await logo(page) });
-  await expect(page.locator('#partner-logo-alt-fr')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('#partner-logo-choose')).toHaveText('Remplacer', { timeout: 60_000 });
+  await page.locator('#partner-name').fill(partner);
   await page.locator('#partner-link').fill('https://exemple.org/partenaire');
   await page.locator('#partner-save').click();
   await expect(page.locator('#board-message')).toContainText('enregistré');
@@ -139,10 +139,10 @@ test('un administrateur gère le bureau, les partenaires et les textes', async (
 
   // US4 : suppression avec confirmation (nettoyage).
   await section(page, 'partners');
-  await page.locator('li', { hasText: partner }).locator('button[id^="partner-"]').first().click();
-  await activate(page, '#partner-delete');
-  await expect(page.locator('#confirmation-delete-board')).toContainText(partner);
-  await page.locator('#board-delete-confirm').click();
+  await page.locator('a[id^="partner-"]', { hasText: partner }).click();
+  await page.locator('#partner-delete').click();
+  await expect(page.locator('#confirmation-delete-partner')).toContainText(partner);
+  await page.locator('#partner-delete-confirm').click();
   await expect(page.locator('#board-message')).toContainText('supprimé');
 
   await section(page, 'board');

@@ -11,4 +11,8 @@ public interface GrantRepository extends JpaRepository<Grant, UUID> {
     List<Grant> findByStatusOrderByStartDateDescFunderAsc(GrantStatus status);
 
     List<Grant> findAllByOrderByStartDateDescFunderAsc();
+
+    List<Grant> findByPartnerIdOrderByStartDateDescTitleAsc(UUID partnerId);
+
+    /** Retire le rattachement sans changer la version de la subvention : rien n'y change pour qui la modifie. */
 }

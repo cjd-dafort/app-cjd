@@ -25,6 +25,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Membre du bureau | `BoardMember` | `/api/admin/board-members` ; ne pas confondre avec `Member` (adhérent) |
 | Actif / Ancien (membre du bureau) | `ACTIVE` / `FORMER` | |
 | Partenaire | `Partner` | `/api/admin/partners`, table `partner` |
+| Financement (subvention d'un partenaire) | `funding` | `PartnerFundings`, `PartnerAdmin.Funding` (SPEC 007.2) |
 | Public cible (« Devenir partenaire ») | `Audience` | 4 lignes fixes : `PUBLIC`, `NGO`, `COMPANY`, `INSTITUTION` |
 | Qui sommes-nous (bloc) | `About` | `/api/admin/about`, table `about` ; écran `/about` |
 | Mission (du bloc) | `AboutMission` | table `about_mission` |

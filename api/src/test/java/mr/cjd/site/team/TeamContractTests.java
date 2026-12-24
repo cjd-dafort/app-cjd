@@ -43,7 +43,8 @@ class TeamContractTests extends TeamIntegrationTest {
                         "visible",
                         "position",
                         "updatedBy",
-                        "updatedAt");
+                        "updatedAt",
+                        "funding");
         assertThat(fields(json(editor.get("/api/admin/audiences")).get(0)))
                 .containsExactlyInAnyOrder(
                         "key", "version", "title", "text", "missingArabicFields", "updatedBy", "updatedAt");
