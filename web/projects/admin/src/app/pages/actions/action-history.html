@@ -59,6 +59,8 @@
           @for (revision of items(); track revision.id) {
             <li
               class="flex gap-3 border-t border-line-soft py-3.5 first:border-t-0"
+              tabindex="-1"
+              [attr.id]="'revision-' + revision.id"
               [attr.data-role]="revision.role"
             >
               <span
@@ -90,7 +92,7 @@
                   class="min-h-11 self-start rounded-field border-[1.5px] border-field bg-white px-2.5 text-sm font-medium text-navy aria-disabled:opacity-60"
                   [attr.id]="'button-restore-' + revision.id"
                   [attr.aria-disabled]="busy() ? 'true' : null"
-                  [attr.aria-label]="'Restaurer la version du ' + whenOf(revision)"
+                  [attr.aria-label]="restoreLabel(revision)"
                   (click)="restore(revision)"
                 >
                   Restaurer

@@ -165,6 +165,65 @@ describe('ActionHistory (historique d’une action, SPEC 006.2)', () => {
     expect(root(f).querySelector('#button-more-history')).toBeNull();
   });
 
+  describe('position au clavier après « Voir les versions précédentes » (SPEC 027, FR-009)', () => {
+    async function more(
+      f: ComponentFixture<unknown>,
+      answer: RevisionPage | { status: number; statusText: string },
+    ) {
+      const button = root(f).querySelector<HTMLButtonElement>('#button-more-history')!;
+      button.focus();
+      button.click();
+      await wait(f);
+      const request = http.expectOne(
+        (r) => r.url === '/api/admin/actions/a1/revisions' && r.params.has('before'),
+      );
+      if ('items' in answer) {
+        request.flush(answer);
+      } else {
+        request.flush({}, answer);
+      }
+      await wait(f);
+    }
+    const added = [revision({ id: 'r0' }), revision({ id: 'r00' })];
+
+    for (const hasMore of [true, false]) {
+      it(`première version ajoutée, ${hasMore ? 'avec' : 'sans'} suite à charger`, async () => {
+        const f = await open({ ...PAGE, hasMore: true });
+        await more(f, { items: added, hasMore });
+        expect(document.activeElement).toBe(rows(f)[4]);
+      });
+    }
+
+    it('aucune version ajoutée : dernière version de la liste', async () => {
+      const f = await open({ ...PAGE, hasMore: true });
+      await more(f, { items: [], hasMore: false });
+      expect(document.activeElement).toBe(rows(f)[3]);
+    });
+
+    it('échec : la position reste sur le bouton, pour réessayer', async () => {
+      const f = await open({ ...PAGE, hasMore: true });
+      await more(f, { status: 500, statusText: 'Server Error' });
+      expect(document.activeElement?.id).toBe('button-more-history');
+      expect(root(f).querySelector('[role="alert"]')?.textContent?.trim()).not.toBe('');
+    });
+  });
+
+  it('« Restaurer » est annoncé avec une phrase correcte (SPEC 027, FR-010)', async () => {
+    const day = 86_400_000;
+    const f = await open({
+      hasMore: false,
+      items: [
+        revision({ id: 'r3', createdAt: new Date().toISOString() }),
+        revision({ id: 'r2', createdAt: new Date(Date.now() - day).toISOString() }),
+        revision({ id: 'r1' }),
+      ],
+    });
+    const names = rows(f).map((r) => r.querySelector('button')!.getAttribute('aria-label'));
+    expect(names[0]).toMatch(/^Restaurer la version d’aujourd’hui à \d{2}:\d{2}$/);
+    expect(names[1]).toMatch(/^Restaurer la version d’hier à \d{2}:\d{2}$/);
+    expect(names[2]).toBe('Restaurer la version du 10 oct. 2026 à 21:15');
+  });
+
   it('un auteur inconnu s’affiche « Auteur inconnu »', async () => {
     const f = await open({ hasMore: false, items: [revision({ id: 'r1', createdBy: null })] });
     expect(rows(f)[0].textContent).toContain('Auteur inconnu');

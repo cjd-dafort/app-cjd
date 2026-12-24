@@ -13,7 +13,7 @@ import { Router, RouterLink } from '@angular/router';
 import { messageError } from '../../auth/errors';
 import { ActionsService } from './actions.service';
 import { ActionAdmin, Revision } from './actions.models';
-import { revisionDate, revisionSummary, revisionTitle } from './revision-summary';
+import { datedVersion, revisionDate, revisionSummary, revisionTitle } from './revision-summary';
 import { HttpErrorResponse } from '@angular/common/http';
 
 /**
@@ -81,6 +81,13 @@ export class ActionHistory {
       const page = await this.service.revisions(this.id(), last.id);
       this.items.update((items) => [...items, ...page.items]);
       this.hasMore.set(page.hasMore);
+      // Le bouton recule ou disparaît : la position au clavier passe à la première version ajoutée (SPEC 027, FR-009).
+      const target = page.items[0] ?? (page.hasMore ? null : last);
+      if (target) {
+        afterNextRender(() => document.getElementById(`revision-${target.id}`)?.focus(), {
+          injector: this.injector,
+        });
+      }
     } catch (e) {
       this.error.set(messageError(e));
     } finally {
@@ -123,6 +130,10 @@ export class ActionHistory {
 
   protected whenOf(revision: Revision): string {
     return revisionDate(revision.createdAt);
+  }
+
+  protected restoreLabel(revision: Revision): string {
+    return `Restaurer la ${datedVersion(revision.createdAt)}`;
   }
 
   /** Action supprimée entre-temps (autre onglet, autre administrateur) : retour à la liste avec un message. */
