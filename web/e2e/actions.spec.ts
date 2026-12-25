@@ -120,3 +120,38 @@ test('un éditeur crée, publie, réordonne puis dépublie une action', async ({
   await expect.poll(() => siteHtml(request, '/fr'), { timeout: 70_000 }).not.toContain(title);
   await expect(page.locator('#button-delete')).toHaveCount(0);
 });
+
+test('action non chargée : pas de formulaire, donc pas de doublon ; « Réessayer » la recharge (SPEC 006)', async ({
+  page,
+  request,
+}) => {
+  const title = `Chargement en échec ${randomUUID().slice(0, 6)}`;
+  await signIn(page, request, 'EDITOR');
+  await page.goto('/admin/actions/new');
+  await page.locator('#action-date').fill('2026-07-04');
+  await page.locator('#action-title-fr').fill(title);
+  await page.locator('#button-save').click();
+  await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}$/);
+
+  const read = /\/api\/admin\/actions\/[0-9a-f-]{36}$/;
+  await page.route(read, (route) => route.fulfill({ status: 503, body: '' }));
+  await page.reload();
+  const retry = page.getByRole('alert').getByRole('button', { name: 'Réessayer' });
+  await expect(retry).toBeVisible();
+  await expect(page.locator('#form-action')).toHaveCount(0);
+  await expect(page.locator('#button-save')).toHaveCount(0);
+  await verifyAccessibility(page, 'action non chargée');
+  await expectNoHorizontalScroll(page, 'action non chargée');
+
+  await page.unroute(read);
+  await retry.click();
+  await expect(page.locator('#action-title-fr')).toHaveValue(title);
+  await page.locator('#action-title-fr').fill(`${title} bis`);
+  const [saved] = await Promise.all([
+    page.waitForResponse((r) => read.test(r.url()) && r.request().method() !== 'GET'),
+    page.locator('#button-save').click(),
+  ]);
+  expect(saved.request().method()).toBe('PUT');
+  const list = await page.evaluate(async () => (await fetch('/api/admin/actions')).text());
+  expect(list.split(title).length - 1).toBe(1);
+});

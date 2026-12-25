@@ -125,6 +125,8 @@ export class ActionEditor {
   readonly action = signal<ActionAdmin | null>(null);
   readonly schoolYears = signal<SchoolYearOption[]>([]);
   readonly loading = signal(true);
+  /** Contenu demandé non chargé : ni formulaire ni boutons, car enregistrer créerait une deuxième action (SPEC 006). */
+  readonly failed = signal(false);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
@@ -264,6 +266,10 @@ export class ActionEditor {
 
   protected async load(id = this.id()): Promise<void> {
     this.loading.set(true);
+    this.failed.set(false);
+    if (this.action()?.id !== id) {
+      this.action.set(null); // l'action affichée avant n'est pas celle demandée
+    }
     this.error.set(null);
     this.message.set(null);
     this.warnings.set([]);
@@ -283,9 +289,17 @@ export class ActionEditor {
       }
     } catch (e) {
       this.error.set(messageError(e));
+      // Rechargement de l'action déjà affichée : elle reste modifiable.
+      this.failed.set(!this.action());
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** « Réessayer » disparaît pendant le chargement : le focus y revient en cas d'échec, sinon il passe au formulaire. */
+  protected async retry(): Promise<void> {
+    await this.load();
+    this.focusLater(this.failed() ? 'button-retry' : 'action-photo-heading');
   }
 
   /** Arrivée depuis l'historique après une restauration : la version de travail vient d'être remplacée. */
@@ -518,8 +532,7 @@ export class ActionEditor {
   /**
    * Lien « Historique » : s'il y a une saisie non enregistrée, « Quitter sans enregistrer ? » est demandé d'abord
    * (SPEC 006.2, FR-011) ; sinon on y va directement. Pendant le chargement, le formulaire est masqué : il n'y a rien à
-   * perdre, et l'adresse de la page suffit à désigner l'action (SPEC 029). Après un chargement en échec, il n'y a pas de
-   * version à comparer : seule une saisie ou une photo choisie compte.
+   * perdre, et l'adresse de la page suffit à désigner l'action (SPEC 029). De même après un chargement en échec.
    */
   protected openHistory(event: MouseEvent): void {
     // Ctrl/Cmd/Maj + clic ou clic du milieu : le navigateur ouvre l'adresse lui-même (nouvel onglet, fenêtre).
@@ -527,8 +540,7 @@ export class ActionEditor {
       return;
     }
     event.preventDefault();
-    const edited = this.action() ? this.isUpdated() : this.form.dirty || this.media() !== null;
-    if (!this.loading() && edited) {
+    if (!this.loading() && this.action() && this.isUpdated()) {
       this.confirmLeave().open();
       return;
     }
