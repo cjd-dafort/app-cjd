@@ -14,7 +14,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
-import org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -38,7 +37,7 @@ class DemoConfig {
             Environment environment,
             @Value("${cjd.demo.locations:classpath:db/demo}") String[] locations) {
         var flyway = Flyway.configure()
-                .dataSource(new TransactionAwareDataSourceProxy(dataSource))
+                .dataSource(new SpringCommitDataSource(dataSource))
                 .locations(locations)
                 .table("flyway_demo_history")
                 .baselineOnMigrate(true)
@@ -49,7 +48,6 @@ class DemoConfig {
                 // Retour arrière : la version N-1 accepte un lot plus récent, même hors ordre (comme application.yml).
                 .ignoreMigrationPatterns("*:missing", "*:future")
                 .javaMigrations(new V001_2__DemoMedia(media, settings))
-                .callbacks(new DemoDataCheck())
                 .load();
         return new DemoLoader(flyway, new TransactionTemplate(transactions), environment, dataSource);
     }
@@ -80,10 +78,17 @@ class DemoConfig {
         }
 
         void load() {
-            refuseFilledDatabase();
+            boolean firstLoad = flyway.info().current() == null;
+            if (firstLoad) {
+                refuseFilledDatabase();
+            }
             long start = System.nanoTime();
             try {
-                var result = transaction.execute(status -> flyway.migrate());
+                var result = transaction.execute(status -> {
+                    var migrated = flyway.migrate();
+                    checkData(firstLoad);
+                    return migrated;
+                });
                 long ms = (System.nanoTime() - start) / 1_000_000;
                 if (result == null || result.migrationsExecuted == 0) {
                     var current = flyway.info().current();
@@ -108,14 +113,28 @@ class DemoConfig {
         }
 
         /**
+         * Au premier chargement, la base ne contient que les lots : un écart est une erreur de lot et annule tout. Ensuite,
+         * elle contient aussi les saisies du backoffice, qui accepte par exemple un portrait sans description : elles ne
+         * doivent jamais empêcher le démarrage.
+         */
+        private void checkData(boolean firstLoad) {
+            var faults = DemoDataCheck.faults(dataSource);
+            if (faults.isEmpty()) {
+                return;
+            }
+            var message = "Démonstration : données invalides : " + String.join(" ; ", faults);
+            if (firstLoad) {
+                throw new IllegalStateException(message);
+            }
+            LOG.warn("{} (saisie du backoffice ou lot récent : à corriger, le démarrage continue)", message);
+        }
+
+        /**
          * Une base qui a déjà du contenu mais aucun lot de démonstration (ancien {@code seed-demo.mjs}, ou vraies
          * données) recevrait des doublons : on refuse, et on demande une remise à zéro (hypothèse « Bases déjà
          * remplies par le script »).
          */
         private void refuseFilledDatabase() {
-            if (flyway.info().current() != null) {
-                return;
-            }
             try (var connection = dataSource.getConnection();
                     var rs = connection
                             .createStatement()

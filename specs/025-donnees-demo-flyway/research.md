@@ -140,7 +140,7 @@ Constatés en implémentant ; ils précisent R-01 à R-08 sans en changer le pri
   21 médias), puis relus.
 - **Tests** : `cjd.demo.locations` (défaut `classpath:db/demo`) permet aux tests d'ajouter un lot invalide, ajouté ou
   modifié.
-- **Contrôle final** (R-08) : `DemoDataCheck` est un callback Flyway AFTER_MIGRATE en SQL (alt FR des médias publiés,
+- **Contrôle final** (R-08) : `DemoDataCheck`, appelé après `migrate()` dans la même transaction (bloquant au premier chargement, simple avertissement ensuite), en SQL (alt FR des médias publiés,
   action, accroche, constat, portrait du bureau), pas une relecture par `PublishableContent`. Le reste des règles est
   porté par les contraintes de la base.
 - **Message d'échec** : celui de Flyway, préfixé « Démonstration : échec du chargement : » ; il nomme le script.

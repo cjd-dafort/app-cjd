@@ -129,7 +129,9 @@ les variantes attendues par le module médias existent et s'affichent.
 - **FR-008**: Les photos de démonstration MUST produire les mêmes variantes, dimensions et textes alternatifs qu'une
   photo téléversée par le backoffice (SPEC 003).
 - **FR-009**: Les données chargées MUST respecter les mêmes règles que celles saisies par le backoffice (champs
-  obligatoires, publication, cohérence de la caisse) ; un contenu invalide fait échouer le chargement.
+  obligatoires, publication, cohérence de la caisse) ; un contenu invalide fait échouer le premier
+  chargement. Aux démarrages suivants, la base contient aussi des saisies du backoffice : un contenu incomplet est
+  signalé dans le journal et MUST NOT empêcher le démarrage (correction du 2026-12-25).
 - **FR-010**: Un chargement en échec MUST laisser la base dans son état précédent et nommer la donnée en cause.
 - **FR-011**: Le développeur MUST pouvoir remettre l'environnement de démonstration à zéro (base vidée, données
   rechargées au démarrage suivant) : en local par suppression du volume de la base, en recette par le workflow de
