@@ -141,6 +141,15 @@ describe('GrantAllocateDialog (« Rattacher », SPEC 015.1 US3)', () => {
     expect(q<HTMLInputElement>('#allocate-o1').checked).toBe(true);
   });
 
+  it('recherche en échec : l’erreur seule, sans annoncer une liste vide', async () => {
+    await open();
+    await click('#allocate-type-INCOME');
+    list().flush(null, { status: 500, statusText: 'x' });
+    await wait(fixture);
+    expect(text('#allocate-error')).not.toBe('');
+    expect(text('#allocate-result')).toBe('');
+  });
+
   it('refuse sans appel une sélection vide ou de plus de 100 opérations (FR-008)', async () => {
     const many = Array.from({ length: 100 }, (_, i) => allocatable({ id: `m${i}` }));
     await open(many, 240);

@@ -56,7 +56,6 @@ export class GrantAllocateDialog {
   readonly error = signal<string | null>(null);
   readonly selected = signal<ReadonlyMap<string, AllocatableTransaction>>(new Map());
 
-  protected readonly max = MAX_ALLOCATIONS;
   protected readonly shortDate = shortDate;
   protected readonly types = [
     { value: 'ALL', label: 'Toutes' },
@@ -67,8 +66,11 @@ export class GrantAllocateDialog {
   protected readonly tooMany = computed(() => this.count() > MAX_ALLOCATIONS);
   protected readonly resultLabel = computed(() => {
     const page = this.page();
-    if (this.loading() || !page) {
+    if (this.loading()) {
       return 'Recherche…';
+    }
+    if (!page) {
+      return ''; // recherche en échec : l'erreur est affichée plus haut
     }
     if (page.total === 0) {
       return 'Aucune opération à rattacher pour ces critères.';
@@ -77,6 +79,13 @@ export class GrantAllocateDialog {
     return page.total > page.items.length
       ? `${found} · les ${page.items.length} plus récentes sont affichées, précisez la recherche.`
       : found;
+  });
+  protected readonly countLabel = computed(() => {
+    const n = this.count();
+    if (n === 0) {
+      return 'Aucune opération cochée';
+    }
+    return `${n === 1 ? '1 opération cochée' : `${n} opérations cochées`} (${MAX_ALLOCATIONS} au plus)`;
   });
   protected readonly submitLabel = computed(() => {
     const n = this.count();
@@ -122,7 +131,7 @@ export class GrantAllocateDialog {
       }
     } catch (e) {
       if (request === this.request) {
-        this.page.set({ total: 0, items: [] });
+        this.page.set(null);
         this.error.set(cashError(e));
       }
     } finally {

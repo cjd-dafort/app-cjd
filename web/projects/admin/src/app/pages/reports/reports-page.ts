@@ -9,6 +9,7 @@ import {
   YearOption,
   grantSummary,
   firstDay,
+  funderName,
   longDate,
   shortDate,
   yearOptionLabel,
@@ -52,6 +53,7 @@ export class ReportsPage {
 
   protected readonly formatMru = formatMru;
   protected readonly grantStatus = GRANT_STATUS;
+  protected readonly funderName = funderName;
   protected readonly yearOptionLabel = yearOptionLabel;
   protected readonly journalUrl = (year: number) => this.service.cashJournalUrl(year);
   protected readonly grantSummary = (g: Grant) =>

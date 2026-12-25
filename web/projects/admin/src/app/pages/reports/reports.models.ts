@@ -74,6 +74,11 @@ export function shortDate(iso: string): string {
   return SHORT_DATE.format(utc(iso)).replace(/^1 /, '1er ');
 }
 
+/** Nom actuel du partenaire lié, sinon le bailleur enregistré (SPEC 015.1, FR-003). */
+export function funderName(grant: Pick<Grant, 'funder' | 'partnerName'>): string {
+  return grant.partnerName ?? grant.funder;
+}
+
 /** « Exercice 2025-2026 (clôturé) ». */
 export function yearOptionLabel(option: YearOption): string {
   return `Exercice ${option.label} (${option.closed ? 'clôturé' : 'en cours'})`;

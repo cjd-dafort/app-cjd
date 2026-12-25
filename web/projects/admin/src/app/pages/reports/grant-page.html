@@ -19,6 +19,28 @@
   </button>
 </ng-template>
 
+<!-- Près des boutons d’export : en haut sur ordinateur, dans la barre du bas au téléphone. -->
+<ng-template #exportState>
+  <div role="alert" class="empty:hidden">
+    @if (exportError(); as e) {
+      <p id="grant-export-error" class="rounded-field bg-error-bg p-3 text-sm text-error">
+        {{ e }}
+      </p>
+    }
+  </div>
+  <div role="status" class="empty:hidden">
+    @if (exporting(); as format) {
+      <p id="grant-exporting" class="rounded-field bg-blue-soft p-3 text-sm text-blue">
+        Préparation du rapport {{ exportNames[format] }}…
+      </p>
+    } @else if (exported(); as format) {
+      <p id="grant-exported" class="rounded-field bg-success-bg p-3 text-sm text-success">
+        Rapport {{ exportNames[format] }} téléchargé.
+      </p>
+    }
+  </div>
+</ng-template>
+
 <ng-template #edit>
   <a
     id="grant-edit"
@@ -49,7 +71,7 @@
     <div class="flex min-w-0 grow flex-col gap-1">
       @if (wide()) {
         <nav aria-label="Fil d’Ariane" class="text-[13px] text-gray">
-          <a routerLink="/reports" class="text-blue">Rapports</a
+          <a routerLink="/reports" class="text-blue underline underline-offset-2">Rapports</a
           ><span aria-hidden="true"> › </span>Subventions
         </nav>
       }
@@ -58,7 +80,7 @@
       >
         Subvention
         @if (report(); as r) {
-          {{ r.grant.funder }}
+          {{ funderName(r.grant) }}
           @if (wide()) {
             — {{ r.grant.title }}
           }
@@ -77,16 +99,12 @@
 
   <div class="flex flex-col gap-4 px-4 pt-4.5 lg:gap-5 lg:px-8 lg:pt-5.5">
     <div role="alert" class="empty:hidden">
-      @if (error() ?? exportError(); as e) {
+      @if (error(); as e) {
         <p id="grant-error" class="rounded-field bg-error-bg p-3 text-sm text-error">{{ e }}</p>
       }
     </div>
     <div role="status" class="empty:hidden">
-      @if (exporting(); as format) {
-        <p id="grant-exporting" class="rounded-field bg-blue-soft p-3 text-sm text-blue">
-          Préparation du rapport {{ exportNames[format] }}…
-        </p>
-      } @else if (message(); as m) {
+      @if (message(); as m) {
         <p id="grant-message" class="rounded-field bg-success-bg p-3 text-sm text-success">
           {{ m }}
         </p>
@@ -94,6 +112,9 @@
         <p class="text-gray">Chargement…</p>
       }
     </div>
+    @if (wide()) {
+      <ng-container [ngTemplateOutlet]="exportState" />
+    }
 
     @if (report(); as r) {
       <section
@@ -138,7 +159,7 @@
             <div>
               <dt>Bailleur</dt>
               <dd id="grant-funder">
-                {{ r.grant.funder }}{{ r.grant.partnerId ? ' (partenaire)' : '' }}
+                {{ funderName(r.grant) }}{{ r.grant.partnerId ? ' (partenaire)' : '' }}
               </dd>
             </div>
             <div>
@@ -372,9 +393,12 @@
 
   @if (!wide() && report()) {
     <div
-      class="fixed inset-x-0 bottom-[var(--tabbar-h)] z-10 flex gap-2.5 border-t border-line bg-white px-4 py-3"
+      class="fixed inset-x-0 bottom-[var(--tabbar-h)] z-10 flex flex-col gap-2.5 border-t border-line bg-white px-4 py-3"
     >
-      <ng-container [ngTemplateOutlet]="exports" />
+      <ng-container [ngTemplateOutlet]="exportState" />
+      <div class="flex gap-2.5">
+        <ng-container [ngTemplateOutlet]="exports" />
+      </div>
     </div>
   }
 </main>

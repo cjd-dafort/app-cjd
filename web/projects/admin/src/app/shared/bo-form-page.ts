@@ -61,7 +61,9 @@ import { UiIcon } from 'ui';
         <div class="flex min-w-0 flex-col gap-1">
           @if (wide()) {
             <nav aria-label="Fil d’Ariane" class="text-[13px] text-gray">
-              <a [routerLink]="parentLink()" class="text-blue">{{ parentLabel() }}</a>
+              <a [routerLink]="parentLink()" class="text-blue underline underline-offset-2">{{
+                parentLabel()
+              }}</a>
               <span aria-hidden="true"> › </span>{{ crumb() }}
             </nav>
           }

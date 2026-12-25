@@ -220,8 +220,15 @@ describe('GrantPage (fiche d’une subvention, SPEC 015.1)', () => {
       expect(names).toHaveLength(1);
       expect(names[0]).toMatch(new RegExp(`^rapport-subvention-\\d{4}-\\d{2}-\\d{2}\\.${format}$`));
       expect(q('#grant-exporting')).toBeNull();
+      expect(text('#grant-exported')).toContain('téléchargé');
     });
   }
+
+  it('partenaire renommé : la fiche porte son nom actuel (FR-003)', async () => {
+    await open(data({ partnerId: 'p1', partnerName: 'Nouveau nom', funder: 'Ancien nom' }));
+    expect(text('#grant-funder')).toContain('Nouveau nom');
+    expect(text('h1')).toContain('Nouveau nom');
+  });
 
   it('échec de l’export : un message le dit et la fiche reste ouverte (US4-3)', async () => {
     await open();
@@ -230,7 +237,7 @@ describe('GrantPage (fiche d’une subvention, SPEC 015.1)', () => {
       .expectOne('/api/admin/grants/g1/report.pdf')
       .flush(new Blob(['{}']), { status: 500, statusText: 'x' });
     await wait(fixture);
-    expect(text('#grant-error')).toContain('Le rapport PDF n’a pas été téléchargé.');
+    expect(text('#grant-export-error')).toContain('Le rapport PDF n’a pas été téléchargé.');
     expect(text('#grant-expenses-title')).toContain('Dépenses financées');
     expect(q('#grant-export-pdf').getAttribute('aria-disabled')).toBeNull();
   });

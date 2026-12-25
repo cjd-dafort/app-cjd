@@ -6,7 +6,7 @@
 >
   <p class="text-sm text-gray">
     Cochez les recettes reçues et les dépenses financées. Les opérations elles-mêmes ne changent
-    pas.
+    pas. Montants en MRU.
   </p>
   <div role="alert" class="empty:hidden">
     @if (error(); as e) {
@@ -105,7 +105,7 @@
   >
     <div class="flex items-center justify-between gap-3 text-sm">
       <p id="allocate-count" role="status" [class.text-error]="tooMany()">
-        {{ count() === 0 ? 'Aucune opération cochée' : count() + ' sur ' + max + ' au plus' }}
+        {{ countLabel() }}
       </p>
       @if (count() > 0) {
         <button

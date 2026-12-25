@@ -18,7 +18,13 @@ import { saveBlob } from '../../shared/save-blob';
 import { CashService, cashError } from '../cash/cash.service';
 import { today } from '../cash/dates';
 import { GrantAllocateDialog } from './grant-allocate-dialog';
-import { GRANT_STATUS, GrantReport, GrantReportLine, shortDate } from './reports.models';
+import {
+  GRANT_STATUS,
+  GrantReport,
+  GrantReportLine,
+  funderName,
+  shortDate,
+} from './reports.models';
 import { ReportsService } from './reports.service';
 
 type ExportFormat = 'pdf' | 'xlsx';
@@ -58,6 +64,8 @@ export class GrantPage implements OnInit {
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly exporting = signal<ExportFormat | null>(null);
+  /** Dernier rapport téléchargé, annoncé jusqu'à l'action suivante. */
+  readonly exported = signal<ExportFormat | null>(null);
   readonly exportError = signal<string | null>(null);
   readonly allocating = signal(false);
   readonly viewing = signal<ReceiptViewerItem[] | null>(null);
@@ -66,6 +74,7 @@ export class GrantPage implements OnInit {
 
   protected readonly formatMru = formatMru;
   protected readonly shortDate = shortDate;
+  protected readonly funderName = funderName;
   protected readonly status = GRANT_STATUS;
   protected readonly exportNames = EXPORT_NAMES;
 
@@ -134,6 +143,8 @@ export class GrantPage implements OnInit {
 
   protected openAllocation(): void {
     this.message.set(null);
+    this.exported.set(null);
+    this.exportError.set(null);
     this.allocating.set(true);
   }
 
@@ -162,9 +173,12 @@ export class GrantPage implements OnInit {
     }
     this.exporting.set(format);
     this.exportError.set(null);
+    this.exported.set(null);
+    this.message.set(null);
     try {
       const file = await this.service.grantReportFile(this.id(), format);
       saveBlob(file, `rapport-subvention-${today()}.${format}`, this.document);
+      this.exported.set(format);
     } catch (e) {
       this.exportError.set(
         `Le rapport ${EXPORT_NAMES[format]} n’a pas été téléchargé. ${cashError(e)}`,

@@ -331,7 +331,7 @@ test('US3 : rattacher des opérations depuis la fiche', async ({ browser }) => {
   const lines = treasurer.locator('[data-allocatable]');
   await treasurer.getByLabel('Rechercher un libellé').fill(tag);
   await expect(treasurer.locator('#allocate-result')).toContainText('Aucune opération');
-  await treasurer.getByLabel(/^Toutes les dates/).check();
+  await treasurer.locator('#allocate-all-dates').check();
   await expect(lines).toHaveCount(3);
   await expect(lines.first()).toContainText('Hors période');
   await treasurer.locator('#allocate-type-INCOME').click();
@@ -395,6 +395,6 @@ test('US4 : remettre le rapport au bailleur en PDF et en Excel', async ({ browse
   // US4-3 : un échec est dit, la fiche reste ouverte.
   await treasurer.route('**/report.pdf', (route) => route.fulfill({ status: 500, body: '' }));
   await treasurer.getByRole('button', { name: 'Rapport PDF' }).click();
-  await expect(treasurer.locator('#grant-error')).toContainText('n’a pas été téléchargé');
+  await expect(treasurer.locator('#grant-export-error')).toContainText('n’a pas été téléchargé');
   await expect(treasurer.locator('#grant-expenses-title')).toBeVisible();
 });
