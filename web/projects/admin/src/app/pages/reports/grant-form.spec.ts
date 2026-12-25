@@ -5,29 +5,27 @@ import { Router, provideRouter } from '@angular/router';
 import { verifyAccessibility } from '../../testing/axe';
 import { wait } from '../cash/cash.testing';
 import { GrantForm } from './grant-form';
+import { Grant } from './reports.models';
 import { grant } from './reports.testing';
 
 const OPTIONS = {
   grants: [],
   actions: [{ id: 'a1', label: 'Cours du soir (2025)' }],
-  partners: [{ id: 'p1', label: 'AJDD' }],
+  partners: [{ id: 'p1', label: 'Partenaire [essai]' }],
 };
 
-describe('GrantForm (subvention)', () => {
+describe('GrantForm (subvention, SPEC 015.1 US1)', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<GrantForm>;
+  let navigate: ReturnType<typeof vi.fn>;
 
-  function screen(wide: boolean) {
+  async function open(options: { existing?: Partial<Grant>; wide?: boolean } = {}) {
     vi.stubGlobal('matchMedia', () => ({
-      matches: wide,
+      matches: options.wide ?? false,
       media: '(min-width: 64rem)',
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     }));
-  }
-
-  async function open(id?: string, wide = false, partnerId: string | null = null) {
-    screen(wide);
     await TestBed.configureTestingModule({
       imports: [GrantForm],
       providers: [
@@ -37,96 +35,280 @@ describe('GrantForm (subvention)', () => {
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
+    navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true) as never;
     fixture = TestBed.createComponent(GrantForm);
-    if (id) {
-      fixture.componentRef.setInput('id', id);
+    if (options.existing) {
+      fixture.componentRef.setInput('id', 'g1');
     }
     fixture.detectChanges();
     await wait(fixture);
     http.expectOne('/api/admin/allocations/options').flush(OPTIONS);
     await wait(fixture);
-    if (id) {
-      http.expectOne(`/api/admin/grants/${id}`).flush(grant({ id, partnerId }));
+    if (options.existing) {
+      http.expectOne('/api/admin/grants/g1').flush(grant(options.existing));
       await wait(fixture);
     }
   }
 
   const root = () => fixture.nativeElement as HTMLElement;
-  const input = (id: string) => root().querySelector<HTMLInputElement>('#grant-' + id)!;
+  const text = () => root().textContent!.replace(/\s+/g, ' ');
+  const field = (id: string) =>
+    root().querySelector<HTMLInputElement & HTMLSelectElement>('#grant-' + id)!;
+
   function type(id: string, value: string) {
-    input(id).value = value;
-    input(id).dispatchEvent(new Event('input'));
+    field(id).value = value;
+    field(id).dispatchEvent(new Event(field(id).tagName === 'SELECT' ? 'change' : 'input'));
   }
+
+  async function save() {
+    field('save').click();
+    await wait(fixture);
+  }
+
+  async function complete(funder = 'p1') {
+    type('funder', funder);
+    await wait(fixture);
+    type('title', 'Cours [essai]');
+    type('amount', '500 000');
+    type('start', '2026-09-01');
+    type('end', '2027-08-31');
+  }
+
+  async function choose(file: File) {
+    Object.defineProperty(field('agreement'), 'files', { value: [file], configurable: true });
+    field('agreement').dispatchEvent(new Event('change'));
+    await wait(fixture);
+  }
+
+  const pdf = () => new File(['%PDF-'], 'convention.pdf', { type: 'application/pdf' });
 
   afterEach(() => {
     http.verify();
     vi.unstubAllGlobals();
   });
 
-  it('téléphone (390 px) : refuse une saisie incomplète sans appeler l’API, focus sur le premier champ', async () => {
-    await open();
-    root().querySelector<HTMLButtonElement>('#grant-save-mobile')!.click();
+  it('enregistre tous les champs puis ouvre la fiche (US1-1)', async () => {
+    await open({ wide: true });
+    expect(root().querySelector('h1')!.textContent).toContain('Nouvelle subvention');
+    expect(field('status').value).toBe('GRANTED');
+    expect([...field('status').options].map((o) => o.textContent!.trim())).toEqual([
+      'Accordée',
+      'En cours',
+      'Clôturée',
+    ]);
+    await complete();
+    expect(field('title-ar').getAttribute('lang')).toBe('ar');
+    expect(field('title-ar').getAttribute('dir')).toBe('rtl');
+    type('title-ar', 'دروس');
+    type('status', 'ONGOING');
+    type('reference', 'CONV-02');
+    type('action', 'a1');
+    await choose(pdf());
+    expect(text()).toContain('convention.pdf');
+    await save();
+
+    const call = http.expectOne({ method: 'POST', url: '/api/admin/grants' });
+    expect(call.request.body).toEqual({
+      funder: 'Partenaire [essai]',
+      partnerId: 'p1',
+      title: 'Cours [essai]',
+      titleAr: 'دروس',
+      grantedAmount: 500000,
+      startDate: '2026-09-01',
+      endDate: '2027-08-31',
+      status: 'ONGOING',
+      agreementReference: 'CONV-02',
+      actionId: 'a1',
+    });
+    call.flush(grant({ id: 'g9' }));
     await wait(fixture);
-    expect(root().textContent).toContain('Indiquez le bailleur');
-    expect(document.activeElement?.id).toBe('grant-funder');
-    await verifyAccessibility(root());
+    http.expectOne({ method: 'PUT', url: '/api/admin/grants/g9/agreement' }).flush(grant());
+    await wait(fixture);
+    expect(navigate).toHaveBeenCalledWith(['/reports/grants', 'g9']);
   });
 
-  it('crée une subvention avec les montants entiers et revient aux rapports', async () => {
-    await open(undefined, true);
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    type('funder', 'Bailleur X');
-    type('title', 'Cours du bac');
-    type('grantedAmount', '500 000');
-    type('startDate', '2026-09-01');
-    type('endDate', '2027-08-31');
-    root().querySelector<HTMLSelectElement>('#grant-actionId')!.value = 'a1';
-    root().querySelector<HTMLSelectElement>('#grant-actionId')!.dispatchEvent(new Event('change'));
-    root().querySelector<HTMLButtonElement>('#grant-save')!.click();
-    await wait(fixture);
-    const call = http.expectOne('/api/admin/grants');
-    expect(call.request.method).toBe('POST');
+  it('« Autre bailleur… » demande son nom (US1-2)', async () => {
+    await open();
+    expect(field('funder-name')).toBeNull();
+    await complete('OTHER');
+    await save();
+    expect(root().querySelector('#grant-funder-name-error')!.textContent).toContain(
+      'Indiquez le nom du bailleur',
+    );
+    expect(document.activeElement?.id).toBe('grant-funder-name');
+    type('funder-name', 'Bailleur libre [essai]');
+    await save();
+    const call = http.expectOne({ method: 'POST', url: '/api/admin/grants' });
     expect(call.request.body).toMatchObject({
-      funder: 'Bailleur X',
-      grantedAmount: 500000,
-      actionId: 'a1',
+      funder: 'Bailleur libre [essai]',
+      partnerId: null,
+      titleAr: null,
+      status: 'GRANTED',
     });
     call.flush(grant());
     await wait(fixture);
-    expect(navigate).toHaveBeenCalledWith(['/reports']);
   });
 
-  it('ordinateur (1440 px) : modification versionnée, clôture, suppression proposée seulement sans opération', async () => {
-    await open('g1', true);
-    expect(input('funder').value).toBe('AJDD');
-    expect(root().querySelector('#grant-delete')).toBeNull();
-    expect(root().textContent).toContain('Clôturez-la');
-    root().querySelector<HTMLButtonElement>('#grant-status')!.click();
-    await wait(fixture);
-    const close = http.expectOne('/api/admin/grants/g1/close');
-    expect(close.request.body).toEqual({ version: 2 });
-    close.flush(grant({ status: 'CLOSED', version: 3 }));
-    await wait(fixture);
-    expect(root().textContent).toContain('Subvention clôturée.');
-    expect(root().querySelector('#grant-status')!.textContent).toContain('Rouvrir');
+  it('téléphone (390 px) : saisie incomplète refusée, erreurs liées aux champs, saisie conservée (US1-3)', async () => {
+    await open();
+    type('title-ar', 'دروس');
+    type('start', '2027-09-01');
+    type('end', '2026-09-01');
+    type('amount', '12,5');
+    await save();
+
+    for (const id of ['funder', 'title', 'amount', 'end']) {
+      expect(field(id).getAttribute('aria-invalid')).toBe('true');
+      expect(field(id).getAttribute('aria-describedby')).toContain(`grant-${id}-error`);
+      expect(root().querySelector(`#grant-${id}-error`)).not.toBeNull();
+    }
+    expect(document.activeElement?.id).toBe('grant-funder');
+    expect(field('title-ar').value).toBe('دروس');
+    expect(field('amount').value).toBe('12,5');
     await verifyAccessibility(root());
   });
 
-  it('garde choisi le partenaire masqué depuis le rattachement (SPEC 007.2, FR-005)', async () => {
-    await open('g1', true, 'masque');
-
-    const select = root().querySelector<HTMLSelectElement>('#grant-partnerId')!;
-    expect(select.value).toBe('masque');
-    expect(select.selectedOptions[0].textContent).toContain('Partenaire masqué');
+  it('affiche sous son champ une erreur de l’API et garde la saisie (US1-3)', async () => {
+    await open();
+    await complete();
+    await save();
+    http.expectOne({ method: 'POST', url: '/api/admin/grants' }).flush(
+      {
+        detail: 'Saisie invalide',
+        errors: [{ field: 'titleAr', message: 'L’objet arabe est refusé' }],
+      },
+      { status: 400, statusText: 'x' },
+    );
+    await wait(fixture);
+    expect(root().querySelector('#grant-title-ar-error')!.textContent).toContain('refusé');
+    expect(document.activeElement?.id).toBe('grant-title-ar');
+    expect(field('title').value).toBe('Cours [essai]');
+    expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('refuse une convention qui n’est pas un PDF', async () => {
-    await open();
-    const file = new File(['x'], 'photo.jpg', { type: 'image/jpeg' });
-    const picker = input('agreement');
-    Object.defineProperty(picker, 'files', { value: [file] });
-    picker.dispatchEvent(new Event('change'));
+  it('ordinateur (1440 px) : modification préremplie et versionnée, retour à la fiche (US1-4)', async () => {
+    await open({
+      wide: true,
+      existing: { partnerId: 'p1', titleAr: 'دروس', status: 'ONGOING', hasAgreement: true },
+    });
+    expect(root().querySelector('h1')!.textContent).toContain('Modifier la subvention');
+    expect(field('funder').value).toBe('p1');
+    expect(field('title-ar').value).toBe('دروس');
+    expect(field('amount').value.replace(/\s/g, '')).toBe('200000');
+    expect(field('status').value).toBe('ONGOING');
+    expect(root().querySelector('#grant-agreement-open')!.getAttribute('href')).toBe(
+      '/api/admin/grants/g1/agreement',
+    );
+    expect(field('cancel').getAttribute('href')).toBe('/reports/grants/g1');
+    // Des opérations sont rattachées : pas de suppression, on clôture avec le statut.
+    expect(field('delete')).toBeNull();
+    expect(text()).toContain('Clôturez-la avec le champ « Statut »');
+    await verifyAccessibility(root());
+
+    type('status', 'CLOSED');
+    await save();
+    const call = http.expectOne({ method: 'PUT', url: '/api/admin/grants/g1' });
+    expect(call.request.body).toMatchObject({ status: 'CLOSED', version: 2 });
+    call.flush(grant({ status: 'CLOSED', version: 3 }));
     await wait(fixture);
-    expect(root().textContent).toContain('La convention doit être un PDF.');
+    expect(navigate).toHaveBeenCalledWith(['/reports/grants', 'g1']);
+  });
+
+  it('garde un partenaire masqué déjà lié et reste enregistrable', async () => {
+    await open({
+      existing: {
+        partnerId: 'masque',
+        partnerName: 'Nom actuel [essai]',
+        funder: 'Nom enregistré [essai]',
+      },
+    });
+    expect(field('funder').value).toBe('masque');
+    expect(field('funder').selectedOptions[0].textContent).toContain(
+      'Nom actuel [essai] (partenaire masqué)',
+    );
+    await save();
+    const call = http.expectOne({ method: 'PUT', url: '/api/admin/grants/g1' });
+    expect(call.request.body).toMatchObject({
+      partnerId: 'masque',
+      funder: 'Nom enregistré [essai]',
+    });
+    call.flush(grant());
+    await wait(fixture);
+  });
+
+  it('convention non envoyée : la subvention est gardée, réessayer ne crée pas de doublon', async () => {
+    await open();
+    await complete();
+    await choose(pdf());
+    await save();
+    http
+      .expectOne({ method: 'POST', url: '/api/admin/grants' })
+      .flush(grant({ id: 'g9', version: 0 }));
+    await wait(fixture);
+    http
+      .expectOne('/api/admin/grants/g9/agreement')
+      .flush(null, { status: 503, statusText: 'indisponible' });
+    await wait(fixture);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(text()).toContain('La subvention est enregistrée, mais la convention n’a pas été');
+    expect(root().querySelector('h1')!.textContent).toContain('Modifier la subvention');
+
+    await save();
+    const retry = http.expectOne({ method: 'PUT', url: '/api/admin/grants/g9' });
+    expect(retry.request.body.version).toBe(0);
+    retry.flush(grant({ id: 'g9', version: 1 }));
+    await wait(fixture);
+    http.expectOne('/api/admin/grants/g9/agreement').flush(grant({ id: 'g9' }));
+    await wait(fixture);
+    expect(navigate).toHaveBeenCalledWith(['/reports/grants', 'g9']);
+  });
+
+  it('refuse une convention qui n’est pas un PDF ou dépasse 15 Mo', async () => {
+    await open();
+    await choose(new File(['x'], 'photo.jpg', { type: 'image/jpeg' }));
+    expect(root().querySelector('#grant-agreement-error')!.textContent).toContain(
+      'La convention doit être un PDF.',
+    );
+    const heavy = pdf();
+    Object.defineProperty(heavy, 'size', { value: 15 * 1024 * 1024 + 1 });
+    await choose(heavy);
+    expect(root().querySelector('#grant-agreement-error')!.textContent).toContain('15 Mo au plus');
+    await choose(pdf());
+    expect(root().querySelector('#grant-agreement-error')).toBeNull();
+  });
+
+  it('modifiée par une autre personne : « Rechargez », puis relecture', async () => {
+    await open({ existing: {} });
+    await save();
+    http
+      .expectOne({ method: 'PUT', url: '/api/admin/grants/g1' })
+      .flush(
+        { detail: 'Informations modifiées. Rechargez avant d’enregistrer.' },
+        { status: 409, statusText: 'x' },
+      );
+    await wait(fixture);
+    expect(text()).toContain('Rechargez avant d’enregistrer.');
+    root().querySelector<HTMLButtonElement>('#reload-conflict')!.click();
+    await wait(fixture);
+    http.expectOne('/api/admin/allocations/options').flush(OPTIONS);
+    await wait(fixture);
+    http.expectOne('/api/admin/grants/g1').flush(grant({ title: 'Relu [essai]', version: 5 }));
+    await wait(fixture);
+    expect(field('title').value).toBe('Relu [essai]');
+    expect(root().querySelector('#reload-conflict')).toBeNull();
+  });
+
+  it('supprime après confirmation une subvention sans opération (FR-013)', async () => {
+    await open({ existing: { allocationCount: 0 } });
+    field('delete').click();
+    await wait(fixture);
+    expect(document.activeElement?.id).toBe('grant-delete-cancel');
+    field('delete-confirm').click();
+    await wait(fixture);
+    const call = http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/admin/grants/g1');
+    expect(call.request.params.get('version')).toBe('2');
+    call.flush(null);
+    await wait(fixture);
+    expect(navigate).toHaveBeenCalledWith(['/reports']);
   });
 });

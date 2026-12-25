@@ -337,9 +337,9 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/reports/reports-page').then((m) => m.ReportsPage),
       },
       {
-        // Subventions (SPEC 015, US2) : ajout et modification ; écrans sans planche (research R-13).
+        // Subventions (SPEC 015.1, US1) : ajout et modification.
         path: 'reports/grants/new',
-        title: 'Ajouter une subvention · Backoffice C.J.D.',
+        title: 'Nouvelle subvention · Backoffice C.J.D.',
         canActivate: [roleGuard('TREASURER')],
         loadComponent: () => import('./pages/reports/grant-form').then((m) => m.GrantForm),
       },

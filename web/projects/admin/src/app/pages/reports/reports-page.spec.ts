@@ -91,6 +91,19 @@ describe('ReportsPage (bilan de l’exercice)', () => {
     );
   });
 
+  it('statut de chaque subvention : Accordée, En cours, Clôturée (SPEC 015.1, FR-004)', async () => {
+    await open(false, undefined, [
+      grant({ id: 'g1', status: 'GRANTED' }),
+      grant({ id: 'g2', status: 'ONGOING' }),
+      grant({ id: 'g3', status: 'CLOSED' }),
+    ]);
+    const status = (id: string) => text(`[data-grant="${id}"] ui-badge`);
+    expect(status('g1')).toBe('Accordée');
+    expect(status('g2')).toBe('En cours');
+    expect(status('g3')).toBe('Clôturée');
+    await verifyAccessibility(root());
+  });
+
   it('exports sur ordinateur : boutons d’en-tête et carte de la colonne de droite', async () => {
     await open(true);
     expect(root().querySelector('#reports-header-ag')!.getAttribute('href')).toBe(

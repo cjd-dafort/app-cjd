@@ -1,283 +1,322 @@
-<main class="flex min-h-full flex-col">
-  <header
-    class="flex flex-col gap-0.5 border-b border-line bg-sand px-4 py-4 lg:min-h-[76px] lg:px-8"
-  >
-    <a
-      routerLink="/reports"
-      class="flex min-h-11 items-center self-start text-[14px] font-medium text-blue"
-      >← Rapports</a
-    >
-    <h1 class="font-heading text-[26px] font-extrabold text-ink">
-      {{ existing() ? 'Modifier la subvention' : 'Ajouter une subvention' }}
-    </h1>
-    @if (existing(); as g) {
-      <p class="text-[13px] text-gray">
-        {{ g.status === 'ONGOING' ? 'En cours' : 'Clôturée' }} · {{ g.allocationCount }} opération{{
-          g.allocationCount > 1 ? 's' : ''
-        }}
-        rattachée{{ g.allocationCount > 1 ? 's' : '' }}
-      </p>
-    }
-  </header>
-
-  <form
-    class="grid gap-4 px-4 pt-4 pb-28 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-8 lg:px-8 lg:pb-10"
-    novalidate
-    [formGroup]="form"
-    (submit)="save($event)"
-  >
-    <div class="flex min-w-0 flex-col gap-4">
-      <div role="alert" class="empty:hidden">
-        @if (error(); as e) {
-          <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
-        }
-      </div>
-      <div role="status" class="empty:hidden">
-        @if (message(); as m) {
-          <p class="rounded-field bg-success-bg p-3 text-success">{{ m }}</p>
-        }
-      </div>
-
-      @for (
-        f of [
-          { id: 'funder', label: 'Bailleur', type: 'text', max: 100, mode: 'text' },
-          { id: 'title', label: 'Intitulé', type: 'text', max: 140, mode: 'text' },
-          {
-            id: 'grantedAmount',
-            label: 'Montant accordé (MRU)',
-            type: 'text',
-            max: 12,
-            mode: 'numeric',
-          },
-        ];
-        track f.id
-      ) {
-        <div class="flex flex-col gap-1">
-          <label [for]="'grant-' + f.id" class="font-medium text-gray">{{ f.label }}</label>
-          <input
-            [id]="'grant-' + f.id"
-            [type]="f.type"
-            [attr.inputmode]="f.mode"
-            [attr.maxlength]="f.max"
-            [formControlName]="f.id"
-            autocomplete="off"
-            class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
-            [attr.aria-invalid]="fieldError(f.id) ? 'true' : null"
-            [attr.aria-describedby]="fieldError(f.id) ? 'grant-' + f.id + '-error' : null"
-          />
-          @if (fieldError(f.id); as e) {
-            <p [id]="'grant-' + f.id + '-error'" class="text-[14px] text-error">{{ e }}</p>
+<bo-form-page
+  idPrefix="grant"
+  [heading]="heading()"
+  [crumb]="existing() || id() ? 'Modifier' : 'Subventions'"
+  [parentLabel]="existing() || id() ? 'Fiche de la subvention' : 'Rapports'"
+  [parentLink]="parentLink()"
+  formId="grant-form"
+  [saveDisabled]="busy() || (!!id() && !existing())"
+  [loading]="loading()"
+  [error]="error()"
+  [conflicted]="conflicted()"
+  (reload)="reload()"
+>
+  @if (!loading() && (!id() || existing())) {
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,760px)_minmax(0,1fr)] lg:items-start lg:gap-5">
+      <form
+        id="grant-form"
+        class="grid min-w-0 gap-4 lg:grid-cols-2 lg:items-start lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-6"
+        novalidate
+        [formGroup]="form"
+        (ngSubmit)="save()"
+      >
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label for="grant-funder" class="text-sm font-medium text-neutral">Bailleur</label>
+          <select
+            id="grant-funder"
+            formControlName="funderChoice"
+            class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
+            aria-required="true"
+            [attr.aria-invalid]="choiceError() ? 'true' : null"
+            [attr.aria-describedby]="
+              'grant-funder-hint' + (choiceError() ? ' grant-funder-error' : '')
+            "
+          >
+            <option value="" disabled>Choisir un bailleur</option>
+            @for (p of options().partners; track p.id) {
+              <option [value]="p.id">{{ p.label }} (partenaire)</option>
+            }
+            @if (hiddenPartner(); as p) {
+              <option [value]="p.id">{{ p.label }} (partenaire masqué)</option>
+            }
+            <option [value]="other">Autre bailleur…</option>
+          </select>
+          <p id="grant-funder-hint" class="text-[13px] text-gray">
+            Lier au partenaire affiche son logo dans le rapport.
+          </p>
+          @if (choiceError(); as e) {
+            <p id="grant-funder-error" class="text-sm text-error">{{ e }}</p>
+          }
+          @if (form.controls.funderChoice.value === other) {
+            <label for="grant-funder-name" class="mt-1.5 text-sm font-medium text-neutral"
+              >Nom du bailleur</label
+            >
+            <input
+              id="grant-funder-name"
+              type="text"
+              maxlength="100"
+              autocomplete="off"
+              formControlName="funderName"
+              class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
+              aria-required="true"
+              [attr.aria-invalid]="fieldError('funder') ? 'true' : null"
+              [attr.aria-describedby]="fieldError('funder') ? 'grant-funder-name-error' : null"
+            />
+            @if (fieldError('funder'); as e) {
+              <p id="grant-funder-name-error" class="text-sm text-error">{{ e }}</p>
+            }
           }
         </div>
-      }
 
-      <fieldset class="grid grid-cols-2 gap-3">
-        <legend class="mb-1 font-medium text-gray">Période</legend>
-        @for (
-          f of [
-            { id: 'startDate', label: 'Début' },
-            { id: 'endDate', label: 'Fin' },
-          ];
-          track f.id
-        ) {
-          <div class="flex min-w-0 flex-col gap-1">
-            <label [for]="'grant-' + f.id" class="text-[14px] text-gray">{{ f.label }}</label>
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label for="grant-title" class="text-sm font-medium text-neutral">Objet</label>
+          <input
+            id="grant-title"
+            type="text"
+            maxlength="140"
+            autocomplete="off"
+            formControlName="title"
+            class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
+            aria-required="true"
+            [attr.aria-invalid]="fieldError('title') ? 'true' : null"
+            [attr.aria-describedby]="fieldError('title') ? 'grant-title-error' : null"
+          />
+          @if (fieldError('title'); as e) {
+            <p id="grant-title-error" class="text-sm text-error">{{ e }}</p>
+          }
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label for="grant-title-ar" lang="ar" class="text-sm font-medium text-neutral"
+            >الموضوع</label
+          >
+          <input
+            id="grant-title-ar"
+            type="text"
+            lang="ar"
+            dir="rtl"
+            maxlength="140"
+            autocomplete="off"
+            formControlName="titleAr"
+            class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
+            [attr.aria-invalid]="fieldError('titleAr') ? 'true' : null"
+            [attr.aria-describedby]="
+              'grant-title-ar-hint' + (fieldError('titleAr') ? ' grant-title-ar-error' : '')
+            "
+          />
+          <p id="grant-title-ar-hint" class="text-[13px] text-gray">Objet en arabe, facultatif.</p>
+          @if (fieldError('titleAr'); as e) {
+            <p id="grant-title-ar-error" class="text-sm text-error">{{ e }}</p>
+          }
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label for="grant-amount" class="text-sm font-medium text-neutral"
+            >Montant accordé (MRU)</label
+          >
+          <input
+            id="grant-amount"
+            type="text"
+            inputmode="numeric"
+            maxlength="15"
+            autocomplete="off"
+            formControlName="grantedAmount"
+            class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
+            aria-required="true"
+            [attr.aria-invalid]="fieldError('grantedAmount') ? 'true' : null"
+            [attr.aria-describedby]="fieldError('grantedAmount') ? 'grant-amount-error' : null"
+          />
+          @if (fieldError('grantedAmount'); as e) {
+            <p id="grant-amount-error" class="text-sm text-error">{{ e }}</p>
+          }
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label for="grant-start" class="text-sm font-medium text-neutral">Début</label>
+          <input
+            id="grant-start"
+            type="date"
+            formControlName="startDate"
+            class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
+            aria-required="true"
+            [attr.aria-invalid]="fieldError('startDate') ? 'true' : null"
+            [attr.aria-describedby]="fieldError('startDate') ? 'grant-start-error' : null"
+          />
+          @if (fieldError('startDate'); as e) {
+            <p id="grant-start-error" class="text-sm text-error">{{ e }}</p>
+          }
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label for="grant-end" class="text-sm font-medium text-neutral">Fin</label>
+          <input
+            id="grant-end"
+            type="date"
+            formControlName="endDate"
+            class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
+            aria-required="true"
+            [attr.aria-invalid]="fieldError('endDate') ? 'true' : null"
+            [attr.aria-describedby]="fieldError('endDate') ? 'grant-end-error' : null"
+          />
+          @if (fieldError('endDate'); as e) {
+            <p id="grant-end-error" class="text-sm text-error">{{ e }}</p>
+          }
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label for="grant-status" class="text-sm font-medium text-neutral">Statut</label>
+          <select
+            id="grant-status"
+            formControlName="status"
+            class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
+            [attr.aria-invalid]="fieldError('status') ? 'true' : null"
+            [attr.aria-describedby]="fieldError('status') ? 'grant-status-error' : null"
+          >
+            @for (s of statuses; track s.value) {
+              <option [value]="s.value">{{ s.label }}</option>
+            }
+          </select>
+          @if (fieldError('status'); as e) {
+            <p id="grant-status-error" class="text-sm text-error">{{ e }}</p>
+          }
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <span id="grant-agreement-label" class="text-sm font-medium text-neutral"
+            >Convention (facultatif)</span
+          >
+          <label
+            for="grant-agreement"
+            class="relative flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-field border-[1.5px] border-field bg-white px-3.5 py-2 text-base text-gray has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy"
+          >
+            <ui-icon name="paperclip" [size]="18" />
+            <span id="grant-agreement-text" class="min-w-0 break-words" [class.text-ink]="file()">{{
+              file()?.name ?? (agreementUrl() ? 'Remplacer le PDF signé' : 'Ajouter le PDF signé')
+            }}</span>
             <input
-              [id]="'grant-' + f.id"
-              type="date"
-              [formControlName]="f.id"
-              class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
-              [attr.aria-invalid]="fieldError(f.id) ? 'true' : null"
-              [attr.aria-describedby]="fieldError(f.id) ? 'grant-' + f.id + '-error' : null"
+              id="grant-agreement"
+              type="file"
+              accept="application/pdf"
+              class="sr-only"
+              aria-labelledby="grant-agreement-label grant-agreement-text"
+              [attr.aria-invalid]="fileError() ? 'true' : null"
+              [attr.aria-describedby]="
+                'grant-agreement-hint' + (fileError() ? ' grant-agreement-error' : '')
+              "
+              (change)="pick($event)"
             />
-            @if (fieldError(f.id); as e) {
-              <p [id]="'grant-' + f.id + '-error'" class="text-[14px] text-error">{{ e }}</p>
+          </label>
+          <p id="grant-agreement-hint" class="text-[13px] text-gray">
+            PDF, 15 Mo au plus. Stockée dans l’espace privé.
+          </p>
+          <div role="alert" class="empty:hidden">
+            @if (fileError(); as e) {
+              <p id="grant-agreement-error" class="text-sm text-error">{{ e }}</p>
             }
           </div>
-        }
-      </fieldset>
-
-      <div class="flex flex-col gap-1">
-        <label for="grant-actionId" class="font-medium text-gray"
-          >Action concernée (facultatif)</label
-        >
-        <select
-          id="grant-actionId"
-          formControlName="actionId"
-          class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
-        >
-          <option value="">Aucune</option>
-          @for (a of options().actions; track a.id) {
-            <option [value]="a.id">{{ a.label }}</option>
-          }
-        </select>
-        @if (fieldError('actionId'); as e) {
-          <p class="text-[14px] text-error">{{ e }}</p>
-        }
-      </div>
-      <div class="flex flex-col gap-1">
-        <label for="grant-partnerId" class="font-medium text-gray"
-          >Partenaire (facultatif, pour le logo public)</label
-        >
-        <select
-          id="grant-partnerId"
-          formControlName="partnerId"
-          class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
-        >
-          <option value="">Aucun</option>
-          @for (p of options().partners; track p.id) {
-            <option [value]="p.id">{{ p.label }}</option>
-          }
-          @if (hiddenPartner(); as id) {
-            <option [value]="id">Partenaire masqué (rattachement actuel)</option>
-          }
-        </select>
-        @if (fieldError('partnerId'); as e) {
-          <p class="text-[14px] text-error">{{ e }}</p>
-        }
-      </div>
-
-      <button
-        id="grant-save"
-        type="submit"
-        class="hidden min-h-12 rounded-field bg-gold px-4 text-base font-bold text-navy lg:block"
-        [disabled]="busy()"
-      >
-        Enregistrer
-      </button>
-    </div>
-
-    <aside
-      class="flex min-w-0 flex-col gap-4 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5"
-    >
-      <h2 class="text-base font-semibold">Convention</h2>
-      <div class="flex flex-col gap-1">
-        <label for="grant-agreementReference" class="font-medium text-gray"
-          >Référence (facultatif)</label
-        >
-        <input
-          id="grant-agreementReference"
-          type="text"
-          maxlength="100"
-          formControlName="agreementReference"
-          autocomplete="off"
-          class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
-          [attr.aria-invalid]="fieldError('agreementReference') ? 'true' : null"
-          [attr.aria-describedby]="
-            fieldError('agreementReference') ? 'grant-agreementReference-error' : null
-          "
-        />
-        @if (fieldError('agreementReference'); as e) {
-          <p id="grant-agreementReference-error" class="text-[14px] text-error">{{ e }}</p>
-        }
-      </div>
-      @if (agreementUrl(); as url) {
-        <a
-          id="grant-agreement-open"
-          [href]="url"
-          target="_blank"
-          rel="noopener"
-          class="flex min-h-11 items-center text-[14px] font-medium text-blue"
-          >Ouvrir la convention jointe (PDF)</a
-        >
-      }
-      <div
-        class="flex flex-col items-center gap-2 rounded-field border-[1.5px] border-dashed p-4 text-center"
-        [class.border-blue]="dragging()"
-        [class.border-field]="!dragging()"
-        (dragover)="$event.preventDefault(); dragging.set(true)"
-        (dragleave)="dragging.set(false)"
-        (drop)="drop($event)"
-      >
-        <p class="hidden text-[14px] text-gray lg:block">Déposez le PDF ici ou</p>
-        <label
-          for="grant-agreement"
-          class="flex min-h-11 cursor-pointer items-center rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
-        >
-          {{ agreementUrl() ? 'Remplacer la convention' : 'Joindre la convention' }}
-        </label>
-        <input
-          id="grant-agreement"
-          type="file"
-          accept="application/pdf"
-          class="sr-only"
-          (change)="pick($event)"
-          [attr.aria-describedby]="fileError() ? 'grant-agreement-error' : 'grant-agreement-hint'"
-        />
-        <p id="grant-agreement-hint" class="text-[13px] text-gray">
-          @if (file(); as f) {
-            {{ f.name }} sera joint à l’enregistrement.
-          } @else {
-            PDF, 15 Mo au plus. Visible seulement par le bureau.
-          }
-        </p>
-        @if (fileError(); as e) {
-          <p id="grant-agreement-error" role="alert" class="text-[14px] text-error">{{ e }}</p>
-        }
-      </div>
-
-      @if (existing(); as g) {
-        <div class="flex flex-col gap-2 border-t border-line-soft pt-4">
-          <button
-            id="grant-status"
-            type="button"
-            class="min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
-            [disabled]="busy()"
-            (click)="toggleStatus()"
-          >
-            {{ g.status === 'ONGOING' ? 'Clôturer la subvention' : 'Rouvrir la subvention' }}
-          </button>
-          @if (g.allocationCount === 0) {
-            @if (confirmDelete()) {
-              <div
-                role="alert"
-                class="flex flex-col gap-2 rounded-field bg-error-bg p-3 text-error"
-              >
-                <p>Supprimer définitivement cette subvention ?</p>
-                <button
-                  id="grant-delete-confirm"
-                  type="button"
-                  class="min-h-11 rounded-field bg-error px-4 font-semibold text-white"
-                  [disabled]="busy()"
-                  (click)="remove()"
-                >
-                  Supprimer
-                </button>
-                <button
-                  type="button"
-                  class="min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
-                  (click)="confirmDelete.set(false)"
-                >
-                  Garder
-                </button>
-              </div>
-            } @else {
-              <button
-                id="grant-delete"
-                type="button"
-                class="min-h-11 rounded-field px-4 font-medium text-error"
-                (click)="confirmDelete.set(true)"
-              >
-                Supprimer la subvention
-              </button>
-            }
-          } @else {
-            <p class="text-[13px] text-gray">
-              Des opérations sont rattachées : la subvention ne peut pas être supprimée.
-              Clôturez-la.
-            </p>
+          @if (agreementUrl(); as url) {
+            <a
+              id="grant-agreement-open"
+              [href]="url"
+              target="_blank"
+              rel="noopener"
+              class="flex min-h-11 items-center self-start text-sm font-medium text-blue"
+              >Ouvrir la convention jointe (PDF)</a
+            >
           }
         </div>
-      }
-    </aside>
 
-    <button
-      id="grant-save-mobile"
-      type="submit"
-      class="min-h-12 rounded-field bg-gold px-4 text-base font-bold text-navy lg:hidden"
-      [disabled]="busy()"
-    >
-      Enregistrer
-    </button>
-  </form>
-</main>
+        <!-- Champs de la SPEC 015, absents des planches : conservés après les champs dessinés. -->
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label for="grant-reference" class="text-sm font-medium text-neutral"
+            >Référence de la convention (facultatif)</label
+          >
+          <input
+            id="grant-reference"
+            type="text"
+            maxlength="100"
+            autocomplete="off"
+            formControlName="agreementReference"
+            class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
+            [attr.aria-invalid]="fieldError('agreementReference') ? 'true' : null"
+            [attr.aria-describedby]="
+              fieldError('agreementReference') ? 'grant-reference-error' : null
+            "
+          />
+          @if (fieldError('agreementReference'); as e) {
+            <p id="grant-reference-error" class="text-sm text-error">{{ e }}</p>
+          }
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label for="grant-action" class="text-sm font-medium text-neutral"
+            >Action concernée (facultatif)</label
+          >
+          <select
+            id="grant-action"
+            formControlName="actionId"
+            class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
+            [attr.aria-invalid]="fieldError('actionId') ? 'true' : null"
+            [attr.aria-describedby]="fieldError('actionId') ? 'grant-action-error' : null"
+          >
+            <option value="">Aucune</option>
+            @for (a of options().actions; track a.id) {
+              <option [value]="a.id">{{ a.label }}</option>
+            }
+          </select>
+          @if (fieldError('actionId'); as e) {
+            <p id="grant-action-error" class="text-sm text-error">{{ e }}</p>
+          }
+        </div>
+      </form>
+
+      <div class="flex min-w-0 flex-col gap-4">
+        <p
+          class="flex items-start gap-2.5 rounded-[14px] bg-blue-soft px-3.5 py-3 text-[14.5px] leading-snug text-blue"
+        >
+          <ui-icon name="info" [size]="20" />
+          <span
+            >Après l’enregistrement, rattachez les recettes reçues et les dépenses financées depuis
+            la fiche de la subvention ou depuis la saisie d’une opération.</span
+          >
+        </p>
+        @if (existing(); as g) {
+          @if (g.allocationCount === 0) {
+            <button
+              id="grant-delete"
+              type="button"
+              class="flex min-h-12 items-center justify-center gap-2 rounded-field border-[1.5px] border-error bg-white px-4 text-[15px] font-medium text-error disabled:opacity-60"
+              [disabled]="busy()"
+              (click)="askDeletion()"
+            >
+              <ui-icon name="trash" [size]="18" />
+              Supprimer la subvention
+            </button>
+          } @else {
+            <p id="grant-delete-blocked" class="text-[13px] text-gray">
+              Des opérations sont rattachées : la subvention ne peut pas être supprimée. Clôturez-la
+              avec le champ « Statut ».
+            </p>
+          }
+        }
+      </div>
+    </div>
+  }
+</bo-form-page>
+
+<bo-confirm-dialog
+  #confirmDeletion
+  dialogId="confirmation-delete-grant"
+  heading="Supprimer cette subvention ?"
+  confirmLabel="Supprimer"
+  confirmId="grant-delete-confirm"
+  cancelLabel="Annuler"
+  cancelId="grant-delete-cancel"
+  tone="danger"
+  [sheet]="true"
+  returnFocusId="grant-delete"
+  (confirm)="remove()"
+  (cancel)="cancelDeletion()"
+>
+  <p>La subvention et sa convention sont supprimées définitivement.</p>
+</bo-confirm-dialog>

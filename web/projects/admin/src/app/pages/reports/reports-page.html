@@ -172,6 +172,9 @@
                 <span class="flex min-w-0 flex-col">
                   <span class="text-[15px] font-semibold lg:text-[14.5px]">{{ g.funder }}</span>
                   <span class="text-[13px] text-gray">{{ g.title }}</span>
+                  <ui-badge class="mt-1 self-start" [tone]="grantStatus[g.status].tone">{{
+                    grantStatus[g.status].label
+                  }}</ui-badge>
                 </span>
                 <span class="flex shrink-0 items-start gap-3">
                   <a

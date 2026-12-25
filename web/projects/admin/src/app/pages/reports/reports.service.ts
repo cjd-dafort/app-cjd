@@ -2,14 +2,16 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
+  AllocatableFilter,
+  AllocatablePage,
   Allocation,
   AllocationOptions,
   AnnualReport,
   DuesSummary,
   Grant,
+  GrantFilter,
   GrantInput,
   GrantReport,
-  GrantStatus,
   YearOption,
   firstDay,
   TransparencyDraft,
@@ -40,7 +42,7 @@ export class ReportsService {
     );
   }
 
-  grants(status: GrantStatus | 'ALL' = 'ONGOING'): Promise<Grant[]> {
+  grants(status: GrantFilter = 'ONGOING'): Promise<Grant[]> {
     return firstValueFrom(
       this.http.get<Grant[]>(GRANTS, { params: new HttpParams().set('status', status) }),
     );
@@ -56,18 +58,6 @@ export class ReportsService {
 
   updateGrant(id: string, input: GrantInput): Promise<Grant> {
     return firstValueFrom(this.http.put<Grant>(`${GRANTS}/${id}`, input));
-  }
-
-  closeGrant(grant: Grant): Promise<Grant> {
-    return firstValueFrom(
-      this.http.post<Grant>(`${GRANTS}/${grant.id}/close`, { version: grant.version }),
-    );
-  }
-
-  reopenGrant(grant: Grant): Promise<Grant> {
-    return firstValueFrom(
-      this.http.post<Grant>(`${GRANTS}/${grant.id}/reopen`, { version: grant.version }),
-    );
   }
 
   deleteGrant(grant: Grant): Promise<void> {
@@ -109,6 +99,33 @@ export class ReportsService {
 
   grantReport(id: string): Promise<GrantReport> {
     return firstValueFrom(this.http.get<GrantReport>(`${GRANTS}/${id}/report`));
+  }
+
+  allocatable(id: string, filter: AllocatableFilter): Promise<AllocatablePage> {
+    let params = new HttpParams().set('allDates', filter.allDates);
+    if (filter.q) {
+      params = params.set('q', filter.q);
+    }
+    if (filter.type) {
+      params = params.set('type', filter.type);
+    }
+    return firstValueFrom(
+      this.http.get<AllocatablePage>(`${GRANTS}/${id}/allocatable`, { params }),
+    );
+  }
+
+  /** Rattache toutes les opérations, ou aucune ; renvoie le rapport à jour. */
+  allocateAll(id: string, transactionIds: string[]): Promise<GrantReport> {
+    return firstValueFrom(
+      this.http.post<GrantReport>(`${GRANTS}/${id}/allocations`, { transactionIds }),
+    );
+  }
+
+  /** Rapport du bailleur en fichier ; chaque export est inscrit au journal par l'API. */
+  grantReportFile(id: string, format: 'pdf' | 'xlsx'): Promise<Blob> {
+    return firstValueFrom(
+      this.http.get(`${GRANTS}/${id}/report.${format}`, { responseType: 'blob' }),
+    );
   }
 
   grantReportExportUrl(id: string): string {
