@@ -44,14 +44,14 @@
 - [x] T014 Mesures Lighthouse de l'accueil, mobile et desktop (SC-004)
 - [x] T015 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` ; comparaison avec la maquette (consultative) faite le 2026-12-25, après la fusion : aucun écart bloquant sur les parties modifiées ; écarts antérieurs de l'en-tête soumis à l'utilisateur
 - [x] T016 Statut de `specs/029-connexion-lente/spec.md`, carte Trello et ouverture de la PR
-- [ ] T017 Contrôle à la main sur iPhone, avec et sans VoiceOver, avant la fusion (quickstart.md, contrôle 4) — par l'utilisateur. Non confirmé à la fusion (PR #79) ; en attendant, parcours du menu, du barème et de l'historique verts dans WebKit 27.2 au format téléphone, ce qui ne remplace ni Safari sur iPhone ni VoiceOver
-- [x] T018 Suite du contrôle dans WebKit (2026-12-25) : bouton du menu en `display: block` et zone d'annonce du barème affichée vide avant son texte, un E2E chacun (FR-002, FR-007)
+- [ ] T017 Contrôle à la main sur iPhone, avec et sans VoiceOver (quickstart.md, contrôle 4) — par l'utilisateur, sur la recette (version de la PR #83 ou suivante) ; « Chargement du barème… » à écouter aussi. Non fait avant la fusion (PR #79) ; en attendant, parcours du menu, du barème et de l'historique verts dans WebKit 27.2 au format téléphone, ce qui ne remplace ni Safari sur iPhone ni VoiceOver
+- [x] T018 Suite du contrôle dans WebKit (2026-12-25) : bouton du menu en `display: block` et zone d'annonce du barème affichée vide avant son texte, un E2E chacun (FR-002, FR-007) ; fusionné (PR #83)
 
 ## Dependencies
 
 - T002 avant T004, T007 et T010. Les trois récits sont ensuite indépendants.
 - Dans chaque récit, les tests précèdent la correction : T003-T004 → T005 ; T006-T007 → T008 ; T009-T010 → T011.
-- T012 à T016 après les trois récits ; T017 avant la fusion.
+- T012 à T016 après les trois récits ; T017 sur la recette, après la fusion.
 
 ## Parallel Example
 
