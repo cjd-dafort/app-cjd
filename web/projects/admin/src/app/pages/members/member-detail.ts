@@ -13,9 +13,10 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { UiAvatar, UiDueStatusPill, UiMonthCell } from 'ui';
+import { UiAvatar, UiDueStatusPill, UiIcon, UiMonthCell } from 'ui';
 import { SessionService } from '../../auth/session.service';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
 import { cashError } from '../cash/cash.service';
@@ -27,6 +28,7 @@ import {
   formatMru,
   initials,
   MONTHS,
+  STATUS_TONES,
   isBehind,
   lineDetail,
   monthList,
@@ -49,9 +51,11 @@ import { MembersView } from './members-view';
     BoConfirmDialog,
     FormsModule,
     MemberForm,
+    NgTemplateOutlet,
     RouterLink,
     UiAvatar,
     UiDueStatusPill,
+    UiIcon,
     UiMonthCell,
   ],
   templateUrl: './member-detail.html',
@@ -106,12 +110,39 @@ export class MemberDetail {
     return c.eligibility.eligible ? 'À générer' : 'Bloquée tant que non à jour';
   });
 
-  /** « septembre 2025 ». */
+  protected readonly cardClasses = computed(() => {
+    switch (this.cardLabel()) {
+      case 'Active':
+        return 'bg-success-bg text-success';
+      case 'Révoquée':
+        return 'bg-error-bg text-error';
+      default:
+        return 'bg-neutral-bg text-neutral';
+    }
+  });
+
+  /** Couleur de la pastille à initiales : statut de cotisation, comme dans la liste. */
+  protected readonly tone = computed(() => {
+    const line = this.current();
+    return line ? STATUS_TONES[line.status] : 'neutral';
+  });
+
+  /** Panneau PC : « doit sept. et oct. · 1 000 MRU » après le statut ; rien si le montant est à confirmer. */
+  protected readonly panelDetail = computed(() => {
+    const line = this.current();
+    if (!line || line.status === 'UNKNOWN_AMOUNT') {
+      return null;
+    }
+    const text = lineDetail(line);
+    return text[0].toLowerCase() + text.slice(1);
+  });
+
+  /** « sept. 2025 ». */
   protected readonly since = computed(() => {
     const joined = this.member()?.joinedOn;
     return joined
       ? new Intl.DateTimeFormat('fr-FR', {
-          month: 'long',
+          month: 'short',
           year: 'numeric',
           timeZone: 'UTC',
         }).format(new Date(joined))

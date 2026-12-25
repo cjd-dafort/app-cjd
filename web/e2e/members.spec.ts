@@ -65,9 +65,15 @@ test('registre : ajouter, retrouver par téléphone, modifier, encaisser', async
   // Ordinateur : la liste reste à gauche de la fiche ; téléphone : la fiche la remplace.
   await expect(page.locator('#members-search')).toHaveCount(mobile ? 0 : 1);
   // Focus : sur le titre à l'ouverture, rendu à la ligne à la fermeture.
-  const title = page.getByRole('heading', { name, exact: true });
+  const title = page.getByRole('heading', { name: new RegExp(name) });
   await expect(title).toBeFocused();
-  await page.getByRole('link', { name: mobile ? '← Membres' : 'Fermer la fiche' }).click();
+  // Le menu (ordinateur) et « Plus » (téléphone) restent marqués sur la fiche.
+  await expect(
+    page
+      .getByRole('link', { name: mobile ? 'Plus' : 'Membres', exact: true })
+      .locator('visible=true'),
+  ).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('link', { name: mobile ? 'Retour' : 'Fermer la fiche' }).click();
   await expect(page.locator('[id^="member-row-"]:focus')).toHaveCount(1);
   await page.locator('[id^="member-row-"]:focus').press('Enter');
   await expect(title).toBeFocused();

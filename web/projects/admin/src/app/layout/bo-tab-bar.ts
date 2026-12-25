@@ -1,7 +1,9 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { UiBadge, UiIcon } from 'ui';
-import { NavigationService } from './navigation.service';
+import { NavEntry, NavigationService } from './navigation.service';
 
 /**
  * Barre d'onglets du téléphone (maquette « BoTabbar »), fixe en bas sous 1024 px. L'onglet courant est marqué par un
@@ -9,7 +11,7 @@ import { NavigationService } from './navigation.service';
  */
 @Component({
   selector: 'bo-tab-bar',
-  imports: [RouterLink, RouterLinkActive, UiIcon, UiBadge],
+  imports: [RouterLink, UiIcon, UiBadge],
   template: `
     <nav
       aria-label="Navigation du backoffice"
@@ -19,13 +21,11 @@ import { NavigationService } from './navigation.service';
       @for (tab of navigation.tabs(); track tab.id) {
         <a
           [routerLink]="tab.route"
-          routerLinkActive="font-semibold text-navy"
-          ariaCurrentWhenActive="page"
-          [routerLinkActiveOptions]="{ exact: true }"
-          #active="routerLinkActive"
+          [attr.aria-current]="active(tab) ? 'page' : null"
+          [class]="active(tab) ? 'font-semibold text-navy' : ''"
           class="relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11.5px] no-underline"
         >
-          @if (active.isActive) {
+          @if (active(tab)) {
             <span aria-hidden="true" class="absolute top-0 size-1.5 bg-gold"></span>
           }
           @if (tab.badge; as badge) {
@@ -37,7 +37,7 @@ import { NavigationService } from './navigation.service';
               >{{ badge }}</ui-badge
             >
           }
-          <ui-icon [name]="tab.icon" [weight]="active.isActive && tab.icon !== 'more' ? 2 : null" />
+          <ui-icon [name]="tab.icon" [weight]="active(tab) && tab.icon !== 'more' ? 2 : null" />
           {{ tab.tabLabel ?? tab.label }}
         </a>
       }
@@ -46,4 +46,22 @@ import { NavigationService } from './navigation.service';
 })
 export class BoTabBar {
   protected readonly navigation = inject(NavigationService);
+  private readonly router = inject(Router);
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  /** Onglet de l'écran affiché, sous-pages comprises ; « Plus » pour les écrans qu'il regroupe. */
+  protected active(tab: NavEntry): boolean {
+    const url = this.url();
+    if (tab.id === 'more') {
+      return this.navigation.isUnderMore(url);
+    }
+    const path = url.split(/[?#]/)[0];
+    return path === tab.route || (tab.route !== '/' && path.startsWith(tab.route + '/'));
+  }
 }

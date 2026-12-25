@@ -26,6 +26,8 @@ export function shellProviders(): (Provider | EnvironmentProviders)[] {
       { path: 'messages', component: EmptyPage },
       { path: 'cash', component: EmptyPage },
       { path: 'cash/:id', component: EmptyPage },
+      { path: 'members', component: EmptyPage },
+      { path: 'members/:id', component: EmptyPage },
       { path: 'activity', component: EmptyPage },
       { path: 'password', component: EmptyPage },
       { path: 'account', component: EmptyPage },

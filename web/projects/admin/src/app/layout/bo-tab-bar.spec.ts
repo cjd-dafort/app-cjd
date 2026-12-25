@@ -44,6 +44,16 @@ describe('BoTabBar', () => {
     expect(more.getAttribute('aria-current')).toBe('page');
   });
 
+  it('marque « Plus » sur un écran qu’il regroupe, et l’onglet sur ses sous-pages', async () => {
+    const { page, fixture } = await create('/members/m1');
+    const current = () =>
+      Array.from(page.querySelectorAll('[aria-current="page"]')).map((a) => a.textContent!.trim());
+    expect(current()).toEqual(['Plus']);
+    await TestBed.inject(Router).navigateByUrl('/messages?id=1');
+    fixture.detectChanges();
+    expect(current()).toEqual(['Messages']);
+  });
+
   it('chaque onglet a une zone tactile d’au moins 44 px et respecte la zone sûre', async () => {
     const { page } = await create();
     for (const link of Array.from(page.querySelectorAll('a'))) {
