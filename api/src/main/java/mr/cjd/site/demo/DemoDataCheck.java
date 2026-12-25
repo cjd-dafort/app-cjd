@@ -1,18 +1,16 @@
 package mr.cjd.site.demo;
 
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import org.flywaydb.core.api.callback.Callback;
-import org.flywaydb.core.api.callback.Context;
-import org.flywaydb.core.api.callback.Event;
+import javax.sql.DataSource;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * SPEC 025, FR-009 : après les lots de démonstration, vérifie les règles que seul le code applique (les contraintes SQL
- * s'appliquent d'office). Tourne dans la transaction du chargement : un écart fait échouer le démarrage, en nommant le
- * contenu, et annule tout le chargement (FR-010).
+ * s'appliquent d'office). Tourne dans la transaction du chargement, sur toute la base : au premier chargement, un écart
+ * vient des lots et annule tout (FR-010) ; ensuite, il peut venir d'une saisie du backoffice et n'est que signalé.
  */
-class DemoDataCheck implements Callback {
+final class DemoDataCheck {
 
     /** Chaque requête renvoie le libellé des contenus fautifs. */
     private static final List<String[]> RULES = List.of(
@@ -42,38 +40,15 @@ class DemoDataCheck implements Callback {
                 "SELECT 'membre du bureau ' || name FROM board_member WHERE status = 'ACTIVE' AND portrait_id IS NULL"
             });
 
-    @Override
-    public boolean supports(Event event, Context context) {
-        return event == Event.AFTER_MIGRATE;
-    }
-
-    @Override
-    public boolean canHandleInTransaction(Event event, Context context) {
-        return true;
-    }
-
-    @Override
-    public void handle(Event event, Context context) {
+    /** Contenus fautifs, lus dans la transaction en cours ; liste vide si tout est conforme. */
+    static List<String> faults(DataSource dataSource) {
+        var jdbc = new JdbcTemplate(dataSource);
         var faults = new ArrayList<String>();
-        try {
-            for (var rule : RULES) {
-                try (var statement = context.getConnection().createStatement();
-                        var rs = statement.executeQuery(rule[1])) {
-                    while (rs.next()) {
-                        faults.add(rule[0] + " : " + rs.getString(1));
-                    }
-                }
-            }
-        } catch (SQLException e) {
-            throw new IllegalStateException("Démonstration : contrôle des données impossible", e);
+        for (var rule : RULES) {
+            jdbc.queryForList(rule[1], String.class).forEach(content -> faults.add(rule[0] + " : " + content));
         }
-        if (!faults.isEmpty()) {
-            throw new IllegalStateException("Démonstration : données invalides : " + String.join(" ; ", faults));
-        }
+        return faults;
     }
 
-    @Override
-    public String getCallbackName() {
-        return "DemoDataCheck";
-    }
+    private DemoDataCheck() {}
 }

@@ -118,6 +118,7 @@ champs absents → nuls, affichés `[À CONFIRMER]`). Les dates relatives du scr
 - [X] T040 [P] Annoter les guides et tâches des specs 011, 012, 015 et 021 qui citent `scripts/seed-demo.mjs` (`specs/011-tableau-de-bord/quickstart.md`, `specs/012-deploiement-exploitation/quickstart.md`, `specs/015-rapports-transparence/quickstart.md`, `specs/021-cartes-membre/quickstart.md`) : « remplacé par `CJD_DEMO_MODE=true` (SPEC 025) »
 - [X] T041 Lancer `cd api && ./mvnw spotless:apply && ./mvnw verify` jusqu'au vert, puis dérouler `quickstart.md`
 - [X] T042 Revues avant PR : sous-agents `revue-spec` et `revue-securite` (pas de `web/` touché → pas de `revue-a11y-rtl` ni `verification-maquette`, sauf si le diff touche `web/`) ; corriger les points bloquants ; `gh pr create`
+- [X] T043 Contrôle des données bloquant au premier chargement seulement, avertissement ensuite (FR-009) ; `SpringCommitDataSource` : un premier chargement refusé est réellement annulé (FR-010)
 
 ---
 

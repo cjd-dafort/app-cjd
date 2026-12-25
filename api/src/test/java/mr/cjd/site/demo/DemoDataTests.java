@@ -164,6 +164,38 @@ class DemoDataTests extends DemoTestSupport {
     }
 
     @Test
+    @DisplayName("FR-007 : un portrait saisi sans description française n'empêche pas le redémarrage")
+    void incompleteManualEntryDoesNotBlockRestart() throws Exception {
+        var url = newDatabase();
+        startDemo(url, media);
+        execute(url, "UPDATE media SET alt_fr = NULL WHERE id IN (SELECT portrait_id FROM board_member)");
+        var before = counts(url);
+
+        startDemo(url, media);
+
+        assertThat(counts(url)).isEqualTo(before);
+        assertThat(count(url, "SELECT count(*) FROM media WHERE alt_fr IS NULL"))
+                .isPositive();
+    }
+
+    @Test
+    @DisplayName("FR-009 : au premier chargement, un lot sans description de photo annule tout et nomme la photo")
+    void invalidFirstLoadRollsBackAndNamesData() throws Exception {
+        var url = newDatabase();
+
+        assertThatThrownBy(
+                        () -> startDemo(url, media, "--cjd.demo.locations=classpath:db/demo,classpath:db/demo-invalid"))
+                .hasStackTraceContaining("photo publiée sans description française")
+                .hasStackTraceContaining("(PORTRAIT)");
+
+        assertThat(count(url, "SELECT count(*) FROM media")).isZero();
+        assertThat(count(url, "SELECT count(*) FROM board_member")).isZero();
+        // Sans historique, le démarrage suivant est encore un premier chargement.
+        assertThat(tableExists(url, "flyway_demo_history")).isFalse();
+        assertThat(files(media)).isZero();
+    }
+
+    @Test
     @DisplayName("FR-010 : un lot en échec annule tout le chargement, sans fichier restant, et nomme la donnée")
     void failingBatchRollsBackAndNamesData() throws Exception {
         var url = newDatabase();
