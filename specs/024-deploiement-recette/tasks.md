@@ -78,6 +78,7 @@ infra/tests`). Exceptions manuelles assumées : US1-1 sur le vrai VPS, US2-4, US
 - [X] T026 [P] Ajouter à `.claude/rules/infra-securite.md` : la clé et le serveur de recette suivent les mêmes règles de confirmation que la production (même VPS)
 - [ ] T027 Lancer `shellcheck -x infra/*.sh infra/tests/*.sh`, `bats infra/tests`, `infra/tests/check-pinned-images.sh`, `infra/tests/stack-required-vars.sh`, `infra/tests/staging-isolation.sh`, `infra/tests/staging-workflow.sh`, `infra/tests/http-surface.sh`, et `cd api && ./mvnw verify` (T008) ; tout vert
 - [ ] T028 Revues `revue-spec` et `revue-securite` sur le diff (relire la limite du groupe `docker`, R-05) ; `revue-a11y-rtl` et `verification-maquette` non requises (rien dans `web/`) ; corriger les points bloquants
+- [X] T029 [US1] Construire les images de recette en parallèle dans `.github/workflows/staging.yml` (SC-001) : matrice `part: [api, web]`, `cjd-site` et `cjd-proxy` sur la même machine (construction Angular partagée) ; contrôle dans `infra/tests/staging-workflow.sh`
 
 ## Dependencies & Execution Order
 
