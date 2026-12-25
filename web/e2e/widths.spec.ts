@@ -221,7 +221,7 @@ for (const lang of ['fr', 'ar']) {
       await expectNoHorizontalScroll(page, `/${lang} @ ${width}px`);
       // SPEC 008 : le menu ouvert (sous 1024 px) ne fait pas non plus défiler la page.
       if (width < 1024) {
-        await page.locator('header button[aria-controls="site-menu"]').click();
+        await page.locator('header [aria-controls="site-menu"]').click();
         await expectNoHorizontalScroll(page, `/${lang} menu ouvert @ ${width}px`);
       }
     }
