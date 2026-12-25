@@ -27,6 +27,9 @@ jobs:
     defaults: { run: { working-directory: api } }
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 2 }   # HEAD^1 : la branche cible d'une PR, ou l'état précédent de main
+      - name: Migrations dans l'ordre d'arrivée
+        run: scripts/check-migrations.sh HEAD^1
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '25', cache: maven }
       - run: ./mvnw -B package -Dmaven.test.skip=true
