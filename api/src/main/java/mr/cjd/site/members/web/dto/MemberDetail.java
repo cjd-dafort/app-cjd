@@ -1,10 +1,12 @@
 package mr.cjd.site.members.web.dto;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.common.Language;
 import mr.cjd.site.common.MemberNumbers;
+import mr.cjd.site.members.domain.DueReminder;
 import mr.cjd.site.members.domain.DueService;
 import mr.cjd.site.members.domain.Member;
 import mr.cjd.site.members.domain.MemberCategory;
@@ -26,7 +28,11 @@ public record MemberDetail(
         Exemption exemption,
         boolean anonymized,
         int version,
-        List<YearHistory> history) {
+        List<YearHistory> history,
+        List<Reminder> reminders) {
+
+    /** Relance WhatsApp (SPEC 014.3), la plus récente d'abord. */
+    public record Reminder(int fiscalYear, Language language, Instant remindedAt) {}
 
     /** Exemption en cours ; nulle si le membre n'est pas exempté. */
     public record Exemption(LocalDate since, String reason) {}
@@ -45,7 +51,7 @@ public record MemberDetail(
 
     public record YearHistory(int fiscalYear, String label, List<Payment> payments) {}
 
-    public static MemberDetail of(Member m, List<DueService.PaymentView> payments) {
+    public static MemberDetail of(Member m, List<DueService.PaymentView> payments, List<DueReminder> reminders) {
         var byYear = new java.util.TreeMap<Integer, List<Payment>>(java.util.Comparator.reverseOrder());
         for (var p : payments) {
             byYear.computeIfAbsent(p.fiscalYear(), y -> new java.util.ArrayList<>())
@@ -79,6 +85,9 @@ public record MemberDetail(
                 m.isExempt() ? new Exemption(m.getExemptSince(), m.getExemptReason()) : null,
                 m.isAnonymized(),
                 m.getVersion(),
-                history);
+                history,
+                reminders.stream()
+                        .map(r -> new Reminder(r.getFiscalYear(), r.getLanguage(), r.getRemindedAt()))
+                        .toList());
     }
 }

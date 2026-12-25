@@ -128,6 +128,7 @@ export function memberDetail(partial: Partial<MemberDetail> = {}): MemberDetail 
     anonymized: false,
     version: 0,
     history: [],
+    reminders: [],
     ...partial,
   };
 }

@@ -298,6 +298,13 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/dues/payment-page').then((m) => m.PaymentPage),
       },
       {
+        // Relancer les cotisations en retard (SPEC 014.3) : `?member=` et `?year=` facultatifs.
+        path: 'dues/remind',
+        title: 'Relancer · Backoffice C.J.D.',
+        canActivate: [roleGuard('TREASURER')],
+        loadComponent: () => import('./pages/dues/reminder-page').then((m) => m.ReminderPage),
+      },
+      {
         // Barème par catégorie (SPEC 022, US3) : administrateurs seulement ; l'API reste l'autorité.
         path: 'dues/scale',
         title: 'Barème des cotisations · Backoffice C.J.D.',

@@ -34,6 +34,8 @@
   --color-track: #e7e3d6; /* piste des onglets et sélecteurs segmentés (BO-*-Utilisateurs), actif en blanc */
   --color-success-ink: #054f31; /* texte d'un message de succès sur success-bg (BO-*-Utilisateurs) */
   --color-warning-ink: #7a2e0e; /* texte d'une note d'avertissement sur warning-bg (BO-*-Utilisateurs) */
+  --color-chat: #efeae2; /* fond de la conversation (BO-*-Relance) */
+  --color-chat-bubble: #e7f7e1; /* bulle du message à relire (BO-*-Relance) */
   --color-plum: #b0466e; /* 2e part de la barre empilée des ressources (Site-Transparence), toujours doublée d'une légende */
 
   --font-heading:

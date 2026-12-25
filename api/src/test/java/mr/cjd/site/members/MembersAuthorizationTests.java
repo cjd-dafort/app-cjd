@@ -33,6 +33,7 @@ class MembersAuthorizationTests extends MembersIntegrationTest {
                 new Route("GET", DUES + "/" + id + "/2026", null),
                 new Route("POST", DUES + "/" + id + "/2026/payments", "{}"),
                 new Route("GET", DUES + "/" + id + "/2026/reminder", null),
+                new Route("POST", DUES + "/" + id + "/2026/reminders", "{}"),
                 new Route("GET", DUES + "/payments/" + id + "/receipt.pdf", null),
                 new Route("GET", DUES + "/payments/" + id + "/message", null),
                 new Route("POST", DUES + "/payments/" + id + "/cancel", "{}"));

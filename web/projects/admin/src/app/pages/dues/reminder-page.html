@@ -1,0 +1,248 @@
+<main class="flex min-h-full flex-col">
+  <header
+    class="flex items-center gap-1 border-b border-line bg-white py-2 ps-1 pe-4 lg:items-end lg:justify-between lg:gap-6 lg:bg-transparent lg:px-8 lg:pt-5 lg:pb-4"
+  >
+    <a
+      routerLink="/dues"
+      aria-label="Retour aux cotisations"
+      class="flex size-11 shrink-0 items-center justify-center text-ink lg:hidden"
+    >
+      <ui-icon name="chevron" [size]="22" class="rotate-180" />
+    </a>
+    <div class="flex min-w-0 grow flex-col gap-1">
+      <p class="hidden text-[13px] text-gray lg:block">
+        <a routerLink="/dues" class="text-blue underline">Cotisations</a> › Relance
+      </p>
+      <h1
+        #title
+        tabindex="-1"
+        class="text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
+      >
+        <span class="lg:hidden">Relancer un membre</span>
+        <span class="hidden lg:inline">Relancer les cotisations en retard</span>
+      </h1>
+    </div>
+    @if (position() > 0) {
+      <p id="reminder-position" class="hidden text-[13px] text-gray lg:block">
+        {{ position() }} sur {{ queue().length }}
+      </p>
+    }
+  </header>
+
+  <div
+    class="grid grow content-start gap-4 px-4 pt-[18px] lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start lg:gap-5 lg:px-8 lg:pt-[22px] lg:pb-10 xl:grid-cols-[420px_minmax(0,1fr)]"
+  >
+    <!-- Ordinateur : liste des retards (BO-PC-Relance). -->
+    <section
+      aria-labelledby="reminder-list-heading"
+      class="hidden rounded-card border border-line bg-white px-5 py-[18px] lg:block"
+    >
+      <h2 id="reminder-list-heading" class="mb-1.5 font-body text-[16px] font-semibold">
+        Membres en retard
+        @if (lines(); as all) {
+          · {{ all.length }}
+        }
+      </h2>
+      @if (lines()?.length === 0) {
+        <p class="text-[14px] text-gray">Aucun membre en retard pour cet exercice.</p>
+      }
+      <ul>
+        @for (l of lines(); track l.memberId) {
+          <li class="border-t border-line-soft">
+            <label class="flex min-h-11 items-center gap-3 py-2.5" [class.cursor-pointer]="l.phone">
+              <input
+                type="checkbox"
+                class="size-5 shrink-0 accent-navy"
+                [attr.aria-current]="l.memberId === currentId() ? 'true' : null"
+                [checked]="selected().includes(l.memberId)"
+                [disabled]="!l.phone || busy()"
+                (change)="toggle(l, $any($event.target).checked)"
+              />
+              <span aria-hidden="true">
+                <ui-avatar
+                  [initials]="initials(l.name)"
+                  [name]="l.name"
+                  [size]="34"
+                  [tone]="tone(l)"
+                />
+              </span>
+              <span class="flex min-w-0 grow flex-col">
+                <span class="font-semibold break-words text-ink">{{ l.name }}</span>
+                <span class="text-[13px] text-gray"
+                  >{{ owes(l) }}{{ l.phone ? '' : ' · sans téléphone' }}</span
+                >
+              </span>
+            </label>
+          </li>
+        }
+      </ul>
+      @if (lines()?.length) {
+        <p class="mt-2.5 text-[13px] text-gray">
+          @if (queue().length > 1) {
+            {{ queue().length }} sélectionnés : un message par membre, ouvert l’un après l’autre.
+          } @else if (queue().length === 1) {
+            1 sélectionné. Cochez d’autres membres pour les relancer à la suite.
+          } @else {
+            Cochez les membres à relancer.
+          }
+        </p>
+      }
+    </section>
+
+    <section
+      aria-label="Message de relance"
+      class="flex min-w-0 flex-col gap-4 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5"
+    >
+      <div role="alert" class="empty:hidden">
+        @if (error(); as e) {
+          <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+        }
+      </div>
+
+      @if (loading()) {
+        <p role="status" class="text-gray">Chargement…</p>
+      }
+
+      @if (current(); as l) {
+        <div class="flex items-center gap-3 rounded-card border border-line bg-white px-4 py-3.5">
+          <span aria-hidden="true">
+            <ui-avatar [initials]="initials(l.name)" [name]="l.name" [size]="40" [tone]="tone(l)" />
+          </span>
+          <div class="flex min-w-0 grow flex-wrap items-center justify-between gap-x-3">
+            <div class="flex min-w-0 flex-col">
+              <h2
+                #current
+                id="reminder-member"
+                tabindex="-1"
+                [attr.aria-describedby]="queue().length > 1 ? 'reminder-position' : null"
+                class="font-body text-base font-bold break-words"
+              >
+                {{ l.name }}
+              </h2>
+              <p class="text-[13px] text-gray">{{ detail(l) }}</p>
+            </div>
+            @if (draft(); as d) {
+              <p id="reminder-last" class="text-[13px] text-gray">
+                Dernière relance : {{ reminderDate(d.lastRemindedAt) }}
+              </p>
+            }
+          </div>
+        </div>
+
+        @if (draft(); as d) {
+          <div class="flex flex-col gap-1.5">
+            <p class="text-[14px] font-medium text-neutral" aria-hidden="true">Langue du message</p>
+            <ui-segmented-tabs
+              label="Langue du message"
+              idPrefix="reminder-language"
+              [tabs]="languages"
+              [selected]="language()"
+              (selectedChange)="changeLanguage($event)"
+              [panelFor]="panel"
+            />
+            <p class="text-[13px] text-gray">
+              Langue préférée du membre : {{ d.language === 'AR' ? 'arabe' : 'français' }}.
+            </p>
+          </div>
+
+          <div
+            id="reminder-panel"
+            role="tabpanel"
+            [attr.aria-labelledby]="'reminder-language-' + language()"
+            class="flex flex-col gap-1.5"
+          >
+            <label for="reminder-text" class="text-[14px] font-medium text-neutral"
+              >Message (modifiable)</label
+            >
+            <div class="rounded-2xl bg-chat p-3.5">
+              <textarea
+                id="reminder-text"
+                rows="8"
+                maxlength="2000"
+                class="field-sizing-content block min-h-40 w-full resize-y rounded-2xl rounded-ee-[4px] border-[1.5px] border-field bg-chat-bubble px-4 py-3.5 text-base leading-normal text-ink"
+                [attr.lang]="language() === 'AR' ? 'ar' : 'fr'"
+                [attr.dir]="language() === 'AR' ? 'rtl' : 'ltr'"
+                [attr.aria-invalid]="textError() ? 'true' : null"
+                [attr.aria-describedby]="
+                  textError() ? 'reminder-text-error reminder-hint' : 'reminder-hint'
+                "
+                [value]="text()"
+                (input)="edit($any($event.target).value)"
+              ></textarea>
+            </div>
+            @if (textError(); as e) {
+              <p id="reminder-text-error" class="text-[14px] text-error">{{ e }}</p>
+            }
+          </div>
+
+          @if (missing().length > 0) {
+            <p
+              id="reminder-missing"
+              class="flex gap-2.5 rounded-field bg-warning-bg p-3 text-[14px] text-warning-ink"
+            >
+              <ui-icon name="warning" [size]="20" />
+              <span>
+                @if (missing().length > 1) {
+                  Numéros {{ missing().join(' et ') }} [À CONFIRMER] : absents du message. Un
+                  administrateur peut les renseigner dans les paramètres du site.
+                } @else {
+                  Numéro {{ missing()[0] }} [À CONFIRMER] : absent du message. Un administrateur
+                  peut le renseigner dans les paramètres du site.
+                }
+              </span>
+            </p>
+          }
+          <p id="reminder-hint" class="text-[13px] leading-normal text-gray">
+            « Ouvrir WhatsApp » prépare le message dans WhatsApp ; vous l’envoyez vous-même. La
+            relance est notée dans le journal.
+          </p>
+        }
+      } @else if (lines() && !error()) {
+        <p class="text-gray">
+          {{ lines()?.length ? 'Aucun membre sélectionné.' : 'Aucun membre en retard.' }}
+        </p>
+      }
+
+      <div role="status" class="empty:sr-only">
+        @if (message(); as m) {
+          <p class="rounded-field bg-success-bg p-3 text-success">{{ m }}</p>
+        }
+      </div>
+
+      @if (current()) {
+        <div
+          class="sticky bottom-[var(--tabbar-h)] z-10 -mx-4 mt-auto flex gap-2 border-t border-line bg-white px-4 py-3 lg:static lg:mx-0 lg:mt-0 lg:justify-end lg:border-0 lg:p-0"
+        >
+          @if (next()) {
+            <button
+              id="reminder-next"
+              type="button"
+              class="hidden min-h-11 items-center rounded-field border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-navy lg:flex"
+              [attr.aria-disabled]="busy() ? 'true' : null"
+              (click)="skip()"
+            >
+              Passer au suivant
+            </button>
+          } @else if (queue().length > 1) {
+            <a
+              id="reminder-done"
+              routerLink="/dues"
+              class="hidden min-h-11 items-center rounded-field border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-navy lg:flex"
+              >Terminer</a
+            >
+          }
+          <button
+            id="reminder-open"
+            type="button"
+            class="flex min-h-[52px] grow items-center justify-center gap-2 rounded-field bg-success px-4 text-[15px] font-semibold text-white disabled:opacity-60 aria-disabled:opacity-60 lg:min-h-11 lg:grow-0"
+            [disabled]="!draft()"
+            [attr.aria-disabled]="busy() ? 'true' : null"
+            (click)="openWhatsapp()"
+          >
+            <ui-icon name="whatsapp" [size]="18" /> Ouvrir WhatsApp
+          </button>
+        </div>
+      }
+    </section>
+  </div>
+</main>

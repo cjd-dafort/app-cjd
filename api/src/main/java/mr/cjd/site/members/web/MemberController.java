@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.common.ApiError;
+import mr.cjd.site.members.domain.DueReminderService;
 import mr.cjd.site.members.domain.DueService;
 import mr.cjd.site.members.domain.MemberCategory;
 import mr.cjd.site.members.domain.MemberPhotoService;
@@ -44,11 +45,18 @@ class MemberController {
 
     private final MemberService members;
     private final DueService dues;
+    private final DueReminderService reminders;
     private final MemberPhotoService photos;
 
     private final MemberRegistryExport registry;
 
-    MemberController(MemberService members, DueService dues, MemberPhotoService photos, MemberRegistryExport registry) {
+    MemberController(
+            MemberService members,
+            DueService dues,
+            DueReminderService reminders,
+            MemberPhotoService photos,
+            MemberRegistryExport registry) {
+        this.reminders = reminders;
         this.registry = registry;
         this.members = members;
         this.dues = dues;
@@ -160,6 +168,6 @@ class MemberController {
     }
 
     private MemberDetail detail(UUID id) {
-        return MemberDetail.of(members.find(id), dues.history(id));
+        return MemberDetail.of(members.find(id), dues.history(id), reminders.history(id));
     }
 }

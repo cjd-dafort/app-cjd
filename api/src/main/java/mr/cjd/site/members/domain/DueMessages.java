@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import mr.cjd.site.common.Language;
+import mr.cjd.site.common.PhoneNumbers;
 
 /**
  * Textes WhatsApp des cotisations, en français et en arabe (R-09). Formulation sobre ; les textes arabes sont
@@ -55,28 +56,74 @@ public final class DueMessages {
                 + " pour " + period + ".\nReçu n° " + number + ". Merci !";
     }
 
-    /** {@code partial} : parmi les mois dus, ceux dont une part est déjà versée. */
+    /**
+     * Relance (SPEC 014.3, textes des planches BO-*-Relance). {@code sender} nul : le message est signé du bureau ; {@code club} nul : il n'est pas cité.
+     * {@code partial} : parmi les mois dus, ceux dont une part est déjà versée. Un numéro de paiement nul n'est pas cité.
+     */
     static String reminder(
             Language language,
             String name,
+            String sender,
             String club,
             long amount,
             int fiscalYear,
             List<Integer> months,
-            List<Integer> partial) {
+            List<Integer> partial,
+            String bankily,
+            String masrvi) {
         var period = months(language, fiscalYear, months);
+        var due = amount(language, amount);
         if (language == Language.AR) {
-            var started =
-                    partial.isEmpty() ? "" : " مع احتساب ما دفعته عن " + months(language, fiscalYear, partial) + "،";
-            return "مرحبا " + isolateName(name) + "، معك مكتب " + isolateName(club)
-                    + ".\nتذكير ودي: لم يكتمل بعد دفع اشتراكك عن " + period + "." + started + " المبلغ المتبقي: "
-                    + amount(language, amount) + ". شكرا لك.";
+            var office = club == null ? "معك مكتب النادي" : "معك مكتب " + isolateName(club);
+            var from = sender == null
+                    ? office
+                    : "معك " + isolateName(sender) + (club == null ? "" : " من " + isolateName(club));
+            var situation = partial.isEmpty()
+                    ? "اشتراكك عن " + period + " (" + due + ") لم يُسدَّد بعد."
+                    : "لم يكتمل بعد دفع اشتراكك عن " + period + ": المبلغ المتبقي " + due + "، مع احتساب ما دفعته عن "
+                            + months(language, fiscalYear, partial) + ".";
+            return "مرحبا " + isolateName(name) + "، " + from + ".\n" + situation + "\n"
+                    + payment(language, bankily, masrvi) + " شكرا لدعمك!";
         }
-        var started = partial.isEmpty()
-                ? ""
-                : ", en tenant compte de votre versement pour " + months(language, fiscalYear, partial);
-        return "Bonjour " + name + ", c'est le bureau du " + club + ".\nPetit rappel : votre cotisation de " + period
-                + " n'est pas encore soldée. Reste à payer : " + amount(language, amount) + started + ". Merci !";
+        var office = "c'est le bureau du " + (club == null ? "club" : club);
+        var from = sender == null ? office : "c'est " + sender + (club == null ? "" : ", du " + club);
+        // « d'octobre », « d'avril », « d'août ».
+        var dues = "Ta cotisation " + ("oa".indexOf(period.charAt(0)) >= 0 ? "d'" : "de ") + period;
+        var situation = partial.isEmpty()
+                ? dues + " (" + due + ") n'est pas encore réglée."
+                : dues + " n'est pas encore soldée : il reste " + due + ", en tenant compte de ton versement pour "
+                        + months(language, fiscalYear, partial) + ".";
+        // « du C.J.D. » porte déjà son point.
+        return "Bonjour " + name + ", " + from + (from.endsWith(".") ? "\n" : ".\n") + situation + "\n"
+                + payment(language, bankily, masrvi) + " Merci pour ton soutien !";
+    }
+
+    private static String payment(Language language, String bankily, String masrvi) {
+        boolean arabic = language == Language.AR;
+        var ways = new ArrayList<String>();
+        if (bankily != null && bankily.equals(masrvi)) {
+            ways.add(
+                    arabic
+                            ? "عبر بنكيلي أو مصرفي على الرقم " + number(language, bankily)
+                            : "par Bankily ou Masrvi au " + number(language, bankily));
+        } else {
+            if (bankily != null) {
+                ways.add((arabic ? "عبر بنكيلي على الرقم " : "par Bankily au ") + number(language, bankily));
+            }
+            if (masrvi != null) {
+                ways.add((arabic ? "عبر مصرفي على الرقم " : "par Masrvi au ") + number(language, masrvi));
+            }
+        }
+        ways.add(arabic ? "نقدا في الاجتماع القادم" : "en espèces lors de la prochaine réunion");
+        return arabic
+                ? "يمكنك الدفع " + String.join("، أو ", ways) + "."
+                : "Tu peux payer " + String.join(", ou ", ways) + ".";
+    }
+
+    /** Numéro local groupé par deux chiffres, lisible dans les deux sens d'écriture. */
+    private static String number(Language language, String number) {
+        var text = number.matches("[0-9]{8}") ? PhoneNumbers.group(number) : number;
+        return language == Language.AR ? isolate(text) : text;
     }
 
     /** « novembre et décembre 2026 », « décembre 2026 et janvier 2027 » : l'année suit le dernier mois qui la porte. */

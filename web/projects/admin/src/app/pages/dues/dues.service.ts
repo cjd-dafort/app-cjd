@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   DueMessage,
   DueOverview,
+  DueReminderDraft,
   DueScale,
   DueScaleCorrectionInput,
   DueScaleCorrectionPreview,
@@ -13,6 +14,7 @@ import {
   MemberInput,
   MemberSummary,
   PaymentInput,
+  PreferredLanguage,
   RecordedPayment,
   MemberCategory,
 } from './dues.models';
@@ -151,8 +153,23 @@ export class DuesService {
     return firstValueFrom(this.http.get<DueMessage>(`${DUES}/payments/${paymentId}/message`));
   }
 
-  reminder(memberId: string, fiscalYear: number): Promise<DueMessage> {
-    return firstValueFrom(this.http.get<DueMessage>(`${DUES}/${memberId}/${fiscalYear}/reminder`));
+  reminder(memberId: string, fiscalYear: number): Promise<DueReminderDraft> {
+    return firstValueFrom(
+      this.http.get<DueReminderDraft>(`${DUES}/${memberId}/${fiscalYear}/reminder`),
+    );
+  }
+
+  /** Note l'ouverture de WhatsApp ; le texte du message n'est pas transmis. */
+  recordReminder(
+    memberId: string,
+    fiscalYear: number,
+    language: PreferredLanguage,
+  ): Promise<{ remindedAt: string }> {
+    return firstValueFrom(
+      this.http.post<{ remindedAt: string }>(`${DUES}/${memberId}/${fiscalYear}/reminders`, {
+        language,
+      }),
+    );
   }
 
   cancelPayment(paymentId: string, reason: string): Promise<void> {

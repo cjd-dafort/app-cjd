@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Reçu PDF, message du reçu et relance (SPEC 022, US2 et US5) : ADMIN et TREASURER, jamais mis en cache. */
+/** Reçu PDF et message du reçu (SPEC 022, US2) : ADMIN et TREASURER, jamais mis en cache. */
 @RestController
 @RequestMapping("/api/admin/dues")
 @PreAuthorize("hasAnyRole('ADMIN', 'TREASURER')")
@@ -50,14 +50,6 @@ class DueReceiptController {
     ResponseEntity<DueReceiptService.Message> message(
             @PathVariable UUID id, @RequestParam(required = false) Language language) {
         return noStore(receipts.receiptMessage(id, language));
-    }
-
-    @GetMapping("/{memberId}/{fiscalYear}/reminder")
-    ResponseEntity<DueReceiptService.Message> reminder(
-            @PathVariable UUID memberId,
-            @PathVariable int fiscalYear,
-            @RequestParam(required = false) Language language) {
-        return noStore(receipts.reminder(memberId, fiscalYear, language));
     }
 
     private static ResponseEntity<DueReceiptService.Message> noStore(DueReceiptService.Message message) {

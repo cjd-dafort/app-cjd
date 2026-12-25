@@ -74,7 +74,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Exemption (de cotisation) | `exemption` | colonnes `member.exempt_since`, `member.exempt_reason` |
 | Langue préférée | `preferredLanguage` | colonne `member.preferred_language` |
 | Encaisser (une cotisation) | `pay` | écran `/dues/pay` |
-| Relance | `reminder` | |
+| Relance (d'une cotisation en retard) | `DueReminder` | table `due_reminder`, écran `/dues/remind` (SPEC 014.3) |
 | Catégorie de membre (Étudiant, Membre actif, Bureau, Sympathisant) | `MemberCategory` (`STUDENT`, `ACTIVE_MEMBER`, `BOARD`, `SUPPORTER`) | colonne `member.category` |
 | Ancien (membre) / Actif | `FORMER` / `ACTIVE` | |
 | Membre | `Member` | `/api/admin/members`, table `member` |

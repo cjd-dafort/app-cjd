@@ -1,4 +1,4 @@
-import { Component, DOCUMENT, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UiAvatar, UiChoiceChips, UiDueStatusPill, UiIcon, UiMonthCell } from 'ui';
 import { SessionService } from '../../auth/session.service';
@@ -24,14 +24,13 @@ import {
   scaleSummary,
 } from './dues.models';
 import { DuesService } from './dues.service';
-import { NO_PHONE, openWhatsapp } from './whatsapp';
 
 type Filter = 'ALL' | 'BEHIND' | 'UP_TO_DATE';
 
 /**
  * Écran Cotisations (US4, maquettes BO-Mobile-Cotisations et BO-PC-Cotisations) : cotisation mensuelle, encaissé sur
  * l'attendu à ce jour, compteurs, filtres, recherche locale, liste (téléphone) ou registre en grille de 12 mois
- * (ordinateur), relance WhatsApp sans envoi automatique, export CSV.
+ * (ordinateur), lien vers la relance WhatsApp (SPEC 014.3), export CSV.
  */
 @Component({
   selector: 'bo-dues-page',
@@ -40,7 +39,6 @@ type Filter = 'ALL' | 'BEHIND' | 'UP_TO_DATE';
 })
 export class DuesPage {
   private readonly service = inject(DuesService);
-  private readonly document = inject(DOCUMENT);
   protected readonly session = inject(SessionService);
 
   readonly year = signal(currentFiscalYear());
@@ -136,22 +134,6 @@ export class DuesPage {
 
   protected setFilter(value: string | null): void {
     this.filter.set((value as Filter | null) ?? 'ALL');
-  }
-
-  /** Relance (US5) : message rédigé par l'API dans la langue du membre, relu puis envoyé par la personne. */
-  protected async remind(line: DueLine): Promise<void> {
-    this.error.set(null);
-    try {
-      if (
-        !(await openWhatsapp(this.document, () =>
-          this.service.reminder(line.memberId, this.year()),
-        ))
-      ) {
-        this.error.set(NO_PHONE);
-      }
-    } catch (error) {
-      this.error.set(cashError(error));
-    }
   }
 
   /** Reste d'un mois, ajouté au libellé de sa case. */

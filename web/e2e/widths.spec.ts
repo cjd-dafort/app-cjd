@@ -43,6 +43,8 @@ const SCREENS = [
     // Barème par catégorie (SPEC 022, US3).
     '/dues/scale',
     '/dues/pay',
+    // Relance WhatsApp (SPEC 014.3).
+    '/dues/remind',
     '/members',
     // Registre (SPEC 014.1) : ajout d'un membre, à côté de la liste sur grand écran.
     '/members/new',

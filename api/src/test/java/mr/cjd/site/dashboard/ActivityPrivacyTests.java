@@ -114,6 +114,9 @@ class ActivityPrivacyTests extends MembersIntegrationTest {
         scale(admin, pastYear(), 500);
         expected(admin.put(exception, body(Map.of("amount", 200, "reason", "Motif secret"))), HttpStatus.NO_CONTENT);
         expected(admin.call("DELETE", exception, ""), HttpStatus.NO_CONTENT);
+        expected(
+                admin.post(DUES + "/" + id + "/" + pastYear() + "/reminders", body(Map.of("language", "FR"))),
+                HttpStatus.CREATED);
         var account = account(admin, "Caisse", "CASH", 50_000);
         var paid = json(expected(
                 pay(admin, id, pastYear(), with(payment(account, 500, 500, List.of(0)), "note", "Note secrète")),

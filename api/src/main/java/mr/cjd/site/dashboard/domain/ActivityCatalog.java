@@ -101,6 +101,7 @@ public final class ActivityCatalog {
         add(ActivityDomain.MEMBERS, "due.payment.cancelled", "a annulé un paiement de cotisation");
         add(ActivityDomain.MEMBERS, "due.exception.set", "a fixé une cotisation particulière");
         add(ActivityDomain.MEMBERS, "due.exception.cleared", "a rétabli le barème d’un membre");
+        add(ActivityDomain.MEMBERS, "due.reminder.recorded", "a relancé un membre sur WhatsApp");
         add(ActivityDomain.MEMBERS, "due.scale.updated", "a modifié le barème");
         add(ActivityDomain.MEMBERS, "due.scale.corrected", "a corrigé le barème");
         add(ActivityDomain.MEMBERS, "due.export", "a exporté les cotisations");
