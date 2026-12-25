@@ -19,7 +19,7 @@ final class GrantReportLabels {
         return switch (status) {
             case "PENDING" -> "À valider";
             case "VALIDATED" -> "Validée";
-            case "REJECTED" -> "Refusée";
+            case "REJECTED" -> "Rejetée";
             case "CANCELLED" -> "Annulée";
             default -> status;
         };
