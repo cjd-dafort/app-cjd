@@ -122,8 +122,14 @@ test('un éditeur voit l’historique mais pas « Supprimer l’action »', asyn
   await page.goto('/admin/actions/new');
   await page.locator('#action-date').fill('2026-07-04');
   await page.locator('#action-title-fr').fill(`Brouillon ${unique}`);
+  // L'écran recharge l'action créée : un clic sur « Historique » avant la fin de ce chargement serait ignoré.
+  const reloaded = page.waitForResponse(
+    (r) => r.request().method() === 'GET' && /\/api\/admin\/actions\/[0-9a-f-]{36}$/.test(r.url()),
+  );
   await page.locator('#button-save').click();
   await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}$/);
+  await reloaded;
+  await expect(page.locator('#action-title-fr')).toHaveValue(`Brouillon ${unique}`);
 
   await expect(page.locator('#button-delete')).toHaveCount(0);
   await page.locator('#link-history').click();
