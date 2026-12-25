@@ -289,6 +289,8 @@ test('le menu s’ouvre même si les scripts n’arrivent jamais (SPEC 029, US2)
   for (const lang of ['fr', 'ar']) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/${lang}`);
+    // VoiceOver sur iPhone tait l'état ouvert ou fermé d'un `<summary>` en `inline-block` (WebKit 230408).
+    await expect(menuButton(page)).toHaveCSS('display', 'block');
     await menuButton(page).tap();
     await expect(page.locator('#site-menu')).toBeVisible();
     await verifyAccessibility(page, `/${lang}, menu ouvert sans que la page soit prête`);

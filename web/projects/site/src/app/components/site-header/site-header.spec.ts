@@ -39,7 +39,7 @@ describe('SiteHeader', () => {
   it('avec JavaScript : menu fermé, bouton présent et en-tête collé en haut (SPEC 027, FR-004)', async () => {
     const { page } = await render(SiteHeader, INPUTS);
     expect(page.querySelector('#site-menu')!.classList.contains('hidden')).toBe(true);
-    expect(toggle(page).classList.contains('inline-flex')).toBe(true);
+    expect(toggle(page).classList.contains('block')).toBe(true);
     expect(page.querySelector('details')!.open).toBe(false);
     expect(page.querySelector('header')!.classList.contains('sticky')).toBe(true);
   });

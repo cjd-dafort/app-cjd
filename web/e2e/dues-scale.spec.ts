@@ -132,6 +132,30 @@ test('connexion lente : aucun montant tapé n’est effacé (SPEC 029, US1)', as
   await admin.context().close();
 });
 
+test('connexion lente : la zone d’annonce est affichée vide avant son texte (SPEC 029, FR-002)', async ({
+  browser,
+}) => {
+  const admin = await newSession(browser, 'ADMIN');
+  await slowDown(admin, /\/api\/admin\/dues\/scales\//, 1_500);
+  // Contenu de la zone à chaque image : un texte arrivé en même temps qu'elle risque de ne pas être lu.
+  await admin.addInitScript(() => {
+    const shown: string[] = [];
+    Object.assign(window, { shown });
+    const read = () => {
+      const zone = document.querySelector('#scale-form [role=status]');
+      const text = zone?.textContent?.trim();
+      if (text !== undefined && shown.at(-1) !== text) shown.push(text);
+      requestAnimationFrame(read);
+    };
+    read();
+  });
+  await admin.goto('/admin/dues/scale');
+  await expect(admin.getByText('Chargement du barème…')).toBeVisible();
+  const shown = await admin.evaluate(() => (window as unknown as { shown: string[] }).shown);
+  expect(shown).toEqual(['', 'Chargement du barème…']);
+  await admin.context().close();
+});
+
 test('le trésorier voit le barème sans pouvoir le modifier', async ({ browser }) => {
   const treasurer = await newSession(browser, 'TREASURER');
   await treasurer.goto('/admin/dues');

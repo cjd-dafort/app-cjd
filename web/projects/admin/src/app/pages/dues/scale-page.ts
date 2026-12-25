@@ -47,7 +47,10 @@ export class ScalePage {
   /** Dernière demande de montants : les réponses des précédentes sont ignorées (exercice changé entre-temps). */
   private request = 0;
 
-  /** Vrai après le premier affichage : un texte ajouté ensuite à la zone d'état est annoncé, un texte déjà là non. */
+  /**
+   * Vrai peu après le premier affichage : un texte ajouté ensuite à la zone d'état est annoncé, un texte arrivé en même
+   * temps qu'elle risque de ne pas l'être. Sans délai, les deux arrivent dans la même image.
+   */
   private readonly rendered = signal(false);
 
   /** Montants demandés, pas encore reçus. */
@@ -73,7 +76,7 @@ export class ScalePage {
   });
 
   constructor() {
-    afterNextRender(() => this.rendered.set(true));
+    afterNextRender(() => setTimeout(() => this.rendered.set(true), 100));
   }
 
   async ngOnInit(): Promise<void> {

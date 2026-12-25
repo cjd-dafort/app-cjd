@@ -170,7 +170,7 @@ describe('ScalePage (barème par catégorie)', () => {
     it('n’accepte aucune saisie avant l’arrivée des montants, et le dit (US1.1, US1.2)', async () => {
       await start();
       expect(readOnly()).toEqual(all(true));
-      expect(status()).toBe('Chargement du barème…');
+      await vi.waitFor(() => expect(status()).toBe('Chargement du barème…'));
       await verifyAccessibility(root());
       http.expectOne(url).flush(dueScale());
       await wait(fixture);
@@ -248,7 +248,7 @@ describe('ScalePage (barème par catégorie)', () => {
       abandoned.flush({}, { status: 500, statusText: 'Error' });
       await wait(fixture);
       expect(root().querySelector('[role=alert]')!.textContent!.trim()).toBe('');
-      expect(status()).toBe('Chargement du barème…');
+      await vi.waitFor(() => expect(status()).toBe('Chargement du barème…'));
       http
         .expectOne(`/api/admin/dues/scales/${year - 1}`)
         .flush(dueScale({ fiscalYear: year - 1 }));

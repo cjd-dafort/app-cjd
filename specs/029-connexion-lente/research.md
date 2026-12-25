@@ -28,6 +28,8 @@ Mesures du 2026-12-25, sur une copie jetable du front et une base neuve, dans Ch
 - **Decision** : `details.open` fait foi. Le signal `open` le recopie à l'événement `toggle` et une fois au démarrage dans le
   navigateur ; fermer (lien, Échap, clic extérieur) modifie `details.open`. Les classes liées au signal restent, comme repli
   des navigateurs sans `:has()`. `aria-expanded` disparaît, car `<summary>` annonce déjà son état.
+  Le bouton est en `display: block` : en `inline-block`, VoiceOver tait cet état sur iPhone (WebKit 230408, vu sur iOS 17.1).
+  Avant iOS 17.1, il le tait toujours ; le nom du bouton (« Menu », « Fermer le menu ») donne alors l'état.
 - **Rationale** : une seule source d'état évite un bouton annoncé fermé avec un menu ouvert (FR-007).
 - **À respecter** : le focus passe au premier lien à l'ouverture, comme aujourd'hui. Pour un menu ouvert avant que la page soit
   prête, il y passe dès qu'elle l'est, si le focus est encore sur le bouton (revue d'accessibilité). Entre-temps, Tab va dans
@@ -46,7 +48,8 @@ Mesures du 2026-12-25, sur une copie jetable du front et une base neuve, dans Ch
 ## R-04 — Message de chargement et exercice abandonné
 
 - **Decision** : « Chargement du barème… » dans la zone `role="status"` déjà présente. La zone reste
-  dans la page quand elle est vide (`empty:sr-only`) et le texte y entre après le premier affichage : sinon il n'est pas annoncé.
+  dans la page quand elle est vide (`empty:sr-only`) et le texte y entre 100 ms après le premier affichage : arrivé en même temps
+  que la zone, il risque de ne pas être annoncé.
   Chaque demande est numérotée ; seule la réponse de la dernière compte, montants ou erreur.
 - **Rationale** : FR-002, FR-004 et premier cas limite. Comparer l'exercice ne suffit pas : en changeant puis en revenant, deux
   demandes portent sur le même, et la seconde réponse effacerait la saisie.
