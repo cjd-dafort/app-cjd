@@ -279,7 +279,10 @@ test('un administrateur exporte en CSV puis supprime après confirmation', async
   await remove.click();
   await expect(page.locator('#message-delete-confirm')).toBeVisible();
   await verifyAccessibility(page, 'confirmation de suppression');
-  await page.locator('#message-delete-cancel').click();
+  // SPEC 027, US2 : la touche Entrée par réflexe ne supprime rien.
+  await expect(page.locator('#message-delete-cancel')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#message-delete-confirm')).toBeHidden();
   await expect(page.locator('#message-title')).toContainText(name);
 
   await remove.click();

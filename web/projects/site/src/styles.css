@@ -92,3 +92,9 @@
 html {
   scroll-padding-top: 4rem;
 }
+/* Sans JavaScript, sous 1024 px, l'en-tête n'est pas collé (SPEC 027) : rien à dégager au-dessus d'une ancre. */
+@media (scripting: none) and (width < 64rem) {
+  html {
+    scroll-padding-top: 0;
+  }
+}

@@ -3,6 +3,7 @@ import {
   SITE_URL,
   WIDTHS,
   expectNoHorizontalScroll,
+  expectNoVisibleCode,
   readSetting,
   verifyAccessibility,
   writeSetting,
@@ -93,14 +94,18 @@ for (const lang of ['fr', 'ar'] as const) {
     await expect(page.locator('main')).toHaveCount(1);
 
     const viewport = page.viewportSize()!;
+    // SPEC 027, FR-014 : un lien de section ne recharge pas la page et ne change pas de langue (navigateur en français).
+    let reloads = 0;
+    page.on('request', (request) => (reloads += request.isNavigationRequest() ? 1 : 0));
     for (const id of ['findings', 'actions', 'about', 'team', 'contact']) {
       if (viewport.width < 1024) {
         await openMenu(page);
       }
-      await page.locator(`header nav a[href="#${id}"]`).click();
-      await expect(page).toHaveURL(new RegExp(`#${id}$`));
+      await page.locator(`header nav a[href="/${lang}#${id}"]`).click();
+      await expect(page).toHaveURL(new RegExp(`/${lang}#${id}$`));
       await expect(page.locator(`#${id}`)).toBeInViewport({ ratio: 0.01 });
     }
+    expect(reloads, 'rechargements de la page').toBe(0);
   });
 
   test(`/${lang} : aucun cookie, aucune requête hors du site (FR-007)`, async ({
@@ -194,7 +199,7 @@ async function clickDonation(page: Page): Promise<void> {
   if (page.viewportSize()!.width < 1024) {
     await openMenu(page);
   }
-  await page.locator('header a[href="#donation"]:visible').first().click();
+  await page.locator('header a[href$="#donation"]:visible').first().click();
 }
 
 test('« Faire un don » mène aux numéros et « Copier » les copie (US3)', async ({
@@ -367,6 +372,30 @@ test('plan du site et consignes d’exploration (US6)', async ({ request }) => {
   expect(await robots.text()).toContain('Disallow: /api/');
 });
 
+test('tout lien de section porte l’adresse de la page affichée (SPEC 027, FR-014)', async ({
+  page,
+}) => {
+  for (const lang of ['fr', 'ar']) {
+    await page.goto(`/${lang}`);
+    // Une ancre courte (« #contact ») mènerait à « / », donc à la langue du navigateur.
+    await expect(page.locator('a[href^="#"]')).toHaveCount(0);
+    for (const place of ['header', 'cjd-hero', 'cjd-findings', 'cjd-support', 'cjd-site-footer']) {
+      const links = page.locator(`${place} a[href^="/${lang}#"]`);
+      expect(await links.count(), `${place} sur /${lang}`).toBeGreaterThan(0);
+    }
+  }
+});
+
+test('« Aller au contenu » reste sur la page affichée (SPEC 027, FR-014)', async ({ page }) => {
+  for (const path of ['/ar', '/ar/verifier']) {
+    await page.goto(path);
+    await page.locator('a[href$="#main"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`${path}#main$`));
+    await expect(page.locator('#main')).toBeFocused();
+  }
+});
+
 test.describe('sans JavaScript (cas limite)', () => {
   test.use({ javaScriptEnabled: false });
 
@@ -381,5 +410,69 @@ test.describe('sans JavaScript (cas limite)', () => {
       'href',
       /^\/ar/,
     );
+  });
+
+  for (const lang of ['fr', 'ar'] as const) {
+    test(`/${lang} : navigation visible et utilisable, sans code affiché (SPEC 027, US1)`, async ({
+      page,
+    }) => {
+      const phone = page.viewportSize()!.width < 1024;
+      await page.goto(`/${lang}`);
+      await expectNoVisibleCode(page, `/${lang} sans JavaScript`);
+
+      const header = page.locator('cjd-site-header header');
+      const links = page.locator('#site-menu a:visible');
+      await expect(header.locator('button')).toBeHidden();
+      expect(await links.count()).toBeGreaterThanOrEqual(5);
+      // Le menu est dans le flux : il ne recouvre pas le contenu.
+      const box = (await header.boundingBox())!;
+      const title = (await page.locator('h1').first().boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(title.y);
+      const menu = (await page.locator('#site-menu').boundingBox())!;
+      expect(menu.y + menu.height).toBeLessThanOrEqual(box.y + box.height);
+
+      // Chaque lien mène à sa section, que l'en-tête ne cache pas.
+      const hrefs = await links.evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
+      for (const href of hrefs) {
+        await page.goto(`/${lang}`);
+        const link = page.locator(`#site-menu a[href="${href}"]`);
+        await link.focus();
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL(new RegExp(`${href}$`));
+        expect(href.startsWith(`/${lang}#`), href).toBe(true);
+        await expect(page.locator(href.slice(href.indexOf('#')))).toBeInViewport();
+        if (phone) {
+          await expect(header, `en-tête encore affiché sur ${href}`).not.toBeInViewport();
+        }
+      }
+      // Zones tactiles d'au moins 44 px. Pas d'axe ici : il a besoin de JavaScript dans la page.
+      for (const link of await links.all()) {
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+    });
+  }
+
+  test('aucun code affiché sur les autres pages (SPEC 027, FR-001)', async ({ page }) => {
+    for (const lang of ['fr', 'ar']) {
+      for (const path of ['nulle-part', 'transparence', 'verifier', 'verifier/AAAA-AAAA']) {
+        await page.goto(`/${lang}/${path}`);
+        await expect(page.locator('h1').first()).toBeVisible();
+        await expectNoVisibleCode(page, `/${lang}/${path} sans JavaScript`);
+      }
+    }
+  });
+
+  test('aucun défilement horizontal de 360 à 1920 px (SPEC 027, FR-002)', async ({ page }) => {
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const lang of ['fr', 'ar']) {
+        await page.goto(`/${lang}`);
+        await expect(page.locator('#site-menu a').first()).toBeVisible();
+        await expectNoHorizontalScroll(page, `/${lang} sans JavaScript à ${width} px`);
+        const header = (await page.locator('cjd-site-header header').boundingBox())!;
+        const title = (await page.locator('h1').first().boundingBox())!;
+        expect(header.y + header.height, `titre à ${width} px`).toBeLessThanOrEqual(title.y);
+      }
+    }
   });
 });

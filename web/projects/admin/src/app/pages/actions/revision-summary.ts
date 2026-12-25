@@ -37,6 +37,14 @@ export function revisionDate(iso: string, now: Date = new Date()): string {
   return `${FULL.format(date)} à ${time}`;
 }
 
+/** Version désignée dans une phrase (SPEC 027) : « version d’aujourd’hui à 09:40 », « version du 12 oct. 2026 à 18:02 ». */
+export function datedVersion(iso: string, now: Date = new Date()): string {
+  const when = revisionDate(iso, now);
+  return /^(Aujourd’hui|Hier)/.test(when)
+    ? `version d’${when.charAt(0).toLowerCase()}${when.slice(1)}`
+    : `version du ${when}`;
+}
+
 /** Une modification en une phrase : « Texte arabe du titre ajouté », « 2 résultats ajoutés »… (R-04). */
 export function changeLabel(change: RevisionChange): string {
   const { field, language, kind, count } = change;
@@ -70,7 +78,7 @@ export function revisionSummary(revision: Revision): string {
   }
   if (revision.kind === 'RESTORED') {
     return revision.restoredFromDate
-      ? `Version du ${revisionDate(revision.restoredFromDate)} restaurée`
+      ? `V${datedVersion(revision.restoredFromDate).slice(1)} restaurée`
       : 'Ancienne version restaurée';
   }
   if (revision.firstPublication) {

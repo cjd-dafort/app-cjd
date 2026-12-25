@@ -38,6 +38,8 @@ const SCREENS = [
     '/account',
     '/settings/users',
     '/cash/new?type=EXPENSE',
+    // Contrôle de caisse et clôture (SPEC 013.3).
+    '/cash/closing',
     // Barème par catégorie (SPEC 022, US3).
     '/dues/scale',
     '/dues/pay',

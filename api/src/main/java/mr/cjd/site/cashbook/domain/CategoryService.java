@@ -63,7 +63,7 @@ public class CategoryService {
     public CategoryView update(UUID id, String nameFr, String nameAr, Boolean active, UUID author) {
         var category = categories.findById(id).orElseThrow(() -> CashErrors.notFound("Catégorie"));
         if (category.getSystemCode() != null) {
-            throw CashErrors.conflict("Cette catégorie est réservée aux cotisations : elle ne se modifie pas ici.");
+            throw CashErrors.conflict("Cette catégorie est réservée au système : elle ne se modifie pas ici.");
         }
         var now = clock.instant();
         var fr = nameFr == null ? null : name("nameFr", nameFr);

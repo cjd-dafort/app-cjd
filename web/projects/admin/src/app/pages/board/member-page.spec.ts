@@ -130,6 +130,7 @@ describe('MemberPage (SPEC 007.1)', () => {
     const dialog = element('#confirmation-delete-member').textContent!;
     expect(dialog).toContain('passez plutôt le membre en « Ancien »');
     expect(dialog).toContain('inscrite au journal');
+    expect(document.activeElement?.id).toBe('member-delete-cancel'); // SPEC 027
 
     await click('#member-delete-confirm');
     http.expectOne({ method: 'DELETE', url: `${URL}/b1` }).flush(null);

@@ -215,6 +215,7 @@ describe('ActionEditor (éditeur d’une action)', () => {
       'Quitter sans enregistrer ?',
     );
     expect(navigate).not.toHaveBeenCalled();
+    expect(document.activeElement?.id).toBe('button-leave-cancel'); // SPEC 027 : Entrée ne perd rien
     el<HTMLButtonElement>(f, 'button-leave-cancel').click();
     await wait(f);
     expect(el(f, 'action-title-fr').value).toBe('Titre modifié');
@@ -282,9 +283,18 @@ describe('ActionEditor (éditeur d’une action)', () => {
     const f = await open('a1');
     el<HTMLButtonElement>(f, 'button-delete').click();
     await wait(f);
+    expect(document.activeElement?.id).toBe('button-delete-cancel');
     el<HTMLButtonElement>(f, 'button-delete-cancel').click();
     await wait(f);
     http.expectNone('/api/admin/actions/a1');
+  });
+
+  it('publier avec l’arabe incomplet s’ouvre toujours sur « Publier quand même » (SPEC 027)', async () => {
+    const f = await open('a1', action({ status: 'DRAFT', publishedAt: null }));
+    el<HTMLButtonElement>(f, 'button-publish').click();
+    await wait(f);
+    expect(document.activeElement?.id).toBe('button-publish-anyway');
+    http.expectNone('/api/admin/actions/a1/publish');
   });
 
   it('dépublier rappelle l’API et affiche le brouillon (US5.1)', async () => {

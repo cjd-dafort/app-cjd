@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { Revision } from './actions.models';
-import { changeLabel, revisionDate, revisionSummary, revisionTitle } from './revision-summary';
+import {
+  changeLabel,
+  datedVersion,
+  revisionDate,
+  revisionSummary,
+  revisionTitle,
+} from './revision-summary';
 
 function revision(over: Partial<Revision>): Revision {
   return {
@@ -96,5 +102,19 @@ describe('revision-summary (SPEC 006.2, FR-005)', () => {
     expect(revisionDate('2026-12-22T09:40:00Z', now)).toBe('Aujourd’hui à 09:40');
     expect(revisionDate('2026-12-21T18:02:00Z', now)).toBe('Hier à 18:02');
     expect(revisionDate('2026-10-12T18:02:00Z', now)).toBe('12 oct. 2026 à 18:02');
+  });
+
+  it('phrase datée : correcte pour aujourd’hui, hier et toute autre date (SPEC 027, FR-010)', () => {
+    const now = new Date('2026-12-22T12:00:00Z');
+    expect(datedVersion('2026-12-22T09:40:00Z', now)).toBe('version d’aujourd’hui à 09:40');
+    expect(datedVersion('2026-12-21T18:02:00Z', now)).toBe('version d’hier à 18:02');
+    expect(datedVersion('2026-10-12T18:02:00Z', now)).toBe('version du 12 oct. 2026 à 18:02');
+  });
+
+  it('résumé d’une version restaurée d’hier (SPEC 027, FR-010)', () => {
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+    expect(revisionSummary(revision({ kind: 'RESTORED', restoredFromDate: yesterday }))).toMatch(
+      /^Version d’hier à \d{2}:\d{2} restaurée$/,
+    );
   });
 });

@@ -279,9 +279,7 @@ export class CashPage {
 
   protected async loadPending(): Promise<void> {
     try {
-      this.pending.set(
-        await this.service.journal({ status: 'PENDING', type: 'EXPENSE' }, 0, this.pendingShown),
-      );
+      this.pending.set(await this.service.journal({ status: 'PENDING' }, 0, this.pendingShown));
       this.pendingError.set(false);
     } catch {
       this.pending.set(null);

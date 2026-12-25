@@ -247,6 +247,13 @@ export const routes: Routes = [
         ],
       },
       {
+        // Contrôle de caisse et clôture du mois (SPEC 013.3), avant `cash` : `closing` n'est pas une opération.
+        path: 'cash/closing',
+        title: 'Contrôle et clôture · Backoffice C.J.D.',
+        canActivate: [roleGuard('TREASURER')],
+        loadComponent: () => import('./pages/cash/closing-page').then((m) => m.ClosingPage),
+      },
+      {
         // Caisse (SPEC 013) : trésorier et administrateurs ; validation, refus, annulation et catégories réservés aux
         // administrateurs (API). Le détail d'une opération s'ouvre à côté du journal (ordinateur) ou à sa place (téléphone).
         path: 'cash',

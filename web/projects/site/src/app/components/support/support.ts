@@ -5,6 +5,7 @@ import { PublicSettings, PublicValue } from '../../settings/settings.models';
 import { TeamAudience } from '../../team/team.models';
 import { DonationNumber } from '../donation-number/donation-number';
 import { Audiences } from '../team/audiences';
+import { AnchorLink } from '../../shared/anchor-link';
 
 /**
  * « Nous soutenir » (SPEC 008, US3, maquettes `Main` et `Desktop`, ancre `donation` ciblée par « Faire un don ») :
@@ -13,7 +14,7 @@ import { Audiences } from '../team/audiences';
  */
 @Component({
   selector: 'cjd-support',
-  imports: [TranslocoDirective, DonationNumber, Audiences, Reveal],
+  imports: [TranslocoDirective, DonationNumber, Audiences, Reveal, AnchorLink],
   template: `
     <div *transloco="let t" id="donation" class="scroll-mt-16">
       <section
@@ -69,7 +70,7 @@ import { Audiences } from '../team/audiences';
       <div class="bg-white px-5 pb-12 text-center lg:px-[120px]">
         <a
           id="support-partnership"
-          href="#contact"
+          cjdAnchor="contact"
           class="inline-flex min-h-11 items-center rounded-xl bg-gold px-6 font-bold text-navy"
           >{{ t('support.partnership') }}</a
         >

@@ -1,0 +1,318 @@
+<main class="flex min-h-full flex-col">
+  <header
+    class="flex items-center gap-1 border-b border-line bg-white py-2 ps-1 pe-4 lg:bg-transparent lg:px-8 lg:pt-5 lg:pb-4"
+  >
+    <a
+      routerLink="/cash"
+      aria-label="Retour à la caisse"
+      class="flex size-11 shrink-0 items-center justify-center text-ink lg:hidden"
+    >
+      <ui-icon name="chevron" [size]="22" class="rotate-180 rtl:rotate-0" />
+    </a>
+    <div class="flex min-w-0 flex-col gap-1">
+      <nav aria-label="Fil d’Ariane" class="hidden text-[13px] text-gray lg:block">
+        <a routerLink="/cash" class="text-blue">Caisse</a>
+        <span aria-hidden="true"> › </span><span aria-current="page">Clôture</span>
+      </nav>
+      <h1
+        class="text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
+      >
+        <span class="lg:hidden">Contrôle et clôture</span>
+        <span class="hidden lg:inline">Contrôle de caisse et clôture du mois</span>
+      </h1>
+    </div>
+  </header>
+
+  <div class="flex flex-col gap-4 px-4 pt-4.5 pb-28 lg:px-8 lg:pt-5.5 lg:pb-10">
+    <div role="alert" class="empty:hidden">
+      @if (error(); as message) {
+        <p class="rounded-field bg-error-bg p-3 text-error">{{ message }}</p>
+      }
+    </div>
+    @if (error()) {
+      <button
+        id="closing-reload"
+        type="button"
+        class="min-h-11 self-start rounded-field border border-navy bg-white px-4 font-semibold text-navy"
+        (click)="retry()"
+      >
+        Réessayer
+      </button>
+    }
+    @if (loading()) {
+      <p role="status" class="text-gray">Chargement…</p>
+    } @else if (closing(); as o) {
+      <div class="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-5">
+        <!-- 1. Contrôle des espèces -->
+        <section
+          aria-labelledby="count-heading"
+          class="flex min-w-0 flex-col gap-3.5 rounded-[18px] border border-line bg-white px-5 py-4.5"
+        >
+          <h2 id="count-heading" class="text-[17px] font-semibold text-ink">
+            1. Contrôle de caisse · Espèces
+          </h2>
+          @if (account(); as a) {
+            <form
+              id="count-form"
+              class="flex flex-col gap-3.5"
+              novalidate
+              (submit)="saveCount($event)"
+            >
+              @if (counts().length > 1) {
+                <div class="flex flex-col gap-1.5">
+                  <label for="count-account" class="text-sm font-medium text-ink">Compte</label>
+                  <select
+                    id="count-account"
+                    class="min-h-12 rounded-xl border-[1.5px] border-field bg-white px-3.5 text-base"
+                    [disabled]="busy()"
+                    (change)="chooseAccount($event)"
+                  >
+                    @for (c of counts(); track c.accountId) {
+                      <option [value]="c.accountId" [selected]="c.accountId === a.accountId">
+                        {{ c.accountName }}
+                      </option>
+                    }
+                  </select>
+                </div>
+              }
+              <dl
+                class="flex min-h-12 items-center justify-between gap-3 border-b border-line-soft"
+              >
+                <dt class="text-[15px] text-gray">Solde théorique</dt>
+                <dd id="count-balance" class="text-end font-medium">
+                  <ui-amount kind="plain" [value]="a.balance" />
+                </dd>
+              </dl>
+              @if (a.pendingExpenses > 0) {
+                <p id="count-pending" class="text-[13px] text-gray">
+                  Dépenses à valider, pas encore dans ce solde :
+                  <ui-amount kind="plain" [value]="a.pendingExpenses" />. Faites-les valider avant
+                  de compter, sinon elles ressortent en écart.
+                </p>
+              }
+              <div class="flex flex-col gap-1.5">
+                <label for="count-amount" class="text-sm font-medium text-ink"
+                  >Montant compté (MRU)</label
+                >
+                <input
+                  id="count-amount"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  class="min-h-12 w-full rounded-xl border-[1.5px] border-field bg-white px-3.5 text-xl font-semibold text-ink tabular-nums"
+                  [value]="typed()"
+                  [attr.aria-invalid]="countError() ? 'true' : null"
+                  [attr.aria-describedby]="countError() ? 'count-error' : null"
+                  (input)="type($event)"
+                />
+                <div role="alert" class="empty:hidden">
+                  @if (countError(); as message) {
+                    <p id="count-error" class="text-sm text-error">{{ message }}</p>
+                  }
+                </div>
+              </div>
+              <div
+                class="flex min-h-12 items-center justify-between gap-3 border-b border-line-soft text-[15px]"
+              >
+                <span class="text-gray">Écart</span>
+                <output
+                  id="count-gap"
+                  for="count-amount"
+                  aria-live="off"
+                  class="text-end font-bold tabular-nums"
+                  [class]="
+                    gap() === null ? 'text-gray' : gap() === 0 ? 'text-success' : 'text-error'
+                  "
+                  ><bdi dir="ltr">{{ gapText() }}</bdi></output
+                >
+              </div>
+              @if (a.pendingGap) {
+                <p
+                  id="count-gap-pending"
+                  class="flex items-start gap-2.5 rounded-[14px] bg-warning-bg px-3.5 py-3 text-[14.5px] text-ink"
+                >
+                  <ui-icon name="warning" [size]="20" class="shrink-0 text-warning" />
+                  <span>Un écart de ce compte attend déjà une validation dans la caisse.</span>
+                </p>
+              } @else if (gap() !== null && gap() !== 0) {
+                <p
+                  id="count-gap-note"
+                  class="flex items-start gap-2.5 rounded-[14px] bg-warning-bg px-3.5 py-3 text-[14.5px] text-ink"
+                >
+                  <ui-icon name="warning" [size]="20" class="shrink-0 text-warning" />
+                  <span
+                    >L’écart crée une opération « Écart de caisse » à valider par un administrateur
+                    autre que vous.</span
+                  >
+                </p>
+              } @else if (gap() === 0) {
+                <p
+                  id="count-exact-note"
+                  class="flex items-start gap-2.5 rounded-[14px] bg-success-bg px-3.5 py-3 text-[14.5px] text-success"
+                >
+                  <ui-icon name="check" [size]="20" class="shrink-0" />
+                  <span>Caisse juste : le contrôle est enregistré avec la date et votre nom.</span>
+                </p>
+              }
+              <button
+                id="count-save"
+                type="submit"
+                class="min-h-12 rounded-xl bg-navy px-4 text-[15px] font-semibold text-white aria-disabled:opacity-60"
+                [attr.aria-disabled]="busy() ? 'true' : null"
+              >
+                Enregistrer le contrôle
+              </button>
+            </form>
+            <div role="status" class="empty:hidden">
+              @if (countMessage(); as message) {
+                <p class="text-sm font-medium text-success">{{ message }}</p>
+              }
+            </div>
+            <p id="count-last" class="text-[13px] text-gray">{{ lastCount() }}</p>
+          } @else {
+            <p id="count-none" class="text-gray">
+              Aucun compte Espèces actif. Créez-en un depuis la caisse, avec « Gérer ».
+            </p>
+          }
+        </section>
+
+        <!-- 2. Clôture du mois -->
+        <section
+          aria-labelledby="closing-heading"
+          class="flex min-w-0 flex-col gap-3.5 rounded-[18px] border border-line bg-white px-5 py-4.5"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="closing-heading" tabindex="-1" class="text-[17px] font-semibold text-ink">
+              @if (checks(); as c) {
+                2. Clôturer {{ monthName(c.month) }}
+              } @else {
+                2. Clôture du mois
+              }
+            </h2>
+            <span class="rounded-full bg-line-soft px-2.5 py-0.5 text-[12.5px] font-medium text-ink"
+              >Administrateur</span
+            >
+          </div>
+          <div role="alert" class="empty:hidden">
+            @if (closingError(); as message) {
+              <p id="closing-error" class="rounded-field bg-error-bg p-3 text-sm text-error">
+                {{ message }}
+              </p>
+            }
+          </div>
+          <div role="status" class="empty:hidden">
+            @if (closingMessage(); as message) {
+              <p class="text-sm font-medium text-success">{{ message }}</p>
+            }
+          </div>
+          @if (o.last; as last) {
+            <p
+              id="closing-last"
+              class="flex items-start gap-2.5 rounded-[14px] bg-success-bg px-3.5 py-3 text-[14.5px] text-success"
+            >
+              <ui-icon name="check" [size]="20" class="shrink-0" />
+              <span>
+                Clôture {{ ofMonth(last.month) }} faite{{ last.by ? ' par ' + last.by : '' }} le
+                {{ dayOf(last.at) }}. Ses opérations ne peuvent plus être modifiées, seulement
+                annulées par une opération du mois en cours.
+              </span>
+            </p>
+          }
+          @if (checks(); as c) {
+            <ul id="closing-checks">
+              @for (check of checkList(); track check.id) {
+                <li
+                  [id]="'check-' + check.id"
+                  class="flex min-h-10 items-center gap-2.5 text-[14.5px] text-ink"
+                >
+                  <span
+                    class="flex h-6 w-6.5 shrink-0 items-center justify-center rounded-full"
+                    [class]="check.ok ? 'bg-success-bg text-success' : 'bg-warning-bg text-warning'"
+                  >
+                    <ui-icon [name]="check.ok ? 'check' : 'warning'" [size]="14" />
+                    <span class="sr-only">{{ check.ok ? 'Fait :' : 'Attention :' }}</span>
+                  </span>
+                  {{ check.text }}
+                </li>
+              }
+            </ul>
+            <dl
+              id="closing-totals"
+              class="rounded-[18px] border border-line px-4 py-0.5 text-[15px]"
+            >
+              <div
+                class="flex min-h-12 items-center justify-between gap-3 border-b border-line-soft"
+              >
+                <dt class="text-gray">Recettes {{ ofMonth(c.month) }}</dt>
+                <dd class="text-end font-medium">
+                  <bdi dir="ltr" class="whitespace-nowrap tabular-nums">+{{ mru(c.income) }}</bdi>
+                </dd>
+              </div>
+              <div
+                class="flex min-h-12 items-center justify-between gap-3 border-b border-line-soft"
+              >
+                <dt class="text-gray">Dépenses {{ ofMonth(c.month) }}</dt>
+                <dd class="text-end font-medium">
+                  <bdi dir="ltr" class="whitespace-nowrap tabular-nums">−{{ mru(c.expense) }}</bdi>
+                </dd>
+              </div>
+              <div class="flex min-h-12 items-center justify-between gap-3">
+                <dt class="text-gray">
+                  Solde fin {{ monthOnly(c.month) }} ({{
+                    c.accountCount === 1 ? '1 compte' : c.accountCount + ' comptes'
+                  }})
+                </dt>
+                <dd class="text-end font-medium">
+                  <ui-amount kind="plain" [value]="c.balance" />
+                </dd>
+              </div>
+            </dl>
+            @if (o.canClose) {
+              <button
+                id="closing-open"
+                type="button"
+                class="min-h-12 rounded-xl bg-navy px-4 text-[15px] font-semibold text-white aria-disabled:opacity-60"
+                [attr.aria-disabled]="busy() ? 'true' : null"
+                (click)="!busy() && askClosing()"
+              >
+                Clôturer {{ monthOnly(c.month) }}
+              </button>
+            } @else {
+              <p id="closing-reserved" class="text-[14px] text-gray">
+                Seul un administrateur peut clôturer le mois.
+              </p>
+            }
+          } @else {
+            <p id="closing-none" class="text-gray">Aucun mois terminé à clôturer.</p>
+          }
+        </section>
+      </div>
+    }
+  </div>
+</main>
+
+@if (checks(); as c) {
+  <bo-confirm-dialog
+    dialogId="closing-dialog"
+    [heading]="'Clôturer ' + monthName(c.month) + ' ?'"
+    confirmLabel="Clôturer"
+    [confirmLabelWide]="'Clôturer ' + monthOnly(c.month)"
+    confirmId="closing-confirm"
+    cancelLabel="Retour"
+    cancelId="closing-cancel"
+    returnFocusId="closing-open"
+    [sheet]="true"
+    (confirm)="close()"
+    (cancel)="cancelClosing()"
+  >
+    @if (c.pendingCount > 0) {
+      <p id="closing-pending-warning" class="mb-2 font-semibold text-warning">
+        {{ checkList()[0].text }}.
+      </p>
+    }
+    <p>
+      Après la clôture, aucune opération {{ ofMonth(c.month) }} ne pourra être modifiée ni ajoutée.
+      Une erreur se corrigera par une annulation datée du mois en cours.
+    </p>
+  </bo-confirm-dialog>
+}

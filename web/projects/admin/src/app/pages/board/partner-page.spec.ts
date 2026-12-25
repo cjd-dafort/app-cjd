@@ -172,6 +172,7 @@ describe('PartnerPage (SPEC 007.2)', () => {
     expect(element('#confirmation-delete-partner').textContent).toContain(
       'désactivez plutôt « Visible sur le site »',
     );
+    expect(document.activeElement?.id).toBe('partner-delete-cancel'); // SPEC 027
     element('#partner-delete-confirm').click();
     await wait(fixture);
     http.expectOne({ method: 'DELETE', url: '/api/admin/partners/p1' }).flush(null);

@@ -1,0 +1,17 @@
+# Complète specs/013-caisse/contracts/cashbook-api.yaml. Préfixe : /api/admin/cashbook (ADMIN, TREASURER)
+GET /counts:
+  200: "[{ accountId, accountName, balance, pendingExpenses, pendingGap, last: { at, by, gap } | null }]"
+POST /counts:
+  body: "{ accountId, countedAmount, theoreticalBalance }"
+  201: "élément de GET /counts, à jour"
+  400: "montant ou compte invalide"
+  409: "solde changé, ou écart déjà à valider"
+GET /closings:
+  200: "{ nextMonth: 'AAAA-MM' | null, last: { month, by, at } | null, canClose }"
+GET /closings/{month}/checks:
+  200: "{ month, pendingCount, cashAccounts, countedAccounts, countedOn, expenseCount, missingReceipts, duesWithoutReceipt, income, expense, balance, accountCount }"
+POST /closings/{month}:
+  roles: ADMIN
+  201: "comme GET /closings"
+  409: "mois non terminé, déjà clôturé ou pas le suivant"
+# Détail d'une opération : + countGap, monthClosed

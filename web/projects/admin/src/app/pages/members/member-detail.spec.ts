@@ -108,6 +108,16 @@ describe('MemberDetail (fiche d’un membre)', () => {
   it('permet à l’administrateur d’anonymiser un membre qui a des paiements', async () => {
     await open('ADMIN');
     expect(root().querySelector('#member-anonymize')).not.toBeNull();
+    root().querySelector<HTMLButtonElement>('#member-anonymize')!.click();
+    await wait(fixture);
+    expect(document.activeElement?.id).toBe('member-anonymize-cancel'); // SPEC 027
+  });
+
+  it('la suppression d’un membre sans paiement s’ouvre sur « Garder » (SPEC 027)', async () => {
+    await open('ADMIN', { history: [] });
+    root().querySelector<HTMLButtonElement>('#member-delete')!.click();
+    await wait(fixture);
+    expect(document.activeElement?.id).toBe('member-delete-cancel');
   });
 
   it('montre la langue, l’exemption et les mois non concernés, sans proposer d’encaisser', async () => {

@@ -2,6 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { FindingsDisplay } from '../../findings/findings.models';
 import { CountUp, Slam, countable } from './count-up';
+import { AnchorLink } from '../../shared/anchor-link';
 
 /**
  * Section « Constat » de la page d'accueil (maquettes `Main`, `Desktop`, `Mobile-AR`, `Desktop-AR`) : titre, grands
@@ -12,7 +13,7 @@ import { CountUp, Slam, countable } from './count-up';
  */
 @Component({
   selector: 'cjd-findings',
-  imports: [TranslocoDirective, CountUp, Slam],
+  imports: [TranslocoDirective, CountUp, Slam, AnchorLink],
   styles: `
     @media (prefers-reduced-motion: no-preference) {
       .cjd-slam {
@@ -80,7 +81,7 @@ import { CountUp, Slam, countable } from './count-up';
           </p>
 
           <a
-            href="#actions"
+            cjdAnchor="actions"
             id="findings-see-actions"
             class="hidden min-h-11 items-center gap-2 self-start font-semibold text-blue lg:inline-flex"
             >{{ t('findings.seeActions') }}</a
@@ -129,7 +130,7 @@ import { CountUp, Slam, countable } from './count-up';
         }
 
         <a
-          href="#actions"
+          cjdAnchor="actions"
           class="inline-flex min-h-11 items-center gap-2 self-start font-semibold text-blue lg:hidden"
           >{{ t('findings.seeActions') }}</a
         >

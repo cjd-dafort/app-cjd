@@ -377,6 +377,7 @@ const CASH_AUTHORS = `select id from (
   union select created_by from cash_transaction union select updated_by from cash_transaction
   union select decided_by from cash_transaction union select cancelled_by from cash_transaction
   union select uploaded_by from cash_receipt
+  union select counted_by from cash_count union select closed_by from cash_month_closing
   union select created_by from member union select updated_by from due_scale
   union select recorded_by from due_payment
   union select created_by from grant_funding union select updated_by from grant_funding
@@ -543,6 +544,13 @@ export async function expectNoHorizontalScroll(page: Page, label: string): Promi
     scrollWidth,
     `${label} : défilement horizontal (${scrollWidth} > ${innerWidth} px)`,
   ).toBeLessThanOrEqual(innerWidth);
+}
+
+/** SPEC 027, FR-001 : aucun morceau de code (règle de style, script, balise) dans le texte affiché de la page. */
+export async function expectNoVisibleCode(page: Page, label: string): Promise<void> {
+  expect(await page.locator('body').innerText(), `${label} : code affiché`).not.toMatch(
+    /[{}]|!important|<\/?[a-z]+[^>]*>/i,
+  );
 }
 
 /** Connecte un compte de test par lien magique (même parcours que les autres specs). */
