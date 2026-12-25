@@ -116,7 +116,7 @@ public abstract class AuthIntegrationTest {
         // SPEC 007.1 : un membre du bureau peut référencer une fiche du registre ; les deux tables se vident ensemble.
         jdbc.update(
                 "truncate board_member, membership_card, due_receipt, due_payment_month, due_payment, due_month, due,"
-                        + " due_scale_amount, due_scale, member");
+                        + " due_scale_amount, due_scale, due_reminder, member");
         // SPEC 013 : la caisse référence users. TRUNCATE ne déclenche pas la garde ligne à ligne des opérations (qui
         // refuse tout DELETE) ; les catégories initiales (identifiants fixes) sont remises à leur état d'origine.
         // SPEC 015 : rattachements, subventions et synthèses référencent la caisse et users ; vidés en même temps.

@@ -19,6 +19,7 @@ import mr.cjd.site.members.api.MemberAnonymized;
 import mr.cjd.site.members.api.MemberBecameFormer;
 import mr.cjd.site.members.infra.DueMonthRepository;
 import mr.cjd.site.members.infra.DuePaymentRepository;
+import mr.cjd.site.members.infra.DueReminderRepository;
 import mr.cjd.site.members.infra.DueRepository;
 import mr.cjd.site.members.infra.MemberRepository;
 import org.springframework.context.ApplicationEventPublisher;
@@ -43,6 +44,7 @@ public class MemberService {
     private final DueRepository dues;
     private final DueMonthRepository dueMonths;
     private final DuePaymentRepository payments;
+    private final DueReminderRepository reminders;
     private final DueFreezer freezer;
     private final ApplicationEventPublisher events;
     private final PrivateDocuments documents;
@@ -53,6 +55,7 @@ public class MemberService {
             DueRepository dues,
             DueMonthRepository dueMonths,
             DuePaymentRepository payments,
+            DueReminderRepository reminders,
             DueFreezer freezer,
             ApplicationEventPublisher events,
             PrivateDocuments documents,
@@ -61,6 +64,7 @@ public class MemberService {
         this.dues = dues;
         this.dueMonths = dueMonths;
         this.payments = payments;
+        this.reminders = reminders;
         this.freezer = freezer;
         this.events = events;
         this.documents = documents;
@@ -244,6 +248,7 @@ public class MemberService {
         members.flush();
         payments.eraseNotesOfMember(id);
         dues.eraseReasonsOfMember(id);
+        reminders.deleteOfMember(id);
         log(admin, "member.anonymized", member, "Membre anonymisé à sa demande");
         if (wasActive) {
             events.publishEvent(new MemberBecameFormer(member.getId(), admin));

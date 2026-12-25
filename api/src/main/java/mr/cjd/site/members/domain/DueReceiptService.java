@@ -17,7 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Reçu d'un paiement et messages WhatsApp (US2-7, US2-8, US5) : rien n'est stocké ni envoyé. */
+/** Reçu d'un paiement et son message WhatsApp (US2-7, US2-8) : rien n'est stocké ni envoyé. */
 @Service
 public class DueReceiptService {
 
@@ -30,7 +30,6 @@ public class DueReceiptService {
     private final DueRepository dues;
     private final MemberRepository members;
     private final DueIncomes incomes;
-    private final DueService overview;
     private final SettingsApi settings;
 
     DueReceiptService(
@@ -40,7 +39,6 @@ public class DueReceiptService {
             DueRepository dues,
             MemberRepository members,
             DueIncomes incomes,
-            DueService overview,
             SettingsApi settings) {
         this.receipts = receipts;
         this.payments = payments;
@@ -48,7 +46,6 @@ public class DueReceiptService {
         this.dues = dues;
         this.members = members;
         this.incomes = incomes;
-        this.overview = overview;
         this.settings = settings;
     }
 
@@ -76,7 +73,7 @@ public class DueReceiptService {
         var member = members.findById(due.getMemberId()).orElseThrow();
         return new Print(
                 receipt.label(),
-                club(Language.FR),
+                club(settings, Language.FR),
                 settings.logoPng().orElse(null),
                 member.getName(),
                 payment.getAmount(),
@@ -103,39 +100,11 @@ public class DueReceiptService {
                 DueMessages.receipt(
                         chosen,
                         member.getName(),
-                        club(chosen),
+                        club(settings, chosen),
                         payment.getAmount(),
                         due.getFiscalYear(),
                         parts(paymentId).stream().map(DueService.Part::month).toList(),
                         receipt.label()));
-    }
-
-    /** Relance d'un membre qui doit des mois (US5) ; 409 {@code NOTHING_DUE} sinon. */
-    @Transactional(readOnly = true)
-    public Message reminder(UUID memberId, int fiscalYear, Language language) {
-        DueService.requireYear(fiscalYear);
-        var member = members.findById(memberId).orElseThrow(() -> MemberErrors.notFound("Membre"));
-        var line = overview.line(member, fiscalYear);
-        // Un ancien membre sort des relances (cas limite de la spec).
-        if (member.getStatus() != MemberStatus.ACTIVE) {
-            throw MemberErrors.conflict("NOTHING_DUE", "Ce membre est « Ancien » : il n'est plus relancé.");
-        }
-        if (line.remainingDue() == 0) {
-            throw MemberErrors.conflict("NOTHING_DUE", "Ce membre ne doit rien à ce jour : aucune relance à envoyer.");
-        }
-        var chosen = language == null ? member.getPreferredLanguage() : language;
-        return message(
-                member,
-                DueMessages.reminder(
-                        chosen,
-                        member.getName(),
-                        club(chosen),
-                        line.remainingDue(),
-                        fiscalYear,
-                        line.dueMonths(),
-                        line.dueMonths().stream()
-                                .filter(i -> line.months().get(i).state() == MonthState.PARTIAL)
-                                .toList()));
     }
 
     private Message message(Member member, String text) {
@@ -165,7 +134,7 @@ public class DueReceiptService {
         return !incomes.cancelled(List.of(payment.getCashTransactionId())).isEmpty();
     }
 
-    private String club(Language language) {
+    static String club(SettingsApi settings, Language language) {
         var name = settings.publicItem(language).settings().get("name");
         return name == null || name.value() == null || name.value().isBlank() ? MISSING : name.value();
     }
