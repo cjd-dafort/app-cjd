@@ -90,9 +90,12 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Rapport | `Report` | |
 | Rapports (module) | `reports` | `/api/admin/reports`, écran `/reports` |
 | Bilan d'exercice | `AnnualReport` | `/api/admin/reports/annual` |
-| Subvention | `Grant` | table `grant_funding` (`grant` est réservé en SQL), `/api/admin/grants` ; statuts `ONGOING` / `CLOSED` (`GrantStatus`) |
+| Subvention | `Grant` | table `grant_funding` (`grant` est réservé en SQL), `/api/admin/grants` ; statuts `GRANTED` (Accordée) / `ONGOING` (En cours) / `CLOSED` (Clôturée) (`GrantStatus`) ; « Accordée » est stockée par `awaiting_start` (SPEC 015.1) |
 | Bailleur | `funder` | |
 | Montant accordé / reçu / dépensé / reste / à recevoir / dépassement | `grantedAmount` / `received` / `spent` / `remaining` / `toReceive` / `overrun` | |
+| Dépassement du montant reçu | `receivedOverrun` | dépensé − reçu ; `overrun` se mesure au montant accordé |
+| Numéro de justificatif (J-01) | `receiptNumber` | calculé par subvention ; la référence permanente reste `receiptReference` |
+| Hors période (opération) | `outsidePeriod` | |
 | Convention (de subvention) | `agreement` | `agreementReference`, `agreement_document_id` |
 | Rattachement (d'une opération) | `Allocation` | table `transaction_allocation`, `/api/admin/allocations` |
 | Synthèse publique (transparence) | `TransparencyReport` | table `transparency_report`, `/api/public/transparency` ; page publique `/:lang/transparence` |

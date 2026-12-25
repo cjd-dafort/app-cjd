@@ -8,7 +8,7 @@ Chemins abrégés : `api:` = `api/src/main/java/mr/cjd/site/`, `test:` = `api/sr
 
 ## Phase 1: Foundational
 
-- [ ] T001 [P] Termes dans `docs/glossary.md` : statut « Accordée » (`GRANTED`), dépassement du reçu (`receivedOverrun`), numéro de justificatif (`receiptNumber`), hors période (`outsidePeriod`)
+- [x] T001 [P] Termes dans `docs/glossary.md` : statut « Accordée » (`GRANTED`), dépassement du reçu (`receivedOverrun`), numéro de justificatif (`receiptNumber`), hors période (`outsidePeriod`)
 - [ ] T002 Migration `api/src/main/resources/db/migration/V022_5__grant_arabic_title_and_start.sql` : `title_ar text NULL` (« non vide, 140 caractères au plus »), `awaiting_start boolean NOT NULL DEFAULT false` ; test `test:reports/MigrationV022GrantTests.java` (lignes existantes inchangées, insertion N-1 sans les colonnes)
 - [ ] T003 `Grant` et `GrantStatus` à trois statuts (R-01) dans `api:reports/domain/` ; filtre par défaut = Accordée + En cours dans `GrantRepository.java` ; usages de `isOngoing()` adaptés
 - [ ] T004 [P] Modèles et appels du contrat dans `bo:reports.models.ts`, `bo:reports.service.ts`, `bo:reports.testing.ts`
