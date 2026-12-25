@@ -128,7 +128,9 @@
         tels quels et ne doivent nommer personne.
       </p>
 
-      <div class="grid gap-4 lg:grid-cols-[420px_minmax(0,1fr)] lg:items-start lg:gap-5">
+      <div
+        class="grid gap-4 lg:grid-cols-[minmax(0,420px)_minmax(380px,1fr)] lg:items-start lg:gap-5"
+      >
         <div class="flex min-w-0 flex-col gap-4">
           <dl
             class="rounded-card border border-line bg-white px-4 py-0.5 text-[15px] [&>div]:flex [&>div]:min-h-12 [&>div]:items-center [&>div]:justify-between [&>div]:gap-3 [&>div]:border-b [&>div]:border-line-soft [&>div]:py-1.5 [&>div:last-child]:border-b-0 [&_dd]:min-w-0 [&_dd]:text-end [&_dd]:font-medium [&_dd]:wrap-anywhere [&_dt]:shrink-0 [&_dt]:text-gray"
@@ -259,7 +261,7 @@
               <ul class="mt-2.5">
                 @for (t of expenses(); track t.id) {
                   <li
-                    class="flex items-center gap-2.5 border-t border-line-soft py-1"
+                    class="flex flex-wrap items-center gap-x-2.5 border-t border-line-soft py-1"
                     [attr.data-line]="t.id"
                   >
                     <time
@@ -267,7 +269,7 @@
                       [attr.datetime]="t.date"
                       >{{ dayMonth(t.date) }}</time
                     >
-                    <span class="flex min-w-0 grow flex-wrap items-center gap-x-2">
+                    <span class="flex min-w-0 grow basis-32 flex-wrap items-center gap-x-2">
                       <a
                         [routerLink]="['/cash', t.id]"
                         class="flex min-h-11 min-w-0 items-center wrap-anywhere text-ink underline-offset-2 hover:underline"
@@ -277,34 +279,36 @@
                         <ui-status-pill [status]="t.status" />
                       }
                     </span>
-                    @if (t.receiptId) {
-                      <button
-                        type="button"
-                        [id]="'grant-receipt-' + t.id"
-                        class="flex min-h-11 min-w-11 shrink-0 items-center justify-center"
-                        [attr.aria-label]="
-                          (t.receiptNumber ?? '') +
-                          ' : ouvrir le justificatif de « ' +
-                          t.label +
-                          ' »'
-                        "
-                        (click)="openReceipt(t)"
-                      >
-                        <ui-badge class="gap-1"
-                          ><ui-icon name="paperclip" [size]="14" />{{ t.receiptNumber }}</ui-badge
+                    <span class="ms-auto flex shrink-0 items-center gap-2.5">
+                      @if (t.receiptId) {
+                        <button
+                          type="button"
+                          [id]="'grant-receipt-' + t.id"
+                          class="flex min-h-11 min-w-11 shrink-0 items-center justify-center"
+                          [attr.aria-label]="
+                            (t.receiptNumber ?? '') +
+                            ' : ouvrir le justificatif de « ' +
+                            t.label +
+                            ' »'
+                          "
+                          (click)="openReceipt(t)"
                         >
-                      </button>
-                    } @else {
-                      <span class="w-20 shrink-0 text-center text-[13px] text-gray"
-                        >Sans justificatif</span
+                          <ui-badge class="gap-1"
+                            ><ui-icon name="paperclip" [size]="14" />{{ t.receiptNumber }}</ui-badge
+                          >
+                        </button>
+                      } @else {
+                        <span class="w-20 shrink-0 text-center text-[13px] text-gray"
+                          >Sans justificatif</span
+                        >
+                      }
+                      <strong
+                        class="shrink-0 tabular-nums"
+                        [class.font-normal]="!t.counted"
+                        [class.text-gray]="!t.counted"
+                        ><bdi dir="ltr">−{{ formatMru(t.amount) }}</bdi></strong
                       >
-                    }
-                    <strong
-                      class="shrink-0 tabular-nums"
-                      [class.font-normal]="!t.counted"
-                      [class.text-gray]="!t.counted"
-                      ><bdi dir="ltr">−{{ formatMru(t.amount) }}</bdi></strong
-                    >
+                    </span>
                   </li>
                 }
               </ul>
