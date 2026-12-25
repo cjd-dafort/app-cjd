@@ -65,6 +65,7 @@ Un éditeur voit dans le backoffice l'aperçu de partage tel qu'il apparaîtra s
 - Slug : généré depuis le titre FR, unique, figé après la première publication ; le slug AR est le même.
 - Actualité dépubliée : sa page renvoie 404 (choix par défaut, voir Assumptions).
 - Date programmée dans le passé : refusée.
+- Chargement d'une actualité en échec : l'erreur s'affiche avec « Réessayer » ; le formulaire et ses boutons ne s'affichent qu'une fois l'actualité chargée, pour qu'un enregistrement ne crée jamais une deuxième actualité.
 - Titre trop long (plus de 100 caractères) ou résumé trop long (plus de 200 caractères) : refusé avec un message clair.
 
 ## Requirements *(mandatory)*
