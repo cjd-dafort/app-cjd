@@ -14,8 +14,12 @@ spring:
   flyway:
     locations: classpath:db/migration
     group: true               # SPEC 012 (FR-009) : toutes les migrations en attente dans une seule transaction
-    # Les migrations sont numérotées par spec, livrées hors ordre (V013 avant V011) : research R-13 de la SPEC 013.
+    # Jusqu'à V022.3, migrations numérotées par spec et livrées hors ordre (research R-13 de la SPEC 013) ; les suivantes
+    # suivent l'ordre d'arrivée (scripts/check-migrations.sh). Reste actif pour les bases en retard.
     out-of-order: true
+    # Retour arrière (SPEC 012, 024) : la version N-1 redémarre sur la base migrée par N. Une migration livrée hors ordre
+    # est vue par N-1 comme « missing » et non « future » (défaut de Flyway) : les deux sont acceptées.
+    ignore-migration-patterns: ["*:missing", "*:future"]
   jackson:
     time-zone: Africa/Nouakchott
   servlet:

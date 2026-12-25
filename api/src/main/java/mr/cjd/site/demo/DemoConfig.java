@@ -46,6 +46,8 @@ class DemoConfig {
                 .outOfOrder(true)
                 .group(true)
                 .validateOnMigrate(true)
+                // Retour arrière : la version N-1 accepte un lot plus récent, même hors ordre (comme application.yml).
+                .ignoreMigrationPatterns("*:missing", "*:future")
                 .javaMigrations(new V001_2__DemoMedia(media, settings))
                 .callbacks(new DemoDataCheck())
                 .load();

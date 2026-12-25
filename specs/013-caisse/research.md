@@ -71,7 +71,7 @@ Entrées : `spec.md` (avec *Clarifications* du 2026-12-02), `docs/specs-input/01
 
 - **Problème** : `V013__cashbook.sql` sera appliquée avant `V011__…` (SPEC 011, livrée plus tard). Flyway refuse par défaut une migration plus ancienne que la dernière appliquée.
 - **Décision** : `spring.flyway.out-of-order: true` dans `application.yml`. Les migrations des modules sont indépendantes (tables distinctes) ; la CI rejoue toujours toutes les migrations sur base vide.
-- **Alternative écartée** : numéroter selon l'ordre de livraison (casserait la règle « numérotées par spec » de `api/CLAUDE.md`).
+- **Alternative écartée** : numéroter selon l'ordre de livraison (casserait la règle « numérotées par spec » de `api/CLAUDE.md`). **Retenue depuis** (décision du 25/12/2026) : les nouvelles migrations suivent l'ordre d'arrivée ; `out-of-order` reste actif pour les anciennes.
 
 ## R-14 — Maquettes
 

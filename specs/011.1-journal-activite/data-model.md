@@ -146,6 +146,8 @@ Relevé dans le code le 2026-12-24. Phrase affichée après le nom de la personn
 | `cash.category.created` | a créé une catégorie |
 | `cash.category.updated` | a modifié une catégorie |
 | `cash.category.deleted` | a supprimé une catégorie |
+| `cash.count.recorded` | a enregistré un contrôle de caisse |
+| `cash.month.closed` | a clôturé un mois de caisse |
 | `cash.export` | a exporté la caisse |
 
 **`MEMBERS`**
