@@ -128,6 +128,12 @@ public class GrantReportPdf {
         }
     }
 
+    /** « 1er septembre 2026 », « 31 août 2027 ». */
+    static String longDate(LocalDate date) {
+        var text = LONG_DATE.format(date);
+        return date.getDayOfMonth() == 1 ? "1er" + text.substring(1) : text;
+    }
+
     private void drawPage(Graphics2D g, List<Block> blocks, int number, int count) {
         g.setColor(Color.WHITE);
         g.fillRect(0, 0, WIDTH, HEIGHT);
@@ -177,10 +183,7 @@ public class GrantReportPdf {
         if (grant.getTitleAr() != null) {
             blocks.add(info(g, "Objet (arabe)", grant.getTitleAr()));
         }
-        blocks.add(info(
-                g,
-                "Période",
-                "du " + LONG_DATE.format(grant.getStartDate()) + " au " + LONG_DATE.format(grant.getEndDate())));
+        blocks.add(info(g, "Période", "du " + longDate(grant.getStartDate()) + " au " + longDate(grant.getEndDate())));
         blocks.add(info(g, "Statut", grant.getStatus().label()));
         if (grant.getAgreementReference() != null) {
             blocks.add(info(g, "Convention", grant.getAgreementReference()));
@@ -225,7 +228,7 @@ public class GrantReportPdf {
                     Align.START);
             PrintText.line(
                     page,
-                    "Établi le " + LONG_DATE.format(print.printedOn()),
+                    "Établi le " + longDate(print.printedOn()),
                     style(30, 400, GRAY),
                     LEFT,
                     top + 370,
