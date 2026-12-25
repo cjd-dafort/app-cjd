@@ -14,7 +14,8 @@ describe('ScalePage (barème par catégorie)', () => {
   const year = currentFiscalYear();
   const url = `/api/admin/dues/scales/${year}`;
 
-  async function open(scale = dueScale()) {
+  /** Ouvre l'écran sans répondre à la demande du barème : le chargement reste en cours. */
+  async function start() {
     HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
       this.setAttribute('open', '');
     };
@@ -28,6 +29,11 @@ describe('ScalePage (barème par catégorie)', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ScalePage);
     fixture.detectChanges();
+    await wait(fixture);
+  }
+
+  async function open(scale = dueScale()) {
+    await start();
     http.expectOne(url).flush(scale);
     await wait(fixture);
   }
@@ -153,5 +159,101 @@ describe('ScalePage (barème par catégorie)', () => {
       .flush({ detail: 'Rechargez-la.' }, { status: 409, statusText: 'Conflict' });
     await wait(fixture);
     expect(root().querySelector('[role=alert]')!.textContent).toContain('Rechargez-la.');
+  });
+
+  describe('sur connexion lente (SPEC 029)', () => {
+    const FIELDS = ['STUDENT', 'ACTIVE_MEMBER', 'BOARD', 'SUPPORTER', 'graceDays'];
+    const readOnly = () => FIELDS.map((name) => field(`scale-${name}`).readOnly);
+    const all = (value: boolean) => FIELDS.map(() => value);
+    const status = () => root().querySelector('[role=status]')!.textContent!.trim();
+
+    it('n’accepte aucune saisie avant l’arrivée des montants, et le dit (US1.1, US1.2)', async () => {
+      await start();
+      expect(readOnly()).toEqual(all(true));
+      expect(status()).toBe('Chargement du barème…');
+      await verifyAccessibility(root());
+      http.expectOne(url).flush(dueScale());
+      await wait(fixture);
+      expect(readOnly()).toEqual(all(false));
+      expect(status()).toBe('');
+      await fill('scale-STUDENT', '210');
+      expect(field('scale-STUDENT').value).toBe('210');
+    }, 20_000);
+
+    it('n’accepte aucune saisie pendant l’enregistrement, sans déplacer le focus (US1.3)', async () => {
+      await open();
+      document.body.appendChild(root());
+      await fill('scale-STUDENT', '210');
+      field('scale-STUDENT').focus();
+      await submit('#scale-form');
+      expect(readOnly()).toEqual(all(true));
+      expect(document.activeElement?.id).toBe('scale-STUDENT');
+      http.expectOne({ method: 'PUT', url }).flush(dueScale({ version: 4 }));
+      await wait(fixture);
+      expect(readOnly()).toEqual(all(false));
+      expect(document.activeElement?.id).toBe('scale-STUDENT');
+    });
+
+    it('garde la saisie, de nouveau modifiable, après un refus (US1.4)', async () => {
+      await open();
+      await fill('scale-STUDENT', '210');
+      await submit('#scale-form');
+      http
+        .expectOne({ method: 'PUT', url })
+        .flush({ detail: 'Refusé.' }, { status: 500, statusText: 'Error' });
+      await wait(fixture);
+      expect(field('scale-STUDENT').value).toBe('210');
+      expect(readOnly()).toEqual(all(false));
+    });
+
+    it('reste non modifiable si le chargement échoue (US1.5)', async () => {
+      await start();
+      http.expectOne(url).flush({}, { status: 500, statusText: 'Error' });
+      await wait(fixture);
+      expect(root().querySelector('[role=alert]')!.textContent!.trim()).not.toBe('');
+      expect(status()).toBe('');
+      expect(readOnly()).toEqual(all(true));
+      expect(root().querySelector<HTMLButtonElement>('#scale-save')!.disabled).toBe(true);
+    });
+
+    it('ignore les montants d’une demande abandonnée, même revenue au premier exercice (FR-004)', async () => {
+      await start();
+      const first = http.expectOne(url);
+      const select = root().querySelector<HTMLSelectElement>('#scale-year')!;
+      for (const value of [year - 1, year]) {
+        select.value = String(value);
+        select.dispatchEvent(new Event('change'));
+        await wait(fixture);
+      }
+      http
+        .expectOne(`/api/admin/dues/scales/${year - 1}`)
+        .flush(dueScale({ fiscalYear: year - 1 }));
+      first.flush(dueScale());
+      await wait(fixture);
+      expect(readOnly()).toEqual(all(true));
+      expect(field('scale-STUDENT').value).toBe('');
+      http.expectOne(url).flush(dueScale());
+      await wait(fixture);
+      expect(readOnly()).toEqual(all(false));
+      expect(field('scale-STUDENT').value).toBe('200');
+    });
+
+    it('ignore l’erreur d’un exercice abandonné', async () => {
+      await start();
+      const abandoned = http.expectOne(url);
+      const select = root().querySelector<HTMLSelectElement>('#scale-year')!;
+      select.value = String(year - 1);
+      select.dispatchEvent(new Event('change'));
+      await wait(fixture);
+      abandoned.flush({}, { status: 500, statusText: 'Error' });
+      await wait(fixture);
+      expect(root().querySelector('[role=alert]')!.textContent!.trim()).toBe('');
+      expect(status()).toBe('Chargement du barème…');
+      http
+        .expectOne(`/api/admin/dues/scales/${year - 1}`)
+        .flush(dueScale({ fiscalYear: year - 1 }));
+      await wait(fixture);
+      expect(field('scale-STUDENT').value).toBe('200');
+    });
   });
 });

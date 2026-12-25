@@ -2,6 +2,7 @@ import {
   Component,
   ElementRef,
   HostListener,
+  afterNextRender,
   inject,
   input,
   signal,
@@ -29,7 +30,7 @@ import { LanguageSwitch } from '../language-switch/language-switch';
   template: `
     <header
       *transloco="let t"
-      class="sticky top-[var(--cjd-preview-offset,0px)] z-30 bg-navy text-white max-lg:noscript:static"
+      class="group/header sticky top-[var(--cjd-preview-offset,0px)] z-30 bg-navy text-white max-lg:noscript:static"
     >
       <a
         cjdAnchor="main"
@@ -64,7 +65,7 @@ import { LanguageSwitch } from '../language-switch/language-switch';
         <nav
           id="site-menu"
           [attr.aria-label]="t('nav.main')"
-          class="absolute inset-x-0 top-16 flex-col gap-1 bg-navy px-4 pt-2 pb-5 shadow-lg max-lg:noscript:static max-lg:noscript:flex max-lg:noscript:basis-full max-lg:noscript:flex-row max-lg:noscript:flex-wrap max-lg:noscript:p-0 max-lg:noscript:shadow-none lg:static lg:flex lg:flex-row lg:items-center lg:gap-1 lg:bg-transparent lg:p-0 lg:shadow-none"
+          class="absolute inset-x-0 top-16 flex-col gap-1 max-lg:group-has-[details[open]]/header:flex bg-navy px-4 pt-2 pb-5 shadow-lg max-lg:noscript:static max-lg:noscript:flex max-lg:noscript:basis-full max-lg:noscript:flex-row max-lg:noscript:flex-wrap max-lg:noscript:p-0 max-lg:noscript:shadow-none lg:static lg:flex lg:flex-row lg:items-center lg:gap-1 lg:bg-transparent lg:p-0 lg:shadow-none"
           [class.hidden]="!open()"
           [class.flex]="open()"
         >
@@ -94,32 +95,31 @@ import { LanguageSwitch } from '../language-switch/language-switch';
             >{{ t('nav.donation') }}</a
           >
           <cjd-language-switch [lang]="lang()" [path]="otherPath()" />
-          <button
-            #toggle
-            type="button"
-            class="inline-flex size-11 items-center justify-center rounded-lg border border-white/60 lg:hidden noscript:hidden"
-            [attr.aria-expanded]="open()"
-            aria-controls="site-menu"
-            [attr.aria-label]="open() ? t('nav.menuClose') : t('nav.menu')"
-            (click)="toggleMenu()"
-          >
-            <svg
-              aria-hidden="true"
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
+          <!-- Élément dépliant natif : il s'ouvre avant que la page soit prête, sans script (SPEC 029). -->
+          <details #toggle class="lg:hidden noscript:hidden" (toggle)="onToggle()">
+            <summary
+              class="inline-flex size-11 cursor-pointer list-none items-center justify-center rounded-lg border border-white/60 [&::-webkit-details-marker]:hidden"
+              aria-controls="site-menu"
+              [attr.aria-label]="open() ? t('nav.menuClose') : t('nav.menu')"
             >
-              @if (open()) {
-                <path d="M6 6l12 12M18 6L6 18" />
-              } @else {
-                <path d="M4 7h16M4 12h16M4 17h16" />
-              }
-            </svg>
-          </button>
+              <svg
+                aria-hidden="true"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                @if (open()) {
+                  <path d="M6 6l12 12M18 6L6 18" />
+                } @else {
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                }
+              </svg>
+            </summary>
+          </details>
         </div>
       </div>
     </header>
@@ -135,33 +135,59 @@ export class SiteHeader {
   /** Chemin de la même page dans l'autre langue (`/actualites/<slug>`), vide pour l'accueil. */
   readonly otherPath = input('');
 
+  /** Copie de l'état du `<details>`, qui fait foi : le navigateur a pu l'ouvrir avant le démarrage du composant. */
   protected readonly open = signal(false);
-  private readonly toggle = viewChild<ElementRef<HTMLButtonElement>>('toggle');
+  private readonly toggle = viewChild<ElementRef<HTMLDetailsElement>>('toggle');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  constructor() {
+    afterNextRender(() => {
+      const details = this.toggle()?.nativeElement;
+      if (details?.open) {
+        this.open.set(true);
+        // Ouvert avant le démarrage : même suite que `onToggle`, sauf si le focus est déjà ailleurs.
+        if (details.contains(document.activeElement)) {
+          this.focusFirstLink();
+        }
+      }
+    });
+  }
+
   protected close(): void {
+    const details = this.toggle()?.nativeElement;
+    if (details) {
+      details.open = false;
+    }
     this.open.set(false);
   }
 
   /**
-   * Ouvre ou ferme le menu. À l'ouverture, le focus passe au premier lien : le menu est avant le bouton dans le DOM,
-   * sans cela Tab quitterait le menu au lieu d'y entrer (WCAG 2.4.3).
+   * Le menu vient de s'ouvrir ou de se fermer. À l'ouverture, le focus passe au premier lien : le menu est avant le
+   * bouton dans le DOM, sans cela Tab quitterait le menu au lieu d'y entrer (WCAG 2.4.3).
    */
-  protected toggleMenu(): void {
-    const opening = !this.open();
-    this.open.set(opening);
+  protected onToggle(): void {
+    const opened = this.toggle()?.nativeElement.open ?? false;
+    const opening = opened && !this.open();
+    this.open.set(opened);
     if (opening) {
-      setTimeout(() =>
-        this.host.nativeElement.querySelector<HTMLAnchorElement>('#site-menu a')?.focus(),
-      );
+      this.focusFirstLink();
     }
+  }
+
+  private focusFirstLink(): void {
+    setTimeout(() => {
+      // Refermé entre-temps (Échap) : le focus est déjà revenu au bouton.
+      if (this.open()) {
+        this.host.nativeElement.querySelector<HTMLAnchorElement>('#site-menu a')?.focus();
+      }
+    });
   }
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
     if (this.open()) {
       this.close();
-      this.toggle()?.nativeElement.focus();
+      this.toggle()?.nativeElement.querySelector('summary')?.focus();
     }
   }
 

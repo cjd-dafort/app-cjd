@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, afterNextRender, computed, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { UiIcon } from 'ui';
@@ -44,6 +44,21 @@ export class ScalePage {
   readonly busy = signal(false);
   readonly correcting = signal(false);
 
+  /** Dernière demande de montants : les réponses des précédentes sont ignorées (exercice changé entre-temps). */
+  private request = 0;
+
+  /** Vrai après le premier affichage : un texte ajouté ensuite à la zone d'état est annoncé, un texte déjà là non. */
+  private readonly rendered = signal(false);
+
+  /** Montants demandés, pas encore reçus. */
+  protected readonly loading = computed(() => this.rendered() && !this.scale() && !this.error());
+
+  /**
+   * Champs en lecture seule tant que les montants ne sont pas affichés, puis pendant l'enregistrement : la réponse
+   * remplace le contenu des champs et effacerait la saisie (SPEC 029). `readonly` garde le focus, pas `disabled`.
+   */
+  protected readonly locked = computed(() => !this.scale() || this.busy());
+
   /** La correction demande un montant déjà fixé. */
   protected readonly correctable = computed(() =>
     Object.values(this.scale()?.amounts ?? {}).some((amount) => amount !== null),
@@ -56,6 +71,10 @@ export class ScalePage {
     SUPPORTER: [''],
     graceDays: ['30'],
   });
+
+  constructor() {
+    afterNextRender(() => this.rendered.set(true));
+  }
 
   async ngOnInit(): Promise<void> {
     const asked = Number(this.year());
@@ -72,18 +91,20 @@ export class ScalePage {
   }
 
   private async load(): Promise<void> {
-    const year = this.fiscalYear();
+    const request = ++this.request;
     this.scale.set(null);
     this.error.set(null);
     this.errors.set({});
     this.form.reset();
     try {
-      const scale = await this.dues.scale(year);
-      if (year === this.fiscalYear()) {
+      const scale = await this.dues.scale(this.fiscalYear());
+      if (request === this.request) {
         this.fill(scale);
       }
     } catch (error) {
-      this.error.set(cashError(error));
+      if (request === this.request) {
+        this.error.set(cashError(error));
+      }
     }
   }
 

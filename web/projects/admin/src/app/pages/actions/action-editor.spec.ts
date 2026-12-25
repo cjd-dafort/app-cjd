@@ -1,5 +1,6 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { SessionService } from '../../auth/session.service';
@@ -72,12 +73,8 @@ function action(remains: Partial<ActionAdmin> = {}): ActionAdmin {
 describe('ActionEditor (éditeur d’une action)', () => {
   let http: HttpTestingController;
 
-  async function open(
-    id: string | undefined,
-    data = action(),
-    wide = false,
-    role: 'ADMIN' | 'EDITOR' = 'ADMIN',
-  ) {
+  /** Ouvre l'éditeur sans répondre à la lecture de l'action : son chargement reste en cours. */
+  async function start(id: string | undefined, wide = false, role: 'ADMIN' | 'EDITOR' = 'ADMIN') {
     simulateScreen(wide);
     await TestBed.configureTestingModule({
       imports: [ActionEditor],
@@ -93,6 +90,16 @@ describe('ActionEditor (éditeur d’une action)', () => {
     await wait(fixture);
     http.expectOne('/api/admin/actions').flush(LIST);
     await wait(fixture);
+    return fixture;
+  }
+
+  async function open(
+    id: string | undefined,
+    data = action(),
+    wide = false,
+    role: 'ADMIN' | 'EDITOR' = 'ADMIN',
+  ) {
+    const fixture = await start(id, wide, role);
     if (id) {
       http.expectOne(`/api/admin/actions/${id}`).flush(data);
       await wait(fixture);
@@ -203,6 +210,48 @@ describe('ActionEditor (éditeur d’une action)', () => {
     await wait(f);
     expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(false);
     expect(navigate).toHaveBeenCalledWith(['/actions', 'a1', 'history']);
+  });
+
+  it('pendant le chargement : « Historique » ouvre l’historique, sans confirmation (SPEC 029, US3.1, US3.4)', async () => {
+    const f = await start('a1', true);
+    await verifyAccessibility(root(f));
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    el<HTMLAnchorElement>(f, 'link-history').click();
+    await wait(f);
+    expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/actions', 'a1', 'history']);
+    http.expectOne('/api/admin/actions/a1').flush(action());
+    await wait(f);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('après un chargement en échec : une saisie demande confirmation, sinon l’historique s’ouvre (SPEC 029, FR-010, FR-011)', async () => {
+    const f = await start('a1', true);
+    http
+      .expectOne('/api/admin/actions/a1')
+      .flush({}, { status: 500, statusText: 'Internal Server Error' });
+    await wait(f);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    el<HTMLAnchorElement>(f, 'link-history').click();
+    await wait(f);
+    expect(navigate).toHaveBeenCalledTimes(1);
+
+    // Une photo choisie n'est pas dans le formulaire : elle compte aussi.
+    const editor = f.componentInstance as unknown as { media: WritableSignal<unknown> };
+    editor.media.set({ id: 'm1' });
+    el<HTMLAnchorElement>(f, 'link-history').click();
+    await wait(f);
+    expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(true);
+    el<HTMLButtonElement>(f, 'button-leave-cancel').click();
+    editor.media.set(null);
+    await wait(f);
+    expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(false);
+
+    enter(f, 'action-title-fr', 'Saisie à garder');
+    el<HTMLAnchorElement>(f, 'link-history').click();
+    await wait(f);
+    expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(true);
+    expect(navigate).toHaveBeenCalledTimes(1);
   });
 
   it('avec une saisie non enregistrée : « Quitter sans enregistrer ? » ; rester garde la saisie (FR-011)', async () => {

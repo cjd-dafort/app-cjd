@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { navSections } from '../../pages/home/nav-sections';
 import { verifyAccessibility } from '../../testing/axe';
 import { configureTranslation, render, settle } from '../../testing/render';
@@ -7,6 +7,11 @@ import { SiteHeader } from './site-header';
 beforeEach(() => configureTranslation());
 
 const INPUTS = { lang: 'fr', sections: navSections(false), logo: null };
+
+const toggle = (page: HTMLElement) =>
+  page.querySelector<HTMLElement>('[aria-controls="site-menu"]')!;
+/** État annoncé par le navigateur : celui de l'élément natif, pas une copie. */
+const expanded = (page: HTMLElement) => page.querySelector('details')!.open;
 
 describe('SiteHeader', () => {
   it('propose la navigation, « Faire un don » et le lien d’évitement', async () => {
@@ -29,31 +34,49 @@ describe('SiteHeader', () => {
   it('avec JavaScript : menu fermé, bouton présent et en-tête collé en haut (SPEC 027, FR-004)', async () => {
     const { page } = await render(SiteHeader, INPUTS);
     expect(page.querySelector('#site-menu')!.classList.contains('hidden')).toBe(true);
-    expect(page.querySelector('button')!.classList.contains('inline-flex')).toBe(true);
+    expect(toggle(page).classList.contains('inline-flex')).toBe(true);
+    expect(page.querySelector('details')!.open).toBe(false);
     expect(page.querySelector('header')!.classList.contains('sticky')).toBe(true);
   });
 
-  it('ouvre et ferme le menu avec l’état déplié (aria-expanded)', async () => {
+  it('ouvre et ferme le menu, et l’annonce (SPEC 029, FR-007)', async () => {
     const { fixture, page } = await render(SiteHeader, INPUTS);
-    const button = page.querySelector('button')!;
-    expect(button.getAttribute('aria-expanded')).toBe('false');
+    const button = toggle(page);
+    expect(expanded(page)).toBe(false);
     expect(button.getAttribute('aria-controls')).toBe('site-menu');
     button.click();
     await settle(fixture);
-    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(expanded(page)).toBe(true);
     expect(page.querySelector('#site-menu')!.classList.contains('hidden')).toBe(false);
     expect(button.getAttribute('aria-label')).toBe('Fermer le menu');
+    button.click();
+    await settle(fixture);
+    expect(expanded(page)).toBe(false);
+    expect(page.querySelector('#site-menu')!.classList.contains('hidden')).toBe(true);
+    expect(button.getAttribute('aria-label')).toBe('Menu');
+  });
+
+  it('reprend un menu ouvert avant le démarrage du composant (SPEC 029, US2.1 et US2.3)', async () => {
+    const early = vi.spyOn(HTMLDetailsElement.prototype, 'open', 'get').mockReturnValue(true);
+    try {
+      const { fixture, page } = await render(SiteHeader, INPUTS);
+      await settle(fixture);
+      expect(page.querySelector('#site-menu')!.classList.contains('hidden')).toBe(false);
+      expect(toggle(page).getAttribute('aria-label')).toBe('Fermer le menu');
+    } finally {
+      early.mockRestore();
+    }
   });
 
   it('ferme le menu par Échap et rend le focus au bouton', async () => {
     const { fixture, page } = await render(SiteHeader, INPUTS);
     document.body.appendChild(page);
-    const button = page.querySelector('button')!;
+    const button = toggle(page);
     button.click();
     await settle(fixture);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await settle(fixture);
-    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(expanded(page)).toBe(false);
     expect(document.activeElement).toBe(button);
     page.remove();
   });
@@ -61,18 +84,18 @@ describe('SiteHeader', () => {
   it('ferme le menu au choix d’un lien et au clic extérieur', async () => {
     const { fixture, page } = await render(SiteHeader, INPUTS);
     document.body.appendChild(page);
-    const button = page.querySelector('button')!;
+    const button = toggle(page);
     button.click();
     await settle(fixture);
     (page.querySelector('#site-menu a') as HTMLAnchorElement).click();
     await settle(fixture);
-    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(expanded(page)).toBe(false);
 
     button.click();
     await settle(fixture);
     document.body.click();
     await settle(fixture);
-    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(expanded(page)).toBe(false);
     page.remove();
   });
 

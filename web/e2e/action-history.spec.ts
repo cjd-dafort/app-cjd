@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { cleanAccounts, expectNoHorizontalScroll, signIn, verifyAccessibility } from './support';
+import {
+  cleanAccounts,
+  expectNoHorizontalScroll,
+  signIn,
+  slowDown,
+  verifyAccessibility,
+} from './support';
 
 /**
  * SPEC 006.2 — historique, restauration et suppression d'une action, en format mobile ET desktop. Pile de
@@ -122,7 +128,7 @@ test('un éditeur voit l’historique mais pas « Supprimer l’action »', asyn
   await page.goto('/admin/actions/new');
   await page.locator('#action-date').fill('2026-07-04');
   await page.locator('#action-title-fr').fill(`Brouillon ${unique}`);
-  // L'écran recharge l'action créée : un clic sur « Historique » avant la fin de ce chargement serait ignoré.
+  // L'écran recharge l'action créée ; au téléphone, « Historique » n'apparaît qu'ensuite.
   const reloaded = page.waitForResponse(
     (r) => r.request().method() === 'GET' && /\/api\/admin\/actions\/[0-9a-f-]{36}$/.test(r.url()),
   );
@@ -134,4 +140,41 @@ test('un éditeur voit l’historique mais pas « Supprimer l’action »', asyn
   await expect(page.locator('#button-delete')).toHaveCount(0);
   await page.locator('#link-history').click();
   await expect(page.locator('#history-list > li')).toHaveCount(1);
+});
+
+test('connexion lente : « Historique » s’ouvre au premier clic (SPEC 029, US3)', async ({
+  page,
+  request,
+}) => {
+  await signIn(page, request, 'EDITOR');
+  await slowDown(page, /\/api\/admin\/actions\/[0-9a-f-]{36}$/, 1_500);
+  await page.goto('/admin/actions/new');
+  await page.locator('#action-date').fill('2026-07-04');
+  await page.locator('#action-title-fr').fill(`Connexion lente ${randomUUID().slice(0, 6)}`);
+  await page.locator('#button-save').click();
+  await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}$/);
+  const editor = page.url();
+  const link = page.locator('#link-history');
+
+  if (!isDesktop()) {
+    // Au téléphone, le lien est dans la fiche : il n'est proposé qu'une fois l'action chargée.
+    await expect(link).toHaveCount(0);
+    await link.click();
+    await expect(page.locator('#history-list > li')).toHaveCount(1);
+    return;
+  }
+
+  // Juste après la création (US3.2), puis au rechargement de la page (US3.1).
+  await link.click();
+  await expect(page).toHaveURL(`${editor}/history`);
+  await expect(page.locator('#history-list > li')).toHaveCount(1);
+  await page.goto(editor);
+  const loaded = page.waitForResponse((r) => r.url().endsWith(editor.split('/').pop()!));
+  await link.click();
+  await expect(page).toHaveURL(`${editor}/history`);
+  await expect(page.locator('#confirmation-leave[open]')).toHaveCount(0);
+  // La fin du chargement de l'action ne ramène pas à l'éditeur (US3.4).
+  await loaded;
+  await expect(page.locator('#history-list > li')).toHaveCount(1);
+  await expect(page).toHaveURL(`${editor}/history`);
 });

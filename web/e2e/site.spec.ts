@@ -5,6 +5,7 @@ import {
   expectNoHorizontalScroll,
   expectNoVisibleCode,
   readSetting,
+  slowDown,
   verifyAccessibility,
   writeSetting,
 } from './support';
@@ -183,16 +184,18 @@ async function reloadUntil(
     .toBe(true);
 }
 
-/** Menu du téléphone. Un clic fait avant l'hydratation est perdu : recommencer jusqu'à ce que le menu soit déplié. */
+/** Bouton du menu du téléphone. */
+const menuButton = (page: Page) => page.locator('header [aria-controls="site-menu"]');
+
+/** Ouvre le menu du téléphone d'un seul appui, que la page soit prête ou non (SPEC 029). */
 async function openMenu(page: Page): Promise<void> {
-  const button = page.locator('header button[aria-controls="site-menu"]');
-  await expect(async () => {
-    if ((await button.getAttribute('aria-expanded')) !== 'true') {
-      await button.click();
-    }
-    await expect(button).toHaveAttribute('aria-expanded', 'true', { timeout: 1_000 });
-  }).toPass({ timeout: 20_000 });
+  await menuButton(page).click();
+  await expect(page.locator('#site-menu')).toBeVisible();
 }
+
+/** Le serveur marque les composants avec `ngh` ; Angular retire ces marques quand la page est prête (hydratée). */
+const isReady = (page: Page) => page.evaluate(() => !document.querySelector('[ngh]'));
+const waitUntilReady = (page: Page) => expect.poll(() => isReady(page)).toBe(true);
 
 /** Lien « Faire un don » de l'en-tête : au téléphone dans le menu déplié, sur ordinateur dans la barre. */
 async function clickDonation(page: Page): Promise<void> {
@@ -201,6 +204,70 @@ async function clickDonation(page: Page): Promise<void> {
   }
   await page.locator('header a[href$="#donation"]:visible').first().click();
 }
+
+for (const [lang, close] of [
+  ['fr', 'Fermer le menu'],
+  ['ar', 'إغلاق القائمة'],
+] as const) {
+  test(`/${lang} : un seul appui ouvre le menu avant que la page soit prête (SPEC 029, US2)`, async ({
+    page,
+  }) => {
+    test.skip(page.viewportSize()!.width >= 1024, 'le bouton du menu n’existe que sous 1024 px');
+    const menu = page.locator('#site-menu');
+    await slowDown(page, /\.js(\?|$)/, 400);
+
+    // SC-002 : 8 premiers appuis sur 8.
+    for (let attempt = 1; attempt <= 8; attempt++) {
+      await page.goto(`/${lang}`, { waitUntil: 'commit' });
+      await menuButton(page).tap();
+      expect(await isReady(page), 'appui fait avant que la page soit prête').toBe(false);
+      await waitUntilReady(page);
+      await expect(menu, `appui n° ${attempt}`).toBeVisible();
+      await expect(menuButton(page)).toHaveAttribute('aria-label', close);
+    }
+    await verifyAccessibility(page, `/${lang}, menu ouvert avant que la page soit prête`);
+    await menuButton(page).tap();
+    await expect(menu).toBeHidden();
+
+    // Deux appuis précoces : ouvert, puis refermé.
+    await page.goto(`/${lang}`, { waitUntil: 'commit' });
+    await menuButton(page).tap();
+    await menuButton(page).tap();
+    expect(await isReady(page), 'appuis faits avant que la page soit prête').toBe(false);
+    await waitUntilReady(page);
+    await expect(menu).toBeHidden();
+
+    // Au clavier.
+    await page.goto(`/${lang}`, { waitUntil: 'commit' });
+    await menuButton(page).press('Enter');
+    expect(await isReady(page), 'touche pressée avant que la page soit prête').toBe(false);
+    await waitUntilReady(page);
+    await expect(menu).toBeVisible();
+    await expect(menu.locator('a').first()).toBeFocused();
+
+    // Sans appui, le menu reste fermé.
+    await page.goto(`/${lang}`, { waitUntil: 'commit' });
+    await waitUntilReady(page);
+    await expect(menu).toBeHidden();
+  });
+}
+
+test('le menu s’ouvre même si les scripts n’arrivent jamais (SPEC 029, US2)', async ({ page }) => {
+  test.skip(page.viewportSize()!.width >= 1024, 'le bouton du menu n’existe que sous 1024 px');
+  await page.route(/\.js(\?|$)/, (route) => route.abort());
+  for (const lang of ['fr', 'ar']) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/${lang}`);
+    await menuButton(page).tap();
+    await expect(page.locator('#site-menu')).toBeVisible();
+    await verifyAccessibility(page, `/${lang}, menu ouvert sans que la page soit prête`);
+    // Passage à une largeur d'ordinateur : le menu y est affiché une seule fois, sans bouton.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.locator('#site-menu')).toBeVisible();
+    await expect(menuButton(page)).toBeHidden();
+    await expectNoHorizontalScroll(page, `/${lang}, menu ouvert puis largeur d'ordinateur`);
+  }
+});
 
 test('« Faire un don » mène aux numéros et « Copier » les copie (US3)', async ({
   page,
@@ -422,7 +489,7 @@ test.describe('sans JavaScript (cas limite)', () => {
 
       const header = page.locator('cjd-site-header header');
       const links = page.locator('#site-menu a:visible');
-      await expect(header.locator('button')).toBeHidden();
+      await expect(header.locator('[aria-controls="site-menu"]')).toBeHidden();
       expect(await links.count()).toBeGreaterThanOrEqual(5);
       // Le menu est dans le flux : il ne recouvre pas le contenu.
       const box = (await header.boundingBox())!;
