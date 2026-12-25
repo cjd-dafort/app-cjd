@@ -77,6 +77,8 @@ public final class ActivityCatalog {
         add(ActivityDomain.CASH, "cash.category.created", "a créé une catégorie");
         add(ActivityDomain.CASH, "cash.category.updated", "a modifié une catégorie");
         add(ActivityDomain.CASH, "cash.category.deleted", "a supprimé une catégorie");
+        add(ActivityDomain.CASH, "cash.count.recorded", "a enregistré un contrôle de caisse");
+        add(ActivityDomain.CASH, "cash.month.closed", "a clôturé un mois de caisse");
         add(ActivityDomain.CASH, "cash.export", "a exporté la caisse");
 
         add(ActivityDomain.MEMBERS, "member.created", "a ajouté un membre");
