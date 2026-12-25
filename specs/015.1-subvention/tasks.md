@@ -11,7 +11,7 @@ Chemins abrégés : `api:` = `api/src/main/java/mr/cjd/site/`, `test:` = `api/sr
 - [x] T001 [P] Termes dans `docs/glossary.md` : statut « Accordée » (`GRANTED`), dépassement du reçu (`receivedOverrun`), numéro de justificatif (`receiptNumber`), hors période (`outsidePeriod`)
 - [ ] T002 Migration `api/src/main/resources/db/migration/V022_5__grant_arabic_title_and_start.sql` : `title_ar text NULL` (« non vide, 140 caractères au plus »), `awaiting_start boolean NOT NULL DEFAULT false` ; test `test:reports/MigrationV022GrantTests.java` (lignes existantes inchangées, insertion N-1 sans les colonnes)
 - [ ] T003 `Grant` et `GrantStatus` à trois statuts (R-01) dans `api:reports/domain/` ; filtre par défaut = Accordée + En cours dans `GrantRepository.java` ; usages de `isOngoing()` adaptés
-- [ ] T004 [P] Modèles et appels du contrat dans `bo:reports.models.ts`, `bo:reports.service.ts`, `bo:reports.testing.ts`
+- [x] T004 [P] Modèles et appels du contrat dans `bo:reports.models.ts`, `bo:reports.service.ts`, `bo:reports.testing.ts`
 
 ## Phase 2: User Story 1 - Enregistrer une subvention (P1)
 
@@ -19,8 +19,8 @@ Chemins abrégés : `api:` = `api/src/main/java/mr/cjd/site/`, `test:` = `api/sr
 
 - [ ] T005 [US1] Tests API dans `test:reports/GrantTests.java` et `ReportsAuthorizationTests.java` : US1-1 à US1-4, trois statuts et toutes leurs transitions, statut absent (création `GRANTED`, modification inchangée), partenaire visible, masqué et supprimé, journal avec objet AR et statut, conflit de version, 401 et 403
 - [ ] T006 [US1] `titleAr`, `status`, `partnerName` et nom imposé par le partenaire (R-02) dans `api:reports/domain/GrantService.java`, `api:reports/web/GrantController.java`, `api:reports/web/dto/` ; routes `close` et `reopen` retirées
-- [ ] T007 [US1] Formulaire refait d'après les planches (`bo-form-page`, bailleur, objet AR en `lang="ar" dir="rtl"`, statut, convention, champs conservés, suppression) dans `bo:grant-form.{ts,html,spec.ts}` : US1-1 à US1-4, ouverture de la fiche, échec de convention sans doublon, convention non PDF ou de plus de 15 Mo, « Rechargez », axe
-- [ ] T008 [US1] Trois statuts dans la liste `bo:reports-page.html` et `bo:reports-page.spec.ts`
+- [x] T007 [US1] Formulaire refait d'après les planches (`bo-form-page`, bailleur, objet AR en `lang="ar" dir="rtl"`, statut, convention, champs conservés, suppression) dans `bo:grant-form.{ts,html,spec.ts}` : US1-1 à US1-4, ouverture de la fiche, échec de convention sans doublon, convention non PDF ou de plus de 15 Mo, « Rechargez », axe
+- [x] T008 [US1] Trois statuts dans la liste `bo:reports-page.html` et `bo:reports-page.spec.ts`
 
 ## Phase 3: User Story 2 - Suivre la subvention sur sa fiche (P1)
 
@@ -28,7 +28,7 @@ Chemins abrégés : `api:` = `api/src/main/java/mr/cjd/site/`, `test:` = `api/sr
 
 - [ ] T009 [US2] Tests API dans `test:reports/GrantReportTests.java` : US2-1 à US2-3, numéros J-01 (date, puis enregistrement ; sans justificatif : aucun numéro), rien reçu, reste négatif, opérations à valider et annulées exclues des totaux
 - [ ] T010 [US2] `receivedOverrun` dans `api:reports/domain/GrantFigures.java` ; `receiptId`, `receiptNumber`, `receiptContentType` dans `GrantReport.java`, `GrantReportService.java`, `api:cashbook/api/CashFigures.java` et `api:cashbook/infra/CashFiguresQueries.java`
-- [ ] T011 [US2] Fiche `bo:grant-page.{ts,html,spec.ts}` d'après les planches, en remplacement de `bo:grant-report.*` ; route dans `web/projects/admin/src/app/app.routes.ts` ; US2-1 à US2-3, barre bornée à 100 %, justificatif ouvert dans `bo-receipt-viewer`, objet AR absent = `[À CONFIRMER]`, listes vides, axe
+- [x] T011 [US2] Fiche `bo:grant-page.{ts,html,spec.ts}` d'après les planches, en remplacement de `bo:grant-report.*` ; route dans `web/projects/admin/src/app/app.routes.ts` ; US2-1 à US2-3, barre bornée à 100 %, justificatif ouvert dans `bo-receipt-viewer`, objet AR absent = `[À CONFIRMER]`, listes vides, axe
 
 ## Phase 4: User Story 3 - Rattacher des opérations depuis la fiche (P1)
 
@@ -36,7 +36,7 @@ Chemins abrégés : `api:` = `api/src/main/java/mr/cjd/site/`, `test:` = `api/sr
 
 - [ ] T012 [US3] Tests API dans `test:reports/GrantAllocationTests.java` et `ReportsAuthorizationTests.java` : US3-1 à US3-4, filtres, période, plafond de 100, exclusions (transfert, contre-passation, rejetée, annulée, déjà rattachée), tout ou rien, action liée conservée, opération inchangée, clôture simultanée, 401 et 403
 - [ ] T013 [US3] `CashFigures.allocatable(...)` dans `api:cashbook/` ; `api:reports/domain/GrantAllocationService.java` ; routes `allocatable` et `allocations` dans `GrantController.java`
-- [ ] T014 [US3] Boîte `bo:grant-allocate-dialog.{ts,html,spec.ts}` ouverte par « Rattacher » : US3-1 à US3-4, recherche, type, toutes les dates, « Hors période », plafond de 100, erreur nommant l'opération, focus rendu, axe
+- [x] T014 [US3] Boîte `bo:grant-allocate-dialog.{ts,html,spec.ts}` ouverte par « Rattacher » : US3-1 à US3-4, recherche, type, toutes les dates, « Hors période », plafond de 100, erreur nommant l'opération, focus rendu, axe
 
 ## Phase 5: User Story 4 - Remettre le rapport au bailleur (P1)
 
@@ -45,7 +45,7 @@ Chemins abrégés : `api:` = `api/src/main/java/mr/cjd/site/`, `test:` = `api/sr
 - [ ] T015 [US4] Tests API dans `test:reports/GrantExportTests.java`, `ReportsAuthorizationTests.java`, `test:team/PartnerTests.java`, `test:media/MediaApiTests.java` : US4-1 à US4-3, mêmes chiffres et numéros que la fiche (SC-003), types de cellules, texte `=…` jamais en formule, ni bénéficiaire ni auteur, logo absent ou SVG, arabe, 200 opérations en moins de 5 s (SC-004), en-têtes, journal, 401 et 403
 - [ ] T016 [US4] `MediaApi.printImage` dans `api:media/`, `TeamApi.partnerLogo` dans `api:team/`, dépendance `settings :: api` dans `api:reports/package-info.java`
 - [ ] T017 [US4] `api:reports/infra/GrantReportPdf.java`, `api:reports/infra/GrantReportWorkbook.java`, routes `report.pdf` et `report.xlsx` avec trace dans la même transaction ; export CSV de la subvention retiré
-- [ ] T018 [US4] Boutons « Rapport PDF » et « Excel », attente, erreur (US4-3) et rappel de relire les libellés dans `bo:grant-page.*` ; `bo:print/grant-print.*` et sa route retirés
+- [x] T018 [US4] Boutons « Rapport PDF » et « Excel », attente, erreur (US4-3) et rappel de relire les libellés dans `bo:grant-page.*` ; `bo:print/grant-print.*` et sa route retirés
 
 ## Phase 6: Polish
 
