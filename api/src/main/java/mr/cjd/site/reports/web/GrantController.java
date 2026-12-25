@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.common.ApiError;
+import mr.cjd.site.reports.domain.GrantAllocationService;
 import mr.cjd.site.reports.domain.GrantReportService;
 import mr.cjd.site.reports.domain.GrantService;
 import mr.cjd.site.reports.web.dto.GrantDto;
@@ -38,13 +39,18 @@ import org.springframework.web.multipart.MultipartFile;
 @PreAuthorize("hasAnyRole('ADMIN', 'TREASURER')")
 class GrantController {
 
-    record VersionOnly(Integer version) {}
+    private static final MediaType XLSX =
+            new MediaType("application", "vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
+    record AllocationBatch(List<UUID> transactionIds) {}
 
     private final GrantService service;
     private final GrantReportService reports;
+    private final GrantAllocationService allocations;
     private final Clock clock;
 
-    GrantController(GrantService service, GrantReportService reports, Clock clock) {
+    GrantController(GrantService service, GrantReportService reports, GrantAllocationService allocations, Clock clock) {
+        this.allocations = allocations;
         this.service = service;
         this.reports = reports;
         this.clock = clock;
@@ -56,10 +62,46 @@ class GrantController {
         return GrantReportDto.of(reports.report(id));
     }
 
-    /** Opérations rattachées en CSV (US3.2), inscrit au journal d'activité. */
-    @GetMapping("/{id}/report/export.csv")
-    ResponseEntity<byte[]> export(@PathVariable UUID id, @AuthenticationPrincipal CurrentUser actor) {
-        return Csv.attachment("rapport-subvention-" + LocalDate.now(clock) + ".csv", reports.exportCsv(id, actor.id()));
+    /** Rapport à remettre au bailleur (SPEC 015.1, US4), inscrit au journal d'activité. */
+    @GetMapping("/{id}/report.pdf")
+    ResponseEntity<byte[]> pdf(@PathVariable UUID id, @AuthenticationPrincipal CurrentUser actor) {
+        return attachment("pdf", MediaType.APPLICATION_PDF, reports.exportPdf(id, actor.id()));
+    }
+
+    @GetMapping("/{id}/report.xlsx")
+    ResponseEntity<byte[]> workbook(@PathVariable UUID id, @AuthenticationPrincipal CurrentUser actor) {
+        return attachment("xlsx", XLSX, reports.exportWorkbook(id, actor.id()));
+    }
+
+    private ResponseEntity<byte[]> attachment(String extension, MediaType type, byte[] content) {
+        return ResponseEntity.ok()
+                .contentType(type)
+                .cacheControl(CacheControl.noStore().cachePrivate())
+                .header("X-Content-Type-Options", "nosniff")
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename("rapport-subvention-" + LocalDate.now(clock) + "." + extension)
+                                .build()
+                                .toString())
+                .body(content);
+    }
+
+    /** Opérations de la caisse que « Rattacher » propose (SPEC 015.1, US3-1). */
+    @GetMapping("/{id}/allocatable")
+    GrantAllocationService.Choices allocatable(
+            @PathVariable UUID id,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String type,
+            @RequestParam(defaultValue = "false") boolean allDates) {
+        return allocations.allocatable(id, q, type, allDates);
+    }
+
+    /** Rattache les opérations cochées, toutes ou aucune ; renvoie le rapport à jour (SPEC 015.1, US3-2). */
+    @PostMapping("/{id}/allocations")
+    GrantReportDto allocate(
+            @PathVariable UUID id, @RequestBody AllocationBatch body, @AuthenticationPrincipal CurrentUser actor) {
+        return GrantReportDto.of(allocations.allocate(id, body.transactionIds(), actor.id()));
     }
 
     @GetMapping
@@ -91,16 +133,6 @@ class GrantController {
             @RequestParam(required = false) Integer version,
             @AuthenticationPrincipal CurrentUser actor) {
         service.delete(id, version, actor.id());
-    }
-
-    @PostMapping("/{id}/close")
-    GrantDto close(@PathVariable UUID id, @RequestBody VersionOnly body, @AuthenticationPrincipal CurrentUser actor) {
-        return GrantDto.of(service.close(id, body.version(), actor.id()));
-    }
-
-    @PostMapping("/{id}/reopen")
-    GrantDto reopen(@PathVariable UUID id, @RequestBody VersionOnly body, @AuthenticationPrincipal CurrentUser actor) {
-        return GrantDto.of(service.reopen(id, body.version(), actor.id()));
     }
 
     @PutMapping(path = "/{id}/agreement", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

@@ -30,7 +30,7 @@ public class AllocationService {
 
     public record Option(UUID id, String label) {}
 
-    /** Subventions en cours et actions (rattachement) ; partenaires visibles (logo d'une subvention, SPEC 007). */
+    /** Subventions non clôturées et actions (rattachement) ; partenaires visibles (logo d'une subvention, SPEC 007). */
     public record Options(List<Option> grants, List<Option> actions, List<Option> partners) {}
 
     private final AllocationRepository allocations;
@@ -63,7 +63,7 @@ public class AllocationService {
 
     @Transactional(readOnly = true)
     public Options options() {
-        var ongoing = grants.findByStatusOrderByStartDateDescFunderAsc(GrantStatus.ONGOING).stream()
+        var ongoing = grants.findByStoredStatusOrderByStartDateDescFunderAsc(GrantStatus.ONGOING).stream()
                 .map(g -> new Option(g.getId(), g.getFunder() + " · " + g.getTitle()))
                 .toList();
         var all = actions.all().stream()
@@ -109,9 +109,8 @@ public class AllocationService {
         if (grantId != null && !grantId.equals(grantBefore)) {
             var grant =
                     grants.findById(grantId).orElseThrow(() -> ReportErrors.field("grantId", "Subvention introuvable"));
-            if (!grant.isOngoing()) {
-                throw ReportErrors.unprocessable(
-                        "GRANT_CLOSED", "Cette subvention est clôturée : rouvrez-la pour y rattacher une opération.");
+            if (grant.isClosed()) {
+                throw ReportErrors.grantClosed();
             }
         }
         if (actionId != null

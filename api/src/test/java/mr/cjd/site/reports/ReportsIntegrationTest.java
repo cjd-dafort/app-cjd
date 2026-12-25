@@ -78,7 +78,7 @@ public abstract class ReportsIntegrationTest extends CashBookIntegrationTest {
     protected static final String GRANTS = "/api/admin/grants";
     protected static final String ALLOCATIONS = "/api/admin/allocations";
 
-    /** Subvention en cours, créée par l'API. */
+    /** Subvention créée par l'API, sans statut : « Accordée ». */
     protected JsonNode grant(TestHttpClient browser, String funder, long amount) {
         var fields = new java.util.LinkedHashMap<String, Object>();
         fields.put("funder", funder);
@@ -88,6 +88,38 @@ public abstract class ReportsIntegrationTest extends CashBookIntegrationTest {
         fields.put("endDate", currentYear().lastDay().toString());
         fields.put("agreementReference", "CONV-2026-01");
         return json(expected(browser.post(GRANTS, body(fields)), HttpStatus.CREATED));
+    }
+
+    /** Corps de modification d'une subvention : ses valeurs actuelles et sa version. */
+    protected static Map<String, Object> grantFields(JsonNode grant) {
+        var fields = new java.util.LinkedHashMap<String, Object>();
+        for (var name : java.util.List.of(
+                "funder",
+                "title",
+                "titleAr",
+                "grantedAmount",
+                "startDate",
+                "endDate",
+                "agreementReference",
+                "actionId",
+                "partnerId",
+                "status",
+                "version")) {
+            fields.put(name, grant.get(name));
+        }
+        return fields;
+    }
+
+    protected JsonNode updateGrant(TestHttpClient browser, JsonNode grant, Map<String, Object> changes) {
+        var fields = grantFields(grant);
+        fields.putAll(changes);
+        return json(expected(
+                browser.put(GRANTS + "/" + grant.get("id").asString(), JSON.writeValueAsString(fields)),
+                HttpStatus.OK));
+    }
+
+    protected JsonNode changeStatus(TestHttpClient browser, String grantId, String status) {
+        return updateGrant(browser, getJson(browser, GRANTS + "/" + grantId), Map.of("status", status));
     }
 
     /** Rattache l'opération à la subvention et/ou à l'action ; renvoie la réponse brute. */

@@ -30,6 +30,11 @@ public final class ReportErrors {
         return new ApiError(HttpStatus.UNPROCESSABLE_CONTENT, "Action impossible", detail).with("code", code);
     }
 
+    public static ApiError grantClosed() {
+        return unprocessable(
+                "GRANT_CLOSED", "Cette subvention est clôturée : rouvrez-la pour y rattacher une opération.");
+    }
+
     public static ApiError missingVersion() {
         return field("version", "La version affichée est obligatoire. Rechargez la page.");
     }
