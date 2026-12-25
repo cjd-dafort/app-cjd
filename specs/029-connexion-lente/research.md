@@ -28,13 +28,14 @@ Mesures du 2026-12-25, sur une copie jetable du front et une base neuve, dans Ch
 - **Decision** : `details.open` fait foi. Le signal `open` le recopie à l'événement `toggle` et une fois au démarrage dans le
   navigateur ; fermer (lien, Échap, clic extérieur) modifie `details.open`. Les classes liées au signal restent, comme repli
   des navigateurs sans `:has()`. `aria-expanded` disparaît, car `<summary>` annonce déjà son état.
-  Le bouton est en `display: block` : en `inline-block`, VoiceOver tait cet état sur iPhone (WebKit 230408, vu sur iOS 17.1).
-  Avant iOS 17.1, il le tait toujours ; le nom du bouton (« Menu », « Fermer le menu ») donne alors l'état.
+  Le bouton est en `display: block`, par précaution : d'après le ticket WebKit 230408, VoiceOver tait cet état sur iOS 17.1 si le
+  résumé est en `inline-block` (le nôtre était en `inline-flex`, cas voisin non documenté), et le tait toujours avant iOS 17.1.
+  Une fois la page prête, le nom du bouton (« Menu », « Fermer le menu ») donne aussi l'état. Rien de cela n'a été essayé sur un iPhone (T017).
 - **Rationale** : une seule source d'état évite un bouton annoncé fermé avec un menu ouvert (FR-007).
 - **À respecter** : le focus passe au premier lien à l'ouverture, comme aujourd'hui. Pour un menu ouvert avant que la page soit
   prête, il y passe dès qu'elle l'est, si le focus est encore sur le bouton (revue d'accessibilité). Entre-temps, Tab va dans
   le contenu placé sous le menu : fenêtre brève, acceptée. Sans JavaScript, `<details>` est masqué comme l'était le bouton (SPEC 027).
-- **Limite** : seul Chromium a été mesuré. Safari sur iPhone, avec VoiceOver, est à contrôler à la main avant la fusion.
+- **Limite** : mesuré dans Chromium et dans WebKit 27.2 (Playwright). Safari sur iPhone, avec VoiceOver, reste à contrôler (T017).
 
 ## R-03 — Champs du barème
 

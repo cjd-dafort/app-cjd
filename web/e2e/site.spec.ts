@@ -291,6 +291,24 @@ test('le menu s’ouvre même si les scripts n’arrivent jamais (SPEC 029, US2)
     await page.goto(`/${lang}`);
     // VoiceOver sur iPhone tait l'état ouvert ou fermé d'un `<summary>` en `inline-block` (WebKit 230408).
     await expect(menuButton(page)).toHaveCSS('display', 'block');
+    // 44 px au moins, et icône centrée même avec une police agrandie.
+    for (const fontSize of ['16px', '24px']) {
+      const { size, offset } = await menuButton(page).evaluate((button, value) => {
+        document.documentElement.style.fontSize = value;
+        const outer = button.getBoundingClientRect();
+        const icon = button.querySelector('svg')!.getBoundingClientRect();
+        document.documentElement.style.fontSize = '';
+        return {
+          size: Math.min(outer.width, outer.height),
+          offset: Math.max(
+            Math.abs(outer.x + outer.width / 2 - icon.x - icon.width / 2),
+            Math.abs(outer.y + outer.height / 2 - icon.y - icon.height / 2),
+          ),
+        };
+      }, fontSize);
+      expect(size).toBeGreaterThanOrEqual(44);
+      expect(offset, `icône centrée, police ${fontSize}`).toBeLessThan(1);
+    }
     await menuButton(page).tap();
     await expect(page.locator('#site-menu')).toBeVisible();
     await verifyAccessibility(page, `/${lang}, menu ouvert sans que la page soit prête`);

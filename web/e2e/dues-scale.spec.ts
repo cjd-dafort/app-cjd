@@ -150,9 +150,9 @@ test('connexion lente : la zone d’annonce est affichée vide avant son texte (
     read();
   });
   await admin.goto('/admin/dues/scale');
-  await expect(admin.getByText('Chargement du barème…')).toBeVisible();
-  const shown = await admin.evaluate(() => (window as unknown as { shown: string[] }).shown);
-  expect(shown).toEqual(['', 'Chargement du barème…']);
+  await expect
+    .poll(() => admin.evaluate(() => (window as unknown as { shown: string[] }).shown.slice(0, 2)))
+    .toEqual(['', 'Chargement du barème…']);
   await admin.context().close();
 });
 
