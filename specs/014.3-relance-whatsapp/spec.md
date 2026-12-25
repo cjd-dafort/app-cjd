@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-25
 
-**Status**: Draft
+**Status**: Implémentée, PR ouverte ; écarts de maquette à trancher (T011)
 
 **Input**: `docs/specs-input/014.3-relance-whatsapp/spec-input.md` (enfant de la SPEC 014, FR-006).
 
