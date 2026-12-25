@@ -242,6 +242,8 @@ test('spec 017 : les utilisateurs en tableau sur ordinateur, en liste au télép
 }, testInfo) => {
   const desktop = testInfo.project.name === 'desktop';
   const page = await connectAdmin(browser, request);
+  // Un second compte : sur une base neuve, le seul compte est le sien, sans action de désactivation.
+  createAccount(addressUnique(), 'TREASURER', 'Compte à gérer');
   await page.goto('/admin/settings/users');
   await expect(page.getByRole('heading', { name: /Utilisateurs/, level: 1 })).toBeVisible();
 
@@ -257,10 +259,12 @@ test('spec 017 : les utilisateurs en tableau sur ordinateur, en liste au télép
     await expect(page.getByText('Trésorier', { exact: false }).first()).toBeVisible();
     // « Gérer » ouvre les actions du compte, comme la liste du téléphone.
     await table
-      .getByRole('button', { name: /^Gérer / })
+      .getByRole('row')
+      .filter({ hasText: 'Compte à gérer' })
       .first()
+      .getByRole('button', { name: /^Gérer / })
       .click();
-    // Le premier compte peut avoir été désactivé par un autre parcours (base partagée) : l'une ou l'autre action.
+    // Ce compte peut avoir été désactivé par un autre parcours (base partagée) : l'une ou l'autre action.
     await expect(
       page.getByRole('button', { name: /^(Désactiver|Réactiver) le compte$/ }).first(),
     ).toBeVisible();

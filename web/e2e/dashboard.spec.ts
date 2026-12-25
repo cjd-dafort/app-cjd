@@ -46,7 +46,10 @@ test('« À faire » : un nouveau message mène à la messagerie et disparaît u
 
   await todo.click();
   await expect(page).toHaveURL(/\/admin\/messages/);
+  // Ouvrir le message le marque lu : attendre la réponse avant de quitter la page.
+  const opened = page.waitForResponse((r) => /\/api\/admin\/messages\/[^/?]+$/.test(r.url()) && r.ok());
   await page.getByRole('link', { name: /E2E Parent/ }).first().click();
+  await opened;
   await page.goto('/admin/');
   await expect(page.getByTestId('todo-NEW_MESSAGES')).toHaveCount(0);
   // Fil d'activité : présent aux deux formats, sous son titre propre à chacun.

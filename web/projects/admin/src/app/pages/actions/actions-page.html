@@ -90,6 +90,7 @@
           role="tabpanel"
           [attr.aria-labelledby]="'actions-year-' + year()"
           class="flex flex-col gap-2"
+          (focusin)="revealFocused($event)"
         >
           @if (!loading()) {
             @if (filtered()) {

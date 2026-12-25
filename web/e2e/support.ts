@@ -235,7 +235,11 @@ export function restoreDueScale(year: number, saved: string | null): void {
     return;
   }
   const [amount, graceDays, amounts] = saved.split(';');
+  // Base neuve (un lot de CI peut commencer par ce parcours) : le barème exige un auteur.
   sql(`
+    insert into users (id, email, name, role, status, created_at, updated_at)
+      select uuidv7(), 'bareme@exemple.test', 'Auteur de barème (test)', 'EDITOR', 'DISABLED', now(), now()
+      where not exists (select 1 from users);
     insert into due_scale (fiscal_year, amount, grace_days, updated_by, updated_at, version)
       select ${year}, ${Number(amount)}, ${Number(graceDays)}, (select id from users limit 1), now(), 0
       on conflict (fiscal_year) do update set amount = excluded.amount, grace_days = excluded.grace_days;
@@ -456,10 +460,21 @@ export async function verifyAccessibility(page: Page, context: string): Promise<
 }
 
 /**
+ * Attend que la navigation du format affiché soit là. `isVisible()` n'attend pas : juste après un chargement, la page
+ * est encore vide et un parcours sur ordinateur se croirait au téléphone.
+ */
+async function waitForNavigation(page: Page): Promise<void> {
+  await expect(
+    page.getByRole('navigation', { name: /^(Navigation|Menu) du backoffice$/ }),
+  ).toBeVisible();
+}
+
+/**
  * Page « Plus » (téléphone) ou menu latéral (ordinateur) : renvoie le conteneur où se trouvent « Se déconnecter »
  * et les liens de compte, pour que les parcours restent valables aux deux largeurs (SPEC 016).
  */
 export async function openAccountMenu(page: Page): Promise<void> {
+  await waitForNavigation(page);
   const tabBar = page.getByRole('navigation', { name: 'Navigation du backoffice' });
   if (await tabBar.isVisible()) {
     await tabBar.getByRole('link', { name: 'Plus' }).click();
@@ -472,6 +487,7 @@ export async function openAccountMenu(page: Page): Promise<void> {
  * (« Contenu du site », « Échanges », « Finances », « Réglages ») s'il est fermé ; sans effet au téléphone.
  */
 export async function openSidebarMenu(page: Page, title: string): Promise<void> {
+  await waitForNavigation(page);
   const sidebar = page.getByRole('navigation', { name: 'Menu du backoffice' });
   if (!(await sidebar.isVisible())) {
     return;

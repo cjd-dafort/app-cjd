@@ -153,7 +153,10 @@ test('un administrateur enregistre, prévisualise puis publie l’accroche', asy
   await expect(preview.locator('#button-preview-publish')).toBeVisible({ visible: desktop });
   await preview.evaluate(() => window.scrollTo(0, 0));
   // Changement de langue : l'aperçu est conservé (bandeau, jeton), en arabe et en RTL.
-  await preview.locator('a[hreflang=ar]').first().click();
+  // Le jeton est ajouté au lien par le navigateur : cliquer avant mènerait à la page publiée.
+  const arabic = preview.locator('a[hreflang=ar]').first();
+  await expect(arabic).toHaveAttribute('href', /\?preview=/);
+  await arabic.click();
   await preview.waitForURL(/\/ar\?preview=/);
   await expect(preview.locator('#banner-preview')).toContainText('معاينة — غير منشورة');
   await expect(preview.locator('html')).toHaveAttribute('dir', 'rtl');
