@@ -56,7 +56,10 @@ import { LanguageSwitch } from '../language-switch/language-switch';
             />
           }
           <span class="flex flex-col leading-tight">
-            <span class="font-heading text-lg font-extrabold">{{ t('nav.brand') }}</span>
+            <!-- Sens isolé : sinon, le point final passe devant le sigle dans une page en arabe. -->
+            <span class="font-heading text-lg font-extrabold"
+              ><bdi dir="ltr">{{ t('nav.brand') }}</bdi></span
+            >
             <span class="text-xs text-white/80">{{ t('nav.tagline') }}</span>
           </span>
           <span class="sr-only"> — {{ t('nav.home') }}</span>

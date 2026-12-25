@@ -24,6 +24,11 @@ describe('SiteHeader', () => {
     expect(page.querySelector('header a[href="#donation"]')).not.toBeNull();
   });
 
+  it('isole le sigle du sens de lecture arabe (SPEC 008, FR-001)', async () => {
+    const { page } = await render(SiteHeader, INPUTS);
+    expect(page.querySelector('header bdi[dir="ltr"]')?.textContent).toBe('C.J.D.');
+  });
+
   it('n’a aucun lien vers « Transparence » sans bilan publié', async () => {
     const { page } = await render(SiteHeader, INPUTS);
     expect(page.querySelector('a[href="#transparency"]')).toBeNull();
