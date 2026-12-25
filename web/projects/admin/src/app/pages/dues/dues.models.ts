@@ -56,6 +56,8 @@ export interface MemberDetail {
   anonymized: boolean;
   version: number;
   history: { fiscalYear: number; label: string; payments: MemberPayment[] }[];
+  /** Relances WhatsApp (SPEC 014.3), la plus récente d'abord. */
+  reminders: { fiscalYear: number; language: PreferredLanguage; remindedAt: string }[];
 }
 
 export interface MemberInput {
@@ -188,9 +190,19 @@ export interface RecordedPayment {
   line: DueLine;
 }
 
-/** Message rédigé par l'API dans la langue du membre ; `whatsappUrl` nul sans téléphone. */
-export interface DueMessage {
+/** Relance à relire (SPEC 014.3) : message dans les deux langues ; `whatsappNumber` nul sans téléphone. */
+export interface DueReminderDraft {
+  /** Langue préférée du membre. */
   language: PreferredLanguage;
+  texts: Record<PreferredLanguage, string>;
+  whatsappNumber: string | null;
+  lastRemindedAt: string | null;
+  /** Numéros absents des paramètres, que le message ne cite pas. */
+  missingPaymentNumbers: ('BANKILY' | 'MASRVI')[];
+}
+
+/** Message du reçu rédigé par l'API dans la langue du membre ; `whatsappUrl` nul sans téléphone. */
+export interface DueMessage {
   text: string;
   whatsappUrl: string | null;
 }
@@ -426,6 +438,16 @@ export function formatPhone(phone: string | null): string {
     return '—';
   }
   return /^[0-9]{8}$/.test(phone) ? phone.replace(/(\d{2})(?=\d)/g, '$1 ') : phone;
+}
+
+/** Date de la dernière relance : « 25 déc. 2026 », « jamais ». */
+export function reminderDate(instant: string | null | undefined): string {
+  return instant
+    ? new Intl.DateTimeFormat('fr-FR', {
+        dateStyle: 'medium',
+        timeZone: 'Africa/Nouakchott',
+      }).format(new Date(instant))
+    : 'jamais';
 }
 
 /** Exercice d'une date ISO (septembre à août). */

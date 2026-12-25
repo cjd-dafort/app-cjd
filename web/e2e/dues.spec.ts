@@ -247,25 +247,16 @@ test('suivi de 200 membres, avertissement et relance', async ({ browser }) => {
   await expect(treasurer.locator('#dues-missing-category a')).toHaveAttribute('href', /\/members$/);
   await expectNoHorizontalScroll(treasurer, 'Cotisations, 200 membres');
 
-  // US5 : le message est rédigé dans la langue du membre ; WhatsApp n'est jamais joint pendant le test.
-  await treasurer
-    .context()
-    .route('https://wa.me/**', (route) =>
-      route.fulfill({ contentType: 'text/html', body: '<title>WhatsApp</title>' }),
-    );
+  // SPEC 014.3 : « Relancer » mène à l'écran de relance du membre (parcours complet : dues-reminder.spec.ts).
   await treasurer
     .locator('#dues-search, #dues-search-desktop')
     .locator('visible=true')
     .fill(`${name} arabe`);
-  const popup = treasurer.waitForEvent('popup');
   await treasurer
-    .getByRole('button', { name: `Relancer ${name} arabe sur WhatsApp` })
+    .getByRole('link', { name: `Relancer ${name} arabe sur WhatsApp` })
     .locator('visible=true')
     .click();
-  const opened = await popup;
-  await opened.waitForURL(/^https:\/\/wa\.me\/222/);
-  const text = new URL(opened.url()).searchParams.get('text')!;
-  expect(text).toContain('سبتمبر');
-  expect(text).toContain('MRU');
+  await expect(treasurer).toHaveURL(/\/dues\/remind\?member=/);
+  await expect(treasurer.locator('#reminder-text')).toHaveValue(/سبتمبر/);
   await treasurer.context().close();
 });

@@ -57,27 +57,19 @@ describe('DuesPage (cotisations)', () => {
     await verifyAccessibility(root());
   }, 20_000);
 
-  it('relance avec le message de l’API, sans envoi automatique (US5)', async () => {
+  it('mène à l’écran de relance, sauf sans téléphone (SPEC 014.3, US1-1)', async () => {
     const data = dueOverview();
     data.lines[1].phone = null;
     await open('TREASURER', data);
-    const popup = { location: { href: '' }, opener: {}, close: vi.fn() };
-    vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
-    const button = (name: string) =>
-      root().querySelector<HTMLButtonElement>(`button[aria-label*="${name}"]`);
-    expect(button('Salou Camara')).toBeNull();
-    // Sans téléphone : bouton désactivé et expliqué.
-    expect(button('Oumar Ba')!.disabled).toBe(true);
-    expect(button('Oumar Ba')!.textContent).toContain('Sans téléphone');
-    button('Aminetou')!.click();
-    http.expectOne(`/api/admin/dues/m1/${fixture.componentInstance.year()}/reminder`).flush({
-      language: 'AR',
-      text: 'x',
-      whatsappUrl: 'https://wa.me/22222334455?text=x',
-    });
-    await wait(fixture);
-    expect(popup.location.href).toBe('https://wa.me/22222334455?text=x');
-    vi.restoreAllMocks();
+    expect(root().querySelector('[aria-label*="Salou Camara sur WhatsApp"]')).toBeNull();
+    const disabled = root().querySelector<HTMLButtonElement>('button[aria-label*="Oumar Ba"]')!;
+    expect(disabled.disabled).toBe(true);
+    expect(disabled.textContent).toContain('Sans téléphone');
+    expect(
+      root()
+        .querySelector('a[aria-label="Relancer Aminetou Mint Ahmed sur WhatsApp"]')!
+        .getAttribute('href'),
+    ).toBe(`/dues/remind?member=m1&year=${fixture.componentInstance.year()}`);
   });
 
   it('signale les membres sans catégorie et le reste d’un mois partiel (US1)', async () => {

@@ -217,17 +217,18 @@ describe('MemberDetail (fiche d’un membre)', () => {
     expect(root().querySelector('#member-pay')).toBeNull();
   });
 
-  it('ouvre la relance du membre depuis la fiche (SPEC 014.1, US1-3)', async () => {
-    await open('TREASURER', {}, { status: 'LATE' });
-    const popup = { location: { href: '' }, opener: {}, close: vi.fn() };
-    vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
-    root().querySelector<HTMLButtonElement>('#member-remind')!.click();
-    http
-      .expectOne((r) => r.url.includes('m1') && r.url.includes('reminder'))
-      .flush({ language: 'FR', text: 'x', whatsappUrl: 'https://wa.me/22222334455?text=x' });
-    await wait(fixture);
-    expect(popup.location.href).toContain('https://wa.me/');
-    vi.restoreAllMocks();
+  it('mène à la relance du membre et montre la dernière (SPEC 014.3, US1-2)', async () => {
+    await open(
+      'TREASURER',
+      {
+        reminders: [{ fiscalYear: 2026, language: 'AR', remindedAt: '2026-12-20T10:00:00Z' }],
+      },
+      { status: 'LATE' },
+    );
+    expect(root().querySelector('#member-remind')!.getAttribute('href')).toContain(
+      '/dues/remind?member=m1&year=',
+    );
+    expect(root().querySelector('#member-last-reminder')!.textContent).toContain('20 déc. 2026');
   });
 
   it('met le focus sur le titre à l’ouverture de la fiche', async () => {

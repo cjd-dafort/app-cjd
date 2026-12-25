@@ -4,12 +4,12 @@ import { DuesService } from './dues.service';
 export const NO_PHONE = 'Ce membre n’a pas de numéro de téléphone.';
 
 /**
- * Ouvre WhatsApp sur un message rédigé par l'API, sans rien envoyer. La fenêtre s'ouvre dans le geste de la personne
+ * Ouvre WhatsApp sur un message prêt, sans rien envoyer. La fenêtre s'ouvre dans le geste de la personne
  * (sinon le navigateur la bloque), son adresse est posée à la réponse. Rend `false` si le membre n'a pas de téléphone.
  */
 export async function openWhatsapp(
   doc: Document,
-  read: () => Promise<DueMessage>,
+  read: () => Promise<Pick<DueMessage, 'whatsappUrl'>>,
 ): Promise<boolean> {
   const view = doc.defaultView;
   const popup = view?.open('', '_blank') ?? null;

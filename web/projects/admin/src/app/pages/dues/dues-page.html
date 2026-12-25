@@ -241,20 +241,25 @@
                   </span>
                 </span>
                 @if (behind(l)) {
-                  <button
-                    type="button"
-                    [disabled]="!l.phone"
-                    [attr.aria-label]="
-                      l.phone
-                        ? 'Relancer ' + l.name + ' sur WhatsApp'
-                        : 'Sans téléphone : relance de ' + l.name + ' impossible'
-                    "
-                    class="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[10px] border-[1.5px] border-success bg-white px-3 text-[14px] font-semibold text-success disabled:border-line disabled:text-gray"
-                    (click)="remind(l)"
-                  >
-                    <ui-icon name="chat" [size]="16" />
-                    {{ l.phone ? 'Relancer' : 'Sans téléphone' }}
-                  </button>
+                  @if (l.phone) {
+                    <a
+                      routerLink="/dues/remind"
+                      [queryParams]="{ member: l.memberId, year: year() }"
+                      [attr.aria-label]="'Relancer ' + l.name + ' sur WhatsApp'"
+                      class="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[10px] border-[1.5px] border-success bg-white px-3 text-[14px] font-semibold text-success"
+                    >
+                      <ui-icon name="chat" [size]="16" /> Relancer
+                    </a>
+                  } @else {
+                    <button
+                      type="button"
+                      disabled
+                      [attr.aria-label]="'Sans téléphone : relance de ' + l.name + ' impossible'"
+                      class="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[10px] border-[1.5px] border-line bg-white px-3 text-[14px] font-semibold text-gray"
+                    >
+                      <ui-icon name="chat" [size]="16" /> Sans téléphone
+                    </button>
+                  }
                 }
               </li>
             }
@@ -408,20 +413,27 @@
                     </td>
                     <td class="ps-3 pe-5 py-2.5 text-end">
                       @if (behind(l)) {
-                        <button
-                          type="button"
-                          [disabled]="!l.phone"
-                          [attr.aria-label]="
-                            l.phone
-                              ? 'Relancer ' + l.name + ' sur WhatsApp'
-                              : 'Sans téléphone : relance de ' + l.name + ' impossible'
-                          "
-                          class="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border-[1.5px] border-success bg-white px-2.5 text-[14px] font-semibold whitespace-nowrap text-success disabled:border-line disabled:text-gray"
-                          (click)="remind(l)"
-                        >
-                          <ui-icon name="chat" [size]="15" />
-                          {{ l.phone ? 'Relancer' : 'Sans téléphone' }}
-                        </button>
+                        @if (l.phone) {
+                          <a
+                            routerLink="/dues/remind"
+                            [queryParams]="{ member: l.memberId, year: year() }"
+                            [attr.aria-label]="'Relancer ' + l.name + ' sur WhatsApp'"
+                            class="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border-[1.5px] border-success bg-white px-2.5 text-[14px] font-semibold whitespace-nowrap text-success"
+                          >
+                            <ui-icon name="chat" [size]="15" /> Relancer
+                          </a>
+                        } @else {
+                          <button
+                            type="button"
+                            disabled
+                            [attr.aria-label]="
+                              'Sans téléphone : relance de ' + l.name + ' impossible'
+                            "
+                            class="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border-[1.5px] border-line bg-white px-2.5 text-[14px] font-semibold whitespace-nowrap text-gray"
+                          >
+                            <ui-icon name="chat" [size]="15" /> Sans téléphone
+                          </button>
+                        }
                       }
                     </td>
                   </tr>

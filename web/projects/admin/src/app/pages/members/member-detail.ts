@@ -32,11 +32,12 @@ import {
   isBehind,
   lineDetail,
   monthList,
+  reminderDate,
 } from '../dues/dues.models';
 import { MemberCard } from '../cards/cards.models';
 import { CardsService } from '../cards/cards.service';
 import { DuesService } from '../dues/dues.service';
-import { NO_PHONE, openWhatsapp, sendReceipt } from '../dues/whatsapp';
+import { NO_PHONE, sendReceipt } from '../dues/whatsapp';
 import { MemberForm } from './member-form';
 import { MembersView } from './members-view';
 
@@ -94,6 +95,7 @@ export class MemberDetail {
   protected readonly months = MONTHS;
   protected readonly detail = lineDetail;
   protected readonly behind = isBehind;
+  protected readonly reminderDate = reminderDate;
 
   /** État de la carte (SPEC 021), tel qu'affiché sur la fiche. */
   protected readonly cardLabel = computed(() => {
@@ -360,13 +362,6 @@ export class MemberDetail {
     if (receiptNumber) {
       void this.whatsapp(() => sendReceipt(this.document, this.service, { id, receiptNumber }));
     }
-  }
-
-  /** Relance (US5) : message de l'API, relu puis envoyé par la personne. */
-  protected remind(): void {
-    void this.whatsapp(() =>
-      openWhatsapp(this.document, () => this.service.reminder(this.id(), this.year)),
-    );
   }
 
   protected confirmCancel(event: Event): void {
