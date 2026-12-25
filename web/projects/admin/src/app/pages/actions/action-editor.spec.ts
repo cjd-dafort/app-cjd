@@ -1,5 +1,6 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { SessionService } from '../../auth/session.service';
@@ -234,6 +235,17 @@ describe('ActionEditor (éditeur d’une action)', () => {
     el<HTMLAnchorElement>(f, 'link-history').click();
     await wait(f);
     expect(navigate).toHaveBeenCalledTimes(1);
+
+    // Une photo choisie n'est pas dans le formulaire : elle compte aussi.
+    const editor = f.componentInstance as unknown as { media: WritableSignal<unknown> };
+    editor.media.set({ id: 'm1' });
+    el<HTMLAnchorElement>(f, 'link-history').click();
+    await wait(f);
+    expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(true);
+    el<HTMLButtonElement>(f, 'button-leave-cancel').click();
+    editor.media.set(null);
+    await wait(f);
+    expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(false);
 
     enter(f, 'action-title-fr', 'Saisie à garder');
     el<HTMLAnchorElement>(f, 'link-history').click();
