@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-25
 
-**Status**: Implémentée et fusionnée le 2026-12-25 (PR #79, #83) ; contrôle sur iPhone à faire (T017)
+**Status**: Implémentée et fusionnée le 2026-12-25 (PR #79, #83) ; contrôle sur iPhone validé par l'utilisateur (T017)
 
 **Input**: User description: "docs/specs-input/029-connexion-lente/spec-input.md (SPEC 029 — corriger trois défauts visibles sur connexion lente : montants du barème effacés pendant le chargement, premier appui perdu sur le menu mobile du site, clic ignoré sur « Historique » d'une action)"
 
