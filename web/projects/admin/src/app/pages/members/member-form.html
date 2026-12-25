@@ -1,24 +1,48 @@
 @if (!member()) {
   <header
-    class="flex flex-col gap-0.5 border-b border-line bg-sand px-4 py-4 lg:px-8 xl:rounded-t-card"
+    class="flex min-h-[60px] items-center gap-1 border-b border-line bg-white ps-1 pe-2 lg:px-6 xl:rounded-t-card xl:px-3"
   >
-    <a routerLink="/members" class="min-h-11 content-center text-[14px] font-medium text-blue"
-      >← Retour</a
+    <a
+      routerLink="/members"
+      aria-label="Retour"
+      class="flex size-11 items-center justify-center text-ink"
     >
+      <ui-icon name="chevron" [size]="22" class="rotate-180 rtl:rotate-0" />
+    </a>
     @if (view?.split()) {
-      <h2 class="font-heading text-[22px] font-extrabold text-ink">Ajouter un membre</h2>
+      <h2 class="font-body text-[17px] font-semibold text-ink">Ajouter un membre</h2>
     } @else {
-      <h1 class="font-heading text-[26px] font-extrabold text-ink">Ajouter un membre</h1>
+      <h1 class="font-body text-[17px] font-semibold text-ink">Ajouter un membre</h1>
     }
   </header>
 }
 <form
   class="flex flex-col gap-4"
-  [class]="member() ? '' : 'max-w-xl px-4 pt-4 pb-6 lg:px-8 lg:pb-10'"
+  [class]="member() ? '' : 'px-4 pt-4 pb-6 lg:max-w-3xl lg:px-8 lg:pb-10 xl:p-5'"
   novalidate
   [formGroup]="form"
   (submit)="save($event)"
 >
+  <ng-template #field let-f>
+    <div class="flex flex-col gap-1.5">
+      <label [for]="'member-' + f.id" class="text-[14px] font-medium text-neutral">{{
+        f.label
+      }}</label>
+      <input
+        [id]="'member-' + f.id"
+        [type]="f.type"
+        [formControlName]="f.id"
+        [attr.autocomplete]="f.auto"
+        class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base"
+        [attr.aria-invalid]="fieldError(f.id) ? 'true' : null"
+        [attr.aria-describedby]="fieldError(f.id) ? 'member-' + f.id + '-error' : null"
+      />
+      @if (fieldError(f.id); as e) {
+        <p [id]="'member-' + f.id + '-error'" class="text-[14px] text-error">{{ e }}</p>
+      }
+    </div>
+  </ng-template>
+
   <div role="alert" class="empty:hidden">
     @if (error(); as e) {
       <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
@@ -45,175 +69,190 @@
     </div>
   }
 
-  @for (
-    f of [
-      { id: 'name', label: 'Nom', type: 'text', auto: 'name' },
-      { id: 'phone', label: 'Téléphone (WhatsApp)', type: 'tel', auto: 'tel' },
-      { id: 'email', label: 'E-mail (facultatif)', type: 'email', auto: 'email' },
-      { id: 'joinedOn', label: 'Date d’adhésion', type: 'date', auto: 'off' },
-    ];
-    track f.id
-  ) {
-    <div class="flex flex-col gap-1">
-      <label [for]="'member-' + f.id" class="font-medium text-gray">{{ f.label }}</label>
-      <input
-        [id]="'member-' + f.id"
-        [type]="f.type"
-        [formControlName]="f.id"
-        [attr.autocomplete]="f.auto"
-        class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
-        [attr.aria-invalid]="fieldError(f.id) ? 'true' : null"
-        [attr.aria-describedby]="fieldError(f.id) ? 'member-' + f.id + '-error' : null"
-      />
-      @if (fieldError(f.id); as e) {
-        <p [id]="'member-' + f.id + '-error'" class="text-[14px] text-error">{{ e }}</p>
-      }
-    </div>
-  }
-  <div class="flex flex-col gap-1">
-    <label for="member-category" class="font-medium text-gray">Catégorie (facultatif)</label>
-    <select
-      id="member-category"
-      formControlName="category"
-      [attr.aria-describedby]="category() ? null : 'member-category-hint'"
-      class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
-    >
-      <option value="">Aucune</option>
-      @for (c of categories; track c.value) {
-        <option [value]="c.value">{{ c.label }}</option>
-      }
-    </select>
-    @if (!category()) {
-      <p id="member-category-hint" class="text-[13px] text-gray">
-        Sans catégorie, le montant de sa cotisation reste « à confirmer ».
-      </p>
-    }
-  </div>
-  @if (member()) {
-    <div class="flex flex-col gap-1">
-      <label for="member-status" class="font-medium text-gray">Statut</label>
+  <div class="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-3">
+    <ng-container
+      [ngTemplateOutlet]="field"
+      [ngTemplateOutletContext]="{
+        $implicit: { id: 'name', label: 'Nom', type: 'text', auto: 'name' },
+      }"
+    />
+    <ng-container
+      [ngTemplateOutlet]="field"
+      [ngTemplateOutletContext]="{
+        $implicit: { id: 'phone', label: 'Téléphone (WhatsApp)', type: 'tel', auto: 'tel' },
+      }"
+    />
+    <ng-container
+      [ngTemplateOutlet]="field"
+      [ngTemplateOutletContext]="{
+        $implicit: { id: 'email', label: 'E-mail (facultatif)', type: 'email', auto: 'email' },
+      }"
+    />
+    <div class="flex flex-col gap-1.5">
+      <label for="member-preferredLanguage" class="text-[14px] font-medium text-neutral"
+        >Langue préférée</label
+      >
       <select
-        id="member-status"
-        formControlName="status"
-        class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
+        id="member-preferredLanguage"
+        aria-describedby="member-preferredLanguage-hint"
+        formControlName="preferredLanguage"
+        class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base"
       >
-        <option value="ACTIVE">Actif</option>
-        <option value="FORMER">Ancien</option>
+        <option value="FR">Français</option>
+        <option value="AR" lang="ar">العربية</option>
       </select>
-    </div>
-  }
-  <div class="flex flex-col gap-1">
-    <label for="member-preferredLanguage" class="font-medium text-gray">Langue préférée</label>
-    <select
-      id="member-preferredLanguage"
-      aria-describedby="member-preferredLanguage-hint"
-      formControlName="preferredLanguage"
-      class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
-    >
-      @for (l of languages; track l.value) {
-        <option [value]="l.value">{{ l.label }}</option>
-      }
-    </select>
-    <p id="member-preferredLanguage-hint" class="text-[13px] text-gray">
-      Langue des messages de reçu et de relance.
-    </p>
-  </div>
-  <fieldset class="flex flex-col gap-3 rounded-card border border-line bg-white p-4">
-    <legend class="sr-only">Exemption de cotisation</legend>
-    <label class="flex min-h-11 items-center gap-3 font-medium" for="member-exempt">
-      <input
-        id="member-exempt"
-        type="checkbox"
-        formControlName="exempt"
-        class="size-6 shrink-0 accent-navy"
-        aria-describedby="member-exempt-hint"
-      />
-      Exempté de cotisation
-    </label>
-    <p id="member-exempt-hint" class="text-[13px] text-gray">
-      À partir de l’exercice en cours, et jusqu’au retrait. Les exercices passés ne changent pas.
-    </p>
-    @if (member()?.exemption; as x) {
-      <p id="member-exemption" class="text-[14px] text-gray">Exempté depuis le {{ x.since }}.</p>
-    }
-    @if (needsReason()) {
-      <div class="flex flex-col gap-1">
-        <label for="member-exemptReason" class="font-medium text-gray">Motif de l’exemption</label>
-        <input
-          id="member-exemptReason"
-          type="text"
-          maxlength="500"
-          autocomplete="off"
-          formControlName="exemptReason"
-          class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
-          [attr.aria-invalid]="fieldError('exemptReason') ? 'true' : null"
-          [attr.aria-describedby]="fieldError('exemptReason') ? 'member-exemptReason-error' : null"
-        />
-        @if (fieldError('exemptReason'); as e) {
-          <p id="member-exemptReason-error" class="text-[14px] text-error">{{ e }}</p>
-        }
-      </div>
-    }
-    <!-- Zone toujours présente : le lecteur d'écran annonce le texte quand il change. -->
-    <p id="member-removal-status" role="status" class="sr-only">
-      {{
-        removing() === 'CHOICE'
-          ? 'Choisissez comment retirer l’exemption.'
-          : removing()
-            ? 'L’exemption sera retirée à partir de ce mois.'
-            : ''
-      }}
-    </p>
-    @if (removing() === 'CHOICE') {
-      <div
-        id="member-removal"
-        role="radiogroup"
-        aria-label="Retrait de l’exemption"
-        class="flex flex-col gap-1 rounded-field bg-warning-bg p-3 text-warning-ink"
-      >
-        <label class="flex min-h-11 items-center gap-3">
-          <input
-            type="radio"
-            name="removal"
-            value="FROM_NOW"
-            formControlName="removal"
-            class="size-5 shrink-0 accent-navy"
-          />
-          <span>Retirer à partir de ce mois : les mois précédents restent exemptés</span>
-        </label>
-        <label class="flex min-h-11 items-center gap-3">
-          <input
-            type="radio"
-            name="removal"
-            value="MISTAKE"
-            formControlName="removal"
-            class="size-5 shrink-0 accent-navy"
-          />
-          <span>Exemption posée par erreur : les mois dus redeviennent dus</span>
-        </label>
-      </div>
-    } @else if (removing()) {
-      <p class="rounded-field bg-warning-bg p-3 text-[14px] text-warning-ink">
-        L’exemption sera retirée à partir de ce mois ; les mois précédents restent exemptés.
+      <p id="member-preferredLanguage-hint" class="text-[13px] text-gray">
+        Langue des reçus et des relances.
       </p>
+    </div>
+    <ng-container
+      [ngTemplateOutlet]="field"
+      [ngTemplateOutletContext]="{
+        $implicit: { id: 'joinedOn', label: 'Date d’adhésion', type: 'date', auto: 'off' },
+      }"
+    />
+    <div class="flex flex-col gap-1.5">
+      <label for="member-category" class="text-[14px] font-medium text-neutral">Catégorie</label>
+      <select
+        id="member-category"
+        formControlName="category"
+        [attr.aria-describedby]="category() ? null : 'member-category-hint'"
+        class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base"
+      >
+        <option value="">Aucune</option>
+        @for (c of categories; track c.value) {
+          <option [value]="c.value">{{ c.label }}</option>
+        }
+      </select>
+      @if (!category()) {
+        <p id="member-category-hint" class="text-[13px] text-gray">
+          Sans catégorie, le montant de sa cotisation reste « à confirmer ».
+        </p>
+      }
+    </div>
+    @if (member()) {
+      <div class="flex flex-col gap-1.5">
+        <label for="member-status" class="text-[14px] font-medium text-neutral">Statut</label>
+        <select
+          id="member-status"
+          formControlName="status"
+          class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base"
+        >
+          <option value="ACTIVE">Actif</option>
+          <option value="FORMER">Ancien</option>
+        </select>
+      </div>
     }
-  </fieldset>
-  <div class="flex flex-col gap-1">
-    <label for="member-notes" class="font-medium text-gray">Notes internes (facultatif)</label>
-    <textarea
-      id="member-notes"
-      formControlName="notes"
-      rows="3"
-      maxlength="1000"
-      class="rounded-field border-[1.5px] border-field bg-white px-3 py-2 text-base"
-    ></textarea>
+    <fieldset
+      class="flex flex-col justify-center gap-2"
+      [class]="needsReason() || removing() ? 'lg:col-span-2' : ''"
+    >
+      <legend class="sr-only">Exemption de cotisation</legend>
+      <label class="flex min-h-11 items-center gap-2.5 text-[15px]" for="member-exempt">
+        <input
+          id="member-exempt"
+          type="checkbox"
+          formControlName="exempt"
+          class="size-5 shrink-0 accent-navy"
+          [attr.aria-describedby]="needsReason() ? 'member-exempt-hint' : null"
+        />
+        Exempté·e de cotisation
+      </label>
+      @if (needsReason()) {
+        <p id="member-exempt-hint" class="text-[13px] text-gray">
+          À partir de l’exercice en cours, et jusqu’au retrait. Les exercices passés ne changent
+          pas.
+        </p>
+      }
+      @if (member()?.exemption; as x) {
+        <p id="member-exemption" class="text-[14px] text-gray">Exempté depuis le {{ x.since }}.</p>
+      }
+      @if (needsReason()) {
+        <div class="flex flex-col gap-1">
+          <label for="member-exemptReason" class="text-[14px] font-medium text-neutral"
+            >Motif de l’exemption</label
+          >
+          <input
+            id="member-exemptReason"
+            type="text"
+            maxlength="500"
+            autocomplete="off"
+            formControlName="exemptReason"
+            class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base"
+            [attr.aria-invalid]="fieldError('exemptReason') ? 'true' : null"
+            [attr.aria-describedby]="
+              fieldError('exemptReason') ? 'member-exemptReason-error' : null
+            "
+          />
+          @if (fieldError('exemptReason'); as e) {
+            <p id="member-exemptReason-error" class="text-[14px] text-error">{{ e }}</p>
+          }
+        </div>
+      }
+      <!-- Zone toujours présente : le lecteur d'écran annonce le texte quand il change. -->
+      <p id="member-removal-status" role="status" class="sr-only">
+        {{
+          removing() === 'CHOICE'
+            ? 'Choisissez comment retirer l’exemption.'
+            : removing()
+              ? 'L’exemption sera retirée à partir de ce mois.'
+              : ''
+        }}
+      </p>
+      @if (removing() === 'CHOICE') {
+        <div
+          id="member-removal"
+          role="radiogroup"
+          aria-label="Retrait de l’exemption"
+          class="flex flex-col gap-1 rounded-field bg-warning-bg p-3 text-warning-ink"
+        >
+          <label class="flex min-h-11 items-center gap-3">
+            <input
+              type="radio"
+              name="removal"
+              value="FROM_NOW"
+              formControlName="removal"
+              class="size-5 shrink-0 accent-navy"
+            />
+            <span>Retirer à partir de ce mois : les mois précédents restent exemptés</span>
+          </label>
+          <label class="flex min-h-11 items-center gap-3">
+            <input
+              type="radio"
+              name="removal"
+              value="MISTAKE"
+              formControlName="removal"
+              class="size-5 shrink-0 accent-navy"
+            />
+            <span>Exemption posée par erreur : les mois dus redeviennent dus</span>
+          </label>
+        </div>
+      } @else if (removing()) {
+        <p class="rounded-field bg-warning-bg p-3 text-[14px] text-warning-ink">
+          L’exemption sera retirée à partir de ce mois ; les mois précédents restent exemptés.
+        </p>
+      }
+    </fieldset>
+    <div class="flex flex-col gap-1.5 lg:col-span-2">
+      <label for="member-notes" class="text-[14px] font-medium text-neutral"
+        >Notes internes (facultatif)</label
+      >
+      <textarea
+        id="member-notes"
+        formControlName="notes"
+        rows="2"
+        maxlength="1000"
+        class="rounded-field border-[1.5px] border-field bg-white px-3.5 py-3 text-base"
+      ></textarea>
+    </div>
   </div>
-  @if (member()) {
-    <p class="rounded-field bg-line-soft p-3 text-[14px] text-ink lg:hidden">
-      Si un autre membre a le même téléphone ou le même e-mail, un avertissement « Doublon possible
-      » s'affiche à l'enregistrement.
-    </p>
-  }
+  <p
+    class="flex items-start gap-2.5 rounded-[14px] bg-neutral-bg px-3.5 py-3 text-[14.5px] text-neutral lg:hidden"
+  >
+    <ui-icon name="info" [size]="20" class="shrink-0" />
+    Un membre avec le même téléphone existe déjà ? Le système avertit à l’enregistrement (doublon
+    possible).
+  </p>
   <div
     class="sticky bottom-[var(--tabbar-h)] z-10 -mx-4 flex gap-2.5 border-t border-line bg-white px-4 py-3 lg:static lg:mx-0 lg:justify-end lg:border-0 lg:bg-transparent lg:p-0"
   >
@@ -221,7 +260,7 @@
       <button
         id="member-cancel"
         type="button"
-        class="flex min-h-12 flex-1 items-center justify-center rounded-field border-[1.5px] border-line bg-white px-4 text-base font-medium text-navy lg:flex-none"
+        class="flex min-h-[52px] flex-1 items-center justify-center rounded-field border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-navy lg:min-h-11 lg:flex-none"
         (click)="reset()"
       >
         Annuler
@@ -230,14 +269,14 @@
       <a
         id="member-cancel"
         routerLink="/members"
-        class="flex min-h-12 flex-1 items-center justify-center rounded-field border-[1.5px] border-line bg-white px-4 text-base font-medium text-navy lg:flex-none"
+        class="flex min-h-[52px] flex-1 items-center justify-center rounded-field border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-navy lg:min-h-11 lg:flex-none"
         >Annuler</a
       >
     }
     <button
       id="member-save"
       type="submit"
-      class="min-h-12 flex-[2] rounded-field bg-navy px-4 text-base font-semibold text-white lg:flex-none"
+      class="min-h-[52px] flex-[2] rounded-field bg-navy px-4 text-[15px] font-semibold text-white lg:min-h-11 lg:flex-none"
       [disabled]="busy()"
     >
       Enregistrer

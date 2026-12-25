@@ -100,6 +100,20 @@ describe('BoSidebar', () => {
       expect(menu('Finances').getAttribute('aria-expanded')).toBe('true');
     });
 
+    it('l’entrée reste marquée sur ses sous-pages, sans marquer « Paramètres » sur « Utilisateurs »', async () => {
+      const marked = (page: HTMLElement) =>
+        Array.from(page.querySelectorAll('[aria-current="page"]')).map((a) =>
+          a.textContent!.trim(),
+        );
+      const { page, fixture } = await create('ADMIN', '/members/m1');
+      expect(marked(page)).toEqual(['Membres']);
+      await TestBed.inject(Router).navigateByUrl('/settings/users');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(marked(page)).toEqual(['Utilisateurs']);
+    });
+
     it('cliquer un autre menu l’ouvre et ferme le précédent ; sous-menus sans icône (scénario 2)', async () => {
       const { menu, render, page, links } = await create('ADMIN', '/settings');
       menu('Finances').click();

@@ -71,6 +71,8 @@ describe('MembersPage (registre)', () => {
     expect(list().textContent).toContain('[À CONFIRMER]');
     expect(root.textContent).toContain('Actifs · 2');
     expect(root.textContent).toContain('Anciens · 1');
+    // Pastille à initiales : couleur du statut (planche BO-Mobile-Registre).
+    expect(root.querySelector('#member-row-m2 ui-avatar')!.className).toContain('text-success');
   });
 
   it('à la fermeture d’une fiche, rend le focus à la ligne, sinon à la recherche', async () => {
@@ -143,6 +145,13 @@ describe('MembersPage (ordinateur)', () => {
     select.dispatchEvent(new Event('change'));
     await wait(fixture);
     expect(root.querySelectorAll('tbody tr').length).toBe(1);
+    // Planche PC : statut en liste déroulante, dans la carte du tableau.
+    const status = root.querySelector<HTMLSelectElement>('#members-status')!;
+    expect(Array.from(status.options).map((o) => o.textContent!.trim())).toEqual([
+      'Actifs (2)',
+      'Anciens (0)',
+    ]);
+    expect(status.value).toBe('ACTIVE');
     expect(root.querySelector('a#members-export')!.getAttribute('href')).toBe(
       '/api/admin/members/export.xlsx?status=ACTIVE&category=BOARD',
     );

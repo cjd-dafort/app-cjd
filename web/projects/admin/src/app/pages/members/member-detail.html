@@ -1,34 +1,65 @@
-<div class="flex min-h-full flex-col bg-sand xl:rounded-card xl:border xl:border-line">
-  <header
-    class="flex flex-col gap-2 border-b border-line bg-white px-4 py-3 lg:px-8 xl:rounded-t-card xl:px-5"
+<ng-template #cardLink>
+  <a
+    id="member-card"
+    [routerLink]="['/cards', id()]"
+    class="inline-flex min-h-11 items-center gap-1 text-blue no-underline"
   >
-    <a routerLink="/members" class="min-h-11 content-center text-[14px] font-medium text-blue">{{
-      view?.split() ? 'Fermer la fiche' : '← Membres'
-    }}</a>
-    <div class="flex items-center gap-3">
+    <span class="sr-only">Carte de membre : </span>
+    <span
+      class="rounded-full px-2.5 py-0.5 text-[12.5px] font-medium whitespace-nowrap"
+      [class]="cardClasses()"
+      >{{ cardLabel() }}</span
+    >
+    <ui-icon name="chevron" [size]="14" class="rtl:rotate-180" />
+  </a>
+</ng-template>
+
+<div class="flex min-h-full flex-col xl:rounded-card xl:border xl:border-line xl:bg-white">
+  @if (view?.split()) {
+    <header class="flex items-center gap-3 px-5 pt-5">
       @if (member(); as m) {
-        <ui-avatar [initials]="initials(m.name)" [name]="m.name" tone="soft" />
+        <ui-avatar [initials]="initials(m.name)" [name]="m.name" [size]="48" [tone]="tone()" />
       }
-      <div class="flex min-w-0 flex-col">
-        @if (view?.split()) {
-          <h2 #heading tabindex="-1" class="text-[18px] font-semibold text-ink">
-            {{ member()?.name ?? 'Membre' }}
-          </h2>
-        } @else {
-          <h1 #heading tabindex="-1" class="font-heading text-[22px] font-extrabold text-ink">
-            {{ member()?.name ?? 'Membre' }}
-          </h1>
-        }
+      <div class="flex min-w-0 grow flex-col">
+        <h2 #heading tabindex="-1" class="font-body text-[18px] font-bold text-ink">
+          {{ member()?.name ?? 'Membre' }}
+        </h2>
         @if (member(); as m) {
           <p class="text-[13px] text-gray">
-            {{ m.memberNumber ?? 'Sans numéro' }} · membre depuis {{ since() }}
+            <span id="member-number">{{ m.memberNumber ?? 'Sans numéro' }}</span> · membre depuis
+            {{ since() }}
           </p>
         }
       </div>
-    </div>
-  </header>
+      <a
+        routerLink="/members"
+        aria-label="Fermer la fiche"
+        class="-me-2 flex size-11 shrink-0 items-center justify-center self-start text-gray"
+      >
+        <ui-icon name="close" [size]="20" />
+      </a>
+    </header>
+  } @else {
+    <header
+      class="flex min-h-[60px] items-center gap-1 border-b border-line bg-white ps-1 pe-2 lg:px-6"
+    >
+      <a
+        routerLink="/members"
+        aria-label="Retour"
+        class="flex size-11 items-center justify-center text-ink"
+      >
+        <ui-icon name="chevron" [size]="22" class="rotate-180 rtl:rotate-0" />
+      </a>
+      <h1 #heading tabindex="-1" class="font-body text-[17px] font-semibold text-ink">
+        Fiche membre
+        @if (member(); as m) {
+          <span class="sr-only">: {{ m.name }}</span>
+        }
+      </h1>
+    </header>
+  }
 
-  <div class="flex flex-col gap-4 px-4 pt-4 pb-6 lg:px-8 lg:pb-10 xl:px-5 xl:pb-5">
+  <div class="flex flex-col gap-4 px-4 pt-4 pb-6 lg:px-8 lg:pb-10 xl:gap-3.5 xl:p-5 xl:pt-3.5">
     <div role="status" class="empty:hidden">
       @if (message(); as m) {
         <p class="rounded-field bg-success-bg p-3 text-success">{{ m }}</p>
@@ -41,46 +72,49 @@
     </div>
 
     @if (member(); as m) {
-      <dl class="rounded-card border border-line bg-white px-4">
-        <div class="flex min-h-12 items-center justify-between gap-3 border-b border-line-soft">
-          <dt class="text-gray">N° de membre</dt>
-          <dd id="member-number" class="text-end font-medium">
-            {{ m.memberNumber ?? 'Sans numéro' }}
-          </dd>
-        </div>
-        <div
-          class="flex min-h-12 items-center justify-between gap-3 border-b border-line-soft py-1"
-        >
-          <dt class="text-gray">Cotisation {{ yearLabel }}</dt>
-          <dd id="member-due-state" class="flex flex-wrap items-center justify-end gap-2 text-end">
-            @if (current(); as c) {
-              <ui-due-status [status]="c.status" />
-              @if (c.remainingDue) {
-                <span class="font-semibold text-error tabular-nums">{{
-                  formatMru(c.remainingDue)
-                }}</span>
+      @if (view?.split()) {
+        <p id="member-due-state" class="flex">
+          @if (current(); as c) {
+            <ui-due-status [status]="c.status" [detail]="panelDetail()" />
+          } @else {
+            <span class="text-[14px] text-gray">{{
+              m.status === 'FORMER' ? 'Membre ancien' : '—'
+            }}</span>
+          }
+        </p>
+      } @else {
+        <dl class="rounded-card border border-line bg-white px-4 py-0.5 text-[15px]">
+          <div class="flex min-h-12 items-center justify-between gap-3 border-b border-line-soft">
+            <dt class="text-gray">N° de membre</dt>
+            <dd id="member-number" class="text-end font-medium">
+              {{ m.memberNumber ?? 'Sans numéro' }}
+            </dd>
+          </div>
+          <div class="flex min-h-12 items-center justify-between gap-3 border-b border-line-soft">
+            <dt class="text-gray">Cotisation {{ yearLabel }}</dt>
+            <dd id="member-due-state" class="text-end">
+              @if (current(); as c) {
+                <ui-due-status
+                  [status]="c.status"
+                  [detail]="c.remainingDue ? formatMru(c.remainingDue) : null"
+                />
+              } @else {
+                <span class="text-gray">{{ m.status === 'FORMER' ? 'Membre ancien' : '—' }}</span>
               }
-            } @else {
-              <span class="text-gray">{{ m.status === 'FORMER' ? 'Membre ancien' : '—' }}</span>
-            }
-          </dd>
-        </div>
-        <div class="flex min-h-12 items-center justify-between gap-3 py-1">
-          <dt class="text-gray">Carte de membre</dt>
-          <dd class="text-end">
-            @if (m.anonymized) {
-              <span class="text-gray">—</span>
-            } @else {
-              <a
-                id="member-card"
-                [routerLink]="['/cards', m.id]"
-                class="inline-flex min-h-11 items-center font-medium text-blue"
-                >{{ cardLabel() }}</a
-              >
-            }
-          </dd>
-        </div>
-      </dl>
+            </dd>
+          </div>
+          <div class="flex min-h-12 items-center justify-between gap-3">
+            <dt class="text-gray">Carte de membre</dt>
+            <dd class="text-end">
+              @if (m.anonymized) {
+                <span class="text-gray">—</span>
+              } @else {
+                <ng-container [ngTemplateOutlet]="cardLink" />
+              }
+            </dd>
+          </div>
+        </dl>
+      }
 
       @if (current(); as c) {
         @if (c.status !== 'EXEMPT') {
@@ -89,18 +123,18 @@
               id="member-pay"
               routerLink="/dues/pay"
               [queryParams]="{ member: m.id, year: year }"
-              class="flex min-h-12 items-center justify-center rounded-field bg-gold px-4 font-bold text-navy"
+              class="flex min-h-11 items-center justify-center rounded-field bg-gold px-4 text-[15px] font-bold text-navy"
               >Encaisser</a
             >
             <button
               id="member-remind"
               type="button"
-              class="min-h-12 rounded-field border-[1.5px] border-success bg-white px-4 font-semibold text-success disabled:border-line disabled:text-gray"
+              class="flex min-h-11 items-center justify-center gap-2 rounded-field border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-navy disabled:border-line disabled:text-gray"
               [disabled]="!m.phone || !behind(c.status)"
               [attr.aria-describedby]="m.phone && behind(c.status) ? null : 'member-no-remind'"
               (click)="remind()"
             >
-              Relancer
+              <ui-icon name="whatsapp" [size]="18" /> Relancer
             </button>
           </div>
           @if (!m.phone) {
@@ -116,7 +150,9 @@
       }
 
       <section aria-labelledby="member-info" class="flex flex-col gap-3">
-        <h2 id="member-info" class="text-[16px] font-semibold">Informations</h2>
+        <h2 id="member-info" class="font-body text-[16px] font-semibold xl:sr-only">
+          Informations
+        </h2>
         @if (m.anonymized) {
           <p class="rounded-card border border-line bg-white p-4 text-gray">
             Membre anonymisé : sa fiche ne se modifie plus.
@@ -127,6 +163,16 @@
           }
         }
       </section>
+
+      @if (view?.split() && !m.anonymized) {
+        <!-- Absente de la planche PC : la fiche doit montrer l'état de la carte et y mener (FR-004). -->
+        <div
+          class="flex min-h-12 items-center justify-between gap-3 rounded-card border border-line px-4 text-[15px]"
+        >
+          <span class="text-gray">Carte de membre</span>
+          <ng-container [ngTemplateOutlet]="cardLink" />
+        </div>
+      }
 
       @if (current(); as c) {
         <section

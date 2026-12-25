@@ -32,6 +32,12 @@ cotisation et historique, l'encaissement et la relance. Cette spec **complète**
 - Q: Les éléments de la fiche absents des planches (mois de l'exercice, mensualité particulière, historique, suppression, anonymisation, export des données d'un membre) sont-ils retirés ? → A: Non, ils viennent des SPEC 014 et 022 et restent, sous les informations.
 - Q: « Passer Ancien » et « Modifier » ? → A: Remplacés par la planche : les informations se modifient directement dans la fiche, le champ « Statut » porte Actif / Ancien.
 
+### Session 2026-12-25 (demande de l'utilisateur : écran tel que dans la maquette)
+
+- Panneau PC : une seule pastille « statut · mois dus · montant » remplace le bloc N° / Cotisation / Carte ; l'état de la carte et son lien passent sous le formulaire (FR-004). Filtres dans la carte du tableau, statut en liste déroulante.
+- Conforme à la planche PC : la mention « Coordonnées visibles par les trésoriers et les administrateurs seulement » ne figure que sur téléphone.
+- Écarts gardés : fiche ouverte sur ordinateur, le numéro et le téléphone passent sous le nom (la planche coupe « Ouvrir » à 1440 px) ; croix « Fermer la fiche » ; onglets conservés sur la fiche au téléphone ; notes internes, historique et détail de la cotisation sous les informations.
+
 ## User Scenarios & Testing
 
 ### User Story 1 - Tenir le registre (Priority: P1)

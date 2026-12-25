@@ -7,6 +7,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { UiAvatar, UiChoiceChips, UiDueStatusPill, UiIcon } from 'ui';
 import { SessionService } from '../../auth/session.service';
@@ -16,6 +17,7 @@ import {
   MemberCategory,
   MemberStatus,
   MemberSummary,
+  STATUS_TONES,
   formatPhone,
   initials,
   matches,
@@ -30,6 +32,7 @@ import { MembersView } from './members-view';
 @Component({
   selector: 'bo-members-page',
   imports: [
+    NgTemplateOutlet,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
@@ -82,9 +85,9 @@ export class MembersPage {
   protected readonly statuses = computed(() => {
     const active = this.members().filter((m) => m.status === 'ACTIVE').length;
     return [
-      { value: 'ACTIVE', label: `Actifs · ${active}` },
-      { value: 'FORMER', label: `Anciens · ${this.members().length - active}` },
-    ];
+      { value: 'ACTIVE', name: 'Actifs', count: active },
+      { value: 'FORMER', name: 'Anciens', count: this.members().length - active },
+    ].map((s) => ({ ...s, label: `${s.name} · ${s.count}` }));
   });
 
   protected readonly exportUrl = computed(() =>
@@ -127,6 +130,11 @@ export class MembersPage {
 
   protected setCategory(value: string): void {
     this.category.set((value || null) as MemberCategory | null);
+  }
+
+  /** Couleur de la pastille à initiales : statut de cotisation, comme sur l'écran Cotisations. */
+  protected tone(member: MemberSummary) {
+    return member.dueStatus ? STATUS_TONES[member.dueStatus] : 'neutral';
   }
 
   protected opened(id: string): void {

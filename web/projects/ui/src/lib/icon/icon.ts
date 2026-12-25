@@ -58,6 +58,12 @@ const ICONS = {
   trash: [{ d: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13' }],
   /** Planche BO · Mobile · Message : réponse WhatsApp (bulle) et appel. */
   chat: [{ d: 'M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z' }],
+  /** BO-*-Registre et BO-Mobile-Membre, « Relancer ». */
+  whatsapp: [
+    {
+      d: 'M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6zM9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z',
+    },
+  ],
   phone: [
     {
       d: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z',

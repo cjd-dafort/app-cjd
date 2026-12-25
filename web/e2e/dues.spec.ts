@@ -97,10 +97,10 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   await treasurer.getByLabel('Téléphone').fill(number);
   // Inscrit dès le premier mois : les douze mois de l'exercice sont dus (SPEC 022).
   await treasurer.getByLabel('Date d’adhésion').fill(`${YEAR}-09-01`);
-  await treasurer.getByLabel('Catégorie (facultatif)').selectOption({ label: 'Étudiant' });
+  await treasurer.locator('#member-category').selectOption({ label: 'Étudiant' });
   await treasurer.locator('#member-save').click();
   await expect(treasurer).toHaveURL(/\/admin\/members\/[0-9a-f-]+$/);
-  await expect(treasurer.getByRole('heading', { name, exact: true })).toBeVisible();
+  await expect(treasurer.getByRole('heading', { name: new RegExp(name) })).toBeVisible();
   await verifyAccessibility(treasurer, 'Fiche membre');
   await expectNoHorizontalScroll(treasurer, 'Fiche membre');
 
@@ -181,8 +181,8 @@ test('exempter un membre, puis retirer l’exemption', async ({ browser }) => {
   await treasurer.getByLabel('Nom', { exact: true }).fill(name);
   await treasurer.getByLabel('Téléphone').fill(phone());
   // Arrivé ce mois-ci : les mois antérieurs ne le concernent pas.
-  await treasurer.getByLabel('Langue préférée').selectOption({ label: 'Arabe' });
-  await treasurer.getByLabel('Exempté de cotisation').check();
+  await treasurer.getByLabel('Langue préférée').selectOption({ label: 'العربية' });
+  await treasurer.getByLabel('Exempté·e de cotisation').check();
   await treasurer.locator('#member-save').click();
   await expect(treasurer.locator('#member-exemptReason-error')).toBeVisible();
   await treasurer.getByLabel('Motif de l’exemption').fill('Décision du bureau');
@@ -198,18 +198,18 @@ test('exempter un membre, puis retirer l’exemption', async ({ browser }) => {
   }
 
   // Posée par erreur : elle s'efface. La fiche se modifie sur place (SPEC 014.1).
-  await treasurer.getByLabel('Exempté de cotisation').uncheck();
+  await treasurer.getByLabel('Exempté·e de cotisation').uncheck();
   await treasurer.getByLabel(/Exemption posée par erreur/).check();
   await verifyAccessibility(treasurer, 'Retirer une exemption');
   await treasurer.locator('#member-save').click();
   await expect(treasurer.locator('#member-exemption')).toHaveCount(0);
 
   // De nouveau exempté, puis retrait ordinaire.
-  await treasurer.getByLabel('Exempté de cotisation').check();
+  await treasurer.getByLabel('Exempté·e de cotisation').check();
   await treasurer.getByLabel('Motif de l’exemption').fill('Décision du bureau');
   await treasurer.locator('#member-save').click();
   await expect(treasurer.locator('#member-exemption')).toBeVisible();
-  await treasurer.getByLabel('Exempté de cotisation').uncheck();
+  await treasurer.getByLabel('Exempté·e de cotisation').uncheck();
   await expect(treasurer.getByLabel(/Retirer à partir de ce mois/)).toBeChecked();
   await treasurer.locator('#member-save').click();
   await expect(treasurer.locator('#member-exemption')).toHaveCount(0);

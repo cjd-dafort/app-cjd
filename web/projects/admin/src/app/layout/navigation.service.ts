@@ -140,6 +140,29 @@ export class NavigationService {
   }
 
   /**
+   * Une entrée reste marquée sur ses sous-pages (`/members/42`), sauf si une autre entrée partage sa route ou en
+   * dépend : l'accueil, « Paramètres du site » et « Utilisateurs », « Bureau » et « Partenaires ».
+   */
+  marksOnlyExact(entry: NavItem): boolean {
+    return NAV_GROUPS.flatMap((group) => group.items).some(
+      (item) =>
+        item.id !== entry.id &&
+        (item.route === entry.route || item.route.startsWith(entry.route.replace(/\/$/, '') + '/')),
+    );
+  }
+
+  /** Vrai sur « Plus » et sur les écrans qu'il regroupe, sous-pages comprises (BO-Mobile-Registre). */
+  isUnderMore(url: string): boolean {
+    const path = url.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+    const under = (route: string) => path === route || path.startsWith(route + '/');
+    return (
+      under(MORE.route) ||
+      (!this.tabs().some((tab) => tab.route !== '/' && under(tab.route)) &&
+        this.moreGroups().some((group) => group.items.some((item) => under(item.route))))
+    );
+  }
+
+  /**
    * Barre d'onglets : les entrées à onglet visibles (au plus quatre), puis « Plus ». Le trésorier a son propre jeu
    * d'onglets (`treasurerTab`, SPEC 013).
    */

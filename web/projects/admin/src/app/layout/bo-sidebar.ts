@@ -166,7 +166,7 @@ const ICON_BUTTON =
                       [fragment]="entry.fragment"
                       routerLinkActive="bg-white/10 font-semibold text-white"
                       ariaCurrentWhenActive="page"
-                      [routerLinkActiveOptions]="{ exact: true }"
+                      [routerLinkActiveOptions]="{ exact: navigation.marksOnlyExact(entry) }"
                       #active="routerLinkActive"
                       class="flex min-h-11 items-center gap-1.5 rounded-[10px] pe-3 ps-11 text-[14.5px] no-underline hover:bg-white/5 hover:text-white"
                     >
@@ -200,7 +200,7 @@ const ICON_BUTTON =
                       [fragment]="entry.fragment"
                       routerLinkActive="bg-blue-soft font-semibold text-navy"
                       ariaCurrentWhenActive="page"
-                      [routerLinkActiveOptions]="{ exact: true }"
+                      [routerLinkActiveOptions]="{ exact: navigation.marksOnlyExact(entry) }"
                       class="flex min-h-11 items-center gap-2.5 rounded-[10px] px-2.5 text-[14.5px] text-ink no-underline hover:bg-sand"
                     >
                       <span class="grow">{{ entry.label }}</span>
@@ -230,10 +230,7 @@ const ICON_BUTTON =
           </a>
           @if (session.user(); as user) {
             <!-- Le nom contient les initiales, seul texte affiché en permanence (WCAG 2.5.3, SPEC 027). -->
-            <a
-              routerLink="/account"
-              [class]="iconButton"
-            >
+            <a routerLink="/account" [class]="iconButton">
               <ui-avatar [initials]="user.initials" [name]="user.name" [size]="32" />
               <span class="sr-only">, mon compte, {{ user.initials }}</span>
               <span aria-hidden="true" [class]="tip">{{ user.name }}</span>

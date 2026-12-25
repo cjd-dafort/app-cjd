@@ -1,12 +1,13 @@
 import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { UiIcon } from 'ui';
 import { problemOf } from '../../shared/api-errors';
 import { cashError, fieldErrors } from '../cash/cash.service';
 import {
   CATEGORY_LABELS,
-  LANGUAGE_LABELS,
   MemberCategory,
   MemberDetail,
   MemberInput,
@@ -26,8 +27,11 @@ import { MembersView } from './members-view';
  */
 @Component({
   selector: 'bo-member-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, UiIcon],
   templateUrl: './member-form.html',
+  host: {
+    '[class]': "member() ? 'block' : 'block xl:rounded-card xl:border xl:border-line xl:bg-white'",
+  },
 })
 export class MemberForm {
   private readonly service = inject(DuesService);
@@ -53,10 +57,6 @@ export class MemberForm {
 
   protected readonly categories = (Object.keys(CATEGORY_LABELS) as MemberCategory[]).map(
     (value) => ({ value, label: CATEGORY_LABELS[value] }),
-  );
-
-  protected readonly languages = (Object.keys(LANGUAGE_LABELS) as PreferredLanguage[]).map(
-    (value) => ({ value, label: LANGUAGE_LABELS[value] }),
   );
 
   readonly form = this.fb.group({

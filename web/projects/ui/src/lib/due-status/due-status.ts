@@ -22,14 +22,18 @@ export function dueStatusLabel(status: UiDueStatus): string {
   selector: 'ui-due-status',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<span
-    class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[12.5px] font-medium whitespace-nowrap"
+    class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[12.5px] font-medium"
     [class]="classes()"
-    >{{ label() }}</span
+    >{{ label() }}{{ detail() ? ' · ' + detail() : '' }}</span
   >`,
 })
 export class UiDueStatusPill {
   readonly status = input.required<UiDueStatus>();
+  /** Précision après le statut (fiche d'un membre : « En retard · 1 000 MRU »). */
+  readonly detail = input<string | null>(null);
 
   protected readonly label = computed(() => STATUSES[this.status()].label);
-  protected readonly classes = computed(() => STATUSES[this.status()].classes);
+  protected readonly classes = computed(
+    () => STATUSES[this.status()].classes + (this.detail() ? '' : ' whitespace-nowrap'),
+  );
 }

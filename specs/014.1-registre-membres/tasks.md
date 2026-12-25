@@ -25,6 +25,7 @@
 ## Phase 4: Polish
 
 - [X] T012 `./mvnw spotless:apply verify`, `npm run build`, `npm test`, hooks, E2E ; captures comparées aux planches
+- [X] T013 Alignement sur les planches BO-*-Registre et BO-Mobile-Membre : liste, fiche, formulaire, entrée de menu et onglet marqués sur les sous-pages, avec tests
 
 ## Dependencies
 

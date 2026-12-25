@@ -9,15 +9,28 @@ import { wait } from '../cash/cash.testing';
 import { DueLine, MemberDetail as Detail } from '../dues/dues.models';
 import { dueOverview, grid, line, memberDetail, payment } from '../dues/dues.testing';
 import { MemberDetail } from './member-detail';
+import { MembersView } from './members-view';
 
 describe('MemberDetail (fiche d’un membre)', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<MemberDetail>;
 
-  async function open(role: Role, member: Partial<Detail> = {}, due: Partial<DueLine> = {}) {
+  async function open(
+    role: Role,
+    member: Partial<Detail> = {},
+    due: Partial<DueLine> = {},
+    split = false,
+  ) {
+    const view = new MembersView();
+    view.split.set(split);
     await TestBed.configureTestingModule({
       imports: [MemberDetail],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: MembersView, useValue: view },
+      ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     TestBed.inject(SessionService).user.set({
@@ -159,6 +172,27 @@ describe('MemberDetail (fiche d’un membre)', () => {
     expect(root().querySelector('#member-pay')!.getAttribute('href')).toContain(
       '/dues/pay?member=m1',
     );
+  });
+
+  it('panneau PC : une seule pastille avec les mois dus, et la carte reste accessible', async () => {
+    await open('TREASURER', {}, { status: 'LATE', dueMonths: [0, 1], remainingDue: 1000 }, true);
+    expect(root().querySelector('dl')).toBeNull();
+    expect(root().querySelector('h2')!.textContent).toContain('Aminetou');
+    expect(root().querySelector('#member-due-state')!.textContent).toMatch(
+      /En retard · doit sept\. et oct\. · 1\s000\sMRU/,
+    );
+    expect(root().querySelector('#member-card')!.getAttribute('href')).toBe('/cards/m1');
+    expect(root().querySelector('[aria-label="Fermer la fiche"]')).not.toBeNull();
+    await verifyAccessibility(root());
+  });
+
+  it('garde le lien vers la carte quand sa lecture échoue', async () => {
+    await open('TREASURER');
+    fixture.componentInstance.card.set(null);
+    await wait(fixture);
+    const link = root().querySelector('#member-card')!;
+    expect(link.getAttribute('href')).toBe('/cards/m1');
+    expect(link.textContent).toContain('Voir la carte');
   });
 
   it('enregistre le statut « Ancien » depuis la fiche (SPEC 014.1, US1-2)', async () => {

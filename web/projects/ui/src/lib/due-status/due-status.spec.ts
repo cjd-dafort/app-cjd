@@ -13,6 +13,16 @@ describe('UiDueStatusPill', () => {
     await verifyAccessibility(element);
   });
 
+  it('ajoute une précision après le statut', () => {
+    const fixture = TestBed.createComponent(UiDueStatusPill);
+    fixture.componentRef.setInput('status', 'LATE');
+    fixture.componentRef.setInput('detail', '1 000 MRU');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent?.trim()).toBe(
+      'En retard · 1 000 MRU',
+    );
+  });
+
   it('nomme chaque statut', () => {
     expect(dueStatusLabel('UP_TO_DATE')).toBe('À jour');
     expect(dueStatusLabel('UNKNOWN_AMOUNT')).toBe('Montant à confirmer');

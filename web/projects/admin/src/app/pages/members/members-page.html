@@ -1,3 +1,20 @@
+<ng-template #search>
+  <label
+    class="flex min-h-11 min-w-0 grow items-center gap-2.5 rounded-field border-[1.5px] border-field bg-white px-3.5 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-navy lg:basis-40"
+  >
+    <ui-icon name="search" [size]="18" class="text-gray" />
+    <span class="sr-only">Rechercher un membre</span>
+    <input
+      id="members-search"
+      type="search"
+      placeholder="Nom, téléphone ou n° CJD"
+      class="w-full min-w-0 grow bg-transparent text-base outline-none"
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+    />
+  </label>
+</ng-template>
+
 <main class="flex min-h-full flex-col">
   @if (view.split() || !child()) {
     <header class="flex flex-col gap-3 border-b border-line bg-white px-4 py-4 lg:bg-sand lg:px-8">
@@ -28,18 +45,19 @@
                 id="members-export"
                 [href]="exportUrl()"
                 download
-                class="flex min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
-                >Exporter (administrateur)</a
+                class="flex min-h-11 items-center gap-2 rounded-field border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-navy"
               >
+                <ui-icon name="download" [size]="18" /> Exporter (administrateur)
+              </a>
             } @else {
               <button
                 id="members-export"
                 type="button"
                 disabled
                 aria-describedby="members-export-hint"
-                class="min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-gray"
+                class="flex min-h-11 items-center gap-2 rounded-field border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-gray"
               >
-                Exporter
+                <ui-icon name="download" [size]="18" /> Exporter
               </button>
               <span id="members-export-hint" class="text-[13px] text-gray"
                 >Réservé aux administrateurs</span
@@ -49,12 +67,24 @@
           <a
             id="members-new"
             routerLink="/members/new"
-            class="flex min-h-11 items-center gap-2 rounded-field bg-navy px-3.5 font-semibold text-white"
+            class="flex min-h-11 items-center gap-2 rounded-field bg-navy px-4 text-[15px] font-semibold text-white"
           >
             <ui-icon name="plus" [size]="18" /> {{ wide() ? 'Ajouter un membre' : 'Ajouter' }}
           </a>
         </div>
       </div>
+      @if (!wide()) {
+        <ng-container [ngTemplateOutlet]="search" />
+        <span id="members-status-label" class="sr-only">Statut des membres</span>
+        <ui-choice-chips
+          idPrefix="members-status"
+          labelledBy="members-status-label"
+          variant="segmented"
+          [choices]="statuses()"
+          [selected]="status()"
+          (selectedChange)="setStatus($event)"
+        />
+      }
     </header>
   }
 
@@ -76,127 +106,140 @@
             <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
           }
         </div>
-        <div class="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
-          <label
-            class="flex min-h-11 items-center gap-2 rounded-field border-[1.5px] border-field bg-white px-3 lg:w-72"
-          >
-            <ui-icon name="search" [size]="18" />
-            <span class="sr-only">Rechercher un membre</span>
-            <input
-              id="members-search"
-              type="search"
-              placeholder="Nom, téléphone ou n° CJD"
-              class="min-w-0 grow bg-transparent text-base outline-none"
-              [value]="query()"
-              (input)="query.set($any($event.target).value)"
-            />
-          </label>
-          @if (wide()) {
-            <select
-              id="members-category"
-              aria-label="Catégorie"
-              class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
-              (change)="setCategory($any($event.target).value)"
+        @if (wide()) {
+          <section class="overflow-hidden rounded-card border border-line bg-white">
+            <div
+              class="flex flex-wrap items-center gap-2.5 border-b border-line-soft px-5 py-4"
+              role="search"
             >
-              <option value="">Toutes catégories</option>
-              @for (c of categories; track c) {
-                <option [value]="c" [selected]="category() === c">{{ categoryLabels[c] }}</option>
-              }
-            </select>
-          }
-          <span id="members-status-label" class="sr-only">Statut des membres</span>
-          <div class="lg:w-64">
-            <ui-choice-chips
-              idPrefix="members-status"
-              labelledBy="members-status-label"
-              variant="segmented"
-              [choices]="statuses()"
-              [selected]="status()"
-              (selectedChange)="setStatus($event)"
-            />
-          </div>
-        </div>
-
-        @if (loading()) {
+              <ng-container [ngTemplateOutlet]="search" />
+              <select
+                id="members-category"
+                aria-label="Filtrer par catégorie"
+                class="min-h-11 w-[190px] rounded-field border-[1.5px] border-field bg-white ps-3.5 pe-1 text-base"
+                (change)="setCategory($any($event.target).value)"
+              >
+                <option value="">Toutes catégories</option>
+                @for (c of categories; track c) {
+                  <option [value]="c" [selected]="category() === c">{{ categoryLabels[c] }}</option>
+                }
+              </select>
+              <select
+                id="members-status"
+                aria-label="Filtrer par statut"
+                class="min-h-11 w-[150px] rounded-field border-[1.5px] border-field bg-white px-3.5 text-base"
+                (change)="setStatus($any($event.target).value)"
+              >
+                @for (s of statuses(); track s.value) {
+                  <option [value]="s.value" [selected]="status() === s.value">
+                    {{ s.name }} ({{ s.count }})
+                  </option>
+                }
+              </select>
+            </div>
+            @if (loading()) {
+              <p role="status" class="px-5 py-4 text-gray">Chargement…</p>
+            } @else if (visible().length === 0) {
+              <p class="px-5 py-4 text-gray">Aucun membre ne correspond.</p>
+            } @else {
+              <div class="@container overflow-x-auto">
+                <table class="w-full border-collapse text-[14.5px]">
+                  <caption class="sr-only">
+                    Registre des membres
+                  </caption>
+                  <thead class="text-[13px] text-gray">
+                    <tr>
+                      <th scope="col" class="px-3 py-2.5 text-start font-medium">Membre</th>
+                      <th
+                        scope="col"
+                        class="hidden px-2 py-2.5 text-start font-medium @min-[40rem]:table-cell"
+                      >
+                        N°
+                      </th>
+                      <th scope="col" class="px-2 py-2.5 text-start font-medium">Catégorie</th>
+                      <th
+                        scope="col"
+                        class="hidden px-2 py-2.5 text-start font-medium @min-[40rem]:table-cell"
+                      >
+                        Téléphone
+                      </th>
+                      <th scope="col" class="px-2 py-2.5 text-start font-medium">Cotisation</th>
+                      <th scope="col" class="px-2 py-2.5"><span class="sr-only">Fiche</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (m of visible(); track m.id) {
+                      <tr class="border-t border-line-soft" routerLinkActive="bg-warning-field">
+                        <td class="px-3 py-2">
+                          <span class="flex items-center gap-2.5">
+                            <ui-avatar
+                              [initials]="initials(m.name)"
+                              [name]="m.name"
+                              [size]="34"
+                              [tone]="tone(m)"
+                            />
+                            <span class="flex flex-col">
+                              <span class="font-semibold text-ink">{{ m.name }}</span>
+                              <!-- Liste étroite (fiche ouverte) : le numéro et le téléphone passent sous le nom. -->
+                              <span class="text-[13px] text-gray tabular-nums @min-[40rem]:hidden">
+                                <span class="whitespace-nowrap">{{
+                                  m.memberNumber ?? 'Sans numéro'
+                                }}</span>
+                                ·
+                                <span class="whitespace-nowrap">{{ formatPhone(m.phone) }}</span>
+                              </span>
+                            </span>
+                          </span>
+                        </td>
+                        <td
+                          class="hidden whitespace-nowrap px-2 py-2 tabular-nums @min-[40rem]:table-cell"
+                        >
+                          {{ m.memberNumber ?? 'Sans numéro' }}
+                        </td>
+                        <td class="px-2 py-2">
+                          {{ m.category ? categoryLabels[m.category] : '[À CONFIRMER]' }}
+                        </td>
+                        <td class="hidden px-2 py-2 tabular-nums @min-[40rem]:table-cell">
+                          {{ formatPhone(m.phone) }}
+                        </td>
+                        <td class="px-2 py-2">
+                          @if (m.status === 'FORMER') {
+                            <span
+                              class="rounded-full bg-line px-2.5 py-0.5 text-[12.5px] font-medium text-ink"
+                              >Ancien</span
+                            >
+                          } @else if (m.dueStatus) {
+                            <ui-due-status [status]="m.dueStatus" />
+                          }
+                        </td>
+                        <td class="px-2 py-2 text-end">
+                          <a
+                            [id]="'member-row-' + m.id"
+                            [routerLink]="['/members', m.id]"
+                            routerLinkActive
+                            ariaCurrentWhenActive="page"
+                            (click)="opened(m.id)"
+                            [attr.aria-label]="'Ouvrir la fiche de ' + m.name"
+                            class="inline-flex min-h-11 items-center rounded-field border-[1.5px] border-line-strong bg-white px-3 text-[14px] font-medium text-navy"
+                            >Ouvrir</a
+                          >
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <p class="px-5 py-3 text-[13px] text-gray">
+                {{ visible().length }} sur {{ total() }} membres
+                {{ status() === 'ACTIVE' ? 'actifs' : 'anciens' }}
+              </p>
+            }
+          </section>
+        } @else if (loading()) {
           <p role="status" class="text-gray">Chargement…</p>
         } @else if (visible().length === 0) {
           <p class="rounded-card border border-line bg-white p-4 text-gray">
             Aucun membre ne correspond.
-          </p>
-        } @else if (wide()) {
-          <div class="@container overflow-x-auto rounded-card border border-line bg-white">
-            <table class="w-full border-collapse text-[14.5px]">
-              <caption class="sr-only">
-                Registre des membres
-              </caption>
-              <thead class="text-[13px] text-gray">
-                <tr>
-                  <th scope="col" class="px-3 py-2.5 text-start font-medium">Membre</th>
-                  <th scope="col" class="px-2 py-2.5 text-start font-medium">N°</th>
-                  <th scope="col" class="px-2 py-2.5 text-start font-medium">Catégorie</th>
-                  <th
-                    scope="col"
-                    class="hidden px-2 py-2.5 text-start font-medium @min-[40rem]:table-cell"
-                  >
-                    Téléphone
-                  </th>
-                  <th scope="col" class="px-2 py-2.5 text-start font-medium">Cotisation</th>
-                  <th scope="col" class="px-2 py-2.5"><span class="sr-only">Fiche</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (m of visible(); track m.id) {
-                  <tr class="border-t border-line-soft" routerLinkActive="bg-sand">
-                    <td class="px-3 py-2">
-                      <span class="flex items-center gap-2.5">
-                        <ui-avatar [initials]="initials(m.name)" [name]="m.name" tone="soft" />
-                        <span class="flex flex-col">
-                          <span class="font-semibold text-ink">{{ m.name }}</span>
-                          <!-- Liste étroite (fiche ouverte) : le téléphone passe sous le nom. -->
-                          <span
-                            class="whitespace-nowrap text-[13px] text-gray tabular-nums @min-[40rem]:hidden"
-                            >{{ formatPhone(m.phone) }}</span
-                          >
-                        </span>
-                      </span>
-                    </td>
-                    <td class="px-2 py-2 tabular-nums">{{ m.memberNumber ?? 'Sans numéro' }}</td>
-                    <td class="px-2 py-2">
-                      {{ m.category ? categoryLabels[m.category] : '[À CONFIRMER]' }}
-                    </td>
-                    <td class="hidden px-2 py-2 tabular-nums @min-[40rem]:table-cell">
-                      {{ formatPhone(m.phone) }}
-                    </td>
-                    <td class="px-2 py-2">
-                      @if (m.status === 'FORMER') {
-                        <span
-                          class="rounded-full bg-line px-2.5 py-0.5 text-[12.5px] font-medium text-ink"
-                          >Ancien</span
-                        >
-                      } @else if (m.dueStatus) {
-                        <ui-due-status [status]="m.dueStatus" />
-                      }
-                    </td>
-                    <td class="px-2 py-2 text-end">
-                      <a
-                        [id]="'member-row-' + m.id"
-                        [routerLink]="['/members', m.id]"
-                        routerLinkActive
-                        ariaCurrentWhenActive="page"
-                        (click)="opened(m.id)"
-                        [attr.aria-label]="'Ouvrir la fiche de ' + m.name"
-                        class="inline-flex min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-3 text-[14px] font-medium text-navy"
-                        >Ouvrir</a
-                      >
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-          <p class="text-[13px] text-gray">
-            {{ visible().length }} sur {{ total() }} membres
-            {{ status() === 'ACTIVE' ? 'actifs' : 'anciens' }}
           </p>
         } @else {
           <ul class="overflow-hidden rounded-card border border-line bg-white">
@@ -208,7 +251,12 @@
                   (click)="opened(m.id)"
                   class="flex min-h-[60px] items-center gap-3 px-3.5 py-2.5"
                 >
-                  <ui-avatar [initials]="initials(m.name)" [name]="m.name" tone="soft" />
+                  <ui-avatar
+                    [initials]="initials(m.name)"
+                    [name]="m.name"
+                    [size]="40"
+                    [tone]="tone(m)"
+                  />
                   <span class="flex min-w-0 grow flex-col gap-0.5">
                     <span class="text-[15px] font-semibold text-ink">{{ m.name }}</span>
                     <span class="text-[13px] text-gray"
@@ -229,9 +277,11 @@
             }
           </ul>
         }
-        <p class="text-[13px] text-gray">
-          Coordonnées visibles par les trésoriers et les administrateurs seulement.
-        </p>
+        @if (!wide()) {
+          <p class="text-[13px] text-gray">
+            Coordonnées visibles par les trésoriers et les administrateurs seulement.
+          </p>
+        }
       </div>
     }
 
