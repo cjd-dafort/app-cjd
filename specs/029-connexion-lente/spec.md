@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-25
 
-**Status**: Draft
+**Status**: Implémentée le 2026-12-25, PR à relire
 
 **Input**: User description: "docs/specs-input/029-connexion-lente/spec-input.md (SPEC 029 — corriger trois défauts visibles sur connexion lente : montants du barème effacés pendant le chargement, premier appui perdu sur le menu mobile du site, clic ignoré sur « Historique » d'une action)"
 
