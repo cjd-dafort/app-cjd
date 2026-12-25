@@ -10,6 +10,7 @@ import mr.cjd.site.auth.domain.LinkConsumptionService.Destination;
 import mr.cjd.site.auth.domain.LinkRequestService;
 import mr.cjd.site.auth.domain.LoginService;
 import mr.cjd.site.auth.domain.ProfileService;
+import mr.cjd.site.auth.infra.DeviceLabel;
 import mr.cjd.site.auth.infra.RevocationSessions;
 import mr.cjd.site.auth.infra.SessionOpening;
 import mr.cjd.site.auth.web.dto.Credentials;
@@ -21,6 +22,7 @@ import mr.cjd.site.auth.web.dto.NewPassword;
 import mr.cjd.site.auth.web.dto.ProfileUpdate;
 import mr.cjd.site.auth.web.dto.SessionDto;
 import mr.cjd.site.common.ApiError;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -81,7 +83,7 @@ class AuthController {
     @PostMapping("/link/{token}")
     LoginSucceeded consumeLink(
             @PathVariable String token, HttpServletRequest httpRequest, HttpServletResponse response) {
-        var result = linkConsumption.consume(token, httpRequest.getRemoteAddr());
+        var result = linkConsumption.consume(token, httpRequest.getRemoteAddr(), device(httpRequest));
         openingSession.open(httpRequest, response, result.user());
         if (result.destination() == Destination.PASSWORD) {
             // « Mot de passe oublié » : les autres appareils sont déconnectés dès l'ouverture du lien, sans attendre
@@ -98,7 +100,8 @@ class AuthController {
     @PostMapping("/login")
     LoginSucceeded logIn(
             @Valid @RequestBody Credentials identifiers, HttpServletRequest httpRequest, HttpServletResponse response) {
-        var user = login.connect(identifiers.email(), identifiers.password(), httpRequest.getRemoteAddr());
+        var user = login.connect(
+                identifiers.email(), identifiers.password(), httpRequest.getRemoteAddr(), device(httpRequest));
         openingSession.open(httpRequest, response, user);
         return new LoginSucceeded(Me.since(user), Destination.DASHBOARD);
     }
@@ -172,5 +175,9 @@ class AuthController {
             throw new ApiError(HttpStatus.BAD_REQUEST, "Paramètre manquant", "Le paramètre others=true est requis.");
         }
         revocation.revokeOthers(current.id(), httpRequest.getSession().getId());
+    }
+
+    private static String device(HttpServletRequest request) {
+        return DeviceLabel.of(request.getHeader(HttpHeaders.USER_AGENT));
     }
 }

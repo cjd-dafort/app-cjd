@@ -60,10 +60,11 @@ public class LoginService {
     /**
      * Pas de transaction autour du hachage : une connexion à la base ne reste pas bloquée pendant le calcul Argon2.
      *
+     * @param device appareil lisible (« Chrome · Android »), vide s'il n'est pas reconnu ; jamais l'en-tête brut
      * @throws ApiError 429 si la limite d'essais est atteinte (adresse ou IP) ou si le serveur est occupé, 401
      *     « E-mail ou mot de passe incorrect » sinon : le message ne dit jamais lequel des deux est faux (US2.2, FR-003)
      */
-    public User connect(String emailEntered, String password, String ip) {
+    public User connect(String emailEntered, String password, String ip, String device) {
         var email = User.normalize(emailEntered);
         limiter.reserveLoginAttempt(email, ip); // avant le hachage : pas de course entre requêtes simultanées
 
@@ -96,12 +97,13 @@ public class LoginService {
         transaction.executeWithoutResult(status -> {
             users.saveActivity(connected.getId(), now);
             events.publishEvent(new ActivityPerformed(
-                    connected.getId(),
-                    "LOGIN",
-                    "USER",
-                    connected.getId().toString(),
-                    "Connexion par mot de passe",
-                    now));
+                            connected.getId(),
+                            "LOGIN",
+                            "USER",
+                            connected.getId().toString(),
+                            "Connexion par mot de passe",
+                            now)
+                    .withDetail(loginDetail("Mot de passe", device)));
         });
         return connected;
     }
@@ -119,12 +121,18 @@ public class LoginService {
                 .orElseThrow(() -> new ApiError(HttpStatus.UNAUTHORIZED, "Non connecté", "Connexion requise."));
         user.definePassword(encoder.encode(newPassword), now);
         events.publishEvent(new ActivityPerformed(
-                user.getId(),
-                "PASSWORD_CHANGED",
-                "USER",
-                user.getId().toString(),
-                viaResetLink ? "Réinitialisation du mot de passe" : "Changement de mot de passe",
-                now));
+                        user.getId(),
+                        "PASSWORD_CHANGED",
+                        "USER",
+                        user.getId().toString(),
+                        viaResetLink ? "Réinitialisation du mot de passe" : "Changement de mot de passe",
+                        now)
+                .withDetail(viaResetLink ? "Après « Mot de passe oublié »" : "Depuis « Mon compte »"));
         revocation.revokeExcept(userId, currentSessionId);
+    }
+
+    /** « Mot de passe · Chrome · Android » (SPEC 011.1, FR-010) ; ni adresse IP ni en-tête. */
+    static String loginDetail(String method, String device) {
+        return device == null || device.isBlank() ? method : method + " · " + device;
     }
 }

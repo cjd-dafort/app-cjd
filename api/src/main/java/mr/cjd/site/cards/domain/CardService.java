@@ -83,7 +83,8 @@ public class CardService {
                 author,
                 "card.issued",
                 card,
-                "Carte émise : " + card.memberNumberLabel() + " · " + card.fiscalYearLabel());
+                "Carte émise : " + card.memberNumberLabel() + " · " + card.fiscalYearLabel(),
+                card.fiscalYearLabel());
         return card;
     }
 
@@ -111,7 +112,8 @@ public class CardService {
                 author,
                 "card.reissued",
                 card,
-                "Carte réémise : " + card.memberNumberLabel() + " · " + card.fiscalYearLabel());
+                "Carte réémise : " + card.memberNumberLabel() + " · " + card.fiscalYearLabel(),
+                card.fiscalYearLabel());
         return card;
     }
 
@@ -124,7 +126,8 @@ public class CardService {
                 author,
                 "card.revoked",
                 card,
-                "Carte révoquée : " + card.memberNumberLabel() + " · " + (reason == null ? "" : reason.label()));
+                "Carte révoquée : " + card.memberNumberLabel() + " · " + (reason == null ? "" : reason.label()),
+                motive(reason));
         return card;
     }
 
@@ -134,7 +137,12 @@ public class CardService {
         var now = clock.instant();
         for (var card : cards.findByMemberIdAndStatus(memberId, CardStatus.ACTIVE)) {
             card.revoke(RevocationReason.LEFT_CLUB, author, now);
-            trace(author, "card.revoked", card, "Carte révoquée : " + card.memberNumberLabel() + " · membre ancien");
+            trace(
+                    author,
+                    "card.revoked",
+                    card,
+                    "Carte révoquée : " + card.memberNumberLabel() + " · membre ancien",
+                    motive(RevocationReason.LEFT_CLUB));
         }
     }
 
@@ -220,7 +228,13 @@ public class CardService {
                     "Seules les cartes actives de l'exercice peuvent être imprimées sur une planche.");
         }
         events.publishEvent(new ActivityPerformed(
-                author, "card.sheet.printed", CONTENT_TYPE, null, "Planche de " + found.size() + " carte(s)", now));
+                        author,
+                        "card.sheet.printed",
+                        CONTENT_TYPE,
+                        null,
+                        "Planche de " + found.size() + " carte(s)",
+                        now)
+                .withDetail(found.size() + (found.size() > 1 ? " cartes" : " carte")));
         return found.stream()
                 .sorted(java.util.Comparator.comparing(MembershipCard::getPrintedName))
                 .map(this::print)
@@ -362,9 +376,14 @@ public class CardService {
         throw new ApiError(HttpStatus.SERVICE_UNAVAILABLE, "Code indisponible", "Réessayez la génération de la carte.");
     }
 
-    private void trace(UUID author, String action, MembershipCard card, String label) {
+    private void trace(UUID author, String action, MembershipCard card, String label, String complement) {
         events.publishEvent(
-                new ActivityPerformed(author, action, CONTENT_TYPE, card.getId().toString(), label, clock.instant()));
+                new ActivityPerformed(author, action, CONTENT_TYPE, card.getId().toString(), label, clock.instant())
+                        .withDetail(card.memberNumberLabel() + " · " + complement));
+    }
+
+    private static String motive(RevocationReason reason) {
+        return "motif : " + (reason == null ? "[À CONFIRMER]" : reason.label().toLowerCase(java.util.Locale.FRENCH));
     }
 
     Optional<MembershipCard> byCode(String code) {

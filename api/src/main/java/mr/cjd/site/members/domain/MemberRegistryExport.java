@@ -65,7 +65,7 @@ public class MemberRegistryExport {
                     member.getPhone(),
                     member.getEmail(),
                     member.getCategory() == null ? null : DueService.label(member.getCategory()),
-                    member.getStatus() == MemberStatus.ACTIVE ? "Actif" : "Ancien",
+                    label(member.getStatus()),
                     member.getJoinedOn().toString(),
                     member.getPreferredLanguage() == Language.AR ? "Arabe" : "Français",
                     dueStatus == null ? null : DueService.label(dueStatus)
@@ -81,15 +81,28 @@ public class MemberRegistryExport {
             throw new UncheckedIOException(e);
         }
         events.publishEvent(new ActivityPerformed(
-                author,
-                "member.registry.exported",
-                MemberService.TYPE,
-                "registry",
-                // Filtres : valeurs d'énumération seulement, jamais de texte libre.
-                "Export du registre des membres : " + rows.size() + " membre(s) (statut : " + filter(status)
-                        + ", catégorie : " + filter(category) + ")",
-                clock.instant()));
+                        author,
+                        "member.registry.exported",
+                        MemberService.TYPE,
+                        "registry",
+                        // Filtres : valeurs d'énumération seulement, jamais de texte libre.
+                        "Export du registre des membres : " + rows.size() + " membre(s) (statut : " + filter(status)
+                                + ", catégorie : " + filter(category) + ")",
+                        clock.instant())
+                .withDetail(detail(rows.size(), status, category)));
         return out.toByteArray();
+    }
+
+    /** « 12 membres · Actif · Bureau » : ce que montre le journal d'activité (SPEC 011.1). */
+    private static String detail(int count, MemberStatus status, MemberCategory category) {
+        return count
+                + (count > 1 ? " membres" : " membre")
+                + (status == null ? "" : " · " + label(status))
+                + (category == null ? "" : " · " + DueService.label(category));
+    }
+
+    private static String label(MemberStatus status) {
+        return status == MemberStatus.ACTIVE ? "Actif" : "Ancien";
     }
 
     private static String filter(Enum<?> value) {

@@ -52,4 +52,14 @@ class FindingsAuditLogTests extends FindingsIntegrationTest {
 
         assertThat(labels).isNotEmpty().allSatisfy(label -> assertThat(label).doesNotContain("brevet", "14 %", "باك"));
     }
+
+    @Test
+    void journalCitesChangedFieldsWithoutTexts() {
+        var admin = openSession("ADMIN").browser();
+        saveAndReadVersion(admin, publishableInput());
+        saveAndReadVersion(admin, publishableInput().explanation("Texte secret", "وكان ردّنا دروس دعم"));
+
+        assertThat(journal("findings.saved").getLast())
+                .isEqualTo("Version de travail | explication (français) modifié");
+    }
 }

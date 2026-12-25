@@ -1,0 +1,119 @@
+openapi: 3.1.0
+info:
+  title: Journal d'activité (SPEC 011.1)
+  version: 1.0.0
+  description: >
+    Étend specs/011-tableau-de-bord/contracts/dashboard-api.yaml. ADMIN seulement : 401 sans session, 403 pour EDITOR et
+    TREASURER. Lecture seule. Le fil de /api/admin/dashboard ne change pas.
+paths:
+  /api/admin/audit-log:
+    get:
+      summary: Activités filtrées, de la plus récente à la plus ancienne
+      parameters:
+        - $ref: '#/components/parameters/from'
+        - $ref: '#/components/parameters/to'
+        - $ref: '#/components/parameters/userId'
+        - $ref: '#/components/parameters/automatic'
+        - $ref: '#/components/parameters/domain'
+        - $ref: '#/components/parameters/q'
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200': { description: Une page, content: { application/json: { schema: { $ref: '#/components/schemas/AuditLogPage' } } } }
+        '400': { $ref: '#/components/responses/InvalidFilter' }
+        '401': { description: Sans session }
+        '403': { description: Rôle insuffisant }
+  /api/admin/audit-log/filters:
+    get:
+      summary: Choix des filtres (personnes présentes, activités automatiques, domaines) et durées de conservation
+      responses:
+        '200': { description: Choix, content: { application/json: { schema: { $ref: '#/components/schemas/Filters' } } } }
+        '401': { description: Sans session }
+        '403': { description: Rôle insuffisant }
+  /api/admin/audit-log/authors:
+    get:
+      deprecated: true
+      summary: Conservée pour la version précédente du backoffice ; remplacée par /filters
+      responses:
+        '200': { description: Personnes, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Author' } } } } }
+        '401': { description: Sans session }
+        '403': { description: Rôle insuffisant }
+  /api/admin/audit-log/export.csv:
+    get:
+      summary: Toutes les activités filtrées ; l'export est inscrit au journal
+      parameters:
+        - $ref: '#/components/parameters/from'
+        - $ref: '#/components/parameters/to'
+        - $ref: '#/components/parameters/userId'
+        - $ref: '#/components/parameters/automatic'
+        - $ref: '#/components/parameters/domain'
+        - $ref: '#/components/parameters/q'
+      responses:
+        '200':
+          description: >
+            CSV (UTF-8 avec BOM, « ; », CRLF), pièce jointe journal-activite-AAAA-MM-JJ.csv. Colonnes : Date et heure
+            (AAAA-MM-JJ HH:MM:SS, Nouakchott) ; Personne ; Action ; Détail ; Domaine.
+          content: { text/csv: { schema: { type: string } } }
+        '400': { $ref: '#/components/responses/InvalidFilter' }
+        '401': { description: Sans session }
+        '403': { description: Rôle insuffisant ; rien n'est inscrit }
+components:
+  parameters:
+    from: { name: from, in: query, schema: { type: string, format: date }, description: Jour inclus, heure de Nouakchott }
+    to: { name: to, in: query, schema: { type: string, format: date }, description: Jour inclus, heure de Nouakchott }
+    userId: { name: userId, in: query, schema: { type: string, format: uuid } }
+    automatic: { name: automatic, in: query, schema: { type: boolean, default: false }, description: Activités sans personne ; exclut userId }
+    domain: { name: domain, in: query, schema: { $ref: '#/components/schemas/Domain' } }
+    q: { name: q, in: query, schema: { type: string, maxLength: 100 }, description: Tous les mots doivent être présents }
+  responses:
+    InvalidFilter:
+      description: Période inversée, userId avec automatic, domaine inconnu ou q trop long (ProblemDetail, message français)
+  schemas:
+    Domain: { type: string, enum: [CONTENT, MESSAGES, CASH, MEMBERS, CARDS, REPORTS, USERS, SETTINGS, LOGIN, OTHER] }
+    Change:
+      type: object
+      required: [masked]
+      properties:
+        field: { type: [string, 'null'], example: catégorie, description: Nul quand detail nomme déjà le champ }
+        from: { type: [string, 'null'], example: Éditeur }
+        to: { type: [string, 'null'], example: Trésorier }
+        masked: { type: boolean, description: Vrai si les valeurs ne sont volontairement pas enregistrées }
+    AuditLogEntry:
+      type: object
+      required: [id, actorName, label, actionLabel, detail, changes, domain, domainLabel, at]
+      properties:
+        id: { type: integer, format: int64 }
+        actorName: { type: string }
+        label: { type: string, description: Libellé d'origine, gardé pour la version précédente du backoffice }
+        contentType: { type: string }
+        actionLabel: { type: string, example: a changé un rôle }
+        detail: { type: string, description: Objet concerné, ou libellé d'origine pour une ancienne activité }
+        changes: { type: array, items: { $ref: '#/components/schemas/Change' } }
+        domain: { $ref: '#/components/schemas/Domain' }
+        domainLabel: { type: string, example: Utilisateurs }
+        at: { type: string, format: date-time }
+    AuditLogPage:
+      type: object
+      required: [items, total, page, size]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AuditLogEntry' } }
+        total: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+    Author:
+      type: object
+      required: [id, name]
+      properties: { id: { type: string, format: uuid }, name: { type: string } }
+    Filters:
+      type: object
+      required: [authors, automatic, domains, retention]
+      properties:
+        authors: { type: array, items: { $ref: '#/components/schemas/Author' } }
+        automatic: { type: boolean, description: Vrai si le journal contient des activités automatiques }
+        domains:
+          type: array
+          items: { type: object, properties: { value: { $ref: '#/components/schemas/Domain' }, label: { type: string } } }
+        retention:
+          type: object
+          description: Durées réellement appliquées, en mois (FR-014)
+          properties: { generalMonths: { type: integer, example: 24 }, financeMonths: { type: integer, example: 120 } }

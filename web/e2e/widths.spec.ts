@@ -10,6 +10,7 @@ import {
   latestCashTransaction,
   resetCash,
   restoreTransparency,
+  seedActivities,
   signIn,
   resetMembers,
 } from './support';
@@ -129,6 +130,19 @@ for (const width of WIDTHS) {
     screens = [...screens, `/members/${member.id}`];
     // SPEC 006.2 : l'éditeur de cette action et son historique (titre long, deux formats) font partie du balayage.
     screens = [...screens, `/actions/${seeded.id}`, `/actions/${seeded.id}/history`];
+    // SPEC 011.1 : une activité au détail très long, sans espace, avec beaucoup de champs changés et des valeurs arabes.
+    seedActivities('Personne au nom particulièrement long pour le journal', [
+      {
+        action: 'cash.category.updated',
+        detail: 'Fournituresscolairesettransportdesenseignants'.repeat(4),
+        changes: ['nom français', 'nom arabe', 'type', 'statut', 'ordre'].map((field) => ({
+          field,
+          from: 'نقل المعلمين والتلاميذ إلى المدرسة',
+          to: 'Transport des enseignants et des élèves vers le collège de Dafort',
+          masked: false,
+        })),
+      },
+    ]);
     const failures: string[] = [];
     await page.setViewportSize({ width, height: 900 });
     for (const route of screens) {

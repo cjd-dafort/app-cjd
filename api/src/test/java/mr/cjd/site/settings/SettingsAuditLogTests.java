@@ -103,4 +103,20 @@ class SettingsAuditLogTests extends SettingsIntegrationTest {
 
         assertThat(auditLog()).isEmpty();
     }
+
+    @Test
+    void detailCarriesFieldNameAndBothValuesUnlessSensitive() {
+        var admin = admin();
+        save(admin, "creation_date", "2015-03-02");
+        save(admin, "donation_beneficiary", "Club de test");
+        save(admin, "donation_beneficiary", "Club des Jeunes");
+        save(admin, "email_public", "secret@exemple.test");
+
+        assertThat(journal("SETTING_UPDATED"))
+                .containsExactly(
+                        "Date de création | : (vide) → 2 mars 2015",
+                        "Nom du bénéficiaire | : (vide) → Club de test",
+                        "Nom du bénéficiaire | : Club de test → Club des Jeunes",
+                        "Adresse e-mail publique | modifié");
+    }
 }

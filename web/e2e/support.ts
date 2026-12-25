@@ -87,6 +87,36 @@ export function createAccount(
   );
 }
 
+/** Une activité du journal (SPEC 011.1) à inscrire directement en base. */
+export interface SeededActivity {
+  action: string;
+  detail: string;
+  changes?: { field: string | null; from: string | null; to: string | null; masked: boolean }[];
+  /** Ancienneté en jours (0 par défaut). */
+  daysAgo?: number;
+}
+
+/**
+ * Inscrit des activités au nom d'un compte de test, qui est créé ; `cleanAccounts` retire le tout. Rend l'identifiant
+ * du compte.
+ */
+export function seedActivities(name: string, activities: SeededActivity[]): string {
+  const email = addressUnique();
+  createAccount(email, 'EDITOR', name);
+  const quote = (text: string) => `'${text.replace(/'/g, "''")}'`;
+  const rows = activities.map(
+    (a) =>
+      `((select id from users where email = '${email}'), ${quote(a.action)}, 'E2E', '1', ${quote(a.detail)},
+        ${quote(a.detail)}, ${a.changes ? `${quote(JSON.stringify(a.changes))}::jsonb` : 'null'},
+        now() - interval '${a.daysAgo ?? 0} days')`,
+  );
+  if (rows.length) {
+    sql(`insert into audit_log (user_id, action, content_type, content_id, label, detail, changes, created_at)
+         values ${rows.join(',')};`);
+  }
+  return readSql(`select id from users where email = '${email}';`);
+}
+
 /** Colonnes de l'accroche (SPEC 004) sauvegardées puis restaurées autour d'un parcours. */
 const COLUMNS_HERO = [
   'title_fr',

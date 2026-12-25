@@ -77,6 +77,8 @@ class GrantTests extends ReportsIntegrationTest {
                 HttpStatus.OK));
         assertThat(reopened.get("status").asString()).isEqualTo("ONGOING");
         assertThat(auditActions()).contains("grant.closed", "grant.reopened");
+        assertThat(journal("grant.closed")).singleElement().asString().endsWith("statut : en cours → clôturée");
+        assertThat(journal("grant.reopened")).singleElement().asString().endsWith("statut : clôturée → en cours");
     }
 
     @Test
@@ -140,5 +142,27 @@ class GrantTests extends ReportsIntegrationTest {
                 HttpStatus.OK));
         assertThat(updated.get("title").asString()).isEqualTo("Intitulé");
         assertThat(updated.get("agreementReference").isNull()).isTrue();
+    }
+
+    @Test
+    void journalShowsChangedValues() {
+        var grant = grant(treasurer(), "Bailleur C", 1_000);
+        Map<String, Object> fields = new LinkedHashMap<>();
+        fields.put("funder", "Bailleur C");
+        fields.put("title", grant.get("title").asString());
+        fields.put("grantedAmount", 8_500);
+        fields.put("startDate", grant.get("startDate").asString());
+        fields.put("endDate", grant.get("endDate").asString());
+        fields.put("agreementReference", "CONV-7");
+        fields.put("version", grant.get("version").asInt());
+        expected(treasurer().put(GRANTS + "/" + grant.get("id").asString(), body(fields)), HttpStatus.OK);
+
+        var name = "Bailleur C · " + grant.get("title").asString();
+        assertThat(journal("grant.created")).containsExactly(name + " · 1 000 MRU");
+        assertThat(journal("grant.updated"))
+                .singleElement()
+                .asString()
+                .startsWith(name + " | montant accordé : 1 000 MRU → 8 500 MRU")
+                .contains("→ CONV-7");
     }
 }

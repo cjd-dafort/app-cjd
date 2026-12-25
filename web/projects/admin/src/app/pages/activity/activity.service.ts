@@ -1,42 +1,38 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ActivityEntry } from '../dashboard/dashboard.models';
+import { AuditLogChoices, AuditLogPage, AuditLogQuery } from './activity.models';
 
-/** Types alignés sur specs/011-tableau-de-bord/contracts/dashboard-api.yaml (journal, administrateurs). */
-export interface AuditLogPage {
-  items: ActivityEntry[];
-  total: number;
-  page: number;
-  size: number;
-}
+const BASE = '/api/admin/audit-log';
 
-export interface Author {
-  id: string;
-  name: string;
-}
-
-export interface AuditLogFilter {
-  from: string;
-  to: string;
-  userId: string;
-}
-
+/** Journal d'activité (SPEC 011.1), réservé aux administrateurs par l'API. */
 @Injectable({ providedIn: 'root' })
 export class ActivityService {
   private readonly http = inject(HttpClient);
 
-  list(filter: AuditLogFilter, page: number, size: number): Promise<AuditLogPage> {
-    let params = new HttpParams().set('page', page).set('size', size);
-    for (const key of ['from', 'to', 'userId'] as const) {
-      if (filter[key]) {
-        params = params.set(key, filter[key]);
-      }
-    }
-    return firstValueFrom(this.http.get<AuditLogPage>('/api/admin/audit-log', { params }));
+  list(query: AuditLogQuery, page: number, size: number): Promise<AuditLogPage> {
+    const params = this.params(query).set('page', page).set('size', size);
+    return firstValueFrom(this.http.get<AuditLogPage>(BASE, { params }));
   }
 
-  authors(): Promise<Author[]> {
-    return firstValueFrom(this.http.get<Author[]>('/api/admin/audit-log/authors'));
+  choices(): Promise<AuditLogChoices> {
+    return firstValueFrom(this.http.get<AuditLogChoices>(`${BASE}/filters`));
+  }
+
+  /** Fichier CSV de toutes les activités du filtre ; l'API inscrit l'export au journal. */
+  export(query: AuditLogQuery): Promise<Blob> {
+    return firstValueFrom(
+      this.http.get(`${BASE}/export.csv`, { params: this.params(query), responseType: 'blob' }),
+    );
+  }
+
+  private params(query: AuditLogQuery): HttpParams {
+    let params = new HttpParams();
+    for (const key of ['from', 'to', 'userId', 'automatic', 'domain', 'q'] as const) {
+      if (query[key]) {
+        params = params.set(key, query[key]);
+      }
+    }
+    return params;
   }
 }

@@ -34,7 +34,8 @@ public class AnnualReportService {
                 actor,
                 "ANNUAL_REPORT",
                 String.valueOf(year.start()),
-                "Bilan de l'exercice " + year.label() + " exporté (CSV)");
+                "Bilan de l'exercice " + year.label() + " exporté (CSV)",
+                "Bilan annuel · exercice " + year.label() + " · CSV");
         return ReportCsv.annual(report);
     }
 

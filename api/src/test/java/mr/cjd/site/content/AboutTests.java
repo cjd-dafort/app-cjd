@@ -168,5 +168,9 @@ class AboutTests extends AboutIntegrationTest {
         expected(save(admin, filledInput()), HttpStatus.OK);
 
         assertThat(auditLogLabels("about.edited")).containsExactly("Qui sommes-nous : texte modifié");
+        assertThat(journal("about.edited"))
+                .singleElement()
+                .asString()
+                .startsWith("Textes de la section | titre (français) : (vide) → Une association d'étudiants.");
     }
 }

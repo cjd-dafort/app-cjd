@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 
-export type UiBadgeTone = 'gold' | 'error' | 'warning' | 'success' | 'neutral' | 'info';
+export type UiBadgeTone =
+  'gold' | 'error' | 'warning' | 'success' | 'neutral' | 'info' | 'error-soft';
 
 const TONES: Record<UiBadgeTone, string> = {
   gold: 'bg-gold text-navy',
@@ -9,6 +10,7 @@ const TONES: Record<UiBadgeTone, string> = {
   success: 'bg-success-bg text-success',
   neutral: 'bg-neutral-bg text-neutral', // « Brouillon », « Exempté » (BO-Mobile-Actions, BO-Mobile-Cotisations)
   info: 'bg-blue-soft text-blue', // « Programmé » (BO-PC-Actualites)
+  'error-soft': 'bg-error-bg text-error', // domaine « Cartes » (BO-PC-Journal)
 };
 
 /**

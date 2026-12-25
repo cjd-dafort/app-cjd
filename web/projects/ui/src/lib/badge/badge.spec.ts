@@ -11,6 +11,7 @@ import { UiBadge } from './badge';
     <ui-badge id="status" tone="warning">2 à compléter</ui-badge>
     <ui-badge id="ok" tone="success">Publié</ui-badge>
     <ui-badge id="draft" tone="neutral">Brouillon</ui-badge>
+    <ui-badge id="cards" tone="error-soft">Cartes</ui-badge>
   `,
 })
 class Host {}
@@ -36,6 +37,7 @@ describe('UiBadge', () => {
     expect(root.querySelector('#small')!.className).toContain('min-w-[18px]');
     expect(root.querySelector('#status')!.className).toContain('bg-warning-bg');
     expect(root.querySelector('#ok')!.className).toContain('text-success');
+    expect(root.querySelector('#cards')!.className).toContain('bg-error-bg');
     // Ton neutre de la maquette (« Brouillon », BO-Mobile-Actions) : gris-bleu, pas le beige des bordures.
     expect(root.querySelector('#draft')!.className).toContain('bg-neutral-bg');
     expect(root.querySelector('#draft')!.className).toContain('text-neutral');

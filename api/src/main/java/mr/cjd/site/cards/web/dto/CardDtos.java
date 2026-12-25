@@ -8,6 +8,7 @@ import mr.cjd.site.cards.domain.MembershipCard;
 import mr.cjd.site.cards.domain.PublicStatus;
 import mr.cjd.site.cards.domain.VerificationCode;
 import mr.cjd.site.cards.infra.QrCode;
+import mr.cjd.site.common.MemberNumbers;
 import mr.cjd.site.members.api.MemberDirectory.Eligibility;
 import mr.cjd.site.members.api.MemberDirectory.MemberSummary;
 
@@ -91,7 +92,7 @@ public final class CardDtos {
                     member.name(),
                     member.category(),
                     member.categoryLabel(),
-                    member.memberNumber() == null ? null : MembershipCard.formatNumber(member.memberNumber()),
+                    member.memberNumber() == null ? null : MemberNumbers.format(member.memberNumber()),
                     member.hasPhoto(),
                     member.active());
         }

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.auth.api.UserNames;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.media.api.MediaStorage;
@@ -170,12 +171,13 @@ public class MediaService {
             throw e;
         }
         events.publishEvent(new ActivityPerformed(
-                actor.id(),
-                "media.uploaded",
-                "MEDIA",
-                media.getId().toString(),
-                media.getOriginalName() + " (" + slot.name() + ")",
-                now));
+                        actor.id(),
+                        "media.uploaded",
+                        "MEDIA",
+                        media.getId().toString(),
+                        media.getOriginalName() + " (" + slot.name() + ")",
+                        now)
+                .withDetail(media.getOriginalName()));
         return media;
     }
 
@@ -232,6 +234,10 @@ public class MediaService {
         var now = clock.instant();
         boolean describes = !java.util.Objects.equals(altFr, media.getAltFr())
                 || !java.util.Objects.equals(altAr, media.getAltAr());
+        var descriptions = ActivityChange.collect()
+                .masked("description (français)", media.getAltFr(), altFr)
+                .masked("description (arabe)", media.getAltAr(), altAr)
+                .list();
         if (describes) {
             media.describe(altFr, altAr, actor.id(), now);
         }
@@ -250,21 +256,24 @@ public class MediaService {
         }
         if (cropped) {
             events.publishEvent(new ActivityPerformed(
-                    actor.id(),
-                    "media.cropped",
-                    "MEDIA",
-                    media.getId().toString(),
-                    media.getOriginalName() + " : recadrage",
-                    now));
+                            actor.id(),
+                            "media.cropped",
+                            "MEDIA",
+                            media.getId().toString(),
+                            media.getOriginalName() + " : recadrage",
+                            now)
+                    .withDetail(media.getOriginalName()));
         }
         if (describes) {
             events.publishEvent(new ActivityPerformed(
-                    actor.id(),
-                    "media.described",
-                    "MEDIA",
-                    media.getId().toString(),
-                    media.getOriginalName() + " : descriptions",
-                    now));
+                            actor.id(),
+                            "media.described",
+                            "MEDIA",
+                            media.getId().toString(),
+                            media.getOriginalName() + " : descriptions",
+                            now)
+                    .withDetail(media.getOriginalName())
+                    .withChanges(descriptions));
         }
         return media;
     }
@@ -380,7 +389,8 @@ public class MediaService {
         mediaRepository.delete(media);
         mediaRepository.flush();
         events.publishEvent(new ActivityPerformed(
-                actor, action, "MEDIA", media.getId().toString(), media.getOriginalName(), clock.instant()));
+                        actor, action, "MEDIA", media.getId().toString(), media.getOriginalName(), clock.instant())
+                .withDetail(media.getOriginalName()));
         org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
                 new org.springframework.transaction.support.TransactionSynchronization() {
                     @Override
@@ -429,12 +439,13 @@ public class MediaService {
         media.attachFiles(
                 null, List.of(new MediaVariant(own.width(), own.height(), "svg", key, own.bytes().length)), List.of());
         events.publishEvent(new ActivityPerformed(
-                actor.id(),
-                "media.uploaded",
-                "MEDIA",
-                media.getId().toString(),
-                media.getOriginalName() + " (" + slot.name() + ")",
-                now));
+                        actor.id(),
+                        "media.uploaded",
+                        "MEDIA",
+                        media.getId().toString(),
+                        media.getOriginalName() + " (" + slot.name() + ")",
+                        now)
+                .withDetail(media.getOriginalName()));
         return media;
     }
 

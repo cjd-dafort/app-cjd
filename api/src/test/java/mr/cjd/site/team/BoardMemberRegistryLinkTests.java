@@ -76,6 +76,15 @@ class BoardMemberRegistryLinkTests extends TeamIntegrationTest {
                         "Membre « A » : relié à une fiche du registre",
                         "Membre « A » : lien au registre retiré",
                         "Membre « A » : relié à une fiche du registre");
+
+        // SPEC 011.1 : le journal montre que le lien change, jamais vers quelle fiche.
+        expected(link(admin, id, registryMember(admin)), HttpStatus.OK);
+        assertThat(journal("board-member.registry-link"))
+                .containsExactly(
+                        "A | relié au registre : non → oui",
+                        "A | relié au registre : oui → non",
+                        "A | relié au registre : non → oui",
+                        "A | fiche du registre modifié");
     }
 
     @Test

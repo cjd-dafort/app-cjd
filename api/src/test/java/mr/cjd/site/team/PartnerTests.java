@@ -68,6 +68,7 @@ class PartnerTests extends TeamIntegrationTest {
 
         assertThat(publicNames("/api/public/partners")).containsExactly("UDDS");
         assertThat(json(editor.get("/api/admin/partners")).size()).isEqualTo(2);
+        assertThat(journal("partner.edited")).containsExactly("AJDD | visible sur le site : oui → non");
     }
 
     @Test

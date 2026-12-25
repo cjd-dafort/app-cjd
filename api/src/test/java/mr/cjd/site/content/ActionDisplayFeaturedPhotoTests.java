@@ -26,7 +26,7 @@ class ActionDisplayFeaturedPhotoTests extends ActionIntegrationTest {
                     .get("photo");
             assertThat(featured.get("src").asText()).as(language).containsPattern("-r1-f\\d+\\.jpg$");
             assertRatio(featured, 16, 9);
-            assertThat(ordinary.get("src").asText()).as(language).doesNotContain("-f");
+            assertThat(ordinary.get("src").asText()).as(language).doesNotContainPattern("-f\\d+\\.jpg$");
             assertRatio(ordinary, 3, 2);
         }
     }

@@ -47,7 +47,7 @@ public class LinkConsumptionService {
 
     /** @throws ApiError 410 si le lien est inconnu, déjà utilisé, expiré ou remplacé */
     @Transactional
-    public LinkConsumed consume(String receivedToken, String ip) {
+    public LinkConsumed consume(String receivedToken, String ip, String device) {
         limiter.consumeLinkOpening(ip);
         var now = clock.instant();
         var token = tokens.findByTokenHash(generator.hash(receivedToken)).orElseThrow(ApiError::invalidLink);
@@ -64,7 +64,8 @@ public class LinkConsumptionService {
         }
         user.saveActivity(now);
         events.publishEvent(new ActivityPerformed(
-                user.getId(), "LOGIN", "USER", user.getId().toString(), "Connexion par lien", now));
+                        user.getId(), "LOGIN", "USER", user.getId().toString(), "Connexion par lien", now)
+                .withDetail(LoginService.loginDetail("Lien e-mail", device)));
         // Après un lien de réinitialisation, on mène la personne droit au formulaire de changement de mot de passe.
         var destination = token.getType() == TokenType.PASSWORD_RESET ? Destination.PASSWORD : Destination.DASHBOARD;
         return new LinkConsumed(user, destination);

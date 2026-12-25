@@ -12,6 +12,8 @@ import java.util.regex.Pattern;
  */
 public final class CsvWriter {
 
+    private static final Pattern QUOTED = Pattern.compile("[;,\"\\t\\n\\r]");
+
     /** Numéro normalisé ou montant négatif : commence par « + » ou « - » mais n'est pas une formule. */
     private static final Pattern SAFE_NUMBER = Pattern.compile("^(\\+\\d{8,15}|-\\d+)$");
 
@@ -43,7 +45,10 @@ public final class CsvWriter {
         if (!SAFE_NUMBER.matcher(safe).matches() && !safe.isEmpty() && "=+-@\t\r".indexOf(safe.charAt(0)) >= 0) {
             safe = "'" + safe;
         }
-        if (safe.contains(";") || safe.contains("\"") || safe.contains("\n") || safe.contains("\r")) {
+        // Virgule et tabulation aussi : un tableur réglé sur ces séparateurs couperait la cellule et lirait la suite
+        // comme
+        // une formule (« Fête,=… »).
+        if (QUOTED.matcher(safe).find()) {
             return "\"" + safe.replace("\"", "\"\"") + "\"";
         }
         return safe;

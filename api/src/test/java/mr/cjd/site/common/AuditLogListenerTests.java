@@ -37,4 +37,35 @@ class AuditLogListenerTests extends AuthIntegrationTest {
         assertThat(jdbc.queryForObject("select count(*) from audit_log", Integer.class))
                 .isZero();
     }
+
+    @Test
+    void detailAndChangesAreRecorded() {
+        transaction.executeWithoutResult(status -> events.publishEvent(activity()
+                .withDetail("Transport")
+                .withChanges(ActivityChange.collect()
+                        .value("nom arabe", null, "النقل")
+                        .value("nom", "Transport", "Transport")
+                        .masked("photo", "a", "b")
+                        .list())));
+
+        assertThat(jdbc.queryForObject("select detail from audit_log", String.class))
+                .isEqualTo("Transport");
+        assertThat(jdbc.queryForObject("select jsonb_array_length(changes) from audit_log", Integer.class))
+                .as("un champ inchangé n'est pas cité")
+                .isEqualTo(2);
+        assertThat(jdbc.queryForMap("select changes->0->>'from' as f, changes->0->>'to' as t,"
+                        + " changes->1->>'masked' as m, changes->1->>'to' as hidden from audit_log"))
+                .containsEntry("f", null)
+                .containsEntry("t", "النقل")
+                .containsEntry("m", "true")
+                .containsEntry("hidden", null);
+    }
+
+    @Test
+    void activityWithoutDetailLeavesNewColumnsNull() {
+        transaction.executeWithoutResult(status -> events.publishEvent(activity()));
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from audit_log where detail is null and changes is null", Integer.class))
+                .isEqualTo(1);
+    }
 }

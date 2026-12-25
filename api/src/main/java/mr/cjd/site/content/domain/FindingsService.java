@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.auth.api.UserNames;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.ApiError.FieldError;
@@ -83,9 +84,10 @@ public class FindingsService implements FindingsApi {
         verifyVersion(current, version);
         var normalization = FindingsValidation.normalize(raw);
         require(normalization.errors());
+        var before = current.workingVersion();
         current.saveDraft(normalization.content(), actor, now());
         var saved = persist(current);
-        trace(actor, "findings.saved", SAVED_LABEL);
+        trace(actor, "findings.saved", SAVED_LABEL, "Version de travail", changes(before, normalization.content()));
         return saved;
     }
 
@@ -107,7 +109,7 @@ public class FindingsService implements FindingsApi {
         current.publish(actor, now());
         var published = persist(current);
         events.publishEvent(new PublishedFindings());
-        trace(actor, "findings.published", PUBLISHED_LABEL);
+        trace(actor, "findings.published", PUBLISHED_LABEL, "Mise en ligne", List.of());
         return published;
     }
 
@@ -198,8 +200,20 @@ public class FindingsService implements FindingsApi {
         }
     }
 
-    private void trace(UUID actor, String action, String label) {
+    private void trace(UUID actor, String action, String label, String detail, List<ActivityChange> changes) {
         events.publishEvent(
-                new ActivityPerformed(actor, action, TYPE, String.valueOf(FindingsRepository.ID), label, now()));
+                new ActivityPerformed(actor, action, TYPE, String.valueOf(FindingsRepository.ID), label, now())
+                        .withDetail(detail)
+                        .withChanges(changes));
+    }
+
+    private static List<ActivityChange> changes(FindingsContent before, FindingsContent after) {
+        var was = before == null ? FindingsContent.EMPTY : before;
+        return ActivityChange.collect()
+                .text("titre", was.title(), after.title())
+                .maskedText("explication", was.explanation(), after.explanation())
+                .masked("chiffres clés", was.keyFigures(), after.keyFigures())
+                .masked("résultats d'examens", was.examResults(), after.examResults())
+                .list();
     }
 }

@@ -12,8 +12,10 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import mr.cjd.site.cashbook.api.DueIncomes;
 import mr.cjd.site.cashbook.api.FiscalYear;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.CsvWriter;
+import mr.cjd.site.common.MemberNumbers;
 import mr.cjd.site.members.infra.DuePaymentMonthRepository;
 import mr.cjd.site.members.infra.DuePaymentRepository;
 import mr.cjd.site.members.infra.DueReceiptRepository;
@@ -147,6 +149,8 @@ public class DueService {
         freezer.beforeMemberChange(member, fiscalYear);
         var due = dueOf(memberId, fiscalYear);
         freezer.releaseLegacyExemption(due, 0);
+        var previous = due.getCustomAmount();
+        var previousReason = due.getCustomReason();
         due.setException(amount.longValueExact(), motive);
         dues.flush();
         log(
@@ -154,7 +158,12 @@ public class DueService {
                 "due.exception.set",
                 memberId,
                 "Cotisation particulière " + new FiscalYear(fiscalYear).label() + " : " + amount.longValueExact()
-                        + " MRU par mois");
+                        + " MRU par mois",
+                fiscalYear,
+                ActivityChange.collect()
+                        .value("cotisation mensuelle", scaleOr(previous), scaleOr(amount.longValueExact()))
+                        .masked("motif", previousReason, motive)
+                        .list());
         return due;
     }
 
@@ -164,9 +173,18 @@ public class DueService {
         dues.findByMemberIdAndFiscalYear(memberId, fiscalYear).ifPresent(due -> {
             freezer.beforeMemberChange(requireChangeableMember(memberId), fiscalYear);
             freezer.releaseLegacyExemption(due, 0);
+            var previous = due.getCustomAmount();
             due.clearException();
             dues.flush();
-            log(author, "due.exception.cleared", memberId, "Retour au barème " + new FiscalYear(fiscalYear).label());
+            log(
+                    author,
+                    "due.exception.cleared",
+                    memberId,
+                    "Retour au barème " + new FiscalYear(fiscalYear).label(),
+                    fiscalYear,
+                    ActivityChange.collect()
+                            .value("cotisation mensuelle", scaleOr(previous), scaleOr(null))
+                            .list());
         });
     }
 
@@ -277,13 +295,15 @@ public class DueService {
             csv.line(row);
         }
         events.publishEvent(new ActivityPerformed(
-                author,
-                "due.export",
-                "DUE_EXPORT",
-                String.valueOf(fiscalYear),
-                "Export CSV des cotisations " + new FiscalYear(fiscalYear).label() + " : "
-                        + overview.lines().size() + " membre(s)",
-                clock.instant()));
+                        author,
+                        "due.export",
+                        "DUE_EXPORT",
+                        String.valueOf(fiscalYear),
+                        "Export CSV des cotisations " + new FiscalYear(fiscalYear).label() + " : "
+                                + overview.lines().size() + " membre(s)",
+                        clock.instant())
+                .withDetail("Exercice " + new FiscalYear(fiscalYear).label() + " · "
+                        + overview.lines().size() + (overview.lines().size() > 1 ? " membres" : " membre")));
         return csv.bytes();
     }
 
@@ -431,8 +451,16 @@ public class DueService {
         }
     }
 
-    private void log(UUID author, String action, UUID memberId, String label) {
+    private void log(
+            UUID author, String action, UUID memberId, String label, int fiscalYear, List<ActivityChange> changes) {
+        var number = members.findById(memberId).map(Member::getMemberNumber).orElse(null);
         events.publishEvent(
-                new ActivityPerformed(author, action, MemberService.TYPE, memberId.toString(), label, clock.instant()));
+                new ActivityPerformed(author, action, MemberService.TYPE, memberId.toString(), label, clock.instant())
+                        .withDetail(MemberNumbers.orUnnamed(number) + " · " + new FiscalYear(fiscalYear).label())
+                        .withChanges(changes));
+    }
+
+    private static String scaleOr(Long customAmount) {
+        return customAmount == null ? "barème" : ActivityChange.money(customAmount);
     }
 }

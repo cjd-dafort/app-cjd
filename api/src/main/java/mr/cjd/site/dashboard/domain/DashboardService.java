@@ -1,9 +1,6 @@
 package mr.cjd.site.dashboard.domain;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -24,7 +21,6 @@ import mr.cjd.site.members.api.DuesTodoApi;
 import mr.cjd.site.messages.api.MessagesApi;
 import mr.cjd.site.messages.api.MessagesApi.RecentMessage;
 import mr.cjd.site.settings.api.SettingsApi;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,11 +42,6 @@ public class DashboardService {
             List<ActionSummary> actions,
             List<RecentMessage> recentMessages) {}
 
-    /** Page du journal complet (administrateur, FR-003). */
-    public record AuditLogPage(List<ActivityEntry> items, long total, int page, int size) {}
-
-    public record Author(UUID id, String name) {}
-
     static final int ACTIVITY_SIZE = 10;
     static final int ACTIONS_SIZE = 8;
     static final int MESSAGES_SIZE = 3;
@@ -58,8 +49,6 @@ public class DashboardService {
     static final String AUTOMATIC = "Publication automatique";
     /** Auteur dont le compte n'existe plus. */
     static final String UNKNOWN = "Compte supprimé";
-
-    private static final ZoneId ZONE = ZoneId.of("Africa/Nouakchott");
 
     private final ContentTodoApi content;
     private final FindingsApi findings;
@@ -146,32 +135,6 @@ public class DashboardService {
                 .toList();
     }
 
-    /** Journal complet, filtré par période (jours inclus, fuseau de Nouakchott) et par auteur (FR-003). */
-    @Transactional(readOnly = true)
-    public AuditLogPage auditLog(LocalDate from, LocalDate to, UUID userId, int page, int size) {
-        if (from != null && to != null && from.isAfter(to)) {
-            throw new mr.cjd.site.common.ApiError(
-                    HttpStatus.BAD_REQUEST, "Période invalide", "La date de début est après la date de fin.");
-        }
-        Instant start = from == null ? null : from.atStartOfDay(ZONE).toInstant();
-        Instant end = to == null ? null : to.plusDays(1).atStartOfDay(ZONE).toInstant();
-        var rows = auditLog.page(start, end, userId, page, size);
-        var known = names(rows);
-        var items = rows.stream()
-                .map(r -> new ActivityEntry(author(r.userId(), known), r.label(), r.contentType(), r.at()))
-                .toList();
-        return new AuditLogPage(items, auditLog.count(start, end, userId), page, size);
-    }
-
-    @Transactional(readOnly = true)
-    public List<Author> authors() {
-        var known = names.names(auditLog.authors());
-        return known.entrySet().stream()
-                .map(e -> new Author(e.getKey(), e.getValue()))
-                .sorted(java.util.Comparator.comparing(Author::name, String.CASE_INSENSITIVE_ORDER))
-                .toList();
-    }
-
     private String firstName(UUID id) {
         var name = names.names(List.of(id)).get(id);
         return name == null || name.isBlank() ? null : firstWord(name);
@@ -183,7 +146,7 @@ public class DashboardService {
         return ids.isEmpty() ? Map.of() : names.names(ids);
     }
 
-    private static String author(UUID id, Map<UUID, String> known) {
+    static String author(UUID id, Map<UUID, String> known) {
         if (id == null) {
             return AUTOMATIC;
         }

@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import mr.cjd.site.auth.api.UserNames;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.ApiError.FieldError;
@@ -129,7 +130,9 @@ public class TeamService implements TeamApi {
                 "board-member.created",
                 MEMBER_TYPE,
                 saved.getId(),
-                "Membre « " + saved.getName() + " » : ajouté");
+                "Membre « " + saved.getName() + " » : ajouté",
+                saved.getName() + " · " + saved.getRoleFr(),
+                List.of());
         registryLinkLogged(saved, null, actor);
         return saved;
     }
@@ -149,20 +152,34 @@ public class TeamService implements TeamApi {
         var member = member(id);
         checkVersion(member.getVersion(), version, "board_member", id);
         var input = cleanMember(name, roleFr, roleAr, portraitId, link, member.getRegistryMemberId());
+        var changes = ActivityChange.collect()
+                .value("nom", member.getName(), input.name())
+                .value("fonction", member.getRoleFr(), input.roleFr())
+                .value("fonction en arabe", member.getRoleAr(), input.roleAr())
+                .masked("portrait", member.getPortraitId(), input.portraitId())
+                .list();
         member.edit(input.name(), input.roleFr(), input.roleAr(), input.portraitId(), actor, now());
         var previousLink = member.getRegistryMemberId();
         if (link != null) {
             member.linkRegistryMember(link.memberId());
         }
+        var previousStatus = member.getStatus();
         boolean statusChanged = status != null && status != member.getStatus();
         if (statusChanged) {
             member.changeStatus(status, members.maxPosition(status) + 1, actor, now());
         }
         var saved = flush(() -> members.saveAndFlush(member), "board_member", id);
-        changed(actor, "board-member.edited", MEMBER_TYPE, id, "Membre « " + saved.getName() + " » : modifié");
+        changed(
+                actor,
+                "board-member.edited",
+                MEMBER_TYPE,
+                id,
+                "Membre « " + saved.getName() + " » : modifié",
+                saved.getName(),
+                changes);
         registryLinkLogged(saved, previousLink, actor);
         if (statusChanged) {
-            statusLogged(saved, actor);
+            statusLogged(saved, previousStatus, actor);
         }
         return saved;
     }
@@ -175,9 +192,10 @@ public class TeamService implements TeamApi {
         if (member.getStatus() == status) {
             return member;
         }
+        var previous = member.getStatus();
         member.changeStatus(status, members.maxPosition(status) + 1, actor, now());
         var saved = flush(() -> members.saveAndFlush(member), "board_member", id);
-        statusLogged(saved, actor);
+        statusLogged(saved, previous, actor);
         return saved;
     }
 
@@ -193,17 +211,27 @@ public class TeamService implements TeamApi {
                 MEMBER_TYPE,
                 member.getId(),
                 "Membre « " + member.getName() + " » : "
-                        + (current == null ? "lien au registre retiré" : "relié à une fiche du registre"));
+                        + (current == null ? "lien au registre retiré" : "relié à une fiche du registre"),
+                member.getName(),
+                List.of(
+                        previous != null && current != null
+                                ? ActivityChange.masked("fiche du registre")
+                                : ActivityChange.of(
+                                        "relié au registre",
+                                        ActivityChange.yesNo(previous != null),
+                                        ActivityChange.yesNo(current != null))));
     }
 
-    private void statusLogged(BoardMember member, UUID actor) {
+    private void statusLogged(BoardMember member, BoardMember.Status previous, UUID actor) {
         changed(
                 actor,
                 "board-member.status",
                 MEMBER_TYPE,
                 member.getId(),
                 "Membre « " + member.getName() + " » : "
-                        + (member.getStatus() == BoardMember.Status.FORMER ? "passé en ancien" : "remis actif"));
+                        + (member.getStatus() == BoardMember.Status.FORMER ? "passé en ancien" : "remis actif"),
+                member.getName(),
+                List.of(ActivityChange.of(null, statusLabel(previous), statusLabel(member.getStatus()))));
     }
 
     @Transactional
@@ -211,7 +239,14 @@ public class TeamService implements TeamApi {
         var member = member(id);
         members.delete(member);
         members.flush();
-        changed(actor, "board-member.deleted", MEMBER_TYPE, id, "Membre « " + member.getName() + " » : supprimé");
+        changed(
+                actor,
+                "board-member.deleted",
+                MEMBER_TYPE,
+                id,
+                "Membre « " + member.getName() + " » : supprimé",
+                member.getName(),
+                List.of());
     }
 
     /** Ordre complet des membres actifs ; refusé si la liste a changé ailleurs (R-06). */
@@ -229,7 +264,14 @@ public class TeamService implements TeamApi {
                     .moveTo(position);
         }
         members.flush();
-        changed(actor, "board-member.reordered", MEMBER_TYPE, null, "Bureau : ordre modifié");
+        changed(
+                actor,
+                "board-member.reordered",
+                MEMBER_TYPE,
+                null,
+                "Bureau : ordre modifié",
+                "Ordre d'affichage",
+                List.of());
     }
 
     // ---------- Partenaires ----------
@@ -261,7 +303,9 @@ public class TeamService implements TeamApi {
                 "partner.created",
                 PARTNER_TYPE,
                 saved.getId(),
-                "Partenaire « " + saved.getName() + " » : ajouté");
+                "Partenaire « " + saved.getName() + " » : ajouté",
+                saved.getName(),
+                List.of());
         return saved;
     }
 
@@ -271,9 +315,25 @@ public class TeamService implements TeamApi {
         var partner = partner(id);
         checkVersion(partner.getVersion(), version, "partner", id);
         var input = cleanPartner(name, logoId, link, visible);
+        var changes = ActivityChange.collect()
+                .value("nom", partner.getName(), input.name())
+                .value("lien", partner.getLink(), input.link())
+                .value(
+                        "visible sur le site",
+                        ActivityChange.yesNo(partner.isVisible()),
+                        ActivityChange.yesNo(input.visible()))
+                .masked("logo", partner.getLogoId(), input.logoId())
+                .list();
         partner.edit(input.name(), input.logoId(), input.link(), input.visible(), actor, now());
         var saved = flush(() -> partners.saveAndFlush(partner), "partner", id);
-        changed(actor, "partner.edited", PARTNER_TYPE, id, "Partenaire « " + saved.getName() + " » : modifié");
+        changed(
+                actor,
+                "partner.edited",
+                PARTNER_TYPE,
+                id,
+                "Partenaire « " + saved.getName() + " » : modifié",
+                saved.getName(),
+                changes);
         return saved;
     }
 
@@ -282,7 +342,14 @@ public class TeamService implements TeamApi {
         var partner = partner(id);
         partners.delete(partner);
         partners.flush();
-        changed(actor, "partner.deleted", PARTNER_TYPE, id, "Partenaire « " + partner.getName() + " » : supprimé");
+        changed(
+                actor,
+                "partner.deleted",
+                PARTNER_TYPE,
+                id,
+                "Partenaire « " + partner.getName() + " » : supprimé",
+                partner.getName(),
+                List.of());
     }
 
     @Transactional
@@ -299,7 +366,14 @@ public class TeamService implements TeamApi {
                     .moveTo(position);
         }
         partners.flush();
-        changed(actor, "partner.reordered", PARTNER_TYPE, null, "Partenaires : ordre modifié");
+        changed(
+                actor,
+                "partner.reordered",
+                PARTNER_TYPE,
+                null,
+                "Partenaires : ordre modifié",
+                "Ordre d'affichage",
+                List.of());
     }
 
     // ---------- Publics « Devenir partenaire » ----------
@@ -319,11 +393,19 @@ public class TeamService implements TeamApi {
         var textFr = TeamValidation.text("text.fr", raw.textFr(), TeamValidation.TEXT_MAX, errors);
         var textAr = TeamValidation.text("text.ar", raw.textAr(), TeamValidation.TEXT_MAX, errors);
         errors.raise();
+        var changes = ActivityChange.collect()
+                .value("titre (français)", audience.getTitleFr(), titleFr)
+                .value("titre (arabe)", audience.getTitleAr(), titleAr)
+                .masked("texte (français)", audience.getTextFr(), textFr)
+                .masked("texte (arabe)", audience.getTextAr(), textAr)
+                .list();
         audience.edit(titleFr, titleAr, textFr, textAr, actor, now());
         var saved = flush(() -> audiences.saveAndFlush(audience), "audience", key);
         events.publishEvent(new TeamChanged());
         events.publishEvent(new ActivityPerformed(
-                actor, "audience.edited", AUDIENCE_TYPE, key, "Public « " + key + " » : texte modifié", now()));
+                        actor, "audience.edited", AUDIENCE_TYPE, key, "Public « " + key + " » : texte modifié", now())
+                .withDetail(saved.getTitleFr() == null ? "Public sans titre" : saved.getTitleFr())
+                .withChanges(changes));
         return saved;
     }
 
@@ -432,9 +514,22 @@ public class TeamService implements TeamApi {
         return mediaApi.image(mediaId, language);
     }
 
-    private void changed(UUID actor, String action, String type, UUID id, String label) {
+    private void changed(
+            UUID actor,
+            String action,
+            String type,
+            UUID id,
+            String label,
+            String detail,
+            List<ActivityChange> changes) {
         events.publishEvent(new TeamChanged());
-        events.publishEvent(new ActivityPerformed(actor, action, type, id == null ? "-" : id.toString(), label, now()));
+        events.publishEvent(new ActivityPerformed(actor, action, type, id == null ? "-" : id.toString(), label, now())
+                .withDetail(detail)
+                .withChanges(changes));
+    }
+
+    private static String statusLabel(BoardMember.Status status) {
+        return status == BoardMember.Status.FORMER ? "ancien" : "actif";
     }
 
     private static void requireSameSet(List<UUID> expected, List<UUID> ids) {

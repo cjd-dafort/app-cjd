@@ -12,6 +12,12 @@ const FULL = new Intl.DateTimeFormat('fr-FR', {
   year: 'numeric',
   timeZone: ZONE,
 });
+const SHORT = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: ZONE,
+});
 const ISO_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: ZONE });
 
 /** Jours calendaires écoulés entre deux instants, à Nouakchott. */
@@ -46,6 +52,49 @@ export function relativeDate(iso: string, now: Date = new Date()): string {
     return WEEKDAY.format(date);
   }
   return FULL.format(date);
+}
+
+/** Jour civil d'un instant à Nouakchott, « 2026-12-24 » : période d'un filtre, clé d'un groupe de jour. */
+export function dayKey(date: Date): string {
+  return ISO_DAY.format(date);
+}
+
+/**
+ * Moment d'une activité du journal (SPEC 011.1, FR-012) : comme {@link relativeDate} le jour même et la veille, puis
+ * « lundi à 09:12 » jusqu'à 6 jours et « 28 sept. 2026 à 16:02 » au-delà. `grouped` : sous un intitulé de jour déjà
+ * passé, l'heure seule suffit.
+ */
+export function activityMoment(
+  iso: string,
+  now: Date = new Date(),
+  options: { grouped?: boolean } = {},
+): string {
+  const date = new Date(iso);
+  const days = calendarDays(date, now);
+  if (days <= 0) {
+    return relativeDate(iso, now);
+  }
+  const hour = HOUR.format(date);
+  if (options.grouped) {
+    return hour;
+  }
+  if (days === 1) {
+    return `hier à ${hour}`;
+  }
+  return `${days < 7 ? WEEKDAY.format(date) : SHORT.format(date)} à ${hour}`;
+}
+
+/** Intitulé d'un groupe de jour : « Aujourd’hui », « Hier », « Lundi », puis « 28 sept. 2026 ». */
+export function dayHeading(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso);
+  const days = calendarDays(date, now);
+  if (days <= 0) {
+    return 'Aujourd’hui';
+  }
+  if (days === 1) {
+    return 'Hier';
+  }
+  return capitalize(days < 7 ? WEEKDAY.format(date) : SHORT.format(date));
 }
 
 /** Majuscule initiale (« Il y a 2 h », « Hier à 18:40 », « Lundi »). */

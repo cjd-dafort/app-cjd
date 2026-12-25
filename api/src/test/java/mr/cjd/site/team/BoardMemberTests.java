@@ -88,6 +88,8 @@ class BoardMemberTests extends TeamIntegrationTest {
                 editor.put(path + "/status", body(Map.of("status", "ACTIVE", "version", version(editor, path)))),
                 HttpStatus.OK);
         assertThat(publicNames("/api/public/team?lang=fr")).containsExactly("B", "A");
+        assertThat(journal("board-member.created")).containsExactly("A · R", "B · R");
+        assertThat(journal("board-member.status")).containsExactly("A | : actif → ancien", "A | : ancien → actif");
     }
 
     @Test

@@ -37,6 +37,15 @@ public class AuditLogRetention {
         this.finance = finance;
     }
 
+    /** Durées appliquées, rappelées à l'écran du journal (SPEC 011.1, FR-014). */
+    public long generalMonths() {
+        return general.toTotalMonths();
+    }
+
+    public long financeMonths() {
+        return finance.toTotalMonths();
+    }
+
     @Scheduled(cron = "0 45 3 * * *", zone = "Africa/Nouakchott")
     @Transactional
     public int purge() {

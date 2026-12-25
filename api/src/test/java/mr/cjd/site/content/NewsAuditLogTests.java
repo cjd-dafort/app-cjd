@@ -33,4 +33,20 @@ class NewsAuditLogTests extends NewsIntegrationTest {
                         "news.deleted");
         assertThat(auditLogLabels("news.published")).containsExactly("Actualité « Journée » : publiée");
     }
+
+    @Test
+    void journalCitesChangedFieldsWithoutTexts() {
+        var editor = openSession("EDITOR").browser();
+        var id = createId(editor, publishable("Journée"));
+        save(
+                editor,
+                id,
+                publishable("Journée")
+                        .displayDate("2026-08-25")
+                        .text("body", "Texte secret", "نص.")
+                        .version(currentVersion(editor, id)));
+
+        assertThat(journal("news.saved"))
+                .containsExactly("Journée | date affichée : 24 août 2026 → 25 août 2026 ; texte (français) modifié");
+    }
 }

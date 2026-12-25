@@ -11,6 +11,7 @@ import java.util.UUID;
 import javax.imageio.ImageIO;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
+import mr.cjd.site.common.MemberNumbers;
 import mr.cjd.site.media.api.PrivateDocuments;
 import mr.cjd.site.members.infra.MemberRepository;
 import net.coobird.thumbnailator.Thumbnails;
@@ -73,7 +74,7 @@ public class MemberPhotoService {
                     }
                 },
                 () -> documents.delete(stored.key()));
-        log(author, "member.photo.updated", memberId, "Photo d'un membre modifiée");
+        log(author, "member.photo.updated", member, "Photo d'un membre modifiée");
     }
 
     @Transactional
@@ -83,7 +84,7 @@ public class MemberPhotoService {
         members.flush();
         if (previous != null) {
             MemberService.afterCommit(() -> documents.delete(previous));
-            log(author, "member.photo.removed", memberId, "Photo d'un membre retirée");
+            log(author, "member.photo.removed", member, "Photo d'un membre retirée");
         }
     }
 
@@ -169,8 +170,9 @@ public class MemberPhotoService {
                 HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Format refusé", "Choisissez une photo JPEG, PNG ou WebP.");
     }
 
-    private void log(UUID author, String action, UUID memberId, String label) {
-        events.publishEvent(
-                new ActivityPerformed(author, action, MemberService.TYPE, memberId.toString(), label, clock.instant()));
+    private void log(UUID author, String action, Member member, String label) {
+        events.publishEvent(new ActivityPerformed(
+                        author, action, MemberService.TYPE, member.getId().toString(), label, clock.instant())
+                .withDetail(MemberNumbers.orUnnamed(member.getMemberNumber())));
     }
 }

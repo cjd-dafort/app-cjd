@@ -2,11 +2,15 @@ package mr.cjd.site.dashboard.infra;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.dashboard.domain.ActivityScope;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Lecture et purge du journal {@code audit_log} (table commune de {@code common}, alimentée par l'événement
@@ -16,7 +20,36 @@ import org.springframework.stereotype.Component;
 public class AuditLogQueries {
 
     /** Entrée brute : l'auteur est résolu en nom par le service (interface {@code UserNames}). */
-    public record Row(UUID userId, String action, String contentType, String label, Instant at) {}
+    public record Row(
+            long id,
+            UUID userId,
+            String action,
+            String contentType,
+            String label,
+            String detail,
+            List<ActivityChange> changes,
+            Instant at) {}
+
+    /** Mot cherché, déjà replié, avec les personnes et les actions dont le nom ou la phrase le contiennent. */
+    public record Word(String text, List<UUID> authors, List<String> actions, boolean automatic) {}
+
+    /**
+     * Filtres prêts pour la requête ; {@code from} incluse, {@code to} exclue. {@code actions} nul : tous les domaines ;
+     * {@code excluded} : toutes les actions sauf celles-là (domaine « Autre »).
+     */
+    public record Criteria(
+            Instant from,
+            Instant to,
+            UUID userId,
+            boolean automatic,
+            List<String> actions,
+            boolean excluded,
+            List<Word> words) {}
+
+    private static final String SELECT =
+            "SELECT id, user_id, action, content_type, label, detail, changes, created_at FROM audit_log WHERE ";
+    private static final String NEWEST_FIRST = " ORDER BY created_at DESC, id DESC";
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final JdbcClient jdbc;
 
@@ -26,32 +59,41 @@ public class AuditLogQueries {
 
     /** Les {@code limit} entrées les plus récentes de la portée. */
     public List<Row> recent(ActivityScope scope, int limit) {
-        return jdbc.sql("SELECT user_id, action, content_type, label, created_at FROM audit_log WHERE " + scope.sql()
-                        + " ORDER BY created_at DESC, id DESC LIMIT :limit")
+        return jdbc.sql(SELECT + scope.sql() + NEWEST_FIRST + " LIMIT :limit")
                 .param("limit", limit)
                 .query(AuditLogQueries::row)
                 .list();
     }
 
-    /** Une page du journal complet (administrateur) : bornes {@code [from, to[} et auteur facultatifs. */
-    public List<Row> page(Instant from, Instant to, UUID userId, int page, int size) {
-        return jdbc.sql("SELECT user_id, action, content_type, label, created_at FROM audit_log WHERE " + FILTER
-                        + " ORDER BY created_at DESC, id DESC LIMIT :size OFFSET :offset")
-                .param("from", from == null ? null : Timestamp.from(from))
-                .param("to", to == null ? null : Timestamp.from(to))
-                .param("user", userId)
+    /** Une page du journal complet (administrateur). */
+    public List<Row> page(Criteria criteria, int page, int size) {
+        var where = Where.of(criteria);
+        return where.bind(jdbc.sql(SELECT + where.sql() + NEWEST_FIRST + " LIMIT :size OFFSET :offset"))
                 .param("size", size)
                 .param("offset", (long) page * size)
                 .query(AuditLogQueries::row)
                 .list();
     }
 
-    public long count(Instant from, Instant to, UUID userId) {
-        return jdbc.sql("SELECT count(*) FROM audit_log WHERE " + FILTER)
-                .param("from", from == null ? null : Timestamp.from(from))
-                .param("to", to == null ? null : Timestamp.from(to))
-                .param("user", userId)
+    /** Toutes les activités du filtre (export). */
+    public List<Row> all(Criteria criteria) {
+        var where = Where.of(criteria);
+        return where.bind(jdbc.sql(SELECT + where.sql() + NEWEST_FIRST))
+                .query(AuditLogQueries::row)
+                .list();
+    }
+
+    public long count(Criteria criteria) {
+        var where = Where.of(criteria);
+        return where.bind(jdbc.sql("SELECT count(*) FROM audit_log WHERE " + where.sql()))
                 .query(Long.class)
+                .single();
+    }
+
+    /** Vrai si le journal contient des activités sans personne. */
+    public boolean hasAutomatic() {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM audit_log WHERE user_id IS NULL)")
+                .query(Boolean.class)
                 .single();
     }
 
@@ -76,16 +118,69 @@ public class AuditLogQueries {
                 .update();
     }
 
-    private static final String FILTER = "(CAST(:from AS timestamptz) IS NULL OR created_at >= :from)"
-            + " AND (CAST(:to AS timestamptz) IS NULL OR created_at < :to)"
-            + " AND (CAST(:user AS uuid) IS NULL OR user_id = :user)";
+    /** Clause construite avec les seuls filtres utiles ; toute valeur passe en paramètre, jamais dans le texte SQL. */
+    private record Where(String sql, Map<String, Object> params) {
+
+        static Where of(Criteria c) {
+            var sql = new StringBuilder("TRUE");
+            var params = new HashMap<String, Object>();
+            if (c.from() != null) {
+                sql.append(" AND created_at >= :from");
+                params.put("from", Timestamp.from(c.from()));
+            }
+            if (c.to() != null) {
+                sql.append(" AND created_at < :to");
+                params.put("to", Timestamp.from(c.to()));
+            }
+            if (c.userId() != null) {
+                sql.append(" AND user_id = :user");
+                params.put("user", c.userId());
+            }
+            if (c.automatic()) {
+                sql.append(" AND user_id IS NULL");
+            }
+            if (c.actions() != null) {
+                sql.append(c.excluded() ? " AND action NOT IN (:actions)" : " AND action IN (:actions)");
+                params.put("actions", c.actions());
+            }
+            for (int i = 0; i < c.words().size(); i++) {
+                append(sql, params, c.words().get(i), i);
+            }
+            return new Where(sql.toString(), params);
+        }
+
+        private static void append(StringBuilder sql, Map<String, Object> params, Word word, int i) {
+            sql.append(" AND (search_text LIKE :word").append(i);
+            params.put("word" + i, "%" + word.text().replaceAll("([\\\\%_])", "\\\\$1") + "%");
+            if (!word.authors().isEmpty()) {
+                sql.append(" OR user_id IN (:authors").append(i).append(')');
+                params.put("authors" + i, word.authors());
+            }
+            if (!word.actions().isEmpty()) {
+                sql.append(" OR action IN (:codes").append(i).append(')');
+                params.put("codes" + i, word.actions());
+            }
+            if (word.automatic()) {
+                sql.append(" OR user_id IS NULL");
+            }
+            sql.append(')');
+        }
+
+        JdbcClient.StatementSpec bind(JdbcClient.StatementSpec statement) {
+            return statement.params(params);
+        }
+    }
 
     private static Row row(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
+        var changes = rs.getString("changes");
         return new Row(
+                rs.getLong("id"),
                 rs.getObject("user_id", UUID.class),
                 rs.getString("action"),
                 rs.getString("content_type"),
                 rs.getString("label"),
+                rs.getString("detail"),
+                changes == null ? List.of() : List.of(JSON.readValue(changes, ActivityChange[].class)),
                 rs.getTimestamp("created_at").toInstant());
     }
 }

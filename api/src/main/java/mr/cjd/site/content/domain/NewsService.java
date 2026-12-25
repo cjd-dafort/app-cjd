@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import mr.cjd.site.auth.api.UserNames;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.ApiError.FieldError;
@@ -93,7 +94,7 @@ public class NewsService implements NewsApi {
         var content = validForSave(raw);
         var slug = Slugs.unique(Slugs.of(content.title().fr()), news::existsBySlug);
         var created = persist(NewsItem.create(content, slug, actor, now()));
-        trace(actor, "news.created", created, "créée");
+        trace(actor, "news.created", created, "créée", null, List.of());
         return created;
     }
 
@@ -108,6 +109,7 @@ public class NewsService implements NewsApi {
         if (item.getStatus() == PublicationStatus.SCHEDULED) {
             require(publicationErrors(content));
         }
+        var before = item.workingVersion();
         if (item.saveDraft(content, actor, now())) {
             if (!item.slugLocked()) {
                 var base = Slugs.of(content.title().fr());
@@ -117,7 +119,22 @@ public class NewsService implements NewsApi {
                 }
             }
             item = persist(item);
-            trace(actor, "news.saved", item, "version de travail enregistrée");
+            trace(
+                    actor,
+                    "news.saved",
+                    item,
+                    "version de travail enregistrée",
+                    null,
+                    ActivityChange.collect()
+                            .masked("photo", before.coverId(), content.coverId())
+                            .value(
+                                    "date affichée",
+                                    ActivityChange.day(before.displayDate()),
+                                    ActivityChange.day(content.displayDate()))
+                            .text("titre", before.title(), content.title())
+                            .maskedText("résumé", before.summary(), content.summary())
+                            .maskedText("texte", before.body(), content.body())
+                            .list());
         }
         return item;
     }
@@ -134,7 +151,7 @@ public class NewsService implements NewsApi {
         item.publish(actor, now());
         var published = persist(item);
         events.publishEvent(new NewsChanged());
-        trace(actor, "news.published", published, wasOnline ? "modifications publiées" : "publiée");
+        trace(actor, "news.published", published, wasOnline ? "modifications publiées" : "publiée", null, List.of());
         return published;
     }
 
@@ -158,7 +175,13 @@ public class NewsService implements NewsApi {
         require(errors);
         item.schedule(minute, actor, now());
         var saved = persist(item);
-        trace(actor, "news.scheduled", saved, "programmée pour le " + minute);
+        trace(
+                actor,
+                "news.scheduled",
+                saved,
+                "programmée pour le " + minute,
+                "publication le " + ActivityChange.moment(minute),
+                List.of());
         return saved;
     }
 
@@ -170,7 +193,7 @@ public class NewsService implements NewsApi {
         }
         item.unschedule(actor, now());
         var saved = persist(item);
-        trace(actor, "news.unscheduled", saved, "programmation annulée");
+        trace(actor, "news.unscheduled", saved, "programmation annulée", null, List.of());
         return saved;
     }
 
@@ -183,7 +206,7 @@ public class NewsService implements NewsApi {
         }
         item.discardDraft(actor, now());
         var saved = persist(item);
-        trace(actor, "news.draft-discarded", saved, "modifications abandonnées");
+        trace(actor, "news.draft-discarded", saved, "modifications abandonnées", null, List.of());
         return saved;
     }
 
@@ -197,7 +220,7 @@ public class NewsService implements NewsApi {
         item.unpublish(actor, now());
         var saved = persist(item);
         events.publishEvent(new NewsChanged());
-        trace(actor, "news.unpublished", saved, "dépubliée");
+        trace(actor, "news.unpublished", saved, "dépubliée", null, List.of());
         return saved;
     }
 
@@ -215,7 +238,8 @@ public class NewsService implements NewsApi {
         news.delete(item);
         news.flush();
         events.publishEvent(new ActivityPerformed(
-                actor, "news.deleted", TYPE, id.toString(), "Actualité « " + title + " » : supprimée", now()));
+                        actor, "news.deleted", TYPE, id.toString(), "Actualité « " + title + " » : supprimée", now())
+                .withDetail(title));
     }
 
     /**
@@ -233,12 +257,13 @@ public class NewsService implements NewsApi {
             item.publish(actor, at);
             persist(item);
             events.publishEvent(new ActivityPerformed(
-                    actor,
-                    "news.published",
-                    TYPE,
-                    item.getId().toString(),
-                    "Actualité « " + titleOf(item) + " » : publiée (programmation)",
-                    now.truncatedTo(ChronoUnit.MICROS)));
+                            actor,
+                            "news.published",
+                            TYPE,
+                            item.getId().toString(),
+                            "Actualité « " + titleOf(item) + " » : publiée (programmation)",
+                            now.truncatedTo(ChronoUnit.MICROS))
+                    .withDetail(titleOf(item) + " · publication programmée"));
             count++;
         }
         if (count > 0) {
@@ -454,9 +479,17 @@ public class NewsService implements NewsApi {
         return clock.instant().truncatedTo(ChronoUnit.MICROS);
     }
 
-    private void trace(UUID actor, String action, NewsItem item, String what) {
+    private void trace(
+            UUID actor, String action, NewsItem item, String what, String complement, List<ActivityChange> changes) {
         events.publishEvent(new ActivityPerformed(
-                actor, action, TYPE, item.getId().toString(), "Actualité « " + titleOf(item) + " » : " + what, now()));
+                        actor,
+                        action,
+                        TYPE,
+                        item.getId().toString(),
+                        "Actualité « " + titleOf(item) + " » : " + what,
+                        now())
+                .withDetail(complement == null ? titleOf(item) : titleOf(item) + " · " + complement)
+                .withChanges(changes));
     }
 
     private static String titleOf(NewsItem item) {

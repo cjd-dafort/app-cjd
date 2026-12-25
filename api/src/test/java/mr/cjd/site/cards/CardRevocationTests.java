@@ -127,4 +127,15 @@ class CardRevocationTests extends CardsIntegrationTest {
                         card.get("id").asString()))
                 .isEqualTo("Membre anonymisé");
     }
+
+    @Test
+    void journalShowsNumberAndReason() {
+        var admin = openSession("ADMIN").browser();
+        var card = generated(admin, eligibleMember(admin, "Nom Confidentiel"));
+        var number = card.get("memberNumber").asString();
+        expected(admin.post(CARDS + "/" + card.get("id").asString() + "/revoke", revokeBody("LOST")), HttpStatus.OK);
+
+        assertThat(journal("card.issued")).singleElement().asString().startsWith(number + " · ");
+        assertThat(journal("card.revoked")).containsExactly(number + " · motif : perdue ou volée");
+    }
 }

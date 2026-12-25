@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import mr.cjd.site.auth.api.UserNames;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.ApiError.FieldError;
@@ -114,7 +115,7 @@ public class ActionService implements ActionsApi {
         var action = Action.create(content, actor, now());
         var created = actions.saveAndFlush(action);
         revisions.save(ActionRevision.of(created, RevisionKind.CREATED, actor, now()));
-        trace(actor, "action.created", created, "créée");
+        trace(actor, "action.created", created, "créée", List.of());
         return created;
     }
 
@@ -123,12 +124,13 @@ public class ActionService implements ActionsApi {
     public Action save(UUID id, int version, ActionContent raw, UUID actor) {
         var action = readForUpdate(id, version);
         var content = validForSave(raw);
+        var before = action.workingVersion();
         boolean changed = action.saveDraft(content, actor, now());
         var saved = save(action);
         if (changed) {
             revisions.save(ActionRevision.of(saved, RevisionKind.SAVED, actor, now()));
         }
-        trace(actor, "action.saved", saved, "version de travail enregistrée");
+        trace(actor, "action.saved", saved, "version de travail enregistrée", changes(before, content));
         return saved;
     }
 
@@ -165,7 +167,7 @@ public class ActionService implements ActionsApi {
         var published = save(action);
         revisions.save(ActionRevision.of(published, RevisionKind.PUBLISHED, actor, now()));
         events.publishEvent(new ActionsChanged());
-        trace(actor, "action.published", published, "publiée");
+        trace(actor, "action.published", published, "publiée", List.of());
         return new Publication(published, unfeatured);
     }
 
@@ -179,7 +181,7 @@ public class ActionService implements ActionsApi {
         action.unpublish(actor, now());
         var saved = save(action);
         events.publishEvent(new ActionsChanged());
-        trace(actor, "action.unpublished", saved, "dépubliée");
+        trace(actor, "action.unpublished", saved, "dépubliée", List.of());
         return saved;
     }
 
@@ -195,7 +197,8 @@ public class ActionService implements ActionsApi {
             events.publishEvent(new ActionsChanged());
         }
         events.publishEvent(new ActivityPerformed(
-                actor, "action.deleted", TYPE, id.toString(), "Action « " + title + " » : supprimée", now()));
+                        actor, "action.deleted", TYPE, id.toString(), "Action « " + title + " » : supprimée", now())
+                .withDetail(titleOf(action.workingVersion().title())));
     }
 
     /**
@@ -223,12 +226,13 @@ public class ActionService implements ActionsApi {
         }
         events.publishEvent(new ActionsChanged());
         events.publishEvent(new ActivityPerformed(
-                actor,
-                "action.reordered",
-                TYPE,
-                String.valueOf(year),
-                "Actions " + new SchoolYear(year).label() + " : ordre modifié",
-                now()));
+                        actor,
+                        "action.reordered",
+                        TYPE,
+                        String.valueOf(year),
+                        "Actions " + new SchoolYear(year).label() + " : ordre modifié",
+                        now())
+                .withDetail("Année scolaire " + new SchoolYear(year).label()));
     }
 
     // --- Historique des versions (SPEC 006.2) ---------------------------------------------------------------------
@@ -323,21 +327,25 @@ public class ActionService implements ActionsApi {
         if (content.equals(action.workingVersion())) {
             return new Restoration(action, true, photoMissing);
         }
+        var before = action.workingVersion();
         action.saveDraft(content, actor, now());
         var saved = save(action);
         revisions.save(ActionRevision.of(saved, RevisionKind.RESTORED, actor, now(), revisionId));
         events.publishEvent(new ActivityPerformed(
-                actor,
-                "action.restored",
-                TYPE,
-                id.toString(),
-                "Action « " + titleOf(saved.workingVersion().title()) + " » : version du "
-                        + entry.revision()
-                                .getCreatedAt()
-                                .atZone(java.time.ZoneOffset.UTC)
-                                .toLocalDate()
-                        + " restaurée",
-                now()));
+                        actor,
+                        "action.restored",
+                        TYPE,
+                        id.toString(),
+                        "Action « " + titleOf(saved.workingVersion().title()) + " » : version du "
+                                + entry.revision()
+                                        .getCreatedAt()
+                                        .atZone(java.time.ZoneOffset.UTC)
+                                        .toLocalDate()
+                                + " restaurée",
+                        now())
+                .withDetail(titleOf(saved.workingVersion().title()) + " · version du "
+                        + ActivityChange.moment(entry.revision().getCreatedAt()))
+                .withChanges(changes(before, content)));
         return new Restoration(saved, false, photoMissing);
     }
 
@@ -651,10 +659,66 @@ public class ActionService implements ActionsApi {
         return clock.instant().truncatedTo(ChronoUnit.MICROS);
     }
 
-    private void trace(UUID actor, String action, Action content, String what) {
+    private void trace(UUID actor, String action, Action content, String what, List<ActivityChange> changes) {
         var title = titleOf(content.workingVersion().title());
         events.publishEvent(new ActivityPerformed(
-                actor, action, TYPE, content.getId().toString(), "Action « " + title + " » : " + what, now()));
+                        actor, action, TYPE, content.getId().toString(), "Action « " + title + " » : " + what, now())
+                .withDetail(title)
+                .withChanges(changes));
+    }
+
+    /** Champs modifiés, d'après l'historique (SPEC 006.2) ; textes longs, photo et résultats sans leur contenu. */
+    private static List<ActivityChange> changes(ActionContent before, ActionContent now) {
+        var changes = new java.util.LinkedHashSet<ActivityChange>();
+        for (var change : RevisionChanges.between(before, now)) {
+            changes.add(
+                    switch (change.field()) {
+                        case "date" ->
+                            ActivityChange.of(
+                                    "date", ActivityChange.day(before.date()), ActivityChange.day(now.date()));
+                        case "schoolYear" ->
+                            ActivityChange.of(
+                                    "année scolaire", yearLabel(before.schoolYear()), yearLabel(now.schoolYear()));
+                        case "featured" ->
+                            ActivityChange.of(
+                                    "mise en avant",
+                                    ActivityChange.yesNo(before.featured()),
+                                    ActivityChange.yesNo(now.featured()));
+                        case "title" ->
+                            ActivityChange.of(fieldLabel(change), in(change, before.title()), in(change, now.title()));
+                        case "place" ->
+                            ActivityChange.of(fieldLabel(change), in(change, before.place()), in(change, now.place()));
+                        default -> ActivityChange.masked(fieldLabel(change));
+                    });
+        }
+        return List.copyOf(changes);
+    }
+
+    private static String in(RevisionChanges.Change change, BilingualText text) {
+        if (text == null) {
+            return null;
+        }
+        return "ar".equals(change.language()) ? text.ar() : text.fr();
+    }
+
+    private static String yearLabel(Integer year) {
+        return year == null ? null : new SchoolYear(year).label();
+    }
+
+    private static String fieldLabel(RevisionChanges.Change change) {
+        var label = switch (change.field()) {
+            case "photo" -> "photo";
+            case "results" -> "résultats";
+            case "place" -> "lieu";
+            case "title" -> "titre";
+            case "description" -> "description";
+            case "shortNote" -> "mention courte";
+            default -> throw new IllegalStateException("Champ sans libellé : " + change.field());
+        };
+        if (change.language() == null) {
+            return label;
+        }
+        return label + ("ar".equals(change.language()) ? " (arabe)" : " (français)");
     }
 
     private static String titleOf(BilingualText title) {

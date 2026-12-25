@@ -164,6 +164,7 @@ class MediaUploadTests extends MediaIntegrationTest {
         assertThat(auditLogActions()).contains("media.uploaded");
         var label = auditLogLabels("media.uploaded").get(0);
         assertThat(label).isEqualTo("photo.jpg (ACTION)"); // nom assaini, sans chemin ni caractère de contrôle
+        assertThat(journal("media.uploaded")).containsExactly("photo.jpg"); // SPEC 011.1 : le nom, sans l'emplacement
         assertThat(label).doesNotContain("privateItem").doesNotContain(MEDIA.toString());
         assertThat(jdbc.queryForObject(
                         "select user_id from audit_log where action = 'media.uploaded'", java.util.UUID.class))

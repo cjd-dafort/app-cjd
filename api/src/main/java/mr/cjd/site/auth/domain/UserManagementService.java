@@ -11,6 +11,7 @@ import mr.cjd.site.auth.infra.LoginTokenRepository;
 import mr.cjd.site.auth.infra.RevocationSessions;
 import mr.cjd.site.auth.infra.TokenGenerator;
 import mr.cjd.site.auth.infra.UserRepository;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import org.springframework.beans.factory.annotation.Value;
@@ -81,7 +82,7 @@ public class UserManagementService {
         var now = clock.instant();
         var target = find(id);
         revocation.revokeAll(target.getId());
-        log(actor, "SESSIONS_REVOKED", target, "Sessions fermées", now);
+        log(actor, "SESSIONS_REVOKED", target, "Sessions fermées", target.getName(), List.of(), now);
     }
 
     /** @throws ApiError 409 si l'adresse (normalisée) est déjà utilisée */
@@ -99,7 +100,14 @@ public class UserManagementService {
             throw addressAlreadyUsed(); // deux invitations simultanées de la même adresse
         }
         sendInvitation(invited, now);
-        log(actor, "INVITATION", invited, "Invitation envoyée", now);
+        log(
+                actor,
+                "INVITATION",
+                invited,
+                "Invitation envoyée",
+                invited.getName() + " (" + role.label() + ")",
+                List.of(),
+                now);
         return invited;
     }
 
@@ -113,7 +121,7 @@ public class UserManagementService {
                     HttpStatus.CONFLICT, "Invitation impossible", "Ce compte n'est pas en attente d'invitation.");
         }
         sendInvitation(invited, now);
-        log(actor, "INVITATION_RESENT", invited, "Invitation renvoyée", now);
+        log(actor, "INVITATION_RESENT", invited, "Invitation renvoyée", invited.getName(), List.of(), now);
     }
 
     /**
@@ -130,28 +138,51 @@ public class UserManagementService {
             if (target.isActiveAdmin() && adminsActive.size() <= 1) {
                 throw lastAdmin();
             }
+            var oldRole = target.getRole();
             target.changeRole(newRole, now, actor);
             // Le rôle est copié dans la session à la connexion : on la ferme pour qu'il soit repris à jour.
             revocation.revokeAll(target.getId());
-            log(actor, "ROLE_CHANGED", target, "Rôle changé en " + newRole, now);
+            log(
+                    actor,
+                    "ROLE_CHANGED",
+                    target,
+                    "Rôle changé en " + newRole,
+                    target.getName(),
+                    List.of(ActivityChange.of(null, oldRole.label(), newRole.label())),
+                    now);
         }
 
         if (newStatus == UserStatus.DISABLED && target.getStatus() != UserStatus.DISABLED) {
             if (target.isActiveAdmin() && adminsActive.size() <= 1) {
                 throw lastAdmin();
             }
+            var before = statusLabel(target.getStatus());
             target.disable(now, actor);
             revocation.revokeAll(target.getId()); // les sessions ouvertes sont fermées immédiatement (US3.3)
             // Un lien d'invitation ou de connexion encore valable ne doit pas redevenir utilisable à la réactivation.
             tokens.deleteAllNonUsed(target.getId());
-            log(actor, "ACCOUNT_DISABLED", target, "Compte désactivé", now);
+            log(
+                    actor,
+                    "ACCOUNT_DISABLED",
+                    target,
+                    "Compte désactivé",
+                    target.getName(),
+                    List.of(ActivityChange.of(null, before, statusLabel(UserStatus.DISABLED))),
+                    now);
         } else if (newStatus == UserStatus.ACTIVE && target.getStatus() != UserStatus.ACTIVE) {
             if (target.getStatus() != UserStatus.DISABLED) {
                 throw new ApiError(
                         HttpStatus.CONFLICT, "Réactivation impossible", "Seul un compte désactivé peut être réactivé.");
             }
             target.reactivate(now, actor);
-            log(actor, "ACCOUNT_REACTIVATED", target, "Compte réactivé", now);
+            log(
+                    actor,
+                    "ACCOUNT_REACTIVATED",
+                    target,
+                    "Compte réactivé",
+                    target.getName(),
+                    List.of(ActivityChange.of(null, statusLabel(UserStatus.DISABLED), statusLabel(target.getStatus()))),
+                    now);
         }
         return target;
     }
@@ -164,9 +195,26 @@ public class UserManagementService {
         events.publishEvent(new LinkToSend(invited.getEmail(), invited.getName(), TokenType.INVITATION, token));
     }
 
-    private void log(UUID actor, String action, User target, String label, java.time.Instant when) {
+    private void log(
+            UUID actor,
+            String action,
+            User target,
+            String label,
+            String detail,
+            List<ActivityChange> changes,
+            java.time.Instant when) {
         events.publishEvent(
-                new ActivityPerformed(actor, action, "USER", target.getId().toString(), label, when));
+                new ActivityPerformed(actor, action, "USER", target.getId().toString(), label, when)
+                        .withDetail(detail)
+                        .withChanges(changes));
+    }
+
+    private static String statusLabel(UserStatus status) {
+        return switch (status) {
+            case INVITED -> "Invité";
+            case ACTIVE -> "Actif";
+            case DISABLED -> "Désactivé";
+        };
     }
 
     private User find(UUID id) {

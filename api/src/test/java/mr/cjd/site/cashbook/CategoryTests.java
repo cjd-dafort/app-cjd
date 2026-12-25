@@ -88,4 +88,23 @@ class CategoryTests extends CashBookIntegrationTest {
         expected(admin.patch(BASE + "/categories/" + DUE, "{\"active\":false}"), HttpStatus.CONFLICT);
         expected(admin.patch(BASE + "/categories/" + DUE, "{\"nameFr\":\"Adhésion\"}"), HttpStatus.CONFLICT);
     }
+
+    @Test
+    void journalCitesOldAndNewNames() {
+        var admin = openSession("ADMIN").browser();
+        var id = json(expected(
+                        admin.post(
+                                BASE + "/categories",
+                                body(Map.of("nameFr", "Sorties", "nameAr", "رحلات", "direction", "EXPENSE"))),
+                        HttpStatus.CREATED))
+                .get("id")
+                .asString();
+        expected(admin.patch(BASE + "/categories/" + id, "{\"nameFr\":\"Voyages\",\"active\":false}"), HttpStatus.OK);
+        expected(admin.patch(BASE + "/categories/" + id, "{\"nameAr\":\"النقل\"}"), HttpStatus.OK);
+
+        assertThat(journal("cash.category.updated"))
+                .containsExactly(
+                        "Voyages | nom : Sorties → Voyages ; statut : active → désactivée",
+                        "Voyages | nom arabe : رحلات → النقل");
+    }
 }

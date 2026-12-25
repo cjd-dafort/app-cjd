@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.auth.api.UserNames;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.ApiError.FieldError;
@@ -86,9 +87,10 @@ public class HeroService implements HeroApi {
         var errors = new java.util.ArrayList<>(normalization.errors());
         errors.addAll(verifyPhoto(normalization.content().photoId()));
         require(errors);
+        var before = current.workingVersion();
         current.saveDraft(normalization.content(), actor, now());
         var saved = save(current);
-        trace(actor, "hero.saved", SAVED_LABEL);
+        trace(actor, "hero.saved", SAVED_LABEL, "Version de travail", changes(before, normalization.content()));
         return saved;
     }
 
@@ -112,7 +114,7 @@ public class HeroService implements HeroApi {
         current.publish(actor, now());
         var published = save(current);
         events.publishEvent(new PublishedHero());
-        trace(actor, "hero.published", PUBLISHED_LABEL);
+        trace(actor, "hero.published", PUBLISHED_LABEL, "Mise en ligne", List.of());
         return published;
     }
 
@@ -236,8 +238,21 @@ public class HeroService implements HeroApi {
         }
     }
 
-    private void trace(UUID actor, String action, String label) {
-        events.publishEvent(
-                new ActivityPerformed(actor, action, TYPE, String.valueOf(HeroRepository.ID), label, now()));
+    private void trace(UUID actor, String action, String label, String detail, List<ActivityChange> changes) {
+        events.publishEvent(new ActivityPerformed(actor, action, TYPE, String.valueOf(HeroRepository.ID), label, now())
+                .withDetail(detail)
+                .withChanges(changes));
+    }
+
+    private static List<ActivityChange> changes(HeroContent before, HeroContent after) {
+        var was = before == null ? HeroContent.EMPTY : before;
+        return ActivityChange.collect()
+                .text("titre", was.title(), after.title())
+                .text("mot mis en valeur", was.highlightedWord(), after.highlightedWord())
+                .maskedText("introduction", was.intro(), after.intro())
+                .text("premier bouton", was.button1(), after.button1())
+                .text("second bouton", was.button2(), after.button2())
+                .masked("photo", was.photoId(), after.photoId())
+                .list();
     }
 }

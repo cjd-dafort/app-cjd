@@ -6,6 +6,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.auth.api.UserNames;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.Language;
@@ -67,6 +68,7 @@ public class AboutService implements AboutApi {
             throw conflict();
         }
         var content = AboutValidation.clean(raw);
+        var changes = changes(current, content);
         current.edit(content, actor, now());
         About saved;
         try {
@@ -76,8 +78,30 @@ public class AboutService implements AboutApi {
         }
         events.publishEvent(new AboutChanged());
         events.publishEvent(
-                new ActivityPerformed(actor, "about.edited", TYPE, "1", "Qui sommes-nous : texte modifié", now()));
+                new ActivityPerformed(actor, "about.edited", TYPE, "1", "Qui sommes-nous : texte modifié", now())
+                        .withDetail("Textes de la section")
+                        .withChanges(changes));
         return saved;
+    }
+
+    /** À calculer avant la mise à jour : l'entité est modifiée sur place. */
+    private static List<ActivityChange> changes(About before, AboutContent after) {
+        return ActivityChange.collect()
+                .value("titre (français)", before.getTitleFr(), after.titleFr())
+                .value("titre (arabe)", before.getTitleAr(), after.titleAr())
+                .masked("présentation (français)", before.getPresentationFr(), after.presentationFr())
+                .masked("présentation (arabe)", before.getPresentationAr(), after.presentationAr())
+                .masked("vision (français)", before.getVisionFr(), after.visionFr())
+                .masked("vision (arabe)", before.getVisionAr(), after.visionAr())
+                .masked("zone d'action (français)", before.getActionAreaFr(), after.actionAreaFr())
+                .masked("zone d'action (arabe)", before.getActionAreaAr(), after.actionAreaAr())
+                .masked(
+                        "missions",
+                        before.getMissions().stream()
+                                .map(m -> new AboutContent.Mission(m.getLabelFr(), m.getLabelAr()))
+                                .toList(),
+                        after.missions())
+                .list();
     }
 
     public String authorName(UUID id) {

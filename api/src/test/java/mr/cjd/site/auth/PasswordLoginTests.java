@@ -132,4 +132,16 @@ class PasswordLoginTests extends AuthIntegrationTest {
                 .as("un autre visiteur n'est pas bloqué par l'attaquant")
                 .isEqualTo(200);
     }
+
+    @Test
+    void loginRecordsMethodAndDeviceWithoutRawHeaderNorAddress() {
+        var email = accountWithPassword("ACTIVE");
+        var userAgent = "Mozilla/5.0 (Linux; Android 14; SM-A145) AppleWebKit/537.36 Chrome/143.0 Mobile Safari/537.36";
+        browser().withUserAgent(userAgent).fromIp("41.223.96.7").post("/api/auth/login", identifiers(email, PASSWORD));
+        browser().withUserAgent("inconnu").post("/api/auth/login", identifiers(email, PASSWORD));
+
+        assertThat(journal("LOGIN")).containsExactly("Mot de passe · Chrome · Android", "Mot de passe");
+        assertThat(jdbc.queryForList("select audit_log::text from audit_log", String.class))
+                .allSatisfy(row -> assertThat(row).doesNotContain("SM-A145", "Mozilla", "41.223.96.7"));
+    }
 }

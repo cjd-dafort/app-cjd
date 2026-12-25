@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.cashbook.api.CashFigures;
+import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.content.api.ActionDirectory;
 import mr.cjd.site.reports.infra.AllocationHistoryRepository;
@@ -132,13 +133,30 @@ public class AllocationService {
         allocations.flush();
         history.save(new AllocationHistory(transactionId, grantBefore, grantId, actionBefore, actionId, author, now));
         events.publishEvent(new ActivityPerformed(
-                author,
-                "cash.transaction.allocated",
-                TYPE,
-                transactionId.toString(),
-                label(line, grantId, actionId),
-                now));
+                        author,
+                        "cash.transaction.allocated",
+                        TYPE,
+                        transactionId.toString(),
+                        label(line, grantId, actionId),
+                        now)
+                .withDetail(line.label())
+                .withChanges(ActivityChange.collect()
+                        .value("subvention", grantName(grantBefore), grantName(grantId))
+                        .value("action", actionTitle(actionBefore), actionTitle(actionId))
+                        .list()));
         return current(transactionId);
+    }
+
+    private String grantName(UUID id) {
+        return id == null
+                ? null
+                : grants.findById(id)
+                        .map(g -> g.getFunder() + " · " + g.getTitle())
+                        .orElse(null);
+    }
+
+    private String actionTitle(UUID id) {
+        return id == null ? null : actions.find(id).map(a -> a.title()).orElse(null);
     }
 
     private String label(CashFigures.TransactionLine line, UUID grantId, UUID actionId) {
