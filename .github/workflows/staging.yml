@@ -50,6 +50,10 @@ jobs:
     needs: gate
     if: needs.gate.outputs.deploy == 'true'
     runs-on: ubuntu-latest
+    # Deux machines en parallèle : l'API d'un côté, le web de l'autre. cjd-site et cjd-proxy restent ensemble : ils
+    # partagent la même construction Angular, que des machines séparées feraient deux fois.
+    strategy:
+      matrix: { part: [api, web] }
     permissions:
       contents: read
       packages: write
@@ -70,12 +74,15 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       # Pas de cjd-backup : la recette n'est pas sauvegardée (FR-014).
       - name: cjd-api
+        if: matrix.part == 'api'
         uses: docker/build-push-action@v6
         with: { context: api, push: true, tags: "${{ env.REGISTRY }}/cjd-api:${{ env.TAG }}" }
       - name: cjd-site
+        if: matrix.part == 'web'
         uses: docker/build-push-action@v6
         with: { context: web, target: site, push: true, tags: "${{ env.REGISTRY }}/cjd-site:${{ env.TAG }}" }
       - name: cjd-proxy
+        if: matrix.part == 'web'
         uses: docker/build-push-action@v6
         with: { context: web, target: proxy, push: true, tags: "${{ env.REGISTRY }}/cjd-proxy:${{ env.TAG }}" }
 

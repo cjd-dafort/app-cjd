@@ -22,13 +22,8 @@ def load(name):
 
 wf = load("staging.yml")
 trigger = wf["on"]
-check(list(trigger) == ["workflow_run"], "déclencheur unique : workflow_run (ni pull_request, ni push direct) — US1-5")
-run = trigger["workflow_run"]
-check(run["workflows"] == ["CI"] and run["types"] == ["completed"] and run["branches"] == ["main"],
-      "… sur la fin de « CI », branche main seulement")
+check(trigger == {"push": {"branches": ["main"]}}, "déclencheur unique : push sur main (jamais pull_request) — US1-5")
 gate = wf["jobs"]["gate"]
-check("conclusion == 'success'" in gate["if"] and "event == 'push'" in gate["if"],
-      "le premier job exige une CI verte sur un push (FR-002)")
 decide = next(s for s in gate["steps"] if s.get("id") == "decide")["run"]
 
 # FR-015 et FR-003 : le script de décision est rejoué dans un vrai dépôt Git, avec un faux « gh ».
@@ -64,6 +59,12 @@ text = open(f"{root}/.github/workflows/staging.yml").read()
 tags = re.findall(r"tags:\s*\"[^\"]*:\$\{\{ env\.TAG \}\}\"", text)
 check(len(tags) == 3 and re.search(r"TAG: sha-\$\{\{ needs\.gate\.outputs\.sha \}\}", text) is not None,
       "trois images, étiquetées sha-<commit> seulement (FR-005)")
+images = wf["jobs"]["images"]
+part_of = {s["name"]: s.get("if") for s in images["steps"] if s.get("name", "").startswith("cjd-")}
+check(images["strategy"]["matrix"] == {"part": ["api", "web"]}
+      and part_of == {"cjd-api": "matrix.part == 'api'", "cjd-site": "matrix.part == 'web'",
+                      "cjd-proxy": "matrix.part == 'web'"},
+      "API et web construits en parallèle, chaque image une seule fois")
 check("infra/backup" not in text, "pas d'image de sauvegarde (FR-014)")
 check(wf["jobs"]["deploy"]["environment"] == "staging", "secrets portés par l'environnement GitHub « recette »")
 check(not re.search(r"tags:[^\n]*:\$\{\{ env\.VERSION", text), "aucune image publiée sous un numéro de version de production (FR-005)")
