@@ -65,6 +65,11 @@ check(images["strategy"]["matrix"] == {"part": ["api", "web"]}
       and part_of == {"cjd-api": "matrix.part == 'api'", "cjd-site": "matrix.part == 'web'",
                       "cjd-proxy": "matrix.part == 'web'"},
       "API et web construits en parallèle, chaque image une seule fois")
+check(images["concurrency"] == {"group": "staging-images-${{ matrix.part }}", "cancel-in-progress": True},
+      "une nouvelle fusion annule la construction dépassée, sans que les deux moitiés s'annulent entre elles")
+ci = load("ci.yml")
+check(ci["concurrency"]["cancel-in-progress"] == "${{ github.ref_type != 'tag' }}",
+      "CI : une nouvelle fusion annule l'exécution dépassée, jamais celle d'une mise en production")
 check("infra/backup" not in text, "pas d'image de sauvegarde (FR-014)")
 check(wf["jobs"]["deploy"]["environment"] == "staging", "secrets portés par l'environnement GitHub « recette »")
 check(not re.search(r"tags:[^\n]*:\$\{\{ env\.VERSION", text), "aucune image publiée sous un numéro de version de production (FR-005)")

@@ -54,6 +54,11 @@ jobs:
     # partagent la même construction Angular, que des machines séparées feraient deux fois.
     strategy:
       matrix: { part: [api, web] }
+    # Une nouvelle fusion à déployer annule la construction dépassée. Un groupe par moitié, sinon elles s'annuleraient
+    # entre elles. Le job « deploy » n'est jamais coupé : le serveur resterait au milieu d'une bascule.
+    concurrency:
+      group: staging-images-${{ matrix.part }}
+      cancel-in-progress: true
     permissions:
       contents: read
       packages: write
