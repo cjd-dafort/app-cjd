@@ -15,10 +15,10 @@ on:
 permissions:
   contents: read
 
-# Un nouveau push sur une PR annule l'exécution dépassée ; sur main et en release, rien n'est annulé.
+# Un nouveau push sur une PR ou sur main annule l'exécution dépassée ; en release (étiquette), rien n'est annulé.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 jobs:
   build-api:
