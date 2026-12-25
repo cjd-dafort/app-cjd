@@ -106,7 +106,7 @@
               'grant-title-ar-hint' + (fieldError('titleAr') ? ' grant-title-ar-error' : '')
             "
           />
-          <p id="grant-title-ar-hint" class="text-[13px] text-gray">Objet en arabe, facultatif.</p>
+          <p id="grant-title-ar-hint" class="sr-only">Objet en arabe, facultatif.</p>
           @if (fieldError('titleAr'); as e) {
             <p id="grant-title-ar-error" class="text-sm text-error">{{ e }}</p>
           }
@@ -191,7 +191,6 @@
             for="grant-agreement"
             class="relative flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-field border-[1.5px] border-field bg-white px-3.5 py-2 text-base text-gray has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy"
           >
-            <ui-icon name="paperclip" [size]="18" />
             <span id="grant-agreement-text" class="min-w-0 break-words" [class.text-ink]="file()">{{
               file()?.name ?? (agreementUrl() ? 'Remplacer le PDF signé' : 'Ajouter le PDF signé')
             }}</span>
@@ -209,7 +208,7 @@
             />
           </label>
           <p id="grant-agreement-hint" class="text-[13px] text-gray">
-            PDF, 15 Mo au plus. Stockée dans l’espace privé.
+            <span class="sr-only">PDF, 15 Mo au plus. </span>Stockée dans l’espace privé.
           </p>
           <div role="alert" class="empty:hidden">
             @if (fileError(); as e) {

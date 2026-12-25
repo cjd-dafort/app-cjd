@@ -8,9 +8,14 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   selector: 'ui-progress-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div role="img" [attr.aria-label]="label()" class="h-2 overflow-hidden rounded bg-neutral-bg">
+    <div
+      role="img"
+      [attr.aria-label]="label()"
+      class="overflow-hidden"
+      [class]="large() ? 'h-2.5 rounded-[5px] bg-gauge' : 'h-2 rounded bg-neutral-bg'"
+    >
       <div
-        class="h-full rounded"
+        class="h-full rounded-[inherit]"
         [class.bg-navy]="value() <= 100"
         [class.bg-error]="value() > 100"
         [style.inline-size.%]="width()"
@@ -22,6 +27,8 @@ export class UiProgressBar {
   /** Pourcentage entier, éventuellement supérieur à 100. */
   readonly value = input.required<number>();
   readonly label = input.required<string>();
+  /** Grande jauge de la fiche d'une subvention : 10 px sur une piste sable (BO-*-Subvention). */
+  readonly large = input(false);
 
   protected readonly width = computed(() => Math.max(0, Math.min(100, this.value())));
 }

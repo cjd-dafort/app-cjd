@@ -32,7 +32,7 @@ import { UiIcon } from 'ui';
       (close)="closed.emit()"
     >
       @if (open()) {
-        <div class="flex flex-col gap-4 p-4 lg:p-6">
+        <div class="flex flex-col gap-4 p-4 lg:p-6" [class.max-lg:min-h-full]="!sheet()">
           <div class="flex items-center justify-between gap-3">
             <h2
               [id]="dialogId() + '-title'"

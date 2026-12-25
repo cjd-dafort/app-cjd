@@ -32,6 +32,7 @@ Implémentation : `web/projects/ui/src/styles/tokens.css` (thème Tailwind 4). U
 | `muted` | `#667085` | Point d'une case « À venir » ; la maquette dit `#98A2B3`, assombri pour atteindre 3:1 (WCAG 1.4.11) |
 | `expense` | `#C98700` | Barres et pastilles des dépenses (BO-Rapports, Site-Transparence), toujours doublées d’un libellé |
 | `axis` | `#C9C3B3` | Ligne de base des graphiques (BO-Rapports) ; élément décoratif |
+| `gauge` | `#EAE6DA` | Piste de la grande jauge d’une subvention (BO-*-Subvention) ; toujours doublée d’un texte |
 | `chat` | `#EFEAE2` | Fond de la conversation WhatsApp (BO-*-Relance) |
 | `chat-bubble` | `#E7F7E1` | Bulle du message à relire, texte `ink` (BO-*-Relance) |
 | `plum` | `#B0466E` | 2ᵉ part de la barre empilée des ressources (Site-Transparence) ; toujours doublée d’une légende chiffrée |
