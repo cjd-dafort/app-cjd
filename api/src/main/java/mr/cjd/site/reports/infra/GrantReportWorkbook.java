@@ -37,7 +37,7 @@ public final class GrantReportWorkbook {
         sheet.width(0, 34);
         sheet.width(1, 60);
         int row = 0;
-        text(sheet, row++, "Bailleur", grant.getFunder());
+        text(sheet, row++, "Bailleur", report.grant().funderName());
         text(sheet, row++, "Objet", grant.getTitle());
         if (grant.getTitleAr() != null) {
             text(sheet, row++, "Objet (arabe)", grant.getTitleAr());

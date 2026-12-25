@@ -5,6 +5,8 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.reports.domain.GrantAllocationService;
@@ -42,6 +44,9 @@ class GrantController {
     private static final MediaType XLSX =
             new MediaType("application", "vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
+    /** Un seul PDF dessiné à la fois : chaque page occupe une grande image en mémoire (revue de sécurité). */
+    private final Semaphore drawing = new Semaphore(1);
+
     record AllocationBatch(List<UUID> transactionIds) {}
 
     private final GrantService service;
@@ -65,7 +70,20 @@ class GrantController {
     /** Rapport à remettre au bailleur (SPEC 015.1, US4), inscrit au journal d'activité. */
     @GetMapping("/{id}/report.pdf")
     ResponseEntity<byte[]> pdf(@PathVariable UUID id, @AuthenticationPrincipal CurrentUser actor) {
-        return attachment("pdf", MediaType.APPLICATION_PDF, reports.exportPdf(id, actor.id()));
+        // Permis pris avant la transaction : une demande en attente ne retient pas de connexion à la base.
+        try {
+            if (!drawing.tryAcquire(5, TimeUnit.SECONDS)) {
+                throw ApiError.tooManyRequests(5);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw ApiError.tooManyRequests(5);
+        }
+        try {
+            return attachment("pdf", MediaType.APPLICATION_PDF, reports.exportPdf(id, actor.id()));
+        } finally {
+            drawing.release();
+        }
     }
 
     @GetMapping("/{id}/report.xlsx")

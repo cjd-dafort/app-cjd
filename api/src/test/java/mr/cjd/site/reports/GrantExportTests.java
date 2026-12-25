@@ -165,6 +165,18 @@ class GrantExportTests extends ReportsIntegrationTest {
                 .startsWith('%', 'P', 'D', 'F');
     }
 
+    @Test
+    @DisplayName("FR-003 : un partenaire renommé porte son nom actuel dans le rapport")
+    void renamedPartnerKeepsItsCurrentName() throws IOException {
+        var partner = partner(admin, "Ancien nom");
+        var id = scenario(Map.of("partnerId", partner));
+        jdbc.update("update partner set name = 'Nouveau nom' where id = ?", partner);
+        try (var document = Loader.loadPDF(export(id, "pdf").bytes())) {
+            assertThat(document.getDocumentInformation().getTitle()).contains("Nouveau nom");
+        }
+        assertThat(printed().report().grant().funderName()).isEqualTo("Nouveau nom");
+    }
+
     private void changePartner(String grantId, UUID partner) {
         updateGrant(treasurer(), getJson(treasurer(), GRANTS + "/" + grantId), Map.of("partnerId", partner));
     }

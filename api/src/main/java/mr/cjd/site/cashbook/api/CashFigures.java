@@ -97,6 +97,12 @@ public interface CashFigures {
     /** Les opérations demandées qui existent, dans l'ordre des dates, puis d'enregistrement. */
     List<TransactionLine> transactions(Collection<UUID> ids);
 
+    /**
+     * Verrouille les opérations jusqu'à la fin de la transaction : ni rejet, ni annulation, ni autre rattachement
+     * entre la vérification et l'écriture. Toujours dans le même ordre, pour que deux lots ne se bloquent pas.
+     */
+    void lock(Collection<UUID> ids);
+
     /** Une opération existante, ou vide. */
     Optional<TransactionLine> transaction(UUID id);
 

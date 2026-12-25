@@ -38,7 +38,13 @@ public class GrantService {
     private static final byte[] PDF = "%PDF-".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
 
     /** Une subvention, ses chiffres et le nom actuel du partenaire lié ({@code null} sans partenaire). */
-    public record View(Grant grant, GrantFigures figures, String partnerName) {}
+    public record View(Grant grant, GrantFigures figures, String partnerName) {
+
+        /** Nom actuel du partenaire lié, sinon le bailleur enregistré (FR-003, R-02). */
+        public String funderName() {
+            return partnerName == null ? grant.getFunder() : partnerName;
+        }
+    }
 
     /**
      * Saisie brute du formulaire, validée ici. {@code funder} est ignoré quand un partenaire est lié ; {@code status}
@@ -197,7 +203,8 @@ public class GrantService {
     /** FR-015 : seulement si aucune opération n'est rattachée ; sinon il faut la clôturer. */
     @Transactional
     public void delete(UUID id, Integer version, UUID author) {
-        var grant = find(id);
+        // Un rattachement simultané attend, puis trouve la subvention supprimée.
+        var grant = grants.findForUpdate(id).orElseThrow(() -> ReportErrors.notFound("Subvention"));
         ReportErrors.checkVersion(version, grant.getVersion());
         if (allocations.existsByGrantId(id)) {
             throw ReportErrors.conflict(

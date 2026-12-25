@@ -11,8 +11,6 @@ import mr.cjd.site.cashbook.api.CashFigures;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.reports.infra.AllocationRepository;
 import mr.cjd.site.reports.infra.GrantRepository;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -105,6 +103,8 @@ public class GrantAllocationService {
         if (grant.isClosed()) {
             throw ReportErrors.grantClosed();
         }
+        // Même ordre qu'AllocationService : la subvention, puis les opérations.
+        figures.lock(ids);
         var lines = figures.transactions(ids).stream()
                 .collect(Collectors.toMap(CashFigures.TransactionLine::id, Function.identity()));
         var existing = allocations.findAllById(ids).stream()
@@ -115,20 +115,14 @@ public class GrantAllocationService {
                 throw alreadyAllocated(lines.get(id));
             }
         }
-        // Toujours dans le même ordre : deux lots simultanés ne se bloquent pas l'un l'autre.
-        for (var id : ids.stream().sorted().toList()) {
+        for (var id : ids) {
             var allocation = existing.get(id);
-            try {
-                allocationService.allocate(
-                        id,
-                        grantId,
-                        allocation == null ? null : allocation.getActionId(),
-                        allocation == null ? null : allocation.getVersion(),
-                        author);
-            } catch (DataIntegrityViolationException | OptimisticLockingFailureException e) {
-                // Rattachée par quelqu'un d'autre entre la vérification et l'écriture.
-                throw alreadyAllocated(lines.get(id));
-            }
+            allocationService.allocate(
+                    id,
+                    grantId,
+                    allocation == null ? null : allocation.getActionId(),
+                    allocation == null ? null : allocation.getVersion(),
+                    author);
         }
         return reports.report(grantId);
     }

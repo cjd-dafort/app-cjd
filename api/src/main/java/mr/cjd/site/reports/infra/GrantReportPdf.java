@@ -90,7 +90,8 @@ public class GrantReportPdf {
         var grant = print.report().grant().grant();
         try (var document = new PDDocument()) {
             document.getDocumentInformation()
-                    .setTitle("Rapport de subvention · " + grant.getFunder() + " · " + grant.getTitle());
+                    .setTitle("Rapport de subvention · "
+                            + print.report().grant().funderName() + " · " + grant.getTitle());
             document.getDocumentCatalog().setLanguage("fr");
             // Une seule image en mémoire, redessinée pour chaque page.
             var image = new BufferedImage(
@@ -171,7 +172,7 @@ public class GrantReportPdf {
         var blocks = new ArrayList<Block>();
         blocks.add(heading(g, print));
 
-        blocks.add(info(g, "Bailleur", grant.getFunder()));
+        blocks.add(info(g, "Bailleur", print.report().grant().funderName()));
         blocks.add(info(g, "Objet", grant.getTitle()));
         if (grant.getTitleAr() != null) {
             blocks.add(info(g, "Objet (arabe)", grant.getTitleAr()));

@@ -189,6 +189,16 @@ class CashFiguresQueries implements CashFigures {
     }
 
     @Override
+    public void lock(Collection<UUID> ids) {
+        if (!ids.isEmpty()) {
+            jdbc.sql("SELECT id FROM cash_transaction WHERE id IN (:ids) ORDER BY id FOR NO KEY UPDATE")
+                    .param("ids", ids)
+                    .query(UUID.class)
+                    .list();
+        }
+    }
+
+    @Override
     public AllocatableLines allocatable(AllocatableSearch search) {
         var where = new StringBuilder(" WHERE t.type IN ('INCOME', 'EXPENSE') AND t.status IN ('VALIDATED', 'PENDING')"
                 + " AND t.reversal_of_id IS NULL AND t.id <> ALL (CAST(:excluded AS uuid[]))");

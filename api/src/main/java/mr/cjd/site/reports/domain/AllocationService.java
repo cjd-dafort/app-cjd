@@ -93,6 +93,11 @@ public class AllocationService {
     /** Ajoute, change ou retire (les deux à {@code null}) le rattachement. */
     @Transactional
     public View allocate(UUID transactionId, UUID grantId, UUID actionId, Integer version, UUID author) {
+        // Verrous avant toute lecture, dans le même ordre que le lot : une clôture ou un lot simultané attend.
+        if (grantId != null) {
+            grants.findForUpdate(grantId);
+        }
+        figures.lock(List.of(transactionId));
         var line = figures.transaction(transactionId).orElseThrow(() -> ReportErrors.notFound("Opération"));
         if ("TRANSFER".equals(line.type()) || line.reversal()) {
             throw ReportErrors.unprocessable(
