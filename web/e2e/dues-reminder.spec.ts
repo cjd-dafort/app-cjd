@@ -70,10 +70,9 @@ test('relancer un membre, puis le suivant sur ordinateur', async ({ page, reques
   if ((page.viewportSize()?.width ?? 0) >= 1024) {
     await page.getByRole('checkbox', { name: new RegExp(`${name} 1`) }).check();
     await page.getByRole('checkbox', { name: new RegExp(`${name} 2`) }).check();
-    await expect(page.locator('#reminder-position')).toContainText('sur 3');
-    // Le membre affiché peut être le dernier de la liste : on repart du premier sélectionné.
-    await page.getByRole('checkbox', { name: new RegExp(`${name} arabe`) }).uncheck();
-    await expect(page.locator('#reminder-position')).toHaveText(/1 sur 2/);
+    // Le membre affiché est le dernier de la liste : ceux cochés plus haut viennent quand même ensuite.
+    await expect(page.locator('#reminder-position')).toHaveText(/1 sur 3/);
+    await page.locator('#reminder-next').click();
     await expect(page.locator('#reminder-member')).toHaveText(`${name} 1`);
     await page.locator('#reminder-next').click();
     await expect(page.locator('#reminder-member')).toHaveText(`${name} 2`);

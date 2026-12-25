@@ -123,6 +123,40 @@ describe('ReminderPage (SPEC 014.3)', () => {
     expect(text().value).toBe('Mon texte');
   });
 
+  it('fenêtre bloquée par le navigateur : rien n’est noté', async () => {
+    await open('m1');
+    await answer('m1');
+    vi.spyOn(window, 'open').mockReturnValue(null);
+    await click('#reminder-open');
+    http.expectNone(`${url('m1')}s`);
+    expect(root().querySelector('[role=alert]')!.textContent).toContain('rien n’a été noté');
+  });
+
+  it('message illisible : l’erreur s’affiche et WhatsApp reste inactif', async () => {
+    await open('m1');
+    http.expectOne(url('m1')).flush(null, { status: 500, statusText: 'x' });
+    await wait(fixture);
+    expect(root().querySelector('[role=alert] p')).not.toBeNull();
+    expect(root().querySelector<HTMLButtonElement>('#reminder-open')!.disabled).toBe(true);
+  });
+
+  it('indique qu’aucun membre n’est en retard', async () => {
+    await open(undefined, dueOverview({ lines: [] }));
+    expect(root().textContent).toContain('Aucun membre en retard pour cet exercice.');
+    expect(root().querySelector('#reminder-open')).toBeNull();
+  });
+
+  it('un membre coché plus haut dans la liste est proposé ensuite', async () => {
+    await open('m2');
+    await answer('m2');
+    boxes()[0].click();
+    await wait(fixture);
+    expect(root().querySelector('#reminder-position')!.textContent).toContain('1 sur 2');
+    await click('#reminder-next');
+    await answer('m1');
+    expect(root().querySelector('#reminder-member')!.textContent).toContain('Aminetou');
+  });
+
   it('refuse un message vide sans rien ouvrir', async () => {
     await open('m1');
     await answer('m1');
@@ -131,6 +165,7 @@ describe('ReminderPage (SPEC 014.3)', () => {
     await click('#reminder-open');
     expect(window.open).not.toHaveBeenCalled();
     expect(root().querySelector('#reminder-text-error')).not.toBeNull();
+    expect(document.activeElement).toBe(text());
   });
 
   it('US1-3 : plusieurs membres, l’un après l’autre', async () => {

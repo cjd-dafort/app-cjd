@@ -27,7 +27,7 @@ import {
   reminderDate,
 } from './dues.models';
 import { DuesService } from './dues.service';
-import { NO_PHONE, openWhatsapp } from './whatsapp';
+import { NO_PHONE, PopupBlockedError, openWhatsapp } from './whatsapp';
 
 const PAYMENT_NAMES = { BANKILY: 'Bankily', MASRVI: 'Masrvi' } as const;
 
@@ -50,12 +50,14 @@ export class ReminderPage {
   readonly member = input<string | undefined>(undefined);
   readonly year = input<string | undefined>(undefined);
 
+  private readonly title = viewChild<ElementRef<HTMLElement>>('title');
   private readonly heading = viewChild<ElementRef<HTMLElement>>('current');
 
   readonly fiscalYear = signal(currentFiscalYear());
   /** Membres en retard ou partiels de l'exercice. */
   readonly lines = signal<DueLine[] | null>(null);
-  readonly selected = signal<ReadonlySet<string>>(new Set());
+  /** Membres sélectionnés, dans l'ordre où ils sont proposés : un membre coché ensuite passe à la fin. */
+  readonly selected = signal<readonly string[]>([]);
   readonly currentId = signal<string | null>(null);
   readonly draft = signal<DueReminderDraft | null>(null);
   readonly language = signal<PreferredLanguage>('FR');
@@ -78,7 +80,7 @@ export class ReminderPage {
   protected readonly tone = (line: DueLine) => STATUS_TONES[line.status];
 
   protected readonly queue = computed(() =>
-    (this.lines() ?? []).filter((l) => this.selected().has(l.memberId)),
+    this.selected().flatMap((id) => this.lines()?.find((l) => l.memberId === id) ?? []),
   );
   protected readonly current = computed(
     () => this.lines()?.find((l) => l.memberId === this.currentId()) ?? null,
@@ -92,10 +94,14 @@ export class ReminderPage {
     () => this.edits()[this.editKey()] ?? this.draft()?.texts[this.language()] ?? '',
   );
   protected readonly missing = computed(() =>
-    (this.draft()?.missingPaymentNumbers ?? []).map((n) => PAYMENT_NAMES[n]).join(' et '),
+    (this.draft()?.missingPaymentNumbers ?? []).map((n) => PAYMENT_NAMES[n]),
+  );
+  protected readonly loading = computed(
+    () => !this.error() && (this.lines() === null || (this.current() !== null && !this.draft())),
   );
 
   async ngOnInit(): Promise<void> {
+    afterNextRender(() => this.title()?.nativeElement.focus(), { injector: this.injector });
     const year = Number(this.year());
     if ([currentFiscalYear(), currentFiscalYear() - 1].includes(year)) {
       this.fiscalYear.set(year);
@@ -106,7 +112,7 @@ export class ReminderPage {
       this.lines.set(lines);
       const asked = this.member();
       const chosen = lines.filter((l) => l.phone && (!asked || l.memberId === asked));
-      this.selected.set(new Set(chosen.map((l) => l.memberId)));
+      this.selected.set(chosen.map((l) => l.memberId));
       if (chosen.length > 0) {
         await this.show(chosen[0].memberId, false);
       } else if (asked) {
@@ -126,13 +132,9 @@ export class ReminderPage {
 
   protected toggle(line: DueLine, checked: boolean): void {
     const before = this.queue();
-    const selected = new Set(this.selected());
-    if (checked) {
-      selected.add(line.memberId);
-    } else {
-      selected.delete(line.memberId);
-    }
-    this.selected.set(selected);
+    this.selected.update((ids) =>
+      checked ? [...ids, line.memberId] : ids.filter((id) => id !== line.memberId),
+    );
     if (!checked && line.memberId === this.currentId()) {
       // Le membre affiché quitte la sélection : le suivant prend sa place, sinon le premier restant.
       const index = before.indexOf(line);
@@ -145,7 +147,7 @@ export class ReminderPage {
 
   protected skip(): void {
     const next = this.next();
-    if (next) {
+    if (next && !this.busy()) {
       void this.show(next.memberId, true);
     }
   }
@@ -202,7 +204,10 @@ export class ReminderPage {
     this.message.set(null);
     if (!text) {
       this.textError.set('Écrivez un message avant d’ouvrir WhatsApp');
-      this.document.getElementById('reminder-text')?.focus();
+      // Après le rendu : le champ est alors relié à son erreur, que le lecteur d'écran annonce.
+      afterNextRender(() => this.document.getElementById('reminder-text')?.focus(), {
+        injector: this.injector,
+      });
       return;
     }
     if (!draft.whatsappNumber) {
@@ -212,21 +217,29 @@ export class ReminderPage {
     const url = `https://wa.me/${draft.whatsappNumber}?text=${encodeURIComponent(text)}`;
     this.busy.set(true);
     try {
-      await openWhatsapp(this.document, async () => {
-        const { remindedAt } = await this.service.recordReminder(
-          id,
-          this.fiscalYear(),
-          this.language(),
-        );
-        if (this.currentId() === id) {
-          this.draft.set({ ...draft, lastRemindedAt: remindedAt });
-          this.message.set('Relance notée. Envoyez le message dans WhatsApp.');
-        }
-        return { whatsappUrl: url };
-      });
+      await openWhatsapp(
+        this.document,
+        async () => {
+          const { remindedAt } = await this.service.recordReminder(
+            id,
+            this.fiscalYear(),
+            this.language(),
+          );
+          if (this.currentId() === id) {
+            this.draft.set({ ...draft, lastRemindedAt: remindedAt });
+            this.message.set('Relance notée. Envoyez le message dans WhatsApp.');
+          }
+          return { whatsappUrl: url };
+        },
+        true,
+      );
     } catch (error) {
       if (this.currentId() === id) {
-        this.error.set(cashError(error));
+        this.error.set(
+          error instanceof PopupBlockedError
+            ? 'Le navigateur a bloqué la fenêtre de WhatsApp. Autorisez les fenêtres pour ce site, puis réessayez : rien n’a été noté.'
+            : cashError(error),
+        );
       }
     } finally {
       this.busy.set(false);

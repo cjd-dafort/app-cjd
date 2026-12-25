@@ -11,9 +11,11 @@
     </a>
     <div class="flex min-w-0 grow flex-col gap-1">
       <p class="hidden text-[13px] text-gray lg:block">
-        <a routerLink="/dues" class="text-blue">Cotisations</a> › Relance
+        <a routerLink="/dues" class="text-blue underline">Cotisations</a> › Relance
       </p>
       <h1
+        #title
+        tabindex="-1"
         class="text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
       >
         <span class="lg:hidden">Relancer un membre</span>
@@ -47,15 +49,12 @@
       <ul>
         @for (l of lines(); track l.memberId) {
           <li class="border-t border-line-soft">
-            <label
-              class="flex min-h-11 items-center gap-3 py-2.5"
-              [class.cursor-pointer]="l.phone"
-              [attr.aria-current]="l.memberId === currentId() ? 'true' : null"
-            >
+            <label class="flex min-h-11 items-center gap-3 py-2.5" [class.cursor-pointer]="l.phone">
               <input
                 type="checkbox"
                 class="size-5 shrink-0 accent-navy"
-                [checked]="selected().has(l.memberId)"
+                [attr.aria-current]="l.memberId === currentId() ? 'true' : null"
+                [checked]="selected().includes(l.memberId)"
                 [disabled]="!l.phone || busy()"
                 (change)="toggle(l, $any($event.target).checked)"
               />
@@ -100,6 +99,10 @@
         }
       </div>
 
+      @if (loading()) {
+        <p role="status" class="text-gray">Chargement…</p>
+      }
+
       @if (current(); as l) {
         <div class="flex items-center gap-3 rounded-card border border-line bg-white px-4 py-3.5">
           <span aria-hidden="true">
@@ -111,6 +114,7 @@
                 #current
                 id="reminder-member"
                 tabindex="-1"
+                [attr.aria-describedby]="queue().length > 1 ? 'reminder-position' : null"
                 class="font-body text-base font-bold break-words"
               >
                 {{ l.name }}
@@ -171,16 +175,21 @@
             }
           </div>
 
-          @if (missing(); as names) {
+          @if (missing().length > 0) {
             <p
               id="reminder-missing"
               class="flex gap-2.5 rounded-field bg-warning-bg p-3 text-[14px] text-warning-ink"
             >
               <ui-icon name="warning" [size]="20" />
-              <span
-                >Numéro {{ names }} [À CONFIRMER] : absent du message. Un administrateur peut le
-                renseigner dans les paramètres du site.</span
-              >
+              <span>
+                @if (missing().length > 1) {
+                  Numéros {{ missing().join(' et ') }} [À CONFIRMER] : absents du message. Un
+                  administrateur peut les renseigner dans les paramètres du site.
+                } @else {
+                  Numéro {{ missing()[0] }} [À CONFIRMER] : absent du message. Un administrateur
+                  peut le renseigner dans les paramètres du site.
+                }
+              </span>
             </p>
           }
           <p id="reminder-hint" class="text-[13px] leading-normal text-gray">
@@ -194,7 +203,7 @@
         </p>
       }
 
-      <div role="status" class="empty:hidden">
+      <div role="status" class="empty:sr-only">
         @if (message(); as m) {
           <p class="rounded-field bg-success-bg p-3 text-success">{{ m }}</p>
         }
@@ -209,7 +218,7 @@
               id="reminder-next"
               type="button"
               class="hidden min-h-11 items-center rounded-field border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-navy lg:flex"
-              [disabled]="busy()"
+              [attr.aria-disabled]="busy() ? 'true' : null"
               (click)="skip()"
             >
               Passer au suivant
@@ -225,8 +234,9 @@
           <button
             id="reminder-open"
             type="button"
-            class="flex min-h-[52px] grow items-center justify-center gap-2 rounded-field bg-success px-4 text-[15px] font-semibold text-white disabled:opacity-60 lg:min-h-11 lg:grow-0"
-            [disabled]="busy() || !draft()"
+            class="flex min-h-[52px] grow items-center justify-center gap-2 rounded-field bg-success px-4 text-[15px] font-semibold text-white disabled:opacity-60 aria-disabled:opacity-60 lg:min-h-11 lg:grow-0"
+            [disabled]="!draft()"
+            [attr.aria-disabled]="busy() ? 'true' : null"
             (click)="openWhatsapp()"
           >
             <ui-icon name="whatsapp" [size]="18" /> Ouvrir WhatsApp

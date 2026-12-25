@@ -156,12 +156,13 @@
               Rien à relancer pour ce membre.
             </p>
           }
-          @if (behind(c.status) || m.reminders.length > 0) {
-            <p id="member-last-reminder" class="text-[13px] text-gray">
-              Dernière relance : {{ reminderDate(m.reminders[0]?.remindedAt) }}
-            </p>
-          }
         }
+      }
+
+      @if (!m.anonymized) {
+        <p id="member-last-reminder" class="text-[13px] text-gray">
+          Dernière relance : {{ reminderDate(m.reminders[0]?.remindedAt) }}
+        </p>
       }
 
       <section aria-labelledby="member-info" class="flex flex-col gap-3">

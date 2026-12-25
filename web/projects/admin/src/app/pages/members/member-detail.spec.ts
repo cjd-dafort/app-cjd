@@ -231,6 +231,11 @@ describe('MemberDetail (fiche d’un membre)', () => {
     expect(root().querySelector('#member-last-reminder')!.textContent).toContain('20 déc. 2026');
   });
 
+  it('montre « jamais » pour un membre exempté jamais relancé (SPEC 014.3, FR-005)', async () => {
+    await open('TREASURER', {}, { status: 'EXEMPT' });
+    expect(root().querySelector('#member-last-reminder')!.textContent).toContain('jamais');
+  });
+
   it('met le focus sur le titre à l’ouverture de la fiche', async () => {
     await open('TREASURER');
     expect(document.activeElement).toBe(root().querySelector('h1'));
