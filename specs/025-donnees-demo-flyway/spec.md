@@ -99,7 +99,7 @@ les variantes attendues par le module médias existent et s'affichent.
   rejouer ni dupliquer les précédentes.
 - Une migration de structure change une table qui porte des données de démonstration : les données de démonstration
   s'appliquent après la structure et restent valides.
-- Le chargement de démonstration échoue (fichier photo manquant, donnée invalide) : le démarrage échoue avec un message
+- Le chargement de démonstration échoue (fichier photo manquant, donnée invalide au premier chargement) : le démarrage échoue avec un message
   qui nomme la donnée en cause, et la base reste dans son état précédent.
 - Le texte de FR-004 de la SPEC 020 (numéros de don, bénéficiaire, e-mail de réception) : reste vide, repère
   `[À CONFIRMER]`.

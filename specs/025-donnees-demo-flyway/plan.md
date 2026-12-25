@@ -11,7 +11,7 @@ l'API, mais par une **seconde instance Flyway**, active seulement si `cjd.demo.m
 applique après la structure des **lots versionnés** (`db/demo/`, historique `flyway_demo_history`). Chaque lot
 s'applique une fois, n'insère qu'avec `ON CONFLICT DO NOTHING` et des UUID figés. Les photos passent par des
 migrations Java qui appellent le traitement du module médias (variantes de la SPEC 003). Tout le chargement (lots SQL, photos, contrôle) tient dans une seule transaction Spring, Flyway passant par un
-`TransactionAwareDataSourceProxy` (research R-04). Une garde refuse le démarrage
+`SpringCommitDataSource`, dérivé de `TransactionAwareDataSourceProxy` (research R-04). Une garde refuse le démarrage
 si le mode est demandé sous le profil `prod`. Le script et sa documentation sont retirés.
 
 ## Technical Context
@@ -69,7 +69,7 @@ api/src/main/java/mr/cjd/site/
 │   ├── package-info.java
 │   ├── DemoConfig.java                # @ConditionalOnProperty cjd.demo.mode : bean demoFlyway + initialiseur
 │   ├── DemoModeGuard.java             # EnvironmentPostProcessor : refus sous prod (FR-005)
-│   ├── DemoDataCheck.java             # callback afterMigrate, même transaction : règles métier (FR-009)
+│   ├── DemoDataCheck.java             # après migrate(), même transaction : règles métier (FR-009)
 │   ├── (DemoIds non créé : voir research R-11)
 │   └── migration/V0xx_n__*_photos.java  # migrations Java des photos
 └── media/

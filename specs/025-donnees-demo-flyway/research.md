@@ -54,6 +54,8 @@ Chaque décision suit le format : Décision / Raison / Alternatives écartées.
   `TransactionAwareDataSourceProxy`, et `migrate()` est appelé dans un `TransactionTemplate` de Spring. Flyway,
   JPA et `MediaService` partagent ainsi la même connexion et la même transaction : un échec annule lots SQL, lignes
   de médias et lignes de contrôle ensemble.
+  Correction du 2026-12-25 : Flyway validait lui-même (`commit`, `setAutoCommit`) avant le contrôle final ;
+  `SpringCommitDataSource` ignore ces appels dans la transaction du chargement.
 - **Point d'attention** : le traitement écrit des fichiers hors transaction. En cas d'échec d'un lot, la transaction
   est annulée et `MediaService` supprime déjà les fichiers écrits par son `afterCompletion` (aucun orphelin) ; FR-010
   tenu.
@@ -93,9 +95,9 @@ Chaque décision suit le format : Décision / Raison / Alternatives écartées.
 - **Décision** : les contraintes SQL existantes (NOT NULL, CHECK, triggers de la caisse V013_2) s'appliquent d'office.
   Les règles portées seulement par le code Java (publication complète FR/AR, texte alternatif FR obligatoire pour
   publier) sont vérifiées après le chargement par `DemoDataCheck`, qui relit le contenu par les services publics
-  (`PublishableContent`) et fait échouer le démarrage en nommant le contenu fautif. Il s'exécute en callback Flyway
-  `afterMigrate`, dans la transaction Spring qui englobe le chargement (R-04) : il voit les lignes insérées par les
-  lots, et son échec annule tout le chargement.
+  (`PublishableContent`) et nomme le contenu fautif : échec du démarrage au premier chargement, simple avertissement
+  ensuite (la base contient alors des saisies du backoffice). Il s'exécute après `migrate()`, dans la transaction Spring qui englobe le chargement (R-04) : il voit les lignes insérées par les
+  lots, et son échec au premier chargement annule tout.
 - **Raison** : FR-009, FR-010 (base laissée dans son état précédent, donnée nommée).
 - **Alternative écartée** : faire passer tout le contenu par les services Java — revient au script par l'API.
 

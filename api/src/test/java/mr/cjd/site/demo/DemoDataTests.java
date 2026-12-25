@@ -190,6 +190,8 @@ class DemoDataTests extends DemoTestSupport {
 
         assertThat(count(url, "SELECT count(*) FROM media")).isZero();
         assertThat(count(url, "SELECT count(*) FROM board_member")).isZero();
+        // Sans historique, le démarrage suivant est encore un premier chargement.
+        assertThat(tableExists(url, "flyway_demo_history")).isFalse();
         assertThat(files(media)).isZero();
     }
 
