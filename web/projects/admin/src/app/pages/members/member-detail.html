@@ -1,14 +1,21 @@
 <ng-template #cardLink>
-  <a
-    id="member-card"
-    [routerLink]="['/cards', id()]"
-    class="inline-flex min-h-11 items-center no-underline"
-    ><span
-      class="rounded-full px-2.5 py-0.5 text-[12.5px] font-medium whitespace-nowrap"
-      [class]="cardClasses()"
-      >{{ cardLabel() }}</span
-    ></a
-  >
+  @if (card()) {
+    <a
+      id="member-card"
+      [routerLink]="['/cards', id()]"
+      class="inline-flex min-h-11 items-center gap-1 text-blue no-underline"
+    >
+      <span class="sr-only">Carte de membre : </span>
+      <span
+        class="rounded-full px-2.5 py-0.5 text-[12.5px] font-medium whitespace-nowrap"
+        [class]="cardClasses()"
+        >{{ cardLabel() }}</span
+      >
+      <ui-icon name="chevron" [size]="14" class="rtl:rotate-180" />
+    </a>
+  } @else {
+    <span class="text-gray">—</span>
+  }
 </ng-template>
 
 <div class="flex min-h-full flex-col xl:rounded-card xl:border xl:border-line xl:bg-white">

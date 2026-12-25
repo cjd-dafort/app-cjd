@@ -1,6 +1,6 @@
 <ng-template #search>
   <label
-    class="flex min-h-11 min-w-0 grow items-center gap-2.5 rounded-field border-[1.5px] border-field bg-white px-3.5 lg:basis-40"
+    class="flex min-h-11 min-w-0 grow items-center gap-2.5 rounded-field border-[1.5px] border-field bg-white px-3.5 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-navy lg:basis-40"
   >
     <ui-icon name="search" [size]="18" class="text-gray" />
     <span class="sr-only">Rechercher un membre</span>
@@ -115,8 +115,8 @@
               <ng-container [ngTemplateOutlet]="search" />
               <select
                 id="members-category"
-                aria-label="Catégorie"
-                class="min-h-11 w-[180px] rounded-field border-[1.5px] border-field bg-white px-3.5 text-base"
+                aria-label="Filtrer par catégorie"
+                class="min-h-11 w-[190px] rounded-field border-[1.5px] border-field bg-white ps-3.5 pe-1 text-base"
                 (change)="setCategory($any($event.target).value)"
               >
                 <option value="">Toutes catégories</option>
@@ -126,7 +126,7 @@
               </select>
               <select
                 id="members-status"
-                aria-label="Statut"
+                aria-label="Filtrer par statut"
                 class="min-h-11 w-[150px] rounded-field border-[1.5px] border-field bg-white px-3.5 text-base"
                 (change)="setStatus($any($event.target).value)"
               >
