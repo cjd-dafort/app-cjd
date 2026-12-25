@@ -166,7 +166,7 @@ Un visiteur lit « Qui sommes-nous » : texte de présentation, vision, missions
 - **JavaScript désactivé ou en échec** : tout le contenu reste lisible (rendu serveur) ; seuls les onglets d'années deviennent une liste complète ; le bouton « Copier » est remplacé par le numéro en texte sélectionnable.
 - **API indisponible** : le serveur sert la dernière version mise en cache ; à défaut, une page « Site en maintenance » avec le lien WhatsApp (si le téléphone est connu) est servie avec un statut d'indisponibilité temporaire.
 - **Repères provisoires `[…]`** : affichés en l'état (constitution, principe V) ; jamais de donnée inventée.
-- **Sigle « C.J.D. » de l'en-tête en arabe** : il se lit de gauche à droite, point final après le D, et reste aligné au début de la ligne.
+- **Sigle « C.J.D. » en arabe** (en-tête du site et page introuvable) : il se lit de gauche à droite, point final après le D, et reste aligné au début de la ligne.
 - **Écrans larges** : mise en page « Desktop » à partir de 1024 px.
 - **Navigateur sans presse-papiers** : si la copie échoue, le numéro est sélectionné pour une copie manuelle et le bouton n'affiche pas « Copié ».
 - **Langue demandée inconnue** (`/de`) : page « introuvable » dans la langue par défaut.

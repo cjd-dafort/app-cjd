@@ -26,9 +26,10 @@ import { PublicSettings, SETTINGS_EMPTY, valueOf } from '../../settings/settings
             />
           }
           <span class="flex flex-col leading-tight">
-            <bdi dir="ltr" class="font-heading text-lg font-extrabold tracking-wide">{{
-              t('nav.brand')
-            }}</bdi>
+            <!-- Sens isolé dans un bloc aligné sur la page : posé sur le bloc, il calerait le sigle à gauche en arabe. -->
+            <span class="font-heading text-lg font-extrabold tracking-wide"
+              ><bdi dir="ltr">{{ t('nav.brand') }}</bdi></span
+            >
             <span class="text-xs text-gold">
               {{ t('nav.tagline') }} ·
               <span [attr.lang]="other()">{{ t('notFound.otherTagline') }}</span>

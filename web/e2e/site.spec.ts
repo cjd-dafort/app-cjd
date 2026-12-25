@@ -252,34 +252,36 @@ for (const [lang, close] of [
   });
 }
 
-test('en arabe, le point final de « C.J.D. » reste après le D (SPEC 008, FR-001)', async ({
-  page,
-}) => {
-  await page.goto('/ar');
-  const brand = page.locator('header').getByText('C.J.D.', { exact: true });
-  await expect(brand).toBeVisible();
-  const positions = await brand.evaluate((element) => {
-    const text = document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode()!;
-    const start = text.textContent!.indexOf('C.J.D.');
-    return [0, 1, 2, 3, 4, 5].map((index) => {
-      const range = document.createRange();
-      range.setStart(text, start + index);
-      range.setEnd(text, start + index + 1);
-      return range.getBoundingClientRect().left;
+for (const path of ['/ar', '/ar/nulle-part']) {
+  test(`${path} : le point final de « C.J.D. » reste après le D (SPEC 008, FR-001)`, async ({
+    page,
+  }) => {
+    await page.goto(path);
+    const brand = page.locator('header').getByText('C.J.D.', { exact: true });
+    await expect(brand).toBeVisible();
+    const positions = await brand.evaluate((element) => {
+      const text = document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode()!;
+      const start = text.textContent!.indexOf('C.J.D.');
+      return [0, 1, 2, 3, 4, 5].map((index) => {
+        const range = document.createRange();
+        range.setStart(text, start + index);
+        range.setEnd(text, start + index + 1);
+        return range.getBoundingClientRect().left;
+      });
     });
+    // Chaque caractère est affiché à droite du précédent.
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    // Le nom reste aligné sur son sous-titre, au début de la ligne (à droite) : bord du texte, et non du bloc étiré.
+    const end = (text: Locator) =>
+      text.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect().right;
+      });
+    const tagline = page.locator('header').getByText('دعم مدرسي');
+    expect(Math.abs((await end(brand)) - (await end(tagline)))).toBeLessThan(2);
   });
-  // Chaque caractère est affiché à droite du précédent.
-  expect(positions).toEqual([...positions].sort((a, b) => a - b));
-  // Le nom reste aligné sur son sous-titre, au début de la ligne (à droite) : bord du texte, et non du bloc étiré.
-  const end = (text: Locator) =>
-    text.evaluate((element) => {
-      const range = document.createRange();
-      range.selectNodeContents(element);
-      return range.getBoundingClientRect().right;
-    });
-  const tagline = page.locator('header').getByText('دعم مدرسي', { exact: true });
-  expect(Math.abs((await end(brand)) - (await end(tagline)))).toBeLessThan(2);
-});
+}
 
 test('le menu s’ouvre même si les scripts n’arrivent jamais (SPEC 029, US2)', async ({ page }) => {
   test.skip(page.viewportSize()!.width >= 1024, 'le bouton du menu n’existe que sous 1024 px');
