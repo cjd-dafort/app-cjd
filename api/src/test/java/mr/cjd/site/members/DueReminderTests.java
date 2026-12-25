@@ -150,6 +150,21 @@ class DueReminderTests extends MembersIntegrationTest {
     }
 
     @Test
+    void aMemberWithoutPhoneCannotBeReminded() {
+        var admin = ready();
+        var id = member(admin, "Sans téléphone");
+        expected(admin.post(MEMBERS + "/" + id + "/anonymize", "{}"), HttpStatus.OK);
+        // La base n'admet pas de membre actif sans téléphone hors anonymisation : l'état est forcé pour le test.
+        jdbc.update("update member set status = 'ACTIVE', left_at = null where id = ?::uuid", id.toString());
+        assertThat(draft(admin, id).get("whatsappNumber").isNull()).isTrue();
+        assertThat(json(expected(record(admin, id, "FR"), HttpStatus.CONFLICT))
+                        .get("code")
+                        .asString())
+                .isEqualTo("NO_PHONE");
+        assertThat(reminders()).isZero();
+    }
+
+    @Test
     void remindersAreErasedWithTheMember() {
         var admin = ready();
         var anonymized = late(admin, "À anonymiser");

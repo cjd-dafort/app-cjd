@@ -93,8 +93,9 @@ public final class DueMessages {
                 ? dues + " (" + due + ") n'est pas encore réglée."
                 : dues + " n'est pas encore soldée : il reste " + due + ", en tenant compte de ton versement pour "
                         + months(language, fiscalYear, partial) + ".";
-        return "Bonjour " + name + ", " + from + ".\n" + situation + "\n" + payment(language, bankily, masrvi)
-                + " Merci pour ton soutien !";
+        // « du C.J.D. » porte déjà son point.
+        return "Bonjour " + name + ", " + from + (from.endsWith(".") ? "\n" : ".\n") + situation + "\n"
+                + payment(language, bankily, masrvi) + " Merci pour ton soutien !";
     }
 
     private static String payment(Language language, String bankily, String masrvi) {
