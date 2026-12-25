@@ -8,7 +8,7 @@
   >
     <ui-icon name="chevron" [size]="20" class="rotate-180 rtl:rotate-0" />Retour aux actualités
   </a>
-  <div id="news-editor-heading">
+  <div id="news-editor-heading" tabindex="-1">
     <bo-publication-header
       [heading]="isNew() ? 'Nouvelle actualité' : 'Modifier l’actualité'"
       [status]="news()?.status ?? (isNew() ? 'DRAFT' : null)"
@@ -28,330 +28,344 @@
   </div>
   <div role="alert" class="empty:hidden">
     @if (error(); as text) {
-      <p id="news-error" class="rounded-field bg-error-bg p-3 text-sm text-error">{{ text }}</p>
+      <div class="flex flex-col gap-2 rounded-field bg-error-bg p-3 text-sm text-error">
+        <p id="news-error">{{ text }}</p>
+        @if (!ready() && !loading()) {
+          <button
+            id="button-retry"
+            type="button"
+            class="min-h-11 self-start rounded-field border border-navy bg-white px-4 font-bold text-navy"
+            (click)="retry()"
+          >
+            Réessayer
+          </button>
+        }
+      </div>
     }
   </div>
 
-  <form
-    id="form-news"
-    class="flex flex-col gap-5"
-    [formGroup]="form"
-    (ngSubmit)="save()"
-    novalidate
-  >
-    <fieldset class="flex flex-col gap-1.5">
-      <legend class="mb-1.5 text-sm font-medium text-gray">Statut</legend>
-      <div class="grid grid-cols-3 gap-1 rounded-field bg-line p-1 lg:inline-grid lg:w-fit">
-        @for (m of modes; track m.value) {
-          <label
-            class="flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] px-3.5 text-sm has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold"
+  @if (ready()) {
+    <form
+      id="form-news"
+      class="flex flex-col gap-5"
+      [formGroup]="form"
+      (ngSubmit)="save()"
+      novalidate
+    >
+      <fieldset class="flex flex-col gap-1.5">
+        <legend class="mb-1.5 text-sm font-medium text-gray">Statut</legend>
+        <div class="grid grid-cols-3 gap-1 rounded-field bg-line p-1 lg:inline-grid lg:w-fit">
+          @for (m of modes; track m.value) {
+            <label
+              class="flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] px-3.5 text-sm has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold"
+              [class]="
+                mode() === m.value ? 'bg-navy font-semibold text-white' : 'bg-transparent text-navy'
+              "
+            >
+              <input
+                type="radio"
+                name="news-mode"
+                class="sr-only"
+                [id]="'news-mode-' + m.value"
+                [value]="m.value"
+                [checked]="mode() === m.value"
+                (change)="chooseMode(m.value)"
+              />{{ m.label }}
+            </label>
+          }
+        </div>
+        @if (news()?.status === 'PUBLISHED_MODIFIED') {
+          <p class="text-sm text-warning">
+            Des modifications ne sont pas encore en ligne : le site montre la version publiée.
+          </p>
+        }
+        @if (news()?.slug; as slug) {
+          <p class="text-sm text-gray">
+            Adresse : <span dir="ltr">/fr/actualites/{{ slug }}</span>
+            @if (news()?.slugLocked) {
+              <span> (figée depuis la première publication)</span>
+            }
+          </p>
+        }
+      </fieldset>
+
+      <div
+        class="flex flex-col gap-5 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-5 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-4.5"
+      >
+        <div class="flex flex-col gap-1.5">
+          <ui-media-picker
+            slot="NEWS"
+            label="Image de couverture (facultative)"
+            idBase="news-cover"
+            [media]="media()"
+            (mediaChange)="chooseCover($event)"
+          />
+          @if (errorOf('coverId'); as e) {
+            <p class="text-sm text-error">{{ e }}</p>
+          }
+        </div>
+
+        <div class="flex flex-col gap-4">
+          @if (mode() === 'SCHEDULED') {
+            <div class="flex flex-col gap-1.5">
+              <label for="news-scheduled" class="text-sm font-medium text-gray"
+                >Date et heure de publication (heure de Nouakchott)</label
+              >
+              <input
+                id="news-scheduled"
+                type="datetime-local"
+                formControlName="scheduledFor"
+                class="min-h-12 rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
+                [attr.aria-invalid]="errorOf('scheduledFor') ? 'true' : null"
+                [attr.aria-describedby]="errorOf('scheduledFor') ? 'news-scheduled-error' : null"
+              />
+              @if (errorOf('scheduledFor'); as e) {
+                <p id="news-scheduled-error" class="text-sm text-error">{{ e }}</p>
+              }
+            </div>
+          }
+          <div class="flex flex-col gap-1.5">
+            <label for="news-date" class="text-sm font-medium text-gray">Date affichée</label>
+            <input
+              id="news-date"
+              type="date"
+              formControlName="displayDate"
+              class="min-h-12 rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
+              [attr.aria-invalid]="errorOf('displayDate') ? 'true' : null"
+              [attr.aria-describedby]="errorOf('displayDate') ? 'news-date-error' : null"
+            />
+            @if (errorOf('displayDate'); as e) {
+              <p id="news-date-error" class="text-sm text-error">{{ e }}</p>
+            }
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <span id="share-label" class="text-sm font-medium text-gray"
+              >Aperçu du partage (WhatsApp, Facebook)</span
+            >
+            @if (share(); as p) {
+              <div
+                id="share-preview"
+                aria-labelledby="share-label"
+                role="group"
+                class="flex gap-3 rounded-field border border-success-bg bg-success-bg/60 p-2.5"
+              >
+                @if (p.image; as image) {
+                  <img [src]="image.url" alt="" class="size-18 shrink-0 rounded-lg object-cover" />
+                }
+                <span class="flex min-w-0 flex-col gap-0.5">
+                  <span class="text-sm font-semibold text-ink">{{
+                    p.title ?? '[Titre manquant]'
+                  }}</span>
+                  <span class="text-[13px] leading-snug text-gray">{{
+                    p.description ?? '[Résumé manquant]'
+                  }}</span>
+                  <span dir="ltr" class="truncate text-xs text-success">{{ p.url }}</span>
+                </span>
+              </div>
+              @if (!p.image) {
+                <p class="text-xs text-gray">
+                  Sans image de couverture, le partage n’affiche que le titre et le résumé.
+                </p>
+              }
+            } @else {
+              <p class="text-sm text-gray">L’aperçu apparaît après le premier enregistrement.</p>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Langues : onglets au téléphone, deux colonnes sur ordinateur. -->
+      <div
+        role="tablist"
+        aria-label="Langue du contenu"
+        class="grid grid-cols-2 gap-1.5 rounded-[14px] bg-line p-1.5 lg:hidden"
+      >
+        @for (l of languages; track l) {
+          <button
+            type="button"
+            role="tab"
+            [id]="'news-tab-' + l"
+            [attr.aria-selected]="language() === l"
+            [attr.tabindex]="language() === l ? 0 : -1"
+            [attr.aria-controls]="'news-panel-' + l"
+            (keydown)="tabKey($event)"
+            [attr.lang]="l"
+            class="min-h-11 rounded-[10px] text-[15px]"
             [class]="
-              mode() === m.value ? 'bg-navy font-semibold text-white' : 'bg-transparent text-navy'
+              language() === l ? 'bg-navy font-semibold text-white' : 'bg-transparent text-navy'
+            "
+            (click)="language.set(l)"
+          >
+            {{ l === 'fr' ? 'Français' : 'العربية' }}
+          </button>
+        }
+      </div>
+
+      <div
+        id="news-texts"
+        class="grid grid-cols-1 lg:grid-cols-2 lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-white"
+      >
+        @for (l of languages; track l) {
+          <div
+            [id]="'news-panel-' + l"
+            [attr.role]="wide() ? null : 'tabpanel'"
+            [attr.aria-labelledby]="wide() ? null : 'news-tab-' + l"
+            [attr.dir]="l === 'ar' ? 'rtl' : null"
+            [attr.lang]="l"
+            class="flex-col gap-4 lg:flex lg:p-5"
+            [class]="
+              (language() === l ? 'flex' : 'hidden') +
+              (l === 'fr' ? ' lg:border-e lg:border-line-soft' : '')
             "
           >
-            <input
-              type="radio"
-              name="news-mode"
-              class="sr-only"
-              [id]="'news-mode-' + m.value"
-              [value]="m.value"
-              [checked]="mode() === m.value"
-              (change)="chooseMode(m.value)"
-            />{{ m.label }}
-          </label>
-        }
-      </div>
-      @if (news()?.status === 'PUBLISHED_MODIFIED') {
-        <p class="text-sm text-warning">
-          Des modifications ne sont pas encore en ligne : le site montre la version publiée.
-        </p>
-      }
-      @if (news()?.slug; as slug) {
-        <p class="text-sm text-gray">
-          Adresse : <span dir="ltr">/fr/actualites/{{ slug }}</span>
-          @if (news()?.slugLocked) {
-            <span> (figée depuis la première publication)</span>
-          }
-        </p>
-      }
-    </fieldset>
-
-    <div
-      class="flex flex-col gap-5 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-5 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-4.5"
-    >
-      <div class="flex flex-col gap-1.5">
-        <ui-media-picker
-          slot="NEWS"
-          label="Image de couverture (facultative)"
-          idBase="news-cover"
-          [media]="media()"
-          (mediaChange)="chooseCover($event)"
-        />
-        @if (errorOf('coverId'); as e) {
-          <p class="text-sm text-error">{{ e }}</p>
-        }
-      </div>
-
-      <div class="flex flex-col gap-4">
-        @if (mode() === 'SCHEDULED') {
-          <div class="flex flex-col gap-1.5">
-            <label for="news-scheduled" class="text-sm font-medium text-gray"
-              >Date et heure de publication (heure de Nouakchott)</label
-            >
-            <input
-              id="news-scheduled"
-              type="datetime-local"
-              formControlName="scheduledFor"
-              class="min-h-12 rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
-              [attr.aria-invalid]="errorOf('scheduledFor') ? 'true' : null"
-              [attr.aria-describedby]="errorOf('scheduledFor') ? 'news-scheduled-error' : null"
-            />
-            @if (errorOf('scheduledFor'); as e) {
-              <p id="news-scheduled-error" class="text-sm text-error">{{ e }}</p>
+            <h2 class="hidden font-semibold lg:block">{{ l === 'fr' ? 'Français' : 'العربية' }}</h2>
+            @for (t of texts; track t) {
+              @if (t !== 'body') {
+                <ui-counted-field
+                  [identifier]="'news-' + t + '-' + l"
+                  [label]="label(t, l)"
+                  [check]="control(t, l)"
+                  [limit]="limits[t]"
+                  [multiline]="true"
+                  [rows]="2"
+                  [arabic]="l === 'ar'"
+                  [error]="errorOf(t + '.' + l)"
+                />
+              } @else {
+                <div class="flex flex-col gap-1.5">
+                  <label [for]="'news-body-' + l" class="text-sm font-medium text-gray">{{
+                    label('body', l)
+                  }}</label>
+                  <div>
+                    <div
+                      role="toolbar"
+                      [attr.aria-label]="l === 'ar' ? 'التنسيق' : 'Mise en forme'"
+                      [attr.aria-controls]="'news-body-' + l"
+                      class="flex gap-0.5 rounded-t-field border-[1.5px] border-b-0 border-field bg-sand p-1"
+                    >
+                      <button
+                        type="button"
+                        aria-label="Gras"
+                        class="size-11 rounded-lg font-bold text-ink hover:bg-line-soft"
+                        (click)="format(l, 'bold')"
+                      >
+                        B
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Italique"
+                        class="size-11 rounded-lg font-serif italic text-ink hover:bg-line-soft"
+                        (click)="format(l, 'italic')"
+                      >
+                        I
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Liste"
+                        class="flex size-11 items-center justify-center rounded-lg text-ink hover:bg-line-soft"
+                        (click)="format(l, 'list')"
+                      >
+                        <ui-icon name="list" [size]="18" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Lien"
+                        class="flex size-11 items-center justify-center rounded-lg text-ink hover:bg-line-soft"
+                        (click)="format(l, 'link')"
+                      >
+                        <ui-icon name="link" [size]="18" />
+                      </button>
+                    </div>
+                    <textarea
+                      #bodyArea
+                      [id]="'news-body-' + l"
+                      [attr.data-language]="l"
+                      rows="10"
+                      [formControl]="control('body', l)"
+                      [attr.maxlength]="limits.body"
+                      class="block w-full resize-y rounded-b-field border-[1.5px] border-field bg-white px-3.5 py-3 text-base leading-relaxed text-ink"
+                      [attr.aria-invalid]="errorOf('body.' + l) ? 'true' : null"
+                      [attr.aria-describedby]="
+                        'news-body-help-' +
+                        l +
+                        (errorOf('body.' + l) ? ' news-body-error-' + l : '')
+                      "
+                    ></textarea>
+                  </div>
+                  <p [id]="'news-body-help-' + l" class="text-xs text-gray" lang="fr" dir="ltr">
+                    Gras, italique, listes et liens https seulement. Une ligne vide sépare les
+                    paragraphes.
+                  </p>
+                  @if (errorOf('body.' + l); as e) {
+                    <p [id]="'news-body-error-' + l" class="text-sm text-error">{{ e }}</p>
+                  }
+                </div>
+              }
             }
           </div>
         }
-        <div class="flex flex-col gap-1.5">
-          <label for="news-date" class="text-sm font-medium text-gray">Date affichée</label>
-          <input
-            id="news-date"
-            type="date"
-            formControlName="displayDate"
-            class="min-h-12 rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
-            [attr.aria-invalid]="errorOf('displayDate') ? 'true' : null"
-            [attr.aria-describedby]="errorOf('displayDate') ? 'news-date-error' : null"
-          />
-          @if (errorOf('displayDate'); as e) {
-            <p id="news-date-error" class="text-sm text-error">{{ e }}</p>
-          }
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-          <span id="share-label" class="text-sm font-medium text-gray"
-            >Aperçu du partage (WhatsApp, Facebook)</span
-          >
-          @if (share(); as p) {
-            <div
-              id="share-preview"
-              aria-labelledby="share-label"
-              role="group"
-              class="flex gap-3 rounded-field border border-success-bg bg-success-bg/60 p-2.5"
-            >
-              @if (p.image; as image) {
-                <img [src]="image.url" alt="" class="size-18 shrink-0 rounded-lg object-cover" />
-              }
-              <span class="flex min-w-0 flex-col gap-0.5">
-                <span class="text-sm font-semibold text-ink">{{
-                  p.title ?? '[Titre manquant]'
-                }}</span>
-                <span class="text-[13px] leading-snug text-gray">{{
-                  p.description ?? '[Résumé manquant]'
-                }}</span>
-                <span dir="ltr" class="truncate text-xs text-success">{{ p.url }}</span>
-              </span>
-            </div>
-            @if (!p.image) {
-              <p class="text-xs text-gray">
-                Sans image de couverture, le partage n’affiche que le titre et le résumé.
-              </p>
-            }
-          } @else {
-            <p class="text-sm text-gray">L’aperçu apparaît après le premier enregistrement.</p>
-          }
-        </div>
       </div>
-    </div>
 
-    <!-- Langues : onglets au téléphone, deux colonnes sur ordinateur. -->
-    <div
-      role="tablist"
-      aria-label="Langue du contenu"
-      class="grid grid-cols-2 gap-1.5 rounded-[14px] bg-line p-1.5 lg:hidden"
-    >
-      @for (l of languages; track l) {
+      <div class="flex flex-col gap-2">
         <button
           type="button"
-          role="tab"
-          [id]="'news-tab-' + l"
-          [attr.aria-selected]="language() === l"
-          [attr.tabindex]="language() === l ? 0 : -1"
-          [attr.aria-controls]="'news-panel-' + l"
-          (keydown)="tabKey($event)"
-          [attr.lang]="l"
-          class="min-h-11 rounded-[10px] text-[15px]"
-          [class]="
-            language() === l ? 'bg-navy font-semibold text-white' : 'bg-transparent text-navy'
-          "
-          (click)="language.set(l)"
+          id="button-body-preview"
+          class="min-h-11 w-fit rounded-field border border-line bg-white px-4 text-sm font-semibold text-navy"
+          (click)="previewBody()"
         >
-          {{ l === 'fr' ? 'Français' : 'العربية' }}
+          Voir le texte comme sur le site
         </button>
-      }
-    </div>
+        @if (bodyPreview(); as html) {
+          <div
+            id="body-preview"
+            [attr.dir]="language() === 'ar' ? 'rtl' : null"
+            class="news-preview rounded-card border border-line bg-white p-4 text-base leading-relaxed"
+            [innerHTML]="html"
+          ></div>
+        }
+      </div>
 
-    <div
-      id="news-texts"
-      class="grid grid-cols-1 lg:grid-cols-2 lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-white"
-    >
-      @for (l of languages; track l) {
+      @if (!isNew()) {
         <div
-          [id]="'news-panel-' + l"
-          [attr.role]="wide() ? null : 'tabpanel'"
-          [attr.aria-labelledby]="wide() ? null : 'news-tab-' + l"
-          [attr.dir]="l === 'ar' ? 'rtl' : null"
-          [attr.lang]="l"
-          class="flex-col gap-4 lg:flex lg:p-5"
-          [class]="
-            (language() === l ? 'flex' : 'hidden') +
-            (l === 'fr' ? ' lg:border-e lg:border-line-soft' : '')
-          "
+          role="group"
+          aria-label="Autres actions"
+          class="flex flex-wrap gap-2 border-t border-line pt-4"
         >
-          <h2 class="hidden font-semibold lg:block">{{ l === 'fr' ? 'Français' : 'العربية' }}</h2>
-          @for (t of texts; track t) {
-            @if (t !== 'body') {
-              <ui-counted-field
-                [identifier]="'news-' + t + '-' + l"
-                [label]="label(t, l)"
-                [check]="control(t, l)"
-                [limit]="limits[t]"
-                [multiline]="true"
-                [rows]="2"
-                [arabic]="l === 'ar'"
-                [error]="errorOf(t + '.' + l)"
-              />
-            } @else {
-              <div class="flex flex-col gap-1.5">
-                <label [for]="'news-body-' + l" class="text-sm font-medium text-gray">{{
-                  label('body', l)
-                }}</label>
-                <div>
-                  <div
-                    role="toolbar"
-                    [attr.aria-label]="l === 'ar' ? 'التنسيق' : 'Mise en forme'"
-                    [attr.aria-controls]="'news-body-' + l"
-                    class="flex gap-0.5 rounded-t-field border-[1.5px] border-b-0 border-field bg-sand p-1"
-                  >
-                    <button
-                      type="button"
-                      aria-label="Gras"
-                      class="size-11 rounded-lg font-bold text-ink hover:bg-line-soft"
-                      (click)="format(l, 'bold')"
-                    >
-                      B
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Italique"
-                      class="size-11 rounded-lg font-serif italic text-ink hover:bg-line-soft"
-                      (click)="format(l, 'italic')"
-                    >
-                      I
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Liste"
-                      class="flex size-11 items-center justify-center rounded-lg text-ink hover:bg-line-soft"
-                      (click)="format(l, 'list')"
-                    >
-                      <ui-icon name="list" [size]="18" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Lien"
-                      class="flex size-11 items-center justify-center rounded-lg text-ink hover:bg-line-soft"
-                      (click)="format(l, 'link')"
-                    >
-                      <ui-icon name="link" [size]="18" />
-                    </button>
-                  </div>
-                  <textarea
-                    #bodyArea
-                    [id]="'news-body-' + l"
-                    [attr.data-language]="l"
-                    rows="10"
-                    [formControl]="control('body', l)"
-                    [attr.maxlength]="limits.body"
-                    class="block w-full resize-y rounded-b-field border-[1.5px] border-field bg-white px-3.5 py-3 text-base leading-relaxed text-ink"
-                    [attr.aria-invalid]="errorOf('body.' + l) ? 'true' : null"
-                    [attr.aria-describedby]="
-                      'news-body-help-' + l + (errorOf('body.' + l) ? ' news-body-error-' + l : '')
-                    "
-                  ></textarea>
-                </div>
-                <p [id]="'news-body-help-' + l" class="text-xs text-gray" lang="fr" dir="ltr">
-                  Gras, italique, listes et liens https seulement. Une ligne vide sépare les
-                  paragraphes.
-                </p>
-                @if (errorOf('body.' + l); as e) {
-                  <p [id]="'news-body-error-' + l" class="text-sm text-error">{{ e }}</p>
-                }
-              </div>
-            }
+          @if (news()?.status === 'PUBLISHED_MODIFIED') {
+            <button
+              type="button"
+              id="button-discard"
+              class="min-h-11 rounded-field border border-line bg-white px-4 text-sm font-semibold text-navy"
+              (click)="discard()"
+            >
+              Abandonner les modifications
+            </button>
+          }
+          @if (news()?.status === 'SCHEDULED') {
+            <button
+              type="button"
+              id="button-unschedule"
+              class="min-h-11 rounded-field border border-line bg-white px-4 text-sm font-semibold text-navy"
+              (click)="unschedule()"
+            >
+              Déprogrammer
+            </button>
+          }
+          @if (news()?.status === 'DRAFT') {
+            <button
+              type="button"
+              id="button-delete"
+              class="min-h-11 rounded-field border border-error px-4 text-sm font-semibold text-error"
+              (click)="askDelete()"
+            >
+              Supprimer le brouillon
+            </button>
           }
         </div>
       }
-    </div>
+    </form>
 
-    <div class="flex flex-col gap-2">
-      <button
-        type="button"
-        id="button-body-preview"
-        class="min-h-11 w-fit rounded-field border border-line bg-white px-4 text-sm font-semibold text-navy"
-        (click)="previewBody()"
-      >
-        Voir le texte comme sur le site
-      </button>
-      @if (bodyPreview(); as html) {
-        <div
-          id="body-preview"
-          [attr.dir]="language() === 'ar' ? 'rtl' : null"
-          class="news-preview rounded-card border border-line bg-white p-4 text-base leading-relaxed"
-          [innerHTML]="html"
-        ></div>
-      }
-    </div>
-
-    @if (!isNew()) {
-      <div
-        role="group"
-        aria-label="Autres actions"
-        class="flex flex-wrap gap-2 border-t border-line pt-4"
-      >
-        @if (news()?.status === 'PUBLISHED_MODIFIED') {
-          <button
-            type="button"
-            id="button-discard"
-            class="min-h-11 rounded-field border border-line bg-white px-4 text-sm font-semibold text-navy"
-            (click)="discard()"
-          >
-            Abandonner les modifications
-          </button>
-        }
-        @if (news()?.status === 'SCHEDULED') {
-          <button
-            type="button"
-            id="button-unschedule"
-            class="min-h-11 rounded-field border border-line bg-white px-4 text-sm font-semibold text-navy"
-            (click)="unschedule()"
-          >
-            Déprogrammer
-          </button>
-        }
-        @if (news()?.status === 'DRAFT') {
-          <button
-            type="button"
-            id="button-delete"
-            class="min-h-11 rounded-field border border-error px-4 text-sm font-semibold text-error"
-            (click)="askDelete()"
-          >
-            Supprimer le brouillon
-          </button>
-        }
-      </div>
-    }
-  </form>
-
-  @if (!loading()) {
     <bo-publish-bar
       label="Actions sur l’actualité"
       formId="form-news"

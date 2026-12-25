@@ -225,34 +225,76 @@ describe('ActionEditor (éditeur d’une action)', () => {
     expect(navigate).toHaveBeenCalledTimes(1);
   });
 
-  it('après un chargement en échec : une saisie demande confirmation, sinon l’historique s’ouvre (SPEC 029, FR-010, FR-011)', async () => {
+  it('après un chargement en échec : aucun formulaire, donc aucun doublon ; « Réessayer » charge l’action (SPEC 006)', async () => {
     const f = await start('a1', true);
-    http
-      .expectOne('/api/admin/actions/a1')
-      .flush({}, { status: 500, statusText: 'Internal Server Error' });
+    const fail = () =>
+      http
+        .expectOne('/api/admin/actions/a1')
+        .flush({}, { status: 503, statusText: 'Service Unavailable' });
+    fail();
     await wait(f);
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    el<HTMLAnchorElement>(f, 'link-history').click();
-    await wait(f);
-    expect(navigate).toHaveBeenCalledTimes(1);
+    document.body.appendChild(root(f));
+    expect(root(f).querySelector('[role="alert"]')!.textContent).toContain('Réessayer');
+    expect(el(f, 'form-action')).toBeNull();
+    expect(el(f, 'button-save')).toBeNull();
+    expect(el(f, 'button-publish')).toBeNull();
+    expect(el(f, 'button-delete')).toBeNull();
 
-    // Une photo choisie n'est pas dans le formulaire : elle compte aussi.
-    const editor = f.componentInstance as unknown as { media: WritableSignal<unknown> };
-    editor.media.set({ id: 'm1' });
-    el<HTMLAnchorElement>(f, 'link-history').click();
+    // Nouvel échec : le bouton est toujours là et garde le focus.
+    el<HTMLButtonElement>(f, 'button-retry').click();
     await wait(f);
-    expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(true);
-    el<HTMLButtonElement>(f, 'button-leave-cancel').click();
-    editor.media.set(null);
+    http.expectOne('/api/admin/actions').flush(LIST);
     await wait(f);
-    expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(false);
+    fail();
+    await wait(f);
+    expect(document.activeElement?.id).toBe('button-retry');
 
-    enter(f, 'action-title-fr', 'Saisie à garder');
-    el<HTMLAnchorElement>(f, 'link-history').click();
+    el<HTMLButtonElement>(f, 'button-retry').click();
     await wait(f);
-    expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(true);
-    expect(navigate).toHaveBeenCalledTimes(1);
+    http.expectOne('/api/admin/actions').flush(LIST);
+    await wait(f);
+    http.expectOne('/api/admin/actions/a1').flush(action());
+    await wait(f);
+    expect(el(f, 'button-retry')).toBeNull();
+    expect(document.activeElement?.id).toBe('action-photo-heading');
+    await submit(f);
+    http.expectOne({ method: 'PUT', url: '/api/admin/actions/a1' }).flush(action());
+    await wait(f);
   });
+
+  it('une autre action en échec : le contenu de la précédente ne reste pas affiché (SPEC 006)', async () => {
+    const f = await open('a1');
+    f.componentRef.setInput('id', 'a2');
+    await wait(f);
+    http.expectOne('/api/admin/actions').flush(LIST);
+    await wait(f);
+    http
+      .expectOne('/api/admin/actions/a2')
+      .flush({}, { status: 503, statusText: 'Service Unavailable' });
+    await wait(f);
+    expect(el(f, 'form-action')).toBeNull();
+    expect(el(f, 'button-retry')).not.toBeNull();
+  });
+
+  it.each([
+    ['au téléphone', false],
+    ['sur ordinateur', true],
+  ])(
+    'après un chargement en échec, %s : « Historique » s’ouvre sans confirmation (SPEC 029, FR-010)',
+    async (_, wide) => {
+      const f = await start('a1', wide);
+      http
+        .expectOne('/api/admin/actions/a1')
+        .flush({}, { status: 500, statusText: 'Internal Server Error' });
+      await wait(f);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      el<HTMLAnchorElement>(f, 'link-history').click();
+      await wait(f);
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(root(f).querySelectorAll('#link-history')).toHaveLength(1);
+      expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(false);
+    },
+  );
 
   it('avec une saisie non enregistrée : « Quitter sans enregistrer ? » ; rester garde la saisie (FR-011)', async () => {
     const f = await open('a1');

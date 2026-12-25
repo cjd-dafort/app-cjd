@@ -1,6 +1,8 @@
 import {
   Component,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -105,11 +107,14 @@ export class NewsEditor {
     body: pair(),
   });
 
+  private readonly injector = inject(Injector);
   private readonly bodies = viewChildren<ElementRef<HTMLTextAreaElement>>('bodyArea');
   private readonly unpublishDialog = viewChild<BoConfirmDialog>('confirmUnpublish');
   private readonly deleteDialog = viewChild<BoConfirmDialog>('confirmDelete');
 
   protected readonly isNew = computed(() => !this.id());
+  /** Sinon ni formulaire ni boutons : enregistrer sans l'actualité chargée en créerait une deuxième (SPEC 010). */
+  protected readonly ready = computed(() => !this.loading() && (this.isNew() || !!this.news()));
   protected readonly online = computed(() => {
     const s = this.news()?.status;
     return s === 'PUBLISHED' || s === 'PUBLISHED_MODIFIED';
@@ -376,6 +381,7 @@ export class NewsEditor {
 
   private async load(id: string): Promise<void> {
     this.loading.set(true);
+    this.news.set(null);
     this.error.set(null);
     this.message.set(null);
     try {
@@ -385,6 +391,17 @@ export class NewsEditor {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** « Réessayer » disparaît pendant le chargement : le focus y revient en cas d'échec, sinon il passe au titre. */
+  protected async retry(): Promise<void> {
+    const id = this.id();
+    if (!id) {
+      return;
+    }
+    await this.load(id);
+    const target = this.ready() ? 'news-editor-heading' : 'button-retry';
+    afterNextRender(() => document.getElementById(target)?.focus(), { injector: this.injector });
   }
 
   private reset(): void {

@@ -248,3 +248,35 @@ test('une date de programmation passée est refusée', async ({ page, request })
   );
   await expect(page.locator('#badge-status')).toHaveText('Brouillon');
 });
+
+test('actualité non chargée : pas de formulaire, donc pas de doublon ; « Réessayer » la recharge', async ({
+  page,
+  request,
+}) => {
+  const title = `Chargement en échec ${randomUUID().slice(0, 6)}`;
+  await signIn(page, request, 'EDITOR');
+  await page.goto('/admin/news/new');
+  await page.locator('#news-title-fr').fill(title);
+  await page.locator('#button-save').click();
+  await expect(page).toHaveURL(/\/admin\/news\/[0-9a-f-]{36}$/);
+
+  const read = /\/api\/admin\/news\/[0-9a-f-]{36}$/;
+  await page.route(read, (route) => route.fulfill({ status: 503, body: '' }));
+  await page.reload();
+  const retry = page.getByRole('alert').getByRole('button', { name: 'Réessayer' });
+  await expect(retry).toBeVisible();
+  await expect(page.locator('#form-news')).toHaveCount(0);
+  await expect(page.locator('#button-save')).toHaveCount(0);
+  await verifyAccessibility(page, 'actualité non chargée');
+  await expectNoHorizontalScroll(page, 'actualité non chargée');
+
+  await page.unroute(read);
+  await retry.click();
+  await expect(page.locator('#news-title-fr')).toHaveValue(title);
+  await page.locator('#news-title-fr').fill(`${title} bis`);
+  const [saved] = await Promise.all([
+    page.waitForResponse((r) => read.test(r.url()) && r.request().method() !== 'GET'),
+    page.locator('#button-save').click(),
+  ]);
+  expect(saved.request().method()).toBe('PUT');
+});

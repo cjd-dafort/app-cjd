@@ -51,7 +51,19 @@
   </div>
   <div role="alert" class="empty:hidden">
     @if (error(); as text) {
-      <p class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
+      <div class="flex flex-col gap-2 rounded-field bg-warning-bg p-3 text-sm text-error">
+        <p>{{ text }}</p>
+        @if (failed()) {
+          <button
+            id="button-retry"
+            type="button"
+            class="min-h-11 self-start rounded-field border border-navy bg-white px-4 font-bold text-navy"
+            (click)="retry()"
+          >
+            Réessayer
+          </button>
+        }
+      </div>
     }
     @if (conflictText(); as text) {
       <div class="flex flex-col gap-2 rounded-field bg-warning-bg p-3 text-sm text-error">
@@ -75,9 +87,20 @@
       <p>{{ w.message }}</p>
     }
   </div>
+  <!-- Au téléphone, ce lien est dans la fiche, absente après un chargement en échec. -->
+  @if (failed() && !desktop() && !isNew()) {
+    <a
+      id="link-history"
+      [href]="historyHref()"
+      class="flex min-h-11 items-center self-start text-sm font-medium text-blue"
+      (click)="openHistory($event)"
+    >
+      Historique
+    </a>
+  }
   <p id="action-announcement" class="sr-only" aria-live="polite">{{ announcement() }}</p>
 
-  @if (!loading()) {
+  @if (!loading() && !failed()) {
     <form
       id="form-action"
       class="flex flex-col gap-6"
