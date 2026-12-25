@@ -86,7 +86,8 @@ arabe : le menu est ouvert, au plus tard quand la page est prête.
 
 Un éditeur crée ou ouvre une action sur ordinateur et clique aussitôt sur « Historique ». L'historique s'ouvre.
 
-**Why this priority**: Rien n'est perdu et un second clic suffit, mais le lien paraît cassé.
+**Why this priority**: Rien n'est perdu, mais une confirmation sans objet s'affiche (« Quitter sans enregistrer ? ») et « Quitter »
+ne mène nulle part : le lien paraît cassé.
 
 **Independent Test**: Retarder le chargement d'une action, cliquer une seule fois sur « Historique » : la page d'historique de
 cette action s'ouvre.
@@ -94,7 +95,7 @@ cette action s'ouvre.
 **Acceptance Scenarios**:
 
 1. **Given** une action en cours de chargement, **When** je clique une fois sur « Historique », **Then** l'historique de cette
-   action s'ouvre.
+   action s'ouvre, sans confirmation.
 2. **Given** une action que je viens de créer, **When** je clique aussitôt sur « Historique », **Then** son historique s'ouvre avec
    sa première version.
 3. **Given** une action chargée et modifiée sans enregistrement, **When** je clique sur « Historique », **Then** la confirmation
@@ -166,8 +167,8 @@ cette action s'ouvre.
 
 ## Assumptions
 
-- Les trois défauts ont été reproduits le 2026-12-25 en ralentissant le chargement. La perte de saisie pendant l'enregistrement
-  du barème vient de la lecture du code et reste à reproduire.
+- Les trois défauts, et la perte de saisie pendant l'enregistrement du barème, ont été reproduits le 2026-12-25 en ralentissant
+  les réponses (mesures : research.md).
 - « Page prête » : moment où les boutons de la page répondent.
 - Les autres écrans du backoffice qui remplissent un formulaire après un chargement n'ont pas été vérifiés : hors périmètre.
 - Les autres boutons du site (copier un numéro ou un lien, imprimer) sont hors périmètre ; le formulaire de contact fonctionne

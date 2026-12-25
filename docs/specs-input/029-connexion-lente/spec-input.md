@@ -14,7 +14,8 @@ modifiée.
 2. **Menu du site au téléphone** : le bouton est affiché avant de pouvoir répondre. Un appui fait trop tôt est perdu ; avec un
    chargement retardé de 400 ms, 0 premier appui sur 8 a ouvert le menu.
 3. **Historique d'une action, sur ordinateur** : pendant tout chargement d'une action, donc aussi juste après sa création, le
-   lien « Historique » est affiché mais le clic ne fait rien. Sur téléphone, le lien n'apparaît qu'une fois l'action chargée.
+   lien « Historique » est affiché mais ne mène pas à l'historique : il demande « Quitter sans enregistrer ? » sans aucune saisie,
+   et « Quitter » ferme seulement la boîte. Sur téléphone, le lien n'apparaît qu'une fois l'action chargée.
 
 ### Contrainte connue
 
