@@ -3,6 +3,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { NavSection } from '../../pages/home/nav-sections';
 import { linkOn, linkWhatsApp } from '../../settings/formats';
 import { PublicSettings, displayOf, placeholderOf, valueOf } from '../../settings/settings.models';
+import { AnchorLink } from '../../shared/anchor-link';
 
 /**
  * Pied de page (FR-002, FR-009) : nom et récépissé (repère si vides), réseaux, WhatsApp et e-mail renseignés seulement,
@@ -11,7 +12,7 @@ import { PublicSettings, displayOf, placeholderOf, valueOf } from '../../setting
  */
 @Component({
   selector: 'cjd-site-footer',
-  imports: [TranslocoDirective],
+  imports: [TranslocoDirective, AnchorLink],
   template: `
     <footer *transloco="let t" class="bg-gold px-5 py-9 text-navy lg:px-[120px]">
       <div
@@ -50,7 +51,8 @@ import { PublicSettings, displayOf, placeholderOf, valueOf } from '../../setting
             @for (section of sections(); track section.id) {
               <li>
                 <a
-                  [href]="home() + '#' + section.id"
+                  [cjdAnchor]="section.id"
+                  [anchorPage]="home()"
                   class="inline-flex min-h-11 items-center font-medium underline"
                   >{{ t(section.labelKey) }}</a
                 >

@@ -5,6 +5,7 @@ import {
   cleanAccounts,
   expectNoFrench,
   expectNoHorizontalScroll,
+  expectNoVisibleCode,
   follow,
   signIn,
   verifyAccessibility,
@@ -34,6 +35,7 @@ async function tab(page: Page, language: 'fr' | 'ar') {
 test('un éditeur rédige, publie, modifie puis dépublie une actualité', async ({
   page,
   request,
+  browser,
 }) => {
   test.setTimeout(240_000);
   const unique = randomUUID().slice(0, 6);
@@ -77,6 +79,19 @@ test('un éditeur rédige, publie, modifie puis dépublie une actualité', async
   expect(article.html).toContain('property="og:description"');
   expect((await siteHtml(request, `/ar/actualites/${slug}`)).status).toBe(200);
 
+  // SPEC 027, FR-001 et FR-002 : la page reste lisible et navigable sans JavaScript.
+  const plain = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: page.viewportSize(),
+  });
+  const reader = await plain.newPage();
+  for (const lang of ['fr', 'ar']) {
+    await reader.goto(`${SITE_URL}/${lang}/actualites/${slug}`);
+    await expectNoVisibleCode(reader, `actualité /${lang} sans JavaScript`);
+    await expect(reader.locator(`#site-menu a[href="/${lang}#contact"]`)).toBeVisible();
+  }
+  await plain.close();
+
   // Constitution VI : modifier une actualité publiée ne change pas le site avant « Publier ».
   await page.locator('#news-title-fr').fill(`${title} (modifié)`);
   await page.locator('#button-save').click();
@@ -87,6 +102,12 @@ test('un éditeur rédige, publie, modifie puis dépublie une actualité', async
 
   // Dépublication : la page renvoie 404.
   await page.locator('label:has(#news-mode-DRAFT)').click();
+  await page.locator('#button-publish').click();
+  // SPEC 027, US2 : la touche Entrée par réflexe laisse l'actualité en ligne.
+  await expect(page.locator('#button-unpublish-cancel')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#confirmation-unpublish')).toBeHidden();
+  expect((await siteHtml(request, `/fr/actualites/${slug}`)).status).toBe(200);
   await page.locator('#button-publish').click();
   await page.locator('#button-unpublish-confirm').click();
   await expect(page.locator('#badge-status')).toHaveText('Brouillon');

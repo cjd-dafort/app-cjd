@@ -51,8 +51,9 @@ test('accordéon : un seul menu ouvert, celui de la page affichée', async ({
 test('mode réduit : icônes, panneau flottant, choix gardé', async ({ page, request }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', "menu latéral de l'ordinateur");
   await signIn(page, request, 'ADMIN');
-  const aside = page.locator('bo-sidebar aside');
   const menu = page.getByRole('navigation', { name: 'Menu du backoffice' });
+  // D'autres pages (Rapports) ont aussi une zone complémentaire : celle du menu seulement.
+  const aside = page.getByRole('complementary').filter({ has: menu });
 
   await page.getByRole('button', { name: 'Réduire le menu' }).click();
   await expect.poll(async () => (await aside.boundingBox())?.width).toBeCloseTo(72, 0);
@@ -63,7 +64,11 @@ test('mode réduit : icônes, panneau flottant, choix gardé', async ({ page, re
   // Infobulle au survol, nom accessible inchangé.
   const finance = menu.getByRole('button', { name: /^Finances/ });
   await finance.hover();
-  await expect(finance.locator('[aria-hidden="true"]', { hasText: 'Finances' })).toBeVisible();
+  // L'infobulle est masquée aux lecteurs d'écran ; sans élément à traiter, le nom annoncé a le même texte (SPEC 027).
+  await expect(
+    finance.locator('[aria-hidden="true"]').filter({ hasText: /^Finances$/ }),
+  ).toBeVisible();
+  await expect(finance).toHaveAccessibleName(/^Finances(, \d+ éléments? à traiter)?$/);
 
   // Panneau flottant : ouvert au clic, fermé par Échap avec le focus rendu à l'icône.
   await finance.click();

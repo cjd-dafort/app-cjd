@@ -218,7 +218,7 @@ test('un administrateur enregistre, prévisualise puis publie l’accroche', asy
     .toBe(true);
   const published = await htmlDuSite(request, '/fr');
   expect(published).toContain('Faire un don');
-  expect(published).toContain('href="#donation"');
+  expect(published).toContain('href="/fr#donation"');
   expect(published).toContain('id="hero-highlighted-word"');
   expect(blocAccroche(published)).toContain('<picture');
   expect(published).toContain(`alt="Les membres du club ${unique}"`);

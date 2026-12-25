@@ -178,7 +178,7 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   await expect(admin.getByText('Synthèse publiée en français.')).toBeVisible();
   let fr = await serverHtml(request, '/fr');
   expect(fr.html).toContain('id="transparency"');
-  expect(fr.html).toContain('href="#transparency"');
+  expect(fr.html).toContain('href="/fr#transparency"');
   expect((await serverHtml(request, '/ar')).html).not.toContain('id="transparency"');
   expect((await serverHtml(request, '/ar/transparence')).status).toBe(404);
   const sitemap = async () => (await request.get(`${SITE_URL}/api/public/sitemap.xml`)).text();
@@ -323,7 +323,7 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   await expect(admin.getByText('Synthèse retirée du site')).toBeVisible();
   fr = await serverHtml(request, '/fr');
   expect(fr.html).not.toContain('id="transparency"');
-  expect(fr.html).not.toContain('href="#transparency"');
+  expect(fr.html).not.toContain('href="/fr#transparency"');
   expect((await serverHtml(request, '/fr/transparence')).status).toBe(404);
   expect(await sitemap()).not.toContain('/transparence');
   await cancelTransactions(admin, 'E2E Libellé secret');

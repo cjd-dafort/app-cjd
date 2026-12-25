@@ -40,7 +40,10 @@ test('un administrateur consulte l’historique, restaure une ancienne version p
   await page.locator('#action-title-fr').fill(`${second} (non enregistré)`);
   await page.locator('#link-history').click();
   await expect(page.locator('#confirmation-leave')).toBeVisible();
-  await page.locator('#button-leave-cancel').click();
+  // SPEC 027, US2 : la touche Entrée par réflexe garde la saisie.
+  await expect(page.locator('#button-leave-cancel')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#confirmation-leave')).toBeHidden();
   await expect(page.locator('#action-title-fr')).toHaveValue(`${second} (non enregistré)`);
   await page.locator('#action-title-fr').fill(second);
   await page.locator('#link-history').click();
@@ -94,7 +97,16 @@ test('un administrateur consulte l’historique, restaure une ancienne version p
     });
   }
   await verifyAccessibility(page, 'confirmation de suppression');
-  await page.locator('#button-delete-cancel').click();
+  // SPEC 027, US2 : Tab va d'« Annuler » à « Supprimer », de gauche à droite comme à l'écran ; Entrée ne supprime rien.
+  const cancel = page.locator('#button-delete-cancel');
+  const confirm = page.locator('#button-delete-confirm');
+  expect((await cancel.boundingBox())!.x).toBeLessThan((await confirm.boundingBox())!.x);
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(confirm).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
   await expect(page.locator('#action-title-fr')).toHaveValue(first);
 
@@ -110,8 +122,14 @@ test('un éditeur voit l’historique mais pas « Supprimer l’action »', asyn
   await page.goto('/admin/actions/new');
   await page.locator('#action-date').fill('2026-07-04');
   await page.locator('#action-title-fr').fill(`Brouillon ${unique}`);
+  // L'écran recharge l'action créée : un clic sur « Historique » avant la fin de ce chargement serait ignoré.
+  const reloaded = page.waitForResponse(
+    (r) => r.request().method() === 'GET' && /\/api\/admin\/actions\/[0-9a-f-]{36}$/.test(r.url()),
+  );
   await page.locator('#button-save').click();
   await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}$/);
+  await reloaded;
+  await expect(page.locator('#action-title-fr')).toHaveValue(`Brouillon ${unique}`);
 
   await expect(page.locator('#button-delete')).toHaveCount(0);
   await page.locator('#link-history').click();

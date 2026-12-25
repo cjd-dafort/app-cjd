@@ -50,7 +50,7 @@ describe('Home (assemblage et maintenance)', () => {
     const health = TestBed.inject(ApiHealth);
     health.markFailed('/api/public/settings');
     health.markFailed('/api/public/hero');
-    // La page est bilingue : `render` n'attend que le français.
+    // La page affiche les deux langues : attendre aussi le dictionnaire arabe, sinon le titre n'est pas encore rendu.
     await firstValueFrom(TestBed.inject(TranslocoService).load('ar'));
 
     const { page } = await render(Home, { lang: 'fr', hero: DISPLAY_EMPTY });

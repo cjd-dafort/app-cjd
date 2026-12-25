@@ -1,4 +1,4 @@
-import { Component, viewChild } from '@angular/core';
+import { Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { verifyAccessibility } from '../testing/axe';
 import { BoConfirmDialog } from './bo-confirm-dialog';
@@ -13,6 +13,7 @@ import { BoConfirmDialog } from './bo-confirm-dialog';
       confirmId="ok"
       cancelLabel="Revenir"
       cancelId="ko"
+      initialFocus="confirm"
       returnFocusId="trigger"
       (confirm)="confirmed = confirmed + 1"
       (cancel)="cancelled = cancelled + 1"
@@ -32,7 +33,7 @@ async function settle(fixture: { detectChanges(): void; whenStable(): Promise<un
 }
 
 describe('BoConfirmDialog', () => {
-  it('s’ouvre, place le focus sur la confirmation et émet les choix', async () => {
+  it('publication (`initialFocus="confirm"`) : focus sur la confirmation, et émet les choix', async () => {
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
@@ -84,6 +85,58 @@ describe('BoConfirmDialog', () => {
     await settle(fixture);
 
     expect(fixture.componentInstance.dialog().isOpen()).toBe(false);
+  });
+
+  describe('focus initial et ordre des boutons (SPEC 027)', () => {
+    @Component({
+      imports: [BoConfirmDialog],
+      template: `<bo-confirm-dialog
+        dialogId="p"
+        heading="Quitter sans enregistrer ?"
+        confirmLabel="Quitter"
+        confirmId="p-ok"
+        cancelLabel="Rester"
+        cancelId="p-ko"
+        [sheet]="sheet()"
+        ><p>Texte</p></bo-confirm-dialog
+      >`,
+    })
+    class PlainHost {
+      readonly dialog = viewChild.required(BoConfirmDialog);
+      readonly sheet = signal(false);
+    }
+
+    async function openPlain(sheet: boolean) {
+      const fixture = TestBed.createComponent(PlainHost);
+      fixture.componentInstance.sheet.set(sheet);
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      document.body.appendChild(root);
+      fixture.componentInstance.dialog().open();
+      await settle(fixture);
+      return root;
+    }
+    const buttonIds = (root: HTMLElement) =>
+      Array.from(root.querySelectorAll('button'), (b) => b.id).filter((id) => id !== 'p-ko-close');
+
+    it('sans indication, le focus va sur le bouton qui ne change rien (FR-005)', async () => {
+      const root = await openPlain(false);
+      expect(document.activeElement?.id).toBe('p-ko');
+      root.remove();
+    });
+
+    it('boîte empilée : confirmation puis annulation, comme à l’écran (FR-007)', async () => {
+      const root = await openPlain(false);
+      expect(buttonIds(root)).toEqual(['p-ok', 'p-ko']);
+      root.remove();
+    });
+
+    it('feuille : annulation puis confirmation, sans ordre visuel inversé (FR-007)', async () => {
+      const root = await openPlain(true);
+      expect(buttonIds(root)).toEqual(['p-ko', 'p-ok']);
+      expect(root.innerHTML).not.toMatch(/\border-\d|row-reverse/);
+      root.remove();
+    });
   });
 
   describe('variante suppression (SPEC 006.2)', () => {

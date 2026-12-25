@@ -28,8 +28,18 @@ describe('TransparencySection', () => {
     expect(text(page)).toContain('Bilan publié le 15 septembre 2026.');
     expect(text(page)).toContain('Les montants individuels des dons ne sont jamais publiés.');
     expect(page.querySelector('#transparency-full')!.getAttribute('href')).toBe('/fr/transparence');
-    expect(page.querySelector('a[href="/fr#donation"]')).not.toBeNull();
+    // Sur l'accueil, l'ancre reste sur la page affichée, aperçu compris (SPEC 027, FR-014).
+    expect(page.querySelector('a[href$="#donation"]')!.getAttribute('href')).toBe('#donation');
     await verifyAccessibility(page);
+  });
+
+  it('sur la page « Transparence », « Faire un don » mène à l’accueil de la langue (SPEC 027, FR-014)', async () => {
+    const { page } = await render(TransparencySection, {
+      data: publicTransparency(),
+      lang: 'ar',
+      level: 1,
+    });
+    expect(page.querySelector('a[href="/ar#donation"]')).not.toBeNull();
   });
 
   it('sans montant restant : texte de repli ; un seul don au singulier', async () => {

@@ -26,6 +26,13 @@ describe('SiteHeader', () => {
     expect(withBalance.page.querySelector('a[href="#transparency"]')).not.toBeNull();
   });
 
+  it('avec JavaScript : menu fermé, bouton présent et en-tête collé en haut (SPEC 027, FR-004)', async () => {
+    const { page } = await render(SiteHeader, INPUTS);
+    expect(page.querySelector('#site-menu')!.classList.contains('hidden')).toBe(true);
+    expect(page.querySelector('button')!.classList.contains('inline-flex')).toBe(true);
+    expect(page.querySelector('header')!.classList.contains('sticky')).toBe(true);
+  });
+
   it('ouvre et ferme le menu avec l’état déplié (aria-expanded)', async () => {
     const { fixture, page } = await render(SiteHeader, INPUTS);
     const button = page.querySelector('button')!;
