@@ -393,14 +393,14 @@ export class NewsEditor {
     }
   }
 
-  /** « Réessayer » disparaît pendant le chargement : le focus y revient en cas d'échec, sinon il passe au formulaire. */
+  /** « Réessayer » disparaît pendant le chargement : le focus y revient en cas d'échec, sinon il passe au titre. */
   protected async retry(): Promise<void> {
     const id = this.id();
     if (!id) {
       return;
     }
     await this.load(id);
-    const target = this.ready() ? `news-mode-${this.mode()}` : 'button-retry';
+    const target = this.ready() ? 'news-editor-heading' : 'button-retry';
     afterNextRender(() => document.getElementById(target)?.focus(), { injector: this.injector });
   }
 

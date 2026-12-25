@@ -238,6 +238,7 @@ describe('ActionEditor (éditeur d’une action)', () => {
     expect(el(f, 'form-action')).toBeNull();
     expect(el(f, 'button-save')).toBeNull();
     expect(el(f, 'button-publish')).toBeNull();
+    expect(el(f, 'button-delete')).toBeNull();
 
     // Nouvel échec : le bouton est toujours là et garde le focus.
     el<HTMLButtonElement>(f, 'button-retry').click();
@@ -275,18 +276,25 @@ describe('ActionEditor (éditeur d’une action)', () => {
     expect(el(f, 'button-retry')).not.toBeNull();
   });
 
-  it('après un chargement en échec : « Historique » s’ouvre sans confirmation (SPEC 029, FR-010)', async () => {
-    const f = await start('a1', true);
-    http
-      .expectOne('/api/admin/actions/a1')
-      .flush({}, { status: 500, statusText: 'Internal Server Error' });
-    await wait(f);
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    el<HTMLAnchorElement>(f, 'link-history').click();
-    await wait(f);
-    expect(navigate).toHaveBeenCalledTimes(1);
-    expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(false);
-  });
+  it.each([
+    ['au téléphone', false],
+    ['sur ordinateur', true],
+  ])(
+    'après un chargement en échec, %s : « Historique » s’ouvre sans confirmation (SPEC 029, FR-010)',
+    async (_, wide) => {
+      const f = await start('a1', wide);
+      http
+        .expectOne('/api/admin/actions/a1')
+        .flush({}, { status: 500, statusText: 'Internal Server Error' });
+      await wait(f);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      el<HTMLAnchorElement>(f, 'link-history').click();
+      await wait(f);
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(root(f).querySelectorAll('#link-history')).toHaveLength(1);
+      expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(false);
+    },
+  );
 
   it('avec une saisie non enregistrée : « Quitter sans enregistrer ? » ; rester garde la saisie (FR-011)', async () => {
     const f = await open('a1');

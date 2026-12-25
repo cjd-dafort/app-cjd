@@ -173,7 +173,9 @@ export class ActionEditor {
     const when = revisionDate(action.updatedAt);
     return action.updatedBy ? `${action.updatedBy} · ${when}` : when;
   });
-  protected readonly canDelete = computed(() => this.session.isAdmin() && !this.isNew());
+  protected readonly canDelete = computed(
+    () => this.session.isAdmin() && !this.isNew() && !!this.action(),
+  );
   protected readonly online = computed(() => {
     const status = this.action()?.status;
     return status === 'PUBLISHED' || status === 'PUBLISHED_MODIFIED';

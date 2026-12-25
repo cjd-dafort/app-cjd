@@ -96,7 +96,7 @@ describe('NewsEditor (confirmations et chargement)', () => {
     await wait(fixture);
     expect(button('button-retry')).toBeNull();
     expect(button('button-save')).not.toBeNull();
-    expect(document.activeElement?.id).toBe('news-mode-PUBLISHED');
+    expect(document.activeElement?.id).toBe('news-editor-heading');
   });
 
   it('une autre actualité en échec : le contenu de la précédente ne reste pas affiché (SPEC 010)', async () => {

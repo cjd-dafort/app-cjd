@@ -87,6 +87,17 @@
       <p>{{ w.message }}</p>
     }
   </div>
+  <!-- Au téléphone, ce lien est dans la fiche, absente après un chargement en échec. -->
+  @if (failed() && !desktop() && !isNew()) {
+    <a
+      id="link-history"
+      [href]="historyHref()"
+      class="flex min-h-11 items-center self-start text-sm font-medium text-blue"
+      (click)="openHistory($event)"
+    >
+      Historique
+    </a>
+  }
   <p id="action-announcement" class="sr-only" aria-live="polite">{{ announcement() }}</p>
 
   @if (!loading() && !failed()) {

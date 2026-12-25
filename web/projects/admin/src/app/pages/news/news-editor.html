@@ -8,7 +8,7 @@
   >
     <ui-icon name="chevron" [size]="20" class="rotate-180 rtl:rotate-0" />Retour aux actualités
   </a>
-  <div id="news-editor-heading">
+  <div id="news-editor-heading" tabindex="-1">
     <bo-publication-header
       [heading]="isNew() ? 'Nouvelle actualité' : 'Modifier l’actualité'"
       [status]="news()?.status ?? (isNew() ? 'DRAFT' : null)"
