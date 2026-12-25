@@ -1,4 +1,4 @@
-import { Page, expect, test } from '@playwright/test';
+import { Locator, Page, expect, test } from '@playwright/test';
 import {
   SITE_URL,
   WIDTHS,
@@ -270,12 +270,15 @@ test('en arabe, le point final de « C.J.D. » reste après le D (SPEC 008, FR-0
   });
   // Chaque caractère est affiché à droite du précédent.
   expect(positions).toEqual([...positions].sort((a, b) => a - b));
-  // Le nom reste aligné sur son sous-titre, au début de la ligne (à droite).
-  const [name, tagline] = await Promise.all([
-    brand.boundingBox(),
-    page.locator('header').getByText('دعم مدرسي', { exact: true }).boundingBox(),
-  ]);
-  expect(Math.abs(name!.x + name!.width - (tagline!.x + tagline!.width))).toBeLessThan(2);
+  // Le nom reste aligné sur son sous-titre, au début de la ligne (à droite) : bord du texte, et non du bloc étiré.
+  const end = (text: Locator) =>
+    text.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return range.getBoundingClientRect().right;
+    });
+  const tagline = page.locator('header').getByText('دعم مدرسي', { exact: true });
+  expect(Math.abs((await end(brand)) - (await end(tagline)))).toBeLessThan(2);
 });
 
 test('le menu s’ouvre même si les scripts n’arrivent jamais (SPEC 029, US2)', async ({ page }) => {
