@@ -99,28 +99,30 @@ import { LanguageSwitch } from '../language-switch/language-switch';
           >
           <cjd-language-switch [lang]="lang()" [path]="otherPath()" />
           <!-- Élément dépliant natif : il s'ouvre avant que la page soit prête, sans script (SPEC 029). -->
+          <!-- « block » et non « inline-flex » : VoiceOver tait l'état d'un résumé en ligne (WebKit 230408). -->
           <details #toggle class="lg:hidden noscript:hidden" (toggle)="onToggle()">
             <summary
-              class="inline-flex size-11 cursor-pointer list-none items-center justify-center rounded-lg border border-white/60 [&::-webkit-details-marker]:hidden"
+              class="block size-11 cursor-pointer list-none rounded-lg border border-white/60 [&::-webkit-details-marker]:hidden"
               aria-controls="site-menu"
               [attr.aria-label]="open() ? t('nav.menuClose') : t('nav.menu')"
             >
-              <svg
-                aria-hidden="true"
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-              >
-                @if (open()) {
-                  <path d="M6 6l12 12M18 6L6 18" />
-                } @else {
-                  <path d="M4 7h16M4 12h16M4 17h16" />
-                }
-              </svg>
+              <span class="flex size-full items-center justify-center"
+                ><svg
+                  aria-hidden="true"
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                >
+                  @if (open()) {
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  } @else {
+                    <path d="M4 7h16M4 12h16M4 17h16" />
+                  }</svg
+              ></span>
             </summary>
           </details>
         </div>
