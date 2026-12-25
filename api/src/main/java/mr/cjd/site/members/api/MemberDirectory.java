@@ -31,6 +31,12 @@ public interface MemberDirectory {
 
     Optional<MemberSummary> find(UUID id);
 
+    /**
+     * Fiche à relier depuis un autre module (SPEC 007.1) : vide si elle n'existe pas ou si elle est anonymisée. Prend le
+     * verrou partagé de la fiche, pour attendre une anonymisation en cours ; à appeler dans une transaction.
+     */
+    Optional<MemberSummary> lockIdentified(UUID id);
+
     /** @throws mr.cjd.site.common.ApiError 404 si le membre n'existe pas */
     Eligibility eligibility(UUID id);
 

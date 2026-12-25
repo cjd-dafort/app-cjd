@@ -43,6 +43,22 @@ describe('UiStackedBar', () => {
     expect(items[3].textContent).toContain('< 1 %');
   });
 
+  it('isole les pourcentages et accepte la ponctuation de la langue dans le résumé (SPEC 008.1)', () => {
+    const fixture = TestBed.createComponent(UiStackedBar);
+    fixture.componentRef.setInput('label', 'موارد');
+    fixture.componentRef.setInput('labelSeparator', ': ');
+    fixture.componentRef.setInput('partSeparator', '، ');
+    fixture.componentRef.setInput('parts', new Host().parts.slice(2));
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[role="img"]')!.getAttribute('aria-label')).toBe(
+      'موارد: Cotisations 12 %، Autres < 1 %',
+    );
+    const isolated = [...root.querySelectorAll('li bdi[dir="ltr"]')].map((e) => e.textContent);
+    expect(isolated).toContain('12 %');
+    expect(isolated).toContain('< 1 %');
+  });
+
   it('est accessible, aussi de droite à gauche', async () => {
     await verifyAccessibility(create());
     await verifyAccessibility(create('rtl'));

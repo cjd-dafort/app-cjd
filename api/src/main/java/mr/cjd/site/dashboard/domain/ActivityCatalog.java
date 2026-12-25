@@ -42,6 +42,7 @@ public final class ActivityCatalog {
         add(ActivityDomain.CONTENT, "board-member.created", "a ajouté un membre du bureau");
         add(ActivityDomain.CONTENT, "board-member.edited", "a modifié un membre du bureau");
         add(ActivityDomain.CONTENT, "board-member.status", "a changé le statut d’un membre du bureau");
+        add(ActivityDomain.CONTENT, "board-member.registry-link", "a changé le lien au registre d’un membre du bureau");
         add(ActivityDomain.CONTENT, "board-member.reordered", "a réordonné le bureau");
         add(ActivityDomain.CONTENT, "board-member.deleted", "a retiré un membre du bureau");
         add(ActivityDomain.CONTENT, "partner.created", "a ajouté un partenaire");

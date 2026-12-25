@@ -17,6 +17,15 @@ export interface BoardMember {
   position: number;
   updatedBy: string | null;
   updatedAt: string | null;
+  /** Fiche du registre (SPEC 007.1) ; `member` n'est envoyé qu'aux administrateurs. */
+  registryLink: { linked: boolean; member: RegistryMember | null };
+}
+
+export interface RegistryMember {
+  id: string;
+  name: string;
+  /** Nul avant la première carte de membre. */
+  memberNumber: string | null;
 }
 
 export interface BoardMemberInput {
@@ -25,6 +34,20 @@ export interface BoardMemberInput {
   name: string;
   role: { fr: string; ar: string };
   portraitId: string | null;
+  /** Absent : statut inchangé. */
+  status?: MemberStatus;
+  /** Absent : lien au registre inchangé ; réservé aux administrateurs. */
+  registryLink?: { memberId: string | null };
+}
+
+/** Initiales d'un membre sans portrait, comme sur le site. */
+export function memberInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toLocaleUpperCase('fr'))
+    .join('');
 }
 
 export interface Partner {

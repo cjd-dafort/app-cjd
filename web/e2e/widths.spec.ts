@@ -3,9 +3,13 @@ import { NAV_GROUPS } from '../projects/admin/src/app/layout/navigation';
 import {
   WIDTHS,
   SITE_URL,
+  cancelTransactions,
   cleanAccounts,
   expectNoHorizontalScroll,
+  instantTransparency,
   latestCashTransaction,
+  resetCash,
+  restoreTransparency,
   seedActivities,
   signIn,
   resetMembers,
@@ -44,6 +48,9 @@ const SCREENS = [
     '/board',
     '/board#partners',
     '/board/partners/new',
+    // Membre du bureau et anciens membres (SPEC 007.1).
+    '/board/members/new',
+    '/board/former',
   ]),
 ];
 
@@ -52,90 +59,91 @@ test.afterAll(() => {
   cleanAccounts();
 });
 
-test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ page, request }) => {
-  test.setTimeout(240_000);
-  // Détail d'une opération : la plus récente de la base de développement (le parcours `cash.spec.ts` en crée).
-  const transaction = latestCashTransaction();
-  let screens = /^[0-9a-f-]{36}$/i.test(transaction ?? '')
-    ? [...SCREENS, `/cash/${transaction}`]
-    : SCREENS;
-  if (screens === SCREENS) {
-    test.info().annotations.push({
-      type: 'écart',
-      description: 'caisse vide : détail /cash/<id> non mesuré (lancer cash.spec.ts avant)',
+// Un test par largeur : la CI les répartit entre ses lots (SPEC 028).
+for (const width of WIDTHS) {
+  test(`backoffice : aucun défilement horizontal à ${width} px`, async ({ page, request }) => {
+    test.setTimeout(240_000);
+    // Détail d'une opération : la plus récente de la base de développement (le parcours `cash.spec.ts` en crée).
+    const transaction = latestCashTransaction();
+    let screens = /^[0-9a-f-]{36}$/i.test(transaction ?? '')
+      ? [...SCREENS, `/cash/${transaction}`]
+      : SCREENS;
+    if (screens === SCREENS) {
+      test.info().annotations.push({
+        type: 'écart',
+        description: 'caisse vide : détail /cash/<id> non mesuré (lancer cash.spec.ts avant)',
+      });
+    }
+    await signIn(page, request, 'ADMIN');
+    // SPEC 006.1 : une action au titre de 140 caractères (limite de la SPEC 006) donne la ligne la plus large possible
+    // à la liste des actions. Créée par l'API, supprimée avec les comptes de test.
+    await page.goto('/admin/');
+    const seeded = await page.evaluate(async () => {
+      const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+      const headers = { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf };
+      const list = await (await fetch('/api/admin/actions')).json();
+      const year: number = list.currentSchoolYear;
+      const empty = { fr: null, ar: null };
+      const response = await fetch('/api/admin/actions', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          photoId: null,
+          date: `${year}-10-15`,
+          schoolYear: year,
+          place: empty,
+          title: {
+            fr: 'Journée de sensibilisation « Éducation pour tous » au collège de Dafort avec les familles, les enseignants et les anciens élèves du village '.slice(
+              0,
+              140,
+            ),
+            ar: null,
+          },
+          description: empty,
+          shortNote: empty,
+          featured: false,
+          results: [],
+        }),
+      });
+      return { status: response.status, id: (await response.json()).id as string };
     });
-  }
-  await signIn(page, request, 'ADMIN');
-  // SPEC 006.1 : une action au titre de 140 caractères (limite de la SPEC 006) donne la ligne la plus large possible
-  // à la liste des actions. Créée par l'API, supprimée avec les comptes de test.
-  await page.goto('/admin/');
-  const seeded = await page.evaluate(async () => {
-    const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
-    const headers = { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf };
-    const list = await (await fetch('/api/admin/actions')).json();
-    const year: number = list.currentSchoolYear;
-    const empty = { fr: null, ar: null };
-    const response = await fetch('/api/admin/actions', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        photoId: null,
-        date: `${year}-10-15`,
-        schoolYear: year,
-        place: empty,
-        title: {
-          fr: 'Journée de sensibilisation « Éducation pour tous » au collège de Dafort avec les familles, les enseignants et les anciens élèves du village '.slice(
-            0,
-            140,
-          ),
-          ar: null,
-        },
-        description: empty,
-        shortNote: empty,
-        featured: false,
-        results: [],
-      }),
+    expect(seeded.status, 'action au titre de 140 caractères créée').toBe(201);
+    // SPEC 014.1 : une fiche, au nom long, à côté du registre ou à sa place selon la largeur.
+    const member = await page.evaluate(async () => {
+      const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+      const phone = '4' + String(Math.floor(Math.random() * 10_000_000)).padStart(7, '0');
+      const response = await fetch('/api/admin/members', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+        body: JSON.stringify({
+          name: `E2E Largeur Mohamed Abderrahmane Ould Cheikh Ahmed ${phone}`,
+          phone,
+          email: `e2e-largeur-${phone}@example.test`,
+          joinedOn: '2025-09-15',
+          category: 'STUDENT',
+          preferredLanguage: 'FR',
+        }),
+      });
+      return { status: response.status, id: (await response.json()).id as string };
     });
-    return { status: response.status, id: (await response.json()).id as string };
-  });
-  expect(seeded.status, 'action au titre de 140 caractères créée').toBe(201);
-  // SPEC 014.1 : une fiche, au nom long, à côté du registre ou à sa place selon la largeur.
-  const member = await page.evaluate(async () => {
-    const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
-    const phone = '4' + String(Math.floor(Math.random() * 10_000_000)).padStart(7, '0');
-    const response = await fetch('/api/admin/members', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
-      body: JSON.stringify({
-        name: `E2E Largeur Mohamed Abderrahmane Ould Cheikh Ahmed ${phone}`,
-        phone,
-        email: `e2e-largeur-${phone}@example.test`,
-        joinedOn: '2025-09-15',
-        category: 'STUDENT',
-        preferredLanguage: 'FR',
-      }),
-    });
-    return { status: response.status, id: (await response.json()).id as string };
-  });
-  expect(member.status, 'membre au nom long créé').toBe(201);
-  screens = [...screens, `/members/${member.id}`];
-  // SPEC 006.2 : l'éditeur de cette action et son historique (titre long, deux formats) font partie du balayage.
-  screens = [...screens, `/actions/${seeded.id}`, `/actions/${seeded.id}/history`];
-  // SPEC 011.1 : une activité au détail très long, sans espace, avec beaucoup de champs changés et des valeurs arabes.
-  seedActivities('Personne au nom particulièrement long pour le journal', [
-    {
-      action: 'cash.category.updated',
-      detail: 'Fournituresscolairesettransportdesenseignants'.repeat(4),
-      changes: ['nom français', 'nom arabe', 'type', 'statut', 'ordre'].map((field) => ({
-        field,
-        from: 'نقل المعلمين والتلاميذ إلى المدرسة',
-        to: 'Transport des enseignants et des élèves vers le collège de Dafort',
-        masked: false,
-      })),
-    },
-  ]);
-  const failures: string[] = [];
-  for (const width of WIDTHS) {
+    expect(member.status, 'membre au nom long créé').toBe(201);
+    screens = [...screens, `/members/${member.id}`];
+    // SPEC 006.2 : l'éditeur de cette action et son historique (titre long, deux formats) font partie du balayage.
+    screens = [...screens, `/actions/${seeded.id}`, `/actions/${seeded.id}/history`];
+    // SPEC 011.1 : une activité au détail très long, sans espace, avec beaucoup de champs changés et des valeurs arabes.
+    seedActivities('Personne au nom particulièrement long pour le journal', [
+      {
+        action: 'cash.category.updated',
+        detail: 'Fournituresscolairesettransportdesenseignants'.repeat(4),
+        changes: ['nom français', 'nom arabe', 'type', 'statut', 'ordre'].map((field) => ({
+          field,
+          from: 'نقل المعلمين والتلاميذ إلى المدرسة',
+          to: 'Transport des enseignants et des élèves vers le collège de Dafort',
+          masked: false,
+        })),
+      },
+    ]);
+    const failures: string[] = [];
     await page.setViewportSize({ width, height: 900 });
     for (const route of screens) {
       // « Plus » n'existe qu'en dessous de 1024 px : au-delà, l'écran redirige vers le tableau de bord (spec 016).
@@ -188,9 +196,9 @@ test('backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ pag
         }
       }
     }
-  }
-  expect(failures, `Défilement horizontal : ${failures.join(' ; ')}`).toEqual([]);
-});
+    expect(failures, `Défilement horizontal : ${failures.join(' ; ')}`).toEqual([]);
+  });
+}
 
 test('connexion du backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ page }) => {
   for (const width of WIDTHS) {
@@ -217,3 +225,98 @@ for (const lang of ['fr', 'ar']) {
     }
   });
 }
+
+test('site en arabe : actualité, transparence et vérification sans défilement de 360 à 1920 px (SPEC 008.1)', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  const saved = instantTransparency();
+  await signIn(page, request, 'ADMIN');
+  await page.goto('/admin/');
+  try {
+    // Le titre le plus long permis et de grands montants : le cas le plus large des trois pages.
+    const { slug, statuses } = await page.evaluate(async () => {
+      const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+      const statuses: number[] = [];
+      const call = async (method: string, path: string, body?: unknown) => {
+        const response = await fetch(`/api/admin/${path}`, {
+          method,
+          headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        statuses.push(response.status);
+        return response.json();
+      };
+      const news = await call('POST', 'news', {
+        coverId: null,
+        displayDate: '2026-08-24',
+        title: {
+          fr: 'E2E largeurs',
+          ar: 'انطلاق دروس التقوية المجانية لتلاميذ الإعدادية والثانوية في دافور '
+            .repeat(3)
+            .slice(0, 100)
+            .trim(),
+        },
+        summary: { fr: 'Résumé.', ar: 'تقوية المستوى.' },
+        body: { fr: 'Texte.', ar: 'نص الخبر.' },
+      });
+      await call('POST', `news/${news.id}/publish`, { version: news.version });
+
+      const today = new Date();
+      const year = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1;
+      const account = await call('POST', 'cashbook/accounts', {
+        name: `E2E Largeurs ${Date.now()}`,
+        type: 'CASH',
+        openingBalance: 0,
+      });
+      await call('POST', 'cashbook/transactions', {
+        type: 'INCOME',
+        date: today.toISOString().slice(0, 10),
+        amount: 9_876_543,
+        accountId: account.id,
+        categoryId: '00000000-0000-7013-8000-000000000001',
+        label: 'E2E largeurs',
+      });
+      const { draft } = await call('GET', `transparency/${year}`);
+      draft.expenseGroups.forEach((group: { labelAr: string }) => {
+        group.labelAr = 'دعم التلاميذ وشراء اللوازم المدرسية';
+      });
+      draft.texts.ar = {
+        intro: 'حصيلة السنة {exercice}.',
+        directShare: 'من النفقات ذهبت مباشرة إلى التلاميذ.',
+        remaining: 'ما زالت متاحة.',
+        remainingNone: 'لا يتبقى أي مبلغ.',
+      };
+      const editor = await call('PUT', `transparency/${year}`, draft);
+      await call('POST', `transparency/${year}/publish`, { version: editor.draft.version });
+      return { slug: news.slug as string, statuses };
+    });
+    expect(
+      statuses.filter((status) => status >= 300),
+      `réponses de l’API : ${statuses.join(', ')}`,
+    ).toEqual([]);
+
+    // Un seul chargement par page, puis redimensionnement : la vérification publique est limitée par minute.
+    for (const [path, ready] of [
+      [`/ar/actualites/${slug}`, 'main h1'],
+      ['/ar/transparence', '#transparency-title'],
+      ['/ar/verifier', '#verify-code'],
+      ['/ar/verifier/ZZZZZZZZZZZZ', '#verify-status'],
+    ]) {
+      await page.goto(`${SITE_URL}${path}`);
+      await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(page.locator(ready), `${path} @ ${width}px`).toBeVisible();
+        await expectNoHorizontalScroll(page, `${path} @ ${width}px`);
+      }
+    }
+  } finally {
+    // L'actualité est supprimée avec le compte de test (`afterAll`).
+    restoreTransparency(saved);
+    await page.goto('/admin/');
+    await cancelTransactions(page, 'E2E largeurs');
+    resetCash();
+  }
+});

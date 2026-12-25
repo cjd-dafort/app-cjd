@@ -2,13 +2,17 @@ import { APIRequestContext, Browser, Page, expect, test } from '@playwright/test
 import { randomUUID } from 'node:crypto';
 import {
   SITE_URL,
+  cancelTransactions,
   cleanAccounts,
+  expectNoFrench,
   expectNoHorizontalScroll,
+  follow,
   instantTransparency,
   resetCash,
   restoreTransparency,
   signIn,
   verifyAccessibility,
+  yearsReadLeftToRight,
 } from './support';
 
 /**
@@ -96,6 +100,45 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
     label: secret,
   });
   expect(income.status).toBe(201);
+  // Une dépense validée : sans elle, la part « directe » n'est pas affichée. La validation revient à un autre compte.
+  const categories = (await api(admin, 'GET', '/api/admin/cashbook/categories')).json as {
+    id: string;
+    direction: string;
+  }[];
+  // Une dépense exige un justificatif : une image d'un pixel suffit ici.
+  const receiptId = await admin.evaluate(async () => {
+    const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const image = await new Promise<Blob>((done) => canvas.toBlob((blob) => done(blob!), 'image/png'));
+    const form = new FormData();
+    form.append('file', image, 'recu.png');
+    const response = await fetch('/api/admin/cashbook/receipts', {
+      method: 'POST',
+      headers: { 'X-XSRF-TOKEN': xsrf },
+      body: form,
+    });
+    return ((await response.json()) as { id: string }).id;
+  });
+  const expense = await api(admin, 'POST', '/api/admin/cashbook/transactions', {
+    type: 'EXPENSE',
+    date: today.toISOString().slice(0, 10),
+    amount: 1000,
+    accountId: account.json.id,
+    categoryId: categories.find((c) => c.direction === 'EXPENSE')!.id,
+    label: `${secret} dépense`,
+    payee: 'Librairie [essai]',
+    receiptId,
+    confirmedWarnings: ['DUPLICATE', 'NEGATIVE_BALANCE'],
+  });
+  expect(expense.status).toBe(201);
+  const validator = await newSession(browser, 'ADMIN');
+  const validation = await api(validator, 'POST', `/api/admin/cashbook/transactions/${expense.json.id}/validate`, {
+    version: expense.json.version,
+    confirmedWarnings: ['NEGATIVE_BALANCE'],
+  });
+  expect(validation.status).toBe(200);
+  await validator.context().close();
   // Point de départ connu : aucune synthèse publiée, tous exercices confondus (restaurées en fin de parcours).
   await api(admin, 'GET', `/api/admin/transparency/${YEAR}`);
   for (const status of (await api(admin, 'GET', '/api/admin/transparency')).json) {
@@ -147,6 +190,15 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   await expect(site.locator('#transparency-direct')).toBeVisible();
   await verifyAccessibility(site, 'Section Transparence (FR)');
   await expectNoHorizontalScroll(site, 'Section Transparence (FR)');
+  // SPEC 008.1 : publiée en français seul, le sélecteur mène à l'accueil arabe.
+  const switchLink = site.locator('cjd-language-switch a').first();
+  // Visiteur à part : l'accueil arabe sans synthèse ne doit pas rester dans le cache du navigateur du parcours.
+  const early = await browser.newContext({ viewport: test.info().project.use.viewport });
+  const first = await early.newPage();
+  await first.goto(`${SITE_URL}/fr/transparence`);
+  await first.locator('cjd-language-switch a').first().click();
+  await expect(first).toHaveURL(`${SITE_URL}/ar`);
+  await early.close();
 
   // Complétion de l'arabe, puis republication.
   if (!wide) {
@@ -181,6 +233,76 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   expect(page.status).toBe(200);
   expect(await sitemap()).toContain('/ar/transparence');
 
+  // SPEC 008.1 : même page et même section dans l'autre langue, avec et sans JavaScript.
+  await expect(switchLink).toHaveAttribute('href', '/fr#transparency');
+  const plain = await browser.newContext({
+    viewport: test.info().project.use.viewport,
+    javaScriptEnabled: false,
+  });
+  for (const visitor of [site, await plain.newPage()]) {
+    const link = visitor.locator('cjd-language-switch a').first();
+    await visitor.goto(`${SITE_URL}/fr/transparence`);
+    await follow(link, visitor === site);
+    await expect(visitor).toHaveURL(`${SITE_URL}/ar/transparence`);
+    await expect(visitor.locator('html')).toHaveAttribute('dir', 'rtl');
+    await follow(link, visitor === site);
+    await expect(visitor).toHaveURL(`${SITE_URL}/fr/transparence`);
+  }
+  await plain.close();
+
+  // La devise suit le nombre dans le sens de lecture, à l'écran comme à l'impression.
+  const amounts = (language: 'fr' | 'ar') =>
+    site.locator('#transparency ui-money').evaluateAll(
+      (elements, arabic) =>
+        elements.map((element) => {
+          const number = element.querySelector('bdi')!.getBoundingClientRect();
+          const unit = element.querySelector('span')!.getBoundingClientRect();
+          return arabic ? unit.right <= number.left + 1 : number.right <= unit.left + 1;
+        }),
+      language === 'ar',
+    );
+  const inOrder = async (language: 'fr' | 'ar') => {
+    const found = await amounts(language);
+    expect(found.length).toBeGreaterThan(2);
+    expect(found).not.toContain(false);
+  };
+  await inOrder('fr');
+  await site.goto(`${SITE_URL}/ar/transparence`);
+  await inOrder('ar');
+  expect(await yearsReadLeftToRight(site.locator('#transparency'))).toBe(true);
+  // « % » à droite du nombre : le pourcentage est isolé de gauche à droite.
+  for (const percent of await site.locator('#transparency bdi', { hasText: '%' }).all()) {
+    await expect(percent).toHaveAttribute('dir', 'ltr');
+  }
+  const funders = await site
+    .locator('#transparency-funders li')
+    .evaluateAll((items) =>
+      items.map((li) => li.querySelector('img')?.alt ?? li.textContent!.trim()),
+    );
+  await expectNoFrench(site, [...funders, 'PDF']);
+  await verifyAccessibility(site, 'Page Transparence (AR)');
+  await expectNoHorizontalScroll(site, 'Page Transparence (AR)');
+  await site.emulateMedia({ media: 'print' });
+  await expect(site.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(site.locator('#transparency-print')).toBeHidden();
+  await inOrder('ar');
+  await site.emulateMedia({ media: 'screen' });
+
+  // L'aperçu non publié survit au changement de langue.
+  await admin.goto(`/admin/reports/transparency/${YEAR}`);
+  const again = admin.waitForEvent('popup');
+  await admin.locator('#transparency-preview').click();
+  const draft = await again;
+  const draftLink = draft.locator('cjd-language-switch a').first();
+  await expect(draftLink).toHaveAttribute('href', /\?preview=/);
+  const [from, to] = draft.url().includes('/ar/') ? ['ar', 'fr'] : ['fr', 'ar'];
+  await expect(draft.locator('html')).toHaveAttribute('lang', from);
+  await draftLink.click();
+  await expect(draft).toHaveURL(new RegExp(`/${to}/transparence\\?preview=`));
+  await expect(draft.locator('html')).toHaveAttribute('lang', to);
+  await expect(draft.locator('#banner-preview')).toBeVisible();
+  await draft.close();
+
   // Confidentialité du HTML serveur (SC-003) : ni libellé d'opération ni montant individuel.
   for (const path of ['/fr', '/ar', '/fr/transparence', '/ar/transparence']) {
     const { html } = await serverHtml(request, path);
@@ -204,4 +326,5 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   expect(fr.html).not.toContain('href="#transparency"');
   expect((await serverHtml(request, '/fr/transparence')).status).toBe(404);
   expect(await sitemap()).not.toContain('/transparence');
+  await cancelTransactions(admin, 'E2E Libellé secret');
 });

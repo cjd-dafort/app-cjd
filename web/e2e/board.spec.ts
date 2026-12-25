@@ -36,17 +36,6 @@ async function siteHtml(request: APIRequestContext, path: string): Promise<strin
 }
 
 /** Au téléphone, les sections sont des onglets ; sur ordinateur, elles sont toutes visibles. */
-/**
- * Bouton en bas d'une fenêtre plein écran, activé au clavier (focus puis Entrée). En émulation mobile, après la saisie
- * d'un champ en bas de fenêtre, Chromium décale la zone visible (`visualViewport.offsetTop`) et le clic de Playwright
- * vise un bouton plus haut (« Enregistrer » intercepte le clic), alors que le bouton est bien à l'écran et touchable.
- */
-async function activate(page: Page, selector: string) {
-  const button = page.locator(selector);
-  await button.focus();
-  await page.keyboard.press('Enter');
-}
-
 async function section(page: Page, tab: 'board' | 'partners' | 'audiences') {
   if (!isDesktop()) {
     await page.locator(`#board-tab-${tab}`).click();
@@ -107,9 +96,10 @@ test('un administrateur gère le bureau, les partenaires et les textes', async (
     .toBe(true);
 
   // US1.4 : « Ancien » retire le membre du site mais le garde dans « Anciens membres ».
-  await page.locator('li', { hasText: first }).locator('button[id^="member-"]').first().click();
-  await page.locator('#member-status').click();
-  await expect(page.locator('#board-former-toggle')).toContainText('Anciens membres (');
+  await page.locator('a[id^="member-"]', { hasText: first }).click();
+  await page.locator('#member-status-FORMER').click();
+  await page.locator('#member-save').click();
+  await expect(page.locator('#board-former-link')).toContainText('Anciens membres (');
   await expect.poll(() => siteHtml(request, '/fr'), { timeout: 70_000 }).not.toContain(first);
 
   // US2 : un partenaire avec logo et lien.
@@ -146,14 +136,14 @@ test('un administrateur gère le bureau, les partenaires et les textes', async (
   await expect(page.locator('#board-message')).toContainText('supprimé');
 
   await section(page, 'board');
-  await page.locator('#board-former-toggle').click();
-  await page.locator('li', { hasText: first }).locator('button').first().click();
-  await activate(page, '#member-delete');
-  await page.locator('#board-delete-confirm').click();
+  await page.locator('#board-former-link').click();
+  await page.locator('a[id^="former-"]', { hasText: first }).click();
+  await page.locator('#member-delete').click();
+  await page.locator('#member-delete-confirm').click();
   await expect(page.locator('#board-message')).toContainText('supprimé');
-  await page.locator('li', { hasText: second }).locator('button[id^="member-"]').first().click();
-  await activate(page, '#member-delete');
-  await page.locator('#board-delete-confirm').click();
+  await page.locator('a[id^="member-"]', { hasText: second }).click();
+  await page.locator('#member-delete').click();
+  await page.locator('#member-delete-confirm').click();
   await expect(page.locator('#board-message')).toContainText('supprimé');
 });
 

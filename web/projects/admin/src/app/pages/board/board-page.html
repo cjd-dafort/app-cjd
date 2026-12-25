@@ -61,14 +61,13 @@
                 >{{ members().length }} membre{{ members().length > 1 ? 's' : '' }}</span
               >
             </h2>
-            <button
+            <a
               id="board-add-member"
-              type="button"
+              routerLink="/board/members/new"
               class="flex min-h-11 items-center gap-1.5 rounded-field bg-navy px-4 text-[15px] font-semibold text-white"
-              (click)="editingMember.set('new')"
             >
               <ui-icon name="plus" [size]="16" /> Ajouter un membre
-            </button>
+            </a>
           </div>
           @if (members().length > 1) {
             <p class="text-sm text-gray">
@@ -92,11 +91,10 @@
               (reordered)="reorderMembers($event)"
             >
               <ng-template let-m>
-                <button
-                  type="button"
+                <a
                   [id]="'member-' + m.id"
+                  [routerLink]="['/board/members', m.id]"
                   class="flex min-h-[60px] w-full items-center gap-3 rounded-card border border-transparent p-1.5 text-start hover:bg-sand"
-                  (click)="editingMember.set(m)"
                 >
                   @if (m.portraitSrc) {
                     <img
@@ -119,44 +117,20 @@
                   <ui-badge tone="success" class="max-lg:hidden">Actif</ui-badge>
                   <ui-icon name="chevron" [size]="18" [flip]="true" />
                   <span class="sr-only">Modifier {{ m.name }}</span>
-                </button>
+                </a>
               </ng-template>
             </ui-sortable-list>
           }
           <div class="flex flex-col gap-2 border-t border-line pt-3">
-            <button
-              id="board-former-toggle"
-              type="button"
+            <a
+              id="board-former-link"
+              routerLink="/board/former"
               class="flex min-h-11 items-center self-start text-[15px] font-medium text-blue"
-              [attr.aria-expanded]="showFormer()"
-              aria-controls="board-former-list"
-              (click)="showFormer.set(!showFormer())"
+              >Anciens membres ({{ former().length }})</a
             >
-              Anciens membres ({{ former().length }})
-            </button>
             <p class="text-sm text-gray lg:hidden">
               Passez un membre en « Ancien » pour le retirer du site.
             </p>
-            @if (showFormer()) {
-              <ul id="board-former-list" class="flex flex-col gap-1.5">
-                @for (m of former(); track m.id) {
-                  <li>
-                    <button
-                      type="button"
-                      [id]="'former-' + m.id"
-                      class="flex min-h-11 w-full items-center gap-3 rounded-card p-1.5 text-start hover:bg-sand"
-                      (click)="editingMember.set(m)"
-                    >
-                      <ui-avatar [initials]="initials(m.name)" [name]="m.name" tone="soft" />
-                      <span class="grow text-[15px] text-ink">{{ m.name }}</span>
-                      <span class="text-sm text-gray">{{ m.role.fr }}</span>
-                    </button>
-                  </li>
-                } @empty {
-                  <li class="text-sm text-gray">Aucun ancien membre.</li>
-                }
-              </ul>
-            }
           </div>
         </section>
       }
@@ -310,23 +284,6 @@
   </div>
 
   <bo-form-dialog
-    dialogId="member-dialog"
-    [heading]="memberFormValue() ? 'Modifier ' + memberFormValue()!.name : 'Ajouter un membre'"
-    [open]="editingMember() !== null"
-    (closed)="editingMember.set(null)"
-  >
-    @if (editingMember() !== null) {
-      <bo-member-form
-        [member]="memberFormValue()"
-        [canDelete]="isAdmin()"
-        (saved)="saved('Le bureau est enregistré.')"
-        (reload)="reloadAfterConflict()"
-        (deletionAsked)="askDeletion($event)"
-      />
-    }
-  </bo-form-dialog>
-
-  <bo-form-dialog
     dialogId="audience-dialog"
     [heading]="editingAudience() ? audienceLabels[editingAudience()!.key] : ''"
     [sheet]="!wide()"
@@ -342,18 +299,4 @@
       />
     }
   </bo-form-dialog>
-
-  <bo-confirm-dialog
-    #confirmDeletion
-    dialogId="confirmation-delete-board"
-    heading="Supprimer définitivement ?"
-    confirmLabel="Supprimer définitivement"
-    confirmId="board-delete-confirm"
-    cancelLabel="Annuler"
-    cancelId="board-delete-cancel"
-    (confirm)="confirmDeletionNow()"
-    (cancel)="cancelDeletion()"
-  >
-    <p>« {{ deletionName() }} » sera retiré du site et de la liste. Cette action est définitive.</p>
-  </bo-confirm-dialog>
 </main>

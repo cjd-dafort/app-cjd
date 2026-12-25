@@ -2,12 +2,16 @@ import { Browser, Page, expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import {
   SITE_URL,
+  expectNoFrench,
   expectNoHorizontalScroll,
+  follow,
+  ipFake,
   readDueScale,
   resetMembers,
   restoreDueScale,
   signIn,
   verifyAccessibility,
+  yearsReadLeftToRight,
 } from './support';
 
 /**
@@ -91,6 +95,9 @@ test('le QR code ouvre la vérification ; valide, inconnue puis révoquée ; FR 
   const office = await admin(browser);
   const { id, code, phone } = await cardFor(office, `E2E Vérif ${suffix}`);
   const compact = code.replace(/-/g, '');
+  // La vérification publique est limitée par minute et par adresse : une adresse par parcours.
+  const visitorHeaders = { 'X-Forwarded-For': ipFake() };
+  await page.context().setExtraHTTPHeaders(visitorHeaders);
 
   // Adresse du QR code : redirection vers la langue du navigateur, sans cache ni indexation.
   const short = await request.get(`${SITE_URL}/v/${compact}`, {
@@ -109,13 +116,55 @@ test('le QR code ouvre la vérification ; valide, inconnue puis révoquée ; FR 
   await verifyAccessibility(page);
   await expectNoHorizontalScroll(page);
 
-  const rendered = await request.get(`${SITE_URL}/fr/verifier/${compact}`);
+  const rendered = await request.get(`${SITE_URL}/fr/verifier/${compact}`, {
+    headers: visitorHeaders,
+  });
   expect(rendered.headers()['cache-control']).toBe('no-store');
   expect(rendered.headers()['x-robots-tag']).toBe('noindex');
   // Le téléphone du membre ne fuit pas (le mot « téléphone » et le numéro public du club, eux, sont attendus).
   const html = await rendered.text();
   expect(html).not.toContain(phone);
   expect(html).not.toContain(`${phone.slice(0, 2)} ${phone.slice(2, 4)} ${phone.slice(4, 6)}`);
+
+  // SPEC 008.1 : la même carte dans l'autre langue, sans ressaisir le code, avec et sans JavaScript.
+  const link = page.locator('cjd-language-switch a').first();
+  await follow(link, true);
+  await expect(page).toHaveURL(`${SITE_URL}/ar/verifier/${compact}`);
+  await expect(page.locator('#verify-status')).toContainText('بطاقة صالحة');
+  await expect(page.locator('#verify-card')).toContainText(`E2E Vérif ${suffix}`);
+
+  // En arabe : statut arabe puis français, nom tel qu'imprimé, exercice non inversé, aucun autre français.
+  await expect(page.locator('#verify-status [lang="fr"]')).toHaveText('Carte valide');
+  expect(await yearsReadLeftToRight(page.locator('#verify-status'))).toBe(true);
+  // Le statut français reste sous le titre arabe, du même côté (planche), et non au bord opposé.
+  const [title, french] = await Promise.all(
+    ['بطاقة صالحة', 'Carte valide'].map((text) =>
+      page.locator('#verify-status').getByText(text, { exact: true }).boundingBox(),
+    ),
+  );
+  expect(Math.abs(title!.x + title!.width - french!.x - french!.width)).toBeLessThanOrEqual(2);
+  const wide = (test.info().project.use.viewport?.width ?? 0) >= 1024;
+  await expect(page.getByRole('heading', { name: 'كيف تتحقق من بطاقة' })).toBeVisible({
+    visible: wide,
+  });
+  await expectNoFrench(page, [`E2E Vérif ${suffix}`, code, 'CJD', 'QR']);
+  await verifyAccessibility(page);
+  await expectNoHorizontalScroll(page);
+  await follow(link, true);
+  await expect(page).toHaveURL(`${SITE_URL}/fr/verifier/${compact}`);
+
+  const plain = await browser.newContext({
+    viewport: test.info().project.use.viewport,
+    javaScriptEnabled: false,
+    extraHTTPHeaders: visitorHeaders,
+  });
+  const visitor = await plain.newPage();
+  await visitor.goto(`${SITE_URL}/fr/verifier/${compact}`);
+  await follow(visitor.locator('cjd-language-switch a').first(), false);
+  await expect(visitor).toHaveURL(`${SITE_URL}/ar/verifier/${compact}`);
+  await expect(visitor.locator('#verify-status')).toContainText('بطاقة صالحة');
+  await expect(visitor.locator('#verify-card')).toContainText(`E2E Vérif ${suffix}`);
+  await plain.close();
 
   // Saisie d'un code inconnu, en minuscules avec tirets.
   await page.locator('#verify-code').fill('zzzz-zzzz-zzzz');
