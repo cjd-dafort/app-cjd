@@ -1,13 +1,15 @@
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { UiMonthBars, UiProgressBar, UiShareBars, UiStatTile, formatMru } from 'ui';
+import { UiBadge, UiMonthBars, UiProgressBar, UiShareBars, UiStatTile, formatMru } from 'ui';
 import { cashError } from '../cash/cash.service';
 import {
   AnnualReport,
+  GRANT_STATUS,
   Grant,
   YearOption,
   grantSummary,
   firstDay,
+  funderName,
   longDate,
   shortDate,
   yearOptionLabel,
@@ -29,6 +31,7 @@ import { ReportsService } from './reports.service';
     ExportsCard,
     TransparencyCard,
     RouterLink,
+    UiBadge,
     UiMonthBars,
     UiProgressBar,
     UiShareBars,
@@ -49,6 +52,8 @@ export class ReportsPage {
   readonly wide = signal(false);
 
   protected readonly formatMru = formatMru;
+  protected readonly grantStatus = GRANT_STATUS;
+  protected readonly funderName = funderName;
   protected readonly yearOptionLabel = yearOptionLabel;
   protected readonly journalUrl = (year: number) => this.service.cashJournalUrl(year);
   protected readonly grantSummary = (g: Grant) =>

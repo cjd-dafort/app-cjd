@@ -95,13 +95,6 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/reports/print/dues-print').then((m) => m.DuesPrint),
   },
   {
-    // Version imprimable du rapport d'une subvention (SPEC 015, US3.2) : sans coque, pour l'impression navigateur.
-    path: 'reports/grants/:id/print',
-    title: 'Rapport de subvention (impression) · Backoffice C.J.D.',
-    canActivate: [connectedGuard, roleGuard('TREASURER')],
-    loadComponent: () => import('./pages/reports/print/grant-print').then((m) => m.GrantPrint),
-  },
-  {
     // Coque du backoffice (SPEC 016) : menu latéral ou barre d'onglets autour de toutes les pages protégées.
     path: '',
     component: BoShell,
@@ -337,18 +330,18 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/reports/reports-page').then((m) => m.ReportsPage),
       },
       {
-        // Subventions (SPEC 015, US2) : ajout et modification ; écrans sans planche (research R-13).
+        // Subventions (SPEC 015.1, US1) : ajout et modification.
         path: 'reports/grants/new',
-        title: 'Ajouter une subvention · Backoffice C.J.D.',
+        title: 'Nouvelle subvention · Backoffice C.J.D.',
         canActivate: [roleGuard('TREASURER')],
         loadComponent: () => import('./pages/reports/grant-form').then((m) => m.GrantForm),
       },
       {
-        // Rapport bailleur (SPEC 015, US3) ; écran sans planche (research R-13).
+        // Fiche d'une subvention, rattachement et rapport du bailleur (SPEC 015.1, US2 à US4).
         path: 'reports/grants/:id',
-        title: 'Rapport de subvention · Backoffice C.J.D.',
+        title: 'Subvention · Backoffice C.J.D.',
         canActivate: [roleGuard('TREASURER')],
-        loadComponent: () => import('./pages/reports/grant-report').then((m) => m.GrantReport),
+        loadComponent: () => import('./pages/reports/grant-page').then((m) => m.GrantPage),
       },
       {
         // Synthèse publique de transparence (SPEC 015, US6) : écrite par un administrateur ; écran sans planche (R-13).

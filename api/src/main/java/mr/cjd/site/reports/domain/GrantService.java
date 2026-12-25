@@ -28,27 +28,39 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-/** Subventions (US2) : saisie versionnée, clôture, suppression sans rattachement, convention privée, chiffres. */
+/** Subventions (US2, SPEC 015.1) : saisie versionnée, statut, suppression sans rattachement, convention privée, chiffres. */
 @Service
 public class GrantService {
 
     static final String TYPE = "GRANT";
+    private static final String UNKNOWN_PARTNER = "Partenaire introuvable ou masqué";
     static final String AGREEMENTS_FOLDER = "agreements";
     private static final byte[] PDF = "%PDF-".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
 
-    /** Une subvention et ses chiffres. */
-    public record View(Grant grant, GrantFigures figures) {}
+    /** Une subvention, ses chiffres et le nom actuel du partenaire lié ({@code null} sans partenaire). */
+    public record View(Grant grant, GrantFigures figures, String partnerName) {
 
-    /** Saisie brute du formulaire, validée ici. */
+        /** Nom actuel du partenaire lié, sinon le bailleur enregistré (FR-003, R-02). */
+        public String funderName() {
+            return partnerName == null ? grant.getFunder() : partnerName;
+        }
+    }
+
+    /**
+     * Saisie brute du formulaire, validée ici. {@code funder} est ignoré quand un partenaire est lié ; {@code status}
+     * absent : « Accordée » à la création, inchangé à la modification.
+     */
     public record Input(
             String funder,
             String title,
+            String titleAr,
             BigDecimal grantedAmount,
             LocalDate startDate,
             LocalDate endDate,
             String agreementReference,
             UUID actionId,
             UUID partnerId,
+            String status,
             Integer version) {}
 
     private final GrantRepository grants;
@@ -83,9 +95,9 @@ public class GrantService {
     public List<View> list(String status) {
         List<Grant> found;
         if (status == null || status.isBlank() || status.equals("ONGOING")) {
-            found = grants.findByStatusOrderByStartDateDescFunderAsc(GrantStatus.ONGOING);
+            found = grants.findByStoredStatusOrderByStartDateDescFunderAsc(GrantStatus.ONGOING);
         } else if (status.equals("CLOSED")) {
-            found = grants.findByStatusOrderByStartDateDescFunderAsc(GrantStatus.CLOSED);
+            found = grants.findByStoredStatusOrderByStartDateDescFunderAsc(GrantStatus.CLOSED);
         } else if (status.equals("ALL")) {
             found = grants.findAllByOrderByStartDateDescFunderAsc();
         } else {
@@ -125,13 +137,21 @@ public class GrantService {
         var lines = new HashMap<UUID, CashFigures.TransactionLine>();
         figures.transactions(byGrant.values().stream().flatMap(List::stream).toList())
                 .forEach(line -> lines.put(line.id(), line));
+        var partnerNames = team.partnerNames(found.stream()
+                .map(Grant::getPartnerId)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList());
         var result = new ArrayList<View>(found.size());
         for (var grant : found) {
             var allocated = byGrant.getOrDefault(grant.getId(), List.of()).stream()
                     .map(lines::get)
                     .filter(java.util.Objects::nonNull)
                     .toList();
-            result.add(new View(grant, GrantFigures.of(grant.getGrantedAmount(), allocated)));
+            result.add(new View(
+                    grant,
+                    GrantFigures.of(grant.getGrantedAmount(), allocated),
+                    grant.getPartnerId() == null ? null : partnerNames.get(grant.getPartnerId())));
         }
         return result;
     }
@@ -145,7 +165,7 @@ public class GrantService {
                 "grant.created",
                 grant,
                 "Subvention créée : " + describe(grant),
-                ActivityChange.money(grant.getGrantedAmount()),
+                ActivityChange.money(grant.getGrantedAmount()) + " · " + titleArAndStatus(grant),
                 List.of());
         return view(grant.getId());
     }
@@ -154,49 +174,28 @@ public class GrantService {
     public View update(UUID id, Input input, UUID author) {
         var grant = find(id);
         ReportErrors.checkVersion(input.version(), grant.getVersion());
-        var fields = fields(input, grant.getPartnerId());
+        var before = grant.getStatus();
+        var fields = fields(input, grant);
         var changes = changes(grant, fields);
         grant.update(fields, author, clock.instant());
         checkingPartner(() -> {
             grants.flush();
             return grant;
         });
-        log(author, "grant.updated", grant, "Subvention modifiée : " + describe(grant), null, changes);
-        return view(id);
-    }
-
-    @Transactional
-    public View close(UUID id, Integer version, UUID author) {
-        var grant = find(id);
-        ReportErrors.checkVersion(version, grant.getVersion());
-        if (grant.isOngoing()) {
-            grant.close(author, clock.instant());
-            grants.flush();
-            log(
-                    author,
-                    "grant.closed",
-                    grant,
-                    "Subvention clôturée : " + describe(grant),
-                    null,
-                    List.of(ActivityChange.of("statut", "en cours", "clôturée")));
+        boolean closed = before != GrantStatus.CLOSED && grant.isClosed();
+        boolean reopened = before == GrantStatus.CLOSED && !grant.isClosed();
+        // Clôturer ou rouvrir garde sa propre trace, celle des boutons de la SPEC 015 ; le reste est une modification.
+        if (!changes.isEmpty() || !(closed || reopened)) {
+            log(author, "grant.updated", grant, "Subvention modifiée : " + describe(grant), null, changes);
         }
-        return view(id);
-    }
-
-    @Transactional
-    public View reopen(UUID id, Integer version, UUID author) {
-        var grant = find(id);
-        ReportErrors.checkVersion(version, grant.getVersion());
-        if (!grant.isOngoing()) {
-            grant.reopen(author, clock.instant());
-            grants.flush();
+        if (closed || reopened) {
             log(
                     author,
-                    "grant.reopened",
+                    closed ? "grant.closed" : "grant.reopened",
                     grant,
-                    "Subvention rouverte : " + describe(grant),
+                    (closed ? "Subvention clôturée : " : "Subvention rouverte : ") + describe(grant),
                     null,
-                    List.of(ActivityChange.of("statut", "clôturée", "en cours")));
+                    List.of(statusChange(before, grant.getStatus())));
         }
         return view(id);
     }
@@ -204,7 +203,8 @@ public class GrantService {
     /** FR-015 : seulement si aucune opération n'est rattachée ; sinon il faut la clôturer. */
     @Transactional
     public void delete(UUID id, Integer version, UUID author) {
-        var grant = find(id);
+        // Un rattachement simultané attend, puis trouve la subvention supprimée.
+        var grant = grants.findForUpdate(id).orElseThrow(() -> ReportErrors.notFound("Subvention"));
         ReportErrors.checkVersion(version, grant.getVersion());
         if (allocations.existsByGrantId(id)) {
             throw ReportErrors.conflict(
@@ -215,7 +215,13 @@ public class GrantService {
         var key = grant.getAgreementKey();
         grants.delete(grant);
         grants.flush();
-        log(author, "grant.deleted", grant, "Subvention supprimée : " + describe(grant), null, List.of());
+        log(
+                author,
+                "grant.deleted",
+                grant,
+                "Subvention supprimée : " + describe(grant),
+                titleArAndStatus(grant),
+                List.of());
         if (key != null) {
             afterCommit(() -> documents.delete(key));
         }
@@ -271,55 +277,94 @@ public class GrantService {
         return titles;
     }
 
-    /** {@code linked} : partenaire déjà rattaché, accepté tel quel même s'il a été masqué depuis (SPEC 007.2). */
-    private Grant.Fields fields(Input input, UUID linked) {
-        var funder = text("funder", input.funder(), 100, "Indiquez le bailleur", "Le bailleur");
-        var title = text("title", input.title(), 140, "Indiquez l'intitulé", "L'intitulé");
-        if (input.grantedAmount() == null) {
-            throw ReportErrors.field("grantedAmount", "Indiquez le montant accordé");
-        }
-        long amount;
-        try {
-            amount = input.grantedAmount().longValueExact();
-        } catch (ArithmeticException e) {
-            throw ReportErrors.field("grantedAmount", "Le montant doit être un nombre entier de MRU supérieur à 0");
-        }
-        if (amount <= 0) {
-            throw ReportErrors.field("grantedAmount", "Le montant doit être un nombre entier de MRU supérieur à 0");
-        }
-        if (input.startDate() == null) {
-            throw ReportErrors.field("startDate", "Indiquez la date de début");
-        }
-        if (input.endDate() == null) {
-            throw ReportErrors.field("endDate", "Indiquez la date de fin");
-        }
-        if (input.endDate().isBefore(input.startDate())) {
-            throw ReportErrors.field("endDate", "La fin doit être le même jour ou après le début");
-        }
-        String reference = null;
-        if (input.agreementReference() != null && !input.agreementReference().isBlank()) {
-            reference = input.agreementReference().strip();
-            if (reference.length() > 100) {
-                throw ReportErrors.field("agreementReference", "La référence fait au plus 100 caractères");
+    /**
+     * Saisie nettoyée ; toutes les erreurs sont rendues ensemble, chacune sur son champ (US1-3). {@code current} :
+     * subvention modifiée, {@code null} à la création. Son partenaire est accepté même s'il a été masqué depuis (SPEC
+     * 007.2) ; le bailleur garde alors le nom enregistré (R-02).
+     */
+    private Grant.Fields fields(Input input, Grant current) {
+        var errors = new ArrayList<ApiError.FieldError>();
+        String funder;
+        if (input.partnerId() == null) {
+            funder = text(errors, "funder", input.funder(), 100, "Indiquez le bailleur", "Le bailleur");
+        } else {
+            funder = team.visiblePartners().stream()
+                    .filter(p -> p.id().equals(input.partnerId()))
+                    .map(TeamApi.PartnerView::name)
+                    .findFirst()
+                    .orElseGet(() -> current != null && input.partnerId().equals(current.getPartnerId())
+                            ? current.getFunder()
+                            : null);
+            if (funder == null) {
+                errors.add(new ApiError.FieldError("partnerId", UNKNOWN_PARTNER));
             }
         }
-        if (input.actionId() != null && actions.find(input.actionId()).isEmpty()) {
-            throw ReportErrors.field("actionId", "Action introuvable");
+        var title = text(errors, "title", input.title(), 140, "Indiquez l'objet en français", "L'objet");
+        var titleAr = text(errors, "titleAr", input.titleAr(), 140, null, "L'objet en arabe");
+        long amount = amount(errors, input.grantedAmount());
+        if (input.startDate() == null) {
+            errors.add(new ApiError.FieldError("startDate", "Indiquez la date de début"));
         }
-        if (input.partnerId() != null
-                && !input.partnerId().equals(linked)
-                && team.visiblePartners().stream().noneMatch(p -> p.id().equals(input.partnerId()))) {
-            throw unknownPartner();
+        if (input.endDate() == null) {
+            errors.add(new ApiError.FieldError("endDate", "Indiquez la date de fin"));
+        } else if (input.startDate() != null && input.endDate().isBefore(input.startDate())) {
+            errors.add(new ApiError.FieldError("endDate", "La fin doit être le même jour ou après le début"));
+        }
+        var status = status(errors, input.status(), current);
+        var reference = text(errors, "agreementReference", input.agreementReference(), 100, null, "La référence");
+        if (input.actionId() != null && actions.find(input.actionId()).isEmpty()) {
+            errors.add(new ApiError.FieldError("actionId", "Action introuvable"));
+        }
+        if (!errors.isEmpty()) {
+            throw new ApiError(
+                    HttpStatus.BAD_REQUEST,
+                    "Saisie invalide",
+                    errors.size() == 1 ? errors.getFirst().message() : "Certains champs sont invalides.",
+                    null,
+                    errors);
         }
         return new Grant.Fields(
                 funder,
                 title,
+                titleAr,
                 amount,
                 input.startDate(),
                 input.endDate(),
                 reference,
                 input.actionId(),
-                input.partnerId());
+                input.partnerId(),
+                status);
+    }
+
+    private static long amount(List<ApiError.FieldError> errors, BigDecimal value) {
+        if (value == null) {
+            errors.add(new ApiError.FieldError("grantedAmount", "Indiquez le montant accordé"));
+            return 0;
+        }
+        long amount;
+        try {
+            amount = value.longValueExact();
+        } catch (ArithmeticException e) {
+            amount = 0;
+        }
+        if (amount <= 0) {
+            errors.add(new ApiError.FieldError(
+                    "grantedAmount", "Le montant doit être un nombre entier de MRU supérieur à 0"));
+        }
+        return amount;
+    }
+
+    private static GrantStatus status(List<ApiError.FieldError> errors, String value, Grant current) {
+        if (value == null) {
+            return current == null ? GrantStatus.GRANTED : current.getStatus();
+        }
+        for (var status : GrantStatus.values()) {
+            if (status.name().equals(value)) {
+                return status;
+            }
+        }
+        errors.add(new ApiError.FieldError("status", "Statut inconnu"));
+        return null;
     }
 
     /** Le partenaire choisi peut être supprimé entre la vérification et l'écriture : la référence le refuse. */
@@ -335,16 +380,21 @@ public class GrantService {
     }
 
     private static ApiError unknownPartner() {
-        return ReportErrors.field("partnerId", "Partenaire introuvable ou masqué");
+        return ReportErrors.field("partnerId", UNKNOWN_PARTNER);
     }
 
-    private static String text(String field, String value, int max, String missing, String name) {
+    /** Texte d'une ligne nettoyé ; vide : {@code null}, avec une erreur si {@code missing} est donné. */
+    private static String text(
+            List<ApiError.FieldError> errors, String field, String value, int max, String missing, String name) {
         var clean = value == null ? "" : value.strip().replaceAll("\\s+", " ");
         if (clean.isEmpty()) {
-            throw ReportErrors.field(field, missing);
+            if (missing != null) {
+                errors.add(new ApiError.FieldError(field, missing));
+            }
+            return null;
         }
         if (clean.length() > max) {
-            throw ReportErrors.field(field, name + " fait au plus " + max + " caractères");
+            errors.add(new ApiError.FieldError(field, name + " fait au plus " + max + " caractères"));
         }
         return clean;
     }
@@ -365,6 +415,19 @@ public class GrantService {
         return grant.getFunder() + " · " + grant.getTitle();
     }
 
+    /** Objet arabe, s'il est saisi, et statut : complément des traces de création et de suppression (FR-012). */
+    private static String titleArAndStatus(Grant grant) {
+        return (grant.getTitleAr() == null ? "" : grant.getTitleAr() + " · ")
+                + grant.getStatus().label();
+    }
+
+    private static ActivityChange statusChange(GrantStatus before, GrantStatus after) {
+        return ActivityChange.of(
+                "statut",
+                before.label().toLowerCase(java.util.Locale.FRENCH),
+                after.label().toLowerCase(java.util.Locale.FRENCH));
+    }
+
     private void log(
             UUID author, String action, Grant grant, String label, String complement, List<ActivityChange> changes) {
         events.publishEvent(
@@ -373,11 +436,16 @@ public class GrantService {
                         .withChanges(changes));
     }
 
-    /** Champs modifiés, à calculer avant la mise à jour ; action et partenaire liés sont cités sans valeur. */
+    /**
+     * Champs modifiés, à calculer avant la mise à jour ; action et partenaire liés sont cités sans valeur. Une clôture
+     * ou une réouverture n'y figure pas : elle a sa propre trace.
+     */
     private static List<ActivityChange> changes(Grant before, Grant.Fields after) {
-        return ActivityChange.collect()
+        boolean closingOrReopening = before.isClosed() != (after.status() == GrantStatus.CLOSED);
+        var changes = ActivityChange.collect()
                 .value("bailleur", before.getFunder(), after.funder())
-                .value("intitulé", before.getTitle(), after.title())
+                .value("objet (français)", before.getTitle(), after.title())
+                .value("objet (arabe)", before.getTitleAr(), after.titleAr())
                 .value(
                         "montant accordé",
                         ActivityChange.money(before.getGrantedAmount()),
@@ -386,8 +454,12 @@ public class GrantService {
                 .value("fin", ActivityChange.day(before.getEndDate()), ActivityChange.day(after.endDate()))
                 .value("référence de la convention", before.getAgreementReference(), after.agreementReference())
                 .masked("action liée", before.getActionId(), after.actionId())
-                .masked("partenaire lié", before.getPartnerId(), after.partnerId())
-                .list();
+                .masked("partenaire lié", before.getPartnerId(), after.partnerId());
+        if (!closingOrReopening) {
+            var status = statusChange(before.getStatus(), after.status());
+            changes.value(status.field(), status.from(), status.to());
+        }
+        return changes.list();
     }
 
     private static void afterCommit(Runnable action) {

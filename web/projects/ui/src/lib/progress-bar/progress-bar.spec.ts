@@ -8,6 +8,7 @@ import { UiProgressBar } from './progress-bar';
   template: `
     <ui-progress-bar id="half" [value]="92" label="92 % du montant reçu dépensé" />
     <ui-progress-bar id="over" [value]="240" label="240 % du montant reçu dépensé" />
+    <ui-progress-bar id="large" [value]="50" [large]="true" label="50 % du montant reçu dépensé" />
   `,
 })
 class Host {}
@@ -28,6 +29,13 @@ describe('UiProgressBar', () => {
     expect(root.querySelector('#half [role="img"]')!.getAttribute('aria-label')).toBe(
       '92 % du montant reçu dépensé',
     );
+  });
+
+  it('grande jauge : 10 px au lieu de 8 (BO-*-Subvention)', () => {
+    const root = create();
+    const track = (id: string) => root.querySelector(`#${id} [role="img"]`)!.classList;
+    expect(track('large')).toContain('h-2.5');
+    expect(track('half')).toContain('h-2');
   });
 
   it('est accessible', async () => {

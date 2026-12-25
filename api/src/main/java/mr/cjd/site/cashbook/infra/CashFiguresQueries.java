@@ -6,10 +6,12 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import mr.cjd.site.cashbook.api.CashFigures;
 import mr.cjd.site.cashbook.api.FiscalYear;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -157,17 +159,22 @@ class CashFiguresQueries implements CashFigures {
                 .list();
     }
 
-    private static final String LINE = "SELECT t.id, t.transaction_date, t.type, t.amount, t.category_id,"
-            + " c.name_fr AS category_fr, t.label, t.status, t.reversal_of_id, r.id AS receipt_id"
-            + " FROM cash_transaction t LEFT JOIN cash_category c ON c.id = t.category_id"
-            + " LEFT JOIN cash_receipt r ON r.transaction_id = t.id";
+    private static final String LINE_COLUMNS = "SELECT t.id, t.transaction_date, t.type, t.amount, t.category_id,"
+            + " c.name_fr AS category_fr, t.label, t.status, t.reversal_of_id, r.id AS receipt_id,"
+            + " r.content_type AS receipt_content_type";
+
+    private static final String LINE_TABLES =
+            " FROM cash_transaction t LEFT JOIN cash_category c ON c.id = t.category_id"
+                    + " LEFT JOIN cash_receipt r ON r.transaction_id = t.id";
+
+    private static final String LINE = LINE_COLUMNS + LINE_TABLES;
 
     @Override
     public List<TransactionLine> transactions(Collection<UUID> ids) {
         if (ids.isEmpty()) {
             return List.of();
         }
-        return jdbc.sql(LINE + " WHERE t.id IN (:ids) ORDER BY t.transaction_date, t.created_at")
+        return jdbc.sql(LINE + " WHERE t.id IN (:ids) ORDER BY t.transaction_date, t.created_at, t.id")
                 .param("ids", ids)
                 .query(CashFiguresQueries::line)
                 .list();
@@ -179,6 +186,50 @@ class CashFiguresQueries implements CashFigures {
                 .param("id", id)
                 .query(CashFiguresQueries::line)
                 .optional();
+    }
+
+    @Override
+    public void lock(Collection<UUID> ids) {
+        if (!ids.isEmpty()) {
+            jdbc.sql("SELECT id FROM cash_transaction WHERE id IN (:ids) ORDER BY id FOR NO KEY UPDATE")
+                    .param("ids", ids)
+                    .query(UUID.class)
+                    .list();
+        }
+    }
+
+    @Override
+    public AllocatableLines allocatable(AllocatableSearch search) {
+        var where = new StringBuilder(" WHERE t.type IN ('INCOME', 'EXPENSE') AND t.status IN ('VALIDATED', 'PENDING')"
+                + " AND t.reversal_of_id IS NULL AND t.id <> ALL (CAST(:excluded AS uuid[]))");
+        var params = new HashMap<String, Object>();
+        // Un seul paramètre, quel que soit le nombre d'opérations déjà rattachées.
+        params.put(
+                "excluded", search.excluded().stream().map(UUID::toString).collect(Collectors.joining(",", "{", "}")));
+        if (search.text() != null) {
+            where.append(" AND position(audit_fold(:text) IN audit_fold(t.label)) > 0");
+            params.put("text", search.text());
+        }
+        if (search.type() != null) {
+            where.append(" AND t.type = :type");
+            params.put("type", search.type());
+        }
+        if (search.from() != null) {
+            where.append(" AND t.transaction_date BETWEEN :from AND :to");
+            params.put("from", search.from());
+            params.put("to", search.to());
+        }
+        int total = jdbc.sql("SELECT count(*) FROM cash_transaction t" + where)
+                .params(params)
+                .query(Integer.class)
+                .single();
+        params.put("limit", search.limit());
+        var lines = jdbc.sql(LINE + where + " ORDER BY t.transaction_date DESC, t.created_at DESC, t.id DESC"
+                        + " LIMIT :limit")
+                .params(params)
+                .query(CashFiguresQueries::line)
+                .list();
+        return new AllocatableLines(total, lines);
     }
 
     private static TransactionLine line(ResultSet rs, int n) throws SQLException {
@@ -195,7 +246,8 @@ class CashFiguresQueries implements CashFigures {
                 status,
                 reversal,
                 "VALIDATED".equals(status) && !reversal,
-                rs.getObject("receipt_id", UUID.class));
+                rs.getObject("receipt_id", UUID.class),
+                rs.getString("receipt_content_type"));
     }
 
     @Override

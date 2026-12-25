@@ -11,6 +11,7 @@
             "team :: api",
             "media :: api",
             "auth :: api",
+            "settings :: api",
             "publicsite",
             "common"
         })

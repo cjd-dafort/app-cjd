@@ -12,6 +12,7 @@ import {
   restoreTransparency,
   seedActivities,
   signIn,
+  resetGrants,
   resetMembers,
 } from './support';
 
@@ -55,11 +56,14 @@ const SCREENS = [
     // Membre du bureau et anciens membres (SPEC 007.1).
     '/board/members/new',
     '/board/former',
+    // Nouvelle subvention (SPEC 015.1).
+    '/reports/grants/new',
   ]),
 ];
 
 test.afterAll(() => {
   resetMembers();
+  resetGrants();
   cleanAccounts();
 });
 
@@ -132,6 +136,31 @@ for (const width of WIDTHS) {
     });
     expect(member.status, 'membre au nom long créé').toBe(201);
     screens = [...screens, `/members/${member.id}`];
+    // SPEC 015.1 : la fiche et la modification d'une subvention au bailleur et à l'objet longs.
+    const grant = await page.evaluate(async () => {
+      const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+      const response = await fetch('/api/admin/grants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+        body: JSON.stringify({
+          funder: 'E2E Largeur Association des jeunes diplômés et des anciens élèves de la région',
+          title: 'Cours de soutien, fournitures et transport des élèves de terminale '
+            .repeat(3)
+            .slice(0, 140),
+          titleAr: 'دروس الدعم واللوازم المدرسية ونقل التلاميذ '.repeat(3).trim(),
+          grantedAmount: 100000000,
+          startDate: '2025-09-01',
+          endDate: '2026-08-31',
+          status: 'GRANTED',
+          agreementReference: 'CONVENTION'.repeat(8),
+          actionId: null,
+          partnerId: null,
+        }),
+      });
+      return { status: response.status, id: (await response.json()).id as string };
+    });
+    expect(grant.status, 'subvention aux textes longs créée').toBe(201);
+    screens = [...screens, `/reports/grants/${grant.id}`, `/reports/grants/${grant.id}/edit`];
     // SPEC 006.2 : l'éditeur de cette action et son historique (titre long, deux formats) font partie du balayage.
     screens = [...screens, `/actions/${seeded.id}`, `/actions/${seeded.id}/history`];
     // SPEC 011.1 : une activité au détail très long, sans espace, avec beaucoup de champs changés et des valeurs arabes.
@@ -186,6 +215,22 @@ for (const width of WIDTHS) {
           );
         }
         await page.locator('#button-delete-cancel').click();
+      }
+      if (route === `/reports/grants/${grant.id}`) {
+        // « Rattacher » (SPEC 015.1) : plein écran au téléphone, boîte sur ordinateur.
+        await page.locator('#grant-allocate').click();
+        await expect(page.locator('#allocate-dialog'), `${label} : rattacher`).toBeVisible();
+        const open = await page.evaluate(() => {
+          const dialog = document.getElementById('allocate-dialog')!;
+          return {
+            page: document.documentElement.scrollWidth - window.innerWidth,
+            dialog: dialog.scrollWidth - dialog.clientWidth,
+          };
+        });
+        if (open.page > 0 || open.dialog > 0) {
+          failures.push(`${label} rattacher (+${Math.max(open.page, open.dialog)} px)`);
+        }
+        await page.locator('#allocate-dialog-close').click();
       }
       if (route === '/actions') {
         // Un titre long passe à la ligne : il n'est ni coupé ni débordant (SPEC 006.1, cas limite « titre long »).

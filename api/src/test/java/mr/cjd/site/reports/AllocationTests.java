@@ -53,8 +53,7 @@ class AllocationTests extends ReportsIntegrationTest {
         var admin = openSession("ADMIN").browser();
         var cash = account(admin, "Espèces", "CASH", 10_000);
         var bank = account(admin, "Banque", "BANK", 0);
-        var grant = grant(treasurer(), "Bailleur X", 10_000);
-        var id = grant.get("id").asString();
+        var id = grant(treasurer(), "Bailleur X", 10_000).get("id").asString();
         var transfer = id(record(admin, with(transfer(cash, bank, 1_000), "date", day(1).toString())));
         expected(allocate(treasurer(), transfer, id, null), HttpStatus.UNPROCESSABLE_CONTENT);
         var reversal = cancel(admin, incomeOn(admin, cash, day(1), 500, DONATION));
@@ -64,12 +63,7 @@ class AllocationTests extends ReportsIntegrationTest {
                 treasurer().put(ALLOCATIONS + "/" + UUID.randomUUID(), "{\"grantId\":\"" + id + "\"}"),
                 HttpStatus.NOT_FOUND);
 
-        expected(
-                treasurer()
-                        .post(
-                                GRANTS + "/" + id + "/close",
-                                "{\"version\":" + grant.get("version").asInt() + "}"),
-                HttpStatus.OK);
+        changeStatus(treasurer(), id, "CLOSED");
         var income = incomeOn(admin, cash, day(2), 700, DONATION);
         var refused = expected(allocate(treasurer(), income, id, null), HttpStatus.UNPROCESSABLE_CONTENT);
         assertThat(refused.body()).contains("clôturée");

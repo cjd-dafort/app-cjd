@@ -25,6 +25,7 @@ const NAMES: UiIconName[] = [
   'grip',
   'transfer',
   'minus',
+  'edit',
   'warning',
   'check',
   'file',

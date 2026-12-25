@@ -48,6 +48,23 @@ class MediaApiTests extends MediaIntegrationTest {
     }
 
     @Test
+    @DisplayName("SPEC 015.1 : printImage rend le plus grand JPEG ; rien pour un SVG, un fichier perdu ou un inconnu")
+    void printImageIsTheLargestJpeg() throws Exception {
+        var browser = openSession("EDITOR").browser();
+        var photo = idDe(uploadPhoto(browser, ImageFactory.jpeg(ImageFactory.realisticPhoto(4000, 3000)), "ACTION"));
+        var svg = idDe(send(browser, ImageFactory.cleanSvg(), "logo.svg", "image/svg+xml", "PARTNER_LOGO"));
+
+        var largest =
+                storedFiles().stream().filter(f -> f.endsWith("-r1-1600.jpg")).findFirst();
+
+        assertThat(api.printImage(photo)).contains(content(largest.orElseThrow()));
+        assertThat(api.printImage(svg)).isEmpty();
+        assertThat(api.printImage(UUID.randomUUID())).isEmpty();
+        java.nio.file.Files.delete(path(largest.orElseThrow()));
+        assertThat(api.printImage(photo)).isEmpty();
+    }
+
+    @Test
     void unknownMediaThrowsClearException() {
         assertThatThrownBy(() -> api.image(UUID.randomUUID(), Language.FR))
                 .isInstanceOf(IllegalArgumentException.class)

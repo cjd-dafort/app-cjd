@@ -5,11 +5,36 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import mr.cjd.site.media.ImageFactory;
+import mr.cjd.site.team.api.TeamApi;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 
 /** US2 : partenaires — logo, lien facultatif, masquage, ordre (FR-004, FR-006, FR-008). */
 class PartnerTests extends TeamIntegrationTest {
+
+    @Autowired
+    private TeamApi team;
+
+    @Test
+    @DisplayName("SPEC 015.1 : logo à imprimer et nom d'un partenaire, même masqué ; rien pour un SVG ou un inconnu")
+    void logoAndNameAreAvailableForAGrant() {
+        var editor = openSession("EDITOR").browser();
+        var id = addPartner(editor, "AJDD", null);
+        var svg = addPartner(editor, "UDDS", null);
+        var vector = idDe(send(editor, ImageFactory.cleanSvg(), "logo.svg", "image/svg+xml", "PARTNER_LOGO"));
+        jdbc.update("update partner set logo_id = ? where id = ?", vector, svg);
+        jdbc.update("update partner set visible = false where id = ?", id);
+        var unknown = UUID.randomUUID();
+
+        assertThat(team.partnerLogo(id).orElseThrow()).startsWith(0xFF, 0xD8, 0xFF);
+        assertThat(team.partnerLogo(svg)).isEmpty();
+        assertThat(team.partnerLogo(unknown)).isEmpty();
+        assertThat(team.partnerNames(List.of(id, svg, unknown))).isEqualTo(Map.of(id, "AJDD", svg, "UDDS"));
+    }
 
     @Test
     void partnerWithoutLinkHasNoLinkOnSite() {

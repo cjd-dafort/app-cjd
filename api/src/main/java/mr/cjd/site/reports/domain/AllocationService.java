@@ -30,7 +30,7 @@ public class AllocationService {
 
     public record Option(UUID id, String label) {}
 
-    /** Subventions en cours et actions (rattachement) ; partenaires visibles (logo d'une subvention, SPEC 007). */
+    /** Subventions non clôturées et actions (rattachement) ; partenaires visibles (logo d'une subvention, SPEC 007). */
     public record Options(List<Option> grants, List<Option> actions, List<Option> partners) {}
 
     private final AllocationRepository allocations;
@@ -63,7 +63,7 @@ public class AllocationService {
 
     @Transactional(readOnly = true)
     public Options options() {
-        var ongoing = grants.findByStatusOrderByStartDateDescFunderAsc(GrantStatus.ONGOING).stream()
+        var ongoing = grants.findByStoredStatusOrderByStartDateDescFunderAsc(GrantStatus.ONGOING).stream()
                 .map(g -> new Option(g.getId(), g.getFunder() + " · " + g.getTitle()))
                 .toList();
         var all = actions.all().stream()
@@ -93,6 +93,11 @@ public class AllocationService {
     /** Ajoute, change ou retire (les deux à {@code null}) le rattachement. */
     @Transactional
     public View allocate(UUID transactionId, UUID grantId, UUID actionId, Integer version, UUID author) {
+        // Verrous avant toute lecture, dans le même ordre que le lot : une clôture ou un lot simultané attend.
+        if (grantId != null) {
+            grants.findForUpdate(grantId);
+        }
+        figures.lock(List.of(transactionId));
         var line = figures.transaction(transactionId).orElseThrow(() -> ReportErrors.notFound("Opération"));
         if ("TRANSFER".equals(line.type()) || line.reversal()) {
             throw ReportErrors.unprocessable(
@@ -109,9 +114,8 @@ public class AllocationService {
         if (grantId != null && !grantId.equals(grantBefore)) {
             var grant =
                     grants.findById(grantId).orElseThrow(() -> ReportErrors.field("grantId", "Subvention introuvable"));
-            if (!grant.isOngoing()) {
-                throw ReportErrors.unprocessable(
-                        "GRANT_CLOSED", "Cette subvention est clôturée : rouvrez-la pour y rattacher une opération.");
+            if (grant.isClosed()) {
+                throw ReportErrors.grantClosed();
             }
         }
         if (actionId != null

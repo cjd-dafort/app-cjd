@@ -129,22 +129,25 @@ test('un éditeur ne voit pas l’entrée Rapports', async ({ browser }) => {
   await expect(editor.getByRole('link', { name: 'Rapports' })).toHaveCount(0);
 });
 
-test('subvention : création, rattachement d’une recette, chiffres de la carte (quickstart §2)', async ({
+test('subvention : rattachement depuis le détail d’une recette, chiffres de la carte (quickstart §2)', async ({
   browser,
 }) => {
   const treasurer = await newSession(browser, 'TREASURER');
   const funder = `E2E Bailleur ${randomUUID().slice(0, 8)}`;
   await treasurer.goto('/admin/reports/grants/new');
-  await treasurer.getByLabel('Bailleur', { exact: true }).fill(funder);
-  await treasurer.getByLabel('Intitulé', { exact: true }).fill('Cours du bac');
+  await treasurer
+    .getByLabel('Bailleur', { exact: true })
+    .selectOption({ label: 'Autre bailleur…' });
+  await treasurer.getByLabel('Nom du bailleur', { exact: true }).fill(funder);
+  await treasurer.getByLabel('Objet', { exact: true }).fill('Cours du bac');
   await treasurer.getByLabel('Montant accordé (MRU)').fill('500000');
   await treasurer.getByLabel('Début', { exact: true }).fill(`${YEAR}-09-01`);
   await treasurer.getByLabel('Fin', { exact: true }).fill(`${YEAR + 1}-08-31`);
-  await verifyAccessibility(treasurer, 'Formulaire de subvention');
-  await expectNoHorizontalScroll(treasurer, 'Formulaire de subvention');
-  await treasurer.getByRole('button', { name: 'Enregistrer' }).locator('visible=true').click();
-  await expect(treasurer).toHaveURL(/\/admin\/reports$/);
+  await treasurer.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(treasurer).toHaveURL(/\/admin\/reports\/grants\/[0-9a-f-]{36}$/);
+  await treasurer.goto('/admin/reports');
   const card = treasurer.locator('[data-grant]').filter({ hasText: funder });
+  await expect(card).toContainText('Accordée');
   await expect(card).toContainText('Reçu 0');
 
   // Recette saisie par l'API (la caisse a ses propres parcours), puis rattachée depuis son détail.
@@ -171,13 +174,8 @@ test('subvention : création, rattachement d’une recette, chiffres de la carte
   await treasurer.goto('/admin/reports');
   await expect(card).toContainText(/Reçu 250\s000 · dépensé 0 \(0 %\) · reste 250\s000/);
 
-  // US3 : le rapport du bailleur liste l'opération et donne le même reste.
+  // La fiche liste l'opération ; ses parcours complets sont dans `grants.spec.ts` (SPEC 015.1).
   await card.getByRole('link', { name: /^Rapport/ }).click();
   await expect(treasurer.getByRole('heading', { level: 1 })).toContainText(funder);
   await expect(treasurer.locator('[data-line]')).toHaveCount(1);
-  await verifyAccessibility(treasurer, 'Rapport de subvention');
-  await expectNoHorizontalScroll(treasurer, 'Rapport de subvention');
-  const download = treasurer.waitForEvent('download');
-  await treasurer.locator('#grant-report-export').click();
-  expect((await download).suggestedFilename()).toMatch(/^rapport-subvention-.*\.csv$/);
 });

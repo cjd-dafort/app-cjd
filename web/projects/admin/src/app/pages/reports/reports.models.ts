@@ -74,6 +74,11 @@ export function shortDate(iso: string): string {
   return SHORT_DATE.format(utc(iso)).replace(/^1 /, '1er ');
 }
 
+/** Nom actuel du partenaire lié, sinon le bailleur enregistré (SPEC 015.1, FR-003). */
+export function funderName(grant: Pick<Grant, 'funder' | 'partnerName'>): string {
+  return grant.partnerName ?? grant.funder;
+}
+
 /** « Exercice 2025-2026 (clôturé) ». */
 export function yearOptionLabel(option: YearOption): string {
   return `Exercice ${option.label} (${option.closed ? 'clôturé' : 'en cours'})`;
@@ -84,30 +89,49 @@ export function firstDay(year: number): string {
   return `${year}-09-01`;
 }
 
-export type GrantStatus = 'ONGOING' | 'CLOSED';
+export type GrantStatus = 'GRANTED' | 'ONGOING' | 'CLOSED';
+
+/** Filtre de la liste : `ONGOING` (défaut de l'API) réunit « Accordée » et « En cours » (SPEC 015.1, FR-004). */
+export type GrantFilter = 'ONGOING' | 'CLOSED' | 'ALL';
+
+export const GRANT_STATUS: Record<
+  GrantStatus,
+  { label: string; tone: 'success' | 'info' | 'neutral' }
+> = {
+  GRANTED: { label: 'Accordée', tone: 'success' },
+  ONGOING: { label: 'En cours', tone: 'info' },
+  CLOSED: { label: 'Clôturée', tone: 'neutral' },
+};
 
 export interface GrantInput {
+  /** Ignoré par l'API quand `partnerId` désigne un partenaire visible : son nom s'impose. */
   funder: string;
   title: string;
+  titleAr: string | null;
   grantedAmount: number;
   startDate: string;
   endDate: string;
   agreementReference: string | null;
   actionId: string | null;
   partnerId: string | null;
+  status: GrantStatus;
   version?: number;
 }
 
 export interface Grant extends GrantInput {
   id: string;
-  status: GrantStatus;
+  /** Nom du partenaire lié, même masqué ; `null` sans partenaire. */
+  partnerName: string | null;
   hasAgreement: boolean;
   received: number;
   spent: number;
   spentShare: number;
   remaining: number;
   toReceive: number;
+  /** Dépensé au-delà du montant accordé. */
   overrun: number;
+  /** Dépensé au-delà du montant reçu. */
+  receivedOverrun: number;
   allocationCount: number;
   version: number;
 }
@@ -156,6 +180,10 @@ export interface GrantReportLine {
   status: 'PENDING' | 'VALIDATED' | 'REJECTED' | 'CANCELLED';
   counted: boolean;
   receiptReference: string | null;
+  receiptId: string | null;
+  /** « J-01 », dans l'ordre des dates des dépenses (calculé par l'API, identique dans le PDF et l'Excel). */
+  receiptNumber: string | null;
+  receiptContentType: string | null;
 }
 
 export interface GrantReport {
@@ -164,17 +192,32 @@ export interface GrantReport {
   byCategory: AmountLine[];
 }
 
-export const LINE_STATUS: Record<GrantReportLine['status'], string> = {
-  PENDING: 'À valider',
-  VALIDATED: 'Validée',
-  REJECTED: 'Refusée',
-  CANCELLED: 'Annulée',
-};
-
-/** « du 1er septembre 2025 au 31 août 2026 ». */
-export function grantPeriod(g: Pick<Grant, 'startDate' | 'endDate'>): string {
-  return `du ${longDate(g.startDate)} au ${longDate(g.endDate)}`;
+/** Opération de la caisse que l'on peut rattacher à la subvention (SPEC 015.1, US3). */
+export interface AllocatableTransaction {
+  id: string;
+  date: string;
+  type: 'INCOME' | 'EXPENSE';
+  label: string;
+  category: string | null;
+  amount: number;
+  status: 'PENDING' | 'VALIDATED';
+  outsidePeriod: boolean;
 }
+
+/** `total` : nombre trouvé ; `items` : les 100 plus récentes au plus. */
+export interface AllocatablePage {
+  total: number;
+  items: AllocatableTransaction[];
+}
+
+export interface AllocatableFilter {
+  q: string;
+  type: 'INCOME' | 'EXPENSE' | null;
+  allDates: boolean;
+}
+
+/** Nombre d'opérations rattachables en une fois (FR-008). */
+export const MAX_ALLOCATIONS = 100;
 
 export type DueStatusKey = 'UP_TO_DATE' | 'PARTIAL' | 'LATE' | 'EXEMPT' | 'UNKNOWN_AMOUNT';
 

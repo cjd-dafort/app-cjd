@@ -84,7 +84,7 @@ class PartnerFundingTests extends TeamIntegrationTest {
         expected(admin.call("DELETE", "/api/admin/partners/" + funder, ""), HttpStatus.NO_CONTENT);
 
         var after = json(admin.get("/api/admin/grants/" + id));
-        assertThat(after.get("funder").asString()).isEqualTo("Bailleur d'essai");
+        assertThat(after.get("funder").asString()).isEqualTo("Bailleur");
         assertThat(after.get("partnerId").isNull()).isTrue();
         assertThat(after.get("version").asInt()).isZero();
     }

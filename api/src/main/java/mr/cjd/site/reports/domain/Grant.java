@@ -15,7 +15,8 @@ import org.hibernate.annotations.UuidGenerator;
 
 /** Subvention (FR-004) : montant accordé par un bailleur pour une période ; chiffres calculés par {@link GrantFigures}. */
 @Entity
-// Seules les colonnes modifiées sont écrites : clôturer ne réécrit pas un partenaire supprimé entre-temps (007.2).
+// Seules les colonnes modifiées sont écrites : changer le statut ne réécrit pas un partenaire supprimé entre-temps
+// (007.2).
 @DynamicUpdate
 @Table(name = "grant_funding")
 public class Grant {
@@ -24,12 +25,14 @@ public class Grant {
     public record Fields(
             String funder,
             String title,
+            String titleAr,
             long grantedAmount,
             LocalDate startDate,
             LocalDate endDate,
             String agreementReference,
             UUID actionId,
-            UUID partnerId) {}
+            UUID partnerId,
+            GrantStatus status) {}
 
     @Id
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
@@ -40,6 +43,9 @@ public class Grant {
 
     @Column(nullable = false)
     private String title;
+
+    @Column(name = "title_ar")
+    private String titleAr;
 
     @Column(name = "granted_amount", nullable = false)
     private long grantedAmount;
@@ -65,9 +71,14 @@ public class Grant {
     @Column(name = "partner_id")
     private UUID partnerId;
 
+    /** {@code ONGOING} ou {@code CLOSED} seulement : la version N-1 ne connaît que ces deux valeurs (R-01). */
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private GrantStatus status;
+    @Column(name = "status", nullable = false)
+    private GrantStatus storedStatus;
+
+    /** Vrai : promise, pas encore démarrée ; sans effet sur une subvention clôturée. */
+    @Column(name = "awaiting_start", nullable = false)
+    private boolean awaitingStart;
 
     @Column(name = "created_by", nullable = false, updatable = false)
     private UUID createdBy;
@@ -88,23 +99,12 @@ public class Grant {
 
     public Grant(Fields fields, UUID author, Instant now) {
         set(fields);
-        this.status = GrantStatus.ONGOING;
         this.createdBy = author;
         this.createdAt = now;
     }
 
     public void update(Fields fields, UUID author, Instant now) {
         set(fields);
-        touch(author, now);
-    }
-
-    public void close(UUID author, Instant now) {
-        this.status = GrantStatus.CLOSED;
-        touch(author, now);
-    }
-
-    public void reopen(UUID author, Instant now) {
-        this.status = GrantStatus.ONGOING;
         touch(author, now);
     }
 
@@ -120,12 +120,15 @@ public class Grant {
     private void set(Fields fields) {
         this.funder = fields.funder();
         this.title = fields.title();
+        this.titleAr = fields.titleAr();
         this.grantedAmount = fields.grantedAmount();
         this.startDate = fields.startDate();
         this.endDate = fields.endDate();
         this.agreementReference = fields.agreementReference();
         this.actionId = fields.actionId();
         this.partnerId = fields.partnerId();
+        this.storedStatus = fields.status() == GrantStatus.CLOSED ? GrantStatus.CLOSED : GrantStatus.ONGOING;
+        this.awaitingStart = fields.status() == GrantStatus.GRANTED;
     }
 
     private void touch(UUID author, Instant now) {
@@ -133,8 +136,9 @@ public class Grant {
         this.updatedAt = now;
     }
 
-    public boolean isOngoing() {
-        return status == GrantStatus.ONGOING;
+    /** Clôturée : aucun nouveau rattachement, ceux existants sont gardés. */
+    public boolean isClosed() {
+        return storedStatus == GrantStatus.CLOSED;
     }
 
     public UUID getId() {
@@ -147,6 +151,10 @@ public class Grant {
 
     public String getTitle() {
         return title;
+    }
+
+    public String getTitleAr() {
+        return titleAr;
     }
 
     public long getGrantedAmount() {
@@ -182,7 +190,10 @@ public class Grant {
     }
 
     public GrantStatus getStatus() {
-        return status;
+        if (isClosed()) {
+            return GrantStatus.CLOSED;
+        }
+        return awaitingStart ? GrantStatus.GRANTED : GrantStatus.ONGOING;
     }
 
     public int getVersion() {

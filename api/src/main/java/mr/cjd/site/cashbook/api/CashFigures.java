@@ -72,7 +72,19 @@ public interface CashFigures {
             String status,
             boolean reversal,
             boolean counted,
-            UUID receiptId) {}
+            UUID receiptId,
+            String receiptContentType) {}
+
+    /**
+     * Critères des opérations rattachables à une subvention (SPEC 015.1, R-03). {@code text} : dans le libellé, sans
+     * casse ni accents ; {@code type} : {@code INCOME} ou {@code EXPENSE} ; {@code from} et {@code to} vont ensemble.
+     * Un critère {@code null} ne filtre pas. {@code excluded} : opérations déjà rattachées, inconnues de la caisse.
+     */
+    record AllocatableSearch(
+            String text, String type, LocalDate from, LocalDate to, Collection<UUID> excluded, int limit) {}
+
+    /** {@code total} : nombre trouvé, avant la limite. */
+    record AllocatableLines(int total, List<TransactionLine> lines) {}
 
     record Category(UUID id, String nameFr, String nameAr, boolean active) {}
 
@@ -82,11 +94,20 @@ public interface CashFigures {
      */
     YearFigures year(FiscalYear year, LocalDate today);
 
-    /** Les opérations demandées qui existent, dans l'ordre des dates. */
+    /** Les opérations demandées qui existent, dans l'ordre des dates, puis d'enregistrement. */
     List<TransactionLine> transactions(Collection<UUID> ids);
+
+    /**
+     * Verrouille les opérations jusqu'à la fin de la transaction : ni rejet, ni annulation, ni autre rattachement
+     * entre la vérification et l'écriture. Toujours dans le même ordre, pour que deux lots ne se bloquent pas.
+     */
+    void lock(Collection<UUID> ids);
 
     /** Une opération existante, ou vide. */
     Optional<TransactionLine> transaction(UUID id);
+
+    /** Recettes et dépenses validées ou à valider, hors contre-passations, les plus récentes d'abord. */
+    AllocatableLines allocatable(AllocatableSearch search);
 
     /** Catégories de dépenses, actives ou non, dans l'ordre des noms. */
     List<Category> expenseCategories();

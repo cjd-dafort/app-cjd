@@ -1,4 +1,5 @@
 import {
+  AllocatableTransaction,
   TransparencyEditor,
   TransparencyStatus,
   AnnualReport,
@@ -57,12 +58,14 @@ export function grant(partial: Partial<Grant> = {}): Grant {
     id: 'g1',
     funder: 'AJDD',
     title: 'Cours du bac 2025-2026',
+    titleAr: null,
     grantedAmount: 200000,
     startDate: '2025-09-01',
     endDate: '2026-08-31',
     agreementReference: 'CONV-01',
     actionId: null,
     partnerId: null,
+    partnerName: null,
     status: 'ONGOING',
     hasAgreement: false,
     received: 150000,
@@ -71,6 +74,7 @@ export function grant(partial: Partial<Grant> = {}): Grant {
     remaining: 11800,
     toReceive: 50000,
     overrun: 0,
+    receivedOverrun: 0,
     allocationCount: 3,
     version: 2,
     ...partial,
@@ -99,6 +103,9 @@ export function grantReport(partial: Partial<GrantReport> = {}): GrantReport {
         status: 'VALIDATED',
         counted: true,
         receiptReference: null,
+        receiptId: null,
+        receiptNumber: null,
+        receiptContentType: null,
       },
       {
         id: 't2',
@@ -110,6 +117,9 @@ export function grantReport(partial: Partial<GrantReport> = {}): GrantReport {
         status: 'VALIDATED',
         counted: true,
         receiptReference: 'J-1A2B3C4D',
+        receiptId: 'r2',
+        receiptNumber: 'J-01',
+        receiptContentType: 'image/webp',
       },
       {
         id: 't3',
@@ -121,9 +131,26 @@ export function grantReport(partial: Partial<GrantReport> = {}): GrantReport {
         status: 'CANCELLED',
         counted: false,
         receiptReference: 'J-99887766',
+        receiptId: 'r3',
+        receiptNumber: 'J-02',
+        receiptContentType: 'application/pdf',
       },
     ],
     byCategory: [{ label: 'Cours et fournitures', amount: 80000, percent: 100 }],
+    ...partial,
+  };
+}
+
+export function allocatable(partial: Partial<AllocatableTransaction> = {}): AllocatableTransaction {
+  return {
+    id: 'o1',
+    date: '2025-10-01',
+    type: 'EXPENSE',
+    label: 'Cahiers [essai]',
+    category: 'Cours et fournitures',
+    amount: 42000,
+    status: 'VALIDATED',
+    outsidePeriod: false,
     ...partial,
   };
 }

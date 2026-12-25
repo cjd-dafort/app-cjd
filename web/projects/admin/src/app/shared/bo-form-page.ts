@@ -26,7 +26,7 @@ import { UiIcon } from 'ui';
         [id]="idPrefix() + '-cancel'"
         [routerLink]="parentLink()"
         [fragment]="parentFragment()"
-        class="flex min-h-13 flex-1 items-center justify-center rounded-xl border-[1.5px] border-line bg-white px-4 text-[15px] font-medium text-navy lg:min-h-11 lg:flex-none"
+        class="flex min-h-13 flex-1 items-center justify-center rounded-xl border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-navy lg:min-h-11 lg:flex-none"
         >Annuler</a
       >
       <button
@@ -61,7 +61,9 @@ import { UiIcon } from 'ui';
         <div class="flex min-w-0 flex-col gap-1">
           @if (wide()) {
             <nav aria-label="Fil d’Ariane" class="text-[13px] text-gray">
-              <a [routerLink]="parentLink()" class="text-blue">{{ parentLabel() }}</a>
+              <a [routerLink]="parentLink()" class="text-blue underline underline-offset-2">{{
+                parentLabel()
+              }}</a>
               <span aria-hidden="true"> › </span>{{ crumb() }}
             </nav>
           }

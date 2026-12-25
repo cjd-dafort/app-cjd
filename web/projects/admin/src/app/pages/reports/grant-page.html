@@ -1,0 +1,426 @@
+<ng-template #exports>
+  <button
+    id="grant-export-pdf"
+    type="button"
+    class="flex min-h-13 flex-1 items-center justify-center gap-2 rounded-xl bg-navy px-4 text-[15px] font-semibold whitespace-nowrap text-white aria-disabled:opacity-60 lg:min-h-11 lg:flex-none"
+    [attr.aria-disabled]="exporting() ? 'true' : null"
+    (click)="export('pdf')"
+  >
+    <ui-icon name="download" [size]="18" /> Rapport PDF
+  </button>
+  <button
+    id="grant-export-xlsx"
+    type="button"
+    class="flex min-h-13 flex-1 items-center justify-center gap-2 rounded-xl border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium whitespace-nowrap text-navy aria-disabled:opacity-60 lg:min-h-11 lg:flex-none"
+    [attr.aria-disabled]="exporting() ? 'true' : null"
+    (click)="export('xlsx')"
+  >
+    <ui-icon name="download" [size]="18" /> Excel
+  </button>
+</ng-template>
+
+<!-- Près des boutons d’export : en haut sur ordinateur, dans la barre du bas au téléphone. -->
+<ng-template #exportState>
+  <div role="alert" class="empty:hidden">
+    @if (exportError(); as e) {
+      <p id="grant-export-error" class="rounded-field bg-error-bg p-3 text-sm text-error">
+        {{ e }}
+      </p>
+    }
+  </div>
+  <div role="status" class="empty:hidden">
+    @if (exporting(); as format) {
+      <p id="grant-exporting" class="rounded-field bg-blue-soft p-3 text-sm text-blue">
+        Préparation du rapport {{ exportNames[format] }}…
+      </p>
+    } @else if (exported(); as format) {
+      <p id="grant-exported" class="rounded-field bg-success-bg p-3 text-sm text-success">
+        Rapport {{ exportNames[format] }} téléchargé.
+      </p>
+    }
+  </div>
+</ng-template>
+
+<ng-template #edit>
+  <a
+    id="grant-edit"
+    [routerLink]="['/reports/grants', id(), 'edit']"
+    class="flex min-h-11 shrink-0 items-center rounded-xl"
+  >
+    <!-- Dessin de 40 px au téléphone (planche) dans une cible tactile de 44 px. -->
+    <span
+      class="flex min-h-10 items-center justify-center gap-2 rounded-xl border-[1.5px] border-line-strong bg-white px-3 text-[15px] font-medium text-navy lg:min-h-11 lg:px-4"
+    >
+      @if (wide()) {
+        <ui-icon name="edit" [size]="18" />
+      }
+      Modifier
+    </span>
+  </a>
+</ng-template>
+
+<main class="flex min-h-full flex-col pb-28 lg:pb-8">
+  <header
+    class="flex items-center gap-1 border-b border-line bg-white py-2 ps-1 pe-2 lg:flex-wrap lg:items-end lg:justify-between lg:gap-x-6 lg:gap-y-3 lg:bg-sand lg:px-8 lg:pt-5 lg:pb-4"
+  >
+    @if (!wide()) {
+      <a
+        id="grant-back"
+        routerLink="/reports"
+        aria-label="Retour"
+        class="flex size-11 shrink-0 items-center justify-center text-ink"
+      >
+        <ui-icon name="chevron" [size]="22" class="rotate-180 rtl:rotate-0" />
+      </a>
+    }
+    <div class="flex min-w-0 grow flex-col gap-1 lg:basis-80">
+      @if (wide()) {
+        <nav aria-label="Fil d’Ariane" class="text-[13px] text-gray">
+          <a routerLink="/reports" class="text-blue underline underline-offset-2">Rapports</a
+          ><span aria-hidden="true"> › </span>Subventions
+        </nav>
+      }
+      <h1
+        class="text-[17px] font-semibold wrap-anywhere text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
+      >
+        Subvention
+        @if (report(); as r) {
+          {{ funderName(r.grant) }}
+          @if (wide()) {
+            — {{ r.grant.title }}
+          }
+        }
+      </h1>
+    </div>
+    @if (report()) {
+      <div class="flex shrink-0 items-center gap-2">
+        <ng-container [ngTemplateOutlet]="edit" />
+        @if (wide()) {
+          <ng-container [ngTemplateOutlet]="exports" />
+        }
+      </div>
+    }
+  </header>
+
+  <div class="flex flex-col gap-4 px-4 pt-4.5 lg:gap-5 lg:px-8 lg:pt-5.5">
+    <div role="alert" class="empty:hidden">
+      @if (error(); as e) {
+        <p id="grant-error" class="rounded-field bg-error-bg p-3 text-sm text-error">{{ e }}</p>
+      }
+    </div>
+    <div role="status" class="empty:hidden">
+      @if (message(); as m) {
+        <p id="grant-message" class="rounded-field bg-success-bg p-3 text-sm text-success">
+          {{ m }}
+        </p>
+      } @else if (!report() && !error()) {
+        <p class="text-gray">Chargement…</p>
+      }
+    </div>
+    @if (wide()) {
+      <ng-container [ngTemplateOutlet]="exportState" />
+    }
+
+    @if (report(); as r) {
+      <section
+        aria-label="Chiffres de la subvention"
+        class="flex flex-col gap-3.5 rounded-card border border-line bg-white px-5 py-4.5"
+      >
+        <dl class="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+          @for (f of figures(); track f.id) {
+            <div class="flex min-w-0 flex-col gap-0.5">
+              <dt class="text-[13px] text-gray">{{ f.label }}</dt>
+              <dd
+                [id]="'grant-' + f.id"
+                class="text-xl font-bold tabular-nums"
+                [class.text-error]="f.value < 0"
+              >
+                <bdi dir="ltr">{{ amount(f.value) }}</bdi>
+              </dd>
+            </div>
+          }
+        </dl>
+        <ui-progress-bar
+          [large]="true"
+          [value]="r.grant.spentShare"
+          [label]="r.grant.spentShare + ' % du montant reçu dépensé'"
+        />
+        <p id="grant-share" class="text-[13px] text-gray">
+          Montants en MRU · {{ r.grant.spentShare }} % du reçu dépensé
+        </p>
+      </section>
+
+      <p id="grant-review-labels" class="text-[13px] text-gray">
+        Avant d’envoyer le rapport au bailleur, relisez les libellés des opérations : ils y figurent
+        tels quels et ne doivent nommer personne.
+      </p>
+
+      <div
+        class="grid gap-4 lg:grid-cols-[minmax(0,420px)_minmax(380px,1fr)] lg:items-start lg:gap-5"
+      >
+        <div class="flex min-w-0 flex-col gap-4">
+          <dl
+            class="rounded-card border border-line bg-white px-4 py-0.5 text-[15px] [&>div]:flex [&>div]:min-h-12 [&>div]:items-center [&>div]:justify-between [&>div]:gap-3 [&>div]:border-b [&>div]:border-line-soft [&>div]:py-1.5 [&>div:last-child]:border-b-0 [&_dd]:min-w-0 [&_dd]:text-end [&_dd]:font-medium [&_dd]:wrap-anywhere [&_dt]:shrink-0 [&_dt]:text-gray"
+          >
+            <div>
+              <dt>Bailleur</dt>
+              <dd id="grant-funder">
+                {{ funderName(r.grant) }}{{ r.grant.partnerId ? ' (partenaire)' : '' }}
+              </dd>
+            </div>
+            <div>
+              <dt>Objet</dt>
+              <dd id="grant-title">{{ r.grant.title }}</dd>
+            </div>
+            <div>
+              <dt lang="ar">الموضوع</dt>
+              <dd id="grant-title-ar">
+                @if (r.grant.titleAr; as title) {
+                  <span lang="ar" dir="rtl">{{ title }}</span>
+                } @else {
+                  [À CONFIRMER]
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Période</dt>
+              <dd id="grant-period">
+                {{ shortDate(r.grant.startDate) }} – {{ shortDate(r.grant.endDate) }}
+              </dd>
+            </div>
+            <div>
+              <dt>Statut</dt>
+              <dd id="grant-status">
+                <ui-badge [tone]="status[r.grant.status].tone">{{
+                  status[r.grant.status].label
+                }}</ui-badge>
+              </dd>
+            </div>
+            <div>
+              <dt>À recevoir</dt>
+              <dd id="grant-to-receive" class="tabular-nums">
+                <bdi dir="ltr">{{ amount(r.grant.toReceive) }}</bdi>
+              </dd>
+            </div>
+            @if (r.grant.agreementReference || r.grant.hasAgreement) {
+              <div>
+                <dt>Convention</dt>
+                <dd id="grant-agreement" class="flex flex-wrap items-center justify-end gap-x-3">
+                  @if (r.grant.agreementReference; as reference) {
+                    <span class="min-w-0 wrap-anywhere">{{ reference }}</span>
+                  }
+                  @if (r.grant.hasAgreement) {
+                    <a
+                      [href]="agreementUrl()"
+                      target="_blank"
+                      rel="noopener"
+                      class="flex min-h-11 items-center text-blue"
+                      >Ouvrir le PDF</a
+                    >
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+
+          <section
+            aria-labelledby="grant-incomes-title"
+            class="rounded-card border border-line bg-white px-4.5 pt-3 pb-2.5"
+          >
+            <h2 id="grant-incomes-title" class="font-body text-base font-semibold">
+              Recettes reçues · {{ incomes().length }}
+            </h2>
+            @if (incomes().length === 0) {
+              <p class="pt-2.5 text-sm text-gray">Aucune recette rattachée.</p>
+            } @else {
+              <ul>
+                @for (t of incomes(); track t.id) {
+                  <li
+                    class="flex items-center justify-between gap-3 border-t border-line-soft first:border-t-0"
+                    [attr.data-line]="t.id"
+                  >
+                    <span class="flex min-w-0 flex-wrap items-center gap-x-2">
+                      <a
+                        [routerLink]="['/cash', t.id]"
+                        class="flex min-h-11 min-w-0 items-center py-2 wrap-anywhere text-ink underline-offset-2 hover:underline"
+                        >{{ t.label }} · {{ shortDate(t.date) }}</a
+                      >
+                      @if (t.status !== 'VALIDATED') {
+                        <ui-status-pill [status]="t.status" />
+                      }
+                    </span>
+                    <strong
+                      class="shrink-0 tabular-nums"
+                      [class]="t.counted ? 'text-success' : 'text-gray'"
+                      ><bdi dir="ltr">+{{ formatMru(t.amount) }}</bdi></strong
+                    >
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-4">
+          <section
+            aria-labelledby="grant-expenses-title"
+            class="rounded-card border border-line bg-white px-4.5 pt-3 pb-2.5"
+          >
+            <div class="flex min-h-11 items-center justify-between gap-3">
+              <h2 id="grant-expenses-title" class="font-body text-base font-semibold">
+                Dépenses financées · {{ expenses().length }}
+              </h2>
+              @if (r.grant.status !== 'CLOSED') {
+                <button
+                  id="grant-allocate"
+                  type="button"
+                  aria-haspopup="dialog"
+                  class="flex min-h-11 shrink-0 items-center rounded-xl"
+                  (click)="openAllocation()"
+                >
+                  <!-- Dessin de 36 px (planche) dans une cible tactile de 44 px. -->
+                  <span
+                    class="flex min-h-9 items-center gap-2 rounded-xl border-[1.5px] border-line-strong bg-white px-3 text-sm font-medium text-navy"
+                  >
+                    <ui-icon name="plus" [size]="16" /> Rattacher
+                  </span>
+                </button>
+              }
+            </div>
+            @if (expenses().length === 0) {
+              <p class="pt-2.5 text-sm text-gray">Aucune dépense rattachée.</p>
+            } @else {
+              <ul class="mt-1.5">
+                @for (t of expenses(); track t.id) {
+                  <li
+                    class="flex flex-wrap items-center gap-x-2.5 border-t border-line-soft"
+                    [attr.data-line]="t.id"
+                  >
+                    <time
+                      class="w-11 shrink-0 text-[13px] text-gray tabular-nums"
+                      [attr.datetime]="t.date"
+                      >{{ dayMonth(t.date) }}</time
+                    >
+                    <span class="flex min-w-0 grow basis-24 flex-wrap items-center gap-x-2">
+                      <a
+                        [routerLink]="['/cash', t.id]"
+                        class="flex min-h-11 min-w-0 items-center py-2 wrap-anywhere text-ink underline-offset-2 hover:underline"
+                        >{{ t.label }}</a
+                      >
+                      @if (t.status !== 'VALIDATED') {
+                        <ui-status-pill [status]="t.status" />
+                      }
+                    </span>
+                    <span class="ms-auto flex shrink-0 items-center gap-2.5">
+                      @if (t.receiptId) {
+                        <button
+                          type="button"
+                          [id]="'grant-receipt-' + t.id"
+                          class="flex min-h-11 min-w-11 shrink-0 items-center justify-center"
+                          [attr.aria-label]="
+                            (t.receiptNumber ?? '') +
+                            ' : ouvrir le justificatif de « ' +
+                            t.label +
+                            ' »'
+                          "
+                          (click)="openReceipt(t)"
+                        >
+                          <ui-badge class="gap-1"
+                            ><ui-icon name="paperclip" [size]="14" />{{ t.receiptNumber }}</ui-badge
+                          >
+                        </button>
+                      } @else {
+                        <span class="w-20 shrink-0 text-center text-[13px] text-gray"
+                          >Sans justificatif</span
+                        >
+                      }
+                      <strong
+                        class="shrink-0 tabular-nums"
+                        [class.font-normal]="!t.counted"
+                        [class.text-gray]="!t.counted"
+                        ><bdi dir="ltr">−{{ formatMru(t.amount) }}</bdi></strong
+                      >
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          @if (r.grant.receivedOverrun > 0) {
+            <p
+              id="grant-received-overrun"
+              class="flex items-start gap-2.5 rounded-[14px] bg-warning-bg px-3.5 py-3 text-[14.5px] leading-snug text-warning"
+            >
+              <ui-icon name="warning" [size]="20" />
+              <span
+                >Les dépenses dépassent le montant reçu de
+                {{ formatMru(r.grant.receivedOverrun) }} MRU : le club avance cette somme.</span
+              >
+            </p>
+          }
+          @if (r.grant.overrun > 0) {
+            <p
+              id="grant-overrun"
+              class="flex items-start gap-2.5 rounded-[14px] bg-error-bg px-3.5 py-3 text-[14.5px] leading-snug text-error"
+            >
+              <ui-icon name="warning" [size]="20" />
+              <span
+                >Les dépenses dépassent le montant accordé de {{ formatMru(r.grant.overrun) }} MRU :
+                cette part ne sera pas remboursée par le bailleur.</span
+              >
+            </p>
+          }
+          @if (r.grant.receivedOverrun <= 0 && r.grant.overrun <= 0) {
+            <p
+              id="grant-no-overrun"
+              class="flex items-start gap-2.5 rounded-[14px] bg-neutral-bg px-3.5 py-3 text-[14.5px] leading-snug text-neutral"
+            >
+              <ui-icon name="info" [size]="20" />
+              <span
+                >Si les dépenses rattachées dépassent le montant reçu, un avertissement s’affiche
+                ici.</span
+              >
+            </p>
+          }
+
+          <section
+            aria-labelledby="grant-categories-title"
+            class="flex flex-col gap-1 rounded-card border border-line bg-white px-4.5 py-4"
+          >
+            <h2 id="grant-categories-title" class="mb-1.5 font-body text-base font-semibold">
+              Dépenses par catégorie
+            </h2>
+            <ui-share-bars
+              series="expense"
+              [lines]="r.byCategory"
+              empty="Aucune dépense validée."
+            />
+          </section>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (!wide() && report()) {
+    <div
+      class="fixed inset-x-0 bottom-[var(--tabbar-h)] z-10 flex flex-col gap-2.5 border-t border-line bg-white px-4 py-3"
+    >
+      <ng-container [ngTemplateOutlet]="exportState" />
+      <div class="flex gap-2.5">
+        <ng-container [ngTemplateOutlet]="exports" />
+      </div>
+    </div>
+  }
+</main>
+
+<bo-grant-allocate-dialog
+  [grantId]="id()"
+  [open]="allocating()"
+  (allocated)="allocated($event)"
+  (closed)="closeAllocation()"
+/>
+
+@if (viewing(); as items) {
+  <bo-receipt-viewer [items]="items" (closed)="viewing.set(null)" />
+}
