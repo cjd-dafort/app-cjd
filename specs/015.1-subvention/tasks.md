@@ -49,13 +49,13 @@ Chemins abrégés : `api:` = `api/src/main/java/mr/cjd/site/`, `test:` = `api/sr
 
 ## Phase 6: Polish
 
-- [ ] T019 E2E mobile et ordinateur des quatre récits dans `web/e2e/grants.spec.ts` ; `reports.spec.ts`, `captures-015.spec.ts` et `widths.spec.ts` (360 à 1920 px) adaptés
+- [x] T019 E2E mobile et ordinateur des quatre récits dans `web/e2e/grants.spec.ts` ; `reports.spec.ts`, `captures-015.spec.ts` et `widths.spec.ts` (360 à 1920 px) adaptés
 - [ ] T020 `./mvnw spotless:apply verify`, `npm run build`, `npm test`, hooks, E2E
-- [ ] T021 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` ; `verification-maquette` soumise à l'utilisateur
+- [x] T021 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` ; `verification-maquette` soumise à l'utilisateur — aucun point bloquant ; écarts de maquette corrigés
 
 ## Dependencies
 
 - API : T002 → T003 → T006 → T010 → T013 → T017 ; T016 → T017. Chaque tâche de tests précède le code de son récit.
 - Backoffice : T004 → T007, T008 → T011 → T014, T018.
-- Les deux chaînes avancent en parallèle, le contrat étant figé. T019 demande les deux ; puis T020 → T021.
+- Les deux chaînes avancent en parallèle, le contrat étant figé. T019 demande les deux ; puis T020 → T021. — aucun point bloquant ; écarts de maquette corrigés
 - Première livraison utile : US1 et US2 ; US3 et US4 complètent la PR, toutes étant P1.
