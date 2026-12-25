@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-25
 
-**Status**: Draft
+**Status**: Clarifiée
 
 **Input**: `docs/specs-input/015.1-subvention/spec-input.md` (enfant de la SPEC 015, US2 et FR-004 ; priorité P1 ; dépend des SPEC 015 et 007).
 
@@ -40,6 +40,11 @@ montant reçu, et de vrais fichiers PDF et Excel. Les règles de calcul de la SP
 - Q: L'objet en arabe est-il obligatoire ? → A: Non. Les subventions déjà saisies n'en ont pas ; s'il manque, la fiche affiche `[À CONFIRMER]`.
 - Q: Comment numéroter les justificatifs (« J-01 » sur la planche) ? → A: Dans l'ordre des dates des dépenses de la subvention, avec le même numéro à l'écran, en PDF et en Excel. Rattacher une dépense plus ancienne décale les numéros ; l'Excel porte aussi la référence permanente.
 - Q: Que deviennent la référence de convention, l'action concernée et la suppression, absentes des planches ? → A: Elles sont conservées (SPEC 015, FR-004 et FR-015), placées après les champs dessinés.
+- Q: Quelles données personnelles le rapport remis au bailleur peut-il contenir ? → A: Date, libellé, catégorie, montant, statut et numéro du justificatif. Ni bénéficiaire, ni auteur de la saisie, ni fichier de justificatif ; un rappel invite à relire les libellés avant l'envoi (constitution VII).
+- Q: Une opération datée hors de la période de la subvention peut-elle être rattachée ? → A: Oui, un versement arrive souvent avant ou après ; elle porte la mention « Hors période » dans la liste de choix.
+- Q: Quelles dépenses reçoivent un numéro de justificatif ? → A: Toutes les dépenses listées qui ont un justificatif, quel que soit leur statut ; à date égale, l'ordre d'enregistrement départage. Une dépense sans justificatif ne consomme pas de numéro.
+- Q: Combien d'opérations peut-on rattacher en une fois ? → A: 100 au plus ; au-delà, l'écran demande de confirmer en plusieurs fois.
+- Q: Que se passe-t-il quand on clôture ou rouvre par le champ « Statut » ? → A: Le même effet et la même trace que les boutons de la SPEC 015, qu'il remplace ; les rattachements existants sont gardés.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -118,6 +123,7 @@ justificatifs sont ceux de la fiche.
 - Plus de 100 % du reçu dépensé : la barre reste pleine, le texte donne le vrai pourcentage et « Reste » est négatif.
 - Opération à valider, rejetée ou annulée déjà rattachée : listée avec son statut, exclue des totaux.
 - Transfert, contre-passation, opération rejetée ou annulée : jamais proposés au rattachement ; une dépense à valider l'est.
+- Opération datée hors de la période : rattachable, signalée « Hors période ».
 - Opération déjà rattachée à une autre subvention : non proposée ; le changement se fait depuis le détail de l'opération.
 - Partenaire masqué depuis : il reste lié et la subvention reste modifiable. Partenaire supprimé : son nom reste, sans logo.
 - Subvention enregistrée mais envoi de la convention échoué : la subvention est conservée, l'écran le dit et permet de réessayer sans créer de doublon.
@@ -136,10 +142,10 @@ justificatifs sont ceux de la fiche.
 - **FR-004**: Le statut DOIT être « Accordée », « En cours » ou « Clôturée ». Les subventions existantes gardent le leur. La liste par défaut réunit « Accordée » et « En cours ».
 - **FR-005**: Après une création ou une modification réussie, la fiche de la subvention DOIT s'ouvrir.
 - **FR-006**: La fiche DOIT montrer les chiffres, les informations, les recettes et les dépenses rattachées ; elle garde le montant à recevoir et les dépenses par catégorie de la SPEC 015.
-- **FR-007**: Les justificatifs des dépenses DOIVENT être numérotés J-01, J-02… par ordre de date ; le numéro est identique à l'écran, en PDF et en Excel et ouvre le justificatif depuis la fiche.
-- **FR-008**: La fiche DOIT permettre de rattacher plusieurs opérations en une fois, toutes ou aucune, sans modifier les opérations ni leur action liée ; chaque rattachement DOIT être tracé (SPEC 015, FR-005).
+- **FR-007**: Les justificatifs des dépenses DOIVENT être numérotés J-01, J-02… par ordre de date ; le numéro est identique à l'écran, en PDF et en Excel et ouvre le justificatif depuis la fiche. Une dépense sans justificatif n'a pas de numéro.
+- **FR-008**: La fiche DOIT permettre de rattacher jusqu'à 100 opérations en une fois, toutes ou aucune, sans modifier les opérations ni leur action liée ; chaque rattachement DOIT être tracé (SPEC 015, FR-005).
 - **FR-009**: Seules les recettes et les dépenses validées ou à valider, sans autre subvention, DOIVENT être rattachables depuis la fiche, et seulement si la subvention n'est pas clôturée.
-- **FR-010**: Le rapport DOIT être téléchargeable en PDF et en Excel avec les mêmes chiffres que la fiche ; chaque export DOIT être inscrit au journal d'activité.
+- **FR-010**: Le rapport DOIT être téléchargeable en PDF et en Excel avec les mêmes chiffres que la fiche ; chaque export DOIT être inscrit au journal d'activité. Il NE DOIT contenir ni bénéficiaire, ni auteur de saisie, ni fichier de justificatif, et la fiche DOIT rappeler de relire les libellés avant l'envoi.
 - **FR-011**: Les écrans, les exports et les données DOIVENT être réservés aux trésoriers et aux administrateurs (401 sans session, 403 pour un éditeur) ; la convention reste dans l'espace privé.
 - **FR-012**: Toute création, modification, changement de statut ou suppression DOIT rester inscrite au journal, objet AR et statut compris.
 - **FR-013**: Une subvention sans opération rattachée DOIT rester supprimable, après confirmation ; sinon elle se clôture.
