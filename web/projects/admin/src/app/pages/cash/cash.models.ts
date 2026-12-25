@@ -189,7 +189,51 @@ export interface TransactionDetail {
   canEdit: boolean;
   canDecide: boolean;
   canCancel: boolean;
+  /** Opération « Écart de caisse » d'un contrôle (SPEC 013.3). */
+  countGap: boolean;
+  /** Mois clôturé : plus de modification possible (SPEC 013.3). */
+  monthClosed: boolean;
   version: number;
+}
+
+/** Compte Espèces à contrôler (specs/013.3-controle-cloture/contracts/closing-api.yaml). */
+export interface CashCount {
+  accountId: string;
+  accountName: string;
+  balance: number;
+  /** Dépenses à valider du compte : payées, mais pas encore dans le solde. */
+  pendingExpenses: number;
+  pendingGap: boolean;
+  last: { at: string; by: string | null; gap: number } | null;
+}
+
+export interface CashCountInput {
+  accountId: string;
+  countedAmount: number;
+  /** Solde affiché pendant le comptage : l'API refuse s'il a changé. */
+  theoreticalBalance: number;
+}
+
+/** Mois au format « 2026-09 ». */
+export interface ClosingOverview {
+  nextMonth: string | null;
+  last: { month: string; by: string | null; at: string } | null;
+  canClose: boolean;
+}
+
+export interface ClosingChecks {
+  month: string;
+  pendingCount: number;
+  cashAccounts: number;
+  countedAccounts: number;
+  countedOn: string | null;
+  expenseCount: number;
+  missingReceipts: number;
+  duesWithoutReceipt: number;
+  income: number;
+  expense: number;
+  balance: number;
+  accountCount: number;
 }
 
 /** Filtres du journal ; chaque critère vide est ignoré. */

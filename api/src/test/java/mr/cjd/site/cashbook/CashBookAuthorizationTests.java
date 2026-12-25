@@ -19,6 +19,11 @@ class CashBookAuthorizationTests extends CashBookIntegrationTest {
                 new Route("POST", BASE + "/accounts", "{\"name\":\"X\",\"type\":\"CASH\",\"openingBalance\":0}"),
                 new Route("PATCH", BASE + "/accounts/" + id, "{\"active\":false}"),
                 new Route("DELETE", BASE + "/accounts/" + id, null),
+                new Route("GET", BASE + "/counts", null),
+                new Route("POST", BASE + "/counts", "{}"),
+                new Route("GET", BASE + "/closings", null),
+                new Route("GET", BASE + "/closings/2026-01/checks", null),
+                new Route("POST", BASE + "/closings/2026-01", "{}"),
                 new Route("GET", BASE + "/categories", null),
                 new Route(
                         "POST", BASE + "/categories", "{\"nameFr\":\"X\",\"nameAr\":\"X\",\"direction\":\"EXPENSE\"}"),

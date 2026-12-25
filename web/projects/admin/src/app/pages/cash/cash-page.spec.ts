@@ -66,7 +66,7 @@ describe('CashPage (caisse)', () => {
     expect(q('#cash-total').textContent!.replace(/\s/g, ' ')).toContain('130 950');
     expect(q('#account-a1').textContent).toContain('Espèces');
     expect(q('#account-a1').textContent!.replace(/\s/g, ' ')).toContain('18 400');
-    expect(q('#pending-banner').textContent).toContain('2 dépenses à valider');
+    expect(q('#pending-banner').textContent).toContain('2 opérations à valider');
   });
 
   it('une carte de compte filtre le journal ; un second appui retire le filtre', async () => {
@@ -226,18 +226,18 @@ describe('CashPage (caisse)', () => {
     await open({ wide: true });
     expect(root().querySelector('#pending-banner')).toBeNull();
     const panel = q('#pending-panel');
-    expect(panel.textContent!.replace(/\s/g, ' ')).toContain('2 dépenses, total · 20 500');
+    expect(panel.textContent!.replace(/\s/g, ' ')).toContain('2 opérations, total · 20 500');
     // Le trésorier voit la pièce et « Voir », pas de décision.
     expect(q<HTMLButtonElement>('#pending-receipt-t1').getAttribute('aria-haspopup')).toBe(
       'dialog',
     );
     expect(q('#pending-open-t1')).toBeTruthy();
     expect(root().querySelector('#pending-validate-t1')).toBeNull();
-    // « Voir les N dépenses » seulement quand la liste ne montre pas tout.
+    // « Voir les N opérations » seulement quand la liste ne montre pas tout.
     expect(root().querySelector('#pending-all')).toBeNull();
     TestBed.resetTestingModule();
     await open({ wide: true, list: overview({ pendingCount: 7 }) });
-    expect(q('#pending-all').textContent).toContain('Voir les 7 dépenses');
+    expect(q('#pending-all').textContent).toContain('Voir les 7 opérations');
     q<HTMLButtonElement>('#pending-all').click();
     await wait(fixture);
     const call = http.expectOne((r) => r.url === '/api/admin/cashbook/transactions');
@@ -258,7 +258,7 @@ describe('CashPage (caisse)', () => {
     const calls = http.match((r) => r.url === '/api/admin/cashbook/transactions');
     const panel = calls.find((c) => c.request.params.get('size') === '5')!;
     expect(panel.request.params.get('status')).toBe('PENDING');
-    expect(panel.request.params.get('type')).toBe('EXPENSE');
+    expect(panel.request.params.has('type')).toBe(false);
     expect(panel.request.params.has('from')).toBe(false);
     calls.forEach((c) => c.flush(page()));
     http.match('/api/admin/cashbook/accounts').forEach((r) => r.flush(overview()));
@@ -281,7 +281,7 @@ describe('CashPage (caisse)', () => {
     expect(root().querySelector('#pending-open-t1')).toBeNull();
     TestBed.resetTestingModule();
     await open({ wide: true, list: overview({ pendingCount: 0, pendingAmount: 0 }) });
-    expect(q('#pending-empty').textContent).toContain('Aucune dépense à valider');
+    expect(q('#pending-empty').textContent).toContain('Aucune opération à valider');
   });
 
   it('sur ordinateur aussi, un écran ouvert remplace le journal, en page entière (FR-017)', async () => {

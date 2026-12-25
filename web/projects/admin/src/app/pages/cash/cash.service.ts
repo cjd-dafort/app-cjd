@@ -6,9 +6,13 @@ import {
   AccountList,
   AccountPatch,
   Account,
+  CashCount,
+  CashCountInput,
   CashWarning,
   Category,
   CategoryInput,
+  ClosingChecks,
+  ClosingOverview,
   JournalFilter,
   Receipt,
   TransactionDetail,
@@ -208,6 +212,26 @@ export class CashService {
     return firstValueFrom(
       this.http.post<TransactionDetail>(`${BASE}/transactions/${id}/cancel`, { version, reason }),
     );
+  }
+
+  counts(): Promise<CashCount[]> {
+    return firstValueFrom(this.http.get<CashCount[]>(`${BASE}/counts`));
+  }
+
+  recordCount(input: CashCountInput): Promise<CashCount> {
+    return firstValueFrom(this.http.post<CashCount>(`${BASE}/counts`, input));
+  }
+
+  closings(): Promise<ClosingOverview> {
+    return firstValueFrom(this.http.get<ClosingOverview>(`${BASE}/closings`));
+  }
+
+  closingChecks(month: string): Promise<ClosingChecks> {
+    return firstValueFrom(this.http.get<ClosingChecks>(`${BASE}/closings/${month}/checks`));
+  }
+
+  closeMonth(month: string): Promise<ClosingOverview> {
+    return firstValueFrom(this.http.post<ClosingOverview>(`${BASE}/closings/${month}`, {}));
   }
 
   private params(filter: JournalFilter): HttpParams {

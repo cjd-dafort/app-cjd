@@ -164,6 +164,7 @@ class TransactionController {
         var names = service.names(ids);
         var changes = service.changesOf(t.getId());
         var reversal = service.reversalOf(t.getId());
+        var monthClosed = service.inClosedMonth(t);
         long sign = t.getType() == TransactionType.EXPENSE ? -1 : 1;
         if (t.getReversalOfId() != null) {
             sign = -sign;
@@ -210,9 +211,11 @@ class TransactionController {
                                                 .toList()
                                         : List.of()))
                         .toList(),
-                t.editableBy(actor.id(), clock.instant()),
+                !monthClosed && t.editableBy(actor.id(), clock.instant()),
                 canDecide(actor, t.getStatus(), t.getCreatedBy()),
                 actor.admin() && t.getStatus() == TransactionStatus.VALIDATED && t.getReversalOfId() == null,
+                t.isCountGap(),
+                monthClosed,
                 t.getVersion());
     }
 

@@ -84,6 +84,6 @@ describe('AccountsDialog (comptes)', () => {
     q<HTMLButtonElement>('#account-edit-a1').click();
     await wait(fixture);
     expect(q<HTMLInputElement>('#account-opening').disabled).toBe(true);
-    expect(root().textContent).toContain('Figé : ce compte a déjà des opérations.');
+    expect(root().textContent).toContain('Figé : ce compte a déjà des opérations');
   });
 });

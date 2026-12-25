@@ -98,6 +98,10 @@ public class CashTransaction {
     @Column(name = "number_seq", insertable = false, updatable = false)
     private Integer numberSeq;
 
+    /** Écart de caisse (SPEC 013.3) : à valider même pour une recette, sans justificatif ni modification. */
+    @Column(name = "count_gap", nullable = false, updatable = false)
+    private boolean countGap;
+
     @Version
     private int version;
 
@@ -122,6 +126,14 @@ public class CashTransaction {
                 fields.type() == TransactionType.EXPENSE ? TransactionStatus.PENDING : TransactionStatus.VALIDATED;
         transaction.createdBy = author;
         transaction.createdAt = now;
+        return transaction;
+    }
+
+    /** Écart d'un contrôle de caisse : attend la validation d'une autre personne, dépense comme recette. */
+    static CashTransaction recordCountGap(Fields fields, UUID author, Instant now) {
+        var transaction = record(fields, author, now);
+        transaction.status = TransactionStatus.PENDING;
+        transaction.countGap = true;
         return transaction;
     }
 
@@ -154,6 +166,7 @@ public class CashTransaction {
     /** Règle de « Modifier » (SPEC 013.1, FR-002) : dépense non validée, par son auteur, depuis moins de 7 jours. */
     public boolean editableBy(UUID user, Instant now) {
         return type == TransactionType.EXPENSE
+                && !countGap
                 && (status == TransactionStatus.PENDING || status == TransactionStatus.REJECTED)
                 && user.equals(createdBy)
                 && now.isBefore(createdAt.plus(EDIT_WINDOW));
@@ -163,6 +176,9 @@ public class CashTransaction {
     public void edit(Fields fields, UUID author, Instant now) {
         if (status != TransactionStatus.PENDING && status != TransactionStatus.REJECTED) {
             throw CashErrors.conflict("Une opération validée ou annulée ne se modifie pas : annulez-la plutôt.");
+        }
+        if (countGap) {
+            throw CashErrors.conflict("Un écart de caisse ne se modifie pas : refaites le contrôle.");
         }
         if (!author.equals(createdBy)) {
             throw CashErrors.forbidden("Seule la personne qui a saisi cette dépense peut la modifier.");
@@ -317,6 +333,10 @@ public class CashTransaction {
 
     public String getCancelReason() {
         return cancelReason;
+    }
+
+    public boolean isCountGap() {
+        return countGap;
     }
 
     public UUID getReversalOfId() {

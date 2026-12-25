@@ -153,6 +153,8 @@ export function detail(partial: Partial<TransactionDetail> = {}): TransactionDet
     canEdit: false,
     canDecide: true,
     canCancel: false,
+    countGap: false,
+    monthClosed: false,
     version: 0,
     ...partial,
   };

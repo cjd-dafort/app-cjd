@@ -111,7 +111,7 @@ export function todoView(item: TodoItem): TodoView {
       };
     case 'EXPENSES_TO_VALIDATE':
       return {
-        title: plural(n, 'dépense à valider', 'dépenses à valider'),
+        title: plural(n, 'opération à valider', 'opérations à valider'),
         detail: `Caisse · ${formatMru(item.amount ?? 0)} MRU en attente`,
         verb: 'Valider',
         icon: 'cash',

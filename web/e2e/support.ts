@@ -377,6 +377,7 @@ const CASH_AUTHORS = `select id from (
   union select created_by from cash_transaction union select updated_by from cash_transaction
   union select decided_by from cash_transaction union select cancelled_by from cash_transaction
   union select uploaded_by from cash_receipt
+  union select counted_by from cash_count union select closed_by from cash_month_closing
   union select created_by from member union select updated_by from due_scale
   union select recorded_by from due_payment
   union select created_by from grant_funding union select updated_by from grant_funding

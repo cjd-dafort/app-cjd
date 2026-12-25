@@ -75,7 +75,8 @@ public class CashAccount {
             return;
         }
         if (hasTransactions) {
-            throw CashErrors.conflict("Ce compte a des opérations : son solde d'ouverture ne peut plus changer.");
+            throw CashErrors.conflict(
+                    "Ce compte a des opérations, un contrôle ou une clôture : son solde d'ouverture ne peut plus changer.");
         }
         this.openingBalance = openingBalance;
         touch(author, now);
@@ -84,6 +85,10 @@ public class CashAccount {
     private void touch(UUID author, Instant now) {
         this.updatedBy = author;
         this.updatedAt = now;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
     }
 
     public UUID getId() {

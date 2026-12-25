@@ -19,6 +19,11 @@ public class CashCategory {
     /** Code de la catégorie « Cotisation », réservée aux paiements des membres (SPEC 014). */
     public static final String DUE = "DUE";
 
+    /** Catégories des écarts de caisse (SPEC 013.3) : argent manquant (dépense) ou en trop (recette). */
+    public static final String COUNT_SHORTAGE = "COUNT_SHORTAGE";
+
+    public static final String COUNT_SURPLUS = "COUNT_SURPLUS";
+
     @Id
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     private UUID id;

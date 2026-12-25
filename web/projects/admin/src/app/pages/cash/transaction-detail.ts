@@ -113,7 +113,7 @@ export class TransactionDetail {
   protected readonly heading = computed(() => {
     const t = this.transaction();
     if (this.reviewing()) {
-      return 'Dépense à valider';
+      return this.transaction()?.countGap ? 'Écart de caisse à valider' : 'Dépense à valider';
     }
     return t && this.wide() ? `Opération ${t.number}` : 'Opération';
   });
