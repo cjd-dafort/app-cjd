@@ -1,5 +1,6 @@
 package mr.cjd.site.media.domain;
 
+import java.io.IOException;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -13,11 +14,15 @@ import mr.cjd.site.media.api.MediaStorage;
 import mr.cjd.site.media.api.PublicImage;
 import mr.cjd.site.media.api.ShareImage;
 import mr.cjd.site.media.infra.MediaRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
 class MediaApiImpl implements MediaApi {
+
+    private static final Logger LOG = LoggerFactory.getLogger(MediaApiImpl.class);
 
     private final MediaRepository mediaRepository;
     private final MediaStorage storage;
@@ -112,6 +117,22 @@ class MediaApiImpl implements MediaApi {
                     .max(Comparator.comparingInt(MediaVariant::width)));
             return chosen.map(v -> new ShareImage(url(v), v.width(), v.height()));
         });
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<byte[]> printImage(UUID mediaId) {
+        return mediaRepository
+                .findById(mediaId)
+                .flatMap(media -> byFormat(media.getVariants(), "jpg").stream().reduce((small, large) -> large))
+                .flatMap(largest -> {
+                    try (var content = storage.read(largest.key())) {
+                        return Optional.of(content.readAllBytes());
+                    } catch (IOException | RuntimeException e) {
+                        LOG.warn("Image à imprimer illisible : média {}", mediaId, e);
+                        return Optional.empty();
+                    }
+                });
     }
 
     private static List<MediaVariant> byFormat(List<MediaVariant> variants, String format) {

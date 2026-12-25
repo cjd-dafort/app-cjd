@@ -3,11 +3,14 @@ package mr.cjd.site.team.domain;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import mr.cjd.site.auth.api.UserNames;
 import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
@@ -434,6 +437,18 @@ public class TeamService implements TeamApi {
                         .map(p -> new TeamApi.PartnerView(
                                 p.getId(), p.getName(), image(p.getLogoId(), Language.FR), p.getLink()))
                         .toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, String> partnerNames(Collection<UUID> ids) {
+        return partners.findAllById(ids).stream().collect(Collectors.toMap(Partner::getId, Partner::getName));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<byte[]> partnerLogo(UUID id) {
+        return partners.findById(id).map(Partner::getLogoId).flatMap(mediaApi::printImage);
     }
 
     @Override
