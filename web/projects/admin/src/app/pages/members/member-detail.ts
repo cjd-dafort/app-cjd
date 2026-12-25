@@ -99,7 +99,8 @@ export class MemberDetail {
   protected readonly cardLabel = computed(() => {
     const c = this.card();
     if (!c) {
-      return '—';
+      // Pas encore lue, ou lecture en échec : le lien vers la carte reste disponible.
+      return 'Voir la carte';
     }
     if (c.activeCard) {
       return 'Active';

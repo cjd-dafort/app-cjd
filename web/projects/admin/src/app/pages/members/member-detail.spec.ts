@@ -186,6 +186,15 @@ describe('MemberDetail (fiche d’un membre)', () => {
     await verifyAccessibility(root());
   });
 
+  it('garde le lien vers la carte quand sa lecture échoue', async () => {
+    await open('TREASURER');
+    fixture.componentInstance.card.set(null);
+    await wait(fixture);
+    const link = root().querySelector('#member-card')!;
+    expect(link.getAttribute('href')).toBe('/cards/m1');
+    expect(link.textContent).toContain('Voir la carte');
+  });
+
   it('enregistre le statut « Ancien » depuis la fiche (SPEC 014.1, US1-2)', async () => {
     await open('TREASURER');
     const status = root().querySelector<HTMLSelectElement>('#member-status')!;
