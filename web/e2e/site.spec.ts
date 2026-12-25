@@ -95,7 +95,7 @@ for (const lang of ['fr', 'ar'] as const) {
     const viewport = page.viewportSize()!;
     for (const id of ['findings', 'actions', 'about', 'team', 'contact']) {
       if (viewport.width < 1024) {
-        await page.locator('header button[aria-controls="site-menu"]').click();
+        await openMenu(page);
       }
       await page.locator(`header nav a[href="#${id}"]`).click();
       await expect(page).toHaveURL(new RegExp(`#${id}$`));
@@ -178,10 +178,21 @@ async function reloadUntil(
     .toBe(true);
 }
 
+/** Menu du téléphone. Un clic fait avant l'hydratation est perdu : recommencer jusqu'à ce que le menu soit déplié. */
+async function openMenu(page: Page): Promise<void> {
+  const button = page.locator('header button[aria-controls="site-menu"]');
+  await expect(async () => {
+    if ((await button.getAttribute('aria-expanded')) !== 'true') {
+      await button.click();
+    }
+    await expect(button).toHaveAttribute('aria-expanded', 'true', { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+}
+
 /** Lien « Faire un don » de l'en-tête : au téléphone dans le menu déplié, sur ordinateur dans la barre. */
 async function clickDonation(page: Page): Promise<void> {
   if (page.viewportSize()!.width < 1024) {
-    await page.locator('header button[aria-controls="site-menu"]').click();
+    await openMenu(page);
   }
   await page.locator('header a[href="#donation"]:visible').first().click();
 }
