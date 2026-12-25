@@ -14,6 +14,7 @@ paths:
 - **Migrations compatibles avec la version précédente** (SPEC 012) : `deploy.sh` migre la base avant de basculer,
   l'ancienne API tourne donc un moment sur le nouveau schéma. On ajoute avant de retirer : ne jamais supprimer ni
   renommer une colonne ou une table encore lue par la version N-1 ; le retrait se fait à la version suivante.
+  Au retour arrière, N-1 ignore les migrations qu'elle ne connaît pas (`ignore-migration-patterns`).
 - Toutes les migrations en attente passent dans **une** transaction (`spring.flyway.group=true`) : pas
   d'instruction non transactionnelle (`CREATE INDEX CONCURRENTLY`, `VACUUM`, `ALTER TYPE … ADD VALUE` sur une
   énumération utilisée dans la même migration) dans une migration versionnée.

@@ -49,7 +49,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
-      start_period: 20s
+      start_period: 150s   # /fr attend l'API, qui met plus de 60 s à démarrer sur le VPS
     deploy: { resources: { limits: { memory: 256M, cpus: "0.5" } } }
     logging: *logging
     restart: unless-stopped
@@ -83,7 +83,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 3
-      start_period: 60s
+      start_period: 150s   # environ 70 s sur le VPS ; reste sous le délai de deploy (180 s)
     stop_grace_period: 30s
     deploy: { resources: { limits: { memory: 768M, cpus: "1.0" } } }
     logging: *logging
