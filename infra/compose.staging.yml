@@ -49,7 +49,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
-      start_period: 150s   # /fr attend l'API, qui met plus de 60 s à démarrer sur le VPS
+      start_period: 120s   # /fr attend l'API, qui met plus de 60 s à démarrer sur le VPS
     deploy: { resources: { limits: { memory: 256M, cpus: "0.5" } } }
     logging: *logging
     restart: unless-stopped
@@ -58,6 +58,8 @@ services:
     image: ghcr.io/${GHCR_COMPTE:?définir GHCR_COMPTE}/cjd-api:sha-${STAGING_COMMIT:?définir STAGING_COMMIT}
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/cjd
+      # Retour arrière : vaut aussi pour une image N-1 dont l'application.yml n'a pas encore ce réglage.
+      SPRING_FLYWAY_IGNOREMIGRATIONPATTERNS: "*:missing,*:future"
       SPRING_DATASOURCE_USERNAME: cjd
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?définir DB_PASSWORD}
       SPRING_MAIL_HOST: mailpit        # FR-009 : tout e-mail est capturé, aucun serveur de messagerie réel
@@ -83,7 +85,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 3
-      start_period: 150s   # environ 70 s sur le VPS ; reste sous le délai de deploy (180 s)
+      start_period: 120s   # environ 70 s sur le VPS ; reste sous le délai de deploy (180 s)
     stop_grace_period: 30s
     deploy: { resources: { limits: { memory: 768M, cpus: "1.0" } } }
     logging: *logging

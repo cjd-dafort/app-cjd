@@ -1,11 +1,13 @@
 package mr.cjd.site.migration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.exception.FlywayValidateException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -53,5 +55,20 @@ class RollbackMigrationTests {
 
         assertThat(result.success).isTrue();
         assertThat(result.migrationsExecuted).isZero();
+    }
+
+    @Test
+    @DisplayName("une migration déjà appliquée puis modifiée reste refusée")
+    void modifiedMigrationIsStillRejected(@TempDir Path migrations) throws IOException {
+        var file = migrations.resolve("V900__modified.sql");
+        Files.writeString(file, "CREATE TABLE modified_migration (id int);");
+        flyway("classpath:db/migration", "filesystem:" + migrations).migrate();
+        Files.writeString(file, "CREATE TABLE modified_migration (id bigint);");
+
+        var flyway = flyway("classpath:db/migration", "filesystem:" + migrations);
+
+        assertThatThrownBy(flyway::migrate)
+                .isInstanceOf(FlywayValidateException.class)
+                .hasMessageContaining("checksum mismatch");
     }
 }
