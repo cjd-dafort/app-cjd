@@ -75,11 +75,17 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   const admin = await newSession(browser, 'ADMIN');
   await createCashAccount(admin, `E2E Espèces ${suffix}`);
   await admin.goto('/admin/dues');
+  // Le barème chargé remplit le formulaire : une saisie faite avant serait effacée. Attendre sa réponse, puis le bouton
+  // (seul, il ne suffit pas : il est actif quelques millisecondes, le temps que l'écran se construise).
+  const scale = admin.waitForResponse((r) => r.url().includes('/api/admin/dues/scales/') && r.ok());
   await admin.locator('#dues-scale, #dues-scale-mobile').locator('visible=true').click();
+  await scale;
+  const saveScale = admin.locator('#scale-save, #scale-save-mobile').locator('visible=true');
+  await expect(saveScale).toBeEnabled();
   for (const category of ['Étudiant', 'Membre actif', 'Bureau', 'Sympathisant']) {
     await admin.getByLabel(category, { exact: true }).fill('500');
   }
-  await admin.locator('#scale-save, #scale-save-mobile').locator('visible=true').click();
+  await saveScale.click();
   await expect(admin.getByRole('status').filter({ hasText: 'Barème enregistré.' })).toBeVisible();
   await admin.context().close();
 
