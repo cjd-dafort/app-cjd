@@ -8,7 +8,7 @@
 
 ## R-02 — Nom du bailleur lié à un partenaire
 
-- **Décision** : à l'enregistrement, un partenaire visible impose son nom dans `funder`. Partenaire masqué déjà lié : `funder` inchangé.
+- **Décision** : à l'enregistrement, un partenaire visible impose son nom dans `funder`. Partenaire masqué déjà lié : `funder` inchangé. La fiche, la liste et le rapport affichent le nom actuel du partenaire (`partnerName`), à défaut `funder`.
 - **Raison** : la page « Transparence » et la version N-1 lisent `funder` ; le nom survit à la suppression du partenaire (SPEC 007.2).
 
 ## R-03 — Opérations rattachables
