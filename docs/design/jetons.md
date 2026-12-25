@@ -45,6 +45,7 @@ Règle : jamais de texte or sur fond bleu (`blue`) — contraste insuffisant. Or
 | Texte, interface, arabe (`font-body`) | Readex Pro | 400, 500, 600, 700 |
 
 Polices auto-hébergées en sous-ensembles latin et arabe (`@fontsource/*` ou fichiers dans `public/fonts/`), `font-display: swap`.
+Backoffice : mêmes fichiers que le site, demandés après le premier affichage (`admin/src/app/fonts/`) pour tenir le budget LCP.
 
 ## Formes et espacements
 

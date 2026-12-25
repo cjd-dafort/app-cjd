@@ -94,7 +94,7 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   await treasurer.getByLabel('Catégorie (facultatif)').selectOption({ label: 'Étudiant' });
   await treasurer.locator('#member-save').click();
   await expect(treasurer).toHaveURL(/\/admin\/members\/[0-9a-f-]+$/);
-  await expect(treasurer.getByRole('heading', { level: 1 })).toHaveText(name);
+  await expect(treasurer.getByRole('heading', { name, exact: true })).toBeVisible();
   await verifyAccessibility(treasurer, 'Fiche membre');
   await expectNoHorizontalScroll(treasurer, 'Fiche membre');
 
@@ -115,8 +115,11 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   // 4. Encaissement des douze mois : la recette arrive en caisse, chaque mois est payé.
   await treasurer.locator('#dues-pay, #dues-pay-mobile').locator('visible=true').click();
   await treasurer.locator('#payment-search').fill(name);
-  await treasurer.getByText(name).locator('visible=true').first().click();
-  await expect(treasurer.locator('#month-0')).toBeVisible();
+  // La liste vient de s'afficher : un clic dans les premières millisecondes peut se perdre, on le répète alors.
+  await expect(async () => {
+    await treasurer.getByText(name).locator('visible=true').first().click();
+    await expect(treasurer.locator('#month-0')).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
   for (let i = 0; i < 12; i++) {
     const button = treasurer.locator(`#month-${i}`);
     if ((await button.getAttribute('aria-pressed')) === 'false') await button.click();
@@ -137,7 +140,7 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   // 5. La fiche montre le paiement lié à la caisse ; l'annulation est réservée à l'administrateur.
   await treasurer.getByRole('link', { name }).locator('visible=true').first().click();
   await expect(treasurer.getByRole('link', { name: 'Voir en caisse' })).toBeVisible();
-  await expect(treasurer.getByRole('button', { name: 'Annuler', exact: true })).toBeDisabled();
+  await expect(treasurer.getByRole('button', { name: /^Annuler le paiement/ })).toBeDisabled();
   await treasurer.context().close();
 });
 
@@ -182,32 +185,27 @@ test('exempter un membre, puis retirer l’exemption', async ({ browser }) => {
   await treasurer.locator('#member-save').click();
 
   await expect(treasurer.locator('#member-exemption')).toBeVisible();
-  await expect(treasurer.locator('#member-language')).toHaveText('Arabe');
+  await expect(treasurer.getByLabel('Langue préférée')).toHaveValue('AR');
   await expect(treasurer.locator('#member-pay')).toHaveCount(0);
   if (today.getMonth() !== 8) {
     await expect(treasurer.getByRole('img', { name: 'sept. : Non concerné' })).toBeVisible();
   }
 
-  // Posée par erreur : elle s'efface.
-  await treasurer.locator('#member-edit').click();
+  // Posée par erreur : elle s'efface. La fiche se modifie sur place (SPEC 014.1).
   await treasurer.getByLabel('Exempté de cotisation').uncheck();
   await treasurer.getByLabel(/Exemption posée par erreur/).check();
   await verifyAccessibility(treasurer, 'Retirer une exemption');
   await treasurer.locator('#member-save').click();
-  await expect(treasurer.locator('#member-edit')).toBeVisible();
   await expect(treasurer.locator('#member-exemption')).toHaveCount(0);
 
   // De nouveau exempté, puis retrait ordinaire.
-  await treasurer.locator('#member-edit').click();
   await treasurer.getByLabel('Exempté de cotisation').check();
   await treasurer.getByLabel('Motif de l’exemption').fill('Décision du bureau');
   await treasurer.locator('#member-save').click();
   await expect(treasurer.locator('#member-exemption')).toBeVisible();
-  await treasurer.locator('#member-edit').click();
   await treasurer.getByLabel('Exempté de cotisation').uncheck();
   await expect(treasurer.getByLabel(/Retirer à partir de ce mois/)).toBeChecked();
   await treasurer.locator('#member-save').click();
-  await expect(treasurer.locator('#member-edit')).toBeVisible();
   await expect(treasurer.locator('#member-exemption')).toHaveCount(0);
   await treasurer.context().close();
 });

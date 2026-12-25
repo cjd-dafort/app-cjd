@@ -233,9 +233,9 @@ const ICON_BUTTON =
             <a
               routerLink="/account"
               [class]="iconButton"
-              [attr.aria-label]="user.name + ', mon compte, ' + user.initials"
             >
               <ui-avatar [initials]="user.initials" [name]="user.name" [size]="32" />
+              <span class="sr-only">, mon compte, {{ user.initials }}</span>
               <span aria-hidden="true" [class]="tip">{{ user.name }}</span>
             </a>
             <button

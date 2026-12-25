@@ -12,6 +12,8 @@ export async function settle(fixture: ComponentFixture<unknown>): Promise<void> 
 
 /** Configure Transloco comme l'application (FR et AR, dictionnaires réels). */
 export function configureTranslation(extra: unknown[] = []): void {
+  // Les fichiers de test partagent la même page : une ancre laissée par l'un changerait les liens de langue du suivant.
+  history.replaceState(null, '', location.pathname);
   TestBed.configureTestingModule({
     providers: [
       provideTransloco({

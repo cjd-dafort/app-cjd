@@ -20,6 +20,8 @@ class MembersAuthorizations implements SecurityCustomization {
                 .hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/admin/dues/payments/*/cancel", "/api/admin/members/*/anonymize")
                 .hasRole("ADMIN")
+                .requestMatchers("/api/admin/members/export.xlsx")
+                .hasRole("ADMIN")
                 .requestMatchers("/api/admin/members", "/api/admin/members/**", "/api/admin/dues", "/api/admin/dues/**")
                 .hasAnyRole("ADMIN", "TREASURER"));
     }

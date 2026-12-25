@@ -100,6 +100,7 @@ export function dueOverview(partial: Partial<DueOverview> = {}): DueOverview {
 export function summary(partial: Partial<MemberSummary> = {}): MemberSummary {
   return {
     id: 'm1',
+    memberNumber: null,
     name: 'Aminetou Mint Ahmed',
     phone: '22334455',
     category: null,
@@ -113,6 +114,7 @@ export function summary(partial: Partial<MemberSummary> = {}): MemberSummary {
 export function memberDetail(partial: Partial<MemberDetail> = {}): MemberDetail {
   return {
     id: 'm1',
+    memberNumber: null,
     name: 'Aminetou Mint Ahmed',
     phone: '22334455',
     email: null,

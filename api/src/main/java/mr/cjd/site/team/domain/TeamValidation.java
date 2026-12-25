@@ -23,6 +23,8 @@ public final class TeamValidation {
     public static final String LOGO_REQUIRED = "Choisissez un logo";
     public static final String LINK_INVALID = "Le lien doit être une adresse http ou https valide";
 
+    public static final String REGISTRY_MEMBER_UNKNOWN = "Cette fiche n'existe plus dans le registre";
+
     private TeamValidation() {}
 
     /** Accumule les erreurs d'une saisie ; {@link #raise()} les lève toutes d'un coup (422), rien n'est enregistré. */

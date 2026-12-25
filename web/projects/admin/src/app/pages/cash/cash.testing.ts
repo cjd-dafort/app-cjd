@@ -118,6 +118,7 @@ export function page(partial: Partial<TransactionPage> = {}): TransactionPage {
 export function detail(partial: Partial<TransactionDetail> = {}): TransactionDetail {
   return {
     id: 't1',
+    number: 'OP-2026-0007',
     type: 'EXPENSE',
     date: '2026-10-07',
     fiscalYear: '2026-2027',
@@ -135,6 +136,7 @@ export function detail(partial: Partial<TransactionDetail> = {}): TransactionDet
     reversal: false,
     reversalOfId: null,
     reversedById: null,
+    reversalLabel: null,
     receipt: { id: 'r1', contentType: 'image/jpeg', size: 120000 },
     receipts: [{ id: 'r1', contentType: 'image/jpeg', size: 120000 }],
     createdBy: 'Membre essai',

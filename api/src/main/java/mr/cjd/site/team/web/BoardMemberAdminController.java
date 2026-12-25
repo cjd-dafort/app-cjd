@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.common.ApiError;
+import mr.cjd.site.common.MemberNumbers;
 import mr.cjd.site.team.domain.BoardMember;
 import mr.cjd.site.team.domain.TeamService;
 import mr.cjd.site.team.web.dto.BoardMemberAdmin;
@@ -38,32 +39,48 @@ class BoardMemberAdminController {
     }
 
     @GetMapping
-    List<BoardMemberAdmin> list(@RequestParam(defaultValue = "ACTIVE") BoardMember.Status status) {
-        return service.members(status).stream().map(this::view).toList();
+    List<BoardMemberAdmin> list(
+            @RequestParam(defaultValue = "ACTIVE") BoardMember.Status status,
+            @AuthenticationPrincipal CurrentUser actor) {
+        return service.members(status).stream().map(m -> view(m, actor)).toList();
     }
 
     @GetMapping("/{id}")
-    BoardMemberAdmin read(@PathVariable UUID id) {
-        return view(service.member(id));
+    BoardMemberAdmin read(@PathVariable UUID id, @AuthenticationPrincipal CurrentUser actor) {
+        return view(service.member(id), actor);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     BoardMemberAdmin create(@RequestBody BoardMemberInput input, @AuthenticationPrincipal CurrentUser actor) {
-        return view(service.createMember(input.name(), input.roleFr(), input.roleAr(), input.portraitId(), actor.id()));
+        requireLinkAllowed(input, actor);
+        return view(
+                service.createMember(
+                        input.name(),
+                        input.roleFr(),
+                        input.roleAr(),
+                        input.portraitId(),
+                        input.registryLink(),
+                        actor.id()),
+                actor);
     }
 
     @PutMapping("/{id}")
     BoardMemberAdmin edit(
             @PathVariable UUID id, @RequestBody BoardMemberInput input, @AuthenticationPrincipal CurrentUser actor) {
-        return view(service.editMember(
-                id,
-                version(input.version()),
-                input.name(),
-                input.roleFr(),
-                input.roleAr(),
-                input.portraitId(),
-                actor.id()));
+        requireLinkAllowed(input, actor);
+        return view(
+                service.editMember(
+                        id,
+                        version(input.version()),
+                        input.name(),
+                        input.roleFr(),
+                        input.roleAr(),
+                        input.portraitId(),
+                        input.status(),
+                        input.registryLink(),
+                        actor.id()),
+                actor);
     }
 
     @PutMapping("/{id}/status")
@@ -71,7 +88,7 @@ class BoardMemberAdminController {
             @PathVariable UUID id,
             @Valid @RequestBody StatusRequest request,
             @AuthenticationPrincipal CurrentUser actor) {
-        return view(service.changeMemberStatus(id, request.version(), request.status(), actor.id()));
+        return view(service.changeMemberStatus(id, request.version(), request.status(), actor.id()), actor);
     }
 
     @PutMapping("/order")
@@ -87,7 +104,27 @@ class BoardMemberAdminController {
         service.deleteMember(id, actor.id());
     }
 
-    private BoardMemberAdmin view(BoardMember m) {
+    /** Le registre est réservé (SPEC 014) : un éditeur ne peut ni voir ni changer la fiche liée (SPEC 007.1, FR-006). */
+    private static void requireLinkAllowed(BoardMemberInput input, CurrentUser actor) {
+        if (input.registryLink() != null && !actor.admin()) {
+            throw new ApiError(
+                    HttpStatus.FORBIDDEN,
+                    "Accès refusé",
+                    "Seul un administrateur peut relier un membre du bureau à sa fiche du registre.");
+        }
+    }
+
+    private BoardMemberAdmin.RegistryLink registryLink(BoardMember m, CurrentUser actor) {
+        var member = actor.admin()
+                ? service.registryMember(m)
+                        .map(r -> new BoardMemberAdmin.RegistryMember(
+                                r.id(), r.name(), MemberNumbers.format(r.memberNumber())))
+                        .orElse(null)
+                : null;
+        return new BoardMemberAdmin.RegistryLink(m.getRegistryMemberId() != null, member);
+    }
+
+    private BoardMemberAdmin view(BoardMember m, CurrentUser actor) {
         var thumbnail = service.thumbnail(m.getPortraitId());
         return new BoardMemberAdmin(
                 m.getId(),
@@ -99,7 +136,8 @@ class BoardMemberAdminController {
                 m.getStatus(),
                 m.getPosition(),
                 service.authorName(m.getUpdatedBy()),
-                m.getUpdatedAt());
+                m.getUpdatedAt(),
+                registryLink(m, actor));
     }
 
     static int version(Integer version) {

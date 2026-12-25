@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { Role } from '../../auth/auth.models';
+import { SessionService } from '../../auth/session.service';
 import { verifyAccessibility } from '../../testing/axe';
 import { wait } from '../cash/cash.testing';
 import { summary } from '../dues/dues.testing';
@@ -21,7 +23,7 @@ describe('MembersPage (registre)', () => {
     fixture.detectChanges();
     await wait(fixture);
     http.expectOne('/api/admin/members').flush([
-      summary(),
+      summary({ memberNumber: 'CJD-0014' }),
       summary({ id: 'm2', name: 'Fatimétou Sy', phone: '33445566', dueStatus: 'UP_TO_DATE' }),
       summary({
         id: 'm3',
@@ -60,5 +62,96 @@ describe('MembersPage (registre)', () => {
     await search('22 33');
     expect(list().textContent).toContain('Aminetou');
     http.expectNone('/api/admin/members');
+  });
+
+  it('montre numéro, catégorie, statut de cotisation et effectifs (SPEC 014.1, US1-1)', async () => {
+    const root = fixture.nativeElement as HTMLElement;
+    expect(list().textContent).toContain('CJD-0014');
+    expect(list().textContent).toContain('Sans numéro');
+    expect(list().textContent).toContain('[À CONFIRMER]');
+    expect(root.textContent).toContain('Actifs · 2');
+    expect(root.textContent).toContain('Anciens · 1');
+  });
+
+  it('à la fermeture d’une fiche, rend le focus à la ligne, sinon à la recherche', async () => {
+    const page = fixture.componentInstance as unknown as {
+      opened(id: string): void;
+      childClosed(): void;
+    };
+    const root = fixture.nativeElement as HTMLElement;
+    page.opened('m2');
+    page.childClosed();
+    await wait(fixture);
+    expect(document.activeElement).toBe(root.querySelector('#member-row-m2'));
+    page.childClosed();
+    await wait(fixture);
+    expect(document.activeElement).toBe(root.querySelector('#members-search'));
+  });
+
+  it('retrouve un membre par son numéro CJD (FR-003)', async () => {
+    await search('cjd 14');
+    expect(list().textContent).toContain('Aminetou');
+    expect(list().textContent).not.toContain('Fatimétou');
+  });
+});
+
+describe('MembersPage (ordinateur)', () => {
+  let http: HttpTestingController;
+
+  async function open(role: Role) {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    await TestBed.configureTestingModule({
+      imports: [MembersPage],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    TestBed.inject(SessionService).user.set({
+      id: 'u1',
+      name: 'Membre essai',
+      initials: 'ME',
+      role,
+      hasPassword: true,
+    });
+    const fixture = TestBed.createComponent(MembersPage);
+    fixture.detectChanges();
+    http
+      .expectOne('/api/admin/members')
+      .flush([
+        summary({ category: 'STUDENT', memberNumber: 'CJD-0014' }),
+        summary({ id: 'm2', name: 'Fatimétou Sy', category: 'BOARD' }),
+      ]);
+    await wait(fixture);
+    return fixture;
+  }
+
+  afterEach(() => {
+    http.verify();
+    vi.unstubAllGlobals();
+  });
+
+  it('montre le tableau, filtre par catégorie et exporte pour l’administrateur', async () => {
+    const fixture = await open('ADMIN');
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('tbody tr').length).toBe(2);
+    await verifyAccessibility(root);
+    const select = root.querySelector<HTMLSelectElement>('#members-category')!;
+    select.value = 'BOARD';
+    select.dispatchEvent(new Event('change'));
+    await wait(fixture);
+    expect(root.querySelectorAll('tbody tr').length).toBe(1);
+    expect(root.querySelector('a#members-export')!.getAttribute('href')).toBe(
+      '/api/admin/members/export.xlsx?status=ACTIVE&category=BOARD',
+    );
+  });
+
+  it('désactive l’export pour le trésorier, avec l’explication (FR-001)', async () => {
+    const root = (await open('TREASURER')).nativeElement as HTMLElement;
+    expect(root.querySelector<HTMLButtonElement>('button#members-export')!.disabled).toBe(true);
+    expect(root.querySelector('a#members-export')).toBeNull();
+    expect(root.textContent).toContain('Réservé aux administrateurs');
   });
 });

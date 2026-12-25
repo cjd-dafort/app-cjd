@@ -7,24 +7,21 @@ import {
   inject,
   signal,
   untracked,
-  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UiAvatar, UiBadge, UiIcon, UiSegmentedTabs, UiSortableList, UiTab } from 'ui';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
-import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
 import { BoFormDialog } from '../../shared/bo-form-dialog';
 import { AudienceForm } from './audience-form';
-import { AUDIENCE_LABELS, Audience, BoardMember, Partner } from './board.models';
+import { AUDIENCE_LABELS, Audience, BoardMember, Partner, memberInitials } from './board.models';
 import { BoardService } from './board.service';
-import { MemberForm } from './member-form';
 
 /**
  * Bureau et partenaires (maquettes `BO-Mobile-Bureau` et `BO-PC-Bureau`) : au téléphone, onglets Bureau / Partenaires /
- * Textes ; sur ordinateur, les trois cartes ensemble. Les changements sont publiés immédiatement (FR-002). Membres et
- * publics en feuille (`bo-form-dialog`) ; un partenaire a sa page (SPEC 007.2).
+ * Textes ; sur ordinateur, les trois cartes ensemble. Les changements sont publiés immédiatement (FR-002). Les
+ * publics sont en feuille (`bo-form-dialog`) ; un membre et un partenaire ont leur page (SPEC 007.1 et 007.2).
  */
 @Component({
   selector: 'bo-board-page',
@@ -35,9 +32,7 @@ import { MemberForm } from './member-form';
     UiIcon,
     UiSegmentedTabs,
     UiSortableList,
-    BoConfirmDialog,
     BoFormDialog,
-    MemberForm,
     AudienceForm,
   ],
   templateUrl: './board-page.html',
@@ -45,8 +40,6 @@ import { MemberForm } from './member-form';
 export class BoardPage {
   private readonly service = inject(BoardService);
   private readonly session = inject(SessionService);
-
-  protected readonly confirmDeletion = viewChild.required<BoConfirmDialog>('confirmDeletion');
 
   /** Au-delà de 1024 px : les trois cartes ensemble ; en dessous : onglets (le balisage diffère). */
   readonly wide = signal(false);
@@ -59,12 +52,9 @@ export class BoardPage {
   readonly former = signal<BoardMember[]>([]);
   readonly partners = signal<Partner[]>([]);
   readonly audiences = signal<Audience[]>([]);
-  readonly showFormer = signal(false);
 
-  /** Ce qui est en cours d'édition : `'new'` pour un ajout, l'élément sinon, `null` fenêtre fermée. */
-  readonly editingMember = signal<BoardMember | 'new' | null>(null);
+  /** Le public en cours d'édition, `null` fenêtre fermée. */
   readonly editingAudience = signal<Audience | null>(null);
-  protected readonly pendingDeletion = signal<BoardMember | null>(null);
 
   protected readonly isAdmin = this.session.isAdmin;
   protected readonly audienceLabels = AUDIENCE_LABELS;
@@ -85,7 +75,7 @@ export class BoardPage {
       query.addEventListener('change', follow);
       inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
     }
-    // Retour de la page d'un partenaire : son message, sur l'onglet « Partenaires ».
+    // Retour de la page d'un membre ou d'un partenaire : son message (onglet « Partenaires » pour ce dernier).
     // Posé après le premier rendu : la région role="status" existe déjà, le message est donc annoncé.
     const notice = this.service.notice();
     this.service.notice.set(null);
@@ -130,21 +120,14 @@ export class BoardPage {
   }
 
   protected saved(text: string): void {
-    this.editingMember.set(null);
     this.editingAudience.set(null);
     this.message.set(`${text} Le site est à jour dans la minute.`);
   }
 
   /** Après un conflit de version : ferme la fenêtre et relit les listes. */
   protected reloadAfterConflict(): void {
-    this.editingMember.set(null);
     this.editingAudience.set(null);
     this.service.changes.update((n) => n + 1);
-  }
-
-  protected memberFormValue(): BoardMember | null {
-    const m = this.editingMember();
-    return m === 'new' ? null : m;
   }
 
   // --- Ordre (FR-006) -----------------------------------------------------------------------------------------------
@@ -186,40 +169,6 @@ export class BoardPage {
     }
   }
 
-  // --- Suppression (administrateurs, FR-015) ------------------------------------------------------------------------
-
-  protected askDeletion(member: BoardMember): void {
-    this.editingMember.set(null);
-    this.pendingDeletion.set(member);
-    this.confirmDeletion().open();
-  }
-
-  protected deletionName(): string {
-    return this.pendingDeletion()?.name ?? '';
-  }
-
-  protected cancelDeletion(): void {
-    this.confirmDeletion().close();
-    this.pendingDeletion.set(null);
-  }
-
-  protected async confirmDeletionNow(): Promise<void> {
-    const member = this.pendingDeletion();
-    if (!member) {
-      return;
-    }
-    this.confirmDeletion().close();
-    try {
-      await this.service.deleteMember(member.id);
-      this.message.set(`« ${member.name} » est supprimé.`);
-      this.service.changes.update((n) => n + 1);
-    } catch (e) {
-      this.error.set(messageError(e));
-    } finally {
-      this.pendingDeletion.set(null);
-    }
-  }
-
   /** Avancement d'un public au téléphone (planche `BO-Mobile-Bureau`). */
   protected audienceStatus(a: Audience): string {
     if (!a.title.fr || !a.text.fr) {
@@ -228,12 +177,5 @@ export class BoardPage {
     return a.missingArabicFields > 0 ? 'AR incomplet' : 'FR et AR renseignés';
   }
 
-  protected initials(name: string): string {
-    return name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w.charAt(0).toLocaleUpperCase('fr'))
-      .join('');
-  }
+  protected readonly initials = memberInitials;
 }

@@ -3,6 +3,7 @@ package mr.cjd.site.cashbook.web;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.cashbook.api.FiscalYear;
@@ -161,14 +162,15 @@ class TransactionController {
         ids.add(t.getCancelledBy());
         history.forEach(h -> ids.add(h.userId()));
         var names = service.names(ids);
-        var pending = t.getStatus() == TransactionStatus.PENDING;
-        var author = actor.id().equals(t.getCreatedBy());
+        var changes = service.changesOf(t.getId());
+        var reversal = service.reversalOf(t.getId());
         long sign = t.getType() == TransactionType.EXPENSE ? -1 : 1;
         if (t.getReversalOfId() != null) {
             sign = -sign;
         }
         return new TransactionDetail(
                 t.getId(),
+                t.getNumber(),
                 t.getType(),
                 t.getDate(),
                 FiscalYear.of(t.getDate()).label(),
@@ -185,7 +187,8 @@ class TransactionController {
                 t.getStatus(),
                 t.getReversalOfId() != null,
                 t.getReversalOfId(),
-                service.reversalOf(t.getId()),
+                reversal == null ? null : reversal.getId(),
+                reversal == null ? null : reversal.getLabel(),
                 ReceiptDto.of(service.receiptOf(t.getId())),
                 service.receiptSeriesOf(t.getId()).stream().map(ReceiptDto::of).toList(),
                 names.get(t.getCreatedBy()),
@@ -198,11 +201,16 @@ class TransactionController {
                 t.getCancelReason(),
                 history.stream()
                         .map(h -> new TransactionDetail.HistoryEntry(
-                                h.action(), h.userId() == null ? null : names.get(h.userId()), h.at()))
+                                h.action(),
+                                h.userId() == null ? null : names.get(h.userId()),
+                                h.at(),
+                                "cash.transaction.updated".equals(h.action())
+                                        ? changes.getOrDefault(h.at(), List.of()).stream()
+                                                .map(c -> new TransactionDetail.Change(c.field(), c.from(), c.to()))
+                                                .toList()
+                                        : List.of()))
                         .toList(),
-                author
-                        && t.getType() == TransactionType.EXPENSE
-                        && (pending || t.getStatus() == TransactionStatus.REJECTED),
+                t.editableBy(actor.id(), clock.instant()),
                 canDecide(actor, t.getStatus(), t.getCreatedBy()),
                 actor.admin() && t.getStatus() == TransactionStatus.VALIDATED && t.getReversalOfId() == null,
                 t.getVersion());

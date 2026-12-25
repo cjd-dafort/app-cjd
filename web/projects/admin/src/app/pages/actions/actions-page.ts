@@ -77,6 +77,20 @@ export class ActionsPage {
   /** En-tête collé du téléphone (titre, « Nouvelle », années) ; absent quand l'éditeur le remplace. */
   private readonly stickyHeader = viewChild<ElementRef<HTMLElement>>('stickyHeader');
   protected readonly panelOf = () => 'actions-panel';
+
+  /**
+   * WCAG 2.4.11 : le navigateur laisse en place une ligne déjà visible en partie, même si son haut est sous l'en-tête
+   * collé. Au clavier, on l'aligne alors sous l'en-tête (`start` tient compte de `scroll-padding-top`). `nearest` ne
+   * suffit pas quand la ligne est plus haute que la place restante (petit écran, zoom). Au toucher, rien ne bouge.
+   */
+  protected revealFocused(event: FocusEvent): void {
+    const target = event.target as HTMLElement;
+    const page = target.ownerDocument.documentElement;
+    const hidden = parseFloat(getComputedStyle(page).scrollPaddingTop) || 0;
+    if (target.matches(':focus-visible') && target.getBoundingClientRect().top < hidden) {
+      target.scrollIntoView?.({ block: 'start' });
+    }
+  }
   protected readonly statusOptions: { value: StatusFilter; label: string }[] = [
     { value: 'ALL', label: 'Tous les statuts' },
     { value: 'DRAFT', label: STATUS_LABELS.DRAFT },

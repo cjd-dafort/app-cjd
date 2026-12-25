@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -10,15 +10,17 @@ import {
   MemberCategory,
   MemberDetail,
   MemberInput,
+  MemberStatus,
   PreferredLanguage,
   currentFiscalYear,
   fiscalYearOf,
   todayIso,
 } from '../dues/dues.models';
 import { DuesService } from '../dues/dues.service';
+import { MembersView } from './members-view';
 
 /**
- * Ajout ou modification d'un membre (US1) : nom, téléphone, e-mail facultatif, date d'adhésion, notes,
+ * Ajout d'un membre, ou modification sur place dans sa fiche (`member` donné, SPEC 014.1) : nom, téléphone, e-mail facultatif, date d'adhésion, notes,
  * catégorie, langue des messages et exemption motivée (SPEC 022, US4). Un téléphone ou
  * un e-mail déjà utilisé déclenche un avertissement qui propose d'ouvrir la fiche existante (US1-2).
  */
@@ -32,8 +34,16 @@ export class MemberForm {
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  /** Paramètre de route `:id` (modification) ; absent pour un ajout. */
-  readonly id = input<string | undefined>(undefined);
+  /** Fiche à modifier ; absente pour un ajout. */
+  readonly member = input<MemberDetail | undefined>(undefined);
+  readonly saved = output<void>();
+  protected readonly view = inject(MembersView, { optional: true });
+  /** Formulaire quitté pendant un enregistrement : sa réponse n'agit plus sur l'écran. */
+  private destroyed = false;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+  }
 
   readonly error = signal<string | null>(null);
   readonly errors = signal<Record<string, string>>({});
@@ -60,6 +70,7 @@ export class MemberForm {
     exempt: [false],
     exemptReason: ['', Validators.maxLength(500)],
     removal: this.fb.control<'FROM_NOW' | 'MISTAKE'>('FROM_NOW'),
+    status: this.fb.control<MemberStatus>('ACTIVE'),
   });
 
   private readonly exempt = toSignal(this.form.controls.exempt.valueChanges, {
@@ -79,28 +90,32 @@ export class MemberForm {
     return fiscalYearOf(exemption.since) === currentFiscalYear() ? 'CHOICE' : 'FROM_NOW';
   });
 
-  async ngOnInit(): Promise<void> {
-    const id = this.id();
-    if (!id) {
+  ngOnInit(): void {
+    this.existing.set(this.member() ?? null);
+    this.reset();
+  }
+
+  /** « Annuler » sur la fiche : les valeurs enregistrées reviennent. */
+  protected reset(): void {
+    this.errors.set({});
+    this.error.set(null);
+    this.duplicateOf.set(null);
+    const member = this.existing();
+    if (!member) {
       return;
     }
-    try {
-      const member = await this.service.member(id);
-      this.existing.set(member);
-      this.form.reset({
-        name: member.name,
-        phone: member.phone ?? '',
-        email: member.email ?? '',
-        joinedOn: member.joinedOn,
-        notes: member.notes ?? '',
-        category: member.category ?? '',
-        preferredLanguage: member.preferredLanguage,
-        exempt: member.exemption !== null,
-        exemptReason: member.exemption?.reason ?? '',
-      });
-    } catch (error) {
-      this.error.set(cashError(error));
-    }
+    this.form.reset({
+      name: member.name,
+      phone: member.phone ?? '',
+      email: member.email ?? '',
+      joinedOn: member.joinedOn,
+      notes: member.notes ?? '',
+      category: member.category ?? '',
+      preferredLanguage: member.preferredLanguage,
+      exempt: member.exemption !== null,
+      exemptReason: member.exemption?.reason ?? '',
+      status: member.status,
+    });
   }
 
   /** Ce que l'écran change à l'exemption ; rien à envoyer si elle reste telle quelle. */
@@ -158,14 +173,28 @@ export class MemberForm {
       preferredLanguage: value.preferredLanguage,
       ...this.exemptionChange(existing),
       confirmedWarnings: confirmed ? ['DUPLICATE_CONTACT'] : [],
-      ...(existing ? { status: existing.status, version: existing.version } : {}),
+      ...(existing ? { status: value.status, version: existing.version } : {}),
     };
     try {
-      const saved = existing
-        ? await this.service.updateMember(existing.id, input)
-        : await this.service.createMember(input);
-      await this.router.navigate(['/members', saved.id]);
+      if (existing) {
+        await this.service.updateMember(existing.id, input);
+        if (this.destroyed) {
+          this.view?.changed();
+          return;
+        }
+        this.duplicateOf.set(null);
+        this.saved.emit();
+      } else {
+        const created = await this.service.createMember(input);
+        this.view?.changed();
+        if (!this.destroyed) {
+          await this.router.navigate(['/members', created.id]);
+        }
+      }
     } catch (error) {
+      if (this.destroyed) {
+        return;
+      }
       const problem = problemOf(error);
       if (problem?.['code'] === 'DUPLICATE_CONTACT') {
         this.duplicateOf.set(String(problem['existingMemberId']));

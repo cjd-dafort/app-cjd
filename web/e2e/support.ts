@@ -1,4 +1,4 @@
-import { APIRequestContext, Page, expect } from '@playwright/test';
+import { APIRequestContext, Locator, Page, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -56,6 +56,18 @@ export function readSetting(key: string): string | null {
 export function writeSetting(key: string, value: string | null): void {
   const text = value === null ? 'null' : `'${value.replace(/'/g, "''")}'`;
   sql(`update setting set value = ${text} where key = '${key.replace(/'/g, "''")}';`);
+}
+
+/**
+ * Suit un lien. Sans JavaScript, au clavier : le serveur de développement affiche alors le bloc `<noscript>` comme un
+ * texte très large, qui peut gêner le pointeur (défaut antérieur de `index.html`, voir research 008.1, R-12).
+ */
+export async function follow(link: Locator, javaScript: boolean): Promise<void> {
+  if (javaScript) {
+    await link.click();
+  } else {
+    await link.press('Enter');
+  }
 }
 
 /** Adresse fictive, unique pour un parcours : les comptes de test se reconnaissent à leur préfixe `e2e-`. */
@@ -223,7 +235,11 @@ export function restoreDueScale(year: number, saved: string | null): void {
     return;
   }
   const [amount, graceDays, amounts] = saved.split(';');
+  // Base neuve (un lot de CI peut commencer par ce parcours) : le barème exige un auteur.
   sql(`
+    insert into users (id, email, name, role, status, created_at, updated_at)
+      select uuidv7(), 'bareme@exemple.test', 'Auteur de barème (test)', 'EDITOR', 'DISABLED', now(), now()
+      where not exists (select 1 from users);
     insert into due_scale (fiscal_year, amount, grace_days, updated_by, updated_at, version)
       select ${year}, ${Number(amount)}, ${Number(graceDays)}, (select id from users limit 1), now(), 0
       on conflict (fiscal_year) do update set amount = excluded.amount, grace_days = excluded.grace_days;
@@ -272,6 +288,34 @@ export function resetCash(): void {
   sql(`update cash_account set active = false where name like 'E2E %';`);
 }
 
+/**
+ * Annule, par l'API de la session ADMIN ouverte sur `/admin/`, les opérations de test validées dont le libellé commence par
+ * `label` : une opération annulée ne compte plus dans les chiffres de l'exercice, alors qu'un compte désactivé, si.
+ */
+export async function cancelTransactions(page: Page, label: string): Promise<void> {
+  if (!label.startsWith('E2E ')) throw new Error(`Libellé de test attendu : ${label}`);
+  const found = readSql(
+    `select coalesce(string_agg(id::text, ','), '') from cash_transaction
+     where status = 'VALIDATED' and label like '${label.replace(/'/g, "''")}%';`,
+  );
+  const failures = await page.evaluate(async (ids) => {
+    const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+    const failed: string[] = [];
+    for (const id of ids) {
+      const path = `/api/admin/cashbook/transactions/${id}`;
+      const { version } = await (await fetch(path)).json();
+      const response = await fetch(`${path}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+        body: JSON.stringify({ reason: 'Fin du parcours E2E', version }),
+      });
+      if (!response.ok) failed.push(`${id} : ${response.status}`);
+    }
+    return failed;
+  }, found.trim().split(',').filter(Boolean));
+  expect(failures, 'opérations de test annulées').toEqual([]);
+}
+
 /** SPEC 015 : supprime les subventions « E2E … », leurs rattachements et leur historique. */
 export function resetGrants(): void {
   const grants = `select id from grant_funding where funder like 'E2E %'`;
@@ -289,9 +333,11 @@ export function instantTransparency(): string {
 
 /** Remet les synthèses de l'instantané (avant `cleanAccounts` : elles ne citent alors plus d'utilisateur `e2e-*`). */
 export function restoreTransparency(instant: string): void {
-  sql(`delete from transparency_report;
+  sql(`begin;
+    delete from transparency_report;
     insert into transparency_report
-    select * from json_populate_recordset(null::transparency_report, '${instant.replace(/'/g, "''")}');`);
+    select * from json_populate_recordset(null::transparency_report, '${instant.replace(/'/g, "''")}');
+    commit;`);
 }
 
 /** Utilisateurs `e2e-*` cités par la caisse : gardés (désactivés) car une écriture comptable ne perd pas son auteur. */
@@ -414,10 +460,21 @@ export async function verifyAccessibility(page: Page, context: string): Promise<
 }
 
 /**
+ * Attend que la navigation du format affiché soit là. `isVisible()` n'attend pas : juste après un chargement, la page
+ * est encore vide et un parcours sur ordinateur se croirait au téléphone.
+ */
+async function waitForNavigation(page: Page): Promise<void> {
+  await expect(
+    page.getByRole('navigation', { name: /^(Navigation|Menu) du backoffice$/ }),
+  ).toBeVisible();
+}
+
+/**
  * Page « Plus » (téléphone) ou menu latéral (ordinateur) : renvoie le conteneur où se trouvent « Se déconnecter »
  * et les liens de compte, pour que les parcours restent valables aux deux largeurs (SPEC 016).
  */
 export async function openAccountMenu(page: Page): Promise<void> {
+  await waitForNavigation(page);
   const tabBar = page.getByRole('navigation', { name: 'Navigation du backoffice' });
   if (await tabBar.isVisible()) {
     await tabBar.getByRole('link', { name: 'Plus' }).click();
@@ -430,6 +487,7 @@ export async function openAccountMenu(page: Page): Promise<void> {
  * (« Contenu du site », « Échanges », « Finances », « Réglages ») s'il est fermé ; sans effet au téléphone.
  */
 export async function openSidebarMenu(page: Page, title: string): Promise<void> {
+  await waitForNavigation(page);
   const sidebar = page.getByRole('navigation', { name: 'Menu du backoffice' });
   if (!(await sidebar.isVisible())) {
     return;
@@ -502,4 +560,57 @@ export function grantFunder(title: string): string {
 
 export function removeGrant(title: string): void {
   sql(`delete from grant_funding where title = '${title}';`);
+}
+
+/**
+ * Aucun mot en lettres latines dans le contenu (`main`) d'une page arabe : texte, `aria-label` et `alt` (SPEC 008.1,
+ * SC-003). Les éléments `lang="fr"` (statut bilingue) sont ignorés ; `allowed` liste les noms propres et les codes.
+ */
+export async function expectNoFrench(page: Page, allowed: string[] = []): Promise<void> {
+  const texts = await page.locator('main').evaluate((main) => {
+    const found: string[] = [];
+    const french = (element: Element) => !!element.closest('[lang="fr"]');
+    const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const parent = walker.currentNode.parentElement!;
+      if (!french(parent) && parent.checkVisibility()) {
+        found.push(walker.currentNode.textContent ?? '');
+      }
+    }
+    for (const element of main.querySelectorAll('[aria-label], [alt]')) {
+      if (!french(element)) {
+        found.push(element.getAttribute('aria-label') ?? '', element.getAttribute('alt') ?? '');
+      }
+    }
+    return found;
+  });
+  let rest = texts.join(' ');
+  for (const value of allowed) {
+    rest = rest.split(value).join(' ');
+  }
+  expect(rest.match(/[A-Za-zÀ-ÖØ-öø-ÿ]{2,}/g) ?? []).toEqual([]);
+}
+
+/**
+ * Vrai si, à l'écran, le premier nombre de chaque exercice « AAAA-AAAA » de l'élément est à gauche du second (FR-007).
+ * L'ordre visuel n'apparaît pas dans le texte de la page : on compare les positions des caractères.
+ */
+export async function yearsReadLeftToRight(target: Locator): Promise<boolean> {
+  return target.evaluate((root) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const results: boolean[] = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Text;
+      for (const match of node.data.matchAll(/\d{4}-\d{4}/g)) {
+        const left = (offset: number) => {
+          const range = document.createRange();
+          range.setStart(node, match.index + offset);
+          range.setEnd(node, match.index + offset + 1);
+          return range.getBoundingClientRect().left;
+        };
+        results.push(left(0) < left(5));
+      }
+    }
+    return results.length > 0 && results.every(Boolean);
+  });
 }

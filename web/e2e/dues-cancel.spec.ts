@@ -93,10 +93,10 @@ test('annuler un paiement, puis retrouver les mêmes compteurs partout', async (
   const first = await pay();
 
   await page.goto(`/admin/members/${id}`);
-  await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await page.getByRole('button', { name: /^Annuler le paiement/ }).click();
   await page.getByLabel("Motif de l'annulation").fill('Essai');
   await page.getByRole('button', { name: "Confirmer l'annulation" }).click();
-  await expect(page.getByRole('button', { name: 'Annuler', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Annuler le paiement/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: /^Reçu CJD-/ })).toBeVisible();
   await verifyAccessibility(page, 'Fiche après annulation');
   await expectNoHorizontalScroll(page, 'Fiche après annulation');

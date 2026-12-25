@@ -110,6 +110,7 @@ describe('BoSidebar', () => {
         'Tableau de bord',
         'Caisse',
         'Cotisations',
+        'Membres',
         'Cartes de membre',
         'Rapports',
       ]);
@@ -353,10 +354,12 @@ describe('BoSidebar', () => {
 
     it('le pied garde « Mon compte », « Voir le site » et « Se déconnecter » (FR-007)', async () => {
       const { page } = await create('ADMIN', '/', true);
-      // SPEC 027 : le nom annoncé contient aussi le texte visible, les initiales (WCAG 2.5.3).
-      expect(page.querySelector('a[href="/account"]')!.getAttribute('aria-label')).toBe(
-        'Salou Camara, mon compte, SC',
-      );
+      // Nom tiré du contenu (pastille puis texte masqué) : un aria-label cacherait les initiales visibles. Le nom annoncé
+      // contient aussi ces initiales, seul texte affiché (WCAG 2.5.3, SPEC 027).
+      const account = page.querySelector('a[href="/account"]')!;
+      expect(account.hasAttribute('aria-label')).toBe(false);
+      expect(account.querySelector('ui-avatar')!.getAttribute('aria-label')).toBe('Salou Camara');
+      expect(account.querySelector('.sr-only')!.textContent).toBe(', mon compte, SC');
       const site = page.querySelector('a[target="_blank"]')!;
       expect(site.getAttribute('aria-label')).toBe('Voir le site (nouvel onglet)');
       expect(page.querySelector('button[aria-label="Se déconnecter"]')).not.toBeNull();

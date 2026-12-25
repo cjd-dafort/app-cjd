@@ -169,6 +169,9 @@ async function reloadUntil(
   read: () => Promise<boolean>,
   label: string,
 ): Promise<void> {
+  // Pages et réponses de l'API publique sont gardées 30 à 60 s par le navigateur : sans cela, chaque rechargement
+  // relirait l'ancienne valeur. Intercepter les requêtes, même sans les modifier, désactive ce cache.
+  await page.route('**/*', (route) => route.continue());
   await expect
     .poll(
       async () => {
@@ -209,6 +212,8 @@ test('« Faire un don » mène aux numéros et « Copier » les copie (US3)', as
     await clickDonation(page);
     await expect(page).toHaveURL(/#donation$/);
     await expect(row).toBeInViewport();
+    // Le lien d'ancre recharge la page : un clic sur « Copier » fait avant l'hydratation serait perdu.
+    await page.waitForLoadState('networkidle');
     const button = row.getByRole('button');
     await button.click();
     await expect(button).toHaveText('Copié');

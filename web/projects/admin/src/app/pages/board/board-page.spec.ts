@@ -39,6 +39,7 @@ function member(id: string, name: string, remains: Partial<BoardMember> = {}): B
     position: 0,
     updatedBy: 'Salou Camara',
     updatedAt: '2026-10-10T18:40:00Z',
+    registryLink: { linked: false, member: null },
     ...remains,
   };
 }
@@ -193,69 +194,33 @@ describe('BoardPage (bureau et partenaires)', () => {
     http.expectOne('/api/admin/audiences').flush(AUDIENCES);
   });
 
-  it('liste les anciens membres à la demande (US1.4)', async () => {
-    const f = await open();
-    expect(root(f).querySelector('#board-former-toggle')!.textContent).toContain(
-      'Anciens membres (1)',
-    );
-    expect(root(f).querySelector('#board-former-list')).toBeNull();
-
-    (root(f).querySelector('#board-former-toggle') as HTMLButtonElement).click();
-    await wait(f);
-
-    expect(root(f).querySelector('#board-former-list')!.textContent).toContain('Ancien Président');
+  it('mène à la page des anciens membres, avec leur nombre (SPEC 007.1, FR-004)', async () => {
+    const link = root(await open()).querySelector('#board-former-link')!;
+    expect(link.textContent).toContain('Anciens membres (1)');
+    expect(link.getAttribute('href')).toBe('/board/former');
   });
 
-  it('un éditeur ne peut ni modifier les textes ni supprimer (US3.2, US4.1)', async () => {
+  it('un éditeur ne peut pas modifier les textes (US3.2)', async () => {
     const f = await open('EDITOR', true);
 
     expect(root(f).querySelector('#audience-PUBLIC')).toBeNull();
     expect(root(f).textContent).toContain('Seuls les administrateurs');
-    (root(f).querySelector('#member-a') as HTMLButtonElement).click();
-    await wait(f);
-    expect(root(f).querySelector('#member-delete')).toBeNull();
-    expect(root(f).querySelector('#member-status')).not.toBeNull();
   });
 
-  it('un administrateur modifie les textes et supprime avec confirmation (US3.1, US4.2)', async () => {
+  it('un administrateur modifie les textes (US3.1)', async () => {
     const f = await open('ADMIN', true);
 
     expect(root(f).querySelector('#audience-PUBLIC')).not.toBeNull();
     expect(root(f).textContent).toContain('AR incomplet');
-    (root(f).querySelector('#member-a') as HTMLButtonElement).click();
-    await wait(f);
-    (root(f).querySelector('#member-delete') as HTMLButtonElement).click();
-    await wait(f);
-    expect(root(f).querySelector('#confirmation-delete-board')!.textContent).toContain(
-      'Cissé Yamodou',
-    );
-    expect(document.activeElement?.id).toBe('board-delete-cancel'); // SPEC 027
-
-    (root(f).querySelector('#board-delete-confirm') as HTMLButtonElement).click();
-    await wait(f);
-    http.expectOne({ method: 'DELETE', url: '/api/admin/board-members/a' }).flush(null);
-    await wait(f);
-    http
-      .expectOne((r) => r.url === '/api/admin/board-members' && r.params.get('status') === 'ACTIVE')
-      .flush([member('b', 'Salou Camara')]);
-    http
-      .expectOne((r) => r.url === '/api/admin/board-members' && r.params.get('status') === 'FORMER')
-      .flush([]);
-    http.expectOne('/api/admin/partners').flush([]);
-    http.expectOne('/api/admin/audiences').flush(AUDIENCES);
   });
 
-  it('ajoute un membre : le formulaire demande nom et fonction (US1.1)', async () => {
+  it('un membre a sa page : la ligne et « Ajouter » sont des liens (SPEC 007.1, FR-003)', async () => {
     const f = await open();
 
-    (root(f).querySelector('#board-add-member') as HTMLButtonElement).click();
-    await wait(f);
-
-    const dialog = root(f).querySelector('#member-dialog')!;
-    expect(dialog.textContent).toContain('Ajouter un membre');
-    expect(dialog.querySelector('#member-name')).not.toBeNull();
-    expect(dialog.querySelector('#member-role-fr')).not.toBeNull();
-    expect(dialog.querySelector('#member-role-ar')).not.toBeNull();
+    expect(root(f).querySelector('#member-a')!.getAttribute('href')).toBe('/board/members/a');
+    expect(root(f).querySelector('#board-add-member')!.getAttribute('href')).toBe(
+      '/board/members/new',
+    );
   });
 
   it('un partenaire a sa page : la ligne et « Ajouter » sont des liens (SPEC 007.2, FR-002)', async () => {

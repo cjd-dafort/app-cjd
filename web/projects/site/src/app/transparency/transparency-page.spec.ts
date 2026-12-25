@@ -28,6 +28,21 @@ describe('TransparencyPage (/:lang/transparence)', () => {
     expect(response.status).toBe(200);
   });
 
+  it('en arabe : exercice isolé dans le titre et les aperçus de lien (FR-007)', async () => {
+    const data = publicTransparency();
+    data.texts.intro = 'حصيلة السنة 2025-2026.';
+    await render(TransparencyPage, { lang: 'ar', transparency: data }, 'ar');
+    const year = '\u20662025-2026\u2069';
+    expect(document.title).toContain(year);
+    for (const tag of [
+      'meta[name="description"]',
+      'meta[property="og:title"]',
+      'meta[property="og:description"]',
+    ]) {
+      expect(document.head.querySelector(tag)!.getAttribute('content'), tag).toContain(year);
+    }
+  });
+
   it('aperçu : bandeau « Aperçu — non publié » et noindex', async () => {
     const { page } = await render(TransparencyPage, {
       lang: 'fr',
@@ -43,5 +58,17 @@ describe('TransparencyPage (/:lang/transparence)', () => {
     const { page } = await render(TransparencyPage, { lang: 'ar', transparency: null });
     expect(page.querySelector('cjd-not-found')).not.toBeNull();
     expect(response.status).toBe(404);
+  });
+
+  it('le sélecteur garde la page si la synthèse existe dans l’autre langue, sinon accueil (US1-1, US1-5)', async () => {
+    const both = await render(TransparencyPage, { lang: 'fr', transparency: publicTransparency() });
+    expect(both.page.querySelector('cjd-language-switch a')!.getAttribute('href')).toBe(
+      '/ar/transparence',
+    );
+    const single = await render(TransparencyPage, {
+      lang: 'fr',
+      transparency: publicTransparency({ languages: ['fr'] }),
+    });
+    expect(single.page.querySelector('cjd-language-switch a')!.getAttribute('href')).toBe('/ar');
   });
 });

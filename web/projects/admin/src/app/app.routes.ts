@@ -192,6 +192,25 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/board/board-page').then((m) => m.BoardPage),
       },
       {
+        // Membre du bureau (SPEC 007.1) : page dédiée ; suppression et lien au registre réservés aux administrateurs (API).
+        path: 'board/members/new',
+        title: 'Ajouter un membre du bureau · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
+        loadComponent: () => import('./pages/board/member-page').then((m) => m.MemberPage),
+      },
+      {
+        path: 'board/members/:id',
+        title: 'Modifier un membre du bureau · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
+        loadComponent: () => import('./pages/board/member-page').then((m) => m.MemberPage),
+      },
+      {
+        path: 'board/former',
+        title: 'Anciens membres du bureau · Backoffice C.J.D.',
+        canActivate: [roleGuard('EDITOR')],
+        loadComponent: () => import('./pages/board/former-page').then((m) => m.FormerPage),
+      },
+      {
         // Partenaire (SPEC 007.2) : page dédiée ; la suppression reste réservée aux administrateurs (API).
         path: 'board/partners/new',
         title: 'Ajouter un partenaire · Backoffice C.J.D.',
@@ -332,25 +351,20 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/reports/grant-form').then((m) => m.GrantForm),
       },
       {
-        // Registre des membres (SPEC 014, US1 et US5), ouvert depuis l'écran Cotisations.
+        // Registre des membres (SPEC 014 et 014.1) : la fiche et l'ajout s'ouvrent à côté de la liste (grand écran) ou
+        // à sa place.
         path: 'members',
+        title: 'Registre des membres · Backoffice C.J.D.',
         canActivate: [roleGuard('TREASURER')],
+        loadComponent: () => import('./pages/members/members-page').then((m) => m.MembersPage),
         children: [
-          {
-            path: '',
-            title: 'Registre des membres · Backoffice C.J.D.',
-            loadComponent: () => import('./pages/members/members-page').then((m) => m.MembersPage),
-          },
           {
             path: 'new',
             title: 'Ajouter un membre · Backoffice C.J.D.',
             loadComponent: () => import('./pages/members/member-form').then((m) => m.MemberForm),
           },
-          {
-            path: ':id/edit',
-            title: 'Modifier un membre · Backoffice C.J.D.',
-            loadComponent: () => import('./pages/members/member-form').then((m) => m.MemberForm),
-          },
+          // Ancienne adresse de modification : la fiche se modifie sur place.
+          { path: ':id/edit', redirectTo: ':id' },
           {
             path: ':id',
             title: 'Membre · Backoffice C.J.D.',

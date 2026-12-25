@@ -1,10 +1,11 @@
 import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { UiShareBars, UiShareLine, UiStackedBar, formatMru } from 'ui';
+import { UiMoney, UiShareBars, UiShareLine, UiStackedBar } from 'ui';
 import { Language } from '../language';
 import { formatNewsDate } from '../news/format-date';
 import { AnchorLink } from '../shared/anchor-link';
+import { isolateYears } from '../shared/isolate-years';
 import { PublicTransparency } from './transparency.models';
 
 /**
@@ -16,7 +17,7 @@ import { PublicTransparency } from './transparency.models';
  */
 @Component({
   selector: 'cjd-transparency',
-  imports: [TranslocoDirective, NgOptimizedImage, UiStackedBar, UiShareBars, AnchorLink],
+  imports: [TranslocoDirective, NgOptimizedImage, UiStackedBar, UiShareBars, UiMoney, AnchorLink],
   template: `
     <section
       *transloco="let t"
@@ -37,7 +38,7 @@ import { PublicTransparency } from './transparency.models';
             } @else {
               <h2 id="transparency-title" [class]="titleClass">{{ t('transparency.title') }}</h2>
             }
-            <p class="text-[17px] leading-relaxed text-gray lg:text-lg">{{ data().texts.intro }}</p>
+            <p class="text-[17px] leading-relaxed text-gray lg:text-lg">{{ texts().intro }}</p>
           </div>
 
           <!-- Sans dépense, un pourcentage « 0 % aux élèves » serait trompeur : l'encart est omis. -->
@@ -50,7 +51,7 @@ import { PublicTransparency } from './transparency.models';
                 class="text-[56px] leading-none font-extrabold text-gold tabular-nums lg:text-[72px] ltr:font-heading"
                 ><bdi dir="ltr">{{ data().directShare }} %</bdi></strong
               >
-              <span class="text-[17px] leading-relaxed">{{ data().texts.directShare }}</span>
+              <span class="text-[17px] leading-relaxed">{{ texts().directShare }}</span>
             </p>
           }
 
@@ -77,7 +78,7 @@ import { PublicTransparency } from './transparency.models';
             }
             @if (data().donationCount > 0) {
               <p class="text-[15px] text-gray">
-                {{ t(donationKey(), { count: data().donationCount }) }}
+                {{ t('transparency.donations.' + donationForm(), { count: data().donationCount }) }}
               </p>
             }
           </div>
@@ -131,13 +132,15 @@ import { PublicTransparency } from './transparency.models';
                 {{ t('transparency.income') }}
               </h3>
               <p class="text-lg font-bold text-navy tabular-nums">
-                <bdi dir="ltr">{{ mru(data().income.total) }} {{ t('transparency.currency') }}</bdi>
+                <ui-money [value]="data().income.total" [unit]="t('transparency.currency')" />
               </p>
             </div>
             <ui-stacked-bar
-              [label]="t('transparency.incomeLabel', { label: data().label })"
+              [label]="t('transparency.incomeLabel', { label: yearLabel() })"
               [parts]="data().income.parts"
               [unit]="t('transparency.currency')"
+              [labelSeparator]="t('transparency.labelSeparator')"
+              [partSeparator]="t('transparency.partSeparator')"
             />
           </section>
 
@@ -150,9 +153,7 @@ import { PublicTransparency } from './transparency.models';
                 {{ t('transparency.expenses') }}
               </h3>
               <p class="text-lg font-bold text-navy tabular-nums">
-                <bdi dir="ltr"
-                  >{{ mru(data().expenses.total) }} {{ t('transparency.currency') }}</bdi
-                >
+                <ui-money [value]="data().expenses.total" [unit]="t('transparency.currency')" />
               </p>
             </div>
             <ui-share-bars
@@ -169,13 +170,11 @@ import { PublicTransparency } from './transparency.models';
           >
             @if (data().remaining > 0) {
               <strong
-                ><bdi dir="ltr"
-                  >{{ mru(data().remaining) }} {{ t('transparency.currency') }}</bdi
-                ></strong
-              >
-              {{ data().texts.remaining }}
+                ><ui-money [value]="data().remaining" [unit]="t('transparency.currency')"
+              /></strong>
+              {{ texts().remaining }}
             } @else {
-              {{ data().texts.remainingNone }}
+              {{ texts().remainingNone }}
             }
           </p>
 
@@ -205,13 +204,24 @@ export class TransparencySection {
     'text-[28px] leading-snug font-bold text-ink text-balance lg:text-[40px] lg:leading-tight ltr:font-heading ltr:font-extrabold';
   protected readonly home = computed(() => `/${this.lang()}`);
   protected readonly expenseLines = computed<UiShareLine[]>(() => this.data().expenses.parts);
-  protected readonly donationKey = computed(() =>
-    this.data().donationCount === 1 ? 'transparency.donationsOne' : 'transparency.donations',
-  );
+  /** Accord du nombre de dons : cinq formes en arabe, singulier et pluriel en français (FR-014). */
+  protected readonly donationForm = computed(() => {
+    const form = new Intl.PluralRules(this.lang()).select(this.data().donationCount);
+    return form === 'zero' ? 'other' : form;
+  });
+  protected readonly yearLabel = computed(() => isolateYears(this.data().label, this.lang()));
 
-  protected mru(value: number): string {
-    return formatMru(value);
-  }
+  /** Textes du bilan, exercices protégés de l'inversion en arabe. */
+  protected readonly texts = computed(() => {
+    const { texts } = this.data();
+    const lang = this.lang();
+    return {
+      intro: isolateYears(texts.intro, lang),
+      directShare: isolateYears(texts.directShare, lang),
+      remaining: isolateYears(texts.remaining, lang),
+      remainingNone: isolateYears(texts.remainingNone, lang),
+    };
+  });
 
   protected formatDate(iso: string): string {
     return formatNewsDate(iso, this.lang());

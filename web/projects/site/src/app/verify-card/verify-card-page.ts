@@ -16,9 +16,11 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { SiteFooter } from '../components/site-footer/site-footer';
 import { SiteHeader } from '../components/site-header/site-header';
 import { Language } from '../language';
+import { formatMoment, formatNewsDate } from '../news/format-date';
 import { footerSections, navSections } from '../pages/home/nav-sections';
 import { SeoService } from '../seo/seo.service';
 import { PublicSettings, SETTINGS_EMPTY, valueOf } from '../settings/settings.models';
+import { isolateYears } from '../shared/isolate-years';
 import { CardStatus, STATUS_KEYS, VerifyOutcome, normalizeCode } from './verify-card.models';
 import { VerifyCardService } from './verify-card.service';
 
@@ -79,7 +81,9 @@ const TONES: Record<CardStatus | 'limited' | 'unavailable', string> = {
             </h1>
             @if (outcome(); as shown) {
               <span id="verified-code" class="text-[0.9375rem] text-ink tabular-nums lg:text-base">
-                {{ t('code') }}
+                <span class="lg:hidden">{{ t('code') }}</span>
+                <span class="hidden lg:inline">{{ t('codeVerified') }}</span
+                >&ngsp;
                 <strong dir="ltr" class="font-semibold tracking-[0.06em]">{{ shown.code }}</strong>
               </span>
             }
@@ -116,6 +120,7 @@ const TONES: Record<CardStatus | 'limited' | 'unavailable', string> = {
                     [attr.lang]="otherLang()"
                     [attr.dir]="otherLang() === 'ar' ? 'rtl' : 'ltr'"
                     class="text-[0.9375rem] font-medium"
+                    [class.self-start]="lang() === 'ar'"
                   >
                     {{ t('status.' + statusKey() + '.other') }}
                   </span>
@@ -185,7 +190,7 @@ const TONES: Record<CardStatus | 'limited' | 'unavailable', string> = {
               >
                 <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" />
               </svg>
-              <span>{{ t('compare', { date: checkedAt() }) }}</span>
+              <span>{{ t('compare', { date: t('dateTime', checkedAt()) }) }}</span>
             </p>
           }
         </div>
@@ -318,15 +323,11 @@ export class VerifyCardPage {
   /** Exercice de la carte valide : du 1er septembre au 31 août (date de fin connue). */
   protected readonly fiscalYear = computed(() => {
     const end = Number(this.card()?.validUntil.slice(0, 4));
-    return end ? `${end - 1}-${end}` : '';
+    return end ? isolateYears(`${end - 1}-${end}`, this.lang()) : '';
   });
   /** Moment de la vérification, à l'heure de Nouakchott. */
   protected readonly checkedAt = computed(() =>
-    new Intl.DateTimeFormat(this.locale(), {
-      dateStyle: 'long',
-      timeStyle: 'short',
-      timeZone: 'Africa/Nouakchott',
-    }).format(new Date(this.verification()?.checkedAt ?? 0)),
+    formatMoment(this.verification()?.checkedAt ?? new Date(0).toISOString(), this.lang()),
   );
   protected readonly empty = signal(false);
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
@@ -343,9 +344,7 @@ export class VerifyCardPage {
   }
 
   protected longDate(iso: string): string {
-    return new Intl.DateTimeFormat(this.locale(), { dateStyle: 'long', timeZone: 'UTC' }).format(
-      new Date(`${iso}T00:00:00Z`),
-    );
+    return formatNewsDate(iso, this.lang());
   }
 
   protected submit(event: Event): void {
@@ -362,9 +361,5 @@ export class VerifyCardPage {
       // Résultat d'une nouvelle saisie : le focus va sur le statut, lu par les lecteurs d'écran.
       afterNextRender(() => this.status()?.nativeElement.focus(), { injector: this.injector }),
     );
-  }
-
-  private locale(): string {
-    return this.lang() === 'ar' ? 'ar-MR-u-nu-latn' : 'fr-FR';
   }
 }

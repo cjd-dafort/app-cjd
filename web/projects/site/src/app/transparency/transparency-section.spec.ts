@@ -81,6 +81,40 @@ describe('TransparencySection', () => {
     await verifyAccessibility(page);
   });
 
+  it.each([
+    [1, 'وتبرع واحد من فرد. شكرًا.'],
+    [2, 'وتبرعان من أفراد. شكرًا.'],
+    [5, 'و5 تبرعات من أفراد. شكرًا.'],
+    [11, 'و11 تبرعًا من أفراد. شكرًا.'],
+    [100, 'و100 تبرع من أفراد. شكرًا.'],
+  ])('en arabe, %i don(s) : la phrase est accordée (US2-6, FR-014)', async (count, sentence) => {
+    const data = publicTransparency({ donationCount: count });
+    const { page } = await render(TransparencySection, { data, lang: 'ar' }, 'ar');
+    expect(text(page)).toContain(sentence);
+  });
+
+  it('en arabe, aucun don : aucune phrase', async () => {
+    const data = publicTransparency({ donationCount: 0 });
+    const { page } = await render(TransparencySection, { data, lang: 'ar' }, 'ar');
+    expect(text(page)).not.toContain('تبرعات من أفراد');
+    expect(text(page)).not.toContain('شكرًا');
+  });
+
+  it('en arabe : libellés des planches, résumé ponctué en arabe, exercices isolés (US2-4, FR-007)', async () => {
+    const base = publicTransparency();
+    const data = publicTransparency({
+      texts: { ...base.texts, intro: 'حصيلة السنة 2025-2026.' },
+    });
+    const { page } = await render(TransparencySection, { data, lang: 'ar' }, 'ar');
+    for (const label of ['المصاريف', 'موّلونا هذه السنة', 'تبرّع الآن']) {
+      expect(text(page)).toContain(label);
+    }
+    expect(page.querySelector('[role="img"]')!.getAttribute('aria-label')).toBe(
+      'موارد \u20662025-2026\u2069: Dons 54 %، Subventions 33 %، Cotisations 13 %',
+    );
+    expect(text(page)).toContain('حصيلة السنة \u20662025-2026\u2069.');
+  });
+
   it('sur la page dédiée : titre de niveau 1 et bouton d’impression', async () => {
     const { fixture, page } = await render(TransparencySection, {
       data: publicTransparency(),

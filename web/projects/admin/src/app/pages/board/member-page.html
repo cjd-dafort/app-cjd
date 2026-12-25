@@ -1,0 +1,178 @@
+<bo-form-page
+  idPrefix="member"
+  [heading]="heading()"
+  crumb="Membre"
+  parentLabel="Bureau et partenaires"
+  parentLink="/board"
+  formId="member-form"
+  [saveDisabled]="busy() || uploading() || (!!id() && !member())"
+  [loading]="loading()"
+  [error]="error()"
+  [conflicted]="conflicted()"
+  (reload)="reload()"
+>
+  @if (!id() || member()) {
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-5">
+      <form
+        id="member-form"
+        class="flex min-w-0 flex-col gap-4.5 lg:grid lg:grid-cols-2 lg:items-start lg:rounded-[18px] lg:border lg:border-line lg:bg-white lg:p-6"
+        [formGroup]="form"
+        (ngSubmit)="save()"
+        novalidate
+      >
+        <div class="flex flex-col gap-2 lg:col-span-2">
+          <ui-media-picker
+            slot="PORTRAIT"
+            variant="portrait"
+            label="Portrait (facultatif)"
+            idBase="member-portrait"
+            [errorId]="errorOf('portraitId') ? 'member-portrait-error' : null"
+            [media]="media()"
+            (mediaChange)="media.set($event)"
+          />
+          @if (errorOf('portraitId'); as e) {
+            <p id="member-portrait-error" role="alert" class="text-sm text-error">{{ e }}</p>
+          }
+        </div>
+        <ui-counted-field
+          identifier="member-name"
+          label="Nom"
+          [check]="form.controls.name"
+          [limit]="limits.name"
+          [error]="errorOf('name')"
+          help="Un seul nom, identique en français et en arabe."
+        />
+        <ui-counted-field
+          identifier="member-role-fr"
+          label="Fonction (français)"
+          [check]="form.controls.roleFr"
+          [limit]="limits.role"
+          [error]="errorOf('role.fr')"
+        />
+        <ui-counted-field
+          identifier="member-role-ar"
+          label="الوظيفة (arabe, facultatif)"
+          [check]="form.controls.roleAr"
+          [limit]="limits.role"
+          [arabic]="true"
+          [attention]="arMissing()"
+          [error]="errorOf('role.ar')"
+          [help]="
+            arMissing()
+              ? 'À renseigner : sur le site arabe, la fonction ne sera pas affichée.'
+              : null
+          "
+        />
+        @if (member()) {
+          <div class="flex flex-col gap-1.5">
+            <span id="member-status-label" class="font-medium text-gray">Statut</span>
+            <ui-choice-chips
+              idPrefix="member-status"
+              labelledBy="member-status-label"
+              describedBy="member-status-hint"
+              variant="segmented"
+              [choices]="statuses"
+              [(selected)]="status"
+            />
+            <p id="member-status-hint" class="text-sm text-gray">
+              {{
+                status() === 'ACTIVE'
+                  ? 'Affiché dans « L’équipe » sur le site.'
+                  : 'Retiré du site, gardé dans « Anciens membres ».'
+              }}
+            </p>
+          </div>
+        }
+        <bo-registry-link
+          class="lg:col-span-2"
+          [canChange]="isAdmin()"
+          [linked]="member()?.registryLink?.linked ?? false"
+          [error]="errorOf('registryLink')"
+          [(member)]="registryMember"
+        />
+      </form>
+
+      <div class="flex min-w-0 flex-col gap-4">
+        <section
+          aria-labelledby="member-preview-heading"
+          class="hidden flex-col items-center gap-3 rounded-[18px] border border-line bg-white p-5 text-center lg:flex"
+        >
+          <h2 id="member-preview-heading" class="self-start text-[15px] font-semibold text-ink">
+            Aperçu sur le site
+          </h2>
+          @if (media(); as portrait) {
+            <img [src]="portrait.preview" alt="" class="size-30 rounded-full object-cover" />
+          } @else {
+            <span
+              aria-hidden="true"
+              class="flex size-30 items-center justify-center rounded-full bg-blue text-[32px] font-bold text-white"
+              >{{ preview().initials }}</span
+            >
+          }
+          <p id="member-preview-name" class="text-[18px] font-bold wrap-anywhere text-ink">
+            {{ preview().name || 'Nom' }}
+          </p>
+          @if (preview().roleFr; as role) {
+            <p id="member-preview-role-fr" class="text-base wrap-anywhere text-gray">{{ role }}</p>
+          }
+          @if (preview().roleAr; as role) {
+            <p
+              id="member-preview-role-ar"
+              lang="ar"
+              dir="rtl"
+              class="text-base wrap-anywhere text-gray"
+            >
+              {{ role }}
+            </p>
+          }
+        </section>
+        <p
+          class="flex items-start gap-2.5 rounded-[14px] bg-blue-soft px-3.5 py-3 text-[14.5px] leading-snug text-navy"
+        >
+          <ui-icon name="info" [size]="20" class="shrink-0" />
+          <span>Les changements sont publiés immédiatement sur le site, sans brouillon.</span>
+        </p>
+        @if (member() && isAdmin()) {
+          <button
+            id="member-delete"
+            type="button"
+            class="flex min-h-12 items-center justify-center gap-2 rounded-xl border-[1.5px] border-error bg-white px-4 text-[15px] font-medium text-error disabled:opacity-60"
+            [disabled]="busy()"
+            (click)="askDeletion()"
+          >
+            <ui-icon name="trash" [size]="18" />
+            Supprimer (administrateur)
+          </button>
+        }
+      </div>
+    </div>
+  }
+</bo-form-page>
+
+<bo-confirm-dialog
+  #confirmDeletion
+  dialogId="confirmation-delete-member"
+  heading="Supprimer ce membre ?"
+  confirmLabel="Supprimer"
+  confirmLabelWide="Supprimer définitivement"
+  confirmId="member-delete-confirm"
+  cancelLabel="Annuler"
+  cancelId="member-delete-cancel"
+  tone="danger"
+  [sheet]="true"
+  returnFocusId="member-delete"
+  (confirm)="delete()"
+  (cancel)="cancelDeletion()"
+>
+  @if (member(); as m) {
+    <p>
+      {{ m.name }} disparaît du site et de l’historique du bureau.
+      @if (m.status === 'ACTIVE') {
+        Pour un départ normal, passez plutôt le membre en « Ancien ».
+      } @else {
+        Ce membre est déjà « Ancien » : il n’apparaît plus sur le site.
+      }
+    </p>
+    <p class="mt-2">Réservé aux administrateurs. L’action est inscrite au journal.</p>
+  }
+</bo-confirm-dialog>

@@ -47,6 +47,10 @@ describe('MemberDetail (fiche d’un membre)', () => {
       .match((r) => r.url === '/api/admin/dues')
       .forEach((r) => r.flush(dueOverview({ lines: [line(due)] })));
     await wait(fixture);
+    http
+      .expectOne('/api/admin/members/m1/card')
+      .flush({ activeCard: null, history: [], eligibility: { eligible: false } });
+    await wait(fixture);
   }
 
   afterEach(() => http.verify());
@@ -86,15 +90,15 @@ describe('MemberDetail (fiche d’un membre)', () => {
     await open('TREASURER', { phone: null });
     const remind = root().querySelector<HTMLButtonElement>('#member-remind')!;
     expect(remind.disabled).toBe(true);
-    expect(remind.getAttribute('aria-describedby')).toBe('member-no-phone');
-    expect(root().querySelector('#member-no-phone')).not.toBeNull();
+    expect(remind.getAttribute('aria-describedby')).toBe('member-no-remind');
+    expect(root().querySelector('#member-no-remind')!.textContent).toContain('téléphone');
   });
 
   it('désactive l’annulation pour le trésorier, avec l’explication', async () => {
     await open('TREASURER');
-    const cancel = [...root().querySelectorAll('button')].find(
-      (b) => b.textContent?.trim() === 'Annuler',
-    )!;
+    const cancel = [
+      ...root().querySelectorAll<HTMLButtonElement>('[aria-labelledby="member-history"] button'),
+    ].find((b) => b.textContent?.trim() === 'Annuler')!;
     expect(cancel.disabled).toBe(true);
     expect(root().textContent).toContain('réservée aux administrateurs');
     expect(root().querySelector('#member-anonymize')).toBeNull();
@@ -126,8 +130,10 @@ describe('MemberDetail (fiche d’un membre)', () => {
       },
       { status: 'EXEMPT', months: grid('NOT_OWED', 'EXEMPT') },
     );
-    expect(root().querySelector('#member-language')!.textContent).toContain('Arabe');
-    expect(root().querySelector('#member-exemption')!.textContent).toContain('Motif interne');
+    expect(root().querySelector<HTMLSelectElement>('#member-preferredLanguage')!.value).toBe('AR');
+    expect(root().querySelector<HTMLInputElement>('#member-exemptReason')!.value).toBe(
+      'Motif interne',
+    );
     expect(root().textContent).toContain('Décision du bureau');
     expect(root().querySelector('[aria-label="sept. : Non concerné"]')).not.toBeNull();
     expect(root().querySelector('#member-pay')).toBeNull();
@@ -141,9 +147,146 @@ describe('MemberDetail (fiche d’un membre)', () => {
       { category: null },
       { status: 'UNKNOWN_AMOUNT', monthly: null, unallocated: 300 },
     );
-    expect(root().querySelector('#member-missing-category a')!.getAttribute('href')).toBe(
-      '/members/m1/edit',
-    );
+    root().querySelector<HTMLButtonElement>('#member-missing-category button')!.click();
+    expect(document.activeElement).toBe(root().querySelector('#member-category'));
     expect(root().querySelector('#member-unallocated')!.textContent).toContain('300');
+  });
+
+  it('montre le numéro, l’état de la carte, et mène à l’encaissement (SPEC 014.1, US1-3)', async () => {
+    await open('TREASURER', { memberNumber: 'CJD-0014' });
+    expect(root().querySelector('#member-number')!.textContent).toContain('CJD-0014');
+    expect(root().querySelector('#member-card')!.textContent).toContain('Bloquée');
+    expect(root().querySelector('#member-pay')!.getAttribute('href')).toContain(
+      '/dues/pay?member=m1',
+    );
+  });
+
+  it('enregistre le statut « Ancien » depuis la fiche (SPEC 014.1, US1-2)', async () => {
+    await open('TREASURER');
+    const status = root().querySelector<HTMLSelectElement>('#member-status')!;
+    status.value = 'FORMER';
+    status.dispatchEvent(new Event('change'));
+    root().querySelector<HTMLButtonElement>('#member-save')!.click();
+    await wait(fixture);
+    const patch = http.expectOne({ method: 'PATCH', url: '/api/admin/members/m1' });
+    expect(patch.request.body).toMatchObject({ status: 'FORMER', version: 0 });
+    patch.flush(memberDetail({ status: 'FORMER', version: 1 }));
+    await wait(fixture);
+    http.expectOne('/api/admin/members/m1').flush(memberDetail({ status: 'FORMER', version: 1 }));
+    http
+      .match((r) => r.url === '/api/admin/dues')
+      .forEach((r) => r.flush(dueOverview({ lines: [] })));
+    await wait(fixture);
+    http.expectOne('/api/admin/members/m1/card').flush(null, { status: 404, statusText: 'x' });
+    await wait(fixture);
+    expect(root().textContent).toContain('Fiche enregistrée.');
+    expect(root().querySelector('#member-pay')).toBeNull();
+  });
+
+  it('ouvre la relance du membre depuis la fiche (SPEC 014.1, US1-3)', async () => {
+    await open('TREASURER', {}, { status: 'LATE' });
+    const popup = { location: { href: '' }, opener: {}, close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+    root().querySelector<HTMLButtonElement>('#member-remind')!.click();
+    http
+      .expectOne((r) => r.url.includes('m1') && r.url.includes('reminder'))
+      .flush({ language: 'FR', text: 'x', whatsappUrl: 'https://wa.me/22222334455?text=x' });
+    await wait(fixture);
+    expect(popup.location.href).toContain('https://wa.me/');
+    vi.restoreAllMocks();
+  });
+
+  it('met le focus sur le titre à l’ouverture de la fiche', async () => {
+    await open('TREASURER');
+    expect(document.activeElement).toBe(root().querySelector('h1'));
+  });
+
+  async function show(id: string) {
+    fixture.componentRef.setInput('id', id);
+    fixture.detectChanges();
+    await wait(fixture);
+  }
+
+  const overviews = () =>
+    http
+      .match((r) => r.url === '/api/admin/dues')
+      .forEach((r) => r.flush(dueOverview({ lines: [] })));
+
+  const noCard = { activeCard: null, history: [], eligibility: { eligible: false } };
+
+  it('vide la fiche précédente et ses saisies au changement de membre', async () => {
+    await open('ADMIN');
+    const detail = fixture.componentInstance;
+    detail.exceptionAmount.set(50);
+    detail.exceptionReason.set('motif');
+    detail.cancelling.set(payment({}));
+    detail.cancelReason.set('erreur');
+    detail.error.set('Ancienne erreur');
+
+    await show('m2');
+
+    expect(detail.member()).toBeNull();
+    expect(detail.current()).toBeNull();
+    expect(detail.card()).toBeNull();
+    expect(detail.exceptionAmount()).toBeNull();
+    expect(detail.exceptionReason()).toBe('');
+    expect(detail.cancelling()).toBeNull();
+    expect(detail.cancelReason()).toBe('');
+    expect(detail.error()).toBeNull();
+    expect(root().querySelector('#member-anonymize')).toBeNull();
+    expect(root().querySelector('#member-delete')).toBeNull();
+    http.expectOne('/api/admin/members/m2').flush(memberDetail({ id: 'm2' }));
+    overviews();
+    await wait(fixture);
+    http.expectOne('/api/admin/members/m2/card').flush(noCard);
+  });
+
+  it('ignore la fiche et la carte d’un membre quitté', async () => {
+    await open('TREASURER');
+    const detail = fixture.componentInstance;
+
+    // La carte de m2 est encore attendue quand on passe à m3, dont la fiche arrive avant celle de m2.
+    await show('m2');
+    http.expectOne('/api/admin/members/m2').flush(memberDetail({ id: 'm2' }));
+    overviews();
+    await wait(fixture);
+    const lateCard = http.expectOne('/api/admin/members/m2/card');
+    await show('m3');
+    const third = http.expectOne('/api/admin/members/m3');
+    await show('m4');
+    http.expectOne('/api/admin/members/m4').flush(memberDetail({ id: 'm4', name: 'Quatrième' }));
+    overviews();
+    await wait(fixture);
+    http.expectOne('/api/admin/members/m4/card').flush(noCard);
+
+    third.flush(memberDetail({ id: 'm3', name: 'Périmé' }));
+    lateCard.flush({ ...noCard, eligibility: { eligible: true } });
+    await wait(fixture);
+
+    expect(detail.member()!.id).toBe('m4');
+    expect(root().textContent).not.toContain('Périmé');
+    expect(detail.card()!.eligibility.eligible).toBe(false);
+  });
+
+  it('n’affiche pas sur la fiche suivante le résultat d’une action de la précédente', async () => {
+    await open('ADMIN');
+    const detail = fixture.componentInstance;
+    detail.exceptionAmount.set(50);
+    detail.exceptionReason.set('motif');
+    root()
+      .querySelector('details form')!
+      .dispatchEvent(new Event('submit', { cancelable: true }));
+    const pending = http.expectOne((r) => r.method !== 'GET' && r.url.includes('m1'));
+
+    await show('m2');
+    http.expectOne('/api/admin/members/m2').flush(memberDetail({ id: 'm2' }));
+    overviews();
+    await wait(fixture);
+    http.expectOne('/api/admin/members/m2/card').flush(noCard);
+    pending.flush(null);
+    await wait(fixture);
+
+    expect(detail.message()).toBeNull();
+    expect(detail.error()).toBeNull();
   });
 });

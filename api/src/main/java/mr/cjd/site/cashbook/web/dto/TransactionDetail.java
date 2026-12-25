@@ -9,6 +9,8 @@ import mr.cjd.site.cashbook.domain.TransactionType;
 
 public record TransactionDetail(
         UUID id,
+        /** « OP-2026-0142 » (SPEC 013.1). */
+        String number,
         TransactionType type,
         LocalDate date,
         /** Exercice de la date (1er septembre), par exemple « 2025-2026 ». */
@@ -27,6 +29,8 @@ public record TransactionDetail(
         boolean reversal,
         UUID reversalOfId,
         UUID reversedById,
+        /** Libellé de la contre-passation d'une opération annulée. */
+        String reversalLabel,
         ReceiptDto receipt,
         List<ReceiptDto> receipts,
         String createdBy,
@@ -43,5 +47,7 @@ public record TransactionDetail(
         boolean canCancel,
         int version) {
 
-    public record HistoryEntry(String action, String by, Instant at) {}
+    public record HistoryEntry(String action, String by, Instant at, List<Change> changes) {}
+
+    public record Change(String field, String from, String to) {}
 }

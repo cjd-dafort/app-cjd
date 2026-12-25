@@ -23,6 +23,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Ordre (position dans une liste) | `position` | |
 | Bureau (équipe) | `Board` | paquet `team` pour le module ; écran `/board` |
 | Membre du bureau | `BoardMember` | `/api/admin/board-members` ; ne pas confondre avec `Member` (adhérent) |
+| Fiche du registre liée (membre du bureau) | `registryLink` | colonne `board_member.registry_member_id` (SPEC 007.1) |
 | Actif / Ancien (membre du bureau) | `ACTIVE` / `FORMER` | |
 | Partenaire | `Partner` | `/api/admin/partners`, table `partner` |
 | Financement (subvention d'un partenaire) | `funding` | `PartnerFundings`, `PartnerAdmin.Funding` (SPEC 007.2) |
@@ -50,6 +51,8 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | À valider / Validée / Rejetée / Annulée | `PENDING` / `VALIDATED` / `REJECTED` / `CANCELLED` (`TransactionStatus`) | |
 | Valider / Rejeter / Annuler (une opération) | `validate` / `reject` / `cancel` | |
 | Contre-passation | `reversal` | colonne `reversal_of_id` |
+| Numéro d’opération | `number` | « OP-AAAA-NNNN », colonnes `number_year` et `number_seq` (SPEC 013.1) |
+| Trace des modifications (d’une opération) | `TransactionChange` | table `cash_transaction_change`, ancienne et nouvelle valeur |
 | Motif | `reason` | |
 | Exercice | `FiscalYear` | année de début, bascule au 1er septembre |
 | Compte source / destination (transfert) | `account` / `targetAccount` | |
@@ -72,6 +75,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Catégorie de membre (Étudiant, Membre actif, Bureau, Sympathisant) | `MemberCategory` (`STUDENT`, `ACTIVE_MEMBER`, `BOARD`, `SUPPORTER`) | colonne `member.category` |
 | Ancien (membre) / Actif | `FORMER` / `ACTIVE` | |
 | Membre | `Member` | `/api/admin/members`, table `member` |
+| Registre des membres | `registry` | export `/api/admin/members/export.xlsx` (SPEC 014.1) |
 | Carte de membre | `MembershipCard` | `/api/admin/cards`, table `membership_card` ; page publique `/:lang/verifier`, lien court `/v/:code` |
 | Numéro de membre | `memberNumber` | colonne `member.member_number`, affiché `CJD-0042` |
 | Code de vérification | `verificationCode` | 12 caractères Crockford, affiché `XXXX-XXXX-XXXX` |

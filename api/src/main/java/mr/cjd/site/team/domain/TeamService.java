@@ -5,6 +5,8 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import mr.cjd.site.auth.api.UserNames;
 import mr.cjd.site.common.ActivityPerformed;
@@ -13,6 +15,7 @@ import mr.cjd.site.common.ApiError.FieldError;
 import mr.cjd.site.common.Language;
 import mr.cjd.site.media.api.MediaApi;
 import mr.cjd.site.media.api.PublicImage;
+import mr.cjd.site.members.api.MemberDirectory;
 import mr.cjd.site.team.api.PartnerFundings;
 import mr.cjd.site.team.api.TeamApi;
 import mr.cjd.site.team.infra.AudienceRepository;
@@ -42,6 +45,9 @@ public class TeamService implements TeamApi {
     /** Saisie d'un membre, déjà nettoyée par {@link #cleanMember}. */
     public record MemberInput(String name, String roleFr, String roleAr, UUID portraitId) {}
 
+    /** Changement demandé du lien au registre (SPEC 007.1) ; {@code memberId} nul retire le lien. */
+    public record RegistryLinkChange(UUID memberId) {}
+
     public record PartnerInput(String name, UUID logoId, String link, boolean visible) {}
 
     public record AudienceInput(String titleFr, String titleAr, String textFr, String textAr) {}
@@ -56,6 +62,7 @@ public class TeamService implements TeamApi {
     private final ApplicationEventPublisher events;
     private final Clock clock;
     private final List<PartnerFundings> fundings;
+    private final MemberDirectory registry;
 
     TeamService(
             BoardMemberRepository members,
@@ -67,7 +74,9 @@ public class TeamService implements TeamApi {
             JdbcClient jdbc,
             ApplicationEventPublisher events,
             Clock clock,
-            List<PartnerFundings> fundings) {
+            List<PartnerFundings> fundings,
+            MemberDirectory registry) {
+        this.registry = registry;
         this.fundings = fundings;
         this.members = members;
         this.partners = partners;
@@ -92,9 +101,17 @@ public class TeamService implements TeamApi {
         return members.findById(id).orElseThrow(() -> notFound("Membre introuvable"));
     }
 
+    /** Fiche du registre liée au membre ; à ne montrer qu'à un administrateur (SPEC 007.1, FR-006). */
+    @Transactional(readOnly = true)
+    public Optional<MemberDirectory.MemberSummary> registryMember(BoardMember member) {
+        return Optional.ofNullable(member.getRegistryMemberId()).flatMap(registry::find);
+    }
+
+    /** {@code link} nul : aucun lien au registre. */
     @Transactional
-    public BoardMember createMember(String name, String roleFr, String roleAr, UUID portraitId, UUID actor) {
-        var input = cleanMember(name, roleFr, roleAr, portraitId);
+    public BoardMember createMember(
+            String name, String roleFr, String roleAr, UUID portraitId, RegistryLinkChange link, UUID actor) {
+        var input = cleanMember(name, roleFr, roleAr, portraitId, link, null);
         var member = BoardMember.create(
                 input.name(),
                 input.roleFr(),
@@ -103,6 +120,9 @@ public class TeamService implements TeamApi {
                 members.maxPosition(BoardMember.Status.ACTIVE) + 1,
                 actor,
                 now());
+        if (link != null) {
+            member.linkRegistryMember(link.memberId());
+        }
         var saved = members.saveAndFlush(member);
         changed(
                 actor,
@@ -110,18 +130,40 @@ public class TeamService implements TeamApi {
                 MEMBER_TYPE,
                 saved.getId(),
                 "Membre « " + saved.getName() + " » : ajouté");
+        registryLinkLogged(saved, null, actor);
         return saved;
     }
 
+    /** {@code status} et {@code link} nuls : inchangés (SPEC 007.1). */
     @Transactional
     public BoardMember editMember(
-            UUID id, int version, String name, String roleFr, String roleAr, UUID portraitId, UUID actor) {
+            UUID id,
+            int version,
+            String name,
+            String roleFr,
+            String roleAr,
+            UUID portraitId,
+            BoardMember.Status status,
+            RegistryLinkChange link,
+            UUID actor) {
         var member = member(id);
         checkVersion(member.getVersion(), version, "board_member", id);
-        var input = cleanMember(name, roleFr, roleAr, portraitId);
+        var input = cleanMember(name, roleFr, roleAr, portraitId, link, member.getRegistryMemberId());
         member.edit(input.name(), input.roleFr(), input.roleAr(), input.portraitId(), actor, now());
+        var previousLink = member.getRegistryMemberId();
+        if (link != null) {
+            member.linkRegistryMember(link.memberId());
+        }
+        boolean statusChanged = status != null && status != member.getStatus();
+        if (statusChanged) {
+            member.changeStatus(status, members.maxPosition(status) + 1, actor, now());
+        }
         var saved = flush(() -> members.saveAndFlush(member), "board_member", id);
         changed(actor, "board-member.edited", MEMBER_TYPE, id, "Membre « " + saved.getName() + " » : modifié");
+        registryLinkLogged(saved, previousLink, actor);
+        if (statusChanged) {
+            statusLogged(saved, actor);
+        }
         return saved;
     }
 
@@ -135,14 +177,33 @@ public class TeamService implements TeamApi {
         }
         member.changeStatus(status, members.maxPosition(status) + 1, actor, now());
         var saved = flush(() -> members.saveAndFlush(member), "board_member", id);
+        statusLogged(saved, actor);
+        return saved;
+    }
+
+    /** Le journal dit que le lien change, jamais vers quelle fiche : le registre est réservé (SPEC 007.1, FR-006). */
+    private void registryLinkLogged(BoardMember member, UUID previous, UUID actor) {
+        var current = member.getRegistryMemberId();
+        if (Objects.equals(previous, current)) {
+            return;
+        }
+        changed(
+                actor,
+                "board-member.registry-link",
+                MEMBER_TYPE,
+                member.getId(),
+                "Membre « " + member.getName() + " » : "
+                        + (current == null ? "lien au registre retiré" : "relié à une fiche du registre"));
+    }
+
+    private void statusLogged(BoardMember member, UUID actor) {
         changed(
                 actor,
                 "board-member.status",
                 MEMBER_TYPE,
-                id,
-                "Membre « " + saved.getName() + " » : "
-                        + (status == BoardMember.Status.FORMER ? "passé en ancien" : "remis actif"));
-        return saved;
+                member.getId(),
+                "Membre « " + member.getName() + " » : "
+                        + (member.getStatus() == BoardMember.Status.FORMER ? "passé en ancien" : "remis actif"));
     }
 
     @Transactional
@@ -317,7 +378,8 @@ public class TeamService implements TeamApi {
         return image(mediaId, Language.FR);
     }
 
-    private MemberInput cleanMember(String name, String roleFr, String roleAr, UUID portraitId) {
+    private MemberInput cleanMember(
+            String name, String roleFr, String roleAr, UUID portraitId, RegistryLinkChange link, UUID currentLink) {
         var errors = new TeamValidation.Errors();
         var cleanName =
                 TeamValidation.required("name", name, TeamValidation.NAME_MAX, TeamValidation.NAME_REQUIRED, errors);
@@ -326,6 +388,12 @@ public class TeamService implements TeamApi {
         var cleanRoleAr = TeamValidation.text("role.ar", roleAr, TeamValidation.ROLE_MAX, errors);
         errors.addAll(verifyMedia(
                 "portraitId", portraitId, PORTRAIT_SLOT, "Portrait inconnu", "Ce média n'est pas un portrait"));
+        if (link != null
+                && link.memberId() != null
+                && !link.memberId().equals(currentLink)
+                && registry.lockIdentified(link.memberId()).isEmpty()) {
+            errors.add("registryLink", TeamValidation.REGISTRY_MEMBER_UNKNOWN);
+        }
         errors.raise();
         return new MemberInput(cleanName, cleanRoleFr, cleanRoleAr, portraitId);
     }

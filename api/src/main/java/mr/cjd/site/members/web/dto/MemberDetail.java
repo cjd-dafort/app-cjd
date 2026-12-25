@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.common.Language;
+import mr.cjd.site.common.MemberNumbers;
 import mr.cjd.site.members.domain.DueService;
 import mr.cjd.site.members.domain.Member;
 import mr.cjd.site.members.domain.MemberCategory;
@@ -12,6 +13,7 @@ import mr.cjd.site.members.domain.MemberStatus;
 /** Fiche d'un membre avec ses paiements par exercice (US5). */
 public record MemberDetail(
         UUID id,
+        String memberNumber,
         String name,
         String phone,
         String email,
@@ -64,6 +66,7 @@ public record MemberDetail(
                 .toList();
         return new MemberDetail(
                 m.getId(),
+                MemberNumbers.format(m.getMemberNumber()),
                 m.getName(),
                 m.getPhone(),
                 m.getEmail(),

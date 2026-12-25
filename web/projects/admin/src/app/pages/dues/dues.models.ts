@@ -10,6 +10,7 @@ export type MemberCategory = 'STUDENT' | 'ACTIVE_MEMBER' | 'BOARD' | 'SUPPORTER'
 
 export interface MemberSummary {
   id: string;
+  memberNumber: string | null;
   name: string;
   phone: string | null;
   category: MemberCategory | null;
@@ -40,6 +41,7 @@ export interface PaymentPart {
 
 export interface MemberDetail {
   id: string;
+  memberNumber: string | null;
   name: string;
   phone: string | null;
   email: string | null;
@@ -384,16 +386,33 @@ export function searchKey(text: string): string {
     .trim();
 }
 
-/** Filtre local par nom ou téléphone, insensible à la casse, aux accents et aux espaces du numéro (US1-3). */
-export function matches(member: { name: string; phone: string | null }, query: string): boolean {
+/**
+ * Filtre local du registre : nom (casse, accents), téléphone (espaces ignorés) ou numéro CJD (US1-3, SPEC 014.1,
+ * FR-003). Même règle que `MemberSearch` côté API.
+ */
+export function matches(
+  member: { name: string; phone: string | null; memberNumber?: string | null },
+  query: string,
+): boolean {
   const q = searchKey(query);
   if (!q) {
     return true;
   }
-  const digits = q.replace(/[^0-9]/g, '');
+  const number = /^cjd[\s-]*(\d+)$/.exec(q);
+  const own = member.memberNumber?.slice('CJD-'.length);
+  if (number) {
+    return own !== undefined && Number(own) === Number(number[1]);
+  }
+  if (searchKey(member.name).includes(q)) {
+    return true;
+  }
+  if (!/^[\d\s+().-]+$/.test(q)) {
+    return false;
+  }
+  const digits = q.replace(/\D/g, '');
   return (
-    searchKey(member.name).includes(q) ||
-    (digits.length > 0 && (member.phone ?? '').replace(/[^0-9]/g, '').includes(digits))
+    digits.length > 0 &&
+    ((member.phone ?? '').replace(/\D/g, '').includes(digits) || own === digits)
   );
 }
 
