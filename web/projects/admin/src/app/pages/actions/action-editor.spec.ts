@@ -72,12 +72,8 @@ function action(remains: Partial<ActionAdmin> = {}): ActionAdmin {
 describe('ActionEditor (éditeur d’une action)', () => {
   let http: HttpTestingController;
 
-  async function open(
-    id: string | undefined,
-    data = action(),
-    wide = false,
-    role: 'ADMIN' | 'EDITOR' = 'ADMIN',
-  ) {
+  /** Ouvre l'éditeur sans répondre à la lecture de l'action : son chargement reste en cours. */
+  async function start(id: string | undefined, wide = false, role: 'ADMIN' | 'EDITOR' = 'ADMIN') {
     simulateScreen(wide);
     await TestBed.configureTestingModule({
       imports: [ActionEditor],
@@ -93,6 +89,16 @@ describe('ActionEditor (éditeur d’une action)', () => {
     await wait(fixture);
     http.expectOne('/api/admin/actions').flush(LIST);
     await wait(fixture);
+    return fixture;
+  }
+
+  async function open(
+    id: string | undefined,
+    data = action(),
+    wide = false,
+    role: 'ADMIN' | 'EDITOR' = 'ADMIN',
+  ) {
+    const fixture = await start(id, wide, role);
     if (id) {
       http.expectOne(`/api/admin/actions/${id}`).flush(data);
       await wait(fixture);
@@ -203,6 +209,18 @@ describe('ActionEditor (éditeur d’une action)', () => {
     await wait(f);
     expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(false);
     expect(navigate).toHaveBeenCalledWith(['/actions', 'a1', 'history']);
+  });
+
+  it('pendant le chargement : « Historique » ouvre l’historique, sans confirmation (SPEC 029, US3.1, US3.4)', async () => {
+    const f = await start('a1', true);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    el<HTMLAnchorElement>(f, 'link-history').click();
+    await wait(f);
+    expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/actions', 'a1', 'history']);
+    http.expectOne('/api/admin/actions/a1').flush(action());
+    await wait(f);
+    expect(navigate).toHaveBeenCalledTimes(1);
   });
 
   it('avec une saisie non enregistrée : « Quitter sans enregistrer ? » ; rester garde la saisie (FR-011)', async () => {
