@@ -128,10 +128,6 @@ export class ReportsService {
     );
   }
 
-  grantReportExportUrl(id: string): string {
-    return `${GRANTS}/${id}/report/export.csv`;
-  }
-
   dues(year: number): Promise<DuesSummary> {
     return firstValueFrom(
       this.http.get<DuesSummary>(`${REPORTS}/dues`, { params: new HttpParams().set('year', year) }),

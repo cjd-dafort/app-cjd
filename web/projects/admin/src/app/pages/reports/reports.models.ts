@@ -214,18 +214,6 @@ export interface AllocatableFilter {
 /** Nombre d'opérations rattachables en une fois (FR-008). */
 export const MAX_ALLOCATIONS = 100;
 
-export const LINE_STATUS: Record<GrantReportLine['status'], string> = {
-  PENDING: 'À valider',
-  VALIDATED: 'Validée',
-  REJECTED: 'Refusée',
-  CANCELLED: 'Annulée',
-};
-
-/** « du 1er septembre 2025 au 31 août 2026 ». */
-export function grantPeriod(g: Pick<Grant, 'startDate' | 'endDate'>): string {
-  return `du ${longDate(g.startDate)} au ${longDate(g.endDate)}`;
-}
-
 export type DueStatusKey = 'UP_TO_DATE' | 'PARTIAL' | 'LATE' | 'EXEMPT' | 'UNKNOWN_AMOUNT';
 
 export interface DuesSummary {
