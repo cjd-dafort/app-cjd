@@ -7,6 +7,7 @@ import {
   resetMembers,
   restoreDueScale,
   signIn,
+  slowDown,
   verifyAccessibility,
 } from './support';
 
@@ -99,6 +100,35 @@ test('fixer, changer puis corriger un montant', async ({ browser }) => {
   // Changement ordinaire.
   await admin.getByLabel('Étudiant', { exact: true }).fill('250');
   await save(admin);
+  await admin.context().close();
+});
+
+test('connexion lente : aucun montant tapé n’est effacé (SPEC 029, US1)', async ({ browser }) => {
+  const admin = await newSession(browser, 'ADMIN');
+  const student = admin.getByLabel('Étudiant', { exact: true });
+  const loading = admin.getByText('Chargement du barème…');
+  await admin.goto('/admin/dues/scale');
+  await student.fill('300');
+  await save(admin);
+
+  // Pendant le chargement : rien ne s'écrit (US1.1). Ensuite, la saisie reste (US1.2).
+  await slowDown(admin, /\/api\/admin\/dues\/scales\//, 1_500);
+  await admin.reload();
+  await expect(loading).toBeVisible();
+  await student.click();
+  await admin.keyboard.type('999');
+  await expect(student).toHaveValue('');
+  await expect(student).toHaveValue('300');
+  await expect(loading).toBeHidden();
+  await student.fill('310');
+
+  // Pendant l'enregistrement : rien ne s'écrit, la position au clavier est gardée (US1.3).
+  await student.press('Enter');
+  await admin.keyboard.type('999');
+  await expect(student).toHaveValue('310');
+  await expect(admin.getByRole('status').filter({ hasText: 'Barème enregistré.' })).toBeVisible();
+  await expect(student).toHaveValue('310');
+  await expect(student).toBeFocused();
   await admin.context().close();
 });
 

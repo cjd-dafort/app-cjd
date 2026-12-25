@@ -70,6 +70,15 @@ export async function follow(link: Locator, javaScript: boolean): Promise<void> 
   }
 }
 
+/** Retarde les réponses d'une adresse : connexion lente (SPEC 029). */
+export async function slowDown(page: Page, url: RegExp, delay: number): Promise<void> {
+  await page.route(url, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    // La page a pu être quittée pendant l'attente.
+    await route.continue().catch(() => undefined);
+  });
+}
+
 /** Adresse fictive, unique pour un parcours : les comptes de test se reconnaissent à leur préfixe `e2e-`. */
 export function addressUnique(): string {
   return `e2e-${randomUUID().slice(0, 8)}@exemple.test`;

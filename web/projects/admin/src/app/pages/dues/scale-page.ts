@@ -44,6 +44,15 @@ export class ScalePage {
   readonly busy = signal(false);
   readonly correcting = signal(false);
 
+  /** Montants demandés, pas encore reçus. */
+  protected readonly loading = computed(() => !this.scale() && !this.error());
+
+  /**
+   * Champs en lecture seule tant que les montants ne sont pas affichés, puis pendant l'enregistrement : la réponse
+   * remplace le contenu des champs et effacerait la saisie (SPEC 029). `readonly` garde le focus, pas `disabled`.
+   */
+  protected readonly locked = computed(() => !this.scale() || this.busy());
+
   /** La correction demande un montant déjà fixé. */
   protected readonly correctable = computed(() =>
     Object.values(this.scale()?.amounts ?? {}).some((amount) => amount !== null),
@@ -83,7 +92,9 @@ export class ScalePage {
         this.fill(scale);
       }
     } catch (error) {
-      this.error.set(cashError(error));
+      if (year === this.fiscalYear()) {
+        this.error.set(cashError(error));
+      }
     }
   }
 
