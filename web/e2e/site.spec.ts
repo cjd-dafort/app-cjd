@@ -243,6 +243,7 @@ for (const [lang, close] of [
     expect(await isReady(page), 'touche pressée avant que la page soit prête').toBe(false);
     await waitUntilReady(page);
     await expect(menu).toBeVisible();
+    await expect(menu.locator('a').first()).toBeFocused();
 
     // Sans appui, le menu reste fermé.
     await page.goto(`/${lang}`, { waitUntil: 'commit' });
@@ -250,6 +251,23 @@ for (const [lang, close] of [
     await expect(menu).toBeHidden();
   });
 }
+
+test('le menu s’ouvre même si les scripts n’arrivent jamais (SPEC 029, US2)', async ({ page }) => {
+  test.skip(page.viewportSize()!.width >= 1024, 'le bouton du menu n’existe que sous 1024 px');
+  await page.route(/\.js(\?|$)/, (route) => route.abort());
+  for (const lang of ['fr', 'ar']) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/${lang}`);
+    await menuButton(page).tap();
+    await expect(page.locator('#site-menu')).toBeVisible();
+    await verifyAccessibility(page, `/${lang}, menu ouvert sans que la page soit prête`);
+    // Passage à une largeur d'ordinateur : le menu y est affiché une seule fois, sans bouton.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.locator('#site-menu')).toBeVisible();
+    await expect(menuButton(page)).toBeHidden();
+    await expectNoHorizontalScroll(page, `/${lang}, menu ouvert puis largeur d'ordinateur`);
+  }
+});
 
 test('« Faire un don » mène aux numéros et « Copier » les copie (US3)', async ({
   page,
@@ -471,7 +489,7 @@ test.describe('sans JavaScript (cas limite)', () => {
 
       const header = page.locator('cjd-site-header header');
       const links = page.locator('#site-menu a:visible');
-      await expect(header.locator('button')).toBeHidden();
+      await expect(header.locator('[aria-controls="site-menu"]')).toBeHidden();
       expect(await links.count()).toBeGreaterThanOrEqual(5);
       // Le menu est dans le flux : il ne recouvre pas le contenu.
       const box = (await header.boundingBox())!;

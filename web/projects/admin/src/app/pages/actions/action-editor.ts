@@ -518,7 +518,8 @@ export class ActionEditor {
   /**
    * Lien « Historique » : s'il y a une saisie non enregistrée, « Quitter sans enregistrer ? » est demandé d'abord
    * (SPEC 006.2, FR-011) ; sinon on y va directement. Pendant le chargement, le formulaire est masqué : il n'y a rien à
-   * perdre, et l'adresse de la page suffit à désigner l'action (SPEC 029).
+   * perdre, et l'adresse de la page suffit à désigner l'action (SPEC 029). Après un chargement en échec, il n'y a pas de
+   * version à comparer : seule une saisie dans le formulaire compte.
    */
   protected openHistory(event: MouseEvent): void {
     // Ctrl/Cmd/Maj + clic ou clic du milieu : le navigateur ouvre l'adresse lui-même (nouvel onglet, fenêtre).
@@ -526,7 +527,8 @@ export class ActionEditor {
       return;
     }
     event.preventDefault();
-    if (!this.loading() && this.action() && this.isUpdated()) {
+    const edited = this.action() ? this.isUpdated() : this.form.dirty;
+    if (!this.loading() && edited) {
       this.confirmLeave().open();
       return;
     }

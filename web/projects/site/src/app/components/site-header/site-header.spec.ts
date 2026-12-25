@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { navSections } from '../../pages/home/nav-sections';
 import { verifyAccessibility } from '../../testing/axe';
 import { configureTranslation, render, settle } from '../../testing/render';
@@ -54,6 +54,18 @@ describe('SiteHeader', () => {
     expect(expanded(page)).toBe(false);
     expect(page.querySelector('#site-menu')!.classList.contains('hidden')).toBe(true);
     expect(button.getAttribute('aria-label')).toBe('Menu');
+  });
+
+  it('reprend un menu ouvert avant le démarrage du composant (SPEC 029, US2.1 et US2.3)', async () => {
+    const early = vi.spyOn(HTMLDetailsElement.prototype, 'open', 'get').mockReturnValue(true);
+    try {
+      const { fixture, page } = await render(SiteHeader, INPUTS);
+      await settle(fixture);
+      expect(page.querySelector('#site-menu')!.classList.contains('hidden')).toBe(false);
+      expect(toggle(page).getAttribute('aria-label')).toBe('Fermer le menu');
+    } finally {
+      early.mockRestore();
+    }
   });
 
   it('ferme le menu par Échap et rend le focus au bouton', async () => {

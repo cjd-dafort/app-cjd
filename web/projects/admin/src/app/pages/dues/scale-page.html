@@ -55,7 +55,8 @@
           <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
         }
       </div>
-      <div role="status" class="empty:hidden">
+      <!-- `empty:sr-only` et non `empty:hidden` : une zone retirée de la page n'annonce pas son nouveau texte. -->
+      <div role="status" class="empty:sr-only">
         @if (message(); as m) {
           <p class="rounded-field bg-success-bg p-3 text-success">{{ m }}</p>
         } @else if (loading()) {
@@ -116,7 +117,7 @@
                   autocomplete="off"
                   [formControlName]="c.value"
                   [readOnly]="locked()"
-                  class="min-h-11 w-full min-w-0 rounded-field border-[1.5px] border-field bg-white px-3 text-end text-base tabular-nums"
+                  class="min-h-11 w-full min-w-0 rounded-field border-[1.5px] border-field bg-white px-3 text-end text-base tabular-nums read-only:bg-neutral-bg"
                   [attr.aria-invalid]="fieldError('amounts.' + c.value) ? 'true' : null"
                   [attr.aria-describedby]="
                     fieldError('amounts.' + c.value)
@@ -148,7 +149,7 @@
           autocomplete="off"
           formControlName="graceDays"
           [readOnly]="locked()"
-          class="min-h-12 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
+          class="min-h-12 rounded-field border-[1.5px] border-field bg-white px-3 text-base read-only:bg-neutral-bg"
           [attr.aria-invalid]="fieldError('graceDays') ? 'true' : null"
           [attr.aria-describedby]="
             'scale-graceDays-hint' + (fieldError('graceDays') ? ' scale-graceDays-error' : '')

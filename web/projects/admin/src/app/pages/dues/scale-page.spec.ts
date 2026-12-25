@@ -216,6 +216,28 @@ describe('ScalePage (barème par catégorie)', () => {
       expect(root().querySelector<HTMLButtonElement>('#scale-save')!.disabled).toBe(true);
     });
 
+    it('ignore les montants d’une demande abandonnée, même revenue au premier exercice (FR-004)', async () => {
+      await start();
+      const first = http.expectOne(url);
+      const select = root().querySelector<HTMLSelectElement>('#scale-year')!;
+      for (const value of [year - 1, year]) {
+        select.value = String(value);
+        select.dispatchEvent(new Event('change'));
+        await wait(fixture);
+      }
+      http
+        .expectOne(`/api/admin/dues/scales/${year - 1}`)
+        .flush(dueScale({ fiscalYear: year - 1 }));
+      first.flush(dueScale());
+      await wait(fixture);
+      expect(readOnly()).toEqual(all(true));
+      expect(field('scale-STUDENT').value).toBe('');
+      http.expectOne(url).flush(dueScale());
+      await wait(fixture);
+      expect(readOnly()).toEqual(all(false));
+      expect(field('scale-STUDENT').value).toBe('200');
+    });
+
     it('ignore l’erreur d’un exercice abandonné', async () => {
       await start();
       const abandoned = http.expectOne(url);

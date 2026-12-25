@@ -141,7 +141,16 @@ export class SiteHeader {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
-    afterNextRender(() => this.open.set(this.toggle()?.nativeElement.open ?? false));
+    afterNextRender(() => {
+      const details = this.toggle()?.nativeElement;
+      if (details?.open) {
+        this.open.set(true);
+        // Ouvert avant le démarrage : même suite que `onToggle`, sauf si le focus est déjà ailleurs.
+        if (details.contains(document.activeElement)) {
+          this.focusFirstLink();
+        }
+      }
+    });
   }
 
   protected close(): void {
@@ -161,13 +170,17 @@ export class SiteHeader {
     const opening = opened && !this.open();
     this.open.set(opened);
     if (opening) {
-      setTimeout(() => {
-        // Refermé entre-temps (Échap) : le focus est déjà revenu au bouton.
-        if (this.open()) {
-          this.host.nativeElement.querySelector<HTMLAnchorElement>('#site-menu a')?.focus();
-        }
-      });
+      this.focusFirstLink();
     }
+  }
+
+  private focusFirstLink(): void {
+    setTimeout(() => {
+      // Refermé entre-temps (Échap) : le focus est déjà revenu au bouton.
+      if (this.open()) {
+        this.host.nativeElement.querySelector<HTMLAnchorElement>('#site-menu a')?.focus();
+      }
+    });
   }
 
   @HostListener('document:keydown.escape')

@@ -213,6 +213,7 @@ describe('ActionEditor (éditeur d’une action)', () => {
 
   it('pendant le chargement : « Historique » ouvre l’historique, sans confirmation (SPEC 029, US3.1, US3.4)', async () => {
     const f = await start('a1', true);
+    await verifyAccessibility(root(f));
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     el<HTMLAnchorElement>(f, 'link-history').click();
     await wait(f);
@@ -220,6 +221,24 @@ describe('ActionEditor (éditeur d’une action)', () => {
     expect(navigate).toHaveBeenCalledWith(['/actions', 'a1', 'history']);
     http.expectOne('/api/admin/actions/a1').flush(action());
     await wait(f);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('après un chargement en échec : une saisie demande confirmation, sinon l’historique s’ouvre (SPEC 029, FR-010, FR-011)', async () => {
+    const f = await start('a1', true);
+    http
+      .expectOne('/api/admin/actions/a1')
+      .flush({}, { status: 500, statusText: 'Internal Server Error' });
+    await wait(f);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    el<HTMLAnchorElement>(f, 'link-history').click();
+    await wait(f);
+    expect(navigate).toHaveBeenCalledTimes(1);
+
+    enter(f, 'action-title-fr', 'Saisie à garder');
+    el<HTMLAnchorElement>(f, 'link-history').click();
+    await wait(f);
+    expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(true);
     expect(navigate).toHaveBeenCalledTimes(1);
   });
 
