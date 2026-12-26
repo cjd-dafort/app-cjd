@@ -743,7 +743,7 @@ Specs enfants (écrans détaillés à part) : SPEC 006.1 (Liste des actions), SP
 
 ### User Scenarios & Testing
 
-**US1 — Créer une action ****(P1, éditeur, au téléphone ou sur ordina****teur)** *Pourquoi* : c'est le contenu le plus souvent mis à jour, après chaque activité. *Test indépendant* : créer « Journée d'orientation », photo, titre FR/AR, publier ; elle apparaît dans l'onglet 2025-2026 du site.
+**US1 — Créer une action ****(P1, éditeur, au téléphone ou sur ordinateur)** *Pourquoi* : c'est le contenu le plus souvent mis à jour, après chaque activité. *Test indépendant* : créer « Journée d'orientation », photo, titre FR/AR, publier ; elle apparaît dans l'onglet 2025-2026 du site.
 
 1. **Quand** je touche « Nouvelle action », **alors** un formulaire s'ouvre avec : photo, date, année scolaire, lieu, titre, description, mention courte, résultats chiffrés, en onglets FR / AR.
 2. **Quand** j'enregistre sans titre FR, **alors** l'erreur « Le titre est obligatoire » s'affiche sur le champ.
@@ -1674,7 +1674,7 @@ Specs enfants (écrans détaillés à part) : SPEC 013.1 (Détail d'une opérati
 1. **Quand** j'ouvre « Caisse », **alors** je vois le solde de chaque compte (Espèces, Bankily, Masrvi, banque…), le total, les recettes et dépenses du mois, et le nombre d'opérations à valider.
 2. **Étant donné** un compte dont le solde deviendrait négatif, **quand** j'enregistre une dépense, **alors** un avertissement s'affiche (« Le solde Espèces passerait à −2 500 MRU ») et je dois confirmer.
 
-**US2 — Enregistrer une recette ou une dépense ****(P1, trésorier, au téléphone ou sur ordinateu****r)** *Test indépendant* : saisir un don de 10 000 MRU reçu sur Bankily ; le solde Bankily augmente de 10 000.
+**US2 — Enregistrer une recette ou une dépense ****(P1, trésorier, au téléphone ou sur ordinateur)** *Test indépendant* : saisir un don de 10 000 MRU reçu sur Bankily ; le solde Bankily augmente de 10 000.
 
 1. **Quand** je touche « + Recette » ou « + Dépense », **alors** je saisis : date, montant, compte, catégorie, libellé, tiers (donateur, fournisseur, membre…), et je joins un justificatif (photo du reçu ou capture du transfert).
 2. **Quand** j'enregistre une **dépense sans justificatif**, **alors** l'enregistrement est refusé (« Ajoutez la photo du reçu »), sauf si je coche « Justificatif impossible » avec un motif obligatoire, ce qui la fait passer en validation quel que soit le montant.
