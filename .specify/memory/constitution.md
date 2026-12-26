@@ -15,7 +15,9 @@ Chaque écran du site public et du backoffice a une maquette mobile (390 px) et 
 (1440 px), livrées, testées et acceptées ensemble ; la mise en page bascule à 1024 px. Toute fonction
 MUST être réalisable au téléphone comme sur ordinateur. Zones tactiles d'au moins 44 × 44 px sur
 mobile ; clavier, souris et glisser-déposer pris en charge sur desktop. Aucun défilement horizontal
-entre 360 et 1920 px de large.
+entre 360 et 1920 px de large. Sur ordinateur, une page du backoffice MUST tenir dans l'écran sans
+défilement, de 1180 × 760 à 1920 × 1080 : les listes se parcourent par pagination (SPEC 011.2). Au
+téléphone, le défilement vertical est normal.
 
 ### III. Sobre en données
 Les visiteurs sont souvent sur réseau mobile lent. La page d'accueil pèse moins de 1 Mo au premier
@@ -62,6 +64,7 @@ Contrôle de constitution (spec technique §13), vérifié par `/speckit-analyze
   « 403 pour un éditeur ».
 - Chaque écran livré a ses deux maquettes (mobile et desktop), un parcours E2E dans les deux formats et
   aucun défilement horizontal de 360 à 1920 px.
+- Aucune page du backoffice ne défile sur ordinateur entre 1180 × 760 et 1920 × 1080 (NFR-08).
 - Lighthouse en profils « mobile 4G lente » et « desktop » : LCP < 2,5 s, accessibilité ≥ 95.
 - Chaque migration Flyway est rejouée sur base vide en CI.
 - Aucune dépendance front ajoutée sans justification dans le `plan.md` (poids du site).
@@ -97,4 +100,4 @@ technique, la spec technique (`docs/reference/specification-technique-cjd.md`) e
   complexité ou dérogation doit être justifiée par écrit.
 - **Guide d'exécution** : `CLAUDE.md` (racine) et les fichiers de règles de `.claude/rules/`.
 
-**Version**: 1.2.1 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-12
+**Version**: 1.3.0 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-26
