@@ -136,6 +136,18 @@ article:hover img{transform:scale(1.04)}
 </sc-for>
 </div>
 <div id="panel-actions-ar" ref="{{panelRef}}" role="tabpanel" aria-labelledby="{{activeTabId}}" style="display: flex; flex-direction: column; gap: 18px">
+<sc-if value="{{hasFeat}}" hint-placeholder-val="{{ true }}">
+<article data-reveal="card" style="background: #ffffff; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column">
+<div style="position: relative; overflow: hidden"><img data-reveal="develop" src="{{feat.img}}" alt="{{feat.alt}}" style="width: 350px; height: 197px; object-fit: cover; display: block"><span style="position: absolute; inset-inline-start: 12px; top: 12px; padding: 4px 10px; border-radius: 999px; background: #F5B400; color: #0A2A5E; font-size: 13px; font-weight: 700">في الواجهة</span></div>
+<div style="padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 500; color: #1654A6">{{feat.where}}</span>
+<h3 style="margin: 0; font-family: 'Readex Pro', sans-serif; font-weight: 700; font-size: 20px; line-height: 1.45">{{feat.title}}</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.8; color: #475467">{{feat.text}}</p>
+<sc-if value="{{feat.hasResults}}" hint-placeholder-val="{{ false }}"><dl style="margin: 8px 0 0; padding-top: 14px; border-top: 1px solid #ECE8DC; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px"><sc-for list="{{feat.results}}" as="r" hint-placeholder-count="3"><div style="display: flex; flex-direction: column-reverse; gap: 2px"><dt style="font-size: 14px; line-height: 1.5; color: #475467">{{r.l}}</dt><dd style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 28px; line-height: 1; color: #0A2A5E; font-variant-numeric: tabular-nums">{{r.n}}</dd></div></sc-for></dl></sc-if>
+<sc-if value="{{feat.hasNote}}" hint-placeholder-val="{{ true }}"><span style="margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: #0A2A5E"><span aria-hidden="true" style="width: 8px; height: 8px; background: #F5B400"></span>{{feat.note}}</span></sc-if>
+</div>
+</article>
+</sc-if>
 <sc-for list="{{activities}}" as="a" hint-placeholder-count="4">
 <article data-reveal="card" style="background: #ffffff; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column">
 <img data-reveal="develop" src="{{a.img}}" alt="{{a.alt}}" style="width: 350px; height: 180px; object-fit: cover; display: block">
@@ -461,11 +473,14 @@ class Component extends DCLogic {
         { img: B + '1b9989b1e4fb9e18c3f56be18c0264ff', alt: 'لافتة اليوم التحسيسي «التعليم للجميع في دافورت»', where: 'دافورت · 8 سبتمبر 2025', title: 'يوم تحسيسي «التعليم للجميع»', text: 'عرض نتائج الإحصاء المدرسي، ومسرحيات تربوية، وجوائز لأفضل ثلاثة تلاميذ في كل قسم.', results: [{ n: '54', l: 'تلميذًا مكرّمًا' }] },
         { img: B + '274eb9f9251da99e7cd17c3f84663058', alt: 'مترشحو الباكالوريا في القسم', where: 'نواكشوط · 2025-2026', title: 'دعم مترشحي الباكالوريا', text: 'الرياضيات والفيزياء والعلوم. دروس أطلقتها لجنة التعليم في دافورت ومُوّلت بحملة تبرعات مع AJDD وUDDS.', results: [{ n: '34', l: 'مترشحًا' }, { n: '6', l: 'ناجحين، دورة عادية' }, { n: '5', l: 'ناجحين، دورة تكميلية' }] },
         { img: B + '098e63902d2720c87ef40d834df94c0f', alt: 'قسم ممتلئ بتلاميذ يحضّرون شهادة الإعدادية', where: 'دافورت · 2025-2026', title: 'دعم مترشحي شهادة الإعدادية وتلاميذ السادسة', text: 'الرياضيات والعربية والفرنسية لمترشحي شهادة الإعدادية وللتلاميذ المقبلين على الإعدادية.', results: [{ n: '73', l: 'مترشحًا' }, { n: '[57]', l: 'ناجحًا في BEPC 2026' }] },
-        { img: B + '229eaf60a7c5eaa6b6e6f826e26139b0', alt: 'حملة الباكالوريا وأعيان القرية خلال اليوم التوجيهي', where: 'دافورت · 4 يوليو 2026', title: 'يوم توجيهي «ما بعد الباكالوريا»', text: 'بالشراكة مع AJDD، وبحضور حملة الباكالوريا الذين رافقناهم خلال السنة وعدد من أعيان القرية.', note: 'بالشراكة مع AJDD' },
+        { img: B + '229eaf60a7c5eaa6b6e6f826e26139b0', alt: 'حملة الباكالوريا وأعيان القرية خلال اليوم التوجيهي', where: 'دافورت · 4 يوليو 2026', feat: true, title: 'يوم توجيهي «ما بعد الباكالوريا»', text: 'بالشراكة مع AJDD، وبحضور حملة الباكالوريا الذين رافقناهم خلال السنة وعدد من أعيان القرية.', note: 'بالشراكة مع AJDD' },
         { img: B + '2c2a3fabcaced5bec8a1e3979c77174b', alt: 'تلاميذ خلال دروس العطلة في دافورت', where: 'دافورت · منذ 24 أغسطس 2026', title: 'دروس العطلة للسادسة أساسي والرابعة إعدادي', text: 'تقوية مستوى التلاميذ، والتحضير للدخول المدرسي، وتدارك صعوبات السنة.', note: 'جارية' }
       ]
     };
-    const activities = data[this.state.year].map((a) => Object.assign({}, a, { hasResults: !!a.results, hasNote: !!a.note, results: a.results || [] }));
+    const all = data[this.state.year].map((a) => Object.assign({}, a, { hasResults: !!a.results, hasNote: !!a.note, results: a.results || [] }));
+    // Une seule action à la une par année : grand format en tête de la section, les autres en cartes.
+    const featItem = all.find((a) => a.feat) || null;
+    const activities = all.filter((a) => !a.feat);
     const on = 'height: 46px; border: none; border-radius: 10px; background: #0A2A5E; color: #ffffff; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer';
     const off = 'height: 46px; border: none; border-radius: 10px; background: transparent; color: #0A2A5E; font-family: inherit; font-size: 16px; font-weight: 500; cursor: pointer';
     const swap = () => this.setState({ year: this.state.year === '2026' ? '2025' : '2026' });
@@ -502,6 +517,8 @@ class Component extends DCLogic {
       tabs,
       activeTabId: 'tab-ar-' + this.state.year,
       activities,
+      hasFeat: !!featItem,
+      feat: featItem || { results: [] },
       team,
       menuOpen: this.state.menuOpen,
       menuClosed: !this.state.menuOpen,

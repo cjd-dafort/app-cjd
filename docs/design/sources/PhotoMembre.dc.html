@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Composant — Photo d’un membre (ajout et recadrage)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pm-b{height:44px;padding:0 16px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:1.5px solid #D5D0C2;background:#ffffff;color:#0A2A5E;white-space:nowrap;position:relative;box-sizing:border-box}
+.pm-b:hover{border-color:#0A2A5E}
+.pm-z:hover{border-color:#0A2A5E}
+.pm-b:focus-within,.pm-z:focus-within{outline:3px solid #F5B400;outline-offset:2px;box-shadow:0 0 0 2px #0A2A5E}
+</style>
+</helmet>
+<div style="{{rootStyle}}" onKeyDown="{{clavier}}">
+<div role="dialog" aria-modal="true" aria-labelledby="pm-t" style="{{dlgStyle}}">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 3px"><h2 id="pm-t" style="margin: 0; font-size: 20px; font-weight: 600; line-height: 1.25">{{titre}}</h2><span style="font-size: 14px; color: #475467">{{nom}} · {{num}}</span></div>
+<button type="button" onClick="{{fermer}}" aria-label="Fermer" style="width: 44px; height: 44px; margin: -8px -10px 0 0; border: none; background: none; cursor: pointer; color: #475467; flex-shrink: 0; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+
+<sc-if value="{{choixPC}}" hint-placeholder-val="{{ false }}">
+<label class="pm-z" onDragOver="{{survolOn}}" onDragLeave="{{survolOff}}" onDrop="{{survolOff}}" style="{{zoneStyle}}">
+<span aria-hidden="true" style="width: 64px; height: 64px; border-radius: 50%; background: #EAF1FB; color: #1654A6; display: flex; align-items: center; justify-content: center"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5H9.5L8 7H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6M12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19 3v6M16 6h6"></path></svg></span>
+<span style="font-size: 16px; font-weight: 500; color: #0B1B33">Glissez une photo ici ou <span style="color: #1654A6; text-decoration: underline">choisissez un fichier</span></span>
+<span style="font-size: 14px; color: #475467">JPG, PNG ou WebP · 5 Mo maximum</span>
+<input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choisir une photo" onChange="{{fichier}}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer">
+</label>
+</sc-if>
+
+<sc-if value="{{choixMobile}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<label class="pm-b" style="height: 56px; border-color: #0A2A5E; background: #0A2A5E; color: #ffffff; font-weight: 600; font-size: 16px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"></path></svg>Prendre une photo<input type="file" accept="image/*" capture="environment" aria-label="Prendre une photo" onChange="{{fichier}}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer"></label>
+<label class="pm-b" style="height: 56px; border-color: #0A2A5E; font-weight: 600; font-size: 16px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01"></path></svg>Choisir dans la galerie<input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choisir dans la galerie" onChange="{{fichier}}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer"></label>
+</div>
+</sc-if>
+
+<sc-if value="{{erreur}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; padding: 12px 14px; border-radius: 12px; background: #FEF3F2; color: #7A271A; font-size: 14.5px; line-height: 1.45">{{erreurTexte}}</p></sc-if>
+
+<sc-if value="{{choix}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14.5px; line-height: 1.5; color: #475467">Prenez le visage de face, bien éclairé. Vous pourrez recadrer juste après.</p></sc-if>
+
+<sc-if value="{{recadre}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div onPointerDown="{{glisseDebut}}" onPointerMove="{{glisse}}" onPointerUp="{{glisseFin}}" onPointerCancel="{{glisseFin}}" style="{{sceneStyle}}">
+<div style="{{cadreStyle}}">
+<img src="{{src}}" alt="Photo à recadrer" draggable="false" onLoad="{{charge}}" style="{{imgStyle}}">
+<span aria-hidden="true" style="position: absolute; inset: 0; border-radius: 10px; border: 2px solid #ffffff; box-shadow: 0 0 0 600px rgba(11,20,34,.66); pointer-events: none"></span>
+</div>
+</div>
+<span style="font-size: 14px; color: #475467; text-align: center">Zoomez, puis glissez la photo pour placer le visage dans le cadre</span>
+<div style="display: flex; align-items: center; gap: 12px"><label for="pm-zoom" style="font-size: 14px; font-weight: 500; color: #344054; min-width: 92px">Zoom · {{zoomL}}</label><input id="pm-zoom" type="range" min="100" max="300" value="{{zoom}}" onInput="{{onZoom}}" style="flex-grow: 1; min-width: 0; height: 44px; accent-color: #0A2A5E"></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{fleches}}" as="f" hint-placeholder-count="4"><button type="button" class="pm-b" aria-label="{{f.label}}" onClick="{{f.go}}" style="width: 44px; padding: 0"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{f.d}}"></path></svg></button></sc-for>
+<label class="pm-b" style="flex-grow: 1">Choisir une autre photo<input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choisir une autre photo" onChange="{{fichier}}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer"></label>
+</div>
+<sc-if value="{{active}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; padding: 12px 14px; border-radius: 12px; background: #EAF1FB; color: #0A2A5E; font-size: 14px; line-height: 1.45">Le code de vérification ne change pas. La carte déjà imprimée reste valable, avec l’ancienne photo.</p></sc-if>
+<div style="{{piedStyle}}">
+<sc-if value="{{existante}}" hint-placeholder-val="{{ true }}"><button type="button" class="pm-b" onClick="{{demanderSuppr}}" style="border-color: transparent; color: #B42318; {{supprPos}}">Supprimer la photo</button></sc-if>
+<sc-if value="{{pc}}" hint-placeholder-val="{{ true }}"><button type="button" class="pm-b" onClick="{{fermer}}">Annuler</button></sc-if>
+<button type="button" class="pm-b" onClick="{{enregistrer}}" style="border-color: #0A2A5E; background: #0A2A5E; color: #ffffff; font-weight: 600; {{okPos}}">Enregistrer la photo</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{suppr}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #344054">La carte affichera les initiales {{ini}} à la place. Vous pourrez ajouter une nouvelle photo à tout moment.</p>
+<div style="display: flex; justify-content: flex-end; gap: 8px"><button type="button" class="pm-b" onClick="{{retour}}">Annuler</button><button type="button" class="pm-b" onClick="{{supprimer}}" style="border-color: #B42318; background: #B42318; color: #ffffff; font-weight: 600">Supprimer</button></div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"etat":{"editor":"enum","options":["choix","recadre"],"default":"recadre"},"mobile":{"editor":"boolean","default":false},"nom":{"editor":null},"num":{"editor":null},"ini":{"editor":null},"photo":{"editor":null},"active":{"editor":null},"w":{"editor":null},"h":{"editor":null},"onClose":{"editor":null},"onSave":{"editor":null},"$preview":{"width":640,"height":760}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const seul = props.nom === undefined;
+    const ph = props.photo || (seul ? { src: '/_blob/a72217f085ede9917f312415113b0061' } : null);
+    this.state = {
+      etape: props.etat || (ph ? 'recadre' : 'choix'), src: ph ? ph.src : '', r: ph && ph.r || 0.8,
+      z: ph && ph.z || 1, cx: ph && ph.cx || 0.5, cy: ph && ph.cy || 0.5, err: '', survol: false
+    };
+    this.existante = !!ph;
+    this.pt = null;
+  }
+  // Cadre au format de la photo sur la carte (4:5). cx, cy : point de la photo placé au centre du cadre.
+  geo(s) {
+    const R = 0.8;
+    const w = (s.r > R ? s.r / R : 1) * 100 * s.z, h = (s.r > R ? 1 : R / s.r) * 100 * s.z;
+    const lim = (c, t) => Math.min(1 - 50 / t, Math.max(50 / t, c));
+    const cx = lim(s.cx, w), cy = lim(s.cy, h);
+    return { w, h, cx, cy, x: 50 - cx * w, y: 50 - cy * h };
+  }
+  bouge(dx, dy) {
+    this.setState((s) => { const g = this.geo(s); const n = this.geo(Object.assign({}, s, { cx: g.cx - dx / g.w, cy: g.cy - dy / g.h })); return { cx: n.cx, cy: n.cy }; });
+  }
+  lire(e) {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { this.setState({ err: 'Ce fichier n’est pas une photo JPG, PNG ou WebP. Choisissez-en un autre.' }); return; }
+    if (f.size > 5 * 1024 * 1024) { this.setState({ err: 'Cette photo dépasse 5 Mo. Choisissez une photo plus légère.' }); return; }
+    const lecteur = new FileReader();
+    lecteur.onload = () => this.setState({ src: lecteur.result, etape: 'recadre', z: 1, cx: 0.5, cy: 0.5, err: '' });
+    lecteur.onerror = () => this.setState({ err: 'La photo n’a pas pu être lue. Réessayez.' });
+    lecteur.readAsDataURL(f);
+    e.target.value = '';
+  }
+  renderVals() {
+    const p = this.props, s = this.state, m = p.mobile === true || p.mobile === 'true';
+    const W = Number(p.w) || (m ? 390 : 640), H = Number(p.h) || 760;
+    const fw = m ? 192 : 240, fh = m ? 240 : 300;
+    const g = this.geo(s);
+    const fermer = () => { if (p.onClose) p.onClose(); };
+    const rendre = (v) => { if (p.onSave) p.onSave(v); };
+    return {
+      nom: p.nom ?? 'Salou Camara', num: p.num ?? 'CJD-0003', ini: p.ini ?? 'SC',
+      active: p.active === undefined ? p.nom === undefined : p.active === true, pc: !m, existante: this.existante,
+      titre: s.etape === 'suppr' ? 'Supprimer la photo ?' : (this.existante ? 'Modifier la photo' : 'Ajouter une photo'),
+      choix: s.etape === 'choix', choixPC: s.etape === 'choix' && !m, choixMobile: s.etape === 'choix' && m,
+      recadre: s.etape === 'recadre', suppr: s.etape === 'suppr',
+      erreur: !!s.err, erreurTexte: s.err, src: s.src,
+      fermer, clavier: (e) => { if (e.key === 'Escape') fermer(); },
+      fichier: (e) => this.lire(e),
+      survolOn: () => { if (!s.survol) this.setState({ survol: true }); }, survolOff: () => this.setState({ survol: false }),
+      charge: (e) => { const i = e.target; if (i.naturalWidth && i.naturalHeight) this.setState({ r: i.naturalWidth / i.naturalHeight }); },
+      glisseDebut: (e) => { this.pt = { x: e.clientX, y: e.clientY }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} },
+      glisse: (e) => { if (!this.pt) return; const dx = e.clientX - this.pt.x, dy = e.clientY - this.pt.y; this.pt = { x: e.clientX, y: e.clientY }; this.bouge(dx / fw * 100, dy / fh * 100); },
+      glisseFin: () => { this.pt = null; },
+      zoom: String(Math.round(s.z * 100)), zoomL: Math.round(s.z * 100) + ' %', onZoom: (e) => this.setState({ z: Number(e.target.value) / 100 }),
+      fleches: [['Déplacer à gauche', 'M15 6l-6 6 6 6', -4, 0], ['Déplacer vers le haut', 'M6 15l6-6 6 6', 0, -4], ['Déplacer vers le bas', 'M6 9l6 6 6-6', 0, 4], ['Déplacer à droite', 'M9 6l6 6-6 6', 4, 0]].map((f) => ({ label: f[0], d: f[1], go: () => this.bouge(f[2], f[3]) })),
+      demanderSuppr: () => this.setState({ etape: 'suppr' }), retour: () => this.setState({ etape: 'recadre' }),
+      supprimer: () => rendre(null),
+      enregistrer: () => rendre({ src: s.src, r: s.r, z: s.z, cx: g.cx, cy: g.cy, x: g.x, y: g.y, w: g.w, h: g.h }),
+      rootStyle: 'position: relative; width: ' + W + 'px; height: ' + H + 'px; box-sizing: border-box; overflow: hidden; background: rgba(11,27,51,.45); display: flex; justify-content: center; align-items: ' + (m ? 'flex-end' : 'center') + '; font-family: "Readex Pro", system-ui, sans-serif; color: #0B1B33',
+      dlgStyle: 'box-sizing: border-box; background: #ffffff; display: flex; flex-direction: column; gap: 16px; ' + (m ? 'width: 100%; border-radius: 22px 22px 0 0; padding: 22px 16px 26px' : 'width: 520px; border-radius: 20px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,.25)'),
+      zoneStyle: 'position: relative; box-sizing: border-box; min-height: 240px; padding: 24px; border-radius: 16px; border: 2px dashed ' + (s.survol ? '#0A2A5E' : '#7A7466') + '; background: ' + (s.survol ? '#EAF1FB' : '#FAF9F5') + '; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; cursor: pointer',
+      sceneStyle: 'position: relative; height: ' + (fh + 32) + 'px; border-radius: 14px; overflow: hidden; background: #111C2E; display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; user-select: none',
+      cadreStyle: 'position: relative; flex-shrink: 0; width: ' + fw + 'px; height: ' + fh + 'px',
+      imgStyle: 'position: absolute; max-width: none; object-fit: cover; left: ' + g.x + '%; top: ' + g.y + '%; width: ' + g.w + '%; height: ' + g.h + '%',
+      piedStyle: m ? 'display: flex; flex-direction: column; gap: 6px' : 'display: flex; align-items: center; gap: 8px',
+      supprPos: m ? 'order: 2' : 'margin-right: auto; padding: 0 8px; margin-left: -8px', okPos: m ? 'height: 52px; font-size: 16px' : ''
+    };
+  }
+}
+</script>
+</body>
+</html>
