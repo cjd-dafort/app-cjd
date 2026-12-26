@@ -13,7 +13,7 @@ Claude Code peut la lire **sans MCP** : l'outil Artifact est intégré à Claude
 Conditions : forfait Pro, Max, Team ou Enterprise ; Claude Code CLI ou application de bureau récente ; pas de session par clé API, Bedrock ou Vertex. Sinon, utiliser les copies ci-dessous.
 
 > **L'artifact distant fait foi** (règle de `.claude/rules/maquette-design.md`). Les copies ci-dessous sont un secours : sources
-> synchronisées le 15 décembre 2026 sur la version `1797367845-5e87` (105 planches). Les captures de `ecrans/` datent du 8 octobre et
+> synchronisées le 26 décembre 2026 sur la version `1798322517-2ab7` (115 planches). Les captures de `ecrans/` datent du 8 octobre et
 > ne couvrent pas encore les planches du module Finances (BO Caisse, Cotisations, Opération, Validation, Rapports PC,
 > Site-Transparence), dont seules les sources sont copiées.
 
@@ -90,8 +90,8 @@ La spec fonctionnelle v1.2 demande, pour chaque écran, une planche mobile (390 
 | Paramètres et utilisateurs | `BO-Mobile-Parametres` | `BO-PC-Parametres` | complet |
 | Page d'accueil (accroche) | `BO-Mobile-Page` | `BO-PC-Page` | complet |
 | Constat, Bureau, Actualités, Messages, Accueil | `BO-Mobile-*` | `BO-PC-*` | complet |
-| Actions (liste) | — | `BO-PC-Actions` | planche mobile de la liste absente (détail : `BO-Mobile-Action`) |
-| **Modifier une action** | `BO-Mobile-Action` | **`BO-PC-Action` absente** | à concevoir (spec 006) |
+| Actions (liste) | `BO-Mobile-Actions` | `BO-PC-Actions` | complet |
+| Modifier une action | `BO-Mobile-Action` | `BO-PC-Action` | complet depuis la synchro du 2026-12-26 (spec 006.3) |
 | **Détail d'un message** | `BO-Mobile-Message` | **`BO-PC-Message` absente** | à concevoir (spec 009) |
 | Lien magique, invitation, mot de passe | — | — | aucune planche propre ; reprennent `BO-PC-Connexion` (à valider) |
 | Caisse, Opération, Validation, Cotisations, Rapports | `BO-Mobile-*` | `BO-PC-*` | présentes dans l'artifact ; **captures et sources à resynchroniser** dans `docs/design/` (copie en retard) |

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Backoffice — Recadrer la photo d’une action (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;color:#0B1B33;background:#F4F2EC}
+*{box-sizing:border-box}
+a{color:#1654A6;text-decoration:none}
+:focus-visible{outline:3px solid #F5B400;outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.t{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-0.01em}
+.hint{font-size:13px;color:#475467}
+.card{background:#ffffff;border:1px solid #E4E0D4;border-radius:20px}
+.btn{height:48px;padding:0 18px;border-radius:14px;font-family:inherit;font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:1.5px solid #D5D0C2;background:#ffffff;color:#0A2A5E;text-decoration:none;white-space:nowrap}
+.gold{background:#F5B400;border-color:#F5B400;color:#0A2A5E;font-weight:700}
+.navy{background:#0A2A5E;border-color:#0A2A5E;color:#ffffff}
+.wa{background:#1F8F4E;border-color:#1F8F4E;color:#ffffff}
+.btn:hover{background:#F4F2EC}.gold:hover{background:#E5A800}.navy:hover{background:#0D3473}
+.btn:disabled,button:disabled{opacity:.5;cursor:not-allowed}
+::selection{background:#F5B400;color:#0A2A5E}
+input[type=range]{accent-color:#F5B400}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1200px; background: #0B1B33; overflow: hidden; display: flex; flex-direction: column">
+<header style="height: 60px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between; color: #ffffff; flex-shrink: 0"><a href="BO-Mobile-Action.dc.html" aria-label="Annuler le recadrage" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #ffffff"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></a><h1 style="margin: 0; font-size: 17px; font-weight: 600">Recadrer la photo</h1><a href="BO-Mobile-Action.dc.html" style="height: 40px; padding: 0 14px; border-radius: 10px; background: #F5B400; color: #0A2A5E; font-size: 15px; font-weight: 700; display: flex; align-items: center">Appliquer</a></header>
+<div style="padding: 0 16px 12px"></div>
+<div onPointerDown="{{down}}" onPointerMove="{{move}}" onPointerUp="{{up}}" onPointerCancel="{{up}}" style="position: relative; width: 390px; height: 260px; border-radius: 0px; overflow: hidden; background: #0B1B33; cursor: grab; touch-action: none; flex-shrink: 0">
+<img src="/_blob/229eaf60a7c5eaa6b6e6f826e26139b0" alt="Photo d’origine" draggable="false" style="{{stage}}">
+<div aria-hidden="true" style="{{fenetre}}"><span style="position: absolute; left: 33.33%; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.5)"></span><span style="position: absolute; left: 66.66%; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.5)"></span><span style="position: absolute; top: 33.33%; left: 0; right: 0; height: 1px; background: rgba(255,255,255,.5)"></span><span style="position: absolute; top: 66.66%; left: 0; right: 0; height: 1px; background: rgba(255,255,255,.5)"></span><span style="position: absolute; left: -3px; top: -3px; width: 18px; height: 18px; border-left: 4px solid #F5B400; border-top: 4px solid #F5B400"></span><span style="position: absolute; right: -3px; top: -3px; width: 18px; height: 18px; border-right: 4px solid #F5B400; border-top: 4px solid #F5B400"></span><span style="position: absolute; left: -3px; bottom: -3px; width: 18px; height: 18px; border-left: 4px solid #F5B400; border-bottom: 4px solid #F5B400"></span><span style="position: absolute; right: -3px; bottom: -3px; width: 18px; height: 18px; border-right: 4px solid #F5B400; border-bottom: 4px solid #F5B400"></span><sc-if value="{{isCarte}}" hint-placeholder-val="{{ true }}"><span style="{{bande}}"></span></sc-if></div>
+</div>
+<div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 12px"><div style="display: flex; align-items: center; gap: 14px"><label for="zoom" style="font-size: 14px; font-weight: 500; color: #ffffff; flex-shrink: 0">Zoom</label><input id="zoom" type="range" min="100" max="300" step="5" value="{{zoomVal}}" onInput="{{onZoom}}" style="flex-grow: 1; accent-color: #F5B400"><span class="num" style="width: 50px; text-align: end; font-size: 14px; font-weight: 600; color: #ffffff">{{zoomLbl}}</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap"><div role="group" aria-label="Déplacer le cadre" style="display: flex; gap: 6px"><button type="button" aria-label="Déplacer à gauche" onClick="{{gauche}}" style="width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.25); background: transparent; color: #ffffff; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button><button type="button" aria-label="Déplacer vers le haut" onClick="{{haut}}" style="width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.25); background: transparent; color: #ffffff; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"></path></svg></button><button type="button" aria-label="Déplacer vers le bas" onClick="{{bas}}" style="width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.25); background: transparent; color: #ffffff; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button><button type="button" aria-label="Déplacer à droite" onClick="{{droite}}" style="width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.25); background: transparent; color: #ffffff; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button><button type="button" onClick="{{centrer}}" style="width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.25); background: transparent; color: #ffffff; display: flex; align-items: center; justify-content: center; cursor: pointer; width: auto; padding: 0 12px; font-family: inherit; font-size: 14px">Centrer</button></div><span style="padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.12); color: #ffffff; font-size: 12.5px; font-weight: 500">{{ratioLbl}}</span></div><sc-if value="{{isCarte}}" hint-placeholder-val="{{ true }}"><span style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #C9D6EC"><span aria-hidden="true" style="width: 22px; border-top: 1.5px dashed #F5B400"></span>Bande visible sur téléphone : la carte mobile est un peu plus étroite en hauteur.</span></sc-if><span style="font-size: 12.5px; color: #C9D6EC">Glissez le cadre du doigt, réglez le zoom avec le curseur.</span></div>
+<section aria-labelledby="cm-pv" style="flex-grow: 1; background: #F4F2EC; border-radius: 22px 22px 0 0; padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 12px">
+<span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #1F8F4E"></span><h2 id="cm-pv" style="margin: 0; font-size: 15.5px; font-weight: 600">Rendu sur le site, en direct</h2></span><sc-if value="{{avantOn}}" hint-placeholder-val="{{ true }}"><span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #FFF4CC; color: #7A5300; font-size: 12.5px; font-weight: 600"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z"></path></svg>À la une · grand format en tête de 2025-2026</span></sc-if>
+<div role="tablist" aria-label="Rendu" style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #E7E3D6; border-radius: 12px"><sc-for list="{{pvms}}" as="v" hint-placeholder-count="2"><button type="button" role="tab" aria-selected="{{v.sel}}" onClick="{{v.pick}}" style="{{v.style}}">{{v.label}}</button></sc-for></div>
+<sc-if value="{{pvTel}}" hint-placeholder-val="{{ true }}"><div style="zoom: 0.8; align-self: center"><sc-if value="{{isCarte}}" hint-placeholder-val="{{ true }}"><article style="width: 350px; background: #ffffff; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; text-align: start" dir="ltr" lang="fr">
+<div style="position: relative; width: 350px; height: 180px; overflow: hidden; background: #E7E3D6"><img src="/_blob/229eaf60a7c5eaa6b6e6f826e26139b0" alt="" style="{{dMob}}"></div>
+<div style="padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 500; color: #1654A6">{{where}}</span>
+<h3 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 21px; line-height: 1.2; color: #0B1B33">{{title}}</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #475467">{{desc}}</p>
+<span style="margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: #0A2A5E"><span aria-hidden="true" style="width: 8px; height: 8px; background: #F5B400"></span>{{note}}</span>
+</div></article></sc-if><sc-if value="{{isAvant}}" hint-placeholder-val="{{ false }}"><article style="width: 350px; background: #ffffff; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; text-align: start" dir="ltr" lang="fr">
+<div style="position: relative; width: 350px; height: 197px; overflow: hidden; background: #E7E3D6"><img src="/_blob/229eaf60a7c5eaa6b6e6f826e26139b0" alt="" style="{{dMobAv}}"><span style="position: absolute; left: 12px; top: 12px; padding: 4px 10px; border-radius: 999px; background: #F5B400; color: #0A2A5E; font-size: 13px; font-weight: 700">À la une</span></div>
+<div style="padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 500; color: #1654A6">{{where}}</span>
+<h3 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 21px; line-height: 1.2; color: #0B1B33">{{title}}</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #475467">{{desc}}</p>
+<span style="margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: #0A2A5E"><span aria-hidden="true" style="width: 8px; height: 8px; background: #F5B400"></span>{{note}}</span>
+</div></article></sc-if></div></sc-if>
+<sc-if value="{{pvOrdi}}" hint-placeholder-val="{{ false }}"><sc-if value="{{isCarte}}" hint-placeholder-val="{{ true }}"><div style="zoom: 0.73; align-self: center"><article style="width: 384px; background: #ffffff; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; text-align: start" dir="ltr" lang="fr">
+<div style="position: relative; width: 384px; height: 224px; overflow: hidden; background: #E7E3D6"><img src="/_blob/229eaf60a7c5eaa6b6e6f826e26139b0" alt="" style="{{dPc}}"></div>
+<div style="padding: 24px 24px 26px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; font-weight: 500; color: #1654A6">{{where}}</span>
+<h3 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 23px; line-height: 1.2; color: #0B1B33">{{title}}</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #475467">{{desc}}</p>
+<span style="margin-top: auto; padding-top: 12px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: #0A2A5E"><span aria-hidden="true" style="width: 8px; height: 8px; background: #F5B400"></span>{{note}}</span>
+</div></article></div></sc-if><sc-if value="{{isAvant}}" hint-placeholder-val="{{ false }}"><div style="overflow-x: auto; border-radius: 12px"><div style="zoom: 0.45; width: 1200px"><article style="width: 1200px; background: #ffffff; border-radius: 22px; overflow: hidden; display: grid; grid-template-columns: 640px minmax(0, 1fr); text-align: start" dir="ltr" lang="fr">
+<div style="position: relative; width: 640px; height: 360px; overflow: hidden; background: #E7E3D6"><img src="/_blob/229eaf60a7c5eaa6b6e6f826e26139b0" alt="" style="{{dPcAv}}"><span style="position: absolute; left: 18px; top: 18px; padding: 5px 12px; border-radius: 999px; background: #F5B400; color: #0A2A5E; font-size: 15px; font-weight: 700">À la une</span></div>
+<div style="padding: 40px 44px; display: flex; flex-direction: column; justify-content: center; gap: 14px">
+<span style="font-size: 15px; font-weight: 500; color: #1654A6">{{where}}</span>
+<h3 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 32px; line-height: 1.15; color: #0B1B33">{{title}}</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #475467">{{desc}}</p>
+<span style="padding-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: #0A2A5E"><span aria-hidden="true" style="width: 8px; height: 8px; background: #F5B400"></span>{{note}}</span>
+</div></article></div></div></sc-if></sc-if>
+<span style="font-size: 12px; color: #475467">« Appliquer » met à jour le brouillon. Le site change seulement après « Publier ».</span>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 1200}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+
+    this.state = { list: false, tab: 'fr', feat: true, pv: 'avant', crop: false, fmt: 'carte', dirty: false, recadree: false,
+      d: { carte: { z: 1.2, cx: 300, cy: 190 }, avant: { z: 1.1, cx: 300, cy: 185 } },
+      a: { carte: { z: 1, cx: 300, cy: 200 }, avant: { z: 1, cx: 300, cy: 200 } },
+      f: { title: 'Journée d’orientation « Après mon bac »', lieu: 'Dafort', date: '2026-07-04', desc: 'Organisée avec l’AJDD, en présence des bacheliers accompagnés pendant l’année et de plusieurs doyens du village.', note: 'Co-organisée avec l’AJDD' } };
+    this.drag = null;
+
+    this.state.pvm = 'tel';
+  }
+  renderVals() {
+
+    const st = this.state;
+    const W0 = 600, H0 = 400, SW = 390, F = SW / W0;
+    const R = { carte: 384 / 224, avant: 16 / 9 };
+    const RM = 350 / 180;
+    const cadre = (k, r) => { const w = W0 / k.z, h = w / r; return { w, h, x0: Math.min(Math.max(k.cx - w / 2, 0), W0 - w), y0: Math.min(Math.max(k.cy - h / 2, 0), H0 - h) }; };
+    const norm = (k, r) => { const q = cadre(k, r); return { z: k.z, cx: q.x0 + q.w / 2, cy: q.y0 + q.h / 2 }; };
+    const cover = (k, r, W, H) => { const c = cadre(k, r); const s = Math.max(W / c.w, H / c.h); const cx = c.x0 + c.w / 2, cy = c.y0 + c.h / 2;
+      return 'position: absolute; max-width: none; display: block; width: ' + (W0 * s).toFixed(1) + 'px; height: ' + (H0 * s).toFixed(1) + 'px; left: ' + (W / 2 - cx * s).toFixed(1) + 'px; top: ' + (H / 2 - cy * s).toFixed(1) + 'px'; };
+    const avantOn = !!st.feat;
+    const fmt = avantOn ? 'avant' : 'carte';
+    const cur = st.d[fmt];
+    const c = cadre(cur, R[fmt]);
+    const maj = (k) => this.setState({ d: Object.assign({}, this.state.d, { [fmt]: norm(k, R[fmt]) }) });
+    const pas = (dx, dy) => () => maj({ z: cur.z, cx: cur.cx + dx * c.w * 0.1, cy: cur.cy + dy * c.h * 0.1 });
+    const def = (k, z) => (k.z === 1 ? { z, cx: k.cx, cy: k.cy } : k);
+    const bh = c.w / RM, by = c.y0 + (c.h - bh) / 2;
+    const f = st.f;
+    const M = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+    const p = (f.date || '').split('-');
+    const where = (f.lieu || '—') + (p.length === 3 ? ' · ' + Number(p[2]) + ' ' + M[Number(p[1]) - 1] + ' ' + p[0] : '');
+    const set = (k) => (e) => this.setState({ f: Object.assign({}, this.state.f, { [k]: e.target.value }), dirty: true });
+    const tabStyle = (on, dark) => on ? 'height: 38px; border: none; border-radius: 9px; background: ' + (dark ? '#F5B400' : '#0A2A5E') + '; color: ' + (dark ? '#0A2A5E' : '#ffffff') + '; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 0 10px' : 'height: 38px; border: none; border-radius: 9px; background: transparent; color: ' + (dark ? '#ffffff' : '#0A2A5E') + '; font-family: inherit; font-size: 14px; cursor: pointer; padding: 0 10px';
+    const vals = {
+      where, title: f.title, desc: f.desc, note: f.note, fDate: f.date, fLieu: f.lieu,
+      onTitle: set('title'), onDesc: set('desc'), onNote: set('note'), onLieu: set('lieu'), onDate: set('date'),
+      avantOn, avantOff: !avantOn, recadree: st.recadree, goAr: () => this.setState({ tab: 'ar' }), noChange: !(st.dirty || st.recadree), pubTitle: (st.dirty || st.recadree) ? 'Publier les modifications sur le site' : 'Aucune modification à publier',
+      featMsg: st.remplace ? 'Elle remplace « Soutien aux candidats au baccalauréat », qui redevient une carte normale. Une seule action à la une par année.' : 'C’est l’action à la une de 2025-2026. Une seule action à la une par année.', dirty: !!(st.dirty || st.recadree),
+      featChecked: avantOn ? 'true' : 'false', toggleFeat: () => { const on = !this.state.feat; this.setState({ feat: on, dirty: true, remplace: on, pv: on ? 'avant' : (this.state.pv === 'avant' ? 'pc' : this.state.pv) }); },
+      featTrack: 'width: 48px; height: 28px; flex-shrink: 0; border: none; border-radius: 14px; padding: 3px; display: flex; cursor: pointer; background: ' + (avantOn ? '#067647' : '#98A2B3') + '; justify-content: ' + (avantOn ? 'flex-end' : 'flex-start'),
+      fmts: [['carte', 'Carte'], ['avant', 'Mise en avant · 16:9']].map(([id, label]) => ({ label, sel: fmt === id ? 'true' : 'false', style: tabStyle(fmt === id, true), pick: () => this.setState({ fmt: id }) })),
+      ratioLbl: fmt === 'avant' ? 'Format à la une · 16:9' : 'Format de la carte du site',
+      isCarte: fmt === 'carte', isAvant: fmt === 'avant',
+      fenetre: 'position: absolute; box-sizing: border-box; border: 2px solid #ffffff; box-shadow: 0 0 0 9999px rgba(11,27,51,.6); left: ' + (c.x0 * F).toFixed(1) + 'px; top: ' + (c.y0 * F).toFixed(1) + 'px; width: ' + (c.w * F).toFixed(1) + 'px; height: ' + (c.h * F).toFixed(1) + 'px',
+      bande: 'position: absolute; left: 0; right: 0; border-top: 1.5px dashed #F5B400; border-bottom: 1.5px dashed #F5B400; top: ' + ((by - c.y0) * F).toFixed(1) + 'px; height: ' + (bh * F).toFixed(1) + 'px',
+      zoomVal: String(Math.round(cur.z * 100)), zoomLbl: Math.round(cur.z * 100) + ' %',
+      onZoom: (e) => { const v = Number(e.target.value) / 100; if (v >= 1 && v <= 3) maj({ z: v, cx: cur.cx, cy: cur.cy }); },
+      gauche: pas(-1, 0), droite: pas(1, 0), haut: pas(0, -1), bas: pas(0, 1),
+      centrer: () => maj({ z: cur.z, cx: W0 / 2, cy: H0 / 2 }),
+      reinit: () => maj({ z: 1, cx: W0 / 2, cy: H0 / 2 }),
+      down: (e) => { const rw = e.currentTarget.getBoundingClientRect().width; this.drag = { x: e.clientX, y: e.clientY, cx: cur.cx, cy: cur.cy, k: (rw > 0 ? rw / SW : 1) * F }; if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId); },
+      move: (e) => { const g = this.drag; if (!g) return; maj({ z: cur.z, cx: g.cx + (e.clientX - g.x) / g.k, cy: g.cy + (e.clientY - g.y) / g.k }); },
+      up: () => { this.drag = null; },
+      // rendu brouillon (pendant le recadrage) et rendu appliqué (sur la page)
+      dPc: cover(st.d.carte, R.carte, 384, 224), dPcAv: cover(st.d.avant, R.avant, 640, 360), dMob: cover(st.d.carte, R.carte, 350, 180), dMobAv: cover(st.d.avant, R.avant, 350, 197),
+      aPc: cover(st.a.carte, R.carte, 384, 224), aPcAv: cover(st.a.avant, R.avant, 640, 360), aMob: cover(st.a.carte, R.carte, 350, 180), aMobAv: cover(st.a.avant, R.avant, 350, 197),
+      stage: cover({ z: 1, cx: 300, cy: 200 }, 3 / 2, SW, SW / 1.5)
+    };
+
+    const segs = (on) => 'height: 36px; border: none; border-radius: 9px; background: ' + (on ? '#0A2A5E' : 'transparent') + '; color: ' + (on ? '#ffffff' : '#0A2A5E') + '; font-family: inherit; font-size: 14px; font-weight: ' + (on ? 600 : 500) + '; cursor: pointer';
+    return Object.assign(vals, {
+      pvms: [['tel', 'Téléphone'], ['pc', 'Ordinateur']].map(([id, label]) => ({ label, sel: st.pvm === id ? 'true' : 'false', style: segs(st.pvm === id), pick: () => this.setState({ pvm: id }) })),
+      pvTel: st.pvm === 'tel', pvOrdi: st.pvm === 'pc'
+    });
+  }
+}
+</script>
+</body>
+</html>

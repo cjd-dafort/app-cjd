@@ -36,7 +36,7 @@ article:hover img{transform:scale(1.04)}
 @media (prefers-reduced-motion: reduce){[data-anim]{animation-name:cjdFade!important;animation-duration:.2s!important;animation-delay:0s!important;animation-timing-function:linear!important}article:hover img,[data-nudge]:hover svg{transform:none}}
 </style>
 </helmet>
-<div dir="rtl" ref="{{rootRef}}" style="width: 1440px; height: 5900px; display: flex; flex-direction: column; background: #F5F3EC; font-family: 'Readex Pro', system-ui, sans-serif; color: #0B1B33; position: relative; overflow: hidden">
+<div dir="rtl" ref="{{rootRef}}" style="width: 1440px; height: 6320px; display: flex; flex-direction: column; background: #F5F3EC; font-family: 'Readex Pro', system-ui, sans-serif; color: #0B1B33; position: relative; overflow: hidden">
 
 <!-- HEADER -->
 <header style="height: 84px; padding: 0 120px; display: flex; align-items: center; justify-content: space-between; background: #0A2A5E">
@@ -112,7 +112,20 @@ article:hover img{transform:scale(1.04)}
 </sc-for>
 </div>
 </div>
-<div id="panel-actions-da" ref="{{panelRef}}" role="tabpanel" aria-labelledby="{{activeTabId}}" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+<div id="panel-actions-da" ref="{{panelRef}}" role="tabpanel" aria-labelledby="{{activeTabId}}" style="display: flex; flex-direction: column; gap: 24px">
+<sc-if value="{{hasFeat}}" hint-placeholder-val="{{ true }}">
+<article data-reveal="card" style="background: #ffffff; border-radius: 22px; overflow: hidden; display: grid; grid-template-columns: 640px minmax(0, 1fr)">
+<div style="position: relative; width: 640px; min-height: 360px; overflow: hidden"><img data-reveal="develop" src="{{feat.img}}" alt="{{feat.alt}}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block"><span style="position: absolute; inset-inline-start: 18px; top: 18px; padding: 5px 12px; border-radius: 999px; background: #F5B400; color: #0A2A5E; font-size: 15px; font-weight: 700">في الواجهة</span></div>
+<div style="padding: 40px 44px; display: flex; flex-direction: column; justify-content: center; gap: 14px">
+<span style="font-size: 15px; font-weight: 500; color: #1654A6">{{feat.where}}</span>
+<h3 style="margin: 0; font-family: 'Readex Pro', sans-serif; font-weight: 700; font-size: 30px; line-height: 1.45">{{feat.title}}</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.8; color: #475467">{{feat.text}}</p>
+<sc-if value="{{feat.hasResults}}" hint-placeholder-val="{{ false }}"><dl style="margin: 8px 0 0; padding-top: 16px; border-top: 1px solid #ECE8DC; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px"><sc-for list="{{feat.results}}" as="r" hint-placeholder-count="3"><div style="display: flex; flex-direction: column-reverse; gap: 4px"><dt style="font-size: 14px; line-height: 1.5; color: #475467">{{r.l}}</dt><dd style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 32px; line-height: 1; color: #0A2A5E; font-variant-numeric: tabular-nums">{{r.n}}</dd></div></sc-for></dl></sc-if>
+<sc-if value="{{feat.hasNote}}" hint-placeholder-val="{{ true }}"><span style="padding-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: #0A2A5E"><span aria-hidden="true" style="width: 8px; height: 8px; background: #F5B400"></span>{{feat.note}}</span></sc-if>
+</div>
+</article>
+</sc-if>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
 <sc-for list="{{activities}}" as="a" hint-placeholder-count="5">
 <article data-reveal="card" style="background: #ffffff; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column">
 <img data-reveal="develop" src="{{a.img}}" alt="{{a.alt}}" style="width: 100%; height: 224px; object-fit: cover; display: block">
@@ -136,6 +149,7 @@ article:hover img{transform:scale(1.04)}
 </div>
 </article>
 </sc-for>
+</div>
 </div>
 </section>
 
@@ -447,11 +461,14 @@ class Component extends DCLogic {
         { img: B + '1b9989b1e4fb9e18c3f56be18c0264ff', alt: 'لافتة اليوم التحسيسي «التعليم للجميع في دافورت»', where: 'دافورت · 8 سبتمبر 2025', title: 'يوم تحسيسي «التعليم للجميع»', text: 'عرض نتائج الإحصاء المدرسي، ومسرحيات تربوية، وجوائز لأفضل ثلاثة تلاميذ في كل قسم.', results: [{ n: '54', l: 'تلميذًا مكرّمًا' }] },
         { img: B + '274eb9f9251da99e7cd17c3f84663058', alt: 'مترشحو الباكالوريا في القسم', where: 'نواكشوط · 2025-2026', title: 'دعم مترشحي الباكالوريا', text: 'الرياضيات والفيزياء والعلوم. دروس أطلقتها لجنة التعليم في دافورت ومُوّلت بحملة تبرعات مع AJDD وUDDS.', results: [{ n: '34', l: 'مترشحًا' }, { n: '6', l: 'ناجحين، دورة عادية' }, { n: '5', l: 'ناجحين، دورة تكميلية' }] },
         { img: B + '098e63902d2720c87ef40d834df94c0f', alt: 'قسم ممتلئ بتلاميذ يحضّرون شهادة الإعدادية', where: 'دافورت · 2025-2026', title: 'دعم مترشحي شهادة الإعدادية وتلاميذ السادسة', text: 'الرياضيات والعربية والفرنسية لمترشحي شهادة الإعدادية وللتلاميذ المقبلين على الإعدادية.', results: [{ n: '73', l: 'مترشحًا' }, { n: '[57]', l: 'ناجحًا في BEPC 2026' }] },
-        { img: B + '229eaf60a7c5eaa6b6e6f826e26139b0', alt: 'حملة الباكالوريا وأعيان القرية خلال اليوم التوجيهي', where: 'دافورت · 4 يوليو 2026', title: 'يوم توجيهي «ما بعد الباكالوريا»', text: 'بالشراكة مع AJDD، وبحضور حملة الباكالوريا الذين رافقناهم خلال السنة وعدد من أعيان القرية.', note: 'بالشراكة مع AJDD' },
+        { img: B + '229eaf60a7c5eaa6b6e6f826e26139b0', alt: 'حملة الباكالوريا وأعيان القرية خلال اليوم التوجيهي', where: 'دافورت · 4 يوليو 2026', feat: true, title: 'يوم توجيهي «ما بعد الباكالوريا»', text: 'بالشراكة مع AJDD، وبحضور حملة الباكالوريا الذين رافقناهم خلال السنة وعدد من أعيان القرية.', note: 'بالشراكة مع AJDD' },
         { img: B + '2c2a3fabcaced5bec8a1e3979c77174b', alt: 'تلاميذ خلال دروس العطلة في دافورت', where: 'دافورت · منذ 24 أغسطس 2026', title: 'دروس العطلة للسادسة أساسي والرابعة إعدادي', text: 'تقوية مستوى التلاميذ، والتحضير للدخول المدرسي، وتدارك صعوبات السنة.', note: 'جارية' }
       ]
     };
-    const activities = data[this.state.year].map((a) => Object.assign({}, a, { hasResults: !!a.results, hasNote: !!a.note, results: a.results || [] }));
+    const all = data[this.state.year].map((a) => Object.assign({}, a, { hasResults: !!a.results, hasNote: !!a.note, results: a.results || [] }));
+    // Une seule action à la une par année : grand format en tête de la section, les autres en cartes.
+    const featItem = all.find((a) => a.feat) || null;
+    const activities = all.filter((a) => !a.feat);
     const on = 'height: 46px; border: none; border-radius: 10px; background: #0A2A5E; color: #ffffff; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer';
     const off = 'height: 46px; border: none; border-radius: 10px; background: transparent; color: #0A2A5E; font-family: inherit; font-size: 16px; font-weight: 500; cursor: pointer';
     const swap = () => this.setState({ year: this.state.year === '2026' ? '2025' : '2026' });
@@ -488,6 +505,8 @@ class Component extends DCLogic {
       tabs,
       activeTabId: 'tab-da-' + this.state.year,
       activities,
+      hasFeat: !!featItem,
+      feat: featItem || { results: [] },
       team,
       copyBankily: () => this.copy('bankily'),
       copyMasrvi: () => this.copy('masrvi'),

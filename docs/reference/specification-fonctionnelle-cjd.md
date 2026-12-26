@@ -1,10 +1,9 @@
 
-
 # Spécification fonctionnelle — Site et backoffice du C.J.D.
 
 2026-10-09 · Fodiye Camara
 
-Version 1.4 : 16 specs et 22 specs enfants prêtes pour GitHub Spec Kit, mobile et desktop à égalité, couvrant le site public bilingue FR/AR, le backoffice du bureau et le module Finances (caisse, cotisations, rapports, cartes de membre vérifiables). La spécification technique fait foi pour les choix techniques.
+Version 1.5 : 16 specs et 31 specs enfants prêtes pour GitHub Spec Kit, mobile et desktop à égalité, couvrant le site public bilingue FR/AR, le backoffice du bureau et le module Finances (caisse, cotisations, rapports, cartes de membre vérifiables). La spécification technique fait foi pour les choix techniques.
 
 ## Mode d'emploi
 
@@ -84,7 +83,7 @@ Le Club des Jeunes de Dafort (C.J.D.) est une association d'étudiants créée l
 Ces principes s'imposent à toutes les specs, plans et tâches (à coller dans `/speckit.constitution`).
 
 1. **Bilingue à égalité.** Chaque texte visible du site existe en FR et en AR. L'AR s'affiche de droite à gauche (`dir="rtl"`, mise en page miroir), avec une police adaptée (Readex Pro). Aucune chaîne n'est codée en dur dans l'interface publique : tout vient des contenus ou des fichiers de traduction.
-2. **Mobile et desktop à égalité.** Chaque écran du site et du backoffice a une maquette mobile (390 px) et une maquette desktop (1440 px), livrées, testées et acceptées ensemble ; la mise en page bascule à 1024 px. Toute fonction est réalisable au téléphone comme sur ordinateur. Zones tactiles d'au moins 44 × 44 px sur mobile ; clavier, souris et glisser-déposer pris en charge sur desktop.
+2. **Mobile et desktop à égalité.** Chaque écran du site et du backoffice a une maquette mobile (390 px) et une maquette desktop (1440 px), livrées, testées et acceptées ensemble ; la mise en page bascule à 1024 px. Toute fonction est réalisable au téléphone comme sur ordinateur. Zones tactiles d'au moins 44 × 44 px sur mobile ; clavier, souris et glisser-déposer pris en charge sur desktop. Sur ordinateur, une page du backoffice tient dans l’écran sans défilement ; au téléphone, le défilement vertical est normal.
 3. **Sobre en données.** Les visiteurs sont souvent sur réseau mobile lent. La page d'accueil pèse moins de 1 Mo au premier chargement, images comprises, et s'affiche sans JavaScript (rendu serveur).
 4. **Accessible.** Niveau WCAG 2.2 AA : contrastes, libellés de champs, navigation au clavier, focus visible, `prefers-reduced-motion` respecté pour toutes les animations.
 5. **Rien d'inventé.** Une donnée manquante s'affiche comme repère provisoire visible (`[À CONFIRMER]`), jamais comme une valeur plausible. Le backoffice signale chaque repère restant.
@@ -159,10 +158,11 @@ Le bureau et les partenaires sont publiés **immédiatement** (pas de brouillon)
 | NFR-05 | Restauration complète depuis la sauvegarde en moins de 30 minutes, procédure testée |
 | NFR-06 | Aucun secret dans le dépôt : configuration par `.env` non versionné |
 | NFR-07 | Chaque écran est conforme à ses deux maquettes (mobile et desktop) ; aucun défilement horizontal entre 360 et 1920 px de large |
+| NFR-08 | Aucune page du backoffice PC ne défile entre 1180 × 760 et 1920 × 1080 ; les listes se parcourent par pagination (SPEC 011.2) |
 
 ## 4. Découpage et ordre de réalisation
 
-Le MVP mis en ligne = SPEC 001 à 009 + 012 ; 010 et 011 suivent. Le module Finances (013 → 014 → 015, puis 021 dès que la 014 est livrée) peut démarrer dès que 001 à 003 sont livrées : il sert au bureau même avant la mise en ligne du site.
+Le MVP mis en ligne = SPEC 001 à 009 + 012, avec leurs specs enfants P1 et les deux specs transverses 011.2 et 011.3, à livrer juste après la 001 ; 010 et 011 suivent. Le module Finances (013 → 014 → 015, puis 021 dès que la 014 est livrée) peut démarrer dès que 001 à 003 sont livrées : il sert au bureau même avant la mise en ligne du site.
 
 | Spec | Titre | Priorité | Dépend de | Écrans (mobile + desktop) |
 |---|---|---|---|---|
@@ -172,38 +172,47 @@ Le MVP mis en ligne = SPEC 001 à 009 + 012 ; 010 et 011 suivent. Le module Fina
 | 001.3 | Utilisateurs et rôles | P1 | 001 | Utilisateurs et rôles (onglets Comptes, Rôles et permissions) |
 | 002 | Paramètres du site | P1 | 001 | BO Paramètres |
 | 003 | Gestion des médias | P1 | 001 | Transverse : photos, logos |
-| 003.1 | Recadrer une photo | P2 | 003, 004, 010 | Recadrage d'une photo de page d'accueil (16:9) ou d'actualité (3:2) ; Recadrage d'une action (carte 3:2 et mise en avant 16:9) |
+| 003.1 | Recadrer une photo | P2 | 003, 004, 010 | Recadrage avec rendu du site : page d'accueil, bureau, action, actualité, carte de membre |
 | 004 | Page d'accueil — accroche | P1 | 001, 003 | BO Page d'accueil |
 | 004.1 | Aperçu de la version non publiée | P2 | 004, 008 | Site avec bandeau « Aperçu — non publié » |
 | 005 | Constat et résultats | P1 | 001 | BO Constat et résultats |
 | 006 | Actions | P1 | 001, 003 | BO Actions |
-| 006.1 | Liste des actions sur mobile | P1 | 006 | Liste des actions par année scolaire |
+| 006.1 | Liste des actions | P1 | 006 | Liste des actions par année scolaire |
 | 006.2 | Historique et suppression d'une action | P2 | 006, 011 | Historique des versions ; Confirmation de suppression |
+| 006.3 | Modifier une action avec aperçu en direct | P1 | 006, 003.1, 011.3 | Éditeur d’une action ; Fiche d’une action |
 | 007 | Bureau et partenaires | P1 | 001, 003 | BO Bureau et partenaires |
 | 007.1 | Ajouter ou modifier un membre du bureau | P1 | 007 | Formulaire membre du bureau (avec aperçu sur PC) ; Anciens membres |
 | 007.2 | Ajouter ou modifier un partenaire | P1 | 007 | Formulaire partenaire ; Textes « Devenir partenaire » |
 | 008 | Site public | P1 | 002 à 007 | Mobile FR/AR, Desktop FR/AR |
 | 008.1 | Pages secondaires du site en arabe | P1 | 008, 010, 015, 021 | Section Actualités (AR) ; Page d'une actualité (AR) ; Section Transparence (AR) ; Vérification d'une carte (AR) |
 | 008.2 | Page « Site en maintenance » | P2 | 008, 012 | Site en maintenance (FR + AR sur la même page) |
+| 008.3 | Action à la une en grand format | P2 | 006, 008 | Section « Nos actions » (FR et AR) |
 | 009 | Formulaire de contact et messagerie | P1 | 001, 002, 008 | Contact (site), BO Messages, Détail d'un message |
 | 010 | Actualités | P2 | 001, 003, 008 | BO Actualités, section Actualités et page d'une actualité (site) |
 | 010.1 | Page introuvable (404) | P2 | 010 | Page 404 |
+| 010.2 | Modifier une actualité avec aperçu en direct | P2 | 010, 003.1, 011.3 | Éditeur d’une actualité ; Liste et fiche |
 | 011 | Tableau de bord, navigation et journal d'activité | P2 | 001 à 010 | BO Accueil, Tableau de bord, menu latéral (déplié et réduit) |
 | 011.1 | Journal d'activité | P2 | 011 | Journal d'activité |
+| 011.2 | Modèle commun des listes sur ordinateur | P1 | 001 | Liste sans fiche ; Liste avec fiche à droite ; Menu réduit |
+| 011.3 | Modèle commun de saisie, confirmation et annulation | P1 | 001 | Formulaire pleine page ; Saisie dans une fiche |
 | 012 | Déploiement, sauvegarde et exploitation | P1 | — (en parallèle) | — |
-| 013 | Caisse : comptes et opérations | P1 (Finances) | 001, 002, 003 | BO Caisse, Nouvelle opération, Validation |
+| 013 | Caisse : comptes et opérations | P1 (Finances) | 001, 002, 003 | BO Caisse, Nouvelle dépense, recette ou transfert, Validation |
 | 013.1 | Détail d'une opération et annulation | P1 | 013 | Détail d'une opération, avec annulation |
 | 013.2 | Visionneuse de justificatif | P1 | 013 | Justificatif en plein écran |
 | 013.3 | Contrôle de caisse et clôture du mois | P2 | 013 | Contrôle des espèces puis clôture du mois |
+| 013.4 | Nouvelle recette et nouveau transfert | P1 | 013 | Nouvelle recette ; Nouveau transfert ; Nouvelle dépense |
 | 014 | Membres et cotisations | P1 (Finances) | 001, 013 | BO Cotisations, Encaisser une cotisation |
 | 014.1 | Registre des membres et fiche | P1 | 014 | Registre (liste, recherche, filtres) ; Fiche d'un membre |
 | 014.2 | Barème des cotisations | P1 | 014 | Barème par exercice |
 | 014.3 | Relance WhatsApp | P2 | 014.1 | Relance d'un membre (message FR / AR) |
+| 014.4 | Encaisser et relancer depuis la fiche | P1 | 014, 014.1, 014.3, 011.2 | Encaisser dans la fiche ; Relancer dans la fiche ; Formulaires complets |
 | 015 | Rapports, subventions et transparence | P2 (Finances) | 013, 014, 008 | BO Rapports, section Transparence du site |
 | 015.1 | Créer et suivre une subvention | P1 | 015, 007 | Nouvelle subvention ; Fiche d'une subvention |
 | 015.2 | Publier la transparence | P2 | 015, 008.1 | Publier ou republier le bilan |
+| 015.3 | Vues détaillées des rapports | P2 | 015, 011.2 | Synthèse ; Catégories, Subventions, Soldes par compte |
 | 021 | Cartes de membre vérifiables | P2 (Finances) | 001, 003, 014, 008 | BO Cartes, Carte d'un membre, carte recto-verso, page de vérification (site) |
 | 021.1 | Révoquer ou réémettre une carte | P1 | 021 | Révoquer (motif obligatoire) ; Réémettre |
+| 021.2 | Photo de la carte de membre | P2 | 021, 003.1 | Ajouter ou modifier la photo |
 
 ## SPEC 001 — Authentification et gestion des utilisateurs
 
@@ -373,7 +382,7 @@ Specs enfants (écrans détaillés à part) : SPEC 001.1 (Mot de passe oublié),
 
 | Écran | Mobile (390 px) | Desktop (1440 px) |
 |---|---|---|
-| Utilisateurs et rôles (onglets Comptes, Rôles et permissions) | `BO-Mobile-Utilisateurs` | `BO-PC-Utilisateurs` |
+| Utilisateurs et rôles (onglets Comptes, Rôles et permissions) | `BO-Mobile-Utilisateurs` | `BO-PC-Utilisateurs`, `BO-PC-Utilisateurs-Roles` |
 
 ### User Scenarios & Testing
 
@@ -381,7 +390,7 @@ Specs enfants (écrans détaillés à part) : SPEC 001.1 (Mot de passe oublié),
 
 1. **Quand** j'ouvre « Utilisateurs et rôles », **alors** je vois chaque compte : nom, e-mail, rôle, statut (Actif, Invitation envoyée, Désactivé), méthode de connexion, dernière activité ; je peux filtrer par rôle ou par invitation.
 2. **Quand** j'invite un membre (nom, e-mail, rôle), **alors** il reçoit un lien valable 7 jours ; il n'y a pas d'inscription libre.
-3. **Quand** je touche « Gérer » sur un compte, **alors** je peux changer son rôle, renvoyer l'invitation, fermer toutes ses sessions, le désactiver ou le réactiver.
+3. **Quand** je touche « Gérer » sur un compte, **alors** je peux changer son rôle, renvoyer l'invitation, fermer toutes ses sessions, le désactiver (avec confirmation) ou le réactiver.
 4. **Étant donné** le seul administrateur actif, **alors** son rôle ne peut pas changer et son compte ne peut pas être désactivé ; un message explique pourquoi.
 5. **Quand** j'ouvre l'onglet « Rôles et permissions », **alors** je vois la matrice des trois rôles par fonction.
 
@@ -474,8 +483,8 @@ Les deux versions ont la même priorité (constitution, principe 2). Sources : `
 
 | Écran | Mobile (390 px) | Desktop (1440 px) |
 |---|---|---|
-| Sélecteur de média — photo d'une action | `BO-Mobile-Action` | `BO-PC-Actions` |
-| Sélecteur de média — couverture d'actualité | `BO-Mobile-Actualite` | `BO-PC-Actualites` |
+| Sélecteur de média — photo d'une action | `BO-Mobile-Action` | `BO-PC-Action` |
+| Sélecteur de média — couverture d'actualité | `BO-Mobile-Actualite` | `BO-PC-Actualite` |
 | Sélecteur de média — photo de l'accroche | `BO-Mobile-Page` | `BO-PC-Page` |
 
 Le sélecteur est un composant partagé (`ui/media-picker`) : sur mobile il ouvre l'appareil photo ou la galerie, sur desktop il accepte aussi le glisser-déposer.
@@ -493,7 +502,7 @@ Specs enfants (écrans détaillés à part) : SPEC 003.1 (Recadrer une photo).
 
 **US2 — Recadrer (P2)**
 
-1. **Quand** je clique « Recadrer », **alors** je choisis la zone visible au format imposé par l'emplacement (3:2 pour l'accroche et les actions, 1:1 pour les portraits et les logos).
+1. **Quand** je clique « Recadrer », **alors** je choisis la zone visible au format imposé par l'emplacement (formats par emplacement : SPEC 003.1).
 
 **US3 — Décrire l'image (P1)**
 
@@ -540,31 +549,37 @@ Specs enfants (écrans détaillés à part) : SPEC 003.1 (Recadrer une photo).
 
 | Écran | Mobile (390 px) | Desktop (1440 px) |
 |---|---|---|
-| Recadrage d'une photo de page d'accueil (16:9) ou d'actualité (3:2) | `BO-Mobile-Recadrage` | `BO-PC-Recadrage` |
-| Recadrage d'une action (carte 3:2 et mise en avant 16:9) | dialogue dans `BO-Mobile-Action` | dialogue dans `BO-PC-Actions` |
+| Photo de la page d'accueil | `BO-Mobile-Recadrage` | `BO-PC-Page-Recadrage` |
+| Portrait du bureau | `BO-Mobile-Recadrage` | `BO-PC-Recadrage` |
+| Photo d'une action ou d'une actualité | `BO-Mobile-Action-Recadrage` | `BO-PC-Action-Recadrage` |
+| Photo d'une carte de membre (SPEC 021.2) | `PhotoMembre` | `BO-PC-Cartes` |
 
 ### User Scenarios & Testing
 
 **US1 — Cadrer l'image comme elle s'affichera (P2)**<br>*Test indépendant* : depuis la page d'accueil, toucher « Recadrer », zoomer, déplacer, appliquer ; le site affiche le nouveau cadrage.
 
-1. **Quand** j'ouvre « Recadrer », **alors** le cadre suit le format de l'emplacement (16:9 pour la bannière d'accueil, 3:2 pour une actualité).
-2. **Quand** je zoome (100 à 300 %) ou déplace l'image (glisser ou flèches), **alors** les aperçus se mettent à jour.
-3. **Quand** j'applique, **alors** seules les coordonnées sont enregistrées ; l'original est conservé (SPEC-003/FR-004).
+1. **Quand** j'ouvre « Recadrer », **alors** le cadre suit le format de l'emplacement (FR-003).
+2. **Quand** je zoome (100 à 300 %) ou déplace l'image (glisser ou flèches), **alors** l’aperçu montre le vrai rendu du site, section entière et photo en taille réelle, en FR ou en AR, sur ordinateur ou téléphone.
+3. **Quand** j'applique, **alors** je reviens à la saisie ; rien ne change sur le site avant l’enregistrement ou la publication. Seules les coordonnées sont enregistrées ; l'original est conservé (SPEC-003/FR-004).
 
 ### Edge Cases
 
-- Image plus petite que le cadre : zoom minimal imposé, message « Image trop petite, elle peut paraître floue ».
-- « Réinitialiser » revient au cadrage centré par défaut.
+- Image trop petite pour le zoom choisi : message « Photo petite : à ce zoom, elle paraîtra floue sur le site ».
+- « Recentrer » revient au cadrage centré par défaut.
 
 ### Requirements
 
 - **FR-001** : Le recadrage DOIT être accessible depuis chaque emplacement d'image : page d'accueil, actualité, action, portrait du bureau.
 - **FR-002** : Les flèches DOIVENT permettre de recadrer sans geste de glisser (accessibilité).
 
+- **FR-003** : Les formats DOIVENT être : page d’accueil 1,35:1 ; carte d’action et actualité 12:7 ; action à la une 16:9 ; portrait du bureau 1:1 (cercle) ; carte de membre 4:5.
+- **FR-004** : Un seul cadrage DOIT être enregistré par photo ; chaque format du site s’en déduit.
+- **FR-005** : Fermer sans appliquer un cadrage modifié DOIT afficher un avertissement.
+
 ### Contexte technique (pour /speckit.plan)
 
 - Réutilise `PATCH /api/admin/medias/{id}` (`recadrages: { format, x, y, zoom }`).
-- Composant Angular partagé `cjd-recadrage` (dialogue sur PC, plein écran sur mobile).
+- Composant Angular partagé `cjd-recadrage` (écran à part sur PC, plein écran sur mobile).
 
 ## SPEC 004 — Page d'accueil : accroche
 
@@ -596,7 +611,7 @@ Specs enfants (écrans détaillés à part) : SPEC 004.1 (Aperçu de la version 
 
 **US3 — Changer la photo principale (P1)**
 
-1. **Quand** je remplace la photo, **alors** j'utilise le sélecteur de la SPEC 003 au format 3:2 avec description FR/AR obligatoire.
+1. **Quand** je remplace la photo, **alors** j'utilise le sélecteur de la SPEC 003 et le recadrage de la SPEC 003.1, avec description FR/AR obligatoire.
 
 ### Edge Cases
 
@@ -680,7 +695,7 @@ Les deux versions ont la même priorité (constitution, principe 2). Sources : `
 **US3 — Signaler un chiffre à confirmer (P1)**
 
 1. **Quand** je coche « À confirmer » sur un résultat, **alors** le site l'affiche entre crochets (ex. `[57] / 73`), le backoffice le surligne en orange et le tableau de bord le compte.
-2. **Quand** je publie avec un chiffre à confirmer, **alors** une confirmation m'avertit avant de publier.
+2. **Quand** je publie avec un chiffre à confirmer, **alors** « Publier » est désactivé avec la raison « Un chiffre reste à confirmer » ; « Enregistrer » reste possible.
 
 ### Edge Cases
 
@@ -691,7 +706,7 @@ Les deux versions ont la même priorité (constitution, principe 2). Sources : `
 ### Requirements
 
 - **FR-001** : Seul un administrateur DOIT pouvoir modifier cette section.
-- **FR-002** : La section DOIT comporter : un titre FR/AR, un texte d'explication FR/AR, 0 à 2 chiffres de départ (valeur, libellé FR/AR), 0 à 8 résultats (admis, total, libellé FR/AR, ordre, « à confirmer »).
+- **FR-002** : La section DOIT comporter : un titre FR/AR, un texte d'explication FR/AR, 0 à 2 chiffres de départ (valeur, libellé FR/AR), 0 à 4 résultats (admis, total, libellé FR/AR, ordre, « à confirmer »).
 - **FR-003** : Le système DOIT suivre le cycle Enregistrer / Aperçu / Publier.
 - **FR-004** : Le système DOIT vérifier `0 ≤ admis ≤ total`.
 
@@ -721,10 +736,10 @@ Les deux versions ont la même priorité (constitution, principe 2). Sources : `
 
 | Écran | Mobile (390 px) | Desktop (1440 px) |
 |---|---|---|
-| Édition d'une action | `BO-Mobile-Action` | `BO-PC-Actions` |
+| Édition d'une action | `BO-Mobile-Action` | `BO-PC-Actions` (liste), `BO-PC-Action` (éditeur) |
 | Actions sur le site (FR / AR) | `Main`, `Mobile-AR` (#actions) | `Desktop`, `Desktop-AR` (#actions) |
 
-Specs enfants (écrans détaillés à part) : SPEC 006.1 (Liste des actions sur mobile), SPEC 006.2 (Historique et suppression d'une action).
+Specs enfants (écrans détaillés à part) : SPEC 006.1 (Liste des actions), SPEC 006.2 (Historique et suppression d'une action), SPEC 006.3 (Modifier une action avec aperçu en direct).
 
 ### User Scenarios & Testing
 
@@ -742,7 +757,7 @@ Specs enfants (écrans détaillés à part) : SPEC 006.1 (Liste des actions sur 
 **US3 — Résultats chiffrés d'une action (P2)**
 
 1. **Quand** j'ajoute un résultat (admis / total + libellé FR/AR), **alors** il s'affiche sur la carte de l'action.
-2. **Étant donné** aucun résultat, **alors** la mention courte s'affiche à la place.
+2. **Étant donné** aucun résultat, **alors** la carte montre seulement la mention courte, si elle est saisie.
 
 **US4 — Suivre les traductions (P1)**
 
@@ -762,7 +777,7 @@ Specs enfants (écrans détaillés à part) : SPEC 006.1 (Liste des actions sur 
 ### Requirements
 
 - **FR-001** : Les éditeurs et administrateurs DOIVENT pouvoir créer, modifier, publier et dépublier une action ; seuls les administrateurs DOIVENT pouvoir la supprimer.
-- **FR-002** : Une action DOIT avoir : photo (3:2), date, année scolaire, lieu FR/AR, titre FR/AR, description FR/AR, mention courte FR/AR, 0 à 4 résultats chiffrés, « mise en avant », ordre.
+- **FR-002** : Une action DOIT avoir : photo (formats : SPEC 003.1), date, année scolaire, lieu FR/AR, titre FR/AR, description FR/AR, mention courte FR/AR, 0 à 3 chiffres (valeur, libellé FR/AR), « mise en avant », ordre.
 - **FR-003** : Pour publier, le titre FR, le titre AR, la photo et sa description FR DOIVENT être renseignés.
 - **FR-004** : Le système DOIT suivre le cycle Enregistrer / Aperçu / Publier et afficher « Modifications non publiées » quand la version de travail diffère.
 - **FR-005** : La liste DOIT être groupée par année scolaire (avec compteur), filtrable par statut, et afficher statut, complétude AR, auteur et date de dernière modification.
@@ -784,7 +799,7 @@ Specs enfants (écrans détaillés à part) : SPEC 006.1 (Liste des actions sur 
 - JPA `@Version` pour le verrou optimiste ; réponse 409 avec auteur et date de la version concurrente.
 - Écrans : liste + éditeur en deux colonnes FR | AR sur PC ; onglets FR / AR et barre d'actions collante sur mobile.
 
-## SPEC 006.1 — Liste des actions sur mobile
+## SPEC 006.1 — Liste des actions
 
 **Spec parente** SPEC 006 · **Branche** `006.1-liste-actions-mobile` · **Priorité** P1 · **Dépend de** 006
 
@@ -792,7 +807,7 @@ Specs enfants (écrans détaillés à part) : SPEC 006.1 (Liste des actions sur 
 
 | Écran | Mobile (390 px) | Desktop (1440 px) |
 |---|---|---|
-| Liste des actions par année scolaire | `BO-Mobile-Actions` (onglet Actions) | colonne de gauche de `BO-PC-Actions` |
+| Liste des actions par année scolaire | `BO-Mobile-Actions` (onglet Actions) | `BO-PC-Actions` |
 
 ### User Scenarios & Testing
 
@@ -801,6 +816,11 @@ Specs enfants (écrans détaillés à part) : SPEC 006.1 (Liste des actions sur 
 1. **Quand** je touche l'onglet « Actions », **alors** je vois les actions de l'année scolaire en cours, avec statut (Brouillon / Publié) et la mention « AR incomplet » si une traduction manque.
 2. **Quand** je change d'année, **alors** la liste suit.
 3. **Quand** je touche une action ou « Nouvelle », **alors** j'ouvre l'éditeur (`BO-Mobile-Action`).
+
+**US2 — Gérer les actions sur ordinateur (P1)**
+
+1. **Quand** j’ouvre « Actions », **alors** je vois l’ordre, la photo, le titre, le statut et l’état de la version arabe, avec un onglet par année ; l’action à la une est en tête.
+2. **Quand** je clique sur une ligne, **alors** sa fiche propose : mettre en avant, monter, descendre, publier ou dépublier, modifier, historique, supprimer.
 
 ### Requirements
 
@@ -819,7 +839,7 @@ Specs enfants (écrans détaillés à part) : SPEC 006.1 (Liste des actions sur 
 | Écran | Mobile (390 px) | Desktop (1440 px) |
 |---|---|---|
 | Historique des versions | `BO-Mobile-Action-Historique` | `BO-PC-Action-Historique` |
-| Confirmation de suppression | feuille dans `BO-Mobile-Action` | dialogue dans `BO-PC-Actions` |
+| Confirmation de suppression | feuille dans `BO-Mobile-Action` | confirmation dans la fiche de `BO-PC-Actions` |
 
 ### User Scenarios & Testing
 
@@ -841,6 +861,55 @@ Specs enfants (écrans détaillés à part) : SPEC 006.1 (Liste des actions sur 
 ### Contexte technique (pour /speckit.plan)
 
 - Endpoints : `GET /api/admin/actions/{id}/versions`, `POST /api/admin/actions/{id}/versions/{v}/restaurer` ; suppression via `DELETE /api/admin/actions/{id}` (déjà listé).
+
+## SPEC 006.3 — Modifier une action avec aperçu en direct
+
+**Spec parente** SPEC 006 (US1 à US4) · **Branche** `006.3-editer-action-pc` · **Priorité** P1 · **Dépend de** 006, 003.1, 011.3
+
+### Maquettes de référence
+
+| Écran | Mobile (390 px) | Desktop (1440 px) |
+|---|---|---|
+| Éditeur d’une action (textes FR / AR, statut, photo, aperçu de la carte) | `BO-Mobile-Action` | `BO-PC-Action` |
+| Fiche d’une action (à la une, ordre, historique, suppression) | `BO-Mobile-Actions` | panneau de `BO-PC-Actions` |
+
+### User Scenarios & Testing
+
+**US1 — Écrire une action et la voir comme sur le site (P1, éditeur)** *Test indépendant* : ouvrir une action, changer le titre ; la carte d’aperçu change pendant la saisie ; publier ; le site suit.
+
+1. **Quand** je clique « Modifier » dans la fiche d’une action, **alors** l’éditeur s’ouvre sur cette action, avec ses textes, sa photo et son statut.
+2. **Quand** je saisis un texte, **alors** l’aperçu montre la carte du site dans la langue en cours (FR ou AR).
+3. **Quand** je choisis « Brouillon », **alors** le bouton devient « Enregistrer le brouillon » ; avec « Publié », il devient « Publier » ou « Publier les modifications ».
+4. **Étant donné** un titre, une description ou une photo qui manque en français, **alors** la publication est bloquée et la raison s’affiche à côté du bouton.
+5. **Quand** la version arabe est incomplète, **alors** un avertissement précise qu’elle ne sera pas publiée ; la version française peut l’être `[NEEDS CLARIFICATION: SPEC-006/FR-003 exige le titre arabe ; point ouvert n° 35]`.
+
+**US2 — Ajouter une mention et des chiffres sur la carte (P2)**
+
+1. **Quand** je saisis une mention courte, **alors** elle apparaît en bas de la carte.
+2. **Quand** je saisis jusqu’à trois chiffres avec leur libellé FR et AR (ex. « 34 candidats »), **alors** ils apparaissent sur la carte.
+
+**US3 — Mettre une action à la une (P2)**
+
+1. **Quand** j’active « Mettre en avant », **alors** l’action passe en tête de son année, en grand format (SPEC 008.3).
+2. **Étant donné** une autre action déjà à la une cette année-là, **alors** la fiche nomme celle qui sera remplacée ; elle redevient une carte normale.
+
+### Edge Cases
+
+- Nouvelle action fermée sans enregistrer : elle n’est pas créée.
+- Action déplacée dans une autre année : elle quitte la une de l’ancienne année.
+
+### Requirements
+
+- **FR-001** : Il DOIT y avoir au plus une action à la une par année scolaire.
+- **FR-002** : Une action DOIT pouvoir porter 0 à 3 chiffres (valeur, libellé FR, libellé AR) et une mention courte FR / AR.
+- **FR-003** : L’aperçu DOIT utiliser le même composant que le site public.
+- **FR-004** : « Publier » depuis la liste DOIT ouvrir l’éditeur si un élément français obligatoire manque.
+
+### Contexte technique (pour /speckit.plan)
+
+- Réutilise `GET|PUT /api/admin/actions/{id}`, `POST …/publier`, `POST …/depublier` ; ajoute `PUT /api/admin/actions/{id}/a-la-une`.
+- Unicité de la une : index unique partiel sur (`annee_scolaire`) où `a_la_une` est vrai.
+- Composant de carte partagé entre `site` et `admin` (bibliothèque `ui`) ; route Angular `/admin/actions/:id/modifier`.
 
 ## SPEC 007 — Bureau et partenaires
 
@@ -929,7 +998,7 @@ Specs enfants (écrans détaillés à part) : SPEC 007.1 (Ajouter ou modifier un
 ### Requirements
 
 - **FR-001** : Le formulaire DOIT permettre de lier le membre du bureau à sa fiche du registre (facultatif).
-- **FR-002** : L'aperçu PC DOIT montrer la carte telle qu'elle apparaîtra sur le site (portrait, nom, fonctions FR et AR).
+- **FR-002** : Le recadrage du portrait DOIT montrer la section « Le bureau » telle qu'elle apparaîtra sur le site, en FR et en AR (SPEC 003.1). Seul le nom est obligatoire à la création.
 
 ### Contexte technique (pour /speckit.plan)
 
@@ -980,7 +1049,7 @@ Les deux versions ont la même priorité (constitution, principe 2). Sources : `
 | Site public en français | `Main` | `Desktop` |
 | Site public en arabe | `Mobile-AR` | `Desktop-AR` |
 
-Specs enfants (écrans détaillés à part) : SPEC 008.1 (Pages secondaires du site en arabe), SPEC 008.2 (Page « Site en maintenance »).
+Specs enfants (écrans détaillés à part) : SPEC 008.1 (Pages secondaires du site en arabe), SPEC 008.2 (Page « Site en maintenance »), SPEC 008.3 (Action à la une en grand format).
 
 ### User Scenarios & Testing
 
@@ -1103,6 +1172,34 @@ Specs enfants (écrans détaillés à part) : SPEC 008.1 (Pages secondaires du s
 
 - Fichier `maintenance.html` servi par Caddy (`handle_errors` 502/503/504) ; numéro WhatsApp lu à la construction depuis les paramètres.
 
+## SPEC 008.3 — Action à la une en grand format
+
+**Spec parente** SPEC 008 (US4) et SPEC 006 (US2) · **Branche** `008.3-action-a-la-une` · **Priorité** P2 · **Dépend de** 006, 008
+
+### Maquettes de référence
+
+| Écran | Mobile (390 px) | Desktop (1440 px) |
+|---|---|---|
+| Section « Nos actions » (FR) | `Main` (#actions) | `Desktop` (#actions) |
+| Section « Nos actions » (AR) | `Mobile-AR` (#actions) | `Desktop-AR` (#actions) |
+
+### User Scenarios & Testing
+
+**US1 — Repérer l’action la plus importante de l’année (P2, visiteur)** *Test indépendant* : mettre une action à la une dans le backoffice ; elle ouvre l’onglet de son année en grand format, en FR et en AR.
+
+1. **Quand** j’ouvre une année scolaire, **alors** l’action à la une est en tête : sur ordinateur, la photo 16:9 et le texte sont côte à côte ; sur téléphone, la photo est au-dessus du texte.
+2. **Quand** je passe en arabe, **alors** la photo et le texte échangent leur place.
+3. **Étant donné** une année sans action à la une, **alors** toutes ses actions s’affichent en cartes de même taille.
+
+### Requirements
+
+- **FR-001** : La mise en avant DOIT suivre l’ordre de lecture : elle reste la première dans le code de la page.
+- **FR-002** : La photo DOIT utiliser le cadrage choisi dans le backoffice (SPEC 003.1).
+
+### Contexte technique (pour /speckit.plan)
+
+- `GET /api/public/actions` renvoie `aLaUne` et le cadrage ; grille CSS avec propriétés logiques pour le miroir RTL.
+
 ## SPEC 009 — Formulaire de contact et messagerie
 
 **Branche** `009-contact-messagerie` · **Priorité** P1 · **Dépend de** 001, 002, 008
@@ -1188,12 +1285,12 @@ Les deux versions ont la même priorité (constitution, principe 2). Sources : `
 
 | Écran | Mobile (390 px) | Desktop (1440 px) |
 |---|---|---|
-| Édition d'une actualité | `BO-Mobile-Actualite` | `BO-PC-Actualites` |
-| Liste des actualités (backoffice) | `BO-Mobile-Actualites` | `BO-PC-Actualites` (colonne de gauche) |
+| Édition d'une actualité | `BO-Mobile-Actualite` | `BO-PC-Actualite` |
+| Liste des actualités (backoffice) | `BO-Mobile-Actualites` | `BO-PC-Actualites` |
 | Section « Actualités » du site | `Site-Actualites` | `Site-Actualites-Desktop` |
 | Page d'une actualité | `Site-Article` | `Site-Article-Desktop` |
 
-Specs enfants (écrans détaillés à part) : SPEC 010.1 (Page introuvable, 404).
+Specs enfants (écrans détaillés à part) : SPEC 010.1 (Page introuvable, 404), SPEC 010.2 (Modifier une actualité avec aperçu en direct).
 
 ### User Scenarios & Testing
 
@@ -1266,6 +1363,39 @@ Specs enfants (écrans détaillés à part) : SPEC 010.1 (Page introuvable, 404)
 
 - Route SSR `**` → composant `PageIntrouvable`, statut 404 posé via `RESPONSE` côté serveur.
 
+## SPEC 010.2 — Modifier une actualité avec aperçu en direct
+
+**Spec parente** SPEC 010 (US1, US2) · **Branche** `010.2-editer-actualite-pc` · **Priorité** P2 · **Dépend de** 010, 003.1, 011.3
+
+### Maquettes de référence
+
+| Écran | Mobile (390 px) | Desktop (1440 px) |
+|---|---|---|
+| Éditeur d’une actualité (textes FR / AR, statut, date, photo, aperçu) | `BO-Mobile-Actualite` | `BO-PC-Actualite` |
+| Liste et fiche d’une actualité | `BO-Mobile-Actualites` | `BO-PC-Actualites` |
+
+### User Scenarios & Testing
+
+**US1 — Rédiger une actualité (P1 de la spec, éditeur)** *Test indépendant* : créer une actualité avec titre, résumé, texte et photo, la programmer ; elle apparaît dans l’onglet « Programmées ».
+
+1. **Quand** j’ouvre une actualité depuis la liste, **alors** l’éditeur affiche cette actualité et l’aperçu de sa carte.
+2. **Quand** je choisis « Programmé », **alors** une date et une heure sont demandées et le bouton devient « Programmer ».
+3. **Étant donné** un titre, un résumé, un texte ou une photo manquants en français, **alors** la publication est bloquée et la raison est affichée.
+4. **Quand** je clique « Aperçu », **alors** je vois la page complète de l’actualité telle qu’elle sera sur le site.
+
+### Edge Cases
+
+- Un brouillon peut être enregistré avec le titre seul.
+
+### Requirements
+
+- **FR-001** : La photo est facultative pour un brouillon et DOIT être présente pour publier ou programmer `[NEEDS CLARIFICATION: SPEC-010/FR-001 la disait facultative]`.
+- **FR-002** : La fiche DOIT proposer « Partager » et « Dépublier » pour une actualité publiée.
+
+### Contexte technique (pour /speckit.plan)
+
+- Réutilise le CRUD `/api/admin/actualites`, `POST …/publier`, `POST …/programmer` ; route Angular `/admin/actualites/:id/modifier`.
+
 ## SPEC 011 — Tableau de bord et journal d'activité
 
 **Branche** `011-tableau-de-bord` · **Priorité** P2 · **Dépend de** 001 à 010
@@ -1280,7 +1410,7 @@ Les deux versions ont la même priorité (constitution, principe 2). Sources : `
 | Navigation | `BoTabbar`, `BO-Mobile-Plus` | `BoSidebar` |
 | Menu latéral réduit (icônes seules) | — (sans objet : barre d'onglets) | `BoSidebar-Reduit`, `BO-PC-Caisse-Reduit` |
 
-Specs enfants (écrans détaillés à part) : SPEC 011.1 (Journal d'activité).
+Specs enfants (écrans détaillés à part) : SPEC 011.1 (Journal d'activité), SPEC 011.2 (Modèle commun des listes sur ordinateur), SPEC 011.3 (Modèle commun de saisie, confirmation et annulation).
 
 ### User Scenarios & Testing
 
@@ -1293,17 +1423,17 @@ Specs enfants (écrans détaillés à part) : SPEC 011.1 (Journal d'activité).
   - les paramètres manquants (repères provisoires) ;
   - les chiffres « à confirmer » ;
   - pour un administrateur : les dépenses à valider (SPEC 013) ;
-  - pour un trésorier : les dépenses refusées à corriger, le mois à clôturer et le nombre de cotisations en retard (SPEC 013, 014).
+  - pour un trésorier : les dépenses refusées à corriger, le mois à clôturer, les cotisations en retard et les cartes à générer (SPEC 013, 014, 021). La liste va du plus urgent au moins urgent : l’argent, puis les messages, puis les contenus.
 2. **Étant donné** que je suis Éditeur, **alors** je ne vois ni les paramètres ni les finances.
 3. **Étant donné** rien à faire, **alors** le message « Tout est à jour » s'affiche.
 
 **US2 — Suivre l'activité de l'équipe (P2)**
 
-1. **Quand** j'ouvre le tableau de bord, **alors** je vois les 10 dernières activités : « Fatoumata a publié « Soutien aux candidats au baccalauréat » · il y a 2 h ».
+1. **Quand** j'ouvre le tableau de bord, **alors** je vois les dernières activités (10 au téléphone, 4 sur ordinateur) : « Fatoumata a publié « Soutien aux candidats au baccalauréat » · il y a 2 h ».
 
 **US3 — Raccourcis (P2)**
 
-1. **Quand** je touche « Nouvelle action » ou « Actualité », **alors** le formulaire de création s'ouvre.
+1. **Quand** je touche « Nouvelle action » ou « Actualité » au téléphone, ou « Dépense » ou « Encaisser une cotisation » sur ordinateur, **alors** le formulaire de création s'ouvre.
 
 **US4 — Naviguer avec le menu latéral sur ordinateur (P1 de la spec)**<br>*Test indépendant* : sur l'écran Caisse, le menu « Finances » est ouvert ; réduire le menu, ouvrir une autre page : il reste réduit.
 
@@ -1311,13 +1441,13 @@ Specs enfants (écrans détaillés à part) : SPEC 011.1 (Journal d'activité).
 2. **Quand** je clique sur un autre menu principal, **alors** il s'ouvre et le précédent se ferme (accordéon) ; les sous-menus n'ont pas d'icône.
 3. **Étant donné** un menu fermé qui contient des éléments à traiter (messages nouveaux, dépenses à valider), **alors** son titre affiche leur total (ex. « Finances 2 »).
 4. **Quand** je clique sur le bouton à côté du logo, **alors** le menu se réduit à une colonne de 72 px avec le logo et les icônes seules ; le nom de chaque menu apparaît au survol et au focus clavier, et les totaux restent visibles en pastille sur l'icône.
-5. **Étant donné** le menu réduit, **quand** je clique sur l'icône d'un menu principal, **alors** un panneau flottant s'ouvre à côté avec ses sous-menus ; la page affichée y est mise en valeur.
+5. **Étant donné** le menu réduit, **quand** je survole l'icône d'un menu principal ou l’atteins au clavier, **alors** un panneau flottant s'ouvre à côté avec ses sous-menus ; un clic sur l’icône ouvre sa première page. À 1300 px de large ou moins, le menu est réduit d’office.
 6. **Quand** je change de page ou reviens plus tard sur le même navigateur, **alors** le menu garde l'état choisi (réduit ou déplié).
 
 ### Requirements
 
 - **FR-001** : Le tableau de bord DOIT calculer la liste « À faire » à partir de l'état réel des données, filtrée selon le rôle.
-- **FR-002** : Le tableau de bord PC DOIT afficher en plus : actions de l'année en cours (statut, langues, date de modification) et messages récents.
+- **FR-002** : Le tableau de bord PC DOIT afficher en plus : argent disponible et solde de chaque compte, cotisations encaissées sur l’attendu, nombre de membres actifs, nombre d’actions sur le site.
 - **FR-003** : Le journal DOIT conserver toutes les activités 24 mois et être consultable par l'administrateur.
 - **FR-004** : Les dates relatives DOIVENT être en français : « il y a 2 h », « hier à 18:40 », « lundi », puis date complète au-delà de 7 jours.
 - **FR-005** : Le menu latéral desktop DOIT regrouper les écrans en menus principaux repliables (un seul ouvert à la fois), chacun avec une icône, et afficher sur un menu fermé le total des éléments à traiter qu'il contient.
@@ -1360,6 +1490,121 @@ Specs enfants (écrans détaillés à part) : SPEC 011.1 (Journal d'activité).
 
 - Endpoints : `GET /api/admin/journal?personne=&domaine=&du=&au=&q=&page=`, `GET /api/admin/journal/export.csv`.
 - Écran Angular `/admin/journal` ; sur mobile, regroupement par jour.
+
+## SPEC 011.2 — Modèle commun des listes sur ordinateur
+
+**Spec parente** SPEC 011 (US4) · **Branche** `011.2-modele-listes-pc` · **Priorité** P1 · **Dépend de** 001
+
+Spec transverse : à livrer **avant** les écrans de liste des specs 001.3, 006, 007, 009, 010, 011.1, 013, 014, 015 et 021.
+
+### Maquettes de référence
+
+| Écran | Mobile (390 px) | Desktop (1440 px) |
+|---|---|---|
+| Liste sans fiche ouverte | listes en cartes, défilement vertical (`BO-Mobile-Registre`, `BO-Mobile-Caisse`…) | `BO-PC-Registre`, `BO-PC-Caisse`, `BO-PC-Journal` |
+| Liste avec fiche ouverte à droite | la fiche est un écran à part | `BO-PC-Validation`, `BO-PC-Cartes`, `BO-PC-Bureau-Membre` |
+| Menu réduit | — | `BO-PC-Caisse-Reduit` |
+
+### User Scenarios & Testing
+
+**US1 — Trouver une ligne sans faire défiler la page (P1)** *Test indépendant* : sur un écran de 1366 × 768, ouvrir la caisse (52 opérations) ; la page ne défile pas, le tableau affiche autant de lignes que la hauteur le permet et la pagination mène aux autres.
+
+1. **Quand** j’ouvre une liste, **alors** je vois des onglets rapides avec leur nombre, une recherche, des filtres, le tableau et la pagination, toujours à la même place.
+2. **Étant donné** « Lignes : Auto », **alors** le nombre de lignes s’adapte à la hauteur de l’écran ; je peux aussi choisir un nombre fixe.
+3. **Quand** je clique sur un titre de colonne, **alors** la liste est triée ; un second clic inverse l’ordre.
+4. **Quand** aucun résultat ne correspond, **alors** un message l’indique avec un bouton « Effacer les filtres ».
+
+**US2 — Consulter et agir dans la fiche (P1)**
+
+1. **Quand** je clique sur une ligne, **alors** sa fiche s’ouvre à droite ; la ligne reste repérée et des flèches mènent à la précédente ou à la suivante.
+2. **Quand** je ferme la fiche, **alors** le focus clavier revient sur la ligne.
+
+**US3 — Agir sur plusieurs lignes (P2)**
+
+1. **Quand** je coche des lignes, **alors** une barre remplace les filtres : nombre de lignes, « Tout sélectionner » sur l’ensemble du résultat, et les actions possibles.
+2. **Quand** aucune ligne cochée n’est concernée par l’action, **alors** un message l’explique et rien ne change.
+
+**US4 — Exporter (P2)**
+
+1. **Quand** je choisis Excel ou PDF, **alors** l’export contient la sélection, ou à défaut les lignes filtrées, et le menu l’annonce avant le clic.
+
+### Edge Cases
+
+- Liste courte : la carte s’ajuste au nombre de lignes, sans grand vide.
+- Fenêtre de moins de 1000 px de large : la fiche passe au-dessus du tableau ; à 1300 px ou moins, le menu latéral se réduit seul.
+- Colonnes secondaires masquées quand la place manque ; leur contenu reste dans la fiche.
+
+### Requirements
+
+- **FR-001** : Toutes les listes du backoffice PC DOIVENT utiliser le même composant de tableau.
+- **FR-002** : Aucune page PC du backoffice NE DOIT défiler entre 1180 × 760 et 1920 × 1080 (NFR-08).
+- **FR-003** : Le tri, les filtres, la recherche et la page DOIVENT être appliqués par l’API, pas sur les seules lignes affichées.
+- **FR-004** : Un écran DOIT avoir un seul bouton principal doré : dans l’en-tête, ou dans la fiche quand elle est ouverte.
+- **FR-005** : Tout export DOIT être inscrit au journal (SPEC 011.1).
+
+### Success Criteria
+
+- **SC-001** : Les 11 listes passent le même jeu de tests (tri, filtre, pagination, sélection, clavier).
+- **SC-002** : Une page de liste répond en moins de 500 ms pour 5 000 lignes.
+
+### Contexte technique (pour /speckit.plan)
+
+- Composant `cjd-liste` dans la bibliothèque `ui` : colonnes, filtres, onglets, actions groupées et fiche en configuration.
+- Lignes « Auto » : `ResizeObserver` sur la zone de travail (ligne de 44 px) ; container queries pour la largeur.
+- API : `?q=&page=&size=&sort=` + filtres ; compteurs des onglets dans la même réponse ; exports `…/export.xlsx` et `…/export.pdf`.
+
+## SPEC 011.3 — Modèle commun de saisie, confirmation et annulation
+
+**Spec parente** SPEC 011 · **Branche** `011.3-modele-saisie` · **Priorité** P1 · **Dépend de** 001
+
+Spec transverse : règles communes à tous les formulaires et à toutes les fiches du backoffice.
+
+### Maquettes de référence
+
+| Écran | Mobile (390 px) | Desktop (1440 px) |
+|---|---|---|
+| Formulaire pleine page | `BO-Mobile-Page`, `BO-Mobile-Parametres` | `BO-PC-Page`, `BO-PC-Parametres`, `BO-PC-Bareme` |
+| Saisie dans une fiche | `BO-Mobile-Bureau-Membre` | `BO-PC-Bureau-Membre`, `BO-PC-Bureau-Partenaire` |
+
+### User Scenarios & Testing
+
+**US1 — Ne pas perdre une saisie (P1)** *Test indépendant* : modifier un nom dans une fiche, cliquer sur une autre ligne ; un avertissement propose « Continuer » ou « Abandonner ».
+
+1. **Quand** je quitte une saisie modifiée (fermeture, autre ligne, touche Échap), **alors** l’écran m’avertit avant d’abandonner.
+2. **Quand** je clique « Annuler », **alors** les valeurs enregistrées reviennent.
+3. **Quand** j’enregistre, **alors** la ligne de la liste est à jour tout de suite.
+
+**US2 — Comprendre pourquoi un bouton est grisé (P1)**
+
+1. **Étant donné** un bouton principal désactivé, **alors** la raison est écrite à côté : « Aucune modification », « Justificatif manquant », « E-mail à corriger »…
+
+**US3 — Se tromper sans conséquence (P1)**
+
+1. **Quand** je fais une action réversible (valider une dépense, supprimer un message, dépublier, passer en « Ancien »), **alors** un message propose « Annuler » pendant 8 secondes.
+2. **Quand** je fais une action à fort effet (refuser une dépense, désactiver un compte, supprimer du contenu, révoquer une carte), **alors** une confirmation nomme l’élément et la conséquence ; le motif est obligatoire pour un refus et une révocation.
+
+**US4 — Travailler au clavier (P2)**
+
+1. **Quand** j’appuie sur Échap, **alors** je ferme dans l’ordre : menu, confirmation, fiche.
+2. **Quand** j’utilise les flèches sur des onglets, **alors** l’onglet change.
+
+### Edge Cases
+
+- Deux personnes modifient le même élément : verrou optimiste (SPEC-006/FR-006), étendu à toutes les fiches.
+- Annulation demandée après 8 secondes : l’action se défait par le parcours normal (ex. « Remettre à traiter »).
+
+### Requirements
+
+- **FR-001** : Les boutons DOIVENT nommer leur action (« Encaisser 1 000 MRU », « Refuser la dépense »), jamais « OK » ou « Oui ».
+- **FR-002** : Un message NE DOIT PAS annoncer un envoi que l’utilisateur fait lui-même (WhatsApp, e-mail) : il dit « Message prêt ».
+- **FR-003** : L’annulation d’une action financière DOIT laisser une trace au journal.
+- **FR-004** : Les transitions DOIVENT être désactivées avec `prefers-reduced-motion`.
+
+### Contexte technique (pour /speckit.plan)
+
+- Bibliothèque `ui` : `cjd-fiche`, `cjd-confirmation`, `cjd-annuler` ; garde de route `canDeactivate` pour les saisies non enregistrées.
+- Annulation : appel de l’opération inverse de l’API (ex. `POST …/depublier`), jamais un envoi différé.
+- Une dépense validée puis annulée dans les 8 secondes repasse `A_VALIDER` ; au-delà, contre-opération (SPEC-013/US5).
 
 ## SPEC 012 — Déploiement, sauvegarde et exploitation
 
@@ -1417,10 +1662,10 @@ Les deux versions ont la même priorité (constitution, principe 2). Sources : `
 | Écran | Mobile (390 px) | Desktop (1440 px) |
 |---|---|---|
 | Caisse | `BO-Mobile-Caisse` | `BO-PC-Caisse` |
-| Nouvelle opération | `BO-Mobile-Operation` | `BO-PC-Operation` |
+| Nouvelle opération | `BO-Mobile-Operation` | `BO-PC-Operation`, `BO-PC-Recette`, `BO-PC-Transfert` |
 | Dépense à valider | `BO-Mobile-Validation` | `BO-PC-Validation` |
 
-Specs enfants (écrans détaillés à part) : SPEC 013.1 (Détail d'une opération et annulation), SPEC 013.2 (Visionneuse de justificatif), SPEC 013.3 (Contrôle de caisse et clôture du mois).
+Specs enfants (écrans détaillés à part) : SPEC 013.1 (Détail d'une opération et annulation), SPEC 013.2 (Visionneuse de justificatif), SPEC 013.3 (Contrôle de caisse et clôture du mois), SPEC 013.4 (Nouvelle recette et nouveau transfert).
 
 ### User Scenarios & Testing
 
@@ -1562,13 +1807,13 @@ Specs enfants (écrans détaillés à part) : SPEC 013.1 (Détail d'une opérati
 
 | Écran | Mobile (390 px) | Desktop (1440 px) |
 |---|---|---|
-| Justificatif en plein écran | `BO-Mobile-Justificatif` | `BO-PC-Justificatif` (avec l'opération liée) |
+| Lecture d’un justificatif (plein écran au téléphone, dans la fiche sur ordinateur) | `BO-Mobile-Justificatif` | `BO-PC-Justificatif` (avec l'opération liée) |
 
 ### User Scenarios & Testing
 
 **US1 — Lire un reçu avant de valider (P1)**
 
-1. **Quand** je touche la vignette d'un justificatif (validation, détail d'opération, subvention), **alors** il s'ouvre en plein écran, sur fond sombre.
+1. **Quand** je touche la vignette d'un justificatif (validation, détail d'opération, subvention), **alors** il s'ouvre en plein écran au téléphone ; sur ordinateur, il s’affiche dans la fiche, avec « Valider » et « Refuser » toujours visibles.
 2. **Quand** je zoome, pivote ou télécharge, **alors** l'image ou le PDF suit ; « Fermer » me ramène à l'écran d'origine.
 
 ### Requirements
@@ -1614,6 +1859,43 @@ Specs enfants (écrans détaillés à part) : SPEC 013.1 (Détail d'une opérati
 
 - Réutilise `POST /api/admin/caisse/controles` et `POST /api/admin/caisse/clotures/{aaaa-mm}` ; ajoute `GET /api/admin/caisse/clotures/{aaaa-mm}/verifications`.
 
+## SPEC 013.4 — Nouvelle recette et nouveau transfert
+
+**Spec parente** SPEC 013 (US2, US4) · **Branche** `013.4-recette-transfert` · **Priorité** P1 · **Dépend de** 013
+
+### Maquettes de référence
+
+| Écran | Mobile (390 px) | Desktop (1440 px) |
+|---|---|---|
+| Nouvelle recette | `BO-Mobile-Operation` (type Recette) | `BO-PC-Recette` |
+| Nouveau transfert | `BO-Mobile-Operation` (type Transfert) | `BO-PC-Transfert` |
+| Nouvelle dépense | `BO-Mobile-Operation` (type Dépense) | `BO-PC-Operation` |
+
+### User Scenarios & Testing
+
+**US1 — Ouvrir directement le bon formulaire (P1, trésorier)** *Test indépendant* : depuis la caisse, cliquer « Recette » puis « Transfert » ; chaque formulaire s’ouvre sur son type.
+
+1. **Quand** je clique « Dépense », « Recette » ou « Transfert », **alors** le formulaire s’ouvre avec ce type choisi ; je peux encore en changer.
+2. **Quand** je saisis un montant, **alors** « Effet sur le compte » montre le solde avant, l’opération et le solde après, pour les deux comptes en cas de transfert.
+3. **Quand** je clique « Enregistrer et saisir une autre », **alors** le formulaire se vide en gardant le même type.
+
+**US2 — Respecter le choix du donateur (P1)**
+
+1. **Quand** la recette est un don, **alors** je choisis « Don anonyme » ou « Nom cité dans le bilan public » ; les deux ne peuvent pas être actifs ensemble.
+
+### Edge Cases
+
+- Comptes de départ et d’arrivée identiques, ou solde qui deviendrait négatif : l’enregistrement est bloqué avec la raison `[NEEDS CLARIFICATION: SPEC-013/US1.2 autorisait un solde négatif après confirmation]`.
+
+### Requirements
+
+- **FR-001** : « Nom cité » DOIT être désactivé par défaut et ne s’activer qu’avec l’accord du donateur.
+- **FR-002** : Le justificatif est obligatoire pour une dépense, conseillé pour une recette ou un transfert.
+
+### Contexte technique (pour /speckit.plan)
+
+- Un seul composant Angular, routes `/admin/caisse/nouvelle/depense`, `…/recette`, `…/transfert` ; réutilise `POST /api/admin/caisse/operations` et `POST …/transferts`.
+
 ## SPEC 014 — Membres et cotisations
 
 **Branche** `014-membres-cotisations` · **Priorité** P1 du module Finances · **Dépend de** 001, 013
@@ -1627,7 +1909,7 @@ Les deux versions ont la même priorité (constitution, principe 2). Sources : `
 | Cotisations et registre | `BO-Mobile-Cotisations` | `BO-PC-Cotisations` |
 | Encaisser une cotisation (bouton « Encaisser ») | `BO-Mobile-Encaissement` | `BO-PC-Encaissement` |
 
-Specs enfants (écrans détaillés à part) : SPEC 014.1 (Registre des membres et fiche), SPEC 014.2 (Barème des cotisations), SPEC 014.3 (Relance WhatsApp).
+Specs enfants (écrans détaillés à part) : SPEC 014.1 (Registre des membres et fiche), SPEC 014.2 (Barème des cotisations), SPEC 014.3 (Relance WhatsApp), SPEC 014.4 (Encaisser et relancer depuis la fiche).
 
 ### User Scenarios & Testing
 
@@ -1770,6 +2052,50 @@ Specs enfants (écrans détaillés à part) : SPEC 014.1 (Registre des membres e
 
 - Lien `https://wa.me/<téléphone>?text=<message encodé>` ; `POST /api/admin/membres/{id}/relances` pour tracer.
 
+## SPEC 014.4 — Encaisser et relancer depuis la fiche
+
+**Spec parente** SPEC 014 (US2, US3) · **Branche** `014.4-encaisser-relancer-fiche` · **Priorité** P1 · **Dépend de** 014, 014.1, 014.3, 011.2
+
+### Maquettes de référence
+
+| Écran | Mobile (390 px) | Desktop (1440 px) |
+|---|---|---|
+| Encaisser dans la fiche | `BO-Mobile-Encaissement` (ouvert depuis `BO-Mobile-Membre`) | fiche de `BO-PC-Cotisations` et de `BO-PC-Registre` |
+| Relancer dans la fiche | `BO-Mobile-Relance` | fiche de `BO-PC-Cotisations` et de `BO-PC-Registre` |
+| Formulaires complets | `BO-Mobile-Encaissement`, `BO-Mobile-Relance` | `BO-PC-Encaissement`, `BO-PC-Relance` |
+
+### User Scenarios & Testing
+
+**US1 — Encaisser le bon membre en deux clics (P1, trésorier)** *Pourquoi* : changer d’écran ferait courir le risque d’encaisser un autre membre. *Test indépendant* : ouvrir la fiche d’un membre en retard, encaisser ; son statut passe « À jour » et les totaux de l’écran changent.
+
+1. **Quand** je clique « Encaisser » dans une fiche, **alors** les mois dus de ce membre sont déjà cochés, avec le total et le compte à choisir.
+2. **Quand** j’ajoute un mois à venir, **alors** il compte comme une avance.
+3. **Quand** je confirme, **alors** la recette est créée, la ligne et les totaux sont à jour, et je peux annuler pendant 8 secondes.
+4. **Quand** le montant est partiel ou la date différente, **alors** un lien mène au formulaire complet.
+
+**US2 — Enchaîner une sélection (P2)**
+
+1. **Quand** je coche plusieurs membres et choisis « Encaisser » ou « Relancer », **alors** ils se présentent un par un (« Membre 1 sur 3 ») ; « Passer » saute un membre.
+2. **Étant donné** des membres à jour dans la sélection, **alors** ils sont ignorés.
+
+**US3 — Relancer dans la bonne langue (P2)**
+
+1. **Quand** je clique « Relancer », **alors** le message est prêt en FR ou en AR, modifiable ; WhatsApp s’ouvre et c’est moi qui l’envoie.
+
+### Requirements
+
+- **FR-001** : L’encaissement depuis une fiche DOIT porter sur le membre affiché, sans nouvelle sélection.
+- **FR-002** : Chaque encaissement d’une sélection DOIT être une opération distincte, avec son reçu.
+- **FR-003** : Annuler un encaissement DOIT rouvrir les mois et créer la contre-opération en caisse.
+
+### Success Criteria
+
+- **SC-001** : Le trésorier encaisse trois membres en retard en moins d’une minute.
+
+### Contexte technique (pour /speckit.plan)
+
+- Réutilise `POST /api/admin/cotisations/encaissements` (`Idempotency-Key`) et `POST /api/admin/membres/{id}/relances`.
+
 ## SPEC 015 — Rapports financiers, subventions et transparence
 
 **Branche** `015-rapports-transparence` · **Priorité** P2 du module Finances · **Dépend de** 013, 014, 008
@@ -1783,7 +2109,7 @@ Les deux versions ont la même priorité (constitution, principe 2). Sources : `
 | Rapports financiers | `BO-Mobile-Rapports` | `BO-PC-Rapports` |
 | Transparence sur le site | `Site-Transparence` | `Site-Transparence-Desktop` |
 
-Specs enfants (écrans détaillés à part) : SPEC 015.1 (Créer et suivre une subvention), SPEC 015.2 (Publier la transparence).
+Specs enfants (écrans détaillés à part) : SPEC 015.1 (Créer et suivre une subvention), SPEC 015.2 (Publier la transparence), SPEC 015.3 (Vues détaillées des rapports).
 
 ### User Scenarios & Testing
 
@@ -1911,6 +2237,34 @@ Specs enfants (écrans détaillés à part) : SPEC 015.1 (Créer et suivre une s
 
 - Endpoints : `GET /api/admin/transparence/brouillon?exercice=`, `POST /api/admin/transparence/publier` (écrit `bilan_publie`).
 
+## SPEC 015.3 — Vues détaillées des rapports
+
+**Spec parente** SPEC 015 (US1, FR-001) · **Branche** `015.3-vues-rapports` · **Priorité** P2 · **Dépend de** 015, 011.2
+
+### Maquettes de référence
+
+| Écran | Mobile (390 px) | Desktop (1440 px) |
+|---|---|---|
+| Synthèse (12 mois, transparence, exports) | `BO-Mobile-Rapports` | `BO-PC-Rapports` |
+| Catégories, Subventions, Soldes par compte | sections de `BO-Mobile-Rapports` | onglets de `BO-PC-Rapports-Categories` |
+
+### User Scenarios & Testing
+
+**US1 — Expliquer un total à l’assemblée générale (P2, trésorier)** *Test indépendant* : pour 2025-2026, la somme des catégories de recettes et celle des dépenses sont égales aux totaux de l’en-tête.
+
+1. **Quand** j’ouvre « Catégories », **alors** je vois chaque recette et dépense avec son montant et sa part du total ; je peux filtrer par type.
+2. **Quand** j’ouvre « Subventions », **alors** je vois reçu, dépensé et reste par bailleur, et j’accède au détail (SPEC 015.1).
+3. **Quand** j’ouvre « Soldes par compte », **alors** je vois le solde de début, les entrées, les sorties et le solde de fin de chaque compte.
+
+### Requirements
+
+- **FR-001** : Les parts DOIVENT être calculées séparément pour les recettes et pour les dépenses.
+- **FR-002** : Le bilan de l’AG DOIT être accessible depuis toutes les vues, une seule fois par écran.
+
+### Contexte technique (pour /speckit.plan)
+
+- `GET /api/admin/rapports/{exercice}/categories`, `…/subventions`, `…/soldes` ; routes `/admin/rapports?vue=`.
+
 ### SPEC 021 — Cartes de membre vérifiables
 
 **Branche** `021-cartes-membre` · **Priorité** P2 du module Finances · **Dépend de** 001, 003, 014, 008
@@ -1928,7 +2282,7 @@ Les deux versions ont la même priorité (constitution, principe 2). Sources : `
 
 La carte a un format unique (85,6 × 54 mm, format carte bancaire) : la même maquette `Carte-Membre` sert au PDF et à l'image.
 
-Specs enfants (écrans détaillés à part) : SPEC 021.1 (Révoquer ou réémettre une carte).
+Specs enfants (écrans détaillés à part) : SPEC 021.1 (Révoquer ou réémettre une carte), SPEC 021.2 (Photo de la carte de membre).
 
 #### User Scenarios & Testing
 
@@ -1937,7 +2291,7 @@ Specs enfants (écrans détaillés à part) : SPEC 021.1 (Révoquer ou réémett
 1. **Quand** j'ouvre la fiche d'un membre à jour (ou exempté) pour l'exercice en cours, **alors** je vois l'aperçu de sa carte et le bouton « Générer la carte ». J'y accède par « Cartes de membre » (menu Finances) ou depuis le registre des cotisations.
 2. **Quand** je génère la carte, **alors** elle reçoit un numéro de membre permanent (`CJD-0042`), un code de vérification unique (`K7QF-3M9P-X2TA`), une date de fin de validité (fin de l'exercice, 31 août), et je peux la télécharger en PDF ou en image.
 3. **Quand** le membre est en retard ou partiel, **alors** le bouton est désactivé avec la raison (« Cotisation d'octobre due : 500 MRU ») et un lien vers l'encaissement (SPEC 014).
-4. **Quand** le membre n'a pas de photo, **alors** la carte affiche ses initiales ; je peux ajouter une photo (recadrage carré) depuis la fiche.
+4. **Quand** le membre n'a pas de photo, **alors** la carte affiche ses initiales ; je peux ajouter une photo (recadrage 4:5) en cliquant sur la carte (SPEC 021.2).
 
 **US2 — Remettre la carte (P1 de la spec)**
 
@@ -2013,8 +2367,8 @@ Specs enfants (écrans détaillés à part) : SPEC 021.1 (Révoquer ou réémett
 
 | Écran | Mobile (390 px) | Desktop (1440 px) |
 |---|---|---|
-| Révoquer (motif obligatoire) | feuille dans `BO-Mobile-Carte` | dialogue dans `BO-PC-Cartes` |
-| Réémettre | feuille dans `BO-Mobile-Carte` | dialogue dans `BO-PC-Cartes` |
+| Révoquer (motif obligatoire) | feuille dans `BO-Mobile-Carte` | confirmation dans la fiche de `BO-PC-Cartes` |
+| Réémettre | feuille dans `BO-Mobile-Carte` | confirmation dans la fiche de `BO-PC-Cartes` |
 
 ### User Scenarios & Testing
 
@@ -2031,9 +2385,40 @@ Specs enfants (écrans détaillés à part) : SPEC 021.1 (Révoquer ou réémett
 
 - Réutilise `POST /api/admin/cartes/{id}/revoquer` (`{ motif, precision }`) et `POST …/{id}/reemettre`.
 
+## SPEC 021.2 — Photo de la carte de membre
+
+**Spec parente** SPEC 021 (US1, scénario 4) · **Branche** `021.2-photo-carte` · **Priorité** P2 · **Dépend de** 021, 003.1
+
+### Maquettes de référence
+
+| Écran | Mobile (390 px) | Desktop (1440 px) |
+|---|---|---|
+| Ajouter ou modifier la photo | `BO-Mobile-Carte` avec `PhotoMembre` (appareil photo ou galerie) | clic sur la photo dans la fiche de `BO-PC-Cartes`, puis recadrage |
+
+### User Scenarios & Testing
+
+**US1 — Mettre la photo d’un membre sur sa carte (P2, trésorier)** *Test indépendant* : sur une carte sans photo, cliquer « Ajouter une photo », cadrer ; la carte et la liste affichent la photo.
+
+1. **Étant donné** un membre sans photo, **alors** l’emplacement de la carte affiche « Ajouter une photo ».
+2. **Quand** je clique sur une photo existante, **alors** le recadrage s’ouvre au format 4:5 avec la carte entière en aperçu.
+3. **Quand** je retire la photo, **alors** la carte affiche les initiales ; je peux annuler pendant 8 secondes.
+
+### Edge Cases
+
+- Carte déjà imprimée : elle reste valable avec l’ancienne photo ; le code de vérification ne change pas.
+
+### Requirements
+
+- **FR-001** : Changer la photo NE DOIT PAS créer de nouvelle carte ni de nouveau code `[NEEDS CLARIFICATION: SPEC-021/US4.2 citait « changement de photo » comme motif de réémission]`.
+- **FR-002** : La photo DOIT rester dans l’espace privé (SPEC-021/FR-010).
+
+### Contexte technique (pour /speckit.plan)
+
+- `PUT|DELETE /api/admin/membres/{id}/photo` ; recadrage par `cjd-recadrage` (SPEC 003.1), PDF et PNG régénérés à la demande.
+
 ## 6. Points ouverts consolidés
 
-30 points sont à trancher par le bureau avant ou pendant `/speckit.clarify` ; chaque spec avance d'ici là avec l'hypothèse indiquée.
+35 points sont à trancher par le bureau avant ou pendant `/speckit.clarify` ; chaque spec avance d'ici là avec l'hypothèse indiquée.
 
 | # | Spec | Question | Hypothèse retenue en attendant |
 |---|---|---|---|
@@ -2067,49 +2452,62 @@ Specs enfants (écrans détaillés à part) : SPEC 021.1 (Révoquer ou réémett
 | 28 | 008.1 | Qui relit les textes arabes du site | [À DÉSIGNER] |
 | 29 | 013.3 | Bloquer la clôture tant qu'une opération du mois est « À valider » | Non : avertissement seulement |
 | 30 | 015.1 | Écran de sélection pour « Rattacher » des opérations à une subvention | Liste filtrable avec cases à cocher, à dessiner |
+| 31 | 013.4 | Dépense qui rendrait un compte négatif : bloquer ou demander confirmation | Bloquer, comme dans la maquette |
+| 32 | 010.2 | Photo obligatoire pour publier une actualité | Oui |
+| 33 | 021.2 | Changer la photo oblige-t-il à réémettre la carte | Non : même code, carte à retélécharger |
+| 34 | 005, 006 | Limites des maquettes : 4 résultats dans le constat, 3 chiffres par action | Retenues |
+| 35 | 006, 006.3 | Publier une action sans version arabe (SPEC-006/FR-003 et SC-002 l’interdisent, la maquette l’autorise avec un avertissement) | Autorisé : l’action est masquée sur le site arabe |
 
 ## 7. Traçabilité maquettes → specs
 
-Chaque [](https://claude.ai/artifact/YFL9PSt9dtQCKgJ1QmHkz4).
+Chaque [spec a ses écrans mobile et desktop (détail dans sa section « Maquettes de référence »)](https://claude.ai/artifact/YFL9PSt9dtQCKgJ1QmHkz4).
 
 | Spec | Mobile (390 px) | Desktop (1440 px) |
 |---|---|---|
-| 001 | `BO-Mobile-Connexion`, `BO-Mobile-Parametres` | `BO-PC-Connexion`, `BO-PC-Parametres` |
+| 001 | `BO-Mobile-Connexion` | `BO-PC-Connexion` |
 | 001.1 | `BO-Mobile-MotDePasse` | `BO-PC-MotDePasse` |
 | 001.2 | `BO-Mobile-Compte` (depuis Plus) | `BO-PC-Compte` (menu Réglages) |
-| 001.3 | `BO-Mobile-Utilisateurs` | `BO-PC-Utilisateurs` |
+| 001.3 | `BO-Mobile-Utilisateurs` | `BO-PC-Utilisateurs`, `BO-PC-Utilisateurs-Roles` |
 | 002 | `BO-Mobile-Parametres` | `BO-PC-Parametres` |
-| 003 | Sélecteur dans `BO-Mobile-Action`, `BO-Mobile-Actualite`, `BO-Mobile-Page` | Sélecteur dans `BO-PC-Actions`, `BO-PC-Actualites`, `BO-PC-Page` |
-| 003.1 | `BO-Mobile-Recadrage`; dialogue dans `BO-Mobile-Action` | `BO-PC-Recadrage`; dialogue dans `BO-PC-Actions` |
+| 003 | Sélecteur dans `BO-Mobile-Action`, `BO-Mobile-Actualite`, `BO-Mobile-Page` | Sélecteur dans `BO-PC-Action`, `BO-PC-Actualite`, `BO-PC-Page` |
+| 003.1 | `BO-Mobile-Recadrage`, `BO-Mobile-Action-Recadrage`, `PhotoMembre` | `BO-PC-Recadrage`, `BO-PC-Page-Recadrage`, `BO-PC-Action-Recadrage` |
 | 004 | `BO-Mobile-Page`, `Main` / `Mobile-AR` | `BO-PC-Page`, `Desktop` / `Desktop-AR` |
 | 004.1 | `Site-Apercu` | `Site-Apercu-Desktop` |
 | 005 | `BO-Mobile-Constat`, `Main` / `Mobile-AR` | `BO-PC-Constat`, `Desktop` / `Desktop-AR` |
-| 006 | `BO-Mobile-Action`, `Main` / `Mobile-AR` | `BO-PC-Actions`, `Desktop` / `Desktop-AR` |
-| 006.1 | `BO-Mobile-Actions` (onglet Actions) | colonne de gauche de `BO-PC-Actions` |
-| 006.2 | `BO-Mobile-Action-Historique`; feuille dans `BO-Mobile-Action` | `BO-PC-Action-Historique`; dialogue dans `BO-PC-Actions` |
+| 006 | `BO-Mobile-Actions`, `BO-Mobile-Action`, `Main` / `Mobile-AR` | `BO-PC-Actions`, `BO-PC-Action`, `Desktop` / `Desktop-AR` |
+| 006.1 | `BO-Mobile-Actions` (onglet Actions) | `BO-PC-Actions` |
+| 006.2 | `BO-Mobile-Action-Historique` ; feuille dans `BO-Mobile-Action` | `BO-PC-Action-Historique` ; fiche de `BO-PC-Actions` |
+| 006.3 | `BO-Mobile-Action`, `BO-Mobile-Actions` | `BO-PC-Action` ; panneau de `BO-PC-Actions` |
 | 007 | `BO-Mobile-Bureau`, `Main` / `Mobile-AR` | `BO-PC-Bureau`, `Desktop` / `Desktop-AR` |
-| 007.1 | `BO-Mobile-Bureau-Membre`; `BO-Mobile-Anciens` | `BO-PC-Bureau-Membre`; `BO-PC-Anciens` |
-| 007.2 | `BO-Mobile-Bureau-Partenaire`; onglet Partenaires de `BO-Mobile-Bureau` (feuille d'édition FR / AR) | `BO-PC-Bureau-Partenaire`; `BO-PC-Bureau` |
+| 007.1 | `BO-Mobile-Bureau-Membre`, `BO-Mobile-Anciens` | `BO-PC-Bureau-Membre`, `BO-PC-Anciens` |
+| 007.2 | `BO-Mobile-Bureau-Partenaire` ; onglet Partenaires de `BO-Mobile-Bureau` (feuille d'édition FR / AR) | `BO-PC-Bureau-Partenaire`, `BO-PC-Bureau` |
 | 008 | `Main`, `Mobile-AR` | `Desktop`, `Desktop-AR` |
-| 008.1 | `Site-Actualites-AR`; `Site-Article-AR`; `Site-Transparence-AR`; `Site-Verification-AR` | `Site-Actualites-Desktop-AR`; `Site-Article-Desktop-AR`; `Site-Transparence-Desktop-AR`; `Site-Verification-Desktop-AR` |
+| 008.1 | `Site-Actualites-AR`, `Site-Article-AR`, `Site-Transparence-AR`, `Site-Verification-AR` | `Site-Actualites-Desktop-AR`, `Site-Article-Desktop-AR`, `Site-Transparence-Desktop-AR`, `Site-Verification-Desktop-AR` |
 | 008.2 | `Site-Maintenance` | `Site-Maintenance-Desktop` |
+| 008.3 | `Main`, `Mobile-AR` (#actions) | `Desktop`, `Desktop-AR` (#actions) |
 | 009 | `BO-Mobile-Messages`, `BO-Mobile-Message`, contact dans `Main` | `BO-PC-Messages`, contact dans `Desktop` |
-| 010 | `BO-Mobile-Actualites`, `BO-Mobile-Actualite`, `Site-Actualites`, `Site-Article` | `BO-PC-Actualites`, `Site-Actualites-Desktop`, `Site-Article-Desktop` |
+| 010 | `BO-Mobile-Actualites`, `BO-Mobile-Actualite`, `Site-Actualites`, `Site-Article` | `BO-PC-Actualites`, `BO-PC-Actualite`, `Site-Actualites-Desktop`, `Site-Article-Desktop` |
 | 010.1 | `Site-404` | `Site-404-Desktop` |
+| 010.2 | `BO-Mobile-Actualite`, `BO-Mobile-Actualites` | `BO-PC-Actualite`, `BO-PC-Actualites` |
 | 011 | `BO-Mobile-Accueil`, `BO-Mobile-Plus`, `BoTabbar` | `BO-PC-Accueil`, `BoSidebar`, `BoSidebar-Reduit`, `BO-PC-Caisse-Reduit` |
 | 011.1 | `BO-Mobile-Journal` (depuis Plus) | `BO-PC-Journal` (menu Réglages) |
+| 011.2 | Listes en cartes : `BO-Mobile-Registre`, `BO-Mobile-Caisse`… | `BO-PC-Registre`, `BO-PC-Caisse`, `BO-PC-Journal`, `BO-PC-Validation`, `BO-PC-Cartes`, `BO-PC-Bureau-Membre`, `BO-PC-Caisse-Reduit` |
+| 011.3 | `BO-Mobile-Page`, `BO-Mobile-Parametres`, `BO-Mobile-Bureau-Membre` | `BO-PC-Page`, `BO-PC-Parametres`, `BO-PC-Bareme`, `BO-PC-Bureau-Membre`, `BO-PC-Bureau-Partenaire` |
 | 012 | — | — |
-| 013 | `BO-Mobile-Caisse`, `BO-Mobile-Operation`, `BO-Mobile-Validation` | `BO-PC-Caisse`, `BO-PC-Operation`, `BO-PC-Validation` |
+| 013 | `BO-Mobile-Caisse`, `BO-Mobile-Operation`, `BO-Mobile-Validation` | `BO-PC-Caisse`, `BO-PC-Operation`, `BO-PC-Recette`, `BO-PC-Transfert`, `BO-PC-Validation` |
 | 013.1 | `BO-Mobile-Operation-Detail` | `BO-PC-Operation-Detail` |
-| 013.2 | `BO-Mobile-Justificatif` | `BO-PC-Justificatif` (avec l'opération liée) |
+| 013.2 | `BO-Mobile-Justificatif` | `BO-PC-Justificatif` (dans la fiche) |
 | 013.3 | `BO-Mobile-Cloture` | `BO-PC-Cloture` |
+| 013.4 | `BO-Mobile-Operation` (types Recette, Transfert, Dépense) | `BO-PC-Recette`, `BO-PC-Transfert`, `BO-PC-Operation` |
 | 014 | `BO-Mobile-Cotisations`, `BO-Mobile-Encaissement` | `BO-PC-Cotisations`, `BO-PC-Encaissement` |
-| 014.1 | `BO-Mobile-Registre` (depuis Plus); `BO-Mobile-Membre` | `BO-PC-Registre` (liste + fiche à droite) |
+| 014.1 | `BO-Mobile-Registre` (depuis Plus), `BO-Mobile-Membre` | `BO-PC-Registre` (liste et fiche à droite) |
 | 014.2 | `BO-Mobile-Bareme` | `BO-PC-Bareme` |
-| 014.3 | `BO-Mobile-Relance` | `BO-PC-Relance` (liste des retards + message) |
+| 014.3 | `BO-Mobile-Relance` | `BO-PC-Relance` (liste des retards et message) |
+| 014.4 | `BO-Mobile-Membre`, `BO-Mobile-Encaissement`, `BO-Mobile-Relance` | fiche de `BO-PC-Cotisations` et de `BO-PC-Registre` ; `BO-PC-Encaissement`, `BO-PC-Relance` |
 | 015 | `BO-Mobile-Rapports`, `Site-Transparence` | `BO-PC-Rapports`, `Site-Transparence-Desktop` |
-| 015.1 | `BO-Mobile-Subvention-Form`; `BO-Mobile-Subvention` | `BO-PC-Subvention-Form`; `BO-PC-Subvention` |
+| 015.1 | `BO-Mobile-Subvention-Form`, `BO-Mobile-Subvention` | `BO-PC-Subvention-Form`, `BO-PC-Subvention` |
 | 015.2 | `BO-Mobile-Transparence` | `BO-PC-Transparence` |
+| 015.3 | `BO-Mobile-Rapports` | `BO-PC-Rapports`, `BO-PC-Rapports-Categories` |
 | 021 | `BO-Mobile-Cartes`, `BO-Mobile-Carte`, `Carte-Membre`, `Site-Verification` | `BO-PC-Cartes`, `Carte-Membre`, `Site-Verification-Desktop` |
-| 021.1 | feuilles « Révoquer » et « Réémettre » dans `BO-Mobile-Carte` | dialogues « Révoquer » et « Réémettre » dans `BO-PC-Cartes` |
-
+| 021.1 | feuilles « Révoquer » et « Réémettre » dans `BO-Mobile-Carte` | confirmations dans la fiche de `BO-PC-Cartes` |
+| 021.2 | `BO-Mobile-Carte` avec `PhotoMembre` | photo dans la fiche de `BO-PC-Cartes`, puis recadrage |
