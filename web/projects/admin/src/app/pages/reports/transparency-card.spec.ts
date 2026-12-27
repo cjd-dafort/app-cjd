@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { SessionService } from '../../auth/session.service';
 import { verifyAccessibility } from '../../testing/axe';
 import { wait } from '../cash/cash.testing';
-import { transparencyEditor, transparencyStatus } from './reports.testing';
+import { transparencyStatus } from './reports.testing';
 import { TransparencyCard } from './transparency-card';
 
 describe('TransparencyCard', () => {
@@ -43,7 +43,6 @@ describe('TransparencyCard', () => {
     expect(root().querySelector('#reports-transparency-site')!.getAttribute('href')).toBe(
       '/fr/transparence',
     );
-    expect(root().querySelector('#reports-transparency-republish')).toBeNull();
     expect(root().querySelector('#reports-transparency-edit')).toBeNull();
   });
 
@@ -52,26 +51,18 @@ describe('TransparencyCard', () => {
     expect(root().querySelector('#reports-transparency-pill')!.textContent).toContain('Modifié');
     expect(text()).toContain('en français seulement');
     expect(root().querySelector('#reports-transparency-changed')).not.toBeNull();
-    (root().querySelector('#reports-transparency-republish') as HTMLButtonElement).click();
-    await wait(fixture);
-    http
-      .expectOne('/api/admin/transparency/2025')
-      .flush(transparencyEditor({ draft: { ...transparencyEditor().draft, version: 3 } }));
-    await wait(fixture);
-    const publish = http.expectOne('/api/admin/transparency/2025/publish');
-    expect(publish.request.body).toEqual({ version: 3 });
-    publish.flush(transparencyEditor({ status: transparencyStatus() }));
-    await wait(fixture);
-    expect(text()).toContain('Synthèse republiée');
-    expect(root().querySelector('#reports-transparency-changed')).toBeNull();
+    // SPEC 015.2 : « Republier » mène à la vérification, rien n'est publié d'ici.
+    const link = root().querySelector('#reports-transparency-edit')!;
+    expect(link.textContent).toContain('Republier');
+    expect(link.getAttribute('href')).toBe('/reports/transparency/2025');
   });
 
-  it('jamais publiée : « Préparer la synthèse » pour l’administrateur, accessible', async () => {
+  it('jamais publiée : « Préparer le bilan » pour l’administrateur, accessible', async () => {
     await open('ADMIN', []);
     expect(root().querySelector('#reports-transparency-pill')!.textContent).toContain('Non publié');
     expect(root().querySelector('#reports-transparency-site')).toBeNull();
     expect(root().querySelector('#reports-transparency-edit')!.textContent).toContain(
-      'Préparer la synthèse',
+      'Préparer le bilan',
     );
     await verifyAccessibility(root());
   });

@@ -16,14 +16,17 @@ import {
 } from './support';
 
 /**
- * SPEC 015, US6 — Synthèse publique de transparence, en format mobile ET desktop : l'administrateur prépare la synthèse
+ * SPEC 015 (US6) et 015.2 — Synthèse publique de transparence, en format mobile ET desktop : l'administrateur prépare la synthèse
  * de l'exercice, l'aperçoit, la publie en français ; la section apparaît sur /fr (et dans la navigation et le plan du
  * site), pas sur /ar ; il complète l'arabe et republie ; la section apparaît en arabe, de droite à gauche ; il dépublie,
  * tout disparaît. Le HTML rendu par le serveur ne contient aucune donnée nominative ni libellé d'opération (SC-003).
  * Les synthèses existantes de la base de développement sont restaurées à la fin.
  */
 const today = new Date();
-const YEAR = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1;
+const CURRENT = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1;
+/** Dernier exercice clôturé : le seul publiable avec les précédents (SPEC 015.2). */
+const YEAR = CURRENT - 1;
+const CLOSED_DAY = `${CURRENT}-08-31`;
 let saved = '[]';
 
 test.beforeAll(() => {
@@ -75,6 +78,12 @@ async function serverHtml(
   return { status: response.status(), html: await response.text() };
 }
 
+/** Publie après confirmation. */
+async function publish(page: Page): Promise<void> {
+  await page.locator('#transparency-publish').click();
+  await page.locator('#transparency-confirm-publish').click();
+}
+
 test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier, dépublier', async ({
   browser,
   request,
@@ -93,7 +102,7 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   expect(account.status).toBe(201);
   const income = await api(admin, 'POST', '/api/admin/cashbook/transactions', {
     type: 'INCOME',
-    date: today.toISOString().slice(0, 10),
+    date: CLOSED_DAY,
     amount: 12345,
     accountId: account.json.id,
     categoryId: '00000000-0000-7013-8000-000000000001',
@@ -122,7 +131,7 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   });
   const expense = await api(admin, 'POST', '/api/admin/cashbook/transactions', {
     type: 'EXPENSE',
-    date: today.toISOString().slice(0, 10),
+    date: CLOSED_DAY,
     amount: 1000,
     accountId: account.json.id,
     categoryId: categories.find((c) => c.direction === 'EXPENSE')!.id,
@@ -151,19 +160,15 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
     }
   }
 
-  // Préparation.
-  await admin.goto('/admin/reports');
-  await admin.locator('#reports-transparency-edit').click();
+  // Ouverture depuis Rapports, puis choix de l'exercice clôturé (US1-1, US1-2).
+  await admin.goto(`/admin/reports/transparency/${CURRENT}`);
+  await expect(admin.locator('#transparency-publish')).toBeDisabled();
+  await admin.locator('#transparency-year').selectOption(String(YEAR));
   await expect(admin).toHaveURL(new RegExp(`/admin/reports/transparency/${YEAR}$`));
-  await expect(admin.locator('#transparency-name-warning')).toBeVisible();
-  if (!wide) {
-    await expect(admin.getByRole('tab', { name: 'Réglages' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-  }
-  await verifyAccessibility(admin, 'Préparation de la synthèse');
-  await expectNoHorizontalScroll(admin, 'Préparation de la synthèse');
+  await expect(admin.locator('#transparency-publish')).toBeEnabled();
+  await expect(admin.locator('#transparency-state')).toContainText('Aucune version en ligne');
+  await verifyAccessibility(admin, 'Publier la transparence');
+  await expectNoHorizontalScroll(admin, 'Publier la transparence');
 
   // Aperçu : la page du site s'ouvre avec le bandeau.
   const popup = admin.waitForEvent('popup');
@@ -175,7 +180,31 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
 
   // Publication en français seulement (arabe incomplet).
   await admin.locator('#transparency-publish').click();
-  await expect(admin.getByText('Synthèse publiée en français.')).toBeVisible();
+  await expect(admin.locator('#transparency-french-only')).toBeVisible();
+  await verifyAccessibility(admin, 'Confirmation de publication');
+  // US1-4 : « Retour » ne publie rien.
+  await admin.locator('#transparency-confirm-cancel').click();
+  await expect(admin.locator('#transparency-publish')).toBeFocused();
+  expect((await serverHtml(request, '/fr')).html).not.toContain('id="transparency"');
+
+  // US1-7 : une recette ajoutée pendant la confirmation annule la publication et montre les nouveaux chiffres.
+  await admin.locator('#transparency-publish').click();
+  await expect(admin.locator('#transparency-confirm-publish')).toBeVisible();
+  const late = await api(admin, 'POST', '/api/admin/cashbook/transactions', {
+    type: 'INCOME',
+    date: CLOSED_DAY,
+    amount: 23,
+    accountId: account.json.id,
+    categoryId: '00000000-0000-7013-8000-000000000001',
+    label: `${secret} tardive`,
+  });
+  expect(late.status).toBe(201);
+  await admin.locator('#transparency-confirm-publish').click();
+  await expect(admin.getByText('Les chiffres ont changé depuis l’affichage')).toBeVisible();
+  expect((await serverHtml(request, '/fr')).html).not.toContain('id="transparency"');
+
+  await publish(admin);
+  await expect(admin.locator('#transparency-message')).toContainText('publié en français.');
   let fr = await serverHtml(request, '/fr');
   expect(fr.html).toContain('id="transparency"');
   expect(fr.html).toContain('href="/fr#transparency"');
@@ -201,9 +230,9 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   await early.close();
 
   // Complétion de l'arabe, puis republication.
-  if (!wide) {
-    await admin.getByRole('tab', { name: 'Textes' }).click();
-  }
+  const part = (name: 'texts' | 'expenses') =>
+    admin.locator(wide ? `#transparency-tab-${name}` : `#transparency-open-${name}`).click();
+  await part('texts');
   for (const [key, value] of [
     ['intro', 'حصيلة السنة {exercice}.'],
     ['directShare', 'من النفقات ذهبت مباشرة إلى التلاميذ.'],
@@ -212,16 +241,14 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   ]) {
     await admin.locator(`#transparency-ar-${key}`).fill(value);
   }
-  if (!wide) {
-    await admin.getByRole('tab', { name: 'Réglages' }).click();
-  }
+  await part('expenses');
   const groups = admin.locator('[id^="transparency-group-ar-"]');
   await expect(groups.first()).toBeVisible();
   for (let i = 0; i < (await groups.count()); i++) {
     await groups.nth(i).fill('مجموعة');
   }
-  await admin.locator('#transparency-publish').click();
-  await expect(admin.getByText('Synthèse publiée en français et en arabe')).toBeVisible();
+  await publish(admin);
+  await expect(admin.locator('#transparency-message')).toContainText('en français et en arabe');
   const ar = await serverHtml(request, '/ar');
   expect(ar.html).toContain('id="transparency"');
   await site.goto(`${SITE_URL}/ar#transparency`);
@@ -312,6 +339,7 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
 
   // Carte de l'écran Rapports.
   await admin.goto('/admin/reports');
+  await admin.locator('main select').first().selectOption(String(YEAR));
   await expect(admin.locator('#reports-transparency-pill')).toContainText('Publié');
   await expect(admin.locator('#reports-transparency-state')).toContainText(
     'en français et en arabe',
@@ -320,7 +348,8 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   // Dépublication : la section, le lien et la page disparaissent.
   await admin.locator('#reports-transparency-edit').click();
   await admin.locator('#transparency-unpublish').click();
-  await expect(admin.getByText('Synthèse retirée du site')).toBeVisible();
+  await admin.locator('#transparency-confirm-unpublish').click();
+  await expect(admin.getByText('Bilan retiré du site')).toBeVisible();
   fr = await serverHtml(request, '/fr');
   expect(fr.html).not.toContain('id="transparency"');
   expect(fr.html).not.toContain('href="/fr#transparency"');

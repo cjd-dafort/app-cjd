@@ -313,7 +313,9 @@ test('site en arabe : actualité, transparence et vérification sans défilement
       await call('POST', `news/${news.id}/publish`, { version: news.version });
 
       const today = new Date();
-      const year = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1;
+      const current = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1;
+      // Dernier exercice clôturé : seul publiable (SPEC 015.2).
+      const year = current - 1;
       const account = await call('POST', 'cashbook/accounts', {
         name: `E2E Largeurs ${Date.now()}`,
         type: 'CASH',
@@ -321,7 +323,7 @@ test('site en arabe : actualité, transparence et vérification sans défilement
       });
       await call('POST', 'cashbook/transactions', {
         type: 'INCOME',
-        date: today.toISOString().slice(0, 10),
+        date: `${current}-08-31`,
         amount: 9_876_543,
         accountId: account.id,
         categoryId: '00000000-0000-7013-8000-000000000001',
@@ -338,7 +340,10 @@ test('site en arabe : actualité, transparence et vérification sans défilement
         remainingNone: 'لا يتبقى أي مبلغ.',
       };
       const editor = await call('PUT', `transparency/${year}`, draft);
-      await call('POST', `transparency/${year}/publish`, { version: editor.draft.version });
+      await call('POST', `transparency/${year}/publish`, {
+        version: editor.draft.version,
+        figuresToken: editor.figuresToken,
+      });
       return { slug: news.slug as string, statuses };
     });
     expect(

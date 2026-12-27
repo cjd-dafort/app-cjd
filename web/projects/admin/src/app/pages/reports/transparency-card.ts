@@ -7,7 +7,8 @@ import { ReportsService } from './reports.service';
 
 /**
  * Carte « Transparence sur le site » (US6.5, FR-012 ; BO-Mobile-Rapports et BO-PC-Rapports) : état de la synthèse de
- * l'exercice affiché, « Voir sur le site » et, pour l'administrateur, « Republier » et l'accès à la préparation.
+ * l'exercice affiché, « Voir sur le site » et, pour l'administrateur, l'accès à l'écran qui le vérifie et le publie
+ * (SPEC 015.2 : aucune publication sans confirmation).
  */
 @Component({
   selector: 'bo-transparency-card',
@@ -42,7 +43,6 @@ import { ReportsService } from './reports.service';
       @if (status()?.publishedAt && !status()?.onSite) {
         <p class="text-[13px] text-gray">Le site montre la synthèse d’un exercice plus récent.</p>
       }
-      <div role="status" class="text-[13.5px] text-success empty:hidden">{{ message() }}</div>
       <div class="flex flex-wrap gap-2">
         @if (status()?.onSite) {
           <a
@@ -55,22 +55,11 @@ import { ReportsService } from './reports.service';
           >
         }
         @if (isAdmin()) {
-          @if (status()?.publishedAt) {
-            <button
-              id="reports-transparency-republish"
-              type="button"
-              class="min-h-11 rounded-field bg-navy px-4 text-[14px] font-semibold text-white"
-              [disabled]="busy()"
-              (click)="republish()"
-            >
-              Republier
-            </button>
-          }
           <a
             id="reports-transparency-edit"
             [routerLink]="['/reports/transparency', year()]"
-            class="flex min-h-11 items-center px-1 text-[14px] font-medium text-blue"
-            >{{ status()?.publishedAt ? 'Modifier la synthèse' : 'Préparer la synthèse' }}</a
+            class="flex min-h-11 items-center rounded-field bg-navy px-4 text-[14px] font-semibold text-white"
+            >{{ status()?.publishedAt ? 'Republier' : 'Préparer le bilan' }}</a
           >
         }
       </div>
@@ -84,8 +73,6 @@ export class TransparencyCard {
   readonly year = input.required<number>();
   readonly status = signal<TransparencyStatus | null>(null);
   readonly error = signal<string | null>(null);
-  readonly message = signal('');
-  readonly busy = signal(false);
 
   constructor() {
     effect(() => {
@@ -123,22 +110,6 @@ export class TransparencyCard {
       this.status.set(all.find((s) => s.year === year) ?? null);
     } catch (e) {
       this.error.set(cashError(e));
-    }
-  }
-
-  protected async republish(): Promise<void> {
-    this.busy.set(true);
-    this.error.set(null);
-    this.message.set('');
-    try {
-      const editor = await this.service.transparency(this.year());
-      const published = await this.service.publishTransparency(this.year(), editor.draft.version);
-      this.status.set(published.status);
-      this.message.set('Synthèse republiée : le site est à jour dans la minute.');
-    } catch (e) {
-      this.error.set(cashError(e));
-    } finally {
-      this.busy.set(false);
     }
   }
 }

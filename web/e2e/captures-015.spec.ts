@@ -49,7 +49,7 @@ test('captures des écrans de la SPEC 015', async ({ browser }) => {
   await shoot(page, 'bo-subvention-rapport', `/admin/reports/grants/${grant.id}`, 'h1');
   await shoot(page, 'bo-cotisations-impression', `/admin/reports/dues/print?year=${YEAR}`, 'h1');
   await shoot(page, 'bo-bilan-ag-impression', `/admin/reports/print/annual?year=${YEAR}`, 'h1');
-  await shoot(page, 'bo-synthese-editeur', `/admin/reports/transparency/${YEAR - 1}`, '#transparency-name-warning');
+  await shoot(page, 'bo-synthese-editeur', `/admin/reports/transparency/${YEAR - 1}`, '#transparency-year');
   if (transactionId) {
     await shoot(page, 'bo-operation-rattachement', `/admin/cash/${transactionId}`, '#allocation-grant');
   }

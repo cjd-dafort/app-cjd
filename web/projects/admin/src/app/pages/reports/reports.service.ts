@@ -173,9 +173,16 @@ export class ReportsService {
     );
   }
 
-  publishTransparency(year: number, version: number): Promise<TransparencyEditor> {
+  publishTransparency(
+    year: number,
+    version: number,
+    figuresToken: string,
+  ): Promise<TransparencyEditor> {
     return firstValueFrom(
-      this.http.post<TransparencyEditor>(`${TRANSPARENCY}/${year}/publish`, { version }),
+      this.http.post<TransparencyEditor>(`${TRANSPARENCY}/${year}/publish`, {
+        version,
+        figuresToken,
+      }),
     );
   }
 

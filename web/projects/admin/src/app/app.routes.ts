@@ -344,9 +344,9 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/reports/grant-page').then((m) => m.GrantPage),
       },
       {
-        // Synthèse publique de transparence (SPEC 015, US6) : écrite par un administrateur ; écran sans planche (R-13).
+        // Publier la transparence (SPEC 015.2) : administrateur seulement.
         path: 'reports/transparency/:year',
-        title: 'Synthèse publique · Backoffice C.J.D.',
+        title: 'Publier la transparence · Backoffice C.J.D.',
         canActivate: [roleGuard('ADMIN')],
         loadComponent: () =>
           import('./pages/reports/transparency-editor').then((m) => m.TransparencyEditor),

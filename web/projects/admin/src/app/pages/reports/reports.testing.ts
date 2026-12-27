@@ -184,6 +184,7 @@ export function transparencyStatus(partial: Partial<TransparencyStatus> = {}): T
     languages: ['fr', 'ar'],
     figuresChanged: false,
     onSite: true,
+    closed: true,
     ...partial,
   };
 }
@@ -240,6 +241,7 @@ export function transparencyEditor(partial: Partial<TransparencyEditor> = {}): T
       ar: { ...NO_TEXTS },
       languages: ['fr'],
     },
+    figuresToken: 'token-1',
     unassignedCategories: [],
     missing: ['Texte arabe : introduction', 'Intitulé arabe du groupe « Cours et fournitures »'],
     nameWarning: true,
