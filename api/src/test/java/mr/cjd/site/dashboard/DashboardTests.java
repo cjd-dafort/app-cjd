@@ -146,8 +146,11 @@ class DashboardTests extends NewsIntegrationTest {
                         "EXPENSES_TO_VALIDATE",
                         "REJECTED_EXPENSES",
                         "LATE_DUES");
-        assertThat(result.has("actions")).isTrue();
-        assertThat(result.has("recentMessages")).isTrue();
+        assertThat(result.has("accounts")).isFalse();
+        assertThat(result.get("tiles").has("actions")).isTrue();
+        assertThat(result.get("tiles").has("available")).isFalse();
+        assertThat(result.get("tiles").has("dues")).isFalse();
+        assertThat(result.get("tiles").has("members")).isFalse();
     }
 
     @Test
@@ -162,9 +165,9 @@ class DashboardTests extends NewsIntegrationTest {
         var result = dashboard(treasurer);
 
         assertThat(types(result)).doesNotContain("NEW_MESSAGES", "MISSING_ARABIC", "DRAFTS", "SETTINGS_TO_COMPLETE");
-        assertThat(result.has("actions")).isFalse();
-        assertThat(result.has("recentMessages")).isFalse();
-        assertThat(result.has("schoolYear")).isFalse();
+        assertThat(result.get("tiles").has("actions")).isFalse();
+        assertThat(result.get("tiles").has("members")).isTrue();
+        assertThat(result.has("accounts")).isTrue();
         assertThat(result.toString()).doesNotContain("Parent ", "Sans arabe");
     }
 
@@ -276,20 +279,26 @@ class DashboardTests extends NewsIntegrationTest {
     }
 
     @Test
-    @DisplayName("FR-002 : messages récents (3 au plus) et salutation par le prénom")
-    void recentMessagesAndFirstName() {
+    @DisplayName("SPEC 030 : salutation par le prénom ; actions en ligne et brouillons")
+    void firstNameAndActionCounts() {
         var admin = openSession("ADMIN");
         jdbc.update("update users set name = 'Salou Camara' where id = ?", admin.id());
-        newMessages(4);
 
         var result = dashboard(admin.browser());
 
         assertThat(result.get("firstName").asString()).isEqualTo("Salou");
-        var messages = result.get("recentMessages");
-        assertThat(messages).hasSize(3);
-        assertThat(messages.get(0).get("name").asString()).isEqualTo("Parent 0");
-        assertThat(messages.get(0).get("unread").asBoolean()).isTrue();
-        assertThat(result.get("schoolYear").asString()).matches("\\d{4}-\\d{4}");
+        assertThat(result.get("tiles").get("actions").get("published").asInt()).isZero();
+        assertThat(result.get("tiles").get("actions").get("drafts").asInt()).isZero();
+    }
+
+    @Test
+    @DisplayName("SPEC 030 : numéros de don manquants, pour l'administrateur seul")
+    void missingDonationNumbers() {
+        var admin = openSession("ADMIN").browser();
+        var editor = openSession("EDITOR").browser();
+
+        assertThat(types(dashboard(admin))).contains("DONATION_NUMBERS");
+        assertThat(types(dashboard(editor))).doesNotContain("DONATION_NUMBERS");
     }
 
     private static List<String> labels(JsonNode dashboard) {

@@ -76,4 +76,38 @@ class DashboardFinanceTests extends CashBookIntegrationTest {
                 .forEach(
                         entry -> assertThat(entry.get("contentType").asString()).doesNotStartWith("CASH"));
     }
+
+    @Test
+    @DisplayName("SPEC 030 : disponible et soldes des comptes, égaux à ceux de la caisse")
+    void availableAndAccounts() {
+        var treasurer = openSession("TREASURER").browser();
+        var cash = account(treasurer, "Espèces", "CASH", 50_000);
+        record(treasurer, income(cash, 2_000, "Don"));
+
+        var result = dashboard(treasurer);
+
+        var available = result.get("tiles").get("available");
+        assertThat(available.get("total").asLong()).isEqualTo(total(treasurer)).isEqualTo(52_000);
+        assertThat(available.get("monthIncome").asLong()).isEqualTo(2_000);
+        assertThat(available.get("monthExpense").asLong()).isZero();
+        assertThat(result.get("accounts").get(0).get("name").asString()).isEqualTo("Espèces");
+        assertThat(result.get("accounts").get(0).get("balance").asLong()).isEqualTo(52_000);
+    }
+
+    @Test
+    @DisplayName("SPEC 030 : mois terminé à clôturer, pour l'administrateur seul")
+    void monthToClose() {
+        var treasurer = openSession("TREASURER").browser();
+        var admin = openSession("ADMIN").browser();
+        var cash = account(treasurer, "Espèces", "CASH", 50_000);
+        record(treasurer, expense(cash, 2_000, "Cahiers", receipt(treasurer)));
+        jdbc.update("update cash_transaction set transaction_date = date_trunc('month', now()) - interval '1 day'");
+
+        var closing = item(dashboard(admin), "MONTH_TO_CLOSE");
+
+        assertThat(closing).isNotNull();
+        assertThat(closing.get("count").asInt()).isEqualTo(1);
+        assertThat(closing.get("period").asString()).matches("\\d{4}-\\d{2}");
+        assertThat(types(dashboard(treasurer))).doesNotContain("MONTH_TO_CLOSE");
+    }
 }

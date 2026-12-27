@@ -19,6 +19,12 @@ public interface NewsApi {
     /** Titres français des actualités en ligne sans version arabe complète, pour le tableau de bord (SPEC 011). */
     List<String> missingArabic();
 
+    /** Une actualité, publiée ou non, par son titre français (recherche du tableau de bord, SPEC 030). */
+    record NewsTitle(java.util.UUID id, String title) {}
+
+    /** Toutes les actualités, les plus récentes d'abord. */
+    List<NewsTitle> titles();
+
     /** Chemins publics des pages d'actualité en ligne, par langue ({@code /fr/actualites/<slug>}), pour le plan du site. */
     List<String> publicPaths();
 }

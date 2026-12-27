@@ -1,5 +1,7 @@
 package mr.cjd.site.cashbook.domain;
 
+import java.util.Objects;
+import java.util.Optional;
 import mr.cjd.site.cashbook.api.CashTodoApi;
 import mr.cjd.site.cashbook.infra.TransactionQueries;
 import org.springframework.stereotype.Service;
@@ -11,8 +13,28 @@ class CashTodoService implements CashTodoApi {
 
     private final TransactionQueries queries;
 
-    CashTodoService(TransactionQueries queries) {
+    private final MonthClosingService closings;
+    private final CashCountService counts;
+
+    CashTodoService(TransactionQueries queries, MonthClosingService closings, CashCountService counts) {
         this.queries = queries;
+        this.closings = closings;
+        this.counts = counts;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<MonthToClose> monthToClose() {
+        var month = closings.overview().nextMonth();
+        if (month == null) {
+            return Optional.empty();
+        }
+        long gap = counts.list().stream()
+                .map(CashCountService.AccountCount::last)
+                .filter(Objects::nonNull)
+                .mapToLong(CashCount::gap)
+                .sum();
+        return Optional.of(new MonthToClose(month.toString(), queries.countInMonth(month), gap));
     }
 
     @Override
