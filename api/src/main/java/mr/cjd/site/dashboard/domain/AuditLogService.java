@@ -92,19 +92,33 @@ public class AuditLogService {
     @Transactional(readOnly = true)
     public AuditLogPage page(AuditLogFilter filter, AuditLogTab tab, AuditLogSort sort, int page, int size) {
         var criteria = criteria(filter, tab, null);
-        var items = sort.equals(AuditLogSort.NEWEST_FIRST)
-                ? entries(queries.page(criteria, page, size))
-                : entries(queries.all(criteria)).stream()
-                        .sorted(sort.comparator())
-                        .skip((long) page * size)
-                        .limit(size)
-                        .toList();
-        return new AuditLogPage(items, queries.count(criteria), page, size, tabs(filter));
+        var total = queries.count(criteria);
+        List<AuditLogEntry> items;
+        if (sort.key() == AuditLogSort.Key.AT) {
+            items = entries(queries.page(criteria, sort.ascending(), page, size));
+        } else {
+            // Les noms et les phrases ne sont pas dans la table : le tri se fait en mémoire, borné.
+            requireListable(total);
+            items = entries(queries.all(criteria)).stream()
+                    .sorted(sort.comparator())
+                    .skip((long) page * size)
+                    .limit(size)
+                    .toList();
+        }
+        return new AuditLogPage(items, total, page, size, tabs(filter));
     }
 
     @Transactional(readOnly = true)
-    public List<Long> ids(AuditLogFilter filter, AuditLogTab tab) {
-        return queries.ids(criteria(filter, tab, null), ListExport.MAX_ROWS);
+    public List<Long> ids(AuditLogFilter filter, AuditLogTab tab, AuditLogSort sort) {
+        var criteria = criteria(filter, tab, null);
+        if (sort.equals(AuditLogSort.NEWEST_FIRST)) {
+            return queries.ids(criteria, ListExport.MAX_ROWS);
+        }
+        requireListable(queries.count(criteria));
+        return entries(queries.all(criteria)).stream()
+                .sorted(sort.comparator())
+                .map(AuditLogEntry::id)
+                .toList();
     }
 
     /**
@@ -122,18 +136,14 @@ public class AuditLogService {
             throw new ApiError(
                     HttpStatus.BAD_REQUEST, "Sélection invalide", "La sélection compte 10 000 lignes au plus.");
         }
-        var entries = entries(queries.all(criteria(filter, tab, ids))).stream()
+        var criteria = criteria(filter, tab, ids);
+        requireListable(queries.count(criteria));
+        var entries = entries(queries.all(criteria)).stream()
                 .sorted(sort.comparator())
                 .toList();
         if (entries.isEmpty()) {
             throw new ApiError(
                     HttpStatus.UNPROCESSABLE_CONTENT, "Rien à exporter", "Aucune ligne ne correspond aux filtres.");
-        }
-        if (entries.size() > ListExport.MAX_ROWS) {
-            throw new ApiError(
-                    HttpStatus.UNPROCESSABLE_CONTENT,
-                    "Trop de lignes",
-                    "L'export compte 10 000 lignes au plus : resserrez les filtres.");
         }
         var count = entries.size() + (entries.size() > 1 ? " lignes" : " ligne");
         var subtitle = count + (ids == null ? "" : " · sélection") + " · " + tab.label() + " · " + filter.describe();
@@ -152,6 +162,16 @@ public class AuditLogService {
                 .withDetail(format.label + " · " + count + " · " + filter.describe());
         writing.executeWithoutResult(status -> events.publishEvent(trace));
         return new Export(fileName(format.extension), content);
+    }
+
+    /** Au-delà, le journal n'est ni exporté ni trié autrement que par date. */
+    private static void requireListable(long count) {
+        if (count > ListExport.MAX_ROWS) {
+            throw new ApiError(
+                    HttpStatus.UNPROCESSABLE_CONTENT,
+                    "Trop de lignes",
+                    "Au-delà de 10 000 lignes, resserrez les filtres.");
+        }
     }
 
     private static ListExport list(String subtitle, List<AuditLogEntry> entries) {

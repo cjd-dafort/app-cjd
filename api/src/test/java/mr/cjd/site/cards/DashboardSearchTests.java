@@ -27,6 +27,27 @@ class DashboardSearchTests extends CardsIntegrationTest {
     }
 
     @Test
+    @DisplayName("Le trésorier ne reçoit ni action ni actualité")
+    void treasurerReceivesNoContent() {
+        var editor = openSession("EDITOR").browser();
+        var treasurer = openSession("TREASURER").browser();
+        expected(
+                editor.post(
+                        "/api/admin/news",
+                        "{\"title\":{\"fr\":\"Brouillon confidentiel\"},\"displayDate\":\"2026-08-24\"}"),
+                HttpStatus.CREATED);
+
+        assertThat(json(expected(editor.get(SEARCH + "confidentiel"), HttpStatus.OK))
+                        .get("total")
+                        .asInt())
+                .isEqualTo(1);
+        assertThat(json(expected(treasurer.get(SEARCH + "confidentiel"), HttpStatus.OK))
+                        .get("total")
+                        .asInt())
+                .isZero();
+    }
+
+    @Test
     @DisplayName("L'éditeur ne reçoit aucun membre ; recherche vide refusée ; 401 sans session")
     void scopedByRole() {
         var treasurer = openSession("TREASURER").browser();

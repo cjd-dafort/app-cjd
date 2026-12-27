@@ -20,7 +20,7 @@
     @if (choicesFailed()) {
       <p class="flex flex-wrap items-center gap-3 rounded-field bg-error-bg p-3 text-error">
         Les filtres « Personne » et « Domaine » n’ont pas pu être chargés.
-        <button type="button" class="min-h-9 font-medium underline" (click)="loadChoices()">
+        <button type="button" class="min-h-9 font-medium underline" (click)="retryChoices()">
           Réessayer
         </button>
       </p>

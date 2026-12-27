@@ -14,7 +14,7 @@ public interface CashTodoApi {
     int rejectedCount();
 
     /** Mois terminé à clôturer : « 2026-09 », nombre d'opérations et écart du dernier contrôle des espèces. */
-    record MonthToClose(String month, int operations, long gap) {}
+    record MonthToClose(String month, int operations, Long gap) {}
 
     Optional<MonthToClose> monthToClose();
 }

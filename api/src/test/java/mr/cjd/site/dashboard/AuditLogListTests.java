@@ -78,10 +78,31 @@ class AuditLogListTests extends JournalIntegrationTest {
     }
 
     @Test
+    @DisplayName("Export sans jeton CSRF refusé")
+    void exportRequiresCsrf() {
+        var admin = admin();
+        seed();
+
+        assertThat(admin.postWithoutCsrf(BASE + "/export.xlsx", "{}").status()).isEqualTo(403);
+    }
+
+    @Test
+    @DisplayName("Les identifiants suivent le tri de l'écran")
+    void idsFollowTheSort() {
+        var admin = admin();
+        seed();
+
+        var newest = read(admin, "/ids").get("ids");
+        var oldest = read(admin, "/ids?sort=at&direction=asc").get("ids");
+
+        assertThat(oldest.get(0).asLong()).isEqualTo(newest.get(2).asLong());
+    }
+
+    @Test
     @DisplayName("401 sans session, 403 pour un éditeur et un trésorier")
     void reservedToAdmin() {
         for (var path : List.of("/export.xlsx", "/export.pdf")) {
-            assertThat(browser().post(BASE + path, "{}").status()).isIn(401, 403);
+            assertThat(browser().post(BASE + path, "{}").status()).isEqualTo(401);
             assertThat(openSession("EDITOR").browser().post(BASE + path, "{}").status())
                     .isEqualTo(403);
         }

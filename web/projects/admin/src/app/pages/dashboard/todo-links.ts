@@ -95,7 +95,7 @@ export function todoView(item: TodoItem): TodoView {
     case 'SETTINGS_TO_COMPLETE':
       return {
         title: plural(n, 'paramètre à renseigner', 'paramètres à renseigner'),
-        detail: `Paramètres › ${titles(item)}`,
+        detail: item.titles.length ? `Paramètres › ${titles(item)}` : 'Paramètres du site',
         verb: 'Renseigner',
         icon: 'settings',
         tone: 'error',
@@ -137,10 +137,23 @@ export function todoView(item: TodoItem): TodoView {
         tone: 'warning',
         target: { route: ['/dues'], query: { status: 'LATE' } },
       };
+    case 'DUES_TO_REMIND':
+      return {
+        title: `Relancer ${plural(n, 'cotisation', 'cotisations')}`,
+        detail: `${formatMru(item.amount ?? 0)} MRU en retard ou partiels`,
+        verb: 'Relancer',
+        icon: 'cash',
+        tone: 'warning',
+        target: { route: ['/dues/remind'] },
+      };
     case 'MONTH_TO_CLOSE':
       return {
         title: `Clôturer ${monthOnly(item.period!)}`,
-        detail: `${plural(n, 'opération', 'opérations')}, écart de caisse ${formatMru(item.amount ?? 0)} MRU`,
+        detail: `${plural(n, 'opération', 'opérations')}, ${
+          item.amount === null || item.amount === undefined
+            ? 'caisse pas encore comptée'
+            : `écart de caisse ${formatMru(item.amount)} MRU`
+        }`,
         verb: 'Contrôler',
         icon: 'list',
         tone: 'blue',
@@ -173,6 +186,7 @@ export function todoView(item: TodoItem): TodoView {
 /** Natures propres à l'ordinateur : la liste du téléphone ne change pas (SPEC 030, hors lot). */
 const DESKTOP_ONLY: TodoItem['type'][] = [
   'MONTH_TO_CLOSE',
+  'DUES_TO_REMIND',
   'CARDS_TO_GENERATE',
   'DONATION_NUMBERS',
 ];
@@ -189,7 +203,7 @@ function rank(item: TodoItem): number {
     'MONTH_TO_CLOSE',
     'NEW_MESSAGES',
     'DRAFTS',
-    'LATE_DUES',
+    'DUES_TO_REMIND',
     'CARDS_TO_GENERATE',
     'DONATION_NUMBERS',
     'SETTINGS_TO_COMPLETE',
@@ -224,13 +238,6 @@ function desktopView(item: TodoItem): TodoView {
             title: `Publier ${plural(n, 'brouillon', 'brouillons')}`,
             detail: titles(item),
           };
-    case 'LATE_DUES':
-      return {
-        ...view,
-        title: `Relancer ${plural(n, 'cotisation', 'cotisations')}`,
-        detail: `${formatMru(item.amount ?? 0)} MRU en retard`,
-        verb: 'Relancer',
-      };
     case 'FIGURES_TO_CONFIRM':
       return {
         ...view,
@@ -253,7 +260,9 @@ function desktopView(item: TodoItem): TodoView {
 /** Liste de l'ordinateur : les numéros de don, signalés à part, sont retirés des paramètres à compléter. */
 export function desktopTodo(items: TodoItem[]): { item: TodoItem; view: TodoView }[] {
   const donations = items.find((item) => item.type === 'DONATION_NUMBERS');
+  // « En retard » seul est la tâche du téléphone : l'ordinateur relance aussi les paiements partiels.
   return items
+    .filter((item) => item.type !== 'LATE_DUES')
     .map((item) =>
       item.type === 'SETTINGS_TO_COMPLETE' && donations
         ? {

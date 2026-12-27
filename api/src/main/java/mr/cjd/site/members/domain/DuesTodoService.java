@@ -25,4 +25,17 @@ class DuesTodoService implements DuesTodoApi {
                 new FiscalYear(year).label(),
                 late.stream().mapToLong(DueService.Line::remainingDue).sum());
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public LateDues duesToRemind() {
+        int year = dues.currentYear();
+        var behind = dues.overview(year, null).lines().stream()
+                .filter(line -> line.status() == DueStatus.LATE || line.status() == DueStatus.PARTIAL)
+                .toList();
+        return new LateDues(
+                behind.size(),
+                new FiscalYear(year).label(),
+                behind.stream().mapToLong(DueService.Line::remainingDue).sum());
+    }
 }

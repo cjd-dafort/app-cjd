@@ -22,6 +22,7 @@ public record TodoItem(
         REJECTED_EXPENSES,
         LATE_DUES,
         MONTH_TO_CLOSE,
+        DUES_TO_REMIND,
         CARDS_TO_GENERATE,
         DONATION_NUMBERS
     }

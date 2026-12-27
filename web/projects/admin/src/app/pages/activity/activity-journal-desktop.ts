@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   ListColumn,
@@ -106,7 +106,13 @@ export class ActivityJournalDesktop {
         this.now.set(new Date());
         return { ...page, tabs: page.tabs ?? {} };
       },
-      ids: async (query) => (await this.service.ids(journalQuery(query))).map(String),
+      ids: async (query) =>
+        (
+          await this.service.ids(journalQuery(query), {
+            sort: query.sort,
+            direction: query.direction,
+          })
+        ).map(String),
       message: () => 'Le journal n’a pas pu être chargé.',
     },
     { tab: 'ALL', sort: 'at', direction: 'desc' },
@@ -126,7 +132,7 @@ export class ActivityJournalDesktop {
   protected readonly view = viewOf;
   protected readonly rowId = (row: Row) => String(row.id);
   protected readonly rowLabel = (row: Row) =>
-    `${row.actorName} ${row.actionLabel}, ${exactMoment(row.at)}`;
+    `${row.actorName} ${row.actionLabel}, ${row.detail}, ${exactMoment(row.at)}`;
 
   protected readonly tabs = computed<ListTab[]>(() =>
     TABS.map((tab) => ({ ...tab, count: this.list.tabs()[tab.key] ?? null })),
@@ -154,7 +160,7 @@ export class ActivityJournalDesktop {
   protected readonly subtitle = computed(() => {
     const retention = this.choices()?.retention;
     return retention
-      ? `Conservé ${duration(retention.generalMonths)} · réservé aux administrateurs`
+      ? `Conservé ${duration(retention.generalMonths)}, ${duration(retention.financeMonths)} pour les finances · réservé aux administrateurs`
       : 'Réservé aux administrateurs';
   });
 
@@ -184,6 +190,14 @@ export class ActivityJournalDesktop {
     return activityMoment(iso, this.now());
   }
 
+  private readonly table = viewChild.required(UiDataList);
+
+  /** « Réessayer » disparaît une fois les filtres chargés : le focus passe à la liste. */
+  protected async retryChoices(): Promise<void> {
+    this.table().focusList();
+    await this.loadChoices();
+  }
+
   protected async loadChoices(): Promise<void> {
     try {
       this.choices.set(await this.service.choices());
@@ -206,7 +220,7 @@ export class ActivityJournalDesktop {
       return;
     }
     this.exporting.set(true);
-    this.say('');
+    this.say('Export en cours…');
     try {
       const query = this.list.current();
       const selection = this.list.selection();

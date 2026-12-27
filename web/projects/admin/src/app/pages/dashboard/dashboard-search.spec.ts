@@ -45,6 +45,19 @@ describe('Recherche du tableau de bord (SPEC 030, FR-006)', () => {
     expect(root.querySelector('input')!.value).toBe('');
   });
 
+  it('le focus parti avant la réponse : la liste ne s’ouvre pas', async () => {
+    const { fixture, root, type, http } = await create();
+    vi.useFakeTimers();
+    type('amina');
+    root
+      .querySelector('input')!
+      .dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
+    vi.advanceTimersByTime(DashboardSearch.DELAY);
+    http.expectNone('/api/admin/search?q=amina');
+    fixture.detectChanges();
+    expect(root.querySelector('[role=region]')).toBeNull();
+  });
+
   it('aucun résultat : le dit', async () => {
     const { fixture, root, type, http } = await create();
     vi.useFakeTimers();

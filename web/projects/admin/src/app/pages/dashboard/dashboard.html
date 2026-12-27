@@ -22,7 +22,7 @@
   }
 </bo-page-header>
 
-<main class="flex flex-col gap-[22px] px-4 pb-8 pt-5 lg:px-8 lg:pt-7">
+<main #main tabindex="-1" class="flex flex-col gap-[22px] px-4 pb-8 pt-5 lg:px-8 lg:pt-7">
   @if (session.accessRefused(); as message) {
     <p role="alert" class="rounded-field border border-warning bg-warning-bg p-3 text-warning">
       {{ message }}
@@ -47,7 +47,7 @@
       <button
         type="button"
         class="min-h-11 rounded-field border-[1.5px] border-navy px-4 font-medium text-navy"
-        (click)="load()"
+        (click)="retry()"
       >
         Réessayer
       </button>
@@ -60,17 +60,25 @@
             <span class="text-[13px] text-gray">Disponible</span>
             <strong class="text-[22px] text-ink">{{ mru(a.total) }} MRU</strong>
             <span class="text-[13px] text-gray"
-              >{{ month }} : + {{ mru(a.monthIncome) }} / − {{ mru(a.monthExpense) }}</span
+              >{{ month }} : <span class="sr-only">entrées </span>+ {{ mru(a.monthIncome) }} /
+              <span class="sr-only">sorties </span>− {{ mru(a.monthExpense) }}</span
             >
           </li>
         }
         @if (t.dues; as due) {
           <li [class]="tile">
             <span class="text-[13px] text-gray">Cotisations à ce jour</span>
-            <strong class="text-[22px] text-ink"
-              >{{ mru(due.collected) }} / {{ mru(due.expected) }} MRU</strong
-            >
-            <span class="text-[13px] text-gray">{{ percent(due.collected, due.expected) }}</span>
+            @if (due.expected !== null && due.expected !== undefined) {
+              <strong class="text-[22px] text-ink"
+                >{{ mru(due.collected ?? 0) }} / {{ mru(due.expected) }} MRU</strong
+              >
+              <span class="text-[13px] text-gray">{{
+                percent(due.collected ?? 0, due.expected)
+              }}</span>
+            } @else {
+              <strong class="text-[22px] text-ink">[À CONFIRMER]</strong>
+              <span class="text-[13px] text-gray">Montant des cotisations non renseigné</span>
+            }
           </li>
         }
         @if (t.members; as m) {
@@ -102,10 +110,7 @@
             class="flex items-baseline justify-between lg:border-b lg:border-line-soft lg:px-[22px] lg:py-[18px]"
           >
             <h2 id="todo-title" class="text-base font-semibold text-ink lg:text-[17px]">
-              À faire
-              @if (wide()) {
-                , du plus urgent au moins urgent
-              }
+              À faire{{ wide() ? ', du plus urgent au moins urgent' : '' }}
             </h2>
           </div>
           @if (todos().length === 0) {
@@ -124,7 +129,7 @@
                   <a
                     [routerLink]="todo.view.target.route"
                     [queryParams]="todo.view.target.query"
-                    class="flex min-h-16 items-center gap-3 px-3.5 py-2.5 text-ink lg:gap-3.5 lg:px-[22px] lg:py-3.5"
+                    class="flex min-h-16 items-center gap-3 px-3.5 py-2.5 text-ink focus-visible:-outline-offset-3 lg:gap-3.5 lg:px-[22px] lg:py-3.5"
                     [attr.data-testid]="'todo-' + todo.item.type"
                   >
                     <span
@@ -142,7 +147,6 @@
                       }}</span>
                     </span>
                     <span
-                      aria-hidden="true"
                       class="hidden min-h-[38px] items-center rounded-field border-[1.5px] border-field px-3.5 text-[14px] font-medium text-navy lg:flex"
                       >{{ todo.view.verb }}</span
                     >
@@ -187,20 +191,22 @@
             <h2 id="accounts-title" class="pb-1 text-[17px] font-semibold text-ink">
               Où est l’argent
             </h2>
-            <dl>
-              @for (account of accounts; track account.name) {
-                <div
-                  class="flex justify-between gap-3 border-t border-line-soft py-2 first:border-t-0"
-                >
-                  <dt class="text-[14.5px] text-gray">{{ account.name }}</dt>
-                  <dd class="whitespace-nowrap text-[14.5px] font-semibold text-ink">
-                    {{ mru(account.balance) }} MRU
-                  </dd>
-                </div>
-              } @empty {
-                <p class="text-[14px] text-gray">Aucun compte de caisse.</p>
-              }
-            </dl>
+            @if (accounts.length) {
+              <dl>
+                @for (account of accounts; track account.name) {
+                  <div
+                    class="flex justify-between gap-3 border-t border-line-soft py-2 first:border-t-0"
+                  >
+                    <dt class="text-[14.5px] text-gray">{{ account.name }}</dt>
+                    <dd class="whitespace-nowrap text-[14.5px] font-semibold text-ink">
+                      {{ mru(account.balance) }} MRU
+                    </dd>
+                  </div>
+                }
+              </dl>
+            } @else {
+              <p class="text-[14px] text-gray">Aucun compte de caisse.</p>
+            }
           </section>
         }
 

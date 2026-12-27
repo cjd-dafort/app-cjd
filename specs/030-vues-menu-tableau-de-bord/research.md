@@ -20,10 +20,13 @@
 
 ## R-04 : cotisations à relancer
 - **Décision** : le nombre et le montant sont ceux de l'écran des relances (SPEC 014.3), pour égaler la vue ouverte.
+  Tâche `DUES_TO_REMIND` (en retard ou partiels), trésorier et administrateur, sur ordinateur ; le téléphone garde
+  `LATE_DUES` (en retard seuls, trésorier), inchangé.
 
 ## R-05 : mois à clôturer
 - **Décision** : `MonthClosingService.overview().nextMonth` s'il est terminé ; détail tiré de ses vérifications.
-  Administrateur seulement (lui seul clôture).
+  Administrateur seulement (lui seul clôture). L'écart n'est affiché que si chaque caisse a été comptée depuis le début
+  du mois ; les écarts s'additionnent en valeur absolue. Sinon : « caisse pas encore comptée ».
 
 ## R-06 : menu
 - **Décision** : l'ordre de la planche et « Mon compte » ne changent que le menu latéral ; la barre d'onglets et
@@ -32,7 +35,8 @@
 ## R-07 : journal sur la liste commune
 - **Décision** : réutiliser `ui-data-list` et `shared/list/list-state` ; serveur : `tab`, `sort`, `direction`, nombres
   par onglet, `ids`, `export.xlsx` et `export.pdf` avec `common/listing`, comme la caisse. `export.csv` reste pour le
-  téléphone. Tri par personne ou action : rang des noms et des phrases passé à la requête (ils ne sont pas en base).
+  téléphone. Tri par date en base ; par personne, action, détail ou domaine en mémoire, refusé au-delà de
+  10 000 lignes (les noms et les phrases ne sont pas en base).
 - **Écarté** : tri côté navigateur (50 000 lignes).
 
 ## R-08 : « Voir dans {vue} »

@@ -1,5 +1,7 @@
 package mr.cjd.site.cashbook.domain;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Optional;
 import mr.cjd.site.cashbook.api.CashTodoApi;
@@ -15,8 +17,10 @@ class CashTodoService implements CashTodoApi {
 
     private final MonthClosingService closings;
     private final CashCountService counts;
+    private final Clock clock;
 
-    CashTodoService(TransactionQueries queries, MonthClosingService closings, CashCountService counts) {
+    CashTodoService(TransactionQueries queries, MonthClosingService closings, CashCountService counts, Clock clock) {
+        this.clock = clock;
         this.queries = queries;
         this.closings = closings;
         this.counts = counts;
@@ -29,11 +33,17 @@ class CashTodoService implements CashTodoApi {
         if (month == null) {
             return Optional.empty();
         }
-        long gap = counts.list().stream()
+        // Écart connu seulement si chaque caisse a été comptée pour ce mois ; les écarts opposés ne s'annulent pas.
+        var cash = counts.list();
+        var counted = cash.stream()
                 .map(CashCountService.AccountCount::last)
                 .filter(Objects::nonNull)
-                .mapToLong(CashCount::gap)
-                .sum();
+                .filter(c ->
+                        !LocalDate.ofInstant(c.getCountedAt(), clock.getZone()).isBefore(month.atDay(1)))
+                .toList();
+        Long gap = cash.isEmpty() || counted.size() < cash.size()
+                ? null
+                : counted.stream().mapToLong(c -> Math.abs(c.gap())).sum();
         return Optional.of(new MonthToClose(month.toString(), queries.countInMonth(month), gap));
     }
 

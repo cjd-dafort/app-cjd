@@ -84,8 +84,11 @@ class AuditLogController {
             @RequestParam(defaultValue = "false") boolean automatic,
             @RequestParam(required = false) String domain,
             @RequestParam(required = false) String q,
-            @RequestParam(defaultValue = "ALL") AuditLogTab tab) {
-        return new Ids(auditLog.ids(AuditLogFilter.of(from, to, userId, automatic, domain, q), tab));
+            @RequestParam(defaultValue = "ALL") AuditLogTab tab,
+            @RequestParam(required = false) String sort,
+            @RequestParam(required = false) String direction) {
+        return new Ids(auditLog.ids(
+                AuditLogFilter.of(from, to, userId, automatic, domain, q), tab, AuditLogSort.parse(sort, direction)));
     }
 
     @PostMapping("/export.xlsx")

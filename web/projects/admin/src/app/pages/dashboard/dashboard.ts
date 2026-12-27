@@ -1,4 +1,13 @@
-import { Component, DestroyRef, OnDestroy, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnDestroy,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UiActivityFeed, UiIcon, formatMru } from 'ui';
 import { SessionService } from '../../auth/session.service';
@@ -90,6 +99,14 @@ export class Dashboard implements OnDestroy {
       query.addEventListener('change', follow);
       inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
     }
+    void this.load();
+  }
+
+  private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+
+  /** « Réessayer » disparaît : le focus reste sur la page. */
+  protected retry(): void {
+    this.main().nativeElement.focus();
     void this.load();
   }
 

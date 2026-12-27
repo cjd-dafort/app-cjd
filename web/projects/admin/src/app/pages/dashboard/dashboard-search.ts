@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UiIcon } from 'ui';
 import { SearchResult, SearchResults } from './dashboard.models';
@@ -19,12 +19,12 @@ const ROUTES: Record<SearchResult['type'], string> = {
   imports: [RouterLink, UiIcon],
   host: {
     class: 'relative block w-[316px] max-w-full',
-    '(keydown.escape)': 'clear()',
+    '(keydown.escape)': 'escape()',
     '(focusout)': 'closeOnLeave($event)',
   },
   template: `
     <label
-      class="flex min-h-11 items-center gap-2 rounded-field border border-field bg-white px-3 text-gray focus-within:ring-2 focus-within:ring-blue"
+      class="flex min-h-11 items-center gap-2 rounded-field border border-field bg-white px-3 text-gray focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-navy"
     >
       <ui-icon name="search" [size]="18" />
       <input
@@ -50,7 +50,7 @@ const ROUTES: Record<SearchResult['type'], string> = {
             [routerLink]="[routes[result.type], result.id]"
             class="flex min-h-11 flex-col justify-center rounded-lg px-3 py-1.5 text-ink no-underline hover:bg-sand"
           >
-            <span class="truncate text-[14.5px] font-semibold">{{ result.title }}</span>
+            <span dir="auto" class="truncate text-[14.5px] font-semibold">{{ result.title }}</span>
             <span class="text-[13px] text-gray">{{ result.subtitle }}</span>
           </a>
         }
@@ -70,6 +70,8 @@ export class DashboardSearch {
   private readonly service = inject(DashboardService);
 
   static readonly DELAY = 250;
+
+  private readonly input = viewChild.required<ElementRef<HTMLInputElement>>('input');
 
   readonly query = signal('');
   readonly found = signal<SearchResults | null>(null);
@@ -95,6 +97,12 @@ export class DashboardSearch {
     this.timer = setTimeout(() => void this.search(value.trim(), request), DashboardSearch.DELAY);
   }
 
+  /** « Échap » : la liste se vide et le focus revient au champ, même parti d'un résultat. */
+  protected escape(): void {
+    this.input().nativeElement.focus();
+    this.clear();
+  }
+
   clear(): void {
     clearTimeout(this.timer);
     this.latest++;
@@ -107,6 +115,9 @@ export class DashboardSearch {
   protected closeOnLeave(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null;
     if (next && !(event.currentTarget as HTMLElement).contains(next)) {
+      // Une réponse encore attendue ne doit pas rouvrir la liste derrière le focus.
+      clearTimeout(this.timer);
+      this.latest++;
       this.found.set(null);
     }
   }
@@ -121,7 +132,9 @@ export class DashboardSearch {
       this.announcement.set(
         found.total === 0
           ? 'Aucune action ni aucun membre trouvé.'
-          : `${found.total} ${found.total > 1 ? 'résultats' : 'résultat'}`,
+          : `${found.total} ${found.total > 1 ? 'résultats' : 'résultat'} pour « ${query} »${
+              found.total > found.results.length ? ', précisez la recherche' : ''
+            }`,
       );
     } catch {
       if (request === this.latest) {

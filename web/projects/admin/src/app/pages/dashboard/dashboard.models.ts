@@ -9,6 +9,7 @@ export type TodoType =
   | 'REJECTED_EXPENSES'
   | 'LATE_DUES'
   | 'MONTH_TO_CLOSE'
+  | 'DUES_TO_REMIND'
   | 'CARDS_TO_GENERATE'
   | 'DONATION_NUMBERS';
 
@@ -34,7 +35,7 @@ export interface ActivityEntry {
 /** Repères de la vue PC (SPEC 030) ; un bloc hors de la portée du rôle est absent. */
 export interface DashboardTiles {
   available?: { total: number; monthIncome: number; monthExpense: number };
-  dues?: { collected: number; expected: number };
+  dues?: { collected?: number | null; expected?: number | null };
   members?: { active: number; upToDate: number };
   actions?: { published: number; drafts: number };
 }

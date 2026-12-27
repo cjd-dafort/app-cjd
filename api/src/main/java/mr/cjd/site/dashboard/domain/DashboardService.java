@@ -52,7 +52,7 @@ public class DashboardService {
     public record Available(long total, long monthIncome, long monthExpense) {}
 
     /** Encaissé et attendu à ce jour, exercice en cours. */
-    public record Dues(long collected, long expected) {}
+    public record Dues(Long collected, Long expected) {}
 
     public record Members(int active, long upToDate) {}
 
@@ -147,7 +147,7 @@ public class DashboardService {
                                 .sum(),
                         current.income(),
                         current.expense()),
-                summary.amountKnown() ? new Dues(summary.collected(), summary.expectedToDate()) : null,
+                summary.amountKnown() ? new Dues(summary.collected(), summary.expectedToDate()) : new Dues(null, null),
                 new Members(summary.memberCount(), upToDate),
                 actions);
     }
@@ -194,6 +194,17 @@ public class DashboardService {
             }
         }
         if (viewer.admin() || viewer.treasurer()) {
+            var behind = dues.duesToRemind();
+            if (behind.count() > 0) {
+                items.add(new TodoItem(
+                        Type.DUES_TO_REMIND,
+                        null,
+                        behind.count(),
+                        List.of(),
+                        null,
+                        behind.amount(),
+                        behind.fiscalYear()));
+            }
             positive(items, TodoItem.count(Type.CARDS_TO_GENERATE, cards.toGenerate()));
         }
         return items;

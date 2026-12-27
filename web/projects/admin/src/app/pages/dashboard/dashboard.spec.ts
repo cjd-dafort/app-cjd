@@ -41,6 +41,7 @@ const FINANCE: DashboardData = {
   firstName: 'Awa',
   todo: [
     { type: 'LATE_DUES', count: 9, titles: [], period: '2026-2027', amount: 4000 },
+    { type: 'DUES_TO_REMIND', count: 9, titles: [], period: '2026-2027', amount: 4000 },
     { type: 'EXPENSES_TO_VALIDATE', count: 2, titles: [], amount: 20500 },
   ],
   activity: [],
@@ -143,7 +144,7 @@ describe('Tableau de bord (SPEC 011)', () => {
     const todos = [...root.querySelectorAll('[data-testid^=todo-]')].map((a) =>
       a.getAttribute('data-testid'),
     );
-    expect(todos).toEqual(['todo-EXPENSES_TO_VALIDATE', 'todo-LATE_DUES']);
+    expect(todos).toEqual(['todo-EXPENSES_TO_VALIDATE', 'todo-DUES_TO_REMIND']);
     expect(root.textContent).toContain('Relancer 9 cotisations');
     expect(root.textContent).not.toContain('Tout le journal');
   });

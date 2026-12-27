@@ -35,9 +35,11 @@ export class ActivityService {
   }
 
   /** Identifiants de tout le résultat filtré (« tout sélectionner »). */
-  async ids(query: AuditLogQuery): Promise<number[]> {
+  async ids(query: AuditLogQuery, order: AuditLogSort): Promise<number[]> {
     const reply = await firstValueFrom(
-      this.http.get<{ ids: number[] }>(`${BASE}/ids`, { params: this.params(query) }),
+      this.http.get<{ ids: number[] }>(`${BASE}/ids`, {
+        params: this.params(query).set('sort', order.sort).set('direction', order.direction),
+      }),
     );
     return reply.ids;
   }

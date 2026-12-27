@@ -7,4 +7,7 @@ public interface DuesTodoApi {
     record LateDues(int count, String fiscalYear, long amount) {}
 
     LateDues lateDues();
+
+    /** Membres à relancer, en retard ou partiels : ceux de l'écran des relances (SPEC 030, R-04). */
+    LateDues duesToRemind();
 }

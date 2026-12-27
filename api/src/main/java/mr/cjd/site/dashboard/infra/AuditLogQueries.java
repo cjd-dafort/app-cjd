@@ -69,9 +69,10 @@ public class AuditLogQueries {
     }
 
     /** Une page du journal complet (administrateur). */
-    public List<Row> page(Criteria criteria, int page, int size) {
+    public List<Row> page(Criteria criteria, boolean oldestFirst, int page, int size) {
         var where = Where.of(criteria);
-        return where.bind(jdbc.sql(SELECT + where.sql() + NEWEST_FIRST + " LIMIT :size OFFSET :offset"))
+        var order = oldestFirst ? " ORDER BY created_at, id" : NEWEST_FIRST;
+        return where.bind(jdbc.sql(SELECT + where.sql() + order + " LIMIT :size OFFSET :offset"))
                 .param("size", size)
                 .param("offset", (long) page * size)
                 .query(AuditLogQueries::row)
