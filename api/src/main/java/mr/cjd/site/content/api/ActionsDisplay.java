@@ -7,8 +7,8 @@ import mr.cjd.site.media.api.PublicImage;
 
 /**
  * Actions à afficher sur le site, dans une langue (research.md R-08). Les champs vides dans cette langue sont
- * {@code null} (jamais remplacés par l'autre langue) ; les résultats sans libellé dans cette langue sont retirés ;
- * {@code shortNote} n'est renseignée que s'il ne reste aucun résultat.
+ * {@code null} (jamais remplacés par l'autre langue) ; les chiffres sans libellé dans cette langue sont retirés. En arabe,
+ * une action sans titre ou sans description arabe est absente (SPEC 006.3).
  */
 public record ActionsDisplay(List<Year> years, boolean preview) {
 
@@ -25,5 +25,5 @@ public record ActionsDisplay(List<Year> years, boolean preview) {
             PublicImage photo,
             List<Result> results) {}
 
-    public record Result(int admitted, int total, String label) {}
+    public record Result(String value, String label) {}
 }

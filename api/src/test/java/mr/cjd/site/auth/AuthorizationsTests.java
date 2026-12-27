@@ -31,6 +31,7 @@ class AuthorizationsTests extends AuthIntegrationTest {
             "GET /api/admin/actions",
             "POST /api/admin/actions",
             "PUT /api/admin/actions/order",
+            "PUT /api/admin/actions/{id}/featured",
             "GET /api/admin/actions/{id}",
             "PUT /api/admin/actions/{id}",
             "POST /api/admin/actions/{id}/publish",

@@ -226,28 +226,45 @@ public class Action extends PublishableContent {
         traceModification(actor, when);
     }
 
+    /**
+     * Règle la mise en avant sans passer par la publication (SPEC 006.3, R-05). En ligne : la version publiée et le
+     * brouillon éventuel changent ensemble. Brouillon : la version de travail seule, effective à la publication.
+     *
+     * @return vrai si le réglage a changé
+     */
+    public boolean defineFeatured(boolean value, UUID actor, Instant when) {
+        boolean same = workingVersion().featured() == value && (!isOnline() || featured == value);
+        if (same) {
+            return false;
+        }
+        if (isOnline()) {
+            featured = value;
+        }
+        if (draft != null) {
+            draft = draft.withFeatured(value);
+            if (isOnline() && draft.equals(contentPublished())) {
+                draft = null;
+                defineStatus(PublicationStatus.PUBLISHED);
+            }
+        }
+        traceModification(actor, when);
+        return true;
+    }
+
+    /** Retire la mise en avant de la version à publier : la nouvelle année en a déjà une (SPEC 006.3, R-06). */
+    void keepFeaturedOutOfNewYear() {
+        draft = draft.withFeatured(false);
+    }
+
     /** Retire la mise en avant publiée, parce qu'une autre action de la même année vient d'être mise en avant. */
     public void unfeature() {
         featured = false;
         if (draft != null && draft.featured()) {
-            draft = withoutFeatured(draft);
+            draft = draft.withFeatured(false);
             if (draft.equals(contentPublished())) {
                 draft = null;
                 defineStatus(PublicationStatus.PUBLISHED);
             }
         }
-    }
-
-    private static ActionContent withoutFeatured(ActionContent c) {
-        return new ActionContent(
-                c.photoId(),
-                c.date(),
-                c.schoolYear(),
-                c.place(),
-                c.title(),
-                c.description(),
-                c.shortNote(),
-                false,
-                c.results());
     }
 }

@@ -27,7 +27,7 @@ class MigrationV006Tests extends AuthIntegrationTest {
     }
 
     @Test
-    void publishedActionWithoutArabicTitleIsRejected() {
+    void publishedActionWithoutPhotoIsRejected() {
         var id = insertDraft();
         assertThatThrownBy(() -> jdbc.update(
                         "update action set status = 'PUBLISHED', title_fr = 'T', action_date = '2026-07-04',"

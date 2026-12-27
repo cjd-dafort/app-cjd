@@ -1,5 +1,7 @@
 package mr.cjd.site.content.domain;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.Column;
@@ -8,14 +10,13 @@ import jakarta.persistence.Embedded;
 import mr.cjd.site.common.BilingualText;
 
 /**
- * Résultat chiffré d'une action (« 11 admis sur 34 »). Ligne de {@code action_result} pour la version publiée, élément
- * de {@code draft.results} pour la version de travail. {@code admitted} et {@code total} restent {@code null} tant
- * qu'ils ne sont pas saisis : la validation le signale (data-model.md).
+ * Chiffre affiché sur la carte d'une action (SPEC 006.3) : une valeur courte écrite telle quelle (« 11 / 34 »,
+ * « 57 ») et son libellé. Ligne de {@code action_result} pour la version publiée, élément de {@code draft.results}
+ * pour la version de travail.
  */
 @Embeddable
 public record ActionResult(
-        @Column(name = "admitted") Integer admitted,
-        @Column(name = "total") Integer total,
+        @Column(name = "value") String value,
 
         @Embedded
         @AttributeOverrides({
@@ -26,5 +27,21 @@ public record ActionResult(
 
     public ActionResult {
         label = label == null ? BilingualText.EMPTY : label;
+    }
+
+    /**
+     * Lecture du JSON. Les brouillons et l'historique écrits avant la SPEC 006.3 portent {@code admitted} et
+     * {@code total} : leur valeur est celle que le site affichait (R-03).
+     */
+    @JsonCreator
+    public static ActionResult read(
+            @JsonProperty("value") String value,
+            @JsonProperty("admitted") Integer admitted,
+            @JsonProperty("total") Integer total,
+            @JsonProperty("label") BilingualText label) {
+        if (value == null && total != null && admitted != null) {
+            return new ActionResult(admitted.equals(total) ? String.valueOf(total) : admitted + " / " + total, label);
+        }
+        return new ActionResult(value, label);
     }
 }

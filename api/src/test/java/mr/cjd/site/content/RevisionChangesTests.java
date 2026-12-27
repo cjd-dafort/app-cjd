@@ -32,7 +32,7 @@ class RevisionChangesTests {
     }
 
     private static ActionResult result(int admitted) {
-        return new ActionResult(admitted, 34, new BilingualText("Admis", "ناجحون"));
+        return new ActionResult(admitted + " / 34", new BilingualText("Admis", "ناجحون"));
     }
 
     @Test

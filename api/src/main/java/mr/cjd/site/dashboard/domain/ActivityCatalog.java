@@ -25,6 +25,8 @@ public final class ActivityCatalog {
         add(ActivityDomain.CONTENT, "action.unpublished", "a dépublié une action");
         add(ActivityDomain.CONTENT, "action.restored", "a restauré une version d’une action");
         add(ActivityDomain.CONTENT, "action.reordered", "a réordonné les actions");
+        add(ActivityDomain.CONTENT, "action.featured", "a mis une action à la une");
+        add(ActivityDomain.CONTENT, "action.unfeatured", "a retiré une action de la une");
         add(ActivityDomain.CONTENT, "action.deleted", "a supprimé une action");
         add(ActivityDomain.CONTENT, "news.created", "a créé une actualité");
         add(ActivityDomain.CONTENT, "news.saved", "a modifié une actualité");

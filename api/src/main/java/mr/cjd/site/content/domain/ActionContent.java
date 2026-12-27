@@ -29,6 +29,19 @@ public record ActionContent(
         results = results == null ? List.of() : List.copyOf(results);
     }
 
+    /** Le même contenu, mis en avant ou non. */
+    public ActionContent withFeatured(boolean value) {
+        return new ActionContent(photoId, date, schoolYear, place, title, description, shortNote, value, results);
+    }
+
+    /**
+     * Version arabe publiable (SPEC 006.3, FR-006) : un titre arabe, et une description arabe si la française existe.
+     * Sinon l'action est masquée sur le site arabe. Un lieu, une mention ou un libellé vide n'est pas affiché.
+     */
+    public boolean arPublishable() {
+        return title.ar() != null && !missingAr(description);
+    }
+
     /** Complétude de l'arabe : {@code filled} champs arabes renseignés sur {@code total} champs français renseignés. */
     public record Completeness(int filled, int total) {}
 
@@ -100,7 +113,7 @@ public record ActionContent(
         return empty;
     }
 
-    /** Libellé lisible d'un chemin de {@link #emptyArFields()} (« Description », « Résultat 2 »). */
+    /** Libellé lisible d'un chemin de {@link #emptyArFields()} (« Description », « Chiffre 2 »). */
     public static String labelOf(String path) {
         for (var field : TextField.values()) {
             if (field.apiName().equals(path)) {
@@ -108,7 +121,7 @@ public record ActionContent(
             }
         }
         if (path.startsWith("results[")) {
-            return "Résultat " + (Integer.parseInt(path.substring(8, path.indexOf(']'))) + 1);
+            return "Chiffre " + (Integer.parseInt(path.substring(8, path.indexOf(']'))) + 1);
         }
         return path;
     }
