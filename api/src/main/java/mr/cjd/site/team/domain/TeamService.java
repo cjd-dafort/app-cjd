@@ -114,7 +114,10 @@ public class TeamService implements TeamApi {
         return Optional.ofNullable(member.getRegistryMemberId()).flatMap(registry::find);
     }
 
-    /** {@code link} nul : aucun lien au registre. */
+    /**
+     * {@code link} nul : aucun lien au registre ; {@code status} nul : actif. Un membre créé « ancien » n'est jamais
+     * publié, même un instant (SPEC 033).
+     */
     @Transactional
     public BoardMember createMember(
             String name,
@@ -123,16 +126,19 @@ public class TeamService implements TeamApi {
             UUID portraitId,
             String termYears,
             RegistryLinkChange link,
+            BoardMember.Status status,
             UUID actor) {
         var input = cleanMember(name, roleFr, roleAr, portraitId, termYears, link, null);
+        var initialStatus = status == null ? BoardMember.Status.ACTIVE : status;
         var member = BoardMember.create(
                 input.name(),
                 input.roleFr(),
                 input.roleAr(),
                 input.portraitId(),
-                members.maxPosition(BoardMember.Status.ACTIVE) + 1,
+                members.maxPosition(initialStatus) + 1,
                 actor,
                 now());
+        member.changeStatus(initialStatus, member.getPosition(), actor, now());
         member.recordTermYears(input.termYears());
         if (link != null) {
             member.linkRegistryMember(link.memberId());

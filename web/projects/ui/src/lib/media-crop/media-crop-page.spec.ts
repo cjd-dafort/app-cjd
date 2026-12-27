@@ -50,8 +50,8 @@ describe('MediaCropPage (portrait sur ordinateur, SPEC 033)', () => {
     expect(root.querySelector('[data-testid=round-frame]')).not.toBeNull();
     expect(root.querySelector('#projected')).not.toBeNull();
     expect(root.textContent).toContain('Glissez la photo pour bien placer le visage.');
-    expect(button('Recentrer').disabled).toBe(true);
-    expect(button('Déplacer vers le haut').disabled).toBe(true);
+    expect(button('Recentrer').getAttribute('aria-disabled')).toBe('true');
+    expect(button('Déplacer vers le haut').getAttribute('aria-disabled')).toBe('true');
     await verifyAccessibility(root);
   });
 
@@ -67,5 +67,17 @@ describe('MediaCropPage (portrait sur ordinateur, SPEC 033)', () => {
     expect(host.canceled).toBe(1);
     press('Utiliser ce cadrage');
     expect(host.valid[0]['crop']).not.toBeNull();
+  });
+
+  it('remplacée puis fermée, la page rend le défilement au fond', () => {
+    const first = TestBed.createComponent(Host);
+    first.detectChanges();
+    const second = TestBed.createComponent(Host);
+    second.detectChanges();
+
+    first.destroy();
+    expect(document.body.style.overflow).toBe('hidden');
+    second.destroy();
+    expect(document.body.style.overflow).toBe('');
   });
 });

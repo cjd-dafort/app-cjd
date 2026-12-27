@@ -48,6 +48,18 @@ class TeamViewsTests extends TeamIntegrationTest {
     }
 
     @Test
+    void memberCreatedAsFormerIsNeverPublished() {
+        var editor = openSession("EDITOR").browser();
+
+        var created = editor.post(
+                "/api/admin/board-members", body(Map.of("name", "Ancien Dès La Saisie", "status", "FORMER")));
+
+        assertThat(created.status()).isEqualTo(201);
+        assertThat(json(created).get("status").asString()).isEqualTo("FORMER");
+        assertThat(browser().get("/api/public/team?lang=fr").body()).doesNotContain("Ancien Dès La Saisie");
+    }
+
+    @Test
     void termYearsAreKeptWhenAbsentAndClearedWhenEmpty() {
         var editor = openSession("EDITOR").browser();
         var id = addMember(editor, "Awa", "Trésorier", null);

@@ -29,6 +29,10 @@ export class MediaCropPage extends MediaCrop {
   readonly menuWidth = input(0);
   /** Envoi en cours d'une autre photo. */
   readonly busy = input(false);
+  /** Échec de l'envoi d'une autre photo. */
+  readonly error = input<string | null>(null);
+  /** La photo a été remplacée depuis l'ouverture : « Annuler » doit le dire. */
+  readonly swapped = input(false);
   readonly preview = input.required<TemplateRef<{ $implicit: Record<string, string> }>>();
   readonly replaced = output<File>();
 
@@ -54,22 +58,27 @@ export class MediaCropPage extends MediaCrop {
     };
   });
 
+  /** Cadrage ou photo pas encore appliqués : l'écran appelant protège cette saisie. */
+  readonly changed = computed(() => {
+    const before = this.frames()[0].initial;
+    const zone = this.zone();
+    const kept = before
+      ? before.x === zone.x && before.y === zone.y && before.w === zone.w
+      : this.automatic();
+    return this.swapped() || !kept;
+  });
+
   protected zoomBy(step: number): void {
     this.applyZoom(this.zoomPercent() / 100 + step);
   }
 
   protected leave(): void {
-    const before = this.frames()[0].initial;
-    const zone = this.zone();
-    const unchanged = before
-      ? before.x === zone.x && before.y === zone.y && before.w === zone.w
-      : this.automatic();
     if (this.asking()) {
       this.asking.set(false);
-    } else if (unchanged) {
-      this.cancel.emit();
-    } else {
+    } else if (this.changed()) {
       this.asking.set(true);
+    } else {
+      this.cancel.emit();
     }
   }
 

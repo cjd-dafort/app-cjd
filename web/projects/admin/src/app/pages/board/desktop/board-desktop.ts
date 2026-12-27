@@ -124,7 +124,7 @@ export class BoardDesktop {
       name: m.name,
       text: `${m.name} ${m.role.fr ?? ''} ${m.role.ar ?? ''}`,
       tab: m.status === 'FORMER' ? 'FORMER' : 'ALL',
-      sort: { role: m.role.fr ?? '' },
+      sort: { role: m.role.fr ?? '', status: m.status === 'FORMER' ? 'Ancien' : 'Actif' },
       // Les anciens sont numérotés à la suite du bureau actuel (planche `BO-PC-Anciens`).
       rank: i + 1,
       member: m,
@@ -375,15 +375,21 @@ export class BoardDesktop {
       void this.leaving(() => {
         this.list().close();
         this.rubric.set(rubric);
-        // L'adresse suit la rubrique : le menu ne marque que « Bureau » ou « Partenaires ».
-        void this.router.navigate([], {
-          relativeTo: this.route,
-          fragment: rubric === 'partners' ? 'partners' : undefined,
-          queryParamsHandling: 'preserve',
-          replaceUrl: true,
-        });
-      });
+      }).then(() => this.syncAddress());
     }
+  }
+
+  /**
+   * L'adresse suit la rubrique affichée, aussi quand on reste pour garder sa saisie : le menu ne marque que
+   * « Bureau » ou « Partenaires ».
+   */
+  private syncAddress(): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      fragment: this.rubric() === 'partners' ? 'partners' : undefined,
+      queryParamsHandling: 'preserve',
+      replaceUrl: true,
+    });
   }
 
   protected rubricKeys(event: KeyboardEvent): void {

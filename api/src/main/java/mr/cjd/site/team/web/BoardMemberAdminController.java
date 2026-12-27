@@ -69,6 +69,7 @@ class BoardMemberAdminController {
                         input.portraitId(),
                         input.termYears(),
                         input.registryLink(),
+                        input.status(),
                         actor.id()),
                 actor);
     }

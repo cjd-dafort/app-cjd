@@ -160,7 +160,7 @@ describe('BoardDesktop (bureau et partenaires sur ordinateur, SPEC 033)', () => 
     });
   });
 
-  it('un nouveau membre créé « Ancien » est ajouté puis retiré du site (BO-PC-Bureau-Membre)', async () => {
+  it('un nouveau membre créé « Ancien » n’est jamais publié (BO-PC-Bureau-Membre)', async () => {
     await open('EDITOR');
     await click('#board-add-member');
     expect(root().textContent).toContain('Position 3 sur le site');
@@ -168,18 +168,22 @@ describe('BoardDesktop (bureau et partenaires sur ordinateur, SPEC 033)', () => 
     await type('#sheet-name', 'Ancienne Personne');
     await type('#sheet-status', 'FORMER');
     await click('#sheet-save');
-    http
-      .expectOne({ method: 'POST', url: '/api/admin/board-members' })
-      .flush(boardMember({ id: 'n', version: 4 }));
-    await settle();
-
-    const status = http.expectOne('/api/admin/board-members/n/status');
-    expect(status.request.body).toEqual({ status: 'FORMER', version: 4 });
-    status.flush(boardMember({ id: 'n', status: 'FORMER', version: 5 }));
+    const request = http.expectOne({ method: 'POST', url: '/api/admin/board-members' });
+    expect(request.request.body.status).toBe('FORMER');
+    request.flush(boardMember({ id: 'n', status: 'FORMER' }));
     await settle();
     flushLists();
     await settle();
     expect(TestBed.inject(UndoToast).message()).toBe('Ajouté aux « Anciens », absent du site');
+  });
+
+  it('l’adresse suit la rubrique, pour que le menu marque la bonne entrée', async () => {
+    await open();
+    await click('#rubric-partners');
+    expect(TestBed.inject(Router).url).toContain('#partners');
+
+    await click('#rubric-board');
+    expect(TestBed.inject(Router).url).not.toContain('#partners');
   });
 
   it('la fiche d’un nouveau membre reste ouverte quand la liste est relue', async () => {

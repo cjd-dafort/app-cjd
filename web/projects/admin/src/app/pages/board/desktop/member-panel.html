@@ -38,12 +38,7 @@
         </span>
         <div class="flex flex-wrap gap-2">
           @if (media()?.previewComplete) {
-            <button
-              type="button"
-              id="member-crop"
-              [class]="sheet.button"
-              (click)="cropping.set(true)"
-            >
+            <button type="button" id="member-crop" [class]="sheet.button" (click)="openCrop()">
               Recadrer
             </button>
           }
@@ -251,11 +246,13 @@
       [frames]="frames()"
       [menuWidth]="menuWidth()"
       [busy]="busy()"
+      [error]="error()"
+      [swapped]="draft().portraitId !== beforeCrop?.portraitId"
       breadcrumb="Bureau"
       [preview]="preview"
       (replaced)="send($event)"
       (validate)="cropped($event)"
-      (cancel)="cropping.set(false)"
+      (cancel)="cancelCrop()"
     />
   }
 }
@@ -276,8 +273,9 @@
           <button
             type="button"
             [id]="'preview-' + l.key"
-            class="h-[34px] flex-1 rounded-lg px-1.5 aria-pressed:bg-navy aria-pressed:font-semibold aria-pressed:text-white"
+            class="h-11 flex-1 rounded-lg px-1.5 aria-pressed:bg-navy aria-pressed:font-semibold aria-pressed:text-white"
             [attr.aria-pressed]="language() === l.key"
+            [attr.lang]="l.key"
             (click)="language.set(l.key)"
           >
             {{ l.label }}
@@ -293,7 +291,7 @@
           <button
             type="button"
             [id]="'preview-' + s.key"
-            class="h-[34px] flex-1 rounded-lg px-1.5 aria-pressed:bg-navy aria-pressed:font-semibold aria-pressed:text-white"
+            class="h-11 flex-1 rounded-lg px-1.5 aria-pressed:bg-navy aria-pressed:font-semibold aria-pressed:text-white"
             [attr.aria-pressed]="screen() === s.key"
             (click)="screen.set(s.key)"
           >

@@ -26,14 +26,14 @@
     <div class="flex shrink-0 gap-2">
       <button
         type="button"
-        class="px-3.5 h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+        class="px-3.5 h-11 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand aria-disabled:opacity-50"
         (click)="leave()"
       >
         Annuler
       </button>
       <button
         type="button"
-        class="h-10 rounded-[10px] bg-gold px-4 font-bold text-navy"
+        class="h-11 rounded-[10px] bg-gold px-4 font-bold text-navy"
         (click)="apply()"
       >
         Utiliser ce cadrage
@@ -50,14 +50,14 @@
       <span class="flex gap-2">
         <button
           type="button"
-          class="px-3.5 h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+          class="px-3.5 h-11 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand aria-disabled:opacity-50"
           (click)="asking.set(false)"
         >
           Continuer
         </button>
         <button
           type="button"
-          class="h-10 rounded-[10px] border border-error bg-white px-3.5 font-medium text-error"
+          class="h-11 rounded-[10px] border border-error bg-white px-3.5 font-medium text-error"
           (click)="cancel.emit()"
         >
           Abandonner
@@ -65,6 +65,12 @@
       </span>
     </div>
   }
+
+  <div role="alert" class="shrink-0 empty:hidden">
+    @if (error()) {
+      <p class="rounded-[10px] bg-error-bg px-3 py-2.5 text-error">{{ error() }}</p>
+    }
+  </div>
 
   <div class="flex min-h-0 flex-1 gap-3.5">
     <section
@@ -76,7 +82,7 @@
         role="group"
         aria-label="Photo : glissez, ou utilisez les flèches du clavier"
         data-testid="scene"
-        class="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden bg-ink select-none"
+        class="relative flex min-h-0 flex-1 cursor-grab touch-none items-center justify-center overflow-hidden bg-ink select-none focus-visible:-outline-offset-4 focus-visible:outline-white"
         (pointerdown)="startDrag($event)"
         (pointermove)="drag($event, circle)"
         (pointerup)="endDrag()"
@@ -86,7 +92,7 @@
         <div
           #circle
           data-testid="round-frame"
-          class="absolute top-1/2 left-1/2 aspect-square h-[min(64%,380px)] -translate-x-1/2 -translate-y-1/2"
+          class="relative aspect-square h-[min(64%,380px)] shrink-0"
         >
           <img
             [src]="source()"
@@ -104,9 +110,9 @@
         <div class="flex items-center gap-2.5">
           <button
             type="button"
-            class="w-10 text-[18px] h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+            class="w-11 text-[18px] h-11 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand aria-disabled:opacity-50"
             aria-label="Réduire"
-            [disabled]="zoomPercent() <= 100"
+            [attr.aria-disabled]="zoomPercent() <= 100 || null"
             (click)="zoomBy(-0.1)"
           >
             −
@@ -123,24 +129,26 @@
           />
           <button
             type="button"
-            class="w-10 text-[18px] h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+            class="w-11 text-[18px] h-11 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand aria-disabled:opacity-50"
             aria-label="Agrandir"
-            [disabled]="zoomPercent() >= zoomMaxPercent()"
+            [attr.aria-disabled]="zoomPercent() >= zoomMaxPercent() || null"
             (click)="zoomBy(0.1)"
           >
             +
           </button>
-          <span class="min-w-[84px] tabular-nums">Zoom {{ zoomPercent() }} %</span>
+          <span class="min-w-[84px] tabular-nums" aria-live="polite"
+            >Zoom {{ zoomPercent() }} %</span
+          >
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <!-- Directions physiques : « à gauche » reste à gauche, quel que soit le sens d'écriture. -->
           <span role="group" aria-label="Déplacer la photo" dir="ltr" class="flex gap-1">
             <button
               type="button"
-              class="flex w-10 items-center justify-center h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+              class="flex w-11 items-center justify-center h-11 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand aria-disabled:opacity-50"
               aria-label="Déplacer à gauche"
               title="Déplacer à gauche"
-              [disabled]="limits().left"
+              [attr.aria-disabled]="limits().left || null"
               (click)="moveImage(-0.01, 0)"
             >
               <svg
@@ -159,10 +167,10 @@
             </button>
             <button
               type="button"
-              class="flex w-10 items-center justify-center h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+              class="flex w-11 items-center justify-center h-11 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand aria-disabled:opacity-50"
               aria-label="Déplacer vers le haut"
               title="Déplacer vers le haut"
-              [disabled]="limits().up"
+              [attr.aria-disabled]="limits().up || null"
               (click)="moveImage(0, -0.01)"
             >
               <svg
@@ -181,10 +189,10 @@
             </button>
             <button
               type="button"
-              class="flex w-10 items-center justify-center h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+              class="flex w-11 items-center justify-center h-11 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand aria-disabled:opacity-50"
               aria-label="Déplacer vers le bas"
               title="Déplacer vers le bas"
-              [disabled]="limits().down"
+              [attr.aria-disabled]="limits().down || null"
               (click)="moveImage(0, 0.01)"
             >
               <svg
@@ -203,10 +211,10 @@
             </button>
             <button
               type="button"
-              class="flex w-10 items-center justify-center h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+              class="flex w-11 items-center justify-center h-11 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand aria-disabled:opacity-50"
               aria-label="Déplacer à droite"
               title="Déplacer à droite"
-              [disabled]="limits().right"
+              [attr.aria-disabled]="limits().right || null"
               (click)="moveImage(0.01, 0)"
             >
               <svg
@@ -227,14 +235,14 @@
           <span class="flex shrink-0 gap-2">
             <button
               type="button"
-              class="px-3.5 h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
-              [disabled]="automatic()"
+              class="px-3.5 h-11 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand aria-disabled:opacity-50"
+              [attr.aria-disabled]="automatic() || null"
               (click)="reset()"
             >
               Recentrer
             </button>
             <label
-              class="flex cursor-pointer items-center px-3.5 focus-within:outline-3 focus-within:outline-navy h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+              class="flex cursor-pointer items-center px-3.5 focus-within:outline-3 focus-within:outline-navy h-11 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand aria-disabled:opacity-50"
             >
               {{ busy() ? 'Envoi…' : 'Remplacer' }}
               <input

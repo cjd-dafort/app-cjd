@@ -8,6 +8,7 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import {
   Crop,
@@ -101,7 +102,18 @@ export class MemberPanel implements OnInit {
   protected readonly conflicted = signal(false);
   protected readonly fields = signal<Record<string, string>>({});
 
-  readonly dirty = computed(() => JSON.stringify(this.draft()) !== JSON.stringify(this.initial()));
+  private readonly cropPage = viewChild(MediaCropPage);
+  /** Photo et cadrage à l'ouverture du recadrage, repris par « Annuler ». */
+  protected beforeCrop: {
+    media: Media | null;
+    portraitId: string | null;
+    crop: Crop | null;
+  } | null = null;
+  readonly dirty = computed(
+    () =>
+      JSON.stringify(this.draft()) !== JSON.stringify(this.initial()) ||
+      !!(this.cropping() && this.cropPage()?.changed()),
+  );
   protected readonly blocked = computed(() => {
     if (!this.draft().name.trim()) {
       return 'Le nom est obligatoire. Sans photo, le site affiche les initiales.';
@@ -238,6 +250,24 @@ export class MemberPanel implements OnInit {
     }
   }
 
+  protected openCrop(): void {
+    const { portraitId, crop } = this.draft();
+    this.beforeCrop = { media: this.media(), portraitId, crop };
+    this.error.set(null);
+    this.cropping.set(true);
+  }
+
+  /** « Annuler » : la photo remplacée depuis le recadrage est abandonnée aussi. */
+  protected cancelCrop(): void {
+    const before = this.beforeCrop;
+    if (before) {
+      this.media.set(before.media);
+      this.draft.update((d) => ({ ...d, portraitId: before.portraitId, crop: before.crop }));
+    }
+    this.error.set(null);
+    this.cropping.set(false);
+  }
+
   protected cropped(zones: Record<string, Crop | null>): void {
     this.draft.update((d) => ({ ...d, crop: zones['crop'] ?? null }));
     this.cropping.set(false);
@@ -277,7 +307,9 @@ export class MemberPanel implements OnInit {
       // La fiche d'abord : refusée (conflit, champ invalide), rien n'est publié, ni elle ni le cadrage.
       const saved = m
         ? await this.service.saveMember(m.id, { ...input, version: m.version, status: d.status })
-        : await this.service.createMember(input);
+        : await this.service.createMember(
+            d.status === 'FORMER' ? { ...input, status: d.status } : input,
+          );
       let cropped: Media | null = null;
       if (media && cropChanged) {
         try {
@@ -296,7 +328,6 @@ export class MemberPanel implements OnInit {
       }
       if (!m) {
         if (d.status === 'FORMER') {
-          await this.service.changeStatus(saved.id, 'FORMER', saved.version);
           this.done({ message: 'Ajouté aux « Anciens », absent du site', open: null });
           return;
         }
