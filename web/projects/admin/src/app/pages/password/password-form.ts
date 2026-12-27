@@ -1,17 +1,28 @@
-import { Component, Injector, afterNextRender, inject, input, output, signal } from '@angular/core';
-import { UiPasswordStrength } from 'ui';
+import {
+  Component,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { UiIcon } from 'ui';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
+import { wideScreen } from '../../shared/wide-screen';
 
 const LENGTH_MINIMUM = 10;
 
 /**
  * Formulaire de mot de passe partagé par `/password` (après « Mot de passe oublié ? ») et `/account` (SPEC 001.2) :
- * une seule logique de validation et d'envoi. Texte `[À CONFIRMER]` (pas de maquette dédiée).
+ * une seule logique de validation et d'envoi. Sur ordinateur (SPEC 031), chaque planche a sa présentation : la
+ * solidité en texte et l'écart en direct (`BO-PC-MotDePasse`), ou deux règles cochées (`BO-PC-Compte`).
  */
 @Component({
   selector: 'bo-password-form',
-  imports: [UiPasswordStrength],
+  imports: [UiIcon],
   templateUrl: './password-form.html',
 })
 export class PasswordForm {
@@ -19,6 +30,7 @@ export class PasswordForm {
   private readonly injector = inject(Injector);
 
   readonly submitLabel = input('Définir le mot de passe');
+  readonly variant = input<'page' | 'account'>('page');
   /** Émis une fois le mot de passe enregistré. */
   readonly saved = output<void>();
 
@@ -28,6 +40,41 @@ export class PasswordForm {
   readonly mismatch = signal(false);
   readonly enCours = signal(false);
   readonly error = signal<string | null>(null);
+
+  protected readonly wide = wideScreen();
+  readonly longEnough = computed(() => this.password().length >= LENGTH_MINIMUM);
+  readonly identical = computed(() => !!this.password() && this.password() === this.confirmation());
+  readonly ready = computed(() => this.longEnough() && this.identical());
+  /** Sur ordinateur, le bouton reste grisé tant que les deux règles ne sont pas remplies. */
+  protected readonly blocked = computed(() => this.enCours() || (this.wide() && !this.ready()));
+
+  protected readonly rules = computed(() => [
+    { label: `Au moins ${LENGTH_MINIMUM} caractères`, met: this.longEnough() },
+    { label: 'Les deux saisies sont identiques', met: this.identical() },
+  ]);
+
+  /** Ce qui explique un bouton grisé sur ordinateur. */
+  protected why(): string | null {
+    if (!this.wide()) {
+      return null;
+    }
+    return this.variant() === 'page' ? 'password-length' : 'password-rules';
+  }
+
+  /** Aides annoncées avec le champ : elles diffèrent d'un écran à l'autre. */
+  protected describes(): string | null {
+    const ids = [
+      this.variant() === 'page'
+        ? 'password-length'
+        : this.wide()
+          ? 'password-rules'
+          : 'password-help',
+    ];
+    if (this.error()) {
+      ids.push('password-error');
+    }
+    return ids.join(' ');
+  }
 
   enter(event: Event): void {
     this.password.set((event.target as HTMLInputElement).value);
@@ -39,7 +86,7 @@ export class PasswordForm {
 
   async save(event: Event): Promise<void> {
     event.preventDefault();
-    if (this.enCours()) {
+    if (this.blocked()) {
       return;
     }
     if (this.password().length < LENGTH_MINIMUM) {

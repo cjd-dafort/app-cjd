@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SessionService } from '../../../auth/session.service';
 import { verifyAccessibility } from '../../../testing/axe';
+import { simulateScreen } from '../../../testing/screen';
 import { Users } from './users';
 import { User } from './users.models';
 
@@ -62,14 +63,24 @@ const treasurer = account({
 const off = account({ id: 'u6', name: 'Compte Désactivé', initials: 'CD', status: 'DISABLED' });
 const ALL = [admin, editor, invited, expired, treasurer, off];
 
-function simulateScreen(wide: boolean) {
-  vi.stubGlobal('matchMedia', () => ({
-    matches: wide,
-    media: '(min-width: 64rem)',
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }));
-}
+/** Comme l'API : 12 permissions, l'administrateur les a toutes. */
+const PERMISSIONS = [
+  { key: 'SITE_CONTENT', label: 'Contenu du site', admin: true, editor: true, treasurer: false },
+  {
+    key: 'HOME_CONTENT',
+    label: 'Accroche et constat',
+    admin: true,
+    editor: false,
+    treasurer: false,
+  },
+  ...Array.from({ length: 10 }, (_, i) => ({
+    key: `P${i}`,
+    label: `Permission ${i}`,
+    admin: true,
+    editor: false,
+    treasurer: false,
+  })),
+];
 
 describe('Utilisateurs et rôles', () => {
   let fixture: ComponentFixture<Users>;
@@ -119,6 +130,12 @@ describe('Utilisateurs et rôles', () => {
     await wait();
   }
 
+  async function openRoles() {
+    await click(page.querySelector<HTMLElement>('#users-tab-roles')!);
+    http.expectOne('/api/admin/roles').flush(PERMISSIONS);
+    await wait();
+  }
+
   function rows(): string[] {
     return [...page.querySelectorAll<HTMLElement>('[data-user]')].map((r) => r.textContent!);
   }
@@ -128,34 +145,9 @@ describe('Utilisateurs et rôles', () => {
     vi.unstubAllGlobals();
   });
 
-  describe('US1 — voir et filtrer les comptes', () => {
-    it('affiche le titre, les onglets et le tableau à six colonnes (desktop)', async () => {
-      await start(true);
-      expect(page.querySelector('h1')!.textContent).toContain('Utilisateurs et rôles');
-      expect(page.textContent).toContain('Comptes du backoffice · réservé aux administrateurs');
-      const tabs = [...page.querySelectorAll('[role="tab"]')].map((t) => t.textContent!.trim());
-      expect(tabs).toEqual(['Comptes (6)', 'Rôles et permissions']);
-      const headers = [...page.querySelectorAll('thead th')].map((t) => t.textContent!.trim());
-      expect(headers).toEqual([
-        'Personne',
-        'Rôle',
-        'Statut',
-        'Connexion',
-        'Dernière activité',
-        'Action',
-      ]);
-      const first = rows()[0];
-      expect(first).toContain('Compte Administrateur');
-      expect(first).toContain('compte@exemple.test');
-      expect(first).toContain('Admin');
-      expect(first).toContain('Actif');
-      expect(first).toContain('Lien par e-mail');
-      expect(rows()[1]).toContain('Mot de passe');
-      await verifyAccessibility(page);
-    });
-
+  describe('US1 — voir les comptes', () => {
     it('montre les trois statuts et signale une invitation expirée', async () => {
-      await start(true);
+      await start(false);
       const all = rows().join('|');
       expect(all).toContain('Invitation envoyée');
       expect(all).toContain('Désactivé');
@@ -164,22 +156,8 @@ describe('Utilisateurs et rôles', () => {
       expect(rows().find((r) => r.includes('Compte Invité'))!).not.toContain('expirée');
     });
 
-    it('filtre par rôle puis par invitation, avec un état vide', async () => {
-      await start(true);
-      await click(button('Trésoriers'));
-      expect(rows()).toHaveLength(1);
-      expect(button('Trésoriers').getAttribute('aria-pressed')).toBe('true');
-      await click(button('Invitations'));
-      expect(rows().map((r) => r.includes('Invité') || r.includes('Expiré'))).toEqual([true, true]);
-      await click(button('Administrateurs'));
-      expect(rows()).toHaveLength(1);
-      fixture.componentInstance.users.set([editor]);
-      fixture.detectChanges();
-      expect(page.textContent).toContain('Aucun compte pour ce filtre.');
-    });
-
     it('rappelle le nombre d’administrateurs actifs', async () => {
-      await start(true);
+      await start(false);
       expect(page.textContent).toContain(
         '1 administrateur actif · il doit toujours en rester au moins un.',
       );
@@ -196,9 +174,9 @@ describe('Utilisateurs et rôles', () => {
 
   describe('US2 — inviter un membre', () => {
     it('ouvre le panneau, exige nom et e-mail, puis envoie l’invitation', async () => {
-      await start(true);
+      await start(false);
       await click(button('Inviter un membre'));
-      const panel = page.querySelector('#panel-invite')!;
+      const panel = page.querySelector('#dialog-invite')!;
       expect(panel.textContent).not.toContain('Pas d’inscription libre'); // maquette : texte sous « Gérer le compte »
       expect(panel.textContent).toContain('Le lien d’invitation est valable 7 jours.');
       expect(panel.querySelectorAll('[role="radio"]')).toHaveLength(3);
@@ -225,12 +203,12 @@ describe('Utilisateurs et rôles', () => {
       request.flush(invited);
       await wait();
       await reload();
-      expect(page.querySelector('#panel-invite')).toBeNull();
+      expect(page.querySelector<HTMLDialogElement>('#dialog-invite')!.open).toBeFalsy();
       expect(page.textContent).toContain('Invitation envoyée : le lien est valable 7 jours.');
     });
 
     it('affiche le refus de l’API (adresse déjà utilisée)', async () => {
-      await start(true);
+      await start(false);
       await click(button('Inviter un membre'));
       const c = fixture.componentInstance;
       c.name.set('X');
@@ -244,19 +222,23 @@ describe('Utilisateurs et rôles', () => {
         );
       await wait();
       expect(page.querySelector('[role="alert"]')!.textContent).toContain('déjà utilisée');
-      expect(page.querySelector('#panel-invite')).not.toBeNull();
+      expect(page.querySelector('#dialog-invite')).not.toBeNull();
     });
   });
 
   describe('US3 — gérer un compte', () => {
     async function manage(name: string) {
-      await click(page.querySelector<HTMLElement>(`[aria-label="Gérer ${name}"]`)!);
+      await click(
+        [...page.querySelectorAll<HTMLElement>('button[data-user]')].find((b) =>
+          b.textContent!.includes(name),
+        )!,
+      );
     }
 
     it('change le rôle d’un éditeur', async () => {
-      await start(true);
+      await start(false);
       await manage('Compte Éditeur');
-      const panel = page.querySelector('#panel-manage')!;
+      const panel = page.querySelector('#dialog-manage')!;
       expect(panel.textContent).toContain('Gérer le compte');
       expect(panel.textContent).not.toContain('Renvoyer l’invitation');
       await click(page.querySelector<HTMLElement>('#manage-role-TREASURER')!);
@@ -270,7 +252,7 @@ describe('Utilisateurs et rôles', () => {
     });
 
     it('ferme toutes les sessions d’un compte', async () => {
-      await start(true);
+      await start(false);
       await manage('Compte Éditeur');
       await click(button('Fermer toutes ses sessions'));
       const request = http.expectOne('/api/admin/users/u2/sessions');
@@ -284,7 +266,7 @@ describe('Utilisateurs et rôles', () => {
 
     it('déconnecte l’administrateur qui ferme ses propres sessions', async () => {
       const second = account({ id: 'u9', name: 'Second Admin', role: 'ADMIN' });
-      await start(true, [admin, second]);
+      await start(false, [admin, second]);
       await manage('Compte Administrateur');
       await click(button('Fermer toutes ses sessions'));
       http.expectOne('/api/admin/users/u1/sessions').flush(null);
@@ -294,7 +276,7 @@ describe('Utilisateurs et rôles', () => {
     });
 
     it('renvoie l’invitation d’un compte invité', async () => {
-      await start(true);
+      await start(false);
       await manage('Compte Expiré');
       await click(button('Renvoyer l’invitation'));
       http.expectOne('/api/admin/users/u4/invitation').flush(null);
@@ -304,7 +286,7 @@ describe('Utilisateurs et rôles', () => {
     });
 
     it('désactive après confirmation, puis réactive', async () => {
-      await start(true);
+      await start(false);
       await manage('Compte Éditeur');
       await click(button('Désactiver le compte'));
       expect(page.querySelector('[role="alertdialog"]')!.textContent).toContain(
@@ -320,20 +302,11 @@ describe('Utilisateurs et rôles', () => {
       expect(http.expectOne('/api/admin/users/u2').request.body).toEqual({ status: 'ACTIVE' });
     });
 
-    it('sur son propre compte : « (vous) » et pas de « Désactiver le compte » (maquette)', async () => {
-      await start(true);
-      expect(page.querySelector('table')!.textContent).toContain('(vous)');
-      await manage('Compte Administrateur');
-      const panel = page.querySelector('#panel-manage')!;
-      expect(panel.textContent).not.toContain('Désactiver le compte');
-      expect(panel.textContent).toContain('Pas d’inscription libre');
-    });
-
     it('bloque le rôle et la désactivation du seul administrateur actif, avec l’explication', async () => {
       // Vu par un autre administrateur que lui (sur son propre compte, « Désactiver » n'est pas proposé).
-      await start(true, ALL, 'u-other');
+      await start(false, ALL, 'u-other');
       await manage('Compte Administrateur');
-      const panel = page.querySelector('#panel-manage')!;
+      const panel = page.querySelector('#dialog-manage')!;
       expect(panel.textContent).toContain('C’est le seul administrateur actif');
       const radios = [...panel.querySelectorAll('[role="radio"]')];
       expect(radios.every((r) => r.getAttribute('aria-disabled') === 'true')).toBe(true);
@@ -357,38 +330,23 @@ describe('Utilisateurs et rôles', () => {
   });
 
   describe('US4 — rôles et permissions', () => {
-    it('affiche la matrice en lecture seule : 12 fonctions × 3 rôles', async () => {
-      await start(true);
-      await click(page.querySelector<HTMLElement>('#users-tab-roles')!);
+    it('affiche la matrice de l’API en lecture seule : 12 fonctions × 3 rôles', async () => {
+      await start(false);
+      await openRoles();
       const panel = page.querySelector('#panel-roles')!;
-      expect(panel.textContent).toContain('Permissions par rôle');
       expect(panel.textContent).toContain('Rôles fixes en V1');
       const lines = panel.querySelectorAll('[data-permission]');
       expect(lines).toHaveLength(12);
       expect(lines[1].textContent).toContain('Accroche et constat');
-      const cells = [...lines[1].querySelectorAll('[role="img"]')].map((c) =>
-        c.getAttribute('aria-label'),
-      );
-      expect(cells).toEqual(['Autorisé', 'Non autorisé', 'Non autorisé']);
       expect(panel.querySelector('button, input')).toBeNull();
       await verifyAccessibility(page);
     });
   });
 
   describe('Maquette (lots validés)', () => {
-    it('affiche les cartes des trois rôles et les en-têtes complets sur grand écran', async () => {
-      await start(true);
-      await click(page.querySelector<HTMLElement>('#users-tab-roles')!);
-      const cards = [...page.querySelectorAll('[data-role-card]')].map((c) => c.textContent!);
-      expect(cards).toHaveLength(3);
-      expect(cards[0]).toContain('Seul rôle qui gère les comptes');
-      const headers = [...page.querySelectorAll('thead th')].map((t) => t.textContent!.trim());
-      expect(headers).toEqual(['Fonction', 'Administrateur', 'Éditeur', 'Trésorier']);
-    });
-
     it('rend la matrice en cartes sur mobile, chaque marque nommée par son rôle', async () => {
       await start(false);
-      await click(page.querySelector<HTMLElement>('#users-tab-roles')!);
+      await openRoles();
       expect(page.querySelector('#panel-roles table')).toBeNull();
       const lines = page.querySelectorAll('li[data-permission]');
       expect(lines).toHaveLength(12);
@@ -397,26 +355,6 @@ describe('Utilisateurs et rôles', () => {
       );
       expect(marks).toEqual(['Admin : autorisé', 'Éditeur : autorisé', 'Trésorier : non autorisé']);
       await verifyAccessibility(page);
-    });
-
-    it('« Inviter un membre » reste dans l’en-tête sur l’onglet Rôles et revient aux comptes', async () => {
-      await start(true);
-      await click(page.querySelector<HTMLElement>('#users-tab-roles')!);
-      await click(button('Inviter un membre'));
-      expect(page.querySelector('#panel-accounts')).not.toBeNull();
-      expect(page.querySelector('#panel-invite')).not.toBeNull();
-    });
-
-    it('colore l’avatar selon le rôle et propose des exemples dans le formulaire', async () => {
-      await start(true);
-      const c = fixture.componentInstance;
-      expect(c.avatarTone(editor)).toBe('success');
-      expect(c.avatarTone(treasurer)).toBe('yellow');
-      expect(c.avatarTone(off)).toBe('neutral');
-      await click(button('Inviter un membre'));
-      expect(page.querySelector<HTMLInputElement>('#invited-name')!.placeholder).toBe(
-        'ex. Mariem B.',
-      );
     });
   });
 });

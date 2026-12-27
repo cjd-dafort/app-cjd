@@ -72,7 +72,9 @@ test("l'administrateur renseigne les numéros de don", async ({ browser, request
   await page.getByLabel('Numéro Bankily').fill('22 33 44 55');
   await page.getByLabel('Numéro Masrvi').fill('+222 33-44-55-66');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
-  await expect(page.getByText('Paramètres enregistrés.')).toBeVisible();
+  await expect(
+    page.getByText(/^Paramètres enregistrés( et visibles sur le site|\.)$/),
+  ).toBeVisible();
   await expect(page.getByLabel('Numéro Bankily')).toHaveValue('22334455');
   await expect(page.getByLabel('Numéro Masrvi')).toHaveValue('33445566');
 
@@ -111,11 +113,13 @@ test("l'administrateur met à jour le téléphone principal et retire YouTube", 
   await page.goto('/admin/settings');
 
   // Téléphone principal (utilisé pour le lien WhatsApp du site) et chaîne YouTube.
-  await page.getByLabel('Téléphone principal (WhatsApp)').fill('+222 44 55 66 77');
+  await page.getByLabel(/Téléphone principal/).fill('+222 44 55 66 77');
   await page.getByLabel('YouTube').fill('youtube.com/@club-de-test');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
-  await expect(page.getByText('Paramètres enregistrés.')).toBeVisible();
-  await expect(page.getByLabel('Téléphone principal (WhatsApp)')).toHaveValue('44556677');
+  await expect(
+    page.getByText(/^Paramètres enregistrés( et visibles sur le site|\.)$/),
+  ).toBeVisible();
+  await expect(page.getByLabel(/Téléphone principal/)).toHaveValue('44556677');
   await expect(page.getByLabel('YouTube')).toHaveValue('https://youtube.com/@club-de-test');
 
   const before = await publicItem(request, 'fr');
@@ -125,7 +129,9 @@ test("l'administrateur met à jour le téléphone principal et retire YouTube", 
   // YouTube vidé : l'icône disparaît du site (la clé n'est plus dans la réponse publique).
   await page.getByLabel('YouTube').fill('');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
-  await expect(page.getByText('Paramètres enregistrés.')).toBeVisible();
+  await expect(
+    page.getByText(/^Paramètres enregistrés( et visibles sur le site|\.)$/),
+  ).toBeVisible();
   expect(await publicItem(request, 'fr')).not.toHaveProperty('youtube');
   expect(await publicItem(request, 'ar')).not.toHaveProperty('youtube');
 
@@ -261,10 +267,10 @@ test('spec 017 : paramètres en deux colonnes sur ordinateur, sections repliable
     await expect(page.getByLabel('Numéro Bankily')).toHaveValue('2233');
     await expect(page.locator('h2 button[aria-expanded]')).toHaveCount(0);
 
-    // Grand écran : le contenu garde une largeur lisible (≤ 1152 px) et les deux colonnes subsistent.
+    // Grand écran : toute la largeur, comme sur la planche PC, et les deux colonnes subsistent.
     await page.setViewportSize({ width: 1920, height: 1000 });
     const wide = (await page.locator('main').boundingBox())!;
-    expect(wide.width).toBeLessThanOrEqual(1152);
+    expect(wide.width).toBeGreaterThan(1152);
     expect(await page.getByRole('link', { name: 'Retour' }).isHidden()).toBe(true);
   } else {
     // Téléphone : sections empilées et repliables, « Enregistrer » collant.
@@ -293,33 +299,22 @@ test('spec 017 : les utilisateurs en tableau sur ordinateur, en liste au télép
   await expect(page.getByRole('heading', { name: /Utilisateurs/, level: 1 })).toBeVisible();
 
   if (desktop) {
-    const table = page.getByRole('table');
+    const table = page.getByRole('table', { name: 'Comptes' });
     await expect(table).toBeVisible();
-    for (const column of [
-      'Personne',
-      'Rôle',
-      'Statut',
-      'Connexion',
-      'Dernière activité',
-      'Action',
-    ]) {
+    for (const column of ['Personne', 'Rôle', 'Statut', 'Connexion', 'Dernière activité']) {
       await expect(table.getByRole('columnheader', { name: column })).toBeVisible();
     }
     await expect(
       page.locator('header').getByRole('button', { name: 'Inviter un membre' }),
     ).toBeVisible();
-    await expect(page.getByText('Trésorier', { exact: false }).first()).toBeVisible();
-    // « Gérer » ouvre les actions du compte, comme la liste du téléphone.
+    // La ligne ouvre la fiche du compte, comme la liste du téléphone.
+    await page.getByRole('searchbox').fill('Compte à gérer');
     await table
-      .getByRole('row')
-      .filter({ hasText: 'Compte à gérer' })
+      .getByRole('button', { name: /Compte à gérer/ })
       .first()
-      .getByRole('button', { name: /^Gérer / })
       .click();
     // Ce compte peut avoir été désactivé par un autre parcours (base partagée) : l'une ou l'autre action.
-    await expect(
-      page.getByRole('button', { name: /^(Désactiver|Réactiver) le compte$/ }).first(),
-    ).toBeVisible();
+    await expect(page.getByRole('button', { name: /^(Désactiver|Réactiver)$/ })).toBeVisible();
     await verifyAccessibility(page, 'utilisateurs, desktop');
   } else {
     await expect(page.getByRole('table')).toHaveCount(0);

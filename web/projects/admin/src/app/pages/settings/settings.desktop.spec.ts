@@ -54,7 +54,7 @@ describe('Parametres : mise en page desktop', () => {
   let http: HttpTestingController;
   let page: HTMLElement;
 
-  async function open(wide: boolean) {
+  async function open(wide: boolean, settings: AdminSettings = payload) {
     const screen = simulateScreen(wide);
     await TestBed.configureTestingModule({
       imports: [Settings],
@@ -64,7 +64,7 @@ describe('Parametres : mise en page desktop', () => {
     fixture = TestBed.createComponent(Settings);
     page = fixture.nativeElement;
     fixture.detectChanges();
-    http.expectOne('/api/admin/settings').flush(payload);
+    http.expectOne('/api/admin/settings').flush(settings);
     await new Promise((resolve) => setTimeout(resolve, 0));
     fixture.detectChanges();
     await fixture.whenStable();
@@ -135,5 +135,37 @@ describe('Parametres : mise en page desktop', () => {
   it('garde la direction des champs arabes et passe axe en desktop', async () => {
     await open(true);
     await verifyAccessibility(page);
+  });
+
+  it('reprend les libellés et les aides de la planche, sans lien « Utilisateurs » (SPEC 031, US4)', async () => {
+    await open(true);
+    expect(page.textContent).toContain('Contenu et réglages du site');
+    expect(page.textContent).toContain('Téléphone principal, aussi WhatsApp');
+    expect(page.textContent).toContain('Vide : affiche [NUMÉRO BANKILY]');
+    expect(page.querySelector('a[href="/settings/users"]')).toBeNull();
+  });
+
+  it('au téléphone, garde ses libellés et le lien « Utilisateurs »', async () => {
+    await open(false);
+    expect(page.textContent).toContain('Téléphone principal (WhatsApp)');
+    expect(page.querySelector('a[href="/settings/users"]')).not.toBeNull();
+  });
+
+  it('dit « E-mail à corriger » en en-tête et la phrase sous le groupe (US4.3)', async () => {
+    await open(true, {
+      groups: [
+        { group: 'SOCIAL', settings: [setting('messages_recipient_email', { type: 'EMAIL' })] },
+      ],
+      fieldsToComplete: 1,
+    });
+    const field = page.querySelector<HTMLInputElement>('#field-messages_recipient_email')!;
+    field.value = 'faux';
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(page.querySelector('#save-reason')!.textContent).toContain('E-mail à corriger');
+    expect(page.querySelector('section')!.textContent).toContain(
+      'Une adresse e-mail n’est pas valide.',
+    );
   });
 });

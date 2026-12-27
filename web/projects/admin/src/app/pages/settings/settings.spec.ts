@@ -130,12 +130,7 @@ describe('Parametres', () => {
     const titles = [...page.querySelectorAll('h2')].map((h) =>
       h.textContent!.replace(/[▾▴]|À compléter/g, '').trim(),
     );
-    expect(titles).toEqual([
-      'Dons par mobile',
-      'Contact',
-      'Réseaux et notifications',
-      'Association',
-    ]);
+    expect(titles).toEqual(['Dons par mobile', 'Contact', 'Réseaux sociaux', 'Association']);
     expect(page.querySelector('#badge-a-complete')!.textContent).toContain('9 champs à compléter');
     expect(page.querySelector('#placeholder-donation_bankily')!.textContent).toContain(
       'Vide : le site affiche « [NUMÉRO BANKILY] ».',
@@ -456,6 +451,22 @@ describe('Parametres', () => {
     expect(field('messages_recipient_email').getAttribute('aria-describedby')).toContain(
       'help-messages_recipient_email',
     );
+  });
+
+  it('au téléphone, déplie la section qui affiche le champ en erreur', async () => {
+    await display();
+    await enter('messages_recipient_email', 'club@');
+    const toggle = field('messages_recipient_email')
+      .closest('section')!
+      .querySelector<HTMLButtonElement>('button[aria-expanded]')!;
+    toggle.click();
+    await wait(fixture);
+    expect(field('messages_recipient_email')).toBeNull();
+
+    await save();
+    await wait(fixture);
+
+    expect(document.activeElement).toBe(field('messages_recipient_email'));
   });
 
   it('est accessible (axe)', async () => {

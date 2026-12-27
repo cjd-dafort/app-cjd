@@ -7,12 +7,13 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { UiAvatar, UiBadge, UiIcon, capitalize, relativeDate } from 'ui';
+import { UiAvatar, UiBadge, capitalize, relativeDate } from 'ui';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
+import { BoMobileBar } from '../../layout/bo-mobile-bar';
 import { BoPageHeader } from '../../layout/bo-page-header';
 import { roleLabel } from '../../layout/navigation';
+import { wideScreen } from '../../shared/wide-screen';
 import { PasswordForm } from '../password/password-form';
 import { AccountService, AccountSession } from './account.service';
 
@@ -24,7 +25,7 @@ const NAME_MAX = 100;
  */
 @Component({
   selector: 'bo-account',
-  imports: [RouterLink, BoPageHeader, PasswordForm, UiAvatar, UiBadge, UiIcon],
+  imports: [BoMobileBar, BoPageHeader, PasswordForm, UiAvatar, UiBadge],
   templateUrl: './account.html',
 })
 export class Account implements OnInit {
@@ -33,6 +34,12 @@ export class Account implements OnInit {
   protected readonly session = inject(SessionService);
   protected readonly roleLabel = roleLabel;
 
+  protected readonly wide = wideScreen();
+  /** Sur ordinateur, « Enregistrer » reste grisé tant que le nom est vide ou inchangé. */
+  protected readonly nameUnchanged = computed(() => {
+    const name = this.name().trim();
+    return this.wide() && (!name || name === this.session.user()?.name);
+  });
   readonly nameMax = NAME_MAX;
   readonly name = signal('');
   readonly nameSaving = signal(false);
@@ -58,7 +65,8 @@ export class Account implements OnInit {
 
   async saveName(event: Event): Promise<void> {
     event.preventDefault();
-    if (this.nameSaving()) {
+    // Un nom vide validé au clavier dit pourquoi ; seul l'inchangé est ignoré.
+    if (this.nameSaving() || (this.wide() && this.name().trim() === this.session.user()?.name)) {
       return;
     }
     const stripped = this.name().trim();
@@ -77,7 +85,10 @@ export class Account implements OnInit {
     try {
       const me = await this.service.rename(stripped);
       this.name.set(me.name);
-      this.nameStatus.set('Nom enregistré.');
+      this.nameStatus.set(this.wide() ? 'Nom enregistré' : 'Nom enregistré.');
+      if (!this.wide()) {
+        this.focus('account-name'); // le bouton disparaît : le focus ne doit pas retomber sur la page
+      }
     } catch (error) {
       this.nameError.set(messageError(error));
       this.focus('account-name');
@@ -87,7 +98,11 @@ export class Account implements OnInit {
   }
 
   passwordSaved(): void {
-    this.passwordStatus.set('Mot de passe enregistré. Vos autres sessions ont été fermées.');
+    this.passwordStatus.set(
+      this.wide()
+        ? 'Mot de passe défini, autres sessions fermées'
+        : 'Mot de passe enregistré. Vos autres sessions ont été fermées.',
+    );
     void this.loadSessions();
   }
 
@@ -106,7 +121,7 @@ export class Account implements OnInit {
     this.sessionsStatus.set('');
     try {
       await this.service.revokeOne(session.id);
-      this.sessionsStatus.set('Session fermée.');
+      this.sessionsStatus.set(this.wide() ? 'Session fermée' : 'Session fermée.');
       await this.loadSessions();
     } catch (error) {
       this.sessionsError.set(messageError(error));
@@ -117,7 +132,9 @@ export class Account implements OnInit {
     this.sessionsStatus.set('');
     try {
       await this.service.revokeOthers();
-      this.sessionsStatus.set('Les autres sessions ont été fermées.');
+      this.sessionsStatus.set(
+        this.wide() ? 'Autres sessions fermées' : 'Les autres sessions ont été fermées.',
+      );
       await this.loadSessions();
     } catch (error) {
       this.sessionsError.set(messageError(error));
@@ -129,7 +146,13 @@ export class Account implements OnInit {
   }
 
   activity(session: AccountSession): string {
-    return capitalize(relativeDate(session.lastActivity));
+    // « Il y a 2 jours », « Il y a 3 semaines » (planches « Mon compte ») ; au-delà d'un mois, la date.
+    const days = Math.floor((Date.now() - new Date(session.lastActivity).getTime()) / 86_400_000);
+    if (days >= 30 || days < 2) {
+      return capitalize(relativeDate(session.lastActivity));
+    }
+    const weeks = Math.floor(days / 7);
+    return weeks === 0 ? `Il y a ${days} jours` : `Il y a ${weeks} semaine${weeks > 1 ? 's' : ''}`;
   }
 
   private focus(id: string): void {

@@ -397,6 +397,7 @@ export const routes: Routes = [
         path: 'settings/users',
         title: 'Utilisateurs · Backoffice C.J.D.',
         canActivate: [roleGuard('ADMIN')],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./pages/settings/users/users').then((m) => m.Users),
       },
       {

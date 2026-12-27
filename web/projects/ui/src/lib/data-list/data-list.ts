@@ -55,7 +55,8 @@ const HIDDEN = {
  * événements. Le parent est une colonne flex à hauteur définie ; la page ne défile pas, seuls le tableau (nombre fixe
  * de lignes) et la fiche le peuvent.
  *
- * Contenu projeté : un `ng-template uiCell` par colonne et `[uiListDetail]` pour le corps de la fiche.
+ * Contenu projeté : un `ng-template uiCell` par colonne et `[uiListDetail]` pour le corps de la fiche ;
+ * `[uiListHeader]` pour une mention à côté de « Exporter ».
  */
 @Component({
   selector: 'ui-data-list',
@@ -106,6 +107,7 @@ const HIDDEN = {
             </button>
           }
         </div>
+        <ng-content select="[uiListHeader]" />
         @if (exportable()) {
           <ui-data-list-export
             [total]="total()"
@@ -222,17 +224,19 @@ const HIDDEN = {
           >
             <thead>
               <tr>
-                <th scope="col" class="w-11" [class]="head">
-                  <input
-                    #all
-                    type="checkbox"
-                    aria-label="Tout sélectionner sur cette page"
-                    class="mx-auto block size-[18px] cursor-pointer accent-navy"
-                    [checked]="pageSelected()"
-                    [indeterminate]="pageMixed()"
-                    (change)="togglePage()"
-                  />
-                </th>
+                @if (selectable()) {
+                  <th scope="col" class="w-11" [class]="head">
+                    <input
+                      #all
+                      type="checkbox"
+                      aria-label="Tout sélectionner sur cette page"
+                      class="mx-auto block size-[18px] cursor-pointer accent-navy"
+                      [checked]="pageSelected()"
+                      [indeterminate]="pageMixed()"
+                      (change)="togglePage()"
+                    />
+                  </th>
+                }
                 @for (c of columns(); track c.key) {
                   <th
                     scope="col"
@@ -285,15 +289,17 @@ const HIDDEN = {
                   [attr.data-on]="id === openId() || selected().has(id) ? '' : null"
                   (click)="clickRow($event, id)"
                 >
-                  <td [class]="cell">
-                    <input
-                      type="checkbox"
-                      [attr.aria-label]="'Sélectionner ' + rowLabel()(row)"
-                      class="mx-auto block size-[18px] cursor-pointer accent-navy"
-                      [checked]="selected().has(id)"
-                      (change)="toggle(id)"
-                    />
-                  </td>
+                  @if (selectable()) {
+                    <td [class]="cell">
+                      <input
+                        type="checkbox"
+                        [attr.aria-label]="'Sélectionner ' + rowLabel()(row)"
+                        class="mx-auto block size-[18px] cursor-pointer accent-navy"
+                        [checked]="selected().has(id)"
+                        (change)="toggle(id)"
+                      />
+                    </td>
+                  }
                   @for (c of columns(); track c.key) {
                     @if (c.title) {
                       <th
@@ -450,6 +456,8 @@ export class UiDataList<Row> {
   readonly sort = input.required<string>();
   readonly direction = input.required<SortDirection>();
   readonly selected = input<ReadonlySet<string>>(new Set());
+  /** Faux : liste en lecture seule, sans cases à cocher. */
+  readonly selectable = input(true);
   /** Lignes choisies qui font partie du résultat, toutes pages comprises. */
   readonly selectedCount = input(0);
   readonly actions = input<ListAction[]>([]);

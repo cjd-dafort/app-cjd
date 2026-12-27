@@ -28,7 +28,9 @@ test('un membre retrouve son accès sans aide, et le lien ne sert qu’une fois'
 
   // Depuis la connexion en mode mot de passe, « Mot de passe oublié ? » ouvre l'écran dédié.
   await page.goto('/admin/login');
-  await page.getByRole('button', { name: 'Utiliser un mot de passe' }).click();
+  await page
+    .getByRole('button', { name: /Utiliser un mot de passe|Se connecter avec un mot de passe/ })
+    .click();
   await page.getByRole('link', { name: 'Mot de passe oublié ?' }).click();
   await expect(page).toHaveURL(/\/admin\/forgot-password$/);
   await expect(page.getByRole('heading', { name: 'Mot de passe oublié', level: 1 })).toBeVisible();
@@ -37,7 +39,7 @@ test('un membre retrouve son accès sans aide, et le lien ne sert qu’une fois'
 
   // Étape 1 : adresse requise, puis étape 2 annoncée et focalisée.
   await page.getByRole('button', { name: 'Recevoir le lien' }).click();
-  await expect(page.getByText('Saisissez votre adresse e-mail.')).toBeVisible();
+  await expect(page.getByText('Saisissez une adresse e-mail valide.')).toBeVisible();
   await page.getByLabel('E-mail').fill(email);
   await page.getByRole('button', { name: 'Recevoir le lien' }).click();
   const confirmation = page.getByRole('status').filter({ hasText: 'Vérifiez votre boîte e-mail' });
@@ -59,11 +61,18 @@ test('un membre retrouve son accès sans aide, et le lien ne sert qu’une fois'
   const first = page.getByLabel('Nouveau mot de passe', { exact: true });
   const second = page.getByLabel('Confirmer');
   await first.fill('Un-bon-mot-de-passe-12');
-  await expect(page.locator('ui-password-strength p')).toContainText('solide');
+  await expect(page.locator('#password-length')).toContainText('solide');
   await second.fill('Un-autre-mot-de-passe');
-  await page.getByRole('button', { name: 'Enregistrer et continuer' }).click();
-  await expect(page.getByText('Les deux mots de passe ne sont pas identiques.')).toBeVisible();
-  await expect(second).toBeFocused();
+  const save = page.getByRole('button', { name: 'Enregistrer et continuer' });
+  if (testInfo.project.name === 'desktop') {
+    // Planche PC (SPEC 031) : écart signalé en direct, bouton grisé.
+    await expect(page.getByText('Les deux saisies ne sont pas identiques.')).toBeVisible();
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+  } else {
+    await save.click();
+    await expect(page.getByText('Les deux mots de passe ne sont pas identiques.')).toBeVisible();
+    await expect(second).toBeFocused();
+  }
   await verifyAccessibility(page, `nouveau mot de passe, erreur (${testInfo.project.name})`);
 
   await second.fill('Un-bon-mot-de-passe-12');

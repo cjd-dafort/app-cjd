@@ -1,8 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { ListExportFormat } from 'ui';
 import { Role } from '../../../auth/auth.models';
-import { Invitation, User } from './users.models';
+import { Invitation, RolePermission, User } from './users.models';
 
 /** Appels de gestion des utilisateurs (réservés aux administrateurs côté API). */
 @Injectable({ providedIn: 'root' })
@@ -36,5 +37,23 @@ export class UsersService {
 
   returnInvitation(id: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`/api/admin/users/${id}/invitation`, {}));
+  }
+
+  /** Matrice en lecture seule, telle que l'API l'applique (SPEC 001.4). */
+  roles(): Promise<RolePermission[]> {
+    return firstValueFrom(this.http.get<RolePermission[]>('/api/admin/roles'));
+  }
+
+  /** Lignes affichées, dans leur ordre ; `null` : tout. */
+  exportUsers(format: ListExportFormat, ids: readonly string[] | null): Promise<Blob> {
+    return this.download(`/api/admin/users/export.${format}`, ids ? { ids } : {});
+  }
+
+  exportRoles(format: ListExportFormat, keys: readonly string[]): Promise<Blob> {
+    return this.download(`/api/admin/roles/export.${format}`, { keys });
+  }
+
+  private download(url: string, body: object): Promise<Blob> {
+    return firstValueFrom(this.http.post(url, body, { responseType: 'blob' }));
   }
 }
