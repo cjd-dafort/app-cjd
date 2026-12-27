@@ -1,7 +1,9 @@
 <main
   class="flex flex-col"
   [class]="
-    wide() && !child() ? 'h-dvh min-h-[560px] gap-3 px-6 pt-[18px] pb-4 text-[14px]' : 'min-h-full'
+    wide() && !child()
+      ? 'h-dvh min-h-[560px] gap-3 px-6 pt-[18px] pb-4 text-[14px] max-[1301px]:gap-2.5 max-[1301px]:px-[18px] max-[1301px]:pt-3.5 max-[1301px]:pb-3 [@media(max-height:800px)]:!gap-[9px] [@media(max-height:800px)]:!pt-3 [@media(max-height:800px)]:!pb-2.5'
+      : 'min-h-full'
   "
 >
   <!-- Liste des opérations : remplacée par la saisie ou la page entière d'une opération (FR-017). -->

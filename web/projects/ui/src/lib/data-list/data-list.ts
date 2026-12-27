@@ -14,6 +14,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   untracked,
@@ -236,11 +237,12 @@ const HIDDEN = {
                   <th
                     scope="col"
                     [style.--column]="c.width"
+                    [style.--narrow]="c.narrowWidth ?? c.width"
                     [attr.aria-sort]="ariaSort(c)"
                     [class]="
                       head +
                       pad +
-                      ' w-(--column) @max-[641px]/list:w-[calc(var(--column)-0.5rem)] ' +
+                      ' w-(--column) @max-[900px]/list:w-(--narrow) @max-[641px]/list:w-[calc(var(--narrow)-0.5rem)] ' +
                       alignOf(c) +
                       hiddenOf(c)
                     "
@@ -327,6 +329,20 @@ const HIDDEN = {
           <p class="px-5 py-6.5 text-center text-gray">Chargement…</p>
         } @else if (filtered()) {
           <div data-list-none class="flex flex-col items-center gap-2.5 px-5 py-6.5 text-center">
+            <svg aria-hidden="true" width="168" height="28" class="text-gold">
+              <defs>
+                <pattern id="list-weave" width="28" height="28" patternUnits="userSpaceOnUse">
+                  <path
+                    d="M14 2 L26 14 L14 26 L2 14 Z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.4"
+                  />
+                  <path d="M14 10 L18 14 L14 18 L10 14 Z" fill="currentColor" />
+                </pattern>
+              </defs>
+              <rect width="168" height="28" fill="url(#list-weave)" />
+            </svg>
             <p class="text-[16px] font-semibold">Aucun résultat pour ces filtres</p>
             <p class="text-[13px] text-gray">
               Modifiez la recherche ou effacez les filtres pour revoir la liste.
@@ -485,10 +501,6 @@ export class UiDataList<Row> {
     const size = this.pageSize();
     return size === 'auto' ? this.fit() : size;
   });
-  /** Moins de lignes que la place disponible : la carte s'ajuste à son contenu. */
-  protected readonly short = computed(
-    () => this.status() !== 'loading' && this.total() <= this.fit(),
-  );
   protected readonly dirty = computed(
     () => this.query() !== '' || this.filters().some((f) => f.value !== ''),
   );
@@ -498,6 +510,14 @@ export class UiDataList<Row> {
       this.dirty() ||
       (this.tabs().length > 0 && this.tab() !== this.tabs()[0].key && this.tabs()[0].count !== 0),
   );
+  /** Lignes de toute la liste, sans onglet, recherche ni filtre : gardé pendant qu'un filtre est posé. */
+  private readonly everything = linkedSignal<number | null, number | null>({
+    source: () =>
+      this.dirty() || this.status() !== 'ready' ? null : (this.tabs()[0]?.count ?? this.total()),
+    computation: (count, previous) => count ?? previous?.value ?? null,
+  });
+  /** Toute la liste tient à l'écran : la carte s'y ajuste. Un onglet ou un filtre court la laisse en pleine hauteur. */
+  protected readonly short = computed(() => (this.everything() ?? Infinity) <= this.fit());
   private readonly pageChecked = computed(
     () => this.rows().filter((row) => this.selected().has(this.rowId()(row))).length,
   );

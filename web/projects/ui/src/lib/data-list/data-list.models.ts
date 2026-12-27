@@ -10,6 +10,8 @@ export interface ListColumn {
   label: string;
   /** Largeur : pourcentage du tableau, taille fixe (« 9rem ») si la valeur ne doit pas être coupée, `auto` pour le reste. */
   width: string;
+  /** Largeur quand la carte est étroite (fiche ouverte), si elle diffère. */
+  narrowWidth?: string;
   sortable?: boolean;
   align?: 'start' | 'end';
   priority?: ListColumnPriority;

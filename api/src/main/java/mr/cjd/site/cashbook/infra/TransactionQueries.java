@@ -4,6 +4,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -187,10 +188,12 @@ public class TransactionQueries {
             int total,
             long incomeTotal,
             long expenseTotal,
+            long monthIncome,
+            long monthExpense,
             Map<TransactionTab, Integer> tabs) {}
 
     /** Une page de la liste ; une page trop grande est ramenée à la dernière (SPEC 011.2, R-05). */
-    public Page journal(Filter filter, TransactionSort sort, int page, int size) {
+    public Page journal(Filter filter, TransactionSort sort, int page, int size, YearMonth month) {
         var allTabs = Where.of(filter.withoutTab());
         var tabs = allTabs.bind(jdbc.sql("SELECT count(*) AS n_all,"
                         + " count(*) FILTER (WHERE " + tab(TransactionTab.PENDING) + ") AS n_pending,"
@@ -210,10 +213,18 @@ public class TransactionQueries {
         // Totaux des filtres : opérations validées et non annulées, hors contre-passations (ADR-0007).
         var sums = allTabs.bind(
                         jdbc.sql("SELECT COALESCE(sum(CASE WHEN t.type = 'INCOME' THEN t.amount END), 0) AS income,"
-                                + " COALESCE(sum(CASE WHEN t.type = 'EXPENSE' THEN t.amount END), 0) AS expense"
+                                + " COALESCE(sum(CASE WHEN t.type = 'EXPENSE' THEN t.amount END), 0) AS expense,"
+                                + " COALESCE(sum(CASE WHEN t.type = 'INCOME' AND t.transaction_date BETWEEN :monthStart AND :monthEnd"
+                                + " THEN t.amount END), 0) AS month_income,"
+                                + " COALESCE(sum(CASE WHEN t.type = 'EXPENSE' AND t.transaction_date BETWEEN :monthStart AND :monthEnd"
+                                + " THEN t.amount END), 0) AS month_expense"
                                 + " FROM cash_transaction t" + allTabs.sql()
                                 + " AND t.status = 'VALIDATED' AND t.reversal_of_id IS NULL"))
-                .query((rs, n) -> new long[] {rs.getLong("income"), rs.getLong("expense")})
+                .param("monthStart", month.atDay(1))
+                .param("monthEnd", month.atEndOfMonth())
+                .query((rs, n) -> new long[] {
+                    rs.getLong("income"), rs.getLong("expense"), rs.getLong("month_income"), rs.getLong("month_expense")
+                })
                 .single();
         int shown = Math.min(page, Math.max(0, (total - 1) / size));
         var where = Where.of(filter);
@@ -222,7 +233,7 @@ public class TransactionQueries {
                 .param("offset", (long) shown * size)
                 .query(TransactionQueries::row)
                 .list();
-        return new Page(items, shown, total, sums[0], sums[1], tabs);
+        return new Page(items, shown, total, sums[0], sums[1], sums[2], sums[3], tabs);
     }
 
     /** Toutes les lignes filtrées, pour l'export CSV (la plus récente en premier). */

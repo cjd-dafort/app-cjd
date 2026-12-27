@@ -100,11 +100,14 @@ describe('CashJournalDesktop (SPEC 011.2)', () => {
     expect(statuses).toEqual(['Statut', 'À valider', 'Validée', 'Rejetée', 'Annulée']);
   });
 
-  it('indicateurs : disponible, solde de la période, comptes (FR-012)', async () => {
-    await open('ADMIN', page({ incomeTotal: 62500, expenseTotal: 28900 }));
+  it('indicateurs : disponible, solde du mois, comptes (FR-012)', async () => {
+    await open(
+      'ADMIN',
+      page({ incomeTotal: 90000, expenseTotal: 1, monthIncome: 62500, monthExpense: 28900 }),
+    );
     const strip = q('#cash-strip').textContent!.replace(/\s+/g, '');
     expect(strip).toContain('130950');
-    expect(strip).toContain('Soldedelapériode+33600MRU');
+    expect(strip).toContain('Soldedumois+33600MRU');
     expect(strip).toContain('Espèces18400');
     const period = q<HTMLSelectElement>('#list-filter-period');
     period.value = 'MONTH';
@@ -114,6 +117,11 @@ describe('CashJournalDesktop (SPEC 011.2)', () => {
     expect(request.request.params.has('from')).toBe(true);
     await answer(request, page());
     expect(q('#cash-strip').textContent).toContain('Solde du mois');
+    period.value = 'FISCAL_YEAR';
+    period.dispatchEvent(new Event('change'));
+    await wait(fixture);
+    await answer(list(), page({ incomeTotal: 500, monthIncome: 1 }));
+    expect(q('#cash-strip').textContent!.replace(/\s+/g, '')).toContain('Soldedelapériode+500MRU');
   });
 
   it('fiche : mêmes décisions, message dans la liste, fermée quand la ligne quitte l’onglet', async () => {

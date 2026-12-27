@@ -66,7 +66,12 @@ export function today(): string {
   return `${now.getFullYear()}-${m}-${d}`;
 }
 
-/** « 07/10/2026 » : colonne étroite d'une liste sur ordinateur (SPEC 011.2). */
-export function listDate(isoDate: string): string {
+/** « 07/10/2026 » */
+export function fullDate(isoDate: string): string {
   return isoDate.split('-').reverse().join('/');
+}
+
+/** « 07/10 » : colonne étroite d'une liste sur ordinateur (SPEC 011.2, BO-PC-Caisse). */
+export function listDate(isoDate: string): string {
+  return fullDate(isoDate).slice(0, 5);
 }

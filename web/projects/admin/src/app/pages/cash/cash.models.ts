@@ -133,6 +133,9 @@ export interface TransactionPage {
   total: number;
   incomeTotal: number;
   expenseTotal: number;
+  /** Mêmes filtres, limités au mois en cours : « Solde du mois » tant qu'aucune période n'est choisie. */
+  monthIncome: number;
+  monthExpense: number;
   /** Nombre d'opérations de chaque onglet, filtres et recherche compris (SPEC 011.2). */
   tabs: Record<TransactionTab, number>;
 }

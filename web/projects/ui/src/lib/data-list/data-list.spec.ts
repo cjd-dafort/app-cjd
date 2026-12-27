@@ -26,7 +26,7 @@ const COLUMNS: ListColumn[] = [
         [rows]="rows()"
         [rowId]="rowId"
         [rowLabel]="rowLabel"
-        [tabs]="tabs"
+        [tabs]="tabs()"
         [tab]="tab()"
         [query]="query()"
         [filters]="filters()"
@@ -71,11 +71,11 @@ const COLUMNS: ListColumn[] = [
 })
 class Host {
   readonly columns = COLUMNS;
-  readonly tabs = [
+  readonly tabs = signal([
     { key: 'ALL', label: 'Toutes', count: 52 },
     { key: 'PENDING', label: 'À valider', count: 2 },
     { key: 'INCOME', label: 'Recettes', count: 14 },
-  ];
+  ]);
   readonly dir = signal('ltr');
   readonly rows = signal<Item[]>([
     { id: 'a', label: 'Cahiers', amount: -8500 },
@@ -295,7 +295,11 @@ describe('UiDataList', () => {
 
   it('liste courte : la carte s’ajuste au contenu', async () => {
     expect(q('section').classList).not.toContain('self-start');
+    // Un onglet ou un filtre court garde la pleine hauteur (BO-PC-Caisse).
     host().total.set(2);
+    await settle();
+    expect(q('section').classList).not.toContain('self-start');
+    host().tabs.update((tabs) => tabs.map((t) => ({ ...t, count: 2 })));
     await settle();
     expect(q('section').classList).toContain('self-start');
   });

@@ -40,16 +40,16 @@ import {
   accountTypeLabel,
 } from './cash.models';
 import { CashService, cashError } from './cash.service';
-import { listDate, today } from './dates';
+import { fullDate, listDate, today } from './dates';
 import { TransactionDetail } from './transaction-detail';
 
 const COLUMNS: ListColumn[] = [
-  { key: 'DATE', label: 'Date', width: '6.75rem', sortable: true },
+  { key: 'DATE', label: 'Date', width: '4.75rem', sortable: true },
   { key: 'LABEL', label: 'Libellé', width: 'auto', sortable: true, title: true },
-  { key: 'CATEGORY', label: 'Catégorie', width: '16%', sortable: true, priority: 'secondary' },
-  { key: 'ACCOUNT', label: 'Compte', width: '14%', sortable: true, priority: 'compact' },
+  { key: 'CATEGORY', label: 'Catégorie', width: '17%', sortable: true, priority: 'secondary' },
+  { key: 'ACCOUNT', label: 'Compte', width: '16%', sortable: true, priority: 'compact' },
   { key: 'AMOUNT', label: 'Montant (MRU)', width: '8.75rem', sortable: true, align: 'end' },
-  { key: 'STATUS', label: 'Statut', width: '9.25rem', sortable: true },
+  { key: 'STATUS', label: 'Statut', width: '9.25rem', narrowWidth: '7.5rem', sortable: true },
   { key: 'RECEIPT', label: 'Reçu', width: '4rem', priority: 'optional' },
 ];
 
@@ -91,7 +91,7 @@ export function skippedText(skipped: BulkSkipped): string {
   selector: 'bo-cash-journal-desktop',
   imports: [BoConfirmDialog, TransactionDetail, UiAmount, UiCell, UiDataList, UiIcon, UiStatusPill],
   templateUrl: './cash-journal-desktop.html',
-  host: { class: 'relative flex min-h-0 flex-1 flex-col gap-3' },
+  host: { class: 'relative flex min-h-0 flex-1 flex-col gap-[inherit]' },
 })
 export class CashJournalDesktop {
   private readonly service = inject(CashService);
@@ -111,9 +111,10 @@ export class CashJournalDesktop {
     return parts.filter(Boolean).join(' · ') || '\u00a0';
   };
   protected readonly listDate = listDate;
+  protected readonly fullDate = fullDate;
   protected readonly rowId = (row: TransactionSummary) => row.id;
   /** Deux opérations peuvent porter le même libellé : la date les distingue. */
-  protected readonly rowLabel = (row: TransactionSummary) => `${row.label}, ${listDate(row.date)}`;
+  protected readonly rowLabel = (row: TransactionSummary) => `${row.label}, ${fullDate(row.date)}`;
 
   protected readonly tabs = computed<ListTab[]>(() =>
     TABS.map((tab) => ({ ...tab, count: this.list.tabs()[tab.key] ?? null })),
@@ -167,12 +168,18 @@ export class CashJournalDesktop {
     () => this.overview()?.accounts.filter((a) => a.active).length ?? 0,
   );
 
-  /** FR-019 (SPEC 013) : « Solde du mois » pour un mois, « Solde de la période » sinon. */
-  protected readonly balanceLabel = computed(() =>
-    ['MONTH', 'PREVIOUS_MONTH'].includes(this.list.filters()['period'] ?? '')
-      ? 'Solde du mois'
-      : 'Solde de la période',
-  );
+  /** « Solde du mois » : mois choisi, ou mois en cours sans période (BO-PC-Caisse) ; sinon celui de la période. */
+  protected readonly balance = computed(() => {
+    const period = this.list.filters()['period'];
+    const result = this.list.result();
+    return {
+      label: period === 'FISCAL_YEAR' ? 'Solde de la période' : 'Solde du mois',
+      totals: result && {
+        income: period ? result.incomeTotal : result.monthIncome,
+        expense: period ? result.expenseTotal : result.monthExpense,
+      },
+    };
+  });
 
   // ------------------------------------------------------------------ fiche
 

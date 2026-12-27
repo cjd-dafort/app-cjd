@@ -51,6 +51,7 @@ Réponses déduites des sources du projet :
 - Q: Cette spec convertit-elle les 11 listes ? → A: Non : le modèle et la Caisse. Les lots 030 à 037 convertissent les autres (leur FR-002 renvoie à cette spec).
 - Q: La fiche à droite remplace-t-elle la page entière et le panneau « À valider » décidés dans la SPEC 013 (2026-12-04) ? → A (confirmé par le porteur de projet, 2026-12-27) : Oui, sur ordinateur, pour consulter et décider depuis la liste : les planches du 2026-12-27 (`BO-PC-Caisse`, `BO-PC-Validation`) et la spec fonctionnelle v1.9 sont plus récentes. L'onglet « À valider » remplace le panneau. La page entière d'une opération reste accessible par son adresse et depuis la fiche ; les saisies restent en page entière.
 - Q: Que devient le « Solde du mois » affiché au pied du journal (SPEC 013, FR-019) ? → A: Il reste affiché, au-dessus de la liste, avec la même règle de calcul ; le pied est réservé à la pagination. Le lot 035 le placera dans les indicateurs.
+- Q: Comment trancher les écarts relevés à la revue de maquette ? → A (porteur de projet, 2026-12-27) : suivre la maquette : date « JJ/MM » (date complète au survol et dans les exports), « Solde du mois » sans période choisie, carte en pleine hauteur sur un onglet ou un filtre court, indicateurs compacts sur écran bas, frise sans résultat.
 - Q: Une validation groupée peut-elle partir au premier clic ? → A: Non : tant que l'annulation pendant 8 secondes (SPEC 011.3) n'est pas livrée, une confirmation indique le nombre et le total des dépenses à valider.
 - Q: Combien de lignes un export peut-il contenir ? → A: 10 000 au plus (plafond déjà en place pour les messages). Au-delà, l'export est refusé et invite à filtrer ; aucun fichier incomplet n'est produit.
 
@@ -134,7 +135,7 @@ lignes filtrées et le journal compte deux exports.
 
 ### Edge Cases
 
-- Liste courte : la carte s'ajuste au nombre de lignes, sans grand vide.
+- Liste courte : si toute la liste tient à l'écran, la carte s'ajuste au nombre de lignes. Un onglet, une recherche ou un filtre qui donne peu de lignes laisse la carte en pleine hauteur, pagination en bas.
 - Liste sans aucune donnée : un message le dit, distinct de « Aucun résultat pour ces filtres », sans « Effacer les filtres ».
 - Fenêtre très basse : au moins 3 lignes en « Auto ».
 - Fenêtre étroite : les colonnes secondaires se masquent d'abord ; sous 1180 px, la fiche passe au-dessus du tableau. Le menu latéral reste comme la personne l'a laissé (SPEC 026).
@@ -166,7 +167,7 @@ lignes filtrées et le journal compte deux exports.
 - **FR-009**: L'export DOIT être réservé aux rôles autorisés pour la liste (Caisse : administrateur et trésorier) ; un éditeur est refusé (403), une requête sans session aussi (401). Le bouton est absent pour qui n'y a pas droit.
 - **FR-010**: Toute la liste DOIT être utilisable au clavier et avec un lecteur d'écran : onglets aux flèches, tri annoncé, cases et boutons nommés, nombre de résultats annoncé après une recherche, focus visible.
 - **FR-011**: Sur ordinateur, la fiche d'une opération DOIT offrir les mêmes informations et décisions que sa page entière (valider, refuser avec motif, modifier, annuler, justificatif), selon le rôle, et un lien vers cette page.
-- **FR-012**: Le solde de la période filtrée (SPEC 013, FR-019) DOIT rester visible sur l'écran Caisse.
+- **FR-012**: Le solde de la période filtrée (SPEC 013, FR-019) DOIT rester visible sur l'écran Caisse. Sur ordinateur, sans période choisie, c'est le « Solde du mois » en cours, avec les autres filtres.
 - **FR-013**: Les listes au téléphone NE DOIVENT PAS régresser : cartes, défilement vertical, fiche en écran à part et export existant.
 
 ### Key Entities

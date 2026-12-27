@@ -46,6 +46,9 @@ class JournalTests extends CashBookIntegrationTest {
         // FR-019 : totaux des seules opérations validées, transfert exclu (il ne change pas le total du club).
         assertThat(page.get("incomeTotal").asLong()).isEqualTo(5000);
         assertThat(page.get("expenseTotal").asLong()).isZero(); // la dépense attend sa validation
+        // Solde du mois (SPEC 011.2) : le don d'il y a 40 jours n'est pas du mois en cours.
+        assertThat(page.get("monthIncome").asLong()).isEqualTo(3000);
+        assertThat(page.get("monthExpense").asLong()).isZero();
     }
 
     @Test

@@ -97,6 +97,8 @@ class TransactionController {
                 result.total(),
                 result.incomeTotal(),
                 result.expenseTotal(),
+                result.monthIncome(),
+                result.monthExpense(),
                 result.tabs());
     }
 

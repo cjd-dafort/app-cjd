@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -451,7 +452,7 @@ public class TransactionService {
     @Transactional(readOnly = true)
     public TransactionQueries.Page journal(TransactionQueries.Filter filter, TransactionSort sort, int page, int size) {
         requireShortSearch(filter);
-        return queries.journal(filter, sort, Math.max(0, page), Math.clamp(size, 1, 200));
+        return queries.journal(filter, sort, Math.max(0, page), Math.clamp(size, 1, 200), YearMonth.now(clock));
     }
 
     /** Identifiants de tout le résultat filtré, dans l'ordre de la liste, pour « Sélectionner les {n} » (SPEC 011.2, R-06). */

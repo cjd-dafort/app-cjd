@@ -13,12 +13,13 @@ Paramètres existants : `from`, `to`, `accountId`, `categoryId`, `type`, `status
 Nouveaux, facultatifs : `q`, `tab`, `sort=<colonne>,<asc|desc>`.
 
 ```json
-{ "items": [], "page": 0, "size": 10, "total": 52, "incomeTotal": 0, "expenseTotal": 0,
+{ "items": [], "page": 0, "size": 10, "total": 52, "incomeTotal": 0, "expenseTotal": 0, "monthIncome": 0, "monthExpense": 0,
   "tabs": { "ALL": 52, "PENDING": 2, "INCOME": 14, "EXPENSE": 34, "TRANSFER": 2 } }
 ```
 
 - Sans les nouveaux paramètres, même réponse qu'avant, plus `tabs`.
 - `incomeTotal` et `expenseTotal` : filtres et recherche, sans l'onglet.
+- `monthIncome` et `monthExpense` : même règle, limitée au mois en cours (« Solde du mois » sans période choisie).
 - `page` trop grande : la dernière page existante est renvoyée, avec son numéro.
 - 400 : colonne ou sens inconnu, `q` de plus de 100 caractères.
 
