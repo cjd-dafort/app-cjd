@@ -12,4 +12,4 @@ cd web && npm run start:admin   # http://localhost:4300
 4. 390 px : les trois écrans sont inchangés.
 
 Automatique : `cd api && ./mvnw verify` ; `cd web && npm run build && npm test` ;
-`npx playwright test e2e/navigation.spec.ts e2e/dashboard.spec.ts e2e/activity-log.spec.ts` (noms à confirmer).
+`npx playwright test e2e/navigation.spec.ts e2e/dashboard.spec.ts e2e/activity.spec.ts e2e/sidebar.spec.ts`.

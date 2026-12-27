@@ -40,7 +40,7 @@ web/projects/admin/src/app/
   layout/           navigation, bo-sidebar, sidebar-state
   pages/dashboard/  disposition PC, recherche (dashboard-search), todo-links
   pages/activity/   liste commune sur PC (activity-list), fiche ; liste par jour conservée au téléphone
-web/e2e/            navigation, dashboard, activity-log
+web/e2e/            navigation, sidebar, dashboard, activity
 ```
 
 **Structure Decision** : on étend les modules et pages existants ; le module `dashboard` ne lit les autres que par
