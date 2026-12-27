@@ -181,12 +181,11 @@ test('« Nouveau mot de passe » : écran autonome de la planche, sans menu, pan
   // Hors coque : ni menu latéral ni barre d'onglets, et un seul repère `main`.
   await expect(page.getByRole('navigation')).toHaveCount(0);
   await expect(page.locator('main')).toHaveCount(1);
-  const later = page.getByRole('link', { name: 'Plus tard' });
+  // La planche n'a pas de « Plus tard », dans aucun des deux formats.
+  await expect(page.getByRole('link', { name: 'Plus tard' })).toHaveCount(0);
   if (desktop) {
     await expect(page.getByTestId('auth-panel')).toBeVisible();
-    await expect(later).toBeHidden();
   } else {
-    await expect(later).toBeVisible();
     await expect(page.getByText('C.J.D. · Backoffice')).toBeVisible();
   }
   await verifyAccessibility(page, `mot de passe (${testInfo.project.name})`);

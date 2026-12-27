@@ -8,7 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { UiPasswordStrength } from 'ui';
+import { UiIcon } from 'ui';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
 import { wideScreen } from '../../shared/wide-screen';
@@ -22,7 +22,7 @@ const LENGTH_MINIMUM = 10;
  */
 @Component({
   selector: 'bo-password-form',
-  imports: [UiPasswordStrength],
+  imports: [UiIcon],
   templateUrl: './password-form.html',
 })
 export class PasswordForm {
@@ -53,7 +53,6 @@ export class PasswordForm {
     { label: 'Les deux saisies sont identiques', met: this.identical() },
   ]);
 
-  /** Aides annoncées avec le champ : elles diffèrent d'un format à l'autre. */
   /** Ce qui explique un bouton grisé sur ordinateur. */
   protected why(): string | null {
     if (!this.wide()) {
@@ -62,16 +61,19 @@ export class PasswordForm {
     return this.variant() === 'page' ? 'password-length' : 'password-rules';
   }
 
+  /** Aides annoncées avec le champ : elles diffèrent d'un écran à l'autre. */
   protected describes(): string | null {
-    const ids = this.wide()
-      ? this.variant() === 'page'
-        ? ['password-length']
-        : ['password-rules']
-      : ['password-help', 'strength-text'];
+    const ids = [
+      this.variant() === 'page'
+        ? 'password-length'
+        : this.wide()
+          ? 'password-rules'
+          : 'password-help',
+    ];
     if (this.error()) {
       ids.push('password-error');
     }
-    return ids.join(' ') || null;
+    return ids.join(' ');
   }
 
   enter(event: Event): void {

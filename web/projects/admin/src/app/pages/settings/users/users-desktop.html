@@ -118,7 +118,7 @@
             <span class="truncate"
               ><bdi>{{ row.name }}</bdi>
               @if (isMe(row)) {
-                <span class="font-normal text-gray">(vous)</span>
+                <span class="ms-1 font-normal text-gray">(vous)</span>
               }
             </span>
           </span>
@@ -157,7 +157,7 @@
                   </p>
                 </div>
                 <div
-                  class="grid shrink-0 grid-cols-2 gap-2 border-t border-line-soft px-[18px] py-3"
+                  class="grid shrink-0 grid-cols-[1fr_1.4fr] gap-2 border-t border-line-soft px-[18px] py-3"
                 >
                   <button
                     type="button"
@@ -207,7 +207,7 @@
                       <span>
                         <span class="block font-semibold">{{ roles[role].label }}</span>
                         <span class="block text-[13px] leading-[1.4] text-gray">{{
-                          roles[role].desc
+                          roles[role].desktopDesc ?? roles[role].desc
                         }}</span>
                       </span>
                     </label>

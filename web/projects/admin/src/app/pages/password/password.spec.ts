@@ -123,27 +123,20 @@ describe('Password', () => {
     expect(document.activeElement).toBe(second);
   });
 
-  it('affiche la solidité sans bloquer l’enregistrement', async () => {
+  it('dit la longueur et la solidité sans bloquer l’enregistrement', async () => {
     enter('abcdefghij');
     confirm('abcdefghij');
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(page.querySelector('ui-password-strength p')!.textContent).toContain(
-      '10 caractères · faible',
-    );
+    expect(page.querySelector('#password-length')!.textContent).toContain('10 caractères · solide');
     await validate();
     http.expectOne('/api/auth/me/password').flush(null, { status: 204, statusText: 'No Content' });
     await wait(fixture);
   });
 
-  it('quitter sans enregistrer : « Plus tard » ne fait aucun appel, la session reste ouverte', () => {
-    http.expectNone('/api/auth/me/password');
-    http.expectNone('/api/auth/logout');
-    expect(page.querySelector('a[href="/"]')!.textContent).toContain('Plus tard');
-  });
-
-  it("« Plus tard » ramène à l'accueil", () => {
-    expect(page.querySelector('a')!.getAttribute('href')).toBe('/');
+  it('suit la planche : la note sur les autres sessions, sans « Plus tard »', () => {
+    expect(page.textContent).toContain('Vos autres sessions seront fermées.');
+    expect(page.textContent).not.toContain('Plus tard');
   });
 
   it('accessibilité (axe-core) : formulaire puis erreur, aucune violation', async () => {

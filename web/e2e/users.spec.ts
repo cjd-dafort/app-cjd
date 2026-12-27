@@ -64,11 +64,6 @@ test('l’administrateur filtre, ferme les sessions d’un compte et consulte la
     await expect(
       page.getByText(/administrateurs? actifs? · il doit toujours en rester au moins un\./),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Éditeurs', exact: true }).click();
-    await expect(page.getByRole('button', { name: `Gérer ${editorName}` })).toBeVisible();
-    await page.getByRole('button', { name: 'Trésoriers', exact: true }).click();
-    await expect(page.getByRole('button', { name: `Gérer ${editorName}` })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Tous', exact: true }).click();
     await page.getByRole('button', { name: `Gérer ${editorName}` }).click();
     const panel = page.getByRole('dialog', { name: 'Gérer le compte' });
     await expect(panel.getByRole('radiogroup')).toBeVisible();

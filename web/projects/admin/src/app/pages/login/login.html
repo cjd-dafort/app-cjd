@@ -1,7 +1,9 @@
 <bo-auth-shell>
   <div class="flex flex-col gap-1.5" [class.lg:sr-only]="sent()">
     <h1 class="font-heading text-[26px] font-extrabold text-ink lg:text-[32px]">Connexion</h1>
-    <p class="text-base text-gray">Utilisez l’adresse e-mail enregistrée par l’administrateur.</p>
+    <p class="text-base text-gray lg:text-sm">
+      Utilisez l’adresse e-mail enregistrée par l’administrateur.
+    </p>
   </div>
 
   <!-- Région annoncée présente en permanence : seul son contenu change (sinon certains lecteurs d'écran la manquent). -->
@@ -20,7 +22,7 @@
           class="text-lg font-semibold text-ink lg:font-heading lg:text-[32px] lg:leading-tight lg:font-extrabold"
           >Vérifiez votre boîte e-mail</span
         >
-        <span class="text-[15px] leading-relaxed text-gray">
+        <span class="text-[15px] leading-relaxed text-gray lg:text-sm">
           Si l'adresse correspond à un compte, un lien de connexion vient d'être envoyé. Il est
           valable 15 minutes<span class="hidden lg:inline"> et ne fonctionne qu’une fois</span>.
         </span>
@@ -44,7 +46,7 @@
   @if (!sent()) {
     <form class="flex flex-col gap-4" novalidate (submit)="send($event)">
       <div class="flex flex-col gap-1.5">
-        <label for="email" class="font-medium text-gray">Adresse e-mail</label>
+        <label for="email" class="font-medium text-gray lg:text-[13px]">Adresse e-mail</label>
         <input
           id="email"
           name="email"
@@ -52,7 +54,7 @@
           autocomplete="email"
           inputmode="email"
           placeholder="prenom@exemple.com"
-          class="min-h-12 rounded-field border border-field bg-white px-4 lg:min-h-11 text-base text-ink placeholder:text-gray"
+          class="min-h-12 rounded-field border border-field bg-white px-4 lg:min-h-11 text-base text-ink lg:text-sm placeholder:text-gray"
           [value]="email()"
           [attr.aria-invalid]="errorEmail() ? 'true' : null"
           [attr.aria-describedby]="errorEmail() ? 'email-error' : null"
@@ -65,13 +67,13 @@
 
       @if (mode() === 'password') {
         <div class="relative flex flex-col gap-1.5">
-          <label for="password" class="font-medium text-gray">Mot de passe</label>
+          <label for="password" class="font-medium text-gray lg:text-[13px]">Mot de passe</label>
           <input
             id="password"
             name="password"
             type="password"
             autocomplete="current-password"
-            class="min-h-12 rounded-field border border-field bg-white px-4 lg:min-h-11 text-base text-ink"
+            class="min-h-12 rounded-field border border-field bg-white px-4 lg:min-h-11 text-base text-ink lg:text-sm"
             [value]="password()"
             [attr.aria-invalid]="errorPassword() ? 'true' : null"
             [attr.aria-describedby]="errorPassword() ? 'password-error' : null"
@@ -98,14 +100,14 @@
 
       <button
         type="submit"
-        class="min-h-12 rounded-field bg-navy px-4 text-base font-semibold text-white aria-disabled:opacity-60 lg:min-h-11 lg:bg-gold lg:font-bold lg:text-navy"
+        class="min-h-12 rounded-field bg-navy px-4 text-base font-semibold text-white aria-disabled:opacity-60 lg:min-h-11 lg:bg-gold lg:text-sm lg:font-bold lg:text-navy"
         [attr.aria-disabled]="enCours() ? 'true' : null"
       >
         {{ mode() === 'password' ? 'Se connecter' : 'Recevoir un lien de connexion' }}
       </button>
 
       @if (mode() === 'link') {
-        <p class="text-sm text-gray">
+        <p class="text-sm text-gray max-lg:hidden">
           Pas de mot de passe à retenir : vous recevez un lien de connexion par e-mail.
         </p>
       }
@@ -116,7 +118,7 @@
     </div>
     <button
       type="button"
-      class="min-h-12 rounded-field border border-line bg-white px-4 text-base font-semibold text-navy lg:min-h-11 lg:border-button-line lg:font-medium"
+      class="min-h-12 rounded-field border border-line bg-white px-4 text-base font-semibold text-navy lg:min-h-11 lg:border-button-line lg:text-sm lg:font-medium"
       (click)="toggle()"
     >
       @if (mode() === 'password') {

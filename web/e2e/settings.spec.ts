@@ -267,10 +267,10 @@ test('spec 017 : paramètres en deux colonnes sur ordinateur, sections repliable
     await expect(page.getByLabel('Numéro Bankily')).toHaveValue('2233');
     await expect(page.locator('h2 button[aria-expanded]')).toHaveCount(0);
 
-    // Grand écran : le contenu garde une largeur lisible (≤ 1152 px) et les deux colonnes subsistent.
+    // Grand écran : toute la largeur, comme sur la planche PC, et les deux colonnes subsistent.
     await page.setViewportSize({ width: 1920, height: 1000 });
     const wide = (await page.locator('main').boundingBox())!;
-    expect(wide.width).toBeLessThanOrEqual(1152);
+    expect(wide.width).toBeGreaterThan(1152);
     expect(await page.getByRole('link', { name: 'Retour' }).isHidden()).toBe(true);
   } else {
     // Téléphone : sections empilées et repliables, « Enregistrer » collant.

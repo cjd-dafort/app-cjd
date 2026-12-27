@@ -18,11 +18,13 @@ export interface LabelField {
 
 export const LABELS: Record<string, LabelField> = {
   donation_bankily: {
+    half: true,
     desktop: { label: 'Numéro Bankily', help: 'Vide : affiche [NUMÉRO BANKILY]' },
     label: 'Numéro Bankily',
     example: 'ex. 22 22 22 22',
   },
   donation_masrvi: {
+    half: true,
     desktop: { label: 'Numéro Masrvi', help: 'Vide : affiche [NUMÉRO MASRVI]' },
     label: 'Numéro Masrvi',
     example: 'ex. 22 22 22 22',
@@ -52,8 +54,14 @@ export const LABELS: Record<string, LabelField> = {
     label: 'Recevoir les messages du formulaire sur',
     help: 'Une copie de chaque message est envoyée à cette adresse. Les messages restent toujours consultables dans le backoffice.',
   },
-  facebook: { desktop: { label: 'Page Facebook' }, label: 'Facebook', example: 'facebook.com/…' },
+  facebook: {
+    half: true,
+    desktop: { label: 'Page Facebook' },
+    label: 'Facebook',
+    example: 'facebook.com/…',
+  },
   linkedin: {
+    half: true,
     desktop: { label: 'Page LinkedIn' },
     label: 'LinkedIn',
     example: 'linkedin.com/company/…',
@@ -87,6 +95,16 @@ export const TITLES_GROUPS: Record<SettingGroup, string> = {
   CONTACT: 'Contact',
   SOCIAL: 'Réseaux et notifications',
   ASSOCIATION: 'Association',
+};
+
+/** Titres qui diffèrent sur `BO-Mobile-Parametres`. */
+export const MOBILE_TITLES: Partial<Record<SettingGroup, string>> = { SOCIAL: 'Réseaux sociaux' };
+
+/** Champs que la planche du téléphone range dans une autre section que celle de l'API. */
+export const MOBILE_PLACEMENT: Record<string, SettingGroup> = {
+  messages_recipient_email: 'CONTACT',
+  headquarters_fr: 'ASSOCIATION',
+  headquarters_ar: 'ASSOCIATION',
 };
 
 /** Ordre des sections de la maquette « BO mobile · Paramètres ». */

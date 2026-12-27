@@ -1,3 +1,4 @@
+import { BoMobileBar } from '../../layout/bo-mobile-bar';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -16,7 +17,15 @@ import { messageError } from '../../auth/errors';
 import { HasUnsavedChanges, warnBeforeUnload } from '../../shared/unsaved-changes';
 import { UndoToast } from '../../shared/undo-toast';
 import { wideScreen } from '../../shared/wide-screen';
-import { DESKTOP_ORDER_GROUPS, LABELS, LabelField, ORDER_GROUPS, TITLES_GROUPS } from './fields';
+import {
+  DESKTOP_ORDER_GROUPS,
+  LABELS,
+  LabelField,
+  ORDER_GROUPS,
+  TITLES_GROUPS,
+  MOBILE_PLACEMENT,
+  MOBILE_TITLES,
+} from './fields';
 import { Warning, AdminGroup, SettingGroup, AdminSetting } from './settings.models';
 import { SettingsService } from './settings.service';
 
@@ -25,7 +34,7 @@ const EMAIL = /^\S+@\S+\.\S+$/;
 /** Paramètres du site (maquette « BO mobile · Paramètres »), réservé aux administrateurs. */
 @Component({
   selector: 'bo-settings',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [BoMobileBar, ReactiveFormsModule, RouterLink],
   templateUrl: './settings.html',
 })
 export class Settings implements OnInit, HasUnsavedChanges {
@@ -51,8 +60,21 @@ export class Settings implements OnInit, HasUnsavedChanges {
   protected readonly wide = wideScreen();
   /** Les sections dans l'ordre de la planche du format affiché. */
   protected readonly ordered = computed(() => {
-    const order = this.wide() ? DESKTOP_ORDER_GROUPS : ORDER_GROUPS;
-    return [...this.groups()].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+    const wide = this.wide();
+    const order = wide ? DESKTOP_ORDER_GROUPS : ORDER_GROUPS;
+    const groups = [...this.groups()].sort(
+      (a, b) => order.indexOf(a.group) - order.indexOf(b.group),
+    );
+    if (wide) {
+      return groups;
+    }
+    const all = groups.flatMap((g) => g.settings.map((p) => ({ p, from: g.group })));
+    return groups.map((g) => ({
+      ...g,
+      settings: all
+        .filter(({ p, from }) => (MOBILE_PLACEMENT[p.key] ?? from) === g.group)
+        .map(({ p }) => p),
+    }));
   });
 
   /** Change à chaque saisie et après chaque enregistrement : relit la comparaison avec le serveur. */
@@ -80,6 +102,16 @@ export class Settings implements OnInit, HasUnsavedChanges {
     return group.settings.some(
       (p) => p.type === 'EMAIL' && modified[p.key] && !EMAIL.test(modified[p.key]),
     );
+  }
+
+  /** Champ fichier du logo au téléphone ; sur ordinateur, un bouton habillé le remplace. */
+  protected inputLogoClass(p: AdminSetting): string {
+    const border = this.errorLogo()
+      ? 'border-error'
+      : p.toComplete
+        ? 'border-gold bg-warning-bg'
+        : 'border-field bg-white';
+    return `w-full min-w-0 min-h-12 rounded-field border px-3 py-2 text-base text-ink ${border}`;
   }
 
   constructor() {
@@ -120,7 +152,7 @@ export class Settings implements OnInit, HasUnsavedChanges {
   }
 
   title(group: SettingGroup): string {
-    return TITLES_GROUPS[group];
+    return (!this.wide() && MOBILE_TITLES[group]) || TITLES_GROUPS[group];
   }
 
   text(key: string): LabelField {

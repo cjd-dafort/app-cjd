@@ -16,6 +16,7 @@ import {
   UiCell,
   UiDataList,
   UiIcon,
+  capitalize,
 } from 'ui';
 import { Role } from '../../../auth/auth.models';
 import { messageError } from '../../../auth/errors';
@@ -31,11 +32,11 @@ import { matching, searched } from './users-query';
 import { UsersService } from './users.service';
 
 const COLUMNS: ListColumn[] = [
-  { key: 'name', label: 'Personne', width: '27%', sortable: true, title: true },
+  { key: 'name', label: 'Personne', width: 'auto', sortable: true, title: true },
   { key: 'role', label: 'Rôle', width: '17%', sortable: true },
   { key: 'status', label: 'Statut', width: '19%', sortable: true },
-  { key: 'method', label: 'Connexion', width: '16%', priority: 'compact' },
-  { key: 'activity', label: 'Dernière activité', width: '17%', sortable: true },
+  { key: 'method', label: 'Connexion', width: '16%', priority: 'secondary' },
+  { key: 'activity', label: 'Dernière activité', width: '19%', sortable: true },
 ];
 
 const TABS = [
@@ -180,7 +181,7 @@ export class UsersDesktop {
   }
 
   protected activity(u: User): string {
-    return u.status === 'INVITED' ? '—' : since(u.lastActivity);
+    return u.status === 'INVITED' ? '—' : capitalize(since(u.lastActivity));
   }
 
   /** Ce qui remplace la fiche ou l'invitation abandonne la saisie : la question d'abord (SPEC 011.3). */

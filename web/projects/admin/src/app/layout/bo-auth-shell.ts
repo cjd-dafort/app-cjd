@@ -42,6 +42,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
         </div>
 
         <div data-testid="auth-mobile" class="lg:hidden">
+          <img
+            src="logo-club.png"
+            alt="Logo du Club des Jeunes de Dafort"
+            class="mb-4 size-16 rounded-full bg-white"
+          />
           <p class="font-heading text-[28px] font-extrabold leading-tight text-white">
             Backoffice du C.J.D
           </p>
@@ -61,7 +66,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
         </div>
 
         <div class="hidden flex-col gap-4 lg:flex">
-          <svg aria-hidden="true" class="h-14 w-full text-gold opacity-60">
+          <svg aria-hidden="true" class="h-14 w-[round(down,100%,28px)] text-gold opacity-60">
             <defs>
               <pattern id="bo-auth-weave" width="28" height="28" patternUnits="userSpaceOnUse">
                 <path
@@ -82,7 +87,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       </aside>
 
       <main
-        class="mx-auto flex w-full flex-col gap-5 lg:w-[400px] lg:max-w-none lg:justify-center lg:gap-[18px] lg:justify-self-center lg:px-0 lg:py-8"
+        class="mx-auto flex w-full flex-col gap-5 lg:w-[400px] lg:max-w-none lg:text-sm lg:justify-center lg:gap-[18px] lg:justify-self-center lg:px-0 lg:py-8"
         [class]="mobileHeader() ? 'max-w-md px-5 py-7' : 'max-w-110 px-6 py-12'"
       >
         @if (!mobileHeader()) {

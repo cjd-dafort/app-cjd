@@ -195,3 +195,18 @@ Réponses prises d'après la carte Trello et les entrées du lot (déroulé auto
 - Les noms, numéros et dates des planches sont des exemples.
 - Dépendances livrées : 011.2 (PR #91), 011.3 (PR #92).
 - Hors périmètre : ajouts au téléphone, autres vues PC (lots 032 à 037).
+
+## Alignement sur la maquette, téléphone compris (décision du 2026-12-27)
+
+Après la revue maquette ↔ code, l'utilisateur a demandé la conformité complète aux planches `BO-PC-*` **et**
+`BO-Mobile-*`. Cette décision remplace les mentions « le téléphone reste inchangé » de cette spec et, au téléphone :
+
+- « Plus tard » disparaît de « Nouveau mot de passe », et « Retour à la connexion » de l'écran de confirmation de
+  « Mot de passe oublié » (remplacé par « J'ai ouvert le lien ») ;
+- la jauge de solidité laisse place au texte « N caractères · solide » ;
+- la liste des comptes n'a plus de filtres (`BO-Mobile-Utilisateurs`) ;
+- « Paramètres du site » et « Mon compte » prennent la barre de titre des planches ; « Annuler » et « Enregistrer le
+  nom » n'apparaissent qu'avec une saisie à reprendre ou à enregistrer.
+
+Conservé bien que non dessiné : les champs d'association et le logo des paramètres au téléphone, les sections
+repliables, l'aide de l'adresse de réception, la matrice à 12 lignes.

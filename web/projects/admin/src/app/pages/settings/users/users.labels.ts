@@ -3,7 +3,10 @@ import { User, UserStatus } from './users.models';
 
 export const ROLE_ORDER: Role[] = ['ADMIN', 'EDITOR', 'TREASURER'];
 
-export const ROLES: Record<Role, { label: string; short: string; desc: string; pill: string }> = {
+export const ROLES: Record<
+  Role,
+  { label: string; short: string; desc: string; pill: string; desktopDesc?: string }
+> = {
   ADMIN: {
     label: 'Administrateur',
     short: 'Admin',
@@ -20,6 +23,7 @@ export const ROLES: Record<Role, { label: string; short: string; desc: string; p
     label: 'Trésorier',
     short: 'Trésorier',
     desc: 'Caisse, cotisations, cartes de membre et rapports ; ne valide pas ses propres dépenses.',
+    desktopDesc: 'Caisse, cotisations, cartes et rapports. Ne valide pas ses propres dépenses.',
     pill: 'bg-gold-soft text-gold-ink',
   },
 };

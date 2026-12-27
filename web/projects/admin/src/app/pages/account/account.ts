@@ -7,10 +7,10 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { UiAvatar, UiBadge, UiIcon, capitalize, relativeDate } from 'ui';
+import { UiAvatar, UiBadge, capitalize, relativeDate } from 'ui';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
+import { BoMobileBar } from '../../layout/bo-mobile-bar';
 import { BoPageHeader } from '../../layout/bo-page-header';
 import { roleLabel } from '../../layout/navigation';
 import { wideScreen } from '../../shared/wide-screen';
@@ -25,7 +25,7 @@ const NAME_MAX = 100;
  */
 @Component({
   selector: 'bo-account',
-  imports: [RouterLink, BoPageHeader, PasswordForm, UiAvatar, UiBadge, UiIcon],
+  imports: [BoMobileBar, BoPageHeader, PasswordForm, UiAvatar, UiBadge],
   templateUrl: './account.html',
 })
 export class Account implements OnInit {
@@ -143,7 +143,13 @@ export class Account implements OnInit {
   }
 
   activity(session: AccountSession): string {
-    return capitalize(relativeDate(session.lastActivity));
+    // « Il y a 2 jours », « Il y a 3 semaines » (planches « Mon compte ») ; au-delà d'un mois, la date.
+    const days = Math.floor((Date.now() - new Date(session.lastActivity).getTime()) / 86_400_000);
+    if (days >= 30 || days < 2) {
+      return capitalize(relativeDate(session.lastActivity));
+    }
+    const weeks = Math.floor(days / 7);
+    return weeks === 0 ? `Il y a ${days} jours` : `Il y a ${weeks} semaine${weeks > 1 ? 's' : ''}`;
   }
 
   private focus(id: string): void {

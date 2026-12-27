@@ -31,9 +31,8 @@ const fold = (text: string) =>
   selector: 'bo-roles-table',
   imports: [UiCell, UiDataList, UiIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex min-h-0 flex-1 flex-col gap-2' },
+  host: { class: 'flex min-h-0 flex-1 flex-col' },
   template: `
-    <p class="text-[13px] text-gray">Rôles fixes en V1</p>
     <ui-data-list
       label="Permissions par rôle"
       searchPlaceholder="Permission"
@@ -63,6 +62,7 @@ const fold = (text: string) =>
       (retry)="list.reload()"
       (export)="export($event)"
     >
+      <span uiListHeader class="text-[13px] text-gray">Rôles fixes en V1</span>
       <ng-template uiCell="label" let-row
         ><span [title]="row.label">{{ row.label }}</span></ng-template
       >

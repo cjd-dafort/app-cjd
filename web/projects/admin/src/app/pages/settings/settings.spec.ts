@@ -130,12 +130,7 @@ describe('Parametres', () => {
     const titles = [...page.querySelectorAll('h2')].map((h) =>
       h.textContent!.replace(/[▾▴]|À compléter/g, '').trim(),
     );
-    expect(titles).toEqual([
-      'Dons par mobile',
-      'Contact',
-      'Réseaux et notifications',
-      'Association',
-    ]);
+    expect(titles).toEqual(['Dons par mobile', 'Contact', 'Réseaux sociaux', 'Association']);
     expect(page.querySelector('#badge-a-complete')!.textContent).toContain('9 champs à compléter');
     expect(page.querySelector('#placeholder-donation_bankily')!.textContent).toContain(
       'Vide : le site affiche « [NUMÉRO BANKILY] ».',

@@ -145,7 +145,7 @@ describe('Utilisateurs et rôles', () => {
     vi.unstubAllGlobals();
   });
 
-  describe('US1 — voir et filtrer les comptes', () => {
+  describe('US1 — voir les comptes', () => {
     it('montre les trois statuts et signale une invitation expirée', async () => {
       await start(false);
       const all = rows().join('|');
@@ -154,20 +154,6 @@ describe('Utilisateurs et rôles', () => {
       const expiredRow = rows().find((r) => r.includes('Compte Expiré'))!;
       expect(expiredRow).toContain('expirée');
       expect(rows().find((r) => r.includes('Compte Invité'))!).not.toContain('expirée');
-    });
-
-    it('filtre par rôle puis par invitation, avec un état vide', async () => {
-      await start(false);
-      await click(button('Trésoriers'));
-      expect(rows()).toHaveLength(1);
-      expect(button('Trésoriers').getAttribute('aria-pressed')).toBe('true');
-      await click(button('Invitations'));
-      expect(rows().map((r) => r.includes('Invité') || r.includes('Expiré'))).toEqual([true, true]);
-      await click(button('Administrateurs'));
-      expect(rows()).toHaveLength(1);
-      fixture.componentInstance.users.set([editor]);
-      fixture.detectChanges();
-      expect(page.textContent).toContain('Aucun compte pour ce filtre.');
     });
 
     it('rappelle le nombre d’administrateurs actifs', async () => {

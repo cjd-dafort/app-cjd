@@ -61,11 +61,7 @@ test('un membre retrouve son accès sans aide, et le lien ne sert qu’une fois'
   const first = page.getByLabel('Nouveau mot de passe', { exact: true });
   const second = page.getByLabel('Confirmer');
   await first.fill('Un-bon-mot-de-passe-12');
-  await expect(
-    page.locator(
-      testInfo.project.name === 'desktop' ? '#password-length' : 'ui-password-strength p',
-    ),
-  ).toContainText('solide');
+  await expect(page.locator('#password-length')).toContainText('solide');
   await second.fill('Un-autre-mot-de-passe');
   const save = page.getByRole('button', { name: 'Enregistrer et continuer' });
   if (testInfo.project.name === 'desktop') {

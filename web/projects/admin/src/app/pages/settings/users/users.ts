@@ -59,7 +59,6 @@ export class Users {
   protected readonly wide = wideScreen();
 
   readonly tab = signal<string>('accounts' satisfies Tab);
-  readonly filter = signal<UsersFilter>('ALL');
   readonly permissions = signal<RolePermission[]>([]);
   private readonly desktop = viewChild(UsersDesktop);
 
@@ -82,21 +81,6 @@ export class Users {
   ]);
 
   readonly panelFor = (value: string): string => 'panel-' + value;
-
-  readonly filters: { value: UsersFilter; label: string }[] = [
-    { value: 'ALL', label: 'Tous' },
-    { value: 'ADMIN', label: 'Administrateurs' },
-    { value: 'EDITOR', label: 'Éditeurs' },
-    { value: 'TREASURER', label: 'Trésoriers' },
-    { value: 'INVITED', label: 'Invitations' },
-  ];
-
-  readonly visible = computed(() => {
-    const f = this.filter();
-    return this.users().filter((u) =>
-      f === 'ALL' ? true : f === 'INVITED' ? u.status === 'INVITED' : u.role === f,
-    );
-  });
 
   readonly activeAdmins = computed(
     () => this.users().filter((u) => u.role === 'ADMIN' && u.status === 'ACTIVE').length,
@@ -209,10 +193,6 @@ export class Users {
       : `${n} administrateurs actifs · il doit toujours en rester au moins un.`;
   }
 
-  setFilter(value: UsersFilter): void {
-    this.filter.set(value);
-  }
-
   /** Ouvre « Gérer le compte » (ferme l'invitation). */
   manage(u: User): void {
     this.inviteOpen.set(false);
@@ -281,7 +261,6 @@ export class Users {
       this.email.set('');
       this.inviteRole.set('EDITOR');
       this.inviteOpen.set(false);
-      this.filter.set('ALL');
       this.focus('button-invite');
     }
   }

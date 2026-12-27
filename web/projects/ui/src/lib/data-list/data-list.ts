@@ -55,7 +55,8 @@ const HIDDEN = {
  * événements. Le parent est une colonne flex à hauteur définie ; la page ne défile pas, seuls le tableau (nombre fixe
  * de lignes) et la fiche le peuvent.
  *
- * Contenu projeté : un `ng-template uiCell` par colonne et `[uiListDetail]` pour le corps de la fiche.
+ * Contenu projeté : un `ng-template uiCell` par colonne et `[uiListDetail]` pour le corps de la fiche ;
+ * `[uiListHeader]` pour une mention à côté de « Exporter ».
  */
 @Component({
   selector: 'ui-data-list',
@@ -106,6 +107,7 @@ const HIDDEN = {
             </button>
           }
         </div>
+        <ng-content select="[uiListHeader]" />
         @if (exportable()) {
           <ui-data-list-export
             [total]="total()"

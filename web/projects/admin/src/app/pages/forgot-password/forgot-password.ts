@@ -3,7 +3,6 @@ import { Router, RouterLink } from '@angular/router';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
 import { BoAuthShell } from '../../layout/bo-auth-shell';
-import { wideScreen } from '../../shared/wide-screen';
 
 const EMAIL = /^\S+@\S+\.\S+$/;
 
@@ -20,7 +19,6 @@ const EMAIL = /^\S+@\S+\.\S+$/;
 export class ForgotPassword {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
-  protected readonly wide = wideScreen();
   /** « J'ai ouvert le lien » sans session ouverte sur cet appareil. */
   readonly notOpened = signal(false);
   private readonly injector = inject(Injector);
