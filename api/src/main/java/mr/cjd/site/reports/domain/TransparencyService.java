@@ -55,7 +55,8 @@ public class TransparencyService {
             Status status,
             TransparencySnapshot computed,
             List<String> unassignedCategories,
-            List<String> missing) {}
+            List<String> missing,
+            boolean donationsGrouped) {}
 
     public record Status(
             int year,
@@ -63,12 +64,17 @@ public class TransparencyService {
             Instant publishedAt,
             List<String> languages,
             boolean figuresChanged,
-            boolean onSite) {}
+            boolean onSite,
+            boolean closed) {}
 
     /** Synthèse servie au site : copie publiée, ou brouillon calculé en aperçu. */
     public record PublicView(TransparencySnapshot snapshot, boolean preview) {}
 
-    private record Computed(TransparencySnapshot snapshot, List<String> unassigned, List<String> missing) {}
+    /** En dessous, le total des dons révèle un montant individuel : ils rejoignent « Autre » (SPEC 015.2, FR-001). */
+    private static final int MIN_DONATIONS = 3;
+
+    private record Computed(
+            TransparencySnapshot snapshot, List<String> unassigned, List<String> missing, boolean donationsGrouped) {}
 
     private final TransparencyReportRepository reports;
     private final GrantRepository grants;
@@ -156,9 +162,15 @@ public class TransparencyService {
     }
 
     @Transactional
-    public Editor publish(FiscalYear year, Integer version, UUID actor) {
+    public Editor publish(FiscalYear year, Integer version, String figuresToken, UUID actor) {
         var report = reports.findByFiscalYear(year.start()).orElseThrow(() -> ReportErrors.notFound("Synthèse"));
         ReportErrors.checkVersion(version, report.getVersion());
+        if (!closed(year)) {
+            throw ReportErrors.unprocessable(
+                    "YEAR_OPEN",
+                    "L'exercice " + year.label() + " n'est pas clôturé : il pourra être publié après le 31 août "
+                            + year.lastDay().getYear() + ".");
+        }
         var data = figures.year(year, today());
         if (data.transactionCount() == 0) {
             throw ReportErrors.unprocessable(
@@ -168,11 +180,22 @@ public class TransparencyService {
         if (!computed.snapshot().languages().contains("fr")) {
             throw ReportErrors.unprocessable(
                     "FRENCH_INCOMPLETE",
-                    "Complétez les textes français (introduction, part aux élèves, montant restant) avant de publier.");
+                    "Complétez les textes français avant de publier : "
+                            + String.join(
+                                    ", ",
+                                    textGaps(
+                                            computed.snapshot().fr(),
+                                            computed.snapshot().remaining()))
+                            + ".");
+        }
+        // SPEC 015.2, FR-005 : la caisse a pu changer depuis l'affichage sans toucher à la version du brouillon.
+        if (!computed.snapshot().token().equals(figuresToken)) {
+            throw ReportErrors.conflict(
+                    "FIGURES_CHANGED", "Les chiffres ont changé depuis l'affichage : vérifiez-les avant de publier.");
         }
         report.publish(computed.snapshot().publishedOn(today()), actor, clock.instant());
         flush(report);
-        var languages = computed.snapshot().languages().contains("ar") ? "en français et en arabe" : "en français";
+        var languages = languages(computed.snapshot());
         log(
                 actor,
                 "transparency.published",
@@ -189,6 +212,7 @@ public class TransparencyService {
         if (report.getPublished() == null) {
             throw ReportErrors.conflict("NOT_PUBLISHED", "Cette synthèse n'est pas publiée.");
         }
+        var languages = languages(report.getPublished());
         report.unpublish(actor, clock.instant());
         flush(report);
         log(
@@ -196,8 +220,13 @@ public class TransparencyService {
                 "transparency.unpublished",
                 report,
                 "Synthèse " + year.label() + " dépubliée",
-                "Exercice " + year.label());
+                "Exercice " + year.label() + " · " + languages);
         return editor(report);
+    }
+
+    /** Langues en ligne, pour le journal (SPEC 015.2, FR-008). */
+    private static String languages(TransparencySnapshot snapshot) {
+        return snapshot.languages().contains("ar") ? "en français et en arabe" : "en français";
     }
 
     // ---------------------------------------------------------------- site public
@@ -247,7 +276,12 @@ public class TransparencyService {
                 .map(TransparencyReport::getId)
                 .orElse(null);
         return new Editor(
-                report, status(report, onSite), computed.snapshot(), computed.unassigned(), computed.missing());
+                report,
+                status(report, onSite),
+                computed.snapshot(),
+                computed.unassigned(),
+                computed.missing(),
+                computed.donationsGrouped());
     }
 
     private Status status(TransparencyReport report, UUID onSite) {
@@ -261,7 +295,13 @@ public class TransparencyService {
                 published == null ? null : report.getPublishedAt(),
                 published == null ? List.of() : published.languages(),
                 changed,
-                report.getId().equals(onSite));
+                report.getId().equals(onSite),
+                closed(new FiscalYear(report.getFiscalYear())));
+    }
+
+    /** Un exercice est clôturé quand son 31 août est passé (SPEC 015.2, R-02) : aucun acte de clôture. */
+    private boolean closed(FiscalYear year) {
+        return today().isAfter(year.lastDay());
     }
 
     private Computed compute(FiscalYear year, TransparencyDraft draft) {
@@ -269,9 +309,9 @@ public class TransparencyService {
         var missing = new ArrayList<String>();
 
         // Ressources : par catégorie de recette (intitulés FR et AR de la caisse).
-        var incomeParts = parts(data.incomeByCategory().stream()
-                .map(c -> new Named(c.nameFr(), c.nameAr(), c.amount()))
-                .toList());
+        int donations = figures.donationCount(year, today());
+        boolean donationsGrouped = donations > 0 && donations < MIN_DONATIONS;
+        var incomeParts = parts(donationsGrouped ? withoutDonationLine(data) : incomeLines(data));
 
         // Dépenses : par groupe ; une catégorie hors de tout groupe rejoint le dernier groupe (R-06).
         var byCategory = new HashMap<UUID, CashFigures.CategoryAmount>();
@@ -316,7 +356,7 @@ public class TransparencyService {
         var next = new FiscalYear(year.start() + 1).label();
         var fr = draft.fr().withYear(year.label(), next);
         var ar = draft.ar().withYear(year.label(), next);
-        textGaps(ar, remaining, missing);
+        textGaps(ar, remaining).forEach(gap -> missing.add("Texte arabe : " + gap));
         var languages = new ArrayList<String>();
         if (fr.complete(remaining)) {
             languages.add("fr");
@@ -336,15 +376,45 @@ public class TransparencyService {
                 Shares.percent(direct, data.expense()),
                 remaining,
                 funders(year, draft.hiddenFunders()),
-                figures.donationCount(year, today()),
+                donationsGrouped ? 0 : donations,
                 fr,
                 ar,
                 List.copyOf(languages));
         return new Computed(
-                snapshot, unassigned.stream().map(CashFigures.Category::nameFr).toList(), List.copyOf(missing));
+                snapshot,
+                unassigned.stream().map(CashFigures.Category::nameFr).toList(),
+                List.copyOf(missing),
+                donationsGrouped);
     }
 
     private record Named(String labelFr, String labelAr, long amount) {}
+
+    private static List<Named> incomeLines(CashFigures.YearFigures data) {
+        return data.incomeByCategory().stream()
+                .map(c -> new Named(c.nameFr(), c.nameAr(), c.amount()))
+                .toList();
+    }
+
+    /** Un ou deux dons : leur montant rejoint la ligne « Autre », créée si elle est vide. */
+    private List<Named> withoutDonationLine(CashFigures.YearFigures data) {
+        var other = figures.otherIncomeCategory();
+        long amount = 0;
+        var lines = new ArrayList<Named>();
+        for (var c : data.incomeByCategory()) {
+            if (c.categoryId().equals(CashFigures.DONATION_CATEGORY)
+                    || c.categoryId().equals(CashFigures.OTHER_INCOME_CATEGORY)) {
+                amount += c.amount();
+            } else {
+                lines.add(new Named(c.nameFr(), c.nameAr(), c.amount()));
+            }
+        }
+        // « Autre », jamais utilisée, a pu être supprimée : ses intitulés d'origine la remplacent.
+        lines.add(new Named(
+                other.map(CashFigures.Category::nameFr).orElse("Autre"),
+                other.map(CashFigures.Category::nameAr).orElse("أخرى"),
+                amount));
+        return lines;
+    }
 
     /** Parts non nulles, de la plus forte à la plus faible, en pour cent (somme = 100, plus fort reste). */
     private static List<TransparencySnapshot.Part> parts(List<Named> lines) {
@@ -362,16 +432,19 @@ public class TransparencyService {
         return result;
     }
 
-    private static void textGaps(TransparencyTexts ar, long remaining, List<String> missing) {
-        if (!TransparencyTexts.filled(ar.intro())) {
-            missing.add("Texte arabe : introduction");
+    /** Textes manquants d'une langue, pour le résultat donné. */
+    private static List<String> textGaps(TransparencyTexts texts, long remaining) {
+        var gaps = new ArrayList<String>();
+        if (!TransparencyTexts.filled(texts.intro())) {
+            gaps.add("introduction");
         }
-        if (!TransparencyTexts.filled(ar.directShare())) {
-            missing.add("Texte arabe : part aux élèves");
+        if (!TransparencyTexts.filled(texts.directShare())) {
+            gaps.add("part aux élèves");
         }
-        if (!TransparencyTexts.filled(remaining > 0 ? ar.remaining() : ar.remainingNone())) {
-            missing.add("Texte arabe : montant restant");
+        if (!TransparencyTexts.filled(remaining > 0 ? texts.remaining() : texts.remainingNone())) {
+            gaps.add("montant restant");
         }
+        return gaps;
     }
 
     /**

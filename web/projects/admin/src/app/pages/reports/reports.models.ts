@@ -260,6 +260,8 @@ export interface TransparencyStatus {
   languages: ('fr' | 'ar')[];
   figuresChanged: boolean;
   onSite: boolean;
+  /** Le 31 août de l'exercice est passé : il peut être publié (SPEC 015.2). */
+  closed: boolean;
 }
 
 export interface TransparencyTexts {
@@ -309,6 +311,10 @@ export interface TransparencyEditor {
   status: TransparencyStatus;
   draft: TransparencyDraft;
   computed: TransparencySnapshot;
+  /** Empreinte de `computed`, renvoyée à la publication : refusée si les chiffres ont changé. */
+  figuresToken: string;
+  /** Un ou deux dons : comptés avec « Autre », nombre non publié. */
+  donationsGrouped: boolean;
   unassignedCategories: string[];
   missing: string[];
   nameWarning: boolean;

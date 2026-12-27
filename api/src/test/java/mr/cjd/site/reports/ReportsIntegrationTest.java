@@ -168,9 +168,33 @@ public abstract class ReportsIntegrationTest extends CashBookIntegrationTest {
         return admin.put(TRANSPARENCY + "/" + year, draft.toString());
     }
 
+    /** Dernier exercice clôturé : le seul publiable avec les précédents (SPEC 015.2, FR-003). */
+    protected static int closedYear() {
+        return currentYear().start() - 1;
+    }
+
+    protected static String closedLabel() {
+        return new FiscalYear(closedYear()).label();
+    }
+
+    /** Jour {@code n} du dernier exercice clôturé. */
+    protected static LocalDate closedDay(int n) {
+        return new FiscalYear(closedYear()).firstDay().plusDays(n);
+    }
+
+    /** Publie ce que l'éditeur affiche maintenant. */
     protected TestHttpClient.Reply publish(TestHttpClient admin, int year) {
-        int version = editor(admin, year).get("draft").get("version").asInt();
-        return admin.post(TRANSPARENCY + "/" + year + "/publish", "{\"version\":" + version + "}");
+        return publish(admin, year, editor(admin, year));
+    }
+
+    /** Publie ce que l'éditeur affichait dans {@code seen}. */
+    protected TestHttpClient.Reply publish(TestHttpClient admin, int year, JsonNode seen) {
+        return admin.post(TRANSPARENCY + "/" + year + "/publish", publication(seen));
+    }
+
+    protected static String publication(JsonNode seen) {
+        return "{\"version\":" + seen.get("draft").get("version").asInt() + ",\"figuresToken\":\""
+                + seen.get("figuresToken").asString() + "\"}";
     }
 
     protected TestHttpClient.Reply unpublish(TestHttpClient admin, int year) {

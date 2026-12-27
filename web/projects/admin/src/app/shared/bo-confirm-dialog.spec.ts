@@ -15,6 +15,7 @@ import { BoConfirmDialog } from './bo-confirm-dialog';
       cancelId="ko"
       initialFocus="confirm"
       returnFocusId="trigger"
+      [busy]="busy()"
       (confirm)="confirmed = confirmed + 1"
       (cancel)="cancelled = cancelled + 1"
       ><p>Texte</p></bo-confirm-dialog
@@ -22,6 +23,7 @@ import { BoConfirmDialog } from './bo-confirm-dialog';
 })
 class Host {
   readonly dialog = viewChild.required(BoConfirmDialog);
+  readonly busy = signal(false);
   confirmed = 0;
   cancelled = 0;
 }
@@ -33,6 +35,28 @@ async function settle(fixture: { detectChanges(): void; whenStable(): Promise<un
 }
 
 describe('BoConfirmDialog', () => {
+  it('Échap ferme la boîte au repos, pas pendant un envoi', async () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    fixture.componentInstance.dialog().open();
+    await settle(fixture);
+    const escape = () => {
+      const event = new Event('cancel', { cancelable: true });
+      root.querySelector('#d')!.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(escape()).toBe(false);
+
+    fixture.componentInstance.busy.set(true);
+    fixture.detectChanges();
+    expect(escape()).toBe(true);
+    (root.querySelector('#ok') as HTMLButtonElement).click();
+    (root.querySelector('#ko') as HTMLButtonElement).click();
+    expect(fixture.componentInstance.confirmed).toBe(0);
+    expect(fixture.componentInstance.cancelled).toBe(0);
+  });
+
   it('publication (`initialFocus="confirm"`) : focus sur la confirmation, et émet les choix', async () => {
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();

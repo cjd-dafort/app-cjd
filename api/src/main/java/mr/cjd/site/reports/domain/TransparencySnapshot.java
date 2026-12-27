@@ -1,6 +1,10 @@
 package mr.cjd.site.reports.domain;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
+import java.util.HexFormat;
 import java.util.List;
 
 /**
@@ -36,6 +40,32 @@ public record TransparencySnapshot(
                 && remaining == other.remaining
                 && funders.equals(other.funders)
                 && donationCount == other.donationCount;
+    }
+
+    /**
+     * Empreinte de tout ce qui serait publié, hors date (SPEC 015.2, R-01) : l'écran la renvoie à la publication, qui est
+     * refusée si le calcul a changé entre-temps.
+     */
+    public String token() {
+        var content = List.of(
+                        fiscalYear,
+                        label,
+                        income,
+                        expenses,
+                        directShare,
+                        remaining,
+                        funders,
+                        donationCount,
+                        fr,
+                        ar,
+                        languages)
+                .toString();
+        try {
+            var digest = MessageDigest.getInstance("SHA-256").digest(content.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Date de publication au format ISO (« 2026-09-15 »), stockée telle quelle dans la copie figée. */

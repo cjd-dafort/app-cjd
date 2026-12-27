@@ -30,6 +30,7 @@ import {
       [attr.aria-labelledby]="dialogId() + '-title'"
       [attr.aria-describedby]="dialogId() + '-text'"
       [class]="dialogClasses()"
+      (cancel)="nativeCancel($event)"
       (close)="closed()"
     >
       @if (isOpen()) {
@@ -72,7 +73,9 @@ import {
             [id]="confirmId()"
             type="button"
             [class]="confirmClasses()"
-            (click)="confirm.emit()"
+            [class.opacity-60]="busy()"
+            [attr.aria-disabled]="busy() || null"
+            (click)="busy() || confirm.emit()"
           >
             @if (confirmLabelWide(); as wide) {
               <span class="lg:hidden">{{ confirmLabel() }}</span>
@@ -83,7 +86,14 @@ import {
           </button>
         </ng-template>
         <ng-template #cancelButton>
-          <button [id]="cancelId()" type="button" [class]="cancelClasses()" (click)="cancel.emit()">
+          <button
+            [id]="cancelId()"
+            type="button"
+            [class]="cancelClasses()"
+            [class.opacity-60]="busy()"
+            [attr.aria-disabled]="busy() || null"
+            (click)="busy() || cancel.emit()"
+          >
             {{ cancelLabel() }}
           </button>
         </ng-template>
@@ -116,13 +126,15 @@ export class BoConfirmDialog {
    * réflexe ne perde rien ; `confirm` seulement si la validation ne supprime, ne retire et n'abandonne rien.
    */
   readonly initialFocus = input<'cancel' | 'confirm'>('cancel');
-  /** `danger` : confirmation en rouge d'erreur (suppression) au lieu de l'or de la publication. */
-  readonly tone = input<'default' | 'danger'>('default');
+  /** `danger` : confirmation en rouge d'erreur (suppression) ; `navy` : en bleu nuit (BO-Mobile-Transparence) ; sinon or. */
+  readonly tone = input<'default' | 'danger' | 'navy'>('default');
   /**
    * Feuille en bas d'écran sous 1024 px (boutons côte à côte), boîte centrée de 520 px au-delà, avec une croix et des
    * boutons alignés à droite. Faux : boîte centrée sur toute la largeur, boutons empilés (publication).
    */
   readonly sheet = input(false);
+  /** Envoi en cours : ni l'annulation ni Échap ne ferment la boîte, elles n'arrêteraient pas l'envoi. */
+  readonly busy = input(false);
   readonly confirm = output<void>();
 
   protected readonly dialogClasses = computed(() =>
@@ -145,7 +157,11 @@ export class BoConfirmDialog {
       : 'mt-4 flex flex-col gap-2',
   );
   protected readonly confirmClasses = computed(() => {
-    const color = this.tone() === 'danger' ? 'bg-error text-white' : 'bg-gold text-navy';
+    const color = {
+      default: 'bg-gold text-navy',
+      danger: 'bg-error text-white',
+      navy: 'bg-navy text-white',
+    }[this.tone()];
     return this.sheet()
       ? `min-h-13 rounded-[14px] px-4 text-[15.5px] font-semibold lg:min-h-11 lg:rounded-xl lg:text-[15px] ${color}`
       : `min-h-12 rounded-field px-4 text-base font-bold ${color}`;
@@ -189,9 +205,21 @@ export class BoConfirmDialog {
     this.closingByScreen = false;
   }
 
+  /** Méthode sans valeur de retour : Angular annule l'événement si l'expression du gabarit vaut `false`. */
+  protected nativeCancel(event: Event): void {
+    if (this.busy()) {
+      event.preventDefault();
+    }
+  }
+
   /** Échap ou fermeture native : le focus revient à ce qui a ouvert la boîte. */
   protected closed(): void {
     if (this.closingByScreen || !this.isOpen()) {
+      return;
+    }
+    // Un second Échap ferme malgré tout l'élément natif : la boîte est rouverte jusqu'à la réponse.
+    if (this.busy()) {
+      this.dialog().nativeElement.showModal?.();
       return;
     }
     this.isOpen.set(false);

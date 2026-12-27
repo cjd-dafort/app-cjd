@@ -44,9 +44,11 @@ public final class TransparencyDtos {
             TransparencyService.Status status,
             DraftInput draft,
             TransparencySnapshot computed,
+            String figuresToken,
             List<String> unassignedCategories,
             List<String> missing,
             boolean nameWarning,
+            boolean donationsGrouped,
             List<Category> categories,
             List<String> candidateFunders) {
 
@@ -56,9 +58,11 @@ public final class TransparencyDtos {
                     e.status(),
                     DraftInput.of(e.report().getDraft(), e.report().getVersion()),
                     e.computed(),
+                    e.computed().token(),
                     e.unassignedCategories(),
                     e.missing(),
                     true,
+                    e.donationsGrouped(),
                     categories,
                     candidateFunders);
         }
