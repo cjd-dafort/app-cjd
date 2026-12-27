@@ -314,13 +314,16 @@ export class UsersDesktop {
     const done = await this.run(() => this.service.disable(u.id), 'Compte désactivé');
     this.confirming.set(false);
     if (done) {
+      this.focus('list-detail-title'); // le bouton « Désactiver » a disparu
       this.chosen.set(null);
       await this.leaveIfSelf(u);
     }
   }
 
   protected async reactivate(u: User): Promise<void> {
-    await this.run(() => this.service.reactivate(u.id), 'Compte réactivé');
+    if (await this.run(() => this.service.reactivate(u.id), 'Compte réactivé')) {
+      this.focus('list-detail-title');
+    }
   }
 
   /** Barre de sélection : son propre compte en dernier, sinon les appels suivants seraient refusés (R4). */
@@ -342,6 +345,7 @@ export class UsersDesktop {
     );
     if (done) {
       this.list.unselect();
+      this.table()?.focusList(); // la barre de sélection a disparu
       if (me && ids.includes(me)) {
         await this.session.logout();
       }
@@ -399,8 +403,13 @@ export class UsersDesktop {
     } catch (error) {
       this.say(messageError(error), true);
     }
-    // Relu même après un échec : une partie de l'action a pu passer.
-    this.all.set(null);
+    // Relu même après un échec : une partie de l'action a pu passer. Les anciennes lignes restent affichées en
+    // attendant : la fiche et le bouton focalisé ne disparaissent pas.
+    try {
+      this.all.set(await this.service.list());
+    } catch {
+      this.all.set(null);
+    }
     await this.list.reload();
     this.busy.set(false);
     return done;

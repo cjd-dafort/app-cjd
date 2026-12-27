@@ -10,4 +10,4 @@ Inchangés (SPEC 001 et 002). États d'un compte : `INVITED` → `ACTIVE` ⇄ `D
 administrateur actif.
 
 ## Journal
-Nouvelles actions : `USERS_EXPORTED`, `ROLES_EXPORTED`.
+Nouvelles actions : `users.exported`, `roles.exported`.

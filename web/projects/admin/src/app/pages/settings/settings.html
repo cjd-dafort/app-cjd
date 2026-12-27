@@ -40,11 +40,7 @@
       <!-- Desktop : « Enregistrer » dans l'en-tête de page (planche BO-PC-Parametres), lié au formulaire plus bas. -->
       <div class="flex items-center gap-2">
         <span id="save-reason" role="status" class="me-1.5 text-[13px] text-gray">{{
-          loading()
-            ? ''
-            : reason() === 'E-mail à corriger'
-              ? 'Une adresse e-mail n’est pas valide.'
-              : reason()
+          loading() ? '' : reason()
         }}</span>
         <button
           id="settings-cancel"
@@ -189,7 +185,12 @@
                     [class.lg:col-span-1]="text(p.key).half"
                     [class.lg:col-span-2]="!text(p.key).half"
                   >
-                    <label [for]="'field-' + p.key" class="font-medium text-gray">
+                    <label
+                      [for]="'field-' + p.key"
+                      class="font-medium text-gray"
+                      [attr.lang]="text(p.key).arabic ? 'ar' : null"
+                      [attr.dir]="text(p.key).arabic ? 'rtl' : null"
+                    >
                       {{ text(p.key).label }}
                       @if (text(p.key).optional) {
                         <span class="font-normal">(facultatif)</span>
@@ -230,6 +231,9 @@
                 }
               }
             </div>
+          }
+          @if (wide() && invalidEmail(g)) {
+            <p class="m-0 px-5 pb-2 text-sm text-error">Une adresse e-mail n’est pas valide.</p>
           }
         </section>
       }

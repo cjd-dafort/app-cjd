@@ -54,11 +54,19 @@ export class PasswordForm {
   ]);
 
   /** Aides annoncées avec le champ : elles diffèrent d'un format à l'autre. */
+  /** Ce qui explique un bouton grisé sur ordinateur. */
+  protected why(): string | null {
+    if (!this.wide()) {
+      return null;
+    }
+    return this.variant() === 'page' ? 'password-length' : 'password-rules';
+  }
+
   protected describes(): string | null {
     const ids = this.wide()
       ? this.variant() === 'page'
         ? ['password-length']
-        : []
+        : ['password-rules']
       : ['password-help', 'strength-text'];
     if (this.error()) {
       ids.push('password-error');

@@ -97,6 +97,9 @@ public class UserExportService {
     private static <T, K> List<T> select(List<T> all, List<K> keys, Function<T, K> key) {
         var rows = all;
         if (keys != null) {
+            if (keys.size() > ListExport.MAX_ROWS || keys.stream().anyMatch(Objects::isNull)) {
+                throw new ApiError(HttpStatus.BAD_REQUEST, "Sélection invalide", "La sélection est trop longue.");
+            }
             var byKey = all.stream().collect(Collectors.toMap(key, Function.identity()));
             rows = keys.stream()
                     .distinct()

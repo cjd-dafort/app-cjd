@@ -70,11 +70,17 @@ export class Settings implements OnInit, HasUnsavedChanges {
     if (Object.keys(modified).length === 0) {
       return this.saved() ? 'Tout est enregistré' : 'Aucune modification';
     }
-    const invalid = this.groups()
-      .flatMap((g) => g.settings)
-      .some((p) => p.type === 'EMAIL' && modified[p.key] && !EMAIL.test(modified[p.key]));
-    return invalid ? 'E-mail à corriger' : '';
+    return this.groups().some((g) => this.invalidEmail(g)) ? 'E-mail à corriger' : '';
   });
+
+  /** Une adresse saisie dans ce groupe n'en est pas une (SPEC 002.1, US4.3). */
+  protected invalidEmail(group: AdminGroup): boolean {
+    this.revision();
+    const modified = this.valuesModified();
+    return group.settings.some(
+      (p) => p.type === 'EMAIL' && modified[p.key] && !EMAIL.test(modified[p.key]),
+    );
+  }
 
   constructor() {
     warnBeforeUnload(() => this.hasUnsavedChanges());

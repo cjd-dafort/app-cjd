@@ -37,6 +37,7 @@ export class SessionService {
   /** Relit la session : le lien a pu être ouvert dans un autre onglet (SPEC 031, R5). */
   refresh(): Promise<void> {
     this.loading = null;
+    this.user.set(null); // le cookie a pu changer de compte dans un autre onglet
     return this.load();
   }
 
@@ -113,14 +114,16 @@ export class SessionService {
     if (this.leaveConfirm.unsavedAnywhere() && !(await this.leaveConfirm.ask())) {
       return;
     }
+    let confirmed = true;
     try {
       await firstValueFrom(this.http.post('/api/auth/deconnexion', {}));
-    } catch {
-      // Session déjà fermée côté serveur : rien d'autre à faire.
+    } catch (error) {
+      // Session déjà fermée côté serveur (401) : rien d'autre à faire. Autre échec : ne rien affirmer.
+      confirmed = error instanceof HttpErrorResponse && error.status === 401;
     } finally {
       this.user.set(null);
       this.accessRefused.set(null);
-      this.signedOut.set(true);
+      this.signedOut.set(confirmed);
       await this.router.navigateByUrl('/login');
     }
   }

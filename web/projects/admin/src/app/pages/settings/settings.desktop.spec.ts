@@ -54,7 +54,7 @@ describe('Parametres : mise en page desktop', () => {
   let http: HttpTestingController;
   let page: HTMLElement;
 
-  async function open(wide: boolean) {
+  async function open(wide: boolean, settings: AdminSettings = payload) {
     const screen = simulateScreen(wide);
     await TestBed.configureTestingModule({
       imports: [Settings],
@@ -64,7 +64,7 @@ describe('Parametres : mise en page desktop', () => {
     fixture = TestBed.createComponent(Settings);
     page = fixture.nativeElement;
     fixture.detectChanges();
-    http.expectOne('/api/admin/settings').flush(payload);
+    http.expectOne('/api/admin/settings').flush(settings);
     await new Promise((resolve) => setTimeout(resolve, 0));
     fixture.detectChanges();
     await fixture.whenStable();
@@ -149,5 +149,23 @@ describe('Parametres : mise en page desktop', () => {
     await open(false);
     expect(page.textContent).toContain('Téléphone principal (WhatsApp)');
     expect(page.querySelector('a[href="/settings/users"]')).not.toBeNull();
+  });
+
+  it('dit « E-mail à corriger » en en-tête et la phrase sous le groupe (US4.3)', async () => {
+    await open(true, {
+      groups: [
+        { group: 'SOCIAL', settings: [setting('messages_recipient_email', { type: 'EMAIL' })] },
+      ],
+      fieldsToComplete: 1,
+    });
+    const field = page.querySelector<HTMLInputElement>('#field-messages_recipient_email')!;
+    field.value = 'faux';
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(page.querySelector('#save-reason')!.textContent).toContain('E-mail à corriger');
+    expect(page.querySelector('section')!.textContent).toContain(
+      'Une adresse e-mail n’est pas valide.',
+    );
   });
 });

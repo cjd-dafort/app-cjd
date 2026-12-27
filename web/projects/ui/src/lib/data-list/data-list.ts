@@ -223,17 +223,17 @@ const HIDDEN = {
             <thead>
               <tr>
                 @if (selectable()) {
-                <th scope="col" class="w-11" [class]="head">
-                  <input
-                    #all
-                    type="checkbox"
-                    aria-label="Tout sélectionner sur cette page"
-                    class="mx-auto block size-[18px] cursor-pointer accent-navy"
-                    [checked]="pageSelected()"
-                    [indeterminate]="pageMixed()"
-                    (change)="togglePage()"
-                  />
-                </th>
+                  <th scope="col" class="w-11" [class]="head">
+                    <input
+                      #all
+                      type="checkbox"
+                      aria-label="Tout sélectionner sur cette page"
+                      class="mx-auto block size-[18px] cursor-pointer accent-navy"
+                      [checked]="pageSelected()"
+                      [indeterminate]="pageMixed()"
+                      (change)="togglePage()"
+                    />
+                  </th>
                 }
                 @for (c of columns(); track c.key) {
                   <th
@@ -288,15 +288,15 @@ const HIDDEN = {
                   (click)="clickRow($event, id)"
                 >
                   @if (selectable()) {
-                  <td [class]="cell">
-                    <input
-                      type="checkbox"
-                      [attr.aria-label]="'Sélectionner ' + rowLabel()(row)"
-                      class="mx-auto block size-[18px] cursor-pointer accent-navy"
-                      [checked]="selected().has(id)"
-                      (change)="toggle(id)"
-                    />
-                  </td>
+                    <td [class]="cell">
+                      <input
+                        type="checkbox"
+                        [attr.aria-label]="'Sélectionner ' + rowLabel()(row)"
+                        class="mx-auto block size-[18px] cursor-pointer accent-navy"
+                        [checked]="selected().has(id)"
+                        (change)="toggle(id)"
+                      />
+                    </td>
                   }
                   @for (c of columns(); track c.key) {
                     @if (c.title) {

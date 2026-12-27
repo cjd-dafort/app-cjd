@@ -139,14 +139,15 @@
 
         @if (detail(); as u) {
           <div uiListDetail class="flex min-h-0 flex-1 flex-col">
-            <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[18px] py-3.5">
-              @if (confirming()) {
-                <div
-                  role="alertdialog"
-                  aria-labelledby="confirmation-title"
-                  aria-describedby="confirmation-text"
-                  class="flex flex-col gap-3"
-                >
+            @if (confirming()) {
+              <div
+                role="alertdialog"
+                aria-labelledby="confirmation-title"
+                aria-describedby="confirmation-text"
+                class="flex min-h-0 flex-1 flex-col"
+                (keydown.escape)="$event.stopPropagation(); cancelDisable()"
+              >
+                <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[18px] py-3.5">
                   <h3 id="confirmation-title" class="text-[16px] leading-[1.35] font-semibold">
                     Désactiver le compte de {{ u.name }} ?
                   </h3>
@@ -155,7 +156,29 @@
                     historique est conservé.
                   </p>
                 </div>
-              } @else {
+                <div
+                  class="grid shrink-0 grid-cols-2 gap-2 border-t border-line-soft px-[18px] py-3"
+                >
+                  <button
+                    type="button"
+                    id="cancel-deactivation"
+                    [class]="button"
+                    (click)="cancelDisable()"
+                  >
+                    Retour
+                  </button>
+                  <button
+                    type="button"
+                    class="min-h-11 rounded-[10px] bg-error px-3 font-medium text-white"
+                    [attr.aria-disabled]="busy() || null"
+                    (click)="disable(u)"
+                  >
+                    Désactiver le compte
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[18px] py-3.5">
                 <div class="flex items-center justify-between gap-2">
                   <b class="font-semibold">Rôle</b>
                   <span
@@ -178,6 +201,7 @@
                         class="mt-px size-[18px] shrink-0 accent-navy"
                         [checked]="draftRole() === role"
                         [disabled]="lastAdmin() || u.status === 'DISABLED'"
+                        [attr.aria-describedby]="lastAdmin() ? 'last-admin-note' : null"
                         (change)="choose(role)"
                       />
                       <span>
@@ -237,27 +261,8 @@
                     </button>
                   }
                 </div>
-              }
-            </div>
-            <div class="grid shrink-0 grid-cols-2 gap-2 border-t border-line-soft px-[18px] py-3">
-              @if (confirming()) {
-                <button
-                  type="button"
-                  id="cancel-deactivation"
-                  [class]="button"
-                  (click)="cancelDisable()"
-                >
-                  Retour
-                </button>
-                <button
-                  type="button"
-                  class="min-h-11 rounded-[10px] bg-error px-3 font-medium text-white"
-                  [attr.aria-disabled]="busy() || null"
-                  (click)="disable(u)"
-                >
-                  Désactiver le compte
-                </button>
-              } @else {
+              </div>
+              <div class="grid shrink-0 grid-cols-2 gap-2 border-t border-line-soft px-[18px] py-3">
                 <button type="button" [class]="button" (click)="closeDetail()">Fermer</button>
                 <button
                   type="button"
@@ -267,12 +272,13 @@
                       ? 'true'
                       : null
                   "
+                  [attr.aria-describedby]="lastAdmin() ? 'last-admin-note' : null"
                   (click)="saveRole()"
                 >
                   Enregistrer le rôle
                 </button>
-              }
-            </div>
+              </div>
+            }
           </div>
         }
       </ui-data-list>
@@ -346,6 +352,9 @@
                   }
                 </select>
               </div>
+              @if (failed()) {
+                <p class="text-error">{{ message() }}</p>
+              }
               <p class="leading-normal text-gray">
                 Le lien d’invitation est valable 7 jours. Il n’y a pas d’inscription libre.
               </p>

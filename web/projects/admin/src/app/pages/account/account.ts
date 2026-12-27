@@ -65,7 +65,8 @@ export class Account implements OnInit {
 
   async saveName(event: Event): Promise<void> {
     event.preventDefault();
-    if (this.nameSaving() || this.nameUnchanged()) {
+    // Un nom vide validé au clavier dit pourquoi ; seul l'inchangé est ignoré.
+    if (this.nameSaving() || (this.wide() && this.name().trim() === this.session.user()?.name)) {
       return;
     }
     const stripped = this.name().trim();

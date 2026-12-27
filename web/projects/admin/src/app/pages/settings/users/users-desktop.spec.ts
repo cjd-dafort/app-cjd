@@ -216,4 +216,36 @@ describe('Utilisateurs et rôles sur ordinateur', () => {
     expect(page.querySelector('tbody input')).toBeNull();
     await verifyAccessibility(page);
   });
+
+  it('renvoie une invitation sans perdre la fiche ni le focus (US3.4)', async () => {
+    await started();
+    await open('u3');
+    const resend = button('Renvoyer l’invitation');
+    resend.focus();
+    await click(resend);
+    http.expectOne('/api/admin/users/u3/invitation').flush(null);
+    await wait();
+    expect(document.contains(resend) || page.contains(resend)).toBe(true);
+    await load();
+    expect(page.textContent).toContain('Invitation renvoyée');
+  });
+
+  it('filtre la matrice par rôle puis par recherche (US6.2, US6.3)', async () => {
+    await started();
+    await click(page.querySelector<HTMLElement>('#users-tab-roles')!);
+    http.expectOne('/api/admin/roles').flush(PERMISSIONS);
+    await wait();
+    const roles = fixture.debugElement.query(By.directive(RolesTable))
+      .componentInstance as RolesTable;
+    await roles.list.fitted(20);
+    await roles.list.setTab('treasurer');
+    await wait();
+    expect(page.querySelector('tbody')!.textContent).toContain('Caisse');
+    expect(page.querySelector('tbody')!.textContent).not.toContain('Contenu du site');
+    await roles.list.setTab('ALL');
+    roles.list.search('contenu');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await wait();
+    expect(page.querySelectorAll('tbody tr')).toHaveLength(1);
+  });
 });

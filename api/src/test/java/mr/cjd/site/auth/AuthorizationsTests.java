@@ -182,6 +182,15 @@ class AuthorizationsTests extends AuthIntegrationTest {
         assertThat(response.body())
                 .contains("\"key\":\"SITE_CONTENT\"", "Accroche et constat de la page d’accueil", "AUDIT_LOG");
         assertThat(RolePermissionCatalog.all()).hasSize(12).allMatch(RolePermissionCatalog.Permission::admin);
+        // Les « oui » hors administrateur, ligne à ligne : ce que les tests de droits de ce fichier constatent.
+        assertThat(RolePermissionCatalog.all())
+                .filteredOn(RolePermissionCatalog.Permission::editor)
+                .extracting(RolePermissionCatalog.Permission::key)
+                .containsExactly("SITE_CONTENT", "MESSAGES");
+        assertThat(RolePermissionCatalog.all())
+                .filteredOn(RolePermissionCatalog.Permission::treasurer)
+                .extracting(RolePermissionCatalog.Permission::key)
+                .containsExactly("CASH_ENTRY", "DUES_CARDS", "REPORTS");
         for (var role : List.of("EDITOR", "TREASURER")) {
             var browser = openSession(role).browser();
             assertThat(browser.get("/api/admin/roles").status()).isEqualTo(403);

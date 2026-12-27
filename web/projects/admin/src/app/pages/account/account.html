@@ -51,7 +51,7 @@
               @if (wide()) {
                 <button
                   type="submit"
-                  class="min-h-11 rounded-field bg-gold px-4 font-bold text-navy aria-disabled:opacity-50"
+                  class="min-h-11 rounded-field bg-gold px-4 font-bold text-navy aria-aria-disabled:opacity-50"
                   [attr.aria-disabled]="nameSaving() || nameUnchanged() ? 'true' : null"
                 >
                   Enregistrer
@@ -117,9 +117,9 @@
         @if (sessionsLoaded() && (wide() || others().length > 0)) {
           <button
             type="button"
-            class="min-h-11 rounded-field border border-field bg-white px-4 text-[15px] font-semibold text-ink disabled:opacity-50"
-            [disabled]="others().length === 0"
-            (click)="closeOthers()"
+            class="min-h-11 rounded-field border border-field bg-white px-4 text-[15px] font-semibold text-ink aria-disabled:opacity-50"
+            [attr.aria-disabled]="others().length === 0 ? 'true' : null"
+            (click)="others().length > 0 && closeOthers()"
           >
             Fermer les autres
           </button>

@@ -153,7 +153,7 @@ describe('Account', () => {
 
       expect(view.textContent).toContain('Contenu et réglages du site');
       expect(button('Enregistrer').getAttribute('aria-disabled')).toBe('true');
-      expect(button('Fermer les autres').disabled).toBe(true);
+      expect(button('Fermer les autres').getAttribute('aria-disabled')).toBe('true');
       await type('#account-name', 'Salou C.');
       expect(button('Enregistrer').getAttribute('aria-disabled')).toBeNull();
 
