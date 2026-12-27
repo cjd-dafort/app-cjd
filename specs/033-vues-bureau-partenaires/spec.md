@@ -54,6 +54,12 @@ Réponses prises d'après la carte Trello, les entrées du lot et la maquette (d
 - Q: Que contient « Exporter » ? → A: Selon la SPEC 011.2 : Excel et PDF des lignes affichées ou sélectionnées, avec
   les colonnes du tableau ; la fiche liée au registre n'est pas exportée.
 - Q: Formats du logo ? → A: SVG, PNG, JPG et WebP, avec les contrôles existants des médias.
+- Q: Après la revue de maquette, jusqu'où suivre les planches ? → A: (demande du responsable) strictement. Le
+  recadrage d'un portrait sur ordinateur est une page à côté du menu (`BO-PC-Recadrage` : « Utiliser ce cadrage »,
+  « Recentrer », « Remplacer », aperçu Français / العربية et Ordinateur / Téléphone) ; les autres recadrages gardent
+  la fenêtre de la SPEC 003.1. « Statut » et « Position n sur le site » apparaissent aussi pour un nouveau membre ; les
+  anciens sont numérotés à la suite du bureau actuel ; le titre de l'aperçu est celui de la planche (décision qui
+  remplace celle de reprendre « L'équipe »).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -200,4 +206,4 @@ Réponses prises d'après la carte Trello, les entrées du lot et la maquette (d
 - « Voir sur le site », les messages d'erreur et les états non dessinés (chargement, échec, conflit) gardent le
   comportement existant.
 - Les noms, fonctions et textes de la maquette sont des exemples ; rien n'en est recopié comme contenu.
-- Le titre de l'aperçu « La section entière » reprend celui du site (« L'équipe » / « الفريق »), et non celui de la planche et du `spec-input` 007.5 (« Le bureau : six étudiants… »), qui porte un chiffre de démonstration.
+- Le titre de l'aperçu « La section entière » est celui de la planche (« Le bureau : six étudiants à la tête du club » / « المكتب التنفيذي: ستة طلاب يقودون النادي »), même si le site public titre la section « L'équipe ».

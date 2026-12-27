@@ -175,7 +175,7 @@ const FOOT_ROW =
                       [fragment]="entry.fragment"
                       routerLinkActive="bg-white/10 font-semibold text-white"
                       ariaCurrentWhenActive="page"
-                      [routerLinkActiveOptions]="{ exact: navigation.marksOnlyExact(entry) }"
+                      [routerLinkActiveOptions]="navigation.activeOptions(entry)"
                       #active="routerLinkActive"
                       class="flex min-h-11 items-center gap-1.5 rounded-[10px] pe-3 ps-11 text-[14.5px] no-underline hover:bg-white/5 hover:text-white"
                     >
@@ -204,7 +204,7 @@ const FOOT_ROW =
                       [fragment]="entry.fragment"
                       routerLinkActive="bg-white/10 font-semibold text-white"
                       ariaCurrentWhenActive="page"
-                      [routerLinkActiveOptions]="{ exact: navigation.marksOnlyExact(entry) }"
+                      [routerLinkActiveOptions]="navigation.activeOptions(entry)"
                       class="flex min-h-11 items-center gap-2.5 rounded-[10px] px-3 text-[14.5px] text-navy-text no-underline hover:bg-white/5 hover:text-white"
                     >
                       <span class="grow">{{ entry.label }}</span>

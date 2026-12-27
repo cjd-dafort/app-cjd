@@ -25,7 +25,7 @@ au registre réservés aux administrateurs. Rien d'inventé. Aucune violation, a
 api/src/main/java/mr/cjd/site/team/        # domain (TeamService, TeamExportService), web
 api/src/main/resources/db/migration/V033__board_term_years.sql
 web/projects/ui/src/lib/data-list/         # déplacement des lignes à la poignée
-web/projects/ui/src/lib/media-crop/        # cadre rond, aide, aperçu projeté
+web/projects/ui/src/lib/media-crop/        # `ui-media-crop-page` : recadrage d'un portrait en page
 web/projects/admin/src/app/pages/board/    # board-desktop, fiches membre / partenaire / public, recadrage
 web/e2e/{board,board-member,partner}.spec.ts
 ```

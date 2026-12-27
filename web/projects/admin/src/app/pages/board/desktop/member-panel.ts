@@ -13,7 +13,7 @@ import {
   Crop,
   CropFrame,
   Media,
-  MediaCrop,
+  MediaCropPage,
   MediaService,
   imagePlacement,
   messageError as mediaError,
@@ -26,6 +26,7 @@ import { DuesService } from '../../dues/dues.service';
 import { BoardMember, BoardMemberInput, MemberStatus, memberInitials } from '../board.models';
 import { BoardService } from '../board.service';
 import { focusFirstInvalid } from './focus';
+import { SidebarState } from '../../../layout/sidebar-state';
 import { Done, SHEET, SheetDelete } from './sheet';
 import { upload } from './upload';
 
@@ -50,7 +51,7 @@ const DELETE_TEXT =
  */
 @Component({
   selector: 'bo-member-panel',
-  imports: [MediaCrop, NgTemplateOutlet, SheetDelete],
+  imports: [MediaCropPage, NgTemplateOutlet, SheetDelete],
   host: { class: 'flex min-h-0 flex-1 flex-col' },
   templateUrl: './member-panel.html',
 })
@@ -71,6 +72,19 @@ export class MemberPanel implements OnInit {
   readonly moved = output<-1 | 1>();
   readonly reload = output<void>();
 
+  private readonly sidebar = inject(SidebarState);
+
+  /** La page de recadrage laisse le menu visible. */
+  protected readonly menuWidth = computed(() => (this.sidebar.collapsed() ? 72 : 264));
+  protected readonly languages = [
+    { key: 'fr', label: 'Français' },
+    { key: 'ar', label: 'العربية' },
+  ] as const;
+  protected readonly screens = [
+    { key: 'computer', label: 'Ordinateur' },
+    { key: 'phone', label: 'Téléphone' },
+  ] as const;
+  protected readonly screen = signal<'computer' | 'phone'>('computer');
   protected readonly sheet = SHEET;
   protected readonly isAdmin = this.session.isAdmin;
   protected readonly initialsOf = memberInitials;
@@ -140,7 +154,8 @@ export class MemberPanel implements OnInit {
     const section = this.section();
     const index = section.findIndex((m) => m.current);
     const start = Math.max(0, Math.min(index - 1, section.length - 3));
-    return section.slice(start, start + 3);
+    // Au téléphone, seul le portrait de la fiche est montré en taille réelle.
+    return this.screen() === 'phone' ? [section[index]] : section.slice(start, start + 3);
   });
 
   ngOnInit(): void {
@@ -197,11 +212,17 @@ export class MemberPanel implements OnInit {
     this.draft.update((d) => ({ ...d, [key]: value }));
   }
 
-  protected async choose(event: Event): Promise<void> {
+  protected choose(event: Event): void {
     const field = event.target as HTMLInputElement;
     const file = field.files?.[0];
     field.value = '';
-    if (!file || this.busy()) {
+    if (file) {
+      void this.send(file);
+    }
+  }
+
+  protected async send(file: File): Promise<void> {
+    if (this.busy()) {
       return;
     }
     this.busy.set(true);
@@ -274,6 +295,11 @@ export class MemberPanel implements OnInit {
         }
       }
       if (!m) {
+        if (d.status === 'FORMER') {
+          await this.service.changeStatus(saved.id, 'FORMER', saved.version);
+          this.done({ message: 'Ajouté aux « Anciens », absent du site', open: null });
+          return;
+        }
         this.done({ message: 'Ajouté et visible sur le site', open: saved.id });
         return;
       }

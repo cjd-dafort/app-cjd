@@ -1,0 +1,266 @@
+<!-- SPEC 033, planche `BO-PC-Recadrage`. -->
+<div
+  role="dialog"
+  [attr.aria-labelledby]="ids + '-title'"
+  cdkTrapFocus
+  [cdkTrapFocusAutoCapture]="true"
+  class="fixed inset-y-0 end-0 z-30 flex min-h-0 flex-col gap-3 bg-sand px-6 pt-[18px] pb-4 text-[14px]"
+  [style.inset-inline-start.px]="menuWidth()"
+  (keydown.escape)="$event.stopPropagation(); leave()"
+>
+  <header class="flex min-h-[50px] shrink-0 items-center justify-between gap-4">
+    <div class="min-w-0">
+      <h1
+        [id]="ids + '-title'"
+        class="font-heading text-[26px] leading-[1.15] font-extrabold text-ink"
+      >
+        Recadrer la photo
+      </h1>
+      <p class="text-[13px] text-gray" data-testid="breadcrumb">
+        <button type="button" class="text-blue hover:underline" (click)="leave()">
+          {{ breadcrumb() }}
+        </button>
+        › Recadrer
+      </p>
+    </div>
+    <div class="flex shrink-0 gap-2">
+      <button
+        type="button"
+        class="px-3.5 h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+        (click)="leave()"
+      >
+        Annuler
+      </button>
+      <button
+        type="button"
+        class="h-10 rounded-[10px] bg-gold px-4 font-bold text-navy"
+        (click)="apply()"
+      >
+        Utiliser ce cadrage
+      </button>
+    </div>
+  </header>
+
+  @if (asking()) {
+    <div
+      role="alert"
+      class="flex shrink-0 items-center justify-between gap-3 rounded-xl bg-warning-bg px-3.5 py-2.5 text-warning"
+    >
+      <span>Ce cadrage n’est pas enregistré. L’abandonner ?</span>
+      <span class="flex gap-2">
+        <button
+          type="button"
+          class="px-3.5 h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+          (click)="asking.set(false)"
+        >
+          Continuer
+        </button>
+        <button
+          type="button"
+          class="h-10 rounded-[10px] border border-error bg-white px-3.5 font-medium text-error"
+          (click)="cancel.emit()"
+        >
+          Abandonner
+        </button>
+      </span>
+    </div>
+  }
+
+  <div class="flex min-h-0 flex-1 gap-3.5">
+    <section
+      aria-label="Cadrage"
+      class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] border border-line bg-white"
+    >
+      <div
+        tabindex="0"
+        role="group"
+        aria-label="Photo : glissez, ou utilisez les flèches du clavier"
+        data-testid="scene"
+        class="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden bg-ink select-none"
+        (pointerdown)="startDrag($event)"
+        (pointermove)="drag($event, circle)"
+        (pointerup)="endDrag()"
+        (pointercancel)="endDrag()"
+        (keydown)="key($event)"
+      >
+        <div
+          #circle
+          data-testid="round-frame"
+          class="absolute top-1/2 left-1/2 aspect-square h-[min(64%,380px)] -translate-x-1/2 -translate-y-1/2"
+        >
+          <img
+            [src]="source()"
+            alt=""
+            draggable="false"
+            class="absolute max-w-none"
+            [style]="placement()"
+          />
+          <div
+            class="pointer-events-none absolute inset-0 rounded-full border-[3px] border-gold shadow-[0_0_0_2000px] shadow-ink/65"
+          ></div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-2 px-[18px] py-3">
+        <div class="flex items-center gap-2.5">
+          <button
+            type="button"
+            class="w-10 text-[18px] h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+            aria-label="Réduire"
+            [disabled]="zoomPercent() <= 100"
+            (click)="zoomBy(-0.1)"
+          >
+            −
+          </button>
+          <input
+            type="range"
+            min="100"
+            step="5"
+            aria-label="Zoom"
+            class="min-w-0 flex-1 accent-navy"
+            [max]="zoomMaxPercent()"
+            [value]="zoomPercent()"
+            (input)="changeZoom($event)"
+          />
+          <button
+            type="button"
+            class="w-10 text-[18px] h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+            aria-label="Agrandir"
+            [disabled]="zoomPercent() >= zoomMaxPercent()"
+            (click)="zoomBy(0.1)"
+          >
+            +
+          </button>
+          <span class="min-w-[84px] tabular-nums">Zoom {{ zoomPercent() }} %</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- Directions physiques : « à gauche » reste à gauche, quel que soit le sens d'écriture. -->
+          <span role="group" aria-label="Déplacer la photo" dir="ltr" class="flex gap-1">
+            <button
+              type="button"
+              class="flex w-10 items-center justify-center h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+              aria-label="Déplacer à gauche"
+              title="Déplacer à gauche"
+              [disabled]="limits().left"
+              (click)="moveImage(-0.01, 0)"
+            >
+              <svg
+                aria-hidden="true"
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M19 12H5M11 6l-6 6 6 6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="flex w-10 items-center justify-center h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+              aria-label="Déplacer vers le haut"
+              title="Déplacer vers le haut"
+              [disabled]="limits().up"
+              (click)="moveImage(0, -0.01)"
+            >
+              <svg
+                aria-hidden="true"
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 19V5M6 11l6-6 6 6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="flex w-10 items-center justify-center h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+              aria-label="Déplacer vers le bas"
+              title="Déplacer vers le bas"
+              [disabled]="limits().down"
+              (click)="moveImage(0, 0.01)"
+            >
+              <svg
+                aria-hidden="true"
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 5v14M6 13l6 6 6-6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="flex w-10 items-center justify-center h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+              aria-label="Déplacer à droite"
+              title="Déplacer à droite"
+              [disabled]="limits().right"
+              (click)="moveImage(0.01, 0)"
+            >
+              <svg
+                aria-hidden="true"
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </button>
+          </span>
+          <span class="flex shrink-0 gap-2">
+            <button
+              type="button"
+              class="px-3.5 h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+              [disabled]="automatic()"
+              (click)="reset()"
+            >
+              Recentrer
+            </button>
+            <label
+              class="flex cursor-pointer items-center px-3.5 focus-within:outline-3 focus-within:outline-navy h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand disabled:opacity-50"
+            >
+              {{ busy() ? 'Envoi…' : 'Remplacer' }}
+              <input
+                type="file"
+                class="sr-only"
+                accept="image/jpeg,image/png,image/webp"
+                [disabled]="busy()"
+                (change)="choose($event)"
+              />
+            </label>
+          </span>
+        </div>
+        <p role="status" [class]="blurry() ? 'text-warning' : 'text-gray'">
+          {{
+            blurry()
+              ? 'Photo petite : à ce zoom, elle paraîtra floue sur le site.'
+              : 'Glissez la photo pour bien placer le visage.'
+          }}
+        </p>
+      </div>
+    </section>
+    <section
+      aria-label="Aperçu sur le site"
+      class="flex min-w-0 flex-[1.15] flex-col overflow-hidden rounded-[14px] border border-line bg-white"
+    >
+      <ng-container *ngTemplateOutlet="preview(); context: { $implicit: placement() }" />
+    </section>
+  </div>
+</div>

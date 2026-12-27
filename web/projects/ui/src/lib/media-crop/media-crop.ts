@@ -1,11 +1,10 @@
 import { A11yModule } from '@angular/cdk/a11y';
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   OnInit,
-  TemplateRef,
   computed,
   inject,
   input,
@@ -56,7 +55,7 @@ let counter = 0;
  */
 @Component({
   selector: 'ui-media-crop',
-  imports: [A11yModule, NgTemplateOutlet, UiSegmentedTabs],
+  imports: [A11yModule, UiSegmentedTabs],
   templateUrl: './media-crop.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -82,13 +81,6 @@ export class MediaCrop implements OnInit {
   readonly note = input<string | null>(null);
   /** Rubrique du backoffice d'où vient la photo (« Page d'accueil », « Actions »…), pour le fil d'Ariane PC. */
   readonly breadcrumb = input<string | null>(null);
-
-  /** Cadre rond : portrait carré, affiché en cercle (SPEC 033). */
-  readonly round = input(false);
-  /** Consigne propre à l'emplacement, à la place de l'aide générale. */
-  readonly help = input<string | null>(null);
-  /** Aperçu propre à l'écran (le portrait dans sa section), à la place des deux vignettes. */
-  readonly previewTemplate = input<TemplateRef<{ $implicit: Record<string, string> }> | null>(null);
 
   /** Un cadrage par identifiant ; `null` : revenir au recadrage automatique centré. */
   readonly validate = output<Record<string, Crop | null>>();
@@ -191,7 +183,7 @@ export class MediaCrop implements OnInit {
   }
 
   /** Le zoom reste entre 100 % et le maximum ; il se fait autour du centre de la zone. */
-  private applyZoom(value: number): void {
+  protected applyZoom(value: number): void {
     const before = this.zone();
     const zoom = Math.min(this.zoomMax(), Math.max(1, Number(value.toFixed(2))));
     const after = computeZone(this.width(), this.height(), this.frame().ratio, zoom, 0, 0);

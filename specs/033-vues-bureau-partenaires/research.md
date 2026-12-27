@@ -16,8 +16,9 @@ en une transaction, qui accepte l'ordre à rétablir.
 
 ## R4 — Recadrage
 Le recadrage appartient au média et serait publié aussitôt. Décision : la fiche garde la zone choisie et ne l'envoie
-(`PATCH` du média) qu'à « Enregistrer », avant le membre. `ui-media-crop` reçoit un cadre rond, un texte d'aide et un
-aperçu projeté (« La section entière », « Taille réelle »). Alternative écartée : stocker le cadrage sur le membre
+(`PATCH` du média) qu'à « Enregistrer », avant le membre. `ui-media-crop-page` (planche
+`BO-PC-Recadrage`) reprend la géométrie de `ui-media-crop` en page à côté du menu, avec un aperçu projeté (« La section
+entière », « Taille réelle ») ; `ui-media-crop` reste la fenêtre des autres recadrages. Alternative écartée : stocker le cadrage sur le membre
 (second système de recadrage).
 
 ## R5 — Saisie partielle depuis le téléphone

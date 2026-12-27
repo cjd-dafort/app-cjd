@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ListColumn, ListExportFormat, ListTab, UiCell, UiDataList, UiIcon } from 'ui';
 import { messageError } from '../../../auth/errors';
 import { SessionService } from '../../../auth/session.service';
@@ -19,21 +19,21 @@ import { Done } from './sheet';
 export type Rubric = 'board' | 'partners' | 'audiences';
 
 const MEMBER_COLUMNS: ListColumn[] = [
-  { key: 'position', label: 'Ordre', width: '7.5rem', sortable: true },
+  { key: 'position', label: 'Ordre', width: '5.75rem', sortable: true },
   { key: 'name', label: 'Membre', width: 'auto', sortable: true, title: true },
-  { key: 'role', label: 'Fonction', width: '26%', sortable: true },
+  { key: 'role', label: 'Fonction', width: '34%', sortable: true },
   { key: 'roleAr', label: 'Fonction en arabe', width: '22%', priority: 'secondary' },
-  { key: 'status', label: 'Statut', width: '7rem', priority: 'compact' },
+  { key: 'status', label: 'Statut', width: '7rem', priority: 'compact', sortable: true },
 ];
 const PARTNER_COLUMNS: ListColumn[] = [
-  { key: 'position', label: 'Ordre', width: '7.5rem', sortable: true },
+  { key: 'position', label: 'Ordre', width: '5.75rem', sortable: true },
   { key: 'logo', label: 'Logo', width: '5rem', priority: 'compact' },
   { key: 'name', label: 'Partenaire', width: 'auto', sortable: true, title: true },
-  { key: 'link', label: 'Site web', width: '32%', priority: 'secondary' },
+  { key: 'link', label: 'Site web', width: '30%' },
   { key: 'visible', label: 'Sur le site', width: '8rem' },
 ];
 const AUDIENCE_COLUMNS: ListColumn[] = [
-  { key: 'position', label: 'Ordre', width: '7.5rem', sortable: true },
+  { key: 'position', label: 'Ordre', width: '5.75rem', sortable: true },
   { key: 'name', label: 'Public', width: '24%', sortable: true, title: true },
   { key: 'textFr', label: 'Texte en français', width: 'auto' },
   { key: 'textAr', label: 'Texte en arabe', width: '28%', priority: 'secondary' },
@@ -125,7 +125,8 @@ export class BoardDesktop {
       text: `${m.name} ${m.role.fr ?? ''} ${m.role.ar ?? ''}`,
       tab: m.status === 'FORMER' ? 'FORMER' : 'ALL',
       sort: { role: m.role.fr ?? '' },
-      rank: (m.status === 'FORMER' ? this.former() : this.members()).indexOf(m) + 1,
+      // Les anciens sont numérotés à la suite du bureau actuel (planche `BO-PC-Anciens`).
+      rank: i + 1,
       member: m,
     })),
   );
@@ -233,6 +234,11 @@ export class BoardDesktop {
     const a = this.openAudience();
     return a ? AUDIENCE_LABELS[a.key] : '';
   });
+  protected readonly audienceSubtitle = computed(
+    () => `Position ${this.audiencePosition() + 1} sur le site`,
+  );
+  /** Une fiche ouverte porte l'action principale : « Ajouter » s'efface (planches `BO-PC-Bureau*`). */
+  protected readonly detailOpen = computed(() => this.list().openId() !== null);
   protected readonly activeMembers = this.members.asReadonly();
   protected readonly partnerCount = computed(() => this.partners().length);
   protected readonly partnerPosition = computed(() =>
@@ -254,7 +260,7 @@ export class BoardDesktop {
   protected readonly memberSubtitle = computed(() => {
     const m = this.openMember();
     if (!m) {
-      return '';
+      return `Position ${this.members().length + 1} sur le site`;
     }
     if (m.status === 'FORMER') {
       return ['Absent du site', m.termYears].filter(Boolean).join(' · ');
@@ -264,12 +270,13 @@ export class BoardDesktop {
   protected readonly partnerSubtitle = computed(() => {
     const p = this.openPartner();
     if (!p) {
-      return '';
+      return `Position ${this.partners().length + 1} sur le site`;
     }
     return p.visible ? `Position ${this.partnerPosition() + 1} sur le site` : 'Masqué du site';
   });
 
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly params = toSignal(this.route.queryParamMap);
 
   constructor() {
@@ -368,6 +375,13 @@ export class BoardDesktop {
       void this.leaving(() => {
         this.list().close();
         this.rubric.set(rubric);
+        // L'adresse suit la rubrique : le menu ne marque que « Bureau » ou « Partenaires ».
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          fragment: rubric === 'partners' ? 'partners' : undefined,
+          queryParamsHandling: 'preserve',
+          replaceUrl: true,
+        });
       });
     }
   }

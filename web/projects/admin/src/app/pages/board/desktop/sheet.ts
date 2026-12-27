@@ -11,13 +11,16 @@ import {
 
 /** Classes communes des fiches à droite des listes (planches `BO-PC-Bureau*`). */
 export const SHEET = {
-  body: 'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[18px] py-3.5',
+  body: 'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-[18px] py-3.5',
   footer: 'grid shrink-0 grid-cols-2 gap-2 border-t border-line-soft px-[18px] py-3',
-  field: 'min-h-11 w-full rounded-[10px] border border-field bg-white px-3 text-ink',
+  label: 'flex flex-col gap-0.5',
+  caption: 'text-[13px] text-gray',
+  field: 'h-9 w-full rounded-[9px] border border-field-line bg-white px-2.5 text-ink',
   button:
-    'min-h-11 rounded-[10px] border border-button-line bg-white px-3.5 font-medium text-navy hover:bg-sand aria-disabled:opacity-50',
-  primary: 'min-h-11 rounded-[10px] bg-gold px-3 font-bold text-navy aria-disabled:opacity-50',
-  danger: 'min-h-11 rounded-[10px] border border-error bg-white px-3.5 font-medium text-error',
+    'h-10 rounded-[10px] border border-button-line bg-white px-3.5 font-medium text-navy hover:bg-sand aria-disabled:opacity-50',
+  primary: 'h-10 rounded-[10px] bg-gold px-3 font-bold text-navy aria-disabled:opacity-50',
+  pair: 'grid grid-cols-2 gap-2',
+  danger: 'min-h-9 self-start font-medium text-error hover:underline',
 };
 
 /** Ce qu'une fiche rend après un enregistrement : le message, et de quoi l'annuler (SPEC 011.3). */
@@ -55,7 +58,7 @@ export interface Done {
         <button
           type="button"
           id="sheet-delete-confirm"
-          class="min-h-11 rounded-[10px] bg-error px-3 font-medium text-white"
+          class="h-10 rounded-[10px] bg-error px-3 font-medium text-white"
           [attr.aria-disabled]="busy() || null"
           (click)="confirm.emit()"
         >

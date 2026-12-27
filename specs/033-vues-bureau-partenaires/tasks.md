@@ -11,7 +11,7 @@
 ## Phase 2 — Composants partagés
 
 - [x] T006 [US1] `ui-data-list` : poignée, flèches, annonce, avec tests dans `web/projects/ui/src/lib/data-list/`
-- [x] T007 [US5] `ui-media-crop` : cadre rond, aide, aperçu projeté, avec tests
+- [x] T007 [US5] `ui-media-crop-page` : cadre rond, aide, aperçu projeté, avec tests
 
 ## Phase 3 — Écrans sur ordinateur
 
@@ -27,3 +27,7 @@
 
 - [x] T015 E2E `board`, `board-member`, `partner` (ordinateur et téléphone)
 - [x] T016 `./mvnw verify`, `npm run build && npm test`, revues (spec, sécurité, a11y/RTL, maquette), PR
+
+## Phase 5 — Écarts de maquette
+
+- [x] T017 Recadrage en page, fiches resserrées, sous-titres de position, numérotation des anciens, menu (planches `BO-PC-*`)

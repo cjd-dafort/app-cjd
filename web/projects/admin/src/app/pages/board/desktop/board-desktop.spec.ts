@@ -160,6 +160,28 @@ describe('BoardDesktop (bureau et partenaires sur ordinateur, SPEC 033)', () => 
     });
   });
 
+  it('un nouveau membre créé « Ancien » est ajouté puis retiré du site (BO-PC-Bureau-Membre)', async () => {
+    await open('EDITOR');
+    await click('#board-add-member');
+    expect(root().textContent).toContain('Position 3 sur le site');
+
+    await type('#sheet-name', 'Ancienne Personne');
+    await type('#sheet-status', 'FORMER');
+    await click('#sheet-save');
+    http
+      .expectOne({ method: 'POST', url: '/api/admin/board-members' })
+      .flush(boardMember({ id: 'n', version: 4 }));
+    await settle();
+
+    const status = http.expectOne('/api/admin/board-members/n/status');
+    expect(status.request.body).toEqual({ status: 'FORMER', version: 4 });
+    status.flush(boardMember({ id: 'n', status: 'FORMER', version: 5 }));
+    await settle();
+    flushLists();
+    await settle();
+    expect(TestBed.inject(UndoToast).message()).toBe('Ajouté aux « Anciens », absent du site');
+  });
+
   it('la fiche d’un nouveau membre reste ouverte quand la liste est relue', async () => {
     await open('EDITOR');
     await click('#board-add-member');

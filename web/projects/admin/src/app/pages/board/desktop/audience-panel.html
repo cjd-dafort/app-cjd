@@ -14,9 +14,9 @@
       <p class="text-[13px] text-gray">Seuls les administrateurs peuvent modifier ces textes.</p>
     }
     @for (f of fieldList; track f.key) {
-      <div class="flex flex-col gap-1.5">
-        <label class="flex flex-col gap-1.5">
-          <span class="text-gray">{{ f.label }}</span>
+      <div [class]="sheet.label">
+        <label [class]="sheet.label">
+          <span [class]="sheet.caption">{{ f.label }}</span>
           @if (f.area) {
             <textarea
               [id]="'sheet-' + f.key"
@@ -24,7 +24,7 @@
               [attr.maxlength]="f.max"
               [dir]="f.arabic ? 'rtl' : 'ltr'"
               [lang]="f.arabic ? 'ar' : 'fr'"
-              [class]="sheet.field + ' py-2'"
+              [class]="sheet.field + ' !h-20 py-1.5'"
               [attr.aria-invalid]="fields()[f.error] ? 'true' : null"
               [attr.aria-describedby]="fields()[f.error] ? 'sheet-error-' + f.key : null"
               [readonly]="!isAdmin()"
@@ -53,7 +53,7 @@
       </div>
     }
     @if (isAdmin()) {
-      <div class="flex gap-2">
+      <div [class]="sheet.pair">
         <button
           type="button"
           id="sheet-up"
