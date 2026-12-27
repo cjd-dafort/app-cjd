@@ -124,10 +124,19 @@
               [style]="placement()"
               data-testid="scene-image"
             />
-            <span
-              aria-hidden="true"
-              class="pointer-events-none absolute inset-0 rounded-field border-2 border-white"
-            ></span>
+            @if (round()) {
+              <!-- Ce qui sort du cercle est assombri : c'est ce que le site ne montre pas. -->
+              <span
+                aria-hidden="true"
+                class="pointer-events-none absolute inset-0 rounded-full border-2 border-white shadow-[0_0_0_100vmax] shadow-ink/60"
+                data-testid="round-frame"
+              ></span>
+            } @else {
+              <span
+                aria-hidden="true"
+                class="pointer-events-none absolute inset-0 rounded-field border-2 border-white"
+              ></span>
+            }
             <span
               aria-hidden="true"
               class="pointer-events-none absolute inset-y-0 start-1/3 border-s border-white/50"
@@ -146,8 +155,12 @@
             ></span>
           </div>
           <p [id]="ids + '-help'" class="text-[13px] text-gray">
-            {{ frame().label }} · glissez l’image pour la placer (ou flèches du clavier, Maj pour
-            aller plus vite ; + et − pour zoomer)
+            @if (help(); as text) {
+              {{ text }} (flèches du clavier, Maj pour aller plus vite ; + et − pour zoomer)
+            } @else {
+              {{ frame().label }} · glissez l’image pour la placer (ou flèches du clavier, Maj pour
+              aller plus vite ; + et − pour zoomer)
+            }
           </p>
         </div>
 
@@ -279,28 +292,32 @@
             }
           </div>
 
-          <div class="flex flex-col gap-1.5">
-            <span class="text-sm font-medium text-neutral">Aperçu</span>
-            <div class="flex items-end gap-2.5" dir="ltr">
-              <span
-                class="relative w-30 overflow-hidden rounded-lg bg-ink"
-                [style.aspect-ratio]="ratioCss()"
-                data-testid="preview-large"
-              >
-                <img [src]="source()" alt="" class="absolute max-w-none" [style]="placement()" />
-              </span>
-              <span
-                class="relative w-15 overflow-hidden rounded-md bg-ink"
-                [style.aspect-ratio]="ratioCss()"
-                data-testid="preview-small"
-              >
-                <img [src]="source()" alt="" class="absolute max-w-none" [style]="placement()" />
-              </span>
+          @if (previewTemplate(); as template) {
+            <ng-container *ngTemplateOutlet="template; context: { $implicit: placement() }" />
+          } @else {
+            <div class="flex flex-col gap-1.5">
+              <span class="text-sm font-medium text-neutral">Aperçu</span>
+              <div class="flex items-end gap-2.5" dir="ltr">
+                <span
+                  class="relative w-30 overflow-hidden rounded-lg bg-ink"
+                  [style.aspect-ratio]="ratioCss()"
+                  data-testid="preview-large"
+                >
+                  <img [src]="source()" alt="" class="absolute max-w-none" [style]="placement()" />
+                </span>
+                <span
+                  class="relative w-15 overflow-hidden rounded-md bg-ink"
+                  [style.aspect-ratio]="ratioCss()"
+                  data-testid="preview-small"
+                >
+                  <img [src]="source()" alt="" class="absolute max-w-none" [style]="placement()" />
+                </span>
+              </div>
+              <p class="text-[13px] text-gray">
+                L’original est gardé : le recadrage peut être changé plus tard.
+              </p>
             </div>
-            <p class="text-[13px] text-gray">
-              L’original est gardé : le recadrage peut être changé plus tard.
-            </p>
-          </div>
+          }
 
           <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
         </div>
