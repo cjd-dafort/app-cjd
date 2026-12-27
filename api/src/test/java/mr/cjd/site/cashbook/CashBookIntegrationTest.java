@@ -148,4 +148,23 @@ public abstract class CashBookIntegrationTest extends AuthIntegrationTest {
         var body = json.strip();
         return body.equals("{}") ? "{" + version + "}" : "{" + version + "," + body.substring(1);
     }
+
+    /** Beaucoup de recettes validées d'un coup, directement en base : volumes et plafonds. */
+    protected void manyIncomes(UUID account, UUID author, int count) {
+        jdbc.update("""
+                insert into cash_transaction
+                    (id, type, transaction_date, amount, account_id, category_id, label, payee, status, created_by,
+                     created_at, version)
+                select gen_random_uuid(), 'INCOME', current_date - (n % 300), 100 + n % 7, ?, ?,
+                       'Cotisation élève ' || n, 'Donateur ' || (n % 50), 'VALIDATED', ?, now(), 0
+                from generate_series(1, ?) as n
+                """, account, DONATION, author, count);
+    }
+
+    protected static List<String> labels(JsonNode page) {
+        return page.get("items")
+                .valueStream()
+                .map(n -> n.get("label").asString())
+                .toList();
+    }
 }

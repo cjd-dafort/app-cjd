@@ -1,4 +1,4 @@
-package mr.cjd.site.dashboard.domain;
+package mr.cjd.site.common;
 
 import java.text.Normalizer;
 import java.util.List;
@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * Repli de la recherche du journal (SPEC 011.1, R-04) : même résultat que la fonction SQL {@code audit_fold}, pour les
+ * Repli de la recherche des listes (SPEC 011.1 R-04, SPEC 011.2 R-04) : même résultat que la fonction SQL {@code audit_fold}, pour les
  * textes qui ne sont pas dans la table (noms, phrases du catalogue) et pour la saisie.
  */
 public final class SearchFold {

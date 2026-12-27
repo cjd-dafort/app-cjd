@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -21,17 +22,24 @@ import mr.cjd.site.cashbook.infra.CashReceiptRepository;
 import mr.cjd.site.cashbook.infra.CashTransactionRepository;
 import mr.cjd.site.cashbook.infra.TransactionChanges;
 import mr.cjd.site.cashbook.infra.TransactionQueries;
+import mr.cjd.site.cashbook.infra.TransactionSheet;
 import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
+import mr.cjd.site.common.SearchFold;
+import mr.cjd.site.common.listing.ListExport;
+import mr.cjd.site.common.listing.ListPdf;
+import mr.cjd.site.common.listing.ListWorkbook;
 import mr.cjd.site.media.api.PrivateDocuments;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Opérations de caisse (US2 à US7) : saisie avec contrôle des règles et avertissements confirmables, justificatifs
@@ -43,6 +51,8 @@ public class TransactionService {
 
     static final String TYPE = "CASH_TRANSACTION";
     static final String RECEIPTS_FOLDER = "receipts";
+    private static final java.time.format.DateTimeFormatter DAY =
+            java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final Logger LOG = LoggerFactory.getLogger(TransactionService.class);
 
     private final CashTransactionRepository transactions;
@@ -54,7 +64,9 @@ public class TransactionService {
     private final PrivateDocuments documents;
     private final UserNames names;
     private final ClosedMonths closedMonths;
+    private final ListPdf pdf;
     private final ApplicationEventPublisher events;
+    private final TransactionTemplate writing;
     private final Clock clock;
 
     TransactionService(
@@ -67,7 +79,9 @@ public class TransactionService {
             PrivateDocuments documents,
             UserNames names,
             ClosedMonths closedMonths,
+            ListPdf pdf,
             ApplicationEventPublisher events,
+            PlatformTransactionManager manager,
             Clock clock) {
         this.transactions = transactions;
         this.accounts = accounts;
@@ -78,7 +92,9 @@ public class TransactionService {
         this.documents = documents;
         this.names = names;
         this.closedMonths = closedMonths;
+        this.pdf = pdf;
         this.events = events;
+        this.writing = new TransactionTemplate(manager);
         this.clock = clock;
     }
 
@@ -153,8 +169,12 @@ public class TransactionService {
                 null)) {
             warnings.add(Warning.DUPLICATE);
         }
-        if (fields.type() == TransactionType.TRANSFER && queries.balance(fields.accountId()) - fields.amount() < 0) {
-            warnings.add(Warning.NEGATIVE_BALANCE);
+        if (fields.type() == TransactionType.TRANSFER) {
+            // Même verrou que les validations : le solde lu est celui qui sera débité.
+            accounts.lock(fields.accountId());
+            if (queries.balance(fields.accountId()) - fields.amount() < 0) {
+                warnings.add(Warning.NEGATIVE_BALANCE);
+            }
         }
         requireConfirmed(warnings, input.confirmedWarnings());
         var transaction = transactions.saveAndFlush(CashTransaction.record(fields, author, clock.instant()));
@@ -267,6 +287,8 @@ public class TransactionService {
         closedMonths.awaitClosing();
         var transaction = find(id);
         requireVersion(transaction, version);
+        // Deux validations simultanées sur un compte liraient le même solde et pourraient le rendre négatif.
+        accounts.lock(transaction.getAccountId());
         if (transaction.getStatus() == TransactionStatus.PENDING
                 && transaction.getType() == TransactionType.EXPENSE
                 && !admin.equals(transaction.getCreatedBy())
@@ -428,8 +450,31 @@ public class TransactionService {
     }
 
     @Transactional(readOnly = true)
-    public TransactionQueries.Page journal(TransactionQueries.Filter filter, int page, int size) {
-        return queries.journal(filter, Math.max(0, page), Math.clamp(size, 1, 200));
+    public TransactionQueries.Page journal(TransactionQueries.Filter filter, TransactionSort sort, int page, int size) {
+        requireShortSearch(filter);
+        return queries.journal(filter, sort, Math.max(0, page), Math.clamp(size, 1, 200), YearMonth.now(clock));
+    }
+
+    /** Identifiants de tout le résultat filtré, dans l'ordre de la liste, pour « Sélectionner les {n} » (SPEC 011.2, R-06). */
+    @Transactional(readOnly = true)
+    public List<UUID> ids(TransactionQueries.Filter filter, TransactionSort sort) {
+        requireShortSearch(filter);
+        var ids = queries.ids(filter, sort, ListExport.MAX_ROWS + 1);
+        requireExportable(ids.size());
+        return ids;
+    }
+
+    static void requireShortSearch(TransactionQueries.Filter filter) {
+        if (filter.q() != null && filter.q().length() > 100) {
+            throw CashErrors.field("q", "La recherche ne doit pas dépasser 100 caractères");
+        }
+    }
+
+    private static void requireExportable(int rows) {
+        if (rows > ListExport.MAX_ROWS) {
+            throw new ApiError(
+                    HttpStatus.UNPROCESSABLE_CONTENT, "Liste trop longue", "Filtrez la liste : 10 000 lignes au plus.");
+        }
     }
 
     @Transactional(readOnly = true)
@@ -470,6 +515,78 @@ public class TransactionService {
                         clock.instant())
                 .withDetail(rows.size() + (rows.size() > 1 ? " opérations" : " opération")));
         return csv;
+    }
+
+    public enum ExportFormat {
+        EXCEL("Excel"),
+        PDF("PDF");
+
+        private final String label;
+
+        ExportFormat(String label) {
+            this.label = label;
+        }
+    }
+
+    /**
+     * Export de la liste ou de la sélection (SPEC 011.2, US4), dans l'ordre de l'écran. Le journal retient le format et
+     * le nombre de lignes, jamais la recherche ni les données. Pas de transaction ici : le fichier s'écrit sans garder de
+     * connexion à la base.
+     */
+    public byte[] export(TransactionQueries.Filter filter, TransactionSort sort, ExportFormat format, UUID author) {
+        requireShortSearch(filter);
+        var rows = queries.all(filter, sort, ListExport.MAX_ROWS + 1);
+        requireExportable(rows.size());
+        if (rows.isEmpty()) {
+            throw new ApiError(
+                    HttpStatus.UNPROCESSABLE_CONTENT, "Rien à exporter", "Aucune opération ne correspond aux filtres.");
+        }
+        var file = switch (format) {
+            case EXCEL -> ListWorkbook.write(TransactionSheet.workbook(rows, names(TransactionQueries.users(rows))));
+            case PDF -> pdf.write(TransactionSheet.print(rows, describe(filter, rows.size())));
+        };
+        var count = rows.size() + (rows.size() > 1 ? " opérations" : " opération");
+        var trace = new ActivityPerformed(
+                        author,
+                        "cash.export",
+                        "CASH_EXPORT",
+                        null,
+                        "Export " + format.label + " de la caisse : " + count,
+                        clock.instant())
+                .withDetail(format.label + " · " + count);
+        writing.executeWithoutResult(status -> events.publishEvent(trace));
+        return file;
+    }
+
+    /** Sous-titre du PDF : filtres en clair, sans le texte cherché. */
+    private String describe(TransactionQueries.Filter filter, int count) {
+        var parts = new java.util.ArrayList<String>();
+        parts.add(count + (count > 1 ? " opérations" : " opération"));
+        if (filter.ids() != null) {
+            parts.add("sélection");
+        }
+        if (filter.from() != null) {
+            parts.add("du " + DAY.format(filter.from()));
+        }
+        if (filter.to() != null) {
+            parts.add("au " + DAY.format(filter.to()));
+        }
+        if (filter.tab() != null && filter.tab() != TransactionTab.ALL) {
+            parts.add(filter.tab().label());
+        }
+        if (filter.accountId() != null) {
+            parts.add("compte " + accountName(filter.accountId()));
+        }
+        if (filter.categoryId() != null) {
+            parts.add("catégorie " + categoryName(filter.categoryId()));
+        }
+        if (filter.type() != null
+                || filter.status() != null
+                || !SearchFold.words(filter.q()).isEmpty()) {
+            parts.add("liste filtrée");
+        }
+        parts.add("imprimé le " + DAY.format(LocalDate.now(clock)));
+        return String.join(" · ", parts);
     }
 
     // ------------------------------------------------------------------ règles de saisie

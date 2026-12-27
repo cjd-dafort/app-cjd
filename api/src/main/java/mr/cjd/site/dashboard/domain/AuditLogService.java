@@ -12,6 +12,7 @@ import java.util.Objects;
 import java.util.UUID;
 import mr.cjd.site.auth.api.UserNames;
 import mr.cjd.site.common.ActivityPerformed;
+import mr.cjd.site.common.SearchFold;
 import mr.cjd.site.dashboard.infra.AuditLogCsv;
 import mr.cjd.site.dashboard.infra.AuditLogQueries;
 import mr.cjd.site.dashboard.infra.AuditLogRetention;

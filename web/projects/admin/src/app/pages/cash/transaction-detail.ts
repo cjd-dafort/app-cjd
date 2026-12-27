@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
 } from '@angular/core';
@@ -35,6 +36,9 @@ type Pending = 'REJECT' | 'CANCEL' | null;
  * (justificatif en grand, décision) ; les autres opérations suivent BO-*-Operation-Detail (montant et statut, lignes,
  * carte du justificatif, historique, « Modifier » et « Annuler l'opération »). Un administrateur autre que l'auteur
  * valide ou refuse ; il annule une opération validée par contre-passation, avec un motif confirmé dans un dialogue.
+ *
+ * `panel` (SPEC 011.2) : fiche à droite de la liste, sur ordinateur. Une seule colonne, sans en-tête (la liste le
+ * porte) ; décisions au pied de la fiche ; le message d'une décision est rendu à la liste, qui peut fermer la fiche.
  */
 @Component({
   selector: 'bo-transaction-detail',
@@ -49,6 +53,7 @@ type Pending = 'REJECT' | 'CANCEL' | null;
     UiStatusPill,
   ],
   templateUrl: './transaction-detail.html',
+  host: { '[class]': "panel() ? 'flex min-h-0 flex-1 flex-col' : ''" },
 })
 export class TransactionDetail {
   private readonly service = inject(CashService);
@@ -57,6 +62,12 @@ export class TransactionDetail {
   readonly id = input.required<string>();
   /** Intention choisie dans le panneau « À valider » (`?decision=reject|validate`) : la page s'ouvre prête à décider. */
   readonly decision = input<string | undefined>(undefined);
+  readonly panel = input(false);
+  /** Changé par la liste pour relire l'opération (validation groupée). */
+  readonly refresh = input(0);
+  readonly loaded = output<Detail>();
+  readonly decided = output<string>();
+  readonly closed = output<void>();
   private readonly injector = inject(Injector);
 
   readonly transaction = signal<Detail | null>(null);
@@ -78,7 +89,12 @@ export class TransactionDetail {
   /** Visionneuse de justificatif ouverte (SPEC 013.2) : null quand elle est fermée. */
   readonly viewing = signal(false);
   /** Au-delà de 1024 px : décision dans l'en-tête et justificatif à droite (le balisage diffère). */
-  readonly wide = signal(false);
+  private readonly desktop = signal(false);
+  protected readonly wide = computed(() => this.desktop() && !this.panel());
+  /** Encadré des blocs sur ordinateur ; la fiche étroite n'en a pas. */
+  protected readonly box = computed(() =>
+    this.panel() ? '' : 'lg:rounded-card lg:border lg:border-line lg:bg-white',
+  );
 
   protected readonly typeLabels = TYPE_LABELS;
   protected readonly longDate = longDate;
@@ -133,7 +149,7 @@ export class TransactionDetail {
   constructor() {
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       const query = window.matchMedia('(min-width: 64rem)');
-      const follow = (e: { matches: boolean }) => this.wide.set(e.matches);
+      const follow = (e: { matches: boolean }) => this.desktop.set(e.matches);
       follow(query);
       query.addEventListener('change', follow);
       inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
@@ -145,7 +161,12 @@ export class TransactionDetail {
     }
     effect(() => {
       const id = this.id();
+      this.refresh();
       untracked(() => {
+        // Jamais les boutons d'une opération sous le titre d'une autre.
+        if (this.panel() && this.transaction()?.id !== id) {
+          this.transaction.set(null);
+        }
         this.pending.set(null);
         this.warnings.set(null);
         this.viewing.set(false);
@@ -159,17 +180,26 @@ export class TransactionDetail {
     this.missing.set(false);
     try {
       const t = await this.service.read(id);
+      if (id !== this.id()) {
+        return;
+      }
       this.transaction.set(t);
       this.error.set(null);
+      this.loaded.emit(t);
       this.followDecision(t);
     } catch (error) {
+      if (id !== this.id()) {
+        return;
+      }
       if (error instanceof HttpErrorResponse && error.status === 404) {
         this.missing.set(true);
       } else {
         this.error.set(cashError(error));
       }
     } finally {
-      this.loading.set(false);
+      if (id === this.id()) {
+        this.loading.set(false);
+      }
     }
   }
 
@@ -191,6 +221,14 @@ export class TransactionDetail {
     );
   }
 
+  private announce(message: string): void {
+    if (this.panel()) {
+      this.decided.emit(message);
+    } else {
+      this.message.set(message);
+    }
+  }
+
   protected async validate(confirmed = false): Promise<void> {
     const t = this.transaction();
     if (!t || this.busy()) {
@@ -199,7 +237,7 @@ export class TransactionDetail {
     await this.decide(async () => {
       const codes = confirmed ? (this.warnings() ?? []).map((w) => w.code) : [];
       const result = await this.service.validate(t.id, t.version, codes);
-      this.message.set('Dépense validée.');
+      this.announce('Dépense validée.');
       return result;
     });
   }
@@ -228,6 +266,17 @@ export class TransactionDetail {
     );
   }
 
+  /** Échap ferme d'abord le motif ou l'avertissement, puis seulement la fiche. */
+  protected escapeStep(event: Event, back: () => void): void {
+    if (this.panel()) {
+      event.stopPropagation();
+      back();
+    }
+  }
+
+  protected readonly leaveReason = () => this.closeReason();
+  protected readonly leaveWarnings = () => this.dismissWarnings();
+
   protected typeReason(event: Event): void {
     this.reason.set((event.target as HTMLTextAreaElement).value);
   }
@@ -249,11 +298,11 @@ export class TransactionDetail {
     await this.decide(async () => {
       if (kind === 'REJECT') {
         const result = await this.service.reject(t.id, t.version, reason);
-        this.message.set('Dépense refusée : l’auteur voit le motif.');
+        this.announce('Dépense refusée : l’auteur voit le motif.');
         return result;
       }
       const result = await this.service.cancel(t.id, t.version, reason);
-      this.message.set('Opération annulée : une contre-passation a été enregistrée.');
+      this.announce('Opération annulée : une contre-passation a été enregistrée.');
       return result;
     });
   }
@@ -262,7 +311,10 @@ export class TransactionDetail {
     this.busy.set(true);
     this.error.set(null);
     try {
-      this.transaction.set(await action());
+      const result = await action();
+      if (result.id === this.id()) {
+        this.transaction.set(result);
+      }
       this.pending.set(null);
       this.warnings.set(null);
       this.service.changed();

@@ -173,6 +173,12 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Version de travail / en ligne / ancienne (rôle dans l'historique) | `WORKING` / `ONLINE` / `PAST` | calculé à la lecture, jamais stocké (SPEC 006.2, data-model) |
 | Modifié par / le | `updatedBy` / `updatedAt` |
 | Barre d'onglets | `TabBar` |
+| Liste (modèle commun, ordinateur) | `DataList` / `ListState` |
+| Onglet rapide (d'une liste) | `tab` / `ListTab` |
+| Sélection (lignes cochées) | `selection` |
+| Fiche (à droite d'une liste) | `detail` / `panel` |
+| Validation groupée | `BulkValidation` |
+| Tri (d'une liste) | `sort` / `TransactionSort` |
 | Menu latéral | `Sidebar` |
 | Menu principal (groupe du menu latéral) | `NavGroup` / `group` | `id` : `content`, `exchanges`, `finance`, `settings` (spec 026) |
 | Menu réduit (aux icônes) | `collapsed` | service `SidebarState`, clé `cjd-bo-sidebar-collapsed` (spec 026) |

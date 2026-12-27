@@ -53,7 +53,7 @@ public final class TransactionCsv {
         return csv.bytes();
     }
 
-    private static String type(TransactionQueries.Row row) {
+    static String type(TransactionQueries.Row row) {
         return switch (row.type()) {
             case INCOME -> "Recette";
             case EXPENSE -> "Dépense";
@@ -61,7 +61,7 @@ public final class TransactionCsv {
         };
     }
 
-    private static String status(TransactionQueries.Row row) {
+    static String status(TransactionQueries.Row row) {
         return switch (row.status()) {
             case PENDING -> "À valider";
             case VALIDATED -> "Validée";

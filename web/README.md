@@ -19,6 +19,21 @@
 - Les e-mails de développement arrivent dans Mailpit (http://localhost:8025).
 - L'API doit tourner (voir `api/README.md`) : `proxy.conf.json` redirige `/api` vers le port 8080. Pour un autre port, passer une copie à `ng serve admin --proxy-config <fichier>`.
 
+## Convertir une liste au modèle commun (SPEC 011.2)
+
+Sur ordinateur, toutes les listes du backoffice utilisent `ui-data-list` ; exemple complet : la Caisse
+(`admin/src/app/pages/cash/cash-journal-desktop.*`).
+
+1. **API** : ajouter `q`, `tab`, `sort` et les nombres d'onglets à la lecture, puis `GET …/ids` et les exports
+   (`common.listing`), sur le modèle de `TransactionQueries` et `TransactionController`.
+2. **État** : une classe `@Injectable()` qui étend `ListState` (voir `cash-list-state.ts`), fournie par la page pour
+   survivre à une page enfant.
+3. **Écran** : déclarer colonnes (une seule `title`), onglets, filtres et actions, un `ng-template uiCell` par colonne et
+   le corps de la fiche dans `[uiListDetail]`. Le parent est une colonne flex de hauteur définie (`h-dvh`). Un seul
+   bouton doré : celui de l'en-tête redevient ordinaire quand la fiche est ouverte.
+4. **Contrôles communs** : `checkListContract()` (`admin/src/app/testing/list-contract.ts`) dans le test Vitest,
+   `checkList()` (`e2e/list-contract.ts`) dans le parcours, et la route dans `LISTS` de `e2e/widths.spec.ts`.
+
 ## Tests E2E (Playwright)
 
 Un parcours par user story P1, sur Chromium **mobile (390 px)** et **desktop** (à égalité, constitution II), avec contrôle d'accessibilité axe-core (contrastes compris) dans le vrai navigateur. Ils tournent contre la pile de développement **déjà lancée** : PostgreSQL + Mailpit (`docker compose -f infra/compose.dev.yml up -d`), l'API (`CJD_COOKIE_SECURE=false ./mvnw spring-boot:run`) et le backoffice (`npm run start:admin`).

@@ -31,6 +31,15 @@ class CashBookAuthorizationTests extends CashBookIntegrationTest {
                 new Route("DELETE", BASE + "/categories/" + id, null),
                 new Route("GET", BASE + "/receipts/" + id, null),
                 new Route("GET", BASE + "/transactions", null),
+                new Route("GET", BASE + "/transactions?q=taxi&tab=EXPENSE&sort=AMOUNT,asc", null),
+                new Route("GET", BASE + "/transactions/ids", null),
+                new Route("POST", BASE + "/transactions/export.xlsx", "{}"),
+                new Route("POST", BASE + "/transactions/export.pdf", "{}"),
+                new Route("POST", BASE + "/transactions/bulk-validation/preview", "{\"ids\":[\"" + id + "\"]}"),
+                new Route(
+                        "POST",
+                        BASE + "/transactions/bulk-validation",
+                        "{\"items\":[{\"id\":\"" + id + "\",\"version\":0}]}"),
                 new Route("GET", BASE + "/transactions/export.csv", null),
                 new Route("POST", BASE + "/transactions", "{}"),
                 new Route("GET", BASE + "/transactions/" + id, null),
@@ -71,6 +80,13 @@ class CashBookAuthorizationTests extends CashBookIntegrationTest {
         for (var path : List.of("/validate", "/reject", "/cancel")) {
             expected(treasurer.post(BASE + "/transactions/" + id + path, "{\"reason\":\"x\"}"), HttpStatus.FORBIDDEN);
         }
+        expected(
+                treasurer.post(BASE + "/transactions/bulk-validation/preview", "{\"ids\":[\"" + id + "\"]}"),
+                HttpStatus.FORBIDDEN);
+        expected(
+                treasurer.post(
+                        BASE + "/transactions/bulk-validation", "{\"items\":[{\"id\":\"" + id + "\",\"version\":0}]}"),
+                HttpStatus.FORBIDDEN);
         expected(
                 treasurer.post(
                         BASE + "/categories",

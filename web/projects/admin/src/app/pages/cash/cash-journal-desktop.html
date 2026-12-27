@@ -1,0 +1,230 @@
+<!-- Indicateurs sur une ligne (BO-PC-Caisse), plus serrés sur un écran bas. -->
+<div
+  role="region"
+  aria-label="Soldes"
+  tabindex="0"
+  class="shrink-0 overflow-x-auto rounded-[14px] border border-line bg-white"
+>
+  <dl
+    id="cash-strip"
+    class="flex min-w-full divide-x divide-line-soft [&>div]:flex [&>div]:min-w-[7.25rem] [&>div]:flex-1 [&>div]:flex-col [&>div]:gap-px [&>div]:px-[18px] [&>div]:py-[11px] [&>div]:whitespace-nowrap [@media(max-height:800px)]:[&>div]:px-4 [@media(max-height:800px)]:[&>div]:py-1.5"
+  >
+    <div class="!min-w-[10.5rem]">
+      <dt class="truncate text-[13px] text-gray">Disponible</dt>
+      <dd id="cash-total" class="text-[20px] font-semibold [@media(max-height:800px)]:text-[16px]">
+        @if (overview(); as o) {
+          <ui-amount kind="plain" [value]="o.total" />
+        } @else {
+          …
+        }
+      </dd>
+      <dd class="truncate text-[13px] text-gray">
+        {{ activeCount() === 1 ? '1 compte' : activeCount() + ' comptes' }}
+      </dd>
+    </div>
+    <div class="!min-w-[10.5rem]" id="cash-period-totals">
+      <dt class="truncate text-[13px] text-gray">{{ balance().label }}</dt>
+      @if (balance().totals; as t) {
+        <dd class="text-[20px] font-semibold [@media(max-height:800px)]:text-[16px]">
+          <ui-amount [value]="t.income - t.expense" class="!text-ink" />
+        </dd>
+        <dd class="truncate text-[13px] text-gray">
+          <span class="sr-only">Recettes</span>
+          <ui-amount [value]="t.income" [unit]="false" class="!text-gray" /> /
+          <span class="sr-only">Dépenses</span>
+          <bdi dir="ltr" class="tabular-nums">−{{ t.expense.toLocaleString('fr-FR') }}</bdi>
+        </dd>
+      } @else {
+        <dd class="text-[20px] font-semibold [@media(max-height:800px)]:text-[16px]">…</dd>
+        <dd class="text-[13px]">&nbsp;</dd>
+      }
+    </div>
+    @for (a of shownAccounts(); track a.id) {
+      <div [id]="'account-' + a.id">
+        <dt class="truncate text-[13px] text-gray">
+          <bdi>{{ a.name }}</bdi>
+        </dt>
+        <dd class="text-[20px] font-semibold [@media(max-height:800px)]:text-[16px]">
+          <ui-amount kind="plain" [value]="a.balance" [unit]="false" />
+        </dd>
+        <dd class="truncate text-[13px] text-gray">
+          <bdi>{{ accountNote(a) }}</bdi>
+        </dd>
+      </div>
+    }
+  </dl>
+</div>
+
+<ui-data-list
+  label="Opérations de caisse"
+  searchPlaceholder="Libellé, tiers…"
+  emptyText="Aucune opération pour l’instant. Enregistrez la première avec « Recette » ou « Dépense »."
+  [columns]="columns"
+  [rows]="list.rows()"
+  [rowId]="rowId"
+  [rowLabel]="rowLabel"
+  [tabs]="tabs()"
+  [tab]="list.tab()"
+  [query]="list.query()"
+  [filters]="filters()"
+  [total]="list.total()"
+  [page]="list.page()"
+  [pageSize]="list.pageSize()"
+  [sort]="list.sort()"
+  [direction]="list.direction()"
+  [selected]="list.selected()"
+  [selectedCount]="list.selection().length"
+  [actions]="actions()"
+  [openId]="list.openId()"
+  [hasPrevious]="list.hasPrevious()"
+  [hasNext]="list.hasNext()"
+  [detailTitle]="detailTitle()"
+  [detailSubtitle]="detailSubtitle()"
+  [status]="list.status()"
+  [error]="list.error()"
+  [exportable]="true"
+  [exporting]="exporting()"
+  (tabChange)="list.setTab($event)"
+  (queryChange)="list.search($event)"
+  (filterChange)="list.setFilter($event.key, $event.value)"
+  (clear)="list.clear()"
+  (sortChange)="list.sortBy($event.sort, $event.direction)"
+  (pageChange)="list.goTo($event)"
+  (pageSizeChange)="list.resize($event)"
+  (fitChange)="list.fitted($event)"
+  (selectionChange)="list.select($event)"
+  (selectAll)="selectAll()"
+  (action)="run($event)"
+  (open)="list.open($event)"
+  (close)="list.close()"
+  (previous)="list.step(-1)"
+  (next)="list.step(1)"
+  (retry)="list.reload()"
+  (export)="export($event)"
+>
+  <ng-template uiCell="DATE" let-row
+    ><time [attr.datetime]="row.date" [title]="fullDate(row.date)">{{
+      listDate(row.date)
+    }}</time></ng-template
+  >
+  <ng-template uiCell="LABEL" let-row>{{ row.label }}</ng-template>
+  <ng-template uiCell="CATEGORY" let-row>
+    <bdi>{{ row.categoryName ?? typeLabel(row) }}</bdi>
+  </ng-template>
+  <ng-template uiCell="ACCOUNT" let-row>
+    <bdi>{{ row.accountName }}</bdi>
+    @if (row.targetAccountName) {
+      → <bdi>{{ row.targetAccountName }}</bdi>
+    }
+  </ng-template>
+  <ng-template uiCell="AMOUNT" let-row>
+    <ui-amount
+      class="font-semibold"
+      [class.line-through]="row.status === 'CANCELLED'"
+      [kind]="row.type === 'TRANSFER' ? 'transfer' : 'signed'"
+      [value]="row.signedAmount"
+      [unit]="false"
+    />
+  </ng-template>
+  <ng-template uiCell="STATUS" let-row>
+    <ui-status-pill
+      class="max-w-full"
+      [status]="row.status"
+      [text]="row.reversal ? 'Contre-passation' : null"
+      [title]="row.reversal ? 'Contre-passation' : ''"
+    />
+  </ng-template>
+  <ng-template uiCell="RECEIPT" let-row>
+    @if (row.hasReceipt) {
+      <ui-icon name="paperclip" [size]="16" class="text-gray" />
+      <span class="sr-only">Joint</span>
+    } @else {
+      <span aria-hidden="true" class="text-gray">—</span><span class="sr-only">Aucun</span>
+    }
+  </ng-template>
+
+  @if (list.openId(); as id) {
+    <bo-transaction-detail
+      uiListDetail
+      [panel]="true"
+      [id]="id"
+      [refresh]="refresh()"
+      (loaded)="loaded($event)"
+      (decided)="say($event)"
+      (closed)="list.close()"
+    />
+  }
+</ui-data-list>
+
+<bo-confirm-dialog
+  #dialog
+  dialogId="bulk-validation-dialog"
+  heading="Valider ces dépenses ?"
+  confirmId="bulk-validation-confirm"
+  cancelId="bulk-validation-cancel"
+  cancelLabel="Annuler"
+  [confirmLabel]="plan()?.items?.length === 1 ? 'Valider la dépense' : 'Valider les dépenses'"
+  [busy]="busy()"
+  (confirm)="confirmPlan()"
+  (cancel)="cancelPlan()"
+>
+  @if (plan(); as p) {
+    <p>
+      {{ p.items.length === 1 ? '1 dépense' : p.items.length + ' dépenses' }}, pour un total de
+      <strong><ui-amount kind="plain" [value]="p.total" /></strong>.
+    </p>
+    @if (planSkipped(); as rest) {
+      <p class="mt-2">{{ rest }}</p>
+    }
+  }
+</bo-confirm-dialog>
+
+<!-- Messages (BO-PC-Caisse) : les deux régions existent dès le départ, pour être lues. -->
+<div
+  class="pointer-events-none absolute inset-x-0 bottom-[60px] z-20 flex justify-center px-4 [&>div]:pointer-events-auto"
+  (mouseenter)="holdNotice()"
+  (mouseleave)="leaveNotice()"
+  (focusin)="holdNotice()"
+  (focusout)="leaveNotice()"
+>
+  <div role="status">
+    @if (notice(); as n) {
+      @if (!n.failed) {
+        <p
+          id="list-notice"
+          class="flex min-h-12 items-center gap-3.5 rounded-xl bg-ink ps-[18px] pe-2 text-white shadow-2xl"
+        >
+          {{ n.text }}
+          <button
+            type="button"
+            aria-label="Fermer le message"
+            class="flex size-9 shrink-0 items-center justify-center rounded-lg hover:bg-white/10"
+            (click)="closeNotice()"
+          >
+            <ui-icon name="close" [size]="18" />
+          </button>
+        </p>
+      }
+    }
+  </div>
+  <div role="alert">
+    @if (notice(); as n) {
+      @if (n.failed) {
+        <p
+          id="list-failure"
+          class="flex min-h-12 items-center gap-3.5 rounded-xl border border-error bg-error-bg ps-[18px] pe-2 text-error shadow-2xl"
+        >
+          {{ n.text }}
+          <button
+            type="button"
+            aria-label="Fermer le message"
+            class="flex size-9 shrink-0 items-center justify-center rounded-lg hover:bg-white"
+            (click)="closeNotice()"
+          >
+            <ui-icon name="close" [size]="18" />
+          </button>
+        </p>
+      }
+    }
+  </div>
+</div>
