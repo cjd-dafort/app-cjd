@@ -13,7 +13,7 @@ Présentation seule : ni appel réseau, ni service métier.
 | `openId`, `hasPrevious`, `hasNext`, `detailTitle`, `detailSubtitle` | `open`, `close`, `previous`, `next` |
 | `status` : `loading`, `ready`, `error` ; `error`, `emptyText` ; `exportable`, `exporting` | `retry`, `export` (`xlsx` ou `pdf`) |
 
-Méthode : `focusTable()`, quand la commande qui avait le focus a disparu.
+Méthode : `focusList()`, quand la commande qui avait le focus a disparu.
 
 Gabarits : `ng-template uiCell="<colonne>"` par colonne, `[uiListDetail]` pour la fiche.
 
@@ -41,6 +41,6 @@ Gabarits : `ng-template uiCell="<colonne>"` par colonne, `[uiListDetail]` pour l
 
 ## Dimensions
 
-Ligne 44 px, en-tête 38 px, fiche 348 px (328 px sous 1390 px). Moins de lignes que la place disponible : la carte
+Ligne 44 px, en-tête 38 px, fiche 348 px (328 px sous 1390 px, 380 px au-dessus du tableau sous 1180 px). Moins de lignes que la place disponible : la carte
 s'ajuste au contenu. Tableau de moins de 641 px (fiche ouverte, petit écran) : colonnes `compact` masquées, « Exporter » et
 « Effacer » réduits à leur icône, sans perdre leur nom.

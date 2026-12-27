@@ -66,7 +66,7 @@ export function pageNumbers(page: number, pages: number): (number | null)[] {
       </button>
       @for (n of numbers(); track $index) {
         @if (n === null) {
-          <span class="min-w-[34px] text-center text-gray">
+          <span class="min-w-[34px] text-center text-gray @max-[641px]/list:hidden">
             <span aria-hidden="true">…</span><span class="sr-only">Pages masquées</span>
           </span>
         } @else {
@@ -74,7 +74,7 @@ export function pageNumbers(page: number, pages: number): (number | null)[] {
             type="button"
             [attr.aria-label]="'Page ' + (n + 1)"
             [attr.aria-current]="n === page() ? 'page' : null"
-            [class]="n === page() ? current : button"
+            [class]="n === page() ? current : button + ' @max-[641px]/list:hidden'"
             (click)="go(n)"
           >
             {{ n + 1 }}

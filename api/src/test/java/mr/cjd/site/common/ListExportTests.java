@@ -79,8 +79,13 @@ class ListExportTests {
     @DisplayName("PDF : arabe et caractères sans glyphe n'interrompent pas l'export")
     void pdfAcceptsAnyText() throws IOException {
         var text = text(pdf.write(export(List.of(
-                row("تبرع للمدرسة"), row("Don 🎉 中文"), row("ligne\nsuivante"), row("mot".repeat(60)), row("Fin")))));
-        assertThat(text).contains("Fin").contains("ligne suivante");
+                row("تبرع للمدرسة"),
+                row("Don 🎉 中文"),
+                row("ligne\nsuivante"),
+                row("mot".repeat(60)),
+                row("Dépense fictive, effort"),
+                row("Fin")))));
+        assertThat(text).contains("Fin").contains("ligne suivante").contains("Dépense fictive, effort");
     }
 
     @Test

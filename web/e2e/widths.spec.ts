@@ -254,7 +254,7 @@ for (const width of WIDTHS) {
 /** Pages de liste sur ordinateur (SPEC 011.2, FR-002) : chaque lot qui adopte le modèle ajoute la sienne. */
 const LISTS = ['/cash'];
 
-test('listes : la page ne défile pas de 1180 × 760 à 1920 × 1080, menu réduit ou non, fiche ouverte ou non (SPEC 011.2)', async ({
+test('listes : la page ne défile pas de 1024 × 768 à 1920 × 1080, menu réduit ou non, fiche ouverte ou non (SPEC 011.2)', async ({
   page,
   request,
 }) => {
@@ -291,6 +291,7 @@ test('listes : la page ne défile pas de 1180 × 760 à 1920 × 1080, menu rédu
   try {
     for (const route of LISTS) {
       for (const [width, height] of [
+        [1024, 768],
         [1180, 760],
         [1366, 768],
         [1440, 900],

@@ -35,6 +35,7 @@ const NUMBER = new Intl.NumberFormat('fr-FR');
       type="button"
       data-list-export
       class="inline-flex h-9 items-center gap-2 rounded-[10px] border border-button-line bg-white px-3.5 text-[14px] font-medium whitespace-nowrap text-navy hover:bg-sand @max-[641px]/list:gap-1 @max-[641px]/list:px-2 aria-disabled:opacity-45"
+      [attr.title]="busy() ? 'Export en cours…' : 'Exporter'"
       [attr.aria-expanded]="open()"
       [attr.aria-disabled]="busy() || null"
       (click)="!busy() && open.set(!open())"

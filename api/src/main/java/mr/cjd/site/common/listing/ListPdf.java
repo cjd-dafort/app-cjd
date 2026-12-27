@@ -246,7 +246,10 @@ public class ListPdf {
             content.beginText();
             content.setFont(weight >= 600 ? bold : regular, size);
             content.newLineAtOffset(x, baseline);
-            content.showText(line.text());
+            // Morceau par morceau : une ligature (« fi ») n'aurait pas d'équivalent texte à copier ou à chercher.
+            for (var part : line.text().split("(?<=f)(?=[fijlt])")) {
+                content.showText(part);
+            }
             content.endText();
         }
 

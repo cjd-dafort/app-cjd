@@ -348,13 +348,13 @@ const HIDDEN = {
     </section>
     <p role="status" class="sr-only">{{ announcement() }}</p>
     <p role="status" class="sr-only">{{ selectedCount() > 0 ? selectionText() : '' }}</p>
-    <p role="status" class="sr-only">{{ stepped() ? detailTitle() : '' }}</p>
+    <p role="status" class="sr-only">{{ stepped() && openId() !== null ? detailTitle() : '' }}</p>
 
     @if (openId() !== null) {
       <aside
         #panel
         aria-labelledby="list-detail-title"
-        class="flex w-[348px] shrink-0 flex-col overflow-hidden rounded-[14px] border border-line bg-white max-[1391px]:w-[328px] max-[1001px]:absolute max-[1001px]:inset-y-0 max-[1001px]:end-0 max-[1001px]:z-10 max-[1001px]:w-95 max-[1001px]:rounded-none max-[1001px]:shadow-2xl"
+        class="flex w-[348px] shrink-0 flex-col overflow-hidden rounded-[14px] border border-line bg-white max-[1391px]:w-[328px] max-[1180px]:absolute max-[1180px]:inset-y-0 max-[1180px]:end-0 max-[1180px]:z-10 max-[1180px]:w-95 max-[1180px]:rounded-none max-[1180px]:shadow-2xl"
       >
         <header
           class="flex shrink-0 items-start gap-1 border-b border-line-soft ps-[18px] pe-2.5 pt-3.5 pb-3"
@@ -675,14 +675,14 @@ export class UiDataList<Row> {
 
   protected unselect(): void {
     this.selectionChange.emit(new Set());
-    this.focusTable();
-  }
-
-  /** Focus au début du tableau, quand la commande utilisée a disparu. */
-  focusTable(): void {
     afterNextRender(() => (this.element('thead input') ?? this.card().nativeElement).focus(), {
       injector: this.injector,
     });
+  }
+
+  /** Focus sur la carte, quand la commande utilisée a disparu : elle reste même si la liste se vide. */
+  focusList(): void {
+    afterNextRender(() => this.card().nativeElement.focus(), { injector: this.injector });
   }
 
   protected clickRow(event: Event, id: string): void {

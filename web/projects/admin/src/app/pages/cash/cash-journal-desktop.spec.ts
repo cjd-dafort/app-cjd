@@ -169,9 +169,11 @@ describe('CashJournalDesktop (SPEC 011.2)', () => {
     expect(q('#list-notice').textContent).toContain(
       '1 dépense validée. Restent à valider : 1 saisie par vous, 1 qui rendrait le solde du compte négatif.',
     );
-    await answer(list(), page());
+    await answer(list(), { ...page(), items: [], total: 0 });
     expect(root().querySelector('[data-list-selection]')).toBeNull();
-    expect(document.activeElement).toBe(q('thead input')); // « Valider » a disparu
+    expect(root().querySelector('table')).toBeNull();
+    // « Valider » a disparu ; la carte garde le focus même si la liste se vide.
+    expect(document.activeElement).toBe(q('ui-data-list > section'));
   });
 
   it('« Annuler » ferme la confirmation sans rien valider et rend le focus', async () => {

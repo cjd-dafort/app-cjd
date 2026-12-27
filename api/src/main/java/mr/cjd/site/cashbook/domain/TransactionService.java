@@ -168,8 +168,12 @@ public class TransactionService {
                 null)) {
             warnings.add(Warning.DUPLICATE);
         }
-        if (fields.type() == TransactionType.TRANSFER && queries.balance(fields.accountId()) - fields.amount() < 0) {
-            warnings.add(Warning.NEGATIVE_BALANCE);
+        if (fields.type() == TransactionType.TRANSFER) {
+            // Même verrou que les validations : le solde lu est celui qui sera débité.
+            accounts.lock(fields.accountId());
+            if (queries.balance(fields.accountId()) - fields.amount() < 0) {
+                warnings.add(Warning.NEGATIVE_BALANCE);
+            }
         }
         requireConfirmed(warnings, input.confirmedWarnings());
         var transaction = transactions.saveAndFlush(CashTransaction.record(fields, author, clock.instant()));

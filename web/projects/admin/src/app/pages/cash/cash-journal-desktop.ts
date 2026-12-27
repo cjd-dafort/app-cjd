@@ -222,7 +222,7 @@ export class CashJournalDesktop {
   protected closeNotice(): void {
     this.holdNotice();
     this.notice.set(null);
-    this.table().focusTable();
+    this.table().focusList();
   }
 
   constructor() {
@@ -314,7 +314,7 @@ export class CashJournalDesktop {
       this.busy.set(false);
       if (this.list.selection().length === 0) {
         // « Valider » a disparu avec la sélection.
-        this.table().focusTable();
+        this.table().focusList();
       }
       this.service.changed();
     }

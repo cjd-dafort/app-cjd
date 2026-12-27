@@ -137,7 +137,7 @@ lignes filtrées et le journal compte deux exports.
 - Liste courte : la carte s'ajuste au nombre de lignes, sans grand vide.
 - Liste sans aucune donnée : un message le dit, distinct de « Aucun résultat pour ces filtres », sans « Effacer les filtres ».
 - Fenêtre très basse : au moins 3 lignes en « Auto ».
-- Fenêtre étroite : les colonnes secondaires se masquent d'abord ; sous 1000 px, la fiche passe au-dessus du tableau. À 1300 px ou moins, le menu latéral se réduit seul (déjà livré, SPEC 026).
+- Fenêtre étroite : les colonnes secondaires se masquent d'abord ; sous 1180 px, la fiche passe au-dessus du tableau. Le menu latéral reste comme la personne l'a laissé (SPEC 026).
 - Colonnes secondaires masquées quand la place manque : leur contenu reste dans la fiche.
 - Libellé trop long : coupé dans le tableau, entier dans la fiche.
 - Page devenue inexistante (lignes disparues) : la dernière page existante s'affiche.
@@ -189,7 +189,7 @@ lignes filtrées et le journal compte deux exports.
 
 - **Périmètre** : le ticket demande de livrer cette spec avant les lots 030 à 037, et chaque lot dit que ses listes la suivent. On livre donc le modèle et une première liste ; les écrans des autres listes ne changent pas ici.
 - Les « 11 listes » sont celles du tableau *Périmètre* ; la SPEC 015.3 (rapports) reprend le tableau sans être comptée.
-- La spec d'entrée place la fiche au-dessus du tableau sous 1000 px, comme la planche. L'affichage téléphone commençant sous 1024 px, ce cas ne se présente pas aujourd'hui ; de 1024 à 1179 px, la fiche reste à côté du tableau.
+- La spec d'entrée place la fiche au-dessus du tableau sous 1000 px, comme la planche. L'affichage téléphone commençant sous 1024 px, ce cas ne se présente pas aujourd'hui ; le seuil est donc porté à 1180 px : en dessous, à côté de la fiche, le tableau n'aurait plus la place d'afficher ses libellés.
 - Sur ordinateur, Excel et PDF remplacent l'export CSV de la Caisse ; le téléphone garde le sien.
 - L'ordre choisi, les filtres et le nombre de lignes ne sont pas mémorisés d'une visite à l'autre.
 - L'ordre par défaut de la Caisse reste la plus récente en premier ; ses onglets sont « Toutes », « À valider », « Recettes », « Dépenses », « Transferts » et ses filtres « Période », « Compte », « Catégorie », « Statut » (SPEC 013.6).
