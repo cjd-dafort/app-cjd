@@ -1,29 +1,33 @@
-### SPEC 001.1 — Mot de passe oublié
+### SPEC 001.1 — Vue « Mot de passe oublié »
 
-**Spec parente** SPEC 001 (US2, scénario 4) · **Branche** `001.1-mot-de-passe-oublie` · **Priorité** P1 · **Dépend de** 001
+**Spec parente** SPEC 001 (US2) · **Branche** `031-vues-connexion-reglages` · **Priorité** P1 · **Dépend de** 001.5 · **Accès** public
 
-### Maquettes de référence
+| Téléphone | Ordinateur |
+|---|---|
+| BO-Mobile-MotDePasse | BO-PC-MotDePasse |
 
-| Écran | Mobile (390 px) | Desktop (1440 px) |
-|---|---|---|
-| Mot de passe oublié (3 étapes : demande, lien envoyé, nouveau mot de passe) | `BO-Mobile-MotDePasse` | `BO-PC-MotDePasse` |
+#### Contenu de la vue
 
-### User Scenarios & Testing
+Même contenu sur les deux écrans, sous le titre « C.J.D. · Backoffice », en trois étapes.
 
-**US1 — Retrouver l'accès sans aide (P1)**<br>*Test indépendant* : depuis « Mot de passe oublié ? », demander un lien, l'ouvrir, choisir un nouveau mot de passe, arriver sur le tableau de bord.
+1. « Mot de passe oublié » : « Saisissez votre e-mail. Vous recevrez un lien qui vous connecte et vous amène au choix d'un nouveau mot de passe. » Champ « E-mail », bouton « Recevoir le lien », lien « Retour à la connexion ».
+2. « Vérifiez votre boîte e-mail » : « Si un compte existe pour cette adresse, un lien valable 15 minutes vient d'être envoyé. Pensez aux courriers indésirables. » Bouton « J'ai ouvert le lien », rappel « Au plus 3 demandes par 15 minutes. »
+3. « Nouveau mot de passe » : « Vous êtes connecté. Choisissez un mot de passe d'au moins 10 caractères. » Champs « Nouveau mot de passe » et « Confirmer », solidité (« 12 caractères · solide »), rappel « Vos autres sessions seront fermées. », bouton « Enregistrer et continuer ». Sur ordinateur, même panneau de gauche que la SPEC 001.5 ; « Saisissez une adresse e-mail valide. », « {n} caractères · trop court » ou « · solide », « Les deux saisies ne sont pas identiques. » ; le bouton reste grisé tant que ce n’est pas bon.
 
-1. **Quand** je saisis mon e-mail et touche « Recevoir le lien », **alors** l'écran « Vérifiez votre boîte e-mail » s'affiche, que l'adresse ait un compte ou non.
-2. **Quand** j'ouvre le lien (valable 15 minutes), **alors** je suis connecté et j'arrive sur « Nouveau mot de passe ».
-3. **Quand** j'enregistre un mot de passe d'au moins 10 caractères, confirmé à l'identique, **alors** mes autres sessions sont fermées et j'arrive sur le tableau de bord.
+#### User Scenarios & Testing
 
-### Edge Cases
+*Test indépendant* : demander un lien, l'ouvrir, choisir un mot de passe, arriver au tableau de bord.
 
-- Plus de 3 demandes en 15 minutes pour la même adresse : même écran « lien envoyé », aucun e-mail de plus (SPEC-001/FR-004).
-- Lien expiré ou déjà utilisé : message « Ce lien n'est plus valable » et bouton « Recevoir un nouveau lien ».
-- Les deux champs diffèrent : message sous le second champ, rien n'est enregistré.
+1. **Quand** je clique « Recevoir le lien », **alors** l'étape 2 s'affiche, que l'adresse ait un compte ou non.
+2. **Quand** j'ouvre le lien reçu dans les 15 minutes, **alors** je suis connecté et l'étape 3 s'affiche.
+3. **Quand** je clique « Enregistrer et continuer », **alors** mes autres sessions se ferment et j'arrive au tableau de bord.
 
-### Requirements
+#### Requirements
 
-- **FR-001** : L'écran DOIT afficher le même message de confirmation, qu'un compte existe ou non (SPEC-001/FR-003).
-- **FR-002** : Le nouveau mot de passe DOIT faire au moins 10 caractères ; un indicateur de solidité DOIT l'accompagner.
-- **FR-003** : L'enregistrement DOIT fermer toutes les autres sessions et être inscrit au journal d'activité.
+- **FR-001** : Le message de l'étape 2 NE DOIT PAS révéler si le compte existe.
+- **FR-002** : Le mot de passe DOIT faire au moins 10 caractères et être saisi deux fois à l'identique.
+- **FR-003** : Au-delà de 3 demandes en 15 minutes, le même écran s'affiche sans nouvel envoi.
+
+#### Non dessiné
+
+- Lien expiré ou déjà utilisé ; au téléphone, mots de passe différents ou trop courts.

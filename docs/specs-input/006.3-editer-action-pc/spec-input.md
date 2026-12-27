@@ -1,42 +1,61 @@
-### SPEC 006.3 — Modifier une action avec aperçu en direct
+### SPEC 006.3 — Vue « Modifier une action »
 
-**Spec parente** SPEC 006 (US1 à US4) · **Branche** `006.3-editer-action-pc` · **Priorité** P1 · **Dépend de** 006, 003.1, 011.3
+**Spec parente** SPEC 006 (US1, US3) · **Branche** `006.3-editer-action-pc` · **Priorité** P1 · **Dépend de** 006.1, 011.3 · **Accès** administrateur, éditeur
 
-### Maquettes de référence
+| Téléphone | Ordinateur |
+|---|---|
+| BO-Mobile-Action | BO-PC-Action |
 
-| Écran | Mobile (390 px) | Desktop (1440 px) |
+#### Contenu de la vue
+
+**Ordinateur**
+
+- Titre « Modifier l'action » ou « Nouvelle action ». En-tête : « Aperçu », « Fermer », bouton principal.
+- Langues, avec « FR complet » ou « FR à compléter », « AR complet » ou « AR à compléter ».
+- Français : « Titre », « Lieu », « Date affichée » (aide « ex. 4 juillet 2026, ou 2025-2026 »), « Description », « Mention courte (facultatif) », « Chiffres sur la carte (facultatif) » avec trois paires valeur et libellé.
+- Arabe : « العنوان », « المكان والتاريخ », « الوصف », « ملاحظة قصيرة », « أرقام على البطاقة ».
+- À droite : « Statut » (« Brouillon », « Publié »), « Année scolaire », « Photo et aperçu » avec « Recadrer » et « Remplacer », ou « Ajouter une photo » et « Aucune photo ». La carte du site suit la saisie.
+
+**Téléphone**
+
+- États « Publié » et « Modifications non publiées » ; « Plus d'options » ; photo avec « Recadrer », « Remplacer » et « Compressée automatiquement (≈ 180 Ko). Commune aux deux langues. »
+- « Date », « Année », interrupteur « Mettre en avant » (« En premier dans son année · une seule par année »).
+- Langues « Français » et « العربية · 3/4 » : « Titre », « Lieu », « Description », « Mention courte », puis « Résultats chiffrés » (« 3 maximum », « + Ajouter un résultat »).
+- « Rendu sur le site » (« Mis à jour pendant la saisie, avant « Publier ». ») avec « Téléphone », « Ordinateur » et « Aperçu complet ».
+- « Dernière modification », « Historique », « Supprimer l'action » ; en bas « Enregistrer » et « Publier ».
+
+#### Bouton principal (ordinateur)
+
+| Statut choisi | Action déjà en ligne | Bouton |
 |---|---|---|
-| Éditeur d’une action (textes FR / AR, statut, photo, aperçu de la carte) | `BO-Mobile-Action` | `BO-PC-Action` |
-| Fiche d’une action (à la une, ordre, historique, suppression) | `BO-Mobile-Actions` | panneau de `BO-PC-Actions` |
+| « Brouillon » | oui ou non | « Enregistrer le brouillon » |
+| « Publié » | non | « Publier » |
+| « Publié » | oui | « Publier les modifications », avec « Enregistrer sans publier » à côté |
 
-### User Scenarios & Testing
+Raisons du blocage, dans cet ordre : « Titre manquant », « Français incomplet », « Photo manquante », « Aucune modification ». Un brouillon n'a besoin que du titre français.
 
-**US1 — Écrire une action et la voir comme sur le site (P1, éditeur)** *Test indépendant* : ouvrir une action, changer le titre ; la carte d’aperçu change pendant la saisie ; publier ; le site suit.
+#### Messages
 
-1. **Quand** je clique « Modifier » dans la fiche d’une action, **alors** l’éditeur s’ouvre sur cette action, avec ses textes, sa photo et son statut.
-2. **Quand** je saisis un texte, **alors** l’aperçu montre la carte du site dans la langue en cours (FR ou AR).
-3. **Quand** je choisis « Brouillon », **alors** le bouton devient « Enregistrer le brouillon » ; avec « Publié », il devient « Publier » ou « Publier les modifications ».
-4. **Étant donné** un titre, une description ou une photo qui manque en français, **alors** la publication est bloquée et la raison s’affiche à côté du bouton.
-5. **Quand** la version arabe est incomplète, **alors** un avertissement précise qu’elle ne sera pas publiée ; la version française peut l’être `[NEEDS CLARIFICATION: SPEC-006/FR-003 exige le titre arabe ; point ouvert n° 35]`.
+« Brouillon enregistré », « Action publiée », « Modifications enregistrées, pas encore publiées ». Arabe incomplet : « La version arabe est incomplète : elle ne sera pas publiée. » (ordinateur) ; « Version arabe incomplète : la description arabe est vide, la carte arabe s'affichera sans description. » et « Compléter l'arabe » (téléphone).
 
-**US2 — Ajouter une mention et des chiffres sur la carte (P2)**
+#### User Scenarios & Testing
 
-1. **Quand** je saisis une mention courte, **alors** elle apparaît en bas de la carte.
-2. **Quand** je saisis jusqu’à trois chiffres avec leur libellé FR et AR (ex. « 34 candidats »), **alors** ils apparaissent sur la carte.
+*Test indépendant* : créer une action, la compléter en français, la publier.
 
-**US3 — Mettre une action à la une (P2)**
+1. **Quand** je saisis, **alors** la carte change dans la langue affichée ; à la une, elle est en 16:9, sinon en 12:7.
+2. **Quand** je clique « Fermer » avec des changements, **alors** « Des modifications ne sont pas enregistrées. » propose « Continuer » ou « Abandonner ».
+3. **Quand** je ferme une nouvelle action sans l'enregistrer, **alors** elle n'est pas créée. « Enregistrer sans publier » garde l’ancienne version sur le site ; l’action porte « Modifications non publiées » jusqu’à « Publier ».
+4. **Quand** je supprime au téléphone, **alors** « Supprimer cette action ? » dit : « « {titre} » disparaît du site, en français et en arabe. Ses photos restent dans la médiathèque. Pour la retirer sans la perdre, repassez-la plutôt en brouillon. », avec « Annuler » et « Supprimer ».
+5. **Étant donné** une description arabe vide au téléphone, **alors** « Champ vide : la version arabe du site n'affichera pas de description. » s'affiche sous le champ.
+6. **Étant donné** aucun chiffre au téléphone, **alors** « Aucun résultat chiffré pour cette action. La mention courte s'affiche à la place sur le site. » s'affiche.
 
-1. **Quand** j’active « Mettre en avant », **alors** l’action passe en tête de son année, en grand format (SPEC 008.3).
-2. **Étant donné** une autre action déjà à la une cette année-là, **alors** la fiche nomme celle qui sera remplacée ; elle redevient une carte normale.
+#### Différences
 
-### Edge Cases
+- Arabe incomplet : l'ordinateur ne publie pas la version arabe, le téléphone la publie sans description. Retenu : l'ordinateur.
+- Le lieu et la date arabes sont un seul champ sur ordinateur (« المكان والتاريخ »), le lieu seul au téléphone (« المكان »). Retenu : l'ordinateur.
+- La date est un texte libre sur ordinateur, une date au téléphone. Retenu : le texte libre.
 
-- Nouvelle action fermée sans enregistrer : elle n’est pas créée.
-- Action déplacée dans une autre année : elle quitte la une de l’ancienne année.
+#### Requirements
 
-### Requirements
-
-- **FR-001** : Il DOIT y avoir au plus une action à la une par année scolaire.
-- **FR-002** : Une action DOIT pouvoir porter 0 à 3 chiffres (valeur, libellé FR, libellé AR) et une mention courte FR / AR.
-- **FR-003** : L’aperçu DOIT utiliser le même composant que le site public.
-- **FR-004** : « Publier » depuis la liste DOIT ouvrir l’éditeur si un élément français obligatoire manque.
+- **FR-001** : Une action DOIT porter 0 à 3 chiffres.
+- **FR-002** : L'aperçu DOIT utiliser le composant du site public.

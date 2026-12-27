@@ -1,32 +1,44 @@
-### SPEC 013.4 — Nouvelle recette et nouveau transfert
+### SPEC 013.4 — Vue « Nouvelle recette »
 
-**Spec parente** SPEC 013 (US2, US4) · **Branche** `013.4-recette-transfert` · **Priorité** P1 · **Dépend de** 013
+**Spec parente** SPEC 013 (US2) · **Branche** `013.4-recette-transfert` · **Priorité** P1 · **Dépend de** 013.6, 011.3
 
-### Maquettes de référence
+| Téléphone | Ordinateur |
+|---|---|
+| `BO-Mobile-Operation` (type « Recette ») | BO-PC-Recette |
 
-| Écran | Mobile (390 px) | Desktop (1440 px) |
-|---|---|---|
-| Nouvelle recette | `BO-Mobile-Operation` (type Recette) | `BO-PC-Recette` |
-| Nouveau transfert | `BO-Mobile-Operation` (type Transfert) | `BO-PC-Transfert` |
-| Nouvelle dépense | `BO-Mobile-Operation` (type Dépense) | `BO-PC-Operation` |
+#### Contenu de la vue
 
-### User Scenarios & Testing
+**Commun** : type « Recette », « Dépense », « Transfert » ; « Montant » ; « Date » ; « Compte » (« Espèces », « Bankily », « Masrvi », « Compte bancaire ») ; « Catégorie » (« Dons », « Cotisations », « Subventions », « Autres recettes ») ; « Donateur » ; « Libellé » ; « Don anonyme » et « Nom cité dans le bilan public » ; « Justificatif » ; bouton « Enregistrer la recette ».
 
-**US1 — Ouvrir directement le bon formulaire (P1, trésorier)** *Test indépendant* : depuis la caisse, cliquer « Recette » puis « Transfert » ; chaque formulaire s’ouvre sur son type.
+**Ordinateur**
 
-1. **Quand** je clique « Dépense », « Recette » ou « Transfert », **alors** le formulaire s’ouvre avec ce type choisi ; je peux encore en changer.
-2. **Quand** je saisis un montant, **alors** « Effet sur le compte » montre le solde avant, l’opération et le solde après, pour les deux comptes en cas de transfert.
-3. **Quand** je clique « Enregistrer et saisir une autre », **alors** le formulaire se vide en gardant le même type.
+- En-tête : « Annuler », « Enregistrer et saisir une autre », « Enregistrer la recette ».
+- « Le montant d'un don n'est jamais publié, même si le nom est cité. » et « Seulement avec l'accord du donateur. »
+- Justificatif « Conseillé » : « Choisir un fichier », « Image ou PDF », puis « Remplacer » et « Retirer ».
+- « Effet sur le compte » : « {compte} aujourd'hui », « Recette », « {compte} après ».
 
-**US2 — Respecter le choix du donateur (P1)**
+**Téléphone** : « Le montant n'est jamais publié » ; justificatif « (conseillé : capture du transfert) » avec « Ajouter une photo », puis « Reprendre » et « Retirer ».
 
-1. **Quand** la recette est un don, **alors** je choisis « Don anonyme » ou « Nom cité dans le bilan public » ; les deux ne peuvent pas être actifs ensemble.
+#### Messages
 
-### Edge Cases
+« Opération enregistrée », « Enregistrée, saisissez la suivante ». Raisons du blocage : « Indiquez un montant », « Indiquez un libellé ».
 
-- Comptes de départ et d’arrivée identiques, ou solde qui deviendrait négatif : l’enregistrement est bloqué avec la raison `[NEEDS CLARIFICATION: SPEC-013/US1.2 autorisait un solde négatif après confirmation]`.
+#### User Scenarios & Testing
 
-### Requirements
+*Test indépendant* : saisir un don anonyme de 10 000 MRU sur Bankily ; le solde augmente de 10 000.
 
-- **FR-001** : « Nom cité » DOIT être désactivé par défaut et ne s’activer qu’avec l’accord du donateur.
-- **FR-002** : Le justificatif est obligatoire pour une dépense, conseillé pour une recette ou un transfert.
+1. **Quand** j'active « Don anonyme », **alors** le champ « Donateur » disparaît et « Nom cité dans le bilan public » se désactive ; l'inverse est vrai aussi.
+2. **Quand** je change de type, **alors** le montant et la date sont gardés.
+3. **Quand** je clique « Enregistrer et saisir une autre », **alors** le formulaire se vide en gardant le type.
+
+#### Différences
+
+- « Effet sur le compte » et « Enregistrer et saisir une autre » manquent au téléphone : à ajouter.
+
+#### Non dessiné
+
+- Choix de la subvention pour « Subventions » ; renvoi vers « Encaisser une cotisation » pour « Cotisations » ; doublon possible ; date future ou d'un mois clôturé ; reçu proposé après un don. Les deux choix du donateur s'affichent pour toutes les catégories : à limiter aux dons.
+
+#### Requirements
+
+- **FR-001** : « Don anonyme » et « Nom cité dans le bilan public » DOIVENT être désactivés au départ et s'exclure.

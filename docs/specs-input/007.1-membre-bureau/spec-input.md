@@ -1,29 +1,38 @@
-### SPEC 007.1 — Ajouter ou modifier un membre du bureau
+### SPEC 007.1 — Vue « Membre du bureau »
 
-**Spec parente** SPEC 007 (US1) · **Branche** `007.1-membre-bureau` · **Priorité** P1 · **Dépend de** 007, 003
+**Spec parente** SPEC 007 (US1) · **Branche** `033-vues-bureau-partenaires` · **Priorité** P1 · **Dépend de** 007.3, 011.3 · **Accès** administrateur, éditeur
 
-### Maquettes de référence
+| Téléphone | Ordinateur |
+|---|---|
+| BO-Mobile-Bureau-Membre | `BO-PC-Bureau-Membre` (fiche à droite de la liste) |
 
-| Écran | Mobile (390 px) | Desktop (1440 px) |
-|---|---|---|
-| Formulaire membre du bureau (avec aperçu sur PC) | `BO-Mobile-Bureau-Membre` | `BO-PC-Bureau-Membre` |
-| Anciens membres | `BO-Mobile-Anciens` | `BO-PC-Anciens` |
+#### Contenu de la vue
 
-### User Scenarios & Testing
+**Ordinateur** : nom et « Position {n} sur le site » ou « Absent du site » ; portrait rond avec « Recadrer » et « Remplacer », ou initiales et « Ajouter une photo » ; « Nom », « Fonction en français », « Fonction en arabe », « Statut » (« Actif », « Ancien », avec « Années au bureau » pour un ancien) ; « Fiche membre liée (facultatif) », liste du registre, avec « Relie ce membre du bureau à sa fiche du registre (cotisations, carte). » ; « Monter », « Descendre » ; « Un membre « Ancien » disparaît du site et reste dans l'historique. » ; « Supprimer » ; en bas « Annuler » et « Enregistrer ».
 
-**US1 — Tenir l'équipe à jour (P1)**<br>*Test indépendant* : ajouter un membre avec portrait et fonction FR/AR, le passer en « Ancien », le réactiver.
+**Ajout (ordinateur)** : titre « Nouveau membre », « Le nom est obligatoire. Sans photo, le site affiche les initiales. », bouton « Ajouter ».
 
-1. **Quand** j'enregistre nom, fonction FR, fonction AR et portrait, **alors** le membre apparaît dans « Notre équipe » immédiatement.
-2. **Quand** je choisis le statut « Ancien », **alors** il quitte le site et apparaît dans « Anciens membres ».
-3. **Quand** je touche « Réactiver » dans « Anciens membres », **alors** il redevient actif et revient sur le site.
-4. **Quand** un administrateur supprime un membre, **alors** une confirmation propose plutôt « Ancien » ; la suppression est inscrite au journal.
+**Téléphone** : « Modifier un membre » ; « Portrait (facultatif) » avec « Changer » et « Recadrer » ; « Nom », « Fonction », « الوظيفة », « Statut » avec « Affiché dans « Notre équipe » sur le site. » ou « Retiré du site, gardé dans « Anciens membres ». » ; « Fiche membre liée (facultatif) » avec « Relie ce membre du bureau à sa fiche du registre (cotisations, carte). » ; « Les changements sont publiés immédiatement sur le site, sans brouillon. » ; « Supprimer (administrateur) », « Annuler », « Enregistrer ».
 
-### Edge Cases
+#### Messages
 
-- Fonction AR vide : le site arabe masque la fonction (point ouvert n° 6).
-- Membre du bureau lié à une fiche du registre (SPEC 014) : lien facultatif, affiché sous le formulaire.
+« Ajouté et visible sur le site », « Enregistré et visible sur le site », « {nom} supprimé du site ».
 
-### Requirements
+#### User Scenarios & Testing
 
-- **FR-001** : Le formulaire DOIT permettre de lier le membre du bureau à sa fiche du registre (facultatif).
-- **FR-002** : L'aperçu PC DOIT montrer la carte telle qu'elle apparaîtra sur le site (portrait, nom, fonctions FR et AR).
+*Test indépendant* : ajouter un membre avec son nom seul ; le site affiche ses initiales.
+
+1. **Quand** j'enregistre, **alors** le site change tout de suite, sans brouillon, et je peux annuler pendant 8 secondes.
+2. **Quand** je choisis « Ancien », **alors** le membre quitte le site et passe dans l'onglet « Anciens ».
+3. **Quand** je clique « Supprimer » sur ordinateur, **alors** la fiche prévient : « La personne et sa photo disparaissent du site et de l'historique. Pour garder l'historique, passez-la plutôt en « Ancien ». Réservé aux administrateurs, inscrit au journal. »
+4. **Quand** je le fais au téléphone, **alors** « Supprimer ce membre ? » dit : « {nom} disparaît du site et de l'historique du bureau. Pour un départ normal, passez plutôt le membre en « Ancien ». », puis « Réservé aux administrateurs. L'action est inscrite au journal. »
+5. **Étant donné** un nom vide ou aucun changement, **alors** le bouton est grisé.
+
+#### Différences
+
+- « Fiche membre liée » est une liste du registre sur ordinateur, un champ de texte au téléphone. Retenu : la liste.
+
+#### Requirements
+
+- **FR-001** : Seul le nom DOIT être obligatoire.
+- **FR-002** : « Supprimer » DOIT être réservé aux administrateurs.

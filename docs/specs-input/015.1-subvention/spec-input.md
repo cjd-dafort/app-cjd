@@ -1,26 +1,33 @@
-### SPEC 015.1 — Créer et suivre une subvention
+### SPEC 015.1 — Vue « Fiche d'une subvention »
 
-**Spec parente** SPEC 015 (US2, FR-004) · **Branche** `015.1-subvention` · **Priorité** P1 · **Dépend de** 015, 007
+**Spec parente** SPEC 015 (US2) · **Branche** `037-vues-rapports` · **Priorité** P1 · **Dépend de** 015, 013
 
-### Maquettes de référence
+| Téléphone | Ordinateur |
+|---|---|
+| BO-Mobile-Subvention | BO-PC-Subvention |
 
-| Écran | Mobile (390 px) | Desktop (1440 px) |
-|---|---|---|
-| Nouvelle subvention | `BO-Mobile-Subvention-Form` | `BO-PC-Subvention-Form` |
-| Fiche d'une subvention | `BO-Mobile-Subvention` | `BO-PC-Subvention` |
+#### Contenu de la vue
 
-### User Scenarios & Testing
+Même contenu sur les deux écrans :
 
-**US1 — Enregistrer une subvention (P1, trésorier)**
+- « Accordé », « Reçu », « Dépensé », « Reste » ; barre et « Montants en MRU · 92 % du reçu dépensé ».
+- « Bailleur », « Objet », « الموضوع », « Période », « Statut ».
+- « Recettes reçues · {n} » : libellé, date, montant.
+- « Dépenses financées · {n} » avec « Rattacher » : libellé, montant, numéro de justificatif (J-01…).
+- « Si les dépenses rattachées dépassent le montant reçu, un avertissement s'affiche ici. »
+- « Modifier », « Rapport PDF », « Excel ». Sur ordinateur, « J-01 » ouvre le justificatif en grand ; « Rattacher » ouvre « Rattacher des dépenses » : « Dépenses de la période, sans subvention. », recherche par libellé, cases à cocher, « Retour » et « Rattacher {n} dépenses ».
 
-1. **Quand** j'enregistre bailleur (partenaire lié ou autre), objet FR/AR, montant accordé, période, statut et convention facultative, **alors** la fiche de la subvention s'ouvre.
+#### User Scenarios & Testing
 
-**US2 — Rendre compte au bailleur (P1)**
+*Test indépendant* : rattacher une dépense ; « Dépensé » et « Reste » changent.
 
-1. **Quand** j'ouvre la fiche, **alors** je vois accordé, reçu, dépensé, reste et le pourcentage dépensé, puis les recettes et les dépenses rattachées avec leurs justificatifs numérotés.
-2. **Quand** je touche « Rattacher », **alors** je choisis des opérations de la caisse à lier `[NEEDS CLARIFICATION: écran de sélection à dessiner ?]`.
-3. **Quand** j'exporte, **alors** j'obtiens le rapport en PDF et en Excel.
+1. **Quand** je clique « Modifier », **alors** la vue 015.5 s'ouvre préremplie.
+2. **Quand** j'exporte, **alors** le rapport contient les justificatifs numérotés dans l'ordre. Sur ordinateur, les dépenses rattachées reçoivent le numéro suivant, les totaux changent et « {n} dépenses rattachées » est annulable 8 secondes. Sélection trop élevée : « Avec cette sélection, les dépenses dépassent le montant reçu de {montant} MRU. » ; le rattachement reste possible.
 
-### Requirements
+#### Non dessiné
 
-- **FR-001** : Un avertissement DOIT s'afficher quand les dépenses rattachées dépassent le montant reçu (SPEC-015/US2.4).
+- Au téléphone : liste pour choisir les opérations à rattacher ; avertissement de dépassement, annoncé par un texte. Aux deux tailles : rattacher une recette, détacher une dépense.
+
+#### Requirements
+
+- **FR-001** : Une dépense NE DOIT être rattachée qu'à une seule subvention.

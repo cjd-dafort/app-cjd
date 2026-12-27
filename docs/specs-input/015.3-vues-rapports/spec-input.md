@@ -1,23 +1,34 @@
-### SPEC 015.3 — Vues détaillées des rapports
+### SPEC 015.3 — Vue « Rapports : catégories, subventions, soldes »
 
-**Spec parente** SPEC 015 (US1, FR-001) · **Branche** `015.3-vues-rapports` · **Priorité** P2 · **Dépend de** 015, 011.2
+**Spec parente** SPEC 015 (US1, FR-001) · **Branche** `015.3-vues-rapports` · **Priorité** P2 · **Dépend de** 015.4, 011.2
 
-### Maquettes de référence
+| Téléphone | Ordinateur |
+|---|---|
+| sections de `BO-Mobile-Rapports` | `BO-PC-Rapports-Categories` (trois onglets) |
 
-| Écran | Mobile (390 px) | Desktop (1440 px) |
+#### Contenu de la vue
+
+**Ordinateur** : même en-tête et mêmes repères que la SPEC 015.4, puis une liste par onglet.
+
+| Onglet | Colonnes | Particularités |
 |---|---|---|
-| Synthèse (12 mois, transparence, exports) | `BO-Mobile-Rapports` | `BO-PC-Rapports` |
-| Catégories, Subventions, Soldes par compte | sections de `BO-Mobile-Rapports` | onglets de `BO-PC-Rapports-Categories` |
+| « Catégories » | « Catégorie », « Type », « Montant (MRU) », « Part du total » | « Toutes », « Recettes », « Dépenses » ; fiche avec la part et l'exercice |
+| « Subventions » | « Financeur », « Projet », « Reçu (MRU) », « Dépensé (MRU) », « Reste (MRU) », « Statut » | bouton « Ajouter » ; filtre « Statut » (« En cours », « Soldée ») ; fiche avec « Ouvrir le détail » et « Rapport (PDF) » |
+| « Soldes par compte » | « Compte », « Au 1er sept. 2025 », « Entrées », « Sorties », « Au 31 août 2026 » | rappel « Transferts entre comptes compris » |
 
-### User Scenarios & Testing
+**Téléphone** : « Recettes par catégorie » et « Dépenses par catégorie » avec barre, montant et part ; « Subventions » avec « + Ajouter », « Rapport » et « Reçu 150 000 · dépensé 138 200 (92 %) · reste 11 800 ».
 
-**US1 — Expliquer un total à l’assemblée générale (P2, trésorier)** *Test indépendant* : pour 2025-2026, la somme des catégories de recettes et celle des dépenses sont égales aux totaux de l’en-tête.
+#### User Scenarios & Testing
 
-1. **Quand** j’ouvre « Catégories », **alors** je vois chaque recette et dépense avec son montant et sa part du total ; je peux filtrer par type.
-2. **Quand** j’ouvre « Subventions », **alors** je vois reçu, dépensé et reste par bailleur, et j’accède au détail (SPEC 015.1).
-3. **Quand** j’ouvre « Soldes par compte », **alors** je vois le solde de début, les entrées, les sorties et le solde de fin de chaque compte.
+*Test indépendant* : la somme des dépenses par catégorie est égale au total de l'en-tête.
 
-### Requirements
+1. **Quand** je clique sur une ligne, **alors** sa fiche s'ouvre.
+2. **Quand** je clique « Ouvrir le détail », **alors** la SPEC 015.1 s'ouvre ; « Ajouter » ouvre la SPEC 015.5.
 
-- **FR-001** : Les parts DOIVENT être calculées séparément pour les recettes et pour les dépenses.
-- **FR-002** : Le bilan de l’AG DOIT être accessible depuis toutes les vues, une seule fois par écran.
+#### Différences
+
+- Les soldes par compte manquent au téléphone : à ajouter.
+
+#### Requirements
+
+- **FR-001** : Les parts DOIVENT être calculées séparément pour les recettes et les dépenses.

@@ -1,26 +1,43 @@
-### SPEC 021.2 — Photo de la carte de membre
+### SPEC 021.2 — Vue « Photo de la carte »
 
-**Spec parente** SPEC 021 (US1, scénario 4) · **Branche** `021.2-photo-carte` · **Priorité** P2 · **Dépend de** 021, 003.1
+**Spec parente** SPEC 021 (US1, scénario 4), SPEC 003.1 · **Branche** `021.2-photo-carte` · **Priorité** P2 · **Dépend de** 021.1, 003.1
 
-### Maquettes de référence
+| Téléphone | Ordinateur |
+|---|---|
+| `PhotoMembre`, ouvert depuis `BO-Mobile-Carte` | recadrage ouvert depuis la fiche de `BO-PC-Cartes` |
 
-| Écran | Mobile (390 px) | Desktop (1440 px) |
-|---|---|---|
-| Ajouter ou modifier la photo | `BO-Mobile-Carte` avec `PhotoMembre` (appareil photo ou galerie) | clic sur la photo dans la fiche de `BO-PC-Cartes`, puis recadrage |
+#### Contenu de la vue
 
-### User Scenarios & Testing
+**Sur la carte** : sans photo, « Ajouter une photo » dans l'emplacement ; avec photo, « Modifier la photo ».
 
-**US1 — Mettre la photo d’un membre sur sa carte (P2, trésorier)** *Test indépendant* : sur une carte sans photo, cliquer « Ajouter une photo », cadrer ; la carte et la liste affichent la photo.
+**Téléphone**, feuille « Ajouter une photo » ou « Modifier la photo »
 
-1. **Étant donné** un membre sans photo, **alors** l’emplacement de la carte affiche « Ajouter une photo ».
-2. **Quand** je clique sur une photo existante, **alors** le recadrage s’ouvre au format 4:5 avec la carte entière en aperçu.
-3. **Quand** je retire la photo, **alors** la carte affiche les initiales ; je peux annuler pendant 8 secondes.
+- Choix : « Prendre une photo », « Choisir dans la galerie », « Prenez le visage de face, bien éclairé. Vous pourrez recadrer juste après. »
+- Recadrage 4:5 : « Zoomez, puis glissez la photo pour placer le visage dans le cadre », « Zoom · {n} % » (100 à 300), quatre flèches, « Choisir une autre photo ».
+- « Le code de vérification ne change pas. La carte déjà imprimée reste valable, avec l'ancienne photo. »
+- « Supprimer la photo », « Enregistrer la photo ».
 
-### Edge Cases
+**Ordinateur** : écran commun de la SPEC 003.1, au format 4:5, avec « Aperçu de la carte » et « La carte, recto » ; « Le code de vérification ne change pas. Une carte déjà imprimée reste valable, avec l'ancienne photo. »
 
-- Carte déjà imprimée : elle reste valable avec l’ancienne photo ; le code de vérification ne change pas.
+#### Messages
 
-### Requirements
+- Téléphone : « Photo enregistrée. Le code reste le même : téléchargez à nouveau la carte pour l'imprimer. »
+- Ordinateur : « Photo enregistrée : téléchargez à nouveau la carte pour l'imprimer », « Photo retirée : la carte affichera les initiales » ; annulables 8 secondes.
+- Erreurs au téléphone : « Ce fichier n'est pas une photo JPG, PNG ou WebP. Choisissez-en un autre. », « Cette photo dépasse 5 Mo. Choisissez une photo plus légère. », « La photo n'a pas pu être lue. Réessayez. » Sur ordinateur : « Choisissez une image JPG, PNG ou WebP », « Cette image ne s'ouvre pas. Essayez-en une autre. »
 
-- **FR-001** : Changer la photo NE DOIT PAS créer de nouvelle carte ni de nouveau code `[NEEDS CLARIFICATION: SPEC-021/US4.2 citait « changement de photo » comme motif de réémission]`.
-- **FR-002** : La photo DOIT rester dans l’espace privé (SPEC-021/FR-010).
+#### User Scenarios & Testing
+
+*Test indépendant* : ajouter une photo à une carte sans photo ; la carte et la liste l'affichent.
+
+1. **Quand** je choisis une photo, **alors** le recadrage s'ouvre tout de suite.
+2. **Quand** je clique « Retirer » sur ordinateur, **alors** les initiales reviennent et je peux annuler pendant 8 secondes.
+3. **Quand** je touche « Supprimer la photo » au téléphone, **alors** « Supprimer la photo ? » dit : « La carte affichera les initiales {initiales} à la place. Vous pourrez ajouter une nouvelle photo à tout moment. »
+
+#### Différences
+
+- La limite de 5 Mo n'est annoncée qu'au téléphone. Retenu : 5 Mo partout.
+
+#### Requirements
+
+- **FR-001** : Changer la photo NE DOIT PAS changer le code de la carte.
+- **FR-002** : La photo DOIT rester dans l'espace privé.
