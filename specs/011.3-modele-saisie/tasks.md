@@ -40,7 +40,7 @@ Chemins : `A` = `web/projects/admin/src/app`, `UI` = `web/projects/ui/src/lib`, 
 
 - [X] T016 E2E mobile et desktop : `web/e2e/settings.spec.ts`, `web/e2e/cash.spec.ts` (dont largeur 360 px)
 - [X] T017 `docs/glossary.md` (annulation de validation), `./mvnw spotless:apply verify`, `npm run build && npm test`, E2E affectés
-- [ ] T018 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl`, `verification-maquette` (rapport soumis), puis PR et CI
+- [X] T018 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl`, `verification-maquette` (rapport soumis), puis PR et CI
 
 ## Dépendances
 
