@@ -11,7 +11,7 @@ import org.springframework.http.HttpStatus;
 class PublicTransparencyPrivacyTests extends ReportsIntegrationTest {
 
     private static final String[] SECRETS = {
-        "Zeinabou Témoin", "Librairie Témoin", "Fournitures Témoin", "CONV-TEMOIN-42", "Recette Témoin", "77 777"
+        "Zeinabou Témoin", "Librairie Témoin", "Fournitures Témoin", "CONV-TEMOIN-42", "Recette Témoin", "77777"
     };
 
     @Test
@@ -52,6 +52,8 @@ class PublicTransparencyPrivacyTests extends ReportsIntegrationTest {
         var grantId = json(expected(treasurer().post(GRANTS, body(grant)), HttpStatus.CREATED))
                 .get("id")
                 .asString();
+        // Une autre recette « Autre » : le montant du don, qui la rejoint, n'apparaît nulle part.
+        incomeOn(admin, cash, closedDay(1), 1_000, OTHER_INCOME);
         int year = closedYear();
         expected(saveDraft(admin, year, ReportsIntegrationTest::completeArabic), HttpStatus.OK);
         expected(publish(admin, year), HttpStatus.OK);
@@ -62,6 +64,7 @@ class PublicTransparencyPrivacyTests extends ReportsIntegrationTest {
             var body = expected(browser().get("/api/public/transparency?lang=" + lang), HttpStatus.OK)
                     .body();
             // Un seul don : ni ligne « Don », ni nombre de dons.
+            assertThat(body).doesNotContain("donationsGrouped");
             assertThat(body).doesNotContain("\"Don\"").doesNotContain("تبرع").contains("\"donationCount\":0");
             for (var secret : SECRETS) {
                 assertThat(body).doesNotContain(secret);

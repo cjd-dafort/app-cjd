@@ -320,4 +320,25 @@ class TransparencyPublishTests extends ReportsIntegrationTest {
         assertThat(parts.get(0).get("labelAr").asString()).isEqualTo("أخرى");
         assertThat(parts.get(0).get("amount").asLong()).isEqualTo(amount);
     }
+
+    /** « Autre » supprimée : la synthèse se calcule, se publie et se retire quand même. */
+    @Test
+    void fewDonationsWithoutOtherCategory() {
+        var admin = openSession("ADMIN").browser();
+        var cash = account(admin, "Espèces", "CASH", 0);
+        incomeOn(admin, cash, closedDay(1), 5_000, DONATION);
+        var other = jdbc.queryForMap("select * from cash_category where id = ?", OTHER_INCOME);
+        jdbc.update("delete from cash_category where id = ?", OTHER_INCOME);
+        try {
+            int year = closedYear();
+            assertGrouped(editor(admin, year), 5_000);
+            expected(publish(admin, year), HttpStatus.OK);
+            expected(unpublish(admin, year), HttpStatus.OK);
+        } finally {
+            jdbc.update(
+                    "insert into cash_category (" + String.join(", ", other.keySet()) + ") values ("
+                            + String.join(", ", java.util.Collections.nCopies(other.size(), "?")) + ")",
+                    other.values().toArray());
+        }
+    }
 }

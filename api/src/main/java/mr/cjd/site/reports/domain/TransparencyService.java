@@ -402,13 +402,17 @@ public class TransparencyService {
         var lines = new ArrayList<Named>();
         for (var c : data.incomeByCategory()) {
             if (c.categoryId().equals(CashFigures.DONATION_CATEGORY)
-                    || c.categoryId().equals(other.id())) {
+                    || c.categoryId().equals(CashFigures.OTHER_INCOME_CATEGORY)) {
                 amount += c.amount();
             } else {
                 lines.add(new Named(c.nameFr(), c.nameAr(), c.amount()));
             }
         }
-        lines.add(new Named(other.nameFr(), other.nameAr(), amount));
+        // « Autre », jamais utilisée, a pu être supprimée : ses intitulés d'origine la remplacent.
+        lines.add(new Named(
+                other.map(CashFigures.Category::nameFr).orElse("Autre"),
+                other.map(CashFigures.Category::nameAr).orElse("أخرى"),
+                amount));
         return lines;
     }
 

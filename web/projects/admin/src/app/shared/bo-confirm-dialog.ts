@@ -30,7 +30,7 @@ import {
       [attr.aria-labelledby]="dialogId() + '-title'"
       [attr.aria-describedby]="dialogId() + '-text'"
       [class]="dialogClasses()"
-      (cancel)="busy() && $event.preventDefault()"
+      (cancel)="nativeCancel($event)"
       (close)="closed()"
     >
       @if (isOpen()) {
@@ -73,7 +73,9 @@ import {
             [id]="confirmId()"
             type="button"
             [class]="confirmClasses()"
-            (click)="confirm.emit()"
+            [class.opacity-60]="busy()"
+            [attr.aria-disabled]="busy() || null"
+            (click)="busy() || confirm.emit()"
           >
             @if (confirmLabelWide(); as wide) {
               <span class="lg:hidden">{{ confirmLabel() }}</span>
@@ -201,6 +203,13 @@ export class BoConfirmDialog {
       typeof dialog.close === 'function' ? dialog.close() : dialog.removeAttribute('open');
     }
     this.closingByScreen = false;
+  }
+
+  /** Méthode sans valeur de retour : Angular annule l'événement si l'expression du gabarit vaut `false`. */
+  protected nativeCancel(event: Event): void {
+    if (this.busy()) {
+      event.preventDefault();
+    }
   }
 
   /** Échap ou fermeture native : le focus revient à ce qui a ouvert la boîte. */

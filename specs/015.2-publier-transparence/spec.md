@@ -37,7 +37,7 @@ calcul et la section du site ne changent pas.
 
 Réponses validées par le porteur de projet :
 
-- Q: La planche cite des donateurs particuliers ayant donné leur accord ; la SPEC 015 (2026-12-11) n'en publie aucun et la caisse n'enregistre ni donateur ni accord. Que livre-t-on ? → A: Les bailleurs seuls. Le site garde « N dons de particuliers », sans nom. Les donateurs avec accord seront repris après la SPEC 013.4, qui doit recueillir cet accord.
+- Q: La planche cite des donateurs particuliers ayant donné leur accord ; la SPEC 015 (2026-12-11) n'en publie aucun et la caisse n'enregistre ni donateur ni accord. Que livre-t-on ? → A: Les bailleurs seuls. Le site garde « N dons de particuliers », sans nom (sauf un ou deux dons, voir plus bas). Les donateurs avec accord seront repris après la SPEC 013.4, qui doit recueillir cet accord.
 - Q: Peut-on publier un exercice en cours (SPEC 015 fonctionnelle : oui, avec « Chiffres provisoires ») ? → A: Non, comme sur la planche : seulement un exercice clôturé, c'est-à-dire dont le 31 août est passé.
 
 Hypothèses retenues, à confirmer à la relecture :
@@ -84,7 +84,7 @@ L'administrateur coche les bailleurs remerciés sur le site.
 1. **Given** un exercice, **When** l'écran s'affiche, **Then** il liste les bailleurs qui ont versé une subvention validée sur cet exercice, chacun avec une case, cochée par défaut.
 2. **Given** un bailleur décoché, **When** le bilan est publié, **Then** son nom et son logo n'apparaissent nulle part dans la version publiée.
 3. **Given** aucun bailleur sur l'exercice, **When** l'écran s'affiche, **Then** il dit qu'aucun bailleur ne peut être cité ; la publication reste possible.
-4. **Given** des dons de particuliers, **When** l'écran ou le site s'affiche, **Then** seul leur nombre apparaît ; ni nom, ni montant individuel, et l'écran le rappelle.
+4. **Given** des dons de particuliers, **When** l'écran ou le site s'affiche, **Then** seul leur nombre apparaît, jamais un nom, et l'écran le rappelle ; avec un ou deux dons, le nombre n'apparaît pas non plus et l'écran dit qu'ils sont comptés avec « Autre ».
 
 ---
 
@@ -119,8 +119,8 @@ L'administrateur garde les réglages de la SPEC 015 et peut retirer le bilan du 
 
 ### Functional Requirements
 
-- **FR-001**: Aucun montant individuel de don, aucun nom de particulier, justificatif, coordonnée ni solde de compte NE DOIT être publié. Quand l'exercice compte un ou deux dons, leur montant DOIT être ajouté à « Autre » et leur nombre NE DOIT PAS être publié ; l'écran le dit à l'administrateur.
-- **FR-002**: L'écran DOIT montrer, pour l'exercice choisi, la version en ligne et tout ce qui sera publié : ressources, dépenses, part pour les élèves, phrase de résultat, bailleurs cités et nombre de dons.
+- **FR-001**: Aucun montant individuel de don, aucun nom de particulier, justificatif, coordonnée ni solde de compte NE DOIT être publié. Quand l'exercice compte un ou deux dons, leur montant DOIT être ajouté à « Autre » et leur nombre NE DOIT PAS être publié ; l'écran le dit à l'administrateur. Limite acceptée : sans autre recette « Autre », cette ligne vaut le montant des dons, sans les désigner comme tels.
+- **FR-002**: L'écran DOIT montrer, pour l'exercice choisi, la version en ligne et tout ce qui sera publié : ressources, dépenses, part pour les élèves, phrase de résultat, bailleurs cités et nombre de dons (ou, pour un ou deux dons, leur regroupement avec « Autre »).
 - **FR-003**: Seul un exercice clôturé (31 août passé) et ayant au moins une opération DOIT pouvoir être publié ; le système DOIT refuser les autres, quel que soit le chemin employé.
 - **FR-004**: La publication DOIT exiger une confirmation qui nomme l'exercice, la version remplacée et les langues réellement publiées.
 - **FR-005**: Le système DOIT publier exactement les chiffres et bailleurs affichés à la confirmation ; s'ils ont changé, il DOIT refuser et présenter les nouveaux.
@@ -142,7 +142,7 @@ L'administrateur garde les réglages de la SPEC 015 et peut retirer le bilan du 
 
 - **SC-001**: Un administrateur vérifie et publie un bilan déjà réglé en moins de 1 minute, au téléphone comme sur ordinateur.
 - **SC-002**: Les chiffres du site sont identiques à ceux confirmés dans 100 % des publications testées.
-- **SC-003**: Aucune page ni réponse publique ne contient un nom de particulier, un montant individuel de don ou un bailleur décoché (test automatisé).
+- **SC-003**: Aucune page ni réponse publique ne contient un nom de particulier, un montant désigné comme celui d'un don individuel ou un bailleur décoché (test automatisé).
 - **SC-004**: 100 % des tentatives de publier un exercice en cours, ou sans être administrateur, sont refusées.
 - **SC-005**: 100 % des publications, republications et dépublications figurent au journal.
 

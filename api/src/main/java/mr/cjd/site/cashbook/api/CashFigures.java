@@ -115,8 +115,8 @@ public interface CashFigures {
     /** Catégories de dépenses, actives ou non, dans l'ordre des noms. */
     List<Category> expenseCategories();
 
-    /** Catégorie de recettes « Autre », avec ses intitulés actuels. */
-    Category otherIncomeCategory();
+    /** Catégorie de recettes « Autre », avec ses intitulés actuels ; vide si elle a été supprimée. */
+    Optional<Category> otherIncomeCategory();
 
     /** Recettes validées non annulées de la catégorie « Don » datées de l'exercice. */
     int donationCount(FiscalYear year, LocalDate today);

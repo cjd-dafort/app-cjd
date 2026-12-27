@@ -263,7 +263,7 @@ class CashFiguresQueries implements CashFigures {
     }
 
     @Override
-    public Category otherIncomeCategory() {
+    public Optional<Category> otherIncomeCategory() {
         return jdbc.sql("SELECT id, name_fr, name_ar, active FROM cash_category WHERE id = :id")
                 .param("id", OTHER_INCOME_CATEGORY)
                 .query((rs, n) -> new Category(
@@ -271,7 +271,7 @@ class CashFiguresQueries implements CashFigures {
                         rs.getString("name_fr"),
                         rs.getString("name_ar"),
                         rs.getBoolean("active")))
-                .single();
+                .optional();
     }
 
     @Override
