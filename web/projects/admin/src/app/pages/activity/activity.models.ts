@@ -29,6 +29,8 @@ export interface AuditLogEntry {
   changes: ActivityChange[];
   domain: ActivityDomain;
   domainLabel: string;
+  /** Sorte de contenu d'origine : précise l'écran de « Voir dans ». */
+  contentType?: string;
   at: string;
 }
 
@@ -37,6 +39,15 @@ export interface AuditLogPage {
   total: number;
   page: number;
   size: number;
+  tabs?: Record<AuditLogTab, number>;
+}
+
+/** Onglets du journal sur ordinateur (SPEC 030). */
+export type AuditLogTab = 'ALL' | 'FINANCE' | 'CONTENT' | 'ACCOUNTS';
+
+export interface AuditLogSort {
+  sort: string;
+  direction: 'asc' | 'desc';
 }
 
 /** Choix des filtres et durées de conservation appliquées. */
@@ -55,6 +66,8 @@ export interface AuditLogQuery {
   automatic: boolean;
   domain: ActivityDomain | '';
   q: string;
+  /** Ordinateur seulement ; absent : tous les onglets. */
+  tab?: AuditLogTab;
 }
 
 /** Couleur de la pastille d'un domaine (BO-PC-Journal) ; le texte porte toujours le sens. */

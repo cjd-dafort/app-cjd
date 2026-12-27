@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AuditLogChoices, AuditLogPage, AuditLogQuery } from './activity.models';
+import { AuditLogChoices, AuditLogPage, AuditLogQuery, AuditLogSort } from './activity.models';
 
 const BASE = '/api/admin/audit-log';
 
@@ -10,8 +10,16 @@ const BASE = '/api/admin/audit-log';
 export class ActivityService {
   private readonly http = inject(HttpClient);
 
-  list(query: AuditLogQuery, page: number, size: number): Promise<AuditLogPage> {
-    const params = this.params(query).set('page', page).set('size', size);
+  list(
+    query: AuditLogQuery,
+    page: number,
+    size: number,
+    order?: AuditLogSort,
+  ): Promise<AuditLogPage> {
+    let params = this.params(query).set('page', page).set('size', size);
+    if (order) {
+      params = params.set('sort', order.sort).set('direction', order.direction);
+    }
     return firstValueFrom(this.http.get<AuditLogPage>(BASE, { params }));
   }
 
@@ -26,9 +34,37 @@ export class ActivityService {
     );
   }
 
+  /** Identifiants de tout le résultat filtré (« tout sélectionner »). */
+  async ids(query: AuditLogQuery): Promise<number[]> {
+    const reply = await firstValueFrom(
+      this.http.get<{ ids: number[] }>(`${BASE}/ids`, { params: this.params(query) }),
+    );
+    return reply.ids;
+  }
+
+  /** Excel ou PDF de la liste ou de la sélection (`ids`), dans l'ordre de l'écran. */
+  exportList(
+    format: 'xlsx' | 'pdf',
+    filter: AuditLogQuery,
+    order: AuditLogSort,
+    ids: number[] | null,
+  ): Promise<Blob> {
+    return firstValueFrom(
+      this.http.post(
+        `${BASE}/export.${format}`,
+        { filter: this.body(filter), ...order, ids },
+        { responseType: 'blob' },
+      ),
+    );
+  }
+
+  private body(query: AuditLogQuery): Record<string, unknown> {
+    return Object.fromEntries(Object.entries(query).filter(([, value]) => !!value));
+  }
+
   private params(query: AuditLogQuery): HttpParams {
     let params = new HttpParams();
-    for (const key of ['from', 'to', 'userId', 'automatic', 'domain', 'q'] as const) {
+    for (const key of ['from', 'to', 'userId', 'automatic', 'domain', 'q', 'tab'] as const) {
       if (query[key]) {
         params = params.set(key, query[key]);
       }

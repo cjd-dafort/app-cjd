@@ -23,14 +23,25 @@ const isDesktop = () => test.info().project.name === 'desktop';
 const count = (page: Page) => page.getByTestId('activity-count');
 /** Une activité : ligne du tableau (ordinateur) ou élément de la liste (téléphone). */
 const activities = (page: Page) =>
-  isDesktop()
-    ? page.locator('bo-activity-table tbody tr')
-    : page.locator('bo-activity-day-list li');
+  isDesktop() ? page.locator('ui-data-list tbody tr') : page.locator('bo-activity-day-list li');
 
 async function openJournal(page: Page): Promise<void> {
   await page.goto('/admin/activity');
   await expect(page.getByRole('heading', { name: 'Journal d’activité', level: 1 })).toBeVisible();
-  await expect(count(page)).toHaveText(/activités?\s*$/);
+  if (isDesktop()) {
+    await expect(page.getByRole('tab', { name: /^Tout \d/ })).toBeVisible();
+  } else {
+    await expect(count(page)).toHaveText(/activités?\s*$/);
+  }
+}
+
+/** L'activité la plus récente, entière : sa fiche sur ordinateur, son élément de liste au téléphone. */
+async function newest(page: Page) {
+  if (!isDesktop()) {
+    return activities(page).first();
+  }
+  await activities(page).first().getByRole('button').click();
+  return page.locator('ui-data-list aside');
 }
 
 /** Appel de l'API avec la session de la page. */
@@ -106,11 +117,11 @@ test('US1 : une dépense modifiée montre l’ancien et le nouveau montant, jama
   expect(statuses).toEqual([201, 200]);
 
   await openJournal(page);
-  const first = activities(page).first();
+  const first = await newest(page);
   await expect(first).toContainText('a modifié une opération');
   await expect(first).toContainText(`Dépense · Sonorisation ${tag} · −9`);
   await expect(first).toContainText(/8\s500\sMRU.*9\s000\sMRU/);
-  await expect(first).toContainText(/bénéficiaire :\s*modifié/);
+  await expect(first).toContainText(/bénéficiaire\s*:?\s*modifié/);
   await expect(first).not.toContainText('[essai]');
   await verifyAccessibility(page, 'journal, opération de caisse');
 });
@@ -125,19 +136,24 @@ test('US1 : un changement de rôle se lit en tête, avec les deux rôles', async
   expect(await call(page, 'PATCH', `/api/admin/users/${id}`, { role: 'TREASURER' })).toBe(200);
 
   await openJournal(page);
-  const first = activities(page).first();
+  if (isDesktop()) {
+    // Avant d'ouvrir la fiche : à côté d'elle, la liste masque les colonnes secondaires.
+    await expect(page.getByRole('columnheader')).toHaveText([
+      '',
+      'Quand',
+      'Personne',
+      'Action',
+      'Détail',
+      'Domaine',
+    ]);
+  }
+  const first = await newest(page);
   await expect(first).toContainText('a changé un rôle');
   await expect(first).toContainText(name);
   await expect(first).toContainText(/Éditeur.*Trésorier/);
   await expect(first).toContainText('Utilisateurs');
   if (isDesktop()) {
-    await expect(page.getByRole('columnheader')).toHaveText([
-      'Quand',
-      'Qui',
-      'Action',
-      'Détail',
-      'Domaine',
-    ]);
+    await expect(first.getByRole('link', { name: 'Voir dans Utilisateurs' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Retour' })).toBeHidden();
   } else {
     await expect(page.getByRole('heading', { name: 'Aujourd’hui', level: 2 })).toBeVisible();
@@ -163,6 +179,7 @@ test('US2 : filtres et recherche se cumulent, puis se réinitialisent', async ({
   page,
   request,
 }) => {
+  test.skip(isDesktop(), 'liste par jour du téléphone ; l’ordinateur a son parcours ci-dessous');
   const token = randomUUID().slice(0, 6);
   const person = `Oumar ${token}`;
   seedActivities(person, [
@@ -207,6 +224,7 @@ test('US2 : filtres et recherche se cumulent, puis se réinitialisent', async ({
 });
 
 test('US3 : l’export suit les filtres et laisse sa trace', async ({ page, request }) => {
+  test.skip(isDesktop(), 'liste par jour du téléphone ; l’ordinateur a son parcours ci-dessous');
   const token = randomUUID().slice(0, 6);
   seedActivities(
     `Export ${token}`,
@@ -251,26 +269,30 @@ test('accessibilité, clavier et zones tactiles', async ({ page, request }) => {
   await openJournal(page);
   await verifyAccessibility(page, 'journal');
 
-  // L'ancienne valeur arabe est affichée avant la nouvelle, de gauche à droite.
-  const values = activities(page)
-    .filter({ hasText: 'nom arabe' })
-    .first()
-    .getByTestId('activity-change')
-    .locator('bdi');
-  const [from, to] = [await values.nth(0).boundingBox(), await values.nth(1).boundingBox()];
-  expect(from!.y < to!.y || from!.x < to!.x).toBe(true);
-
+  // L'ancienne valeur arabe est affichée avant la nouvelle.
+  const line = activities(page)
+    .filter({ hasText: isDesktop() ? 'Transport' : 'nom arabe' })
+    .first();
   if (isDesktop()) {
     // Juste au-dessus de la bascule, le tableau tient dans sa carte (rien n'est coupé).
     await page.setViewportSize({ width: 1024, height: 900 });
-    const overflow = await page
-      .locator('bo-activity-table > div')
-      .evaluate((card) => card.scrollWidth - card.clientWidth);
-    expect(overflow, 'tableau coupé à 1024 px').toBeLessThanOrEqual(0);
+    await expectNoHorizontalScroll(page, 'journal à 1024 px');
+    await line.getByRole('button').click();
+  }
+  const panel = page.locator('ui-data-list aside');
+  const values = isDesktop()
+    ? panel.locator('dd bdi')
+    : line.getByTestId('activity-change').locator('bdi');
+  const [from, to] = [await values.nth(0).boundingBox(), await values.nth(1).boundingBox()];
+  expect(from!.y < to!.y || from!.x < to!.x).toBe(true);
+  if (isDesktop()) {
+    await verifyAccessibility(page, 'journal, fiche ouverte');
+    await panel.getByRole('button', { name: 'Fermer', exact: true }).click();
+    await expect(panel).toHaveCount(0);
   }
 
   await page.getByLabel('Personne').focus();
-  for (const label of ['Domaine', 'Période', 'Rechercher']) {
+  for (const label of isDesktop() ? ['Domaine', 'Période'] : ['Domaine', 'Période', 'Rechercher']) {
     await page.keyboard.press('Tab');
     await expect(page.getByLabel(label, { exact: true })).toBeFocused();
   }
@@ -285,4 +307,36 @@ test('accessibilité, clavier et zones tactiles', async ({ page, request }) => {
       }
     }
   }
+});
+
+test('ordinateur : onglets, filtres et export Excel de la sélection (SPEC 030)', async ({
+  page,
+  request,
+}) => {
+  test.skip(!isDesktop(), 'liste commune de l’ordinateur');
+  const token = randomUUID().slice(0, 6);
+  seedActivities(
+    `Liste ${token}`,
+    Array.from({ length: 3 }, (_, i) => ({ action: 'card.issued', detail: `${token} n° ${i}` })),
+  );
+  await signIn(page, request, 'ADMIN');
+  await openJournal(page);
+  await page.getByRole('searchbox', { name: 'Rechercher' }).fill(token);
+  await expect(activities(page)).toHaveCount(3);
+  await page.getByRole('tab', { name: /^Contenu et messages/ }).click();
+  await expect(page.getByText('Aucun résultat pour ces filtres')).toBeVisible();
+  await page.getByRole('tab', { name: /^Finances/ }).click();
+  await expect(activities(page)).toHaveCount(3);
+  await page.getByLabel('Période').selectOption({ label: 'Aujourd’hui' });
+  await expect(activities(page)).toHaveCount(3);
+
+  await activities(page).first().getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Exporter' }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Excel (.xlsx)' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^journal-activite-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  await expectNoHorizontalScroll(page, 'journal, sélection');
+  await verifyAccessibility(page, 'journal, sélection');
 });

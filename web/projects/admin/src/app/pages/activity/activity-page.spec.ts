@@ -7,7 +7,8 @@ import {
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { verifyAccessibility } from '../../testing/axe';
-import { ActivityPage, duration } from './activity-page';
+import { duration } from './activity-format';
+import { ActivityPage } from './activity-page';
 import { CHOICES, ROLE_CHANGE, entry } from './activity.testing';
 import { AuditLogEntry } from './activity.models';
 
@@ -29,9 +30,9 @@ describe('Journal d’activité (SPEC 011.1)', () => {
     await settle();
     return request;
   }
-  async function create(options: { wide?: boolean; items?: AuditLogEntry[]; total?: number } = {}) {
+  async function create(options: { items?: AuditLogEntry[]; total?: number } = {}) {
     vi.stubGlobal('matchMedia', () => ({
-      matches: options.wide ?? false,
+      matches: false,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     }));
@@ -73,12 +74,6 @@ describe('Journal d’activité (SPEC 011.1)', () => {
     expect(Date.parse(params.get('to')!) - Date.parse(params.get('from')!)).toBe(29 * 86_400_000);
     expect(params.get('page')).toBe('0');
     expect(params.has('userId')).toBe(false);
-  });
-
-  it('ordinateur : tableau', async () => {
-    await create({ wide: true });
-    expect(root.querySelector('table')).not.toBeNull();
-    expect(root.querySelector('bo-activity-day-list')).toBeNull();
   });
 
   it('nombre total et pages ; la lecture reprend en haut de la nouvelle page', async () => {
@@ -253,8 +248,8 @@ describe('Journal d’activité (SPEC 011.1)', () => {
     expect(button('Exporter').disabled).toBe(true);
   });
 
-  it.each([false, true])('accessibilité (axe-core), ordinateur : %s', async (wide) => {
-    await create({ wide, total: 120 });
+  it('accessibilité (axe-core), téléphone', async () => {
+    await create({ total: 120 });
     await verifyAccessibility(root);
   });
 });

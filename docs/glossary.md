@@ -205,6 +205,12 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Migration (commande) | `migrate` | `docker compose run --rm api migrate` |
 | Mode démonstration | `demo mode` | propriété `cjd.demo.mode`, variable `CJD_DEMO_MODE` (SPEC 025) |
 | Lot de démonstration | `demo batch` | fichiers `api/src/main/resources/db/demo/V*`, historique `flyway_demo_history` |
+| Repère (chiffre clé du tableau de bord) | `tile` | `DashboardTiles` (SPEC 030) |
+| Recherche globale | `search` | `GET /api/admin/search` |
+| Onglet (d'une liste) | `tab` | journal : `FINANCE`, `CONTENT`, `ACCOUNTS` |
+| Mois à clôturer | `monthToClose` | tâche `MONTH_TO_CLOSE` |
+| Cartes à générer | `cardsToGenerate` | tâche `CARDS_TO_GENERATE` |
+| Numéros de don | `donationNumbers` | Bankily, Masrvi ; tâche `DONATION_NUMBERS` |
 
 ## Paquets API
 
