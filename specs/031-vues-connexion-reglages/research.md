@@ -24,8 +24,9 @@
   « Ouvrez le lien reçu par e-mail sur cet appareil. » `[À CONFIRMER]` (état non dessiné).
 
 ## R6 — Logo du panneau de connexion
-- **Decision**: logo des paramètres publics, repli sur « CJD ».
-- **Rationale**: la planche montre le logo ; les paramètres publics sont lisibles sans session.
+- **Decision**: fichier statique `admin/public/logo-club.png`, copie de celui du site public.
+- **Rationale**: la planche montre le logo ; un fichier statique s'affiche sans appel réseau avant la connexion.
+- **Alternatives considered**: logo des paramètres publics (un appel de plus et un repli à prévoir).
 
 ## R7 — Libellés des paramètres
 - **Decision**: les libellés nouveaux s'appliquent à partir de 1024 px ; le téléphone garde les siens.
