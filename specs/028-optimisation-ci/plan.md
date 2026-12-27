@@ -5,9 +5,10 @@
 ## Graphe des jobs
 
 ```text
-build-api ──┬─> e2e ×12
-build-web ──┴─> lighthouse ×2   (build-web n'est attendu que par Lighthouse)
-api-test ×4 · web-test
+changes ─> build-api ──┬─> e2e ×12
+           build-web ──┴─> lighthouse ×2   (build-web n'est attendu que par Lighthouse)
+           api-test ×4 · web-test
+tous ─> ci-ok   (seul contrôle obligatoire)
 ```
 
 ## Décisions
@@ -23,6 +24,10 @@ api-test ×4 · web-test
 - E2E sur `ng serve` : essayés sur le code construit, ils perdaient la page d'essai des médias (mode développement
   seulement) et le type MIME du module PDF.
 - `paths-ignore` limité à `docs/**` et `specs/**/*.md` : des tests lisent les contrats YAML de `specs/`.
+- `paths-ignore` gardé sur `push` seulement : sur une PR, un contrôle obligatoire qui ne démarre pas bloque la fusion. Le
+  job `changes` applique le même filtre.
+- `ci-ok` : un seul contrôle à déclarer dans GitHub, quel que soit le nombre de lots.
+- `.claude/hooks/garde-e2e.mjs` : refuse à l'assistant les lancements E2E non ciblés (FR-007).
 - Aucune nouvelle dépendance.
 
 ## Coût

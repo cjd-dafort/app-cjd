@@ -10,3 +10,7 @@
 - [X] T010 Retirer le job `infra` de la CI (décision du 2026-12-25)
 - [ ] T006 Exécuter les douze lots E2E
 - [ ] T007 Mesurer sur GitHub après déblocage de la facturation (SC-001, SC-002)
+- [X] T011 Hook `garde-e2e.mjs`, ses tests et les consignes (FR-007)
+- [X] T012 Jobs `changes` et `ci-ok` (FR-008)
+- [X] T013 `infra/github/ruleset-main.json` et sa procédure dans `docs/runbooks/mise-en-production.md` (FR-008)
+- [ ] T014 Importer la règle dans GitHub, après la fusion (action du propriétaire du dépôt), et vérifier le blocage
