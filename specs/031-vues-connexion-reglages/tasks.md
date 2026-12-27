@@ -18,8 +18,8 @@ compare la planche citée, écrit les tests Vitest de ses scénarios puis adapte
 ## Phase 3 : US3 Comptes (P1) — BO-PC-Utilisateurs
 
 - [x] T005 [US3] Test d'intégration puis `GET /api/admin/users/export` (401, 403, xlsx, pdf, journal) : `auth/domain/UserExportService.java`, `auth/web/UsersAdminController.java`, `api/src/test/java/mr/cjd/site/auth/`
-- [ ] T006 [US3] Liste commune sur PC (onglets avec nombres, recherche « Nom », filtre « Statut », tri, pagination, sélection « Fermer les sessions », exports) : `pages/settings/users/users-desktop.{ts,html,spec.ts}`, `users.service.ts`
-- [ ] T007 [US3] Fiche (cartes de rôle, mention, détails, actions, confirmation de désactivation, saisie protégée), invitation, messages de la planche : mêmes fichiers
+- [x] T006 [US3] Liste commune sur PC (onglets avec nombres, recherche « Nom », filtre « Statut », tri, pagination, sélection « Fermer les sessions », exports) : `pages/settings/users/users-desktop.{ts,html,spec.ts}`, `users.service.ts`
+- [x] T007 [US3] Fiche (cartes de rôle, mention, détails, actions, confirmation de désactivation, saisie protégée), invitation, messages de la planche : mêmes fichiers
 
 ## Phase 4 : US4 Paramètres (P1) — BO-PC-Parametres
 
@@ -32,7 +32,7 @@ compare la planche citée, écrit les tests Vitest de ses scénarios puis adapte
 ## Phase 6 : US6 Rôles et permissions (P2) — BO-PC-Utilisateurs-Roles
 
 - [x] T010 [US6] Tests (401, 403, 12 lignes contre les droits réels) puis `GET /api/admin/roles` et son export : `auth/domain/RolePermissionCatalog.java`, `auth/web/RolesAdminController.java`, `auth/infra/AdminAuthorizations.java`, `AuthorizationsTests.java`
-- [ ] T011 [US6] Matrice lue de l'API (PC et téléphone), onglets « Toutes / Éditeur / Trésorier », recherche « Permission », « Rôles fixes en V1 », export ; supprimer `role-permissions.ts` : `pages/settings/users/`
+- [x] T011 [US6] Matrice lue de l'API (PC et téléphone), onglets « Toutes / Éditeur / Trésorier », recherche « Permission », « Rôles fixes en V1 », export ; supprimer `role-permissions.ts` : `pages/settings/users/`
 
 ## Phase 7 : Finitions
 

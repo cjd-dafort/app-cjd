@@ -222,6 +222,7 @@ const HIDDEN = {
           >
             <thead>
               <tr>
+                @if (selectable()) {
                 <th scope="col" class="w-11" [class]="head">
                   <input
                     #all
@@ -233,6 +234,7 @@ const HIDDEN = {
                     (change)="togglePage()"
                   />
                 </th>
+                }
                 @for (c of columns(); track c.key) {
                   <th
                     scope="col"
@@ -285,6 +287,7 @@ const HIDDEN = {
                   [attr.data-on]="id === openId() || selected().has(id) ? '' : null"
                   (click)="clickRow($event, id)"
                 >
+                  @if (selectable()) {
                   <td [class]="cell">
                     <input
                       type="checkbox"
@@ -294,6 +297,7 @@ const HIDDEN = {
                       (change)="toggle(id)"
                     />
                   </td>
+                  }
                   @for (c of columns(); track c.key) {
                     @if (c.title) {
                       <th
@@ -450,6 +454,8 @@ export class UiDataList<Row> {
   readonly sort = input.required<string>();
   readonly direction = input.required<SortDirection>();
   readonly selected = input<ReadonlySet<string>>(new Set());
+  /** Faux : liste en lecture seule, sans cases à cocher. */
+  readonly selectable = input(true);
   /** Lignes choisies qui font partie du résultat, toutes pages comprises. */
   readonly selectedCount = input(0);
   readonly actions = input<ListAction[]>([]);

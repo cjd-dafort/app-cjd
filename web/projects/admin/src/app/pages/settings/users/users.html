@@ -264,69 +264,46 @@
   </div>
 </ng-template>
 
-<main
-  class="mx-auto grid w-full max-w-md grid-cols-1 items-start gap-5 px-4 py-6 lg:max-w-none lg:px-8 lg:py-5 min-[90rem]:data-[tab=accounts]:grid-cols-[minmax(0,1fr)_400px]"
-  [attr.data-tab]="tab()"
->
-  <header
-    class="-mx-4 -mt-6 flex lg:col-span-full h-[60px] items-center gap-1 border-b border-line bg-white px-2 lg:mx-0 lg:mt-0 lg:h-auto lg:flex-wrap lg:items-end lg:justify-between lg:gap-3 lg:bg-transparent lg:px-0 lg:pb-4"
-  >
-    <a
-      routerLink="/"
-      aria-label="Retour"
-      class="flex size-11 shrink-0 items-center justify-center rounded-xl text-navy lg:hidden"
+@if (wide()) {
+  <bo-users-desktop />
+} @else {
+  <main class="mx-auto grid w-full max-w-md grid-cols-1 items-start gap-5 px-4 py-6">
+    <header
+      class="-mx-4 -mt-6 flex lg:col-span-full h-[60px] items-center gap-1 border-b border-line bg-white px-2 lg:mx-0 lg:mt-0 lg:h-auto lg:flex-wrap lg:items-end lg:justify-between lg:gap-3 lg:bg-transparent lg:px-0 lg:pb-4"
     >
-      <svg
-        aria-hidden="true"
-        class="rtl:rotate-180"
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
+      <a
+        routerLink="/"
+        aria-label="Retour"
+        class="flex size-11 shrink-0 items-center justify-center rounded-xl text-navy lg:hidden"
       >
-        <path d="M15 6l-6 6 6 6"></path>
-      </svg>
-    </a>
-    <div class="flex min-w-0 flex-col gap-1">
-      <h1
-        id="title-users"
-        class="truncate text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
-      >
-        Utilisateurs et rôles
-      </h1>
-      <p class="hidden text-sm text-gray lg:block">
-        Comptes du backoffice · réservé aux administrateurs
-      </p>
-    </div>
-    @if (wide()) {
-      <div class="flex items-center gap-3">
-        <ui-segmented-tabs
-          class="w-[340px]"
-          label="Vue"
-          idPrefix="users-tab"
-          [tabs]="tabs()"
-          [(selected)]="tab"
-          [panelFor]="panelFor"
-        />
-        <button
-          type="button"
-          id="button-invite"
-          class="flex min-h-11 items-center gap-2 rounded-xl bg-navy px-4 text-[15px] font-semibold text-white"
-          [attr.aria-expanded]="inviteOpen()"
-          aria-controls="panel-invite"
-          (click)="openInvite()"
+        <svg
+          aria-hidden="true"
+          class="rtl:rotate-180"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
         >
-          <ui-icon name="plus" [size]="18" /> Inviter un membre
-        </button>
+          <path d="M15 6l-6 6 6 6"></path>
+        </svg>
+      </a>
+      <div class="flex min-w-0 flex-col gap-1">
+        <h1
+          id="title-users"
+          class="truncate text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
+        >
+          Utilisateurs et rôles
+        </h1>
+        <p class="hidden text-sm text-gray lg:block">
+          Comptes du backoffice · réservé aux administrateurs
+        </p>
       </div>
-    }
-  </header>
-  <div class="flex min-w-0 flex-col gap-4">
-    @if (!wide()) {
+    </header>
+    <div class="flex min-w-0 flex-col gap-4">
       <ui-segmented-tabs
         label="Vue"
         idPrefix="users-tab"
@@ -334,204 +311,122 @@
         [(selected)]="tab"
         [panelFor]="panelFor"
       />
-    }
 
-    @if (!selectedId() && !inviteOpen()) {
-      <ng-container *ngTemplateOutlet="feedback" />
-    }
+      @if (!selectedId() && !inviteOpen()) {
+        <ng-container *ngTemplateOutlet="feedback" />
+      }
 
-    @if (tab() === 'accounts') {
-      <section
-        id="panel-accounts"
-        role="tabpanel"
-        aria-labelledby="users-tab-accounts"
-        class="overflow-hidden rounded-card border border-line bg-white"
-      >
-        <div
-          class="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-4 py-3 lg:px-5"
+      @if (tab() === 'accounts') {
+        <section
+          id="panel-accounts"
+          role="tabpanel"
+          aria-labelledby="users-tab-accounts"
+          class="overflow-hidden rounded-card border border-line bg-white"
         >
-          <h2 id="title-accounts" class="text-[17px] font-semibold text-ink">
-            Comptes · {{ visible().length }}
-          </h2>
           <div
-            role="group"
-            aria-label="Filtrer"
-            class="flex max-w-full flex-wrap gap-1 rounded-[10px] bg-sand p-1 lg:flex-nowrap"
+            class="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-4 py-3 lg:px-5"
           >
-            @for (f of filters; track f.value) {
-              <button
-                type="button"
-                class="min-h-11 whitespace-nowrap rounded-lg px-3 text-sm lg:min-h-9"
-                [class]="
-                  filter() === f.value
-                    ? 'bg-white font-semibold text-navy shadow-sm'
-                    : 'font-medium text-neutral'
-                "
-                [attr.aria-pressed]="filter() === f.value"
-                (click)="setFilter(f.value)"
-              >
-                {{ f.label }}
-              </button>
-            }
-          </div>
-        </div>
-
-        @if (!loading()) {
-          @if (visible().length === 0) {
-            <p class="px-5 py-6 text-center text-gray">Aucun compte pour ce filtre.</p>
-          } @else if (wide()) {
-            <table aria-labelledby="title-accounts" class="w-full border-collapse">
-              <thead>
-                <tr class="text-[13px] text-gray">
-                  <th scope="col" class="px-5 py-2.5 text-start font-medium">Personne</th>
-                  <th scope="col" class="px-3 py-2.5 text-start font-medium">Rôle</th>
-                  <th scope="col" class="px-3 py-2.5 text-start font-medium">Statut</th>
-                  <th scope="col" class="px-3 py-2.5 text-start font-medium">Connexion</th>
-                  <th scope="col" class="px-3 py-2.5 text-start font-medium">Dernière activité</th>
-                  <th scope="col" class="px-5 py-2.5 text-end font-medium">
-                    <span class="sr-only">Action</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (u of visible(); track u.id) {
-                  <tr
-                    data-user
-                    class="border-t border-line-soft align-middle hover:bg-paper"
-                    [class.bg-blue-soft]="selectedId() === u.id"
-                  >
-                    <!-- Colonne élastique : la seule qui cède de la place, le courriel s'y tronque. -->
-                    <td class="w-full min-w-44 max-w-0 px-5 py-3">
-                      <span class="flex items-center gap-3">
-                        <span aria-hidden="true"
-                          ><ui-avatar
-                            [initials]="u.initials"
-                            [name]="u.name"
-                            [size]="38"
-                            [tone]="avatarTone(u)"
-                        /></span>
-                        <span class="flex min-w-0 flex-col">
-                          <span class="break-words hyphens-auto font-semibold text-ink"
-                            >{{ u.name }}
-                            @if (isMe(u)) {
-                              <span class="font-normal text-gray">(vous)</span>
-                            }
-                          </span>
-                          <span class="truncate text-[13px] text-gray" [title]="u.email">{{
-                            u.email
-                          }}</span>
-                        </span>
-                      </span>
-                    </td>
-                    <td class="px-3 py-3">
-                      <span
-                        class="inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[12.5px] font-medium"
-                        [class]="pillClass(u.role)"
-                        >{{ labelRole(u.role) }}</span
-                      >
-                    </td>
-                    <td class="px-3 py-3">
-                      <span
-                        class="inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[12.5px] font-medium"
-                        [class]="statusClass(u)"
-                        >{{ statusLabel(u) }}</span
-                      >
-                      @if (u.invitationExpired) {
-                        <span class="ms-1 text-[13px] font-medium text-warning">expirée</span>
-                      }
-                    </td>
-                    <td class="px-3 py-3 text-sm text-gray">{{ method(u) }}</td>
-                    <td class="px-3 py-3 text-sm text-gray">
-                      {{ activity(u) }}
-                    </td>
-                    <td class="px-5 py-3 text-end">
-                      <button
-                        type="button"
-                        [id]="'manage-' + u.id"
-                        class="min-h-11 rounded-field border border-field bg-white px-3 text-sm font-medium text-navy"
-                        [attr.aria-expanded]="selectedId() === u.id"
-                        aria-controls="panel-manage"
-                        [attr.aria-label]="'Gérer ' + u.name"
-                        (click)="manage(u)"
-                      >
-                        Gérer
-                      </button>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          } @else {
-            <ul class="list-none p-0">
-              @for (u of visible(); track u.id) {
-                <li class="border-b border-line-soft last:border-b-0">
-                  <button
-                    type="button"
-                    data-user
-                    [id]="'manage-' + u.id"
-                    class="flex min-h-[68px] w-full items-center gap-3 px-4 py-2.5 text-start"
-                    aria-haspopup="dialog"
-                    (click)="manage(u)"
-                  >
-                    <!-- Nom accessible tiré du contenu, qui contient le texte visible (WCAG 2.5.3). -->
-                    <span class="sr-only">Gérer </span>
-                    <span aria-hidden="true"
-                      ><ui-avatar
-                        [initials]="u.initials"
-                        [name]="u.name"
-                        [size]="38"
-                        [tone]="avatarTone(u)"
-                    /></span>
-                    <span class="flex min-w-0 grow flex-col gap-1">
-                      <span class="truncate text-[15px] font-semibold text-ink"
-                        >{{ u.name }}
-                        @if (isMe(u)) {
-                          <span class="font-normal text-gray">(vous)</span>
-                        }
-                      </span>
-                      <span class="flex flex-wrap items-center gap-1.5">
-                        <span
-                          class="inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[12.5px] font-medium"
-                          [class]="pillClass(u.role)"
-                          >{{ labelRole(u.role) }}</span
-                        >
-                        <span
-                          class="inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[12.5px] font-medium"
-                          [class]="statusClass(u)"
-                          >{{ statusLabel(u) }}</span
-                        >
-                        @if (u.invitationExpired) {
-                          <span class="text-[13px] font-medium text-warning">expirée</span>
-                        }
-                      </span>
-                      <span class="text-[13px] text-gray">{{ method(u) }} · {{ activity(u) }}</span>
-                    </span>
-                    <svg
-                      aria-hidden="true"
-                      class="shrink-0 text-muted rtl:rotate-180"
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M9 6l6 6-6 6"></path>
-                    </svg>
-                  </button>
-                </li>
+            <h2 id="title-accounts" class="text-[17px] font-semibold text-ink">
+              Comptes · {{ visible().length }}
+            </h2>
+            <div
+              role="group"
+              aria-label="Filtrer"
+              class="flex max-w-full flex-wrap gap-1 rounded-[10px] bg-sand p-1 lg:flex-nowrap"
+            >
+              @for (f of filters; track f.value) {
+                <button
+                  type="button"
+                  class="min-h-11 whitespace-nowrap rounded-lg px-3 text-sm lg:min-h-9"
+                  [class]="
+                    filter() === f.value
+                      ? 'bg-white font-semibold text-navy shadow-sm'
+                      : 'font-medium text-neutral'
+                  "
+                  [attr.aria-pressed]="filter() === f.value"
+                  (click)="setFilter(f.value)"
+                >
+                  {{ f.label }}
+                </button>
               }
-            </ul>
-          }
-          <p class="border-t border-line-soft bg-paper px-4 py-3 text-[13px] text-gray lg:px-5">
-            {{ adminsNotice() }}
-          </p>
-        }
-      </section>
+            </div>
+          </div>
 
-      @if (!wide()) {
+          @if (!loading()) {
+            @if (visible().length === 0) {
+              <p class="px-5 py-6 text-center text-gray">Aucun compte pour ce filtre.</p>
+            } @else {
+              <ul class="list-none p-0">
+                @for (u of visible(); track u.id) {
+                  <li class="border-b border-line-soft last:border-b-0">
+                    <button
+                      type="button"
+                      data-user
+                      [id]="'manage-' + u.id"
+                      class="flex min-h-[68px] w-full items-center gap-3 px-4 py-2.5 text-start"
+                      aria-haspopup="dialog"
+                      (click)="manage(u)"
+                    >
+                      <!-- Nom accessible tiré du contenu, qui contient le texte visible (WCAG 2.5.3). -->
+                      <span class="sr-only">Gérer </span>
+                      <span aria-hidden="true"
+                        ><ui-avatar
+                          [initials]="u.initials"
+                          [name]="u.name"
+                          [size]="38"
+                          [tone]="avatarTone(u)"
+                      /></span>
+                      <span class="flex min-w-0 grow flex-col gap-1">
+                        <span class="truncate text-[15px] font-semibold text-ink"
+                          >{{ u.name }}
+                          @if (isMe(u)) {
+                            <span class="font-normal text-gray">(vous)</span>
+                          }
+                        </span>
+                        <span class="flex flex-wrap items-center gap-1.5">
+                          <span
+                            class="inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[12.5px] font-medium"
+                            [class]="pillClass(u.role)"
+                            >{{ labelRole(u.role) }}</span
+                          >
+                          <span
+                            class="inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[12.5px] font-medium"
+                            [class]="statusClass(u)"
+                            >{{ statusLabel(u) }}</span
+                          >
+                          @if (u.invitationExpired) {
+                            <span class="text-[13px] font-medium text-warning">expirée</span>
+                          }
+                        </span>
+                        <span class="text-[13px] text-gray"
+                          >{{ method(u) }} · {{ activity(u) }}</span
+                        >
+                      </span>
+                      <svg
+                        aria-hidden="true"
+                        class="shrink-0 text-muted rtl:rotate-180"
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M9 6l6 6-6 6"></path>
+                      </svg>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            <p class="border-t border-line-soft bg-paper px-4 py-3 text-[13px] text-gray lg:px-5">
+              {{ adminsNotice() }}
+            </p>
+          }
+        </section>
+
         <div
           class="sticky bottom-[var(--tabbar-h)] z-10 -mx-4 border-t border-line bg-white px-4 pb-5 pt-3"
         >
@@ -545,85 +440,30 @@
             <ui-icon name="plus" [size]="18" /> Inviter un membre
           </button>
         </div>
-      }
-    } @else {
-      <div
-        id="panel-roles"
-        role="tabpanel"
-        aria-labelledby="users-tab-roles"
-        class="flex flex-col gap-4"
-      >
-        @if (wide()) {
-          <ul class="grid list-none grid-cols-3 gap-3 p-0">
-            @for (c of roleCards; track c.role) {
-              <li
-                data-role-card
-                class="flex flex-col gap-2 rounded-card border border-line bg-white p-4"
-              >
-                <span
-                  class="inline-flex w-fit whitespace-nowrap rounded-full px-2 py-0.5 text-[12.5px] font-medium"
-                  [class]="pillClass(c.role)"
-                  >{{ c.label }}</span
-                >
-                <span class="text-sm text-gray">{{ c.text }}</span>
-              </li>
-            }
-          </ul>
-        }
-        <section
-          aria-labelledby="title-permissions"
-          class="flex flex-col gap-3 lg:gap-0 lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-white"
+      } @else {
+        <div
+          id="panel-roles"
+          role="tabpanel"
+          aria-labelledby="users-tab-roles"
+          class="flex flex-col gap-4"
         >
-          <div
-            class="flex flex-wrap items-baseline justify-between gap-3 lg:flex-nowrap lg:border-b lg:border-line-soft lg:px-5 lg:py-3.5"
+          <section
+            aria-labelledby="title-permissions"
+            class="flex flex-col gap-3 lg:gap-0 lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-white"
           >
-            <h2 id="title-permissions" class="text-[17px] font-semibold text-ink max-lg:sr-only">
-              Permissions par rôle
-            </h2>
-            <span class="text-[13px] text-gray"
-              >Rôles fixes en V1 : on choisit le rôle d’une personne, pas ses permissions une à
-              une.</span
+            <div
+              class="flex flex-wrap items-baseline justify-between gap-3 lg:flex-nowrap lg:border-b lg:border-line-soft lg:px-5 lg:py-3.5"
             >
-          </div>
-          @if (wide()) {
-            <table aria-labelledby="title-permissions" class="w-full border-collapse">
-              <thead>
-                <tr class="text-[13px] text-gray">
-                  <th scope="col" class="px-5 py-2.5 text-start font-medium">Fonction</th>
-                  <th scope="col" class="w-40 px-1 py-2.5 text-center font-medium">
-                    Administrateur
-                  </th>
-                  <th scope="col" class="w-40 px-1 py-2.5 text-center font-medium">Éditeur</th>
-                  <th scope="col" class="w-40 px-1 py-2.5 pe-5 text-center font-medium">
-                    Trésorier
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (p of permissions; track p.label) {
-                  <tr data-permission class="border-t border-line-soft">
-                    <th
-                      scope="row"
-                      class="break-words px-5 py-3 text-start text-[14.5px] font-normal text-ink"
-                    >
-                      {{ p.label }}
-                    </th>
-                    @for (
-                      allowed of [p.admin, p.editor, p.treasurer];
-                      track $index;
-                      let last = $last
-                    ) {
-                      <td class="px-1 py-3 text-center" [class.pe-5]="last">
-                        <ng-container *ngTemplateOutlet="mark; context: { $implicit: allowed }" />
-                      </td>
-                    }
-                  </tr>
-                }
-              </tbody>
-            </table>
-          } @else {
+              <h2 id="title-permissions" class="text-[17px] font-semibold text-ink max-lg:sr-only">
+                Permissions par rôle
+              </h2>
+              <span class="text-[13px] text-gray"
+                >Rôles fixes en V1 : on choisit le rôle d’une personne, pas ses permissions une à
+                une.</span
+              >
+            </div>
             <ul class="flex list-none flex-col gap-3 p-0">
-              @for (p of permissions; track p.label) {
+              @for (p of permissions(); track p.key) {
                 <li
                   data-permission
                   class="flex flex-col gap-2 rounded-[18px] border border-line bg-white px-3.5 py-3"
@@ -649,106 +489,12 @@
                 </li>
               }
             </ul>
-          }
-        </section>
-      </div>
-    }
-  </div>
-
-  @if (wide() && tab() === 'accounts') {
-    @if (selected()) {
-      <aside
-        id="panel-manage"
-        aria-labelledby="manage-title"
-        class="flex flex-col gap-4 rounded-card border border-line bg-white p-5"
-      >
-        <div class="flex items-center justify-between">
-          <h2 id="manage-title" tabindex="-1" class="text-[17px] font-semibold text-ink">
-            Gérer le compte
-          </h2>
-          <button
-            type="button"
-            aria-label="Fermer"
-            class="flex size-11 items-center justify-center rounded-field bg-sand text-ink"
-            (click)="closeManage()"
-          >
-            <svg
-              aria-hidden="true"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-            >
-              <path d="M6 6l12 12M18 6L6 18"></path>
-            </svg>
-          </button>
+          </section>
         </div>
-        <ng-container *ngTemplateOutlet="manageBody" />
-      </aside>
-    } @else if (inviteOpen()) {
-      <aside
-        id="panel-invite"
-        aria-labelledby="invite-title"
-        class="flex flex-col gap-4 rounded-card border border-line bg-white p-5"
-      >
-        <div class="flex items-center justify-between">
-          <h2 id="invite-title" class="text-[17px] font-semibold text-ink">Inviter un membre</h2>
-          <button
-            type="button"
-            aria-label="Fermer"
-            class="flex size-11 items-center justify-center rounded-field bg-sand text-ink"
-            (click)="closeInvite()"
-          >
-            <svg
-              aria-hidden="true"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-            >
-              <path d="M6 6l12 12M18 6L6 18"></path>
-            </svg>
-          </button>
-        </div>
-        <ng-container *ngTemplateOutlet="feedback" />
-        <ng-container *ngTemplateOutlet="inviteBody" />
-      </aside>
-    } @else {
-      <!-- Aide sans objet quand le panneau passe sous le tableau (< 1440 px) : masquée. -->
-      <aside
-        class="hidden flex-col items-center gap-3 rounded-card border border-line bg-white px-3 py-8 text-center text-[15px] text-gray min-[90rem]:flex"
-      >
-        <span
-          aria-hidden="true"
-          class="flex size-14 items-center justify-center rounded-full bg-blue-soft text-blue"
-        >
-          <svg
-            width="26"
-            height="26"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="12" cy="8" r="4"></circle>
-            <path d="M4 20c0-4 4-6 8-6s8 2 8 6"></path>
-          </svg>
-        </span>
-        Choisissez « Gérer » sur un compte pour changer son rôle ou son accès.
-      </aside>
-    }
-  }
-</main>
+      }
+    </div>
+  </main>
 
-@if (!wide()) {
   <bo-form-dialog
     dialogId="dialog-manage"
     heading="Gérer le compte"

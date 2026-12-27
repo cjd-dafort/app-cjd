@@ -1,0 +1,375 @@
+<main class="flex h-dvh min-h-[560px] flex-col gap-3 px-6 pt-[18px] pb-4 text-[14px]">
+  <header class="flex min-h-[50px] shrink-0 items-center justify-between gap-4">
+    <div class="min-w-0">
+      <h1 class="font-heading text-[26px] leading-[1.15] font-extrabold text-ink">
+        Utilisateurs et rôles
+      </h1>
+      <p class="text-[13px] text-gray">Comptes du backoffice · réservé aux administrateurs</p>
+    </div>
+    <div role="status" class="min-w-0 text-gray">
+      @if (message() && !failed()) {
+        {{ message() }}
+      }
+    </div>
+    <button
+      type="button"
+      id="button-invite"
+      class="flex min-h-11 shrink-0 items-center gap-2 rounded-[10px] bg-gold px-4 font-bold text-navy"
+      (click)="openInvite()"
+    >
+      <ui-icon name="plus" [size]="17" /> Inviter un membre
+    </button>
+  </header>
+
+  <div role="alert" class="shrink-0 empty:hidden">
+    @if (failed()) {
+      <p class="rounded-field bg-error-bg p-3 text-error">{{ message() }}</p>
+    }
+  </div>
+
+  <div
+    role="tablist"
+    aria-label="Rubrique"
+    class="-mt-1 flex shrink-0 border-b border-line"
+    (keydown)="viewKeys($event)"
+  >
+    @for (v of views; track v.key) {
+      <button
+        type="button"
+        role="tab"
+        [id]="'users-tab-' + v.key"
+        [attr.aria-selected]="view() === v.key"
+        [attr.aria-controls]="'panel-' + v.key"
+        [attr.tabindex]="view() === v.key ? 0 : -1"
+        class="h-11 border-b-[3px] px-3"
+        [class]="
+          view() === v.key ? 'border-gold font-semibold text-navy' : 'border-transparent text-gray'
+        "
+        (click)="chooseView(v.key)"
+      >
+        {{ v.label }}
+      </button>
+    }
+  </div>
+
+  @if (view() === 'accounts') {
+    <div
+      id="panel-accounts"
+      role="tabpanel"
+      aria-labelledby="users-tab-accounts"
+      class="flex min-h-0 flex-1 gap-3"
+    >
+      <ui-data-list
+        label="Comptes"
+        searchPlaceholder="Nom"
+        emptyText="Aucun compte pour l’instant."
+        [columns]="columns"
+        [rows]="list.rows()"
+        [rowId]="rowId"
+        [rowLabel]="rowLabel"
+        [tabs]="tabs()"
+        [tab]="list.tab()"
+        [query]="list.query()"
+        [filters]="filters()"
+        [total]="list.total()"
+        [page]="list.page()"
+        [pageSize]="list.pageSize()"
+        [sort]="list.sort()"
+        [direction]="list.direction()"
+        [selected]="list.selected()"
+        [selectedCount]="list.selection().length"
+        [actions]="actions"
+        [openId]="list.openId()"
+        [hasPrevious]="list.hasPrevious()"
+        [hasNext]="list.hasNext()"
+        [detailTitle]="detail()?.name ?? 'Compte'"
+        [detailSubtitle]="detail()?.email ?? ''"
+        [status]="list.status()"
+        [error]="list.error()"
+        [exportable]="true"
+        [exporting]="exporting()"
+        (action)="revokeSelected()"
+        (tabChange)="list.setTab($event)"
+        (queryChange)="list.search($event)"
+        (filterChange)="list.setFilter($event.key, $event.value)"
+        (clear)="list.clear()"
+        (sortChange)="list.sortBy($event.sort, $event.direction)"
+        (pageChange)="list.goTo($event)"
+        (pageSizeChange)="list.resize($event)"
+        (fitChange)="list.fitted($event)"
+        (selectionChange)="list.select($event)"
+        (selectAll)="list.selectAll()"
+        (open)="openRow($event)"
+        (close)="closeDetail()"
+        (previous)="step(-1)"
+        (next)="step(1)"
+        (retry)="list.reload()"
+        (export)="export($event)"
+      >
+        <ng-template uiCell="name" let-row>
+          <span class="inline-flex max-w-full items-center gap-2 align-middle">
+            <ui-avatar
+              [initials]="row.initials"
+              [name]="row.name"
+              [size]="30"
+              tone="soft"
+              aria-hidden="true"
+            />
+            <span class="truncate"
+              ><bdi>{{ row.name }}</bdi>
+              @if (isMe(row)) {
+                <span class="font-normal text-gray">(vous)</span>
+              }
+            </span>
+          </span>
+        </ng-template>
+        <ng-template uiCell="role" let-row>{{ roleLabel(row.role) }}</ng-template>
+        <ng-template uiCell="status" let-row>
+          <span
+            class="rounded-full px-2 py-0.5 text-[12.5px] font-medium"
+            [class]="statusClass(row)"
+            >{{ statusLabel(row) }}</span
+          >
+          @if (row.invitationExpired) {
+            <span class="ms-1 text-[13px] font-medium text-warning">expirée</span>
+          }
+        </ng-template>
+        <ng-template uiCell="method" let-row>{{ method(row) }}</ng-template>
+        <ng-template uiCell="activity" let-row>{{ activity(row) }}</ng-template>
+
+        @if (detail(); as u) {
+          <div uiListDetail class="flex min-h-0 flex-1 flex-col">
+            <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[18px] py-3.5">
+              @if (confirming()) {
+                <div
+                  role="alertdialog"
+                  aria-labelledby="confirmation-title"
+                  aria-describedby="confirmation-text"
+                  class="flex flex-col gap-3"
+                >
+                  <h3 id="confirmation-title" class="text-[16px] leading-[1.35] font-semibold">
+                    Désactiver le compte de {{ u.name }} ?
+                  </h3>
+                  <p id="confirmation-text" class="leading-normal">
+                    Ses sessions sont fermées tout de suite et la connexion est bloquée. Son
+                    historique est conservé.
+                  </p>
+                </div>
+              } @else {
+                <div class="flex items-center justify-between gap-2">
+                  <b class="font-semibold">Rôle</b>
+                  <span
+                    class="rounded-full px-2 py-0.5 text-[12.5px] font-medium"
+                    [class]="statusClass(u)"
+                    >{{ statusLabel(u) }}</span
+                  >
+                </div>
+                <div role="radiogroup" aria-label="Rôle" class="flex flex-col gap-[7px]">
+                  @for (role of roleOrder; track role) {
+                    <label
+                      class="flex gap-2.5 rounded-[10px] border p-2.5"
+                      [class]="
+                        draftRole() === role ? 'border-navy bg-blue-soft' : 'border-line bg-white'
+                      "
+                    >
+                      <input
+                        type="radio"
+                        name="role"
+                        class="mt-px size-[18px] shrink-0 accent-navy"
+                        [checked]="draftRole() === role"
+                        [disabled]="lastAdmin() || u.status === 'DISABLED'"
+                        (change)="choose(role)"
+                      />
+                      <span>
+                        <span class="block font-semibold">{{ roles[role].label }}</span>
+                        <span class="block text-[13px] leading-[1.4] text-gray">{{
+                          roles[role].desc
+                        }}</span>
+                      </span>
+                    </label>
+                  }
+                </div>
+                <p class="text-[13px] text-gray">
+                  Le changement prend effet à la prochaine action de la personne.
+                </p>
+                @if (lastAdmin()) {
+                  <p
+                    id="last-admin-note"
+                    class="rounded-[10px] bg-warning-bg px-3 py-2.5 leading-[1.45] text-warning-ink"
+                  >
+                    Seul administrateur actif : nommez-en un autre avant de changer ce rôle ou de
+                    désactiver ce compte.
+                  </p>
+                }
+                <dl class="flex flex-col [overflow-wrap:anywhere]">
+                  <div class="flex justify-between gap-3 border-b border-line-soft py-2">
+                    <dt class="text-gray">Connexion</dt>
+                    <dd class="text-end font-semibold">{{ method(u) }}</dd>
+                  </div>
+                  <div class="flex justify-between gap-3 py-2">
+                    <dt class="text-gray">Dernière activité</dt>
+                    <dd class="text-end font-semibold">{{ activity(u) }}</dd>
+                  </div>
+                </dl>
+                <div class="flex flex-wrap gap-2">
+                  @if (u.status === 'INVITED') {
+                    <button type="button" [class]="button" (click)="resend(u)">
+                      Renvoyer l’invitation
+                    </button>
+                  }
+                  @if (u.status !== 'DISABLED') {
+                    <button type="button" [class]="button" (click)="revoke(u)">
+                      Fermer ses sessions
+                    </button>
+                    @if (!isMe(u) && !lastAdmin()) {
+                      <button
+                        type="button"
+                        id="disable-account"
+                        class="min-h-11 rounded-[10px] border border-error bg-white px-3.5 font-medium text-error"
+                        (click)="askDisable()"
+                      >
+                        Désactiver
+                      </button>
+                    }
+                  } @else {
+                    <button type="button" [class]="button" (click)="reactivate(u)">
+                      Réactiver
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+            <div class="grid shrink-0 grid-cols-2 gap-2 border-t border-line-soft px-[18px] py-3">
+              @if (confirming()) {
+                <button
+                  type="button"
+                  id="cancel-deactivation"
+                  [class]="button"
+                  (click)="cancelDisable()"
+                >
+                  Retour
+                </button>
+                <button
+                  type="button"
+                  class="min-h-11 rounded-[10px] bg-error px-3 font-medium text-white"
+                  [attr.aria-disabled]="busy() || null"
+                  (click)="disable(u)"
+                >
+                  Désactiver le compte
+                </button>
+              } @else {
+                <button type="button" [class]="button" (click)="closeDetail()">Fermer</button>
+                <button
+                  type="button"
+                  class="min-h-11 rounded-[10px] bg-gold px-3 font-bold text-navy aria-disabled:opacity-50"
+                  [attr.aria-disabled]="
+                    busy() || lastAdmin() || draftRole() === u.role || u.status === 'DISABLED'
+                      ? 'true'
+                      : null
+                  "
+                  (click)="saveRole()"
+                >
+                  Enregistrer le rôle
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </ui-data-list>
+
+      @if (inviting()) {
+        <aside
+          id="panel-invite"
+          aria-labelledby="invite-title"
+          class="flex w-[348px] shrink-0 flex-col overflow-hidden rounded-[14px] border border-line bg-white"
+          (keydown.escape)="closeInvite()"
+        >
+          <header class="flex items-center gap-2 border-b border-line-soft ps-[18px] pe-2.5 py-2">
+            <h2 id="invite-title" class="min-w-0 flex-1 text-[16px] font-semibold">
+              Inviter un membre
+            </h2>
+            <button
+              type="button"
+              aria-label="Fermer"
+              class="flex size-11 items-center justify-center rounded-lg hover:bg-sand"
+              (click)="closeInvite()"
+            >
+              <ui-icon name="close" [size]="18" />
+            </button>
+          </header>
+          <form class="flex min-h-0 flex-1 flex-col" novalidate (submit)="invite($event)">
+            <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[18px] py-3.5">
+              <div class="flex flex-col gap-1.5">
+                <label for="invited-name" class="text-gray">Nom</label>
+                <input
+                  id="invited-name"
+                  type="text"
+                  autocomplete="off"
+                  class="min-h-11 rounded-[10px] border border-field bg-white px-3 text-ink"
+                  [value]="name()"
+                  [attr.aria-invalid]="errorName() ? 'true' : null"
+                  [attr.aria-describedby]="errorName() ? 'invited-name-error' : null"
+                  (input)="name.set(valueOf($event))"
+                />
+                @if (errorName()) {
+                  <p id="invited-name-error" class="text-error">{{ errorName() }}</p>
+                }
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="invited-email" class="text-gray">E-mail</label>
+                <input
+                  id="invited-email"
+                  type="email"
+                  autocomplete="off"
+                  placeholder="nom@exemple.com"
+                  class="min-h-11 rounded-[10px] border border-field bg-white px-3 text-ink"
+                  [value]="email()"
+                  [attr.aria-invalid]="errorEmail() ? 'true' : null"
+                  [attr.aria-describedby]="errorEmail() ? 'invited-email-error' : null"
+                  (input)="email.set(valueOf($event))"
+                />
+                @if (errorEmail()) {
+                  <p id="invited-email-error" class="text-error">{{ errorEmail() }}</p>
+                }
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="invited-role" class="text-gray">Rôle</label>
+                <select
+                  id="invited-role"
+                  class="min-h-11 rounded-[10px] border border-field bg-white px-3 text-ink"
+                  (change)="inviteRole.set($any($event.target).value)"
+                >
+                  @for (role of ['EDITOR', 'TREASURER', 'ADMIN']; track role) {
+                    <option [value]="role" [selected]="inviteRole() === role">
+                      {{ roleLabel($any(role)) }}
+                    </option>
+                  }
+                </select>
+              </div>
+              <p class="leading-normal text-gray">
+                Le lien d’invitation est valable 7 jours. Il n’y a pas d’inscription libre.
+              </p>
+            </div>
+            <div class="grid grid-cols-2 gap-2 border-t border-line-soft px-[18px] py-3">
+              <button type="button" [class]="button" (click)="closeInvite()">Annuler</button>
+              <button
+                type="submit"
+                class="min-h-11 rounded-[10px] bg-gold px-3 font-bold text-navy"
+                [attr.aria-disabled]="busy() || null"
+              >
+                Envoyer
+              </button>
+            </div>
+          </form>
+        </aside>
+      }
+    </div>
+  } @else {
+    <bo-roles-table
+      id="panel-roles"
+      role="tabpanel"
+      aria-labelledby="users-tab-roles"
+      (failure)="message.set($event); failed.set(true)"
+    />
+  }
+</main>

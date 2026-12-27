@@ -21,3 +21,12 @@ export interface Invitation {
   email: string;
   role: Role;
 }
+
+/** Une ligne de la matrice (contrat : GET /api/admin/roles). */
+export interface RolePermission {
+  key: string;
+  label: string;
+  admin: boolean;
+  editor: boolean;
+  treasurer: boolean;
+}
