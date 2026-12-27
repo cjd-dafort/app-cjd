@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ApiError;
+import mr.cjd.site.common.SearchFold;
 import org.springframework.http.HttpStatus;
 
 /**

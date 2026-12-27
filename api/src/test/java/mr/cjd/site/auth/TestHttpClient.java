@@ -172,6 +172,25 @@ public class TestHttpClient {
                 .method(method, HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8)));
     }
 
+    /** POST avec jeton CSRF dont la réponse est un fichier (exports, SPEC 011.2). */
+    public BytesReply postForBytes(String path, String json) {
+        try {
+            var response = client.send(
+                    HttpRequest.newBuilder(URI.create(base + path))
+                            .header("Content-Type", "application/json")
+                            .header("X-XSRF-TOKEN", csrfToken())
+                            .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+                            .build(),
+                    HttpResponse.BodyHandlers.ofByteArray());
+            return new BytesReply(response.statusCode(), response.body(), response.headers());
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
     private Reply write(String method, String path, String json) {
         var httpRequest = HttpRequest.newBuilder(URI.create(base + path))
                 .header("Content-Type", "application/json")

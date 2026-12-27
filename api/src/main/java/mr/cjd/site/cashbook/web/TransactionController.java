@@ -7,12 +7,17 @@ import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.cashbook.api.FiscalYear;
+import mr.cjd.site.cashbook.domain.BulkValidation;
 import mr.cjd.site.cashbook.domain.CashTransaction;
 import mr.cjd.site.cashbook.domain.TransactionService;
+import mr.cjd.site.cashbook.domain.TransactionService.ExportFormat;
+import mr.cjd.site.cashbook.domain.TransactionSort;
 import mr.cjd.site.cashbook.domain.TransactionStatus;
+import mr.cjd.site.cashbook.domain.TransactionTab;
 import mr.cjd.site.cashbook.domain.TransactionType;
 import mr.cjd.site.cashbook.infra.TransactionQueries;
 import mr.cjd.site.cashbook.web.dto.Decision;
+import mr.cjd.site.cashbook.web.dto.ListRequests;
 import mr.cjd.site.cashbook.web.dto.Reason;
 import mr.cjd.site.cashbook.web.dto.ReceiptDto;
 import mr.cjd.site.cashbook.web.dto.TransactionDetail;
@@ -21,6 +26,7 @@ import mr.cjd.site.cashbook.web.dto.TransactionPage;
 import mr.cjd.site.cashbook.web.dto.TransactionSummary;
 import mr.cjd.site.common.ApiError;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -48,11 +54,16 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize("hasAnyRole('ADMIN', 'TREASURER')")
 class TransactionController {
 
+    private static final MediaType XLSX =
+            MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
     private final TransactionService service;
+    private final BulkValidation bulk;
     private final java.time.Clock clock;
 
-    TransactionController(TransactionService service, java.time.Clock clock) {
+    TransactionController(TransactionService service, BulkValidation bulk, java.time.Clock clock) {
         this.service = service;
+        this.bulk = bulk;
         this.clock = clock;
     }
 
@@ -64,22 +75,90 @@ class TransactionController {
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) TransactionType type,
             @RequestParam(required = false) TransactionStatus status,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) TransactionTab tab,
+            @RequestParam(required = false) String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
             @AuthenticationPrincipal CurrentUser actor) {
         var result = service.journal(
-                new TransactionQueries.Filter(from, to, accountId, categoryId, type, status), page, size);
+                new TransactionQueries.Filter(from, to, accountId, categoryId, type, status, q, tab, null),
+                TransactionSort.parse(sort),
+                page,
+                size);
         var names = service.names(TransactionQueries.users(result.items()));
         return new TransactionPage(
                 result.items().stream()
                         .map(row -> TransactionSummary.of(
                                 row, names.get(row.createdBy()), canDecide(actor, row.status(), row.createdBy())))
                         .toList(),
-                Math.max(0, page),
+                result.page(),
                 Math.clamp(size, 1, 200),
                 result.total(),
                 result.incomeTotal(),
-                result.expenseTotal());
+                result.expenseTotal(),
+                result.tabs());
+    }
+
+    /** Identifiants du résultat filtré (SPEC 011.2) : « Sélectionner les {n} ». */
+    @GetMapping("/ids")
+    ListRequests.Ids ids(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) UUID accountId,
+            @RequestParam(required = false) UUID categoryId,
+            @RequestParam(required = false) TransactionType type,
+            @RequestParam(required = false) TransactionStatus status,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) TransactionTab tab) {
+        return new ListRequests.Ids(service.ids(
+                new TransactionQueries.Filter(from, to, accountId, categoryId, type, status, q, tab, null)));
+    }
+
+    @PostMapping("/export.xlsx")
+    ResponseEntity<byte[]> workbook(
+            @RequestBody ListRequests.Export request, @AuthenticationPrincipal CurrentUser actor) {
+        return file(request, ExportFormat.EXCEL, "xlsx", XLSX, actor);
+    }
+
+    @PostMapping("/export.pdf")
+    ResponseEntity<byte[]> pdf(@RequestBody ListRequests.Export request, @AuthenticationPrincipal CurrentUser actor) {
+        return file(request, ExportFormat.PDF, "pdf", MediaType.APPLICATION_PDF, actor);
+    }
+
+    private ResponseEntity<byte[]> file(
+            ListRequests.Export request, ExportFormat format, String extension, MediaType type, CurrentUser actor) {
+        var content = service.export(
+                ListRequests.filter(request.filter(), request.ids()),
+                TransactionSort.parse(request.sort()),
+                format,
+                actor.id());
+        return ResponseEntity.ok()
+                .contentType(type)
+                .cacheControl(CacheControl.noStore().cachePrivate())
+                .header("X-Content-Type-Options", "nosniff")
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename("caisse-" + LocalDate.now(clock) + "." + extension)
+                                .build()
+                                .toString())
+                .body(content);
+    }
+
+    /** Dépenses de la sélection qui peuvent être validées ensemble, et leur total ; n'écrit rien. */
+    @PostMapping("/bulk-validation/preview")
+    @PreAuthorize("hasRole('ADMIN')")
+    BulkValidation.Preview previewValidation(
+            @RequestBody ListRequests.Selection request, @AuthenticationPrincipal CurrentUser actor) {
+        return bulk.preview(ListRequests.filter(request.filter(), request.ids()), actor.id());
+    }
+
+    @PostMapping("/bulk-validation")
+    @PreAuthorize("hasRole('ADMIN')")
+    BulkValidation.Result validateAll(
+            @RequestBody ListRequests.Validation request, @AuthenticationPrincipal CurrentUser actor) {
+        return bulk.validate(request.items(), actor.id());
     }
 
     @GetMapping("/export.csv")

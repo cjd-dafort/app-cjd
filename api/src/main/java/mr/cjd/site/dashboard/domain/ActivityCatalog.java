@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import mr.cjd.site.common.SearchFold;
 
 /**
  * Phrase française et domaine de chaque activité (SPEC 011.1, FR-003 et FR-009) : seule source pour l'écran, l'export et
