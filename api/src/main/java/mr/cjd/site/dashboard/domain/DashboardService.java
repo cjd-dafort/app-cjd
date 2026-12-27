@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import mr.cjd.site.auth.api.UserNames;
@@ -174,8 +175,19 @@ public class DashboardService {
             positive(items, TodoItem.count(Type.FIGURES_TO_CONFIRM, findings.toConfirmCount()));
             var pending = cash.pendingExpenses();
             if (pending.count() > 0) {
+                // « saisis par … » : les noms des auteurs, envoyés à l'administrateur seul.
+                var authors = names.names(Set.copyOf(pending.authors()));
                 items.add(new TodoItem(
-                        Type.EXPENSES_TO_VALIDATE, null, pending.count(), List.of(), null, pending.amount(), null));
+                        Type.EXPENSES_TO_VALIDATE,
+                        null,
+                        pending.count(),
+                        pending.authors().stream()
+                                .map(authors::get)
+                                .filter(Objects::nonNull)
+                                .toList(),
+                        null,
+                        pending.amount(),
+                        null));
             }
             cash.monthToClose()
                     .ifPresent(m -> items.add(new TodoItem(

@@ -7,10 +7,10 @@ import {
   ListFilter,
   ListTab,
   UiAvatar,
-  UiBadge,
   UiCell,
   UiDataList,
   activityMoment,
+  capitalize,
   dayKey,
   initialsOf,
 } from 'ui';
@@ -18,23 +18,17 @@ import { ListQuery, ListState } from '../../shared/list/list-state';
 import { saveBlob } from '../../shared/save-blob';
 import { AUTOMATIC } from './activity-filters';
 import { duration, exactMoment } from './activity-format';
-import {
-  AuditLogChoices,
-  AuditLogEntry,
-  AuditLogPage,
-  AuditLogTab,
-  DOMAIN_TONES,
-} from './activity.models';
+import { AuditLogChoices, AuditLogEntry, AuditLogPage, AuditLogTab } from './activity.models';
 import { ActivityService } from './activity.service';
 import { periodRange } from './period';
 import { viewOf } from './view-of';
 
 const COLUMNS: ListColumn[] = [
-  { key: 'at', label: 'Quand', width: '9.5rem', sortable: true },
-  { key: 'actor', label: 'Personne', width: '18%', sortable: true, priority: 'compact' },
-  { key: 'action', label: 'Action', width: '24%', sortable: true, title: true },
-  { key: 'detail', label: 'Détail', width: 'auto', sortable: true, priority: 'secondary' },
-  { key: 'domain', label: 'Domaine', width: '8.5rem', sortable: true, priority: 'compact' },
+  { key: 'at', label: 'Quand', width: '16%', sortable: true },
+  { key: 'actor', label: 'Personne', width: '21%', sortable: true, priority: 'compact' },
+  { key: 'action', label: 'Action', width: '21%', sortable: true, title: true },
+  { key: 'detail', label: 'Détail', width: 'auto', sortable: true, priority: 'compact' },
+  { key: 'domain', label: 'Domaine', width: '12%', sortable: true, priority: 'secondary' },
 ];
 
 const TABS: { key: AuditLogTab; label: string }[] = [
@@ -85,7 +79,7 @@ interface Result {
  */
 @Component({
   selector: 'bo-activity-journal-desktop',
-  imports: [RouterLink, UiAvatar, UiBadge, UiCell, UiDataList],
+  imports: [RouterLink, UiAvatar, UiCell, UiDataList],
   host: { class: 'contents' },
   templateUrl: './activity-journal-desktop.html',
 })
@@ -126,7 +120,9 @@ export class ActivityJournalDesktop {
   protected readonly now = signal(new Date());
 
   protected readonly columns = COLUMNS;
-  protected readonly tones = DOMAIN_TONES;
+  protected readonly capitalize = capitalize;
+  /** Barre de sélection (spec 030, US3 scénario 3) : la planche exporte la sélection en Excel. */
+  protected readonly actions = [{ key: 'export', label: 'Exporter la sélection' }];
   protected readonly initials = initialsOf;
   protected readonly exact = exactMoment;
   protected readonly view = viewOf;
@@ -187,7 +183,7 @@ export class ActivityJournalDesktop {
   }
 
   protected when(iso: string): string {
-    return activityMoment(iso, this.now());
+    return capitalize(activityMoment(iso, this.now()));
   }
 
   private readonly table = viewChild.required(UiDataList);

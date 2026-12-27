@@ -60,6 +60,7 @@ function desktop(): void {
     removeEventListener: () => undefined,
   }));
 }
+import { desktopTodo } from './todo-links';
 
 describe('Tableau de bord (SPEC 011)', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -139,7 +140,7 @@ describe('Tableau de bord (SPEC 011)', () => {
     expect(tiles).toContain('dont 32 à jour');
     expect(tiles).not.toContain('Actions sur le site');
     expect(root.querySelector('#accounts-title')).not.toBeNull();
-    const header = [...root.querySelectorAll('bo-page-header a')].map((a) => a.textContent!.trim());
+    const header = [...root.querySelectorAll('header a')].map((a) => a.textContent!.trim());
     expect(header).toEqual(['Dépense', 'Encaisser une cotisation']);
     const todos = [...root.querySelectorAll('[data-testid^=todo-]')].map((a) =>
       a.getAttribute('data-testid'),
@@ -152,11 +153,31 @@ describe('Tableau de bord (SPEC 011)', () => {
   it('ordinateur, éditeur : « Nouvelle action », recherche, ni finance ni comptes', async () => {
     desktop();
     const root = await create('EDITOR', EDITORIAL);
-    expect(root.querySelector('bo-page-header a')!.getAttribute('href')).toBe('/actions/new');
+    expect(root.querySelector('header a')!.getAttribute('href')).toBe('/actions/new');
     expect(root.querySelector('bo-dashboard-search input')).not.toBeNull();
     expect(root.querySelector('#accounts-title')).toBeNull();
     expect(root.querySelector('[data-testid=tiles]')!.textContent).toContain('et 1 brouillon');
     await verifyAccessibility(root);
+  });
+
+  it('ordinateur : brouillons regroupés et auteurs des dépenses (planche BO-PC-Accueil)', () => {
+    const rows = desktopTodo([
+      { type: 'DRAFTS', kind: 'ACTION', count: 1, titles: ['Cours de vacances'] },
+      { type: 'DRAFTS', kind: 'NEWS', count: 1, titles: ['Rentrée'] },
+      {
+        type: 'EXPENSES_TO_VALIDATE',
+        count: 2,
+        amount: 20500,
+        titles: ['Personne A', 'Personne B'],
+      },
+    ]);
+    expect(rows.map((row) => row.view.title)).toEqual([
+      'Valider 2 dépenses',
+      'Publier 2 brouillons',
+    ]);
+    expect(rows[0].view.detail).toContain('saisis par Personne A et Personne B');
+    expect(rows[1].view.detail).toBe('Cours de vacances · Rentrée');
+    expect(rows[1].view.target.route).toEqual(['/actions']);
   });
 
   it('erreur de chargement : message et bouton « Réessayer »', async () => {

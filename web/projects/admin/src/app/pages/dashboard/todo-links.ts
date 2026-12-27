@@ -213,16 +213,36 @@ function rank(item: TodoItem): number {
   return order.indexOf(item.type);
 }
 
+/** Icônes de la planche `BO-PC-Accueil` ; le ton y est unique, posé par l'écran. */
+const DESKTOP_ICONS: Partial<Record<TodoItem['type'], UiIconName>> = {
+  EXPENSES_TO_VALIDATE: 'wallet',
+  REJECTED_EXPENSES: 'wallet',
+  MONTH_TO_CLOSE: 'wallet',
+  DRAFTS: 'file',
+  DUES_TO_REMIND: 'whatsapp',
+  CARDS_TO_GENERATE: 'file',
+  FIGURES_TO_CONFIRM: 'file',
+  MISSING_ARABIC: 'file',
+};
+
+/** « Dialla Camara », « Dialla Camara et Salou Camara », « A, B et C ». */
+function names(list: string[]): string {
+  return list.length > 1 ? `${list.slice(0, -1).join(', ')} et ${list.at(-1)}` : (list[0] ?? '');
+}
+
 /** Textes de la planche `BO-PC-Accueil` ; les autres éléments gardent ceux du téléphone. */
 function desktopView(item: TodoItem): TodoView {
-  const view = todoView(item);
+  const base = todoView(item);
+  const view = { ...base, icon: DESKTOP_ICONS[item.type] ?? base.icon };
   const n = item.count;
   switch (item.type) {
     case 'EXPENSES_TO_VALIDATE':
       return {
         ...view,
         title: `Valider ${plural(n, 'dépense', 'dépenses')}`,
-        detail: `Caisse, ${formatMru(item.amount ?? 0)} MRU à valider`,
+        detail: item.titles.length
+          ? `Caisse, ${formatMru(item.amount ?? 0)} MRU saisis par ${names(item.titles)}`
+          : `Caisse, ${formatMru(item.amount ?? 0)} MRU à valider`,
       };
     case 'NEW_MESSAGES':
       return {
@@ -257,11 +277,32 @@ function desktopView(item: TodoItem): TodoView {
   }
 }
 
+/**
+ * Une seule tâche « Publier n brouillons » pour les actions et les actualités (planche) : elle mène à la liste des
+ * actions, ou à la seule nature concernée.
+ */
+function mergeDrafts(items: TodoItem[]): TodoItem[] {
+  const drafts = items.filter(
+    (item) => item.type === 'DRAFTS' && (item.kind === 'ACTION' || item.kind === 'NEWS'),
+  );
+  if (drafts.length < 2) {
+    return items;
+  }
+  const actions = drafts.find((item) => item.kind === 'ACTION') ?? drafts[0];
+  const merged: TodoItem = {
+    ...actions,
+    count: drafts.reduce((sum, item) => sum + item.count, 0),
+    titles: drafts.flatMap((item) => item.titles),
+    itemId: undefined,
+  };
+  return [...items.filter((item) => !drafts.includes(item)), merged];
+}
+
 /** Liste de l'ordinateur : les numéros de don, signalés à part, sont retirés des paramètres à compléter. */
 export function desktopTodo(items: TodoItem[]): { item: TodoItem; view: TodoView }[] {
   const donations = items.find((item) => item.type === 'DONATION_NUMBERS');
   // « En retard » seul est la tâche du téléphone : l'ordinateur relance aussi les paiements partiels.
-  return items
+  return mergeDrafts(items)
     .filter((item) => item.type !== 'LATE_DUES')
     .map((item) =>
       item.type === 'SETTINGS_TO_COMPLETE' && donations

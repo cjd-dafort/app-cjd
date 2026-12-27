@@ -97,6 +97,18 @@ describe('Journal sur ordinateur (SPEC 030, US3)', () => {
     expect(query('')).toMatchObject({ from: '', to: '' });
   });
 
+  it('barre de sélection : « Exporter la sélection », en Excel (US3, scénario 3)', async () => {
+    const first = entry();
+    const { component, fixture, root } = await create([first]);
+    component.list.select(new Set([String(first.id)]));
+    fixture.detectChanges();
+    [...root.querySelectorAll('button')]
+      .find((b) => b.textContent!.trim() === 'Exporter la sélection')!
+      .click();
+    const request = TestBed.inject(HttpTestingController).expectOne(`${LIST}/export.xlsx`);
+    expect(request.request.body.ids).toEqual([first.id]);
+  });
+
   it('export de la sélection : corps avec les filtres, le tri et les identifiants', async () => {
     const first = entry();
     const { component, fixture, root } = await create([first]);

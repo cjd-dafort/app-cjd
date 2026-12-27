@@ -225,7 +225,9 @@ describe('BoSidebar', () => {
     it('« Se déconnecter » ferme la session', async () => {
       const { page, session } = await create();
       const logout = vi.spyOn(session, 'logout').mockResolvedValue();
-      (page.querySelector('button[aria-label="Se déconnecter"]') as HTMLButtonElement).click();
+      [...page.querySelectorAll('button')]
+        .find((b) => b.textContent!.trim() === 'Se déconnecter')!
+        .click();
       expect(logout).toHaveBeenCalled();
     });
 
@@ -286,9 +288,24 @@ describe('BoSidebar', () => {
       const tips = Array.from(finance.querySelectorAll('span[aria-hidden="true"]')).map((s) =>
         s.textContent!.trim(),
       );
-      expect(tips).toEqual(['2', 'Finances']);
+      expect(tips).toEqual(['2']);
       // Aucune entrée de sous-menu tant qu'aucun panneau n'est ouvert.
       expect(page.querySelectorAll('nav [role=group]').length).toBe(0);
+    });
+
+    it('le survol ou le focus ouvre le panneau, la sortie de la souris le ferme (spec 030, US1)', async () => {
+      const { fixture, page } = await create('ADMIN', '/', true);
+      const button = page.querySelector<HTMLButtonElement>('nav button[id^=menu-button-]')!;
+      const group = button.parentElement!;
+      group.dispatchEvent(new MouseEvent('mouseenter'));
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+      group.dispatchEvent(new MouseEvent('mouseleave'));
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      button.focus();
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-expanded')).toBe('true');
     });
 
     it('un clic ouvre le panneau flottant des sous-menus, page mise en valeur (scénario 3)', async () => {
@@ -297,11 +314,11 @@ describe('BoSidebar', () => {
       await render();
       expect(menu('Finances').getAttribute('aria-expanded')).toBe('true');
       const panel = page.querySelector('#menu-finance')!;
-      expect(panel.textContent).toContain('Finances');
+      expect(panel.getAttribute('aria-label')).toBe('Finances');
       const current = panel.querySelector('a[aria-current="page"]')!;
       expect(current.textContent).toContain('Caisse');
-      expect(current.className).toContain('bg-blue-soft');
-      expect(panel.className).toContain('start-[calc(100%+14px)]');
+      expect(current.className).toContain('bg-white/10');
+      expect(panel.className).toContain('start-full');
     });
 
     it('Échap ferme le panneau et rend le focus à l’icône', async () => {
@@ -369,8 +386,7 @@ describe('BoSidebar', () => {
       // contient aussi ces initiales, seul texte affiché (WCAG 2.5.3, SPEC 027).
       const account = page.querySelector('a[href="/account"]')!;
       expect(account.hasAttribute('aria-label')).toBe(false);
-      expect(account.querySelector('ui-avatar')!.getAttribute('aria-label')).toBe('Salou Camara');
-      expect(account.querySelector('.sr-only')!.textContent).toBe(', mon compte, SC');
+      expect(account.textContent!.replace(/\s+/g, ' ')).toContain('SC, mon compte, Salou Camara');
       const site = page.querySelector('a[target="_blank"]')!;
       expect(site.getAttribute('aria-label')).toBe('Voir le site (nouvel onglet)');
       expect(page.querySelector('button[aria-label="Se déconnecter"]')).not.toBeNull();

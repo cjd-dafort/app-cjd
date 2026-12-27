@@ -82,7 +82,7 @@ test('raccourci « Nouvelle action » : le formulaire de création s’ouvre (US
 }) => {
   await signIn(page, request, 'EDITOR');
   const shortcut = isDesktop()
-    ? page.locator('bo-page-header').getByRole('link', { name: 'Nouvelle action' })
+    ? page.getByTestId('dashboard-header').getByRole('link', { name: 'Nouvelle action' })
     : page.getByTestId('shortcuts').getByRole('link', { name: 'Nouvelle action' });
   await shortcut.click();
   await expect(page).toHaveURL(/\/admin\/actions\/new$/);
@@ -118,7 +118,7 @@ test('ordinateur : repères, « Où est l’argent » et recherche d’un membre
   await expect(page.getByTestId('tiles')).toContainText('Actions sur le site');
   await expect(page.getByRole('heading', { name: 'Où est l’argent' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Tout le journal' })).toBeVisible();
-  const header = page.locator('bo-page-header');
+  const header = page.getByTestId('dashboard-header');
   await expect(header.getByRole('link', { name: 'Encaisser une cotisation' })).toBeVisible();
 
   const search = page.getByRole('searchbox', { name: 'Rechercher une action, un membre' });

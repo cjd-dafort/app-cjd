@@ -11,7 +11,6 @@ import {
 import { RouterLink } from '@angular/router';
 import { UiActivityFeed, UiIcon, formatMru } from 'ui';
 import { SessionService } from '../../auth/session.service';
-import { BoPageHeader } from '../../layout/bo-page-header';
 import { monthOnly, today } from '../cash/dates';
 import { DashboardSearch } from './dashboard-search';
 import { Dashboard as DashboardData } from './dashboard.models';
@@ -36,7 +35,7 @@ const DESKTOP_ACTIVITY = 4;
  */
 @Component({
   selector: 'bo-dashboard',
-  imports: [BoPageHeader, DashboardSearch, RouterLink, UiActivityFeed, UiIcon],
+  imports: [DashboardSearch, RouterLink, UiActivityFeed, UiIcon],
   templateUrl: './dashboard.html',
 })
 export class Dashboard implements OnDestroy {
@@ -76,9 +75,13 @@ export class Dashboard implements OnDestroy {
 
   protected readonly tones = TONES;
   protected readonly action =
-    'inline-flex min-h-11 items-center gap-2 rounded-field bg-navy px-[18px] text-[15px] font-semibold text-white';
+    'inline-flex h-11 items-center gap-2 rounded-[10px] border border-button-line bg-white px-3.5 font-medium whitespace-nowrap text-navy hover:bg-sand';
+  protected readonly goldAction =
+    'inline-flex h-11 items-center gap-2 rounded-[10px] bg-gold px-3.5 font-bold whitespace-nowrap text-navy';
   protected readonly tile =
-    'flex flex-col gap-1 rounded-card border border-line bg-white px-5 py-4';
+    'flex min-w-0 flex-auto flex-col gap-px border-s border-line-soft px-[18px] py-[11px] first:border-s-0 max-[1301px]:px-3';
+  protected readonly tileText = 'truncate text-[13px] text-gray';
+  protected readonly tileValue = 'truncate text-[20px] font-semibold text-ink tabular-nums';
   protected readonly mru = formatMru;
   protected readonly date = new Intl.DateTimeFormat('fr-FR', {
     weekday: 'long',

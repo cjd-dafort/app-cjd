@@ -27,6 +27,18 @@ horizontal de 360 à 1920 px). Les noms, montants et dates des planches sont des
 
 ## Clarifications
 
+### Session 2026-12-27 — revue de la maquette
+
+Réponse de l'utilisateur à chacune des questions de la revue : « la maquette fait foi ». En conséquence :
+
+- les douze écarts relevés sont corrigés (menu réduit ouvert au survol et au focus sur fond bleu nuit, en-tête, repères
+  et densité du tableau de bord, journal) ;
+- « À faire » sur ordinateur : un ton unique, verbe en lien, brouillons d'actions et d'actualités regroupés en une tâche
+  qui mène à la liste des actions ; « Domaine » du journal en texte simple ;
+- bas du menu d'après les planches d'écran (frise, « Voir le site », profil, « Se déconnecter » libellé) : remplace le
+  pied repris du composant `BoSidebar` (SPEC 026) ;
+- le détail de « Valider n dépenses » nomme les auteurs des saisies (administrateur seul).
+
 ### Session 2026-12-27
 
 Réponses prises d'après la carte Trello, la maquette et le code (déroulé autonome) ; réexaminables par le bureau.

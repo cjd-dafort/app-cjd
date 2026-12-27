@@ -77,6 +77,14 @@ public class TransactionQueries {
                 .single();
     }
 
+    /** Auteurs des opérations en attente, dans l'ordre de leur première saisie. */
+    public List<UUID> pendingAuthors() {
+        return jdbc.sql("SELECT created_by FROM cash_transaction WHERE status = 'PENDING' AND created_by IS NOT NULL"
+                        + " GROUP BY created_by ORDER BY min(created_at), created_by")
+                .query(UUID.class)
+                .list();
+    }
+
     /** Opérations d'un mois, hors rejetées (tableau de bord, SPEC 030). */
     public int countInMonth(YearMonth month) {
         return jdbc.sql("SELECT count(*) FROM cash_transaction WHERE status <> 'REJECTED'"

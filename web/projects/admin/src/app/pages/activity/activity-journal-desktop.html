@@ -46,6 +46,8 @@
     [direction]="list.direction()"
     [selected]="list.selected()"
     [selectedCount]="list.selection().length"
+    [actions]="actions"
+    (action)="export('xlsx')"
     [openId]="list.openId()"
     [hasPrevious]="list.hasPrevious()"
     [hasNext]="list.hasNext()"
@@ -89,12 +91,12 @@
         <bdi class="truncate">{{ row.actorName }}</bdi>
       </span>
     </ng-template>
-    <ng-template uiCell="action" let-row>{{ row.actionLabel }}</ng-template>
+    <ng-template uiCell="action" let-row>{{ capitalize(row.actionLabel) }}</ng-template>
     <ng-template uiCell="detail" let-row
       ><bdi>{{ row.detail }}</bdi></ng-template
     >
     <ng-template uiCell="domain" let-row>
-      <ui-badge [tone]="$any(tones)[row.domain]">{{ row.domainLabel }}</ui-badge>
+      {{ row.domainLabel }}
     </ng-template>
 
     @if (detail(); as row) {

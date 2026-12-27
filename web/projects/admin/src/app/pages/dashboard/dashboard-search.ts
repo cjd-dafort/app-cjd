@@ -24,7 +24,7 @@ const ROUTES: Record<SearchResult['type'], string> = {
   },
   template: `
     <label
-      class="flex min-h-11 items-center gap-2 rounded-field border border-field bg-white px-3 text-gray focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-navy"
+      class="flex h-11 items-center gap-2 rounded-[10px] border border-field bg-white px-3 text-gray focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-navy"
     >
       <ui-icon name="search" [size]="18" />
       <input

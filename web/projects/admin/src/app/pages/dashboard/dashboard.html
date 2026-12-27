@@ -1,28 +1,41 @@
-<bo-page-header class="hidden lg:block" title="Tableau de bord">
+<!-- En-tête de la planche `BO-PC-Accueil` : titre et date en colonne, actions sur une ligne. -->
+<header
+  data-testid="dashboard-header"
+  class="hidden items-center justify-between gap-4 px-6 pt-[18px] lg:flex lg:flex-wrap"
+>
+  <div class="min-w-0">
+    <h1 class="font-heading text-[26px] leading-[1.15] font-extrabold text-ink">Tableau de bord</h1>
+    @if (wide()) {
+      <p class="text-[13px] text-gray max-[1081px]:hidden">{{ date }}</p>
+    }
+  </div>
   @if (wide()) {
-    <span class="text-[14px] text-gray">{{ date }}</span>
-    @if (editorial() || finance()) {
-      <bo-dashboard-search />
-    }
-    @if (editorial()) {
-      <a routerLink="/actions/new" [class]="action"
-        ><ui-icon name="plus" [size]="18" />Nouvelle action</a
-      >
-    }
-    @if (finance()) {
-      <a routerLink="/cash/new" [queryParams]="{ type: 'EXPENSE' }" [class]="action"
-        ><ui-icon name="minus" [size]="18" />Dépense</a
-      >
-      <a
-        routerLink="/dues/pay"
-        class="inline-flex min-h-11 items-center gap-2 rounded-field bg-gold px-[18px] text-[15px] font-semibold text-navy"
-        ><ui-icon name="cash" [size]="18" />Encaisser une cotisation</a
-      >
-    }
+    <div class="flex items-center gap-2">
+      @if (editorial() || finance()) {
+        <bo-dashboard-search />
+      }
+      @if (editorial()) {
+        <a routerLink="/actions/new" [class]="action"
+          ><ui-icon name="plus" [size]="18" />Nouvelle action</a
+        >
+      }
+      @if (finance()) {
+        <a routerLink="/cash/new" [queryParams]="{ type: 'EXPENSE' }" [class]="action"
+          ><ui-icon name="plus" [size]="18" />Dépense</a
+        >
+        <a routerLink="/dues/pay" [class]="goldAction"
+          ><ui-icon name="plus" [size]="18" />Encaisser une cotisation</a
+        >
+      }
+    </div>
   }
-</bo-page-header>
+</header>
 
-<main #main tabindex="-1" class="flex flex-col gap-[22px] px-4 pb-8 pt-5 lg:px-8 lg:pt-7">
+<main
+  #main
+  tabindex="-1"
+  class="flex flex-col gap-[22px] px-4 pb-8 pt-5 lg:gap-3 lg:px-6 lg:pt-3 lg:pb-4"
+>
   @if (session.accessRefused(); as message) {
     <p role="alert" class="rounded-field border border-warning bg-warning-bg p-3 text-warning">
       {{ message }}
@@ -54,12 +67,15 @@
     </div>
   } @else if (data(); as d) {
     @if (wide() && d.tiles; as t) {
-      <ul class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4" data-testid="tiles">
+      <ul
+        class="flex rounded-[14px] border border-line bg-white whitespace-nowrap"
+        data-testid="tiles"
+      >
         @if (t.available; as a) {
           <li [class]="tile">
-            <span class="text-[13px] text-gray">Disponible</span>
-            <strong class="text-[22px] text-ink">{{ mru(a.total) }} MRU</strong>
-            <span class="text-[13px] text-gray"
+            <span [class]="tileText">Disponible</span>
+            <strong [class]="tileValue">{{ mru(a.total) }} MRU</strong>
+            <span [class]="tileText"
               >{{ month }} : <span class="sr-only">entrées </span>+ {{ mru(a.monthIncome) }} /
               <span class="sr-only">sorties </span>− {{ mru(a.monthExpense) }}</span
             >
@@ -67,55 +83,55 @@
         }
         @if (t.dues; as due) {
           <li [class]="tile">
-            <span class="text-[13px] text-gray">Cotisations à ce jour</span>
+            <span [class]="tileText">Cotisations à ce jour</span>
             @if (due.expected !== null && due.expected !== undefined) {
-              <strong class="text-[22px] text-ink"
+              <strong [class]="tileValue"
                 >{{ mru(due.collected ?? 0) }} / {{ mru(due.expected) }} MRU</strong
               >
-              <span class="text-[13px] text-gray">{{
-                percent(due.collected ?? 0, due.expected)
-              }}</span>
+              <span [class]="tileText">{{ percent(due.collected ?? 0, due.expected) }}</span>
             } @else {
-              <strong class="text-[22px] text-ink">[À CONFIRMER]</strong>
-              <span class="text-[13px] text-gray">Montant des cotisations non renseigné</span>
+              <strong [class]="tileValue">[À CONFIRMER]</strong>
+              <span [class]="tileText">Montant des cotisations non renseigné</span>
             }
           </li>
         }
         @if (t.members; as m) {
           <li [class]="tile">
-            <span class="text-[13px] text-gray">Membres actifs</span>
-            <strong class="text-[22px] text-ink">{{ m.active }}</strong>
-            <span class="text-[13px] text-gray">dont {{ m.upToDate }} à jour</span>
+            <span [class]="tileText">Membres actifs</span>
+            <strong [class]="tileValue">{{ m.active }}</strong>
+            <span [class]="tileText">dont {{ m.upToDate }} à jour</span>
           </li>
         }
         @if (t.actions; as a) {
           <li [class]="tile">
-            <span class="text-[13px] text-gray">Actions sur le site</span>
-            <strong class="text-[22px] text-ink">{{ a.published }}</strong>
-            <span class="text-[13px] text-gray"
+            <span [class]="tileText">Actions sur le site</span>
+            <strong [class]="tileValue">{{ a.published }}</strong>
+            <span [class]="tileText"
               >et {{ a.drafts }} {{ a.drafts > 1 ? 'brouillons' : 'brouillon' }}</span
             >
           </li>
         }
       </ul>
     }
-    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div
+      class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_312px] lg:gap-3 min-[1301px]:grid-cols-[minmax(0,1fr)_348px]"
+    >
       <div class="flex min-w-0 flex-col gap-[22px] lg:gap-6">
         <!-- À faire (FR-001) -->
         <section
           aria-labelledby="todo-title"
-          class="flex flex-col gap-2.5 lg:gap-0 lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-white"
+          class="flex flex-col gap-2.5 lg:gap-0 lg:overflow-hidden lg:rounded-[14px] lg:border lg:border-line lg:bg-white"
         >
           <div
-            class="flex items-baseline justify-between lg:border-b lg:border-line-soft lg:px-[22px] lg:py-[18px]"
+            class="flex items-baseline justify-between lg:border-b lg:border-line-soft lg:px-5 lg:py-[13px]"
           >
-            <h2 id="todo-title" class="text-base font-semibold text-ink lg:text-[17px]">
+            <h2 id="todo-title" class="text-base font-semibold text-ink">
               À faire{{ wide() ? ', du plus urgent au moins urgent' : '' }}
             </h2>
           </div>
           @if (todos().length === 0) {
             <p
-              class="flex min-h-16 items-center gap-3 rounded-card border border-line bg-white px-3.5 text-[15.5px] font-semibold text-success lg:rounded-none lg:border-0 lg:px-[22px]"
+              class="flex min-h-16 items-center gap-3 rounded-card border border-line bg-white px-3.5 text-[15.5px] font-semibold text-success lg:rounded-none lg:border-0 lg:px-5"
               data-testid="all-done"
             >
               <ui-icon name="check" [size]="20" />Tout est à jour
@@ -129,27 +145,27 @@
                   <a
                     [routerLink]="todo.view.target.route"
                     [queryParams]="todo.view.target.query"
-                    class="flex min-h-16 items-center gap-3 px-3.5 py-2.5 text-ink focus-visible:-outline-offset-3 lg:gap-3.5 lg:px-[22px] lg:py-3.5"
+                    class="flex min-h-16 items-center gap-3 px-3.5 py-2.5 text-ink focus-visible:-outline-offset-3 lg:min-h-[54px] lg:gap-3.5 lg:px-5 lg:py-1.5 lg:hover:bg-sand"
                     [attr.data-testid]="'todo-' + todo.item.type"
                   >
                     <span
-                      class="flex size-10 shrink-0 items-center justify-center rounded-field lg:size-[38px]"
-                      [class]="tones[todo.view.tone]"
+                      class="flex size-10 shrink-0 items-center justify-center rounded-[11px]"
+                      [class]="wide() ? 'bg-blue-soft text-navy' : tones[todo.view.tone]"
                     >
                       <ui-icon [name]="todo.view.icon" [size]="20" />
                     </span>
                     <span class="flex min-w-0 grow flex-col gap-0.5">
-                      <span class="text-[15.5px] font-semibold lg:text-[15px]">{{
+                      <span class="text-[15.5px] font-semibold lg:text-[14px]">{{
                         todo.view.title
                       }}</span>
-                      <span class="break-words text-[13.5px] text-gray">{{
-                        todo.view.detail
-                      }}</span>
+                      <span
+                        class="break-words text-[13.5px] text-gray lg:truncate lg:text-[13px]"
+                        >{{ todo.view.detail }}</span
+                      >
                     </span>
-                    <span
-                      class="hidden min-h-[38px] items-center rounded-field border-[1.5px] border-field px-3.5 text-[14px] font-medium text-navy lg:flex"
-                      >{{ todo.view.verb }}</span
-                    >
+                    <span class="hidden text-[14px] font-semibold text-blue lg:block">{{
+                      todo.view.verb
+                    }}</span>
                     <ui-icon
                       class="text-muted lg:hidden"
                       name="chevron"
@@ -182,23 +198,21 @@
         }
       </div>
 
-      <div class="flex min-w-0 flex-col gap-6">
+      <div class="flex min-w-0 flex-col gap-6 lg:gap-3">
         @if (wide() && d.accounts; as accounts) {
           <section
             aria-labelledby="accounts-title"
-            class="rounded-card border border-line bg-white px-5 py-[18px]"
+            class="rounded-[14px] border border-line bg-white px-5 py-[13px]"
           >
-            <h2 id="accounts-title" class="pb-1 text-[17px] font-semibold text-ink">
+            <h2 id="accounts-title" class="pb-1 text-base font-semibold text-ink">
               Où est l’argent
             </h2>
             @if (accounts.length) {
               <dl>
                 @for (account of accounts; track account.name) {
-                  <div
-                    class="flex justify-between gap-3 border-t border-line-soft py-2 first:border-t-0"
-                  >
-                    <dt class="text-[14.5px] text-gray">{{ account.name }}</dt>
-                    <dd class="whitespace-nowrap text-[14.5px] font-semibold text-ink">
+                  <div class="flex justify-between gap-3 border-b border-line-soft py-2">
+                    <dt class="text-[14px] text-gray">{{ account.name }}</dt>
+                    <dd class="whitespace-nowrap text-[14px] font-medium text-ink">
                       {{ mru(account.balance) }} MRU
                     </dd>
                   </div>
@@ -213,21 +227,21 @@
         <!-- Fil d'activité (US2) -->
         <section
           aria-labelledby="activity-title"
-          class="flex flex-col gap-2.5 lg:gap-3.5 lg:rounded-card lg:border lg:border-line lg:bg-white lg:px-5 lg:py-[18px]"
+          class="flex flex-col gap-2.5 lg:gap-2 lg:rounded-[14px] lg:border lg:border-line lg:bg-white lg:px-5 lg:py-[13px]"
         >
           <div class="flex items-baseline justify-between gap-3">
-            <h2 id="activity-title" class="text-base font-semibold text-ink lg:text-[17px]">
+            <h2 id="activity-title" class="text-base font-semibold text-ink">
               {{ wide() ? 'Activité de l’équipe' : 'Dernières modifications' }}
             </h2>
             @if (wide() && admin()) {
               <a
                 routerLink="/activity"
-                class="inline-flex min-h-11 items-center text-[14px] font-medium text-blue"
+                class="inline-flex min-h-11 items-center text-[13px] font-medium text-blue lg:-my-2.5"
                 >Tout le journal</a
               >
             }
           </div>
-          <ui-activity-feed [items]="activity()" />
+          <ui-activity-feed [items]="activity()" [ruled]="wide()" />
         </section>
       </div>
     </div>

@@ -47,6 +47,7 @@ class DashboardFinanceTests extends CashBookIntegrationTest {
         assertThat(expenses).isNotNull();
         assertThat(expenses.get("count").asInt()).isEqualTo(2);
         assertThat(expenses.get("amount").asLong()).isEqualTo(20_500);
+        assertThat(expenses.get("titles")).hasSize(1); // « saisis par … » : un seul auteur pour les deux
         assertThat(types(dashboard(treasurer))).doesNotContain("EXPENSES_TO_VALIDATE");
     }
 

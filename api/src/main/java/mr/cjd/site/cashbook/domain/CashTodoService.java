@@ -51,7 +51,7 @@ class CashTodoService implements CashTodoApi {
     @Transactional(readOnly = true)
     public PendingExpenses pendingExpenses() {
         var pending = queries.pending();
-        return new PendingExpenses(pending.count(), pending.amount());
+        return new PendingExpenses(pending.count(), pending.amount(), queries.pendingAuthors());
     }
 
     @Override
