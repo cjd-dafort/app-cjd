@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { Page, expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import {
   cleanAccounts,
@@ -16,6 +16,15 @@ test.afterAll(() => cleanAccounts());
 
 const isDesktop = () => test.info().project.name === 'desktop';
 
+/** « Historique » : en bas de l'éditeur au téléphone, dans la fiche sur ordinateur (SPEC 006.3). */
+async function openHistory(page: Page): Promise<void> {
+  if (isDesktop()) {
+    await page.locator('#link-close').click();
+    await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}$/);
+  }
+  await page.locator('#link-history').click();
+}
+
 test('un administrateur consulte l’historique, restaure une ancienne version puis supprime l’action', async ({
   page,
   request,
@@ -31,7 +40,7 @@ test('un administrateur consulte l’historique, restaure une ancienne version p
   await page.locator('#action-date').fill('2026-07-04');
   await page.locator('#action-title-fr').fill(first);
   await page.locator('#button-save').click();
-  await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}\/edit$/);
   await page.locator('#action-title-fr').fill(second);
   // Attendre la réponse : sinon la saisie suivante serait écrasée par la version enregistrée qui revient.
   await Promise.all([
@@ -42,9 +51,10 @@ test('un administrateur consulte l’historique, restaure une ancienne version p
   ]);
   await expect(page.locator('#badge-status')).toHaveText('Brouillon');
 
-  // US1 : garde « Quitter sans enregistrer ? » sur le seul lien « Historique ».
+  // Garde « Quitter sans enregistrer ? » : lien « Historique » au téléphone, « Fermer » sur ordinateur (SPEC 006.3).
+  const leave = page.locator(isDesktop() ? '#link-close' : '#link-history');
   await page.locator('#action-title-fr').fill(`${second} (non enregistré)`);
-  await page.locator('#link-history').click();
+  await leave.click();
   await expect(page.locator('#confirmation-leave')).toBeVisible();
   // SPEC 027, US2 : la touche Entrée par réflexe garde la saisie.
   await expect(page.locator('#button-leave-cancel')).toBeFocused();
@@ -52,7 +62,7 @@ test('un administrateur consulte l’historique, restaure une ancienne version p
   await expect(page.locator('#confirmation-leave')).toBeHidden();
   await expect(page.locator('#action-title-fr')).toHaveValue(`${second} (non enregistré)`);
   await page.locator('#action-title-fr').fill(second);
-  await page.locator('#link-history').click();
+  await openHistory(page);
 
   await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}\/history$/);
   await expect(page.locator('#history-heading')).toBeVisible();
@@ -75,11 +85,14 @@ test('un administrateur consulte l’historique, restaure une ancienne version p
     .last()
     .getByRole('button', { name: /Restaurer/ })
     .click();
-  await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}\/edit$/);
   await expect(page.locator('#action-title-fr')).toHaveValue(first);
   await expect(page.getByText('Version restaurée dans la version de travail')).toBeVisible();
   await expect(page.locator('#badge-status')).toHaveText('Brouillon');
 
+  if (isDesktop()) {
+    await page.locator('#link-close').click(); // la suppression est dans la fiche (BO-PC-Actions)
+  }
   // US2 : confirmation de suppression, feuille en bas au téléphone, boîte centrée sur ordinateur.
   await page.locator('#button-delete').click();
   const dialog = page.locator('#confirmation-delete');
@@ -93,7 +106,7 @@ test('un administrateur consulte l’historique, restaure une ancienne version p
     await expect(page.locator('#button-delete-confirm')).toHaveText('Supprimer l’action', {
       useInnerText: true,
     });
-    await expect(page.getByLabel('Fermer')).toBeVisible();
+    await expect(dialog.getByLabel('Fermer')).toBeVisible();
   } else {
     expect(Math.round(box.x)).toBe(0);
     expect(Math.round(box.width)).toBe(viewport.width);
@@ -114,7 +127,7 @@ test('un administrateur consulte l’historique, restaure une ancienne version p
   await expect(cancel).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
-  await expect(page.locator('#action-title-fr')).toHaveValue(first);
+  await expect(page.locator('#button-delete')).toBeVisible();
 
   await page.locator('#button-delete').click();
   await page.locator('#button-delete-confirm').click();
@@ -128,18 +141,15 @@ test('un éditeur voit l’historique mais pas « Supprimer l’action »', asyn
   await page.goto('/admin/actions/new');
   await page.locator('#action-date').fill('2026-07-04');
   await page.locator('#action-title-fr').fill(`Brouillon ${unique}`);
-  // L'écran recharge l'action créée ; au téléphone, « Historique » n'apparaît qu'ensuite.
-  const reloaded = page.waitForResponse(
-    (r) => r.request().method() === 'GET' && /\/api\/admin\/actions\/[0-9a-f-]{36}$/.test(r.url()),
-  );
   await page.locator('#button-save').click();
-  await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}$/);
-  await reloaded;
+  await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}\/edit$/);
   await expect(page.locator('#action-title-fr')).toHaveValue(`Brouillon ${unique}`);
 
-  await expect(page.locator('#button-delete')).toHaveCount(0);
-  await page.locator('#link-history').click();
+  await openHistory(page);
   await expect(page.locator('#history-list > li')).toHaveCount(1);
+  await page.goBack();
+  await expect(page.locator('#link-history')).toBeVisible();
+  await expect(page.locator('#button-delete')).toHaveCount(0);
 });
 
 test('connexion lente : « Historique » s’ouvre au premier clic (SPEC 029, US3)', async ({
@@ -152,29 +162,30 @@ test('connexion lente : « Historique » s’ouvre au premier clic (SPEC 029, US
   await page.locator('#action-date').fill('2026-07-04');
   await page.locator('#action-title-fr').fill(`Connexion lente ${randomUUID().slice(0, 6)}`);
   await page.locator('#button-save').click();
-  await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}$/);
-  const editor = page.url();
+  await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}\/edit$/);
+  const sheet = page.url().replace(/\/edit$/, '');
   const link = page.locator('#link-history');
 
   if (!isDesktop()) {
-    // Au téléphone, le lien est dans la fiche : il n'est proposé qu'une fois l'action chargée.
+    // Au téléphone, le lien est en bas de l'éditeur : il n'est proposé qu'une fois l'action chargée.
+    await page.reload();
     await expect(link).toHaveCount(0);
     await link.click();
     await expect(page.locator('#history-list > li')).toHaveCount(1);
     return;
   }
 
-  // Juste après la création (US3.2), puis au rechargement de la page (US3.1).
+  // Sur ordinateur, la fiche le propose dès son ouverture (US3.1, US3.2).
+  await page.locator('#link-close').click();
   await link.click();
-  await expect(page).toHaveURL(`${editor}/history`);
+  await expect(page).toHaveURL(`${sheet}/history`);
   await expect(page.locator('#history-list > li')).toHaveCount(1);
-  await page.goto(editor);
-  const loaded = page.waitForResponse((r) => r.url().endsWith(editor.split('/').pop()!));
+  await page.goto(sheet);
+  const loaded = page.waitForResponse((r) => r.url().endsWith(sheet.split('/').pop()!));
   await link.click();
-  await expect(page).toHaveURL(`${editor}/history`);
-  await expect(page.locator('#confirmation-leave[open]')).toHaveCount(0);
-  // La fin du chargement de l'action ne ramène pas à l'éditeur (US3.4).
+  await expect(page).toHaveURL(`${sheet}/history`);
+  // La fin du chargement de l'action ne ramène pas à la fiche (US3.4).
   await loaded;
   await expect(page.locator('#history-list > li')).toHaveCount(1);
-  await expect(page).toHaveURL(`${editor}/history`);
+  await expect(page).toHaveURL(`${sheet}/history`);
 });

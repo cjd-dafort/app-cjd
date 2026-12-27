@@ -106,6 +106,10 @@ export class ActionSheet {
       ? `Remplacerait « ${other.title ?? 'Sans titre'} ».${later}`
       : `Aucune action à la une cette année.${later}`;
   });
+  protected readonly heading = computed(() => {
+    const action = this.action();
+    return action ? (action.working.title.fr ?? 'Sans titre') : 'Fiche de l’action';
+  });
   protected readonly where = computed(() => {
     const working = this.action()?.working;
     return working ? actionWhere(working.place.fr, working.date, 'fr') : '';

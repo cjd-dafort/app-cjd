@@ -58,7 +58,7 @@ export function lengthInput(text: string | null | undefined): number {
       }
       @if (error(); as textError) {
         <p [id]="identifier() + '-error'" class="text-sm text-error">
-          {{ textError }}
+          <bdi dir="ltr" lang="fr">{{ textError }}</bdi>
         </p>
       }
       @if (help(); as textHelp) {
@@ -67,7 +67,8 @@ export function lengthInput(text: string | null | undefined): number {
           class="text-sm"
           [class]="attention() ? 'text-warning' : 'text-gray'"
         >
-          {{ textHelp }}
+          <!-- Aide en français, même sous un champ arabe : ponctuation à sa place. -->
+          <bdi dir="ltr" lang="fr">{{ textHelp }}</bdi>
         </p>
       }
       <p
@@ -79,7 +80,9 @@ export function lengthInput(text: string | null | undefined): number {
         [class]="exceeded() ? 'font-semibold text-error' : 'text-gray'"
         [class.text-end]="true"
       >
-        <span class="sr-only">Caractères : </span>{{ length() }} / {{ limit() }}
+        <bdi dir="ltr" lang="fr"
+          ><span class="sr-only">Caractères : </span>{{ length() }} / {{ limit() }}</bdi
+        >
         @if (exceeded()) {
           <span class="sr-only"> — {{ length() - limit() }} en trop</span>
         }

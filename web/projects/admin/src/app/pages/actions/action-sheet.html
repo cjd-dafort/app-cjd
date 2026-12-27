@@ -8,14 +8,15 @@
   <div class="flex max-w-140 flex-col rounded-card border border-line bg-white">
     <header class="flex items-start gap-2 border-b border-line-soft py-3.5 ps-4.5 pe-2">
       <div class="flex min-w-0 grow flex-col gap-0.5 wrap-anywhere">
-        <div
-          id="sheet-heading"
-          role="heading"
-          [attr.aria-level]="wide() ? 2 : 1"
-          class="text-base leading-snug font-semibold text-ink"
-        >
-          {{ action() ? (action()!.working.title.fr ?? 'Sans titre') : 'Fiche de l’action' }}
-        </div>
+        @if (wide()) {
+          <h2 id="sheet-heading" class="font-body text-base leading-snug font-semibold text-ink">
+            {{ heading() }}
+          </h2>
+        } @else {
+          <h1 id="sheet-heading" class="font-body text-base leading-snug font-semibold text-ink">
+            {{ heading() }}
+          </h1>
+        }
         @if (where(); as text) {
           <span class="text-[13px] text-gray">{{ text }}</span>
         }

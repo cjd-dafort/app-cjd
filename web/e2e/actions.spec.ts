@@ -35,9 +35,7 @@ async function siteHtml(request: APIRequestContext, path: string): Promise<strin
 }
 
 async function tab(page: Page, language: 'fr' | 'ar') {
-  if (!isDesktop()) {
-    await page.locator(`#action-tab-${language}`).click();
-  }
+  await page.locator(`#action-tab-${language}`).click();
 }
 
 test('un éditeur crée, publie, réordonne puis dépublie une action', async ({ page, request }) => {
@@ -73,20 +71,22 @@ test('un éditeur crée, publie, réordonne puis dépublie une action', async ({
   await page.locator('#action-photo-alt-fr').blur();
 
   await page.locator('#button-save').click();
-  await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}\/edit$/);
   await expect(page.locator('#badge-status')).toHaveText('Brouillon');
   expect(await siteHtml(request, '/fr')).not.toContain(title); // SC-003
   await verifyAccessibility(page, 'éditeur d’action');
   await expectNoHorizontalScroll(page, 'éditeur d’action');
 
-  // Publication : l'arabe est incomplet, une confirmation le dit.
+  // Publication : l'arabe est incomplet, l'écran le dit avant ; elle n'est pas bloquée (SPEC 006.3).
+  if (isDesktop()) {
+    await page.locator('#action-target-PUBLISHED').click();
+  }
+  await expect(page.locator('#action-arabic')).toContainText('elle ne sera pas publiée');
   await page.locator('#button-publish').click();
-  await expect(page.locator('#confirmation-arabic')).toBeVisible();
-  await page.locator('#button-publish-anyway').click();
   await expect(page.locator('#badge-status')).toHaveText('Publié');
 
   await expect.poll(() => siteHtml(request, '/fr'), { timeout: 70_000 }).toContain(title);
-  expect(await siteHtml(request, '/ar')).toContain(`يوم توجيهي ${unique}`);
+  expect(await siteHtml(request, '/ar')).not.toContain(`يوم توجيهي ${unique}`); // SPEC 006.3, FR-006
   const site = await page.context().newPage();
   await site.goto(`${SITE_URL}/fr#actions`);
   // Les onglets n'apparaissent qu'avec au moins deux années publiées.
@@ -114,7 +114,7 @@ test('un éditeur crée, publie, réordonne puis dépublie une action', async ({
   await expectNoHorizontalScroll(page, 'liste des actions');
 
   // US5.1 : dépublier retire l'action du site ; US5.3 : un éditeur ne supprime pas.
-  await row.locator('a').click();
+  await row.locator('a').click(); // fiche sur ordinateur, éditeur au téléphone
   await page.locator('#button-unpublish').click();
   await expect(page.locator('#badge-status')).toHaveText('Brouillon');
   await expect.poll(() => siteHtml(request, '/fr'), { timeout: 70_000 }).not.toContain(title);
@@ -131,7 +131,7 @@ test('action non chargée : pas de formulaire, donc pas de doublon ; « Réessay
   await page.locator('#action-date').fill('2026-07-04');
   await page.locator('#action-title-fr').fill(title);
   await page.locator('#button-save').click();
-  await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}\/edit$/);
 
   const read = /\/api\/admin\/actions\/[0-9a-f-]{36}$/;
   await page.route(read, (route) => route.fulfill({ status: 503, body: '' }));

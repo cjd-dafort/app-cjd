@@ -150,7 +150,7 @@ export function actionWhere(place: string | null, date: string | null, lang: 'fr
                   data-figure
                   [attr.aria-hidden]="figure.spoken ? 'true' : null"
                   class="font-heading leading-none font-extrabold text-navy tabular-nums"
-                  [class]="figure.value.length > 8 ? 'text-lg' : classes().value"
+                  [class]="valueSize(figure.value)"
                 >
                   {{ figure.value }}
                 </dd>
@@ -176,6 +176,14 @@ export class UiActionCard {
   readonly labelPhotoMissing = input('');
 
   protected readonly classes = computed(() => LAYOUTS[this.layout()]);
+  /** Une colonne fait un tiers de la carte : « 57 » en grand, « 11 / 34 » sur une seule ligne, au-delà plus petit. */
+  protected valueSize(value: string): string {
+    return value.length > 8
+      ? 'text-base'
+      : value.length > 5
+        ? 'text-xl whitespace-nowrap'
+        : this.classes().value;
+  }
   /** Aperçu d'une action à la une : l'image de la carte est montrée au format 16:9 du site. */
   protected readonly wideCrop = computed(() => this.layout() !== 'auto' && this.card().featured);
 }
