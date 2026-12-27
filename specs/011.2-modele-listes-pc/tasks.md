@@ -120,7 +120,7 @@ Chemins abrégés : `API` = `api/src/main/java/mr/cjd/site`, `APITEST` = `api/sr
 
 - [X] T048 [P] Mettre à jour `docs/reference/specification-technique-cjd.md` (modèle de liste, routes, exports) et noter dans `specs/013-caisse/spec.md` les décisions remplacées
 - [X] T049 [P] Décrire dans `web/README.md` comment un lot convertit une liste et appelle les contrôles communs (FR-001, SC-001)
-- [ ] T050 Lancer `./mvnw spotless:apply verify` dans `api/`, puis `npm run format`, `npm run build` et `npm test` dans `web/`
+- [X] T050 Lancer `./mvnw spotless:apply verify` dans `api/`, puis `npm run format`, `npm run build` et `npm test` dans `web/`
 - [X] T051 Lancer un par un `web/e2e/cash.spec.ts`, `operation-detail.spec.ts`, `receipt-viewer.spec.ts`, `closing.spec.ts`, `dashboard.spec.ts`, `navigation.spec.ts` et `widths.spec.ts`
 - [X] T052 Dérouler `specs/011.2-modele-listes-pc/quickstart.md` et comparer l'écran à `BO-PC-Caisse` et `BO-PC-Validation` ; chronométrer la recherche d'une opération parmi 5 000 (moins de 20 s) (SC-004)
 - [X] T053 Lancer `revue-spec`, `revue-securite`, `revue-a11y-rtl` et `verification-maquette` (mode A) ; corriger les points bloquants des trois premières, soumettre les écarts de la dernière au porteur de projet
