@@ -5,7 +5,7 @@ Les chemins français de l'entrée suivent les routes en place (ADR-0008). Lectu
 | Route | Changement |
 |---|---|
 | `GET /` | chaque état porte `closed: boolean` |
-| `GET /{year}`, `PUT /{year}` | réponse : `status.closed`, `figuresToken: string` |
+| `GET /{year}`, `PUT /{year}` | réponse : `status.closed`, `figuresToken: string`, `donationsGrouped: boolean` (un ou deux dons, comptés avec « Autre » ; `computed.donationCount` vaut alors 0) |
 | `POST /{year}/publish` | corps `{ "version": 3, "figuresToken": "…" }`, les deux obligatoires |
 | `POST /{year}/preview`, `/{year}/unpublish` | inchangés |
 

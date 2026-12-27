@@ -101,6 +101,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Synthèse publique (transparence) | `TransparencyReport` | table `transparency_report`, `/api/public/transparency` ; page publique `/:lang/transparence` |
 | Exercice clôturé (31 août passé) | `closed` | champ de l’état d’une synthèse ; seul un exercice clôturé se publie (SPEC 015.2) |
 | Empreinte des chiffres affichés | `figuresToken` | renvoyée à la publication, refusée (`FIGURES_CHANGED`) si le calcul a changé |
+| Dons regroupés avec « Autre » | `donationsGrouped` | un ou deux dons dans l’exercice : montant ajouté à « Autre », nombre non publié |
 | Groupe public de dépenses | `ExpenseGroup` | |
 | Directement aux élèves (part) | `directShare` | catégories `directCategoryIds` |
 | Don (catégorie) | `DONATION_CATEGORY` | identifiant fixe `00000000-0000-7013-8000-000000000001` (V013) |

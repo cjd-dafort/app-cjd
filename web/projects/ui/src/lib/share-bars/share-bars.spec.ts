@@ -7,6 +7,7 @@ import { UiShareBars, UiShareLine } from './share-bars';
   imports: [UiShareBars],
   template: `
     <ui-share-bars id="full" series="expense" [lines]="lines" />
+    <ui-share-bars id="track" [track]="true" [lines]="lines" />
     <ui-share-bars id="none" [lines]="[]" />
   `,
 })
@@ -31,10 +32,16 @@ describe('UiShareBars', () => {
     expect(items.length).toBe(3);
     expect(items[0].textContent!.replace(/\s/g, ' ')).toContain('318 000 · 99 %');
     expect(items[1].textContent).toContain('< 1 %');
-    const bars = root.querySelectorAll<HTMLElement>('#full [aria-hidden="true"]');
+    const bars = root.querySelectorAll<HTMLElement>('#full [data-bar]');
     expect(bars[0].style.inlineSize).toBe('100%');
     expect(bars[2].style.inlineSize).toBe('50%');
     expect(bars[0].className).toContain('bg-expense');
+  });
+
+  it('piste : barre en part du total', () => {
+    const bars = create().querySelectorAll<HTMLElement>('#track [data-bar]');
+    expect(parseFloat(bars[0].style.inlineSize)).toBeCloseTo(66.6, 0);
+    expect(bars[0].parentElement!.className).toContain('bg-share-track');
   });
 
   it('isole chaque pourcentage de gauche à droite (SPEC 008.1)', () => {

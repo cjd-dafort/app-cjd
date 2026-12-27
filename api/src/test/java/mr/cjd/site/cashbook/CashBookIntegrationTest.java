@@ -19,6 +19,7 @@ public abstract class CashBookIntegrationTest extends AuthIntegrationTest {
     protected static final String BASE = "/api/admin/cashbook";
     protected static final UUID DONATION = UUID.fromString("00000000-0000-7013-8000-000000000001");
     protected static final UUID DUE = UUID.fromString("00000000-0000-7013-8000-000000000002");
+    protected static final UUID OTHER_INCOME = UUID.fromString("00000000-0000-7013-8000-000000000004");
     protected static final UUID OTHER_EXPENSE = UUID.fromString("00000000-0000-7013-8000-000000000005");
 
     protected static JsonNode json(TestHttpClient.Reply response) {

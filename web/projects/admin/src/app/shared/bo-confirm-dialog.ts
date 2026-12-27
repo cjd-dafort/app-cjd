@@ -124,8 +124,8 @@ export class BoConfirmDialog {
    * réflexe ne perde rien ; `confirm` seulement si la validation ne supprime, ne retire et n'abandonne rien.
    */
   readonly initialFocus = input<'cancel' | 'confirm'>('cancel');
-  /** `danger` : confirmation en rouge d'erreur (suppression) au lieu de l'or de la publication. */
-  readonly tone = input<'default' | 'danger'>('default');
+  /** `danger` : confirmation en rouge d'erreur (suppression) ; `navy` : en bleu nuit (BO-Mobile-Transparence) ; sinon or. */
+  readonly tone = input<'default' | 'danger' | 'navy'>('default');
   /**
    * Feuille en bas d'écran sous 1024 px (boutons côte à côte), boîte centrée de 520 px au-delà, avec une croix et des
    * boutons alignés à droite. Faux : boîte centrée sur toute la largeur, boutons empilés (publication).
@@ -155,7 +155,11 @@ export class BoConfirmDialog {
       : 'mt-4 flex flex-col gap-2',
   );
   protected readonly confirmClasses = computed(() => {
-    const color = this.tone() === 'danger' ? 'bg-error text-white' : 'bg-gold text-navy';
+    const color = {
+      default: 'bg-gold text-navy',
+      danger: 'bg-error text-white',
+      navy: 'bg-navy text-white',
+    }[this.tone()];
     return this.sheet()
       ? `min-h-13 rounded-[14px] px-4 text-[15.5px] font-semibold lg:min-h-11 lg:rounded-xl lg:text-[15px] ${color}`
       : `min-h-12 rounded-field px-4 text-base font-bold ${color}`;

@@ -313,6 +313,8 @@ export interface TransparencyEditor {
   computed: TransparencySnapshot;
   /** Empreinte de `computed`, renvoyée à la publication : refusée si les chiffres ont changé. */
   figuresToken: string;
+  /** Un ou deux dons : comptés avec « Autre », nombre non publié. */
+  donationsGrouped: boolean;
   unassignedCategories: string[];
   missing: string[];
   nameWarning: boolean;

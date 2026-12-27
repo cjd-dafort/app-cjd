@@ -31,7 +31,9 @@ class TransparencyPublishTests extends ReportsIntegrationTest {
         assertThat(frozen.replace(" ", ""))
                 .contains("\"directShare\":100")
                 .contains("\"remaining\":28000")
-                .contains("\"donationCount\":2");
+                // Deux dons : ni leur nombre ni leur total ne sont publiés (FR-001).
+                .contains("\"donationCount\":0")
+                .doesNotContain("\"Don\"");
         assertThat(auditActions()).contains("transparency.published");
 
         // US6.7 : une nouvelle opération ne change pas la copie publiée ; l'écran le signale.
@@ -282,5 +284,40 @@ class TransparencyPublishTests extends ReportsIntegrationTest {
         assertThat(published.get("computed").get("directShare").asInt()).isZero();
         assertThat(published.get("computed").get("expenses").get("total").asLong())
                 .isZero();
+    }
+
+    /** FR-001 : un ou deux dons rejoignent « Autre », sans nombre ; à partir de trois, la ligne « Don » revient. */
+    @Test
+    void fewDonationsJoinOtherIncome() {
+        var admin = openSession("ADMIN").browser();
+        var cash = account(admin, "Espèces", "CASH", 0);
+        incomeOn(admin, cash, closedDay(1), 700, OTHER_INCOME);
+        incomeOn(admin, cash, closedDay(1), 5_000, DONATION);
+        int year = closedYear();
+        assertGrouped(editor(admin, year), 5_700);
+
+        incomeOn(admin, cash, closedDay(2), 4_000, DONATION);
+        assertGrouped(editor(admin, year), 9_700);
+
+        incomeOn(admin, cash, closedDay(3), 1_000, DONATION);
+        var editor = editor(admin, year);
+        assertThat(editor.get("donationsGrouped").asBoolean()).isFalse();
+        assertThat(editor.get("computed").get("donationCount").asInt()).isEqualTo(3);
+        var parts = editor.get("computed").get("income").get("parts");
+        assertThat(parts).hasSize(2);
+        assertThat(parts.get(0).get("labelFr").asString()).isEqualTo("Don");
+        assertThat(parts.get(0).get("amount").asLong()).isEqualTo(10_000);
+    }
+
+    private static void assertGrouped(tools.jackson.databind.JsonNode editor, long amount) {
+        assertThat(editor.get("donationsGrouped").asBoolean()).isTrue();
+        var computed = editor.get("computed");
+        assertThat(computed.get("donationCount").asInt()).isZero();
+        assertThat(computed.get("income").get("total").asLong()).isEqualTo(amount);
+        var parts = computed.get("income").get("parts");
+        assertThat(parts).hasSize(1);
+        assertThat(parts.get(0).get("labelFr").asString()).isEqualTo("Autre");
+        assertThat(parts.get(0).get("labelAr").asString()).isEqualTo("أخرى");
+        assertThat(parts.get(0).get("amount").asLong()).isEqualTo(amount);
     }
 }

@@ -245,6 +245,7 @@ export function transparencyEditor(partial: Partial<TransparencyEditor> = {}): T
     unassignedCategories: [],
     missing: ['Texte arabe : introduction', 'Intitulé arabe du groupe « Cours et fournitures »'],
     nameWarning: true,
+    donationsGrouped: false,
     categories: [
       { id: 'c6', nameFr: 'Cours et fournitures', active: true },
       { id: 'c9', nameFr: 'Communication', active: true },

@@ -17,6 +17,9 @@ public interface CashFigures {
     /** Identifiant fixe de la catégorie « Don » (V013) : un renommage ne le change pas (research R-08). */
     UUID DONATION_CATEGORY = UUID.fromString("00000000-0000-7013-8000-000000000001");
 
+    /** Identifiant fixe de la catégorie de recettes « Autre » (V013). */
+    UUID OTHER_INCOME_CATEGORY = UUID.fromString("00000000-0000-7013-8000-000000000004");
+
     record CategoryAmount(UUID categoryId, String nameFr, String nameAr, long amount) {}
 
     /** Mois au format {@code 2025-09}. */
@@ -111,6 +114,9 @@ public interface CashFigures {
 
     /** Catégories de dépenses, actives ou non, dans l'ordre des noms. */
     List<Category> expenseCategories();
+
+    /** Catégorie de recettes « Autre », avec ses intitulés actuels. */
+    Category otherIncomeCategory();
 
     /** Recettes validées non annulées de la catégorie « Don » datées de l'exercice. */
     int donationCount(FiscalYear year, LocalDate today);

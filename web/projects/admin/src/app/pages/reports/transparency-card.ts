@@ -43,22 +43,24 @@ import { ReportsService } from './reports.service';
       @if (status()?.publishedAt && !status()?.onSite) {
         <p class="text-[13px] text-gray">Le site montre la synthèse d’un exercice plus récent.</p>
       }
-      <div class="flex flex-wrap gap-2">
+      <!-- Téléphone : boutons empilés ; ordinateur : colonnes égales (BO-Mobile-Rapports, BO-PC-Rapports). -->
+      <div class="grid gap-2 lg:auto-cols-fr lg:grid-flow-col">
         @if (status()?.onSite) {
           <a
             id="reports-transparency-site"
             href="/fr/transparence"
             target="_blank"
             rel="noopener"
-            class="flex min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-4 text-[14px] font-medium text-navy"
-            >Voir sur le site<span class="sr-only"> (nouvel onglet)</span></a
+            class="flex min-h-12 items-center justify-center rounded-field border-[1.5px] border-navy bg-white px-4 text-[14px] font-medium text-navy lg:min-h-11"
+            >Voir<span class="lg:sr-only">&nbsp;sur le site</span
+            ><span class="sr-only"> (nouvel onglet)</span></a
           >
         }
         @if (isAdmin()) {
           <a
             id="reports-transparency-edit"
             [routerLink]="['/reports/transparency', year()]"
-            class="flex min-h-11 items-center rounded-field bg-navy px-4 text-[14px] font-semibold text-white"
+            class="flex min-h-12 items-center justify-center rounded-field bg-navy px-4 text-[14px] font-semibold text-white lg:min-h-11"
             >{{ status()?.publishedAt ? 'Republier' : 'Préparer le bilan' }}</a
           >
         }

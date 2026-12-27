@@ -55,7 +55,8 @@ public class TransparencyService {
             Status status,
             TransparencySnapshot computed,
             List<String> unassignedCategories,
-            List<String> missing) {}
+            List<String> missing,
+            boolean donationsGrouped) {}
 
     public record Status(
             int year,
@@ -69,7 +70,11 @@ public class TransparencyService {
     /** Synthèse servie au site : copie publiée, ou brouillon calculé en aperçu. */
     public record PublicView(TransparencySnapshot snapshot, boolean preview) {}
 
-    private record Computed(TransparencySnapshot snapshot, List<String> unassigned, List<String> missing) {}
+    /** En dessous, le total des dons révèle un montant individuel : ils rejoignent « Autre » (SPEC 015.2, FR-001). */
+    private static final int MIN_DONATIONS = 3;
+
+    private record Computed(
+            TransparencySnapshot snapshot, List<String> unassigned, List<String> missing, boolean donationsGrouped) {}
 
     private final TransparencyReportRepository reports;
     private final GrantRepository grants;
@@ -271,7 +276,12 @@ public class TransparencyService {
                 .map(TransparencyReport::getId)
                 .orElse(null);
         return new Editor(
-                report, status(report, onSite), computed.snapshot(), computed.unassigned(), computed.missing());
+                report,
+                status(report, onSite),
+                computed.snapshot(),
+                computed.unassigned(),
+                computed.missing(),
+                computed.donationsGrouped());
     }
 
     private Status status(TransparencyReport report, UUID onSite) {
@@ -299,9 +309,9 @@ public class TransparencyService {
         var missing = new ArrayList<String>();
 
         // Ressources : par catégorie de recette (intitulés FR et AR de la caisse).
-        var incomeParts = parts(data.incomeByCategory().stream()
-                .map(c -> new Named(c.nameFr(), c.nameAr(), c.amount()))
-                .toList());
+        int donations = figures.donationCount(year, today());
+        boolean donationsGrouped = donations > 0 && donations < MIN_DONATIONS;
+        var incomeParts = parts(donationsGrouped ? withoutDonationLine(data) : incomeLines(data));
 
         // Dépenses : par groupe ; une catégorie hors de tout groupe rejoint le dernier groupe (R-06).
         var byCategory = new HashMap<UUID, CashFigures.CategoryAmount>();
@@ -366,15 +376,41 @@ public class TransparencyService {
                 Shares.percent(direct, data.expense()),
                 remaining,
                 funders(year, draft.hiddenFunders()),
-                figures.donationCount(year, today()),
+                donationsGrouped ? 0 : donations,
                 fr,
                 ar,
                 List.copyOf(languages));
         return new Computed(
-                snapshot, unassigned.stream().map(CashFigures.Category::nameFr).toList(), List.copyOf(missing));
+                snapshot,
+                unassigned.stream().map(CashFigures.Category::nameFr).toList(),
+                List.copyOf(missing),
+                donationsGrouped);
     }
 
     private record Named(String labelFr, String labelAr, long amount) {}
+
+    private static List<Named> incomeLines(CashFigures.YearFigures data) {
+        return data.incomeByCategory().stream()
+                .map(c -> new Named(c.nameFr(), c.nameAr(), c.amount()))
+                .toList();
+    }
+
+    /** Un ou deux dons : leur montant rejoint la ligne « Autre », créée si elle est vide. */
+    private List<Named> withoutDonationLine(CashFigures.YearFigures data) {
+        var other = figures.otherIncomeCategory();
+        long amount = 0;
+        var lines = new ArrayList<Named>();
+        for (var c : data.incomeByCategory()) {
+            if (c.categoryId().equals(CashFigures.DONATION_CATEGORY)
+                    || c.categoryId().equals(other.id())) {
+                amount += c.amount();
+            } else {
+                lines.add(new Named(c.nameFr(), c.nameAr(), c.amount()));
+            }
+        }
+        lines.add(new Named(other.nameFr(), other.nameAr(), amount));
+        return lines;
+    }
 
     /** Parts non nulles, de la plus forte à la plus faible, en pour cent (somme = 100, plus fort reste). */
     private static List<TransparencySnapshot.Part> parts(List<Named> lines) {

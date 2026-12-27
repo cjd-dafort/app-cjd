@@ -150,7 +150,8 @@ export class TransparencyEditor {
       return 'Aucune version en ligne pour cet exercice.';
     }
     const changed = status.figuresChanged ? ' Les chiffres ont changé depuis.' : '';
-    return `Version en ligne : ${longDate(status.publishedAt.slice(0, 10))}.${changed}`;
+    const verb = this.wide() ? '' : 'publiée le ';
+    return `Version en ligne : ${verb}${longDate(status.publishedAt.slice(0, 10))}.${changed}`;
   });
   protected readonly arabicReady = computed(
     () => this.computedView()?.languages.includes('ar') ?? false,
@@ -170,25 +171,19 @@ export class TransparencyEditor {
     const newer = this.statuses().find((s) => s.onSite && s.year > year);
     return newer ? `${newer.year}-${newer.year + 1}` : null;
   });
+  /** Langues de la prochaine publication. */
+  protected readonly languages = computed(() =>
+    this.arabicReady() ? 'en français et en arabe' : 'en français',
+  );
   protected readonly confirmation = computed(() => {
     const status = this.editor()?.status;
-    const languages = this.arabicReady() ? 'en français et en arabe' : 'en français';
+    const languages = this.languages();
     const replaced = status?.publishedAt
       ? `Il remplace la version du ${longDate(status.publishedAt.slice(0, 10))}, ${languages}.`
       : this.newerOnSite()
         ? `Ces chiffres seront figés, ${languages}.`
         : `Le site affichera ces chiffres figés, ${languages}.`;
     return `${replaced} L’action est inscrite au journal.`;
-  });
-  /** Un ou deux dons : le total de la catégorie révèle un montant individuel (FR-001). */
-  protected readonly fewDonations = computed(() => {
-    const n = this.computedView()?.donationCount ?? 0;
-    if (n === 0 || n > 2) {
-      return null;
-    }
-    return n === 1
-      ? 'Attention : un seul don sur l’exercice. Le total des dons révèle son montant.'
-      : 'Attention : deux dons sur l’exercice. Chaque donateur peut déduire le montant de l’autre.';
   });
   protected readonly incomeParts = computed<UiShareLine[]>(() =>
     (this.computedView()?.income.parts ?? []).map((p) => ({
@@ -260,6 +255,10 @@ export class TransparencyEditor {
   }
 
   protected donations(): string {
+    // Le total d'un ou deux dons révélerait un montant individuel (FR-001).
+    if (this.editor()?.donationsGrouped) {
+      return 'Moins de trois dons : ils sont comptés avec « Autre », sans en publier le nombre.';
+    }
     const n = this.computedView()?.donationCount ?? 0;
     return `${n} don${n > 1 ? 's' : ''} de particuliers, sans nom.`;
   }

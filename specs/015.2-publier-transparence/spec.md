@@ -42,6 +42,7 @@ Réponses validées par le porteur de projet :
 
 Hypothèses retenues, à confirmer à la relecture :
 
+- Q: Un exercice ne compte qu'un ou deux dons : leur total révèle un montant individuel. Que publie-t-on ? → A (utilisateur, 2026-12-27) : leur montant rejoint la catégorie « Autre » et leur nombre n'est pas publié ; à partir de trois dons, la ligne « Don » et le nombre reviennent.
 - Q: Que vaut l'« accord » d'un bailleur ? → A: Un bailleur est un organisme dont une subvention a reçu un versement validé sur l'exercice ; il peut être cité, et l'administrateur le décoche s'il ne le souhaite pas. Aucun accord n'est enregistré pour lui.
 - Q: Faut-il l'arabe pour publier ? → A: Non (SPEC 015, US6.8) : sans textes arabes complets, seul le site français est mis à jour. La confirmation dit exactement quelles langues seront publiées.
 - Q: Le montant de la phrase de résultat se saisit-il ? → A: Non : le montant est calculé, seule la suite de la phrase s'écrit.
@@ -118,7 +119,7 @@ L'administrateur garde les réglages de la SPEC 015 et peut retirer le bilan du 
 
 ### Functional Requirements
 
-- **FR-001**: Aucun montant individuel de don, aucun nom de particulier, justificatif, coordonnée ni solde de compte NE DOIT être publié.
+- **FR-001**: Aucun montant individuel de don, aucun nom de particulier, justificatif, coordonnée ni solde de compte NE DOIT être publié. Quand l'exercice compte un ou deux dons, leur montant DOIT être ajouté à « Autre » et leur nombre NE DOIT PAS être publié ; l'écran le dit à l'administrateur.
 - **FR-002**: L'écran DOIT montrer, pour l'exercice choisi, la version en ligne et tout ce qui sera publié : ressources, dépenses, part pour les élèves, phrase de résultat, bailleurs cités et nombre de dons.
 - **FR-003**: Seul un exercice clôturé (31 août passé) et ayant au moins une opération DOIT pouvoir être publié ; le système DOIT refuser les autres, quel que soit le chemin employé.
 - **FR-004**: La publication DOIT exiger une confirmation qui nomme l'exercice, la version remplacée et les langues réellement publiées.

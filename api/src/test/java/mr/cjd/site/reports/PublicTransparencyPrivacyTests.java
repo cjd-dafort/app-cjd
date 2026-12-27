@@ -61,6 +61,8 @@ class PublicTransparencyPrivacyTests extends ReportsIntegrationTest {
         for (var lang : new String[] {"fr", "ar"}) {
             var body = expected(browser().get("/api/public/transparency?lang=" + lang), HttpStatus.OK)
                     .body();
+            // Un seul don : ni ligne « Don », ni nombre de dons.
+            assertThat(body).doesNotContain("\"Don\"").doesNotContain("تبرع").contains("\"donationCount\":0");
             for (var secret : SECRETS) {
                 assertThat(body).doesNotContain(secret);
             }

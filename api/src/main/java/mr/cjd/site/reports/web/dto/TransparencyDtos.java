@@ -48,6 +48,7 @@ public final class TransparencyDtos {
             List<String> unassignedCategories,
             List<String> missing,
             boolean nameWarning,
+            boolean donationsGrouped,
             List<Category> categories,
             List<String> candidateFunders) {
 
@@ -61,6 +62,7 @@ public final class TransparencyDtos {
                     e.unassignedCategories(),
                     e.missing(),
                     true,
+                    e.donationsGrouped(),
                     categories,
                     candidateFunders);
         }

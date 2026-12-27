@@ -8,6 +8,11 @@ type Shape =
 
 /** Tracés repris des maquettes du backoffice (planches BoSidebar, BoTabbar, BO · Mobile · Plus). */
 const ICONS = {
+  globe: [
+    {
+      d: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+    },
+  ],
   home: [{ d: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' }],
   book: [
     {

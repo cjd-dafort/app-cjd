@@ -227,6 +227,9 @@
     aria-describedby="transparency-closed-only"
     (click)="askPublication()"
   >
+    @if (!wide()) {
+      <ui-icon name="globe" [size]="18" class="me-2" />
+    }
     Publier sur le site
   </button>
 </ng-template>
@@ -243,14 +246,17 @@
       masquée.
     </p>
   }
-  @if (fewDonations(); as warning) {
-    <p id="transparency-few-donations" class="mt-1.5 font-medium">{{ warning }}</p>
-  }
+
   <p role="status" class="mt-1.5">{{ busy() ? 'Publication en cours…' : '' }}</p>
 </ng-template>
 
 <ng-template #onlineNote>
   <p id="transparency-state">{{ stateLabel() }}</p>
+  @if (!wide() && published() && editor()?.status?.closed) {
+    <p id="transparency-republish">
+      Republier remplace cet instantané par les chiffres actuels, {{ languages() }}.
+    </p>
+  }
   @if (published()) {
     <button
       id="transparency-unpublish"
@@ -420,6 +426,9 @@
                             ? 'Suite du montant calculé (' + mru(e.computed.remaining) + ' MRU).'
                             : 'Affichée car les dépenses atteignent les ressources.'
                         }}
+                        @if (e.computed.remaining > 0) {
+                          « {{ '{suivant}' }} » = exercice suivant.
+                        }
                         N’y écrivez aucun nom de membre ni de donateur.
                       </p>
                     </div>
@@ -597,7 +606,7 @@
                   {{ mru(e.computed.income.total) }} MRU
                 </p>
               </div>
-              <ui-share-bars [lines]="incomeParts()" />
+              <ui-share-bars [track]="true" [lines]="incomeParts()" />
               <dl class="grid grid-cols-2 gap-3 border-y border-line-strong py-3.5">
                 <div>
                   <dt class="text-gray">Dépenses</dt>
@@ -611,7 +620,7 @@
                 </div>
               </dl>
               @if (tab() === 'expenses') {
-                <ui-share-bars series="navy" [lines]="expenseParts()" />
+                <ui-share-bars series="navy" [track]="true" [lines]="expenseParts()" />
               }
               <p id="transparency-phrase" class="text-base leading-normal font-medium">
                 {{ resultPhrase() }}
@@ -651,6 +660,7 @@
     dialogId="transparency-publish-dialog"
     [heading]="'Publier le bilan ' + (computedView()?.label ?? '') + ' ?'"
     confirmLabel="Publier"
+    tone="navy"
     confirmId="transparency-confirm-publish"
     cancelLabel="Retour"
     cancelId="transparency-confirm-cancel"

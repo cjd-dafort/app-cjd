@@ -74,7 +74,9 @@ describe('TransparencyEditor (publier la transparence, SPEC 015.2)', () => {
     it(`US1-1, ${format} : exercice, version en ligne et tout ce qui sera publié`, async () => {
       await open(wide, published());
       expect(find('#transparency-state')!.textContent).toContain(
-        'Version en ligne : 15 septembre 2026',
+        wide
+          ? 'Version en ligne : 15 septembre 2026'
+          : 'Version en ligne : publiée le 15 septembre 2026',
       );
       expect(text()).toContain('Seul un exercice clôturé peut être publié.');
       expect(text()).toMatch(/100\s000 MRU/);
@@ -395,16 +397,17 @@ describe('TransparencyEditor (publier la transparence, SPEC 015.2)', () => {
     expect(text()).not.toContain('Connexion perdue');
   });
 
-  it('FR-001 : deux dons, la confirmation avertit', async () => {
-    await open(true, transparencyEditor({ computed: { ...base.computed, donationCount: 2 } }));
-    await click('#transparency-publish');
-    expect(find('#transparency-few-donations')!.textContent).toContain('deux dons');
+  it('FR-001 : un ou deux dons, l’écran dit qu’ils sont comptés avec « Autre »', async () => {
+    await open(true, transparencyEditor({ donationsGrouped: true }));
+    expect(text()).toContain('Moins de trois dons : ils sont comptés avec « Autre »');
+    expect(text()).not.toContain('de particuliers, sans nom.');
   });
 
-  it('FR-001 : trois dons, aucun avertissement', async () => {
-    await open(true, transparencyEditor({ computed: { ...base.computed, donationCount: 3 } }));
-    await click('#transparency-publish');
-    expect(find('#transparency-few-donations')).toBeNull();
+  it('téléphone : la note dit ce que « Republier » remplace, et en quelles langues', async () => {
+    await open(false, published());
+    expect(find('#transparency-republish')!.textContent).toContain(
+      'par les chiffres actuels, en français.',
+    );
   });
 
   it('US1-2 : un exercice qui ne se charge pas ne garde pas les chiffres du précédent', async () => {
@@ -423,11 +426,9 @@ describe('TransparencyEditor (publier la transparence, SPEC 015.2)', () => {
     expect(find('#transparency-phrase')).not.toBeNull();
   });
 
-  it('FR-001 : rappel sur les personnes dès l’onglet Publication ; un seul don, la confirmation avertit', async () => {
-    await open(true, transparencyEditor({ computed: { ...base.computed, donationCount: 1 } }));
+  it('FR-001 : rappel sur les personnes dès l’onglet Publication', async () => {
+    await open(true);
     expect(text()).toContain('décochez tout bailleur qui serait une personne');
     expect(text()).toContain('N’y écrivez aucun nom de membre ni de donateur');
-    await click('#transparency-publish');
-    expect(find('#transparency-few-donations')!.textContent).toContain('révèle son montant');
   });
 });
