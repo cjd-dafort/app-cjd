@@ -192,7 +192,9 @@ const HIDDEN = {
               (click)="reset()"
             >
               <span class="@max-[641px]/list:sr-only">Effacer</span>
-              <ui-icon name="close" [size]="18" class="hidden @max-[641px]/list:block" />
+              <span class="hidden @max-[641px]/list:block"
+                ><ui-icon name="close" [size]="18"
+              /></span>
             </button>
           }
         }
