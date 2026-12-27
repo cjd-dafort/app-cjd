@@ -26,4 +26,4 @@
 ## Phase 4 — Vérification
 
 - [x] T015 E2E `board`, `board-member`, `partner` (ordinateur et téléphone)
-- [ ] T016 `./mvnw verify`, `npm run build && npm test`, revues (spec, sécurité, a11y/RTL, maquette), PR
+- [x] T016 `./mvnw verify`, `npm run build && npm test`, revues (spec, sécurité, a11y/RTL, maquette), PR

@@ -200,3 +200,4 @@ Réponses prises d'après la carte Trello, les entrées du lot et la maquette (d
 - « Voir sur le site », les messages d'erreur et les états non dessinés (chargement, échec, conflit) gardent le
   comportement existant.
 - Les noms, fonctions et textes de la maquette sont des exemples ; rien n'en est recopié comme contenu.
+- Le titre de l'aperçu « La section entière » reprend celui du site (« L'équipe » / « الفريق »), et non celui de la planche et du `spec-input` 007.5 (« Le bureau : six étudiants… »), qui porte un chiffre de démonstration.
