@@ -202,9 +202,11 @@ export class CashService {
   }
 
   /** Identifiants de tout le résultat filtré (SPEC 011.2). */
-  async ids(filter: JournalFilter): Promise<string[]> {
+  async ids(filter: JournalFilter, sort: string): Promise<string[]> {
     const answer = await firstValueFrom(
-      this.http.get<{ ids: string[] }>(`${BASE}/transactions/ids`, { params: this.params(filter) }),
+      this.http.get<{ ids: string[] }>(`${BASE}/transactions/ids`, {
+        params: this.params(filter).set('sort', sort),
+      }),
     );
     return answer.ids;
   }

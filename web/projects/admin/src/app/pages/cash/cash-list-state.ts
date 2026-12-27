@@ -34,7 +34,7 @@ export class CashListState extends ListState<TransactionSummary, TransactionPage
         id: (row) => row.id,
         load: (query) =>
           service.journal(journalFilter(query), query.page, query.size, sortOf(query)),
-        ids: (query) => service.ids(journalFilter(query)),
+        ids: (query) => service.ids(journalFilter(query), sortOf(query)),
         message: cashError,
       },
       { tab: 'ALL', sort: 'DATE', direction: 'desc' },

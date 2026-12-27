@@ -51,7 +51,8 @@ class FakeApi {
     },
     ids: async (query: ListQuery): Promise<string[]> => {
       this.idsCalls++;
-      return this.filtered(query).map((row) => row.id);
+      const ids = this.filtered(query).map((row) => row.id);
+      return query.direction === 'desc' ? ids.reverse() : ids;
     },
   };
 }
@@ -195,6 +196,36 @@ describe('ListState (SPEC 011.2)', () => {
     expect(list.openId()).toBeNull();
   });
 
+  it('deux « Ligne suivante » pendant un chargement ne sautent pas à une autre opération (US2-2)', async () => {
+    list.open('r9');
+    api.hold = [];
+    const steps = [list.step(1), list.step(1)];
+    expect(api.hold).toHaveLength(1);
+    api.hold[0]();
+    await Promise.all(steps);
+    expect(list.openId()).toBe('r10');
+    api.hold = null;
+    await list.step(1);
+    expect(list.openId()).toBe('r11');
+  });
+
+  it('après un tri, la ligne ouverte retrouve son rang et ses voisines', async () => {
+    list.open('r1');
+    await list.sortBy('label', 'desc');
+    expect(ids()).not.toContain('r1');
+    expect(list.hasPrevious()).toBe(true);
+    expect(list.hasNext()).toBe(true);
+    await list.step(1);
+    expect(list.openId()).toBe('r0');
+  });
+
+  it('une comparaison interrompue par un changement de page est reprise', async () => {
+    list.open('r1');
+    list.search('r2');
+    await list.goTo(0); // avant la fin de la pause de saisie
+    expect(list.openId()).toBeNull();
+  });
+
   it('la fiche reste ouverte au changement de page et suit sa vraie place', async () => {
     list.open('r3');
     await list.goTo(2);
@@ -217,7 +248,9 @@ describe('ListState (SPEC 011.2)', () => {
     await list.reload();
     expect(ids()).not.toContain('r3');
     expect(list.openId()).toBe('r3');
-    expect(list.hasNext()).toBe(false); // sa place n'est plus connue
+    // Son nouveau rang est retrouvé : la voisine reste la bonne.
+    await list.step(1);
+    expect(list.openId()).toBe('r4');
   });
 
   it('la sélection est gardée par page et tri, vidée par onglet et filtre (US3-3)', async () => {

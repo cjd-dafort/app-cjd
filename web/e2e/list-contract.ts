@@ -7,6 +7,8 @@ export interface ListCase {
   results: number;
   /** Onglet qui contient tous ces résultats. */
   tab: string;
+  /** Filtre (clé, libellé d'un choix) qui garde tous ces résultats. */
+  filter: { key: string; option: string };
 }
 
 /**
@@ -14,7 +16,10 @@ export interface ListCase {
  * onglets et fiche au clavier, sélection de tout le résultat, page sans défilement. À lancer sur l'écran ouvert ;
  * la recherche reste appliquée à la fin.
  */
-export async function checkList(page: Page, { search, results, tab }: ListCase): Promise<void> {
+export async function checkList(
+  page: Page,
+  { search, results, tab, filter }: ListCase,
+): Promise<void> {
   const range = page.locator('[data-list-range]');
   const rows = page.locator('ui-data-list tbody tr');
 
@@ -43,6 +48,17 @@ export async function checkList(page: Page, { search, results, tab }: ListCase):
   await header.getByRole('button').click();
   await expect(header).toHaveAttribute('aria-sort', 'descending');
 
+  // Filtre : retour à la première page, puis « Effacer » rend tout, recherche comprise.
+  await page.getByRole('button', { name: 'Dernière page' }).click();
+  await expect(range).toHaveText(`11 à ${results} sur ${results}`);
+  await page.locator(`#list-filter-${filter.key}`).selectOption({ label: filter.option });
+  await expect(range).toHaveText(`1 à 10 sur ${results}`);
+  await page.getByRole('button', { name: 'Effacer', exact: true }).click();
+  await expect(page.getByRole('searchbox', { name: 'Rechercher' })).toBeFocused();
+  await expect(page.getByRole('searchbox', { name: 'Rechercher' })).toHaveValue('');
+  await page.getByRole('searchbox', { name: 'Rechercher' }).fill(search);
+  await expect(range).toHaveText(`1 à 10 sur ${results}`);
+
   // Fiche au clavier : ouverture, voisines jusqu'à la page suivante, Échap qui rend le focus à la ligne.
   const last = rows.nth(9).locator('th button');
   await last.focus();
@@ -63,13 +79,18 @@ export async function checkList(page: Page, { search, results, tab }: ListCase):
     `${results} lignes sélectionnées`,
   );
   await page.getByRole('button', { name: 'Annuler la sélection' }).click();
+  await expect(
+    page.getByRole('checkbox', { name: 'Tout sélectionner sur cette page' }),
+  ).toBeFocused();
 
   // Onglets aux flèches : un seul dans l'ordre de tabulation.
   const tabs = page.getByRole('tablist', { name: 'Vue' });
   await tabs.getByRole('tab').first().focus();
-  for (let i = 0; i < 10; i++) {
-    if ((await tabs.getByRole('tab', { selected: true }).textContent())?.includes(tab)) break;
+  const names = await tabs.getByRole('tab').allTextContents();
+  const target = names.findIndex((name) => name.trim().startsWith(tab));
+  for (let i = 1; i <= target; i++) {
     await page.keyboard.press('ArrowRight');
+    await expect(tabs.getByRole('tab').nth(i)).toHaveAttribute('aria-selected', 'true');
   }
   await expect(tabs.getByRole('tab', { name: new RegExp(`^${tab}`) })).toBeFocused();
   await expect(range).toContainText(`sur ${results}`);

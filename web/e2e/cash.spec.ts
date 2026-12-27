@@ -308,7 +308,12 @@ test('sur ordinateur : liste commune, validation groupée et exports (SPEC 011.2
   await page.reload();
 
   // Modèle commun : tri, recherche, pagination, clavier, sans défilement (SC-001).
-  await checkList(page, { search: `ÉTÉ ${tag.toUpperCase()}`, results: 12, tab: 'Recettes' });
+  await checkList(page, {
+    search: `ÉTÉ ${tag.toUpperCase()}`,
+    results: 12,
+    tab: 'Recettes',
+    filter: { key: 'status', option: 'Validée' },
+  });
 
   // Le trésorier exporte mais ne valide pas.
   await page.getByRole('checkbox', { name: 'Tout sélectionner sur cette page' }).check();

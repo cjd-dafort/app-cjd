@@ -3,12 +3,12 @@
 export type SortDirection = 'asc' | 'desc';
 
 /** Colonne masquée en premier quand la place manque : `optional`, puis `secondary` ; `primary` reste toujours. */
-export type ListColumnPriority = 'primary' | 'secondary' | 'optional';
+export type ListColumnPriority = 'primary' | 'compact' | 'secondary' | 'optional';
 
 export interface ListColumn {
   key: string;
   label: string;
-  /** Largeur relative, en pourcentage du tableau (« 29% »). */
+  /** Largeur : pourcentage du tableau, taille fixe (« 9rem ») si la valeur ne doit pas être coupée, `auto` pour le reste. */
   width: string;
   sortable?: boolean;
   align?: 'start' | 'end';

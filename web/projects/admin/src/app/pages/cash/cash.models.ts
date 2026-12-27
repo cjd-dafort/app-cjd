@@ -157,6 +157,8 @@ export interface BulkItem {
 
 export interface BulkSkipped {
   notPending: number;
+  /** Écarts de caisse : chacun demande sa propre décision. */
+  countGap: number;
   /** Saisies par la personne connectée. */
   own: number;
   negativeBalance: number;

@@ -6,6 +6,7 @@ import {
   Directive,
   ElementRef,
   Injector,
+  OutputEmitterRef,
   TemplateRef,
   afterNextRender,
   computed,
@@ -42,6 +43,7 @@ export class UiCell {
 
 const HIDDEN = {
   primary: '',
+  compact: ' @max-[641px]/list:hidden',
   secondary: ' max-[1081px]:hidden @max-[861px]/list:hidden',
   optional: ' max-[1391px]:hidden @max-[861px]/list:hidden',
 };
@@ -74,7 +76,12 @@ const HIDDEN = {
       <div
         class="flex shrink-0 items-center justify-between gap-2 border-b border-line-soft px-3.5"
       >
-        <div role="tablist" aria-label="Vue" class="flex" (keydown)="arrows($event)">
+        <div
+          role="tablist"
+          aria-label="Vue"
+          class="flex min-w-0 overflow-x-auto overflow-y-hidden"
+          (keydown)="arrows($event)"
+        >
           @for (t of tabs(); track t.key) {
             <button
               type="button"
@@ -83,7 +90,7 @@ const HIDDEN = {
               [attr.aria-selected]="t.key === tab()"
               aria-controls="list-panel"
               [attr.tabindex]="t.key === tab() ? 0 : -1"
-              class="h-[46px] border-b-[3px] px-3 whitespace-nowrap"
+              class="h-[46px] border-b-[3px] px-3 whitespace-nowrap @max-[641px]/list:px-1.5 @max-[641px]/list:text-[13px] focus-visible:-outline-offset-3"
               [class]="
                 t.key === tab()
                   ? 'border-gold font-semibold text-navy'
@@ -122,7 +129,7 @@ const HIDDEN = {
               <button
                 type="button"
                 class="h-8 whitespace-nowrap text-gold underline"
-                (click)="selectAll.emit()"
+                (click)="chooseAll()"
               >
                 Sélectionner les {{ format(total()) }}
               </button>
@@ -140,6 +147,7 @@ const HIDDEN = {
             <button
               type="button"
               aria-label="Annuler la sélection"
+              data-list-unselect
               class="flex h-8 items-center rounded-[10px] px-2 hover:bg-white/10"
               (click)="unselect()"
             >
@@ -148,7 +156,7 @@ const HIDDEN = {
           </div>
         } @else {
           <label
-            class="flex h-9 max-w-80 min-w-0 flex-[1_1_200px] items-center gap-2 rounded-[9px] border border-field-line bg-white px-2.5 text-gray"
+            class="flex h-9 max-w-80 min-w-0 flex-[1_1_200px] items-center gap-2 rounded-[9px] border border-field-line bg-white px-2.5 text-gray focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-navy"
           >
             <ui-icon name="search" [size]="16" />
             <input
@@ -165,7 +173,7 @@ const HIDDEN = {
             <select
               [id]="'list-filter-' + f.key"
               [attr.aria-label]="f.label"
-              class="h-9 max-w-[180px] min-w-0 rounded-[9px] border px-2.5"
+              class="h-9 max-w-[180px] min-w-[84px] rounded-[9px] border px-2.5 @max-[641px]/list:px-1"
               [class]="
                 f.value ? 'border-navy bg-blue-soft font-semibold' : 'border-field-line bg-white'
               "
@@ -183,7 +191,8 @@ const HIDDEN = {
               class="h-9 rounded-[10px] px-2 font-medium text-blue hover:bg-sand"
               (click)="reset()"
             >
-              Effacer
+              <span class="@max-[641px]/list:sr-only">Effacer</span>
+              <ui-icon name="close" [size]="18" class="hidden @max-[641px]/list:block" />
             </button>
           }
         }
@@ -193,7 +202,8 @@ const HIDDEN = {
         id="list-panel"
         role="tabpanel"
         [attr.aria-labelledby]="'list-tab-' + tab()"
-        class="min-h-0 flex-auto overflow-x-hidden overflow-y-auto"
+        [attr.tabindex]="rows().length ? null : 0"
+        class="min-h-0 flex-auto scroll-pt-[38px] overflow-x-hidden overflow-y-auto"
         [attr.aria-busy]="status() === 'loading'"
       >
         @if (status() === 'error') {
@@ -209,7 +219,7 @@ const HIDDEN = {
           >
             <thead>
               <tr>
-                <th scope="col" class="w-[4%] min-w-11" [class]="head">
+                <th scope="col" class="w-11" [class]="head">
                   <input
                     #all
                     type="checkbox"
@@ -223,9 +233,15 @@ const HIDDEN = {
                 @for (c of columns(); track c.key) {
                   <th
                     scope="col"
-                    [style.width]="c.width"
+                    [style.--column]="c.width"
                     [attr.aria-sort]="ariaSort(c)"
-                    [class]="head + ' px-2.5 ' + alignOf(c) + hiddenOf(c)"
+                    [class]="
+                      head +
+                      pad +
+                      ' w-(--column) @max-[641px]/list:w-[calc(var(--column)-0.5rem)] ' +
+                      alignOf(c) +
+                      hiddenOf(c)
+                    "
                   >
                     @if (c.sortable) {
                       <button
@@ -278,7 +294,7 @@ const HIDDEN = {
                     @if (c.title) {
                       <th
                         scope="row"
-                        [class]="cell + ' truncate px-2.5 text-start font-normal' + hiddenOf(c)"
+                        [class]="cell + pad + ' truncate text-start font-normal' + hiddenOf(c)"
                       >
                         <button
                           type="button"
@@ -294,7 +310,7 @@ const HIDDEN = {
                         </button>
                       </th>
                     } @else {
-                      <td [class]="cell + ' truncate px-2.5 ' + alignOf(c) + hiddenOf(c)">
+                      <td [class]="cell + pad + ' truncate ' + alignOf(c) + hiddenOf(c)">
                         <ng-container
                           *ngTemplateOutlet="templates()[c.key]; context: { $implicit: row }"
                         />
@@ -331,6 +347,8 @@ const HIDDEN = {
       />
     </section>
     <p role="status" class="sr-only">{{ announcement() }}</p>
+    <p role="status" class="sr-only">{{ selectedCount() > 0 ? selectionText() : '' }}</p>
+    <p role="status" class="sr-only">{{ stepped() ? detailTitle() : '' }}</p>
 
     @if (openId() !== null) {
       <aside
@@ -360,7 +378,7 @@ const HIDDEN = {
             aria-label="Ligne précédente"
             [class]="square"
             [attr.aria-disabled]="!hasPrevious() || null"
-            (click)="hasPrevious() && previous.emit()"
+            (click)="step(hasPrevious(), previous)"
           >
             <ui-icon name="chevron" [size]="16" class="-rotate-90" />
           </button>
@@ -369,7 +387,7 @@ const HIDDEN = {
             aria-label="Ligne suivante"
             [class]="square"
             [attr.aria-disabled]="!hasNext() || null"
-            (click)="hasNext() && next.emit()"
+            (click)="step(hasNext(), next)"
           >
             <ui-icon name="chevron" [size]="16" class="rotate-90" />
           </button>
@@ -452,6 +470,7 @@ export class UiDataList<Row> {
 
   protected readonly head =
     'sticky top-0 z-[1] h-[38px] border-y border-line bg-table-head text-[13px] font-medium whitespace-nowrap text-gray';
+  protected readonly pad = ' px-2.5 @max-[641px]/list:px-1.5';
   protected readonly cell =
     'h-11 border-b border-line-soft group-hover/row:bg-row-hover group-data-on/row:bg-blue-soft';
   protected readonly secondary =
@@ -472,7 +491,10 @@ export class UiDataList<Row> {
     () => this.query() !== '' || this.filters().some((f) => f.value !== ''),
   );
   protected readonly filtered = computed(
-    () => this.dirty() || this.tab() !== (this.tabs()[0]?.key ?? this.tab()),
+    // Premier onglet à zéro sans filtre : il n'y a aucune donnée, quel que soit l'onglet.
+    () =>
+      this.dirty() ||
+      (this.tabs().length > 0 && this.tab() !== this.tabs()[0].key && this.tabs()[0].count !== 0),
   );
   private readonly pageChecked = computed(
     () => this.rows().filter((row) => this.selected().has(this.rowId()(row))).length,
@@ -495,6 +517,9 @@ export class UiDataList<Row> {
     }
     return `${total} ${total > 1 ? 'résultats' : 'résultat'}, lignes ${rangeLabel(this.page(), this.pageRows(), total)}`;
   });
+
+  /** Fiche atteinte par les flèches : le focus y reste, le titre est annoncé. */
+  protected readonly stepped = signal(false);
 
   /** Où mettre le focus après le prochain changement de fiche ; `null` : ne pas y toucher. */
   private focusNext: 'detail' | 'row' | null = null;
@@ -642,8 +667,19 @@ export class UiDataList<Row> {
     this.selectionChange.emit(selected);
   }
 
+  /** « Sélectionner les {n} » disparaît ensuite : le focus passe à la croix, dans la même barre. */
+  protected chooseAll(): void {
+    this.element('[data-list-unselect]')?.focus();
+    this.selectAll.emit();
+  }
+
   protected unselect(): void {
     this.selectionChange.emit(new Set());
+    this.focusTable();
+  }
+
+  /** Focus au début du tableau, quand la commande utilisée a disparu. */
+  focusTable(): void {
     afterNextRender(() => (this.element('thead input') ?? this.card().nativeElement).focus(), {
       injector: this.injector,
     });
@@ -662,18 +698,33 @@ export class UiDataList<Row> {
       this.closeDetail();
       return;
     }
+    this.stepped.set(false);
     this.focusNext = 'detail';
     this.open.emit(id);
   }
 
+  protected step(possible: boolean, way: OutputEmitterRef<void>): void {
+    if (possible) {
+      this.stepped.set(true);
+      way.emit();
+    }
+  }
+
   protected closeDetail(): void {
+    this.stepped.set(false);
     this.focusNext = 'row';
     this.close.emit();
   }
 
   protected escape(event: Event): void {
     // Un dialogue ouvert depuis la fiche se ferme seul.
-    if (this.openId() === null || (event.target as Element).closest('dialog')) {
+    // Dans la recherche ou un filtre, Échap vide le champ ou referme la liste.
+    const target = event.target as HTMLInputElement;
+    if (
+      this.openId() === null ||
+      target.closest('dialog, select') ||
+      (target.matches('input[type=search]') && target.value !== '')
+    ) {
       return;
     }
     this.closeDetail();

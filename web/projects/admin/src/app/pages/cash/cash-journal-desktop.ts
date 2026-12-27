@@ -44,13 +44,13 @@ import { listDate, today } from './dates';
 import { TransactionDetail } from './transaction-detail';
 
 const COLUMNS: ListColumn[] = [
-  { key: 'DATE', label: 'Date', width: '11%', sortable: true },
-  { key: 'LABEL', label: 'Libellé', width: '29%', sortable: true, title: true },
-  { key: 'CATEGORY', label: 'Catégorie', width: '17%', sortable: true, priority: 'secondary' },
-  { key: 'ACCOUNT', label: 'Compte', width: '14%', sortable: true },
-  { key: 'AMOUNT', label: 'Montant (MRU)', width: '14%', sortable: true, align: 'end' },
-  { key: 'STATUS', label: 'Statut', width: '12%', sortable: true },
-  { key: 'RECEIPT', label: 'Reçu', width: '6%', priority: 'optional' },
+  { key: 'DATE', label: 'Date', width: '6.75rem', sortable: true },
+  { key: 'LABEL', label: 'Libellé', width: 'auto', sortable: true, title: true },
+  { key: 'CATEGORY', label: 'Catégorie', width: '16%', sortable: true, priority: 'secondary' },
+  { key: 'ACCOUNT', label: 'Compte', width: '14%', sortable: true, priority: 'compact' },
+  { key: 'AMOUNT', label: 'Montant (MRU)', width: '8.75rem', sortable: true, align: 'end' },
+  { key: 'STATUS', label: 'Statut', width: '9.25rem', sortable: true },
+  { key: 'RECEIPT', label: 'Reçu', width: '4rem', priority: 'optional' },
 ];
 
 const TABS: { key: TransactionTab; label: string }[] = [
@@ -72,12 +72,14 @@ const NOTICE_DELAY = 10_000;
 /** Raisons des dépenses laissées à valider, en une phrase ; vide si tout a été traité. */
 export function skippedText(skipped: BulkSkipped): string {
   const reasons = [
+    skipped.countGap &&
+      `${skipped.countGap} écart${skipped.countGap > 1 ? 's' : ''} de caisse, à décider seul${skipped.countGap > 1 ? 's' : ''}`,
     skipped.own && `${skipped.own} saisie${skipped.own > 1 ? 's' : ''} par vous`,
     skipped.negativeBalance &&
       `${skipped.negativeBalance} qui rendrai${skipped.negativeBalance > 1 ? 'en' : ''}t le solde du compte négatif`,
     skipped.changed && `${skipped.changed} modifiée${skipped.changed > 1 ? 's' : ''} entre-temps`,
   ].filter(Boolean);
-  const count = skipped.own + skipped.negativeBalance + skipped.changed;
+  const count = skipped.countGap + skipped.own + skipped.negativeBalance + skipped.changed;
   return count ? `Reste${count > 1 ? 'nt' : ''} à valider : ${reasons.join(', ')}.` : '';
 }
 
@@ -110,7 +112,8 @@ export class CashJournalDesktop {
   };
   protected readonly listDate = listDate;
   protected readonly rowId = (row: TransactionSummary) => row.id;
-  protected readonly rowLabel = (row: TransactionSummary) => row.label;
+  /** Deux opérations peuvent porter le même libellé : la date les distingue. */
+  protected readonly rowLabel = (row: TransactionSummary) => `${row.label}, ${listDate(row.date)}`;
 
   protected readonly tabs = computed<ListTab[]>(() =>
     TABS.map((tab) => ({ ...tab, count: this.list.tabs()[tab.key] ?? null })),
@@ -201,9 +204,25 @@ export class CashJournalDesktop {
   protected say(text: string, failed = false): void {
     clearTimeout(this.noticeTimer);
     this.notice.set({ text, failed });
-    if (!failed) {
+    this.leaveNotice();
+  }
+
+  /** Le message ne disparaît pas sous la souris ni sous le focus. */
+  protected holdNotice(): void {
+    clearTimeout(this.noticeTimer);
+  }
+
+  protected leaveNotice(): void {
+    clearTimeout(this.noticeTimer);
+    if (this.notice()?.failed === false) {
       this.noticeTimer = setTimeout(() => this.notice.set(null), NOTICE_DELAY);
     }
+  }
+
+  protected closeNotice(): void {
+    this.holdNotice();
+    this.notice.set(null);
+    this.table().focusTable();
   }
 
   constructor() {
@@ -218,6 +237,7 @@ export class CashJournalDesktop {
   // ------------------------------------------------------------------ validation groupée
 
   private readonly dialog = viewChild.required<BoConfirmDialog>('dialog');
+  private readonly table = viewChild.required<UiDataList<TransactionSummary>>(UiDataList);
   protected readonly plan = signal<BulkPreview | null>(null);
   protected readonly busy = signal(false);
   protected readonly planSkipped = computed(() => {
@@ -257,6 +277,11 @@ export class CashJournalDesktop {
     }
   }
 
+  protected cancelPlan(): void {
+    this.dialog().close();
+    this.plan.set(null);
+  }
+
   protected async confirmPlan(): Promise<void> {
     const plan = this.plan();
     if (!plan || this.busy()) {
@@ -268,6 +293,7 @@ export class CashJournalDesktop {
       // Les lignes écartées dès l'aperçu ne sont pas renvoyées : on les rappelle dans le message.
       const rest = skippedText({
         notPending: 0,
+        countGap: plan.skipped.countGap + skipped.countGap,
         own: plan.skipped.own + skipped.own,
         negativeBalance: plan.skipped.negativeBalance + skipped.negativeBalance,
         changed: plan.skipped.changed + skipped.changed,
@@ -284,9 +310,12 @@ export class CashJournalDesktop {
     } catch (error) {
       this.say(cashError(error), true);
     } finally {
-      this.dialog().close();
-      this.plan.set(null);
+      this.cancelPlan();
       this.busy.set(false);
+      if (this.list.selection().length === 0) {
+        // « Valider » a disparu avec la sélection.
+        this.table().focusTable();
+      }
       this.service.changed();
     }
   }

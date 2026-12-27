@@ -34,12 +34,13 @@ const NUMBER = new Intl.NumberFormat('fr-FR');
       #toggle
       type="button"
       data-list-export
-      class="inline-flex h-9 items-center gap-2 rounded-[10px] border border-button-line bg-white px-3.5 text-[14px] font-medium whitespace-nowrap text-navy hover:bg-sand aria-disabled:opacity-45"
+      class="inline-flex h-9 items-center gap-2 rounded-[10px] border border-button-line bg-white px-3.5 text-[14px] font-medium whitespace-nowrap text-navy hover:bg-sand @max-[641px]/list:gap-1 @max-[641px]/list:px-2 aria-disabled:opacity-45"
       [attr.aria-expanded]="open()"
       [attr.aria-disabled]="busy() || null"
       (click)="!busy() && open.set(!open())"
     >
-      <ui-icon name="download" [size]="17" /> {{ busy() ? 'Export en cours…' : 'Exporter' }}
+      <ui-icon name="download" [size]="17" />
+      <span class="@max-[641px]/list:sr-only">{{ busy() ? 'Export en cours…' : 'Exporter' }}</span>
       <ui-icon name="chevron" [size]="14" class="rotate-90" />
     </button>
     @if (open()) {

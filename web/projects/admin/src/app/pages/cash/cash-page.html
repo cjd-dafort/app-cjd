@@ -1,16 +1,20 @@
 <main
   class="flex flex-col"
-  [class]="wide() && !child() ? 'h-dvh gap-3 px-6 pt-[18px] pb-4 text-[14px]' : 'min-h-full'"
+  [class]="
+    wide() && !child() ? 'h-dvh min-h-[560px] gap-3 px-6 pt-[18px] pb-4 text-[14px]' : 'min-h-full'
+  "
 >
   <!-- Liste des opérations : remplacée par la saisie ou la page entière d'une opération (FR-017). -->
   @if (!child()) {
     @if (wide()) {
-      <header class="flex min-h-[50px] shrink-0 items-center justify-between gap-4">
-        <div class="min-w-0">
+      <header
+        class="flex min-h-[50px] shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2"
+      >
+        <div class="min-w-[5.75rem] flex-[1_1_0]">
           <h1 class="font-heading text-[26px] leading-[1.15] font-extrabold text-ink">Caisse</h1>
           <p class="truncate text-[13px] text-gray">Exercice {{ fiscalYear() }}</p>
         </div>
-        <div class="flex shrink-0 items-center gap-2">
+        <div class="flex shrink-0 items-center gap-2 max-[1130px]:[&_ui-icon]:hidden">
           <a
             id="closing-link"
             routerLink="/cash/closing"

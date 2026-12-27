@@ -27,12 +27,12 @@ export function pageNumbers(page: number, pages: number): (number | null)[] {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class:
-      'flex h-[50px] shrink-0 items-center gap-3.5 border-t border-line px-3.5 text-[13px] text-gray',
+      'flex h-[50px] shrink-0 items-center gap-3.5 @max-[641px]/list:gap-2 border-t border-line px-3.5 text-[13px] text-gray',
   },
   template: `
     <span class="whitespace-nowrap tabular-nums" data-list-range>{{ range() }}</span>
     <label class="flex items-center gap-2 whitespace-nowrap">
-      Lignes
+      <span class="@max-[641px]/list:sr-only">Lignes</span>
       <select
         aria-label="Lignes par page"
         class="h-[34px] rounded-[9px] border border-field-line bg-white px-2 text-[14px] text-ink"

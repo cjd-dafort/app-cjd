@@ -23,7 +23,7 @@ export interface ListResult<Row> {
 export interface ListSource<Row, Result extends ListResult<Row>> {
   id(row: Row): string;
   load(query: ListQuery): Promise<Result>;
-  /** Identifiants de tout le résultat, sans page ni tri. */
+  /** Identifiants de tout le résultat, dans l'ordre de la liste. */
   ids(query: ListQuery): Promise<string[]>;
   /** Message en français d'un échec. */
   message(error: unknown): string;
@@ -63,6 +63,10 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
   private readonly fit = signal<number | null>(null);
   /** Rang de la ligne ouverte dans tout le résultat ; `null` : inconnu (elle n'est pas sur la page). */
   private readonly position = signal<number | null>(null);
+  /** Page réellement affichée : pendant un chargement, `page` est déjà la suivante. */
+  private shown = { page: 0, size: 1 };
+  /** Le résultat ou l'ordre a pu changer : à comparer dès le prochain chargement réussi, quel qu'il soit. */
+  private due = false;
   private request = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -145,6 +149,7 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
   search(text: string): void {
     this.query.set(text);
     this.page.set(0);
+    this.due = true;
     // Une réponse encore attendue porterait sur l'ancienne recherche.
     this.request++;
     clearTimeout(this.timer);
@@ -162,8 +167,8 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
     this.sort.set(sort);
     this.direction.set(direction);
     this.page.set(0);
-    this.position.set(null);
-    await this.load(false);
+    // La ligne ouverte change de rang.
+    await this.load(true);
   }
 
   async goTo(page: number): Promise<void> {
@@ -187,6 +192,7 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
   /** `compare` : le résultat a pu changer ; la ligne ouverte et la sélection sont comparées au nouveau. */
   private async load(compare: boolean): Promise<void> {
     clearTimeout(this.timer);
+    this.due ||= compare;
     const request = ++this.request;
     const query = this.current();
     this.status.set('loading');
@@ -197,10 +203,11 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
       }
       this.result.set(result);
       this.page.set(result.page);
+      this.shown = { page: result.page, size: query.size };
       this.error.set(null);
       this.status.set('ready');
       this.locate();
-      if (compare) {
+      if (this.due) {
         await this.compare(query, request);
       }
     } catch (error) {
@@ -215,7 +222,7 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
   private locate(): void {
     const index = this.rows().findIndex((row) => this.source.id(row) === this.openId());
     if (index >= 0) {
-      this.position.set(this.page() * this.size() + index);
+      this.position.set(this.shown.page * this.shown.size + index);
     }
   }
 
@@ -224,14 +231,15 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
     const away = open !== null && this.openRow() === null;
     if (!away && this.selected().size === 0) {
       this.matching.set(null);
+      this.due = false;
       return;
     }
     if (away) {
       this.position.set(null);
     }
-    let ids: ReadonlySet<string> | null;
+    let ids: readonly string[] | null;
     try {
-      ids = new Set(await this.source.ids(query));
+      ids = await this.source.ids(query);
     } catch {
       // Résultat trop long pour être relu : l'API refait de toute façon l'intersection à chaque action.
       ids = null;
@@ -239,9 +247,15 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
     if (request !== this.request) {
       return;
     }
-    this.matching.set(ids);
-    if (away && ids && this.openId() === open && !ids.has(open)) {
-      this.close();
+    this.due = false;
+    this.matching.set(ids && new Set(ids));
+    if (away && ids && this.openId() === open) {
+      const index = ids.indexOf(open);
+      if (index < 0) {
+        this.close();
+      } else {
+        this.position.set(index);
+      }
     }
   }
 
@@ -286,7 +300,12 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
   /** Ligne voisine (−1 ou +1) dans l'ordre de la liste ; charge la page voisine si besoin. */
   async step(way: -1 | 1): Promise<void> {
     const position = this.position();
-    if (position === null || !(way > 0 ? this.hasNext() : this.hasPrevious())) {
+    // Pendant un chargement, les lignes à l'écran ne sont pas celles de la page demandée.
+    if (
+      this.status() !== 'ready' ||
+      position === null ||
+      !(way > 0 ? this.hasNext() : this.hasPrevious())
+    ) {
       return;
     }
     const from = this.openId();

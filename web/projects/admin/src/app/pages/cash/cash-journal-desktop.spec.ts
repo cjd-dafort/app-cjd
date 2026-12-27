@@ -16,7 +16,7 @@ import { BulkPreview, TransactionPage } from './cash.models';
 import { CATEGORIES, detail, overview, page, wait } from './cash.testing';
 
 const URL = '/api/admin/cashbook/transactions';
-const NOTHING = { notPending: 0, own: 0, negativeBalance: 0, changed: 0 };
+const NOTHING = { notPending: 0, countGap: 0, own: 0, negativeBalance: 0, changed: 0 };
 
 describe('CashJournalDesktop (SPEC 011.2)', () => {
   let http: HttpTestingController;
@@ -171,6 +171,22 @@ describe('CashJournalDesktop (SPEC 011.2)', () => {
     );
     await answer(list(), page());
     expect(root().querySelector('[data-list-selection]')).toBeNull();
+    expect(document.activeElement).toBe(q('thead input')); // « Valider » a disparu
+  });
+
+  it('« Annuler » ferme la confirmation sans rien valider et rend le focus', async () => {
+    await open();
+    await click(q('tr[data-row="t1"] input'));
+    await click(button('Valider'));
+    await answer(http.expectOne(`${URL}/bulk-validation/preview`), {
+      items: [{ id: 't1', version: 0 }],
+      total: 8500,
+      skipped: NOTHING,
+    });
+    await click(q('#bulk-validation-cancel'));
+    expect(q<HTMLDialogElement>('#bulk-validation-dialog').open).toBe(false);
+    http.expectNone(`${URL}/bulk-validation`);
+    expect(q('[data-list-selection]')).toBeTruthy();
   });
 
   it('aucune dépense concernée : un message, rien ne change (US3-5)', async () => {
@@ -246,8 +262,10 @@ describe('CashJournalDesktop (SPEC 011.2)', () => {
 
   it('phrase des dépenses écartées', () => {
     expect(skippedText({ ...NOTHING, notPending: 4 })).toBe('');
-    expect(skippedText({ notPending: 0, own: 2, negativeBalance: 2, changed: 1 })).toBe(
-      'Restent à valider : 2 saisies par vous, 2 qui rendraient le solde du compte négatif, 1 modifiée entre-temps.',
+    expect(
+      skippedText({ notPending: 0, countGap: 1, own: 2, negativeBalance: 2, changed: 1 }),
+    ).toBe(
+      'Restent à valider : 1 écart de caisse, à décider seul, 2 saisies par vous, 2 qui rendraient le solde du compte négatif, 1 modifiée entre-temps.',
     );
   });
 
