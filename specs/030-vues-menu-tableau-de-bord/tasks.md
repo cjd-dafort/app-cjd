@@ -43,7 +43,7 @@ Test indépendant : changer un rôle, ouvrir la ligne, lire « Avant » et « Ap
 
 - [x] T023 Glossaire `docs/glossary.md` (avant de nommer les nouveaux termes)
 - [x] T024 `./mvnw verify`, `npm run build && npm test`, E2E affectés
-- [ ] T025 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl`, `verification-maquette`, puis PR
+- [x] T025 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl`, `verification-maquette`, puis PR
 
 ## Dépendances et parallélisme
 
