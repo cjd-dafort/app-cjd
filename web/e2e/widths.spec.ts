@@ -188,7 +188,9 @@ for (const width of WIDTHS) {
       const label = `${route} @ ${width}px`;
       // L'écran attendu est réellement affiché (ni connexion, ni redirection) avant de mesurer ; le tableau de bord
       // a un titre par format (salutation au téléphone, « Tableau de bord » sur ordinateur) : on prend le visible.
-      expect(page.url(), `${label} : redirigé`).toContain(`/admin${route === '/' ? '/' : route}`);
+      // Sur ordinateur, les pages du bureau du téléphone sont des fiches ou des onglets de `/board` (SPEC 033).
+      const expected = width >= 1024 && route.startsWith('/board/') ? '/board?' : route;
+      expect(page.url(), `${label} : redirigé`).toContain(`/admin${expected}`);
       await expect(
         page
           .locator(route === '/new-password' ? 'main h1' : '#content h1')

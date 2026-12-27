@@ -1,5 +1,6 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { Role } from '../../../auth/auth.models';
 import { UndoToast } from '../../../shared/undo-toast';
 import { verifyAccessibility } from '../../../testing/axe';
@@ -156,6 +157,25 @@ describe('BoardDesktop (bureau et partenaires sur ordinateur, SPEC 033)', () => 
       portraitId: null,
       termYears: '',
     });
+  });
+
+  it('la fiche d’un nouveau membre reste ouverte quand la liste est relue', async () => {
+    await open('EDITOR');
+    await click('#board-add-member');
+
+    void fixture.componentInstance.boardList.sortBy('name', 'asc');
+    await settle();
+
+    expect(find('#sheet-name')).not.toBeNull();
+  });
+
+  it('l’adresse d’un ancien membre ouvre sa fiche dans « Anciens » (FR-009)', async () => {
+    await open('EDITOR');
+
+    await TestBed.inject(Router).navigate([], { queryParams: { member: 'f' } });
+    await settle();
+
+    expect(find('#list-detail-title')!.textContent).toContain('Fatou Essai');
   });
 
   it('place une ligne avant ou après une autre', () => {

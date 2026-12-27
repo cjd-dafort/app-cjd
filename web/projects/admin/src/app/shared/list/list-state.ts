@@ -43,6 +43,9 @@ const SEARCH_DELAY = 250;
  * tant qu'il est monté, donc aussi pendant une page enfant. Une réponse périmée est ignorée. La première requête attend
  * la mesure de la place disponible ({@link fitted}).
  */
+/** Fiche d'une ligne en cours de création : hors du résultat, elle n'est pas refermée par une relecture. */
+export const NEW_ROW = 'new';
+
 export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
   readonly tab = signal('');
   /** Texte de la recherche tel que saisi ; la requête part après une courte pause. */
@@ -228,7 +231,7 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
 
   private async compare(query: ListQuery, request: number): Promise<void> {
     const open = this.openId();
-    const away = open !== null && this.openRow() === null;
+    const away = open !== null && open !== NEW_ROW && this.openRow() === null;
     if (!away && this.selected().size === 0) {
       this.matching.set(null);
       this.due = false;

@@ -5,7 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { ListColumn, ListExportFormat, ListTab, UiCell, UiDataList, UiIcon } from 'ui';
 import { messageError } from '../../../auth/errors';
 import { SessionService } from '../../../auth/session.service';
-import { ListQuery, ListState } from '../../../shared/list/list-state';
+import { ListQuery, ListState, NEW_ROW } from '../../../shared/list/list-state';
 import { saveBlob } from '../../../shared/save-blob';
 import { UndoToast } from '../../../shared/undo-toast';
 import { LeaveConfirm, warnBeforeUnload } from '../../../shared/unsaved-changes';
@@ -17,8 +17,6 @@ import { PartnerPanel } from './partner-panel';
 import { Done } from './sheet';
 
 export type Rubric = 'board' | 'partners' | 'audiences';
-
-const NEW = 'new';
 
 const MEMBER_COLUMNS: ListColumn[] = [
   { key: 'position', label: 'Ordre', width: '7.5rem', sortable: true },
@@ -286,19 +284,10 @@ export class BoardDesktop {
           this.rubric.set('partners');
           this.partnerList.open(partner);
         } else if (member) {
-          this.boardList.open(member);
+          void this.openLinkedMember(member);
         }
         if (params?.get('tab') === 'former') {
           void this.boardList.setTab('FORMER');
-        }
-      });
-    });
-    // Une fiche demandée par son adresse peut être celle d'un ancien : son onglet suit.
-    effect(() => {
-      const open = this.openMember();
-      untracked(() => {
-        if (open?.status === 'FORMER' && this.boardList.tab() === 'ALL') {
-          void this.boardList.setTab('FORMER').then(() => this.boardList.open(open.id));
         }
       });
     });
@@ -310,6 +299,17 @@ export class BoardDesktop {
       this.partnerPanel()?.dirty() ||
       this.audiencePanel()?.dirty()
     );
+  }
+
+  /** La fiche demandée peut être celle d'un ancien : son onglet d'abord, sinon la liste la refermerait. */
+  private async openLinkedMember(id: string): Promise<void> {
+    if (id !== NEW_ROW) {
+      await (this.loading ??= this.refresh()).catch(() => undefined);
+      if (this.former().some((m) => m.id === id)) {
+        await this.boardList.setTab('FORMER');
+      }
+    }
+    this.boardList.open(id);
   }
 
   private async refresh(): Promise<void> {
@@ -384,7 +384,7 @@ export class BoardDesktop {
       list.close();
       // La fiche précédente disparaît avant la nouvelle.
       setTimeout(() => {
-        list.open(NEW);
+        list.open(NEW_ROW);
         setTimeout(() => this.document.getElementById('sheet-name')?.focus());
       });
     });
