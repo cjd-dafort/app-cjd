@@ -12,7 +12,7 @@ convertie ; un jeu de contrôles réutilisable attend les dix autres (lots 030 �
 
 - **Langages** : Java 25 / Spring Boot 4.1 ; TypeScript 6 / Angular 22 (`ui`, `admin`). **Base** : PostgreSQL 18.
 - **Dépendances** : aucune nouvelle. fastexcel et PDFBox sont déjà là (SPEC 014.1 et 021) ; tableau écrit à la main, sans Angular CDK Table.
-- **Migration** : une, additive : `V022_6__cash_transaction_search.sql`.
+- **Migration** : une, additive : `V022_8__cash_transaction_search.sql`.
 - **Tests** : JUnit/Testcontainers, Vitest + axe, Playwright mobile et desktop.
 - **Performance** : une page de liste < 500 ms pour 5 000 lignes (SC-002), mesurée en intégration.
 - **Contraintes** : aucun défilement de page de 1180 × 760 à 1920 × 1080 ; export ≤ 10 000 lignes ; validation groupée ≤ 500.
@@ -50,7 +50,7 @@ api/src/main/java/mr/cjd/site/
 │   ├── infra/   TransactionQueries (étendu), TransactionSheet (colonnes des exports)
 │   └── web/     TransactionController (étendu), dto/
 └── dashboard/domain/              # imports de SearchFold
-api/src/main/resources/db/migration/V022_6__cash_transaction_search.sql
+api/src/main/resources/db/migration/V022_8__cash_transaction_search.sql
 
 web/projects/ui/src/lib/data-list/
 ├── data-list.{ts,spec.ts}         # cadre : barre, tableau, pied, fiche
@@ -60,7 +60,7 @@ web/projects/ui/src/lib/data-list/
 └── data-list.models.ts
 web/projects/admin/src/app/shared/list/
 ├── list-state.{ts,spec.ts}        # requête, page, tri, sélection, fiche
-└── list-contract.testing.ts       # contrôles communs (Vitest)
+    (contrôles communs Vitest : web/projects/admin/src/app/testing/list-contract.ts)
 web/projects/admin/src/app/pages/cash/
 ├── cash-page.{ts,html,spec.ts}    # choisit le journal selon la largeur
 ├── cash-journal-desktop.{ts,html,spec.ts}   # nouveau : ui-data-list

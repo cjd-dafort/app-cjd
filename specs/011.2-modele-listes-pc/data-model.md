@@ -2,7 +2,7 @@
 
 ## Base
 
-`V022_6__cash_transaction_search.sql`, ajout seul :
+`V022_8__cash_transaction_search.sql`, ajout seul :
 
 | Table | Colonne | Définition |
 |---|---|---|
