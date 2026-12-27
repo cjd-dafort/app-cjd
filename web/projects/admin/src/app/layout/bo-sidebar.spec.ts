@@ -89,6 +89,7 @@ describe('BoSidebar', () => {
         'Paramètres du site',
         'Utilisateurs',
         'Journal d’activité',
+        'Mon compte',
       ]);
       const current = Array.from(page.querySelectorAll('nav a[aria-current="page"]'));
       expect(current.length).toBe(1);
@@ -122,9 +123,9 @@ describe('BoSidebar', () => {
       expect(menu('Réglages').getAttribute('aria-expanded')).toBe('false');
       expect(links()).toEqual([
         'Tableau de bord',
+        'Membres',
         'Caisse',
         'Cotisations',
-        'Membres',
         'Cartes de membre',
         'Rapports',
       ]);
@@ -150,13 +151,9 @@ describe('BoSidebar', () => {
       counters.unread.set(3);
       counters.pendingExpenses.set(2);
       await render();
-      expect(menu('Finances').textContent?.replace(/\s+/g, ' ')).toContain(
-        'Finances, 2 éléments à traiter',
-      );
+      expect(menu('Finances').textContent?.replace(/\s+/g, ' ')).toContain('Finances, 2 à traiter');
       expect(menu('Finances').textContent).toContain('2');
-      expect(menu('Échanges').textContent?.replace(/\s+/g, ' ')).toContain(
-        'Échanges, 3 éléments à traiter',
-      );
+      expect(menu('Échanges').textContent?.replace(/\s+/g, ' ')).toContain('Échanges, 3 à traiter');
       // Ouvert, le total quitte le titre et chaque entrée garde sa pastille.
       menu('Finances').click();
       await render();
@@ -188,13 +185,13 @@ describe('BoSidebar', () => {
       const { page, menu, render } = await create('TREASURER', '/cash');
       TestBed.inject(MessagesCounter).pendingExpenses.set(2);
       await render();
-      expect(menuTitles(page)).toEqual(['Finances']);
+      expect(menuTitles(page)).toEqual(['Finances', 'Réglages']);
       expect(menu('Finances').querySelector('.sr-only')!.textContent!.trim()).toBe('Finances');
     });
 
-    it('un éditeur ne voit ni Finances ni Réglages', async () => {
+    it('un éditeur ne voit ni Finances ni les paramètres', async () => {
       const { page } = await create('EDITOR', '/actions');
-      expect(menuTitles(page)).toEqual(['Contenu du site', 'Échanges']);
+      expect(menuTitles(page)).toEqual(['Contenu du site', 'Échanges', 'Réglages']);
       expect(page.textContent).not.toContain('Paramètres du site');
     });
 
@@ -285,7 +282,7 @@ describe('BoSidebar', () => {
         'group-focus-visible:block',
       );
       const finance = menu('Finances');
-      expect(finance.textContent?.replace(/\s+/g, ' ')).toContain('Finances, 2 éléments à traiter');
+      expect(finance.textContent?.replace(/\s+/g, ' ')).toContain('Finances, 2 à traiter');
       const tips = Array.from(finance.querySelectorAll('span[aria-hidden="true"]')).map((s) =>
         s.textContent!.trim(),
       );

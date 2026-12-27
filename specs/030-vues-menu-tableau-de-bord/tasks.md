@@ -6,10 +6,10 @@ Chemins : `API` = `api/src/main/java/mr/cjd/site`, `ADM` = `web/projects/admin/s
 
 Test indépendant : réduire le menu, changer de page, recharger.
 
-- [ ] T001 [US1] Tests Vitest (ordre de « Finances », « Mon compte », repli d'office à 1300 px sans écraser le choix, pastilles « {n} à traiter ») dans `ADM/layout/bo-sidebar.spec.ts` et `sidebar-state.spec.ts`
-- [ ] T002 [US1] Ordre du seul menu latéral et entrée « Mon compte » dans `ADM/layout/navigation.ts` et `navigation.service.ts` (barre d'onglets et « Plus » inchangés), texte des pastilles dans `bo-sidebar.ts`
-- [ ] T003 [US1] Repli d'office à 1300 px ou moins dans `ADM/layout/sidebar-state.ts`
-- [ ] T004 [US1] Pastilles rafraîchies après chaque action (messages, dépenses) sans navigation, dans `ADM/pages/messages/messages-counter.ts` et ses appelants
+- [x] T001 [US1] Tests Vitest (ordre de « Finances », « Mon compte », repli d'office à 1300 px sans écraser le choix, pastilles « {n} à traiter ») dans `ADM/layout/bo-sidebar.spec.ts` et `sidebar-state.spec.ts`
+- [x] T002 [US1] Ordre du seul menu latéral et entrée « Mon compte » dans `ADM/layout/navigation.ts` et `navigation.service.ts` (barre d'onglets et « Plus » inchangés), texte des pastilles dans `bo-sidebar.ts`
+- [x] T003 [US1] Repli d'office à 1300 px ou moins dans `ADM/layout/sidebar-state.ts`
+- [x] T004 [US1] Pastilles rafraîchies après chaque action (messages, dépenses) sans navigation, dans `ADM/pages/messages/messages-counter.ts` et ses appelants
 - [ ] T005 [US1] E2E `web/e2e/sidebar.spec.ts` (bureau) et non-régression `navigation.spec.ts` (mobile)
 
 ## Phase 2 : US2 — Tableau de bord (P1)

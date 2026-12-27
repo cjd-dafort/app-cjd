@@ -342,7 +342,7 @@ export class BoSidebar {
     if (group.total === 0) {
       return group.title;
     }
-    return `${group.title}, ${group.total} ${group.total > 1 ? 'éléments' : 'élément'} à traiter`;
+    return `${group.title}, ${group.total} à traiter`;
   }
 
   /** Échap ferme le panneau flottant et rend le focus à son icône. */

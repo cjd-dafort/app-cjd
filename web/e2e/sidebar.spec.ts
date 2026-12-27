@@ -68,7 +68,7 @@ test('mode réduit : icônes, panneau flottant, choix gardé', async ({ page, re
   await expect(
     finance.locator('[aria-hidden="true"]').filter({ hasText: /^Finances$/ }),
   ).toBeVisible();
-  await expect(finance).toHaveAccessibleName(/^Finances(, \d+ éléments? à traiter)?$/);
+  await expect(finance).toHaveAccessibleName(/^Finances(, \d+ à traiter)?$/);
 
   // Panneau flottant : ouvert au clic, fermé par Échap avec le focus rendu à l'icône.
   await finance.click();

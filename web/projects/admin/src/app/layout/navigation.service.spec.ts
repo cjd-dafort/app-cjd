@@ -45,14 +45,15 @@ describe('NavigationService', () => {
       'board',
       'partners',
       'messages',
+      'members',
       'cash',
       'dues',
-      'members',
       'cards',
       'reports',
       'settings',
       'users',
       'activity',
+      'account',
     ]);
   });
 
@@ -60,11 +61,12 @@ describe('NavigationService', () => {
     const { navigation } = create('TREASURER');
     expect(ids(navigation.sidebarGroups())).toEqual([
       'dashboard',
+      'members',
       'cash',
       'dues',
-      'members',
       'cards',
       'reports',
+      'account',
     ]);
     expect(navigation.tabs().map((tab) => tab.id)).toEqual([
       'dashboard',
@@ -85,6 +87,7 @@ describe('NavigationService', () => {
       'board',
       'partners',
       'messages',
+      'account',
     ]);
   });
 
