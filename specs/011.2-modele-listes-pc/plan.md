@@ -24,7 +24,7 @@ Contrôle avant recherche, refait après conception : aucun blocage.
 | Principe | Vérification | Statut |
 |---|---|---|
 | I. Bilingue | Backoffice en français ; cellules `dir="auto"`, propriétés logiques ; arabe mis en forme dans le PDF | ✅ |
-| II. Mobile et desktop | Téléphone inchangé et retesté ; ordinateur sans défilement, contrôlé à quatre tailles | ✅ |
+| II. Mobile et desktop | Téléphone inchangé et retesté ; ordinateur sans défilement, contrôlé à quatre tailles ; recherche, tri, validation groupée, Excel et PDF sur ordinateur seulement | ⚠️ écart accepté, plus bas |
 | III. Sobre | Aucune dépendance ; site non touché | ✅ |
 | IV. Accessible | Vrai `<table>`, `aria-sort`, onglets aux flèches, focus rendu, résultat annoncé, axe | ✅ |
 | V. Rien d'inventé | Chargement, échec et liste vide sans planche : signalés `[À CONFIRMER]` | ⚠️ justifié plus bas |
@@ -79,6 +79,7 @@ colonnes et de valeurs ; chaque module garde son SQL et ses droits.
 
 | Écart | Pourquoi | Alternative écartée |
 |---|---|---|
+| Recherche, tri, validation groupée, Excel et PDF absents du téléphone (II) | `BO-Mobile-Caisse` ne les dessine pas ; le téléphone garde filtres, validation une par une et CSV. Écart accepté par le porteur de projet le 2026-12-27 | Concevoir ces écrans sans maquette. Ils iront dans une spec mobile une fois dessinés |
 | États sans planche (V) | Une liste se charge, échoue ou est vide ; ne rien afficher serait pire | Attendre un dessin : bloquerait les lots. Validation du bureau `[À CONFIRMER]` |
 | « Catégories », « Gérer » et « Contrôle et clôture » gardés sur ordinateur, absents de la planche (X) | Fonctions livrées par les SPEC 013 et 013.3 ; les retirer les rendrait inaccessibles | Les déplacer dans un autre écran : relève du lot 035 |
 | Boutons de 34 à 40 px sur ordinateur (`maquette-design.md` demande 44 px) | Hauteurs de la planche, nécessaires pour tenir en 760 px ; au-dessus des 24 px de WCAG 2.2 AA ; la constitution n'impose 44 px qu'au téléphone | 44 px partout : une à deux lignes de moins par page |

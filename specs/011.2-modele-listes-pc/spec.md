@@ -193,6 +193,7 @@ lignes filtrées et le journal compte deux exports.
 - Sur ordinateur, Excel et PDF remplacent l'export CSV de la Caisse ; le téléphone garde le sien.
 - L'ordre choisi, les filtres et le nombre de lignes ne sont pas mémorisés d'une visite à l'autre.
 - L'ordre par défaut de la Caisse reste la plus récente en premier ; ses onglets sont « Toutes », « À valider », « Recettes », « Dépenses », « Transferts » et ses filtres « Période », « Compte », « Catégorie », « Statut » (SPEC 013.6).
+- Au téléphone, la Caisse n'a ni recherche, ni tri, ni validation groupée, ni Excel ou PDF, comme sur sa planche (écart accepté par le porteur de projet, 2026-12-27) ; ces ajouts relèvent d'une spec mobile à dessiner.
 - Le backoffice est en français ; le modèle accepte des contenus en arabe dans les cellules.
 
 ## Dependencies
