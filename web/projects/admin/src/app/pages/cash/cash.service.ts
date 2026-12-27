@@ -103,6 +103,9 @@ export class CashService {
   /** Incrémenté après chaque changement (saisie, décision, compte) : l'écran recharge soldes et journal. */
   readonly changes = signal(0);
 
+  /** Change après l'annulation d'une validation : l'opération affichée se relit. */
+  readonly undone = signal(0);
+
   changed(): void {
     this.changes.update((n) => n + 1);
   }
@@ -267,6 +270,18 @@ export class CashService {
         version,
         confirmedWarnings: confirmed,
       }),
+    );
+  }
+
+  undoValidation(id: string, version: number): Promise<TransactionDetail> {
+    return firstValueFrom(
+      this.http.post<TransactionDetail>(`${BASE}/transactions/${id}/undo-validation`, { version }),
+    );
+  }
+
+  undoValidations(items: BulkItem[]): Promise<{ undone: number }> {
+    return firstValueFrom(
+      this.http.post<{ undone: number }>(`${BASE}/transactions/bulk-validation/undo`, { items }),
     );
   }
 

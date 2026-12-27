@@ -7,7 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { CanDeactivateFn } from '@angular/router';
+import { CanActivateChildFn, CanDeactivateFn } from '@angular/router';
 import { SessionService } from '../auth/session.service';
 import { BoConfirmDialog } from './bo-confirm-dialog';
 
@@ -23,6 +23,24 @@ export interface HasUnsavedChanges {
 export class LeaveConfirm {
   readonly pending = signal(false);
   private answer: ((leave: boolean) => void) | null = null;
+  private watched: (() => boolean) | null = null;
+
+  /**
+   * Saisie d'un écran qu'une route enfant remplace : sa route ne se désactive pas, la garde ne peut donc pas le lui
+   * demander. À appeler dans un constructeur.
+   */
+  watch(dirty: () => boolean): void {
+    this.watched = dirty;
+    inject(DestroyRef).onDestroy(() => {
+      if (this.watched === dirty) {
+        this.watched = null;
+      }
+    });
+  }
+
+  unsaved(): boolean {
+    return this.watched?.() ?? false;
+  }
 
   ask(): Promise<boolean> {
     // Une seconde navigation pendant la question remplace la première.
@@ -43,6 +61,12 @@ export const unsavedChangesGuard: CanDeactivateFn<HasUnsavedChanges> = (componen
   const session = inject(SessionService);
   const confirm = inject(LeaveConfirm);
   return !component.hasUnsavedChanges() || !session.user() || confirm.ask();
+};
+
+export const unsavedChildGuard: CanActivateChildFn = () => {
+  const session = inject(SessionService);
+  const confirm = inject(LeaveConfirm);
+  return !confirm.unsaved() || !session.user() || confirm.ask();
 };
 
 /** Fermeture ou rechargement de l'onglet : le navigateur pose sa propre question. À appeler dans un constructeur. */

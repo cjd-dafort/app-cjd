@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { UndoToast } from '../../shared/undo-toast';
 import { verifyAccessibility } from '../../testing/axe';
 import { TransactionDetail as Detail } from './cash.models';
 import { TransactionDetail } from './transaction-detail';
@@ -384,15 +385,18 @@ describe('TransactionDetail (détail et validation)', () => {
       expect(above).not.toHaveBeenCalled();
     });
 
-    it('rend le message d’une décision à la liste', async () => {
+    it('validation : message avec « Annuler », sans doublon dans la liste (SPEC 011.3)', async () => {
       const messages = await panel(detail());
+      const toast = TestBed.inject(UndoToast);
       root().querySelector<HTMLButtonElement>('#transaction-validate')!.click();
       await wait(fixture);
       http
         .expectOne('/api/admin/cashbook/transactions/t1/validate')
         .flush(detail({ status: 'VALIDATED', canDecide: false }));
       await wait(fixture);
-      expect(messages).toEqual(['Dépense validée.']);
+      expect(toast.message()).toBe('Dépense validée.');
+      expect(toast.undoable()).toBe(true);
+      expect(messages).toEqual([]);
       expect(root().querySelector('[role=status]')!.textContent!.trim()).toBe('');
     });
 

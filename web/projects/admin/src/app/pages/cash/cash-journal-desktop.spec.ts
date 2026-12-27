@@ -8,6 +8,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Role } from '../../auth/auth.models';
 import { SessionService } from '../../auth/session.service';
+import { UndoToast } from '../../shared/undo-toast';
 import { checkListContract } from '../../testing/list-contract';
 import { verifyAccessibility } from '../../testing/axe';
 import { CashJournalDesktop, skippedText } from './cash-journal-desktop';
@@ -133,7 +134,7 @@ describe('CashJournalDesktop (SPEC 011.2)', () => {
     expect(q('aside').textContent).toContain('OP-2026-0007');
     await click(q('#transaction-validate'));
     await answer(http.expectOne(`${URL}/t1/validate`), detail({ status: 'VALIDATED' }));
-    expect(q('#list-notice').textContent).toContain('Dépense validée.');
+    expect(TestBed.inject(UndoToast).message()).toBe('Dépense validée.');
     await answer(list(), page({ items: [], total: 0 }));
     await answer(
       http.expectOne((r) => r.url === `${URL}/ids`),
@@ -150,53 +151,82 @@ describe('CashJournalDesktop (SPEC 011.2)', () => {
     expect(q('[data-list-export]')).toBeTruthy();
   });
 
-  it('valider la sélection : nombre et total confirmés, puis le résultat (US3-4)', async () => {
-    await open();
+  /** Sélectionne tout, valide, et répond à l'aperçu puis à la validation. */
+  async function validateSelection(preview: BulkPreview, result: object) {
     await click(q('thead input'));
     await click(button('Valider'));
-    const preview = http.expectOne(`${URL}/bulk-validation/preview`);
-    expect(preview.request.body).toEqual({ filter: {}, ids: ['t1', 't2'] });
-    await answer(preview, {
-      items: [
-        { id: 't1', version: 0 },
-        { id: 't3', version: 2 },
-      ],
-      total: 20500,
-      skipped: { ...NOTHING, notPending: 1, own: 1 },
-    } satisfies BulkPreview);
-    const dialog = q<HTMLDialogElement>('#bulk-validation-dialog');
-    expect(dialog.open).toBe(true);
-    const text = dialog.textContent!.replace(/\s+/g, ' ');
-    expect(text).toContain('2 dépenses, pour un total de 20 500 MRU');
-    expect(text).toContain('Reste à valider : 1 saisie par vous.');
-    await click(q('#bulk-validation-confirm'));
+    const first = http.expectOne(`${URL}/bulk-validation/preview`);
+    expect(first.request.body).toEqual({ filter: {}, ids: ['t1', 't2'] });
+    await answer(first, preview);
     const call = http.expectOne(`${URL}/bulk-validation`);
-    expect(call.request.body.items).toHaveLength(2);
-    await answer(call, { validated: 1, skipped: { ...NOTHING, negativeBalance: 1 } });
-    expect(dialog.open).toBe(false);
-    expect(q('#list-notice').textContent).toContain(
+    expect(call.request.body.items).toEqual(preview.items);
+    await answer(call, result);
+  }
+
+  it('valider la sélection part aussitôt, avec le résultat et « Annuler » (SPEC 011.3, US3)', async () => {
+    await open();
+    const toast = TestBed.inject(UndoToast);
+    await validateSelection(
+      {
+        items: [
+          { id: 't1', version: 0 },
+          { id: 't3', version: 2 },
+        ],
+        total: 20500,
+        skipped: { ...NOTHING, notPending: 1, own: 1 },
+      },
+      {
+        validated: 1,
+        skipped: { ...NOTHING, negativeBalance: 1 },
+        items: [{ id: 't1', version: 1 }],
+      },
+    );
+    expect(root().querySelector('dialog')).toBeNull();
+    expect(toast.message()).toBe(
       '1 dépense validée. Restent à valider : 1 saisie par vous, 1 qui rendrait le solde du compte négatif.',
     );
     await answer(list(), { ...page(), items: [], total: 0 });
     expect(root().querySelector('[data-list-selection]')).toBeNull();
-    expect(root().querySelector('table')).toBeNull();
     // « Valider » a disparu ; la carte garde le focus même si la liste se vide.
     expect(document.activeElement).toBe(q('ui-data-list > section'));
+
+    toast.runUndo();
+    await wait(fixture);
+    const undo = http.expectOne(`${URL}/t1/undo-validation`);
+    expect(undo.request.body).toEqual({ version: 1 });
+    await answer(undo, detail({ id: 't1' }));
+    expect(toast.message()).toBe('Validation annulée.');
+    await answer(list(), page());
   });
 
-  it('« Annuler » ferme la confirmation sans rien valider et rend le focus', async () => {
+  it('annuler une validation groupée les annule toutes ; un refus est dit et la liste relue', async () => {
     await open();
-    await click(q('tr[data-row="t1"] input'));
-    await click(button('Valider'));
-    await answer(http.expectOne(`${URL}/bulk-validation/preview`), {
-      items: [{ id: 't1', version: 0 }],
-      total: 8500,
-      skipped: NOTHING,
-    });
-    await click(q('#bulk-validation-cancel'));
-    expect(q<HTMLDialogElement>('#bulk-validation-dialog').open).toBe(false);
-    http.expectNone(`${URL}/bulk-validation`);
-    expect(q('[data-list-selection]')).toBeTruthy();
+    const toast = TestBed.inject(UndoToast);
+    const items = [
+      { id: 't1', version: 1 },
+      { id: 't2', version: 1 },
+    ];
+    await validateSelection(
+      {
+        items: [
+          { id: 't1', version: 0 },
+          { id: 't2', version: 0 },
+        ],
+        total: 20500,
+        skipped: NOTHING,
+      },
+      { validated: 2, skipped: NOTHING, items },
+    );
+    await answer(list(), page());
+    toast.runUndo();
+    await wait(fixture);
+    const undo = http.expectOne(`${URL}/bulk-validation/undo`);
+    expect(undo.request.body).toEqual({ items });
+    undo.flush({ detail: 'Délai dépassé.' }, { status: 409, statusText: 'Conflict' });
+    await wait(fixture);
+    expect(toast.message()).not.toBe('Validation annulée.');
+    expect(toast.undoable()).toBe(false);
+    await answer(list(), page());
   });
 
   it('aucune dépense concernée : un message, rien ne change (US3-5)', async () => {
@@ -209,7 +239,7 @@ describe('CashJournalDesktop (SPEC 011.2)', () => {
       skipped: { ...NOTHING, notPending: 1 },
     });
     expect(q('#list-notice').textContent).toContain('Aucune dépense à valider dans la sélection.');
-    expect(q<HTMLDialogElement>('#bulk-validation-dialog').open).toBe(false);
+    http.expectNone(`${URL}/bulk-validation`);
     expect(q('[data-list-selection]')).toBeTruthy();
   });
 
@@ -222,7 +252,6 @@ describe('CashJournalDesktop (SPEC 011.2)', () => {
       total: 8500,
       skipped: NOTHING,
     });
-    await click(q('#bulk-validation-confirm'));
     http
       .expectOne(`${URL}/bulk-validation`)
       .flush({ detail: 'Rien n’a été validé.' }, { status: 409, statusText: 'Conflict' });
@@ -277,6 +306,30 @@ describe('CashJournalDesktop (SPEC 011.2)', () => {
     ).toBe(
       'Restent à valider : 1 écart de caisse, à décider seul, 2 saisies par vous, 2 qui rendraient le solde du compte négatif, 1 modifiée entre-temps.',
     );
+  });
+
+  it('un motif commencé est protégé avant de changer de ligne (SPEC 011.3, US1)', async () => {
+    await open();
+    await openRow('t1');
+    await click(q('#transaction-reject'));
+    const reason = q<HTMLTextAreaElement>('#decision-reason');
+    reason.value = 'Pièce illisible';
+    reason.dispatchEvent(new Event('input'));
+    await wait(fixture);
+
+    await click(q('#row-t2'));
+    expect(q('#unsaved-warning').textContent).toContain(
+      'Des modifications ne sont pas enregistrées.',
+    );
+    http.expectNone(`${URL}/t2`);
+    await click(q('#unsaved-stay'));
+    expect(q<HTMLTextAreaElement>('#decision-reason').value).toBe('Pièce illisible');
+
+    await click(q('#row-t2'));
+    await click(q('#unsaved-discard'));
+    await answer(http.expectOne(`${URL}/t2`), detail({ id: 't2' }));
+    http.match((r) => !r.url.startsWith(URL)).forEach((r) => r.flush([]));
+    expect(root().querySelector('#unsaved-warning')).toBeNull();
   });
 
   it('est accessible (axe), fiche fermée puis ouverte', async () => {

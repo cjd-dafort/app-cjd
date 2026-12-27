@@ -15,7 +15,9 @@ import {
   ListColumn,
   ListExportFormat,
   ListFilter,
+  ListPageSize,
   ListTab,
+  SortDirection,
   UiAmount,
   UiCell,
   UiDataList,
@@ -24,7 +26,8 @@ import {
   statusLabel,
 } from 'ui';
 import { SessionService } from '../../auth/session.service';
-import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
+import { LeaveConfirm } from '../../shared/unsaved-changes';
+import { UndoToast } from '../../shared/undo-toast';
 import { saveBlob } from '../../shared/save-blob';
 import { CashListState, journalFilter, sortOf } from './cash-list-state';
 import {
@@ -42,6 +45,7 @@ import {
 import { CashService, cashError } from './cash.service';
 import { fullDate, listDate, today } from './dates';
 import { TransactionDetail } from './transaction-detail';
+import { offerUndo } from './undo-validation';
 
 const COLUMNS: ListColumn[] = [
   { key: 'DATE', label: 'Date', width: '4.75rem', sortable: true },
@@ -89,7 +93,7 @@ export function skippedText(skipped: BulkSkipped): string {
  */
 @Component({
   selector: 'bo-cash-journal-desktop',
-  imports: [BoConfirmDialog, TransactionDetail, UiAmount, UiCell, UiDataList, UiIcon, UiStatusPill],
+  imports: [TransactionDetail, UiAmount, UiCell, UiDataList, UiIcon, UiStatusPill],
   templateUrl: './cash-journal-desktop.html',
   host: { class: 'relative flex min-h-0 flex-1 flex-col gap-[inherit]' },
 })
@@ -233,6 +237,7 @@ export class CashJournalDesktop {
   }
 
   constructor() {
+    inject(LeaveConfirm).watch(() => this.hasUnsavedChanges());
     inject(DestroyRef).onDestroy(() => clearTimeout(this.noticeTimer));
     // Première requête à la mesure de la liste ; ensuite, à chaque changement et au retour d'une page entière.
     effect(() => {
@@ -243,14 +248,62 @@ export class CashJournalDesktop {
 
   // ------------------------------------------------------------------ validation groupée
 
-  private readonly dialog = viewChild.required<BoConfirmDialog>('dialog');
+  private readonly toast = inject(UndoToast);
+  private readonly detailPanel = viewChild(TransactionDetail);
   private readonly table = viewChild.required<UiDataList<TransactionSummary>>(UiDataList);
-  protected readonly plan = signal<BulkPreview | null>(null);
   protected readonly busy = signal(false);
-  protected readonly planSkipped = computed(() => {
-    const plan = this.plan();
-    return plan ? skippedText(plan.skipped) : '';
-  });
+
+  /** Une saisie commencée dans la fiche est protégée avant de changer ce que la liste montre. */
+  protected leave(go: () => void): void {
+    const detail = this.detailPanel();
+    detail ? detail.requestLeave(go) : go();
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.detailPanel()?.hasUnsavedChanges() ?? false;
+  }
+
+  protected onTab(tab: string): void {
+    this.leave(() => void this.list.setTab(tab));
+  }
+
+  protected onSearch(text: string): void {
+    this.leave(() => this.list.search(text));
+  }
+
+  protected onFilter({ key, value }: { key: string; value: string }): void {
+    this.leave(() => void this.list.setFilter(key, value));
+  }
+
+  protected onClear(): void {
+    this.leave(() => void this.list.clear());
+  }
+
+  protected onSort({ sort, direction }: { sort: string; direction: SortDirection }): void {
+    this.leave(() => void this.list.sortBy(sort, direction));
+  }
+
+  protected onPage(page: number): void {
+    this.leave(() => void this.list.goTo(page));
+  }
+
+  protected onSize(size: ListPageSize): void {
+    this.leave(() => void this.list.resize(size));
+  }
+
+  protected onOpen(id: string): void {
+    if (id !== this.list.openId()) {
+      this.leave(() => this.list.open(id));
+    }
+  }
+
+  protected onClose(): void {
+    this.leave(() => this.list.close());
+  }
+
+  protected onStep(way: -1 | 1): void {
+    this.leave(() => void this.list.step(way));
+  }
 
   protected async selectAll(): Promise<void> {
     try {
@@ -260,6 +313,7 @@ export class CashJournalDesktop {
     }
   }
 
+  /** La validation est réversible : elle part aussitôt, avec « Annuler » (SPEC 011.3, US3). */
   protected async run(action: string): Promise<void> {
     if (action !== 'validate' || this.busy()) {
       return;
@@ -271,35 +325,14 @@ export class CashJournalDesktop {
         journalFilter(this.list.current()),
         this.list.selection(),
       );
-      if (plan.items.length) {
-        this.plan.set(plan);
-        this.dialog().open();
-      } else {
+      if (!plan.items.length) {
         this.say(`Aucune dépense à valider dans la sélection. ${skippedText(plan.skipped)}`.trim());
+        return;
       }
-    } catch (error) {
-      this.say(cashError(error), true);
-    } finally {
-      this.busy.set(false);
-    }
-  }
-
-  protected cancelPlan(): void {
-    this.dialog().close();
-    this.plan.set(null);
-  }
-
-  protected async confirmPlan(): Promise<void> {
-    const plan = this.plan();
-    if (!plan || this.busy()) {
-      return;
-    }
-    this.busy.set(true);
-    try {
-      const { validated, skipped } = await this.service.validateAll(plan.items);
+      const { validated, skipped, items } = await this.service.validateAll(plan.items);
       // Les lignes écartées dès l'aperçu ne sont pas renvoyées : on les rappelle dans le message.
       const rest = skippedText({
-        notPending: 0,
+        notPending: plan.skipped.notPending,
         countGap: plan.skipped.countGap + skipped.countGap,
         own: plan.skipped.own + skipped.own,
         negativeBalance: plan.skipped.negativeBalance + skipped.negativeBalance,
@@ -311,19 +344,22 @@ export class CashJournalDesktop {
           : validated === 1
             ? '1 dépense validée.'
             : 'Aucune dépense validée.';
-      this.say(`${done} ${rest}`.trim());
+      const message = `${done} ${rest}`.trim();
+      if (items.length) {
+        offerUndo(this.toast, this.service, message, items);
+      } else {
+        this.say(message);
+      }
       this.list.unselect();
       this.refresh.update((n) => n + 1);
+      // « Valider » a disparu avec la sélection.
+      this.table().focusList();
+      this.service.changed();
     } catch (error) {
       this.say(cashError(error), true);
-    } finally {
-      this.cancelPlan();
-      this.busy.set(false);
-      if (this.list.selection().length === 0) {
-        // « Valider » a disparu avec la sélection.
-        this.table().focusList();
-      }
       this.service.changed();
+    } finally {
+      this.busy.set(false);
     }
   }
 

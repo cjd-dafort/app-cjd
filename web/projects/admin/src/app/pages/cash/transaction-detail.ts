@@ -15,6 +15,13 @@ import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { UiAmount, UiIcon, UiStatusPill, formatMru } from 'ui';
+import {
+  HasUnsavedChanges,
+  UNSAVED_MESSAGE,
+  warnBeforeUnload,
+} from '../../shared/unsaved-changes';
+import { UndoToast } from '../../shared/undo-toast';
+import { offerUndo } from './undo-validation';
 import { BoFormDialog } from '../../shared/bo-form-dialog';
 import { BoReceiptViewer } from '../../shared/bo-receipt-viewer/bo-receipt-viewer';
 import {
@@ -53,9 +60,16 @@ type Pending = 'REJECT' | 'CANCEL' | null;
     UiStatusPill,
   ],
   templateUrl: './transaction-detail.html',
-  host: { '[class]': "panel() ? 'flex min-h-0 flex-1 flex-col' : ''" },
+  host: {
+    '[class]': "panel() ? 'flex min-h-0 flex-1 flex-col' : ''",
+    '(keydown.escape)': 'escapeWarning($event)',
+  },
 })
-export class TransactionDetail {
+export class TransactionDetail implements HasUnsavedChanges {
+  private readonly toast = inject(UndoToast);
+  protected readonly unsavedMessage = UNSAVED_MESSAGE;
+  /** Avertissement affiché : ce qu'il faut faire selon la réponse (SPEC 011.3, US1). */
+  protected readonly leaving = signal<{ discard: () => void; stay: () => void } | null>(null);
   private readonly service = inject(CashService);
   private readonly router = inject(Router);
   /** Identifiant de l'opération (paramètre de route `:id`). */
@@ -147,6 +161,7 @@ export class TransactionDetail {
   });
 
   constructor() {
+    warnBeforeUnload(() => this.hasUnsavedChanges());
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       const query = window.matchMedia('(min-width: 64rem)');
       const follow = (e: { matches: boolean }) => this.desktop.set(e.matches);
@@ -162,12 +177,15 @@ export class TransactionDetail {
     effect(() => {
       const id = this.id();
       this.refresh();
+      this.service.undone();
       untracked(() => {
         // Jamais les boutons d'une opération sous le titre d'une autre.
         if (this.panel() && this.transaction()?.id !== id) {
           this.transaction.set(null);
         }
         this.pending.set(null);
+        this.leaving.set(null);
+        this.reason.set('');
         this.warnings.set(null);
         this.viewing.set(false);
         void this.load(id);
@@ -237,7 +255,9 @@ export class TransactionDetail {
     await this.decide(async () => {
       const codes = confirmed ? (this.warnings() ?? []).map((w) => w.code) : [];
       const result = await this.service.validate(t.id, t.version, codes);
-      this.announce('Dépense validée.');
+      offerUndo(this.toast, this.service, 'Dépense validée.', [
+        { id: result.id, version: result.version },
+      ]);
       return result;
     });
   }
@@ -251,23 +271,93 @@ export class TransactionDetail {
     setTimeout(() => document.getElementById('decision-reason')?.focus());
   }
 
+  /** Un motif commencé est une saisie à protéger. */
+  hasUnsavedChanges(): boolean {
+    return this.reason().trim() !== '' && (this.pending() !== null || this.leaving() !== null);
+  }
+
+  /** La liste demande à changer de ligne, d'onglet ou de page, ou à fermer la fiche. */
+  requestLeave(go: () => void): void {
+    if (!this.hasUnsavedChanges()) {
+      go();
+      return;
+    }
+    const kind = this.pending();
+    this.warn(
+      () => {
+        this.pending.set(null);
+        this.reason.set('');
+        go();
+      },
+      // Une seconde demande garde l'étape en cours de la première.
+      kind ? () => this.resume(kind) : (this.leaving()?.stay ?? (() => undefined)),
+    );
+  }
+
+  /** « Retour », croix ou Échap sur le motif : un motif commencé ne s'efface pas sans prévenir. */
   protected closeReason(): void {
     const kind = this.pending();
     // Le dialogue signale aussi sa fermeture après une annulation réussie : rien à faire alors.
     if (!kind) {
       return;
     }
-    this.pending.set(null);
-    this.reasonError.set(null);
-    setTimeout(() =>
-      document
-        .getElementById(kind === 'CANCEL' ? 'transaction-cancel' : 'transaction-reject')
-        ?.focus(),
-    );
+    const close = () => {
+      this.pending.set(null);
+      this.reason.set('');
+      this.reasonError.set(null);
+      setTimeout(() =>
+        document
+          .getElementById(kind === 'CANCEL' ? 'transaction-cancel' : 'transaction-reject')
+          ?.focus(),
+      );
+    };
+    if (!this.reason().trim()) {
+      close();
+      return;
+    }
+    // Le dialogue d'annulation est déjà fermé par le navigateur : « Continuer » le rouvre.
+    if (kind === 'CANCEL') {
+      this.pending.set(null);
+    }
+    this.warn(close, () => this.resume(kind));
+  }
+
+  private warn(discard: () => void, stay: () => void): void {
+    this.leaving.set({ discard, stay });
+    setTimeout(() => document.getElementById('unsaved-stay')?.focus());
+  }
+
+  private resume(kind: Exclude<Pending, null>): void {
+    this.pending.set(kind);
+    setTimeout(() => document.getElementById('decision-reason')?.focus());
+  }
+
+  protected stay(): void {
+    const leaving = this.leaving();
+    this.leaving.set(null);
+    leaving?.stay();
+  }
+
+  protected discard(): void {
+    const leaving = this.leaving();
+    this.leaving.set(null);
+    leaving?.discard();
+  }
+
+  /** Échap ferme l'avertissement avant l'étape en cours, puis la fiche (US4). */
+  protected escapeWarning(event: Event): void {
+    if (this.leaving()) {
+      event.stopPropagation();
+      this.stay();
+    }
   }
 
   /** Échap ferme d'abord le motif ou l'avertissement, puis seulement la fiche. */
   protected escapeStep(event: Event, back: () => void): void {
+    // Avertissement ouvert : Échap le ferme d'abord.
+    if (this.leaving()) {
+      return;
+    }
     if (this.panel()) {
       event.stopPropagation();
       back();

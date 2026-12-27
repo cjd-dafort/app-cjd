@@ -47,7 +47,7 @@ const routesDevelopment: Routes = isDevMode()
       },
     ]
   : [];
-import { unsavedChangesGuard } from './shared/unsaved-changes';
+import { unsavedChangesGuard, unsavedChildGuard } from './shared/unsaved-changes';
 
 export const routes: Routes = [
   {
@@ -255,6 +255,8 @@ export const routes: Routes = [
         canMatch: [prefetch(() => Promise.all([cashPage(), cashShared()]))],
         canActivate: [roleGuard('TREASURER')],
         loadComponent: () => cashPage().then((m) => m.CashPage),
+        canDeactivate: [unsavedChangesGuard],
+        canActivateChild: [unsavedChildGuard],
         children: [
           {
             path: 'new',
@@ -273,6 +275,7 @@ export const routes: Routes = [
             title: 'Opération · Backoffice C.J.D.',
             canMatch: [prefetch(transactionDetail)],
             loadComponent: () => transactionDetail().then((m) => m.TransactionDetail),
+            canDeactivate: [unsavedChangesGuard],
           },
         ],
       },

@@ -305,6 +305,12 @@
           class="flex flex-col gap-2 rounded-card border border-line bg-white p-4"
           (keydown.escape)="escapeStep($event, leaveReason)"
         >
+          <!-- Refus : la confirmation nomme la dépense et la conséquence (SPEC 011.3, US3). -->
+          <h3 id="reject-title" class="font-semibold">Refuser « {{ t.label }} » ?</h3>
+          <p id="reject-consequence" class="text-[14px] text-gray">
+            La dépense de <ui-amount kind="plain" [value]="t.amount" /> ne sera pas comptée. Son
+            auteur verra le motif.
+          </p>
           <ng-container
             *ngTemplateOutlet="reasonField; context: { $implicit: 'Motif du refus (obligatoire)' }"
           />
@@ -312,11 +318,12 @@
             <button
               id="decision-confirm"
               type="button"
-              class="min-h-11 rounded-field bg-error px-4 font-semibold text-white"
-              [attr.aria-disabled]="busy() ? 'true' : null"
+              class="min-h-11 rounded-field bg-error px-4 font-semibold text-white aria-disabled:opacity-60"
+              [attr.aria-disabled]="busy() || !reason().trim() ? 'true' : null"
+              [attr.aria-describedby]="reason().trim() ? null : 'reject-reason-missing'"
               (click)="confirmReason()"
             >
-              Confirmer le refus
+              Refuser la dépense
             </button>
             <button
               type="button"
@@ -324,6 +331,39 @@
               (click)="closeReason()"
             >
               Retour
+            </button>
+            @if (!reason().trim()) {
+              <span id="reject-reason-missing" class="self-center text-[13px] text-gray"
+                >Motif manquant</span
+              >
+            }
+          </div>
+        </div>
+      }
+
+      @if (leaving()) {
+        <div
+          id="unsaved-warning"
+          role="alert"
+          class="flex flex-col gap-2.5 rounded-card border border-warning/40 bg-warning-bg p-4 text-warning"
+        >
+          <p>{{ unsavedMessage }}</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              id="unsaved-stay"
+              type="button"
+              class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy"
+              (click)="stay()"
+            >
+              Continuer
+            </button>
+            <button
+              id="unsaved-discard"
+              type="button"
+              class="min-h-11 rounded-field border border-error bg-white px-4 font-semibold text-error"
+              (click)="discard()"
+            >
+              Abandonner
             </button>
           </div>
         </div>

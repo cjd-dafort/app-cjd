@@ -170,6 +170,8 @@ export interface BulkSkipped {
 }
 
 export interface BulkResult {
+  /** Les opérations validées, avec leur nouvelle version : de quoi annuler. */
+  items: BulkItem[];
   validated: number;
   skipped: BulkSkipped;
 }
