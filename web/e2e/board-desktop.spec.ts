@@ -85,6 +85,11 @@ test('un administrateur gère le bureau depuis la liste et la fiche', async ({ p
       })
       .toBe(0);
   }
+  // Un cadrage pas encore appliqué est protégé : le menu pose la question devant la page de recadrage.
+  await page.getByRole('button', { name: 'Agrandir' }).click();
+  await page.getByRole('link', { name: 'Tableau de bord' }).click();
+  await page.locator('#leave-stay').click();
+  await expect(page).toHaveURL(/\/admin\/board/);
   await page.getByRole('button', { name: 'Utiliser ce cadrage' }).click();
   await expect(toast(page, 'Cadrage prêt')).toBeVisible();
   await page.locator('#sheet-save').click();

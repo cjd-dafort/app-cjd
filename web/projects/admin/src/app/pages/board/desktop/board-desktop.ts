@@ -260,7 +260,9 @@ export class BoardDesktop {
   protected readonly memberSubtitle = computed(() => {
     const m = this.openMember();
     if (!m) {
-      return `Position ${this.members().length + 1} sur le site`;
+      return this.memberPanel()?.joiningFormer()
+        ? 'Absent du site'
+        : `Position ${this.members().length + 1} sur le site`;
     }
     if (m.status === 'FORMER') {
       return ['Absent du site', m.termYears].filter(Boolean).join(' · ');
@@ -299,6 +301,7 @@ export class BoardDesktop {
         if (partner) {
           this.rubric.set('partners');
           this.partnerList.open(partner);
+          this.syncAddress();
         } else if (member) {
           void this.openLinkedMember(member);
         }

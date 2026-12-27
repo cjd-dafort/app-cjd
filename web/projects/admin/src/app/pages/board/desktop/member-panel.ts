@@ -114,6 +114,8 @@ export class MemberPanel implements OnInit {
       JSON.stringify(this.draft()) !== JSON.stringify(this.initial()) ||
       !!(this.cropping() && this.cropPage()?.changed()),
   );
+  /** Nouveau membre saisi comme « Ancien » : il n'aura pas de position sur le site. */
+  readonly joiningFormer = computed(() => !this.member() && this.draft().status === 'FORMER');
   protected readonly blocked = computed(() => {
     if (!this.draft().name.trim()) {
       return 'Le nom est obligatoire. Sans photo, le site affiche les initiales.';

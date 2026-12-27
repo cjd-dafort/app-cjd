@@ -167,6 +167,8 @@ describe('BoardDesktop (bureau et partenaires sur ordinateur, SPEC 033)', () => 
 
     await type('#sheet-name', 'Ancienne Personne');
     await type('#sheet-status', 'FORMER');
+    expect(root().textContent).toContain('Absent du site');
+    expect(root().textContent).not.toContain('Position 3 sur le site');
     await click('#sheet-save');
     const request = http.expectOne({ method: 'POST', url: '/api/admin/board-members' });
     expect(request.request.body.status).toBe('FORMER');
@@ -194,6 +196,15 @@ describe('BoardDesktop (bureau et partenaires sur ordinateur, SPEC 033)', () => 
     await settle();
 
     expect(find('#sheet-name')).not.toBeNull();
+  });
+
+  it('un lien vers un partenaire marque « Partenaires » dans le menu', async () => {
+    await open('EDITOR');
+
+    await TestBed.inject(Router).navigate([], { queryParams: { partner: 'p' } });
+    await settle();
+
+    expect(TestBed.inject(Router).url).toContain('#partners');
   });
 
   it('l’adresse d’un ancien membre ouvre sa fiche dans « Anciens » (FR-009)', async () => {
