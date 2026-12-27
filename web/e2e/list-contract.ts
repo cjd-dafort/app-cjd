@@ -74,6 +74,10 @@ export async function checkList(
   // Sélection de tout le résultat, gardée d'une page à l'autre.
   await page.getByRole('checkbox', { name: 'Tout sélectionner sur cette page' }).check();
   await page.getByRole('button', { name: `Sélectionner les ${results}` }).click();
+  // Changer de page avant la réponse abandonne la sélection : on attend qu’elle soit là.
+  await expect(page.locator('[data-list-selection]')).toContainText(
+    `${results} lignes sélectionnées`,
+  );
   await page.getByRole('button', { name: 'Première page' }).click();
   await expect(page.locator('[data-list-selection]')).toContainText(
     `${results} lignes sélectionnées`,
