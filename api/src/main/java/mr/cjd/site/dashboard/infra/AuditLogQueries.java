@@ -2,6 +2,7 @@ package mr.cjd.site.dashboard.infra;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,7 +45,9 @@ public class AuditLogQueries {
             boolean automatic,
             List<String> actions,
             boolean excluded,
-            List<Word> words) {}
+            List<Word> words,
+            List<String> tabActions,
+            Collection<Long> ids) {}
 
     private static final String SELECT =
             "SELECT id, user_id, action, content_type, label, detail, changes, created_at FROM audit_log WHERE ";
@@ -81,6 +84,25 @@ public class AuditLogQueries {
         return where.bind(jdbc.sql(SELECT + where.sql() + NEWEST_FIRST))
                 .query(AuditLogQueries::row)
                 .list();
+    }
+
+    /** Identifiants du résultat, les plus récents d'abord (« tout sélectionner »). */
+    public List<Long> ids(Criteria criteria, int limit) {
+        var where = Where.of(criteria);
+        return where.bind(jdbc.sql("SELECT id FROM audit_log WHERE " + where.sql() + NEWEST_FIRST + " LIMIT :limit"))
+                .param("limit", limit)
+                .query(Long.class)
+                .list();
+    }
+
+    /** Nombre de lignes par code d'action : les onglets s'en déduisent. */
+    public Map<String, Long> countByAction(Criteria criteria) {
+        var where = Where.of(criteria);
+        var counts = new HashMap<String, Long>();
+        where.bind(jdbc.sql("SELECT action, count(*) AS n FROM audit_log WHERE " + where.sql() + " GROUP BY action"))
+                .query((rs, n) -> counts.put(rs.getString("action"), rs.getLong("n")))
+                .list();
+        return counts;
     }
 
     public long count(Criteria criteria) {
@@ -142,6 +164,14 @@ public class AuditLogQueries {
             if (c.actions() != null) {
                 sql.append(c.excluded() ? " AND action NOT IN (:actions)" : " AND action IN (:actions)");
                 params.put("actions", c.actions());
+            }
+            if (c.tabActions() != null) {
+                sql.append(" AND action IN (:tab)");
+                params.put("tab", c.tabActions());
+            }
+            if (c.ids() != null) {
+                sql.append(c.ids().isEmpty() ? " AND FALSE" : " AND id IN (:ids)");
+                params.put("ids", c.ids());
             }
             for (int i = 0; i < c.words().size(); i++) {
                 append(sql, params, c.words().get(i), i);

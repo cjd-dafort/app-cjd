@@ -32,9 +32,9 @@ Test indépendant : valider les dépenses en attente, la tâche disparaît.
 
 Test indépendant : changer un rôle, ouvrir la ligne, lire « Avant » et « Après ».
 
-- [ ] T017 [US3] Tests JUnit (onglets, tri, ids, export Excel et PDF de la sélection inscrit au journal, 401, 403, CSRF) dans `api/src/test/java/mr/cjd/site/dashboard/`
-- [ ] T018 [US3] `tab`, `sort`, `direction`, `tabs`, `/ids` dans `API/dashboard/` (contrat `contracts/api.md`)
-- [ ] T019 [US3] `POST export.xlsx` et `export.pdf` avec `API/common/listing/`
+- [x] T017 [US3] Tests JUnit (onglets, tri, ids, export Excel et PDF de la sélection inscrit au journal, 401, 403, CSRF) dans `api/src/test/java/mr/cjd/site/dashboard/`
+- [x] T018 [US3] `tab`, `sort`, `direction`, `tabs`, `/ids` dans `API/dashboard/` (contrat `contracts/api.md`)
+- [x] T019 [US3] `POST export.xlsx` et `export.pdf` avec `API/common/listing/`
 - [ ] T020 [US3] Tests Vitest de la liste, de la fiche et de « Voir dans {vue} » (absent pour une connexion) dans `ADM/pages/activity/`
 - [ ] T021 [US3] Liste et fiche sur PC avec `ui-data-list` dans `ADM/pages/activity/` ; liste par jour et export CSV conservés au téléphone
 - [ ] T022 [US3] E2E `web/e2e/activity.spec.ts` (bureau et mobile)
