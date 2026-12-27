@@ -86,6 +86,9 @@ export class Account implements OnInit {
       const me = await this.service.rename(stripped);
       this.name.set(me.name);
       this.nameStatus.set(this.wide() ? 'Nom enregistré' : 'Nom enregistré.');
+      if (!this.wide()) {
+        this.focus('account-name'); // le bouton disparaît : le focus ne doit pas retomber sur la page
+      }
     } catch (error) {
       this.nameError.set(messageError(error));
       this.focus('account-name');

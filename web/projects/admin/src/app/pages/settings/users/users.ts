@@ -10,11 +10,11 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { AvatarTone, UiAvatar, UiChoice, UiChoiceChips, UiIcon, UiSegmentedTabs, UiTab } from 'ui';
 import { Role } from '../../../auth/auth.models';
 import { messageError } from '../../../auth/errors';
 import { SessionService } from '../../../auth/session.service';
+import { BoMobileBar } from '../../../layout/bo-mobile-bar';
 import { BoFormDialog } from '../../../shared/bo-form-dialog';
 import { wideScreen } from '../../../shared/wide-screen';
 import { since } from './activity';
@@ -23,7 +23,6 @@ import { RolePermission, User } from './users.models';
 import { UsersDesktop } from './users-desktop';
 import { UsersService } from './users.service';
 
-export type UsersFilter = 'ALL' | 'ADMIN' | 'EDITOR' | 'TREASURER' | 'INVITED';
 type Tab = 'accounts' | 'roles';
 
 /**
@@ -34,7 +33,7 @@ type Tab = 'accounts' | 'roles';
 @Component({
   selector: 'bo-users',
   imports: [
-    RouterLink,
+    BoMobileBar,
     NgTemplateOutlet,
     UiSegmentedTabs,
     UiChoiceChips,

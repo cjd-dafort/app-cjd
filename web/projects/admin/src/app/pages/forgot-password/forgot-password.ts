@@ -69,11 +69,6 @@ export class ForgotPassword {
     }
   }
 
-  otherAddress(): void {
-    this.sent.set(false);
-    this.focus('email');
-  }
-
   /** Place le focus une fois la vue mise à jour (l'élément visé peut venir d'apparaître). */
   private focus(id: string): void {
     afterNextRender(() => document.getElementById(id)?.focus(), { injector: this.injector });

@@ -49,6 +49,17 @@ test('identité, nom, mot de passe, sessions et déconnexion', async ({
   await expect(page.getByText(/^Nom enregistré\.?$/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Aïcha Test', level: 2 })).toBeVisible();
 
+  // Un nom long ne fait pas déborder la page, même à la plus petite largeur.
+  await page.getByLabel('Nom affiché').fill('Mohamed Lemine Ould Abdallahi Sidi');
+  await saveName.click();
+  await expect(page.getByRole('heading', { name: /^Mohamed Lemine/, level: 2 })).toBeVisible();
+  const viewport = page.viewportSize()!;
+  if (!desktop) {
+    await page.setViewportSize({ width: 360, height: viewport.height });
+  }
+  await expectNoHorizontalScroll(page);
+  await page.setViewportSize(viewport);
+
   // Scénario 2 : mot de passe trop court puis valide.
   const define = page.getByRole('button', { name: 'Définir le mot de passe' });
   await page.getByLabel('Nouveau mot de passe').fill('court');

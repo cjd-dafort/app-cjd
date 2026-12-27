@@ -11,7 +11,7 @@
 - **Rationale**: quelques dizaines de comptes au plus. **Alternatives**: pagination serveur (inutile).
 
 ## R3 — Exports
-- **Decision**: `GET /api/admin/users/export` et `/api/admin/roles/export` avec `ListExport`, `ListWorkbook`,
+- **Decision**: `POST /api/admin/users/export.xlsx|pdf` et `/api/admin/roles/export.xlsx|pdf` avec `ListExport`, `ListWorkbook`,
   `ListPdf` ; inscrits au journal.
 - **Rationale**: mécanisme commun de la SPEC 011.2.
 

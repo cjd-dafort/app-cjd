@@ -73,7 +73,12 @@ export class Settings implements OnInit, HasUnsavedChanges {
       ...g,
       settings: all
         .filter(({ p, from }) => (MOBILE_PLACEMENT[p.key] ?? from) === g.group)
-        .map(({ p }) => p),
+        .map(({ p }) => p)
+        // La planche du téléphone ouvre « Association » par le récépissé, avant le siège.
+        .sort(
+          (a, b) =>
+            Number(b.key === 'registration_receipt') - Number(a.key === 'registration_receipt'),
+        ),
     }));
   });
 
@@ -235,6 +240,9 @@ export class Settings implements OnInit, HasUnsavedChanges {
     this.error.set(null);
     this.message.set(null);
     this.toast.show('Modifications annulées');
+    if (!this.wide()) {
+      this.focus('settings-submit'); // « Annuler » disparaît au repos
+    }
   }
 
   async save(event: Event): Promise<void> {
@@ -401,7 +409,7 @@ export class Settings implements OnInit, HasUnsavedChanges {
 
   /** Une section repliée ne contient pas ses champs dans la page : on la déplie avant de chercher le focus. */
   private unfold(keys: string[]): void {
-    const groups = this.groups()
+    const groups = this.ordered()
       .filter((g) => g.settings.some((p) => keys.includes(p.key)))
       .map((g) => g.group);
     this.collapsed.update((current) => new Set([...current].filter((g) => !groups.includes(g))));

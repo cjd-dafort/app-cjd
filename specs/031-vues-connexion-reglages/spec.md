@@ -204,6 +204,11 @@ Après la revue maquette ↔ code, l'utilisateur a demandé la conformité compl
 - « Plus tard » disparaît de « Nouveau mot de passe », et « Retour à la connexion » de l'écran de confirmation de
   « Mot de passe oublié » (remplacé par « J'ai ouvert le lien ») ;
 - la jauge de solidité laisse place au texte « N caractères · solide » ;
+- la connexion affiche le logo et n'a plus l'aide « Pas de mot de passe à retenir » ;
+- « J'ai ouvert le lien » remplace aussi « Utiliser une autre adresse » : l'écran envoyé n'a plus de changement
+  d'adresse, sur les deux formats ;
+- des champs des paramètres changent de section (adresse de réception sous « Contact », siège sous « Association ») et
+  la section des réseaux s'intitule « Réseaux sociaux » ;
 - la liste des comptes n'a plus de filtres (`BO-Mobile-Utilisateurs`) ;
 - « Paramètres du site » et « Mon compte » prennent la barre de titre des planches ; « Annuler » et « Enregistrer le
   nom » n'apparaissent qu'avec une saisie à reprendre ou à enregistrer.

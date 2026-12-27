@@ -453,6 +453,22 @@ describe('Parametres', () => {
     );
   });
 
+  it('au téléphone, déplie la section qui affiche le champ en erreur', async () => {
+    await display();
+    await enter('messages_recipient_email', 'club@');
+    const toggle = field('messages_recipient_email')
+      .closest('section')!
+      .querySelector<HTMLButtonElement>('button[aria-expanded]')!;
+    toggle.click();
+    await wait(fixture);
+    expect(field('messages_recipient_email')).toBeNull();
+
+    await save();
+    await wait(fixture);
+
+    expect(document.activeElement).toBe(field('messages_recipient_email'));
+  });
+
   it('est accessible (axe)', async () => {
     await display();
     await verifyAccessibility(page);

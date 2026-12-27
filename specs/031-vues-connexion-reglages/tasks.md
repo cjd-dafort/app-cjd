@@ -17,7 +17,7 @@ compare la planche citée, écrit les tests Vitest de ses scénarios puis adapte
 
 ## Phase 3 : US3 Comptes (P1) — BO-PC-Utilisateurs
 
-- [x] T005 [US3] Test d'intégration puis `GET /api/admin/users/export` (401, 403, xlsx, pdf, journal) : `auth/domain/UserExportService.java`, `auth/web/UsersAdminController.java`, `api/src/test/java/mr/cjd/site/auth/`
+- [x] T005 [US3] Test d'intégration puis `POST /api/admin/users/export.xlsx|pdf` (401, 403, xlsx, pdf, journal) : `auth/domain/UserExportService.java`, `auth/web/UsersAdminController.java`, `api/src/test/java/mr/cjd/site/auth/`
 - [x] T006 [US3] Liste commune sur PC (onglets avec nombres, recherche « Nom », filtre « Statut », tri, pagination, sélection « Fermer les sessions », exports) : `pages/settings/users/users-desktop.{ts,html,spec.ts}`, `users.service.ts`
 - [x] T007 [US3] Fiche (cartes de rôle, mention, détails, actions, confirmation de désactivation, saisie protégée), invitation, messages de la planche : mêmes fichiers
 

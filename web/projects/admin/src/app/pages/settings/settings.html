@@ -163,7 +163,7 @@
                       @if (wide()) {
                         <label
                           for="field-logo"
-                          class="flex min-h-11 cursor-pointer items-center rounded-field border border-button-line bg-white px-3.5 font-medium text-navy peer-focus-visible:outline-3 peer-focus-visible:outline-gold"
+                          class="flex min-h-11 cursor-pointer items-center rounded-field border border-button-line bg-white px-3.5 font-medium text-navy peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy"
                           >{{ text(p.key).label }}</label
                         >
                       }
@@ -286,6 +286,7 @@
               Annuler
             </button>
             <button
+              id="settings-submit"
               type="submit"
               class="min-h-12 flex-1 rounded-field bg-gold px-4 text-base font-bold text-navy aria-disabled:opacity-60"
               [attr.aria-disabled]="enCours() || reason() ? 'true' : null"
