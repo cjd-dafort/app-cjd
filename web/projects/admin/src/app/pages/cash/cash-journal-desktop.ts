@@ -1,0 +1,316 @@
+import {
+  Component,
+  DOCUMENT,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import {
+  ListAction,
+  ListColumn,
+  ListExportFormat,
+  ListFilter,
+  ListTab,
+  UiAmount,
+  UiCell,
+  UiDataList,
+  UiIcon,
+  UiStatusPill,
+  statusLabel,
+} from 'ui';
+import { SessionService } from '../../auth/session.service';
+import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
+import { saveBlob } from '../../shared/save-blob';
+import { CashListState, journalFilter, sortOf } from './cash-list-state';
+import {
+  Account,
+  AccountList,
+  BulkPreview,
+  BulkSkipped,
+  Category,
+  TYPE_LABELS,
+  TransactionDetail as Detail,
+  TransactionSummary,
+  TransactionTab,
+  accountTypeLabel,
+} from './cash.models';
+import { CashService, cashError } from './cash.service';
+import { listDate, today } from './dates';
+import { TransactionDetail } from './transaction-detail';
+
+const COLUMNS: ListColumn[] = [
+  { key: 'DATE', label: 'Date', width: '11%', sortable: true },
+  { key: 'LABEL', label: 'Libellé', width: '29%', sortable: true, title: true },
+  { key: 'CATEGORY', label: 'Catégorie', width: '17%', sortable: true, priority: 'secondary' },
+  { key: 'ACCOUNT', label: 'Compte', width: '14%', sortable: true },
+  { key: 'AMOUNT', label: 'Montant (MRU)', width: '14%', sortable: true, align: 'end' },
+  { key: 'STATUS', label: 'Statut', width: '12%', sortable: true },
+  { key: 'RECEIPT', label: 'Reçu', width: '6%', priority: 'optional' },
+];
+
+const TABS: { key: TransactionTab; label: string }[] = [
+  { key: 'ALL', label: 'Toutes' },
+  { key: 'PENDING', label: 'À valider' },
+  { key: 'INCOME', label: 'Recettes' },
+  { key: 'EXPENSE', label: 'Dépenses' },
+  { key: 'TRANSFER', label: 'Transferts' },
+];
+
+const PERIODS = [
+  { value: 'MONTH', label: 'Ce mois-ci' },
+  { value: 'PREVIOUS_MONTH', label: 'Mois précédent' },
+  { value: 'FISCAL_YEAR', label: 'Exercice en cours' },
+];
+
+const NOTICE_DELAY = 10_000;
+
+/** Raisons des dépenses laissées à valider, en une phrase ; vide si tout a été traité. */
+export function skippedText(skipped: BulkSkipped): string {
+  const reasons = [
+    skipped.own && `${skipped.own} saisie${skipped.own > 1 ? 's' : ''} par vous`,
+    skipped.negativeBalance &&
+      `${skipped.negativeBalance} qui rendrai${skipped.negativeBalance > 1 ? 'en' : ''}t le solde du compte négatif`,
+    skipped.changed && `${skipped.changed} modifiée${skipped.changed > 1 ? 's' : ''} entre-temps`,
+  ].filter(Boolean);
+  const count = skipped.own + skipped.negativeBalance + skipped.changed;
+  return count ? `Reste${count > 1 ? 'nt' : ''} à valider : ${reasons.join(', ')}.` : '';
+}
+
+/**
+ * Caisse sur ordinateur (SPEC 011.2, BO-PC-Caisse) : indicateurs sur une ligne, puis la liste commune des opérations
+ * avec sa fiche, la validation groupée et l'export.
+ */
+@Component({
+  selector: 'bo-cash-journal-desktop',
+  imports: [BoConfirmDialog, TransactionDetail, UiAmount, UiCell, UiDataList, UiIcon, UiStatusPill],
+  templateUrl: './cash-journal-desktop.html',
+  host: { class: 'relative flex min-h-0 flex-1 flex-col gap-3' },
+})
+export class CashJournalDesktop {
+  private readonly service = inject(CashService);
+  private readonly document = inject(DOCUMENT);
+  private readonly isAdmin = inject(SessionService).isAdmin;
+  protected readonly list = inject(CashListState);
+
+  readonly overview = input.required<AccountList | null>();
+  readonly categories = input.required<Category[]>();
+
+  protected readonly columns = COLUMNS;
+  protected readonly typeLabel = (row: TransactionSummary) => TYPE_LABELS[row.type];
+  /** Sous le solde d'un compte : désactivé, sinon son type (s'il ne répète pas le nom) et son numéro. */
+  protected readonly accountNote = (a: Account): string => {
+    const type = accountTypeLabel(a.type);
+    const parts = [a.active ? (type === a.name ? '' : type) : 'Désactivé', a.settingsNumber ?? ''];
+    return parts.filter(Boolean).join(' · ') || '\u00a0';
+  };
+  protected readonly listDate = listDate;
+  protected readonly rowId = (row: TransactionSummary) => row.id;
+  protected readonly rowLabel = (row: TransactionSummary) => row.label;
+
+  protected readonly tabs = computed<ListTab[]>(() =>
+    TABS.map((tab) => ({ ...tab, count: this.list.tabs()[tab.key] ?? null })),
+  );
+
+  protected readonly filters = computed<ListFilter[]>(() => {
+    const values = this.list.filters();
+    const filter = (key: string, label: string, options: ListFilter['options']): ListFilter => ({
+      key,
+      label,
+      options,
+      value: values[key] ?? '',
+    });
+    return [
+      filter('period', 'Période', PERIODS),
+      filter(
+        'account',
+        'Compte',
+        (this.overview()?.accounts ?? []).map((a) => ({ value: a.id, label: a.name })),
+      ),
+      filter(
+        'category',
+        'Catégorie',
+        this.categories().map((c) => ({
+          value: c.id,
+          label: `${c.nameFr} (${c.direction === 'INCOME' ? 'recette' : 'dépense'})`,
+        })),
+      ),
+      filter(
+        'status',
+        'Statut',
+        (['PENDING', 'VALIDATED', 'REJECTED', 'CANCELLED'] as const).map((s) => ({
+          value: s,
+          label: statusLabel(s),
+        })),
+      ),
+    ];
+  });
+
+  /** « Valider » est réservé aux administrateurs ; l'API le vérifie aussi. */
+  protected readonly actions = computed<ListAction[]>(() =>
+    this.isAdmin() ? [{ key: 'validate', label: 'Valider' }] : [],
+  );
+
+  protected readonly activeCount = computed(
+    () => this.overview()?.accounts.filter((a) => a.active).length ?? 0,
+  );
+
+  /** FR-019 (SPEC 013) : « Solde du mois » pour un mois, « Solde de la période » sinon. */
+  protected readonly balanceLabel = computed(() =>
+    ['MONTH', 'PREVIOUS_MONTH'].includes(this.list.filters()['period'] ?? '')
+      ? 'Solde du mois'
+      : 'Solde de la période',
+  );
+
+  // ------------------------------------------------------------------ fiche
+
+  private readonly detail = signal<Detail | null>(null);
+  protected readonly refresh = signal(0);
+  private readonly openDetail = computed(() => {
+    const detail = this.detail();
+    return detail?.id === this.list.openId() ? detail : null;
+  });
+  protected readonly detailTitle = computed(
+    () => this.list.openRow()?.label ?? this.openDetail()?.label ?? 'Opération',
+  );
+  protected readonly detailSubtitle = computed(() =>
+    [this.openDetail()?.number, this.list.openRow()?.payee ?? this.openDetail()?.payee]
+      .filter(Boolean)
+      .join(' · '),
+  );
+
+  protected loaded(detail: Detail): void {
+    this.detail.set(detail);
+  }
+
+  // ------------------------------------------------------------------ message
+
+  protected readonly notice = signal<{ text: string; failed: boolean } | null>(null);
+  private noticeTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Un échec reste affiché jusqu'à sa fermeture. */
+  protected say(text: string, failed = false): void {
+    clearTimeout(this.noticeTimer);
+    this.notice.set({ text, failed });
+    if (!failed) {
+      this.noticeTimer = setTimeout(() => this.notice.set(null), NOTICE_DELAY);
+    }
+  }
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.noticeTimer));
+    // Première requête à la mesure de la liste ; ensuite, à chaque changement et au retour d'une page entière.
+    effect(() => {
+      this.service.changes();
+      untracked(() => void this.list.reload());
+    });
+  }
+
+  // ------------------------------------------------------------------ validation groupée
+
+  private readonly dialog = viewChild.required<BoConfirmDialog>('dialog');
+  protected readonly plan = signal<BulkPreview | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly planSkipped = computed(() => {
+    const plan = this.plan();
+    return plan ? skippedText(plan.skipped) : '';
+  });
+
+  protected async selectAll(): Promise<void> {
+    try {
+      await this.list.selectAll();
+    } catch (error) {
+      this.say(cashError(error), true);
+    }
+  }
+
+  protected async run(action: string): Promise<void> {
+    if (action !== 'validate' || this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    this.notice.set(null);
+    try {
+      const plan = await this.service.previewValidation(
+        journalFilter(this.list.current()),
+        this.list.selection(),
+      );
+      if (plan.items.length) {
+        this.plan.set(plan);
+        this.dialog().open();
+      } else {
+        this.say(`Aucune dépense à valider dans la sélection. ${skippedText(plan.skipped)}`.trim());
+      }
+    } catch (error) {
+      this.say(cashError(error), true);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async confirmPlan(): Promise<void> {
+    const plan = this.plan();
+    if (!plan || this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    try {
+      const { validated, skipped } = await this.service.validateAll(plan.items);
+      // Les lignes écartées dès l'aperçu ne sont pas renvoyées : on les rappelle dans le message.
+      const rest = skippedText({
+        notPending: 0,
+        own: plan.skipped.own + skipped.own,
+        negativeBalance: plan.skipped.negativeBalance + skipped.negativeBalance,
+        changed: plan.skipped.changed + skipped.changed,
+      });
+      const done =
+        validated > 1
+          ? `${validated} dépenses validées.`
+          : validated === 1
+            ? '1 dépense validée.'
+            : 'Aucune dépense validée.';
+      this.say(`${done} ${rest}`.trim());
+      this.list.unselect();
+      this.refresh.update((n) => n + 1);
+    } catch (error) {
+      this.say(cashError(error), true);
+    } finally {
+      this.dialog().close();
+      this.plan.set(null);
+      this.busy.set(false);
+      this.service.changed();
+    }
+  }
+
+  // ------------------------------------------------------------------ export
+
+  protected readonly exporting = signal(false);
+
+  protected async export(format: ListExportFormat): Promise<void> {
+    if (this.exporting()) {
+      return;
+    }
+    this.exporting.set(true);
+    this.notice.set(null);
+    try {
+      const query = this.list.current();
+      const selection = this.list.selection();
+      const file = await this.service.exportList(
+        format,
+        journalFilter(query),
+        sortOf(query),
+        selection.length ? selection : null,
+      );
+      saveBlob(file, `caisse-${today()}.${format}`, this.document);
+      this.say(`Export ${format === 'pdf' ? 'PDF' : 'Excel'} téléchargé.`);
+    } catch (error) {
+      this.say(cashError(error), true);
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+}

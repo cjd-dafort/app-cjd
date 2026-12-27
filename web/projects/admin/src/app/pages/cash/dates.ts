@@ -65,3 +65,8 @@ export function today(): string {
   const d = String(now.getDate()).padStart(2, '0');
   return `${now.getFullYear()}-${m}-${d}`;
 }
+
+/** « 07/10/2026 » : colonne étroite d'une liste sur ordinateur (SPEC 011.2). */
+export function listDate(isoDate: string): string {
+  return isoDate.split('-').reverse().join('/');
+}

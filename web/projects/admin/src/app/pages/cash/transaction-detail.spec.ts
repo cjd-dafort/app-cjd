@@ -340,6 +340,91 @@ describe('TransactionDetail (détail et validation)', () => {
     expect(root().querySelector('#transaction-validate')).toBeNull();
   });
 
+  describe('en fiche, à droite de la liste (SPEC 011.2)', () => {
+    async function panel(transaction: Detail) {
+      await open(transaction, true);
+      const messages: string[] = [];
+      fixture.componentInstance.decided.subscribe((m) => messages.push(m));
+      fixture.componentRef.setInput('panel', true);
+      await wait(fixture);
+      return messages;
+    }
+
+    it('mêmes informations que la page entière, sans son en-tête, avec un lien vers elle (FR-011)', async () => {
+      await panel(detail());
+      const text = root().textContent!;
+      for (const part of [
+        '7 octobre 2026',
+        'Espèces',
+        'Autre',
+        'Librairie [essai]',
+        'Membre essai',
+      ]) {
+        expect(text, part).toContain(part);
+      }
+      expect(text).toContain('Historique');
+      expect(root().querySelector('#detail-title')).toBeNull();
+      expect(root().querySelector('#receipt-zoom')).toBeTruthy();
+      expect(root().querySelector('#detail-page')!.getAttribute('href')).toBe('/cash/t1');
+    });
+
+    it('« Refuser » et « Valider » en or, une seule fois ; Échap quitte le motif sans fermer la fiche', async () => {
+      await panel(detail());
+      expect(root().querySelectorAll('#transaction-validate')).toHaveLength(1);
+      expect(root().querySelector('#transaction-validate')!.classList).toContain('bg-gold');
+      root().querySelector<HTMLButtonElement>('#transaction-reject')!.click();
+      await wait(fixture);
+      const above = vi.fn();
+      root().addEventListener('keydown', above);
+      root()
+        .querySelector('#decision-reason')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await wait(fixture);
+      expect(root().querySelector('#decision-reason')).toBeNull();
+      expect(above).not.toHaveBeenCalled();
+    });
+
+    it('rend le message d’une décision à la liste', async () => {
+      const messages = await panel(detail());
+      root().querySelector<HTMLButtonElement>('#transaction-validate')!.click();
+      await wait(fixture);
+      http
+        .expectOne('/api/admin/cashbook/transactions/t1/validate')
+        .flush(detail({ status: 'VALIDATED', canDecide: false }));
+      await wait(fixture);
+      expect(messages).toEqual(['Dépense validée.']);
+      expect(root().querySelector('[role=status]')!.textContent!.trim()).toBe('');
+    });
+
+    it('actions selon les droits : modifier, annuler, ou seulement fermer', async () => {
+      await panel(detail({ canDecide: false, canEdit: true }));
+      expect(root().querySelector('#transaction-edit')!.getAttribute('href')).toBe('/cash/t1/edit');
+      TestBed.resetTestingModule();
+      await panel(detail({ status: 'VALIDATED', canDecide: false, canCancel: true }));
+      expect(root().querySelector('#transaction-cancel')).toBeTruthy();
+      TestBed.resetTestingModule();
+      await panel(detail({ status: 'VALIDATED', canDecide: false }));
+      expect(root().querySelector('footer')!.textContent!.trim()).toBe('Fermer');
+    });
+
+    it('jamais les boutons d’une opération pendant le chargement d’une autre', async () => {
+      await panel(detail());
+      fixture.componentRef.setInput('id', 't2');
+      await wait(fixture);
+      expect(root().querySelector('#transaction-validate')).toBeNull();
+      http.expectOne('/api/admin/cashbook/transactions/t2').flush(detail({ id: 't2' }));
+      await wait(fixture);
+      expect(root().querySelector('#transaction-validate')).toBeTruthy();
+    });
+
+    it('est accessible (axe)', async () => {
+      await panel(detail());
+      // Le titre de la fiche est porté par la liste.
+      root().insertAdjacentHTML('afterbegin', '<h2 id="list-detail-title">Essai</h2>');
+      await verifyAccessibility(root());
+    });
+  });
+
   it('est accessible (axe), au téléphone et sur ordinateur', async () => {
     await open();
     await verifyAccessibility(root());

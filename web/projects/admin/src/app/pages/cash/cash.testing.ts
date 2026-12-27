@@ -111,6 +111,7 @@ export function page(partial: Partial<TransactionPage> = {}): TransactionPage {
     total: 2,
     incomeTotal: 0,
     expenseTotal: 0,
+    tabs: { ALL: 2, PENDING: 1, INCOME: 0, EXPENSE: 1, TRANSFER: 1 },
     ...partial,
   };
 }

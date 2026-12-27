@@ -1,11 +1,15 @@
 import { HttpClient, HttpErrorResponse, HttpEventType, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom, lastValueFrom, tap } from 'rxjs';
+import { ListExportFormat } from 'ui';
 import {
   AccountInput,
   AccountList,
   AccountPatch,
   Account,
+  BulkItem,
+  BulkPreview,
+  BulkResult,
   CashCount,
   CashCountInput,
   CashWarning,
@@ -69,6 +73,25 @@ export function cashError(error: unknown): string {
     }
   }
   return 'Une erreur est survenue. Réessayez dans un instant.';
+}
+
+/** Une requête qui attend un fichier reçoit aussi l'erreur en fichier : on relit son texte pour en garder le message. */
+async function readableError(error: unknown): Promise<unknown> {
+  if (!(error instanceof HttpErrorResponse) || !(error.error instanceof Blob)) {
+    return error;
+  }
+  let problem: unknown = null;
+  try {
+    problem = JSON.parse(await error.error.text());
+  } catch {
+    // Réponse sans explication : message général.
+  }
+  return new HttpErrorResponse({
+    error: problem,
+    status: error.status,
+    statusText: error.statusText,
+    url: error.url ?? undefined,
+  });
 }
 
 /** Appels de la caisse (trésorier et administrateurs ; décisions et catégories réservées aux administrateurs, API). */
@@ -168,11 +191,54 @@ export class CashService {
     return `${BASE}/receipts/${id}${options.download ? '?download=1' : ''}`;
   }
 
-  journal(filter: JournalFilter, page = 0, size = 50): Promise<TransactionPage> {
+  /** `sort` : « DATE,desc » ; absent, la plus récente en premier. */
+  journal(filter: JournalFilter, page = 0, size = 50, sort?: string): Promise<TransactionPage> {
+    const params = this.params(filter).set('page', page).set('size', size);
     return firstValueFrom(
       this.http.get<TransactionPage>(`${BASE}/transactions`, {
-        params: this.params(filter).set('page', page).set('size', size),
+        params: sort ? params.set('sort', sort) : params,
       }),
+    );
+  }
+
+  /** Identifiants de tout le résultat filtré (SPEC 011.2). */
+  async ids(filter: JournalFilter): Promise<string[]> {
+    const answer = await firstValueFrom(
+      this.http.get<{ ids: string[] }>(`${BASE}/transactions/ids`, { params: this.params(filter) }),
+    );
+    return answer.ids;
+  }
+
+  /** Fichier Excel ou PDF du résultat filtré, ou des seules lignes `ids`. */
+  async exportList(
+    format: ListExportFormat,
+    filter: JournalFilter,
+    sort: string,
+    ids: readonly string[] | null,
+  ): Promise<Blob> {
+    try {
+      return await firstValueFrom(
+        this.http.post(
+          `${BASE}/transactions/export.${format}`,
+          { filter, sort, ids },
+          { responseType: 'blob' },
+        ),
+      );
+    } catch (error) {
+      throw await readableError(error);
+    }
+  }
+
+  /** Ce que « Valider » ferait sur la sélection ; n'écrit rien. */
+  previewValidation(filter: JournalFilter, ids: readonly string[]): Promise<BulkPreview> {
+    return firstValueFrom(
+      this.http.post<BulkPreview>(`${BASE}/transactions/bulk-validation/preview`, { filter, ids }),
+    );
+  }
+
+  validateAll(items: BulkItem[]): Promise<BulkResult> {
+    return firstValueFrom(
+      this.http.post<BulkResult>(`${BASE}/transactions/bulk-validation`, { items }),
     );
   }
 
