@@ -18,8 +18,8 @@ class SitemapTransparencyTests extends ReportsIntegrationTest {
         assertThat(sitemap()).doesNotContain("/transparence");
         var admin = openSession("ADMIN").browser();
         var cash = account(admin, "Espèces", "CASH", 0);
-        incomeOn(admin, cash, day(1), 1_000, DONATION);
-        int year = currentYear().start();
+        incomeOn(admin, cash, closedDay(1), 1_000, DONATION);
+        int year = closedYear();
         expected(publish(admin, year), HttpStatus.OK);
         assertThat(sitemap()).contains("/fr/transparence").doesNotContain("/ar/transparence");
         expected(saveDraft(admin, year, ReportsIntegrationTest::completeArabic), HttpStatus.OK);

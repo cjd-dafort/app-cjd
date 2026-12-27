@@ -25,12 +25,16 @@ class PublicTransparencyPrivacyTests extends ReportsIntegrationTest {
         member.put("joinedOn", LocalDate.now().minusMonths(1).toString());
         expected(admin.post("/api/admin/members", body(member)), HttpStatus.CREATED);
         // Recette au libellé connu, montant reconnaissable.
-        var income = with(with(income(cash, 77_777, SECRETS[4]), "date", day(1).toString()), "categoryId", DONATION);
+        var income =
+                with(with(income(cash, 77_777, SECRETS[4]), "date", closedDay(1).toString()), "categoryId", DONATION);
         record(admin, income);
         // Dépense avec bénéficiaire et libellé connus.
         var expense = with(
                 with(
-                        with(expense(cash, 3_333, SECRETS[2], receipt(treasurer())), "date", day(2).toString()),
+                        with(
+                                expense(cash, 3_333, SECRETS[2], receipt(treasurer())),
+                                "date",
+                                closedDay(2).toString()),
                         "categoryId",
                         COURSES),
                 "payee",
@@ -48,7 +52,7 @@ class PublicTransparencyPrivacyTests extends ReportsIntegrationTest {
         var grantId = json(expected(treasurer().post(GRANTS, body(grant)), HttpStatus.CREATED))
                 .get("id")
                 .asString();
-        int year = currentYear().start();
+        int year = closedYear();
         expected(saveDraft(admin, year, ReportsIntegrationTest::completeArabic), HttpStatus.OK);
         expected(publish(admin, year), HttpStatus.OK);
 

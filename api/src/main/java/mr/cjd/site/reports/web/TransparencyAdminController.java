@@ -25,6 +25,8 @@ class TransparencyAdminController {
 
     record VersionOnly(Integer version) {}
 
+    record Publication(Integer version, String figuresToken) {}
+
     private final TransparencyService service;
     private final AnnualReportService years;
     private final CashFigures figures;
@@ -65,9 +67,9 @@ class TransparencyAdminController {
     @PostMapping("/{year}/publish")
     @PreAuthorize("hasRole('ADMIN')")
     TransparencyDtos.Editor publish(
-            @PathVariable int year, @RequestBody VersionOnly body, @AuthenticationPrincipal CurrentUser actor) {
+            @PathVariable int year, @RequestBody Publication body, @AuthenticationPrincipal CurrentUser actor) {
         var fiscalYear = years.year(year);
-        return dto(service.publish(fiscalYear, body.version(), actor.id()), fiscalYear);
+        return dto(service.publish(fiscalYear, body.version(), body.figuresToken(), actor.id()), fiscalYear);
     }
 
     @PostMapping("/{year}/unpublish")

@@ -18,16 +18,16 @@ class PublicTransparencyTests extends ReportsIntegrationTest {
 
         var admin = openSession("ADMIN").browser();
         var cash = account(admin, "Espèces", "CASH", 0);
-        incomeOn(admin, cash, day(1), 1_000, DONATION);
-        expected(publish(admin, currentYear().start()), HttpStatus.OK);
+        incomeOn(admin, cash, closedDay(1), 1_000, DONATION);
+        expected(publish(admin, closedYear()), HttpStatus.OK);
         var fr = expected(browser().get(PUBLIC + "fr"), HttpStatus.OK);
         assertThat(fr.header("Cache-Control")).contains("max-age=60").contains("public");
         var view = json(fr);
-        assertThat(view.get("label").asString()).isEqualTo(currentYear().label());
+        assertThat(view.get("label").asString()).isEqualTo(closedLabel());
         assertThat(view.get("preview").asBoolean()).isFalse();
         assertThat(view.get("languages").toString()).isEqualTo("[\"fr\"]");
         assertThat(view.get("texts").get("intro").asString())
-                .contains(currentYear().label())
+                .contains(closedLabel())
                 .doesNotContain("{");
         // Arabe incomplet : section masquée en arabe.
         expected(browser().get(PUBLIC + "ar"), HttpStatus.NOT_FOUND);
@@ -37,7 +37,7 @@ class PublicTransparencyTests extends ReportsIntegrationTest {
     void onlyMostRecentPublishedIsShown() {
         var admin = openSession("ADMIN").browser();
         var cash = account(admin, "Espèces", "CASH", 0);
-        int current = currentYear().start();
+        int current = closedYear();
         // Exercice précédent : une recette datée de son dernier jour.
         var previous = new mr.cjd.site.cashbook.api.FiscalYear(current - 1);
         record(
@@ -49,7 +49,7 @@ class PublicTransparencyTests extends ReportsIntegrationTest {
                                 previous.lastDay().toString()),
                         "categoryId",
                         DONATION));
-        incomeOn(admin, cash, day(1), 2_000, DONATION);
+        incomeOn(admin, cash, closedDay(1), 2_000, DONATION);
         expected(publish(admin, current - 1), HttpStatus.OK);
         assertThat(json(browser().get(PUBLIC + "fr")).get("year").asInt()).isEqualTo(current - 1);
         expected(publish(admin, current), HttpStatus.OK);
