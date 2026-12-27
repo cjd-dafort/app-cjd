@@ -15,7 +15,8 @@ public record BoardMemberInput(
         RoleText role,
         UUID portraitId,
         BoardMember.Status status,
-        RegistryLinkChange registryLink) {
+        RegistryLinkChange registryLink,
+        String termYears) {
 
     public record RoleText(String fr, String ar) {}
 

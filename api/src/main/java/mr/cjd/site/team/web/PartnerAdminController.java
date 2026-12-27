@@ -5,11 +5,15 @@ import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.team.domain.Partner;
+import mr.cjd.site.team.domain.TeamExportService;
+import mr.cjd.site.team.domain.TeamExportService.Format;
 import mr.cjd.site.team.domain.TeamService;
+import mr.cjd.site.team.web.dto.ExportInput;
 import mr.cjd.site.team.web.dto.OrderRequest;
 import mr.cjd.site.team.web.dto.PartnerAdmin;
 import mr.cjd.site.team.web.dto.PartnerInput;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -29,9 +33,11 @@ import org.springframework.web.bind.annotation.RestController;
 class PartnerAdminController {
 
     private final TeamService service;
+    private final TeamExportService exports;
 
-    PartnerAdminController(TeamService service) {
+    PartnerAdminController(TeamService service, TeamExportService exports) {
         this.service = service;
+        this.exports = exports;
     }
 
     @GetMapping
@@ -65,6 +71,16 @@ class PartnerAdminController {
                         input.visibleOrDefault(),
                         actor.id()),
                 actor);
+    }
+
+    @PostMapping("/export.xlsx")
+    ResponseEntity<byte[]> workbook(@RequestBody ExportInput input, @AuthenticationPrincipal CurrentUser actor) {
+        return TeamExportResponses.of(exports.partners(input.ids(), Format.EXCEL, actor.id()), Format.EXCEL);
+    }
+
+    @PostMapping("/export.pdf")
+    ResponseEntity<byte[]> pdf(@RequestBody ExportInput input, @AuthenticationPrincipal CurrentUser actor) {
+        return TeamExportResponses.of(exports.partners(input.ids(), Format.PDF, actor.id()), Format.PDF);
     }
 
     @PutMapping("/order")

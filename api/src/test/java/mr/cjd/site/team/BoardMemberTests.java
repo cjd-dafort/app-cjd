@@ -24,14 +24,14 @@ class BoardMemberTests extends TeamIntegrationTest {
     }
 
     @Test
-    void missingNameOrFrenchRoleIsRefusedPerField() {
+    void onlyTheNameIsRequired() {
         var editor = openSession("EDITOR").browser();
 
         var response = editor.post("/api/admin/board-members", body(member("", "", "الرئيس")));
 
         expected(response, HttpStatus.UNPROCESSABLE_CONTENT);
         var fields = json(response).get("errors").toString();
-        assertThat(fields).contains("\"name\"").contains("role.fr");
+        assertThat(fields).contains("\"name\"").doesNotContain("role.fr");
         assertThat(json(editor.get("/api/admin/board-members")).size()).isZero();
     }
 

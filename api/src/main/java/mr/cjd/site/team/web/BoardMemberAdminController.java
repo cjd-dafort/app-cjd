@@ -7,12 +7,17 @@ import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.MemberNumbers;
 import mr.cjd.site.team.domain.BoardMember;
+import mr.cjd.site.team.domain.TeamExportService;
+import mr.cjd.site.team.domain.TeamExportService.Format;
 import mr.cjd.site.team.domain.TeamService;
 import mr.cjd.site.team.web.dto.BoardMemberAdmin;
 import mr.cjd.site.team.web.dto.BoardMemberInput;
+import mr.cjd.site.team.web.dto.BulkStatusRequest;
+import mr.cjd.site.team.web.dto.ExportInput;
 import mr.cjd.site.team.web.dto.OrderRequest;
 import mr.cjd.site.team.web.dto.StatusRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -33,9 +38,11 @@ import org.springframework.web.bind.annotation.RestController;
 class BoardMemberAdminController {
 
     private final TeamService service;
+    private final TeamExportService exports;
 
-    BoardMemberAdminController(TeamService service) {
+    BoardMemberAdminController(TeamService service, TeamExportService exports) {
         this.service = service;
+        this.exports = exports;
     }
 
     @GetMapping
@@ -60,6 +67,7 @@ class BoardMemberAdminController {
                         input.roleFr(),
                         input.roleAr(),
                         input.portraitId(),
+                        input.termYears(),
                         input.registryLink(),
                         actor.id()),
                 actor);
@@ -77,10 +85,33 @@ class BoardMemberAdminController {
                         input.roleFr(),
                         input.roleAr(),
                         input.portraitId(),
+                        input.termYears(),
                         input.status(),
                         input.registryLink(),
                         actor.id()),
                 actor);
+    }
+
+    @PutMapping("/status")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void bulkStatus(@Valid @RequestBody BulkStatusRequest request, @AuthenticationPrincipal CurrentUser actor) {
+        service.changeMembersStatus(
+                request.items().stream()
+                        .map(i -> new TeamService.VersionedId(i.id(), i.version()))
+                        .toList(),
+                request.status(),
+                request.order(),
+                actor.id());
+    }
+
+    @PostMapping("/export.xlsx")
+    ResponseEntity<byte[]> workbook(@RequestBody ExportInput input, @AuthenticationPrincipal CurrentUser actor) {
+        return TeamExportResponses.of(exports.members(input.ids(), Format.EXCEL, actor.id()), Format.EXCEL);
+    }
+
+    @PostMapping("/export.pdf")
+    ResponseEntity<byte[]> pdf(@RequestBody ExportInput input, @AuthenticationPrincipal CurrentUser actor) {
+        return TeamExportResponses.of(exports.members(input.ids(), Format.PDF, actor.id()), Format.PDF);
     }
 
     @PutMapping("/{id}/status")
@@ -137,7 +168,8 @@ class BoardMemberAdminController {
                 m.getPosition(),
                 service.authorName(m.getUpdatedBy()),
                 m.getUpdatedAt(),
-                registryLink(m, actor));
+                registryLink(m, actor),
+                m.getTermYears());
     }
 
     static int version(Integer version) {

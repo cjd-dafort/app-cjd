@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import mr.cjd.site.auth.api.UserNames;
 import mr.cjd.site.common.ActivityChange;
@@ -47,7 +48,9 @@ public class TeamService implements TeamApi {
     static final String LOGO_SLOT = "PARTNER_LOGO";
 
     /** Saisie d'un membre, déjà nettoyée par {@link #cleanMember}. */
-    public record MemberInput(String name, String roleFr, String roleAr, UUID portraitId) {}
+    public record MemberInput(String name, String roleFr, String roleAr, UUID portraitId, String termYears) {}
+
+    public record VersionedId(UUID id, int version) {}
 
     /** Changement demandé du lien au registre (SPEC 007.1) ; {@code memberId} nul retire le lien. */
     public record RegistryLinkChange(UUID memberId) {}
@@ -114,8 +117,14 @@ public class TeamService implements TeamApi {
     /** {@code link} nul : aucun lien au registre. */
     @Transactional
     public BoardMember createMember(
-            String name, String roleFr, String roleAr, UUID portraitId, RegistryLinkChange link, UUID actor) {
-        var input = cleanMember(name, roleFr, roleAr, portraitId, link, null);
+            String name,
+            String roleFr,
+            String roleAr,
+            UUID portraitId,
+            String termYears,
+            RegistryLinkChange link,
+            UUID actor) {
+        var input = cleanMember(name, roleFr, roleAr, portraitId, termYears, link, null);
         var member = BoardMember.create(
                 input.name(),
                 input.roleFr(),
@@ -124,6 +133,7 @@ public class TeamService implements TeamApi {
                 members.maxPosition(BoardMember.Status.ACTIVE) + 1,
                 actor,
                 now());
+        member.recordTermYears(input.termYears());
         if (link != null) {
             member.linkRegistryMember(link.memberId());
         }
@@ -134,13 +144,13 @@ public class TeamService implements TeamApi {
                 MEMBER_TYPE,
                 saved.getId(),
                 "Membre « " + saved.getName() + " » : ajouté",
-                saved.getName() + " · " + saved.getRoleFr(),
+                saved.getRoleFr() == null ? saved.getName() : saved.getName() + " · " + saved.getRoleFr(),
                 List.of());
         registryLinkLogged(saved, null, actor);
         return saved;
     }
 
-    /** {@code status} et {@code link} nuls : inchangés (SPEC 007.1). */
+    /** {@code status}, {@code link} et {@code termYears} nuls : inchangés (SPEC 007.1 et 033). */
     @Transactional
     public BoardMember editMember(
             UUID id,
@@ -149,19 +159,23 @@ public class TeamService implements TeamApi {
             String roleFr,
             String roleAr,
             UUID portraitId,
+            String termYears,
             BoardMember.Status status,
             RegistryLinkChange link,
             UUID actor) {
         var member = member(id);
         checkVersion(member.getVersion(), version, "board_member", id);
-        var input = cleanMember(name, roleFr, roleAr, portraitId, link, member.getRegistryMemberId());
+        var input = cleanMember(name, roleFr, roleAr, portraitId, termYears, link, member.getRegistryMemberId());
+        var years = termYears == null ? member.getTermYears() : input.termYears();
         var changes = ActivityChange.collect()
                 .value("nom", member.getName(), input.name())
                 .value("fonction", member.getRoleFr(), input.roleFr())
                 .value("fonction en arabe", member.getRoleAr(), input.roleAr())
+                .value("années au bureau", member.getTermYears(), years)
                 .masked("portrait", member.getPortraitId(), input.portraitId())
                 .list();
         member.edit(input.name(), input.roleFr(), input.roleAr(), input.portraitId(), actor, now());
+        member.recordTermYears(years);
         var previousLink = member.getRegistryMemberId();
         if (link != null) {
             member.linkRegistryMember(link.memberId());
@@ -200,6 +214,21 @@ public class TeamService implements TeamApi {
         var saved = flush(() -> members.saveAndFlush(member), "board_member", id);
         statusLogged(saved, previous, actor);
         return saved;
+    }
+
+    /**
+     * Passe plusieurs membres à un statut (SPEC 033) : tout ou rien. {@code order}, facultatif, est l'ordre complet des
+     * actifs après le changement (annulation d'un passage en « Ancien »).
+     */
+    @Transactional
+    public void changeMembersStatus(List<VersionedId> items, BoardMember.Status status, List<UUID> order, UUID actor) {
+        jdbc.sql("select id from board_member for update").query(UUID.class).list();
+        for (var item : items) {
+            changeMemberStatus(item.id(), item.version(), status, actor);
+        }
+        if (order != null) {
+            reorderMembers(order, actor);
+        }
     }
 
     /** Le journal dit que le lien change, jamais vers quelle fiche : le registre est réservé (SPEC 007.1, FR-006). */
@@ -412,6 +441,32 @@ public class TeamService implements TeamApi {
         return saved;
     }
 
+    /** Ordre des quatre publics (SPEC 033) : la liste doit les nommer tous, une fois chacun. */
+    @Transactional
+    public void reorderAudiences(List<String> keys, UUID actor) {
+        jdbc.sql("select key from audience for update").query(String.class).list();
+        var all = audiences.findAllByOrderByPositionAsc();
+        var byKey = all.stream().collect(Collectors.toMap(Audience::getKey, Function.identity()));
+        if (keys.size() != all.size() || !new HashSet<>(keys).equals(byKey.keySet())) {
+            throw new ApiError(
+                    HttpStatus.UNPROCESSABLE_CONTENT,
+                    "Saisie invalide",
+                    "Indiquez les quatre publics, une fois chacun.");
+        }
+        for (int i = 0; i < keys.size(); i++) {
+            byKey.get(keys.get(i)).moveTo(i);
+        }
+        audiences.flush();
+        changed(
+                actor,
+                "audience.reordered",
+                AUDIENCE_TYPE,
+                null,
+                "Publics : ordre modifié",
+                "Ordre d'affichage",
+                List.of());
+    }
+
     // ---------- Affichage public ----------
 
     @Override
@@ -476,13 +531,19 @@ public class TeamService implements TeamApi {
     }
 
     private MemberInput cleanMember(
-            String name, String roleFr, String roleAr, UUID portraitId, RegistryLinkChange link, UUID currentLink) {
+            String name,
+            String roleFr,
+            String roleAr,
+            UUID portraitId,
+            String termYears,
+            RegistryLinkChange link,
+            UUID currentLink) {
         var errors = new TeamValidation.Errors();
         var cleanName =
                 TeamValidation.required("name", name, TeamValidation.NAME_MAX, TeamValidation.NAME_REQUIRED, errors);
-        var cleanRoleFr = TeamValidation.required(
-                "role.fr", roleFr, TeamValidation.ROLE_MAX, TeamValidation.ROLE_REQUIRED, errors);
+        var cleanRoleFr = TeamValidation.text("role.fr", roleFr, TeamValidation.ROLE_MAX, errors);
         var cleanRoleAr = TeamValidation.text("role.ar", roleAr, TeamValidation.ROLE_MAX, errors);
+        var cleanYears = TeamValidation.text("termYears", termYears, TeamValidation.TERM_YEARS_MAX, errors);
         errors.addAll(verifyMedia(
                 "portraitId", portraitId, PORTRAIT_SLOT, "Portrait inconnu", "Ce média n'est pas un portrait"));
         if (link != null
@@ -492,7 +553,7 @@ public class TeamService implements TeamApi {
             errors.add("registryLink", TeamValidation.REGISTRY_MEMBER_UNKNOWN);
         }
         errors.raise();
-        return new MemberInput(cleanName, cleanRoleFr, cleanRoleAr, portraitId);
+        return new MemberInput(cleanName, cleanRoleFr, cleanRoleAr, portraitId, cleanYears);
     }
 
     private PartnerInput cleanPartner(String name, UUID logoId, String link, boolean visible) {

@@ -45,12 +45,16 @@ public final class ActivityCatalog {
         add(ActivityDomain.CONTENT, "board-member.status", "a changé le statut d’un membre du bureau");
         add(ActivityDomain.CONTENT, "board-member.registry-link", "a changé le lien au registre d’un membre du bureau");
         add(ActivityDomain.CONTENT, "board-member.reordered", "a réordonné le bureau");
+        add(ActivityDomain.CONTENT, "board.exported", "a exporté le bureau");
+        add(ActivityDomain.CONTENT, "partners.exported", "a exporté les partenaires");
         add(ActivityDomain.CONTENT, "board-member.deleted", "a retiré un membre du bureau");
         add(ActivityDomain.CONTENT, "partner.created", "a ajouté un partenaire");
         add(ActivityDomain.CONTENT, "partner.edited", "a modifié un partenaire");
         add(ActivityDomain.CONTENT, "partner.reordered", "a réordonné les partenaires");
         add(ActivityDomain.CONTENT, "partner.deleted", "a supprimé un partenaire");
         add(ActivityDomain.CONTENT, "audience.edited", "a modifié un public « Devenir partenaire »");
+        add(ActivityDomain.CONTENT, "audience.reordered", "a réordonné les textes « Devenir partenaire »");
+        add(ActivityDomain.CONTENT, "audiences.exported", "a exporté les textes « Devenir partenaire »");
         add(ActivityDomain.CONTENT, "media.uploaded", "a ajouté un média");
         add(ActivityDomain.CONTENT, "media.cropped", "a recadré un média");
         add(ActivityDomain.CONTENT, "media.described", "a décrit un média");

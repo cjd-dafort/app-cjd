@@ -24,6 +24,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Bureau (équipe) | `Board` | paquet `team` pour le module ; écran `/board` |
 | Membre du bureau | `BoardMember` | `/api/admin/board-members` ; ne pas confondre avec `Member` (adhérent) |
 | Fiche du registre liée (membre du bureau) | `registryLink` | colonne `board_member.registry_member_id` (SPEC 007.1) |
+| Années au bureau | `termYears` | colonne `board_member.term_years` (SPEC 033), jamais publiée |
 | Actif / Ancien (membre du bureau) | `ACTIVE` / `FORMER` | |
 | Partenaire | `Partner` | `/api/admin/partners`, table `partner` |
 | Financement (subvention d'un partenaire) | `funding` | `PartnerFundings`, `PartnerAdmin.Funding` (SPEC 007.2) |

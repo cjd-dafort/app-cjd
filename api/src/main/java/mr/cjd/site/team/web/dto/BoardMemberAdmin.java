@@ -16,7 +16,8 @@ public record BoardMemberAdmin(
         int position,
         String updatedBy,
         Instant updatedAt,
-        RegistryLink registryLink) {
+        RegistryLink registryLink,
+        String termYears) {
 
     /** Lien au registre (SPEC 007.1) ; {@code member} est nul sans lien, et toujours nul pour un non-administrateur. */
     public record RegistryLink(boolean linked, RegistryMember member) {}

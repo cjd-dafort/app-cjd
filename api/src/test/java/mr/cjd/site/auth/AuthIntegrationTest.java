@@ -101,6 +101,8 @@ public abstract class AuthIntegrationTest {
         // SPEC 007 : membres et partenaires référencent users et media ; les quatre publics (lignes fixes) sont vidés.
         jdbc.update("delete from board_member");
         jdbc.update("delete from partner");
+        jdbc.update("update audience set position = case key when 'PUBLIC' then 0 when 'NGO' then 1"
+                + " when 'COMPANY' then 2 else 3 end");
         jdbc.update("update audience set title_fr = null, title_ar = null, text_fr = null, text_ar = null, version = 0,"
                 + " updated_by = null, updated_at = null");
         // SPEC 008 : « Qui sommes-nous » (ligne unique, référence users) et ses missions.

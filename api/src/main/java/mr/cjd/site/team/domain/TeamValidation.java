@@ -13,13 +13,13 @@ public final class TeamValidation {
 
     public static final int NAME_MAX = 80;
     public static final int ROLE_MAX = 80;
+    public static final int TERM_YEARS_MAX = 20;
     public static final int LINK_MAX = 300;
     public static final int TITLE_MAX = 80;
     public static final int TEXT_MAX = 300;
 
     public static final String FORBIDDEN = "Ce texte contient des caractères interdits";
     public static final String NAME_REQUIRED = "Le nom est obligatoire";
-    public static final String ROLE_REQUIRED = "La fonction est obligatoire";
     public static final String LOGO_REQUIRED = "Choisissez un logo";
     public static final String LINK_INVALID = "Le lien doit être une adresse http ou https valide";
 
