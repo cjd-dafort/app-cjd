@@ -3,11 +3,11 @@
 ## GET /api/admin/roles
 `200` : `[{ "key": "SITE_CONTENT", "label": "…", "admin": true, "editor": true, "treasurer": false }]`
 
-## GET /api/admin/users/export?format=xlsx|pdf&ids=…
+## POST /api/admin/users/export.xlsx et export.pdf (corps `{ "ids": […] }`)
 Fichier des colonnes Personne, E-mail, Rôle, Statut, Connexion, Dernière activité ; `ids` : lignes et ordre voulus,
-absent = tous les comptes. `400` format inconnu.
+absent = tous les comptes. `422` rien à exporter.
 
-## GET /api/admin/roles/export?format=xlsx|pdf&ids=…
-Colonnes Permission, Administrateur, Éditeur, Trésorier (« Oui » / « Non ») ; `ids` : clés des permissions.
+## POST /api/admin/roles/export.xlsx et export.pdf (corps `{ "keys": […] }`)
+Colonnes Permission, Administrateur, Éditeur, Trésorier (« Oui » / « Non ») .
 
 Les routes existantes des comptes, du profil, de la connexion et des paramètres sont inchangées.

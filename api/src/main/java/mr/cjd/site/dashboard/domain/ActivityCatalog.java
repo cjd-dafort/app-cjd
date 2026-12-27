@@ -132,6 +132,8 @@ public final class ActivityCatalog {
         add(ActivityDomain.USERS, "ACCOUNT_REACTIVATED", "a réactivé un compte");
         add(ActivityDomain.USERS, "ACCOUNT_RENAMED", "a modifié son nom");
         add(ActivityDomain.USERS, "SESSIONS_REVOKED", "a fermé des sessions");
+        add(ActivityDomain.USERS, "users.exported", "a exporté les comptes");
+        add(ActivityDomain.USERS, "roles.exported", "a exporté les rôles et permissions");
 
         add(ActivityDomain.SETTINGS, "SETTING_UPDATED", "a modifié un paramètre");
 

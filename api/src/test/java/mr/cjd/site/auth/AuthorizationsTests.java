@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import mr.cjd.site.auth.domain.RolePermissionCatalog;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -171,6 +172,43 @@ class AuthorizationsTests extends AuthIntegrationTest {
     void adminAccessesManagementRoutes() {
         var admin = openSession("ADMIN");
         assertThat(admin.browser().get("/api/admin/users").status()).isEqualTo(200);
+    }
+
+    /** SPEC 001.4 : la matrice est servie par l'API, et à l'administrateur seul (US6.1). */
+    @Test
+    void permissionMatrixIsServedToAdminOnly() {
+        var response = openSession("ADMIN").browser().get("/api/admin/roles");
+        assertThat(response.status()).isEqualTo(200);
+        assertThat(response.body())
+                .contains("\"key\":\"SITE_CONTENT\"", "Accroche et constat de la page d’accueil", "AUDIT_LOG");
+        assertThat(RolePermissionCatalog.all()).hasSize(12).allMatch(RolePermissionCatalog.Permission::admin);
+        for (var role : List.of("EDITOR", "TREASURER")) {
+            var browser = openSession(role).browser();
+            assertThat(browser.get("/api/admin/roles").status()).isEqualTo(403);
+            assertThat(browser.post("/api/admin/roles/export.xlsx", "{}").status())
+                    .isEqualTo(403);
+            assertThat(browser.post("/api/admin/users/export.pdf", "{}").status())
+                    .isEqualTo(403);
+        }
+    }
+
+    /** SPEC 031, FR-011 : exports des comptes et des permissions, inscrits au journal. */
+    @Test
+    void adminExportsAccountsAndPermissions() {
+        var browser = openSession("ADMIN").browser();
+        for (var path : List.of(
+                "/api/admin/users/export.xlsx",
+                "/api/admin/users/export.pdf",
+                "/api/admin/roles/export.xlsx",
+                "/api/admin/roles/export.pdf")) {
+            assertThat(browser.post(path, "{}").status()).as(path).isEqualTo(200);
+        }
+        assertThat(browser.post("/api/admin/roles/export.xlsx", "{\"keys\":[]}").status())
+                .isEqualTo(422);
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from audit_log where action in ('users.exported', 'roles.exported')",
+                        Integer.class))
+                .isGreaterThanOrEqualTo(4);
     }
 
     /**
