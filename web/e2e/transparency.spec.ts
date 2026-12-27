@@ -119,7 +119,9 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
     const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
-    const image = await new Promise<Blob>((done) => canvas.toBlob((blob) => done(blob!), 'image/png'));
+    const image = await new Promise<Blob>((done) =>
+      canvas.toBlob((blob) => done(blob!), 'image/png'),
+    );
     const form = new FormData();
     form.append('file', image, 'recu.png');
     const response = await fetch('/api/admin/cashbook/receipts', {
@@ -142,10 +144,15 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   });
   expect(expense.status).toBe(201);
   const validator = await newSession(browser, 'ADMIN');
-  const validation = await api(validator, 'POST', `/api/admin/cashbook/transactions/${expense.json.id}/validate`, {
-    version: expense.json.version,
-    confirmedWarnings: ['NEGATIVE_BALANCE'],
-  });
+  const validation = await api(
+    validator,
+    'POST',
+    `/api/admin/cashbook/transactions/${expense.json.id}/validate`,
+    {
+      version: expense.json.version,
+      confirmedWarnings: ['NEGATIVE_BALANCE'],
+    },
+  );
   expect(validation.status).toBe(200);
   await validator.context().close();
   // Point de départ connu : aucune synthèse publiée, tous exercices confondus (restaurées en fin de parcours).
