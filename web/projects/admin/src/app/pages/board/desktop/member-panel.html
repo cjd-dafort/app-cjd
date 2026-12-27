@@ -1,0 +1,321 @@
+@if (confirming()) {
+  <bo-sheet-delete
+    [name]="member()!.name"
+    [text]="deleteText"
+    [busy]="busy()"
+    (back)="confirming.set(false)"
+    (confirm)="delete()"
+  />
+} @else {
+  <form class="flex min-h-0 flex-1 flex-col" novalidate (submit)="save($event)">
+    <div [class]="sheet.body">
+      <div role="alert" class="empty:hidden">
+        @if (error()) {
+          <p class="rounded-[10px] bg-error-bg px-3 py-2.5 text-error">{{ error() }}</p>
+        }
+      </div>
+      @if (conflicted()) {
+        <button type="button" id="sheet-reload" [class]="sheet.button" (click)="reload.emit()">
+          Recharger
+        </button>
+      }
+      <div class="flex items-center gap-3">
+        <span
+          class="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue text-[24px] font-bold text-white"
+        >
+          @if (placement(); as place) {
+            <img
+              [src]="media()!.previewComplete"
+              alt=""
+              class="absolute max-w-none"
+              [style]="place"
+            />
+          } @else if (thumbnail()) {
+            <img [src]="thumbnail()" alt="" class="size-full object-cover" />
+          } @else {
+            <span aria-hidden="true">{{ initialsOf(draft().name) }}</span>
+          }
+        </span>
+        <div class="flex flex-wrap gap-2">
+          @if (media()?.previewComplete) {
+            <button
+              type="button"
+              id="member-crop"
+              [class]="sheet.button"
+              (click)="cropping.set(true)"
+            >
+              Recadrer
+            </button>
+          }
+          <label
+            [class]="
+              sheet.button +
+              ' flex cursor-pointer items-center focus-within:outline-3 focus-within:outline-navy'
+            "
+          >
+            {{ draft().portraitId ? 'Remplacer' : 'Ajouter une photo' }}
+            <input
+              id="member-photo"
+              type="file"
+              class="sr-only"
+              accept="image/jpeg,image/png,image/webp"
+              (change)="choose($event)"
+            />
+          </label>
+        </div>
+      </div>
+      @if (fields()['portraitId']) {
+        <p class="text-error">{{ fields()['portraitId'] }}</p>
+      }
+      <label class="flex flex-col gap-1.5">
+        <span class="text-gray">Nom</span>
+        <input
+          id="sheet-name"
+          type="text"
+          maxlength="80"
+          autocomplete="off"
+          [class]="sheet.field"
+          [value]="draft().name"
+          [attr.aria-invalid]="fields()['name'] ? 'true' : null"
+          (input)="set('name', $event)"
+        />
+        @if (fields()['name']) {
+          <span class="text-error">{{ fields()['name'] }}</span>
+        }
+      </label>
+      <label class="flex flex-col gap-1.5">
+        <span class="text-gray">Fonction en français</span>
+        <input
+          id="sheet-role-fr"
+          type="text"
+          maxlength="80"
+          [class]="sheet.field"
+          [value]="draft().roleFr"
+          [attr.aria-invalid]="fields()['role.fr'] ? 'true' : null"
+          (input)="set('roleFr', $event)"
+        />
+        @if (fields()['role.fr']) {
+          <span class="text-error">{{ fields()['role.fr'] }}</span>
+        }
+      </label>
+      <label class="flex flex-col gap-1.5">
+        <span class="text-gray">Fonction en arabe</span>
+        <input
+          id="sheet-role-ar"
+          type="text"
+          maxlength="80"
+          dir="rtl"
+          lang="ar"
+          [class]="sheet.field"
+          [value]="draft().roleAr"
+          [attr.aria-invalid]="fields()['role.ar'] ? 'true' : null"
+          (input)="set('roleAr', $event)"
+        />
+        @if (fields()['role.ar']) {
+          <span class="text-error">{{ fields()['role.ar'] }}</span>
+        }
+      </label>
+      @if (member()) {
+        <div class="flex gap-2">
+          <label class="flex flex-1 flex-col gap-1.5">
+            <span class="text-gray">Statut</span>
+            <select id="sheet-status" [class]="sheet.field" (change)="set('status', $event)">
+              <option value="ACTIVE" [selected]="draft().status === 'ACTIVE'">Actif</option>
+              <option value="FORMER" [selected]="draft().status === 'FORMER'">Ancien</option>
+            </select>
+          </label>
+          @if (draft().status === 'FORMER') {
+            <label class="flex flex-1 flex-col gap-1.5">
+              <span class="text-gray">Années au bureau</span>
+              <input
+                id="sheet-years"
+                type="text"
+                maxlength="20"
+                placeholder="ex. 2023-2025"
+                [class]="sheet.field"
+                [value]="draft().termYears"
+                (input)="set('termYears', $event)"
+              />
+            </label>
+          }
+        </div>
+      }
+      @if (isAdmin()) {
+        <label class="flex flex-col gap-1.5">
+          <span class="text-gray">Fiche membre liée (facultatif)</span>
+          <select
+            id="sheet-registry"
+            [class]="sheet.field"
+            aria-describedby="sheet-registry-help"
+            (change)="set('registry', $event)"
+          >
+            <option value="" [selected]="!draft().registry">Aucune</option>
+            @for (r of registry(); track r.id) {
+              <option [value]="r.id" [selected]="draft().registry === r.id">
+                {{ r.memberNumber ? r.name + ' · ' + r.memberNumber : r.name }}
+              </option>
+            }
+          </select>
+          <span id="sheet-registry-help" class="text-[13px] text-gray">
+            Relie ce membre du bureau à sa fiche du registre (cotisations, carte).
+          </span>
+          @if (fields()['registryLink']) {
+            <span class="text-error">{{ fields()['registryLink'] }}</span>
+          }
+        </label>
+      }
+      @if (member()) {
+        @if (position() >= 0) {
+          <div class="flex gap-2">
+            <button
+              type="button"
+              id="sheet-up"
+              [class]="sheet.button"
+              [attr.aria-disabled]="position() === 0 || null"
+              (click)="position() > 0 && moved.emit(-1)"
+            >
+              Monter
+            </button>
+            <button
+              type="button"
+              id="sheet-down"
+              [class]="sheet.button"
+              [attr.aria-disabled]="position() === team().length - 1 || null"
+              (click)="position() < team().length - 1 && moved.emit(1)"
+            >
+              Descendre
+            </button>
+          </div>
+        }
+        <p class="text-[13px] text-gray">
+          Un membre « Ancien » disparaît du site et reste dans l’historique.
+        </p>
+        @if (isAdmin()) {
+          <button
+            type="button"
+            id="sheet-delete"
+            [class]="sheet.danger + ' self-start'"
+            (click)="confirming.set(true)"
+          >
+            Supprimer
+          </button>
+        }
+      }
+      <p
+        id="sheet-blocked"
+        class="text-[13px] text-gray"
+        [class.sr-only]="!!member() && !!draft().name.trim()"
+      >
+        {{ blocked() }}
+      </p>
+    </div>
+    <div [class]="sheet.footer">
+      <button type="button" id="sheet-cancel" [class]="sheet.button" (click)="cancelled.emit()">
+        Annuler
+      </button>
+      <button
+        type="submit"
+        id="sheet-save"
+        [class]="sheet.primary"
+        [attr.aria-disabled]="!!blocked() || busy() || null"
+        aria-describedby="sheet-blocked"
+      >
+        {{ member() ? 'Enregistrer' : 'Ajouter' }}
+      </button>
+    </div>
+  </form>
+}
+
+@if (cropping() && media()?.previewComplete) {
+  <ui-media-crop
+    [source]="media()!.previewComplete!"
+    [width]="media()!.width"
+    [height]="media()!.height"
+    [frames]="frames()"
+    [round]="true"
+    help="Glissez la photo pour bien placer le visage."
+    breadcrumb="Bureau"
+    [previewTemplate]="preview"
+    (validate)="cropped($event)"
+    (cancel)="cropping.set(false)"
+  />
+}
+
+<ng-template #preview let-place>
+  <div class="flex flex-col gap-3">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-sm font-medium text-neutral">La section entière</span>
+      <div role="group" aria-label="Langue de l’aperçu" class="flex gap-1">
+        <button
+          type="button"
+          id="preview-fr"
+          class="min-h-9 rounded-lg px-2.5 aria-pressed:bg-navy aria-pressed:text-white"
+          [attr.aria-pressed]="language() === 'fr'"
+          (click)="language.set('fr')"
+        >
+          FR
+        </button>
+        <button
+          type="button"
+          id="preview-ar"
+          class="min-h-9 rounded-lg px-2.5 aria-pressed:bg-navy aria-pressed:text-white"
+          [attr.aria-pressed]="language() === 'ar'"
+          (click)="language.set('ar')"
+        >
+          AR
+        </button>
+      </div>
+    </div>
+    <div
+      id="preview-section"
+      class="rounded-field bg-sand p-3 text-center"
+      [dir]="language() === 'ar' ? 'rtl' : 'ltr'"
+      [lang]="language()"
+    >
+      <p class="mb-2 font-heading text-[14px] font-extrabold text-ink">
+        {{
+          language() === 'ar'
+            ? 'المكتب التنفيذي: ستة طلاب يقودون النادي'
+            : 'Le bureau : six étudiants à la tête du club'
+        }}
+      </p>
+      <ul class="grid grid-cols-3 gap-2">
+        @for (m of section(); track m.id) {
+          <li class="flex min-w-0 flex-col items-center gap-1">
+            <ng-container
+              *ngTemplateOutlet="portrait; context: { $implicit: m, place, size: 'size-12' }"
+            />
+            <span class="max-w-full truncate text-[11px] font-semibold">{{ m.name }}</span>
+            <span class="max-w-full truncate text-[11px] text-gray">{{ m.role }}</span>
+          </li>
+        }
+      </ul>
+    </div>
+    <span class="text-sm font-medium text-neutral">Taille réelle</span>
+    <ul class="flex justify-center gap-3" [dir]="language() === 'ar' ? 'rtl' : 'ltr'">
+      @for (m of neighbours(); track m.id) {
+        <li>
+          <ng-container
+            *ngTemplateOutlet="portrait; context: { $implicit: m, place, size: 'size-30' }"
+          />
+          <span class="sr-only">{{ m.name }}</span>
+        </li>
+      }
+    </ul>
+  </div>
+</ng-template>
+
+<ng-template #portrait let-m let-place="place" let-size="size">
+  <span
+    class="relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue font-bold text-white"
+    [class]="size"
+  >
+    @if (m.current) {
+      <img [src]="media()!.previewComplete" alt="" class="absolute max-w-none" [style]="place" />
+    } @else if (m.src) {
+      <img [src]="m.src" alt="" class="size-full object-cover" />
+    } @else {
+      <span aria-hidden="true">{{ initialsOf(m.name) }}</span>
+    }
+  </span>
+</ng-template>

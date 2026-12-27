@@ -1,22 +1,16 @@
-<main class="flex min-h-full flex-col gap-4 px-4 pt-6 pb-28 lg:gap-6 lg:px-8 lg:pb-8">
-  <header class="flex flex-wrap items-end justify-between gap-3">
-    <div class="flex flex-col gap-1">
-      <h1 id="board-heading" class="font-heading text-[26px] font-extrabold text-ink">
-        Bureau et partenaires
-      </h1>
-      <p class="text-sm text-gray">Les changements sont publiés immédiatement sur le site.</p>
-    </div>
-    <a
-      id="board-see-site"
-      href="/fr#team"
-      target="_blank"
-      rel="noopener"
-      class="hidden min-h-11 items-center rounded-field border border-navy bg-white px-4 text-[15px] font-medium text-navy lg:flex"
-      >Voir sur le site<span class="sr-only"> (nouvel onglet)</span></a
-    >
-  </header>
+@if (wide()) {
+  <bo-board-desktop />
+} @else {
+  <main class="flex min-h-full flex-col gap-4 px-4 pt-6 pb-28 lg:gap-6 lg:px-8 lg:pb-8">
+    <header class="flex flex-wrap items-end justify-between gap-3">
+      <div class="flex flex-col gap-1">
+        <h1 id="board-heading" class="font-heading text-[26px] font-extrabold text-ink">
+          Bureau et partenaires
+        </h1>
+        <p class="text-sm text-gray">Les changements sont publiés immédiatement sur le site.</p>
+      </div>
+    </header>
 
-  @if (!wide()) {
     <ui-segmented-tabs
       label="Section"
       idPrefix="board-tab"
@@ -24,279 +18,263 @@
       [(selected)]="tab"
       [panelFor]="panelOf"
     />
-  }
 
-  <div role="status" class="empty:hidden">
-    @if (message(); as text) {
-      <p id="board-message" class="rounded-field bg-success-bg p-3 text-sm text-success">
-        {{ text }}
-      </p>
-    } @else if (loading()) {
-      <p class="text-gray">Chargement…</p>
-    }
-  </div>
-  <div role="alert" class="empty:hidden">
-    @if (error(); as text) {
-      <p class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
-    }
-  </div>
-
-  <div
-    id="board-panel"
-    [attr.role]="wide() ? null : 'tabpanel'"
-    [attr.aria-labelledby]="wide() ? null : 'board-tab-' + tab()"
-    class="flex flex-col gap-6"
-  >
-    @if (!loading()) {
-      <!-- Bureau -->
-      @if (wide() || tab() === 'board') {
-        <section
-          aria-labelledby="board-members-heading"
-          class="flex flex-col gap-3 rounded-card border border-line bg-white p-4 lg:p-5"
-        >
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="board-members-heading" class="text-[17px] font-semibold text-ink">
-              Bureau actuel
-              <span class="ms-2 text-sm font-normal text-gray"
-                >{{ members().length }} membre{{ members().length > 1 ? 's' : '' }}</span
-              >
-            </h2>
-            <a
-              id="board-add-member"
-              routerLink="/board/members/new"
-              class="flex min-h-11 items-center gap-1.5 rounded-field bg-navy px-4 text-[15px] font-semibold text-white"
-            >
-              <ui-icon name="plus" [size]="16" /> Ajouter un membre
-            </a>
-          </div>
-          @if (members().length > 1) {
-            <p class="text-sm text-gray">
-              <span class="hidden lg:inline">Glissez les membres ou utilisez les flèches</span
-              ><span class="lg:hidden">Utilisez les flèches</span> pour changer l’ordre d’affichage.
-            </p>
-          }
-          @if (members().length === 0) {
-            <p
-              id="board-members-empty"
-              class="rounded-card border border-dashed border-line p-4 text-gray"
-            >
-              Aucun membre. Le site affiche le repère [À CONFIRMER].
-            </p>
-          } @else {
-            <ui-sortable-list
-              idPrefix="member"
-              [items]="members()"
-              [label]="memberLabel"
-              [dragEnabled]="wide()"
-              (reordered)="reorderMembers($event)"
-            >
-              <ng-template let-m>
-                <a
-                  [id]="'member-' + m.id"
-                  [routerLink]="['/board/members', m.id]"
-                  class="flex min-h-[60px] w-full items-center gap-3 rounded-card border border-transparent p-1.5 text-start hover:bg-sand"
-                >
-                  @if (m.portraitSrc) {
-                    <img
-                      [src]="m.portraitSrc"
-                      alt=""
-                      class="size-12 shrink-0 rounded-full object-cover"
-                    />
-                  } @else {
-                    <ui-avatar [initials]="initials(m.name)" [name]="m.name" [size]="44" />
-                  }
-                  <span
-                    class="flex min-w-0 grow flex-col gap-0.5 lg:grid lg:grid-cols-3 lg:items-center lg:gap-3"
-                  >
-                    <span class="text-[15.5px] font-semibold text-ink">{{ m.name }}</span>
-                    <span class="text-[13.5px] text-gray">{{ m.role.fr }}</span>
-                    <span lang="ar" dir="rtl" class="text-[13.5px] text-gray lg:text-start">{{
-                      m.role.ar ?? ''
-                    }}</span>
-                  </span>
-                  <ui-badge tone="success" class="max-lg:hidden">Actif</ui-badge>
-                  <ui-icon name="chevron" [size]="18" [flip]="true" />
-                  <span class="sr-only">Modifier {{ m.name }}</span>
-                </a>
-              </ng-template>
-            </ui-sortable-list>
-          }
-          <div class="flex flex-col gap-2 border-t border-line pt-3">
-            <a
-              id="board-former-link"
-              routerLink="/board/former"
-              class="flex min-h-11 items-center self-start text-[15px] font-medium text-blue"
-              >Anciens membres ({{ former().length }})</a
-            >
-            <p class="text-sm text-gray lg:hidden">
-              Passez un membre en « Ancien » pour le retirer du site.
-            </p>
-          </div>
-        </section>
+    <div role="status" class="empty:hidden">
+      @if (message(); as text) {
+        <p id="board-message" class="rounded-field bg-success-bg p-3 text-sm text-success">
+          {{ text }}
+        </p>
+      } @else if (loading()) {
+        <p class="text-gray">Chargement…</p>
       }
+    </div>
+    <div role="alert" class="empty:hidden">
+      @if (error(); as text) {
+        <p class="rounded-field bg-warning-bg p-3 text-sm text-error">{{ text }}</p>
+      }
+    </div>
 
-      <div class="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start">
-        <!-- Partenaires -->
-        @if (wide() || tab() === 'partners') {
+    <div
+      id="board-panel"
+      role="tabpanel"
+      [attr.aria-labelledby]="'board-tab-' + tab()"
+      class="flex flex-col gap-6"
+    >
+      @if (!loading()) {
+        <!-- Bureau -->
+        @if (tab() === 'board') {
           <section
-            id="partners"
-            aria-labelledby="board-partners-heading"
+            aria-labelledby="board-members-heading"
             class="flex flex-col gap-3 rounded-card border border-line bg-white p-4 lg:p-5"
           >
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="board-partners-heading" class="text-[17px] font-semibold text-ink">
-                Partenaires
+              <h2 id="board-members-heading" class="text-[17px] font-semibold text-ink">
+                Bureau actuel
                 <span class="ms-2 text-sm font-normal text-gray"
-                  >{{ partners().length }} logo{{ partners().length > 1 ? 's' : '' }}</span
+                  >{{ members().length }} membre{{ members().length > 1 ? 's' : '' }}</span
                 >
               </h2>
               <a
-                id="board-add-partner"
-                routerLink="/board/partners/new"
+                id="board-add-member"
+                routerLink="/board/members/new"
                 class="flex min-h-11 items-center gap-1.5 rounded-field bg-navy px-4 text-[15px] font-semibold text-white"
               >
-                <ui-icon name="plus" [size]="16" /> Ajouter un partenaire
+                <ui-icon name="plus" [size]="16" /> Ajouter un membre
               </a>
             </div>
-            @if (partners().length > 1) {
+            @if (members().length > 1) {
               <p class="text-sm text-gray">
-                <span class="hidden lg:inline">Glissez les partenaires ou utilisez les flèches</span
-                ><span class="lg:hidden">Utilisez les flèches</span> pour changer l’ordre
-                d’affichage.
+                Utilisez les flèches pour changer l’ordre d’affichage.
               </p>
             }
-            @if (partners().length === 0) {
+            @if (members().length === 0) {
               <p
-                id="board-partners-empty"
+                id="board-members-empty"
                 class="rounded-card border border-dashed border-line p-4 text-gray"
               >
-                Aucun partenaire. Le site affiche le repère [À CONFIRMER].
+                Aucun membre. Le site affiche le repère [À CONFIRMER].
               </p>
             } @else {
               <ui-sortable-list
-                idPrefix="partner"
-                [items]="partners()"
-                [label]="partnerLabel"
-                [dragEnabled]="wide()"
-                (reordered)="reorderPartners($event)"
+                idPrefix="member"
+                [items]="members()"
+                [label]="memberLabel"
+                [dragEnabled]="false"
+                (reordered)="reorderMembers($event)"
               >
-                <ng-template let-p>
+                <ng-template let-m>
                   <a
-                    [id]="'partner-' + p.id"
-                    [routerLink]="['/board/partners', p.id]"
-                    class="flex min-h-[72px] w-full items-center gap-3 rounded-card border border-line p-2 text-start hover:bg-sand"
+                    [id]="'member-' + m.id"
+                    [routerLink]="['/board/members', m.id]"
+                    class="flex min-h-[60px] w-full items-center gap-3 rounded-card border border-transparent p-1.5 text-start hover:bg-sand"
                   >
-                    <span
-                      class="flex size-14 shrink-0 items-center justify-center rounded-xl border border-line bg-sand"
-                    >
-                      @if (p.logoSrc) {
-                        <img [src]="p.logoSrc" alt="" class="size-11 object-contain" />
-                      }
-                    </span>
+                    @if (m.portraitSrc) {
+                      <img
+                        [src]="m.portraitSrc"
+                        alt=""
+                        class="size-12 shrink-0 rounded-full object-cover"
+                      />
+                    } @else {
+                      <ui-avatar [initials]="initials(m.name)" [name]="m.name" [size]="44" />
+                    }
                     <span class="flex min-w-0 grow flex-col gap-0.5">
-                      <span class="text-[15.5px] font-semibold text-ink">{{ p.name }}</span>
-                      <span dir="ltr" class="truncate text-start text-[13.5px] text-gray">{{
-                        p.link ?? 'Pas de lien'
+                      <span class="text-[15.5px] font-semibold text-ink">{{ m.name }}</span>
+                      <span class="text-[13.5px] text-gray">{{ m.role.fr }}</span>
+                      <span lang="ar" dir="rtl" class="text-[13.5px] text-gray">{{
+                        m.role.ar ?? ''
                       }}</span>
-                      @if (!p.visible) {
-                        <span class="text-xs font-medium text-warning">Masqué</span>
-                      }
                     </span>
                     <ui-icon name="chevron" [size]="18" [flip]="true" />
-                    <span class="sr-only">Modifier {{ p.name }}</span>
+                    <span class="sr-only">Modifier {{ m.name }}</span>
                   </a>
                 </ng-template>
               </ui-sortable-list>
             }
+            <div class="flex flex-col gap-2 border-t border-line pt-3">
+              <a
+                id="board-former-link"
+                routerLink="/board/former"
+                class="flex min-h-11 items-center self-start text-[15px] font-medium text-blue"
+                >Anciens membres ({{ former().length }})</a
+              >
+              <p class="text-sm text-gray">
+                Passez un membre en « Ancien » pour le retirer du site.
+              </p>
+            </div>
           </section>
         }
 
-        <!-- Textes « Devenir partenaire » -->
-        @if (wide() || tab() === 'audiences') {
-          <section
-            aria-labelledby="board-audiences-heading"
-            class="flex flex-col gap-3 rounded-card border border-line bg-white p-4 lg:p-5"
-          >
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="board-audiences-heading" class="text-[17px] font-semibold text-ink">
-                Textes « Devenir partenaire »
-              </h2>
-              @if (isAdmin() && !wide()) {
-                <ui-badge>Administrateur</ui-badge>
+        <div class="grid gap-6">
+          <!-- Partenaires -->
+          @if (tab() === 'partners') {
+            <section
+              id="partners"
+              aria-labelledby="board-partners-heading"
+              class="flex flex-col gap-3 rounded-card border border-line bg-white p-4 lg:p-5"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="board-partners-heading" class="text-[17px] font-semibold text-ink">
+                  Partenaires
+                  <span class="ms-2 text-sm font-normal text-gray"
+                    >{{ partners().length }} logo{{ partners().length > 1 ? 's' : '' }}</span
+                  >
+                </h2>
+                <a
+                  id="board-add-partner"
+                  routerLink="/board/partners/new"
+                  class="flex min-h-11 items-center gap-1.5 rounded-field bg-navy px-4 text-[15px] font-semibold text-white"
+                >
+                  <ui-icon name="plus" [size]="16" /> Ajouter un partenaire
+                </a>
+              </div>
+              @if (partners().length > 1) {
+                <p class="text-sm text-gray">
+                  Utilisez les flèches pour changer l’ordre d’affichage.
+                </p>
               }
-            </div>
-            @if (!isAdmin()) {
-              <p class="text-sm text-gray">
-                Seuls les administrateurs peuvent modifier ces textes.
-              </p>
-            }
-            <ul class="flex flex-col">
-              @for (a of audiences(); track a.key) {
-                <li class="border-b border-line last:border-b-0">
-                  @if (isAdmin() && !wide()) {
-                    <!-- Téléphone : toute la ligne ouvre la feuille FR / AR (SPEC 007.2, US2). -->
-                    <button
-                      type="button"
-                      [id]="'audience-' + a.key"
-                      class="flex min-h-16 w-full items-center gap-2.5 py-2.5 text-start"
-                      (click)="editingAudience.set(a)"
+              @if (partners().length === 0) {
+                <p
+                  id="board-partners-empty"
+                  class="rounded-card border border-dashed border-line p-4 text-gray"
+                >
+                  Aucun partenaire. Le site affiche le repère [À CONFIRMER].
+                </p>
+              } @else {
+                <ui-sortable-list
+                  idPrefix="partner"
+                  [items]="partners()"
+                  [label]="partnerLabel"
+                  [dragEnabled]="false"
+                  (reordered)="reorderPartners($event)"
+                >
+                  <ng-template let-p>
+                    <a
+                      [id]="'partner-' + p.id"
+                      [routerLink]="['/board/partners', p.id]"
+                      class="flex min-h-[72px] w-full items-center gap-3 rounded-card border border-line p-2 text-start hover:bg-sand"
                     >
-                      <span class="flex min-w-0 grow flex-col gap-0.5">
-                        <span class="text-[15px] font-semibold text-ink">{{
-                          audienceLabels[a.key]
-                        }}</span>
-                        <span class="text-[13px] text-gray">{{ audienceStatus(a) }}</span>
-                      </span>
-                      <ui-icon name="chevron" [size]="18" [flip]="true" />
-                    </button>
-                  } @else {
-                    <div class="flex items-center gap-3 py-3">
-                      <span class="flex min-w-0 grow flex-col gap-0.5">
-                        <span class="text-[15px] font-medium text-ink">{{
-                          a.title.fr ?? audienceLabels[a.key]
-                        }}</span>
-                        <span class="text-[13px] leading-snug text-gray">{{
-                          a.text.fr ?? 'Texte à renseigner [À CONFIRMER]'
-                        }}</span>
-                        @if (a.missingArabicFields > 0) {
-                          <span class="text-xs font-medium text-warning">AR incomplet</span>
+                      <span
+                        class="flex size-14 shrink-0 items-center justify-center rounded-xl border border-line bg-sand"
+                      >
+                        @if (p.logoSrc) {
+                          <img [src]="p.logoSrc" alt="" class="size-11 object-contain" />
                         }
                       </span>
-                      @if (isAdmin()) {
-                        <button
-                          type="button"
-                          [id]="'audience-' + a.key"
-                          class="min-h-11 shrink-0 rounded-field border border-navy bg-white px-3 text-sm font-semibold text-navy"
-                          (click)="editingAudience.set(a)"
-                        >
-                          Modifier<span class="sr-only"> {{ audienceLabels[a.key] }}</span>
-                        </button>
-                      }
-                    </div>
-                  }
-                </li>
+                      <span class="flex min-w-0 grow flex-col gap-0.5">
+                        <span class="text-[15.5px] font-semibold text-ink">{{ p.name }}</span>
+                        <span dir="ltr" class="truncate text-start text-[13.5px] text-gray">{{
+                          p.link ?? 'Pas de lien'
+                        }}</span>
+                        @if (!p.visible) {
+                          <span class="text-xs font-medium text-warning">Masqué</span>
+                        }
+                      </span>
+                      <ui-icon name="chevron" [size]="18" [flip]="true" />
+                      <span class="sr-only">Modifier {{ p.name }}</span>
+                    </a>
+                  </ng-template>
+                </ui-sortable-list>
               }
-            </ul>
-          </section>
-        }
-      </div>
-    }
-  </div>
+            </section>
+          }
 
-  <bo-form-dialog
-    dialogId="audience-dialog"
-    [heading]="editingAudience() ? audienceLabels[editingAudience()!.key] : ''"
-    [sheet]="!wide()"
-    [open]="editingAudience() !== null"
-    (closed)="editingAudience.set(null)"
-  >
-    @if (editingAudience(); as audience) {
-      <bo-audience-form
-        [audience]="audience"
-        (saved)="saved('Le texte est enregistré.')"
-        (reload)="reloadAfterConflict()"
-        (cancelled)="editingAudience.set(null)"
-      />
-    }
-  </bo-form-dialog>
-</main>
+          <!-- Textes « Devenir partenaire » -->
+          @if (tab() === 'audiences') {
+            <section
+              aria-labelledby="board-audiences-heading"
+              class="flex flex-col gap-3 rounded-card border border-line bg-white p-4 lg:p-5"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="board-audiences-heading" class="text-[17px] font-semibold text-ink">
+                  Textes « Devenir partenaire »
+                </h2>
+                @if (isAdmin()) {
+                  <ui-badge>Administrateur</ui-badge>
+                }
+              </div>
+              @if (!isAdmin()) {
+                <p class="text-sm text-gray">
+                  Seuls les administrateurs peuvent modifier ces textes.
+                </p>
+              }
+              <ul class="flex flex-col">
+                @for (a of audiences(); track a.key) {
+                  <li class="border-b border-line last:border-b-0">
+                    @if (isAdmin()) {
+                      <!-- Téléphone : toute la ligne ouvre la feuille FR / AR (SPEC 007.2, US2). -->
+                      <button
+                        type="button"
+                        [id]="'audience-' + a.key"
+                        class="flex min-h-16 w-full items-center gap-2.5 py-2.5 text-start"
+                        (click)="editingAudience.set(a)"
+                      >
+                        <span class="flex min-w-0 grow flex-col gap-0.5">
+                          <span class="text-[15px] font-semibold text-ink">{{
+                            audienceLabels[a.key]
+                          }}</span>
+                          <span class="text-[13px] text-gray">{{ audienceStatus(a) }}</span>
+                        </span>
+                        <ui-icon name="chevron" [size]="18" [flip]="true" />
+                      </button>
+                    } @else {
+                      <div class="flex items-center gap-3 py-3">
+                        <span class="flex min-w-0 grow flex-col gap-0.5">
+                          <span class="text-[15px] font-medium text-ink">{{
+                            a.title.fr ?? audienceLabels[a.key]
+                          }}</span>
+                          <span class="text-[13px] leading-snug text-gray">{{
+                            a.text.fr ?? 'Texte à renseigner [À CONFIRMER]'
+                          }}</span>
+                          @if (a.missingArabicFields > 0) {
+                            <span class="text-xs font-medium text-warning">AR incomplet</span>
+                          }
+                        </span>
+                      </div>
+                    }
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
+      }
+    </div>
+
+    <bo-form-dialog
+      dialogId="audience-dialog"
+      [heading]="editingAudience() ? audienceLabels[editingAudience()!.key] : ''"
+      [sheet]="true"
+      [open]="editingAudience() !== null"
+      (closed)="editingAudience.set(null)"
+    >
+      @if (editingAudience(); as audience) {
+        <bo-audience-form
+          [audience]="audience"
+          (saved)="saved('Le texte est enregistré.')"
+          (reload)="reloadAfterConflict()"
+          (cancelled)="editingAudience.set(null)"
+        />
+      }
+    </bo-form-dialog>
+  </main>
+}

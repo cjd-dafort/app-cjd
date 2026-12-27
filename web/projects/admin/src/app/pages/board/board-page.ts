@@ -7,6 +7,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -17,10 +18,11 @@ import { BoFormDialog } from '../../shared/bo-form-dialog';
 import { AudienceForm } from './audience-form';
 import { AUDIENCE_LABELS, Audience, BoardMember, Partner, memberInitials } from './board.models';
 import { BoardService } from './board.service';
+import { BoardDesktop } from './desktop/board-desktop';
 
 /**
- * Bureau et partenaires (maquettes `BO-Mobile-Bureau` et `BO-PC-Bureau`) : au téléphone, onglets Bureau / Partenaires /
- * Textes ; sur ordinateur, les trois cartes ensemble. Les changements sont publiés immédiatement (FR-002). Les
+ * Bureau et partenaires : au téléphone (`BO-Mobile-Bureau`), onglets Bureau / Partenaires / Textes ; sur ordinateur,
+ * la liste commune et ses fiches (`BoardDesktop`, SPEC 033). Les changements sont publiés immédiatement (FR-002). Les
  * publics sont en feuille (`bo-form-dialog`) ; un membre et un partenaire ont leur page (SPEC 007.1 et 007.2).
  */
 @Component({
@@ -34,6 +36,7 @@ import { BoardService } from './board.service';
     UiSortableList,
     BoFormDialog,
     AudienceForm,
+    BoardDesktop,
   ],
   templateUrl: './board-page.html',
 })
@@ -41,7 +44,7 @@ export class BoardPage {
   private readonly service = inject(BoardService);
   private readonly session = inject(SessionService);
 
-  /** Au-delà de 1024 px : les trois cartes ensemble ; en dessous : onglets (le balisage diffère). */
+  /** Au-delà de 1024 px : l'écran ordinateur (`BoardDesktop`). */
   readonly wide = signal(false);
   /** Onglet affiché au téléphone : `board`, `partners` ou `audiences`. */
   readonly tab = signal<string>('board');
@@ -67,6 +70,12 @@ export class BoardPage {
   protected readonly memberLabel = (m: BoardMember) => m.name;
   protected readonly partnerLabel = (p: Partner) => p.name;
 
+  private readonly desktop = viewChild(BoardDesktop);
+
+  hasUnsavedChanges(): boolean {
+    return this.desktop()?.hasUnsavedChanges() ?? false;
+  }
+
   constructor() {
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       const query = window.matchMedia('(min-width: 64rem)');
@@ -91,7 +100,9 @@ export class BoardPage {
       });
     effect(() => {
       this.service.changes();
-      untracked(() => void this.load());
+      if (!this.wide()) {
+        untracked(() => void this.load());
+      }
     });
   }
 

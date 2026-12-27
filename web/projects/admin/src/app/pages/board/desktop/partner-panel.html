@@ -1,0 +1,153 @@
+@if (confirming()) {
+  <bo-sheet-delete
+    [name]="partner()!.name"
+    text="Le logo et le lien disparaissent du site. Réservé aux administrateurs, inscrit au journal."
+    [busy]="busy()"
+    (back)="confirming.set(false)"
+    (confirm)="delete()"
+  />
+} @else {
+  <form class="flex min-h-0 flex-1 flex-col" novalidate (submit)="save($event)">
+    <div [class]="sheet.body">
+      <div role="alert" class="empty:hidden">
+        @if (error()) {
+          <p class="rounded-[10px] bg-error-bg px-3 py-2.5 text-error">{{ error() }}</p>
+        }
+      </div>
+      @if (conflicted()) {
+        <button type="button" id="sheet-reload" [class]="sheet.button" (click)="reload.emit()">
+          Recharger
+        </button>
+      }
+      <div class="flex items-center gap-3">
+        @if (logo()) {
+          <img
+            [src]="logo()"
+            alt="Logo du partenaire"
+            class="size-20 shrink-0 rounded-[10px] border border-line bg-white object-contain p-1"
+          />
+        }
+        <label
+          [class]="
+            sheet.button +
+            ' flex cursor-pointer items-center focus-within:outline-3 focus-within:outline-navy'
+          "
+        >
+          {{ draft().logoId ? 'Remplacer' : 'Ajouter un logo' }}
+          <input
+            id="partner-logo"
+            type="file"
+            class="sr-only"
+            accept="image/jpeg,image/png,image/webp,image/svg+xml"
+            (change)="choose($event)"
+          />
+        </label>
+      </div>
+      @if (fields()['logoId']) {
+        <p class="text-error">{{ fields()['logoId'] }}</p>
+      }
+      <label class="flex flex-col gap-1.5">
+        <span class="text-gray">Nom</span>
+        <input
+          id="sheet-name"
+          type="text"
+          maxlength="80"
+          autocomplete="off"
+          [class]="sheet.field"
+          [value]="draft().name"
+          [attr.aria-invalid]="fields()['name'] ? 'true' : null"
+          (input)="set('name', $event)"
+        />
+        @if (fields()['name']) {
+          <span class="text-error">{{ fields()['name'] }}</span>
+        }
+      </label>
+      <label class="flex flex-col gap-1.5">
+        <span class="text-gray">Site web (facultatif)</span>
+        <input
+          id="sheet-link"
+          type="url"
+          maxlength="300"
+          dir="ltr"
+          placeholder="https://"
+          [class]="sheet.field"
+          [value]="draft().link"
+          [attr.aria-invalid]="fields()['link'] ? 'true' : null"
+          (input)="set('link', $event)"
+        />
+        @if (fields()['link']) {
+          <span class="text-error">{{ fields()['link'] }}</span>
+        }
+      </label>
+      <label class="flex items-center justify-between gap-3">
+        <span class="min-w-0">
+          <b id="partner-visible-label" class="block font-semibold">Visible sur le site</b>
+          <span id="partner-visible-help" class="block text-[13px] text-gray">{{
+            draft().visible
+              ? 'Logo affiché dans « Ils nous soutiennent ».'
+              : 'Masqué du site, gardé ici.'
+          }}</span>
+        </span>
+        <ui-switch
+          inputId="partner-visible"
+          labelledBy="partner-visible-label"
+          describedBy="partner-visible-help"
+          [checked]="draft().visible"
+          (checkedChange)="show($event)"
+        />
+      </label>
+      @if (funding()) {
+        <p class="rounded-[10px] bg-blue-soft px-3 py-2.5 text-navy">{{ funding() }}</p>
+      }
+      @if (partner()) {
+        <div class="flex gap-2">
+          <button
+            type="button"
+            id="sheet-up"
+            [class]="sheet.button"
+            [attr.aria-disabled]="position() <= 0 || null"
+            (click)="position() > 0 && moved.emit(-1)"
+          >
+            Monter
+          </button>
+          <button
+            type="button"
+            id="sheet-down"
+            [class]="sheet.button"
+            [attr.aria-disabled]="position() >= count() - 1 || null"
+            (click)="position() < count() - 1 && moved.emit(1)"
+          >
+            Descendre
+          </button>
+        </div>
+        @if (isAdmin()) {
+          <button
+            type="button"
+            id="sheet-delete"
+            [class]="sheet.danger + ' self-start'"
+            (click)="confirming.set(true)"
+          >
+            Supprimer
+          </button>
+        }
+      }
+      <p id="sheet-blocked" class="text-[13px] text-gray" [class.sr-only]="!!partner()">
+        {{ blocked() }}
+      </p>
+    </div>
+    <div [class]="sheet.footer">
+      <button type="button" id="sheet-cancel" [class]="sheet.button" (click)="cancelled.emit()">
+        Annuler
+      </button>
+      <button
+        type="submit"
+        id="sheet-save"
+        [class]="sheet.primary"
+        [attr.aria-disabled]="!!blocked() || busy() || null"
+        aria-describedby="sheet-blocked"
+      >
+        {{ partner() ? 'Enregistrer' : 'Ajouter' }}
+      </button>
+    </div>
+  </form>
+}
