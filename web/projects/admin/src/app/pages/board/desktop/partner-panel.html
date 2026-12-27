@@ -3,7 +3,7 @@
     [name]="partner()!.name"
     text="Le logo et le lien disparaissent du site. Réservé aux administrateurs, inscrit au journal."
     [busy]="busy()"
-    (back)="confirming.set(false)"
+    (back)="keep()"
     (confirm)="delete()"
   />
 } @else {
@@ -46,39 +46,45 @@
       @if (fields()['logoId']) {
         <p class="text-error">{{ fields()['logoId'] }}</p>
       }
-      <label class="flex flex-col gap-1.5">
-        <span class="text-gray">Nom</span>
-        <input
-          id="sheet-name"
-          type="text"
-          maxlength="80"
-          autocomplete="off"
-          [class]="sheet.field"
-          [value]="draft().name"
-          [attr.aria-invalid]="fields()['name'] ? 'true' : null"
-          (input)="set('name', $event)"
-        />
+      <div class="flex flex-col gap-1.5">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-gray">Nom</span>
+          <input
+            id="sheet-name"
+            type="text"
+            maxlength="80"
+            autocomplete="off"
+            [class]="sheet.field"
+            [attr.aria-invalid]="fields()['name'] ? 'true' : null"
+            [attr.aria-describedby]="fields()['name'] ? 'sheet-error-name' : null"
+            [value]="draft().name"
+            (input)="set('name', $event)"
+          />
+        </label>
         @if (fields()['name']) {
-          <span class="text-error">{{ fields()['name'] }}</span>
+          <span [id]="'sheet-error-name'" class="text-error">{{ fields()['name'] }}</span>
         }
-      </label>
-      <label class="flex flex-col gap-1.5">
-        <span class="text-gray">Site web (facultatif)</span>
-        <input
-          id="sheet-link"
-          type="url"
-          maxlength="300"
-          dir="ltr"
-          placeholder="https://"
-          [class]="sheet.field"
-          [value]="draft().link"
-          [attr.aria-invalid]="fields()['link'] ? 'true' : null"
-          (input)="set('link', $event)"
-        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-gray">Site web (facultatif)</span>
+          <input
+            id="sheet-link"
+            type="url"
+            maxlength="300"
+            dir="ltr"
+            placeholder="https://"
+            [class]="sheet.field"
+            [attr.aria-invalid]="fields()['link'] ? 'true' : null"
+            [attr.aria-describedby]="fields()['link'] ? 'sheet-error-link' : null"
+            [value]="draft().link"
+            (input)="set('link', $event)"
+          />
+        </label>
         @if (fields()['link']) {
-          <span class="text-error">{{ fields()['link'] }}</span>
+          <span [id]="'sheet-error-link'" class="text-error">{{ fields()['link'] }}</span>
         }
-      </label>
+      </div>
       <label class="flex items-center justify-between gap-3">
         <span class="min-w-0">
           <b id="partner-visible-label" class="block font-semibold">Visible sur le site</b>

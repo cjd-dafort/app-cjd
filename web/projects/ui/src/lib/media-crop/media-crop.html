@@ -1,7 +1,7 @@
 <!-- SPEC 003.1 : plein écran sous 1024 px (BO-Mobile-Recadrage), fenêtre au-delà (BO-PC-Recadrage). -->
 <div
   class="fixed inset-0 z-50 flex bg-sand lg:items-center lg:justify-center lg:bg-navy/70 lg:p-6"
-  (keydown.escape)="cancel.emit()"
+  (keydown.escape)="$event.stopPropagation(); cancel.emit()"
 >
   <div
     role="dialog"
@@ -79,9 +79,14 @@
       </div>
     </header>
 
-    <div class="grow overflow-y-auto px-4 pt-4.5 pb-6 lg:px-8 lg:py-5.5">
+    <div class="min-h-0 grow overflow-y-auto px-4 pt-4.5 pb-6 lg:px-8 lg:py-5.5">
       <div
-        class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,740px)_minmax(0,1fr)] lg:items-start lg:gap-6"
+        class="flex flex-col gap-4 lg:grid lg:items-start lg:gap-6"
+        [class]="
+          previewTemplate()
+            ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,432px)]'
+            : 'lg:grid-cols-[minmax(0,740px)_minmax(0,1fr)]'
+        "
       >
         <div class="flex flex-col gap-3">
           @if (frames().length > 1) {

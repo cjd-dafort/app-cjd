@@ -1,10 +1,20 @@
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { MediaService, UiSwitch, messageError as mediaError } from 'ui';
 import { messageError } from '../../../auth/errors';
 import { SessionService } from '../../../auth/session.service';
 import { conflictMessage, conflictOf, errorsFields } from '../../../shared/api-errors';
 import { Partner, PartnerInput } from '../board.models';
 import { BoardService } from '../board.service';
+import { focusFirstInvalid } from './focus';
 import { Done, SHEET, SheetDelete } from './sheet';
 import { upload } from './upload';
 
@@ -24,6 +34,7 @@ interface Draft {
 })
 export class PartnerPanel implements OnInit {
   private readonly service = inject(BoardService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly mediaService = inject(MediaService);
   private readonly session = inject(SessionService);
 
@@ -148,6 +159,12 @@ export class PartnerPanel implements OnInit {
     this.saved.emit(done);
   }
 
+  /** « Retour » : le focus revient au bouton qui avait ouvert la confirmation. */
+  protected keep(): void {
+    this.confirming.set(false);
+    setTimeout(() => this.host.querySelector<HTMLElement>('#sheet-delete')?.focus());
+  }
+
   protected async delete(): Promise<void> {
     const p = this.partner();
     if (!p || this.busy()) {
@@ -176,6 +193,7 @@ export class PartnerPanel implements OnInit {
     } else if (Object.keys(fields).length) {
       this.fields.set(fields);
       this.error.set('Certains champs sont invalides ; rien n’a été enregistré.');
+      focusFirstInvalid(this.host);
     } else {
       this.error.set(messageError(e));
     }

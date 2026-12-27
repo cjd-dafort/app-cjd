@@ -1,5 +1,14 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import {
   Crop,
   CropFrame,
@@ -16,6 +25,7 @@ import { MemberSummary } from '../../dues/dues.models';
 import { DuesService } from '../../dues/dues.service';
 import { BoardMember, BoardMemberInput, MemberStatus, memberInitials } from '../board.models';
 import { BoardService } from '../board.service';
+import { focusFirstInvalid } from './focus';
 import { Done, SHEET, SheetDelete } from './sheet';
 import { upload } from './upload';
 
@@ -46,6 +56,7 @@ const DELETE_TEXT =
 })
 export class MemberPanel implements OnInit {
   private readonly service = inject(BoardService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly mediaService = inject(MediaService);
   private readonly dues = inject(DuesService);
   private readonly session = inject(SessionService);
@@ -212,6 +223,7 @@ export class MemberPanel implements OnInit {
     this.saved.emit({
       message: 'Cadrage prêt : enregistrez la fiche pour le mettre en ligne',
       open: this.member()?.id ?? 'new',
+      pending: true,
     });
   }
 
@@ -238,24 +250,34 @@ export class MemberPanel implements OnInit {
       input.registryLink = { memberId: d.registry || null };
     }
     try {
-      // Le cadrage d'abord : si le membre est refusé, rien ne s'affiche encore avec ce portrait.
-      let media = this.media();
+      const media = this.media();
       const cropChanged = !!media && media.id === d.portraitId && !sameCrop(media.crop, d.crop);
       const previousCrop = media?.crop ?? null;
+      // La fiche d'abord : refusée (conflit, champ invalide), rien n'est publié, ni elle ni le cadrage.
+      const saved = m
+        ? await this.service.saveMember(m.id, { ...input, version: m.version, status: d.status })
+        : await this.service.createMember(input);
+      let cropped: Media | null = null;
       if (media && cropChanged) {
-        media = await this.mediaService.modify(media.id, { version: media.version, crop: d.crop });
-        this.media.set(media);
+        try {
+          cropped = await this.mediaService.modify(media.id, {
+            version: media.version,
+            crop: d.crop,
+          });
+          this.media.set(cropped);
+        } catch {
+          this.done({
+            message: 'La fiche est enregistrée, mais pas le cadrage : recadrez à nouveau.',
+            open: saved.id,
+          });
+          return;
+        }
       }
       if (!m) {
-        const created = await this.service.createMember(input);
-        this.done({ message: 'Ajouté et visible sur le site', open: created.id });
+        this.done({ message: 'Ajouté et visible sur le site', open: saved.id });
         return;
       }
-      const result = await this.service.saveMember(m.id, {
-        ...input,
-        version: m.version,
-        status: d.status,
-      });
+      const result = saved;
       const service = this.service;
       const mediaService = this.mediaService;
       const admin = this.isAdmin();
@@ -274,8 +296,8 @@ export class MemberPanel implements OnInit {
               ? { registryLink: { memberId: before.registry || null } }
               : {}),
           });
-          if (media && cropChanged) {
-            await mediaService.modify(media.id, { version: media.version, crop: previousCrop });
+          if (cropped) {
+            await mediaService.modify(cropped.id, { version: cropped.version, crop: previousCrop });
           }
           // Revenu parmi les actifs, le membre reprend sa place.
           if (before.status === 'ACTIVE' && d.status === 'FORMER') {
@@ -293,6 +315,12 @@ export class MemberPanel implements OnInit {
   private done(done: Done): void {
     this.initial.set(this.draft());
     this.saved.emit(done);
+  }
+
+  /** « Retour » : le focus revient au bouton qui avait ouvert la confirmation. */
+  protected keep(): void {
+    this.confirming.set(false);
+    setTimeout(() => this.host.querySelector<HTMLElement>('#sheet-delete')?.focus());
   }
 
   protected async delete(): Promise<void> {
@@ -323,6 +351,7 @@ export class MemberPanel implements OnInit {
     } else if (Object.keys(fields).length) {
       this.fields.set(fields);
       this.error.set('Certains champs sont invalides ; rien n’a été enregistré.');
+      focusFirstInvalid(this.host);
     } else {
       this.error.set(messageError(e));
     }

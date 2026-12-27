@@ -27,6 +27,8 @@ export interface ListSource<Row, Result extends ListResult<Row>> {
   ids(query: ListQuery): Promise<string[]>;
   /** Message en français d'un échec. */
   message(error: unknown): string;
+  /** Saisie en cours dans la fiche : sa ligne sortie du résultat ne la referme pas. */
+  holds?(): boolean;
 }
 
 /** Départ de la liste : `tab` est « Toutes », seul onglet sans condition. */
@@ -231,7 +233,8 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
 
   private async compare(query: ListQuery, request: number): Promise<void> {
     const open = this.openId();
-    const away = open !== null && open !== NEW_ROW && this.openRow() === null;
+    const away =
+      open !== null && open !== NEW_ROW && this.openRow() === null && !this.source.holds?.();
     if (!away && this.selected().size === 0) {
       this.matching.set(null);
       this.due = false;

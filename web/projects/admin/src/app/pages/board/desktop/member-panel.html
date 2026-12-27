@@ -3,7 +3,7 @@
     [name]="member()!.name"
     [text]="deleteText"
     [busy]="busy()"
-    (back)="confirming.set(false)"
+    (back)="keep()"
     (confirm)="delete()"
   />
 } @else {
@@ -67,54 +67,63 @@
       @if (fields()['portraitId']) {
         <p class="text-error">{{ fields()['portraitId'] }}</p>
       }
-      <label class="flex flex-col gap-1.5">
-        <span class="text-gray">Nom</span>
-        <input
-          id="sheet-name"
-          type="text"
-          maxlength="80"
-          autocomplete="off"
-          [class]="sheet.field"
-          [value]="draft().name"
-          [attr.aria-invalid]="fields()['name'] ? 'true' : null"
-          (input)="set('name', $event)"
-        />
+      <div class="flex flex-col gap-1.5">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-gray">Nom</span>
+          <input
+            id="sheet-name"
+            type="text"
+            maxlength="80"
+            autocomplete="off"
+            [class]="sheet.field"
+            [attr.aria-invalid]="fields()['name'] ? 'true' : null"
+            [attr.aria-describedby]="fields()['name'] ? 'sheet-error-name' : null"
+            [value]="draft().name"
+            (input)="set('name', $event)"
+          />
+        </label>
         @if (fields()['name']) {
-          <span class="text-error">{{ fields()['name'] }}</span>
+          <span [id]="'sheet-error-name'" class="text-error">{{ fields()['name'] }}</span>
         }
-      </label>
-      <label class="flex flex-col gap-1.5">
-        <span class="text-gray">Fonction en français</span>
-        <input
-          id="sheet-role-fr"
-          type="text"
-          maxlength="80"
-          [class]="sheet.field"
-          [value]="draft().roleFr"
-          [attr.aria-invalid]="fields()['role.fr'] ? 'true' : null"
-          (input)="set('roleFr', $event)"
-        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-gray">Fonction en français</span>
+          <input
+            id="sheet-role-fr"
+            type="text"
+            maxlength="80"
+            [class]="sheet.field"
+            [attr.aria-invalid]="fields()['role.fr'] ? 'true' : null"
+            [attr.aria-describedby]="fields()['role.fr'] ? 'sheet-error-role-fr' : null"
+            [value]="draft().roleFr"
+            (input)="set('roleFr', $event)"
+          />
+        </label>
         @if (fields()['role.fr']) {
-          <span class="text-error">{{ fields()['role.fr'] }}</span>
+          <span [id]="'sheet-error-role-fr'" class="text-error">{{ fields()['role.fr'] }}</span>
         }
-      </label>
-      <label class="flex flex-col gap-1.5">
-        <span class="text-gray">Fonction en arabe</span>
-        <input
-          id="sheet-role-ar"
-          type="text"
-          maxlength="80"
-          dir="rtl"
-          lang="ar"
-          [class]="sheet.field"
-          [value]="draft().roleAr"
-          [attr.aria-invalid]="fields()['role.ar'] ? 'true' : null"
-          (input)="set('roleAr', $event)"
-        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-gray">Fonction en arabe</span>
+          <input
+            id="sheet-role-ar"
+            type="text"
+            maxlength="80"
+            dir="rtl"
+            lang="ar"
+            [class]="sheet.field"
+            [attr.aria-invalid]="fields()['role.ar'] ? 'true' : null"
+            [attr.aria-describedby]="fields()['role.ar'] ? 'sheet-error-role-ar' : null"
+            [value]="draft().roleAr"
+            (input)="set('roleAr', $event)"
+          />
+        </label>
         @if (fields()['role.ar']) {
-          <span class="text-error">{{ fields()['role.ar'] }}</span>
+          <span [id]="'sheet-error-role-ar'" class="text-error">{{ fields()['role.ar'] }}</span>
         }
-      </label>
+      </div>
       @if (member()) {
         <div class="flex gap-2">
           <label class="flex flex-1 flex-col gap-1.5">
@@ -141,28 +150,37 @@
         </div>
       }
       @if (isAdmin()) {
-        <label class="flex flex-col gap-1.5">
-          <span class="text-gray">Fiche membre liée (facultatif)</span>
-          <select
-            id="sheet-registry"
-            [class]="sheet.field"
-            aria-describedby="sheet-registry-help"
-            (change)="set('registry', $event)"
-          >
-            <option value="" [selected]="!draft().registry">Aucune</option>
-            @for (r of registry(); track r.id) {
-              <option [value]="r.id" [selected]="draft().registry === r.id">
-                {{ r.memberNumber ? r.name + ' · ' + r.memberNumber : r.name }}
-              </option>
-            }
-          </select>
-          <span id="sheet-registry-help" class="text-[13px] text-gray">
-            Relie ce membre du bureau à sa fiche du registre (cotisations, carte).
-          </span>
+        <div class="flex flex-col gap-1.5">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-gray">Fiche membre liée (facultatif)</span>
+            <select
+              id="sheet-registry"
+              [class]="sheet.field"
+              [attr.aria-describedby]="
+                fields()['registryLink']
+                  ? 'sheet-registry-help ' + 'sheet-error-registryLink'
+                  : 'sheet-registry-help'
+              "
+              [attr.aria-invalid]="fields()['registryLink'] ? 'true' : null"
+              (change)="set('registry', $event)"
+            >
+              <option value="" [selected]="!draft().registry">Aucune</option>
+              @for (r of registry(); track r.id) {
+                <option [value]="r.id" [selected]="draft().registry === r.id">
+                  {{ r.memberNumber ? r.name + ' · ' + r.memberNumber : r.name }}
+                </option>
+              }
+            </select>
+            <span id="sheet-registry-help" class="text-[13px] text-gray">
+              Relie ce membre du bureau à sa fiche du registre (cotisations, carte).
+            </span>
+          </label>
           @if (fields()['registryLink']) {
-            <span class="text-error">{{ fields()['registryLink'] }}</span>
+            <span [id]="'sheet-error-registryLink'" class="text-error">{{
+              fields()['registryLink']
+            }}</span>
           }
-        </label>
+        </div>
       }
       @if (member()) {
         @if (position() >= 0) {
@@ -249,7 +267,7 @@
         <button
           type="button"
           id="preview-fr"
-          class="min-h-9 rounded-lg px-2.5 aria-pressed:bg-navy aria-pressed:text-white"
+          class="min-h-11 min-w-11 rounded-lg px-2.5 aria-pressed:bg-navy aria-pressed:text-white"
           [attr.aria-pressed]="language() === 'fr'"
           (click)="language.set('fr')"
         >
@@ -258,7 +276,7 @@
         <button
           type="button"
           id="preview-ar"
-          class="min-h-9 rounded-lg px-2.5 aria-pressed:bg-navy aria-pressed:text-white"
+          class="min-h-11 min-w-11 rounded-lg px-2.5 aria-pressed:bg-navy aria-pressed:text-white"
           [attr.aria-pressed]="language() === 'ar'"
           (click)="language.set('ar')"
         >
@@ -273,11 +291,7 @@
       [lang]="language()"
     >
       <p class="mb-2 font-heading text-[14px] font-extrabold text-ink">
-        {{
-          language() === 'ar'
-            ? 'المكتب التنفيذي: ستة طلاب يقودون النادي'
-            : 'Le bureau : six étudiants à la tête du club'
-        }}
+        {{ language() === 'ar' ? 'الفريق' : 'L’équipe' }}
       </p>
       <ul class="grid grid-cols-3 gap-2">
         @for (m of section(); track m.id) {
@@ -292,7 +306,7 @@
       </ul>
     </div>
     <span class="text-sm font-medium text-neutral">Taille réelle</span>
-    <ul class="flex justify-center gap-3" [dir]="language() === 'ar' ? 'rtl' : 'ltr'">
+    <ul class="flex flex-wrap justify-center gap-3" [dir]="language() === 'ar' ? 'rtl' : 'ltr'">
       @for (m of neighbours(); track m.id) {
         <li>
           <ng-container

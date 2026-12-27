@@ -160,6 +160,29 @@ describe('MediaCrop', () => {
     expect(valid).toEqual([]);
   });
 
+  it('portrait : cadre rond, aide remplacée et aperçu fourni par l’écran (SPEC 033)', () => {
+    const element = one('1:1');
+    fixture.componentRef.setInput('round', true);
+    fixture.componentRef.setInput('help', 'Aide d’essai.');
+    fixture.detectChanges();
+
+    expect(element.querySelector('[data-testid=round-frame]')).not.toBeNull();
+    expect(element.textContent).toContain('Aide d’essai.');
+  });
+
+  it('Échap ne sort pas du recadrage : la fiche derrière reste ouverte', () => {
+    const element = one('1:1');
+    let outside = 0;
+    element.addEventListener('keydown', () => outside++);
+
+    (element.firstElementChild as HTMLElement).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+
+    expect(canceled).toBe(1);
+    expect(outside).toBe(0);
+  });
+
   it('un cadrage laissé au centrage automatique part en null', () => {
     one('3:2');
     expect(apply()).toBeNull();

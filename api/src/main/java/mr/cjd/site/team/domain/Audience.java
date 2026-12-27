@@ -53,7 +53,7 @@ public class Audience {
         this.updatedAt = when;
     }
 
-    /** Réglage de liste : ni version ni auteur ne changent. */
+    /** Réglage de liste : l’auteur et la date de modification ne changent pas. */
     public void moveTo(int position) {
         this.position = position;
     }

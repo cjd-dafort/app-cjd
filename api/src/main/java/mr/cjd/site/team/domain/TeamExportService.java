@@ -66,6 +66,7 @@ public class TeamExportService {
                 "Bureau",
                 count(rows.size()),
                 List.of(
+                        text("Ordre", 8),
                         text("Membre", 28),
                         text("Fonction", 28),
                         text("Fonction en arabe", 28),
@@ -73,6 +74,11 @@ public class TeamExportService {
                         text("Années au bureau", 16)),
                 rows.stream()
                         .map(m -> List.<Object>of(
+                                rank(
+                                        all.stream()
+                                                .filter(o -> o.getStatus() == m.getStatus())
+                                                .toList(),
+                                        m),
                                 m.getName(),
                                 orDash(m.getRoleFr()),
                                 orDash(m.getRoleAr()),
@@ -84,13 +90,15 @@ public class TeamExportService {
 
     @Transactional
     public Export partners(List<UUID> ids, Format format, UUID actor) {
-        var rows = select(team.partners(), ids, Partner::getId);
+        var all = team.partners();
+        var rows = select(all, ids, Partner::getId);
         var list = new ListExport(
                 "Partenaires",
                 count(rows.size()),
-                List.of(text("Partenaire", 30), text("Site web", 45), text("Sur le site", 12)),
+                List.of(text("Ordre", 8), text("Partenaire", 30), text("Site web", 45), text("Sur le site", 12)),
                 rows.stream()
                         .map(p -> List.<Object>of(
+                                rank(all, p),
                                 p.getName(),
                                 p.getLink() == null ? "Pas de lien" : p.getLink(),
                                 p.isVisible() ? "Visible" : "Masqué"))
@@ -107,13 +115,19 @@ public class TeamExportService {
 
     @Transactional
     public Export audiences(List<String> keys, Format format, UUID actor) {
-        var rows = select(team.audiences(), keys, Audience::getKey);
+        var all = team.audiences();
+        var rows = select(all, keys, Audience::getKey);
         var list = new ListExport(
                 "Textes « Devenir partenaire »",
                 count(rows.size()),
-                List.of(text("Public", 24), text("Texte en français", 40), text("Texte en arabe", 40)),
+                List.of(
+                        text("Ordre", 8),
+                        text("Public", 24),
+                        text("Texte en français", 40),
+                        text("Texte en arabe", 40)),
                 rows.stream()
-                        .map(a -> List.<Object>of(label(a.getKey()), orDash(a.getTextFr()), orDash(a.getTextAr())))
+                        .map(a -> List.<Object>of(
+                                rank(all, a), label(a.getKey()), orDash(a.getTextFr()), orDash(a.getTextAr())))
                         .toList());
         return write(
                 list,
@@ -123,6 +137,11 @@ public class TeamExportService {
                 "Textes « Devenir partenaire » exportés",
                 TeamService.AUDIENCE_TYPE,
                 "publics");
+    }
+
+    /** Place sur le site, telle que la colonne « Ordre » du tableau la montre. */
+    private static <T> String rank(List<T> all, T row) {
+        return String.valueOf(all.indexOf(row) + 1);
     }
 
     private static String label(String key) {

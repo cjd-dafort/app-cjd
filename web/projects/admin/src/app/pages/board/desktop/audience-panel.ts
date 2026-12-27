@@ -1,9 +1,19 @@
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { messageError } from '../../../auth/errors';
 import { SessionService } from '../../../auth/session.service';
 import { conflictMessage, conflictOf, errorsFields } from '../../../shared/api-errors';
 import { Audience } from '../board.models';
 import { BoardService } from '../board.service';
+import { focusFirstInvalid } from './focus';
 import { Done, SHEET } from './sheet';
 
 interface Draft {
@@ -49,6 +59,7 @@ const FIELDS = [
 })
 export class AudiencePanel implements OnInit {
   private readonly service = inject(BoardService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   readonly audience = input.required<Audience>();
   readonly position = input(-1);
@@ -126,6 +137,7 @@ export class AudiencePanel implements OnInit {
       } else if (Object.keys(fields).length) {
         this.fields.set(fields);
         this.error.set('Certains champs sont invalides ; rien n’a été enregistré.');
+        focusFirstInvalid(this.host);
       } else {
         this.error.set(messageError(e));
       }

@@ -1,6 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { LeaveConfirm } from '../../../shared/unsaved-changes';
 import { Role } from '../../../auth/auth.models';
 import { UndoToast } from '../../../shared/undo-toast';
 import { verifyAccessibility } from '../../../testing/axe';
@@ -176,6 +177,164 @@ describe('BoardDesktop (bureau et partenaires sur ordinateur, SPEC 033)', () => 
     await settle();
 
     expect(find('#list-detail-title')!.textContent).toContain('Fatou Essai');
+  });
+
+  async function navigate(extras: object) {
+    await TestBed.inject(Router).navigate([], extras);
+    await settle();
+  }
+
+  const openRow = async (id: string) => {
+    await click(`#row-${id}`);
+    for (const request of http.match((r) => r.url.startsWith('/api/admin/members'))) {
+      request.flush([]);
+    }
+    await settle();
+  };
+
+  it('le menu « Partenaires » change de rubrique sur l’écran déjà affiché', async () => {
+    await open('EDITOR');
+
+    await navigate({ fragment: 'partners' });
+    expect(find('#rubric-partners')!.getAttribute('aria-selected')).toBe('true');
+    await navigate({});
+    expect(find('#rubric-board')!.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('« Enregistrer » reste grisé sans changement, et la saisie est protégée (US2.3, US2.7)', async () => {
+    await open('EDITOR');
+    await openRow('a');
+    expect(find('#sheet-save')!.getAttribute('aria-disabled')).toBe('true');
+
+    await type('#sheet-name', 'Autre Nom');
+    expect(find('#sheet-save')!.getAttribute('aria-disabled')).toBeNull();
+    const ask = vi.spyOn(TestBed.inject(LeaveConfirm), 'ask').mockResolvedValue(false);
+    await click('#sheet-cancel');
+
+    expect(ask).toHaveBeenCalled();
+    expect(find<HTMLInputElement>('#sheet-name')!.value).toBe('Autre Nom');
+    ask.mockResolvedValue(true);
+    await click('#sheet-cancel');
+    expect(find('#sheet-name')).toBeNull();
+  });
+
+  it('un membre enregistré peut être annulé avec la version rendue (US2.2)', async () => {
+    await open('EDITOR');
+    await openRow('a');
+    await type('#sheet-name', 'Autre Nom');
+    await click('#sheet-save');
+    http
+      .expectOne({ method: 'PUT', url: '/api/admin/board-members/a' })
+      .flush({ ...MEMBERS[0], version: 9 });
+    await settle();
+    flushLists();
+    await settle();
+
+    TestBed.inject(UndoToast).runUndo();
+    await settle();
+
+    const undo = http.expectOne({ method: 'PUT', url: '/api/admin/board-members/a' });
+    expect(undo.request.body).toMatchObject({ name: 'Aminata Essai', version: 9 });
+  });
+
+  it('un refus relie le message au champ et y place le focus', async () => {
+    await open('EDITOR');
+    await openRow('a');
+    await type('#sheet-name', 'Autre Nom');
+    await click('#sheet-save');
+    http
+      .expectOne({ method: 'PUT', url: '/api/admin/board-members/a' })
+      .flush(
+        { errors: [{ field: 'name', message: 'Nom refusé' }] },
+        { status: 422, statusText: 'x' },
+      );
+    await settle();
+
+    const field = find('#sheet-name')!;
+    expect(field.getAttribute('aria-describedby')).toBe('sheet-error-name');
+    expect(find('#sheet-error-name')!.textContent).toContain('Nom refusé');
+    expect(document.activeElement).toBe(field);
+  });
+
+  it('l’annulation du passage groupé envoie les versions issues de ce passage (US1.4)', async () => {
+    await open('EDITOR');
+    const list = fixture.componentInstance.boardList;
+    list.select(new Set(['a', 'b']));
+    await settle();
+    [...root().querySelectorAll('button')]
+      .find((b) => b.textContent!.includes('Passer en'))!
+      .click();
+    await settle();
+    const first = http.expectOne({ method: 'PUT', url: '/api/admin/board-members/status' });
+    expect(first.request.body.status).toBe('FORMER');
+    first.flush(null);
+    await settle();
+    flushLists([]);
+    await settle();
+
+    TestBed.inject(UndoToast).runUndo();
+    await settle();
+
+    const undo = http.expectOne({ method: 'PUT', url: '/api/admin/board-members/status' });
+    expect(undo.request.body).toEqual({
+      items: [
+        { id: 'a', version: 5 },
+        { id: 'b', version: 5 },
+      ],
+      status: 'ACTIVE',
+      order: ['a', 'b'],
+    });
+  });
+
+  it('un ancien est réactivé par sa fiche (US4.3)', async () => {
+    await open('EDITOR');
+    await navigate({ queryParams: { member: 'f' } });
+    await type('#sheet-status', 'ACTIVE');
+    await click('#sheet-save');
+
+    const request = http.expectOne({ method: 'PUT', url: '/api/admin/board-members/f' });
+    expect(request.request.body.status).toBe('ACTIVE');
+  });
+
+  it('un administrateur relie la fiche du registre (US2.6)', async () => {
+    await open('ADMIN');
+    await click('#row-a');
+    for (const request of http.match((r) => r.url.startsWith('/api/admin/members'))) {
+      request.flush([{ id: 'r1', name: 'Fiche Essai', memberNumber: 'CJD-0001' }]);
+    }
+    await settle();
+    await type('#sheet-registry', 'r1');
+    await click('#sheet-save');
+
+    const request = http.expectOne({ method: 'PUT', url: '/api/admin/board-members/a' });
+    expect(request.request.body.registryLink).toEqual({ memberId: 'r1' });
+  });
+
+  it('un nouveau partenaire exige un logo, et la note bailleur s’affiche (US3.1, US3.4)', async () => {
+    await open('EDITOR');
+    await click('#rubric-partners');
+    await openRow('p');
+    expect(root().textContent).toContain('aussi bailleur de la subvention « Essai »');
+
+    await click('#board-add-partner');
+    await settle();
+    await type('#sheet-name', 'Sans logo');
+
+    expect(find('#sheet-save')!.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('les publics changent d’ordre, et la liste s’exporte (US6.3, FR-010)', async () => {
+    await open('ADMIN');
+    await click('#rubric-audiences');
+    find('#move-PUBLIC')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    await settle();
+    const order = http.expectOne('/api/admin/audiences/order');
+    expect(order.request.body).toEqual({ keys: ['NGO', 'PUBLIC', 'COMPANY', 'INSTITUTION'] });
+
+    void fixture.componentInstance['export']('xlsx');
+    await settle();
+    const file = http.expectOne('/api/admin/audiences/export.xlsx');
+    expect(file.request.body).toEqual({ keys: ['PUBLIC', 'NGO', 'COMPANY', 'INSTITUTION'] });
   });
 
   it('place une ligne avant ou après une autre', () => {

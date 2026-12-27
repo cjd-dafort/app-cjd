@@ -26,6 +26,8 @@ export interface Done {
   undo?: () => Promise<unknown>;
   /** Fiche à laisser ouverte ; `null` : la fermer. */
   open: string | null;
+  /** Rien n'est encore enregistré : la liste n'est pas relue. */
+  pending?: boolean;
 }
 
 /** Confirmation de suppression dans la fiche : le focus est sur le choix qui ne change rien. */

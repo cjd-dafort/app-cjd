@@ -73,6 +73,16 @@ test('un administrateur gère le bureau depuis la liste et la fiche', async ({ p
   await expect(page.getByTestId('round-frame')).toBeVisible();
   await expect(page.locator('#preview-section')).toContainText(second);
   await verifyAccessibility(page, 'recadrage d’un portrait');
+  // « Taille réelle » reste dans sa colonne, au plus étroit comme au format de référence.
+  const scroll = page.getByRole('dialog').locator('div.overflow-y-auto');
+  for (const width of [1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() => scroll.evaluate((e) => e.scrollWidth - e.clientWidth), {
+        message: `recadrage à ${width} px`,
+      })
+      .toBe(0);
+  }
   await page.getByRole('button', { name: 'Appliquer le recadrage' }).click();
   await expect(toast(page, 'Cadrage prêt')).toBeVisible();
   await page.locator('#sheet-save').click();

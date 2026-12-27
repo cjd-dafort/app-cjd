@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { ListColumn, ListExportFormat, ListTab, UiCell, UiDataList, UiIcon } from 'ui';
 import { messageError } from '../../../auth/errors';
@@ -106,6 +106,8 @@ export class BoardDesktop {
   protected readonly loaded = signal(false);
   protected readonly exporting = signal(false);
   private loading: Promise<void> | null = null;
+  /** La rubrique affichée vient du lien « Partenaires ». */
+  private linked = false;
 
   readonly rubric = signal<Rubric>('board');
   protected readonly rubrics: { key: Rubric; label: string }[] = [
@@ -168,6 +170,7 @@ export class BoardDesktop {
         },
         ids: async (query) => matching(rows(), query).map((r) => r.id),
         message: messageError,
+        holds: () => this.hasUnsavedChanges(),
       },
       { tab: 'ALL', sort: 'position', direction: 'asc' },
     );
@@ -271,9 +274,15 @@ export class BoardDesktop {
 
   constructor() {
     warnBeforeUnload(() => this.hasUnsavedChanges());
-    if (this.route.snapshot.fragment === 'partners') {
-      this.rubric.set('partners');
-    }
+    // Le menu mène à « Bureau » ou à « Partenaires » (`#partners`), aussi quand l'écran est déjà affiché.
+    this.route.fragment.pipe(takeUntilDestroyed()).subscribe((fragment) => {
+      if (fragment === 'partners') {
+        this.chooseRubric('partners');
+      } else if (this.rubric() === 'partners' && this.linked) {
+        this.chooseRubric('board');
+      }
+      this.linked = fragment === 'partners';
+    });
     // Une adresse du téléphone (`/board/members/:id`…) mène ici, avec la fiche ou l'onglet demandé.
     effect(() => {
       const params = this.params();
@@ -418,7 +427,7 @@ export class BoardDesktop {
   protected async saved(done: Done): Promise<void> {
     const list = this.list();
     this.toast.show(done.message, done.undo && (() => void this.undo(done.undo!)));
-    if (done.message.startsWith('Cadrage')) {
+    if (done.pending) {
       return;
     }
     if (done.open === null) {
@@ -517,11 +526,9 @@ export class BoardDesktop {
         'Passés en « Ancien », retirés du site',
         () =>
           void this.undo(async () => {
-            const former = await this.service.members('FORMER');
+            // Une fiche modifiée depuis a une autre version : l'annulation est alors refusée.
             await this.service.bulkStatus(
-              former
-                .filter((m) => chosen.some((c) => c.id === m.id))
-                .map((m) => ({ id: m.id, version: m.version })),
+              chosen.map((m) => ({ id: m.id, version: m.version + 1 })),
               'ACTIVE',
               order,
             );
