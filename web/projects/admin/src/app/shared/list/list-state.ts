@@ -289,12 +289,14 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
     if (position === null || !(way > 0 ? this.hasNext() : this.hasPrevious())) {
       return;
     }
+    const from = this.openId();
     const target = position + way;
     const page = Math.floor(target / this.size());
     if (page !== this.page()) {
       this.page.set(page);
       await this.load(false);
-      if (this.status() !== 'ready' || this.page() !== page) {
+      // Fiche fermée ou autre ligne ouverte pendant le chargement : ce dernier choix l'emporte.
+      if (this.status() !== 'ready' || this.page() !== page || this.openId() !== from) {
         return;
       }
     }

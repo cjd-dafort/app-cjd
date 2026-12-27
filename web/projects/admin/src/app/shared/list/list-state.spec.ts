@@ -185,6 +185,16 @@ describe('ListState (SPEC 011.2)', () => {
     expect(list.hasNext()).toBe(false);
   });
 
+  it('fermer la fiche pendant le chargement de la page voisine ne la rouvre pas', async () => {
+    list.open('r9');
+    api.hold = [];
+    const step = list.step(1);
+    list.close();
+    api.hold[0]();
+    await step;
+    expect(list.openId()).toBeNull();
+  });
+
   it('la fiche reste ouverte au changement de page et suit sa vraie place', async () => {
     list.open('r3');
     await list.goTo(2);

@@ -155,6 +155,11 @@ export class CashJournalDesktop {
     this.isAdmin() ? [{ key: 'validate', label: 'Valider' }] : [],
   );
 
+  /** Un compte désactivé et soldé n'apprend plus rien : il reste dans « Gérer les comptes ». */
+  protected readonly shownAccounts = computed(
+    () => this.overview()?.accounts.filter((a) => a.active || a.balance !== 0) ?? [],
+  );
+
   protected readonly activeCount = computed(
     () => this.overview()?.accounts.filter((a) => a.active).length ?? 0,
   );

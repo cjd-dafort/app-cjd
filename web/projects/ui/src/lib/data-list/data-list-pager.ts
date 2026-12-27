@@ -34,6 +34,7 @@ export function pageNumbers(page: number, pages: number): (number | null)[] {
     <label class="flex items-center gap-2 whitespace-nowrap">
       Lignes
       <select
+        aria-label="Lignes par page"
         class="h-[34px] rounded-[9px] border border-field-line bg-white px-2 text-[14px] text-ink"
         (change)="choose($event)"
       >

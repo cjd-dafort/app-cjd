@@ -1,53 +1,59 @@
 <!-- Indicateurs sur une ligne (BO-PC-Caisse) ; la troisième ligne se masque sur un écran bas. -->
-<dl
-  id="cash-strip"
+<div
+  role="region"
   aria-label="Soldes"
-  class="flex shrink-0 divide-x divide-line-soft overflow-x-auto rounded-[14px] border border-line bg-white [&>div]:flex [&>div]:min-w-[7.25rem] [&>div]:flex-1 [&>div]:flex-col [&>div]:gap-px [&>div]:px-[18px] [&>div]:py-[11px] [&>div]:whitespace-nowrap rtl:divide-x-reverse"
+  tabindex="0"
+  class="shrink-0 overflow-x-auto rounded-[14px] border border-line bg-white"
 >
-  <div class="!min-w-[10.5rem]">
-    <dt class="truncate text-[13px] text-gray">Disponible</dt>
-    <dd id="cash-total" class="text-[20px] font-semibold">
-      @if (overview(); as o) {
-        <ui-amount kind="plain" [value]="o.total" />
-      } @else {
-        …
-      }
-    </dd>
-    <dd class="truncate text-[13px] text-gray [@media(max-height:800px)]:hidden">
-      {{ activeCount() === 1 ? '1 compte' : activeCount() + ' comptes' }}
-    </dd>
-  </div>
-  <div class="!min-w-[10.5rem]" id="cash-period-totals">
-    <dt class="truncate text-[13px] text-gray">{{ balanceLabel() }}</dt>
-    @if (list.result(); as r) {
-      <dd class="text-[20px] font-semibold">
-        <ui-amount [value]="r.incomeTotal - r.expenseTotal" />
+  <dl
+    id="cash-strip"
+    class="flex min-w-full divide-x divide-line-soft [&>div]:flex [&>div]:min-w-[7.25rem] [&>div]:flex-1 [&>div]:flex-col [&>div]:gap-px [&>div]:px-[18px] [&>div]:py-[11px] [&>div]:whitespace-nowrap rtl:divide-x-reverse"
+  >
+    <div class="!min-w-[10.5rem]">
+      <dt class="truncate text-[13px] text-gray">Disponible</dt>
+      <dd id="cash-total" class="text-[20px] font-semibold">
+        @if (overview(); as o) {
+          <ui-amount kind="plain" [value]="o.total" />
+        } @else {
+          …
+        }
       </dd>
       <dd class="truncate text-[13px] text-gray [@media(max-height:800px)]:hidden">
-        <span class="sr-only">Recettes</span>
-        <ui-amount [value]="r.incomeTotal" [unit]="false" class="!text-gray" /> /
-        <span class="sr-only">Dépenses</span>
-        <bdi dir="ltr" class="tabular-nums">−{{ r.expenseTotal.toLocaleString('fr-FR') }}</bdi>
-      </dd>
-    } @else {
-      <dd class="text-[20px] font-semibold">…</dd>
-      <dd class="text-[13px] [@media(max-height:800px)]:hidden">&nbsp;</dd>
-    }
-  </div>
-  @for (a of overview()?.accounts; track a.id) {
-    <div [id]="'account-' + a.id">
-      <dt class="truncate text-[13px] text-gray">
-        <bdi>{{ a.name }}</bdi>
-      </dt>
-      <dd class="text-[20px] font-semibold">
-        <ui-amount kind="plain" [value]="a.balance" [unit]="false" />
-      </dd>
-      <dd class="truncate text-[13px] text-gray [@media(max-height:800px)]:hidden">
-        <bdi>{{ accountNote(a) }}</bdi>
+        {{ activeCount() === 1 ? '1 compte' : activeCount() + ' comptes' }}
       </dd>
     </div>
-  }
-</dl>
+    <div class="!min-w-[10.5rem]" id="cash-period-totals">
+      <dt class="truncate text-[13px] text-gray">{{ balanceLabel() }}</dt>
+      @if (list.result(); as r) {
+        <dd class="text-[20px] font-semibold">
+          <ui-amount [value]="r.incomeTotal - r.expenseTotal" />
+        </dd>
+        <dd class="truncate text-[13px] text-gray [@media(max-height:800px)]:hidden">
+          <span class="sr-only">Recettes</span>
+          <ui-amount [value]="r.incomeTotal" [unit]="false" class="!text-gray" /> /
+          <span class="sr-only">Dépenses</span>
+          <bdi dir="ltr" class="tabular-nums">−{{ r.expenseTotal.toLocaleString('fr-FR') }}</bdi>
+        </dd>
+      } @else {
+        <dd class="text-[20px] font-semibold">…</dd>
+        <dd class="text-[13px] [@media(max-height:800px)]:hidden">&nbsp;</dd>
+      }
+    </div>
+    @for (a of shownAccounts(); track a.id) {
+      <div [id]="'account-' + a.id">
+        <dt class="truncate text-[13px] text-gray">
+          <bdi>{{ a.name }}</bdi>
+        </dt>
+        <dd class="text-[20px] font-semibold">
+          <ui-amount kind="plain" [value]="a.balance" [unit]="false" />
+        </dd>
+        <dd class="truncate text-[13px] text-gray [@media(max-height:800px)]:hidden">
+          <bdi>{{ accountNote(a) }}</bdi>
+        </dd>
+      </div>
+    }
+  </dl>
+</div>
 
 <ui-data-list
   label="Opérations de caisse"

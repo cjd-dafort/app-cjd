@@ -26,7 +26,7 @@ export async function checkList(page: Page, { search, results, tab }: ListCase):
   await expect(page.getByRole('tab', { selected: true })).toContainText(String(results));
 
   // Pagination par 10.
-  await page.getByLabel('Lignes', { exact: true }).selectOption('10');
+  await page.getByLabel('Lignes par page').selectOption('10');
   await expect(range).toHaveText(`1 à 10 sur ${results}`);
   await page.getByRole('button', { name: 'Dernière page' }).click();
   await expect(range).toHaveText(`11 à ${results} sur ${results}`);
@@ -51,6 +51,7 @@ export async function checkList(page: Page, { search, results, tab }: ListCase):
   await verifyAccessibility(page, 'liste, fiche ouverte');
   await page.getByRole('button', { name: 'Ligne suivante' }).press('Enter');
   await expect(range).toHaveText(`11 à ${results} sur ${results}`);
+  await expect(rows.first().locator('th button')).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Escape');
   await expect(rows.first().locator('th button')).toBeFocused();
 
