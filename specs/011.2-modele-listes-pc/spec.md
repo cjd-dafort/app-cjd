@@ -145,6 +145,7 @@ lignes filtrées et le journal compte deux exports.
 - Réponses reçues dans le désordre pendant la frappe : seul le résultat de la dernière recherche s'affiche.
 - Échec de chargement ou d'export : un message le dit, les filtres et la sélection sont conservés et l'on peut réessayer.
 - Ligne modifiée par une autre personne avant une action groupée : elle est ignorée et comptée comme non traitée.
+- Plus de 500 dépenses à valider en une fois : refus avec un message, rien ne change.
 - Plus de 10 000 lignes à exporter : refus avec « Filtrez la liste », aucun fichier incomplet.
 - Retour à la liste depuis une page entière : onglet, filtres, tri et page sont retrouvés.
 - Texte commençant par un signe de formule : écrit comme du texte dans le classeur.
