@@ -20,6 +20,9 @@ export class SessionService {
   /** Message à afficher quand l'API répond 403 (voir l'intercepteur). */
   readonly accessRefused = signal<string | null>(null);
 
+  /** Vrai après « Se déconnecter » : l'écran de connexion le dit. */
+  readonly signedOut = signal(false);
+
   private loading: Promise<void> | null = null;
 
   /**
@@ -71,6 +74,7 @@ export class SessionService {
     );
     this.user.set(response.user);
     this.loaded.set(true);
+    this.signedOut.set(false);
     return response;
   }
 
@@ -96,6 +100,7 @@ export class SessionService {
     );
     this.user.set(response.user);
     this.loaded.set(true);
+    this.signedOut.set(false);
     return response;
   }
 
@@ -115,6 +120,7 @@ export class SessionService {
     } finally {
       this.user.set(null);
       this.accessRefused.set(null);
+      this.signedOut.set(true);
       await this.router.navigateByUrl('/login');
     }
   }

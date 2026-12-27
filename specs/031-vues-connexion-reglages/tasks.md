@@ -23,11 +23,11 @@ compare la planche citée, écrit les tests Vitest de ses scénarios puis adapte
 
 ## Phase 4 : US4 Paramètres (P1) — BO-PC-Parametres
 
-- [ ] T008 [US4] Sur PC : sous-titre, ordre et libellés des groupes (R7), aides, logo, avertissement e-mail, message d'enregistrement, sans « Utilisateurs » ni badges de groupe : `pages/settings/{settings.html,settings.ts,fields.ts,settings.desktop.spec.ts}`
+- [x] T008 [US4] Sur PC : sous-titre, ordre et libellés des groupes (R7), aides, logo, avertissement e-mail, message d'enregistrement, sans « Utilisateurs » ni badges de groupe : `pages/settings/{settings.html,settings.ts,fields.ts,settings.desktop.spec.ts}`
 
 ## Phase 5 : US5 Mon compte (P2) — BO-PC-Compte
 
-- [ ] T009 [US5] « Enregistrer » à côté du nom (grisé si vide ou inchangé), deux règles cochées, bouton grisé, « Fermer les autres » grisé, messages de la planche : `pages/account/`, `pages/password/password-form.{ts,html}`
+- [x] T009 [US5] « Enregistrer » à côté du nom (grisé si vide ou inchangé), deux règles cochées, bouton grisé, « Fermer les autres » grisé, messages de la planche : `pages/account/`, `pages/password/password-form.{ts,html}`
 
 ## Phase 6 : US6 Rôles et permissions (P2) — BO-PC-Utilisateurs-Roles
 

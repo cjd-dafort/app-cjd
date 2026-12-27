@@ -5,7 +5,7 @@
   <ui-icon name="chevron" [size]="18" class="ltr:rotate-180" />
   Retour
 </a>
-<bo-page-header title="Mon compte">
+<bo-page-header title="Mon compte" subtitle="Contenu et réglages du site">
   <button
     type="button"
     class="hidden min-h-11 items-center rounded-field border border-error bg-white px-4 text-[15px] font-semibold text-error lg:flex"
@@ -27,25 +27,37 @@
               {{ user.name }}
             </h2>
             <span class="text-[13.5px] text-gray"
-              >{{ roleLabel(user.role) }} · rôle donné par un administrateur</span
+              >{{ roleLabel(user.role) }}{{ wide() ? ',' : ' ·' }} rôle donné par un
+              administrateur</span
             >
           </div>
         </div>
         <form class="mt-4 flex flex-col gap-3" novalidate (submit)="saveName($event)">
           <div class="flex flex-col gap-1.5">
             <label for="account-name" class="font-medium text-gray">Nom affiché</label>
-            <input
-              id="account-name"
-              name="account-name"
-              type="text"
-              autocomplete="name"
-              class="min-h-12 rounded-field border border-field bg-white px-4 text-base text-ink"
-              [value]="name()"
-              [attr.maxlength]="nameMax + 20"
-              [attr.aria-invalid]="nameError() ? 'true' : null"
-              [attr.aria-describedby]="nameError() ? 'account-name-error' : null"
-              (input)="enterName($event)"
-            />
+            <div class="flex gap-2">
+              <input
+                id="account-name"
+                name="account-name"
+                type="text"
+                autocomplete="name"
+                class="min-h-12 min-w-0 grow rounded-field border border-field bg-white px-4 text-base text-ink"
+                [value]="name()"
+                [attr.maxlength]="nameMax + 20"
+                [attr.aria-invalid]="nameError() ? 'true' : null"
+                [attr.aria-describedby]="nameError() ? 'account-name-error' : null"
+                (input)="enterName($event)"
+              />
+              @if (wide()) {
+                <button
+                  type="submit"
+                  class="min-h-11 rounded-field bg-gold px-4 font-bold text-navy aria-disabled:opacity-50"
+                  [attr.aria-disabled]="nameSaving() || nameUnchanged() ? 'true' : null"
+                >
+                  Enregistrer
+                </button>
+              }
+            </div>
             <div role="alert" id="account-name-error">
               @if (nameError()) {
                 <p class="m-0 text-sm text-error">{{ nameError() }}</p>
@@ -66,13 +78,15 @@
               Pour changer d’adresse, demandez à un autre administrateur.
             </p>
           </div>
-          <button
-            type="submit"
-            class="min-h-12 rounded-field bg-navy px-4 text-base font-semibold text-white aria-disabled:opacity-60"
-            [attr.aria-disabled]="nameSaving() ? 'true' : null"
-          >
-            Enregistrer le nom
-          </button>
+          @if (!wide()) {
+            <button
+              type="submit"
+              class="min-h-12 rounded-field bg-navy px-4 text-base font-semibold text-white aria-disabled:opacity-60"
+              [attr.aria-disabled]="nameSaving() ? 'true' : null"
+            >
+              Enregistrer le nom
+            </button>
+          }
           <div role="status" class="text-sm text-gray">{{ nameStatus() }}</div>
         </form>
       }
@@ -86,7 +100,7 @@
       <p class="mb-3 text-[15px] text-gray">
         Vous vous connectez par lien e-mail. Un mot de passe est facultatif.
       </p>
-      <bo-password-form (saved)="passwordSaved()" />
+      <bo-password-form variant="account" (saved)="passwordSaved()" />
       <div role="status" class="mt-3 text-sm text-gray">{{ passwordStatus() }}</div>
     </section>
   </div>
@@ -100,10 +114,11 @@
         <h2 id="account-sessions-title" class="m-0 text-lg font-semibold text-ink">
           Sessions ouvertes · {{ sessions().length }}
         </h2>
-        @if (sessionsLoaded() && others().length > 0) {
+        @if (sessionsLoaded() && (wide() || others().length > 0)) {
           <button
             type="button"
-            class="min-h-11 rounded-field border border-field bg-white px-4 text-[15px] font-semibold text-ink"
+            class="min-h-11 rounded-field border border-field bg-white px-4 text-[15px] font-semibold text-ink disabled:opacity-50"
+            [disabled]="others().length === 0"
             (click)="closeOthers()"
           >
             Fermer les autres

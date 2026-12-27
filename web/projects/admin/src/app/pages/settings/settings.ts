@@ -1,7 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
-  DestroyRef,
   Injector,
   OnInit,
   afterNextRender,
@@ -16,7 +15,8 @@ import { Problem } from '../../auth/auth.models';
 import { messageError } from '../../auth/errors';
 import { HasUnsavedChanges, warnBeforeUnload } from '../../shared/unsaved-changes';
 import { UndoToast } from '../../shared/undo-toast';
-import { LABELS, LabelField, ORDER_GROUPS, TITLES_GROUPS } from './fields';
+import { wideScreen } from '../../shared/wide-screen';
+import { DESKTOP_ORDER_GROUPS, LABELS, LabelField, ORDER_GROUPS, TITLES_GROUPS } from './fields';
 import { Warning, AdminGroup, SettingGroup, AdminSetting } from './settings.models';
 import { SettingsService } from './settings.service';
 
@@ -48,7 +48,12 @@ export class Settings implements OnInit, HasUnsavedChanges {
    * dans l'en-tête. Les classes `lg:` font la mise en page ; ce signal ne sert qu'à ce qui n'est pas du CSS (l'attribut
    * `aria-expanded`, la place du bouton), pour ne jamais annoncer « replié » une section visible.
    */
-  protected readonly wide = signal(false);
+  protected readonly wide = wideScreen();
+  /** Les sections dans l'ordre de la planche du format affiché. */
+  protected readonly ordered = computed(() => {
+    const order = this.wide() ? DESKTOP_ORDER_GROUPS : ORDER_GROUPS;
+    return [...this.groups()].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+  });
 
   /** Change à chaque saisie et après chaque enregistrement : relit la comparaison avec le serveur. */
   private readonly revision = signal(0);
@@ -77,13 +82,6 @@ export class Settings implements OnInit, HasUnsavedChanges {
       this.saved.set(false);
       this.revision.update((n) => n + 1);
     });
-    if (typeof matchMedia === 'function') {
-      const query = matchMedia('(min-width: 64rem)');
-      this.wide.set(query.matches);
-      const listener = (event: { matches: boolean }) => this.wide.set(event.matches);
-      query.addEventListener('change', listener);
-      inject(DestroyRef).onDestroy(() => query.removeEventListener('change', listener));
-    }
   }
 
   /** Téléversement du logo en cours, et son erreur propre (le logo a sa route, hors du bouton « Enregistrer »). */
@@ -120,7 +118,10 @@ export class Settings implements OnInit, HasUnsavedChanges {
   }
 
   text(key: string): LabelField {
-    return LABELS[key] ?? { label: key };
+    const field = LABELS[key] ?? { label: key };
+    return this.wide() && field.desktop
+      ? { ...field, optional: false, help: field.help, ...field.desktop }
+      : field;
   }
 
   /** Éléments qui décrivent un champ pour les lecteurs d'écran : erreur, aide, repère. */
@@ -132,10 +133,17 @@ export class Settings implements OnInit, HasUnsavedChanges {
     if (this.text(p.key).help) {
       ids.push('help-' + p.key);
     }
-    if (p.toComplete && p.placeholder) {
+    if (this.showPlaceholder(p)) {
       ids.push('placeholder-' + p.key);
     }
     return ids.length > 0 ? ids.join(' ') : null;
+  }
+
+  /** Sur ordinateur, l'aide « Vide : … » de la planche dit déjà ce que le site affiche. */
+  protected showPlaceholder(p: AdminSetting): boolean {
+    return (
+      p.toComplete && !!p.placeholder && !(this.wide() && this.text(p.key).help?.startsWith('Vide'))
+    );
   }
 
   check(key: string): FormControl<string> {
@@ -220,7 +228,9 @@ export class Settings implements OnInit, HasUnsavedChanges {
       this.saved.set(true);
       this.revision.update((n) => n + 1);
       this.warnings.set(result.warnings);
-      this.message.set('Paramètres enregistrés.');
+      this.message.set(
+        this.wide() ? 'Paramètres enregistrés et visibles sur le site' : 'Paramètres enregistrés.',
+      );
     } catch (error) {
       this.processError(error);
     } finally {

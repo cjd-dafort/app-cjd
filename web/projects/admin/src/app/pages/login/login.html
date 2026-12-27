@@ -35,6 +35,12 @@
     }
   </div>
 
+  <div role="status" class="empty:hidden">
+    @if (session.signedOut() && !sent()) {
+      <p class="rounded-field bg-success-bg p-3 text-sm text-success-ink">Vous êtes déconnecté</p>
+    }
+  </div>
+
   @if (!sent()) {
     <form class="flex flex-col gap-4" novalidate (submit)="send($event)">
       <div class="flex flex-col gap-1.5">

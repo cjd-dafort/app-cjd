@@ -14,7 +14,7 @@ const EMAIL = /^\S+@\S+\.\S+$/;
   templateUrl: './login.html',
 })
 export class Login {
-  private readonly session = inject(SessionService);
+  protected readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
 

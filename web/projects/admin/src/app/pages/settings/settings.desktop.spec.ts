@@ -136,4 +136,18 @@ describe('Parametres : mise en page desktop', () => {
     await open(true);
     await verifyAccessibility(page);
   });
+
+  it('reprend les libellés et les aides de la planche, sans lien « Utilisateurs » (SPEC 031, US4)', async () => {
+    await open(true);
+    expect(page.textContent).toContain('Contenu et réglages du site');
+    expect(page.textContent).toContain('Téléphone principal, aussi WhatsApp');
+    expect(page.textContent).toContain('Vide : affiche [NUMÉRO BANKILY]');
+    expect(page.querySelector('a[href="/settings/users"]')).toBeNull();
+  });
+
+  it('au téléphone, garde ses libellés et le lien « Utilisateurs »', async () => {
+    await open(false);
+    expect(page.textContent).toContain('Téléphone principal (WhatsApp)');
+    expect(page.querySelector('a[href="/settings/users"]')).not.toBeNull();
+  });
 });
