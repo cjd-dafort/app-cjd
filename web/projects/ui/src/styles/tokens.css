@@ -38,6 +38,11 @@
   --color-warning-ink: #7a2e0e; /* texte d'une note d'avertissement sur warning-bg (BO-*-Utilisateurs) */
   --color-chat: #efeae2; /* fond de la conversation (BO-*-Relance) */
   --color-chat-bubble: #e7f7e1; /* bulle du message à relire (BO-*-Relance) */
+  --color-button-line: #cfc9ba; /* bordure des boutons d'une liste (BO-PC-Caisse) */
+  --color-field-line: #8a8474; /* bordure des champs d'une liste (BO-PC-Caisse) : 3,7:1 sur blanc */
+  --color-table-head: #f7f5ef; /* titres de colonnes d'une liste (BO-PC-Caisse) */
+  --color-row-hover: #faf9f5; /* survol d'une ligne de liste (BO-PC-Caisse) */
+  --color-gold-hover: #e5a800; /* survol du bouton principal doré (BO-PC-Caisse) */
   --color-plum: #b0466e; /* 2e part de la barre empilée des ressources (Site-Transparence), toujours doublée d'une légende */
 
   --font-heading:

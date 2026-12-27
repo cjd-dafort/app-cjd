@@ -31,3 +31,8 @@ export * from './lib/stacked-bar/stacked-bar';
 export * from './lib/membership-card/membership-card';
 export * from './lib/password-strength/password-strength';
 export * from './lib/switch/switch';
+export * from './lib/data-list/data-list.models';
+export * from './lib/data-list/data-list';
+export * from './lib/data-list/data-list-pager';
+export * from './lib/data-list/data-list-export';
+export * from './lib/data-list/fit-rows';

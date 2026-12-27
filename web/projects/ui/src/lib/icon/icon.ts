@@ -50,6 +50,8 @@ const ICONS = {
   logout: [{ d: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10' }],
   plus: [{ d: 'M12 5v14M5 12h14' }],
   chevron: [{ d: 'M9 6l6 6-6 6' }],
+  /** Pagination d'une liste (BO-PC-Caisse) : première et dernière page. */
+  'chevron-double': [{ d: 'M6 6l6 6-6 6M13 6l6 6-6 6' }],
   search: [{ cx: 11, cy: 11, r: 7 }, { d: 'M20 20l-3.5-3.5' }],
   /** Planches BO · Actualités : image absente, outils « Liste » et « Lien » de l'éditeur de texte. */
   image: [{ d: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01' }],
