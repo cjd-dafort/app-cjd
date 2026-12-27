@@ -32,6 +32,26 @@ describe('SidebarState (SPEC 026, FR-006)', () => {
     expect(localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe('0');
   });
 
+  it('fenêtre de 1300 px ou moins : réduit d’office, sans écraser le choix (SPEC 030, FR-003)', () => {
+    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, '0');
+    let listener: (event: { matches: boolean }) => void = () => undefined;
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: (_: string, follow: typeof listener) => (listener = follow),
+      removeEventListener: () => undefined,
+    }));
+    const state = TestBed.inject(SidebarState);
+    expect(state.collapsed()).toBe(true);
+    state.toggle();
+    expect(state.collapsed()).toBe(false);
+    expect(localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe('0');
+    listener({ matches: false });
+    expect(state.collapsed()).toBe(false);
+    listener({ matches: true });
+    expect(state.collapsed()).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
   it('stockage indisponible : déplié, et la bascule marche quand même', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('indisponible');

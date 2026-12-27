@@ -117,7 +117,9 @@ export class NavigationService {
     this.visible().map((group) =>
       this.group(
         group,
-        group.items.map((item) => this.entry(item, this.sidebarBadges())),
+        [...group.items]
+          .sort((a, b) => (a.sidebarRank ?? 0) - (b.sidebarRank ?? 0))
+          .map((item) => this.entry(item, this.sidebarBadges())),
       ),
     ),
   );
@@ -185,7 +187,7 @@ export class NavigationService {
         this.group(
           group,
           group.items
-            .filter((item) => !inTabs.has(item.id) && item.id !== 'dashboard')
+            .filter((item) => !inTabs.has(item.id) && item.id !== 'dashboard' && !item.sidebarOnly)
             .map((item) => this.entry(item)),
         ),
       )

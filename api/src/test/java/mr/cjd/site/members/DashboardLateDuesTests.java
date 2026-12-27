@@ -55,4 +55,38 @@ class DashboardLateDuesTests extends MembersIntegrationTest {
         assertThat(lateDues(admin)).isNull();
         assertThat(lateDues(editor)).isNull();
     }
+
+    @Test
+    @DisplayName("SPEC 030 : relances en retard ou partielles, pour le trésorier et l'administrateur")
+    void duesToRemindIncludePartialOnes() {
+        var admin = openSession("ADMIN").browser();
+        var treasurer = openSession("TREASURER").browser();
+        var editor = openSession("EDITOR").browser();
+        currentScale(admin, 500);
+        var fields = memberFields("Membre ancien", nextPhone());
+        fields.put("joinedOn", LocalDate.now().minusYears(3).toString());
+        expected(admin.post(MEMBERS, body(fields)), HttpStatus.CREATED);
+        var lines = json(expected(admin.get(DUES + "?fiscalYear=" + currentYear()), HttpStatus.OK))
+                .get("lines");
+        int behind = 0;
+        for (var line : lines) {
+            var status = line.get("status").asString();
+            behind += status.equals("LATE") || status.equals("PARTIAL") ? 1 : 0;
+        }
+
+        for (var browser : java.util.List.of(admin, treasurer)) {
+            assertThat(count(browser, "DUES_TO_REMIND")).isEqualTo(behind);
+        }
+        assertThat(count(editor, "DUES_TO_REMIND")).isZero();
+    }
+
+    private int count(TestHttpClient browser, String type) {
+        var dashboard = json(expected(browser.get("/api/admin/dashboard"), HttpStatus.OK));
+        for (var item : dashboard.get("todo")) {
+            if (item.get("type").asString().equals(type)) {
+                return item.get("count").asInt();
+            }
+        }
+        return 0;
+    }
 }

@@ -117,9 +117,16 @@ test('annuler un paiement, puis retrouver les mêmes compteurs partout', async (
   // « À faire » n'annonce les retards qu'au trésorier (SPEC 011).
   const treasurer = await newSession(browser, 'TREASURER');
   await treasurer.goto('/admin/');
-  await expect(treasurer.getByTestId('todo-LATE_DUES')).toContainText(
-    new RegExp(`\\b${counts.late} cotisations? en retard`),
-  );
+  if (test.info().project.name === 'desktop') {
+    // SPEC 030 : sur ordinateur, la relance compte aussi les paiements partiels.
+    await expect(treasurer.getByTestId('todo-DUES_TO_REMIND')).toContainText(
+      /Relancer \d+ cotisations?/,
+    );
+  } else {
+    await expect(treasurer.getByTestId('todo-LATE_DUES')).toContainText(
+      new RegExp(`\\b${counts.late} cotisations? en retard`),
+    );
+  }
   await treasurer.context().close();
 
   // Mois de nouveau dus ; le numéro du reçu annulé n'est pas repris.

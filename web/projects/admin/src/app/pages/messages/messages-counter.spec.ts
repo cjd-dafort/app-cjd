@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CashService } from '../cash/cash.service';
 import { MessagesCounter } from './messages-counter';
 
 describe('MessagesCounter', () => {
@@ -76,5 +77,18 @@ describe('MessagesCounter', () => {
     http.expectOne('/api/admin/counters').flush(null, { status: 500, statusText: 'Erreur' });
     await vi.advanceTimersByTimeAsync(0);
     expect(counter.unread()).toBe(5);
+  });
+
+  it('relit les pastilles après un changement de la caisse (SPEC 030, FR-004)', async () => {
+    counter.start();
+    http.expectOne('/api/admin/counters').flush({ pendingExpenses: 2 });
+    await vi.advanceTimersByTimeAsync(0);
+
+    TestBed.inject(CashService).changed();
+    TestBed.tick();
+    http.expectOne('/api/admin/counters').flush({ pendingExpenses: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(counter.pendingExpenses()).toBe(1);
   });
 });

@@ -49,6 +49,16 @@ class MemberDirectoryService implements MemberDirectory {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<MemberSummary> identified() {
+        return members.findAll().stream()
+                .filter(m -> !m.isAnonymized())
+                .sorted(java.util.Comparator.comparing(Member::getName, String.CASE_INSENSITIVE_ORDER))
+                .map(MemberDirectoryService::summary)
+                .toList();
+    }
+
+    @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<MemberSummary> lockIdentified(UUID id) {
         return members.lockForShare(id)

@@ -1,12 +1,21 @@
-import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnDestroy,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { UiActivityFeed, UiBadge, UiIcon, capitalize, relativeDate } from 'ui';
+import { UiActivityFeed, UiIcon, formatMru } from 'ui';
 import { SessionService } from '../../auth/session.service';
-import { BoPageHeader } from '../../layout/bo-page-header';
-import { shortDate } from '../messages/date-format';
-import { Dashboard as DashboardData, DashboardAction } from './dashboard.models';
+import { monthOnly, today } from '../cash/dates';
+import { DashboardSearch } from './dashboard-search';
+import { Dashboard as DashboardData } from './dashboard.models';
 import { DashboardService } from './dashboard.service';
-import { TodoView, attentionSummary, todoView } from './todo-links';
+import { TodoView, attentionSummary, desktopTodo, phoneTodo, todoView } from './todo-links';
 
 const TONES: Record<TodoView['tone'], string> = {
   blue: 'bg-blue-soft text-blue',
@@ -15,24 +24,18 @@ const TONES: Record<TodoView['tone'], string> = {
   error: 'bg-error-bg text-error',
 };
 
-const STATUS: Record<
-  DashboardAction['status'],
-  { label: string; tone: 'neutral' | 'success' | 'warning' }
-> = {
-  DRAFT: { label: 'Brouillon', tone: 'neutral' },
-  PUBLISHED: { label: 'Publié', tone: 'success' },
-  PUBLISHED_MODIFIED: { label: 'Modifications non publiées', tone: 'warning' },
-};
+/** Nombre d'activités montrées sur ordinateur ; le téléphone garde les dix de l'API. */
+const DESKTOP_ACTIVITY = 4;
 
 /**
- * Tableau de bord (SPEC 011, planches `BO-Mobile-Accueil` et `BO-PC-Accueil`) : une seule requête (FR-005). Au
- * téléphone : salutation, « À faire », raccourcis, dernières modifications. Au-delà de 1024 px : deux colonnes,
- * « À faire » et actions de l'année à gauche, messages récents et activité de l'équipe à droite. Le contenu dépend du
- * rôle côté API ; l'écran n'affiche que ce qu'il reçoit.
+ * Tableau de bord (SPEC 011 puis SPEC 030, planches `BO-Mobile-Accueil` et `BO-PC-Accueil`) : une seule requête, la
+ * recherche à part. Au téléphone : salutation, « À faire », raccourcis, dernières modifications. À partir de 1024 px :
+ * recherche, raccourcis, quatre repères, « À faire » du plus urgent au moins urgent, « Où est l'argent » et activité de
+ * l'équipe. Le contenu dépend du rôle côté API ; l'écran n'affiche que ce qu'il reçoit.
  */
 @Component({
   selector: 'bo-dashboard',
-  imports: [BoPageHeader, RouterLink, UiActivityFeed, UiBadge, UiIcon],
+  imports: [DashboardSearch, RouterLink, UiActivityFeed, UiIcon],
   templateUrl: './dashboard.html',
 })
 export class Dashboard implements OnDestroy {
@@ -42,30 +45,71 @@ export class Dashboard implements OnDestroy {
   readonly data = signal<DashboardData | null>(null);
   readonly loading = signal(true);
   readonly error = signal(false);
+  /** Ordinateur ou téléphone : contenu et textes diffèrent. */
+  protected readonly wide = signal(false);
 
-  protected readonly todos = computed(() =>
-    (this.data()?.todo ?? []).map((item) => ({ item, view: todoView(item) })),
-  );
-  protected readonly summary = computed(() => attentionSummary(this.data()?.todo ?? []));
-  protected readonly itemCount = computed(() => {
-    const n = this.data()?.todo.length ?? 0;
-    return n > 1 ? `${n} éléments` : `${n} élément`;
+  protected readonly todos = computed(() => {
+    const items = this.data()?.todo ?? [];
+    return this.wide()
+      ? desktopTodo(items)
+      : phoneTodo(items).map((item) => ({ item, view: todoView(item) }));
+  });
+  protected readonly summary = computed(() => attentionSummary(phoneTodo(this.data()?.todo ?? [])));
+  protected readonly activity = computed(() => {
+    const entries = this.data()?.activity ?? [];
+    return this.wide() ? entries.slice(0, DESKTOP_ACTIVITY) : entries;
   });
   protected readonly greeting = computed(() => {
     const name = this.data()?.firstName;
     return name ? `Bonjour, ${name}` : 'Bonjour';
   });
-  /** Raccourcis de création (US3) : rôles éditoriaux seulement (l'API refuserait le trésorier). */
-  protected readonly editorial = computed(() => {
-    const role = this.session.user()?.role;
-    return role === 'ADMIN' || role === 'EDITOR';
-  });
+  private readonly role = computed(() => this.session.user()?.role);
+  /** Raccourcis de création : rôles éditoriaux pour les contenus, financiers pour l'argent. */
+  protected readonly editorial = computed(
+    () => this.role() === 'ADMIN' || this.role() === 'EDITOR',
+  );
+  protected readonly finance = computed(
+    () => this.role() === 'ADMIN' || this.role() === 'TREASURER',
+  );
+  protected readonly admin = computed(() => this.role() === 'ADMIN');
 
   protected readonly tones = TONES;
-  protected readonly status = STATUS;
-  protected readonly shortDate = shortDate;
+  protected readonly action =
+    'inline-flex h-11 items-center gap-2 rounded-[10px] border border-button-line bg-white px-3.5 font-medium whitespace-nowrap text-navy hover:bg-sand';
+  protected readonly goldAction =
+    'inline-flex h-11 items-center gap-2 rounded-[10px] bg-gold px-3.5 font-bold whitespace-nowrap text-navy';
+  protected readonly tile =
+    'flex min-w-0 flex-auto flex-col gap-px border-s border-line-soft px-[18px] py-[11px] first:border-s-0 @max-[880px]:border-t @max-[880px]:odd:border-s-0 @max-[880px]:[&:nth-child(-n+2)]:border-t-0';
+  protected readonly tileText = 'break-words text-[13px] text-gray @min-[880px]:truncate';
+  protected readonly tileValue = 'break-words text-[20px] font-semibold text-ink tabular-nums';
+  protected readonly mru = formatMru;
+  protected readonly date = new Intl.DateTimeFormat('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Africa/Nouakchott',
+  })
+    .format(new Date())
+    .replace(/^./, (c) => c.toUpperCase());
+  protected readonly month = monthOnly(today().slice(0, 7)).replace(/^./, (c) => c.toUpperCase());
 
   constructor() {
+    if (typeof matchMedia === 'function') {
+      const query = matchMedia('(min-width: 64rem)');
+      this.wide.set(query.matches);
+      const follow = (event: { matches: boolean }) => this.wide.set(event.matches);
+      query.addEventListener('change', follow);
+      inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
+    }
+    void this.load();
+  }
+
+  private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+
+  /** « Réessayer » disparaît : le focus reste sur la page. */
+  protected retry(): void {
+    this.main().nativeElement.focus();
     void this.load();
   }
 
@@ -81,17 +125,8 @@ export class Dashboard implements OnDestroy {
     }
   }
 
-  protected modified(iso: string | null): string {
-    return iso ? capitalize(relativeDate(iso)) : 'Jamais';
-  }
-
-  protected where(action: DashboardAction): string {
-    const date = action.date
-      ? new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(
-          new Date(`${action.date}T12:00:00Z`),
-        )
-      : null;
-    return [action.place, date].filter(Boolean).join(' · ');
+  protected percent(collected: number, expected: number): string {
+    return expected > 0 ? `${Math.round((100 * collected) / expected)} %` : '—';
   }
 
   ngOnDestroy(): void {

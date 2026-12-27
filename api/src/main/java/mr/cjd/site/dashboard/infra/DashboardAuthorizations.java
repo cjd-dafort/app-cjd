@@ -15,7 +15,7 @@ class DashboardAuthorizations implements SecurityCustomization {
     public void customize(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(auth -> auth.requestMatchers("/api/admin/audit-log", "/api/admin/audit-log/**")
                 .hasRole("ADMIN")
-                .requestMatchers("/api/admin/dashboard")
+                .requestMatchers("/api/admin/dashboard", "/api/admin/search")
                 .hasAnyRole("ADMIN", "EDITOR", "TREASURER"));
     }
 }

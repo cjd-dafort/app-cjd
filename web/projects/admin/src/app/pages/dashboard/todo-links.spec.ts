@@ -1,4 +1,4 @@
-import { attentionSummary, todoView } from './todo-links';
+import { attentionSummary, desktopTodo, phoneTodo, todoView } from './todo-links';
 import { TodoItem } from './dashboard.models';
 
 describe('Éléments « À faire » (FR-007, SC-002)', () => {
@@ -71,5 +71,15 @@ describe('Éléments « À faire » (FR-007, SC-002)', () => {
     expect(todoView({ type: 'LATE_DUES', count: 1, titles: [], period: '2026-2027' }).detail).toBe(
       'Cotisations · exercice 2026-2027',
     );
+  });
+
+  it('ordinateur : les numéros de don sont retirés des paramètres ; le téléphone ne change pas', () => {
+    const items: TodoItem[] = [
+      { type: 'SETTINGS_TO_COMPLETE', count: 2, titles: ['Numéro Bankily', 'Numéro Masrvi'] },
+      { type: 'DONATION_NUMBERS', count: 2, titles: ['Bankily', 'Masrvi'] },
+    ];
+    const titles = desktopTodo(items).map((todo) => todo.view.title);
+    expect(titles).toEqual(['Ajouter les numéros Bankily et Masrvi']);
+    expect(phoneTodo(items).map((item) => item.type)).toEqual(['SETTINGS_TO_COMPLETE']);
   });
 });

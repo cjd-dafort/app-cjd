@@ -75,7 +75,10 @@ class AuthorizationsTests extends AuthIntegrationTest {
             "GET /api/admin/messages",
             "GET /api/admin/messages/{id}",
             "PATCH /api/admin/messages/{id}",
-            "GET /api/admin/counters");
+            "GET /api/admin/counters",
+            // SPEC 030 : la recherche du tableau de bord ne rend à l'éditeur que des actions et des actualités
+            // (DashboardSearchTests).
+            "GET /api/admin/search");
 
     /** « GET /api/admin/medias/<uuid> » devient « GET /api/admin/medias/{id} » pour la comparer à la liste. */
     private static String model(Route route) {

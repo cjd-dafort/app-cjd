@@ -22,130 +22,134 @@ import {
   isReversed,
   toQuery,
 } from './activity-filters';
-import { ActivityTable } from './activity-table';
+import { duration } from './activity-format';
+import { ActivityJournalDesktop } from './activity-journal-desktop';
 import { AuditLogChoices, AuditLogPage } from './activity.models';
 import { ActivityService } from './activity.service';
 
-/** « 24 mois », « 10 ans » : au-delà de deux ans, un nombre rond d'années se lit mieux. */
-export function duration(months: number): string {
-  return months > 24 && months % 12 === 0 ? `${months / 12} ans` : `${months} mois`;
-}
-
 /**
  * Journal d'activité (SPEC 011.1 ; planches BO-Mobile-Journal et BO-PC-Journal) : administrateurs seulement (garde de
- * route et API). Groupes par jour au téléphone, tableau à partir de 1024 px ; filtres, recherche et export dans les deux
- * formats, 50 activités par page.
+ * route et API). Au téléphone, groupes par jour et export CSV, 50 activités par page ; à partir de 1024 px, la liste
+ * commune du backoffice (SPEC 030, {@link ActivityJournalDesktop}).
  */
 @Component({
   selector: 'bo-activity-page',
-  imports: [RouterLink, UiIcon, ActivityFilters, ActivityTable, ActivityDayList],
+  imports: [RouterLink, UiIcon, ActivityFilters, ActivityJournalDesktop, ActivityDayList],
   template: `
-    <main class="flex min-h-full flex-col">
-      <header
-        class="flex items-center gap-2 bg-white px-4 pt-3.5 pb-3 lg:min-h-[76px] lg:gap-6 lg:border-b lg:border-line lg:bg-sand lg:px-8"
-      >
-        <a
-          routerLink="/more"
-          aria-label="Retour"
-          class="-ms-2.5 flex size-11 shrink-0 items-center justify-center text-ink lg:hidden"
+    @if (wide()) {
+      <bo-activity-journal-desktop />
+    } @else {
+      <main class="flex min-h-full flex-col">
+        <header
+          class="flex items-center gap-2 bg-white px-4 pt-3.5 pb-3 lg:min-h-[76px] lg:gap-6 lg:border-b lg:border-line lg:bg-sand lg:px-8"
         >
-          <ui-icon name="chevron" [size]="22" class="rotate-180" />
-        </a>
-        <div class="flex min-w-0 grow flex-col">
-          <h1 class="font-heading text-[24px] font-extrabold text-ink lg:text-[26px]">
-            Journal d’activité
-          </h1>
-          <p class="hidden text-[13px] text-gray lg:block">Qui a fait quoi, et quand</p>
-        </div>
-        <button
-          type="button"
-          class="flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-field border-[1.5px] border-line-strong bg-white text-[15px] font-medium text-navy disabled:opacity-50 aria-disabled:opacity-50 lg:px-4"
-          [disabled]="!canExport()"
-          [attr.aria-disabled]="exporting() || null"
-          (click)="export()"
-        >
-          <ui-icon name="download" [size]="18" />
-          <span class="sr-only lg:not-sr-only">{{
-            exporting() ? 'Export en cours…' : 'Exporter'
-          }}</span>
-        </button>
-      </header>
-
-      <div
-        class="border-b border-line bg-white px-4 pb-3 lg:border-0 lg:bg-transparent lg:px-8 lg:pt-5 lg:pb-0"
-      >
-        <bo-activity-filters [(filter)]="filter" [choices]="choices()" [compact]="!wide()" />
-      </div>
-
-      <div class="flex flex-col gap-4 px-4 pt-4 pb-28 lg:px-8 lg:pb-10">
-        <div role="alert" class="empty:hidden">
-          @if (exportFailed()) {
-            <p class="rounded-field bg-error-bg p-3 text-error">
-              Le journal n’a pas pu être exporté. Réessayez.
-            </p>
-          }
-        </div>
-        @if (choicesFailed() && !error()) {
-          <div role="alert" class="flex flex-wrap items-center gap-3 rounded-card bg-error-bg p-4">
-            <p class="text-error">
-              Les filtres « Personne » et « Domaine » n’ont pas pu être chargés.
-            </p>
-            <button type="button" [class]="button" (click)="retry()">Réessayer</button>
+          <a
+            routerLink="/more"
+            aria-label="Retour"
+            class="-ms-2.5 flex size-11 shrink-0 items-center justify-center text-ink lg:hidden"
+          >
+            <ui-icon name="chevron" [size]="22" class="rotate-180" />
+          </a>
+          <div class="flex min-w-0 grow flex-col">
+            <h1 class="font-heading text-[24px] font-extrabold text-ink lg:text-[26px]">
+              Journal d’activité
+            </h1>
+            <p class="hidden text-[13px] text-gray lg:block">Qui a fait quoi, et quand</p>
           </div>
-        }
-        <p
-          #count
-          tabindex="-1"
-          role="status"
-          class="text-[14px] text-gray"
-          data-testid="activity-count"
-        >
-          {{ status() }}
-        </p>
+          <button
+            type="button"
+            class="flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-field border-[1.5px] border-line-strong bg-white text-[15px] font-medium text-navy disabled:opacity-50 aria-disabled:opacity-50 lg:px-4"
+            [disabled]="!canExport()"
+            [attr.aria-disabled]="exporting() || null"
+            (click)="export()"
+          >
+            <ui-icon name="download" [size]="18" />
+            <span class="sr-only lg:not-sr-only">{{
+              exporting() ? 'Export en cours…' : 'Exporter'
+            }}</span>
+          </button>
+        </header>
 
-        @if (error()) {
-          <div role="alert" class="flex flex-wrap items-center gap-3 rounded-card bg-error-bg p-4">
-            <p class="text-error">Le journal n’a pas pu être chargé.</p>
-            <button type="button" [class]="button" (click)="retry()">Réessayer</button>
+        <div
+          class="border-b border-line bg-white px-4 pb-3 lg:border-0 lg:bg-transparent lg:px-8 lg:pt-5 lg:pb-0"
+        >
+          <bo-activity-filters [(filter)]="filter" [choices]="choices()" [compact]="!wide()" />
+        </div>
+
+        <div class="flex flex-col gap-4 px-4 pt-4 pb-28 lg:px-8 lg:pb-10">
+          <div role="alert" class="empty:hidden">
+            @if (exportFailed()) {
+              <p class="rounded-field bg-error-bg p-3 text-error">
+                Le journal n’a pas pu être exporté. Réessayez.
+              </p>
+            }
           </div>
-        } @else if (data(); as d) {
-          @if (d.items.length === 0) {
+          @if (choicesFailed() && !error()) {
             <div
-              class="flex flex-col items-start gap-3 rounded-card border border-line bg-white p-4"
+              role="alert"
+              class="flex flex-wrap items-center gap-3 rounded-card bg-error-bg p-4"
             >
-              <p class="text-gray">Aucune activité pour ces filtres.</p>
-              @if (!initial()) {
-                <button type="button" [class]="button" (click)="reset()">
-                  Réinitialiser les filtres
-                </button>
-              }
+              <p class="text-error">
+                Les filtres « Personne » et « Domaine » n’ont pas pu être chargés.
+              </p>
+              <button type="button" [class]="button" (click)="retry()">Réessayer</button>
             </div>
-          } @else if (wide()) {
-            <bo-activity-table [items]="d.items" [now]="now()" />
-          } @else {
-            <bo-activity-day-list [items]="d.items" [now]="now()" />
           }
-          @if (pages() > 1) {
-            <nav aria-label="Pages du journal" class="flex items-center justify-between gap-3">
-              <button type="button" [class]="button" [disabled]="page() === 0" (click)="go(-1)">
-                Précédent
-              </button>
-              <span class="text-[14px] text-gray">Page {{ page() + 1 }} sur {{ pages() }}</span>
-              <button
-                type="button"
-                [class]="button"
-                [disabled]="page() + 1 >= pages()"
-                (click)="go(1)"
-              >
-                Suivant
-              </button>
-            </nav>
-          }
-        }
+          <p
+            #count
+            tabindex="-1"
+            role="status"
+            class="text-[14px] text-gray"
+            data-testid="activity-count"
+          >
+            {{ status() }}
+          </p>
 
-        <p class="text-[13px] text-gray" data-testid="activity-retention">{{ footer() }}</p>
-      </div>
-    </main>
+          @if (error()) {
+            <div
+              role="alert"
+              class="flex flex-wrap items-center gap-3 rounded-card bg-error-bg p-4"
+            >
+              <p class="text-error">Le journal n’a pas pu être chargé.</p>
+              <button type="button" [class]="button" (click)="retry()">Réessayer</button>
+            </div>
+          } @else if (data(); as d) {
+            @if (d.items.length === 0) {
+              <div
+                class="flex flex-col items-start gap-3 rounded-card border border-line bg-white p-4"
+              >
+                <p class="text-gray">Aucune activité pour ces filtres.</p>
+                @if (!initial()) {
+                  <button type="button" [class]="button" (click)="reset()">
+                    Réinitialiser les filtres
+                  </button>
+                }
+              </div>
+            } @else {
+              <bo-activity-day-list [items]="d.items" [now]="now()" />
+            }
+            @if (pages() > 1) {
+              <nav aria-label="Pages du journal" class="flex items-center justify-between gap-3">
+                <button type="button" [class]="button" [disabled]="page() === 0" (click)="go(-1)">
+                  Précédent
+                </button>
+                <span class="text-[14px] text-gray">Page {{ page() + 1 }} sur {{ pages() }}</span>
+                <button
+                  type="button"
+                  [class]="button"
+                  [disabled]="page() + 1 >= pages()"
+                  (click)="go(1)"
+                >
+                  Suivant
+                </button>
+              </nav>
+            }
+          }
+
+          <p class="text-[13px] text-gray" data-testid="activity-retention">{{ footer() }}</p>
+        </div>
+      </main>
+    }
   `,
 })
 export class ActivityPage {
@@ -153,7 +157,8 @@ export class ActivityPage {
 
   private readonly service = inject(ActivityService);
   private readonly document = inject(DOCUMENT);
-  private readonly count = viewChild.required<ElementRef<HTMLElement>>('count');
+  /** Absent sur ordinateur, où la liste commune tient l'écran. */
+  private readonly count = viewChild<ElementRef<HTMLElement>>('count');
 
   readonly filter = signal<ActivityFilter>(INITIAL_FILTER);
   readonly page = signal(0);
@@ -165,7 +170,7 @@ export class ActivityPage {
   readonly exporting = signal(false);
   readonly exportFailed = signal(false);
   readonly now = signal(new Date());
-  /** Tableau (ordinateur) ou liste par jour (téléphone) : le balisage diffère. */
+  /** Liste commune (ordinateur) ou liste par jour (téléphone) : le balisage diffère. */
   protected readonly wide = signal(false);
 
   protected readonly button =
@@ -200,6 +205,7 @@ export class ActivityPage {
 
   /** Numéro du dernier chargement : une réponse plus ancienne est ignorée. */
   private latest = 0;
+  private choicesAsked = false;
   /** Dernier chargement demandé, terminé ou non. */
   private loaded: Promise<void> = Promise.resolve();
   /** Derniers filtres cohérents : la liste et ses pages y restent pendant qu'une période inversée est corrigée. */
@@ -213,10 +219,17 @@ export class ActivityPage {
       query.addEventListener('change', follow);
       inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
     }
-    void this.loadChoices();
     effect(() => {
       const filter = this.filter();
+      // Sur ordinateur, la liste commune charge elle-même : rien à faire ici.
+      if (this.wide()) {
+        return;
+      }
       untracked(() => {
+        if (!this.choicesAsked) {
+          this.choicesAsked = true;
+          void this.loadChoices();
+        }
         this.exportFailed.set(false);
         if (!isReversed(filter)) {
           this.applied = filter;
@@ -232,13 +245,13 @@ export class ActivityPage {
     this.loaded = this.load();
     await this.loaded;
     // Le bas de la page a changé : la lecture reprend en haut de la nouvelle.
-    this.count().nativeElement.focus();
+    this.count()?.nativeElement.focus();
   }
 
   protected reset(): void {
     this.filter.set(INITIAL_FILTER);
     // Le bouton disparaît avec le message : le focus passe au nombre d'activités.
-    this.count().nativeElement.focus();
+    this.count()?.nativeElement.focus();
   }
 
   /** Recharge ce qui a échoué ; le bouton disparaît alors, le focus passe au nombre d'activités. */
@@ -249,7 +262,7 @@ export class ActivityPage {
     if (this.error()) {
       this.loaded = this.load();
     }
-    this.count().nativeElement.focus();
+    this.count()?.nativeElement.focus();
   }
 
   protected async export(): Promise<void> {

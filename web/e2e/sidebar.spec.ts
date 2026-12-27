@@ -61,18 +61,17 @@ test('mode réduit : icônes, panneau flottant, choix gardé', async ({ page, re
   const content = page.locator('#content');
   await expect.poll(async () => (await content.boundingBox())?.x).toBeLessThan(100);
 
-  // Infobulle au survol, nom accessible inchangé.
+  // Le survol ouvre le panneau des sous-menus (spec 030, US1), la sortie de la souris le ferme.
   const finance = menu.getByRole('button', { name: /^Finances/ });
-  await finance.hover();
-  // L'infobulle est masquée aux lecteurs d'écran ; sans élément à traiter, le nom annoncé a le même texte (SPEC 027).
-  await expect(
-    finance.locator('[aria-hidden="true"]').filter({ hasText: /^Finances$/ }),
-  ).toBeVisible();
-  await expect(finance).toHaveAccessibleName(/^Finances(, \d+ éléments? à traiter)?$/);
-
-  // Panneau flottant : ouvert au clic, fermé par Échap avec le focus rendu à l'icône.
-  await finance.click();
   const panel = page.locator('#menu-finance');
+  await expect(finance).toHaveAccessibleName(/^Finances(, \d+ à traiter)?$/);
+  await finance.hover();
+  await expect(panel).toBeVisible();
+  await content.hover({ position: { x: 600, y: 300 } });
+  await expect(panel).toBeHidden();
+
+  // Au clavier : le focus l'ouvre, Échap le ferme et rend le focus à l'icône.
+  await finance.focus();
   await expect(panel).toBeVisible();
   await verifyAccessibility(page, 'menu latéral réduit, panneau ouvert');
   await page.keyboard.press('Escape');
@@ -90,4 +89,20 @@ test('mode réduit : icônes, panneau flottant, choix gardé', async ({ page, re
   await expect.poll(async () => (await aside.boundingBox())?.width).toBeCloseTo(72, 0);
   await page.getByRole('button', { name: 'Déplier le menu' }).click();
   await expect.poll(async () => (await aside.boundingBox())?.width).toBeCloseTo(264, 0);
+});
+
+test('écran étroit : le menu se replie de lui-même (SPEC 030)', async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', "menu latéral de l'ordinateur");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signIn(page, request, 'ADMIN');
+  const menu = page.getByRole('navigation', { name: 'Menu du backoffice' });
+  const aside = page.getByRole('complementary').filter({ has: menu });
+  await expect.poll(async () => (await aside.boundingBox())?.width).toBeCloseTo(72, 0);
+  await page.getByRole('button', { name: 'Déplier le menu' }).click();
+  await expect.poll(async () => (await aside.boundingBox())?.width).toBeCloseTo(264, 0);
+  await menu.getByRole('button', { name: /^Réglages/ }).click();
+  await expect(menu.getByRole('link', { name: 'Mon compte' })).toBeVisible();
 });

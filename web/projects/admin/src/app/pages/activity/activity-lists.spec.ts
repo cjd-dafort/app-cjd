@@ -2,7 +2,6 @@ import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { verifyAccessibility } from '../../testing/axe';
 import { ActivityDayList } from './activity-day-list';
-import { ActivityTable } from './activity-table';
 import { NOW, PURGE, ROLE_CHANGE, entry } from './activity.testing';
 
 const ITEMS = [entry(), ROLE_CHANGE, PURGE];
@@ -16,40 +15,6 @@ function create(type: Type<unknown>): HTMLElement {
 }
 
 const text = (node: Element) => node.textContent!.replace(/\s+/g, ' ').trim();
-
-describe('ActivityTable (BO-PC-Journal)', () => {
-  it('cinq colonnes nommées, nom entier, moment avec l’heure et domaine en texte', () => {
-    const root = create(ActivityTable);
-    expect([...root.querySelectorAll('th[scope=col]')].map(text)).toEqual([
-      'Quand',
-      'Qui',
-      'Action',
-      'Détail',
-      'Domaine',
-    ]);
-    const rows = [...root.querySelectorAll('tbody tr')].map((row) =>
-      [...row.querySelectorAll('td')].map(text),
-    );
-    expect(rows[0]).toEqual([
-      'il y a 2 h',
-      'FNFatoumata N.',
-      'a publié une action',
-      'Journée d’orientation',
-      'Contenu',
-    ]);
-    expect(rows[1][0]).toBe('hier à 18:40');
-    expect(rows[2][0]).toBe('28 sept. 2026 à 16:02');
-    expect(root.querySelector('time')!.getAttribute('datetime')).toBe('2026-12-14T13:00:00Z');
-  });
-
-  it('initiales ignorées par le lecteur d’écran, axe sans violation', async () => {
-    const root = create(ActivityTable);
-    root
-      .querySelectorAll('ui-avatar')
-      .forEach((avatar) => expect(avatar.getAttribute('aria-hidden')).toBe('true'));
-    await verifyAccessibility(root);
-  });
-});
 
 describe('ActivityDayList (BO-Mobile-Journal)', () => {
   it('groupes de jour annoncés, prénom, heure seule sous un jour passé, domaine', () => {

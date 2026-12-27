@@ -337,6 +337,14 @@ public class NewsService implements NewsApi {
 
     @Override
     @Transactional(readOnly = true)
+    public List<NewsTitle> titles() {
+        return news.findAllRecentFirst().stream()
+                .map(n -> new NewsTitle(n.getId(), titleOf(n)))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<String> missingArabic() {
         return news.findOnline().stream()
                 .filter(item -> !item.contentPublished().arabicComplete())

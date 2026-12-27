@@ -1,5 +1,6 @@
 package mr.cjd.site.members.api;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,6 +31,9 @@ public interface MemberDirectory {
     record Eligibility(int fiscalYear, String dueStatus, boolean eligible, String reason) {}
 
     Optional<MemberSummary> find(UUID id);
+
+    /** Toutes les fiches non anonymisées, dans l'ordre des noms (recherche du tableau de bord, SPEC 030). */
+    List<MemberSummary> identified();
 
     /**
      * Fiche à relier depuis un autre module (SPEC 007.1) : vide si elle n'existe pas ou si elle est anonymisée. Prend le

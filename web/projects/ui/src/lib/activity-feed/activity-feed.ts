@@ -34,9 +34,9 @@ export function initialsOf(name: string): string {
     @if (items().length === 0) {
       <p class="text-[14px] text-gray">{{ emptyText() }}</p>
     } @else {
-      <ul class="flex flex-col gap-3.5">
+      <ul class="flex flex-col" [class.gap-3.5]="!ruled()">
         @for (item of items(); track $index) {
-          <li class="flex gap-3">
+          <li class="flex gap-3" [class]="ruled() ? 'gap-2.5 border-t border-line-soft py-2' : ''">
             <ui-avatar
               [initials]="initials(item.actorName)"
               [name]="item.actorName"
@@ -46,7 +46,10 @@ export function initialsOf(name: string): string {
             />
             <span class="flex min-w-0 flex-col gap-0.5 text-[14.5px] leading-snug lg:text-[14px]">
               <span class="break-words"
-                ><strong class="font-semibold">{{ item.actorName }}</strong> ·
+                ><strong class="font-semibold">{{ item.actorName }}</strong>
+                @if (!ruled()) {
+                  ·
+                }
                 {{ item.label }}</span
               >
               <time
@@ -65,6 +68,8 @@ export function initialsOf(name: string): string {
 export class UiActivityFeed {
   readonly items = input.required<UiActivity[]>();
   readonly emptyText = input('Aucune activité récente');
+  /** Ordinateur (BO-PC-Accueil) : un filet entre les entrées, pas de « · » après le nom. */
+  readonly ruled = input(false);
   /** Date de référence (tests) ; par défaut, l'heure de l'affichage. */
   readonly now = input<Date | null>(null);
 

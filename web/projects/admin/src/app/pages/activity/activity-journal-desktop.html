@@ -1,0 +1,173 @@
+<main class="flex h-dvh min-h-[560px] flex-col gap-3 px-6 pt-[18px] pb-4 text-[14px]">
+  <header class="flex min-h-[50px] shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <div class="min-w-0">
+      <h1 class="font-heading text-[26px] leading-[1.15] font-extrabold text-ink">
+        Journal d’activité
+      </h1>
+      <p class="text-[13px] text-gray" data-testid="activity-retention">{{ subtitle() }}</p>
+    </div>
+    <div role="status" class="text-[14px] text-gray">
+      @if (message() && !failed()) {
+        {{ message() }}
+      }
+    </div>
+  </header>
+
+  <div role="alert" class="empty:hidden">
+    @if (failed()) {
+      <p class="rounded-field bg-error-bg p-3 text-error">{{ message() }}</p>
+    }
+    @if (choicesFailed()) {
+      <p class="flex flex-wrap items-center gap-3 rounded-field bg-error-bg p-3 text-error">
+        Les filtres « Personne » et « Domaine » n’ont pas pu être chargés.
+        <button type="button" class="min-h-9 font-medium underline" (click)="retryChoices()">
+          Réessayer
+        </button>
+      </p>
+    }
+  </div>
+
+  <ui-data-list
+    label="Journal d’activité"
+    searchPlaceholder="Nom, montant, n° de carte…"
+    emptyText="Aucune activité pour l’instant."
+    [columns]="columns"
+    [rows]="list.rows()"
+    [rowId]="rowId"
+    [rowLabel]="rowLabel"
+    [tabs]="tabs()"
+    [tab]="list.tab()"
+    [query]="list.query()"
+    [filters]="filters()"
+    [total]="list.total()"
+    [page]="list.page()"
+    [pageSize]="list.pageSize()"
+    [sort]="list.sort()"
+    [direction]="list.direction()"
+    [selected]="list.selected()"
+    [selectedCount]="list.selection().length"
+    [actions]="actions"
+    (action)="export('xlsx')"
+    [openId]="list.openId()"
+    [hasPrevious]="list.hasPrevious()"
+    [hasNext]="list.hasNext()"
+    [detailTitle]="detailTitle()"
+    [detailSubtitle]="detailSubtitle()"
+    [status]="list.status()"
+    [error]="list.error()"
+    [exportable]="true"
+    [exporting]="exporting()"
+    (tabChange)="list.setTab($event)"
+    (queryChange)="list.search($event)"
+    (filterChange)="list.setFilter($event.key, $event.value)"
+    (clear)="list.clear()"
+    (sortChange)="list.sortBy($event.sort, $event.direction)"
+    (pageChange)="list.goTo($event)"
+    (pageSizeChange)="list.resize($event)"
+    (fitChange)="list.fitted($event)"
+    (selectionChange)="list.select($event)"
+    (selectAll)="selectAll()"
+    (open)="list.open($event)"
+    (close)="list.close()"
+    (previous)="list.step(-1)"
+    (next)="list.step(1)"
+    (retry)="list.reload()"
+    (export)="export($event)"
+  >
+    <ng-template uiCell="at" let-row
+      ><time class="text-gray" [attr.datetime]="row.at" [title]="exact(row.at)">{{
+        when(row.at)
+      }}</time></ng-template
+    >
+    <ng-template uiCell="actor" let-row>
+      <span class="flex min-w-0 items-center gap-2">
+        <ui-avatar
+          [initials]="initials(row.actorName)"
+          [name]="row.actorName"
+          [size]="30"
+          tone="soft"
+          aria-hidden="true"
+        />
+        <bdi class="truncate">{{ row.actorName }}</bdi>
+      </span>
+    </ng-template>
+    <ng-template uiCell="action" let-row>{{ capitalize(row.actionLabel) }}</ng-template>
+    <ng-template uiCell="detail" let-row
+      ><bdi>{{ row.detail }}</bdi></ng-template
+    >
+    <ng-template uiCell="domain" let-row>
+      {{ row.domainLabel }}
+    </ng-template>
+
+    @if (detail(); as row) {
+      <div uiListDetail class="flex min-h-0 flex-1 flex-col">
+        <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[18px] py-3.5">
+          @for (change of row.changes; track $index) {
+            <dl class="flex flex-col gap-2 [overflow-wrap:anywhere]">
+              @if (change.masked) {
+                <div>
+                  <dt class="text-[13px] text-gray">{{ change.field ?? 'Valeur' }}</dt>
+                  <dd>modifié</dd>
+                </div>
+              } @else {
+                <div class="rounded-[10px] bg-sand px-3 py-2">
+                  <dt class="text-[13px] text-gray">
+                    Avant{{ change.field ? ' · ' + change.field : '' }}
+                  </dt>
+                  <dd>
+                    <bdi>{{ change.from ?? '(vide)' }}</bdi>
+                  </dd>
+                </div>
+                <div class="rounded-[10px] bg-blue-soft px-3 py-2">
+                  <dt class="text-[13px] text-gray">
+                    Après{{ change.field ? ' · ' + change.field : '' }}
+                  </dt>
+                  <dd class="font-semibold">
+                    <bdi>{{ change.to ?? '(vide)' }}</bdi>
+                  </dd>
+                </div>
+              }
+            </dl>
+          }
+          <dl class="flex flex-col [overflow-wrap:anywhere]">
+            <div class="flex justify-between gap-3 border-b border-line-soft py-2">
+              <dt class="text-gray">Élément</dt>
+              <dd class="text-end font-semibold">
+                <bdi>{{ row.detail }}</bdi>
+              </dd>
+            </div>
+            <div class="flex justify-between gap-3 border-b border-line-soft py-2">
+              <dt class="text-gray">Domaine</dt>
+              <dd class="text-end font-semibold">{{ row.domainLabel }}</dd>
+            </div>
+            <div class="flex justify-between gap-3 py-2">
+              <dt class="text-gray">Personne</dt>
+              <dd class="text-end font-semibold">
+                <bdi>{{ row.actorName }}</bdi>
+              </dd>
+            </div>
+          </dl>
+          <p class="text-[13px] text-gray">
+            Une ligne du journal ne peut être ni modifiée ni supprimée.
+          </p>
+        </div>
+        <div class="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line-soft p-3">
+          <button
+            type="button"
+            class="h-10 rounded-[10px] border border-button-line bg-white px-3.5 font-medium text-navy hover:bg-sand"
+            (click)="list.close()"
+          >
+            Fermer
+          </button>
+          @if (view(row); as target) {
+            <a
+              class="flex h-10 items-center rounded-[10px] bg-navy px-3.5 font-medium text-white"
+              [routerLink]="target.route"
+              >Voir dans {{ target.label }}</a
+            >
+          }
+        </div>
+      </div>
+    }
+  </ui-data-list>
+</main>
