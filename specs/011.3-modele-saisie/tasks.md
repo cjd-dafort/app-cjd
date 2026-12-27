@@ -6,20 +6,20 @@ Chemins : `A` = `web/projects/admin/src/app`, `UI` = `web/projects/ui/src/lib`, 
 
 ## Phase 1 — Fondations
 
-- [ ] T001 [P] Composant `ui-toast` (message, action, survol et focus signalés, `role="status"`, sans transition si `prefers-reduced-motion`, 360 px, propriétés logiques) avec tests Vitest et axe dans `UI/toast/`, export dans `web/projects/ui/src/public-api.ts`
-- [ ] T002 Service `UndoToast` (un seul message, 8 s avec annulation, 3,2 s sans, décompte suspendu) et `bo-toast-host` dans `A/shared/undo-toast.ts` + tests ; hôte dans `A/layout/bo-shell.ts`, au-dessus de la barre d'onglets au téléphone
-- [ ] T003 [P] `HasUnsavedChanges`, `unsavedChangesGuard` (`bo-confirm-dialog`, « Continuer » / « Abandonner », session expirée : passe) et écoute `beforeunload` dans `A/shared/unsaved-changes.ts` + tests
+- [X] T001 [P] Composant `ui-toast` (message, action, survol et focus signalés, `role="status"`, sans transition si `prefers-reduced-motion`, 360 px, propriétés logiques) avec tests Vitest et axe dans `UI/toast/`, export dans `web/projects/ui/src/public-api.ts`
+- [X] T002 Service `UndoToast` (un seul message, 8 s avec annulation, 3,2 s sans, décompte suspendu) et `bo-toast-host` dans `A/shared/undo-toast.ts` + tests ; hôte dans `A/layout/bo-shell.ts`, au-dessus de la barre d'onglets au téléphone
+- [X] T003 [P] `HasUnsavedChanges`, `unsavedChangesGuard` (`bo-confirm-dialog`, « Continuer » / « Abandonner », session expirée : passe) et écoute `beforeunload` dans `A/shared/unsaved-changes.ts` + tests
 
 ## Phase 2 — US1 Ne pas perdre une saisie (P1)
 
 **Test indépendant** : Paramètres et fiche d'une dépense (quickstart 1 et 3).
 
-- [ ] T004 [US1] Paramètres : `hasUnsavedChanges`, garde sur la route `settings` (`A/app.routes.ts`), « Non enregistré », « Annuler » (valeurs enregistrées, « Modifications annulées ») dans `A/pages/settings/settings.{ts,html}` + tests des scénarios 1 à 6
+- [X] T004 [US1] Paramètres : `hasUnsavedChanges`, garde sur la route `settings` (`A/app.routes.ts`), « Non enregistré », « Annuler » (valeurs enregistrées, « Modifications annulées ») dans `A/pages/settings/settings.{ts,html}` + tests des scénarios 1 à 6
 - [ ] T005 [US1] Fiche : motif ou annulation commencés = saisie ; avertissement en bas de fiche (`role="alert"`) avant ligne, onglet, page, fermeture et autre route (dont la route de la page entière d'une opération, `A/app.routes.ts`), dans `A/pages/cash/transaction-detail.{ts,html}`, `A/pages/cash/cash-journal-desktop.{ts,html}`, `A/pages/cash/cash-list-state.ts`, `UI/data-list/data-list.ts` si nécessaire + tests
 
 ## Phase 3 — US2 Raison d'un bouton grisé (P1)
 
-- [ ] T006 [US2] Paramètres : « Enregistrer » en `aria-disabled` avec une seule raison reliée (« Aucune modification », « E-mail à corriger », « Tout est enregistré »), sur les deux formats, dans `A/pages/settings/settings.{ts,html}` + tests des scénarios 1 à 3
+- [X] T006 [US2] Paramètres : « Enregistrer » en `aria-disabled` avec une seule raison reliée (« Aucune modification », « E-mail à corriger », « Tout est enregistré »), sur les deux formats, dans `A/pages/settings/settings.{ts,html}` + tests des scénarios 1 à 3
 - [ ] T007 [US2] Fiche : raison du bouton de refus tant que le motif est vide (« Motif manquant ») dans `A/pages/cash/transaction-detail.{ts,html}` + test
 
 ## Phase 4 — US3 Se tromper sans conséquence (P1)

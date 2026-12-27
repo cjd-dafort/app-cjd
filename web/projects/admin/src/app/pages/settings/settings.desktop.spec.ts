@@ -110,7 +110,7 @@ describe('Parametres : mise en page desktop', () => {
     fixture.detectChanges();
     expect(page.querySelector('#fields-DONATIONS')).toBeNull();
     const submit = page.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-    expect(submit.parentElement!.className).toContain('sticky');
+    expect(submit.closest('.sticky')).not.toBeNull();
   });
 
   it('suit le redimensionnement sans perdre la saisie', async () => {

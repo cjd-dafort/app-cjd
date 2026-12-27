@@ -47,6 +47,7 @@ const routesDevelopment: Routes = isDevMode()
       },
     ]
   : [];
+import { unsavedChangesGuard } from './shared/unsaved-changes';
 
 export const routes: Routes = [
   {
@@ -386,6 +387,7 @@ export const routes: Routes = [
         title: 'Paramètres · Backoffice C.J.D.',
         canActivate: [roleGuard('ADMIN')],
         loadComponent: () => import('./pages/settings/settings').then((m) => m.Settings),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         // Réservé aux administrateurs : la garde sert l'ergonomie, l'API reste l'autorité (R-15).

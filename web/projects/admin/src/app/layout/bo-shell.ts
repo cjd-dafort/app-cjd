@@ -1,5 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { BoToastHost } from '../shared/undo-toast';
+import { BoLeaveDialog } from '../shared/unsaved-changes';
 import { BoSidebar } from './bo-sidebar';
 import { BoTabBar } from './bo-tab-bar';
 import { SidebarState } from './sidebar-state';
@@ -11,7 +13,7 @@ import { SidebarState } from './sidebar-state';
  */
 @Component({
   selector: 'bo-shell',
-  imports: [RouterOutlet, BoSidebar, BoTabBar],
+  imports: [RouterOutlet, BoSidebar, BoTabBar, BoToastHost, BoLeaveDialog],
   template: `
     <a
       href="#content"
@@ -33,6 +35,8 @@ import { SidebarState } from './sidebar-state';
       </div>
     </div>
     <bo-tab-bar />
+    <bo-toast-host />
+    <bo-leave-dialog />
   `,
 })
 export class BoShell {
