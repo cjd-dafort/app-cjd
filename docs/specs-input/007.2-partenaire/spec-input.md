@@ -1,26 +1,43 @@
-### SPEC 007.2 — Ajouter ou modifier un partenaire
+### SPEC 007.2 — Vue « Partenaires »
 
-**Spec parente** SPEC 007 (US2, US3) · **Branche** `007.2-partenaire` · **Priorité** P1 · **Dépend de** 007, 003
+**Spec parente** SPEC 007 (US2) · **Branche** `033-vues-bureau-partenaires` · **Priorité** P1 · **Dépend de** 007, 011.2, 011.3 · **Accès** administrateur, éditeur
 
-### Maquettes de référence
+| Téléphone | Ordinateur |
+|---|---|
+| `BO-Mobile-Bureau` (onglet « Partenaires · {n} »), `BO-Mobile-Bureau-Partenaire` | BO-PC-Bureau-Partenaire |
 
-| Écran | Mobile (390 px) | Desktop (1440 px) |
-|---|---|---|
-| Formulaire partenaire | `BO-Mobile-Bureau-Partenaire` | `BO-PC-Bureau-Partenaire` |
-| Textes « Devenir partenaire » | onglet Partenaires de `BO-Mobile-Bureau` (feuille d'édition FR / AR) | `BO-PC-Bureau` |
+#### Contenu de la vue
 
-### User Scenarios & Testing
+**Ordinateur**
 
-**US1 — Gérer un logo partenaire (P1)**
+- Même en-tête que la SPEC 007.3, avec le bouton « Ajouter un partenaire ». Onglet « Partenaires ».
+- Colonnes : « Ordre » (avec la poignée « Glisser pour déplacer »), « Logo », « Partenaire », « Site web » (« Pas de lien » si vide), « Sur le site » (« Visible », « Masqué »). Sélection : « Exporter la sélection ».
+- Fiche : « Position {n} sur le site » ou « Masqué du site » ; logo avec « Remplacer » ou « Ajouter un logo » ; « Nom » ; « Site web (facultatif) » ; interrupteur « Visible sur le site » (« Logo affiché dans « Ils nous soutiennent ». » ou « Masqué du site, gardé ici. ») ; note « Ce partenaire est aussi bailleur de la subvention « {objet} » : le nom reste lié dans les rapports financiers. » si c’est le cas ; « Monter », « Descendre » ; « Supprimer » ; « Annuler », « Enregistrer ».
+- Ajout : « Nouveau partenaire », « Le nom et le logo sont obligatoires. », bouton « Ajouter ».
 
-1. **Quand** j'enregistre nom, logo et lien facultatif, **alors** le logo apparaît dans « Ils nous accompagnent ».
-2. **Quand** je désactive « Visible sur le site », **alors** le logo disparaît du site mais reste dans le backoffice.
-3. **Étant donné** un partenaire lié à une subvention (SPEC 015), **alors** une note le signale et le nom reste dans les rapports.
+**Téléphone**
 
-**US2 — Modifier un texte « Devenir partenaire » sur mobile (P2, administrateur)**
+- Liste avec « Pas de lien », « + Ajouter un partenaire », « Logo PNG ou SVG sur fond transparent, carré de préférence. »
+- Écran « Modifier un partenaire » : « Logo » avec « Remplacer » et « SVG ou PNG transparent » ; « Nom » ; « Lien (facultatif) » avec « Sans lien, le logo n'est pas cliquable. » ; interrupteur « Visible sur le site » (« Logo affiché dans « Ils nous soutiennent ». » ou « Masqué du site, gardé ici. ») ; note « Ce partenaire est aussi bailleur de la subvention « {objet} » : le nom reste lié dans les rapports financiers. » si c'est le cas ; « Supprimer (administrateur) », « Annuler », « Enregistrer ».
 
-1. **Quand** je touche un des quatre publics, **alors** une feuille montre titre et texte en FR et en AR, modifiables.
+#### Messages
 
-### Requirements
+« Ajouté et visible sur le site », « Enregistré et visible sur le site », « {nom} supprimé du site ».
 
-- **FR-001** : La suppression d'un partenaire DOIT être réservée aux administrateurs et proposer d'abord le masquage.
+#### User Scenarios & Testing
+
+*Test indépendant* : ajouter un partenaire avec son logo, changer l'ordre, le voir sur le site.
+
+1. **Étant donné** un nouveau partenaire sans nom ou sans logo, **alors** « Ajouter » est grisé.
+2. **Quand** je clique « Supprimer » sur ordinateur, **alors** la fiche prévient : « Le logo et le lien disparaissent du site. Réservé aux administrateurs, inscrit au journal. »
+3. **Quand** je le fais au téléphone, **alors** « Supprimer ce partenaire ? » dit : « Le logo d'{nom} disparaît du site. Pour le masquer sans le supprimer, désactivez plutôt « Visible sur le site ». »
+
+#### Différences
+
+- « Visible sur le site » et la note de subvention existent aux deux tailles.
+- Formats du logo : SVG ou PNG au téléphone ; JPG, PNG ou WebP sur ordinateur. Retenu : accepter les quatre.
+
+#### Requirements
+
+- **FR-001** : Le nom et le logo DOIVENT être obligatoires.
+- **FR-002** : Un partenaire sans lien NE DOIT PAS être cliquable sur le site.

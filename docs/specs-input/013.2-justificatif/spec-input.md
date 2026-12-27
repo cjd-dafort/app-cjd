@@ -1,21 +1,32 @@
-### SPEC 013.2 — Visionneuse de justificatif
+### SPEC 013.2 — Vue « Justificatif »
 
-**Spec parente** SPEC 013 (FR-005, FR-012) · **Branche** `013.2-justificatif` · **Priorité** P1 · **Dépend de** 013, 003
+**Spec parente** SPEC 013 (FR-005, FR-012) · **Branche** `035-vues-caisse` · **Priorité** P1 · **Dépend de** 013.6
 
-### Maquettes de référence
+| Téléphone | Ordinateur |
+|---|---|
+| `BO-Mobile-Justificatif` (plein écran) | `BO-PC-Justificatif` (dans la fiche) |
 
-| Écran | Mobile (390 px) | Desktop (1440 px) |
-|---|---|---|
-| Justificatif en plein écran | `BO-Mobile-Justificatif` | `BO-PC-Justificatif` (avec l'opération liée) |
+#### Contenu de la vue
 
-### User Scenarios & Testing
+**Téléphone** : « Fermer », « Justificatif · 1 sur 1 » ; image sur fond sombre ; libellé, montant, nom du fichier et « pincez pour zoomer » ; « Agrandir », « Pivoter », « Télécharger ».
 
-**US1 — Lire un reçu avant de valider (P1)**
+**Ordinateur** : montant et statut restent en haut ; image à la place des détails ; nom du fichier ; « Agrandir », « Pivoter », « Télécharger » ; « Revenir aux détails ». « Agrandir » ouvre le reçu sur toute la page, avec « Pivoter », « Télécharger » et « Fermer ». Pour une dépense à valider, « Refuser » et « Valider » restent visibles.
 
-1. **Quand** je touche la vignette d'un justificatif (validation, détail d'opération, subvention), **alors** il s'ouvre en plein écran, sur fond sombre.
-2. **Quand** je zoome, pivote ou télécharge, **alors** l'image ou le PDF suit ; « Fermer » me ramène à l'écran d'origine.
+#### User Scenarios & Testing
 
-### Requirements
+*Test indépendant* : ouvrir le reçu d'une dépense à valider et la valider sans changer de page.
 
-- **FR-001** : Le justificatif NE DOIT être servi qu'à un trésorier ou un administrateur (SPEC-013/FR-012).
-- **FR-002** : Plusieurs justificatifs d'une même opération DOIVENT être parcourables (« 1 sur N »).
+1. **Quand** je clique « Voir le justificatif », **alors** il s'affiche dans la fiche, sous le montant.
+2. **Quand** je clique « Revenir aux détails », **alors** les détails reviennent. « Pivoter » tourne l’image d’un quart de tour, aussi en grand ; « Fermer » ou « Échap » ramène du grand format à la fiche.
+
+#### Différences
+
+- Aucune sur les actions ; le zoom se fait en pinçant au téléphone, avec « Agrandir » sur ordinateur.
+
+#### Non dessiné
+
+- Plusieurs justificatifs pour une opération ; fichier PDF ; fichier illisible.
+
+#### Requirements
+
+- **FR-001** : Le fichier NE DOIT jamais être servi par une adresse publique.

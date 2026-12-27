@@ -1,22 +1,40 @@
-### SPEC 011.1 — Journal d'activité
+### SPEC 011.1 — Vue « Journal d'activité »
 
-**Spec parente** SPEC 011 (US2, FR-003) · **Branche** `011.1-journal-activite` · **Priorité** P2 · **Dépend de** 011
+**Spec parente** SPEC 011 (US2, FR-003) · **Branche** `030-vues-menu-tableau-de-bord` · **Priorité** P2 · **Dépend de** 011, 011.2 · **Accès** administrateur
 
-### Maquettes de référence
+| Téléphone | Ordinateur |
+|---|---|
+| BO-Mobile-Journal | BO-PC-Journal |
 
-| Écran | Mobile (390 px) | Desktop (1440 px) |
-|---|---|---|
-| Journal d'activité | `BO-Mobile-Journal` (depuis Plus) | `BO-PC-Journal` (menu Réglages) |
+#### Contenu de la vue
 
-### User Scenarios & Testing
+**Ordinateur**
 
-**US1 — Savoir qui a fait quoi (P2, administrateur)**<br>*Test indépendant* : changer le rôle d'un utilisateur, ouvrir le journal ; la ligne apparaît en tête avec l'ancienne et la nouvelle valeur.
+- En-tête « Journal d'activité », « Conservé 24 mois · réservé aux administrateurs ».
+- Onglets « Tout », « Finances », « Contenu et messages », « Comptes et connexions ». Filtres « Personne », « Domaine », « Période » (« Aujourd'hui », « 7 derniers jours », « 30 derniers jours »). Recherche « Nom, montant, n° de carte… ».
+- Colonnes : « Quand », « Personne », « Action », « Détail », « Domaine ». Sélection : « Exporter la sélection ».
+- Fiche : personne et action, date ; « Avant » et « Après » pour une modification ; « Élément », « Domaine », « Personne » ; « Une ligne du journal ne peut être ni modifiée ni supprimée. » ; « Fermer » et « Voir dans {vue} », absent pour une connexion.
 
-1. **Quand** j'ouvre le journal, **alors** les activités sont listées de la plus récente à la plus ancienne : qui, quoi, détail, domaine, quand (dates relatives, SPEC-011/FR-004).
-2. **Quand** je filtre par personne, domaine ou période, ou que je recherche un mot, **alors** la liste se met à jour.
-3. **Quand** j'exporte, **alors** j'obtiens un fichier CSV des lignes filtrées, et l'export est lui-même inscrit au journal.
+| Onglet | Domaines |
+|---|---|
+| « Finances » | « Caisse », « Cotisations », « Cartes », « Rapports » |
+| « Contenu et messages » | « Contenu », « Messages » |
+| « Comptes et connexions » | « Utilisateurs », « Connexion » |
 
-### Requirements
+**Téléphone** : filtres « Toutes les personnes », « Tous les domaines », « 30 derniers jours » ; activités groupées par jour ; modification écrite « Boubou Camara : Éditeur → Trésorier » ; « Conservé 24 mois. Réservé aux administrateurs. »
 
-- **FR-001** : Le journal DOIT être réservé aux administrateurs.
-- **FR-002** : Une modification DOIT montrer l'ancienne et la nouvelle valeur.
+#### User Scenarios & Testing
+
+*Test indépendant* : changer un rôle ; la ligne apparaît avec l'ancienne et la nouvelle valeur.
+
+1. **Quand** je clique sur une ligne, **alors** sa fiche s'ouvre avec le lien vers la vue concernée.
+2. **Quand** j'exporte, **alors** l'export est lui-même inscrit au journal.
+
+#### Différences
+
+- Période : 30 jours seulement au téléphone, trois choix sur ordinateur. Retenu : proposer les trois partout.
+
+#### Requirements
+
+- **FR-001** : Une ligne du journal NE DOIT être ni modifiable ni supprimable.
+- **FR-002** : Une modification DOIT montrer la valeur avant et après.
