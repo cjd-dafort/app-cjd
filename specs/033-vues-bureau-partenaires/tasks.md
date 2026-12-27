@@ -1,0 +1,29 @@
+# Tasks: Vues PC — bureau et partenaires
+
+## Phase 1 — API (bloquante)
+
+- [ ] T001 Tests d'intégration (rouges) : années, fonction facultative, passage groupé, ordre des publics, exports, 401/403, dans `api/src/test/java/mr/cjd/site/team/`
+- [ ] T002 Migration `V033__board_term_years.sql`, `BoardMember`, validation, DTO, `TeamService`
+- [ ] T003 `PUT board-members/status` et `PUT audiences/order` (journal, cache public)
+- [ ] T004 `TeamExportService` et routes d'export
+- [ ] T005 Glossaire : « Années au bureau » → `termYears` dans `docs/glossary.md`
+
+## Phase 2 — Composants partagés
+
+- [ ] T006 [US1] `ui-data-list` : poignée, flèches, annonce, avec tests dans `web/projects/ui/src/lib/data-list/`
+- [ ] T007 [US5] `ui-media-crop` : cadre rond, aide, aperçu projeté, avec tests
+
+## Phase 3 — Écrans sur ordinateur
+
+- [ ] T008 [US1] `bo-board-desktop` : en-tête, rubriques, liste du bureau, onglets, recherche, ordre, sélection, export
+- [ ] T009 [US2] Fiche membre (ajout, modification, suppression, fiche liée, années, saisie protégée, annulation)
+- [ ] T010 [US4] Onglet « Anciens » et années au téléphone (`former-page`)
+- [ ] T011 [US3] Liste et fiche des partenaires
+- [ ] T012 [US6] Liste et fiche des textes
+- [ ] T013 [US5] Recadrage du portrait, envoyé à l'enregistrement
+- [ ] T014 Adresses existantes renvoyées vers `/board` sur ordinateur
+
+## Phase 4 — Vérification
+
+- [ ] T015 E2E `board`, `board-member`, `partner` (ordinateur et téléphone)
+- [ ] T016 `./mvnw verify`, `npm run build && npm test`, revues (spec, sécurité, a11y/RTL, maquette), PR
