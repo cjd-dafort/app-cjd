@@ -702,7 +702,6 @@ export class UiDataList<Row> {
     });
   }
 
-  /** Focus sur la carte, quand la commande utilisée a disparu : elle reste même si la liste se vide. */
   /** Un changement refusé par l'écran : les champs reprennent les valeurs réellement appliquées. */
   syncControls(): void {
     const set = (selector: string, value: string) => {
@@ -720,6 +719,7 @@ export class UiDataList<Row> {
     }
   }
 
+  /** Focus sur la carte, quand la commande utilisée a disparu : elle reste même si la liste se vide. */
   focusList(): void {
     afterNextRender(() => this.card().nativeElement.focus(), { injector: this.injector });
   }

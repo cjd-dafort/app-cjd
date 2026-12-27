@@ -1,5 +1,6 @@
 import { Component, Injectable, inject, signal } from '@angular/core';
 import { UiToast } from 'ui';
+import { SidebarState } from '../layout/sidebar-state';
 
 /** Durée pendant laquelle « Annuler » est proposé (SPEC 011.3, US3), et durée d'un message sans action. */
 export const UNDO_DELAY = 8000;
@@ -78,22 +79,51 @@ export class UndoToast {
  * Au téléphone, au-dessus de la barre d'onglets et d'une barre d'actions (« Refuser » / « Valider » restent
  * atteignables pendant le message) ; sur ordinateur, centré au-dessus de la pagination.
  */
+/** Le bouton du message disparaît avec lui : le focus ne doit pas rester sur la page (US4). */
+export function restoreFocus(): void {
+  setTimeout(() => {
+    if (document.activeElement !== document.body) {
+      return;
+    }
+    for (const selector of [
+      '#list-detail-title',
+      '#detail-title',
+      'ui-data-list > section',
+      '#content',
+    ]) {
+      const target = document.querySelector<HTMLElement>(selector);
+      if (target) {
+        target.focus();
+        return;
+      }
+    }
+  });
+}
+
 @Component({
   selector: 'bo-toast-host',
   imports: [UiToast],
   host: {
     class:
-      'pointer-events-none fixed inset-x-2 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+5.25rem)] z-40 lg:bottom-19',
+      'pointer-events-none fixed inset-x-2 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+5.25rem)] z-40 lg:end-0 lg:bottom-19',
+    // Centré sur la zone principale, à droite du menu (BO-PC-Validation).
+    '[class]': "sidebar.collapsed() ? 'lg:start-[72px]' : 'lg:start-[264px]'",
   },
   template: `
     <ui-toast
       [message]="toast.message()"
       [actionLabel]="toast.undoable() ? 'Annuler' : toast.failed() ? 'Fermer' : null"
-      (action)="toast.runUndo()"
+      (action)="act()"
       (hold)="toast.hold($event)"
     />
   `,
 })
 export class BoToastHost {
   protected readonly toast = inject(UndoToast);
+  protected readonly sidebar = inject(SidebarState);
+
+  protected act(): void {
+    this.toast.runUndo();
+    restoreFocus();
+  }
 }

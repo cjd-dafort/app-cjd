@@ -391,11 +391,8 @@ describe('TransactionDetail (détail et validation)', () => {
   describe('en fiche, à droite de la liste (SPEC 011.2)', () => {
     async function panel(transaction: Detail) {
       await open(transaction, true);
-      const messages: string[] = [];
-      fixture.componentInstance.decided.subscribe((m) => messages.push(m));
       fixture.componentRef.setInput('panel', true);
       await wait(fixture);
-      return messages;
     }
 
     it('mêmes informations que la page entière, sans son en-tête, avec un lien vers elle (FR-011)', async () => {
@@ -416,6 +413,25 @@ describe('TransactionDetail (détail et validation)', () => {
       expect(root().querySelector('#detail-page')!.getAttribute('href')).toBe('/cash/t1');
     });
 
+    it('refus : la confirmation remplace la fiche, puis l’avertissement remplace ses boutons', async () => {
+      await panel(detail({ canDecide: true }));
+      q<HTMLButtonElement>('#transaction-reject').click();
+      await wait(fixture);
+      expect(root().querySelector('article')).toBeNull();
+      expect(q('footer').textContent).toContain('Retour');
+      expect(q('footer #decision-confirm').textContent).toContain('Refuser la dépense');
+
+      const reason = q<HTMLTextAreaElement>('#decision-reason');
+      reason.value = 'Pièce illisible';
+      reason.dispatchEvent(new Event('input'));
+      fixture.componentInstance.requestLeave(() => undefined);
+      await wait(fixture);
+
+      expect(q('footer#unsaved-warning').getAttribute('role')).toBe('alert');
+      expect(root().querySelector('#decision-confirm')).toBeNull();
+      expect(q<HTMLTextAreaElement>('#decision-reason').value).toBe('Pièce illisible');
+    });
+
     it('« Refuser » et « Valider » en or, une seule fois ; Échap quitte le motif sans fermer la fiche', async () => {
       await panel(detail());
       expect(root().querySelectorAll('#transaction-validate')).toHaveLength(1);
@@ -433,7 +449,7 @@ describe('TransactionDetail (détail et validation)', () => {
     });
 
     it('validation : message avec « Annuler », sans doublon dans la liste (SPEC 011.3)', async () => {
-      const messages = await panel(detail());
+      await panel(detail());
       const toast = TestBed.inject(UndoToast);
       root().querySelector<HTMLButtonElement>('#transaction-validate')!.click();
       await wait(fixture);
@@ -443,7 +459,6 @@ describe('TransactionDetail (détail et validation)', () => {
       await wait(fixture);
       expect(toast.message()).toBe('Dépense validée.');
       expect(toast.undoable()).toBe(true);
-      expect(messages).toEqual([]);
       expect(root().querySelector('[role=status]')!.textContent!.trim()).toBe('');
     });
 

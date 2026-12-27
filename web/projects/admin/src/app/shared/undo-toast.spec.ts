@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { UndoToast } from './undo-toast';
+import { UndoToast, restoreFocus } from './undo-toast';
 
 describe('UndoToast', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -43,5 +43,42 @@ describe('UndoToast', () => {
     toast.hold(false);
     vi.advanceTimersByTime(3000);
     expect(toast.message()).toBeNull();
+  });
+});
+
+describe('restoreFocus (après « Annuler »)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.innerHTML = '';
+  });
+
+  const restore = (html: string) => {
+    vi.useFakeTimers();
+    document.body.innerHTML = html;
+    restoreFocus();
+    vi.runAllTimers();
+    return document.activeElement!.id;
+  };
+
+  it('rend le focus à la liste plutôt qu’à la page', () => {
+    expect(
+      restore('<div id="content" tabindex="-1"><ui-data-list><section id="list" tabindex="-1">'),
+    ).toBe('list');
+  });
+
+  it('préfère le titre de la fiche ouverte', () => {
+    expect(
+      restore('<h2 id="detail-title" tabindex="-1"></h2><div id="content" tabindex="-1">'),
+    ).toBe('detail-title');
+  });
+
+  it('ne déplace pas un focus déjà placé', () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = '<button id="other"></button><div id="content" tabindex="-1"></div>';
+    document.getElementById('other')!.focus();
+    restoreFocus();
+    vi.runAllTimers();
+
+    expect(document.activeElement!.id).toBe('other');
   });
 });

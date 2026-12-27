@@ -76,7 +76,6 @@ export class TransactionDetail implements HasUnsavedChanges {
   /** Changé par la liste pour relire l'opération (validation groupée). */
   readonly refresh = input(0);
   readonly loaded = output<Detail>();
-  readonly decided = output<string>();
   readonly closed = output<void>();
   private readonly injector = inject(Injector);
 
@@ -208,6 +207,10 @@ export class TransactionDetail implements HasUnsavedChanges {
       if (id !== this.id()) {
         return;
       }
+      // Des avertissements lus sur une autre version ne se confirment pas.
+      if (!t.canDecide || t.version !== this.transaction()?.version) {
+        this.warnings.set(null);
+      }
       this.transaction.set(t);
       this.dropStaleStep(t);
       this.error.set(null);
@@ -258,12 +261,9 @@ export class TransactionDetail implements HasUnsavedChanges {
     );
   }
 
+  /** Refus ou annulation d'opération : le même message que la validation, sans action (BO-PC-Validation). */
   private announce(message: string): void {
-    if (this.panel()) {
-      this.decided.emit(message);
-    } else {
-      this.message.set(message);
-    }
+    this.toast.show(message);
   }
 
   protected async validate(confirmed = false): Promise<void> {
@@ -316,10 +316,11 @@ export class TransactionDetail implements HasUnsavedChanges {
       },
       // Une seconde demande garde l'étape en cours de la première.
       () => {
-        if (kind) {
+        // Une seconde demande garde ce que la première devait rétablir.
+        if (previous) {
+          previous();
+        } else if (kind) {
           this.resume(kind);
-        } else {
-          previous?.();
         }
         stayed?.();
       },

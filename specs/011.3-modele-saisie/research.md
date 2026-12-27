@@ -17,6 +17,7 @@
 - Decision : opération inverse côté API, jamais d'envoi différé. Délai serveur : 8 s + 5 s de marge depuis `decided_at`, horloge applicative.
 - La base refuse aujourd'hui toute modification d'une opération validée (`cash_transaction_guard`) : une nouvelle migration autorise **seulement** `VALIDATED → PENDING` quand aucune autre colonne que `status`, `decided_by`, `decided_at`, `version` ne change. Le délai et l'auteur restent contrôlés en Java (l'horloge des tests diffère de `now()`).
 - Alternative écartée : contre-passation (laisse deux écritures pour une erreur de clic, contraire à la spec d'entrée).
+- La base borne aussi le délai à une minute (`V022_10`) : garde de dernier recours, plus large que les 13 s de l’API.
 
 ## R-05 Refus
 - Decision : l'étape de motif existante de `transaction-detail` devient la confirmation : titre nommant la dépense, conséquence, bouton « Refuser la dépense ». Les motifs prédéfinis de `BO-PC-Validation` relèvent du lot 035.

@@ -224,7 +224,7 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
   await admin.locator('#transaction-reject').click();
   await expect(admin.locator('#reject-title')).toContainText(`E2E cahiers ${id}`);
   await admin.locator('#decision-reason').fill('Pièce illisible');
-  await admin.locator('#decision-confirm + button').click();
+  await admin.getByRole('button', { name: 'Retour', exact: true }).click();
   await expect(admin.locator('#unsaved-warning')).toContainText(
     'Des modifications ne sont pas enregistrées.',
   );

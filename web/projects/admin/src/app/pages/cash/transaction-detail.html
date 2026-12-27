@@ -55,7 +55,7 @@
           Modifier
         </a>
       }
-      @if (wide() && transaction()?.canDecide && !pending() && !warnings()) {
+      @if (wide() && transaction()?.canDecide && !pending() && !warnings() && !leaving()) {
         <button
           id="transaction-reject"
           type="button"
@@ -110,320 +110,366 @@
     <a routerLink="/cash" class="font-semibold text-blue underline">Retour à la caisse</a>
   </div>
 } @else if (transaction(); as t) {
-  <article
-    [attr.aria-labelledby]="panel() ? 'list-detail-title' : 'detail-title'"
-    class="flex flex-col"
-    [class]="
-      panel()
-        ? 'min-h-0 flex-1 overflow-y-auto px-[18px] py-3.5'
-        : 'gap-5 px-4 pt-5 pb-40 lg:grid lg:items-start lg:px-8 lg:pb-10 ' +
-          (reviewing()
-            ? 'lg:grid-cols-[minmax(0,1fr)_520px]'
-            : 'lg:grid-cols-[minmax(0,1fr)_420px]')
-    "
-  >
-    <div class="flex min-w-0 flex-col" [class]="panel() ? 'gap-3' : 'gap-5'">
-      <div
-        [class]="
-          panel()
-            ? 'flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1'
-            : 'flex flex-col items-start gap-2 lg:p-6 ' + box()
-        "
-      >
-        <p
-          [class]="
-            panel()
-              ? 'text-[26px] font-semibold'
-              : 'font-heading text-[38px] leading-tight font-extrabold'
-          "
-        >
-          <ui-amount
-            [kind]="t.type === 'TRANSFER' ? 'transfer' : 'signed'"
-            [class.line-through]="t.status === 'CANCELLED'"
-            [value]="t.signedAmount"
-          />
-        </p>
-        @if (!panel()) {
-          <p class="text-[17px] font-semibold text-ink">
-            <bdi>{{ t.label }}</bdi>
-          </p>
-        }
-        @if (panel() || !reviewing()) {
-          <ui-status-pill
-            id="decision-status"
-            tabindex="-1"
-            [status]="t.status"
-            [text]="t.reversal ? 'Contre-passation' : null"
-          />
-        }
-      </div>
-
-      @if (t.status === 'VALIDATED' && t.decidedBy) {
-        <p class="rounded-field bg-success-bg p-3 text-success">
-          Validée par {{ t.decidedBy }}, le {{ moment(t.decidedAt!) }}.
-        </p>
-      }
-      @if (t.status === 'REJECTED') {
-        <div class="rounded-field bg-error-bg p-3 text-error">
-          <p class="font-semibold">Rejetée{{ t.decidedBy ? ' par ' + t.decidedBy : '' }}.</p>
-          <p class="text-ink">
-            « <bdi>{{ t.rejectReason }}</bdi> »
-          </p>
-          @if (t.canEdit) {
-            <p class="mt-1 text-ink">
-              Corrigez la dépense avec « Modifier » : elle repassera en validation.
-            </p>
-          }
-        </div>
-      }
-      @if (t.status === 'CANCELLED') {
-        <div id="cancel-note" class="break-words rounded-field bg-error-bg p-3 text-ink">
-          <p class="font-semibold text-error">
-            Annulée par {{ t.cancelledBy ?? '—'
-            }}{{ t.cancelledAt ? ', le ' + moment(t.cancelledAt) : '' }}.
-          </p>
-          <!-- prettier-ignore -->
-          <p>Contre-opération créée : {{ reversalEffect() }}@if (t.reversalLabel) {, « <bdi>{{ t.reversalLabel }}</bdi> »}. Motif : « <bdi>{{ t.cancelReason }}</bdi> »</p>
-          @if (t.reversedById) {
-            <a
-              id="reversal-link"
-              [routerLink]="['/cash', t.reversedById]"
-              class="mt-1 inline-flex min-h-11 items-center font-semibold text-blue underline"
-            >
-              Voir la contre-passation
-            </a>
-          }
-        </div>
-      }
-      @if (t.reversal && t.reversalOfId) {
-        <p class="rounded-field bg-blue-soft p-3 text-ink">
-          Cette écriture neutralise une opération annulée.
-          <a
-            id="original-link"
-            [routerLink]="['/cash', t.reversalOfId]"
-            class="inline-flex min-h-11 items-center font-semibold text-blue underline"
-          >
-            Voir l’opération d’origine
-          </a>
-        </p>
-      }
-
-      <dl class="flex flex-col divide-y divide-line-soft rounded-card border border-line bg-white">
-        @if (reviewing()) {
-          <div class="flex justify-between gap-4 p-3">
-            <dt class="text-gray">Type</dt>
-            <dd class="min-w-0 break-words text-end font-medium">{{ typeLabels[t.type] }}</dd>
-          </div>
-          <div class="flex justify-between gap-4 p-3">
-            <dt class="text-gray">Exercice</dt>
-            <dd class="min-w-0 break-words text-end font-medium">{{ t.fiscalYear }}</dd>
-          </div>
-        }
-        <div class="flex justify-between gap-4 p-3">
-          <dt class="text-gray">Date</dt>
-          <dd class="min-w-0 break-words text-end font-medium">{{ longDate(t.date) }}</dd>
-        </div>
-        <div class="flex justify-between gap-4 p-3">
-          <dt class="text-gray">{{ t.type === 'TRANSFER' ? 'Comptes' : 'Compte' }}</dt>
-          <dd class="min-w-0 break-words text-end font-medium">
-            <bdi>{{ t.accountName }}</bdi>
-            @if (t.targetAccountName) {
-              → <bdi>{{ t.targetAccountName }}</bdi>
-            }
-          </dd>
-        </div>
-        <div class="flex justify-between gap-4 p-3">
-          <dt class="text-gray">Catégorie</dt>
-          <dd class="min-w-0 break-words text-end font-medium">
-            <bdi>{{ t.categoryName ?? typeLabels[t.type] }}</bdi>
-          </dd>
-        </div>
-        @if (t.type !== 'TRANSFER') {
-          <div class="flex justify-between gap-4 p-3">
-            <dt class="text-gray">{{ t.type === 'EXPENSE' ? 'Payé à' : 'Donateur ou payeur' }}</dt>
-            <dd class="min-w-0 break-words text-end font-medium">
-              <bdi>{{ t.payee ?? '—' }}</bdi>
-            </dd>
-          </div>
-        }
-        <div class="flex justify-between gap-4 p-3">
-          <dt class="text-gray">Saisie par</dt>
-          <dd class="min-w-0 break-words text-end font-medium">
-            {{ t.createdBy ?? '—' }}
-            <span class="block text-[13px] font-normal text-gray">{{ moment(t.createdAt) }}</span>
-          </dd>
-        </div>
-        <div class="flex justify-between gap-4 p-3">
-          <dt class="text-gray">N°</dt>
-          <dd id="operation-number" class="min-w-0 break-words text-end font-medium">
-            <bdi dir="ltr">{{ t.number }}</bdi>
-          </dd>
-        </div>
-      </dl>
-
-      @if (t.type !== 'TRANSFER' && !t.reversal) {
-        <bo-allocation-field [transactionId]="t.id" />
-      }
-
-      @if (!wide()) {
-        <ng-container *ngTemplateOutlet="receiptBlock; context: { $implicit: t }" />
-      }
-
-      @if (!wide()) {
-        <ng-container *ngTemplateOutlet="historyBlock" />
-      }
-
-      @if (!reviewing()) {
-        <p class="text-[13px] leading-normal text-gray">
-          Modifiable par son auteur pendant 7 jours tant qu’elle n’est pas validée. Une opération
-          validée ne se corrige que par annulation : une opération inverse est créée et l’originale
-          reste visible, barrée. Rien n’est jamais supprimé.
-        </p>
-      }
-
-      @if (t.monthClosed) {
-        <p id="detail-month-closed" class="text-[13.5px] text-gray">
-          Le mois de cette opération est clôturé : elle ne se modifie plus.
-        </p>
-      }
-
-      @if (t.status === 'PENDING' && !t.canDecide) {
-        <p class="text-[13.5px] text-gray">
-          @if (t.countGap) {
-            Un écart de caisse ne peut pas être validé par la personne qui a compté : un autre
-            administrateur le validera.
-          } @else {
-            Une dépense ne peut pas être validée par la personne qui l’a saisie : un autre
-            administrateur la validera.
-          }
-        </p>
-      }
-
-      <!-- Motif d'un refus ; l'annulation a son dialogue -->
-      @if (pending() === 'REJECT') {
-        <div
-          class="flex flex-col gap-2 rounded-card border border-line bg-white p-4"
-          (keydown.escape)="escapeStep($event, leaveReason)"
-          role="group"
-          aria-labelledby="reject-title"
-          aria-describedby="reject-consequence"
-        >
-          <!-- Refus : la confirmation nomme la dépense et la conséquence (SPEC 011.3, US3). -->
-          <h3 id="reject-title" class="font-semibold">Refuser « {{ t.label }} » ?</h3>
-          <p id="reject-consequence" class="text-[14px] text-gray">
-            La dépense de <ui-amount kind="plain" [value]="t.amount" /> ne sera pas comptée. Son
-            auteur verra le motif.
-          </p>
-          <ng-container
-            *ngTemplateOutlet="reasonField; context: { $implicit: 'Motif du refus (obligatoire)' }"
-          />
-          <div class="flex flex-wrap gap-2">
-            <button
-              id="decision-confirm"
-              type="button"
-              class="min-h-11 rounded-field bg-error px-4 font-semibold text-white aria-disabled:opacity-60"
-              [attr.aria-disabled]="busy() || !reason().trim() ? 'true' : null"
-              [attr.aria-describedby]="reason().trim() ? null : 'reject-reason-missing'"
-              (click)="confirmReason()"
-            >
-              Refuser la dépense
-            </button>
-            <button
-              type="button"
-              class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy"
-              (click)="closeReason()"
-            >
-              Retour
-            </button>
-            @if (!reason().trim()) {
-              <span id="reject-reason-missing" class="self-center text-[13px] text-gray"
-                >Motif manquant</span
-              >
-            }
-          </div>
-        </div>
-      }
-
-      @if (leaving()) {
-        <div
-          id="unsaved-warning"
-          role="alert"
-          class="flex flex-col gap-2.5 rounded-card border border-warning/40 bg-warning-bg p-4 text-warning"
-        >
-          <p>{{ unsavedMessage }}</p>
-          <div class="grid grid-cols-2 gap-2">
-            <button
-              id="unsaved-stay"
-              type="button"
-              class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy"
-              (click)="stay()"
-            >
-              Continuer
-            </button>
-            <button
-              id="unsaved-discard"
-              type="button"
-              class="min-h-11 rounded-field border border-error bg-white px-4 font-semibold text-error"
-              (click)="discard()"
-            >
-              Abandonner
-            </button>
-          </div>
-        </div>
-      }
-
-      @if (warnings(); as list) {
-        <div
-          role="group"
-          aria-labelledby="warnings-title"
-          aria-describedby="warnings-list"
-          class="flex flex-col gap-3 rounded-card border border-warning/40 bg-warning-bg p-4"
-          (keydown.escape)="escapeStep($event, leaveWarnings)"
-        >
-          <p id="warnings-title" class="font-semibold text-warning">Vérifiez avant de valider</p>
-          <ul id="warnings-list" class="list-disc ps-5">
-            @for (w of list; track w.code) {
-              <li>{{ w.message }}</li>
-            }
-          </ul>
-          <div class="flex flex-wrap gap-2">
-            <button
-              id="warnings-confirm"
-              type="button"
-              class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
-              (click)="validate(true)"
-            >
-              Valider quand même
-            </button>
-            <button
-              id="warnings-cancel"
-              type="button"
-              class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy"
-              (click)="dismissWarnings()"
-            >
-              Ne pas valider
-            </button>
-          </div>
-        </div>
+  @if (panel() && pending() === 'REJECT') {
+    <!-- La confirmation remplace le contenu de la fiche, ses boutons sont au pied (BO-PC-Validation). -->
+    <div
+      class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[18px] py-3.5"
+      role="group"
+      aria-labelledby="reject-title"
+      aria-describedby="reject-consequence"
+      (keydown.escape)="escapeStep($event, leaveReason)"
+    >
+      <ng-container *ngTemplateOutlet="rejectHead; context: { $implicit: t }" />
+      <ng-container
+        *ngTemplateOutlet="reasonField; context: { $implicit: 'Motif du refus (obligatoire)' }"
+      />
+      @if (!reason().trim()) {
+        <span id="reject-reason-missing" class="text-[13px] text-gray">Motif manquant</span>
       }
     </div>
-
-    @if (panel()) {
-      <a
-        id="detail-page"
-        [routerLink]="['/cash', t.id]"
-        class="mt-2 flex min-h-11 items-center text-[14px] font-medium text-blue underline-offset-2 hover:underline"
+    @if (!leaving()) {
+      <footer
+        class="grid shrink-0 grid-cols-[1fr_1.4fr] gap-2 border-t border-line-soft px-[18px] py-3"
       >
-        Ouvrir la page entière
-      </a>
+        <button
+          type="button"
+          class="h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand"
+          (click)="closeReason()"
+        >
+          Retour
+        </button>
+        <button
+          id="decision-confirm"
+          type="button"
+          class="h-10 rounded-[10px] bg-error font-semibold text-white aria-disabled:opacity-60"
+          [attr.aria-disabled]="busy() || !reason().trim() ? 'true' : null"
+          [attr.aria-describedby]="reason().trim() ? null : 'reject-reason-missing'"
+          (click)="confirmReason()"
+        >
+          Refuser la dépense
+        </button>
+      </footer>
     }
-    @if (wide()) {
-      <div class="flex min-w-0 flex-col gap-4">
-        <ng-container *ngTemplateOutlet="receiptBlock; context: { $implicit: t }" />
-        <ng-container *ngTemplateOutlet="historyBlock" />
+  } @else {
+    <article
+      [attr.aria-labelledby]="panel() ? 'list-detail-title' : 'detail-title'"
+      class="flex flex-col"
+      [class]="
+        panel()
+          ? 'min-h-0 flex-1 overflow-y-auto px-[18px] py-3.5'
+          : 'gap-5 px-4 pt-5 pb-40 lg:grid lg:items-start lg:px-8 lg:pb-10 ' +
+            (reviewing()
+              ? 'lg:grid-cols-[minmax(0,1fr)_520px]'
+              : 'lg:grid-cols-[minmax(0,1fr)_420px]')
+      "
+    >
+      <div class="flex min-w-0 flex-col" [class]="panel() ? 'gap-3' : 'gap-5'">
+        <div
+          [class]="
+            panel()
+              ? 'flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1'
+              : 'flex flex-col items-start gap-2 lg:p-6 ' + box()
+          "
+        >
+          <p
+            [class]="
+              panel()
+                ? 'text-[26px] font-semibold'
+                : 'font-heading text-[38px] leading-tight font-extrabold'
+            "
+          >
+            <ui-amount
+              [kind]="t.type === 'TRANSFER' ? 'transfer' : 'signed'"
+              [class.line-through]="t.status === 'CANCELLED'"
+              [value]="t.signedAmount"
+            />
+          </p>
+          @if (!panel()) {
+            <p class="text-[17px] font-semibold text-ink">
+              <bdi>{{ t.label }}</bdi>
+            </p>
+          }
+          @if (panel() || !reviewing()) {
+            <ui-status-pill
+              id="decision-status"
+              tabindex="-1"
+              [status]="t.status"
+              [text]="t.reversal ? 'Contre-passation' : null"
+            />
+          }
+        </div>
+
+        @if (t.status === 'VALIDATED' && t.decidedBy) {
+          <p class="rounded-field bg-success-bg p-3 text-success">
+            Validée par {{ t.decidedBy }}, le {{ moment(t.decidedAt!) }}.
+          </p>
+        }
+        @if (t.status === 'REJECTED') {
+          <div class="rounded-field bg-error-bg p-3 text-error">
+            <p class="font-semibold">Rejetée{{ t.decidedBy ? ' par ' + t.decidedBy : '' }}.</p>
+            <p class="text-ink">
+              « <bdi>{{ t.rejectReason }}</bdi> »
+            </p>
+            @if (t.canEdit) {
+              <p class="mt-1 text-ink">
+                Corrigez la dépense avec « Modifier » : elle repassera en validation.
+              </p>
+            }
+          </div>
+        }
+        @if (t.status === 'CANCELLED') {
+          <div id="cancel-note" class="break-words rounded-field bg-error-bg p-3 text-ink">
+            <p class="font-semibold text-error">
+              Annulée par {{ t.cancelledBy ?? '—'
+              }}{{ t.cancelledAt ? ', le ' + moment(t.cancelledAt) : '' }}.
+            </p>
+            <!-- prettier-ignore -->
+            <p>Contre-opération créée : {{ reversalEffect() }}@if (t.reversalLabel) {, « <bdi>{{ t.reversalLabel }}</bdi> »}. Motif : « <bdi>{{ t.cancelReason }}</bdi> »</p>
+            @if (t.reversedById) {
+              <a
+                id="reversal-link"
+                [routerLink]="['/cash', t.reversedById]"
+                class="mt-1 inline-flex min-h-11 items-center font-semibold text-blue underline"
+              >
+                Voir la contre-passation
+              </a>
+            }
+          </div>
+        }
+        @if (t.reversal && t.reversalOfId) {
+          <p class="rounded-field bg-blue-soft p-3 text-ink">
+            Cette écriture neutralise une opération annulée.
+            <a
+              id="original-link"
+              [routerLink]="['/cash', t.reversalOfId]"
+              class="inline-flex min-h-11 items-center font-semibold text-blue underline"
+            >
+              Voir l’opération d’origine
+            </a>
+          </p>
+        }
+
+        <dl
+          class="flex flex-col divide-y divide-line-soft rounded-card border border-line bg-white"
+        >
+          @if (reviewing()) {
+            <div class="flex justify-between gap-4 p-3">
+              <dt class="text-gray">Type</dt>
+              <dd class="min-w-0 break-words text-end font-medium">{{ typeLabels[t.type] }}</dd>
+            </div>
+            <div class="flex justify-between gap-4 p-3">
+              <dt class="text-gray">Exercice</dt>
+              <dd class="min-w-0 break-words text-end font-medium">{{ t.fiscalYear }}</dd>
+            </div>
+          }
+          <div class="flex justify-between gap-4 p-3">
+            <dt class="text-gray">Date</dt>
+            <dd class="min-w-0 break-words text-end font-medium">{{ longDate(t.date) }}</dd>
+          </div>
+          <div class="flex justify-between gap-4 p-3">
+            <dt class="text-gray">{{ t.type === 'TRANSFER' ? 'Comptes' : 'Compte' }}</dt>
+            <dd class="min-w-0 break-words text-end font-medium">
+              <bdi>{{ t.accountName }}</bdi>
+              @if (t.targetAccountName) {
+                → <bdi>{{ t.targetAccountName }}</bdi>
+              }
+            </dd>
+          </div>
+          <div class="flex justify-between gap-4 p-3">
+            <dt class="text-gray">Catégorie</dt>
+            <dd class="min-w-0 break-words text-end font-medium">
+              <bdi>{{ t.categoryName ?? typeLabels[t.type] }}</bdi>
+            </dd>
+          </div>
+          @if (t.type !== 'TRANSFER') {
+            <div class="flex justify-between gap-4 p-3">
+              <dt class="text-gray">
+                {{ t.type === 'EXPENSE' ? 'Payé à' : 'Donateur ou payeur' }}
+              </dt>
+              <dd class="min-w-0 break-words text-end font-medium">
+                <bdi>{{ t.payee ?? '—' }}</bdi>
+              </dd>
+            </div>
+          }
+          <div class="flex justify-between gap-4 p-3">
+            <dt class="text-gray">Saisie par</dt>
+            <dd class="min-w-0 break-words text-end font-medium">
+              {{ t.createdBy ?? '—' }}
+              <span class="block text-[13px] font-normal text-gray">{{ moment(t.createdAt) }}</span>
+            </dd>
+          </div>
+          <div class="flex justify-between gap-4 p-3">
+            <dt class="text-gray">N°</dt>
+            <dd id="operation-number" class="min-w-0 break-words text-end font-medium">
+              <bdi dir="ltr">{{ t.number }}</bdi>
+            </dd>
+          </div>
+        </dl>
+
+        @if (t.type !== 'TRANSFER' && !t.reversal) {
+          <bo-allocation-field [transactionId]="t.id" />
+        }
+
+        @if (!wide()) {
+          <ng-container *ngTemplateOutlet="receiptBlock; context: { $implicit: t }" />
+        }
+
+        @if (!wide()) {
+          <ng-container *ngTemplateOutlet="historyBlock" />
+        }
+
+        @if (!reviewing()) {
+          <p class="text-[13px] leading-normal text-gray">
+            Modifiable par son auteur pendant 7 jours tant qu’elle n’est pas validée. Une opération
+            validée ne se corrige que par annulation : une opération inverse est créée et
+            l’originale reste visible, barrée. Rien n’est jamais supprimé.
+          </p>
+        }
+
+        @if (t.monthClosed) {
+          <p id="detail-month-closed" class="text-[13.5px] text-gray">
+            Le mois de cette opération est clôturé : elle ne se modifie plus.
+          </p>
+        }
+
+        @if (t.status === 'PENDING' && !t.canDecide) {
+          <p class="text-[13.5px] text-gray">
+            @if (t.countGap) {
+              Un écart de caisse ne peut pas être validé par la personne qui a compté : un autre
+              administrateur le validera.
+            } @else {
+              Une dépense ne peut pas être validée par la personne qui l’a saisie : un autre
+              administrateur la validera.
+            }
+          </p>
+        }
+
+        <!-- Motif d'un refus ; l'annulation a son dialogue -->
+        @if (pending() === 'REJECT') {
+          <div
+            class="flex flex-col gap-2 rounded-card border border-line bg-white p-4"
+            (keydown.escape)="escapeStep($event, leaveReason)"
+            role="group"
+            aria-labelledby="reject-title"
+            aria-describedby="reject-consequence"
+          >
+            <ng-container *ngTemplateOutlet="rejectHead; context: { $implicit: t }" />
+            <ng-container
+              *ngTemplateOutlet="
+                reasonField;
+                context: { $implicit: 'Motif du refus (obligatoire)' }
+              "
+            />
+            @if (!leaving()) {
+              <div class="flex flex-wrap gap-2">
+                <button
+                  id="decision-confirm"
+                  type="button"
+                  class="min-h-11 rounded-field bg-error px-4 font-semibold text-white aria-disabled:opacity-60"
+                  [attr.aria-disabled]="busy() || !reason().trim() ? 'true' : null"
+                  [attr.aria-describedby]="reason().trim() ? null : 'reject-reason-missing'"
+                  (click)="confirmReason()"
+                >
+                  Refuser la dépense
+                </button>
+                <button
+                  type="button"
+                  class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy"
+                  (click)="closeReason()"
+                >
+                  Retour
+                </button>
+                @if (!reason().trim()) {
+                  <span id="reject-reason-missing" class="self-center text-[13px] text-gray"
+                    >Motif manquant</span
+                  >
+                }
+              </div>
+            }
+          </div>
+        }
+
+        @if (leaving() && !panel()) {
+          <div
+            id="unsaved-warning"
+            role="alert"
+            class="flex flex-col gap-2.5 rounded-card border border-warning/40 bg-warning-bg p-4 text-warning"
+          >
+            <p>{{ unsavedMessage }}</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                id="unsaved-stay"
+                type="button"
+                class="min-h-11 rounded-field border border-button-line bg-white px-4 font-semibold text-navy"
+                (click)="stay()"
+              >
+                Continuer
+              </button>
+              <button
+                id="unsaved-discard"
+                type="button"
+                class="min-h-11 rounded-field border border-error bg-white px-4 font-semibold text-error"
+                (click)="discard()"
+              >
+                Abandonner
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (warnings(); as list) {
+          <div
+            role="group"
+            aria-labelledby="warnings-title"
+            aria-describedby="warnings-list"
+            class="flex flex-col gap-3 rounded-card border border-warning/40 bg-warning-bg p-4"
+            (keydown.escape)="escapeStep($event, leaveWarnings)"
+          >
+            <p id="warnings-title" class="font-semibold text-warning">Vérifiez avant de valider</p>
+            <ul id="warnings-list" class="list-disc ps-5">
+              @for (w of list; track w.code) {
+                <li>{{ w.message }}</li>
+              }
+            </ul>
+            <div class="flex flex-wrap gap-2">
+              <button
+                id="warnings-confirm"
+                type="button"
+                class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
+                (click)="validate(true)"
+              >
+                Valider quand même
+              </button>
+              <button
+                id="warnings-cancel"
+                type="button"
+                class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy"
+                (click)="dismissWarnings()"
+              >
+                Ne pas valider
+              </button>
+            </div>
+          </div>
+        }
       </div>
-    }
-  </article>
+
+      @if (panel()) {
+        <a
+          id="detail-page"
+          [routerLink]="['/cash', t.id]"
+          class="mt-2 flex min-h-11 items-center text-[14px] font-medium text-blue underline-offset-2 hover:underline"
+        >
+          Ouvrir la page entière
+        </a>
+      }
+      @if (wide()) {
+        <div class="flex min-w-0 flex-col gap-4">
+          <ng-container *ngTemplateOutlet="receiptBlock; context: { $implicit: t }" />
+          <ng-container *ngTemplateOutlet="historyBlock" />
+        </div>
+      }
+    </article>
+  }
 
   <ng-template #historyBlock>
     @if (history().length) {
@@ -526,7 +572,7 @@
   </ng-template>
 
   <!-- Barre de décision (administrateur autre que l'auteur), fixée en bas au téléphone ; dans l'en-tête sur ordinateur -->
-  @if (t.canDecide && !pending() && !warnings() && !wide() && !panel()) {
+  @if (t.canDecide && !pending() && !warnings() && !leaving() && !wide() && !panel()) {
     <div
       class="fixed inset-x-0 bottom-[var(--tabbar-h)] z-10 grid grid-cols-2 gap-2 border-t border-line bg-white p-3"
     >
@@ -579,7 +625,35 @@
   }
 
   <!-- Pied de la fiche (BO-PC-Caisse) : la décision, ou « Fermer » et ce que l'opération permet -->
-  @if (panel() && !pending() && !warnings()) {
+  @if (panel() && leaving()) {
+    <footer
+      id="unsaved-warning"
+      role="alert"
+      class="flex shrink-0 flex-col gap-2.5 bg-warning-bg px-[18px] py-3 text-warning-ink"
+    >
+      <p class="leading-snug">{{ unsavedMessage }}</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          id="unsaved-stay"
+          type="button"
+          class="h-10 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand"
+          (click)="stay()"
+        >
+          Continuer
+        </button>
+        <button
+          id="unsaved-discard"
+          type="button"
+          class="h-10 rounded-[10px] border border-button-line bg-white font-medium text-error hover:bg-sand"
+          (click)="discard()"
+        >
+          Abandonner
+        </button>
+      </div>
+    </footer>
+  }
+
+  @if (panel() && !pending() && !warnings() && !leaving()) {
     <footer
       class="grid shrink-0 auto-cols-fr grid-flow-col gap-2 border-t border-line-soft px-[18px] py-3"
     >
@@ -675,6 +749,17 @@
     </button>
   </div>
 </bo-form-dialog>
+
+<ng-template #rejectHead let-t>
+  <!-- Refus : la confirmation nomme la dépense et la conséquence (SPEC 011.3, US3). -->
+  <h3 id="reject-title" class="text-[16px] leading-snug font-semibold">
+    Refuser « {{ t.label }} » ?
+  </h3>
+  <p id="reject-consequence" class="text-[14px] leading-normal text-gray">
+    La dépense de <ui-amount kind="plain" [value]="t.amount" /> ne sera pas comptée. Son auteur
+    verra le motif.
+  </p>
+</ng-template>
 
 <ng-template #reasonField let-label>
   <label for="decision-reason" class="font-medium text-gray">{{ label }}</label>

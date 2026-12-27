@@ -1,6 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { SessionService } from '../auth/session.service';
-import { LeaveConfirm, unsavedChangesGuard } from './unsaved-changes';
+import {
+  LeaveConfirm,
+  unsavedChangesGuard,
+  unsavedChildGuard,
+  warnBeforeUnload,
+} from './unsaved-changes';
 
 describe('unsavedChangesGuard', () => {
   const session = { user: vi.fn((): object | null => ({})) };
@@ -40,5 +45,45 @@ describe('unsavedChangesGuard', () => {
     session.user.mockReturnValue(null);
 
     expect(guard(true)).toBe(true);
+  });
+});
+
+describe('saisie surveillée hors d’une désactivation de route', () => {
+  const session = { user: vi.fn((): object | null => ({})) };
+
+  beforeEach(() => {
+    session.user.mockReturnValue({});
+    TestBed.configureTestingModule({ providers: [{ provide: SessionService, useValue: session }] });
+  });
+
+  const child = () =>
+    TestBed.runInInjectionContext(() => unsavedChildGuard(null as never, null as never));
+
+  it('demande avant qu’une route enfant remplace un écran modifié', async () => {
+    const confirm = TestBed.inject(LeaveConfirm);
+    expect(child()).toBe(true);
+
+    TestBed.runInInjectionContext(() => confirm.watch(() => true));
+    const answer = child() as Promise<boolean>;
+    confirm.reply(true);
+
+    await expect(answer).resolves.toBe(true);
+  });
+
+  it('fait confirmer la fermeture de l’onglet et compte la saisie pour la déconnexion', () => {
+    let dirty = false;
+    TestBed.runInInjectionContext(() => warnBeforeUnload(() => dirty));
+    const leave = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(leave()).toBe(false);
+    expect(TestBed.inject(LeaveConfirm).unsavedAnywhere()).toBe(false);
+
+    dirty = true;
+
+    expect(leave()).toBe(true);
+    expect(TestBed.inject(LeaveConfirm).unsavedAnywhere()).toBe(true);
   });
 });

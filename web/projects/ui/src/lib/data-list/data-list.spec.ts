@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { verifyAccessibility } from '../testing/axe';
 import { UiCell, UiDataList } from './data-list';
 import { ListColumn, ListFilter, ListStatus, SortDirection } from './data-list.models';
@@ -160,6 +161,18 @@ describe('UiDataList', () => {
     expect(header().getAttribute('aria-sort')).toBe('descending');
     expect(q('thead th:nth-child(3)').getAttribute('aria-sort')).toBe('none');
     expect(q('thead th:nth-child(4)').hasAttribute('aria-sort')).toBe(false);
+  });
+
+  it('un changement refusé : les champs reprennent les valeurs appliquées (SPEC 011.3)', () => {
+    const search = q<HTMLInputElement>('input[type=search]');
+    const account = q<HTMLSelectElement>('select[aria-label="Compte"]');
+    search.value = 'refusé';
+    account.value = 'a1';
+
+    fixture.debugElement.query(By.directive(UiDataList)).componentInstance.syncControls();
+
+    expect(search.value).toBe('');
+    expect(account.value).toBe('');
   });
 
   it('« Effacer » n’apparaît qu’avec une recherche ou un filtre (US1-6)', async () => {

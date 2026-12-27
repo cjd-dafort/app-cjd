@@ -6,6 +6,8 @@ Corps : `{ "version": 3 }` (version rendue par la validation).
 - 403 : demandé par une autre personne que celle qui a validé.
 - 404 : opération inconnue.
 - 409 : délai dépassé, mois clôturé, version différente ou opération non validée.
+- 409 aussi, pour un écart de caisse : un autre écart attend déjà une décision, ou l’argent d’un écart en recette a
+  déjà été dépensé.
 
 ## POST /api/admin/cashbook/transactions/bulk-validation/undo
 Corps : `{ "items": [{ "id": "…", "version": 3 }] }` (500 au plus).

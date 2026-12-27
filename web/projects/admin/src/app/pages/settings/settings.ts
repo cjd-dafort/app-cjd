@@ -15,6 +15,7 @@ import { RouterLink } from '@angular/router';
 import { Problem } from '../../auth/auth.models';
 import { messageError } from '../../auth/errors';
 import { HasUnsavedChanges, warnBeforeUnload } from '../../shared/unsaved-changes';
+import { UndoToast } from '../../shared/undo-toast';
 import { LABELS, LabelField, ORDER_GROUPS, TITLES_GROUPS } from './fields';
 import { Warning, AdminGroup, SettingGroup, AdminSetting } from './settings.models';
 import { SettingsService } from './settings.service';
@@ -29,6 +30,7 @@ const EMAIL = /^\S+@\S+\.\S+$/;
 })
 export class Settings implements OnInit, HasUnsavedChanges {
   private readonly service = inject(SettingsService);
+  private readonly toast = inject(UndoToast);
   private readonly injector = inject(Injector);
 
   readonly groups = signal<AdminGroup[]>([]);
@@ -185,7 +187,8 @@ export class Settings implements OnInit, HasUnsavedChanges {
     this.form.reset(this.originals);
     this.errors.set({});
     this.error.set(null);
-    this.message.set('Modifications annulées');
+    this.message.set(null);
+    this.toast.show('Modifications annulées');
   }
 
   async save(event: Event): Promise<void> {
@@ -234,6 +237,7 @@ export class Settings implements OnInit, HasUnsavedChanges {
     this.errors.set(
       Object.fromEntries(invalid.map((p) => [p.key, 'Saisissez une adresse e-mail valide'])),
     );
+    this.unfold(invalid.map((p) => p.key));
     if (invalid[0]) {
       this.focus(`field-${invalid[0].key}`);
     }
@@ -338,19 +342,21 @@ export class Settings implements OnInit, HasUnsavedChanges {
       const first = this.groups()
         .flatMap((g) => g.settings)
         .find((p) => byKey[p.key]);
-      // Une section repliée ne contient pas ses champs dans la page : on la déplie avant de chercher le focus.
-      const groupsEnError = this.groups()
-        .filter((g) => g.settings.some((p) => byKey[p.key]))
-        .map((g) => g.group);
-      this.collapsed.update(
-        (current) => new Set([...current].filter((g) => !groupsEnError.includes(g))),
-      );
+      this.unfold(Object.keys(byKey));
       if (first) {
         this.focus('field-' + first.key); // le premier champ en erreur, dans l'ordre de l'écran
       }
       return;
     }
     this.error.set(messageError(error));
+  }
+
+  /** Une section repliée ne contient pas ses champs dans la page : on la déplie avant de chercher le focus. */
+  private unfold(keys: string[]): void {
+    const groups = this.groups()
+      .filter((g) => g.settings.some((p) => keys.includes(p.key)))
+      .map((g) => g.group);
+    this.collapsed.update((current) => new Set([...current].filter((g) => !groups.includes(g))));
   }
 
   private focus(id: string): void {

@@ -9,7 +9,7 @@
   </a>
 
   <header class="flex flex-wrap items-center justify-between gap-2 lg:gap-6">
-    <div class="flex flex-wrap items-center justify-between gap-2 grow lg:flex-col lg:items-start">
+    <div class="flex grow flex-wrap items-center justify-between gap-2 lg:justify-start lg:gap-2.5">
       <h1 class="font-heading text-[22px] font-extrabold text-ink">Paramètres du site</h1>
       @if (dirty()) {
         <span
@@ -38,7 +38,7 @@
         <button
           id="settings-cancel"
           type="button"
-          class="min-h-11 rounded-field border border-navy bg-white px-4 font-semibold text-navy aria-disabled:opacity-60"
+          class="min-h-11 rounded-field border border-button-line bg-white px-4 font-semibold text-navy aria-disabled:opacity-45"
           [attr.aria-disabled]="!dirty() || enCours() ? 'true' : null"
           (click)="cancel()"
         >
@@ -236,14 +236,15 @@
           <p
             id="save-reason"
             role="status"
-            class="mb-2 text-center text-[13px] text-gray empty:hidden"
+            class="mb-2 text-center text-[13px] text-gray"
+            [class.sr-only]="!reason()"
             [textContent]="reason()"
           ></p>
           <div class="flex gap-2">
             <button
               id="settings-cancel"
               type="button"
-              class="min-h-12 rounded-field border border-navy bg-white px-4 font-semibold text-navy aria-disabled:opacity-60"
+              class="min-h-12 rounded-field border border-button-line bg-white px-4 font-semibold text-navy aria-disabled:opacity-45"
               [attr.aria-disabled]="!dirty() || enCours() ? 'true' : null"
               (click)="cancel()"
             >

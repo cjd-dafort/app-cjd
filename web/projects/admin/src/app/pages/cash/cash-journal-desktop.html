@@ -150,8 +150,7 @@
       [id]="id"
       [refresh]="refresh()"
       (loaded)="loaded($event)"
-      (decided)="say($event)"
-      (closed)="list.close()"
+      (closed)="onClose()"
     />
   }
 </ui-data-list>

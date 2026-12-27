@@ -36,6 +36,7 @@ Après conception : inchangé.
 api/src/main/java/mr/cjd/site/cashbook/{domain,web,infra}   # annulation de validation
 api/src/main/java/mr/cjd/site/dashboard/domain/ActivityCatalog.java
 api/src/main/resources/db/migration/V022_9__cash_validation_undo.sql
+api/src/main/resources/db/migration/V022_10__cash_validation_undo_guard.sql
 web/projects/ui/src/lib/toast/
 web/projects/admin/src/app/shared/                          # toast, saisie protégée
 web/projects/admin/src/app/layout/bo-shell.ts               # hôte du message

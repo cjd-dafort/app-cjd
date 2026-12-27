@@ -1,4 +1,4 @@
-import { UndoToast } from '../../shared/undo-toast';
+import { UndoToast, restoreFocus } from '../../shared/undo-toast';
 import { BulkItem } from './cash.models';
 import { CashService, cashError } from './cash.service';
 
@@ -26,14 +26,6 @@ export function offerUndo(
     }
     service.undone.update((n) => n + 1);
     service.changed();
-    // Le bouton « Annuler » a disparu : le focus ne doit pas tomber sur la page (US4).
-    setTimeout(() => {
-      if (document.activeElement === document.body) {
-        (
-          document.getElementById('decision-status') ??
-          document.querySelector<HTMLElement>('ui-data-list > section, main')
-        )?.focus();
-      }
-    });
+    restoreFocus();
   });
 }
