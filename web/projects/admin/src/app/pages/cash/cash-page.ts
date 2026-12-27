@@ -8,12 +8,14 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink, RouterOutlet } from '@angular/router';
 import { UiIcon } from 'ui';
 import { SessionService } from '../../auth/session.service';
 import { AccountsDialog } from './accounts-dialog';
 import { CategoriesDialog } from './categories-dialog';
+import { HasUnsavedChanges } from '../../shared/unsaved-changes';
 import { CashJournalDesktop } from './cash-journal-desktop';
 import { CashJournalMobile, CashMobileState } from './cash-journal-mobile';
 import { CashListState } from './cash-list-state';
@@ -40,7 +42,8 @@ import { today } from './dates';
   providers: [CashMobileState, CashListState],
   templateUrl: './cash-page.html',
 })
-export class CashPage {
+export class CashPage implements HasUnsavedChanges {
+  private readonly journal = viewChild(CashJournalDesktop);
   private readonly service = inject(CashService);
   protected readonly isAdmin = inject(SessionService).isAdmin;
 
@@ -134,6 +137,10 @@ export class CashPage {
    * La saisie ou le détail remplace le journal (téléphone et ordinateur, FR-017) : le focus passe à son titre, sinon
    * il tomberait sur la page (WCAG 2.4.3).
    */
+  hasUnsavedChanges(): boolean {
+    return this.journal()?.hasUnsavedChanges() ?? false;
+  }
+
   protected childOpened(): void {
     this.child.set(true);
     this.openedId = this.route.firstChild?.snapshot.paramMap.get('id') ?? null;

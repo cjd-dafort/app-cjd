@@ -6,6 +6,7 @@ const VERBS: Record<string, string> = {
   'cash.transaction.created': 'créée',
   'cash.transaction.updated': 'modifiée',
   'cash.transaction.validated': 'validée',
+  'cash.transaction.validation_undone': 'validation annulée',
   'cash.transaction.rejected': 'rejetée',
   'cash.transaction.cancelled': 'annulée',
 };

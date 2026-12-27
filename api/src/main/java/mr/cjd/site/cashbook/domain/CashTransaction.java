@@ -148,6 +148,25 @@ public class CashTransaction {
         this.decidedAt = now;
     }
 
+    /** Délai d'annulation d'une validation à l'écran (8 s), plus une marge pour le réseau (SPEC 011.3, FR-008). */
+    static final Duration UNDO_WINDOW = Duration.ofSeconds(13);
+
+    /** Remet « À valider » une opération que la même personne vient de valider (SPEC 011.3, US3). */
+    public void undoValidation(UUID admin, Instant now) {
+        if (status != TransactionStatus.VALIDATED || decidedBy == null || reversalOfId != null) {
+            throw CashErrors.conflict("Cette validation ne peut plus être annulée.");
+        }
+        if (!admin.equals(decidedBy)) {
+            throw CashErrors.forbidden("Seule la personne qui a validé peut annuler la validation.");
+        }
+        if (now.isAfter(decidedAt.plus(UNDO_WINDOW))) {
+            throw CashErrors.conflict("Le délai pour annuler la validation est passé.");
+        }
+        this.status = TransactionStatus.PENDING;
+        this.decidedBy = null;
+        this.decidedAt = null;
+    }
+
     /** Rejette une dépense en attente, avec un motif obligatoire ; sans effet sur le solde. */
     public void reject(UUID admin, String reason, Instant now) {
         requirePending();

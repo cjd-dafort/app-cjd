@@ -9,13 +9,18 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Problem } from '../../auth/auth.models';
 import { messageError } from '../../auth/errors';
+import { HasUnsavedChanges, warnBeforeUnload } from '../../shared/unsaved-changes';
+import { UndoToast } from '../../shared/undo-toast';
 import { LABELS, LabelField, ORDER_GROUPS, TITLES_GROUPS } from './fields';
 import { Warning, AdminGroup, SettingGroup, AdminSetting } from './settings.models';
 import { SettingsService } from './settings.service';
+
+const EMAIL = /^\S+@\S+\.\S+$/;
 
 /** Paramètres du site (maquette « BO mobile · Paramètres »), réservé aux administrateurs. */
 @Component({
@@ -23,8 +28,9 @@ import { SettingsService } from './settings.service';
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './settings.html',
 })
-export class Settings implements OnInit {
+export class Settings implements OnInit, HasUnsavedChanges {
   private readonly service = inject(SettingsService);
+  private readonly toast = inject(UndoToast);
   private readonly injector = inject(Injector);
 
   readonly groups = signal<AdminGroup[]>([]);
@@ -44,7 +50,33 @@ export class Settings implements OnInit {
    */
   protected readonly wide = signal(false);
 
+  /** Change à chaque saisie et après chaque enregistrement : relit la comparaison avec le serveur. */
+  private readonly revision = signal(0);
+  /** Vrai après un enregistrement, jusqu'à la saisie suivante. */
+  private readonly saved = signal(false);
+  protected readonly dirty = computed(() => {
+    this.revision();
+    return Object.keys(this.valuesModified()).length > 0;
+  });
+  /** Pourquoi « Enregistrer » est grisé : une seule raison, écrite à côté (SPEC 011.3, FR-006). */
+  protected readonly reason = computed(() => {
+    this.revision();
+    const modified = this.valuesModified();
+    if (Object.keys(modified).length === 0) {
+      return this.saved() ? 'Tout est enregistré' : 'Aucune modification';
+    }
+    const invalid = this.groups()
+      .flatMap((g) => g.settings)
+      .some((p) => p.type === 'EMAIL' && modified[p.key] && !EMAIL.test(modified[p.key]));
+    return invalid ? 'E-mail à corriger' : '';
+  });
+
   constructor() {
+    warnBeforeUnload(() => this.hasUnsavedChanges());
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.saved.set(false);
+      this.revision.update((n) => n + 1);
+    });
     if (typeof matchMedia === 'function') {
       const query = matchMedia('(min-width: 64rem)');
       this.wide.set(query.matches);
@@ -143,9 +175,28 @@ export class Settings implements OnInit {
     });
   }
 
+  hasUnsavedChanges(): boolean {
+    return Object.keys(this.valuesModified()).length > 0;
+  }
+
+  /** « Annuler » : les valeurs enregistrées reviennent. */
+  cancel(): void {
+    if (!this.dirty() || this.enCours()) {
+      return;
+    }
+    this.form.reset(this.originals);
+    this.errors.set({});
+    this.error.set(null);
+    this.message.set(null);
+    this.toast.show('Modifications annulées');
+  }
+
   async save(event: Event): Promise<void> {
     event.preventDefault();
-    if (this.enCours()) {
+    if (this.reason() === 'E-mail à corriger') {
+      this.showEmailErrors();
+    }
+    if (this.enCours() || this.reason()) {
       return;
     }
     this.error.set(null);
@@ -153,10 +204,6 @@ export class Settings implements OnInit {
     this.warnings.set([]);
     this.errors.set({});
     const modified = this.valuesModified();
-    if (Object.keys(modified).length === 0) {
-      this.message.set('Aucune modification à enregistrer.');
-      return;
-    }
     this.enCours.set(true);
     try {
       const result = await this.service.save(modified);
@@ -170,12 +217,29 @@ export class Settings implements OnInit {
         this.originals[p.key] = p.value ?? '';
         this.check(p.key)?.setValue(this.valueDisplayed(p), { emitEvent: false });
       }
+      this.saved.set(true);
+      this.revision.update((n) => n + 1);
       this.warnings.set(result.warnings);
       this.message.set('Paramètres enregistrés.');
     } catch (error) {
       this.processError(error);
     } finally {
       this.enCours.set(false);
+    }
+  }
+
+  /** Désigne le champ fautif et y porte le focus (WCAG 3.3.1). */
+  private showEmailErrors(): void {
+    const modified = this.valuesModified();
+    const invalid = this.groups()
+      .flatMap((g) => g.settings)
+      .filter((p) => p.type === 'EMAIL' && modified[p.key] && !EMAIL.test(modified[p.key]));
+    this.errors.set(
+      Object.fromEntries(invalid.map((p) => [p.key, 'Saisissez une adresse e-mail valide'])),
+    );
+    this.unfold(invalid.map((p) => p.key));
+    if (invalid[0]) {
+      this.focus(`field-${invalid[0].key}`);
     }
   }
 
@@ -247,6 +311,7 @@ export class Settings implements OnInit {
         this.form.addControl(p.key, check);
       }
     }
+    this.revision.update((n) => n + 1);
   }
 
   /** Un repère `[…]` enregistré est montré tel quel : l'administrateur voit ce qui reste à remplacer. */
@@ -277,19 +342,21 @@ export class Settings implements OnInit {
       const first = this.groups()
         .flatMap((g) => g.settings)
         .find((p) => byKey[p.key]);
-      // Une section repliée ne contient pas ses champs dans la page : on la déplie avant de chercher le focus.
-      const groupsEnError = this.groups()
-        .filter((g) => g.settings.some((p) => byKey[p.key]))
-        .map((g) => g.group);
-      this.collapsed.update(
-        (current) => new Set([...current].filter((g) => !groupsEnError.includes(g))),
-      );
+      this.unfold(Object.keys(byKey));
       if (first) {
         this.focus('field-' + first.key); // le premier champ en erreur, dans l'ordre de l'écran
       }
       return;
     }
     this.error.set(messageError(error));
+  }
+
+  /** Une section repliée ne contient pas ses champs dans la page : on la déplie avant de chercher le focus. */
+  private unfold(keys: string[]): void {
+    const groups = this.groups()
+      .filter((g) => g.settings.some((p) => keys.includes(p.key)))
+      .map((g) => g.group);
+    this.collapsed.update((current) => new Set([...current].filter((g) => !groups.includes(g))));
   }
 
   private focus(id: string): void {

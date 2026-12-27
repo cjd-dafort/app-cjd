@@ -177,6 +177,51 @@ test("l'administrateur téléverse le logo, et un faux fichier est refusé", asy
   expect(logo).toEqual({ value: `/media/${key}` });
 });
 
+test('SPEC 011.3 : une saisie non enregistrée est protégée, et « Annuler » la reprend', async ({
+  browser,
+  request,
+}) => {
+  const page = await connectAdmin(browser, request);
+  await page.goto('/admin/settings');
+  const field = page.getByLabel('Numéro Bankily');
+  const save = page.getByRole('button', { name: 'Enregistrer' });
+  await expect(save).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('#save-reason')).toHaveText('Aucune modification');
+  const before = await field.inputValue();
+
+  await field.fill('2233');
+  await expect(page.locator('#unsaved')).toBeVisible();
+  await page.locator('#settings-cancel').click();
+  await expect(field).toHaveValue(before);
+  await expect(page.getByText('Modifications annulées')).toBeVisible();
+
+  // Quitter l'écran : « Continuer » garde la saisie, « Abandonner » s'en va.
+  await field.fill('2233');
+  await page.evaluate(() => {
+    history.pushState({}, '', '/admin/');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  const dialog = page.getByRole('dialog', { name: 'Quitter sans enregistrer ?' });
+  await expect(dialog).toContainText('Des modifications ne sont pas enregistrées.');
+  await verifyAccessibility(page, 'avertissement de saisie non enregistrée');
+  await dialog.getByRole('button', { name: 'Continuer' }).click();
+  await expect(page).toHaveURL(/\/admin\/settings$/);
+  await expect(field).toHaveValue('2233');
+
+  // 360 px : la barre d'enregistrement tient sans défilement horizontal.
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+  ).toBeLessThanOrEqual(0);
+
+  await page.evaluate(() => {
+    history.pushState({}, '', '/admin/');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await dialog.getByRole('button', { name: 'Abandonner' }).click();
+  await expect(page).toHaveURL(/\/admin\/$/);
+});
+
 /**
  * Spec 017, US2 — mise en page des paramètres et des utilisateurs dans les deux formats (planches `BO-PC-Parametres`
  * et `BO-Mobile-Parametres`) : deux colonnes et « Enregistrer » en en-tête sur ordinateur, sections repliables et
@@ -250,7 +295,14 @@ test('spec 017 : les utilisateurs en tableau sur ordinateur, en liste au télép
   if (desktop) {
     const table = page.getByRole('table');
     await expect(table).toBeVisible();
-    for (const column of ['Personne', 'Rôle', 'Statut', 'Connexion', 'Dernière activité', 'Action']) {
+    for (const column of [
+      'Personne',
+      'Rôle',
+      'Statut',
+      'Connexion',
+      'Dernière activité',
+      'Action',
+    ]) {
       await expect(table.getByRole('columnheader', { name: column })).toBeVisible();
     }
     await expect(

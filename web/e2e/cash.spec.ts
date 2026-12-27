@@ -220,10 +220,36 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
   await expect(admin.getByRole('img', { name: 'Justificatif de l’opération' })).toBeVisible();
   await verifyAccessibility(admin, `dépense à valider (${test.info().project.name})`);
   await expectNoHorizontalScroll(admin, 'dépense à valider');
+  // SPEC 011.3, US1 et US3 : le refus nomme la dépense, et un motif commencé est protégé.
+  await admin.locator('#transaction-reject').click();
+  await expect(admin.locator('#reject-title')).toContainText(`E2E cahiers ${id}`);
+  await admin.locator('#decision-reason').fill('Pièce illisible');
+  await admin.getByRole('button', { name: 'Retour', exact: true }).click();
+  await expect(admin.locator('#unsaved-warning')).toContainText(
+    'Des modifications ne sont pas enregistrées.',
+  );
+  await expectNoHorizontalScroll(admin, 'motif non enregistré');
+  await admin.locator('#unsaved-discard').click();
+  await expect(admin.locator('#decision-reason')).toHaveCount(0);
+
+  // Validation réversible : « Annuler » dans le message remet la dépense à valider.
   await admin.getByRole('button', { name: 'Valider', exact: true }).click();
+  const toast = admin.locator('bo-toast-host');
+  await expect(toast).toContainText('Dépense validée.');
+  // 360 px : le message tient à l'écran, « Annuler » reste atteignable.
+  if (!isDesktop()) {
+    await admin.setViewportSize({ width: 360, height: 740 });
+    await expectNoHorizontalScroll(admin, 'message « Annuler »');
+  }
+  await toast.getByRole('button', { name: 'Annuler' }).click();
+  await expect(toast).toContainText('Validation annulée.');
+  if (isDesktop()) {
+    await admin.locator(`#row-${expenseId}`).click();
+  }
+  await admin.getByRole('button', { name: 'Valider', exact: true }).click();
+  await expect(toast).toContainText('Dépense validée.');
   if (isDesktop()) {
     // La ligne quitte l'onglet « À valider » : la fiche se ferme et le message reste.
-    await expect(admin.locator('#list-notice')).toContainText('Dépense validée.');
     await expect(admin.locator('aside[aria-labelledby="list-detail-title"]')).toHaveCount(0);
     await admin.goto(expenseUrl);
   }
@@ -327,11 +353,30 @@ test('sur ordinateur : liste commune, validation groupée et exports (SPEC 011.2
   await expect(admin.locator('[data-list-range]')).toHaveText('1 à 3 sur 3');
   await admin.getByRole('checkbox', { name: 'Tout sélectionner sur cette page' }).check();
   await admin.getByRole('button', { name: 'Valider', exact: true }).click();
-  const dialog = admin.getByRole('dialog', { name: 'Valider ces dépenses ?' });
-  await expect(dialog).toContainText(/2 dépenses, pour un total de\s+300\sMRU/);
-  await verifyAccessibility(admin, 'validation groupée');
-  await dialog.getByRole('button', { name: 'Valider les dépenses' }).click();
-  await expect(admin.locator('#list-notice')).toContainText('2 dépenses validées.');
+  // SPEC 011.3 : la validation groupée part aussitôt, et « Annuler » la reprend en entier.
+  const toast = admin.locator('bo-toast-host');
+  await expect(toast).toContainText('2 dépenses validées.');
+  await expect(admin.getByRole('row').filter({ hasText: 'Validée' })).toHaveCount(3);
+  await toast.getByRole('button', { name: 'Annuler' }).click();
+  await expect(toast).toContainText('Validation annulée.');
+  await expect(admin.getByRole('row').filter({ hasText: 'Validée' })).toHaveCount(1);
+  await verifyAccessibility(admin, 'annulation d’une validation groupée');
+
+  // Un motif commencé dans la fiche est protégé avant de changer de ligne.
+  await admin.getByRole('button', { name: `E2E lot ${tag} dépense 100`, exact: true }).click();
+  await admin.locator('#transaction-reject').click();
+  await admin.locator('#decision-reason').fill('Pièce illisible');
+  await admin.getByRole('button', { name: `E2E lot ${tag} dépense 200`, exact: true }).click();
+  await admin.locator('#unsaved-stay').click();
+  await expect(admin.locator('#decision-reason')).toHaveValue('Pièce illisible');
+  await admin.getByRole('button', { name: `E2E lot ${tag} dépense 200`, exact: true }).click();
+  await admin.locator('#unsaved-discard').click();
+  await expect(admin.locator('#list-detail-title')).toHaveText(`E2E lot ${tag} dépense 200`);
+  await admin.keyboard.press('Escape');
+
+  await admin.getByRole('checkbox', { name: 'Tout sélectionner sur cette page' }).check();
+  await admin.getByRole('button', { name: 'Valider', exact: true }).click();
+  await expect(toast).toContainText('2 dépenses validées.');
   await expect(admin.getByRole('row').filter({ hasText: 'Validée' })).toHaveCount(3);
 
   // Exports : les lignes filtrées dans les deux formats, puis leur trace au journal, sans le texte recherché.

@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { verifyAccessibility } from '../../testing/axe';
+import { UndoToast } from '../../shared/undo-toast';
 import { Settings } from './settings';
 import { AdminGroup, AdminSetting, AdminSettings } from './settings.models';
 
@@ -170,7 +171,76 @@ describe('Parametres', () => {
     await display();
     await save();
 
-    expect(page.textContent).toContain('Aucune modification à enregistrer.');
+    http.expectNone('/api/admin/settings');
+  });
+
+  const reason = () => page.querySelector('#save-reason')!.textContent!.trim();
+  const submit = () => page.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const cancel = () => page.querySelector<HTMLButtonElement>('#settings-cancel')!;
+
+  it('dit pourquoi « Enregistrer » est grisé, et ne le grise plus une fois la cause levée', async () => {
+    await display();
+    expect(reason()).toBe('Aucune modification');
+    expect(submit().getAttribute('aria-disabled')).toBe('true');
+    expect(submit().getAttribute('aria-describedby')).toBe('save-reason');
+
+    await enter('email_public', 'club@');
+    expect(reason()).toBe('E-mail à corriger');
+
+    await enter('email_public', 'club@example.org');
+    expect(reason()).toBe('');
+    expect(submit().getAttribute('aria-disabled')).toBeNull();
+    expect(submit().getAttribute('aria-describedby')).toBeNull();
+  });
+
+  it('« Annuler » rend les valeurs enregistrées et le dit', async () => {
+    await display();
+    await enter('donation_beneficiary', 'Autre nom');
+    expect(page.querySelector('#unsaved')).not.toBeNull();
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
+
+    cancel().click();
+    await wait(fixture);
+
+    expect(field('donation_beneficiary').value).toBe('');
+    expect(TestBed.inject(UndoToast).message()).toBe('Modifications annulées');
+    expect(page.querySelector('#unsaved')).toBeNull();
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
+  });
+
+  it('une valeur ramenée à celle enregistrée n’est plus une saisie à protéger', async () => {
+    await display();
+    await enter('donation_beneficiary', 'Autre nom');
+    await enter('donation_beneficiary', '');
+
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
+  });
+
+  it('fait confirmer la fermeture de l’onglet tant que la saisie n’est pas enregistrée', async () => {
+    await display();
+    const leave = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(leave()).toBe(false);
+
+    await enter('donation_beneficiary', 'Autre nom');
+
+    expect(leave()).toBe(true);
+  });
+
+  it('sur une panne du réseau, la saisie reste et protège toujours la sortie (FR-005)', async () => {
+    await display();
+    await enter('donation_beneficiary', 'Autre nom');
+
+    submit().click();
+    await wait(fixture);
+    http.expectOne((r) => r.method !== 'GET').error(new ProgressEvent('error'), { status: 0 });
+    await wait(fixture);
+
+    expect(field('donation_beneficiary').value).toBe('Autre nom');
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
   });
 
   it('affiche l’erreur 422 sous le bon champ, garde la saisie et place le focus', async () => {
@@ -270,7 +340,7 @@ describe('Parametres', () => {
     const buttons = [...page.querySelectorAll('button[type="submit"]')];
     expect(buttons.length).toBe(1);
     expect(buttons[0].textContent).toContain('Enregistrer');
-    expect(buttons[0].parentElement!.className).toContain('sticky');
+    expect(buttons[0].closest('.sticky')).not.toBeNull();
     expect(buttons[0].className).toContain('min-h-12');
     expect(field('donation_bankily').className).toContain('min-h-12');
   });

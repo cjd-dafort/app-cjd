@@ -1,5 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { LeaveConfirm } from '../shared/leave-confirm';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { LoginSucceeded, Me } from './auth.models';
@@ -11,6 +12,7 @@ import { LoginSucceeded, Me } from './auth.models';
 export class SessionService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly leaveConfirm = inject(LeaveConfirm);
 
   readonly user = signal<Me | null>(null);
   readonly loaded = signal(false);
@@ -96,6 +98,10 @@ export class SessionService {
    * local est vidé et l'on revient à l'écran de connexion.
    */
   async logout(): Promise<void> {
+    // Une saisie en cours se perdrait : même question qu'en quittant l'écran (SPEC 011.3, FR-005).
+    if (this.leaveConfirm.unsavedAnywhere() && !(await this.leaveConfirm.ask())) {
+      return;
+    }
     try {
       await firstValueFrom(this.http.post('/api/auth/deconnexion', {}));
     } catch {

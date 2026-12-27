@@ -36,3 +36,4 @@ export * from './lib/data-list/data-list';
 export * from './lib/data-list/data-list-pager';
 export * from './lib/data-list/data-list-export';
 export * from './lib/data-list/fit-rows';
+export * from './lib/toast/toast';

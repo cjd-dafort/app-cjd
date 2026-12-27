@@ -15,6 +15,9 @@ import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { UiAmount, UiIcon, UiStatusPill, formatMru } from 'ui';
+import { HasUnsavedChanges, UNSAVED_MESSAGE, warnBeforeUnload } from '../../shared/unsaved-changes';
+import { UndoToast } from '../../shared/undo-toast';
+import { offerUndo } from './undo-validation';
 import { BoFormDialog } from '../../shared/bo-form-dialog';
 import { BoReceiptViewer } from '../../shared/bo-receipt-viewer/bo-receipt-viewer';
 import {
@@ -53,9 +56,16 @@ type Pending = 'REJECT' | 'CANCEL' | null;
     UiStatusPill,
   ],
   templateUrl: './transaction-detail.html',
-  host: { '[class]': "panel() ? 'flex min-h-0 flex-1 flex-col' : ''" },
+  host: {
+    '[class]': "panel() ? 'flex min-h-0 flex-1 flex-col' : ''",
+    '(keydown.escape)': 'escapeWarning($event)',
+  },
 })
-export class TransactionDetail {
+export class TransactionDetail implements HasUnsavedChanges {
+  private readonly toast = inject(UndoToast);
+  protected readonly unsavedMessage = UNSAVED_MESSAGE;
+  /** Avertissement affiché : ce qu'il faut faire selon la réponse (SPEC 011.3, US1). */
+  protected readonly leaving = signal<{ discard: () => void; stay: () => void } | null>(null);
   private readonly service = inject(CashService);
   private readonly router = inject(Router);
   /** Identifiant de l'opération (paramètre de route `:id`). */
@@ -66,7 +76,6 @@ export class TransactionDetail {
   /** Changé par la liste pour relire l'opération (validation groupée). */
   readonly refresh = input(0);
   readonly loaded = output<Detail>();
-  readonly decided = output<string>();
   readonly closed = output<void>();
   private readonly injector = inject(Injector);
 
@@ -147,6 +156,7 @@ export class TransactionDetail {
   });
 
   constructor() {
+    warnBeforeUnload(() => this.hasUnsavedChanges());
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       const query = window.matchMedia('(min-width: 64rem)');
       const follow = (e: { matches: boolean }) => this.desktop.set(e.matches);
@@ -162,18 +172,32 @@ export class TransactionDetail {
     effect(() => {
       const id = this.id();
       this.refresh();
+      this.service.undone();
       untracked(() => {
+        // Relecture de la même opération (validation groupée, « Annuler ») : la saisie en cours reste.
+        if (id === this.shownId) {
+          void this.load(id);
+          return;
+        }
+        this.shownId = id;
+        this.followed = false;
         // Jamais les boutons d'une opération sous le titre d'une autre.
         if (this.panel() && this.transaction()?.id !== id) {
           this.transaction.set(null);
         }
         this.pending.set(null);
+        this.leaving.set(null);
+        this.reason.set('');
         this.warnings.set(null);
         this.viewing.set(false);
         void this.load(id);
       });
     });
   }
+
+  private shownId: string | null = null;
+  /** `?decision=` n'agit qu'à l'ouverture : une relecture ne doit pas rouvrir l'étape ni vider le motif. */
+  private followed = false;
 
   protected async load(id: string): Promise<void> {
     this.loading.set(true);
@@ -183,7 +207,12 @@ export class TransactionDetail {
       if (id !== this.id()) {
         return;
       }
+      // Des avertissements lus sur une autre version ne se confirment pas.
+      if (!t.canDecide || t.version !== this.transaction()?.version) {
+        this.warnings.set(null);
+      }
       this.transaction.set(t);
+      this.dropStaleStep(t);
       this.error.set(null);
       this.loaded.emit(t);
       this.followDecision(t);
@@ -203,12 +232,23 @@ export class TransactionDetail {
     }
   }
 
+  /** La décision n'est plus possible (prise ailleurs) : l'étape et son motif n'ont plus d'objet. */
+  private dropStaleStep(t: Detail): void {
+    const kind = this.pending();
+    if ((kind === 'REJECT' && !t.canDecide) || (kind === 'CANCEL' && !t.canCancel)) {
+      this.pending.set(null);
+      this.leaving.set(null);
+      this.reason.set('');
+    }
+  }
+
   /** « Refuser » du panneau ouvre le motif ; « Valider » place le focus sur la décision (une seule fois). */
   private followDecision(t: Detail): void {
     const decision = this.decision();
-    if (!t.canDecide || !decision) {
+    if (this.followed || !t.canDecide || !decision) {
       return;
     }
+    this.followed = true;
     afterNextRender(
       () => {
         if (decision === 'reject') {
@@ -221,12 +261,9 @@ export class TransactionDetail {
     );
   }
 
+  /** Refus ou annulation d'opération : le même message que la validation, sans action (BO-PC-Validation). */
   private announce(message: string): void {
-    if (this.panel()) {
-      this.decided.emit(message);
-    } else {
-      this.message.set(message);
-    }
+    this.toast.show(message);
   }
 
   protected async validate(confirmed = false): Promise<void> {
@@ -237,12 +274,19 @@ export class TransactionDetail {
     await this.decide(async () => {
       const codes = confirmed ? (this.warnings() ?? []).map((w) => w.code) : [];
       const result = await this.service.validate(t.id, t.version, codes);
-      this.announce('Dépense validée.');
+      offerUndo(this.toast, this.service, 'Dépense validée.', [
+        { id: result.id, version: result.version },
+      ]);
       return result;
     });
   }
 
   protected ask(kind: Pending): void {
+    // Avertissement affiché : on revient à la saisie, on ne la vide pas.
+    if (this.leaving()) {
+      this.stay();
+      return;
+    }
     this.pending.set(kind);
     this.error.set(null);
     this.reason.set('');
@@ -251,23 +295,107 @@ export class TransactionDetail {
     setTimeout(() => document.getElementById('decision-reason')?.focus());
   }
 
+  /** Un motif commencé est une saisie à protéger. */
+  hasUnsavedChanges(): boolean {
+    return this.reason().trim() !== '' && (this.pending() !== null || this.leaving() !== null);
+  }
+
+  /** La liste demande à changer de ligne, d'onglet ou de page, ou à fermer la fiche. */
+  requestLeave(go: () => void, stayed?: () => void): void {
+    if (!this.hasUnsavedChanges()) {
+      go();
+      return;
+    }
+    const kind = this.pending();
+    const previous = this.leaving()?.stay;
+    this.warn(
+      () => {
+        this.pending.set(null);
+        this.reason.set('');
+        go();
+      },
+      // Une seconde demande garde l'étape en cours de la première.
+      () => {
+        // Une seconde demande garde ce que la première devait rétablir.
+        if (previous) {
+          previous();
+        } else if (kind) {
+          this.resume(kind);
+        }
+        stayed?.();
+      },
+    );
+  }
+
+  /** « Retour », croix ou Échap sur le motif : un motif commencé ne s'efface pas sans prévenir. */
   protected closeReason(): void {
     const kind = this.pending();
     // Le dialogue signale aussi sa fermeture après une annulation réussie : rien à faire alors.
     if (!kind) {
       return;
     }
-    this.pending.set(null);
-    this.reasonError.set(null);
-    setTimeout(() =>
-      document
-        .getElementById(kind === 'CANCEL' ? 'transaction-cancel' : 'transaction-reject')
-        ?.focus(),
-    );
+    const close = () => {
+      this.pending.set(null);
+      this.reason.set('');
+      this.reasonError.set(null);
+      setTimeout(() =>
+        document
+          .getElementById(kind === 'CANCEL' ? 'transaction-cancel' : 'transaction-reject')
+          ?.focus(),
+      );
+    };
+    if (!this.reason().trim()) {
+      close();
+      return;
+    }
+    // Le dialogue d'annulation est déjà fermé par le navigateur : « Continuer » le rouvre.
+    if (kind === 'CANCEL') {
+      this.pending.set(null);
+    }
+    this.warn(close, () => this.resume(kind));
+  }
+
+  private warn(discard: () => void, stay: () => void): void {
+    this.leaving.set({ discard, stay });
+    setTimeout(() => document.getElementById('unsaved-stay')?.focus());
+  }
+
+  private resume(kind: Exclude<Pending, null>): void {
+    this.pending.set(kind);
+    setTimeout(() => document.getElementById('decision-reason')?.focus());
+  }
+
+  /** Vrai tant que « Continuer » / « Abandonner » est affiché. */
+  warned(): boolean {
+    return this.leaving() !== null;
+  }
+
+  stay(): void {
+    const leaving = this.leaving();
+    this.leaving.set(null);
+    leaving?.stay();
+  }
+
+  protected discard(): void {
+    const leaving = this.leaving();
+    this.leaving.set(null);
+    leaving?.discard();
+  }
+
+  /** Échap ferme l'avertissement avant l'étape en cours, puis la fiche (US4). */
+  protected escapeWarning(event: Event): void {
+    if (this.leaving()) {
+      event.stopPropagation();
+      this.stay();
+    }
   }
 
   /** Échap ferme d'abord le motif ou l'avertissement, puis seulement la fiche. */
   protected escapeStep(event: Event, back: () => void): void {
+    // Avertissement ouvert : Échap le ferme d'abord.
+    if (this.leaving()) {
+      return;
+    }
     if (this.panel()) {
       event.stopPropagation();
       back();
@@ -316,6 +444,7 @@ export class TransactionDetail {
         this.transaction.set(result);
       }
       this.pending.set(null);
+      this.leaving.set(null);
       this.warnings.set(null);
       this.service.changed();
       setTimeout(() => document.getElementById('decision-status')?.focus());
@@ -323,7 +452,7 @@ export class TransactionDetail {
       const warnings = warningsOf(error);
       if (warnings) {
         this.warnings.set(warnings);
-        setTimeout(() => document.getElementById('warnings-confirm')?.focus());
+        setTimeout(() => document.getElementById('warnings-cancel')?.focus());
         return;
       }
       const fields = fieldErrors(error);
@@ -333,7 +462,7 @@ export class TransactionDetail {
       }
       // « Déjà traitée » : l'état a changé ailleurs, on le recharge avant d'afficher le message.
       if (error instanceof HttpErrorResponse && error.status === 409) {
-        this.pending.set(null);
+        // Le motif reste tant que la décision reste possible (voir dropStaleStep).
         await this.load(this.id());
         this.service.changed();
       }

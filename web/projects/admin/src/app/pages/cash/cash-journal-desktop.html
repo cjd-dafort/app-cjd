@@ -84,21 +84,21 @@
   [error]="list.error()"
   [exportable]="true"
   [exporting]="exporting()"
-  (tabChange)="list.setTab($event)"
-  (queryChange)="list.search($event)"
-  (filterChange)="list.setFilter($event.key, $event.value)"
-  (clear)="list.clear()"
-  (sortChange)="list.sortBy($event.sort, $event.direction)"
-  (pageChange)="list.goTo($event)"
-  (pageSizeChange)="list.resize($event)"
+  (tabChange)="onTab($event)"
+  (queryChange)="onSearch($event)"
+  (filterChange)="onFilter($event)"
+  (clear)="onClear()"
+  (sortChange)="onSort($event)"
+  (pageChange)="onPage($event)"
+  (pageSizeChange)="onSize($event)"
   (fitChange)="list.fitted($event)"
   (selectionChange)="list.select($event)"
   (selectAll)="selectAll()"
   (action)="run($event)"
-  (open)="list.open($event)"
-  (close)="list.close()"
-  (previous)="list.step(-1)"
-  (next)="list.step(1)"
+  (open)="onOpen($event)"
+  (close)="onClose()"
+  (previous)="onStep(-1)"
+  (next)="onStep(1)"
   (retry)="list.reload()"
   (export)="export($event)"
 >
@@ -150,34 +150,10 @@
       [id]="id"
       [refresh]="refresh()"
       (loaded)="loaded($event)"
-      (decided)="say($event)"
-      (closed)="list.close()"
+      (closed)="onClose()"
     />
   }
 </ui-data-list>
-
-<bo-confirm-dialog
-  #dialog
-  dialogId="bulk-validation-dialog"
-  heading="Valider ces dépenses ?"
-  confirmId="bulk-validation-confirm"
-  cancelId="bulk-validation-cancel"
-  cancelLabel="Annuler"
-  [confirmLabel]="plan()?.items?.length === 1 ? 'Valider la dépense' : 'Valider les dépenses'"
-  [busy]="busy()"
-  (confirm)="confirmPlan()"
-  (cancel)="cancelPlan()"
->
-  @if (plan(); as p) {
-    <p>
-      {{ p.items.length === 1 ? '1 dépense' : p.items.length + ' dépenses' }}, pour un total de
-      <strong><ui-amount kind="plain" [value]="p.total" /></strong>.
-    </p>
-    @if (planSkipped(); as rest) {
-      <p class="mt-2">{{ rest }}</p>
-    }
-  }
-</bo-confirm-dialog>
 
 <!-- Messages (BO-PC-Caisse) : les deux régions existent dès le départ, pour être lues. -->
 <div
