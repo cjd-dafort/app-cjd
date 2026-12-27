@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-27
 
-**Status**: Draft
+**Status**: Clarifiée
 
 **Input**: `docs/specs-input/011.2-modele-listes-pc/spec-input.md` (enfant de la SPEC 011, US4 ; spec transverse ; priorité P1 ; dépend de la SPEC 001).
 
@@ -39,6 +39,18 @@ aucune de ces règles :
 **Hors périmètre** : le reste de la vue Caisse (indicateurs, bandeau de clôture, contenu redessiné de la fiche,
 « Justificatifs PDF »), l'annulation pendant 8 secondes et la saisie protégée (SPEC 011.3), le déplacement des lignes à la
 poignée (lots 032 et 033), les listes au téléphone.
+
+## Clarifications
+
+### Session 2026-12-27
+
+Réponses déduites des sources du projet, à confirmer à la relecture :
+
+- Q: Cette spec convertit-elle les 11 listes ? → A: Non : le modèle et la Caisse. Les lots 030 à 037 convertissent les autres (leur FR-002 renvoie à cette spec).
+- Q: La fiche à droite remplace-t-elle la page entière et le panneau « À valider » décidés dans la SPEC 013 (2026-12-04) ? → A: Oui, sur ordinateur, pour consulter et décider depuis la liste : les planches du 2026-12-27 (`BO-PC-Caisse`, `BO-PC-Validation`) et la spec fonctionnelle v1.9 sont plus récentes. L'onglet « À valider » remplace le panneau. La page entière d'une opération reste accessible par son adresse et depuis la fiche ; les saisies restent en page entière.
+- Q: Que devient le « Solde du mois » affiché au pied du journal (SPEC 013, FR-019) ? → A: Il reste affiché, au-dessus de la liste, avec la même règle de calcul ; le pied est réservé à la pagination. Le lot 035 le placera dans les indicateurs.
+- Q: Une validation groupée peut-elle partir au premier clic ? → A: Non : tant que l'annulation pendant 8 secondes (SPEC 011.3) n'est pas livrée, une confirmation indique le nombre et le total des dépenses à valider.
+- Q: Combien de lignes un export peut-il contenir ? → A: 10 000 au plus (plafond déjà en place pour les messages). Au-delà, l'export est refusé et invite à filtrer ; aucun fichier incomplet n'est produit.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -97,7 +109,7 @@ L'administrateur coche plusieurs dépenses et les valide en une fois.
 1. **Given** des lignes cochées, **When** la sélection n'est pas vide, **Then** une barre remplace la recherche et les filtres : « {n} lignes sélectionnées » (« 1 ligne sélectionnée »), les actions possibles et « Annuler la sélection ».
 2. **Given** toutes les lignes de la page cochées et d'autres pages, **When** je choisis « Sélectionner les {n} », **Then** tout le résultat filtré est sélectionné.
 3. **Given** une sélection, **When** je change de page ou de tri, **Then** elle est conservée ; **When** je change d'onglet, de filtre ou de recherche, **Then** elle est vidée.
-4. **Given** une sélection mixte, **When** l'administrateur choisit « Valider », **Then** seules les dépenses à valider qu'il n'a pas saisies changent et un message en donne le nombre ; celles qui demandent une vérification particulière restent à valider et le message le dit.
+4. **Given** une sélection mixte, **When** l'administrateur choisit « Valider » puis confirme le nombre et le total annoncés, **Then** seules les dépenses à valider qu'il n'a pas saisies changent et un message en donne le nombre ; celles qui rendraient le solde du compte négatif restent à valider et le message le dit.
 5. **Given** aucune ligne concernée, **When** je lance l'action, **Then** un message l'explique (« Aucune dépense à valider dans la sélection ») et rien ne change.
 
 ---
@@ -131,6 +143,8 @@ lignes filtrées et le journal compte deux exports.
 - Réponses reçues dans le désordre pendant la frappe : seul le résultat de la dernière recherche s'affiche.
 - Échec de chargement ou d'export : un message le dit, les filtres et la sélection sont conservés et l'on peut réessayer.
 - Ligne modifiée par une autre personne avant une action groupée : elle est ignorée et comptée comme non traitée.
+- Plus de 10 000 lignes à exporter : refus avec « Filtrez la liste », aucun fichier incomplet.
+- Retour à la liste depuis une page entière : onglet, filtres, tri et page sont retrouvés.
 - Texte commençant par un signe de formule : écrit comme du texte dans le classeur.
 - Recherche contenant `%`, `_` ou une apostrophe : cherchée telle quelle.
 
@@ -148,7 +162,9 @@ lignes filtrées et le journal compte deux exports.
 - **FR-008**: Tout export DOIT être inscrit au journal (SPEC 011.1) avec l'auteur, la liste, le format et le nombre de lignes, sans recopier les données exportées ni le texte recherché.
 - **FR-009**: L'export DOIT être réservé aux rôles autorisés pour la liste (Caisse : administrateur et trésorier) ; un éditeur est refusé (403), une requête sans session aussi (401). Le bouton est absent pour qui n'y a pas droit.
 - **FR-010**: Toute la liste DOIT être utilisable au clavier et avec un lecteur d'écran : onglets aux flèches, tri annoncé, cases et boutons nommés, nombre de résultats annoncé après une recherche, focus visible.
-- **FR-011**: Les listes au téléphone NE DOIVENT PAS régresser : cartes, défilement vertical, fiche en écran à part et export existant.
+- **FR-011**: Sur ordinateur, la fiche d'une opération DOIT offrir les mêmes informations et décisions que sa page entière (valider, refuser avec motif, modifier, annuler, justificatif), selon le rôle, et un lien vers cette page.
+- **FR-012**: Le solde de la période filtrée (SPEC 013, FR-019) DOIT rester visible sur l'écran Caisse.
+- **FR-013**: Les listes au téléphone NE DOIVENT PAS régresser : cartes, défilement vertical, fiche en écran à part et export existant.
 
 ### Key Entities
 
@@ -174,6 +190,7 @@ lignes filtrées et le journal compte deux exports.
 - La spec d'entrée place la fiche au-dessus du tableau sous 1000 px, or l'affichage téléphone commence sous 1024 px : la règle s'applique donc de 1024 à 1179 px.
 - Sur ordinateur, Excel et PDF remplacent l'export CSV de la Caisse ; le téléphone garde le sien.
 - L'ordre choisi, les filtres et le nombre de lignes ne sont pas mémorisés d'une visite à l'autre.
+- L'ordre par défaut de la Caisse reste la plus récente en premier ; ses onglets sont « Toutes », « À valider », « Recettes », « Dépenses », « Transferts » et ses filtres « Période », « Compte », « Catégorie », « Statut » (SPEC 013.6).
 - Le backoffice est en français ; le modèle accepte des contenus en arabe dans les cellules.
 
 ## Dependencies
