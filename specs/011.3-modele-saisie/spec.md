@@ -155,6 +155,11 @@ journal d'activité garde les deux gestes.
 
 ## Assumptions
 
+- Comme sur la maquette, il n'y a qu'un message bref à la fois : un refus, une annulation d'opération ou « Modifications
+  annulées » remplace le message précédent, et donc son « Annuler » s'il est encore affiché.
+- La maquette ne dessine ni « Annuler » ni la raison dans la barre des Paramètres au téléphone : ils sont conservés,
+  la spec les exigeant.
+
 - Le backoffice reste en français ; le modèle est prêt pour une mise en page de droite à gauche (propriétés logiques).
 - Les comptes, droits et le journal d'activité existants sont réutilisés.
 - La marge réseau de l'annulation est fixée au plan ; elle reste de quelques secondes.

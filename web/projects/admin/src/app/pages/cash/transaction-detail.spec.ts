@@ -432,6 +432,22 @@ describe('TransactionDetail (détail et validation)', () => {
       expect(q<HTMLTextAreaElement>('#decision-reason').value).toBe('Pièce illisible');
     });
 
+    it('Échap depuis le pied quitte le refus sans fermer la fiche (US4-1)', async () => {
+      await panel(detail({ canDecide: true }));
+      q<HTMLButtonElement>('#transaction-reject').click();
+      await wait(fixture);
+      const above = vi.fn();
+      root().addEventListener('keydown', above);
+
+      q('#decision-confirm').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      await wait(fixture);
+
+      expect(root().querySelector('#decision-reason')).toBeNull();
+      expect(above).not.toHaveBeenCalled();
+    });
+
     it('« Refuser » et « Valider » en or, une seule fois ; Échap quitte le motif sans fermer la fiche', async () => {
       await panel(detail());
       expect(root().querySelectorAll('#transaction-validate')).toHaveLength(1);

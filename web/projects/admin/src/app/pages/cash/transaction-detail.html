@@ -130,6 +130,7 @@
     @if (!leaving()) {
       <footer
         class="grid shrink-0 grid-cols-[1fr_1.4fr] gap-2 border-t border-line-soft px-[18px] py-3"
+        (keydown.escape)="escapeStep($event, leaveReason)"
       >
         <button
           type="button"
