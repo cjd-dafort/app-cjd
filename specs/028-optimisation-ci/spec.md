@@ -14,7 +14,8 @@ Aucune interface : pas de planche.
 
 1. **Given** une pull request, **When** je pousse un commit, **Then** tous les tests d'avant s'exécutent.
 2. **Given** une exécution en cours, **When** je pousse de nouveau, **Then** l'ancienne est annulée.
-3. **Given** un changement limité à la documentation, **When** je pousse, **Then** aucun test ne s'exécute ; sur une
+3. **Given** un changement limité à la documentation, **When** je pousse, **Then** aucun test ne s'exécute (sauf
+   `docs/relecture/` dans une pull request : un test de CI vérifie ces listes) ; sur une
    pull request, `ci-ok` répond quand même (sinon la fusion resterait bloquée).
 4. **Given** une étiquette de version, **When** la release appelle la CI, **Then** tout s'exécute, sans filtre.
 
@@ -39,7 +40,8 @@ Décision de l'utilisateur du 2026-12-27.
 - **FR-005** : un changement de contrat (`specs/**/contracts/*.yaml`) relance la CI.
 - **FR-006** : chaque test E2E est dans un lot et un seul ; un test absent de son lot fait échouer la CI.
 - **FR-007** : en local, seuls les parcours E2E affectés par le changement sont lancés, en mobile et desktop ; la suite
-  complète tourne en CI. Un hook l'impose à l'assistant.
+  complète tourne en CI. Un hook impose le ciblage à l'assistant ; les deux formats relèvent de la
+  consigne (un seul format reste possible pour diagnostiquer un échec).
 - **FR-008** : le contrôle `ci-ok` regroupe tous les jobs ; il est obligatoire pour fusionner dans `main`, sans
   contournement, et échoue si un job échoue, est annulé ou est sauté à tort.
 
@@ -50,4 +52,10 @@ Décision de l'utilisateur du 2026-12-27.
 
 ## Hors périmètre
 
+- Limites acceptées de `ci-ok` :
+  - il protège des erreurs, pas d'un contributeur malveillant : une PR peut modifier `ci.yml`, et aucune approbation
+    n'est exigée ;
+  - une PR n'a pas à être à jour avec `main` : deux PR vertes séparément peuvent se gêner une fois fusionnées (même
+    numéro de migration) ;
+  - `restore-test.yml` (changements d'`infra/`) n'en fait pas partie.
 - Déblocage de la facturation GitHub (action du propriétaire du compte).

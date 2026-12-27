@@ -15,10 +15,10 @@ S'applique à tout le dépôt.
   front).
 - Avant de déclarer une tâche finie : `./mvnw verify` et/ou `npm run build && npm test` passent, ainsi que les E2E
   **affectés**.
-- **Jamais la suite E2E complète en local (hook : garde-e2e)** : elle tourne en CI (SPEC 028). En local, toujours en
-  mobile ET desktop, seulement :
+- **Jamais la suite E2E complète en local (hook : garde-e2e)** : elle tourne en CI (SPEC 028). En local, sans
+  `--project` (le fichier tourne alors dans tous ses formats, mobile ET desktop), seulement :
   - les `web/e2e/*.spec.ts` modifiés et ceux qui parcourent les écrans, routes ou API modifiés, par exemple
-    `npx playwright test e2e/cash.spec.ts --project=mobile --project=desktop` ;
+    `npx playwright test e2e/cash.spec.ts` ;
   - pour un composant partagé (`ui`, coque, navigation) : les parcours de la spec en cours et `navigation` ; la CI
     couvre le reste.
 - Garde-fous d'écriture de l'assistant : `node --test '.claude/hooks/tests/*.test.mjs'` (lancé en CI).

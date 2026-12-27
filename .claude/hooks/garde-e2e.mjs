@@ -10,10 +10,12 @@ const WITH_VALUE = new Set([
   '--output', '--trace', '--max-failures', '--shard', '--tsconfig', '--ui-host', '--ui-port', '-gv', '--grep-invert',
   '--test-list-invert',
 ]);
+/** Options de npm et npx suivies d'une valeur. */
+const NPM_WITH_VALUE = new Set(['--prefix', '-C', '-w', '--workspace', '--loglevel', '-p', '--package']);
 const HARMLESS = new Set(['--list', '--help', '-h']);
 const TARGETED = new Set(['--last-failed', '--only-changed', '--test-list']);
 /** Filtre qui retient tout le dossier : `.`, `e2e/`, `web/e2e`, `e2e/*.spec.ts`, `.spec.ts`… */
-const BROAD = /^(\.\/)?((\/.*\/)?web\/)?(e2e)?\/?(\*+\/?)*(\.?spec(\.ts)?)?$/;
+const BROAD = /^\.?$|^(\.\/)?((\/.*\/)?web\/)?(e2e)?\/?(\*+\/?)*(\.?spec(\.ts)?)?$/;
 const BROAD_GREP = /^[.*^$]*$/;
 
 /** Découpe une ligne de shell en commandes, elles-mêmes découpées en mots (guillemets et redirections compris). */
@@ -68,7 +70,7 @@ function withoutRedirections(words) {
 function program(words) {
   let i = 0;
   for (;;) {
-    if (/^\w+=/.test(words[i] ?? '') || ['env', 'time', 'nohup', 'exec', 'command', '{', '!', 'then', 'do'].includes(words[i])) i++;
+    if (/^\w+=/.test(words[i] ?? '') || ['env', 'time', 'nohup', 'exec', 'command', '{', '!', 'if', 'elif', 'while', 'until', 'then', 'else', 'do'].includes(words[i])) i++;
     else if (words[i] === 'timeout') {
       i++;
       while (words[i]?.startsWith('-')) i += /^-[ks]$/.test(words[i]) ? 2 : 1;
@@ -77,20 +79,28 @@ function program(words) {
   }
 }
 
+/** Retire les options de npm / npx (et leur valeur) placées avant `--` ; la suite est rendue telle quelle. */
+function withoutNpmOptions(words) {
+  const own = [];
+  for (let i = 0; i < words.length; i++) {
+    if (words[i] === '--') return { own, after: words.slice(i + 1) };
+    if (!words[i].startsWith('-')) own.push(words[i]);
+    else if (NPM_WITH_VALUE.has(words[i])) i++;
+  }
+  return { own, after: [] };
+}
+
 /** Arguments reçus par Playwright : `{ kind: 'test' | 'shard', args }`, ou null si la commande est sans rapport. */
 function e2eCall(words) {
   const [name, ...rest] = words;
   if (name === 'npm') {
-    const run = rest.findIndex((w) => w === 'run' || w === 'run-script');
-    if (run < 0) return null;
-    const at = rest.findIndex((w, i) => i > run && !w.startsWith('-'));
-    const script = rest[at];
-    if (script !== 'e2e' && script !== 'e2e:shard') return null;
     // Avant `--`, npm garde les options pour lui : `npm run e2e --list` lancerait toute la suite.
-    const after = rest.slice(at + 1);
-    const sep = after.indexOf('--');
-    const own = sep < 0 ? after : after.slice(0, sep);
-    const args = [...own.filter((w) => !w.startsWith('-')), ...(sep < 0 ? [] : after.slice(sep + 1))];
+    const { own, after } = withoutNpmOptions(rest);
+    const [verb, ...args] = [...own, ...after];
+    if (verb === 'exec' || verb === 'x') return e2eCall(args);
+    if (verb !== 'run' && verb !== 'run-script') return null;
+    const script = args.shift();
+    if (script !== 'e2e' && script !== 'e2e:shard') return null;
     return { kind: script === 'e2e' ? 'test' : 'shard', args };
   }
   if (name === 'node') {
@@ -100,7 +110,7 @@ function e2eCall(words) {
   let args = words;
   if (name === 'npx') {
     args = rest;
-    while (args[0]?.startsWith('-')) args = args.slice(1);
+    while (args[0]?.startsWith('-')) args = args.slice(NPM_WITH_VALUE.has(args[0]) ? 2 : 1);
   }
   if (!/(^|\/)playwright$/.test(args[0] ?? '') || args[1] !== 'test') return null;
   return { kind: 'test', args: args.slice(2) };
@@ -149,8 +159,8 @@ async function hook() {
   process.stderr.write(
     `Refusé par .claude/hooks/garde-e2e.mjs — règle e2e-cible (.claude/rules/qualite-revues.md)
   Motif : la suite E2E complète ne se lance pas en local ; la CI l'exécute et bloque la fusion.
-  Correction : ne lancer que les parcours affectés, en mobile et desktop, par exemple
-  npx playwright test e2e/cash.spec.ts --project=mobile --project=desktop\n`,
+  Correction : ne lancer que les parcours affectés, par exemple npx playwright test e2e/cash.spec.ts
+  (sans --project : le fichier tourne dans tous ses formats, mobile et desktop)\n`,
   );
   process.exitCode = 2;
 }

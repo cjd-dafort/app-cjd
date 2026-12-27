@@ -32,7 +32,7 @@ anciennes = même commande.
 | API : lancer / tester / formater | `cd api && ./mvnw spring-boot:run` · `./mvnw verify` · `./mvnw spotless:apply` |
 | Site / backoffice | `cd web && npm run start:site` (4200) · `npm run start:admin` (4300) |
 | Front : construire / tester | `cd web && npm run build` · `npm test` |
-| E2E affectés (jamais la suite complète en local) | `cd web && npx playwright test e2e/<parcours>.spec.ts --project=mobile --project=desktop` |
+| E2E affectés (jamais la suite complète en local) | `cd web && npx playwright test e2e/<parcours>.spec.ts` |
 | Garde-fous de l'assistant | `node --test '.claude/hooks/tests/*.test.mjs'` |
 | Données de démonstration (dev / recette) | `CJD_DEMO_MODE=true ./mvnw spring-boot:run` : chargées au démarrage (SPEC 025) ; refusé sous `prod` |
 

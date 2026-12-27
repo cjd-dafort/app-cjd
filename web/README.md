@@ -26,7 +26,7 @@ Un parcours par user story P1, sur Chromium **mobile (390 px)** et **desktop** (
 ```bash
 cd web
 npx playwright install chromium   # une seule fois (navigateur, ~120 Mo)
-npx playwright test e2e/cash.spec.ts --project=mobile --project=desktop
+npx playwright test e2e/cash.spec.ts   # sans --project : tous les formats du fichier
 ```
 
 - En local, ne lancer que les parcours affectés par le changement ; la suite complète (`npm run e2e`) tourne en CI, où

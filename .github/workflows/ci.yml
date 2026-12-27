@@ -32,12 +32,14 @@ jobs:
         with: { fetch-depth: 2 }   # HEAD^1 : la branche cible de la PR
       - name: Autre chose que de la documentation ?
         id: diff
-        env: { EVENT: '${{ github.event_name }}' }
+        # Cible `main` seulement : changer ensuite la cible d'une PR ne relance pas la CI, une PR empilée doit tout tester.
+        env: { EVENT: '${{ github.event_name }}', BASE: '${{ github.base_ref }}' }
         run: |
           code=true
-          if [ "$EVENT" = pull_request ]; then
+          if [ "$EVENT" = pull_request ] && [ "$BASE" = main ]; then
             files="$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1)"
-            if ! grep -qvE '^(docs/|specs/.*\.md$)' <<< "$files"; then code=false; fi
+            # `docs/relecture/` est vérifié par web-test : il compte comme du code.
+            if ! grep -vE '^(docs/|specs/.*\.md$)' <<< "$files" && ! grep -E '^docs/relecture/' <<< "$files"; then code=false; fi
           fi
           echo "code=$code" | tee -a "$GITHUB_OUTPUT"
 
