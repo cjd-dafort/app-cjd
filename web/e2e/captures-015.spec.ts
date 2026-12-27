@@ -28,7 +28,10 @@ async function shoot(page: Page, name: string, url: string, ready: string): Prom
 test('captures des écrans de la SPEC 015', async ({ browser }) => {
   test.setTimeout(300_000);
   mkdirSync(OUT, { recursive: true });
-  const context = await browser.newContext({ locale: 'fr-FR', baseURL: test.info().project.use.baseURL });
+  const context = await browser.newContext({
+    locale: 'fr-FR',
+    baseURL: test.info().project.use.baseURL,
+  });
   await context.addInitScript(() => {
     window.print = () => undefined;
   });
@@ -45,13 +48,28 @@ test('captures des écrans de la SPEC 015', async ({ browser }) => {
 
   await shoot(page, 'bo-rapports', '/admin/reports', 'h1');
   await shoot(page, 'bo-subvention-formulaire', '/admin/reports/grants/new', '#grant-funder');
-  await shoot(page, 'bo-subvention-modification', `/admin/reports/grants/${grant.id}/edit`, '#grant-funder');
+  await shoot(
+    page,
+    'bo-subvention-modification',
+    `/admin/reports/grants/${grant.id}/edit`,
+    '#grant-funder',
+  );
   await shoot(page, 'bo-subvention-rapport', `/admin/reports/grants/${grant.id}`, 'h1');
   await shoot(page, 'bo-cotisations-impression', `/admin/reports/dues/print?year=${YEAR}`, 'h1');
   await shoot(page, 'bo-bilan-ag-impression', `/admin/reports/print/annual?year=${YEAR}`, 'h1');
-  await shoot(page, 'bo-synthese-editeur', `/admin/reports/transparency/${YEAR - 1}`, '#transparency-year');
+  await shoot(
+    page,
+    'bo-synthese-editeur',
+    `/admin/reports/transparency/${YEAR - 1}`,
+    '#transparency-year',
+  );
   if (transactionId) {
-    await shoot(page, 'bo-operation-rattachement', `/admin/cash/${transactionId}`, '#allocation-grant');
+    await shoot(
+      page,
+      'bo-operation-rattachement',
+      `/admin/cash/${transactionId}`,
+      '#allocation-grant',
+    );
   }
   await shoot(page, 'site-transparence-section', `${SITE_URL}/fr#transparency`, '#transparency');
   await shoot(page, 'site-transparence-page', `${SITE_URL}/fr/transparence`, '#transparency-title');

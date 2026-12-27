@@ -28,9 +28,9 @@ Conception : [plan.md](plan.md), [research.md](research.md), [contracts/transpar
 
 ## Phase 5: Polish
 
-- [ ] T011 E2E mobile et ordinateur des trois récits dans `web/e2e/transparency.spec.ts` ; `captures-015.spec.ts` et `widths.spec.ts` (360 à 1920 px, sans défilement de page à 1180 × 760) adaptés
-- [ ] T012 `./mvnw spotless:apply verify`, `npm run build`, `npm test`, hooks, E2E
-- [ ] T013 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` ; `verification-maquette` soumise à l'utilisateur
+- [x] T011 E2E mobile et ordinateur des trois récits dans `web/e2e/transparency.spec.ts` ; `captures-015.spec.ts` et `widths.spec.ts` (360 à 1920 px, sans défilement de page à 1180 × 760) adaptés (US2, bailleur décoché : couvert par les tests API et Vitest)
+- [x] T012 `./mvnw spotless:apply verify`, `npm run build`, `npm test`, hooks, E2E
+- [x] T013 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl` ; `verification-maquette` soumise à l'utilisateur
 
 ## Dependencies
 
