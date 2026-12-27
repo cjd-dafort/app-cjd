@@ -22,7 +22,7 @@ export function lengthInput(text: string | null | undefined): number {
   selector: 'ui-counted-field',
   imports: [ReactiveFormsModule],
   template: `
-    <div class="flex flex-col gap-1.5">
+    <div class="relative flex flex-col gap-1.5">
       <label
         [for]="identifier()"
         class="font-medium text-gray"
@@ -73,6 +73,9 @@ export function lengthInput(text: string | null | undefined): number {
       <p
         [id]="identifier() + '-counter'"
         class="text-sm tabular-nums"
+        [class.absolute]="compact()"
+        [class.end-0]="compact()"
+        [class.top-0]="compact()"
         [class]="exceeded() ? 'font-semibold text-error' : 'text-gray'"
         [class.text-end]="true"
       >
@@ -91,6 +94,8 @@ export class CountedField {
   readonly limit = input.required<number>();
   readonly multiline = input(false);
   readonly rows = input(2);
+  /** Compteur sur la ligne du libellé, au lieu d'une ligne sous le champ (éditeurs denses, `BO-PC-Action`). */
+  readonly compact = input(false);
   readonly arabic = input(false);
   /** Adresse web (une ligne) : clavier d'adresses et écriture de gauche à droite, même en contexte arabe. */
   readonly url = input(false);

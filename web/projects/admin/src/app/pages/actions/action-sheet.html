@@ -1,0 +1,212 @@
+<section aria-labelledby="sheet-heading" class="px-4 pt-3 pb-8 lg:px-7 lg:pt-6">
+  <a
+    routerLink="/actions"
+    class="flex min-h-11 items-center gap-1 text-[15px] font-semibold text-blue lg:hidden"
+  >
+    <span aria-hidden="true">←</span> Retour aux actions
+  </a>
+  <div class="flex max-w-140 flex-col rounded-card border border-line bg-white">
+    <header class="flex items-start gap-2 border-b border-line-soft py-3.5 ps-4.5 pe-2">
+      <div class="flex min-w-0 grow flex-col gap-0.5 wrap-anywhere">
+        <div
+          id="sheet-heading"
+          role="heading"
+          [attr.aria-level]="wide() ? 2 : 1"
+          class="text-base leading-snug font-semibold text-ink"
+        >
+          {{ action() ? (action()!.working.title.fr ?? 'Sans titre') : 'Fiche de l’action' }}
+        </div>
+        @if (where(); as text) {
+          <span class="text-[13px] text-gray">{{ text }}</span>
+        }
+      </div>
+      <a
+        id="sheet-close"
+        routerLink="/actions"
+        aria-label="Fermer la fiche"
+        class="hidden size-11 shrink-0 items-center justify-center text-gray lg:flex"
+      >
+        <ui-icon name="close" [size]="18" />
+      </a>
+    </header>
+
+    <div class="flex flex-col gap-3.5 px-4.5 py-3.5">
+      <div role="status" class="empty:hidden">
+        @if (loading()) {
+          <p class="text-gray">Chargement…</p>
+        } @else if (message(); as text) {
+          <p id="sheet-message" class="rounded-field bg-success-bg p-3 text-sm text-success">
+            {{ text }}
+          </p>
+        }
+      </div>
+      <div role="alert" class="empty:hidden">
+        @if (error(); as text) {
+          <div class="flex flex-col gap-2 rounded-field bg-warning-bg p-3 text-sm text-error">
+            <p>{{ text }}</p>
+            @if (conflicted() || !action()) {
+              <button
+                id="sheet-reload"
+                type="button"
+                class="min-h-11 self-start rounded-field border border-navy bg-white px-4 font-bold text-navy"
+                (click)="load()"
+              >
+                {{ conflicted() ? 'Recharger' : 'Réessayer' }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (action(); as a) {
+        @if (a.photo; as photo) {
+          <img
+            [src]="photo.src"
+            alt=""
+            class="aspect-video w-full rounded-[10px] bg-line object-cover"
+          />
+        } @else {
+          <p
+            class="flex aspect-video w-full items-center justify-center rounded-[10px] bg-line-soft text-sm text-gray"
+          >
+            Aucune photo
+          </p>
+        }
+        <div class="flex flex-wrap gap-2">
+          <ui-badge id="badge-status" [tone]="tone()">{{ statusLabels[a.status] }}</ui-badge>
+          @if (featured()) {
+            <span
+              id="sheet-featured"
+              class="rounded-full bg-gold-soft px-2 py-0.5 text-[12.5px] font-medium text-gold-ink"
+              >À la une</span
+            >
+          }
+        </div>
+        @if (arIncomplete()) {
+          <p
+            id="sheet-arabic"
+            class="rounded-[10px] bg-warning-bg px-3 py-2.5 text-sm leading-normal text-warning-ink"
+          >
+            La version arabe est incomplète : elle ne sera pas publiée.
+          </p>
+        }
+
+        <label class="flex min-h-11 items-center justify-between gap-3">
+          <span class="flex min-w-0 flex-col">
+            <span id="sheet-featured-label" class="text-[15px] font-semibold text-ink"
+              >Mettre en avant</span
+            >
+            <span id="sheet-featured-hint" class="text-[13px] leading-snug text-gray">{{
+              featuredHint()
+            }}</span>
+          </span>
+          <ui-switch
+            inputId="sheet-featured-switch"
+            labelledBy="sheet-featured-label"
+            describedBy="sheet-featured-hint"
+            [checked]="featured()"
+            (checkedChange)="feature($event)"
+          />
+        </label>
+
+        <dl class="flex flex-col text-sm">
+          @for (
+            row of [
+              ['Année scolaire', yearLabel()],
+              ['Position dans l’année', position()],
+              ['Dernière modification', lastModification()],
+            ];
+            track row[0]
+          ) {
+            <div class="flex justify-between gap-3 border-b border-line-soft py-2">
+              <dt class="text-gray">{{ row[0] }}</dt>
+              <dd class="text-end font-medium text-ink">{{ row[1] }}</dd>
+            </div>
+          }
+        </dl>
+
+        @if (!featured()) {
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              id="sheet-up"
+              type="button"
+              class="min-h-11 rounded-xl border border-line-strong bg-white font-medium text-navy aria-disabled:opacity-45"
+              [attr.aria-disabled]="canMoveUp() && !busy() ? null : 'true'"
+              (click)="move(-1)"
+            >
+              Monter
+            </button>
+            <button
+              id="sheet-down"
+              type="button"
+              class="min-h-11 rounded-xl border border-line-strong bg-white font-medium text-navy aria-disabled:opacity-45"
+              [attr.aria-disabled]="canMoveDown() && !busy() ? null : 'true'"
+              (click)="move(1)"
+            >
+              Descendre
+            </button>
+          </div>
+        }
+      }
+
+      <!-- Dès l'arrivée, avant même le chargement : l'adresse suffit (SPEC 029, US3). -->
+      <div class="flex items-center justify-between gap-3">
+        <a
+          id="link-history"
+          [routerLink]="['/actions', id(), 'history']"
+          class="flex min-h-11 items-center gap-1.5 text-[15px] font-medium text-blue"
+        >
+          <ui-icon name="history" [size]="18" /> Historique
+        </a>
+        @if (action() && canDelete()) {
+          <button
+            id="button-delete"
+            type="button"
+            aria-haspopup="dialog"
+            class="min-h-11 px-1 text-[15px] font-medium text-error"
+            (click)="askDeletion()"
+          >
+            Supprimer
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (action(); as a) {
+      <footer class="grid grid-cols-2 gap-2 border-t border-line-soft px-4.5 py-3">
+        @if (online()) {
+          <button
+            id="button-unpublish"
+            type="button"
+            class="min-h-11 rounded-xl border border-line-strong bg-white font-medium text-navy aria-disabled:opacity-60"
+            [attr.aria-disabled]="busy() ? 'true' : null"
+            (click)="unpublish()"
+          >
+            Dépublier
+          </button>
+        } @else {
+          <button
+            id="button-publish"
+            type="button"
+            class="min-h-11 rounded-xl border border-line-strong bg-white font-medium text-navy aria-disabled:opacity-60"
+            [attr.aria-disabled]="busy() ? 'true' : null"
+            (click)="publish()"
+          >
+            Publier
+          </button>
+        }
+        <a
+          id="link-edit"
+          [routerLink]="['/actions', a.id, 'edit']"
+          class="flex min-h-11 items-center justify-center rounded-xl bg-gold font-bold text-navy"
+          >Modifier</a
+        >
+      </footer>
+      <bo-action-delete-dialog
+        [action]="a"
+        (deleted)="afterDeletion()"
+        (failed)="error.set($event)"
+      />
+    }
+  </div>
+</section>

@@ -40,7 +40,7 @@ function titles(item: TodoItem): string {
 function contentTarget(item: TodoItem): TodoTarget {
   switch (item.kind) {
     case 'ACTION':
-      return { route: item.itemId ? ['/actions', item.itemId] : ['/actions'] };
+      return { route: item.itemId ? ['/actions', item.itemId, 'edit'] : ['/actions'] };
     case 'NEWS':
       return { route: item.itemId ? ['/news', item.itemId] : ['/news'] };
     case 'ABOUT':

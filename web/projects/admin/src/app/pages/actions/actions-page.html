@@ -1,9 +1,9 @@
 <main
   class="flex min-h-full flex-col"
-  [class]="historyOpen() ? '' : 'lg:grid lg:grid-cols-[380px_minmax(0,1fr)]'"
+  [class]="fullWidth() ? '' : 'lg:grid lg:grid-cols-[380px_minmax(0,1fr)]'"
 >
   <!-- Liste : toujours visible sur ordinateur ; au téléphone, seulement quand aucun éditeur n'est ouvert. -->
-  @if (!historyOpen() && (wide() || !editing())) {
+  @if (!fullWidth() && (wide() || !editing())) {
     <section
       aria-labelledby="actions-heading"
       class="flex flex-col lg:gap-3 lg:border-e lg:border-line lg:bg-sand lg:px-5 lg:pt-6 lg:pb-8"
@@ -130,7 +130,7 @@
                 <ng-template let-item>
                   <a
                     [id]="'action-' + item.id"
-                    [routerLink]="['/actions', item.id]"
+                    [routerLink]="linkOf(item)"
                     routerLinkActive
                     ariaCurrentWhenActive="page"
                     class="flex min-h-16 min-w-0 grow items-center gap-3 lg:min-h-14"
@@ -157,7 +157,7 @@
                         >{{ item.title ?? 'Sans titre' }}</span
                       >
                       <span class="flex flex-wrap items-center gap-2 lg:gap-1.5">
-                        <ui-badge [tone]="statusTone(item)">{{ statusOf(item) }}</ui-badge>
+                        <ui-badge [tone]="toneOf(item)">{{ statusOf(item) }}</ui-badge>
                         @if (item.featured) {
                           <ui-badge tone="gold">Mise en avant</ui-badge>
                         }
@@ -192,7 +192,7 @@
     </section>
   }
 
-  <!-- Éditeur : à côté de la liste sur ordinateur, à la place de la liste au téléphone. -->
+  <!-- Fiche : à côté de la liste sur ordinateur. Éditeur et historique : à la place de la liste. -->
   <div class="min-w-0" [class.hidden]="!wide() && !editing()">
     <router-outlet (activate)="editing.set(true)" (deactivate)="editing.set(false)" />
     @if (wide() && !editing()) {

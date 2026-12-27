@@ -34,12 +34,12 @@ describe('revision-summary (SPEC 006.2, FR-005)', () => {
     );
   });
 
-  it('compte les résultats', () => {
+  it('compte les chiffres', () => {
     expect(changeLabel({ field: 'results', language: null, kind: 'ADDED', count: 2 })).toBe(
-      '2 résultats ajoutés',
+      '2 chiffres ajoutés',
     );
     expect(changeLabel({ field: 'results', language: null, kind: 'REMOVED', count: 1 })).toBe(
-      '1 résultat supprimé',
+      '1 chiffre supprimé',
     );
   });
 
@@ -72,7 +72,7 @@ describe('revision-summary (SPEC 006.2, FR-005)', () => {
           ],
         }),
       ),
-    ).toBe('Photo remplacée · 2 résultats ajoutés');
+    ).toBe('Photo remplacée · 2 chiffres ajoutés');
   });
 
   it('intitule la ligne', () => {

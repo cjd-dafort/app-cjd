@@ -11,8 +11,9 @@
   actions en ligne peuvent ne pas en avoir ; l'API l'exige à la prochaine publication.
 - **R-05 Une directe.** `PUT /api/admin/actions/{id}/featured` `{version, featured}`. En ligne : colonnes publiées et
   brouillon éventuel changent ensemble, l'ancienne une est retirée avant (index unique partiel existant). Brouillon :
-  version de travail seulement. L'opération change la version de l'action (verrou optimiste). Pas de version
-  d'historique : c'est un réglage, comme l'ordre ; le journal le trace.
+  version de travail seulement. L'opération change la version de l'action (verrou optimiste). En ligne, pas
+  de version d'historique : c'est un réglage, comme l'ordre, et le journal le trace. Pour un brouillon, la version de
+  travail change : elle entre dans l'historique comme un enregistrement.
 - **R-06 Changement d'année.** À la publication, une action en ligne à la une qui change d'année perd la une si la
   nouvelle année en a déjà une. SPEC-006 le prévoyait ; le code prenait la place de l'autre.
 - **R-07 Carte partagée `ui-action-card`.** Présentationnelle : date formatée, textes traduits reçus en entrée. Entrée

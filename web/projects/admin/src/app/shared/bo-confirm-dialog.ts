@@ -172,6 +172,8 @@ export class BoConfirmDialog {
       : 'min-h-12 rounded-field border border-navy bg-white px-4 text-base font-bold text-navy',
   );
   readonly cancel = output<void>();
+  /** Fermée par Échap, sans passer par un bouton : pour l'écran qui attend une réponse (garde de sortie). */
+  readonly dismissed = output<void>();
 
   readonly isOpen = signal(false);
 
@@ -223,6 +225,7 @@ export class BoConfirmDialog {
       return;
     }
     this.isOpen.set(false);
+    this.dismissed.emit();
     const returnId = this.returnFocusId();
     const target = this.trigger ?? (returnId ? document.getElementById(returnId) : null);
     afterNextRender(() => target?.focus(), { injector: this.injector });

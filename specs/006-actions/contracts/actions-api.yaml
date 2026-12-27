@@ -42,6 +42,7 @@ paths:
       responses:
         '204': {}
         '409': { description: La liste de l'année a changé }
+  # Mise à la une directe : PUT /api/admin/actions/{id}/featured, voir specs/006.3-editer-action-pc/contracts/action-editor-api.yaml
   /api/admin/actions/{id}:
     parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
     get:
@@ -95,8 +96,7 @@ components:
     Result:
       type: object
       properties:
-        admitted: { type: integer }
-        total: { type: integer }
+        value: { type: string, maxLength: 15, description: 'Affichée telle quelle : « 11 / 34 », « 57 » (SPEC 006.3)' }
         label: { $ref: '#/components/schemas/Bilingual' }
     ActionInput:
       type: object
@@ -111,7 +111,7 @@ components:
         description: { $ref: '#/components/schemas/Bilingual' }
         shortNote: { $ref: '#/components/schemas/Bilingual' }
         featured: { type: boolean }
-        results: { type: array, maxItems: 4, items: { $ref: '#/components/schemas/Result' } }
+        results: { type: array, maxItems: 3, items: { $ref: '#/components/schemas/Result' } }
     VersionRequest: { type: object, required: [version], properties: { version: { type: integer } } }
     ActionAdmin:
       type: object
@@ -168,9 +168,9 @@ components:
                     place: { type: [string, 'null'] }
                     title: { type: string }
                     description: { type: [string, 'null'] }
-                    shortNote: { type: [string, 'null'], description: null si au moins un résultat est affichable }
+                    shortNote: { type: [string, 'null'], description: affichée avec les chiffres (SPEC 006.3) }
                     featured: { type: boolean }
                     photo: { description: PublicImage du module media }
                     results:
                       type: array
-                      items: { type: object, properties: { admitted: { type: integer }, total: { type: integer }, label: { type: string } } }
+                      items: { type: object, properties: { value: { type: string }, label: { type: string } } }

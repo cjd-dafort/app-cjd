@@ -30,6 +30,10 @@ Réponses prises par défaut (option recommandée, appuyée sur la spec fonction
 - Q: Un éditeur peut-il supprimer un brouillon jamais publié qu'il a créé ? → A: Non : seule la règle de la spec s'applique (suppression réservée aux administrateurs) ; l'éditeur laisse le brouillon, qui n'est jamais visible sur le site.
 - Q: Combien d'actions au plus par année ? → A: Pas de limite métier ; l'affichage est prévu pour une vingtaine d'actions par année sans pagination.
 
+> **Amendée par la SPEC 006.3** : 3 chiffres au plus, en texte libre (au lieu de 4 « admis / total ») ; mention courte et
+> chiffres affichés ensemble ; arabe facultatif pour publier (l'action est alors absente du site arabe) ; description
+> française exigée ; mise à la une appliquée directement depuis la fiche.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Créer et publier une action au téléphone (Priority: P1)

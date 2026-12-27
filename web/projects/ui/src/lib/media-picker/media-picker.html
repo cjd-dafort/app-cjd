@@ -1,5 +1,46 @@
 <div class="flex flex-col gap-2">
-  @if (variant() !== 'photo') {
+  @if (variant() === 'controls') {
+    <div
+      class="flex flex-wrap items-center justify-between gap-2 rounded-xl"
+      [class]="dragging() ? 'ring-2 ring-gold' : ''"
+      data-testid="dropzone"
+      [attr.data-dragging]="dragging()"
+      (dragenter)="dragOver($event)"
+      (dragover)="dragOver($event)"
+      (dragleave)="dragLeave()"
+      (drop)="drop($event)"
+    >
+      <h2 class="font-body text-base font-semibold text-ink" [id]="idBase() + '-label'">
+        {{ label() }}
+      </h2>
+      <span class="flex flex-wrap gap-1.5">
+        @if (media() && !isSvg()) {
+          <button
+            type="button"
+            class="min-h-11 rounded-xl border-[1.5px] border-line-strong bg-white px-3.5 text-sm font-medium text-navy disabled:opacity-60"
+            [attr.aria-describedby]="idBase() + '-label'"
+            [disabled]="savingCrop() || state() === 'upload'"
+            (click)="cropOpen.set(true)"
+          >
+            Recadrer
+          </button>
+        }
+        <button
+          type="button"
+          [id]="idBase() + '-choose'"
+          class="min-h-11 rounded-xl border-[1.5px] border-line-strong bg-white px-3.5 text-sm font-medium text-navy aria-disabled:opacity-60"
+          [attr.aria-describedby]="
+            idBase() + '-label ' + idBase() + '-help' + (errorId() ? ' ' + errorId() : '')
+          "
+          [attr.aria-disabled]="state() === 'upload' ? 'true' : null"
+          (click)="state() !== 'upload' && file.click()"
+        >
+          {{ media() ? 'Remplacer' : 'Ajouter une photo' }}
+        </button>
+      </span>
+    </div>
+    <ng-content />
+  } @else if (variant() !== 'photo') {
     <div
       class="flex items-center gap-3.5 rounded-xl"
       [class]="dragging() ? 'ring-2 ring-gold' : ''"
@@ -168,7 +209,7 @@
     (change)="choose($event)"
   />
 
-  @if (variant() === 'photo') {
+  @if (withDescriptions()) {
     <p class="text-sm text-gray" aria-live="polite" [id]="idBase() + '-help'">
       @if (state() === 'upload') {
         Envoi en cours…
@@ -204,7 +245,7 @@
     </div>
   }
 
-  @if (media() && variant() === 'photo') {
+  @if (media() && withDescriptions()) {
     <div class="flex flex-col gap-1">
       <label class="font-medium text-gray" [for]="idBase() + '-alt-fr'"
         >Description de la photo (français)</label

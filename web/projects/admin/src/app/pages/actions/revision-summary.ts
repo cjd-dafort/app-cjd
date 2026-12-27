@@ -45,13 +45,13 @@ export function datedVersion(iso: string, now: Date = new Date()): string {
     : `version du ${when}`;
 }
 
-/** Une modification en une phrase : « Texte arabe du titre ajouté », « 2 résultats ajoutés »… (R-04). */
+/** Une modification en une phrase : « Texte arabe du titre ajouté », « 2 chiffres ajoutés »… (R-04). */
 export function changeLabel(change: RevisionChange): string {
   const { field, language, kind, count } = change;
   const verb = { ADDED: 'ajouté', MODIFIED: 'modifié', REMOVED: 'supprimé' }[kind];
   if (field === 'results') {
     const n = count ?? 1;
-    return `${n} ${n > 1 ? 'résultats' : 'résultat'} ${verb}${n > 1 ? 's' : ''}`;
+    return `${n} ${n > 1 ? 'chiffres' : 'chiffre'} ${verb}${n > 1 ? 's' : ''}`;
   }
   if (field === 'photo') {
     return `Photo ${{ ADDED: 'ajoutée', MODIFIED: 'remplacée', REMOVED: 'retirée' }[kind]}`;

@@ -114,7 +114,7 @@ export class ActionHistory {
         this.message.set('Cette version est déjà la version de travail.');
         return;
       }
-      await this.router.navigate(['/actions', action.id], {
+      await this.router.navigate(['/actions', action.id, 'edit'], {
         state: { restored: true, warnings: result.warnings },
       });
     } catch (e) {

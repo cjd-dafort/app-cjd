@@ -42,6 +42,12 @@ describe('ActionsService', () => {
     orderReq.flush(null);
     await order;
 
+    const featured = service.feature('a1', 5, true);
+    const featuredReq = http.expectOne({ method: 'PUT', url: '/api/admin/actions/a1/featured' });
+    expect(featuredReq.request.body).toEqual({ version: 5, featured: true });
+    featuredReq.flush({ action: { id: 'a1' }, unfeatured: ['Autre'] });
+    expect((await featured).unfeatured).toEqual(['Autre']);
+
     const link = service.linkPreview('a1', 'ar');
     http
       .expectOne((r) => r.url === '/api/admin/actions/a1/preview' && r.params.get('lang') === 'ar')
