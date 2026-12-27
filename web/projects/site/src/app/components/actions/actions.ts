@@ -1,18 +1,20 @@
 import { Component, computed, effect, input, signal, untracked } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { UiImage, UiSegmentedTabs, UiTab } from 'ui';
+import { UiActionCard, UiActionCardContent, UiSegmentedTabs, UiTab, actionWhere } from 'ui';
 import { ActionCard, ActionsDisplay } from '../../actions/actions.models';
 import { Language } from '../../language';
+
+type Translate = (key: string, params?: Record<string, unknown>) => string;
 
 /**
  * Section « Nos actions, année par année » de la page d'accueil (maquettes `Main`, `Desktop`, `Mobile-AR`,
  * `Desktop-AR`) : onglets d'années scolaires (la plus récente ouverte), cartes avec photo, « lieu · date », titre,
- * description, puis les résultats ou, à défaut, la mention courte. L'action mise en avant ouvre son année en grand
+ * description, mention courte et chiffres. L'action mise en avant ouvre son année en grand
  * format (spec § Hypothèses : pas de maquette). Aucune action publiée : un repère, rien d'inventé.
  */
 @Component({
   selector: 'cjd-actions',
-  imports: [TranslocoDirective, UiImage, UiSegmentedTabs],
+  imports: [TranslocoDirective, UiActionCard, UiSegmentedTabs],
   template: `
     <section
       *transloco="let t"
@@ -48,68 +50,12 @@ import { Language } from '../../language';
             class="grid grid-cols-1 gap-4.5 lg:grid-cols-3 lg:gap-6"
           >
             @for (card of y.actions; track card.id) {
-              <article
-                class="flex flex-col overflow-hidden rounded-[20px] bg-white lg:rounded-[22px]"
-                [class]="card.featured ? 'lg:col-span-3 lg:grid lg:grid-cols-2' : ''"
-                [attr.data-featured]="card.featured ? '' : null"
-              >
-                @if (card.photo; as photo) {
-                  <ui-image
-                    [image]="photo"
-                    [sizes]="
-                      card.featured
-                        ? '(max-width: 1024px) 100vw, 600px'
-                        : '(max-width: 1024px) 100vw, 400px'
-                    "
-                    [labelDescriptionMissing]="t('image.descriptionMissing')"
-                  />
-                }
-                <div class="flex grow flex-col gap-2 p-4.5 pb-5 lg:gap-2.5 lg:p-6">
-                  <p class="text-sm font-medium text-blue">{{ where(card) }}</p>
-                  <h3
-                    class="text-[21px] leading-tight font-bold text-ink lg:text-[23px] ltr:font-heading ltr:font-extrabold"
-                    [class]="card.featured ? 'lg:text-[30px]' : ''"
-                  >
-                    {{ card.title }}
-                  </h3>
-                  @if (card.description) {
-                    <p class="text-base leading-relaxed text-gray">{{ card.description }}</p>
-                  }
-                  @if (card.results.length > 0) {
-                    <dl
-                      class="mt-2 grid grid-cols-3 gap-3 border-t border-line-soft pt-3.5 lg:mt-auto lg:pt-4"
-                      [attr.aria-label]="t('actions.resultsLabel')"
-                    >
-                      @for (r of card.results; track $index) {
-                        <div class="flex flex-col-reverse gap-0.5 lg:gap-1">
-                          <dt class="text-sm leading-snug text-gray">{{ r.label }}</dt>
-                          <dd
-                            dir="ltr"
-                            aria-hidden="true"
-                            class="font-heading text-[28px] leading-none font-extrabold text-navy tabular-nums lg:text-[32px]"
-                          >
-                            {{ r.admitted === r.total ? r.admitted : r.admitted + ' / ' + r.total }}
-                          </dd>
-                          <dd class="sr-only">
-                            {{
-                              r.admitted === r.total
-                                ? r.admitted
-                                : t('findings.outOf', { admitted: r.admitted, total: r.total })
-                            }}
-                          </dd>
-                        </div>
-                      }
-                    </dl>
-                  } @else if (card.shortNote) {
-                    <p
-                      class="mt-1.5 flex items-center gap-2 text-[15px] font-medium text-navy lg:mt-auto lg:pt-3"
-                    >
-                      <span aria-hidden="true" class="size-2 shrink-0 bg-gold"></span
-                      >{{ card.shortNote }}
-                    </p>
-                  }
-                </div>
-              </article>
+              <ui-action-card
+                [class]="card.featured ? 'lg:col-span-3' : ''"
+                [card]="content(card, t)"
+                [figuresLabel]="t('actions.resultsLabel')"
+                [labelDescriptionMissing]="t('image.descriptionMissing')"
+              />
             }
           </div>
         } @else {
@@ -138,17 +84,6 @@ export class Actions {
       null,
   );
 
-  private readonly format = computed(
-    () =>
-      new Intl.DateTimeFormat(this.lang() === 'ar' ? 'ar' : 'fr', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-        numberingSystem: 'latn',
-        timeZone: 'UTC',
-      }),
-  );
-
   constructor() {
     effect(() => {
       const first = this.actions().years[0];
@@ -156,9 +91,21 @@ export class Actions {
     });
   }
 
-  /** « Dafort · 4 juillet 2026 » ; sans lieu, la date seule. */
-  protected where(card: ActionCard): string {
-    const date = this.format().format(new Date(`${card.date}T00:00:00Z`));
-    return card.place ? `${card.place} · ${date}` : date;
+  /** Contenu de la carte partagée avec l'aperçu du backoffice (SPEC 006.3) ; « 11 / 34 » est lu « 11 sur 34 ». */
+  protected content(card: ActionCard, t: Translate): UiActionCardContent {
+    return {
+      where: actionWhere(card.place, card.date, this.lang()),
+      title: card.title,
+      description: card.description,
+      shortNote: card.shortNote,
+      featured: card.featured,
+      photo: card.photo,
+      figures: card.results.map((r) => {
+        const pair = /^(\d+) \/ (\d+)$/.exec(r.value);
+        return pair
+          ? { ...r, spoken: t('findings.outOf', { admitted: pair[1], total: pair[2] }) }
+          : r;
+      }),
+    };
   }
 }
