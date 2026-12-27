@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import mr.cjd.site.auth.TestHttpClient;
 import mr.cjd.site.cashbook.CashBookIntegrationTest;
 import org.junit.jupiter.api.DisplayName;
@@ -109,6 +110,18 @@ class DashboardFinanceTests extends CashBookIntegrationTest {
         assertThat(closing).isNotNull();
         assertThat(closing.get("count").asInt()).isEqualTo(1);
         assertThat(closing.get("period").asString()).matches("\\d{4}-\\d{2}");
+        assertThat(closing.has("amount")).isFalse(); // caisse pas encore comptée : aucun écart annoncé
         assertThat(types(dashboard(treasurer))).doesNotContain("MONTH_TO_CLOSE");
+
+        var seen = balance(treasurer, cash);
+        expected(
+                treasurer.post(
+                        BASE + "/counts",
+                        body(Map.of("accountId", cash, "countedAmount", seen - 300, "theoreticalBalance", seen))),
+                HttpStatus.CREATED);
+
+        // Un manque comme un surplus s'affiche en valeur absolue.
+        assertThat(item(dashboard(admin), "MONTH_TO_CLOSE").get("amount").asLong())
+                .isEqualTo(300);
     }
 }

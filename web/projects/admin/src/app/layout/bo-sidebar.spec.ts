@@ -308,6 +308,16 @@ describe('BoSidebar', () => {
       expect(button.getAttribute('aria-expanded')).toBe('true');
     });
 
+    it('Échap ferme le panneau ouvert au survol, le focus restant dans la page (WCAG 1.4.13)', async () => {
+      const { fixture, page } = await create('ADMIN', '/', true);
+      const button = page.querySelector<HTMLButtonElement>('nav button[id^=menu-button-]')!;
+      button.parentElement!.dispatchEvent(new MouseEvent('mouseenter'));
+      fixture.detectChanges();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+    });
+
     it('un clic ouvre le panneau flottant des sous-menus, page mise en valeur (scénario 3)', async () => {
       const { page, menu, render } = await create('ADMIN', '/cash', true);
       menu('Finances').click();

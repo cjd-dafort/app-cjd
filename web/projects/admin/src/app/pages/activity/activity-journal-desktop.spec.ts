@@ -109,6 +109,22 @@ describe('Journal sur ordinateur (SPEC 030, US3)', () => {
     expect(request.request.body.ids).toEqual([first.id]);
   });
 
+  it('tri refusé au-delà de 10 000 lignes : le motif du serveur est affiché', async () => {
+    const { component, fixture, root } = await create([entry()]);
+    component.list.sortBy('actor', 'asc');
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne((r) => r.url === LIST)
+      .flush(
+        { detail: 'Au-delà de 10 000 lignes, resserrez les filtres.' },
+        { status: 422, statusText: 'Unprocessable' },
+      );
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('resserrez les filtres');
+  });
+
   it('export de la sélection : corps avec les filtres, le tri et les identifiants', async () => {
     const first = entry();
     const { component, fixture, root } = await create([first]);

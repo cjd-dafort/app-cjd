@@ -180,6 +180,17 @@ describe('Tableau de bord (SPEC 011)', () => {
     expect(rows[1].view.target.route).toEqual(['/actions']);
   });
 
+  it('ordinateur : montant des cotisations inconnu, repère [À CONFIRMER]', async () => {
+    desktop();
+    const root = await create('TREASURER', {
+      ...FINANCE,
+      tiles: { dues: { collected: null, expected: null } },
+    });
+    const tiles = root.querySelector('[data-testid=tiles]')!.textContent!;
+    expect(tiles).toContain('[À CONFIRMER]');
+    expect(tiles).toContain('Montant des cotisations non renseigné');
+  });
+
   it('erreur de chargement : message et bouton « Réessayer »', async () => {
     const root = await create('EDITOR', 'error');
     expect(root.querySelector('[role=alert]')!.textContent).toContain('n’a pas pu être chargé');

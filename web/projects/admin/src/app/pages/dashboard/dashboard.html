@@ -67,51 +67,53 @@
     </div>
   } @else if (data(); as d) {
     @if (wide() && d.tiles; as t) {
-      <ul
-        class="flex rounded-[14px] border border-line bg-white whitespace-nowrap"
-        data-testid="tiles"
-      >
-        @if (t.available; as a) {
-          <li [class]="tile">
-            <span [class]="tileText">Disponible</span>
-            <strong [class]="tileValue">{{ mru(a.total) }} MRU</strong>
-            <span [class]="tileText"
-              >{{ month }} : <span class="sr-only">entrées </span>+ {{ mru(a.monthIncome) }} /
-              <span class="sr-only">sorties </span>− {{ mru(a.monthExpense) }}</span
-            >
-          </li>
-        }
-        @if (t.dues; as due) {
-          <li [class]="tile">
-            <span [class]="tileText">Cotisations à ce jour</span>
-            @if (due.expected !== null && due.expected !== undefined) {
-              <strong [class]="tileValue"
-                >{{ mru(due.collected ?? 0) }} / {{ mru(due.expected) }} MRU</strong
+      <div class="@container">
+        <ul
+          class="grid grid-cols-2 rounded-[14px] border border-line bg-white @min-[880px]:flex @min-[880px]:whitespace-nowrap"
+          data-testid="tiles"
+        >
+          @if (t.available; as a) {
+            <li [class]="tile">
+              <span [class]="tileText">Disponible</span>
+              <strong [class]="tileValue">{{ mru(a.total) }} MRU</strong>
+              <span [class]="tileText"
+                >{{ month }} : <span class="sr-only">entrées </span>+ {{ mru(a.monthIncome) }} /
+                <span class="sr-only">sorties </span>− {{ mru(a.monthExpense) }}</span
               >
-              <span [class]="tileText">{{ percent(due.collected ?? 0, due.expected) }}</span>
-            } @else {
-              <strong [class]="tileValue">[À CONFIRMER]</strong>
-              <span [class]="tileText">Montant des cotisations non renseigné</span>
-            }
-          </li>
-        }
-        @if (t.members; as m) {
-          <li [class]="tile">
-            <span [class]="tileText">Membres actifs</span>
-            <strong [class]="tileValue">{{ m.active }}</strong>
-            <span [class]="tileText">dont {{ m.upToDate }} à jour</span>
-          </li>
-        }
-        @if (t.actions; as a) {
-          <li [class]="tile">
-            <span [class]="tileText">Actions sur le site</span>
-            <strong [class]="tileValue">{{ a.published }}</strong>
-            <span [class]="tileText"
-              >et {{ a.drafts }} {{ a.drafts > 1 ? 'brouillons' : 'brouillon' }}</span
-            >
-          </li>
-        }
-      </ul>
+            </li>
+          }
+          @if (t.dues; as due) {
+            <li [class]="tile">
+              <span [class]="tileText">Cotisations à ce jour</span>
+              @if (due.expected !== null && due.expected !== undefined) {
+                <strong [class]="tileValue"
+                  >{{ mru(due.collected ?? 0) }} / {{ mru(due.expected) }} MRU</strong
+                >
+                <span [class]="tileText">{{ percent(due.collected ?? 0, due.expected) }}</span>
+              } @else {
+                <strong [class]="tileValue">[À CONFIRMER]</strong>
+                <span [class]="tileText">Montant des cotisations non renseigné</span>
+              }
+            </li>
+          }
+          @if (t.members; as m) {
+            <li [class]="tile">
+              <span [class]="tileText">Membres actifs</span>
+              <strong [class]="tileValue">{{ m.active }}</strong>
+              <span [class]="tileText">dont {{ m.upToDate }} à jour</span>
+            </li>
+          }
+          @if (t.actions; as a) {
+            <li [class]="tile">
+              <span [class]="tileText">Actions sur le site</span>
+              <strong [class]="tileValue">{{ a.published }}</strong>
+              <span [class]="tileText"
+                >et {{ a.drafts }} {{ a.drafts > 1 ? 'brouillons' : 'brouillon' }}</span
+              >
+            </li>
+          }
+        </ul>
+      </div>
     }
     <div
       class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_312px] lg:gap-3 min-[1301px]:grid-cols-[minmax(0,1fr)_348px]"
@@ -120,7 +122,7 @@
         <!-- À faire (FR-001) -->
         <section
           aria-labelledby="todo-title"
-          class="flex flex-col gap-2.5 lg:gap-0 lg:overflow-hidden lg:rounded-[14px] lg:border lg:border-line lg:bg-white"
+          class="@container flex flex-col gap-2.5 lg:gap-0 lg:overflow-hidden lg:rounded-[14px] lg:border lg:border-line lg:bg-white"
         >
           <div
             class="flex items-baseline justify-between lg:border-b lg:border-line-soft lg:px-5 lg:py-[13px]"
@@ -159,7 +161,7 @@
                         todo.view.title
                       }}</span>
                       <span
-                        class="break-words text-[13.5px] text-gray lg:truncate lg:text-[13px]"
+                        class="break-words text-[13.5px] text-gray lg:line-clamp-2 lg:text-[13px] @min-[600px]:line-clamp-1"
                         >{{ todo.view.detail }}</span
                       >
                     </span>

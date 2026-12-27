@@ -14,6 +14,7 @@ import {
   dayKey,
   initialsOf,
 } from 'ui';
+import { problemOf } from '../../shared/api-errors';
 import { ListQuery, ListState } from '../../shared/list/list-state';
 import { saveBlob } from '../../shared/save-blob';
 import { AUTOMATIC } from './activity-filters';
@@ -107,7 +108,7 @@ export class ActivityJournalDesktop {
             direction: query.direction,
           })
         ).map(String),
-      message: () => 'Le journal n’a pas pu être chargé.',
+      message: (error) => problemOf(error)?.detail ?? 'Le journal n’a pas pu être chargé.',
     },
     { tab: 'ALL', sort: 'at', direction: 'desc' },
   );
@@ -206,8 +207,8 @@ export class ActivityJournalDesktop {
   protected async selectAll(): Promise<void> {
     try {
       await this.list.selectAll();
-    } catch {
-      this.say('La sélection n’a pas pu être faite. Réessayez.', true);
+    } catch (error) {
+      this.say(problemOf(error)?.detail ?? 'La sélection n’a pas pu être faite. Réessayez.', true);
     }
   }
 
@@ -229,7 +230,8 @@ export class ActivityJournalDesktop {
       saveBlob(file, `journal-activite-${dayKey(new Date())}.${format}`, this.document);
       this.say(`Export ${format === 'pdf' ? 'PDF' : 'Excel'} téléchargé.`);
     } catch {
-      this.say('Le journal n’a pas pu être exporté. Réessayez.', true);
+      // Réponse d'export en binaire : son motif n'est pas lisible ici.
+      this.say('Le journal n’a pas pu être exporté. Resserrez les filtres ou réessayez.', true);
     } finally {
       this.exporting.set(false);
     }

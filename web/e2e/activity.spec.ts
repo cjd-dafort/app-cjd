@@ -331,7 +331,7 @@ test('ordinateur : onglets, filtres et export Excel de la sélection (SPEC 030)'
   await expect(activities(page)).toHaveCount(3);
 
   await activities(page).first().getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Exporter' }).click();
+  await page.getByRole('button', { name: 'Exporter', exact: true }).click();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Excel (.xlsx)' }).click(),

@@ -10,7 +10,7 @@ import { SidebarState } from './sidebar-state';
 /** Infobulle du menu réduit : visuelle seulement (le nom accessible est sur le lien ou le bouton). */
 const TIP =
   'absolute start-[calc(100%+14px)] top-1/2 z-30 hidden -translate-y-1/2 whitespace-nowrap' +
-  ' rounded-lg bg-ink px-2.5 py-1.5 text-[13px] font-medium text-white shadow-lg group-hover:block' +
+  ' rounded-lg bg-ink px-2.5 py-1.5 text-[13px] font-medium text-white shadow-lg group-hover:block before:absolute before:inset-y-0 before:end-full before:w-3.5' +
   ' group-focus-visible:block group-data-[tips=off]/sidebar:hidden';
 
 /** Icône seule du menu réduit (48 × 44 px). */
@@ -36,6 +36,7 @@ const FOOT_ROW =
   host: {
     class: 'hidden lg:block',
     '(document:click)': 'closeFlyoutOutside($event)',
+    '(document:keydown.escape)': 'dismissHover()',
   },
   template: `
     <aside
@@ -370,6 +371,14 @@ export class BoSidebar {
       return group.title;
     }
     return `${group.title}, ${group.total} à traiter`;
+  }
+
+  /** Échap, focus hors du menu : ferme ce que le survol a ouvert, sans déplacer le focus (WCAG 1.4.13). */
+  protected dismissHover(): void {
+    if (this.state.collapsed()) {
+      this.tipsHidden.set(true);
+      this.flyout.set(null);
+    }
   }
 
   /** Échap ferme le panneau flottant et rend le focus à son icône. */

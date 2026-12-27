@@ -79,9 +79,9 @@ export class Dashboard implements OnDestroy {
   protected readonly goldAction =
     'inline-flex h-11 items-center gap-2 rounded-[10px] bg-gold px-3.5 font-bold whitespace-nowrap text-navy';
   protected readonly tile =
-    'flex min-w-0 flex-auto flex-col gap-px border-s border-line-soft px-[18px] py-[11px] first:border-s-0 max-[1301px]:px-3';
-  protected readonly tileText = 'truncate text-[13px] text-gray';
-  protected readonly tileValue = 'truncate text-[20px] font-semibold text-ink tabular-nums';
+    'flex min-w-0 flex-auto flex-col gap-px border-s border-line-soft px-[18px] py-[11px] first:border-s-0 @max-[880px]:border-t @max-[880px]:odd:border-s-0 @max-[880px]:[&:nth-child(-n+2)]:border-t-0';
+  protected readonly tileText = 'break-words text-[13px] text-gray @min-[880px]:truncate';
+  protected readonly tileValue = 'break-words text-[20px] font-semibold text-ink tabular-nums';
   protected readonly mru = formatMru;
   protected readonly date = new Intl.DateTimeFormat('fr-FR', {
     weekday: 'long',
