@@ -1,15 +1,8 @@
-import {
-  Component,
-  DestroyRef,
-  Injectable,
-  effect,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, DestroyRef, effect, inject, viewChild } from '@angular/core';
 import { CanActivateChildFn, CanDeactivateFn } from '@angular/router';
 import { SessionService } from '../auth/session.service';
 import { BoConfirmDialog } from './bo-confirm-dialog';
+import { LeaveConfirm } from './leave-confirm';
 
 export const UNSAVED_MESSAGE = 'Des modifications ne sont pas enregistrées.';
 
@@ -18,45 +11,8 @@ export interface HasUnsavedChanges {
   hasUnsavedChanges(): boolean;
 }
 
-/** Question « Continuer » / « Abandonner », posée par la garde de route et affichée par la coque. */
-@Injectable({ providedIn: 'root' })
-export class LeaveConfirm {
-  readonly pending = signal(false);
-  private answer: ((leave: boolean) => void) | null = null;
-  private watched: (() => boolean) | null = null;
+export { LeaveConfirm };
 
-  /**
-   * Saisie d'un écran qu'une route enfant remplace : sa route ne se désactive pas, la garde ne peut donc pas le lui
-   * demander. À appeler dans un constructeur.
-   */
-  watch(dirty: () => boolean): void {
-    this.watched = dirty;
-    inject(DestroyRef).onDestroy(() => {
-      if (this.watched === dirty) {
-        this.watched = null;
-      }
-    });
-  }
-
-  unsaved(): boolean {
-    return this.watched?.() ?? false;
-  }
-
-  ask(): Promise<boolean> {
-    // Une seconde navigation pendant la question remplace la première.
-    this.answer?.(false);
-    this.pending.set(true);
-    return new Promise((resolve) => (this.answer = resolve));
-  }
-
-  reply(leave: boolean): void {
-    this.pending.set(false);
-    this.answer?.(leave);
-    this.answer = null;
-  }
-}
-
-/** Session expirée : la redirection vers la connexion n'est pas retenue, rien ne pourrait plus être enregistré. */
 export const unsavedChangesGuard: CanDeactivateFn<HasUnsavedChanges> = (component) => {
   const session = inject(SessionService);
   const confirm = inject(LeaveConfirm);
@@ -76,6 +32,7 @@ export function warnBeforeUnload(dirty: () => boolean): void {
       event.preventDefault();
     }
   };
+  inject(LeaveConfirm).register(dirty);
   addEventListener('beforeunload', listener);
   inject(DestroyRef).onDestroy(() => removeEventListener('beforeunload', listener));
 }

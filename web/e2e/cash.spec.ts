@@ -236,6 +236,11 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
   await admin.getByRole('button', { name: 'Valider', exact: true }).click();
   const toast = admin.locator('bo-toast-host');
   await expect(toast).toContainText('Dépense validée.');
+  // 360 px : le message tient à l'écran, « Annuler » reste atteignable.
+  if (!isDesktop()) {
+    await admin.setViewportSize({ width: 360, height: 740 });
+    await expectNoHorizontalScroll(admin, 'message « Annuler »');
+  }
   await toast.getByRole('button', { name: 'Annuler' }).click();
   await expect(toast).toContainText('Validation annulée.');
   if (isDesktop()) {

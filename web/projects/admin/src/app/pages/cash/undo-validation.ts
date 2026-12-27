@@ -22,9 +22,18 @@ export function offerUndo(
       toast.show('Validation annulée.');
     } catch (error) {
       // Rien n'est présenté comme annulé ; les écrans relisent l'état réel.
-      toast.show(cashError(error));
+      toast.fail(cashError(error));
     }
     service.undone.update((n) => n + 1);
     service.changed();
+    // Le bouton « Annuler » a disparu : le focus ne doit pas tomber sur la page (US4).
+    setTimeout(() => {
+      if (document.activeElement === document.body) {
+        (
+          document.getElementById('decision-status') ??
+          document.querySelector<HTMLElement>('ui-data-list > section, main')
+        )?.focus();
+      }
+    });
   });
 }

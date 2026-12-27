@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { UndoToast } from '../../shared/undo-toast';
 import { verifyAccessibility } from '../../testing/axe';
 import { TransactionDetail as Detail } from './cash.models';
+import { CashService } from './cash.service';
 import { TransactionDetail } from './transaction-detail';
 import { detail, wait } from './cash.testing';
 
@@ -133,6 +134,24 @@ describe('TransactionDetail (détail et validation)', () => {
     await wait(fixture);
     await press('#unsaved-warning');
     expect(root().querySelector('#unsaved-warning')).toBeNull();
+    expect(q<HTMLTextAreaElement>('#decision-reason').value).toBe('Pièce illisible');
+  });
+
+  it('un motif commencé survit à une relecture de la même opération (SPEC 011.3, US1)', async () => {
+    await open();
+    q<HTMLButtonElement>('#transaction-reject').click();
+    await wait(fixture);
+    const reason = q<HTMLTextAreaElement>('#decision-reason');
+    reason.value = 'Pièce illisible';
+    reason.dispatchEvent(new Event('input'));
+    // Annulation d'une autre validation, puis validation groupée dans la liste.
+    TestBed.inject(CashService).undone.update((n) => n + 1);
+    await wait(fixture);
+    http.expectOne('/api/admin/cashbook/transactions/t1').flush(detail());
+    fixture.componentRef.setInput('refresh', 1);
+    await wait(fixture);
+    http.expectOne('/api/admin/cashbook/transactions/t1').flush(detail());
+    await wait(fixture);
     expect(q<HTMLTextAreaElement>('#decision-reason').value).toBe('Pièce illisible');
   });
 

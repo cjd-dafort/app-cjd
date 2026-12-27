@@ -175,6 +175,13 @@ export class TransactionDetail implements HasUnsavedChanges {
       this.refresh();
       this.service.undone();
       untracked(() => {
+        // Relecture de la même opération (validation groupée, « Annuler ») : la saisie en cours reste.
+        if (id === this.shownId) {
+          void this.load(id);
+          return;
+        }
+        this.shownId = id;
+        this.followed = false;
         // Jamais les boutons d'une opération sous le titre d'une autre.
         if (this.panel() && this.transaction()?.id !== id) {
           this.transaction.set(null);
@@ -189,6 +196,10 @@ export class TransactionDetail implements HasUnsavedChanges {
     });
   }
 
+  private shownId: string | null = null;
+  /** `?decision=` n'agit qu'à l'ouverture : une relecture ne doit pas rouvrir l'étape ni vider le motif. */
+  private followed = false;
+
   protected async load(id: string): Promise<void> {
     this.loading.set(true);
     this.missing.set(false);
@@ -198,6 +209,7 @@ export class TransactionDetail implements HasUnsavedChanges {
         return;
       }
       this.transaction.set(t);
+      this.dropStaleStep(t);
       this.error.set(null);
       this.loaded.emit(t);
       this.followDecision(t);
@@ -217,12 +229,23 @@ export class TransactionDetail implements HasUnsavedChanges {
     }
   }
 
+  /** La décision n'est plus possible (prise ailleurs) : l'étape et son motif n'ont plus d'objet. */
+  private dropStaleStep(t: Detail): void {
+    const kind = this.pending();
+    if ((kind === 'REJECT' && !t.canDecide) || (kind === 'CANCEL' && !t.canCancel)) {
+      this.pending.set(null);
+      this.leaving.set(null);
+      this.reason.set('');
+    }
+  }
+
   /** « Refuser » du panneau ouvre le motif ; « Valider » place le focus sur la décision (une seule fois). */
   private followDecision(t: Detail): void {
     const decision = this.decision();
-    if (!t.canDecide || !decision) {
+    if (this.followed || !t.canDecide || !decision) {
       return;
     }
+    this.followed = true;
     afterNextRender(
       () => {
         if (decision === 'reject') {
@@ -259,6 +282,11 @@ export class TransactionDetail implements HasUnsavedChanges {
   }
 
   protected ask(kind: Pending): void {
+    // Avertissement affiché : on revient à la saisie, on ne la vide pas.
+    if (this.leaving()) {
+      this.stay();
+      return;
+    }
     this.pending.set(kind);
     this.error.set(null);
     this.reason.set('');
@@ -273,12 +301,13 @@ export class TransactionDetail implements HasUnsavedChanges {
   }
 
   /** La liste demande à changer de ligne, d'onglet ou de page, ou à fermer la fiche. */
-  requestLeave(go: () => void): void {
+  requestLeave(go: () => void, stayed?: () => void): void {
     if (!this.hasUnsavedChanges()) {
       go();
       return;
     }
     const kind = this.pending();
+    const previous = this.leaving()?.stay;
     this.warn(
       () => {
         this.pending.set(null);
@@ -286,7 +315,14 @@ export class TransactionDetail implements HasUnsavedChanges {
         go();
       },
       // Une seconde demande garde l'étape en cours de la première.
-      kind ? () => this.resume(kind) : (this.leaving()?.stay ?? (() => undefined)),
+      () => {
+        if (kind) {
+          this.resume(kind);
+        } else {
+          previous?.();
+        }
+        stayed?.();
+      },
     );
   }
 
@@ -328,7 +364,12 @@ export class TransactionDetail implements HasUnsavedChanges {
     setTimeout(() => document.getElementById('decision-reason')?.focus());
   }
 
-  protected stay(): void {
+  /** Vrai tant que « Continuer » / « Abandonner » est affiché. */
+  warned(): boolean {
+    return this.leaving() !== null;
+  }
+
+  stay(): void {
     const leaving = this.leaving();
     this.leaving.set(null);
     leaving?.stay();
@@ -402,6 +443,7 @@ export class TransactionDetail implements HasUnsavedChanges {
         this.transaction.set(result);
       }
       this.pending.set(null);
+      this.leaving.set(null);
       this.warnings.set(null);
       this.service.changed();
       setTimeout(() => document.getElementById('decision-status')?.focus());
@@ -409,7 +451,7 @@ export class TransactionDetail implements HasUnsavedChanges {
       const warnings = warningsOf(error);
       if (warnings) {
         this.warnings.set(warnings);
-        setTimeout(() => document.getElementById('warnings-confirm')?.focus());
+        setTimeout(() => document.getElementById('warnings-cancel')?.focus());
         return;
       }
       const fields = fieldErrors(error);
@@ -419,7 +461,7 @@ export class TransactionDetail implements HasUnsavedChanges {
       }
       // « Déjà traitée » : l'état a changé ailleurs, on le recharge avant d'afficher le message.
       if (error instanceof HttpErrorResponse && error.status === 409) {
-        this.pending.set(null);
+        // Le motif reste tant que la décision reste possible (voir dropStaleStep).
         await this.load(this.id());
         this.service.changed();
       }

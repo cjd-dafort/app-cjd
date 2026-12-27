@@ -190,6 +190,9 @@ export class Settings implements OnInit, HasUnsavedChanges {
 
   async save(event: Event): Promise<void> {
     event.preventDefault();
+    if (this.reason() === 'E-mail à corriger') {
+      this.showEmailErrors();
+    }
     if (this.enCours() || this.reason()) {
       return;
     }
@@ -219,6 +222,20 @@ export class Settings implements OnInit, HasUnsavedChanges {
       this.processError(error);
     } finally {
       this.enCours.set(false);
+    }
+  }
+
+  /** Désigne le champ fautif et y porte le focus (WCAG 3.3.1). */
+  private showEmailErrors(): void {
+    const modified = this.valuesModified();
+    const invalid = this.groups()
+      .flatMap((g) => g.settings)
+      .filter((p) => p.type === 'EMAIL' && modified[p.key] && !EMAIL.test(modified[p.key]));
+    this.errors.set(
+      Object.fromEntries(invalid.map((p) => [p.key, 'Saisissez une adresse e-mail valide'])),
+    );
+    if (invalid[0]) {
+      this.focus(`field-${invalid[0].key}`);
     }
   }
 

@@ -254,10 +254,17 @@ export class CashJournalDesktop {
   protected readonly busy = signal(false);
 
   /** Une saisie commencée dans la fiche est protégée avant de changer ce que la liste montre. */
-  protected leave(go: () => void): void {
+  protected leave(go: () => void, stayed?: () => void): void {
     const detail = this.detailPanel();
-    detail ? detail.requestLeave(go) : go();
+    if (detail) {
+      detail.requestLeave(go, stayed);
+    } else {
+      go();
+    }
   }
+
+  /** Recherche, filtre ou taille de page retenus : les champs reprennent les valeurs appliquées. */
+  private readonly restore = () => this.table().syncControls();
 
   hasUnsavedChanges(): boolean {
     return this.detailPanel()?.hasUnsavedChanges() ?? false;
@@ -268,11 +275,11 @@ export class CashJournalDesktop {
   }
 
   protected onSearch(text: string): void {
-    this.leave(() => this.list.search(text));
+    this.leave(() => this.list.search(text), this.restore);
   }
 
   protected onFilter({ key, value }: { key: string; value: string }): void {
-    this.leave(() => void this.list.setFilter(key, value));
+    this.leave(() => void this.list.setFilter(key, value), this.restore);
   }
 
   protected onClear(): void {
@@ -288,7 +295,7 @@ export class CashJournalDesktop {
   }
 
   protected onSize(size: ListPageSize): void {
-    this.leave(() => void this.list.resize(size));
+    this.leave(() => void this.list.resize(size), this.restore);
   }
 
   protected onOpen(id: string): void {
@@ -298,6 +305,12 @@ export class CashJournalDesktop {
   }
 
   protected onClose(): void {
+    // Échap avec l'avertissement ouvert le ferme, lui seul (US4).
+    const detail = this.detailPanel();
+    if (detail?.warned()) {
+      detail.stay();
+      return;
+    }
     this.leave(() => this.list.close());
   }
 

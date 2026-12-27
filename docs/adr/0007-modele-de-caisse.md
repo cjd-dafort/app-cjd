@@ -26,3 +26,11 @@
 - Si le club devait un jour tenir une comptabilité légale en partie double, ce modèle se prolongerait par un module d'export comptable, sans réécrire le journal.
 
 _Source : docs/reference/specification-fonctionnelle-cjd.md §1.3, §3.4 et SPEC 013._
+
+## Amendement (SPEC 011.3) : annulation d'une validation récente
+
+Une opération validée reste immuable, à une exception : la personne qui vient de la valider peut la remettre « À
+valider » pendant le délai affiché (8 s, plus une marge réseau côté serveur). Le déclencheur
+`cash_transaction_guard` n'admet ce retour que si seuls le statut, la décision et la version changent, pour une
+décision de moins d'une minute. L'application contrôle l'auteur, le délai exact, le mois clôturé et les règles d'un
+écart de caisse, et les deux gestes restent au journal. Au-delà, la correction passe par la contre-passation.

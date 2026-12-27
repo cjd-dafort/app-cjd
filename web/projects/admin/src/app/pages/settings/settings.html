@@ -237,9 +237,8 @@
             id="save-reason"
             role="status"
             class="mb-2 text-center text-[13px] text-gray empty:hidden"
-          >
-            {{ reason() }}
-          </p>
+            [textContent]="reason()"
+          ></p>
           <div class="flex gap-2">
             <button
               id="settings-cancel"

@@ -13,6 +13,8 @@ export const NOTICE_DELAY = 3200;
 export class UndoToast {
   readonly message = signal<string | null>(null);
   readonly undoable = signal(false);
+  /** Échec à lire : le message reste jusqu'à sa fermeture. */
+  readonly failed = signal(false);
 
   private undo: (() => void) | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -22,10 +24,17 @@ export class UndoToast {
 
   show(message: string, undo?: () => void): void {
     this.held = false;
+    this.failed.set(false);
     this.undo = undo ?? null;
     this.message.set(message);
     this.undoable.set(!!undo);
     this.start(undo ? UNDO_DELAY : NOTICE_DELAY);
+  }
+
+  fail(message: string): void {
+    this.close();
+    this.message.set(message);
+    this.failed.set(true);
   }
 
   /** L'action inverse ne part qu'une fois. */
@@ -37,7 +46,7 @@ export class UndoToast {
 
   /** Survol ou focus : le décompte à l'écran s'arrête ; la limite du serveur, elle, ne bouge pas. */
   hold(held: boolean): void {
-    if (held === this.held || !this.message()) {
+    if (held === this.held || !this.message() || this.failed()) {
       return;
     }
     this.held = held;
@@ -55,6 +64,7 @@ export class UndoToast {
     this.undo = null;
     this.message.set(null);
     this.undoable.set(false);
+    this.failed.set(false);
   }
 
   private start(delay: number): void {
@@ -73,12 +83,12 @@ export class UndoToast {
   imports: [UiToast],
   host: {
     class:
-      'pointer-events-none fixed inset-x-2 bottom-[calc(var(--tabbar-h)+5.25rem)] z-40 lg:bottom-19',
+      'pointer-events-none fixed inset-x-2 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+5.25rem)] z-40 lg:bottom-19',
   },
   template: `
     <ui-toast
       [message]="toast.message()"
-      [actionLabel]="toast.undoable() ? 'Annuler' : null"
+      [actionLabel]="toast.undoable() ? 'Annuler' : toast.failed() ? 'Fermer' : null"
       (action)="toast.runUndo()"
       (hold)="toast.hold($event)"
     />

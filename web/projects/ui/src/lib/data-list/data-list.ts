@@ -703,6 +703,23 @@ export class UiDataList<Row> {
   }
 
   /** Focus sur la carte, quand la commande utilisée a disparu : elle reste même si la liste se vide. */
+  /** Un changement refusé par l'écran : les champs reprennent les valeurs réellement appliquées. */
+  syncControls(): void {
+    const set = (selector: string, value: string) => {
+      const field = this.host.nativeElement.querySelector<HTMLInputElement | HTMLSelectElement>(
+        selector,
+      );
+      if (field) {
+        field.value = value;
+      }
+    };
+    set('input[type=search]', this.query());
+    set('select[aria-label="Lignes par page"]', String(this.pageSize()));
+    for (const filter of this.filters()) {
+      set(`#list-filter-${CSS.escape(filter.key)}`, filter.value);
+    }
+  }
+
   focusList(): void {
     afterNextRender(() => this.card().nativeElement.focus(), { injector: this.injector });
   }

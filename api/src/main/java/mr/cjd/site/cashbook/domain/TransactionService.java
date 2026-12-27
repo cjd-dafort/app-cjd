@@ -20,6 +20,7 @@ import mr.cjd.site.cashbook.infra.CashAccountRepository;
 import mr.cjd.site.cashbook.infra.CashCategoryRepository;
 import mr.cjd.site.cashbook.infra.CashReceiptRepository;
 import mr.cjd.site.cashbook.infra.CashTransactionRepository;
+import mr.cjd.site.cashbook.infra.ClosingQueries;
 import mr.cjd.site.cashbook.infra.TransactionChanges;
 import mr.cjd.site.cashbook.infra.TransactionQueries;
 import mr.cjd.site.cashbook.infra.TransactionSheet;
@@ -64,6 +65,7 @@ public class TransactionService {
     private final PrivateDocuments documents;
     private final UserNames names;
     private final ClosedMonths closedMonths;
+    private final ClosingQueries closings;
     private final ListPdf pdf;
     private final ApplicationEventPublisher events;
     private final TransactionTemplate writing;
@@ -79,6 +81,7 @@ public class TransactionService {
             PrivateDocuments documents,
             UserNames names,
             ClosedMonths closedMonths,
+            ClosingQueries closings,
             ListPdf pdf,
             ApplicationEventPublisher events,
             PlatformTransactionManager manager,
@@ -92,6 +95,7 @@ public class TransactionService {
         this.documents = documents;
         this.names = names;
         this.closedMonths = closedMonths;
+        this.closings = closings;
         this.pdf = pdf;
         this.events = events;
         this.writing = new TransactionTemplate(manager);
@@ -308,6 +312,9 @@ public class TransactionService {
         requireVersion(transaction, version);
         closedMonths.requireEditable(transaction.getDate());
         accounts.lock(transaction.getAccountId());
+        if (transaction.isCountGap()) {
+            requireGapCanWaitAgain(transaction);
+        }
         transaction.undoValidation(admin, clock.instant());
         transactions.flush();
         log(
@@ -316,6 +323,16 @@ public class TransactionService {
                 transaction,
                 describe(transaction, "remise à valider (validation annulée)"));
         return transaction;
+    }
+
+    /** Les règles d'un contrôle de caisse tiennent encore : un seul écart en attente, et pas de solde négatif. */
+    private void requireGapCanWaitAgain(CashTransaction gap) {
+        if (closings.pending(gap.getAccountId()).gap()) {
+            throw CashErrors.conflict("Un autre écart de caisse attend déjà sur ce compte : traitez-le d'abord.");
+        }
+        if (gap.getType() == TransactionType.INCOME && queries.balance(gap.getAccountId()) - gap.getAmount() < 0) {
+            throw CashErrors.conflict("Cet argent a déjà été dépensé : la validation ne peut plus être annulée.");
+        }
     }
 
     @Transactional

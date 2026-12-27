@@ -93,6 +93,52 @@ class ValidationUndoTests extends CashBookIntegrationTest {
     }
 
     @Test
+    @DisplayName("La base refuse de rouvrir une validation ancienne, ou de changer autre chose en la rouvrant")
+    void databaseGuardOnlyAllowsAFreshUntouchedUndo() {
+        var treasurer = openSession("TREASURER").browser();
+        var admin = openSession("ADMIN").browser();
+        var cash = account(treasurer, "Coffre", "CASH", 10000);
+        var books = id(record(treasurer, expense(cash, 1500, "Cahiers", receipt(treasurer))));
+        expected(decide(admin, books, "validate"), HttpStatus.OK);
+        var reopen = "update cash_transaction set status = 'PENDING', decided_by = null, decided_at = null";
+
+        for (var change : List.of(", amount = 1", ", count_gap = true")) {
+            assertThatThrownBy(() -> jdbc.update(reopen + change + " where id = ?", books))
+                    .isInstanceOf(DataAccessException.class);
+        }
+        decidedSecondsAgo(books, 90);
+        assertThatThrownBy(() -> jdbc.update(reopen + " where id = ?", books)).isInstanceOf(DataAccessException.class);
+        assertThat(status(books)).isEqualTo("VALIDATED");
+    }
+
+    @Test
+    @DisplayName("Un écart de caisse validé peut revenir en attente, sauf si un autre écart attend déjà")
+    void countGapUndoKeepsASinglePendingGap() {
+        var treasurer = openSession("TREASURER").browser();
+        var admin = openSession("ADMIN").browser();
+        var cash = account(treasurer, "Coffre", "CASH", 10000);
+        var gap = countGap(treasurer, cash, 9900, 10000);
+        expected(decide(admin, gap, "validate"), HttpStatus.OK);
+        expected(decide(admin, gap, "undo-validation"), HttpStatus.OK);
+        assertThat(status(gap)).isEqualTo("PENDING");
+
+        expected(decide(admin, gap, "validate"), HttpStatus.OK);
+        countGap(treasurer, cash, 9800, 9900);
+        expected(decide(admin, gap, "undo-validation"), HttpStatus.CONFLICT);
+        assertThat(status(gap)).isEqualTo("VALIDATED");
+    }
+
+    private UUID countGap(TestHttpClient browser, UUID account, long counted, long seen) {
+        expected(
+                browser.post(
+                        BASE + "/counts",
+                        body(Map.of("accountId", account, "countedAmount", counted, "theoreticalBalance", seen))),
+                HttpStatus.CREATED);
+        return jdbc.queryForObject(
+                "select id from cash_transaction where count_gap and status = 'PENDING'", UUID.class);
+    }
+
+    @Test
     void closedMonthRefusesTheUndo() {
         var treasurer = openSession("TREASURER").browser();
         var admin = openSession("ADMIN").browser();
