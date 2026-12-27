@@ -20,6 +20,7 @@ export const boardMember = (changes: Partial<BoardMember> = {}): BoardMember => 
   position: 0,
   updatedBy: null,
   updatedAt: null,
+  termYears: null,
   registryLink: { linked: false, member: null },
   ...changes,
 });

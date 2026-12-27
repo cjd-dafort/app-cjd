@@ -67,6 +67,15 @@ class AuthorizationsTests extends AuthIntegrationTest {
             "PUT /api/admin/partners/{id}",
             "PUT /api/admin/partners/order",
             "GET /api/admin/audiences",
+            // SPEC 033 : passage groupé et exports des listes que l'éditeur voit (TeamViewsTests) ; l'ordre des
+            // publics lui reste refusé.
+            "PUT /api/admin/board-members/status",
+            "POST /api/admin/board-members/export.xlsx",
+            "POST /api/admin/board-members/export.pdf",
+            "POST /api/admin/partners/export.xlsx",
+            "POST /api/admin/partners/export.pdf",
+            "POST /api/admin/audiences/export.xlsx",
+            "POST /api/admin/audiences/export.pdf",
             // SPEC 008 : les éditeurs lisent « Qui sommes-nous » ; l'écriture leur est refusée
             // (AboutAuthorizationTests).
             "GET /api/admin/about",

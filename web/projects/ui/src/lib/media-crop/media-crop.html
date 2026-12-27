@@ -1,7 +1,7 @@
 <!-- SPEC 003.1 : plein écran sous 1024 px (BO-Mobile-Recadrage), fenêtre au-delà (BO-PC-Recadrage). -->
 <div
   class="fixed inset-0 z-50 flex bg-sand lg:items-center lg:justify-center lg:bg-navy/70 lg:p-6"
-  (keydown.escape)="cancel.emit()"
+  (keydown.escape)="$event.stopPropagation(); cancel.emit()"
 >
   <div
     role="dialog"

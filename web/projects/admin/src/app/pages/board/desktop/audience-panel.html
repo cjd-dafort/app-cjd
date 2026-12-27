@@ -1,0 +1,97 @@
+<form class="flex min-h-0 flex-1 flex-col" novalidate (submit)="save($event)">
+  <div [class]="sheet.body">
+    <div role="alert" class="empty:hidden">
+      @if (error()) {
+        <p class="rounded-[10px] bg-error-bg px-3 py-2.5 text-error">{{ error() }}</p>
+      }
+    </div>
+    @if (conflicted()) {
+      <button type="button" id="sheet-reload" [class]="sheet.button" (click)="reload.emit()">
+        Recharger
+      </button>
+    }
+    @if (!isAdmin()) {
+      <p class="text-[13px] text-gray">Seuls les administrateurs peuvent modifier ces textes.</p>
+    }
+    @for (f of fieldList; track f.key) {
+      <div [class]="sheet.label">
+        <label [class]="sheet.label">
+          <span [class]="sheet.caption">{{ f.label }}</span>
+          @if (f.area) {
+            <textarea
+              [id]="'sheet-' + f.key"
+              rows="3"
+              [attr.maxlength]="f.max"
+              [dir]="f.arabic ? 'rtl' : 'ltr'"
+              [lang]="f.arabic ? 'ar' : 'fr'"
+              [class]="sheet.field + ' !h-20 py-1.5'"
+              [attr.aria-invalid]="fields()[f.error] ? 'true' : null"
+              [attr.aria-describedby]="fields()[f.error] ? 'sheet-error-' + f.key : null"
+              [readonly]="!isAdmin()"
+              [value]="draft()[f.key]"
+              (input)="set(f.key, $event)"
+            ></textarea>
+          } @else {
+            <input
+              type="text"
+              [id]="'sheet-' + f.key"
+              [attr.maxlength]="f.max"
+              [dir]="f.arabic ? 'rtl' : 'ltr'"
+              [lang]="f.arabic ? 'ar' : 'fr'"
+              [class]="sheet.field"
+              [attr.aria-invalid]="fields()[f.error] ? 'true' : null"
+              [attr.aria-describedby]="fields()[f.error] ? 'sheet-error-' + f.key : null"
+              [readonly]="!isAdmin()"
+              [value]="draft()[f.key]"
+              (input)="set(f.key, $event)"
+            />
+          }
+        </label>
+        @if (fields()[f.error]) {
+          <span [id]="'sheet-error-' + f.key" class="text-error">{{ fields()[f.error] }}</span>
+        }
+      </div>
+    }
+    @if (isAdmin()) {
+      <div [class]="sheet.pair">
+        <button
+          type="button"
+          id="sheet-up"
+          [class]="sheet.button"
+          [attr.aria-disabled]="position() <= 0 || null"
+          (click)="position() > 0 && moved.emit(-1)"
+        >
+          Monter
+        </button>
+        <button
+          type="button"
+          id="sheet-down"
+          [class]="sheet.button"
+          [attr.aria-disabled]="position() >= count() - 1 || null"
+          (click)="position() < count() - 1 && moved.emit(1)"
+        >
+          Descendre
+        </button>
+      </div>
+      <p id="sheet-blocked" class="sr-only">
+        {{ dirty() ? '' : 'Aucune modification à enregistrer.' }}
+      </p>
+    }
+  </div>
+  <div [class]="sheet.footer">
+    <button type="button" id="sheet-cancel" [class]="sheet.button" (click)="cancelled.emit()">
+      {{ isAdmin() ? 'Annuler' : 'Fermer' }}
+    </button>
+    @if (isAdmin()) {
+      <button
+        type="submit"
+        id="sheet-save"
+        [class]="sheet.primary"
+        [attr.aria-disabled]="!dirty() || busy() || null"
+        aria-describedby="sheet-blocked"
+      >
+        Enregistrer
+      </button>
+    }
+  </div>
+</form>

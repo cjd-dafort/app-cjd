@@ -12,7 +12,7 @@ import {
 } from './support';
 
 /**
- * SPEC 007.2 — page d'un partenaire, en format mobile ET desktop : ajout avec logo, masquage, remplacement du logo,
+ * SPEC 007.2 — page d'un partenaire, au téléphone (ordinateur : `board-desktop.spec.ts`) : ajout avec logo, masquage, remplacement du logo,
  * note de subvention, suppression par un administrateur. Pile de développement requise (voir playwright.config.ts).
  */
 const unique = () => randomUUID().slice(0, 6);
@@ -24,6 +24,10 @@ test.afterAll(() => {
   }
   cleanAccounts();
 });
+
+test.beforeEach(() =>
+  test.skip(test.info().project.name !== 'mobile', 'ordinateur : board-desktop.spec.ts'),
+);
 
 async function logo(page: Page, color: string): Promise<Buffer> {
   const base64 = await page.evaluate((fill) => {
@@ -47,10 +51,8 @@ async function choose(page: Page, color: string) {
 const siteHtml = async (request: APIRequestContext) => (await request.get(`${SITE_URL}/fr`)).text();
 
 async function openPartners(page: Page) {
-  // Au téléphone, les partenaires sont un onglet ; la page d'un partenaire y ramène directement.
-  if (test.info().project.name !== 'desktop') {
-    await expect(page.locator('#board-tab-partners')).toHaveAttribute('aria-selected', 'true');
-  }
+  // Les partenaires sont un onglet ; la page d'un partenaire y ramène directement.
+  await expect(page.locator('#board-tab-partners')).toHaveAttribute('aria-selected', 'true');
 }
 
 test('un administrateur ajoute, masque et supprime un partenaire bailleur', async ({

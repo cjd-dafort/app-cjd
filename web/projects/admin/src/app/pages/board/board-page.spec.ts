@@ -40,6 +40,7 @@ function member(id: string, name: string, remains: Partial<BoardMember> = {}): B
     updatedBy: 'Salou Camara',
     updatedAt: '2026-10-10T18:40:00Z',
     registryLink: { linked: false, member: null },
+    termYears: null,
     ...remains,
   };
 }
@@ -76,8 +77,8 @@ const AUDIENCES: Audience[] = (['PUBLIC', 'NGO', 'COMPANY', 'INSTITUTION'] as co
 describe('BoardPage (bureau et partenaires)', () => {
   let http: HttpTestingController;
 
-  async function open(role: Role = 'EDITOR', wide = false) {
-    simulateScreen(wide);
+  async function open(role: Role = 'EDITOR') {
+    simulateScreen(false);
     await TestBed.configureTestingModule({
       imports: [BoardPage],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -131,17 +132,6 @@ describe('BoardPage (bureau et partenaires)', () => {
     expect(root(f).textContent).toContain('AJDD');
     expect(root(f).textContent).toContain('Pas de lien');
     expect(root(f).textContent).toContain('Masqué');
-  });
-
-  it('sur ordinateur : bureau, partenaires et textes ensemble, avec « Voir sur le site »', async () => {
-    const f = await open('ADMIN', true);
-
-    expect(root(f).querySelector('[role="tablist"]')).toBeNull();
-    expect(root(f).querySelector('#board-members-heading')).not.toBeNull();
-    expect(root(f).querySelector('#partners')).not.toBeNull();
-    expect(root(f).querySelector('#board-audiences-heading')).not.toBeNull();
-    expect(root(f).querySelector('#board-see-site')).not.toBeNull();
-    expect(root(f).textContent).toContain('publiés immédiatement');
   });
 
   it('« Descendre » enregistre le nouvel ordre des membres (US1.3)', async () => {
@@ -201,17 +191,12 @@ describe('BoardPage (bureau et partenaires)', () => {
   });
 
   it('un éditeur ne peut pas modifier les textes (US3.2)', async () => {
-    const f = await open('EDITOR', true);
+    const f = await open('EDITOR');
+    (root(f).querySelector('#board-tab-audiences') as HTMLButtonElement).click();
+    await wait(f);
 
     expect(root(f).querySelector('#audience-PUBLIC')).toBeNull();
     expect(root(f).textContent).toContain('Seuls les administrateurs');
-  });
-
-  it('un administrateur modifie les textes (US3.1)', async () => {
-    const f = await open('ADMIN', true);
-
-    expect(root(f).querySelector('#audience-PUBLIC')).not.toBeNull();
-    expect(root(f).textContent).toContain('AR incomplet');
   });
 
   it('un membre a sa page : la ligne et « Ajouter » sont des liens (SPEC 007.1, FR-003)', async () => {
@@ -224,7 +209,9 @@ describe('BoardPage (bureau et partenaires)', () => {
   });
 
   it('un partenaire a sa page : la ligne et « Ajouter » sont des liens (SPEC 007.2, FR-002)', async () => {
-    const f = await open('EDITOR', true);
+    const f = await open();
+    (root(f).querySelector('#board-tab-partners') as HTMLButtonElement).click();
+    await wait(f);
 
     expect(root(f).querySelector('#partner-p')!.getAttribute('href')).toBe('/board/partners/p');
     expect(root(f).querySelector('#board-add-partner')!.getAttribute('href')).toBe(
@@ -251,7 +238,7 @@ describe('BoardPage (bureau et partenaires)', () => {
     expect(dialog.querySelector('#audience-title-fr')).toBeNull();
   });
 
-  it('est accessible, au téléphone et sur ordinateur', async () => {
+  it('est accessible au téléphone', async () => {
     await verifyAccessibility(root(await open()));
   });
 });

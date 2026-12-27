@@ -9,14 +9,15 @@ import {
 } from './support';
 
 /**
- * SPEC 007 — parcours P1 du bureau et des partenaires, en format mobile ET desktop : un administrateur ajoute un membre,
+ * SPEC 007 — parcours P1 du bureau et des partenaires, au téléphone (ordinateur : `board-desktop.spec.ts`) : un administrateur ajoute un membre,
  * le retrouve sur le site FR et AR, le réordonne, l'archive, ajoute un partenaire avec lien, modifie un texte
  * « Devenir partenaire », puis supprime ce qu'il a créé. Un éditeur n'a ni suppression ni modification des textes. Pile
  * de développement requise (voir playwright.config.ts).
  */
 test.afterAll(() => cleanAccounts());
-
-const isDesktop = () => test.info().project.name === 'desktop';
+test.beforeEach(() =>
+  test.skip(test.info().project.name !== 'mobile', 'ordinateur : board-desktop.spec.ts'),
+);
 
 async function logo(page: Page): Promise<Buffer> {
   const base64 = await page.evaluate(() => {
@@ -35,11 +36,9 @@ async function siteHtml(request: APIRequestContext, path: string): Promise<strin
   return (await request.get(`${SITE_URL}${path}`)).text();
 }
 
-/** Au téléphone, les sections sont des onglets ; sur ordinateur, elles sont toutes visibles. */
+/** Au téléphone, les sections sont des onglets. */
 async function section(page: Page, tab: 'board' | 'partners' | 'audiences') {
-  if (!isDesktop()) {
-    await page.locator(`#board-tab-${tab}`).click();
-  }
+  await page.locator(`#board-tab-${tab}`).click();
 }
 
 test('un administrateur gère le bureau, les partenaires et les textes', async ({
@@ -57,7 +56,7 @@ test('un administrateur gère le bureau, les partenaires et les textes', async (
   await expect(page.getByRole('heading', { name: 'Bureau et partenaires' })).toBeVisible();
   await expect(page.locator('body')).toContainText('publiés immédiatement');
 
-  // US1.2 : nom et fonction FR obligatoires, erreur sur le champ.
+  // US1.2 : nom obligatoire, erreur sur le champ.
   await page.locator('#board-add-member').click();
   await page.locator('#member-save').click();
   await expect(page.locator('#member-name-error')).toBeVisible();

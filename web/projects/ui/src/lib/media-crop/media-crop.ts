@@ -46,6 +46,9 @@ interface FrameState {
 }
 
 let counter = 0;
+/** Écrans ouverts : un remplacement de photo en monte un second avant de détruire le premier. */
+let scrollLocks = 0;
+let overflowBefore = '';
 
 /**
  * Écran de recadrage (SPEC 003.1, planches `BO-Mobile-Recadrage` / `BO-PC-Recadrage` et dialogues des planches Action) :
@@ -65,9 +68,15 @@ export class MediaCrop implements OnInit {
   constructor() {
     // La fenêtre est modale : le fond ne défile plus tant qu'elle est ouverte.
     const body = this.document.body;
-    const before = body.style.overflow;
+    if (scrollLocks++ === 0) {
+      overflowBefore = body.style.overflow;
+    }
     body.style.overflow = 'hidden';
-    inject(DestroyRef).onDestroy(() => (body.style.overflow = before));
+    inject(DestroyRef).onDestroy(() => {
+      if (--scrollLocks === 0) {
+        body.style.overflow = overflowBefore;
+      }
+    });
   }
 
   /** Photo entière servie par l'API (aperçu complet de 960 px). */
@@ -183,7 +192,7 @@ export class MediaCrop implements OnInit {
   }
 
   /** Le zoom reste entre 100 % et le maximum ; il se fait autour du centre de la zone. */
-  private applyZoom(value: number): void {
+  protected applyZoom(value: number): void {
     const before = this.zone();
     const zoom = Math.min(this.zoomMax(), Math.max(1, Number(value.toFixed(2))));
     const after = computeZone(this.width(), this.height(), this.frame().ratio, zoom, 0, 0);

@@ -45,6 +45,9 @@ const COLUMNS: ListColumn[] = [
         [status]="status()"
         error="Connexion perdue."
         [exportable]="exportable()"
+        [movable]="movable()"
+        handleColumn="amount"
+        (moved)="log('moved', $event)"
         (tabChange)="log('tab', $event); tab.set($event)"
         (queryChange)="log('query', $event); query.set($event)"
         (filterChange)="log('filter', $event)"
@@ -78,6 +81,7 @@ class Host {
     { key: 'INCOME', label: 'Recettes', count: 14 },
   ]);
   readonly dir = signal('ltr');
+  readonly movable = signal(false);
   readonly rows = signal<Item[]>([
     { id: 'a', label: 'Cahiers', amount: -8500 },
     { id: 'b', label: 'Taxi', amount: -1200 },
@@ -327,6 +331,19 @@ describe('UiDataList', () => {
     host().tab.set('PENDING');
     host().selected.set(new Set());
     await settle();
+    await verifyAccessibility(root());
+  });
+
+  it('déplace une ligne aux flèches de sa poignée et l’annonce (SPEC 033)', async () => {
+    expect(q('#move-a')).toBeNull();
+    host().movable.set(true);
+    await settle();
+    const handle = q<HTMLButtonElement>('#move-a');
+    expect(handle.getAttribute('aria-label')).toBe('Déplacer Cahiers, flèches haut et bas');
+    handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await settle();
+    expect(host().events).toContainEqual(['moved', { id: 'a', target: 'b', after: true }]);
+    expect(root().textContent).toContain('« Cahiers » déplacé en position 2 sur 52.');
     await verifyAccessibility(root());
   });
 });

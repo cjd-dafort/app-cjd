@@ -1,3 +1,4 @@
+import { IsActiveMatchOptions } from '@angular/router';
 import { Injectable, computed, effect, inject } from '@angular/core';
 import { SessionService } from '../auth/session.service';
 import { MessagesCounter } from '../pages/messages/messages-counter';
@@ -151,6 +152,20 @@ export class NavigationService {
         item.id !== entry.id &&
         (item.route === entry.route || item.route.startsWith(entry.route.replace(/\/$/, '') + '/')),
     );
+  }
+
+  /**
+   * Quand une entrée se marque comme courante. « Bureau » et « Partenaires » mènent au même écran : seule l'ancre les
+   * distingue.
+   */
+  activeOptions(entry: NavItem): IsActiveMatchOptions | { exact: boolean } {
+    const twin = NAV_GROUPS.flatMap((group) => group.items).some(
+      (item) =>
+        item.id !== entry.id && item.route === entry.route && item.fragment !== entry.fragment,
+    );
+    return twin
+      ? { paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'exact' }
+      : { exact: this.marksOnlyExact(entry) };
   }
 
   /** Vrai sur « Plus » et sur les écrans qu'il regroupe, sous-pages comprises (BO-Mobile-Registre). */

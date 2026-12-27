@@ -177,11 +177,20 @@ async function addPartner(page: Page): Promise<string> {
     context.fillRect(0, 0, 600, 600);
     return canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
   });
-  await page.locator('#partner-logo-file').setInputFiles({
+  // Sur ordinateur, la page mène à la fiche ouverte à côté de la liste (SPEC 033).
+  const desktop = test.info().project.name === 'desktop';
+  await page.locator(desktop ? '#partner-logo' : '#partner-logo-file').setInputFiles({
     name: 'logo.jpg',
     mimeType: 'image/jpeg',
     buffer: Buffer.from(logo, 'base64'),
   });
+  if (desktop) {
+    await expect(page.getByAltText('Logo du partenaire')).toBeVisible({ timeout: 60_000 });
+    await page.locator('#sheet-name').fill(name);
+    await page.locator('#sheet-save').click();
+    await expect(page.locator('tr[data-row]', { hasText: name })).toBeVisible();
+    return name;
+  }
   await expect(page.locator('#partner-logo-choose')).toHaveText('Remplacer', { timeout: 60_000 });
   await page.locator('#partner-name').fill(name);
   await page.locator('#partner-save').click();

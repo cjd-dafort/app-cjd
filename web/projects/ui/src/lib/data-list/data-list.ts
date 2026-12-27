@@ -1,3 +1,4 @@
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -60,7 +61,15 @@ const HIDDEN = {
  */
 @Component({
   selector: 'ui-data-list',
-  imports: [NgTemplateOutlet, UiDataListExport, UiDataListPager, UiIcon],
+  imports: [
+    CdkDrag,
+    CdkDragHandle,
+    CdkDropList,
+    NgTemplateOutlet,
+    UiDataListExport,
+    UiDataListPager,
+    UiIcon,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'relative flex min-h-0 min-w-0 flex-1 gap-3 text-[14px] text-ink',
@@ -280,10 +289,17 @@ const HIDDEN = {
                 }
               </tr>
             </thead>
-            <tbody>
+            <tbody
+              cdkDropList
+              [cdkDropListDisabled]="!movable()"
+              (cdkDropListDropped)="dropped($event)"
+              class="motion-reduce:[&_.cdk-drag-animating]:transition-none"
+            >
               @for (row of rows(); track rowId()(row)) {
                 @let id = rowId()(row);
                 <tr
+                  cdkDrag
+                  [cdkDragDisabled]="!movable()"
                   class="group/row cursor-pointer"
                   [attr.data-row]="id"
                   [attr.data-on]="id === openId() || selected().has(id) ? '' : null"
@@ -321,6 +337,21 @@ const HIDDEN = {
                       </th>
                     } @else {
                       <td [class]="cell + pad + ' truncate ' + alignOf(c) + hiddenOf(c)">
+                        @if (movable() && c.key === handleColumn()) {
+                          <button
+                            type="button"
+                            cdkDragHandle
+                            [id]="'move-' + id"
+                            class="me-1 inline-flex h-8 w-7 cursor-grab items-center justify-center rounded-lg align-middle text-gray hover:bg-sand"
+                            [attr.aria-label]="
+                              'Déplacer ' + rowLabel()(row) + ', flèches haut et bas'
+                            "
+                            title="Glisser pour déplacer"
+                            (keydown)="moveKey($event, id)"
+                          >
+                            <ui-icon name="grip" [size]="16" />
+                          </button>
+                        }
                         <ng-container
                           *ngTemplateOutlet="templates()[c.key]; context: { $implicit: row }"
                         />
@@ -372,6 +403,7 @@ const HIDDEN = {
     </section>
     <p role="status" class="sr-only">{{ announcement() }}</p>
     <p role="status" class="sr-only">{{ selectedCount() > 0 ? selectionText() : '' }}</p>
+    <p role="status" class="sr-only">{{ moveNotice() }}</p>
     <p role="status" class="sr-only">{{ stepped() && openId() !== null ? detailTitle() : '' }}</p>
 
     @if (openId() !== null) {
@@ -494,6 +526,14 @@ export class UiDataList<Row> {
   readonly retry = output<void>();
   readonly export = output<ListExportFormat>();
 
+  /** Lignes déplaçables à la poignée et aux flèches : seulement quand la liste est dans son ordre enregistré. */
+  readonly movable = input(false);
+  /** Colonne qui porte la poignée. */
+  readonly handleColumn = input('');
+  /** La ligne `id` va avant, ou après, la ligne `target` ; l'écran enregistre et réordonne les lignes. */
+  readonly moved = output<{ id: string; target: string; after: boolean }>();
+  protected readonly moveNotice = signal('');
+
   protected readonly head =
     'sticky top-0 z-[1] h-[38px] border-y border-line bg-table-head text-[13px] font-medium whitespace-nowrap text-gray';
   protected readonly pad = ' px-2.5 @max-[641px]/list:px-1.5';
@@ -569,6 +609,40 @@ export class UiDataList<Row> {
       const id = this.openId();
       untracked(() => this.moveFocus(id));
     });
+  }
+
+  protected moveKey(event: KeyboardEvent, id: string): void {
+    const way = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+    if (!way) {
+      return;
+    }
+    event.preventDefault();
+    const rows = this.rows();
+    const index = rows.findIndex((row) => this.rowId()(row) === id);
+    this.move(index, index + way);
+  }
+
+  protected dropped(event: CdkDragDrop<unknown>): void {
+    this.move(event.previousIndex, event.currentIndex);
+  }
+
+  private move(from: number, to: number): void {
+    const rows = this.rows();
+    if (from === to || from < 0 || to < 0 || to >= rows.length) {
+      return;
+    }
+    const id = this.rowId()(rows[from]);
+    const name = this.rowLabel()(rows[from]);
+    const position = this.page() * this.pageRows() + to + 1;
+    this.moveNotice.set('');
+    this.moved.emit({ id, target: this.rowId()(rows[to]), after: to > from });
+    afterNextRender(
+      () => {
+        this.moveNotice.set(`« ${name} » déplacé en position ${position} sur ${this.total()}.`);
+        this.element(`#move-${CSS.escape(id)}`)?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   private moveFocus(id: string | null): void {
