@@ -81,7 +81,7 @@ describe('TransparencyEditor (publier la transparence, SPEC 015.2)', () => {
       expect(text()).toMatch(/80\s000 MRU/);
       expect(text()).toContain('80 %');
       expect(find('#transparency-phrase')!.textContent).toMatch(/20\s000 MRU restent disponibles/);
-      expect(text()).toContain('12 dons de particuliers, sans nom ni montant');
+      expect(text()).toContain('12 dons de particuliers, sans nom.');
       await verifyAccessibility(root());
     });
 
@@ -362,22 +362,49 @@ describe('TransparencyEditor (publier la transparence, SPEC 015.2)', () => {
     });
   }
 
-  it('US3-3 : dépublier enregistre d’abord la saisie en cours', async () => {
+  it('US3-3 : dépublier ne dépend pas de la saisie en cours et la garde à l’écran', async () => {
     await open(true, published());
     type('#transparency-result', 'restent pour la suite.');
     await click('#transparency-unpublish');
     await click('#transparency-confirm-unpublish');
-    const put = http.expectOne({ method: 'PUT', url: URL_2025 });
-    const draft = { ...put.request.body, version: 4 };
-    put.flush(published({ draft }));
-    await wait(fixture);
-    const unpublish = http.expectOne(`${URL_2025}/unpublish`);
-    expect(unpublish.request.body).toEqual({ version: 4 });
-    unpublish.flush(transparencyEditor({ draft }));
+    http.expectNone({ method: 'PUT', url: URL_2025 });
+    http.expectOne(`${URL_2025}/unpublish`).flush(transparencyEditor());
     await wait(fixture);
     http.expectOne('/api/admin/transparency').flush([]);
     await wait(fixture);
     expect(find<HTMLTextAreaElement>('#transparency-result')!.value).toBe('restent pour la suite.');
+    // Toujours à enregistrer.
+    await click('#transparency-publish');
+    expect(http.expectOne({ method: 'PUT', url: URL_2025 }).request.body.texts.fr).toEqual(
+      expect.objectContaining({ remaining: 'restent pour la suite.' }),
+    );
+  });
+
+  it('US1-2 : un échec tardif d’un exercice quitté laisse l’exercice affiché', async () => {
+    await open(true);
+    fixture.componentRef.setInput('year', '2024');
+    fixture.detectChanges();
+    const late = http.expectOne('/api/admin/transparency/2024');
+    fixture.componentRef.setInput('year', '2025');
+    fixture.detectChanges();
+    http.expectOne(URL_2025).flush(transparencyEditor());
+    await wait(fixture);
+    late.error(new ProgressEvent('error'), { status: 0, statusText: '' });
+    await wait(fixture);
+    expect(find('#transparency-phrase')).not.toBeNull();
+    expect(text()).not.toContain('Connexion perdue');
+  });
+
+  it('FR-001 : deux dons, la confirmation avertit', async () => {
+    await open(true, transparencyEditor({ computed: { ...base.computed, donationCount: 2 } }));
+    await click('#transparency-publish');
+    expect(find('#transparency-few-donations')!.textContent).toContain('deux dons');
+  });
+
+  it('FR-001 : trois dons, aucun avertissement', async () => {
+    await open(true, transparencyEditor({ computed: { ...base.computed, donationCount: 3 } }));
+    await click('#transparency-publish');
+    expect(find('#transparency-few-donations')).toBeNull();
   });
 
   it('US1-2 : un exercice qui ne se charge pas ne garde pas les chiffres du précédent', async () => {

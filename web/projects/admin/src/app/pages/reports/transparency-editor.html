@@ -656,6 +656,7 @@
     cancelId="transparency-confirm-cancel"
     returnFocusId="transparency-publish"
     [sheet]="true"
+    [busy]="busy()"
     (confirm)="publish()"
     (cancel)="cancelPublication()"
   >

@@ -261,7 +261,7 @@ export class TransparencyEditor {
 
   protected donations(): string {
     const n = this.computedView()?.donationCount ?? 0;
-    return `${n} don${n > 1 ? 's' : ''} de particuliers, sans nom ni montant.`;
+    return `${n} don${n > 1 ? 's' : ''} de particuliers, sans nom.`;
   }
 
   protected mru(amount: number): string {
@@ -325,6 +325,7 @@ export class TransparencyEditor {
   }
 
   async preview(): Promise<void> {
+    const focused = document.activeElement?.id;
     const editor = this.form.dirty ? await this.save() : this.editor();
     if (!editor) {
       return;
@@ -335,6 +336,7 @@ export class TransparencyEditor {
       this.message.set('Aperçu ouvert dans un nouvel onglet (valable 10 minutes).');
       return null;
     });
+    this.showFeedback(focused);
   }
 
   /** Changer d'exercice garde la saisie en cours : elle est d'abord enregistrée. */
@@ -419,19 +421,23 @@ export class TransparencyEditor {
     if (this.busy()) {
       return;
     }
-    // La saisie en cours est gardée : la réponse de l'API remplace le formulaire.
-    const editor = this.form.dirty ? await this.save() : this.editor();
+    const editor = this.editor();
     if (!editor) {
       return;
     }
+    // Un retrait ne dépend pas de la saisie en cours, même invalide : elle reste à l'écran, à enregistrer.
+    const pending = this.form.dirty ? this.draft(editor.draft.version) : null;
     const result = await this.run(async () => {
       const done = await this.service.unpublishTransparency(
         editor.status.year,
         editor.draft.version,
       );
       this.message.set('Bilan retiré du site. Les réglages sont conservés.');
-      return done;
+      return pending ? { ...done, draft: { ...pending, version: done.draft.version } } : done;
     });
+    if (result && pending) {
+      this.form.markAsDirty();
+    }
     this.focus(result ? 'transparency-year' : 'transparency-unpublish');
     if (result) {
       await this.loadStatuses();
@@ -448,9 +454,11 @@ export class TransparencyEditor {
     afterNextRender(
       () => {
         if (document.activeElement === document.body && focused) {
-          const target =
-            document.getElementById(focused) ?? document.getElementById('transparency-publish');
-          target?.focus({ preventScroll: true });
+          // Un exercice en cours ne se publie pas : le bouton y est désactivé, le choix de l'exercice le remplace.
+          [focused, 'transparency-publish', 'transparency-year']
+            .map((id) => document.getElementById(id))
+            .find((el) => el && !el.matches(':disabled'))
+            ?.focus({ preventScroll: true });
         }
         if (this.error() || this.message()) {
           document.getElementById('transparency-feedback')?.scrollIntoView?.({ block: 'center' });
@@ -535,6 +543,10 @@ export class TransparencyEditor {
         this.apply(editor);
       }
     } catch (e) {
+      // Un échec tardif ne concerne plus l'exercice affiché.
+      if (Number(this.year()) !== year) {
+        return;
+      }
       // Les chiffres d'un autre exercice ne restent pas sous l'exercice demandé.
       if (this.editor()?.status.year !== year) {
         this.editor.set(null);

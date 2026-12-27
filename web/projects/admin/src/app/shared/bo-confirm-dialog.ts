@@ -30,6 +30,7 @@ import {
       [attr.aria-labelledby]="dialogId() + '-title'"
       [attr.aria-describedby]="dialogId() + '-text'"
       [class]="dialogClasses()"
+      (cancel)="busy() && $event.preventDefault()"
       (close)="closed()"
     >
       @if (isOpen()) {
@@ -83,7 +84,14 @@ import {
           </button>
         </ng-template>
         <ng-template #cancelButton>
-          <button [id]="cancelId()" type="button" [class]="cancelClasses()" (click)="cancel.emit()">
+          <button
+            [id]="cancelId()"
+            type="button"
+            [class]="cancelClasses()"
+            [class.opacity-60]="busy()"
+            [attr.aria-disabled]="busy() || null"
+            (click)="busy() || cancel.emit()"
+          >
             {{ cancelLabel() }}
           </button>
         </ng-template>
@@ -123,6 +131,8 @@ export class BoConfirmDialog {
    * boutons alignés à droite. Faux : boîte centrée sur toute la largeur, boutons empilés (publication).
    */
   readonly sheet = input(false);
+  /** Envoi en cours : ni l'annulation ni Échap ne ferment la boîte, elles n'arrêteraient pas l'envoi. */
+  readonly busy = input(false);
   readonly confirm = output<void>();
 
   protected readonly dialogClasses = computed(() =>
@@ -192,6 +202,11 @@ export class BoConfirmDialog {
   /** Échap ou fermeture native : le focus revient à ce qui a ouvert la boîte. */
   protected closed(): void {
     if (this.closingByScreen || !this.isOpen()) {
+      return;
+    }
+    // Un second Échap ferme malgré tout l'élément natif : la boîte est rouverte jusqu'à la réponse.
+    if (this.busy()) {
+      this.dialog().nativeElement.showModal?.();
       return;
     }
     this.isOpen.set(false);
