@@ -1,8 +1,11 @@
 import { Component, Injector, afterNextRender, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
-import { BoCardShell } from '../../layout/bo-card-shell';
+import { BoAuthShell } from '../../layout/bo-auth-shell';
+import { wideScreen } from '../../shared/wide-screen';
+
+const EMAIL = /^\S+@\S+\.\S+$/;
 
 /**
  * « Mot de passe oublié » (SPEC 001.1, maquettes BO-Mobile-MotDePasse et BO-PC-MotDePasse) : étape 1, demande du lien ;
@@ -11,11 +14,15 @@ import { BoCardShell } from '../../layout/bo-card-shell';
  */
 @Component({
   selector: 'bo-forgot-password',
-  imports: [BoCardShell, RouterLink],
+  imports: [BoAuthShell, RouterLink],
   templateUrl: './forgot-password.html',
 })
 export class ForgotPassword {
   private readonly session = inject(SessionService);
+  private readonly router = inject(Router);
+  protected readonly wide = wideScreen();
+  /** « J'ai ouvert le lien » sans session ouverte sur cet appareil. */
+  readonly notOpened = signal(false);
   private readonly injector = inject(Injector);
 
   readonly email = signal('');
@@ -36,8 +43,8 @@ export class ForgotPassword {
     this.errorEmail.set(null);
     this.errorGeneral.set(null);
     const email = this.email().trim();
-    if (!email) {
-      this.errorEmail.set('Saisissez votre adresse e-mail.');
+    if (!EMAIL.test(email)) {
+      this.errorEmail.set('Saisissez une adresse e-mail valide.');
       this.focus('email');
       return;
     }
@@ -50,6 +57,17 @@ export class ForgotPassword {
       this.errorGeneral.set(messageError(error));
     } finally {
       this.enCours.set(false);
+    }
+  }
+
+  /** Sur ordinateur : le lien ouvert connecte, on passe au choix du mot de passe. */
+  async linkOpened(): Promise<void> {
+    this.notOpened.set(false);
+    await this.session.refresh();
+    if (this.session.user()) {
+      await this.router.navigateByUrl('/new-password');
+    } else {
+      this.notOpened.set(true);
     }
   }
 

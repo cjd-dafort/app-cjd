@@ -7,13 +7,13 @@ compare la planche citée, écrit les tests Vitest de ses scénarios puis adapte
 
 ## Phase 1 : US1 Connexion (P1) — BO-PC-Connexion
 
-- [ ] T001 [US1] Panneau : colonnes 5/6, logo public avec repli « CJD », « C.J.D / Backoffice », frise, texte 40 px dans `layout/bo-auth-shell.ts` et `bo-auth-shell.spec.ts`
-- [ ] T002 [US1] Titre 32 px, bouton or, « Saisissez une adresse e-mail valide. », texte d'envoi complété, bascule « Se connecter avec un mot de passe » dans `pages/login/login.{html,ts,spec.ts}`
+- [x] T001 [US1] Panneau : colonnes 5/6, logo public avec repli « CJD », « C.J.D / Backoffice », frise, texte 40 px dans `layout/bo-auth-shell.ts` et `bo-auth-shell.spec.ts`
+- [x] T002 [US1] Titre 32 px, bouton or, « Saisissez une adresse e-mail valide. », texte d'envoi complété, bascule « Se connecter avec un mot de passe » dans `pages/login/login.{html,ts,spec.ts}`
 
 ## Phase 2 : US2 Mot de passe oublié (P1) — BO-PC-MotDePasse
 
-- [ ] T003 [US2] Étapes 1 et 2 dans le panneau de connexion sur PC, « J'ai ouvert le lien » (R5) dans `pages/forgot-password/`
-- [ ] T004 [US2] Étape 3 : solidité « {n} caractères · trop court / solide », écart en direct, bouton grisé, encadré des sessions, sans « Plus tard » sur PC dans `pages/password/`
+- [x] T003 [US2] Étapes 1 et 2 dans le panneau de connexion sur PC, « J'ai ouvert le lien » (R5) dans `pages/forgot-password/`
+- [x] T004 [US2] Étape 3 : solidité « {n} caractères · trop court / solide », écart en direct, bouton grisé, encadré des sessions, sans « Plus tard » sur PC dans `pages/password/`
 
 ## Phase 3 : US3 Comptes (P1) — BO-PC-Utilisateurs
 

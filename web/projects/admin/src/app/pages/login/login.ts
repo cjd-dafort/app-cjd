@@ -1,13 +1,16 @@
 import { BoAuthShell } from '../../layout/bo-auth-shell';
 import { Component, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { UiIcon } from 'ui';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
 
-/** Écran « Connexion » (maquette BO mobile · Connexion) : lien magique ou mot de passe. */
+const EMAIL = /^\S+@\S+\.\S+$/;
+
+/** Écran « Connexion » (`BO-Mobile-Connexion`, `BO-PC-Connexion`) : lien magique ou mot de passe. */
 @Component({
   selector: 'bo-login',
-  imports: [BoAuthShell, RouterLink],
+  imports: [BoAuthShell, RouterLink, UiIcon],
   templateUrl: './login.html',
 })
 export class Login {
@@ -46,8 +49,8 @@ export class Login {
     }
     this.eraseErrors();
     const email = this.email().trim();
-    if (!email) {
-      this.errorEmail.set('Saisissez votre adresse e-mail.');
+    if (!EMAIL.test(email)) {
+      this.errorEmail.set('Saisissez une adresse e-mail valide.');
       this.focus('email');
       return;
     }

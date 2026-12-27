@@ -1,21 +1,32 @@
 <bo-auth-shell>
-  <div class="flex flex-col gap-1.5">
-    <h1 class="font-heading text-[26px] font-extrabold text-ink">Connexion</h1>
+  <div class="flex flex-col gap-1.5" [class.lg:sr-only]="sent()">
+    <h1 class="font-heading text-[26px] font-extrabold text-ink lg:text-[32px]">Connexion</h1>
     <p class="text-base text-gray">Utilisez l’adresse e-mail enregistrée par l’administrateur.</p>
   </div>
 
   <!-- Région annoncée présente en permanence : seul son contenu change (sinon certains lecteurs d'écran la manquent). -->
   <div role="status" id="confirmation-upload" tabindex="-1" class="outline-offset-4">
     @if (sent()) {
-      <div class="flex flex-col gap-2.5 rounded-card border border-line bg-white p-5">
-        <span class="text-lg font-semibold text-ink">Vérifiez votre boîte e-mail</span>
+      <div
+        class="flex flex-col gap-2.5 rounded-card border border-line bg-white p-5 lg:gap-[18px] lg:border-0 lg:bg-transparent lg:p-0"
+      >
+        <span
+          aria-hidden="true"
+          class="hidden size-13 items-center justify-center rounded-full bg-success-bg text-success lg:flex"
+        >
+          <ui-icon name="mail" [size]="24" />
+        </span>
+        <span
+          class="text-lg font-semibold text-ink lg:font-heading lg:text-[32px] lg:leading-tight lg:font-extrabold"
+          >Vérifiez votre boîte e-mail</span
+        >
         <span class="text-[15px] leading-relaxed text-gray">
           Si l'adresse correspond à un compte, un lien de connexion vient d'être envoyé. Il est
-          valable 15 minutes.
+          valable 15 minutes<span class="hidden lg:inline"> et ne fonctionne qu’une fois</span>.
         </span>
         <button
           type="button"
-          class="min-h-11 self-start text-[15px] font-semibold text-blue"
+          class="min-h-11 self-start text-[15px] font-semibold text-blue lg:self-stretch lg:rounded-field lg:border lg:border-button-line lg:bg-white lg:font-medium lg:text-navy"
           (click)="otherAddress()"
         >
           Utiliser une autre adresse
@@ -35,7 +46,7 @@
           autocomplete="email"
           inputmode="email"
           placeholder="prenom@exemple.com"
-          class="min-h-12 rounded-field border border-field bg-white px-4 text-base text-ink placeholder:text-gray"
+          class="min-h-12 rounded-field border border-field bg-white px-4 lg:min-h-11 text-base text-ink placeholder:text-gray"
           [value]="email()"
           [attr.aria-invalid]="errorEmail() ? 'true' : null"
           [attr.aria-describedby]="errorEmail() ? 'email-error' : null"
@@ -54,7 +65,7 @@
             name="password"
             type="password"
             autocomplete="current-password"
-            class="min-h-12 rounded-field border border-field bg-white px-4 text-base text-ink"
+            class="min-h-12 rounded-field border border-field bg-white px-4 lg:min-h-11 text-base text-ink"
             [value]="password()"
             [attr.aria-invalid]="errorPassword() ? 'true' : null"
             [attr.aria-describedby]="errorPassword() ? 'password-error' : null"
@@ -81,7 +92,7 @@
 
       <button
         type="submit"
-        class="min-h-12 rounded-field bg-navy px-4 text-base font-semibold text-white aria-disabled:opacity-60"
+        class="min-h-12 rounded-field bg-navy px-4 text-base font-semibold text-white aria-disabled:opacity-60 lg:min-h-11 lg:bg-gold lg:font-bold lg:text-navy"
         [attr.aria-disabled]="enCours() ? 'true' : null"
       >
         {{ mode() === 'password' ? 'Se connecter' : 'Recevoir un lien de connexion' }}
@@ -99,10 +110,15 @@
     </div>
     <button
       type="button"
-      class="min-h-12 rounded-field border border-line bg-white px-4 text-base font-semibold text-navy"
+      class="min-h-12 rounded-field border border-line bg-white px-4 text-base font-semibold text-navy lg:min-h-11 lg:border-button-line lg:font-medium"
       (click)="toggle()"
     >
-      {{ mode() === 'password' ? 'Recevoir un lien par e-mail' : 'Utiliser un mot de passe' }}
+      @if (mode() === 'password') {
+        Recevoir un lien par e-mail
+      } @else {
+        <span class="lg:hidden">Utiliser un mot de passe</span>
+        <span class="hidden lg:inline">Se connecter avec un mot de passe</span>
+      }
     </button>
   }
 </bo-auth-shell>

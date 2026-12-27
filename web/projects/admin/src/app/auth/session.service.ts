@@ -31,6 +31,12 @@ export class SessionService {
     return (this.loading ??= this.fetchSession());
   }
 
+  /** Relit la session : le lien a pu être ouvert dans un autre onglet (SPEC 031, R5). */
+  refresh(): Promise<void> {
+    this.loading = null;
+    return this.load();
+  }
+
   private async fetchSession(): Promise<void> {
     let me: Me | null = null;
     try {

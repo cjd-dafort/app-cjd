@@ -102,7 +102,7 @@ test('la connexion suit la planche du format : panneau d’accroche en desktop, 
   await expect(page.getByRole('heading', { name: 'Connexion', level: 1 })).toBeVisible();
   await expect(page.getByLabel('Adresse e-mail')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Recevoir un lien de connexion' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Utiliser un mot de passe' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Utiliser un mot de passe|Se connecter avec un mot de passe/ })).toBeVisible();
   await verifyAccessibility(page, `connexion, lien (${testInfo.project.name})`);
 
   // L'ordre de tabulation suit l'ordre visuel : e-mail, envoi, bascule.
@@ -111,10 +111,10 @@ test('la connexion suit la planche du format : panneau d’accroche en desktop, 
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Recevoir un lien de connexion' })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Utiliser un mot de passe' })).toBeFocused();
+  await expect(page.getByRole('button', { name: /Utiliser un mot de passe|Se connecter avec un mot de passe/ })).toBeFocused();
 
   // Mode mot de passe : « Mot de passe oublié ? » sur la ligne de l'étiquette en desktop, sous le champ en mobile.
-  await page.getByRole('button', { name: 'Utiliser un mot de passe' }).click();
+  await page.getByRole('button', { name: /Utiliser un mot de passe|Se connecter avec un mot de passe/ }).click();
   const label = await page.getByText('Mot de passe', { exact: true }).boundingBox();
   const forgotten = await page.getByRole('link', { name: 'Mot de passe oublié ?' }).boundingBox();
   const field = await page.getByLabel('Mot de passe', { exact: true }).boundingBox();

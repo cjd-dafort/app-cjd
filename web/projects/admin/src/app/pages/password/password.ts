@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { BoCardShell } from '../../layout/bo-card-shell';
+import { BoAuthShell } from '../../layout/bo-auth-shell';
 import { PasswordForm } from './password-form';
 
 /**
@@ -10,7 +10,7 @@ import { PasswordForm } from './password-form';
  */
 @Component({
   selector: 'bo-password',
-  imports: [BoCardShell, RouterLink, PasswordForm],
+  imports: [BoAuthShell, RouterLink, PasswordForm],
   templateUrl: './password.html',
 })
 export class Password {
