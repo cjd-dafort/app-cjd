@@ -16,6 +16,7 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 
 /** SPEC 011.2, US4 : exports Excel et PDF de la caisse (FR-008, SC-005). */
 class TransactionExportTests extends CashBookIntegrationTest {
@@ -44,6 +45,29 @@ class TransactionExportTests extends CashBookIntegrationTest {
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
+    }
+
+    @Test
+    @DisplayName("Tout le résultat sort, pas seulement la page affichée (US4-3)")
+    void exportsEveryPage() {
+        var treasurer = openSession("TREASURER").browser();
+        var cash = account(treasurer, "Coffre", "CASH", 0);
+        for (int i = 10; i < 40; i++) {
+            record(treasurer, income(cash, i, "Don numéro " + i));
+        }
+        var sheet = WorkbookText.of(
+                export(treasurer, "xlsx", request(Map.of(), "LABEL,asc", null)).bytes());
+        for (int i = 10; i < 40; i++) {
+            assertThat(sheet).contains("Don numéro " + i);
+        }
+        var ids = json(expected(treasurer.get(BASE + "/transactions/ids?sort=LABEL,desc"), HttpStatus.OK))
+                .get("ids");
+        assertThat(ids).hasSize(30);
+        assertThat(jdbc.queryForObject(
+                        "select label from cash_transaction where id = ?",
+                        String.class,
+                        UUID.fromString(ids.get(0).asString())))
+                .isEqualTo("Don numéro 39");
     }
 
     @Test

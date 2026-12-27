@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import mr.cjd.site.cashbook.infra.CashAccountRepository;
 import mr.cjd.site.cashbook.infra.TransactionQueries;
 import mr.cjd.site.common.ApiError;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -23,10 +24,13 @@ public class BulkValidation {
 
     public static final int MAX = 500;
 
-    public record Item(UUID id, int version) {}
+    public record Item(UUID id, Integer version) {}
 
-    /** Lignes écartées : pas à valider, saisies par la même personne, solde insuffisant, modifiées entre-temps. */
-    public record Skipped(int notPending, int own, int negativeBalance, int changed) {}
+    /**
+     * Lignes écartées : pas une dépense à valider, écart de caisse (décision individuelle), saisie par la même personne,
+     * solde insuffisant, modifiée entre-temps.
+     */
+    public record Skipped(int notPending, int countGap, int own, int negativeBalance, int changed) {}
 
     public record Preview(List<Item> items, long total, Skipped skipped) {}
 
@@ -34,16 +38,23 @@ public class BulkValidation {
 
     private final TransactionService service;
     private final TransactionQueries queries;
+    private final CashAccountRepository accounts;
     private final ClosedMonths closedMonths;
 
-    BulkValidation(TransactionService service, TransactionQueries queries, ClosedMonths closedMonths) {
+    BulkValidation(
+            TransactionService service,
+            TransactionQueries queries,
+            CashAccountRepository accounts,
+            ClosedMonths closedMonths) {
         this.service = service;
         this.queries = queries;
+        this.accounts = accounts;
         this.closedMonths = closedMonths;
     }
 
     @Transactional(readOnly = true)
     public Preview preview(TransactionQueries.Filter filter, UUID admin) {
+        TransactionService.requireShortSearch(filter);
         if (filter.ids() == null || filter.ids().isEmpty()) {
             throw CashErrors.field("ids", "Choisissez au moins une opération");
         }
@@ -56,7 +67,9 @@ public class BulkValidation {
 
     @Transactional
     public Result validate(List<Item> items, UUID admin) {
-        if (items == null || items.isEmpty() || items.stream().anyMatch(i -> i == null || i.id() == null)) {
+        if (items == null
+                || items.isEmpty()
+                || items.stream().anyMatch(i -> i == null || i.id() == null || i.version() == null)) {
             throw CashErrors.field("items", "Choisissez au moins une opération");
         }
         if (items.size() > MAX) {
@@ -68,6 +81,12 @@ public class BulkValidation {
         items.forEach(i -> versions.put(i.id(), i.version()));
         var filter = new TransactionQueries.Filter(
                 null, null, null, null, null, null, null, null, Set.copyOf(versions.keySet()));
+        // Un solde ne change plus entre sa lecture et la décision ; même ordre pour tous, donc sans interblocage.
+        queries.candidates(filter).stream()
+                .map(TransactionQueries.Candidate::accountId)
+                .distinct()
+                .sorted()
+                .forEach(accounts::lock);
         var plan = plan(queries.candidates(filter), versions, admin);
         try {
             for (var item : plan.items()) {
@@ -86,13 +105,18 @@ public class BulkValidation {
         var items = new ArrayList<Item>();
         long total = 0;
         int notPending = 0;
+        int countGap = 0;
         int own = 0;
         int negative = 0;
         int changed = versions == null ? 0 : versions.size() - candidates.size();
         for (var c : candidates) {
-            if (versions != null && versions.get(c.id()) != c.version()) {
+            if (versions != null && !versions.get(c.id()).equals(c.version())) {
                 changed++;
             } else if (c.status() != TransactionStatus.PENDING) {
+                notPending++;
+            } else if (c.countGap()) {
+                countGap++;
+            } else if (c.type() != TransactionType.EXPENSE) {
                 notPending++;
             } else if (admin.equals(c.createdBy())) {
                 own++;
@@ -104,7 +128,7 @@ public class BulkValidation {
                 total += c.amount();
             }
         }
-        return new Preview(items, total, new Skipped(notPending, own, negative, changed));
+        return new Preview(items, total, new Skipped(notPending, countGap, own, negative, changed));
     }
 
     private static ApiError tooMany() {

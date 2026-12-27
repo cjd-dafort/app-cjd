@@ -110,9 +110,11 @@ class TransactionController {
             @RequestParam(required = false) TransactionType type,
             @RequestParam(required = false) TransactionStatus status,
             @RequestParam(required = false) String q,
-            @RequestParam(required = false) TransactionTab tab) {
+            @RequestParam(required = false) TransactionTab tab,
+            @RequestParam(required = false) String sort) {
         return new ListRequests.Ids(service.ids(
-                new TransactionQueries.Filter(from, to, accountId, categoryId, type, status, q, tab, null)));
+                new TransactionQueries.Filter(from, to, accountId, categoryId, type, status, q, tab, null),
+                TransactionSort.parse(sort)));
     }
 
     @PostMapping("/export.xlsx")

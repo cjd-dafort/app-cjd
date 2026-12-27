@@ -35,8 +35,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Opérations de caisse (US2 à US7) : saisie avec contrôle des règles et avertissements confirmables, justificatifs
@@ -63,6 +65,7 @@ public class TransactionService {
     private final ClosedMonths closedMonths;
     private final ListPdf pdf;
     private final ApplicationEventPublisher events;
+    private final TransactionTemplate writing;
     private final Clock clock;
 
     TransactionService(
@@ -77,6 +80,7 @@ public class TransactionService {
             ClosedMonths closedMonths,
             ListPdf pdf,
             ApplicationEventPublisher events,
+            PlatformTransactionManager manager,
             Clock clock) {
         this.transactions = transactions;
         this.accounts = accounts;
@@ -89,6 +93,7 @@ public class TransactionService {
         this.closedMonths = closedMonths;
         this.pdf = pdf;
         this.events = events;
+        this.writing = new TransactionTemplate(manager);
         this.clock = clock;
     }
 
@@ -277,6 +282,8 @@ public class TransactionService {
         closedMonths.awaitClosing();
         var transaction = find(id);
         requireVersion(transaction, version);
+        // Deux validations simultanées sur un compte liraient le même solde et pourraient le rendre négatif.
+        accounts.lock(transaction.getAccountId());
         if (transaction.getStatus() == TransactionStatus.PENDING
                 && transaction.getType() == TransactionType.EXPENSE
                 && !admin.equals(transaction.getCreatedBy())
@@ -443,16 +450,16 @@ public class TransactionService {
         return queries.journal(filter, sort, Math.max(0, page), Math.clamp(size, 1, 200));
     }
 
-    /** Identifiants de tout le résultat filtré, pour « Sélectionner les {n} » (SPEC 011.2, R-06). */
+    /** Identifiants de tout le résultat filtré, dans l'ordre de la liste, pour « Sélectionner les {n} » (SPEC 011.2, R-06). */
     @Transactional(readOnly = true)
-    public List<UUID> ids(TransactionQueries.Filter filter) {
+    public List<UUID> ids(TransactionQueries.Filter filter, TransactionSort sort) {
         requireShortSearch(filter);
-        var ids = queries.ids(filter, ListExport.MAX_ROWS + 1);
+        var ids = queries.ids(filter, sort, ListExport.MAX_ROWS + 1);
         requireExportable(ids.size());
         return ids;
     }
 
-    private static void requireShortSearch(TransactionQueries.Filter filter) {
+    static void requireShortSearch(TransactionQueries.Filter filter) {
         if (filter.q() != null && filter.q().length() > 100) {
             throw CashErrors.field("q", "La recherche ne doit pas dépasser 100 caractères");
         }
@@ -518,9 +525,9 @@ public class TransactionService {
 
     /**
      * Export de la liste ou de la sélection (SPEC 011.2, US4), dans l'ordre de l'écran. Le journal retient le format et
-     * le nombre de lignes, jamais la recherche ni les données.
+     * le nombre de lignes, jamais la recherche ni les données. Pas de transaction ici : le fichier s'écrit sans garder de
+     * connexion à la base.
      */
-    @Transactional
     public byte[] export(TransactionQueries.Filter filter, TransactionSort sort, ExportFormat format, UUID author) {
         requireShortSearch(filter);
         var rows = queries.all(filter, sort, ListExport.MAX_ROWS + 1);
@@ -534,14 +541,15 @@ public class TransactionService {
             case PDF -> pdf.write(TransactionSheet.print(rows, describe(filter, rows.size())));
         };
         var count = rows.size() + (rows.size() > 1 ? " opérations" : " opération");
-        events.publishEvent(new ActivityPerformed(
+        var trace = new ActivityPerformed(
                         author,
                         "cash.export",
                         "CASH_EXPORT",
                         null,
                         "Export " + format.label + " de la caisse : " + count,
                         clock.instant())
-                .withDetail(format.label + " · " + count));
+                .withDetail(format.label + " · " + count);
+        writing.executeWithoutResult(status -> events.publishEvent(trace));
         return file;
     }
 

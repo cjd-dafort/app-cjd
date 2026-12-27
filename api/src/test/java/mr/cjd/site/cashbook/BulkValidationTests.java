@@ -69,6 +69,65 @@ class BulkValidationTests extends CashBookIntegrationTest {
     }
 
     @Test
+    @DisplayName("Un écart de caisse, excédent ou manque, demande une décision individuelle")
+    void countGapsAreLeftOut() {
+        var treasurer = openSession("TREASURER").browser();
+        var admin = openSession("ADMIN").browser();
+        var surplus = account(treasurer, "Coffre", "CASH", 1000);
+        var shortage = account(treasurer, "Buvette", "CASH", 1000);
+        var books = id(record(treasurer, expense(surplus, 800, "Cahiers", receipt(treasurer))));
+        for (var counted : Map.of(surplus, 1400, shortage, 700).entrySet()) {
+            expected(
+                    treasurer.post(
+                            BASE + "/counts",
+                            body(Map.of(
+                                    "accountId",
+                                    counted.getKey(),
+                                    "countedAmount",
+                                    counted.getValue(),
+                                    "theoreticalBalance",
+                                    1000))),
+                    HttpStatus.CREATED);
+        }
+        var all = jdbc.queryForList("select id from cash_transaction", UUID.class);
+
+        var preview = preview(admin, all);
+        assertThat(preview.get("items")).hasSize(1);
+        assertThat(preview.get("items").get(0).get("id").asString()).isEqualTo(books.toString());
+        assertThat(preview.get("total").asLong()).isEqualTo(800);
+        assertThat(skipped(preview, "countGap")).isEqualTo(2);
+
+        var direct = all.stream()
+                .map(id -> "{\"id\":\"" + id + "\",\"version\":0}")
+                .collect(java.util.stream.Collectors.joining(",", "{\"items\":[", "]}"));
+        var result = json(expected(admin.post(BULK, direct), HttpStatus.OK));
+        assertThat(result.get("validated").asInt()).isEqualTo(1);
+        assertThat(skipped(result, "countGap")).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Deux validations simultanées ne rendent pas le solde négatif")
+    void simultaneousValidationsShareTheBalance() {
+        var treasurer = openSession("TREASURER").browser();
+        var admins =
+                List.of(openSession("ADMIN").browser(), openSession("ADMIN").browser());
+        var cash = account(treasurer, "Coffre", "CASH", 1000);
+        var bodies = List.of(800, 700).stream()
+                .map(amount -> id(record(treasurer, expense(cash, amount, "Achat " + amount, receipt(treasurer)))))
+                .map(id -> items(preview(admins.get(0), List.of(id))))
+                .toList();
+        var replies = java.util.stream.IntStream.range(0, 2)
+                .mapToObj(i -> java.util.concurrent.CompletableFuture.supplyAsync(() ->
+                        json(expected(admins.get(i).post(BULK, bodies.get(i)), HttpStatus.OK))))
+                .toList();
+        assertThat(replies.stream()
+                        .mapToInt(r -> r.join().get("validated").asInt())
+                        .sum())
+                .isEqualTo(1);
+        assertThat(balance(treasurer, cash)).isPositive();
+    }
+
+    @Test
     @DisplayName("Le serveur revérifie : ses propres dépenses ne passent pas, même envoyées directement")
     void ownExpenseIsNeverValidated() {
         var admin = openSession("ADMIN").browser();
@@ -150,6 +209,10 @@ class BulkValidationTests extends CashBookIntegrationTest {
         expected(admin.post(BULK, "{\"items\":[]}"), HttpStatus.BAD_REQUEST);
         expected(admin.post(BULK, "{}"), HttpStatus.BAD_REQUEST);
         expected(admin.post(BULK + "/preview", "{\"ids\":[]}"), HttpStatus.BAD_REQUEST);
+        expected(admin.post(BULK, "{\"items\":[{\"id\":\"" + UUID.randomUUID() + "\"}]}"), HttpStatus.BAD_REQUEST);
+        expected(admin.post(BULK + "/preview", "{\"ids\":[null]}"), HttpStatus.BAD_REQUEST);
+        var tooLong = Map.of("filter", Map.of("q", "a".repeat(101)), "ids", List.of(UUID.randomUUID()));
+        expected(admin.post(BULK + "/preview", body(tooLong)), HttpStatus.BAD_REQUEST);
         var item = "{\"id\":\"" + UUID.randomUUID() + "\",\"version\":0}";
         expected(
                 admin.post(BULK, "{\"items\":[" + String.join(",", Collections.nCopies(501, item)) + "]}"),

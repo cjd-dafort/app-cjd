@@ -88,6 +88,10 @@ class ListExportTests {
     void handlesTheMaximum() throws IOException {
         var export = export(Collections.nCopies(ListExport.MAX_ROWS, row("Achat de cahiers pour l'école")));
         assertThat(ListWorkbook.write(export)).isNotEmpty();
+        // L'arabe est tracé en contours : c'est le cas le plus lourd.
+        var arabic =
+                pdf.write(export(Collections.nCopies(ListExport.MAX_ROWS, row("شراء دفاتر وأقلام لتلاميذ المدرسة"))));
+        assertThat(arabic).hasSizeLessThan(100_000_000);
         try (var document = Loader.loadPDF(pdf.write(export))) {
             assertThat(document.getNumberOfPages()).isGreaterThan(200);
         }

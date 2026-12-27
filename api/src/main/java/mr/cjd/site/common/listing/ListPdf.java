@@ -16,6 +16,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.PrintFonts;
 import mr.cjd.site.common.PrintText;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -24,6 +27,7 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 /**
@@ -47,6 +51,9 @@ public class ListPdf {
     private static final Color HEAD = new Color(0xF4F2EC);
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+    /** Un document entier tient en mémoire : un seul à la fois, les autres attendent leur tour. */
+    private final Semaphore turn = new Semaphore(1, true);
+
     private final PrintFonts fonts;
 
     ListPdf(PrintFonts fonts) {
@@ -54,6 +61,29 @@ public class ListPdf {
     }
 
     public byte[] write(ListExport export) {
+        try {
+            if (!turn.tryAcquire(30, TimeUnit.SECONDS)) {
+                throw busy();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw busy();
+        }
+        try {
+            return render(export);
+        } finally {
+            turn.release();
+        }
+    }
+
+    private static ApiError busy() {
+        return new ApiError(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Export occupé",
+                "D'autres exports PDF sont en cours : réessayez dans un instant.");
+    }
+
+    private byte[] render(ListExport export) {
         try (var document = new PDDocument()) {
             document.getDocumentInformation().setTitle(export.title());
             document.getDocumentCatalog().setLanguage("fr");
@@ -228,7 +258,11 @@ public class ListPdf {
             boolean drawn = false;
             for (var path = shape.getPathIterator(null); !path.isDone(); path.next()) {
                 drawn = true;
-                switch (path.currentSegment(p)) {
+                int segment = path.currentSegment(p);
+                for (int i = 0; i < p.length; i++) {
+                    p[i] = Math.round(p[i] * 100) / 100f; // au centième de point : invisible, fichier bien plus léger
+                }
+                switch (segment) {
                     case PathIterator.SEG_MOVETO -> {
                         content.moveTo(p[0], p[1]);
                         lastX = p[0];
@@ -242,10 +276,10 @@ public class ListPdf {
                     case PathIterator.SEG_QUADTO -> {
                         // Courbe quadratique (TrueType) élevée en cubique, seule forme du PDF.
                         content.curveTo(
-                                lastX + 2f / 3 * (p[0] - lastX),
-                                lastY + 2f / 3 * (p[1] - lastY),
-                                p[2] + 2f / 3 * (p[0] - p[2]),
-                                p[3] + 2f / 3 * (p[1] - p[3]),
+                                Math.round(100 * (lastX + 2f / 3 * (p[0] - lastX))) / 100f,
+                                Math.round(100 * (lastY + 2f / 3 * (p[1] - lastY))) / 100f,
+                                Math.round(100 * (p[2] + 2f / 3 * (p[0] - p[2]))) / 100f,
+                                Math.round(100 * (p[3] + 2f / 3 * (p[1] - p[3]))) / 100f,
                                 p[2],
                                 p[3]);
                         lastX = p[2];

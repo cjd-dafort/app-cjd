@@ -239,10 +239,10 @@ public class TransactionQueries {
                 .list();
     }
 
-    /** Au plus {@code limit} identifiants du résultat filtré. */
-    public List<UUID> ids(Filter filter, int limit) {
+    /** Au plus {@code limit} identifiants du résultat filtré, dans l'ordre de la liste. */
+    public List<UUID> ids(Filter filter, TransactionSort sort, int limit) {
         var where = Where.of(filter);
-        return where.bind(jdbc.sql("SELECT t.id FROM cash_transaction t" + where.sql() + " LIMIT :limit"))
+        return where.bind(jdbc.sql("SELECT t.id" + FROM + where.sql() + order(sort) + " LIMIT :limit"))
                 .param("limit", limit)
                 .query(UUID.class)
                 .list();
@@ -250,17 +250,27 @@ public class TransactionQueries {
 
     /** Ce qu'il faut savoir d'une ligne pour décider en groupe (SPEC 011.2, R-07). */
     public record Candidate(
-            UUID id, int version, TransactionStatus status, UUID createdBy, UUID accountId, long amount) {}
+            UUID id,
+            int version,
+            TransactionType type,
+            boolean countGap,
+            TransactionStatus status,
+            UUID createdBy,
+            UUID accountId,
+            long amount) {}
 
     /** Lignes candidates à une validation groupée, de la plus ancienne à la plus récente. */
     public List<Candidate> candidates(Filter filter) {
         var where = Where.of(filter);
-        return where.bind(jdbc.sql("SELECT t.id, t.version, t.status, t.created_by, t.account_id, t.amount"
-                        + " FROM cash_transaction t" + where.sql()
-                        + " ORDER BY t.transaction_date, t.created_at, t.id"))
+        return where.bind(jdbc.sql(
+                        "SELECT t.id, t.version, t.type, t.count_gap, t.status, t.created_by, t.account_id, t.amount"
+                                + " FROM cash_transaction t" + where.sql()
+                                + " ORDER BY t.transaction_date, t.created_at, t.id"))
                 .query((rs, n) -> new Candidate(
                         rs.getObject("id", UUID.class),
                         rs.getInt("version"),
+                        TransactionType.valueOf(rs.getString("type")),
+                        rs.getBoolean("count_gap"),
                         TransactionStatus.valueOf(rs.getString("status")),
                         rs.getObject("created_by", UUID.class),
                         rs.getObject("account_id", UUID.class),
@@ -282,14 +292,16 @@ public class TransactionQueries {
                 .list();
     }
 
+    private static final String FROM = " FROM cash_transaction t"
+            + " JOIN cash_account a ON a.id = t.account_id"
+            + " LEFT JOIN cash_account ta ON ta.id = t.target_account_id"
+            + " LEFT JOIN cash_category c ON c.id = t.category_id";
+
     private static final String SELECT = "SELECT t.id, t.type, t.transaction_date, t.amount, t.label, t.payee,"
             + " c.name_fr AS category_name, t.account_id, a.name AS account_name, ta.name AS target_account_name,"
             + " t.status, t.reversal_of_id, t.created_by, t.created_at, t.decided_by, t.reject_reason,"
             + " t.cancel_reason, (SELECT r.id FROM cash_receipt r WHERE r.transaction_id = t.id) AS receipt_id"
-            + " FROM cash_transaction t"
-            + " JOIN cash_account a ON a.id = t.account_id"
-            + " LEFT JOIN cash_account ta ON ta.id = t.target_account_id"
-            + " LEFT JOIN cash_category c ON c.id = t.category_id";
+            + FROM;
 
     private static final String NEWEST_FIRST = "t.transaction_date DESC, t.created_at DESC, t.id DESC";
 
@@ -305,7 +317,9 @@ public class TransactionQueries {
                 "(CASE WHEN (t.type = 'EXPENSE') = (t.reversal_of_id IS NULL) THEN -t.amount ELSE t.amount END)" + way;
             // Ordre alphabétique des libellés affichés.
             case STATUS ->
-                "(CASE t.status WHEN 'PENDING' THEN 1 WHEN 'CANCELLED' THEN 2 WHEN 'REJECTED' THEN 3 ELSE 4 END)" + way;
+                "(CASE WHEN t.status = 'PENDING' THEN 1 WHEN t.status = 'CANCELLED' THEN 2"
+                        + " WHEN t.reversal_of_id IS NOT NULL THEN 3 WHEN t.status = 'REJECTED' THEN 4 ELSE 5 END)"
+                        + way;
         };
         return " ORDER BY " + first + ", " + NEWEST_FIRST;
     }
