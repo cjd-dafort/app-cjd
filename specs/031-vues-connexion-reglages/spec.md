@@ -42,6 +42,13 @@ Réponses prises d'après la carte Trello et les entrées du lot (déroulé auto
   e-mail d'invitation invalide ou déjà utilisé, numéro de téléphone invalide, modification simultanée) ? → A: Le
   comportement et les messages existants sont conservés, présentés dans la nouvelle mise en page avec le style d'erreur
   de la planche. Aucun nouvel écran n'est inventé.
+- Q: La planche des rôles donne à l'éditeur l'accroche et le constat, que le serveur réserve à l'administrateur. → A:
+  Les droits ne changent pas (règle métier : la spec parente fait foi) et la matrice doit dire vrai : la correction
+  validée le 2026-12-18 (SPEC 001.3, R3) est conservée, avec 12 lignes au lieu des 11 de la planche.
+- Q: Deux administrateurs enregistrent les paramètres en même temps ? → A: Comportement de la SPEC 002 conservé (R-03) :
+  le dernier enregistrement l'emporte.
+- Q: La planche des comptes propose « Exporter », absent des entrées. → A: La planche fait foi (et SPEC 011.2) :
+  export Excel et PDF des comptes et des permissions.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -137,7 +144,7 @@ Réponses prises d'après la carte Trello et les entrées du lot (déroulé auto
 
 - Lien de connexion expiré ou déjà utilisé ; connexion bloquée après 5 échecs : comportement existant conservé.
 - Plus de 3 demandes de lien en 15 minutes : même écran, sans nouvel envoi.
-- Deux administrateurs modifient les paramètres en même temps : le second est averti, sa saisie n'est pas perdue.
+- Deux administrateurs modifient les paramètres en même temps : le dernier enregistrement l'emporte.
 - Chargement ou enregistrement en échec : message, « Réessayer », saisie conservée.
 - Administrateur qui désactive son propre compte ou change son rôle : la règle du dernier administrateur s'applique.
 
@@ -159,6 +166,8 @@ Réponses prises d'après la carte Trello et les entrées du lot (déroulé auto
   au journal.
 - **FR-008**: La matrice des rôles DOIT venir de la même source que le contrôle d'accès du serveur, et un menu interdit
   à un rôle NE DOIT PAS apparaître dans sa navigation.
+- **FR-011**: Les listes des comptes et des permissions DOIVENT s'exporter en Excel et en PDF, réservé aux
+  administrateurs et inscrit au journal.
 - **FR-009**: Un seul bouton DOIT enregistrer tous les groupes de paramètres.
 - **FR-010**: Le nombre de champs à compléter DOIT compter les numéros Bankily et Masrvi vides et être le même partout
   où il s'affiche (paramètres, « Plus », tableau de bord).
