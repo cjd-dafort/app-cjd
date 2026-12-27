@@ -36,8 +36,8 @@ compare la planche citée, écrit les tests Vitest de ses scénarios puis adapte
 
 ## Phase 7 : Finitions
 
-- [ ] T012 E2E des deux formats : `web/e2e/{magic-link,forgot-password,account,users,settings}.spec.ts`
-- [ ] T013 `./mvnw spotless:apply verify`, `npm run build && npm test`, E2E affectés, contrôle visuel
+- [x] T012 E2E des deux formats : `web/e2e/{magic-link,forgot-password,account,users,settings}.spec.ts`
+- [x] T013 `./mvnw spotless:apply verify`, `npm run build && npm test`, E2E affectés, contrôle visuel
 - [ ] T014 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl`, `verification-maquette`, puis PR et CI
 
 ## Dependencies

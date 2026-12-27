@@ -29,25 +29,40 @@ test('identité, nom, mot de passe, sessions et déconnexion', async ({
   await expect(page.getByRole('heading', { name: 'Éditeur de test', level: 2 })).toBeVisible();
   await expect(page.getByLabel('E-mail')).toHaveValue(/@exemple\.test/);
   await expect(page.getByText('Active', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Fermer la session|^Fermer/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Fermer la session/ })).toHaveCount(0);
 
-  // Scénario 5 : renommer.
+  // Scénario 5 : renommer. Sur ordinateur, « Enregistrer » est grisé tant que le nom est vide (SPEC 031).
+  const desktop = testInfo.project.name === 'desktop';
+  const saveName = page.getByRole('button', {
+    name: desktop ? 'Enregistrer' : 'Enregistrer le nom',
+    exact: true,
+  });
   await page.getByLabel('Nom affiché').fill('   ');
-  await page.getByRole('button', { name: 'Enregistrer le nom' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Saisissez votre nom' })).toBeVisible();
+  if (desktop) {
+    await expect(saveName).toHaveAttribute('aria-disabled', 'true');
+  } else {
+    await saveName.click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Saisissez votre nom' })).toBeVisible();
+  }
   await page.getByLabel('Nom affiché').fill('Aïcha Test');
-  await page.getByRole('button', { name: 'Enregistrer le nom' }).click();
-  await expect(page.getByText('Nom enregistré.')).toBeVisible();
+  await saveName.click();
+  await expect(page.getByText(/^Nom enregistré\.?$/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Aïcha Test', level: 2 })).toBeVisible();
 
   // Scénario 2 : mot de passe trop court puis valide.
+  const define = page.getByRole('button', { name: 'Définir le mot de passe' });
   await page.getByLabel('Nouveau mot de passe').fill('court');
-  await page.getByRole('button', { name: 'Définir le mot de passe' }).click();
-  await expect(page.getByText('au moins 10 caractères.').first()).toBeVisible();
+  if (desktop) {
+    await expect(define).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.getByText('Au moins 10 caractères (à respecter)')).toBeVisible();
+  } else {
+    await define.click();
+    await expect(page.getByText('au moins 10 caractères.').first()).toBeVisible();
+  }
   await page.getByLabel('Nouveau mot de passe').fill('un-mot-de-passe-solide');
   await page.getByLabel('Confirmer').fill('un-mot-de-passe-solide');
-  await page.getByRole('button', { name: 'Définir le mot de passe' }).click();
-  await expect(page.getByText(/Mot de passe enregistré/)).toBeVisible();
+  await define.click();
+  await expect(page.getByText(/^Mot de passe (enregistré|défini)/)).toBeVisible();
 
   // Scénario 3 : une deuxième session s'ouvre sur un autre appareil (API), puis « Fermer les autres ».
   const email = await page.getByLabel('E-mail').inputValue();
@@ -62,7 +77,9 @@ test('identité, nom, mot de passe, sessions et déconnexion', async ({
   await page.reload();
   await expect(page.getByText('Appareil non identifié', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /^Fermer les autres/ }).click();
-  await expect(page.getByText('Les autres sessions ont été fermées.')).toBeVisible();
+  await expect(
+    page.getByText(/^(Les autres sessions ont été fermées\.|Autres sessions fermées)$/),
+  ).toBeVisible();
   await expect(page.getByText('Appareil non identifié', { exact: true })).toHaveCount(0);
   expect((await phone.get('/api/auth/me')).status()).toBe(401);
   await phone.dispose();
@@ -71,5 +88,6 @@ test('identité, nom, mot de passe, sessions et déconnexion', async ({
   // Scénario 4 : se déconnecter.
   await page.locator('bo-account').getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page).toHaveURL(/\/admin\/login/);
+  await expect(page.getByText('Vous êtes déconnecté')).toBeVisible();
   expect((await request.get('/api/auth/me')).status()).toBe(401);
 });

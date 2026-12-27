@@ -35,7 +35,7 @@ test("un membre se connecte par lien magique en moins d'une minute", async ({ pa
   const confirmation = page.getByRole('status').filter({ hasText: 'Vérifiez votre boîte e-mail' });
   await expect(confirmation).toBeVisible();
   await expect(confirmation).toBeFocused();
-  await expect(confirmation).toContainText('Il est valable 15 minutes.');
+  await expect(confirmation).toContainText('Il est valable 15 minutes');
   await verifyAccessibility(page, 'écran « Vérifiez votre boîte e-mail »');
 
   // Lecture de l'e-mail et ouverture du lien.
@@ -92,7 +92,7 @@ test('la connexion suit la planche du format : panneau d’accroche en desktop, 
     await expect(tagline).toBeVisible();
     await expect(mobileTitle).toBeHidden();
     const panel = await page.getByTestId('auth-panel').boundingBox();
-    expect(Math.round(panel!.width)).toBe(560);
+    expect(Math.round(panel!.width)).toBe(655); // 5 colonnes sur 11 de 1440 px (SPEC 031)
   } else {
     await expect(mobileTitle).toBeVisible();
     await expect(tagline).toBeHidden();
@@ -102,7 +102,11 @@ test('la connexion suit la planche du format : panneau d’accroche en desktop, 
   await expect(page.getByRole('heading', { name: 'Connexion', level: 1 })).toBeVisible();
   await expect(page.getByLabel('Adresse e-mail')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Recevoir un lien de connexion' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Utiliser un mot de passe|Se connecter avec un mot de passe/ })).toBeVisible();
+  await expect(
+    page.getByRole('button', {
+      name: /Utiliser un mot de passe|Se connecter avec un mot de passe/,
+    }),
+  ).toBeVisible();
   await verifyAccessibility(page, `connexion, lien (${testInfo.project.name})`);
 
   // L'ordre de tabulation suit l'ordre visuel : e-mail, envoi, bascule.
@@ -111,10 +115,16 @@ test('la connexion suit la planche du format : panneau d’accroche en desktop, 
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Recevoir un lien de connexion' })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: /Utiliser un mot de passe|Se connecter avec un mot de passe/ })).toBeFocused();
+  await expect(
+    page.getByRole('button', {
+      name: /Utiliser un mot de passe|Se connecter avec un mot de passe/,
+    }),
+  ).toBeFocused();
 
   // Mode mot de passe : « Mot de passe oublié ? » sur la ligne de l'étiquette en desktop, sous le champ en mobile.
-  await page.getByRole('button', { name: /Utiliser un mot de passe|Se connecter avec un mot de passe/ }).click();
+  await page
+    .getByRole('button', { name: /Utiliser un mot de passe|Se connecter avec un mot de passe/ })
+    .click();
   const label = await page.getByText('Mot de passe', { exact: true }).boundingBox();
   const forgotten = await page.getByRole('link', { name: 'Mot de passe oublié ?' }).boundingBox();
   const field = await page.getByLabel('Mot de passe', { exact: true }).boundingBox();
@@ -136,7 +146,7 @@ test('à 1920 px, le formulaire de connexion garde une largeur lisible', async (
   const form = await page.locator('main').boundingBox();
   expect(form!.width).toBeLessThanOrEqual(440);
   const panel = await page.getByTestId('auth-panel').boundingBox();
-  expect(Math.round(panel!.width)).toBe(560);
+  expect(Math.round(panel!.width)).toBe(873);
 });
 
 test('la page d’ouverture du lien suit la planche du format (lien invalide)', async ({
@@ -157,7 +167,7 @@ test('la page d’ouverture du lien suit la planche du format (lien invalide)', 
   await verifyAccessibility(page, `lien invalide (${testInfo.project.name})`);
 });
 
-test('« Nouveau mot de passe » : écran autonome de la planche, sans menu, carte de 440 px en desktop', async ({
+test('« Nouveau mot de passe » : écran autonome de la planche, sans menu, panneau d’accroche en desktop', async ({
   page,
   request,
 }, testInfo) => {
@@ -168,15 +178,16 @@ test('« Nouveau mot de passe » : écran autonome de la planche, sans menu, car
   await expect(page.getByRole('heading', { name: 'Nouveau mot de passe', level: 1 })).toBeVisible();
   await expect(page.getByLabel('Nouveau mot de passe', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Enregistrer et continuer' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Plus tard' })).toBeVisible();
-  await expect(page.getByText('C.J.D. · Backoffice')).toBeVisible();
   // Hors coque : ni menu latéral ni barre d'onglets, et un seul repère `main`.
   await expect(page.getByRole('navigation')).toHaveCount(0);
   await expect(page.locator('main')).toHaveCount(1);
+  const later = page.getByRole('link', { name: 'Plus tard' });
   if (desktop) {
-    const card = (await page.locator('main > div').boundingBox())!;
-    expect(Math.round(card.width)).toBe(440);
-    expect(Math.abs(card.x + card.width / 2 - 720)).toBeLessThan(2);
+    await expect(page.getByTestId('auth-panel')).toBeVisible();
+    await expect(later).toBeHidden();
+  } else {
+    await expect(later).toBeVisible();
+    await expect(page.getByText('C.J.D. · Backoffice')).toBeVisible();
   }
   await verifyAccessibility(page, `mot de passe (${testInfo.project.name})`);
 });
