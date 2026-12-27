@@ -108,6 +108,34 @@ describe('TransactionDetail (détail et validation)', () => {
     expect(root().querySelector('#transaction-validate')).toBeNull();
   });
 
+  it('refuser nomme la dépense et la conséquence ; Échap ferme un élément à la fois (SPEC 011.3)', async () => {
+    await open();
+    const press = async (selector: string) => {
+      q(selector).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await wait(fixture);
+    };
+    q<HTMLButtonElement>('#transaction-reject').click();
+    await wait(fixture);
+    expect(q('#reject-title').textContent).toContain('Refuser « ');
+    expect(q('#reject-consequence').textContent).toContain('ne sera pas comptée');
+    expect(q('#decision-confirm').textContent!.trim()).toBe('Refuser la dépense');
+    expect(q('#decision-confirm').getAttribute('aria-describedby')).toBe('reject-reason-missing');
+    expect(q('#reject-reason-missing').textContent).toBe('Motif manquant');
+    // FR-009 : le focus est sur un élément qui ne refuse rien.
+    expect(document.activeElement).not.toBe(q('#decision-confirm'));
+    const reason = q<HTMLTextAreaElement>('#decision-reason');
+    reason.value = 'Pièce illisible';
+    reason.dispatchEvent(new Event('input'));
+    await wait(fixture);
+    expect(root().querySelector('#reject-reason-missing')).toBeNull();
+
+    fixture.componentInstance.requestLeave(() => undefined);
+    await wait(fixture);
+    await press('#unsaved-warning');
+    expect(root().querySelector('#unsaved-warning')).toBeNull();
+    expect(q<HTMLTextAreaElement>('#decision-reason').value).toBe('Pièce illisible');
+  });
+
   it('refuser exige un motif (US4-3)', async () => {
     await open();
     q<HTMLButtonElement>('#transaction-reject').click();

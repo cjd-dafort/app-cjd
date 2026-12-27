@@ -15,11 +15,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { UiAmount, UiIcon, UiStatusPill, formatMru } from 'ui';
-import {
-  HasUnsavedChanges,
-  UNSAVED_MESSAGE,
-  warnBeforeUnload,
-} from '../../shared/unsaved-changes';
+import { HasUnsavedChanges, UNSAVED_MESSAGE, warnBeforeUnload } from '../../shared/unsaved-changes';
 import { UndoToast } from '../../shared/undo-toast';
 import { offerUndo } from './undo-validation';
 import { BoFormDialog } from '../../shared/bo-form-dialog';

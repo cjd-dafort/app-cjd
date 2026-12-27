@@ -51,6 +51,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | À valider / Validée / Rejetée / Annulée | `PENDING` / `VALIDATED` / `REJECTED` / `CANCELLED` (`TransactionStatus`) | |
 | Valider / Rejeter / Annuler (une opération) | `validate` / `reject` / `cancel` | |
 | Contre-passation | `reversal` | colonne `reversal_of_id` |
+| Annulation d’une validation | `undoValidation` | « Annuler » après validation ; journal `cash.transaction.validation_undone` (SPEC 011.3) ; distinct de `cancel` (contre-passation) |
 | Numéro d’opération | `number` | « OP-AAAA-NNNN », colonnes `number_year` et `number_seq` (SPEC 013.1) |
 | Contrôle de caisse (comptage des espèces) | `CashCount` | table `cash_count`, `/api/admin/cashbook/counts` |
 | Écart de caisse | `countGap` | opération à valider ; catégories système `COUNT_SHORTAGE`, `COUNT_SURPLUS` |

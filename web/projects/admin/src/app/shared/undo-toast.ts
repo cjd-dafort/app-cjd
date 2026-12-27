@@ -64,13 +64,16 @@ export class UndoToast {
   }
 }
 
-/** Au téléphone, au-dessus de la barre d'onglets ; sur ordinateur, centré au-dessus de la pagination. */
+/**
+ * Au téléphone, au-dessus de la barre d'onglets et d'une barre d'actions (« Refuser » / « Valider » restent
+ * atteignables pendant le message) ; sur ordinateur, centré au-dessus de la pagination.
+ */
 @Component({
   selector: 'bo-toast-host',
   imports: [UiToast],
   host: {
     class:
-      'pointer-events-none fixed inset-x-2 bottom-[calc(var(--tabbar-h)+0.5rem)] z-40 lg:bottom-19',
+      'pointer-events-none fixed inset-x-2 bottom-[calc(var(--tabbar-h)+5.25rem)] z-40 lg:bottom-19',
   },
   template: `
     <ui-toast
