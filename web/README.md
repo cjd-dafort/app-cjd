@@ -26,9 +26,11 @@ Un parcours par user story P1, sur Chromium **mobile (390 px)** et **desktop** (
 ```bash
 cd web
 npx playwright install chromium   # une seule fois (navigateur, ~120 Mo)
-npm run e2e
+npx playwright test e2e/cash.spec.ts   # sans --project : tous les formats du fichier
 ```
 
+- En local, ne lancer que les parcours affectés par le changement ; la suite complète (`npm run e2e`) tourne en CI, où
+  `ci-ok` bloque la fusion (SPEC 028, `.claude/rules/qualite-revues.md`).
 - Les comptes de test (`e2e-*@exemple.test`) sont créés puis supprimés par les tests ; aucune adresse réelle n'est utilisée.
 - Variables : `E2E_BASE_URL` (défaut `http://localhost:4300`), `E2E_MAILPIT_URL` (défaut `http://localhost:8025`), `E2E_PSQL` (commande `psql` vers la base ; défaut : `docker compose -f ../infra/compose.dev.yml exec -T db psql -U cjd -d cjd`). Pile lancée avec des ports décalés ? Voir `docs/demarrage.md` (étape 4) et adapter `E2E_PSQL`, par ex. `E2E_PSQL="docker exec -i <conteneur-db> psql -U cjd -d cjd"`.
 - Chaque parcours simule un visiteur différent (en-tête `X-Forwarded-For`) pour ne pas se heurter aux limites par IP de l'API.

@@ -93,6 +93,10 @@ Dans GitHub, *Settings → Environments → production → Secrets* : `DEPLOY_HO
 - *Settings → Rules → Rulesets* : règle sur les étiquettes `v*` — création, mise à jour et suppression réservées aux
   mainteneurs (contournement : personne). Une étiquette ne peut donc être ni posée par n'importe quel contributeur,
   ni déplacée vers un autre commit.
+- *Settings → Rules → Rulesets → New ruleset → Import a ruleset* : importer `infra/github/ruleset-main.json` avec le
+  compte propriétaire. `main` n'accepte plus que des pull requests dont le contrôle `ci-ok` (toute la CI) est vert,
+  sans contournement. À faire quand `ci-ok` existe déjà sur `main` ; une branche plus ancienne doit d'abord
+  fusionner `main`. Contrôle : `gh api repos/cjd-dafort/app-cjd/rules/branches/main`.
 - *Settings → Environments → production* : *Deployment branches and tags* limité aux étiquettes `v*` ; *Required
   reviewers* : un second membre du bureau ou mainteneur (`[À CONFIRMER]`), qui approuve chaque mise en production.
 - Le workflow refuse de lui-même une étiquette qui ne désigne pas un commit de `main`.

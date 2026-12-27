@@ -32,6 +32,7 @@ anciennes = même commande.
 | API : lancer / tester / formater | `cd api && ./mvnw spring-boot:run` · `./mvnw verify` · `./mvnw spotless:apply` |
 | Site / backoffice | `cd web && npm run start:site` (4200) · `npm run start:admin` (4300) |
 | Front : construire / tester | `cd web && npm run build` · `npm test` |
+| E2E affectés (jamais la suite complète en local) | `cd web && npx playwright test e2e/<parcours>.spec.ts` |
 | Garde-fous de l'assistant | `node --test '.claude/hooks/tests/*.test.mjs'` |
 | Données de démonstration (dev / recette) | `CJD_DEMO_MODE=true ./mvnw spring-boot:run` : chargées au démarrage (SPEC 025) ; refusé sous `prod` |
 
@@ -39,7 +40,7 @@ anciennes = même commande.
 
 Rangées par thème dans `.claude/rules/` ; les fichiers avec `paths:` ne se chargent que pour leur partie du dépôt.
 Les règles marquées **(hook : …)** sont appliquées par `.claude/hooks/garde-fichiers.mjs`, qui refuse l'écriture
-fautive.
+fautive ; `garde-e2e.mjs` refuse la suite E2E complète en local.
 
 | Fichier | Contenu |
 |---|---|
@@ -61,7 +62,8 @@ Travaille de bout en bout sans demander de validation pour les décisions couran
   questions dont la réponse change le périmètre métier et n'est écrite nulle part.
 - **Corrige-toi** : si `verify`, `build`, `test` ou une revue échoue, diagnostique, corrige et relance jusqu'au vert.
 - **Branches et commits** : crée la branche `NNN-nom` de la spec, commite par tâche ou groupe cohérent, sans
-  demander. Ouvre la PR (`gh pr create`) quand la spec est finie et verte.
+  demander. Ouvre la PR (`gh pr create`) quand la spec est finie et verte en local, puis suis la CI jusqu'à
+  `ci-ok` vert : il bloque la fusion.
 - **Revues** : lance les trois sous-agents de revue avant la PR (`qualite-revues.md`), corrige les points
   bloquants, puis relance. Exception : les écarts de `verification-maquette` me sont soumis avant implémentation.
 - **Hypothèses plutôt que questions** : en cas de doute mineur (nommage, structure interne, détail visuel conforme à

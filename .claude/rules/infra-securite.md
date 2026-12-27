@@ -53,5 +53,5 @@ Référence : spec technique §11 et §12, ADR-0004 (e-mail), ADR-0006 (Compose 
 |---|---|
 | `git push --force`, `git reset --hard`, `rm -rf`, suppression de branche locale ou distante, `git push` vers `main` | `deny` de `.claude/settings.json` |
 | Commande Docker sur la pile de production (`docker compose -f infra/compose.yml …`), `ssh`, `scp` | `ask` de `.claude/settings.json` |
-| Fusion de PR (`gh pr merge`) | `ask` de `.claude/settings.json` |
+| Fusion de PR (`gh pr merge`) | `ask` de `.claude/settings.json` ; `ci-ok` obligatoire sur `main` (`infra/github/ruleset-main.json`, à importer par le propriétaire du dépôt) |
 | Suppression de données, secrets et `.env`, modification de l'artifact de maquette, changement de la constitution | règle écrite (`CLAUDE.md`, « Autonomie ») ; `.env` : hook `secrets` |

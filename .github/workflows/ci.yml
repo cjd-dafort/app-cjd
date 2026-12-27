@@ -3,11 +3,12 @@ name: CI
 # SPEC 028 : même couverture à chaque push, répartie sur des jobs parallèles. L'API et le front sont construits une
 # seule fois ; les parcours E2E réutilisent le jar, Lighthouse le jar et le front construit.
 on:
+  # Sans filtre de chemins : `ci-ok` est obligatoire pour fusionner, une PR où il ne démarre pas resterait bloquée.
+  # Le job `changes` évite les tests quand seule la documentation change.
   pull_request:
-    # La documentation seule ne relance pas la CI. Les contrats de `specs/**/contracts/*.yaml` sont lus par des tests.
-    paths-ignore: ['docs/**', 'specs/**/*.md']
   push:
     branches: [main]
+    # Les contrats de `specs/**/contracts/*.yaml` sont lus par des tests : ils ne sont pas ignorés.
     paths-ignore: ['docs/**', 'specs/**/*.md']
   workflow_call:   # SPEC 012 : réutilisée par release.yml avant toute publication d'image (sans filtre de chemins)
 
@@ -21,7 +22,30 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 2 }   # HEAD^1 : la branche cible de la PR
+      - name: Autre chose que de la documentation ?
+        id: diff
+        # Cible `main` seulement : changer ensuite la cible d'une PR ne relance pas la CI, une PR empilée doit tout tester.
+        env: { EVENT: '${{ github.event_name }}', BASE: '${{ github.base_ref }}' }
+        run: |
+          code=true
+          if [ "$EVENT" = pull_request ] && [ "$BASE" = main ]; then
+            files="$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1)"
+            # `docs/relecture/` est vérifié par web-test : il compte comme du code.
+            if ! grep -vE '^(docs/|specs/.*\.md$)' <<< "$files" && ! grep -E '^docs/relecture/' <<< "$files"; then code=false; fi
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+
   build-api:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults: { run: { working-directory: api } }
@@ -37,6 +61,8 @@ jobs:
         with: { name: api-jar, path: api/target/cjd-api-*.jar, retention-days: 1, if-no-files-found: error }
 
   build-web:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults: { run: { working-directory: web } }
@@ -50,6 +76,8 @@ jobs:
         with: { name: web-dist, path: web/dist/, retention-days: 1, if-no-files-found: error }
 
   api-test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -68,6 +96,8 @@ jobs:
           ./mvnw -B verify -Dsurefire.includesFile="$classes"
 
   web-test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults: { run: { working-directory: web } }
@@ -211,3 +241,20 @@ jobs:
         if: always()
         # `.lighthouseci` est un dossier caché : sans l'option, rien n'est envoyé.
         with: { name: 'lighthouse-reports-${{ matrix.format }}', path: web/.lighthouseci/, include-hidden-files: true, retention-days: 14 }
+
+  # Seul contrôle obligatoire pour fusionner dans main (infra/github/ruleset-main.json) : ne pas le renommer sans
+  # modifier la règle GitHub. Tout nouveau job s'ajoute à `needs`.
+  ci-ok:
+    if: always()   # sans lui, un échec en amont sauterait ce job, et GitHub compte un job sauté comme réussi
+    needs: [changes, build-api, build-web, api-test, web-test, e2e, lighthouse]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Tous les jobs réussis (ou tous sautés pour la documentation seule)
+        env: { NEEDS: '${{ toJSON(needs) }}' }
+        run: |
+          jq -r 'to_entries[] | "\(.key) : \(.value.result)"' <<< "$NEEDS"
+          jq -e '
+            (if .changes.outputs.code == "false" then "skipped" else "success" end) as $expected
+            | .changes.result == "success" and (del(.changes) | all(.[]; .result == $expected))
+          ' <<< "$NEEDS"
