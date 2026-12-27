@@ -1,4 +1,5 @@
 import { UiIconName, formatMru } from 'ui';
+import { monthOnly } from '../cash/dates';
 import { ContentKind, TodoItem } from './dashboard.models';
 
 /** Destination d'un élément « À faire » : l'écran où il se traite (SC-002, research R-03). */
@@ -136,7 +137,135 @@ export function todoView(item: TodoItem): TodoView {
         tone: 'warning',
         target: { route: ['/dues'], query: { status: 'LATE' } },
       };
+    case 'MONTH_TO_CLOSE':
+      return {
+        title: `Clôturer ${monthOnly(item.period!)}`,
+        detail: `${plural(n, 'opération', 'opérations')}, écart de caisse ${formatMru(item.amount ?? 0)} MRU`,
+        verb: 'Contrôler',
+        icon: 'list',
+        tone: 'blue',
+        target: { route: ['/cash/closing'] },
+      };
+    case 'CARDS_TO_GENERATE':
+      return {
+        title: `Générer ${plural(n, 'carte de membre', 'cartes de membre')}`,
+        detail: 'Pour les membres à jour ou exemptés',
+        verb: 'Générer',
+        icon: 'id-card',
+        tone: 'blue',
+        target: { route: ['/cards'] },
+      };
+    case 'DONATION_NUMBERS':
+      return {
+        title:
+          n > 1
+            ? `Ajouter les numéros ${item.titles.join(' et ')}`
+            : `Ajouter le numéro ${item.titles[0]}`,
+        detail: 'Le bloc « Faire un don » affiche encore des repères',
+        verb: 'Compléter',
+        icon: 'settings',
+        tone: 'error',
+        target: { route: ['/settings'] },
+      };
   }
+}
+
+/** Natures propres à l'ordinateur : la liste du téléphone ne change pas (SPEC 030, hors lot). */
+const DESKTOP_ONLY: TodoItem['type'][] = [
+  'MONTH_TO_CLOSE',
+  'CARDS_TO_GENERATE',
+  'DONATION_NUMBERS',
+];
+
+export function phoneTodo(items: TodoItem[]): TodoItem[] {
+  return items.filter((item) => !DESKTOP_ONLY.includes(item.type));
+}
+
+/** Du plus urgent au moins urgent (SPEC 030, FR-008). */
+function rank(item: TodoItem): number {
+  const order: TodoItem['type'][] = [
+    'EXPENSES_TO_VALIDATE',
+    'REJECTED_EXPENSES',
+    'MONTH_TO_CLOSE',
+    'NEW_MESSAGES',
+    'DRAFTS',
+    'LATE_DUES',
+    'CARDS_TO_GENERATE',
+    'DONATION_NUMBERS',
+    'SETTINGS_TO_COMPLETE',
+    'FIGURES_TO_CONFIRM',
+    'MISSING_ARABIC',
+  ];
+  return order.indexOf(item.type);
+}
+
+/** Textes de la planche `BO-PC-Accueil` ; les autres éléments gardent ceux du téléphone. */
+function desktopView(item: TodoItem): TodoView {
+  const view = todoView(item);
+  const n = item.count;
+  switch (item.type) {
+    case 'EXPENSES_TO_VALIDATE':
+      return {
+        ...view,
+        title: `Valider ${plural(n, 'dépense', 'dépenses')}`,
+        detail: `Caisse, ${formatMru(item.amount ?? 0)} MRU à valider`,
+      };
+    case 'NEW_MESSAGES':
+      return {
+        ...view,
+        title: `Répondre à ${plural(n, 'message', 'messages')}`,
+        detail: n > 1 ? 'Messages non lus' : 'Message non lu',
+      };
+    case 'DRAFTS':
+      return item.kind === 'HERO' || item.kind === 'FINDINGS'
+        ? view
+        : {
+            ...view,
+            title: `Publier ${plural(n, 'brouillon', 'brouillons')}`,
+            detail: titles(item),
+          };
+    case 'LATE_DUES':
+      return {
+        ...view,
+        title: `Relancer ${plural(n, 'cotisation', 'cotisations')}`,
+        detail: `${formatMru(item.amount ?? 0)} MRU en retard`,
+        verb: 'Relancer',
+      };
+    case 'FIGURES_TO_CONFIRM':
+      return {
+        ...view,
+        title: n > 1 ? `Confirmer ${n} chiffres du constat` : 'Confirmer un chiffre du constat',
+      };
+    case 'MISSING_ARABIC':
+      if (item.kind === 'ACTION') {
+        return {
+          ...view,
+          title: n > 1 ? `Traduire ${n} actions en arabe` : 'Traduire une action en arabe',
+          detail: titles(item),
+        };
+      }
+      return view;
+    default:
+      return view;
+  }
+}
+
+/** Liste de l'ordinateur : les numéros de don, signalés à part, sont retirés des paramètres à compléter. */
+export function desktopTodo(items: TodoItem[]): { item: TodoItem; view: TodoView }[] {
+  const donations = items.find((item) => item.type === 'DONATION_NUMBERS');
+  return items
+    .map((item) =>
+      item.type === 'SETTINGS_TO_COMPLETE' && donations
+        ? {
+            ...item,
+            count: item.count - donations.count,
+            titles: item.titles.filter((t) => !donations.titles.some((name) => t.includes(name))),
+          }
+        : item,
+    )
+    .filter((item) => item.count > 0 || item.type === 'MONTH_TO_CLOSE')
+    .sort((a, b) => rank(a) - rank(b))
+    .map((item) => ({ item, view: desktopView(item) }));
 }
 
 /** « 4 choses demandent votre attention. » (scénario 1) ou « Tout est à jour. » (scénario 4). */

@@ -91,3 +91,19 @@ test('mode réduit : icônes, panneau flottant, choix gardé', async ({ page, re
   await page.getByRole('button', { name: 'Déplier le menu' }).click();
   await expect.poll(async () => (await aside.boundingBox())?.width).toBeCloseTo(264, 0);
 });
+
+test('écran étroit : le menu se replie de lui-même (SPEC 030)', async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', "menu latéral de l'ordinateur");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signIn(page, request, 'ADMIN');
+  const menu = page.getByRole('navigation', { name: 'Menu du backoffice' });
+  const aside = page.getByRole('complementary').filter({ has: menu });
+  await expect.poll(async () => (await aside.boundingBox())?.width).toBeCloseTo(72, 0);
+  await page.getByRole('button', { name: 'Déplier le menu' }).click();
+  await expect.poll(async () => (await aside.boundingBox())?.width).toBeCloseTo(264, 0);
+  await menu.getByRole('button', { name: /^Réglages/ }).click();
+  await expect(menu.getByRole('link', { name: 'Mon compte' })).toBeVisible();
+});

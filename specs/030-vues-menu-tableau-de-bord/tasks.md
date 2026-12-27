@@ -10,7 +10,7 @@ Test indépendant : réduire le menu, changer de page, recharger.
 - [x] T002 [US1] Ordre du seul menu latéral et entrée « Mon compte » dans `ADM/layout/navigation.ts` et `navigation.service.ts` (barre d'onglets et « Plus » inchangés), texte des pastilles dans `bo-sidebar.ts`
 - [x] T003 [US1] Repli d'office à 1300 px ou moins dans `ADM/layout/sidebar-state.ts`
 - [x] T004 [US1] Pastilles rafraîchies après chaque action (messages, dépenses) sans navigation, dans `ADM/pages/messages/messages-counter.ts` et ses appelants
-- [ ] T005 [US1] E2E `web/e2e/sidebar.spec.ts` (bureau) et non-régression `navigation.spec.ts` (mobile)
+- [x] T005 [US1] E2E `web/e2e/sidebar.spec.ts` (bureau) et non-régression `navigation.spec.ts` (mobile)
 
 ## Phase 2 : US2 — Tableau de bord (P1)
 
@@ -23,10 +23,10 @@ Test indépendant : valider les dépenses en attente, la tâche disparaît.
 - [x] T010 [US2] `tiles`, `accounts`, `MONTH_TO_CLOSE`, `CARDS_TO_GENERATE`, `DONATION_NUMBERS` dans `API/dashboard/domain/` ; retrait de `actions`, `recentMessages`, `schoolYear`
 - [x] T011 [US2] Tests JUnit de la recherche (accents, six résultats et total, rôles, 400, 401) dans `api/src/test/java/mr/cjd/site/dashboard/SearchTests.java`
 - [x] T012 [US2] `GET /api/admin/search` : `API/dashboard/web/SearchController.java`, `domain/SearchService.java`, lectures dans `content/api` et `members/api`
-- [ ] T013 [US2] Tests Vitest (ordre FR-008, téléphone inchangé, rôles, « Tout est à jour », recherche et « Échap ») dans `ADM/pages/dashboard/`
-- [ ] T014 [US2] Disposition PC d'après `BO-PC-Accueil` dans `ADM/pages/dashboard/dashboard.{ts,html}`, `dashboard.models.ts`, `todo-links.ts`
-- [ ] T015 [US2] Recherche globale dans `ADM/pages/dashboard/dashboard-search.ts`
-- [ ] T016 [US2] E2E `web/e2e/dashboard.spec.ts` (bureau et mobile)
+- [x] T013 [US2] Tests Vitest (ordre FR-008, téléphone inchangé, rôles, « Tout est à jour », recherche et « Échap ») dans `ADM/pages/dashboard/`
+- [x] T014 [US2] Disposition PC d'après `BO-PC-Accueil` dans `ADM/pages/dashboard/dashboard.{ts,html}`, `dashboard.models.ts`, `todo-links.ts`
+- [x] T015 [US2] Recherche globale dans `ADM/pages/dashboard/dashboard-search.ts`
+- [x] T016 [US2] E2E `web/e2e/dashboard.spec.ts` (bureau et mobile)
 
 ## Phase 3 : US3 — Journal (P2)
 

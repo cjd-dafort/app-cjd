@@ -1,6 +1,4 @@
-import { PublicImage } from 'ui';
-
-/** Types alignés sur specs/011-tableau-de-bord/contracts/dashboard-api.yaml. */
+/** Types alignés sur specs/030-vues-menu-tableau-de-bord/contracts/api.md. */
 export type TodoType =
   | 'NEW_MESSAGES'
   | 'MISSING_ARABIC'
@@ -9,7 +7,10 @@ export type TodoType =
   | 'FIGURES_TO_CONFIRM'
   | 'EXPENSES_TO_VALIDATE'
   | 'REJECTED_EXPENSES'
-  | 'LATE_DUES';
+  | 'LATE_DUES'
+  | 'MONTH_TO_CLOSE'
+  | 'CARDS_TO_GENERATE'
+  | 'DONATION_NUMBERS';
 
 export type ContentKind = 'ACTION' | 'NEWS' | 'ABOUT' | 'HERO' | 'FINDINGS';
 
@@ -30,30 +31,30 @@ export interface ActivityEntry {
   at: string;
 }
 
-export interface DashboardAction {
-  id: string;
-  title: string;
-  place: string | null;
-  date: string | null;
-  status: 'DRAFT' | 'PUBLISHED' | 'PUBLISHED_MODIFIED';
-  arabicComplete: boolean;
-  updatedAt: string | null;
-  photo: PublicImage | null;
-}
-
-export interface RecentMessage {
-  id: string;
-  name: string;
-  excerpt: string;
-  receivedAt: string;
-  unread: boolean;
+/** Repères de la vue PC (SPEC 030) ; un bloc hors de la portée du rôle est absent. */
+export interface DashboardTiles {
+  available?: { total: number; monthIncome: number; monthExpense: number };
+  dues?: { collected: number; expected: number };
+  members?: { active: number; upToDate: number };
+  actions?: { published: number; drafts: number };
 }
 
 export interface Dashboard {
   firstName?: string;
   todo: TodoItem[];
   activity: ActivityEntry[];
-  schoolYear?: string;
-  actions?: DashboardAction[];
-  recentMessages?: RecentMessage[];
+  tiles?: DashboardTiles;
+  accounts?: { name: string; balance: number }[];
+}
+
+export interface SearchResult {
+  type: 'ACTION' | 'NEWS' | 'MEMBER';
+  id: string;
+  title: string;
+  subtitle: string;
+}
+
+export interface SearchResults {
+  results: SearchResult[];
+  total: number;
 }

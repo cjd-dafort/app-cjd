@@ -1,11 +1,24 @@
 <bo-page-header class="hidden lg:block" title="Tableau de bord">
-  @if (editorial()) {
-    <a
-      routerLink="/actions/new"
-      class="inline-flex min-h-11 items-center gap-2 rounded-field bg-navy px-[18px] text-[15px] font-semibold text-white"
-    >
-      <ui-icon name="plus" [size]="18" />Nouvelle action
-    </a>
+  @if (wide()) {
+    <span class="text-[14px] text-gray">{{ date }}</span>
+    @if (editorial() || finance()) {
+      <bo-dashboard-search />
+    }
+    @if (editorial()) {
+      <a routerLink="/actions/new" [class]="action"
+        ><ui-icon name="plus" [size]="18" />Nouvelle action</a
+      >
+    }
+    @if (finance()) {
+      <a routerLink="/cash/new" [queryParams]="{ type: 'EXPENSE' }" [class]="action"
+        ><ui-icon name="minus" [size]="18" />Dépense</a
+      >
+      <a
+        routerLink="/dues/pay"
+        class="inline-flex min-h-11 items-center gap-2 rounded-field bg-gold px-[18px] text-[15px] font-semibold text-navy"
+        ><ui-icon name="cash" [size]="18" />Encaisser une cotisation</a
+      >
+    }
   }
 </bo-page-header>
 
@@ -40,6 +53,44 @@
       </button>
     </div>
   } @else if (data(); as d) {
+    @if (wide() && d.tiles; as t) {
+      <ul class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4" data-testid="tiles">
+        @if (t.available; as a) {
+          <li [class]="tile">
+            <span class="text-[13px] text-gray">Disponible</span>
+            <strong class="text-[22px] text-ink">{{ mru(a.total) }} MRU</strong>
+            <span class="text-[13px] text-gray"
+              >{{ month }} : + {{ mru(a.monthIncome) }} / − {{ mru(a.monthExpense) }}</span
+            >
+          </li>
+        }
+        @if (t.dues; as due) {
+          <li [class]="tile">
+            <span class="text-[13px] text-gray">Cotisations à ce jour</span>
+            <strong class="text-[22px] text-ink"
+              >{{ mru(due.collected) }} / {{ mru(due.expected) }} MRU</strong
+            >
+            <span class="text-[13px] text-gray">{{ percent(due.collected, due.expected) }}</span>
+          </li>
+        }
+        @if (t.members; as m) {
+          <li [class]="tile">
+            <span class="text-[13px] text-gray">Membres actifs</span>
+            <strong class="text-[22px] text-ink">{{ m.active }}</strong>
+            <span class="text-[13px] text-gray">dont {{ m.upToDate }} à jour</span>
+          </li>
+        }
+        @if (t.actions; as a) {
+          <li [class]="tile">
+            <span class="text-[13px] text-gray">Actions sur le site</span>
+            <strong class="text-[22px] text-ink">{{ a.published }}</strong>
+            <span class="text-[13px] text-gray"
+              >et {{ a.drafts }} {{ a.drafts > 1 ? 'brouillons' : 'brouillon' }}</span
+            >
+          </li>
+        }
+      </ul>
+    }
     <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div class="flex min-w-0 flex-col gap-[22px] lg:gap-6">
         <!-- À faire (FR-001) -->
@@ -50,8 +101,12 @@
           <div
             class="flex items-baseline justify-between lg:border-b lg:border-line-soft lg:px-[22px] lg:py-[18px]"
           >
-            <h2 id="todo-title" class="text-base font-semibold text-ink lg:text-[17px]">À faire</h2>
-            <span class="hidden text-[14px] text-gray lg:inline">{{ itemCount() }}</span>
+            <h2 id="todo-title" class="text-base font-semibold text-ink lg:text-[17px]">
+              À faire
+              @if (wide()) {
+                , du plus urgent au moins urgent
+              }
+            </h2>
           </div>
           @if (todos().length === 0) {
             <p
@@ -121,158 +176,31 @@
             </a>
           </div>
         }
-
-        <!-- Actions de l'année (FR-002), ordinateur -->
-        @if (d.actions) {
-          <section
-            aria-labelledby="actions-title"
-            class="hidden overflow-hidden rounded-card border border-line bg-white lg:block"
-          >
-            <div
-              class="flex items-baseline justify-between border-b border-line-soft px-[22px] py-[18px]"
-            >
-              <h2 id="actions-title" class="text-[17px] font-semibold text-ink">
-                Actions {{ d.schoolYear }}
-              </h2>
-              <a
-                routerLink="/actions"
-                class="inline-flex min-h-11 items-center text-[14px] font-medium text-blue"
-                >Tout gérer</a
-              >
-            </div>
-            @if (d.actions.length === 0) {
-              <p class="px-[22px] py-4 text-[14.5px] text-gray">
-                Aucune action pour cette année scolaire.
-              </p>
-            } @else {
-              <table class="w-full border-collapse text-[14.5px]">
-                <thead>
-                  <tr class="text-start text-[13px] text-gray">
-                    <th scope="col" class="px-[22px] py-2.5 text-start font-medium">Action</th>
-                    <th scope="col" class="px-3 py-2.5 text-start font-medium">Statut</th>
-                    <th scope="col" class="px-3 py-2.5 text-start font-medium">Langues</th>
-                    <th scope="col" class="px-[22px] py-2.5 text-end font-medium">Modifié</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (action of d.actions; track action.id) {
-                    <tr class="border-t border-line-soft">
-                      <td class="px-[22px] py-2.5">
-                        <span class="flex items-center gap-3">
-                          @if (action.photo) {
-                            <img
-                              [src]="action.photo.src"
-                              alt=""
-                              width="48"
-                              height="36"
-                              class="h-9 w-12 shrink-0 rounded-lg object-cover"
-                            />
-                          } @else {
-                            <span class="h-9 w-12 shrink-0 rounded-lg bg-neutral-bg"></span>
-                          }
-                          <span class="flex min-w-0 flex-col">
-                            <a
-                              [routerLink]="['/actions', action.id]"
-                              class="font-medium text-ink underline-offset-2 hover:underline"
-                              >{{ action.title }}</a
-                            >
-                            <span class="text-[13px] text-gray">{{ where(action) }}</span>
-                          </span>
-                        </span>
-                      </td>
-                      <td class="px-3 py-2.5">
-                        <ui-badge [tone]="status[action.status].tone">{{
-                          status[action.status].label
-                        }}</ui-badge>
-                      </td>
-                      <td class="px-3 py-2.5">
-                        <span class="flex gap-1.5">
-                          <ui-badge tone="success"><span lang="fr">FR</span></ui-badge>
-                          @if (action.arabicComplete) {
-                            <ui-badge tone="success"
-                              >AR<span class="sr-only"> complet</span></ui-badge
-                            >
-                          } @else {
-                            <ui-badge tone="warning"
-                              >AR<span class="sr-only"> incomplet</span></ui-badge
-                            >
-                          }
-                        </span>
-                      </td>
-                      <td
-                        class="whitespace-nowrap px-[22px] py-2.5 text-end text-[13.5px] text-gray"
-                      >
-                        {{ modified(action.updatedAt) }}
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            }
-          </section>
-        }
       </div>
 
       <div class="flex min-w-0 flex-col gap-6">
-        <!-- Messages récents (FR-002), ordinateur -->
-        @if (d.recentMessages) {
+        @if (wide() && d.accounts; as accounts) {
           <section
-            aria-labelledby="messages-title"
-            class="hidden overflow-hidden rounded-card border border-line bg-white lg:block"
+            aria-labelledby="accounts-title"
+            class="rounded-card border border-line bg-white px-5 py-[18px]"
           >
-            <div
-              class="flex items-baseline justify-between border-b border-line-soft px-5 py-[18px]"
-            >
-              <h2 id="messages-title" class="text-[17px] font-semibold text-ink">
-                Messages récents
-              </h2>
-              <a
-                routerLink="/messages"
-                class="inline-flex min-h-11 items-center text-[14px] font-medium text-blue"
-                >Tout voir</a
-              >
-            </div>
-            @if (d.recentMessages.length === 0) {
-              <p class="px-5 py-4 text-[14px] text-gray">Aucun message reçu.</p>
-            } @else {
-              <ul>
-                @for (message of d.recentMessages; track message.id) {
-                  <li class="border-b border-line-soft last:border-b-0">
-                    <a
-                      [routerLink]="['/messages', message.id]"
-                      class="flex gap-3 px-5 py-3.5 text-ink"
-                    >
-                      <span
-                        class="mt-1.5 size-[9px] shrink-0 rounded-full"
-                        [class.bg-blue]="message.unread"
-                        aria-hidden="true"
-                      ></span>
-                      <span class="flex min-w-0 grow flex-col gap-[3px]">
-                        <span class="flex justify-between gap-2">
-                          <span
-                            class="text-[14.5px]"
-                            [class.font-bold]="message.unread"
-                            [class.font-medium]="!message.unread"
-                            >{{ message.name }}
-                            @if (message.unread) {
-                              <span class="sr-only"> (nouveau)</span>
-                            }
-                          </span>
-                          <time
-                            class="shrink-0 text-[12.5px] text-gray"
-                            [attr.datetime]="message.receivedAt"
-                            >{{ shortDate(message.receivedAt) }}</time
-                          >
-                        </span>
-                        <span class="break-words text-[13.5px] leading-[1.45] text-gray">{{
-                          message.excerpt
-                        }}</span>
-                      </span>
-                    </a>
-                  </li>
-                }
-              </ul>
-            }
+            <h2 id="accounts-title" class="pb-1 text-[17px] font-semibold text-ink">
+              Où est l’argent
+            </h2>
+            <dl>
+              @for (account of accounts; track account.name) {
+                <div
+                  class="flex justify-between gap-3 border-t border-line-soft py-2 first:border-t-0"
+                >
+                  <dt class="text-[14.5px] text-gray">{{ account.name }}</dt>
+                  <dd class="whitespace-nowrap text-[14.5px] font-semibold text-ink">
+                    {{ mru(account.balance) }} MRU
+                  </dd>
+                </div>
+              } @empty {
+                <p class="text-[14px] text-gray">Aucun compte de caisse.</p>
+              }
+            </dl>
           </section>
         }
 
@@ -281,11 +209,19 @@
           aria-labelledby="activity-title"
           class="flex flex-col gap-2.5 lg:gap-3.5 lg:rounded-card lg:border lg:border-line lg:bg-white lg:px-5 lg:py-[18px]"
         >
-          <h2 id="activity-title" class="text-base font-semibold text-ink lg:text-[17px]">
-            <span class="lg:hidden">Dernières modifications</span
-            ><span class="hidden lg:inline">Activité de l’équipe</span>
-          </h2>
-          <ui-activity-feed [items]="d.activity" />
+          <div class="flex items-baseline justify-between gap-3">
+            <h2 id="activity-title" class="text-base font-semibold text-ink lg:text-[17px]">
+              {{ wide() ? 'Activité de l’équipe' : 'Dernières modifications' }}
+            </h2>
+            @if (wide() && admin()) {
+              <a
+                routerLink="/activity"
+                class="inline-flex min-h-11 items-center text-[14px] font-medium text-blue"
+                >Tout le journal</a
+              >
+            }
+          </div>
+          <ui-activity-feed [items]="activity()" />
         </section>
       </div>
     </div>
