@@ -140,11 +140,19 @@ describe('TransparencyEditor (publier la transparence, SPEC 015.2)', () => {
     expect(navigate).toHaveBeenCalledWith(['/reports/transparency', '2026']);
   });
 
-  it('US1-6 : arabe incomplet et exercice plus récent en ligne, la confirmation avertit', async () => {
+  it('exercice plus récent en ligne : la confirmation dit que le site ne changera pas', async () => {
     await open(true, transparencyEditor(), [transparencyStatus({ year: 2026 })]);
     await click('#transparency-publish');
-    expect(find('#transparency-french-only')!.textContent).toContain('seul le site français');
     expect(find('#transparency-newer')!.textContent).toContain('2026-2027');
+    // Le site ne change pas : ni « le site affichera », ni « la section arabe sera masquée ».
+    expect(find('#transparency-french-only')).toBeNull();
+    expect(text()).not.toContain('Le site affichera');
+  });
+
+  it('US1-6 : arabe incomplet, la confirmation dit que seul le français change', async () => {
+    await open(true);
+    await click('#transparency-publish');
+    expect(find('#transparency-french-only')!.textContent).toContain('seul le site français');
   });
 
   it('US1-7 : chiffres modifiés entre-temps, rien n’est publié et les nouveaux s’affichent', async () => {
@@ -335,5 +343,64 @@ describe('TransparencyEditor (publier la transparence, SPEC 015.2)', () => {
     await wait(fixture);
     expect(text()).toContain('Bilan retiré du site');
     expect(find('#transparency-unpublish')).toBeNull();
+  });
+
+  for (const wide of [false, true]) {
+    it(`réseau coupé pendant la publication, ${wide ? 'ordinateur' : 'téléphone'} : « Retour » attend la réponse, un message le dit`, async () => {
+      await open(wide);
+      await click('#transparency-publish');
+      await click('#transparency-confirm-publish');
+      expect(text()).toContain('Publication en cours…');
+      await click('#transparency-confirm-cancel');
+      expect(find('#transparency-confirm-publish')).not.toBeNull();
+      http
+        .expectOne(`${URL_2025}/publish`)
+        .error(new ProgressEvent('error'), { status: 0, statusText: '' });
+      await wait(fixture);
+      expect(text()).toContain('Connexion perdue');
+      expect(find('#transparency-confirm-publish')).toBeNull();
+    });
+  }
+
+  it('US3-3 : dépublier enregistre d’abord la saisie en cours', async () => {
+    await open(true, published());
+    type('#transparency-result', 'restent pour la suite.');
+    await click('#transparency-unpublish');
+    await click('#transparency-confirm-unpublish');
+    const put = http.expectOne({ method: 'PUT', url: URL_2025 });
+    const draft = { ...put.request.body, version: 4 };
+    put.flush(published({ draft }));
+    await wait(fixture);
+    const unpublish = http.expectOne(`${URL_2025}/unpublish`);
+    expect(unpublish.request.body).toEqual({ version: 4 });
+    unpublish.flush(transparencyEditor({ draft }));
+    await wait(fixture);
+    http.expectOne('/api/admin/transparency').flush([]);
+    await wait(fixture);
+    expect(find<HTMLTextAreaElement>('#transparency-result')!.value).toBe('restent pour la suite.');
+  });
+
+  it('US1-2 : un exercice qui ne se charge pas ne garde pas les chiffres du précédent', async () => {
+    await open(true);
+    fixture.componentRef.setInput('year', '2024');
+    fixture.detectChanges();
+    http
+      .expectOne('/api/admin/transparency/2024')
+      .error(new ProgressEvent('error'), { status: 0, statusText: '' });
+    await wait(fixture);
+    expect(find('#transparency-phrase')).toBeNull();
+    expect(find<HTMLButtonElement>('#transparency-publish')!.disabled).toBe(true);
+    await click('#transparency-reload');
+    http.expectOne('/api/admin/transparency/2024').flush(transparencyEditor());
+    await wait(fixture);
+    expect(find('#transparency-phrase')).not.toBeNull();
+  });
+
+  it('FR-001 : rappel sur les personnes dès l’onglet Publication ; un seul don, la confirmation avertit', async () => {
+    await open(true, transparencyEditor({ computed: { ...base.computed, donationCount: 1 } }));
+    expect(text()).toContain('décochez tout bailleur qui serait une personne');
+    expect(text()).toContain('N’y écrivez aucun nom de membre ni de donateur');
+    await click('#transparency-publish');
+    expect(find('#transparency-few-donations')!.textContent).toContain('révèle son montant');
   });
 });

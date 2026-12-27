@@ -58,6 +58,8 @@ const SCREENS = [
     '/board/former',
     // Nouvelle subvention (SPEC 015.1).
     '/reports/grants/new',
+    // Publier la transparence (SPEC 015.2).
+    `/reports/transparency/${new Date().getFullYear() - 1}`,
   ]),
 ];
 

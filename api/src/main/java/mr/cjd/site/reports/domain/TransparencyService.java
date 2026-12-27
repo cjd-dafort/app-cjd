@@ -190,7 +190,7 @@ public class TransparencyService {
         }
         report.publish(computed.snapshot().publishedOn(today()), actor, clock.instant());
         flush(report);
-        var languages = computed.snapshot().languages().contains("ar") ? "en français et en arabe" : "en français";
+        var languages = languages(computed.snapshot());
         log(
                 actor,
                 "transparency.published",
@@ -207,6 +207,7 @@ public class TransparencyService {
         if (report.getPublished() == null) {
             throw ReportErrors.conflict("NOT_PUBLISHED", "Cette synthèse n'est pas publiée.");
         }
+        var languages = languages(report.getPublished());
         report.unpublish(actor, clock.instant());
         flush(report);
         log(
@@ -214,8 +215,13 @@ public class TransparencyService {
                 "transparency.unpublished",
                 report,
                 "Synthèse " + year.label() + " dépubliée",
-                "Exercice " + year.label());
+                "Exercice " + year.label() + " · " + languages);
         return editor(report);
+    }
+
+    /** Langues en ligne, pour le journal (SPEC 015.2, FR-008). */
+    private static String languages(TransparencySnapshot snapshot) {
+        return snapshot.languages().contains("ar") ? "en français et en arabe" : "en français";
     }
 
     // ---------------------------------------------------------------- site public

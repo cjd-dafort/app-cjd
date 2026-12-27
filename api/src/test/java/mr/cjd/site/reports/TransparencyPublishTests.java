@@ -247,4 +247,40 @@ class TransparencyPublishTests extends ReportsIntegrationTest {
         return jdbc.queryForObject(
                 "select published::text from transparency_report where fiscal_year = ?", String.class, year);
     }
+
+    /** FR-008 : auteur, exercice et langues, à la publication, à la republication et à la dépublication. */
+    @Test
+    void activityLogNamesAuthorYearAndLanguages() {
+        var admin = openSession("ADMIN").browser();
+        var cash = account(admin, "Espèces", "CASH", 0);
+        incomeOn(admin, cash, closedDay(1), 5_000, DONATION);
+        int year = closedYear();
+        expected(publish(admin, year), HttpStatus.OK);
+        expected(saveDraft(admin, year, ReportsIntegrationTest::completeArabic), HttpStatus.OK);
+        expected(publish(admin, year), HttpStatus.OK);
+        expected(unpublish(admin, year), HttpStatus.OK);
+
+        var lines = jdbc.queryForList(
+                "select detail from audit_log where action in ('transparency.published', 'transparency.unpublished')"
+                        + " and user_id is not null order by id",
+                String.class);
+        var label = "Exercice " + closedLabel();
+        assertThat(lines)
+                .containsExactly(
+                        label + " · en français",
+                        label + " · en français et en arabe",
+                        label + " · en français et en arabe");
+    }
+
+    /** Aucune dépense : la part pour les élèves vaut 0, sans erreur. */
+    @Test
+    void yearWithoutExpensesPublishesZeroShare() {
+        var admin = openSession("ADMIN").browser();
+        var cash = account(admin, "Espèces", "CASH", 0);
+        incomeOn(admin, cash, closedDay(1), 5_000, DONATION);
+        var published = json(expected(publish(admin, closedYear()), HttpStatus.OK));
+        assertThat(published.get("computed").get("directShare").asInt()).isZero();
+        assertThat(published.get("computed").get("expenses").get("total").asLong())
+                .isZero();
+    }
 }

@@ -175,8 +175,20 @@ export class TransparencyEditor {
     const languages = this.arabicReady() ? 'en français et en arabe' : 'en français';
     const replaced = status?.publishedAt
       ? `Il remplace la version du ${longDate(status.publishedAt.slice(0, 10))}, ${languages}.`
-      : `Le site affichera ces chiffres figés, ${languages}.`;
+      : this.newerOnSite()
+        ? `Ces chiffres seront figés, ${languages}.`
+        : `Le site affichera ces chiffres figés, ${languages}.`;
     return `${replaced} L’action est inscrite au journal.`;
+  });
+  /** Un ou deux dons : le total de la catégorie révèle un montant individuel (FR-001). */
+  protected readonly fewDonations = computed(() => {
+    const n = this.computedView()?.donationCount ?? 0;
+    if (n === 0 || n > 2) {
+      return null;
+    }
+    return n === 1
+      ? 'Attention : un seul don sur l’exercice. Le total des dons révèle son montant.'
+      : 'Attention : deux dons sur l’exercice. Chaque donateur peut déduire le montant de l’autre.';
   });
   protected readonly incomeParts = computed<UiShareLine[]>(() =>
     (this.computedView()?.income.parts ?? []).map((p) => ({
@@ -350,7 +362,10 @@ export class TransparencyEditor {
     const gaps = this.frenchGaps(editor);
     if (gaps.length) {
       this.tab.set('texts');
-      this.error.set(`Complétez les textes français avant de publier : ${gaps.join(', ')}.`);
+      this.error.set(
+        `Complétez les textes français avant de publier : ${gaps.map((g) => g.label).join(', ')}.`,
+      );
+      this.focus(`transparency-fr-${gaps[0].key}`);
       return;
     }
     if (this.wide()) {
@@ -363,6 +378,10 @@ export class TransparencyEditor {
   }
 
   protected cancelPublication(): void {
+    // Envoi parti : « Retour » ne l'annulerait pas, la boîte reste ouverte jusqu'à la réponse.
+    if (this.busy()) {
+      return;
+    }
     this.closeConfirmation();
     this.focus('transparency-publish');
   }
@@ -396,11 +415,15 @@ export class TransparencyEditor {
   }
 
   async unpublish(): Promise<void> {
-    const editor = this.editor();
-    if (!editor || this.busy()) {
+    this.unpublishDialog().close();
+    if (this.busy()) {
       return;
     }
-    this.unpublishDialog().close();
+    // La saisie en cours est gardée : la réponse de l'API remplace le formulaire.
+    const editor = this.form.dirty ? await this.save() : this.editor();
+    if (!editor) {
+      return;
+    }
     const result = await this.run(async () => {
       const done = await this.service.unpublishTransparency(
         editor.status.year,
@@ -420,32 +443,51 @@ export class TransparencyEditor {
     this.focus('transparency-unpublish');
   }
 
+  /** Amène le résultat à l'écran ; rend le focus perdu par un bouton désactivé pendant l'envoi, ou disparu. */
+  private showFeedback(focused: string | undefined): void {
+    afterNextRender(
+      () => {
+        if (document.activeElement === document.body && focused) {
+          const target =
+            document.getElementById(focused) ?? document.getElementById('transparency-publish');
+          target?.focus({ preventScroll: true });
+        }
+        if (this.error() || this.message()) {
+          document.getElementById('transparency-feedback')?.scrollIntoView?.({ block: 'center' });
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+
   private closeConfirmation(): void {
     this.confirming.set(false);
     this.publishDialog()?.close();
   }
 
   private focus(id: string): void {
-    afterNextRender(() => document.getElementById(id)?.focus(), { injector: this.injector });
+    afterNextRender(
+      () => document.getElementById(id)?.focus({ preventScroll: id === 'transparency-publish' }),
+      { injector: this.injector },
+    );
   }
 
-  private frenchGaps(editor: Editor): string[] {
+  private frenchGaps(editor: Editor): { key: TextKey; label: string }[] {
     const { fr, remaining } = editor.computed;
-    return [
-      fr.intro.trim() ? '' : 'introduction',
-      fr.directShare.trim() ? '' : 'part aux élèves',
-      (remaining > 0 ? fr.remaining : fr.remainingNone).trim() ? '' : 'phrase de résultat',
-    ].filter(Boolean);
+    const required: { key: TextKey; label: string }[] = [
+      { key: 'intro', label: 'introduction' },
+      { key: 'directShare', label: 'part aux élèves' },
+      { key: remaining > 0 ? 'remaining' : 'remainingNone', label: 'phrase de résultat' },
+    ];
+    return required.filter(({ key }) => !fr[key].trim());
   }
 
   async reload(): Promise<void> {
-    const editor = this.editor();
-    if (editor) {
-      await this.load(editor.status.year);
-    }
+    await this.load(Number(this.year()));
   }
 
   private async run(action: () => Promise<Editor | null>): Promise<Editor | null> {
+    const focused = document.activeElement?.id;
     this.busy.set(true);
     this.error.set(null);
     this.message.set('');
@@ -479,6 +521,7 @@ export class TransparencyEditor {
       return null;
     } finally {
       this.busy.set(false);
+      this.showFeedback(focused);
     }
   }
 
@@ -492,6 +535,10 @@ export class TransparencyEditor {
         this.apply(editor);
       }
     } catch (e) {
+      // Les chiffres d'un autre exercice ne restent pas sous l'exercice demandé.
+      if (this.editor()?.status.year !== year) {
+        this.editor.set(null);
+      }
       this.error.set(cashError(e));
     }
   }

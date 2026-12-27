@@ -119,13 +119,14 @@
         [check]="form.controls.fr.controls[f.key]"
         [limit]="TEXT_MAX"
         [multiline]="true"
-        [help]="f.help"
+        [attention]="!form.controls.fr.controls[f.key].value"
+        [help]="form.controls.fr.controls[f.key].value ? f.help : '[À CONFIRMER] ' + f.help"
       />
     }
   </fieldset>
   <fieldset class="flex flex-col gap-3 rounded-card border border-line bg-white p-4">
     <legend class="px-1 text-base font-semibold">
-      العربية <span class="sr-only">(arabe)</span>
+      <span lang="ar" dir="rtl">العربية</span> <span class="sr-only">(arabe)</span>
     </legend>
     @for (f of TEXT_FIELDS; track f.key) {
       <ui-counted-field
@@ -167,7 +168,8 @@
       </p>
     }
     <p class="mt-1 text-[13px] text-gray">
-      Les dons de particuliers sont comptés, jamais nommés. Le montant d’un don n’est jamais publié.
+      Seuls des organismes peuvent être cités : décochez tout bailleur qui serait une personne. Les
+      dons de particuliers sont comptés, jamais nommés.
     </p>
   </section>
 </ng-template>
@@ -194,7 +196,7 @@
   <button
     id="transparency-preview"
     type="button"
-    class="min-h-11 shrink-0 text-[14px] font-medium text-blue"
+    class="min-h-11 shrink-0 text-[14px] font-medium text-blue disabled:opacity-60"
     [disabled]="busy() || confirming()"
     (click)="preview()"
   >
@@ -231,17 +233,20 @@
 
 <ng-template #confirmText>
   <p>{{ confirmation() }}</p>
-  @if (!arabicReady()) {
+  @if (newerOnSite(); as newer) {
+    <p id="transparency-newer" class="mt-1.5 font-medium">
+      Le site continuera d’afficher le bilan {{ newer }}, plus récent.
+    </p>
+  } @else if (!arabicReady()) {
     <p id="transparency-french-only" class="mt-1.5 font-medium">
       Textes arabes incomplets : seul le site français sera mis à jour, la section arabe sera
       masquée.
     </p>
   }
-  @if (newerOnSite(); as newer) {
-    <p id="transparency-newer" class="mt-1.5 font-medium">
-      Le site continuera d’afficher le bilan {{ newer }}, plus récent.
-    </p>
+  @if (fewDonations(); as warning) {
+    <p id="transparency-few-donations" class="mt-1.5 font-medium">{{ warning }}</p>
   }
+  <p role="status" class="mt-1.5">{{ busy() ? 'Publication en cours…' : '' }}</p>
 </ng-template>
 
 <ng-template #onlineNote>
@@ -250,7 +255,7 @@
     <button
       id="transparency-unpublish"
       type="button"
-      class="min-h-11 self-start text-[14px] font-medium text-error"
+      class="min-h-11 self-start text-[14px] font-medium text-error disabled:opacity-60"
       [disabled]="busy() || confirming()"
       (click)="unpublishDialog.open()"
     >
@@ -302,32 +307,39 @@
   <div
     class="flex flex-col gap-4 px-4 pt-4.5 pb-28 lg:min-h-0 lg:flex-1 lg:gap-3 lg:px-8 lg:pt-4 lg:pb-5"
   >
-    <div role="alert" class="empty:hidden">
-      @if (error(); as e) {
-        <div class="flex flex-wrap items-center gap-3 rounded-field bg-error-bg p-3 text-error">
-          <p>{{ e }}</p>
-          @if (stale()) {
-            <button
-              id="transparency-reload"
-              type="button"
-              class="min-h-11 rounded-field border border-error bg-white px-3 font-medium"
-              (click)="reload()"
-            >
-              Recharger
-            </button>
-          }
-        </div>
-      }
-    </div>
-    <div role="status" class="empty:hidden">
-      @if (message(); as m) {
-        <p
-          id="transparency-message"
-          class="rounded-field bg-success-bg p-3 text-[14.5px] text-success-ink"
-        >
-          {{ m }}
-        </p>
-      }
+    <!-- Zones d'annonce toujours présentes ; vides, elles sortent du flux sans être masquées. -->
+    <div
+      id="transparency-feedback"
+      class="flex flex-col gap-3"
+      [class.absolute]="!error() && !message()"
+    >
+      <div role="alert">
+        @if (error(); as e) {
+          <div class="flex flex-wrap items-center gap-3 rounded-field bg-error-bg p-3 text-error">
+            <p>{{ e }}</p>
+            @if (stale() || !editor()) {
+              <button
+                id="transparency-reload"
+                type="button"
+                class="min-h-11 rounded-field border border-error bg-white px-3 font-medium"
+                (click)="reload()"
+              >
+                Recharger
+              </button>
+            }
+          </div>
+        }
+      </div>
+      <div role="status">
+        @if (message(); as m) {
+          <p
+            id="transparency-message"
+            class="rounded-field bg-success-bg p-3 text-[14.5px] text-success-ink"
+          >
+            {{ m }}
+          </p>
+        }
+      </div>
     </div>
 
     @if (editor(); as e) {
@@ -339,7 +351,7 @@
       >
         <!-- Pendant la confirmation, rien ne change : les chiffres lus sont ceux publiés (FR-005). -->
         <div
-          class="flex min-w-0 flex-col lg:min-h-0 lg:gap-4 lg:overflow-y-auto lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5"
+          class="flex min-w-0 flex-col lg:relative lg:min-h-0 lg:gap-4 lg:overflow-y-auto lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5"
         >
           <fieldset class="flex min-w-0 flex-col gap-4 lg:flex-1" [disabled]="confirming()">
             <legend class="sr-only">Bilan à publier</legend>
@@ -408,6 +420,7 @@
                             ? 'Suite du montant calculé (' + mru(e.computed.remaining) + ' MRU).'
                             : 'Affichée car les dépenses atteignent les ressources.'
                         }}
+                        N’y écrivez aucun nom de membre ni de donateur.
                       </p>
                     </div>
                     <ng-container
@@ -435,9 +448,12 @@
               }
             } @else {
               <div
-                class="flex flex-col gap-1 rounded-[14px] bg-neutral-bg px-3.5 py-3 text-[14.5px] text-neutral"
+                class="flex gap-2.5 rounded-[14px] bg-neutral-bg px-3.5 py-3 text-[14.5px] text-neutral"
               >
-                <ng-container [ngTemplateOutlet]="onlineNote" />
+                <ui-icon name="info" [size]="20" class="shrink-0" />
+                <div class="flex min-w-0 flex-col gap-1">
+                  <ng-container [ngTemplateOutlet]="onlineNote" />
+                </div>
               </div>
               <section
                 aria-labelledby="transparency-summary-title"
@@ -519,6 +535,7 @@
           @if (wide() && confirming()) {
             <section
               aria-labelledby="transparency-confirm-title"
+              role="alertdialog"
               aria-describedby="transparency-confirm-text"
               id="transparency-confirm"
               class="rounded-field border border-warning-line bg-warning-bg p-4 text-[14.5px] text-warning-ink"
@@ -569,7 +586,7 @@
               <ng-container [ngTemplateOutlet]="previewLink" />
             </div>
             <div
-              class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-sand px-6.5 py-5"
+              class="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-sand px-6.5 py-5"
               tabindex="0"
               role="region"
               aria-label="Chiffres et textes à publier"

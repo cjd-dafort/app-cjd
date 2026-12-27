@@ -169,6 +169,25 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   await expect(admin.locator('#transparency-state')).toContainText('Aucune version en ligne');
   await verifyAccessibility(admin, 'Publier la transparence');
   await expectNoHorizontalScroll(admin, 'Publier la transparence');
+  // FR-011 : sur ordinateur, la page tient dans l'écran, quel que soit l'onglet.
+  if (wide) {
+    const initial = admin.viewportSize()!;
+    for (const size of [
+      { width: 1180, height: 760 },
+      { width: 1440, height: 900 },
+      { width: 1920, height: 1080 },
+    ]) {
+      await admin.setViewportSize(size);
+      for (const tab of ['texts', 'expenses', 'publication']) {
+        await admin.locator(`#transparency-tab-${tab}`).click();
+        const overflow = await admin.evaluate(
+          () => document.scrollingElement!.scrollHeight - window.innerHeight,
+        );
+        expect(overflow, `${tab} @ ${size.width} × ${size.height}`).toBeLessThanOrEqual(0);
+      }
+    }
+    await admin.setViewportSize(initial);
+  }
 
   // Aperçu : la page du site s'ouvre avec le bandeau.
   const popup = admin.waitForEvent('popup');
