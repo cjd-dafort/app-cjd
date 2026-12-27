@@ -1,6 +1,7 @@
 package mr.cjd.site.team.web;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.team.domain.Audience;
@@ -42,16 +43,17 @@ class AudienceAdminController {
         return service.audiences().stream().map(this::view).toList();
     }
 
-    record KeysInput(List<String> keys) {}
+    record KeysInput(
+            @Size(max = 4, message = "Liste trop longue") List<String> keys) {}
 
     /** Les éditeurs lisent les textes : ils peuvent les exporter. */
     @PostMapping("/export.xlsx")
-    ResponseEntity<byte[]> workbook(@RequestBody KeysInput input, @AuthenticationPrincipal CurrentUser actor) {
+    ResponseEntity<byte[]> workbook(@Valid @RequestBody KeysInput input, @AuthenticationPrincipal CurrentUser actor) {
         return TeamExportResponses.of(exports.audiences(input.keys(), Format.EXCEL, actor.id()), Format.EXCEL);
     }
 
     @PostMapping("/export.pdf")
-    ResponseEntity<byte[]> pdf(@RequestBody KeysInput input, @AuthenticationPrincipal CurrentUser actor) {
+    ResponseEntity<byte[]> pdf(@Valid @RequestBody KeysInput input, @AuthenticationPrincipal CurrentUser actor) {
         return TeamExportResponses.of(exports.audiences(input.keys(), Format.PDF, actor.id()), Format.PDF);
     }
 

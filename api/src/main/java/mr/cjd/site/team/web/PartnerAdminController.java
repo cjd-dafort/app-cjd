@@ -74,12 +74,12 @@ class PartnerAdminController {
     }
 
     @PostMapping("/export.xlsx")
-    ResponseEntity<byte[]> workbook(@RequestBody ExportInput input, @AuthenticationPrincipal CurrentUser actor) {
+    ResponseEntity<byte[]> workbook(@Valid @RequestBody ExportInput input, @AuthenticationPrincipal CurrentUser actor) {
         return TeamExportResponses.of(exports.partners(input.ids(), Format.EXCEL, actor.id()), Format.EXCEL);
     }
 
     @PostMapping("/export.pdf")
-    ResponseEntity<byte[]> pdf(@RequestBody ExportInput input, @AuthenticationPrincipal CurrentUser actor) {
+    ResponseEntity<byte[]> pdf(@Valid @RequestBody ExportInput input, @AuthenticationPrincipal CurrentUser actor) {
         return TeamExportResponses.of(exports.partners(input.ids(), Format.PDF, actor.id()), Format.PDF);
     }
 
