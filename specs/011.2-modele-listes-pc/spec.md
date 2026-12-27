@@ -44,10 +44,12 @@ poignée (lots 032 et 033), les listes au téléphone.
 
 ### Session 2026-12-27
 
-Réponses déduites des sources du projet, à confirmer à la relecture :
+Règle donnée par le porteur de projet : la version la plus récente de la maquette fait foi, y compris sur une décision antérieure.
+
+Réponses déduites des sources du projet :
 
 - Q: Cette spec convertit-elle les 11 listes ? → A: Non : le modèle et la Caisse. Les lots 030 à 037 convertissent les autres (leur FR-002 renvoie à cette spec).
-- Q: La fiche à droite remplace-t-elle la page entière et le panneau « À valider » décidés dans la SPEC 013 (2026-12-04) ? → A: Oui, sur ordinateur, pour consulter et décider depuis la liste : les planches du 2026-12-27 (`BO-PC-Caisse`, `BO-PC-Validation`) et la spec fonctionnelle v1.9 sont plus récentes. L'onglet « À valider » remplace le panneau. La page entière d'une opération reste accessible par son adresse et depuis la fiche ; les saisies restent en page entière.
+- Q: La fiche à droite remplace-t-elle la page entière et le panneau « À valider » décidés dans la SPEC 013 (2026-12-04) ? → A (confirmé par le porteur de projet, 2026-12-27) : Oui, sur ordinateur, pour consulter et décider depuis la liste : les planches du 2026-12-27 (`BO-PC-Caisse`, `BO-PC-Validation`) et la spec fonctionnelle v1.9 sont plus récentes. L'onglet « À valider » remplace le panneau. La page entière d'une opération reste accessible par son adresse et depuis la fiche ; les saisies restent en page entière.
 - Q: Que devient le « Solde du mois » affiché au pied du journal (SPEC 013, FR-019) ? → A: Il reste affiché, au-dessus de la liste, avec la même règle de calcul ; le pied est réservé à la pagination. Le lot 035 le placera dans les indicateurs.
 - Q: Une validation groupée peut-elle partir au premier clic ? → A: Non : tant que l'annulation pendant 8 secondes (SPEC 011.3) n'est pas livrée, une confirmation indique le nombre et le total des dépenses à valider.
 - Q: Combien de lignes un export peut-il contenir ? → A: 10 000 au plus (plafond déjà en place pour les messages). Au-delà, l'export est refusé et invite à filtrer ; aucun fichier incomplet n'est produit.
@@ -108,7 +110,7 @@ L'administrateur coche plusieurs dépenses et les valide en une fois.
 
 1. **Given** des lignes cochées, **When** la sélection n'est pas vide, **Then** une barre remplace la recherche et les filtres : « {n} lignes sélectionnées » (« 1 ligne sélectionnée »), les actions possibles et « Annuler la sélection ».
 2. **Given** toutes les lignes de la page cochées et d'autres pages, **When** je choisis « Sélectionner les {n} », **Then** tout le résultat filtré est sélectionné.
-3. **Given** une sélection, **When** je change de page ou de tri, **Then** elle est conservée ; **When** je change d'onglet, de filtre ou de recherche, **Then** elle est vidée.
+3. **Given** une sélection, **When** je change de page ou de tri, **Then** elle est conservée ; **When** je change d'onglet ou de filtre, **Then** elle est vidée ; **When** je change la recherche, **Then** seules les lignes cochées encore présentes dans le résultat sont comptées, traitées et exportées.
 4. **Given** une sélection mixte, **When** l'administrateur choisit « Valider » puis confirme le nombre et le total annoncés, **Then** seules les dépenses à valider qu'il n'a pas saisies changent et un message en donne le nombre ; celles qui rendraient le solde du compte négatif restent à valider et le message le dit.
 5. **Given** aucune ligne concernée, **When** je lance l'action, **Then** un message l'explique (« Aucune dépense à valider dans la sélection ») et rien ne change.
 
@@ -135,7 +137,7 @@ lignes filtrées et le journal compte deux exports.
 - Liste courte : la carte s'ajuste au nombre de lignes, sans grand vide.
 - Liste sans aucune donnée : un message le dit, distinct de « Aucun résultat pour ces filtres », sans « Effacer les filtres ».
 - Fenêtre très basse : au moins 3 lignes en « Auto ».
-- Fenêtre étroite (moins de 1180 px) : la fiche passe au-dessus du tableau. À 1300 px ou moins, le menu latéral se réduit seul (déjà livré, SPEC 026).
+- Fenêtre étroite : les colonnes secondaires se masquent d'abord ; sous 1000 px, la fiche passe au-dessus du tableau. À 1300 px ou moins, le menu latéral se réduit seul (déjà livré, SPEC 026).
 - Colonnes secondaires masquées quand la place manque : leur contenu reste dans la fiche.
 - Libellé trop long : coupé dans le tableau, entier dans la fiche.
 - Page devenue inexistante (lignes disparues) : la dernière page existante s'affiche.
@@ -186,8 +188,7 @@ lignes filtrées et le journal compte deux exports.
 
 - **Périmètre** : le ticket demande de livrer cette spec avant les lots 030 à 037, et chaque lot dit que ses listes la suivent. On livre donc le modèle et une première liste ; les écrans des autres listes ne changent pas ici.
 - Les « 11 listes » sont celles du tableau *Périmètre* ; la SPEC 015.3 (rapports) reprend le tableau sans être comptée.
-- La planche conserve la sélection pendant une recherche ; on la vide, pour qu'aucune action ne porte sur une ligne devenue invisible.
-- La spec d'entrée place la fiche au-dessus du tableau sous 1000 px, or l'affichage téléphone commence sous 1024 px : la règle s'applique donc de 1024 à 1179 px.
+- La spec d'entrée place la fiche au-dessus du tableau sous 1000 px, comme la planche. L'affichage téléphone commençant sous 1024 px, ce cas ne se présente pas aujourd'hui ; de 1024 à 1179 px, la fiche reste à côté du tableau.
 - Sur ordinateur, Excel et PDF remplacent l'export CSV de la Caisse ; le téléphone garde le sien.
 - L'ordre choisi, les filtres et le nombre de lignes ne sont pas mémorisés d'une visite à l'autre.
 - L'ordre par défaut de la Caisse reste la plus récente en premier ; ses onglets sont « Toutes », « À valider », « Recettes », « Dépenses », « Transferts » et ses filtres « Période », « Compte », « Catégorie », « Statut » (SPEC 013.6).
