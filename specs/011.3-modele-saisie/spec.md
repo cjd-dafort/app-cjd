@@ -121,7 +121,7 @@ journal d'activité garde les deux gestes.
 
 ### Edge Cases
 
-- Deux personnes modifient le même élément : le second enregistrement est refusé avec un message, la saisie est conservée (verrou optimiste, SPEC 006 FR-006, étendu aux fiches).
+- Deux personnes modifient le même élément : le second enregistrement est refusé avec un message, la saisie est conservée (verrou optimiste, SPEC 006 FR-006, étendu aux fiches : la Caisse l'a déjà, les autres fiches le reprennent dans leur lot).
 - Enregistrement en échec : la saisie reste, l'avertissement reste actif.
 - Une nouvelle action annulable pendant qu'un message est affiché : le nouveau message remplace l'ancien, dont l'action reste acquise.
 - Changement d'écran pendant les 8 secondes : le message reste affiché et « Annuler » reste possible.
@@ -158,4 +158,5 @@ journal d'activité garde les deux gestes.
 - Le backoffice reste en français ; le modèle est prêt pour une mise en page de droite à gauche (propriétés logiques).
 - Les comptes, droits et le journal d'activité existants sont réutilisés.
 - La marge réseau de l'annulation est fixée au plan ; elle reste de quelques secondes.
+- Aucun des deux écrans d'application n'envoie de message : FR-002 s'applique aux lots (relances, partage).
 - « Motif obligatoire pour une révocation » s'applique avec l'écran des cartes (lots 036 et 021.1).

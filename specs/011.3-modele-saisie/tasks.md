@@ -15,7 +15,7 @@ Chemins : `A` = `web/projects/admin/src/app`, `UI` = `web/projects/ui/src/lib`, 
 **Test indépendant** : Paramètres et fiche d'une dépense (quickstart 1 et 3).
 
 - [ ] T004 [US1] Paramètres : `hasUnsavedChanges`, garde sur la route `settings` (`A/app.routes.ts`), « Non enregistré », « Annuler » (valeurs enregistrées, « Modifications annulées ») dans `A/pages/settings/settings.{ts,html}` + tests des scénarios 1 à 6
-- [ ] T005 [US1] Fiche : motif ou annulation commencés = saisie ; avertissement en bas de fiche (`role="alert"`) avant ligne, onglet, page, fermeture et autre route, dans `A/pages/cash/transaction-detail.{ts,html}`, `A/pages/cash/cash-journal-desktop.{ts,html}`, `A/pages/cash/cash-list-state.ts`, `UI/data-list/data-list.ts` si nécessaire + tests
+- [ ] T005 [US1] Fiche : motif ou annulation commencés = saisie ; avertissement en bas de fiche (`role="alert"`) avant ligne, onglet, page, fermeture et autre route (dont la route de la page entière d'une opération, `A/app.routes.ts`), dans `A/pages/cash/transaction-detail.{ts,html}`, `A/pages/cash/cash-journal-desktop.{ts,html}`, `A/pages/cash/cash-list-state.ts`, `UI/data-list/data-list.ts` si nécessaire + tests
 
 ## Phase 3 — US2 Raison d'un bouton grisé (P1)
 
