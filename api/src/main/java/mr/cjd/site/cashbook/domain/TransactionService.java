@@ -301,6 +301,23 @@ public class TransactionService {
         return transaction;
     }
 
+    /** Annulation d'une validation toute récente (SPEC 011.3) ; refusée sur un mois clôturé. */
+    @Transactional
+    public CashTransaction undoValidation(UUID id, Integer version, UUID admin) {
+        var transaction = find(id);
+        requireVersion(transaction, version);
+        closedMonths.requireEditable(transaction.getDate());
+        accounts.lock(transaction.getAccountId());
+        transaction.undoValidation(admin, clock.instant());
+        transactions.flush();
+        log(
+                admin,
+                "cash.transaction.validation_undone",
+                transaction,
+                describe(transaction, "remise à valider (validation annulée)"));
+        return transaction;
+    }
+
     @Transactional
     public CashTransaction reject(UUID id, String reason, Integer version, UUID admin) {
         closedMonths.awaitClosing();

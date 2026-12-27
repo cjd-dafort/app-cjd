@@ -24,9 +24,9 @@ Chemins : `A` = `web/projects/admin/src/app`, `UI` = `web/projects/ui/src/lib`, 
 
 ## Phase 4 — US3 Se tromper sans conséquence (P1)
 
-- [ ] T008 [US3] Migration `api/src/main/resources/db/migration/V022_9__cash_validation_undo.sql` : `cash_transaction_guard()` admet `VALIDATED → PENDING` seulement si rien d'autre que `status`, `decided_by`, `decided_at`, `version` ne change et que les deux décisions sont nulles ; test dans `T/migration/`
-- [ ] T009 [US3] Tests d'API d'abord dans `T/cashbook/ValidationUndoIntegrationTest.java` : succès, soldes revenus, journal, autre personne (403), délai 13 s, mois clôturé, version, groupé tout ou rien, écart de caisse, 401, 403 éditeur et trésorier
-- [ ] T010 [US3] `CashTransaction.undoValidation`, `TransactionService.undoValidation`, `BulkValidation.undo` et `items` dans son résultat (`J/cashbook/domain/`), routes dans `J/cashbook/web/TransactionController.java`, autorisations dans `J/cashbook/infra/CashBookAuthorizations.java`, libellé dans `J/dashboard/domain/ActivityCatalog.java`
+- [X] T008 [US3] Migration `api/src/main/resources/db/migration/V022_9__cash_validation_undo.sql` : `cash_transaction_guard()` admet `VALIDATED → PENDING` seulement si rien d'autre que `status`, `decided_by`, `decided_at`, `version` ne change et que les deux décisions sont nulles ; test dans `T/migration/`
+- [X] T009 [US3] Tests d'API d'abord dans `T/cashbook/ValidationUndoIntegrationTest.java` : succès, soldes revenus, journal, autre personne (403), délai 13 s, mois clôturé, version, groupé tout ou rien, écart de caisse, 401, 403 éditeur et trésorier
+- [X] T010 [US3] `CashTransaction.undoValidation`, `TransactionService.undoValidation`, `BulkValidation.undo` et `items` dans son résultat (`J/cashbook/domain/`), routes dans `J/cashbook/web/TransactionController.java`, autorisations dans `J/cashbook/infra/CashBookAuthorizations.java`, libellé dans `J/dashboard/domain/ActivityCatalog.java`
 - [ ] T011 [US3] Appels d'annulation dans `A/pages/cash/cash.service.ts`, libellé « validation annulée » dans `A/pages/cash/history.ts`
 - [ ] T012 [US3] Message « Annuler » après validation simple (`transaction-detail.ts`) et groupée (`cash-journal-desktop.ts`, confirmation préalable de la 011.2 retirée, lignes écartées rappelées) ; échec d'annulation dit et liste rechargée ; tests des scénarios 1 à 4 et 6
 - [ ] T013 [US3] Refus : titre nommant la dépense, conséquence, « Refuser la dépense », focus sur le choix sans effet (scénario 5) dans `A/pages/cash/transaction-detail.{ts,html}` + tests

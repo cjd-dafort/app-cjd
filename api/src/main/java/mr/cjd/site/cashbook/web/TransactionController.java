@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.cashbook.api.FiscalYear;
@@ -165,6 +166,13 @@ class TransactionController {
         return bulk.validate(request.items(), actor.id());
     }
 
+    @PostMapping("/bulk-validation/undo")
+    @PreAuthorize("hasRole('ADMIN')")
+    Map<String, Integer> undoValidations(
+            @RequestBody ListRequests.Validation request, @AuthenticationPrincipal CurrentUser actor) {
+        return Map.of("undone", bulk.undo(request.items(), actor.id()));
+    }
+
     @GetMapping("/export.csv")
     ResponseEntity<byte[]> export(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -221,6 +229,16 @@ class TransactionController {
             @AuthenticationPrincipal CurrentUser actor) {
         var d = decision == null ? new Decision(null, null) : decision;
         return detail(service.validate(id, d.version(), d.confirmedWarnings(), actor.id()), actor);
+    }
+
+    @PostMapping("/{id}/undo-validation")
+    @PreAuthorize("hasRole('ADMIN')")
+    TransactionDetail undoValidation(
+            @PathVariable UUID id,
+            @RequestBody(required = false) Decision decision,
+            @AuthenticationPrincipal CurrentUser actor) {
+        var version = decision == null ? null : decision.version();
+        return detail(service.undoValidation(id, version, actor.id()), actor);
     }
 
     @PostMapping("/{id}/reject")

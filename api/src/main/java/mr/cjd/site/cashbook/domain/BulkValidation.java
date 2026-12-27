@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import mr.cjd.site.cashbook.infra.CashAccountRepository;
 import mr.cjd.site.cashbook.infra.TransactionQueries;
 import mr.cjd.site.common.ApiError;
@@ -34,7 +35,7 @@ public class BulkValidation {
 
     public record Preview(List<Item> items, long total, Skipped skipped) {}
 
-    public record Result(int validated, Skipped skipped) {}
+    public record Result(int validated, Skipped skipped, List<Item> items) {}
 
     private final TransactionService service;
     private final TransactionQueries queries;
@@ -67,14 +68,7 @@ public class BulkValidation {
 
     @Transactional
     public Result validate(List<Item> items, UUID admin) {
-        if (items == null
-                || items.isEmpty()
-                || items.stream().anyMatch(i -> i == null || i.id() == null || i.version() == null)) {
-            throw CashErrors.field("items", "Choisissez au moins une opération");
-        }
-        if (items.size() > MAX) {
-            throw tooMany();
-        }
+        requireItems(items);
         // Avant de lire : une clôture en cours change ce qui peut être décidé.
         closedMonths.awaitClosing();
         var versions = new LinkedHashMap<UUID, Integer>();
@@ -88,15 +82,56 @@ public class BulkValidation {
                 .sorted()
                 .forEach(accounts::lock);
         var plan = plan(queries.candidates(filter), versions, admin);
+        var validated = new ArrayList<Item>();
         try {
             for (var item : plan.items()) {
-                service.validate(item.id(), item.version(), Set.of(), admin);
+                // La nouvelle version sert à annuler (SPEC 011.3).
+                var done = service.validate(item.id(), item.version(), Set.of(), admin);
+                validated.add(new Item(done.getId(), done.getVersion()));
             }
         } catch (ApiError | OptimisticLockingFailureException e) {
             // Changée entre la lecture et l'écriture : la transaction entière est annulée.
             throw CashErrors.conflict("Une opération vient d'être modifiée : rien n'a été validé. Recommencez.");
         }
-        return new Result(plan.items().size(), plan.skipped());
+        return new Result(validated.size(), plan.skipped(), validated);
+    }
+
+    /** Annule une validation groupée (SPEC 011.3) : tout ou rien. */
+    @Transactional
+    public int undo(List<Item> items, UUID admin) {
+        requireItems(items);
+        closedMonths.awaitClosing();
+        // Même ordre de verrouillage que la validation : sans interblocage.
+        var filter = new TransactionQueries.Filter(
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                items.stream().map(Item::id).collect(Collectors.toSet()));
+        queries.candidates(filter).stream()
+                .map(TransactionQueries.Candidate::accountId)
+                .distinct()
+                .sorted()
+                .forEach(accounts::lock);
+        for (var item : items) {
+            service.undoValidation(item.id(), item.version(), admin);
+        }
+        return items.size();
+    }
+
+    private static void requireItems(List<Item> items) {
+        if (items == null
+                || items.isEmpty()
+                || items.stream().anyMatch(i -> i == null || i.id() == null || i.version() == null)) {
+            throw CashErrors.field("items", "Choisissez au moins une opération");
+        }
+        if (items.size() > MAX) {
+            throw tooMany();
+        }
     }
 
     /** Trie les candidates, de la plus ancienne à la plus récente ; le solde diminue au fur et à mesure. */
