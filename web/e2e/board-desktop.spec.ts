@@ -43,6 +43,8 @@ const toast = (page: Page, text: string) => page.getByText(text).first();
 
 async function addMember(page: Page, name: string) {
   await page.locator('#board-add-member').click();
+  // La fiche précédente laisse la place à la nouvelle : attendre celle-ci avant de saisir.
+  await expect(page.locator('#list-detail-title')).toHaveText('Nouveau membre');
   await page.locator('#sheet-name').fill(name);
   await page.locator('#sheet-role-fr').fill('Fonction d’essai');
   await page.locator('#sheet-save').click();
@@ -90,6 +92,9 @@ test('un administrateur gère le bureau depuis la liste et la fiche', async ({ p
 
   // Ordre : les flèches de la poignée.
   await page.getByRole('button', { name: 'Fermer le détail' }).click();
+  // La liste reprend sa largeur avant que la poignée reçoive la touche.
+  await expect(page.locator('#sheet-save')).toHaveCount(0);
+  await expect(page.getByRole('columnheader', { name: 'Fonction en arabe' })).toBeVisible();
   await page
     .locator('tr[data-row]', { hasText: second })
     .locator('button[id^="move-"]')
