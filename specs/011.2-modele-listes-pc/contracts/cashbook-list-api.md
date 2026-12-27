@@ -24,7 +24,7 @@ Nouveaux, facultatifs : `q`, `tab`, `sort=<colonne>,<asc|desc>`.
 
 ## `GET /ids`
 
-Mêmes filtres que la liste, sans page ni tri. Réponse `{ "ids": ["…"] }`. 422 au-delà de 10 000.
+Mêmes filtres et même `sort` que la liste, sans page ; dans l'ordre de la liste. Réponse `{ "ids": ["…"] }`. 422 au-delà de 10 000.
 
 ## `POST /export.xlsx` et `POST /export.pdf`
 
@@ -38,6 +38,8 @@ Mêmes filtres que la liste, sans page ni tri. Réponse `{ "ids": ["…"] }`. 42
 - Journal : `cash.export`, détail « Excel · 34 opérations » ; ni filtre libre ni recherche.
 - 422 : aucune ligne, ou plus de 10 000 (« Filtrez la liste »).
 
+- 503 : un PDF à la fois sur le serveur ; après 30 s d'attente, l'export est refusé.
+
 `GET /export.csv` ne change pas (téléphone).
 
 ## `POST /bulk-validation/preview`
@@ -46,12 +48,13 @@ Corps `{ "filter": {…}, "ids": ["…"] }`. N'écrit rien.
 
 ```json
 { "items": [{ "id": "…", "version": 0 }], "total": 20500,
-  "skipped": { "notPending": 3, "own": 1, "negativeBalance": 0, "changed": 0 } }
+  "skipped": { "notPending": 3, "countGap": 0, "own": 1, "negativeBalance": 0, "changed": 0 } }
 ```
 
-422 au-delà de 500 dépenses éligibles.
+422 au-delà de 500 dépenses éligibles. 400 : `ids` vide, `null` ou plus de 10 000 ; `q` de plus de 100 caractères.
 
 ## `POST /bulk-validation`
 
 Corps `{ "items": [{ "id": "…", "version": 0 }] }`, 1 à 500 lignes. Réponse `{ "validated": 2, "skipped": {…} }`.
-Chaque règle est revérifiée. 409 si une ligne change pendant l'écriture : rien n'est validé.
+Chaque règle est revérifiée, comptes verrouillés : deux validations simultanées ne rendent pas un solde négatif. 400 sans
+`version`. 409 si une ligne change pendant l'écriture : rien n'est validé.

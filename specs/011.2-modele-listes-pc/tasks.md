@@ -49,8 +49,8 @@ Chemins abrégés : `API` = `api/src/main/java/mr/cjd/site`, `APITEST` = `api/sr
 - [X] T019 [US1] Extraire le journal du téléphone, sans changement visible, dans `CASH/cash-journal-mobile.{ts,html}` avec ses tests déplacés dans `CASH/cash-journal-mobile.spec.ts` (FR-013)
 - [X] T020 [US1] Créer `CASH/cash-journal-desktop.{ts,html,spec.ts}` : colonnes, onglets et filtres de la planche, plus « Rejetée » et « Annulée » ; plus récente en premier ; aucune période par défaut (dépend de T016 à T018) (FR-001)
 - [X] T021 [US1] Refaire la mise en page ordinateur de `CASH/cash-page.{ts,html}` : hauteur `100dvh`, bandeau d'une ligne (disponible, solde de la période, comptes, « Gérer », « Contrôle et clôture », « Catégories »), retrait du panneau « À valider », `?status=PENDING` ouvre l'onglet ; adapter `CASH/cash-page.spec.ts` (FR-002, FR-012)
-- [ ] T022 [US1] Créer `web/e2e/list-contract.ts` (tri, filtre, pagination, clavier, absence de défilement) et `web/projects/admin/src/app/testing/list-contract.ts` ; les appeler depuis `web/e2e/cash.spec.ts` et `CASH/cash-journal-desktop.spec.ts` (SC-001)
-- [ ] T023 [US1] Adapter `web/e2e/cash.spec.ts` au nouvel écran et contrôler dans `web/e2e/widths.spec.ts` l'absence de défilement de page à 1180 × 760, 1366 × 768, 1440 × 900 et 1920 × 1080, menu réduit et déplié (FR-002, SC-003)
+- [X] T022 [US1] Créer `web/e2e/list-contract.ts` (tri, filtre, pagination, clavier, absence de défilement) et `web/projects/admin/src/app/testing/list-contract.ts` ; les appeler depuis `web/e2e/cash.spec.ts` et `CASH/cash-journal-desktop.spec.ts` (SC-001)
+- [X] T023 [US1] Adapter `web/e2e/cash.spec.ts` au nouvel écran et contrôler dans `web/e2e/widths.spec.ts` l'absence de défilement de page à 1180 × 760, 1366 × 768, 1440 × 900 et 1920 × 1080, menu réduit et déplié (FR-002, SC-003)
 
 **Checkpoint**: la Caisse est utilisable avec la nouvelle liste ; un clic sur une ligne ouvre encore la page entière.
 
@@ -72,7 +72,7 @@ Chemins abrégés : `API` = `api/src/main/java/mr/cjd/site`, `APITEST` = `api/sr
 - [X] T028 [US2] Ajouter à `LIST/list-state.ts` l'ouverture, les voisines et le changement de page
 - [X] T029 [US2] Ajouter l'entrée `panel` à `CASH/transaction-detail.{ts,html}` : disposition étroite, sans en-tête de page ni déplacement du focus vers `#detail-title` de la page entière (FR-011)
 - [X] T030 [US2] Brancher la fiche dans `CASH/cash-journal-desktop.{ts,html}` et rendre ordinaire le bouton « Dépense » de `CASH/cash-page.html` quand elle est ouverte (FR-005)
-- [ ] T031 [US2] Adapter `web/e2e/operation-detail.spec.ts` et `web/e2e/cash.spec.ts` : valider et refuser depuis la fiche, page entière par son adresse, téléphone inchangé ; ajouter la fiche ouverte aux contrôles de `web/e2e/widths.spec.ts` (FR-002, FR-013)
+- [X] T031 [US2] Adapter `web/e2e/operation-detail.spec.ts` et `web/e2e/cash.spec.ts` : valider et refuser depuis la fiche, page entière par son adresse, téléphone inchangé ; ajouter la fiche ouverte aux contrôles de `web/e2e/widths.spec.ts` (FR-002, FR-013)
 
 **Checkpoint**: consulter, valider et refuser sans quitter la liste.
 
@@ -94,7 +94,7 @@ Chemins abrégés : `API` = `api/src/main/java/mr/cjd/site`, `APITEST` = `api/sr
 - [X] T036 [US3] Créer `API/cashbook/domain/BulkValidation.java` et ses DTO dans `API/cashbook/web/dto/`, puis les deux routes dans `API/cashbook/web/TransactionController.java`, réservées à ADMIN (FR-007)
 - [X] T037 [US3] Ajouter cases, barre de sélection et actions à `UI/data-list.ts`, et la sélection à `LIST/list-state.ts`
 - [X] T038 [US3] Brancher « Valider » dans `CASH/cash-journal-desktop.{ts,html}` avec `bo-confirm-dialog` (nombre et total) et les messages « {n} dépenses validées », dépenses écartées et « Aucune dépense à valider dans la sélection » ; action absente pour le trésorier
-- [ ] T039 [US3] Ajouter la validation groupée à `web/e2e/cash.spec.ts` et la sélection à `web/e2e/list-contract.ts`
+- [X] T039 [US3] Ajouter la validation groupée à `web/e2e/cash.spec.ts` et la sélection à `web/e2e/list-contract.ts`
 
 ## Phase 6: User Story 4 - Exporter la liste (P2)
 
@@ -114,7 +114,7 @@ Chemins abrégés : `API` = `api/src/main/java/mr/cjd/site`, `APITEST` = `api/sr
 - [X] T044 [US4] Créer `API/cashbook/infra/TransactionSheet.java`, l'export dans `API/cashbook/domain/TransactionService.java` et les routes `POST /export.xlsx` et `/export.pdf` dans `API/cashbook/web/TransactionController.java` ; détail « Excel · 34 opérations » (dépend de T035, T043) (FR-008)
 - [X] T045 [P] [US4] Créer `UI/data-list-export.ts` et l'intégrer à `UI/data-list.ts`
 - [X] T046 [US4] Brancher l'export dans `CASH/cash.service.ts` et `CASH/cash-journal-desktop.ts` avec `saveBlob`, message d'échec et sélection conservée
-- [ ] T047 [US4] Ajouter les deux exports et leur trace au journal à `web/e2e/cash.spec.ts` (FR-008)
+- [X] T047 [US4] Ajouter les deux exports et leur trace au journal à `web/e2e/cash.spec.ts` (FR-008)
 
 ## Phase 7: Finitions
 

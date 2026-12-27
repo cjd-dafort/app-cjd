@@ -19,10 +19,10 @@ Jamais écrite par l'API ni renvoyée. Aucune autre donnée nouvelle.
 | `TransactionSort` | `DATE`, `LABEL`, `CATEGORY`, `ACCOUNT`, `AMOUNT`, `STATUS` + sens | défaut `DATE` décroissant ; valeur inconnue : 400 |
 | `TransactionPage` | existants + `tabs: Map<TransactionTab, Integer>` | `total` = nombre de l'onglet courant |
 | `BulkPreview` | `items[{id, version}]`, `total`, `skipped` | 500 éligibles au plus |
-| `Skipped` | `notPending`, `own`, `negativeBalance`, `changed` | nombres |
+| `Skipped` | `notPending`, `countGap`, `own`, `negativeBalance`, `changed` | nombres |
 | `ListExport` (`common.listing`) | titre, sous-titre, colonnes, lignes | colonne : libellé, largeur, type `TEXT`, `NUMBER` ou `DATE` |
 
-Une dépense est **éligible** si son statut est `PENDING`, si elle n'a pas été saisie par l'administrateur et si le solde
+Une dépense est **éligible** si son statut est `PENDING`, si ce n'est pas un écart de caisse, si elle n'a pas été saisie par l'administrateur et si le solde
 de son compte reste positif ou nul après elle et les précédentes. États inchangés : `PENDING` → `VALIDATED`.
 
 ## Front

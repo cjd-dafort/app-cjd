@@ -10,8 +10,10 @@ Présentation seule : ni appel réseau, ni service métier.
 | `tabs`, `tab` ; `query`, `searchPlaceholder` ; `filters` | `tabChange`, `queryChange`, `filterChange`, `clear` |
 | `total`, `page`, `pageSize`, `sort`, `direction` | `pageChange`, `pageSizeChange`, `fitChange` |
 | `selected`, `selectedCount`, `actions` | `selectionChange`, `selectAll`, `action` |
-| `openId`, `hasPrevious`, `hasNext` | `open`, `close`, `previous`, `next` |
-| `state` : `loading`, `ready`, `error` ; `exportable` | `retry`, `export` (`xlsx` ou `pdf`) |
+| `openId`, `hasPrevious`, `hasNext`, `detailTitle`, `detailSubtitle` | `open`, `close`, `previous`, `next` |
+| `status` : `loading`, `ready`, `error` ; `error`, `emptyText` ; `exportable`, `exporting` | `retry`, `export` (`xlsx` ou `pdf`) |
+
+Méthode : `focusTable()`, quand la commande qui avait le focus a disparu.
 
 Gabarits : `ng-template uiCell="<colonne>"` par colonne, `[uiListDetail]` pour la fiche.
 
@@ -34,9 +36,11 @@ Gabarits : `ng-template uiCell="<colonne>"` par colonne, `[uiListDetail]` pour l
 - Ligne : le bouton du titre ouvre la fiche (`aria-expanded`) ; un clic ailleurs sur la ligne aussi, sauf sur la case.
 - Fiche : `<aside>` nommé ; le focus va à son titre à l'ouverture et revient à la ligne à la fermeture. Échap ferme d'abord le menu d'export, puis la fiche ; un dialogue ouvert garde la priorité.
 - Résultat annoncé par une région `role="status"` après recherche, filtre ou page.
+- Nombre de lignes sélectionnées et titre de la fiche atteinte par les flèches : annoncés aussi.
 - Animations supprimées avec `prefers-reduced-motion`.
 
 ## Dimensions
 
 Ligne 44 px, en-tête 38 px, fiche 348 px (328 px sous 1390 px). Moins de lignes que la place disponible : la carte
-s'ajuste au contenu.
+s'ajuste au contenu. Tableau de moins de 641 px (fiche ouverte, petit écran) : colonnes `compact` masquées, « Exporter » et
+« Effacer » réduits à leur icône, sans perdre leur nom.

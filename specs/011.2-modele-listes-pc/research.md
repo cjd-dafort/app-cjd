@@ -19,7 +19,7 @@ Aucune inconnue restante.
 - **Décision** : `ResizeObserver` sur la zone de travail ; lignes = max(3, ⌊(hauteur − barres − en-tête) ÷ 44⌋), comme la planche. La première requête attend cette mesure. La page Caisse prend `100dvh` sur ordinateur ; seuls le tableau (nombre fixe de lignes) et le corps de la fiche peuvent défiler.
 - **Changement de hauteur** : la page est recalculée pour garder à l'écran la première ligne visible.
 - **Bandeau haut** : une seule ligne (disponible, solde de la période, comptes) au format `.kpi` de la planche, car les cartes actuelles ne tiennent pas en 760 px. Leur contenu définitif vient du lot 035. Il se masque sous 660 px de haut.
-- **Largeur** : container queries ; colonnes `secondary` masquées sous 860 px de tableau, `optional` sous 1390 px de fenêtre.
+- **Largeur** : container queries ; colonnes `compact` masquées sous 641 px de tableau, `secondary` sous 860 px, `optional` sous 1390 px de fenêtre.
 
 ## R-04 Recherche sans accents ni majuscules
 
