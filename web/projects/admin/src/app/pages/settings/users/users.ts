@@ -1,50 +1,29 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
-  DestroyRef,
   Injector,
-  OnInit,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
+  viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { AvatarTone, UiAvatar, UiChoice, UiChoiceChips, UiIcon, UiSegmentedTabs, UiTab } from 'ui';
 import { Role } from '../../../auth/auth.models';
 import { messageError } from '../../../auth/errors';
 import { SessionService } from '../../../auth/session.service';
+import { BoMobileBar } from '../../../layout/bo-mobile-bar';
 import { BoFormDialog } from '../../../shared/bo-form-dialog';
+import { wideScreen } from '../../../shared/wide-screen';
 import { since } from './activity';
-import { ROLE_PERMISSIONS } from './role-permissions';
-import { User } from './users.models';
+import { ROLES, ROLE_ORDER, STATUS_CLASSES, STATUS_LABELS, loginMethodLabel } from './users.labels';
+import { RolePermission, User } from './users.models';
+import { UsersDesktop } from './users-desktop';
 import { UsersService } from './users.service';
 
-export type UsersFilter = 'ALL' | 'ADMIN' | 'EDITOR' | 'TREASURER' | 'INVITED';
 type Tab = 'accounts' | 'roles';
-
-const ROLES: Record<Role, { label: string; short: string; desc: string; pill: string }> = {
-  ADMIN: {
-    label: 'Administrateur',
-    short: 'Admin',
-    desc: 'Tout le backoffice : paramètres, comptes, suppression, validation des dépenses.',
-    pill: 'bg-navy text-white',
-  },
-  EDITOR: {
-    label: 'Éditeur',
-    short: 'Éditeur',
-    desc: 'Contenu du site (actions, actualités, bureau, partenaires) et messages.',
-    pill: 'bg-blue-soft text-blue',
-  },
-  TREASURER: {
-    label: 'Trésorier',
-    short: 'Trésorier',
-    desc: 'Caisse, cotisations, cartes de membre et rapports ; ne valide pas ses propres dépenses.',
-    pill: 'bg-gold-soft text-gold-ink',
-  },
-};
-
-const ROLE_ORDER: Role[] = ['ADMIN', 'EDITOR', 'TREASURER'];
 
 /**
  * Utilisateurs et rôles (SPEC 001.3 ; `BO-PC-Utilisateurs`, `BO-Mobile-Utilisateurs`) — administrateur.
@@ -54,17 +33,18 @@ const ROLE_ORDER: Role[] = ['ADMIN', 'EDITOR', 'TREASURER'];
 @Component({
   selector: 'bo-users',
   imports: [
-    RouterLink,
+    BoMobileBar,
     NgTemplateOutlet,
     UiSegmentedTabs,
     UiChoiceChips,
     UiAvatar,
     UiIcon,
     BoFormDialog,
+    UsersDesktop,
   ],
   templateUrl: './users.html',
 })
-export class Users implements OnInit {
+export class Users {
   private readonly service = inject(UsersService);
   private readonly session = inject(SessionService);
   private readonly injector = inject(Injector);
@@ -75,11 +55,11 @@ export class Users implements OnInit {
   readonly message = signal<string | null>(null);
   readonly enCours = signal(false);
   /** Grand écran : tableau et panneau latéral ; sinon liste et fenêtres. */
-  protected readonly wide = signal(false);
+  protected readonly wide = wideScreen();
 
   readonly tab = signal<string>('accounts' satisfies Tab);
-  readonly filter = signal<UsersFilter>('ALL');
-  readonly permissions = ROLE_PERMISSIONS;
+  readonly permissions = signal<RolePermission[]>([]);
+  private readonly desktop = viewChild(UsersDesktop);
 
   /** Compte ouvert dans « Gérer le compte ». */
   readonly selectedId = signal<string | null>(null);
@@ -99,41 +79,7 @@ export class Users implements OnInit {
     { value: 'roles', label: 'Rôles et permissions' },
   ]);
 
-  /** Cartes des trois rôles au-dessus de la matrice (grand écran). */
-  readonly roleCards = [
-    {
-      role: 'ADMIN' as Role,
-      label: 'Administrateur',
-      text: 'Tout le backoffice. Seul rôle qui gère les comptes, les paramètres et valide les dépenses.',
-    },
-    {
-      role: 'EDITOR' as Role,
-      label: 'Éditeur',
-      text: 'Met le site à jour et répond aux messages. Ne voit pas les finances.',
-    },
-    {
-      role: 'TREASURER' as Role,
-      label: 'Trésorier',
-      text: 'Tient les finances. Ne valide jamais ses propres dépenses.',
-    },
-  ];
-
   readonly panelFor = (value: string): string => 'panel-' + value;
-
-  readonly filters: { value: UsersFilter; label: string }[] = [
-    { value: 'ALL', label: 'Tous' },
-    { value: 'ADMIN', label: 'Administrateurs' },
-    { value: 'EDITOR', label: 'Éditeurs' },
-    { value: 'TREASURER', label: 'Trésoriers' },
-    { value: 'INVITED', label: 'Invitations' },
-  ];
-
-  readonly visible = computed(() => {
-    const f = this.filter();
-    return this.users().filter((u) =>
-      f === 'ALL' ? true : f === 'INVITED' ? u.status === 'INVITED' : u.role === f,
-    );
-  });
 
   readonly activeAdmins = computed(
     () => this.users().filter((u) => u.role === 'ADMIN' && u.status === 'ACTIVE').length,
@@ -163,17 +109,30 @@ export class Users implements OnInit {
   }));
 
   constructor() {
-    if (typeof matchMedia === 'function') {
-      const query = matchMedia('(min-width: 64rem)');
-      this.wide.set(query.matches);
-      const listener = (event: { matches: boolean }) => this.wide.set(event.matches);
-      query.addEventListener('change', listener);
-      inject(DestroyRef).onDestroy(() => query.removeEventListener('change', listener));
+    // Sur ordinateur, la vue a ses propres appels : la mise en page mobile ne charge que lorsqu'elle est affichée.
+    effect(() => {
+      if (!this.wide()) {
+        untracked(() => void this.load());
+      }
+    });
+    effect(() => {
+      if (!this.wide() && this.tab() === 'roles') {
+        untracked(() => void this.loadPermissions());
+      }
+    });
+  }
+
+  /** Matrice lue à la première ouverture de l'onglet. */
+  private async loadPermissions(): Promise<void> {
+    try {
+      this.permissions.set(await this.service.roles());
+    } catch (error) {
+      this.error.set(messageError(error));
     }
   }
 
-  async ngOnInit(): Promise<void> {
-    await this.load();
+  hasUnsavedChanges(): boolean {
+    return this.desktop()?.hasUnsavedChanges() ?? false;
   }
 
   async load(): Promise<void> {
@@ -195,15 +154,11 @@ export class Users implements OnInit {
   }
 
   statusLabel(u: User): string {
-    return { ACTIVE: 'Actif', INVITED: 'Invitation envoyée', DISABLED: 'Désactivé' }[u.status];
+    return STATUS_LABELS[u.status];
   }
 
   statusClass(u: User): string {
-    return {
-      ACTIVE: 'bg-success-bg text-success',
-      INVITED: 'bg-warning-bg text-warning',
-      DISABLED: 'bg-neutral-bg text-gray',
-    }[u.status];
+    return STATUS_CLASSES[u.status];
   }
 
   /** Couleur d'avatar par rôle (maquette : admin or, éditeur vert, trésorier jaune) ; gris si désactivé. */
@@ -224,13 +179,7 @@ export class Users implements OnInit {
     return this.avatarTone({ ...u, role: (this.draftRole() as Role | null) ?? u.role });
   }
 
-  /** Colonne « Connexion » : méthode, ou « Invitation envoyée » tant que l'invitation n'est pas ouverte (maquette). */
-  method(u: User): string {
-    if (u.status === 'INVITED') {
-      return 'Invitation envoyée';
-    }
-    return u.loginMethod === 'PASSWORD' ? 'Mot de passe' : 'Lien par e-mail';
-  }
+  readonly method = loginMethodLabel;
 
   activity(u: User): string {
     return u.status === 'INVITED' ? '—' : since(u.lastActivity);
@@ -241,10 +190,6 @@ export class Users implements OnInit {
     return n === 1
       ? '1 administrateur actif · il doit toujours en rester au moins un.'
       : `${n} administrateurs actifs · il doit toujours en rester au moins un.`;
-  }
-
-  setFilter(value: UsersFilter): void {
-    this.filter.set(value);
   }
 
   /** Ouvre « Gérer le compte » (ferme l'invitation). */
@@ -315,7 +260,6 @@ export class Users implements OnInit {
       this.email.set('');
       this.inviteRole.set('EDITOR');
       this.inviteOpen.set(false);
-      this.filter.set('ALL');
       this.focus('button-invite');
     }
   }

@@ -10,12 +10,14 @@ import {
 } from './support';
 
 /**
- * SPEC 007.1 — page d'un membre du bureau, en format mobile ET desktop : ajout avec portrait, lien au registre,
+ * SPEC 007.1 — page d'un membre du bureau, au téléphone (ordinateur : `board-desktop.spec.ts`) : ajout avec portrait, lien au registre,
  * « Ancien », « Réactiver », suppression par un administrateur. Pile de développement requise (voir
  * playwright.config.ts).
  */
 const unique = () => randomUUID().slice(0, 6);
-const isDesktop = () => test.info().project.name === 'desktop';
+test.beforeEach(() =>
+  test.skip(test.info().project.name !== 'mobile', 'ordinateur : board-desktop.spec.ts'),
+);
 
 test.afterAll(() => {
   cleanAccounts();
@@ -70,15 +72,14 @@ test('un administrateur ajoute, lie, archive, réactive et supprime un membre', 
   await page.goto('/admin/board');
   await addRegistryMember(page, sheet);
 
-  // US1.5 : nom et fonction obligatoires, erreurs sous les champs, focus sur la première.
+  // US1.5 : nom obligatoire, erreur sous le champ, focus dessus.
   await page.locator('#board-add-member').click();
   await expect(page.getByRole('heading', { name: 'Ajouter un membre du bureau' })).toBeVisible();
   await page.locator('#member-save').click();
   await expect(page.locator('#member-name-error')).toBeVisible();
-  await expect(page.locator('#member-role-fr-error')).toBeVisible();
   await expect(page.locator('#member-name')).toBeFocused();
 
-  // US1.1 et FR-002 : portrait, nom, fonctions ; l'aperçu n'existe que sur ordinateur.
+  // US1.1 et FR-002 : portrait, nom, fonctions.
   await page.locator('#member-portrait-file').setInputFiles({
     name: 'portrait.jpg',
     mimeType: 'image/jpeg',
@@ -88,7 +89,7 @@ test('un administrateur ajoute, lie, archive, réactive et supprime un membre', 
   await page.locator('#member-name').fill(name);
   await page.locator('#member-role-fr').fill(role);
   await page.locator('#member-role-ar').fill(roleAr);
-  await expect(page.locator('#member-preview-name')).toBeVisible({ visible: isDesktop() });
+  await expect(page.locator('#member-preview-name')).toBeHidden();
   await expect(page.locator('#member-preview-name')).toHaveText(name);
   await expect(page.locator('#member-preview-role-ar')).toHaveText(roleAr);
 

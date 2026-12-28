@@ -1,7 +1,7 @@
 ## Contexte technique propre à la spec
 
 - Bibliothèque `ui` : `cjd-fiche`, `cjd-confirmation`, `cjd-annuler` ; garde de route `canDeactivate` pour les saisies non enregistrées.
-- Annulation : appel de l’opération inverse de l’API (ex. `POST …/depublier`), jamais un envoi différé.
+- Annulation : appel de l'opération inverse de l'API (ex. `POST …/depublier`), jamais un envoi différé.
 - Une dépense validée puis annulée dans les 8 secondes repasse `A_VALIDER` ; au-delà, contre-opération (SPEC-013/US5).
 
 ## Rappels pour /speckit-plan

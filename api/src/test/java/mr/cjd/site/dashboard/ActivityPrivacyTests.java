@@ -88,6 +88,8 @@ class ActivityPrivacyTests extends MembersIntegrationTest {
         admin.patch("/api/admin/users/" + id, "{\"status\":\"DISABLED\"}");
         admin.patch("/api/admin/users/" + id, "{\"status\":\"ACTIVE\"}");
         admin.call("DELETE", "/api/admin/users/" + id + "/sessions", "");
+        admin.post("/api/admin/users/export.xlsx", "{}");
+        admin.post("/api/admin/roles/export.pdf", "{}");
         var other = openSession("EDITOR");
         other.browser().fromIp("41.223.96.7");
         other.browser().put("/api/auth/me/password", "{\"password\":\"nouveau-mot-de-passe-2026\"}");

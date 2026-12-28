@@ -33,11 +33,15 @@ public class BoardMember {
     @Column(nullable = false)
     private String name;
 
-    @Column(name = "role_fr", nullable = false)
+    @Column(name = "role_fr")
     private String roleFr;
 
     @Column(name = "role_ar")
     private String roleAr;
+
+    /** « Années au bureau » (SPEC 033), jamais publiées sur le site. */
+    @Column(name = "term_years")
+    private String termYears;
 
     @Column(name = "portrait_id")
     private UUID portraitId;
@@ -94,6 +98,10 @@ public class BoardMember {
         trace(actor, when);
     }
 
+    public void recordTermYears(String termYears) {
+        this.termYears = termYears;
+    }
+
     /** Lie le membre à une fiche du registre, ou retire le lien ({@code null}). */
     public void linkRegistryMember(UUID registryMemberId) {
         this.registryMemberId = registryMemberId;
@@ -130,6 +138,10 @@ public class BoardMember {
 
     public String getRoleAr() {
         return roleAr;
+    }
+
+    public String getTermYears() {
+        return termYears;
     }
 
     public UUID getPortraitId() {

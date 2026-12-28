@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { verifyAccessibility } from '../../testing/axe';
+import { simulateScreen } from '../../testing/screen';
 import { Password } from './password';
 
 /** Laisse les promesses se résoudre, puis rafraîchit la vue (Angular sans zone.js). */
@@ -122,27 +123,20 @@ describe('Password', () => {
     expect(document.activeElement).toBe(second);
   });
 
-  it('affiche la solidité sans bloquer l’enregistrement', async () => {
+  it('dit la longueur et la solidité sans bloquer l’enregistrement', async () => {
     enter('abcdefghij');
     confirm('abcdefghij');
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(page.querySelector('ui-password-strength p')!.textContent).toContain(
-      '10 caractères · faible',
-    );
+    expect(page.querySelector('#password-length')!.textContent).toContain('10 caractères · solide');
     await validate();
     http.expectOne('/api/auth/me/password').flush(null, { status: 204, statusText: 'No Content' });
     await wait(fixture);
   });
 
-  it('quitter sans enregistrer : « Plus tard » ne fait aucun appel, la session reste ouverte', () => {
-    http.expectNone('/api/auth/me/password');
-    http.expectNone('/api/auth/logout');
-    expect(page.querySelector('a[href="/"]')!.textContent).toContain('Plus tard');
-  });
-
-  it("« Plus tard » ramène à l'accueil", () => {
-    expect(page.querySelector('a')!.getAttribute('href')).toBe('/');
+  it('suit la planche : la note sur les autres sessions, sans « Plus tard »', () => {
+    expect(page.textContent).toContain('Vos autres sessions seront fermées.');
+    expect(page.textContent).not.toContain('Plus tard');
   });
 
   it('accessibilité (axe-core) : formulaire puis erreur, aucune violation', async () => {
@@ -151,5 +145,36 @@ describe('Password', () => {
     await validate();
     expect(page.querySelector('[role=alert]')).not.toBeNull();
     await verifyAccessibility(page);
+  });
+
+  describe('sur ordinateur (SPEC 031, US2.3)', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('dit « trop court » puis « solide », signale l’écart et grise le bouton', async () => {
+      simulateScreen(true);
+      const copy = TestBed.createComponent(Password);
+      copy.detectChanges();
+      const view: HTMLElement = copy.nativeElement;
+      const type = async (id: string, value: string) => {
+        const field = view.querySelector<HTMLInputElement>(id)!;
+        field.value = value;
+        field.dispatchEvent(new Event('input'));
+        await wait(copy);
+      };
+      const button = view.querySelector('button[type=submit]')!;
+
+      await type('#new-password', 'court');
+      expect(view.textContent).toContain('5 caractères · trop court');
+      await type('#new-password', '0123456789');
+      expect(view.textContent).toContain('10 caractères · solide');
+      await type('#confirm-password', '0123456780');
+      expect(view.textContent).toContain('Les deux saisies ne sont pas identiques.');
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      view.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+      http.expectNone('/api/auth/me/password');
+      await type('#confirm-password', '0123456789');
+      expect(button.getAttribute('aria-disabled')).toBeNull();
+      await verifyAccessibility(view);
+    });
   });
 });

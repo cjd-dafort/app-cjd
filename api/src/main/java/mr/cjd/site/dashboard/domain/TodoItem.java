@@ -20,7 +20,11 @@ public record TodoItem(
         FIGURES_TO_CONFIRM,
         EXPENSES_TO_VALIDATE,
         REJECTED_EXPENSES,
-        LATE_DUES
+        LATE_DUES,
+        MONTH_TO_CLOSE,
+        DUES_TO_REMIND,
+        CARDS_TO_GENERATE,
+        DONATION_NUMBERS
     }
 
     /** Titres montrés en détail : les trois premiers. */

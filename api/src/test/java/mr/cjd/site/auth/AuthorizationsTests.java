@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import mr.cjd.site.auth.domain.RolePermissionCatalog;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -67,6 +68,15 @@ class AuthorizationsTests extends AuthIntegrationTest {
             "PUT /api/admin/partners/{id}",
             "PUT /api/admin/partners/order",
             "GET /api/admin/audiences",
+            // SPEC 033 : passage groupé et exports des listes que l'éditeur voit (TeamViewsTests) ; l'ordre des
+            // publics lui reste refusé.
+            "PUT /api/admin/board-members/status",
+            "POST /api/admin/board-members/export.xlsx",
+            "POST /api/admin/board-members/export.pdf",
+            "POST /api/admin/partners/export.xlsx",
+            "POST /api/admin/partners/export.pdf",
+            "POST /api/admin/audiences/export.xlsx",
+            "POST /api/admin/audiences/export.pdf",
             // SPEC 008 : les éditeurs lisent « Qui sommes-nous » ; l'écriture leur est refusée
             // (AboutAuthorizationTests).
             "GET /api/admin/about",
@@ -76,7 +86,10 @@ class AuthorizationsTests extends AuthIntegrationTest {
             "GET /api/admin/messages",
             "GET /api/admin/messages/{id}",
             "PATCH /api/admin/messages/{id}",
-            "GET /api/admin/counters");
+            "GET /api/admin/counters",
+            // SPEC 030 : la recherche du tableau de bord ne rend à l'éditeur que des actions et des actualités
+            // (DashboardSearchTests).
+            "GET /api/admin/search");
 
     /** « GET /api/admin/medias/<uuid> » devient « GET /api/admin/medias/{id} » pour la comparer à la liste. */
     private static String model(Route route) {
@@ -169,6 +182,52 @@ class AuthorizationsTests extends AuthIntegrationTest {
     void adminAccessesManagementRoutes() {
         var admin = openSession("ADMIN");
         assertThat(admin.browser().get("/api/admin/users").status()).isEqualTo(200);
+    }
+
+    /** SPEC 001.4 : la matrice est servie par l'API, et à l'administrateur seul (US6.1). */
+    @Test
+    void permissionMatrixIsServedToAdminOnly() {
+        var response = openSession("ADMIN").browser().get("/api/admin/roles");
+        assertThat(response.status()).isEqualTo(200);
+        assertThat(response.body())
+                .contains("\"key\":\"SITE_CONTENT\"", "Accroche et constat de la page d’accueil", "AUDIT_LOG");
+        assertThat(RolePermissionCatalog.all()).hasSize(12).allMatch(RolePermissionCatalog.Permission::admin);
+        // Les « oui » hors administrateur, ligne à ligne : ce que les tests de droits de ce fichier constatent.
+        assertThat(RolePermissionCatalog.all())
+                .filteredOn(RolePermissionCatalog.Permission::editor)
+                .extracting(RolePermissionCatalog.Permission::key)
+                .containsExactly("SITE_CONTENT", "MESSAGES");
+        assertThat(RolePermissionCatalog.all())
+                .filteredOn(RolePermissionCatalog.Permission::treasurer)
+                .extracting(RolePermissionCatalog.Permission::key)
+                .containsExactly("CASH_ENTRY", "DUES_CARDS", "REPORTS");
+        for (var role : List.of("EDITOR", "TREASURER")) {
+            var browser = openSession(role).browser();
+            assertThat(browser.get("/api/admin/roles").status()).isEqualTo(403);
+            assertThat(browser.post("/api/admin/roles/export.xlsx", "{}").status())
+                    .isEqualTo(403);
+            assertThat(browser.post("/api/admin/users/export.pdf", "{}").status())
+                    .isEqualTo(403);
+        }
+    }
+
+    /** SPEC 031, FR-011 : exports des comptes et des permissions, inscrits au journal. */
+    @Test
+    void adminExportsAccountsAndPermissions() {
+        var browser = openSession("ADMIN").browser();
+        for (var path : List.of(
+                "/api/admin/users/export.xlsx",
+                "/api/admin/users/export.pdf",
+                "/api/admin/roles/export.xlsx",
+                "/api/admin/roles/export.pdf")) {
+            assertThat(browser.post(path, "{}").status()).as(path).isEqualTo(200);
+        }
+        assertThat(browser.post("/api/admin/roles/export.xlsx", "{\"keys\":[]}").status())
+                .isEqualTo(422);
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from audit_log where action in ('users.exported', 'roles.exported')",
+                        Integer.class))
+                .isGreaterThanOrEqualTo(4);
     }
 
     /**

@@ -22,7 +22,7 @@ export function statusLabel(status: UiStatus): string {
 @Component({
   selector: 'ui-status-pill',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `{{ label() }}`,
+  template: `<span class="truncate">{{ label() }}</span>`,
   host: { '[class]': 'classes()' },
 })
 export class UiStatusPill {

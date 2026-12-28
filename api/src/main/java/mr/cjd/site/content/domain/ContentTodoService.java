@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import mr.cjd.site.common.BilingualText;
-import mr.cjd.site.common.Language;
+import mr.cjd.site.common.PublicationStatus;
 import mr.cjd.site.common.PublishableContent;
 import mr.cjd.site.content.api.ContentTodoApi;
 import mr.cjd.site.content.infra.AboutRepository;
@@ -98,31 +98,13 @@ class ContentTodoService implements ContentTodoApi {
     }
 
     @Override
-    public String currentSchoolYear() {
-        return SchoolYear.current(clock).label();
-    }
-
-    @Override
     @Transactional(readOnly = true)
-    public List<ActionSummary> currentYearActions(int limit) {
-        int year = SchoolYear.current(clock).start();
-        return actions.findAll().stream()
-                .filter(a -> a.groupYear() == year)
-                .sorted(recentFirst())
-                .limit(limit)
-                .map(a -> {
-                    var content = a.workingVersion();
-                    return new ActionSummary(
-                            a.getId(),
-                            title(content.title()),
-                            content.place() == null ? null : content.place().fr(),
-                            content.date(),
-                            a.getStatus(),
-                            content.emptyArFields().isEmpty(),
-                            a.getUpdatedAt(),
-                            content.photoId() == null ? null : media.image(content.photoId(), Language.FR));
-                })
-                .toList();
+    public ActionCounts actionCounts() {
+        var all = actions.findAll();
+        int drafts = (int) all.stream()
+                .filter(a -> a.getStatus() == PublicationStatus.DRAFT)
+                .count();
+        return new ActionCounts(all.size() - drafts, drafts);
     }
 
     /**

@@ -411,15 +411,15 @@ describe('ActionEditor (éditeur d’une action)', () => {
 
   it('sans saisie, rien n’est demandé en quittant (FR-008)', async () => {
     const f = await open('a1', ready());
-    expect(f.componentInstance.canLeave()).toBe(true); // photo encore en lecture : ce n'est pas une saisie
+    expect(f.componentInstance.hasUnsavedChanges()).toBe(false); // photo encore en lecture : ce n'est pas une saisie
     await flushPhoto(f);
-    expect(f.componentInstance.canLeave()).toBe(true);
+    expect(f.componentInstance.hasUnsavedChanges()).toBe(false);
     expect(el(f, 'link-history').getAttribute('href')).toBe('/actions/a1/history');
   });
 
   it('pendant le chargement, on quitte sans confirmation (SPEC 029, US3)', async () => {
     const f = await start('a1', true);
-    expect(f.componentInstance.canLeave()).toBe(true);
+    expect(f.componentInstance.hasUnsavedChanges()).toBe(false);
     expect(el(f, 'link-close').getAttribute('href')).toBe('/actions/a1');
     http.expectOne('/api/admin/actions/a1').flush(action());
     await wait(f);
@@ -427,7 +427,7 @@ describe('ActionEditor (éditeur d’une action)', () => {
 
   it('nouvelle action vide : fermée sans demande et sans création', async () => {
     const f = await open(undefined, action(), true);
-    expect(f.componentInstance.canLeave()).toBe(true);
+    expect(f.componentInstance.hasUnsavedChanges()).toBe(false);
     expect(el(f, 'link-close').getAttribute('href')).toBe('/actions');
   });
 
@@ -498,38 +498,16 @@ describe('ActionEditor (éditeur d’une action)', () => {
         .expectOne('/api/admin/actions/a1')
         .flush({}, { status: 500, statusText: 'Internal Server Error' });
       await wait(f);
-      expect(f.componentInstance.canLeave()).toBe(true);
+      expect(f.componentInstance.hasUnsavedChanges()).toBe(false);
       expect(root(f).querySelectorAll('#link-history')).toHaveLength(1);
-      expect(el(f, 'confirmation-leave').hasAttribute('open')).toBe(false);
     },
   );
 
-  it('avec une saisie non enregistrée : « Quitter sans enregistrer ? » ; rester garde la saisie (FR-008)', async () => {
+  it('une saisie non enregistrée est signalée à la garde de sortie commune (FR-008, SPEC 011.3)', async () => {
     const f = await open('a1');
     enter(f, 'action-title-fr', 'Titre modifié');
-    const answer = f.componentInstance.canLeave();
     await wait(f);
-    expect(root(f).querySelector('#confirmation-leave-title')?.textContent).toContain(
-      'Quitter sans enregistrer ?',
-    );
-    el<HTMLButtonElement>(f, 'button-leave-cancel').click();
-    await wait(f);
-    expect(await answer).toBe(false);
-    expect(el(f, 'action-title-fr').value).toBe('Titre modifié');
-
-    const second = f.componentInstance.canLeave();
-    await wait(f);
-    el<HTMLButtonElement>(f, 'button-leave-confirm').click();
-    expect(await second).toBe(true);
-  });
-
-  it('Échap dans « Quitter sans enregistrer ? » : on reste (FR-008)', async () => {
-    const f = await open('a1');
-    enter(f, 'action-title-fr', 'Titre modifié');
-    const answer = f.componentInstance.canLeave();
-    await wait(f);
-    el(f, 'confirmation-leave').dispatchEvent(new Event('close'));
-    expect(await answer).toBe(false);
+    expect(f.componentInstance.hasUnsavedChanges()).toBe(true);
   });
 
   it('au téléphone : « Historique » dans la carte « Dernière modification », suppression en bas (BO-Mobile-Action)', async () => {

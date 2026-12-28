@@ -1,28 +1,49 @@
-### SPEC 010.2 — Modifier une actualité avec aperçu en direct
+### SPEC 010.2 — Vue « Modifier une actualité »
 
-**Spec parente** SPEC 010 (US1, US2) · **Branche** `010.2-editer-actualite-pc` · **Priorité** P2 · **Dépend de** 010, 003.1, 011.3
+**Spec parente** SPEC 010 (US1, US2) · **Branche** `010.2-editer-actualite-pc` · **Priorité** P2 · **Dépend de** 010.3, 006.4, 011.3 · **Accès** administrateur, éditeur
 
-### Maquettes de référence
+| Téléphone | Ordinateur |
+|---|---|
+| BO-Mobile-Actualite | BO-PC-Actualite |
 
-| Écran | Mobile (390 px) | Desktop (1440 px) |
+#### Contenu de la vue
+
+**Ordinateur**
+
+- Titre « Modifier l'actualité » ou « Nouvelle actualité ». En-tête : « Aperçu », « Fermer », bouton principal.
+- Langues avec leur état, comme la SPEC 006.3.
+- Français : « Titre », « Résumé, pour la liste et le partage », « Texte » avec « Gras », « Italique », « Liste », « Lien ». Arabe : « العنوان », « الملخص », « النص ».
+- À droite : « Statut » (« Brouillon », « Programmé », « Publié ») ; « Date affichée », ou « Date et heure de publication » si programmé ; « Photo et aperçu » avec « Recadrer », « Remplacer » ou « Ajouter une photo », et la carte du site (date, titre, résumé).
+
+**Téléphone** : langues ; « Statut » ; date ; « Image de couverture » avec « Recadrer », « Changer » ; « Titre », « Résumé » (« (liste et partage WhatsApp) »), « Texte » avec « Gras », « Italique », « Liste », « Lien » ; en bas « Aperçu » et le bouton principal.
+
+#### Bouton principal
+
+| Statut | Ordinateur | Téléphone |
 |---|---|---|
-| Éditeur d’une actualité (textes FR / AR, statut, date, photo, aperçu) | `BO-Mobile-Actualite` | `BO-PC-Actualite` |
-| Liste et fiche d’une actualité | `BO-Mobile-Actualites` | `BO-PC-Actualites` |
+| « Brouillon » | « Enregistrer le brouillon » | « Enregistrer » |
+| « Programmé » | « Programmer » | « Programmer » |
+| « Publié » | « Publier », ou « Publier les modifications » si déjà en ligne | « Publier » |
 
-### User Scenarios & Testing
+Raisons du blocage : « Titre manquant », « Français incomplet », « Photo manquante », « Aucune modification ».
 
-**US1 — Rédiger une actualité (P1 de la spec, éditeur)** *Test indépendant* : créer une actualité avec titre, résumé, texte et photo, la programmer ; elle apparaît dans l’onglet « Programmées ».
+#### Messages
 
-1. **Quand** j’ouvre une actualité depuis la liste, **alors** l’éditeur affiche cette actualité et l’aperçu de sa carte.
-2. **Quand** je choisis « Programmé », **alors** une date et une heure sont demandées et le bouton devient « Programmer ».
-3. **Étant donné** un titre, un résumé, un texte ou une photo manquants en français, **alors** la publication est bloquée et la raison est affichée.
-4. **Quand** je clique « Aperçu », **alors** je vois la page complète de l’actualité telle qu’elle sera sur le site.
+« Brouillon enregistré », « Publication programmée », « Actualité publiée ». Arabe incomplet : « La version arabe est incomplète : elle ne sera pas publiée. »
 
-### Edge Cases
+#### User Scenarios & Testing
 
-- Un brouillon peut être enregistré avec le titre seul.
+*Test indépendant* : programmer une actualité ; elle se publie seule à l'heure dite.
 
-### Requirements
+1. **Quand** je choisis « Programmé », **alors** la date devient « Date et heure de publication ».
+2. **Étant donné** un brouillon, **alors** le titre français suffit pour enregistrer.
+3. **Étant donné** « Programmé » ou « Publié », **alors** titre, résumé, texte et photo sont exigés en français.
+4. **Quand** je ferme avec des changements, **alors** l'avertissement de la SPEC 011.3 s'affiche.
 
-- **FR-001** : La photo est facultative pour un brouillon et DOIT être présente pour publier ou programmer `[NEEDS CLARIFICATION: SPEC-010/FR-001 la disait facultative]`.
-- **FR-002** : La fiche DOIT proposer « Partager » et « Dépublier » pour une actualité publiée.
+#### Différences
+
+- L'aperçu de la carte manque au téléphone : à ajouter.
+
+#### Non dessiné
+
+- Date de programmation passée.

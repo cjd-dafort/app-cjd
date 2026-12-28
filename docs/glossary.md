@@ -26,6 +26,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Bureau (équipe) | `Board` | paquet `team` pour le module ; écran `/board` |
 | Membre du bureau | `BoardMember` | `/api/admin/board-members` ; ne pas confondre avec `Member` (adhérent) |
 | Fiche du registre liée (membre du bureau) | `registryLink` | colonne `board_member.registry_member_id` (SPEC 007.1) |
+| Années au bureau | `termYears` | colonne `board_member.term_years` (SPEC 033), jamais publiée |
 | Actif / Ancien (membre du bureau) | `ACTIVE` / `FORMER` | |
 | Partenaire | `Partner` | `/api/admin/partners`, table `partner` |
 | Financement (subvention d'un partenaire) | `funding` | `PartnerFundings`, `PartnerAdmin.Funding` (SPEC 007.2) |
@@ -53,6 +54,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | À valider / Validée / Rejetée / Annulée | `PENDING` / `VALIDATED` / `REJECTED` / `CANCELLED` (`TransactionStatus`) | |
 | Valider / Rejeter / Annuler (une opération) | `validate` / `reject` / `cancel` | |
 | Contre-passation | `reversal` | colonne `reversal_of_id` |
+| Annulation d’une validation | `undoValidation` | « Annuler » après validation ; journal `cash.transaction.validation_undone` (SPEC 011.3) ; distinct de `cancel` (contre-passation) |
 | Numéro d’opération | `number` | « OP-AAAA-NNNN », colonnes `number_year` et `number_seq` (SPEC 013.1) |
 | Contrôle de caisse (comptage des espèces) | `CashCount` | table `cash_count`, `/api/admin/cashbook/counts` |
 | Écart de caisse | `countGap` | opération à valider ; catégories système `COUNT_SHORTAGE`, `COUNT_SURPLUS` |
@@ -175,6 +177,12 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Version de travail / en ligne / ancienne (rôle dans l'historique) | `WORKING` / `ONLINE` / `PAST` | calculé à la lecture, jamais stocké (SPEC 006.2, data-model) |
 | Modifié par / le | `updatedBy` / `updatedAt` |
 | Barre d'onglets | `TabBar` |
+| Liste (modèle commun, ordinateur) | `DataList` / `ListState` |
+| Onglet rapide (d'une liste) | `tab` / `ListTab` |
+| Sélection (lignes cochées) | `selection` |
+| Fiche (à droite d'une liste) | `detail` / `panel` |
+| Validation groupée | `BulkValidation` |
+| Tri (d'une liste) | `sort` / `TransactionSort` |
 | Menu latéral | `Sidebar` |
 | Menu principal (groupe du menu latéral) | `NavGroup` / `group` | `id` : `content`, `exchanges`, `finance`, `settings` (spec 026) |
 | Menu réduit (aux icônes) | `collapsed` | service `SidebarState`, clé `cjd-bo-sidebar-collapsed` (spec 026) |
@@ -200,6 +208,12 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Migration (commande) | `migrate` | `docker compose run --rm api migrate` |
 | Mode démonstration | `demo mode` | propriété `cjd.demo.mode`, variable `CJD_DEMO_MODE` (SPEC 025) |
 | Lot de démonstration | `demo batch` | fichiers `api/src/main/resources/db/demo/V*`, historique `flyway_demo_history` |
+| Repère (chiffre clé du tableau de bord) | `tile` | `DashboardTiles` (SPEC 030) |
+| Recherche globale | `search` | `GET /api/admin/search` |
+| Onglet (d'une liste) | `tab` | journal : `FINANCE`, `CONTENT`, `ACCOUNTS` |
+| Mois à clôturer | `monthToClose` | tâche `MONTH_TO_CLOSE` |
+| Cartes à générer | `cardsToGenerate` | tâche `CARDS_TO_GENERATE` |
+| Numéros de don | `donationNumbers` | Bankily, Masrvi ; tâche `DONATION_NUMBERS` |
 
 ## Paquets API
 

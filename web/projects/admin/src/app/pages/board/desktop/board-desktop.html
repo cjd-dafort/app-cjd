@@ -1,0 +1,322 @@
+<main class="flex h-dvh min-h-[560px] flex-col gap-3 px-6 pt-[18px] pb-4 text-[14px]">
+  <header class="flex min-h-[50px] shrink-0 items-center justify-between gap-4">
+    <div class="min-w-0">
+      <h1 class="font-heading text-[26px] leading-[1.15] font-extrabold text-ink">
+        Bureau et partenaires
+      </h1>
+      <p class="text-[13px] text-gray">Les changements sont publiés immédiatement sur le site</p>
+    </div>
+    <div class="flex shrink-0 gap-2">
+      <a
+        id="board-see-site"
+        href="/fr#team"
+        target="_blank"
+        rel="noopener"
+        class="flex min-h-11 items-center rounded-[10px] border border-button-line bg-white px-3.5 font-medium text-navy"
+        >Voir sur le site<span class="sr-only"> (nouvel onglet)</span></a
+      >
+      @if (rubric() !== 'audiences') {
+        <button
+          type="button"
+          [id]="rubric() === 'board' ? 'board-add-member' : 'board-add-partner'"
+          class="flex min-h-11 items-center gap-2 rounded-[10px] px-4 text-navy"
+          [class]="
+            detailOpen() ? 'border border-button-line bg-white font-medium' : 'bg-gold font-bold'
+          "
+          (click)="add()"
+        >
+          <ui-icon name="plus" [size]="17" />
+          {{ rubric() === 'board' ? 'Ajouter un membre' : 'Ajouter un partenaire' }}
+        </button>
+      }
+    </div>
+  </header>
+
+  <div
+    role="tablist"
+    aria-label="Rubrique"
+    class="-mt-1 flex shrink-0 border-b border-line"
+    (keydown)="rubricKeys($event)"
+  >
+    @for (r of rubrics; track r.key) {
+      <button
+        type="button"
+        role="tab"
+        [id]="'rubric-' + r.key"
+        [attr.aria-selected]="rubric() === r.key"
+        aria-controls="rubric-panel"
+        [attr.tabindex]="rubric() === r.key ? 0 : -1"
+        class="h-11 border-b-[3px] px-3"
+        [class]="
+          rubric() === r.key
+            ? 'border-gold font-semibold text-navy'
+            : 'border-transparent text-gray'
+        "
+        (click)="chooseRubric(r.key)"
+      >
+        {{ r.label }}
+      </button>
+    }
+  </div>
+
+  <div
+    id="rubric-panel"
+    role="tabpanel"
+    [attr.aria-labelledby]="'rubric-' + rubric()"
+    class="flex min-h-0 flex-1"
+  >
+    @switch (rubric()) {
+      @case ('board') {
+        <ui-data-list
+          label="Bureau actuel"
+          searchPlaceholder="Nom ou fonction"
+          emptyText="Aucun membre pour l’instant. [À CONFIRMER]"
+          handleColumn="position"
+          [columns]="memberColumns()"
+          [rows]="boardList.rows()"
+          [rowId]="rowId"
+          [rowLabel]="rowLabel"
+          [tabs]="boardTabs()"
+          [tab]="boardList.tab()"
+          [query]="boardList.query()"
+          [total]="boardList.total()"
+          [page]="boardList.page()"
+          [pageSize]="boardList.pageSize()"
+          [sort]="boardList.sort()"
+          [direction]="boardList.direction()"
+          [selected]="boardList.selected()"
+          [selectedCount]="boardList.selection().length"
+          [openId]="boardList.openId()"
+          [hasPrevious]="boardList.hasPrevious()"
+          [hasNext]="boardList.hasNext()"
+          [status]="boardList.status()"
+          [error]="boardList.error()"
+          [exportable]="true"
+          [exporting]="exporting()"
+          [detailTitle]="openMember()?.name ?? 'Nouveau membre'"
+          [detailSubtitle]="memberSubtitle()"
+          [actions]="boardActions()"
+          [movable]="boardMovable()"
+          (queryChange)="boardList.search($event)"
+          (clear)="boardList.clear()"
+          (sortChange)="boardList.sortBy($event.sort, $event.direction)"
+          (pageChange)="boardList.goTo($event)"
+          (pageSizeChange)="boardList.resize($event)"
+          (fitChange)="boardList.fitted($event)"
+          (selectionChange)="boardList.select($event)"
+          (selectAll)="boardList.selectAll()"
+          (open)="openRow($event)"
+          (close)="closeDetail()"
+          (previous)="step(-1)"
+          (next)="step(1)"
+          (retry)="reload()"
+          (export)="export($event)"
+          (tabChange)="setTab($event)"
+          (action)="retire()"
+          (moved)="move('board', $event)"
+        >
+          <ng-template uiCell="position" let-row>{{ row.rank }}</ng-template>
+          <ng-template uiCell="name" let-row>
+            <span class="inline-flex max-w-full items-center gap-2 align-middle">
+              <span
+                aria-hidden="true"
+                class="flex size-[30px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-soft text-[12px] font-bold text-navy"
+              >
+                @if (row.member.portraitSrc) {
+                  <img [src]="row.member.portraitSrc" alt="" class="size-full object-cover" />
+                } @else {
+                  {{ initialsOf(row.name) }}
+                }
+              </span>
+              <span class="truncate">{{ row.name }}</span>
+            </span>
+          </ng-template>
+          <ng-template uiCell="role" let-row>{{
+            row.member.status === 'FORMER' && row.member.termYears
+              ? (row.member.role.fr ? row.member.role.fr + ' · ' : '') + row.member.termYears
+              : row.member.role.fr
+          }}</ng-template>
+          <ng-template uiCell="roleAr" let-row>
+            <span dir="rtl" lang="ar">{{ row.member.role.ar }}</span>
+          </ng-template>
+          <ng-template uiCell="status" let-row>
+            <span
+              class="rounded-full px-2 py-0.5 text-[12.5px] font-medium"
+              [class]="
+                row.member.status === 'ACTIVE' ? 'bg-success-bg text-success' : 'bg-sand text-gray'
+              "
+              >{{ row.member.status === 'ACTIVE' ? 'Actif' : 'Ancien' }}</span
+            >
+          </ng-template>
+          @if (boardList.openId() !== null && loaded()) {
+            <div uiListDetail class="flex min-h-0 flex-1 flex-col">
+              @for (key of [memberKey()]; track key) {
+                <bo-member-panel
+                  [member]="openMember()"
+                  [team]="activeMembers()"
+                  (saved)="saved($event)"
+                  (cancelled)="closeDetail()"
+                  (moved)="shift('board', $event)"
+                  (reload)="reload()"
+                />
+              }
+            </div>
+          }
+        </ui-data-list>
+      }
+      @case ('partners') {
+        <ui-data-list
+          label="Partenaires"
+          searchPlaceholder="Nom"
+          emptyText="Aucun partenaire pour l’instant. [À CONFIRMER]"
+          handleColumn="position"
+          [columns]="partnerColumns"
+          [rows]="partnerList.rows()"
+          [rowId]="rowId"
+          [rowLabel]="rowLabel"
+          [tabs]="partnerTabs()"
+          [tab]="partnerList.tab()"
+          [query]="partnerList.query()"
+          [total]="partnerList.total()"
+          [page]="partnerList.page()"
+          [pageSize]="partnerList.pageSize()"
+          [sort]="partnerList.sort()"
+          [direction]="partnerList.direction()"
+          [selected]="partnerList.selected()"
+          [selectedCount]="partnerList.selection().length"
+          [openId]="partnerList.openId()"
+          [hasPrevious]="partnerList.hasPrevious()"
+          [hasNext]="partnerList.hasNext()"
+          [status]="partnerList.status()"
+          [error]="partnerList.error()"
+          [exportable]="true"
+          [exporting]="exporting()"
+          [detailTitle]="openPartner()?.name ?? 'Nouveau partenaire'"
+          [detailSubtitle]="partnerSubtitle()"
+          [actions]="partnerActions"
+          [movable]="partnerMovable()"
+          (queryChange)="partnerList.search($event)"
+          (clear)="partnerList.clear()"
+          (sortChange)="partnerList.sortBy($event.sort, $event.direction)"
+          (pageChange)="partnerList.goTo($event)"
+          (pageSizeChange)="partnerList.resize($event)"
+          (fitChange)="partnerList.fitted($event)"
+          (selectionChange)="partnerList.select($event)"
+          (selectAll)="partnerList.selectAll()"
+          (open)="openRow($event)"
+          (close)="closeDetail()"
+          (previous)="step(-1)"
+          (next)="step(1)"
+          (retry)="reload()"
+          (export)="export($event)"
+          (action)="export('xlsx')"
+          (moved)="move('partners', $event)"
+        >
+          <ng-template uiCell="position" let-row>{{ row.rank }}</ng-template>
+          <ng-template uiCell="logo" let-row>
+            @if (row.partner.logoSrc) {
+              <img [src]="row.partner.logoSrc" alt="" class="h-8 w-12 object-contain" />
+            }
+          </ng-template>
+          <ng-template uiCell="name" let-row>{{ row.name }}</ng-template>
+          <ng-template uiCell="link" let-row>
+            <span class="text-gray">{{ row.partner.link ?? 'Pas de lien' }}</span>
+          </ng-template>
+          <ng-template uiCell="visible" let-row>
+            <span
+              class="rounded-full px-2 py-0.5 text-[12.5px] font-medium"
+              [class]="row.partner.visible ? 'bg-success-bg text-success' : 'bg-sand text-gray'"
+              >{{ row.partner.visible ? 'Visible' : 'Masqué' }}</span
+            >
+          </ng-template>
+          @if (partnerList.openId() !== null && loaded()) {
+            <div uiListDetail class="flex min-h-0 flex-1 flex-col">
+              @for (key of [partnerKey()]; track key) {
+                <bo-partner-panel
+                  [partner]="openPartner()"
+                  [position]="partnerPosition()"
+                  [count]="partnerCount()"
+                  (saved)="saved($event)"
+                  (cancelled)="closeDetail()"
+                  (moved)="shift('partners', $event)"
+                  (reload)="reload()"
+                />
+              }
+            </div>
+          }
+        </ui-data-list>
+      }
+      @case ('audiences') {
+        <ui-data-list
+          label="Textes devenir partenaire"
+          searchPlaceholder="Public ou texte"
+          emptyText="Aucun public."
+          handleColumn="position"
+          [columns]="audienceColumns"
+          [rows]="audienceList.rows()"
+          [rowId]="rowId"
+          [rowLabel]="rowLabel"
+          [tabs]="audienceTabs()"
+          [tab]="audienceList.tab()"
+          [query]="audienceList.query()"
+          [total]="audienceList.total()"
+          [page]="audienceList.page()"
+          [pageSize]="audienceList.pageSize()"
+          [sort]="audienceList.sort()"
+          [direction]="audienceList.direction()"
+          [selected]="audienceList.selected()"
+          [selectedCount]="audienceList.selection().length"
+          [openId]="audienceList.openId()"
+          [hasPrevious]="audienceList.hasPrevious()"
+          [hasNext]="audienceList.hasNext()"
+          [status]="audienceList.status()"
+          [error]="audienceList.error()"
+          [exportable]="true"
+          [exporting]="exporting()"
+          [detailTitle]="openAudience() ? audienceName() : ''"
+          [detailSubtitle]="audienceSubtitle()"
+          [selectable]="false"
+          [movable]="audienceMovable()"
+          (queryChange)="audienceList.search($event)"
+          (clear)="audienceList.clear()"
+          (sortChange)="audienceList.sortBy($event.sort, $event.direction)"
+          (pageChange)="audienceList.goTo($event)"
+          (pageSizeChange)="audienceList.resize($event)"
+          (fitChange)="audienceList.fitted($event)"
+          (selectionChange)="audienceList.select($event)"
+          (selectAll)="audienceList.selectAll()"
+          (open)="openRow($event)"
+          (close)="closeDetail()"
+          (previous)="step(-1)"
+          (next)="step(1)"
+          (retry)="reload()"
+          (export)="export($event)"
+          (moved)="move('audiences', $event)"
+        >
+          <ng-template uiCell="position" let-row>{{ row.rank }}</ng-template>
+          <ng-template uiCell="name" let-row>{{ row.name }}</ng-template>
+          <ng-template uiCell="textFr" let-row>{{
+            row.audience.text.fr ?? '[À CONFIRMER]'
+          }}</ng-template>
+          <ng-template uiCell="textAr" let-row>
+            <span dir="rtl" lang="ar">{{ row.audience.text.ar }}</span>
+          </ng-template>
+          @if (openAudience(); as audience) {
+            <div uiListDetail class="flex min-h-0 flex-1 flex-col">
+              @for (key of [audienceKey()]; track key) {
+                <bo-audience-panel
+                  [audience]="audience"
+                  [position]="audiencePosition()"
+                  (saved)="saved($event)"
+                  (cancelled)="closeDetail()"
+                  (moved)="shift('audiences', $event)"
+                  (reload)="reload()"
+                />
+              }
+            </div>
+          }
+        </ui-data-list>
+      }
+    }
+  </div>
+</main>

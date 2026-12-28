@@ -1,5 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { LeaveConfirm } from '../shared/leave-confirm';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { LoginSucceeded, Me } from './auth.models';
@@ -11,12 +12,16 @@ import { LoginSucceeded, Me } from './auth.models';
 export class SessionService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly leaveConfirm = inject(LeaveConfirm);
 
   readonly user = signal<Me | null>(null);
   readonly loaded = signal(false);
   readonly isAdmin = computed(() => this.user()?.role === 'ADMIN');
   /** Message à afficher quand l'API répond 403 (voir l'intercepteur). */
   readonly accessRefused = signal<string | null>(null);
+
+  /** Vrai après « Se déconnecter » : l'écran de connexion le dit. */
+  readonly signedOut = signal(false);
 
   private loading: Promise<void> | null = null;
 
@@ -27,6 +32,13 @@ export class SessionService {
    */
   load(): Promise<void> {
     return (this.loading ??= this.fetchSession());
+  }
+
+  /** Relit la session : le lien a pu être ouvert dans un autre onglet (SPEC 031, R5). */
+  refresh(): Promise<void> {
+    this.loading = null;
+    this.user.set(null); // le cookie a pu changer de compte dans un autre onglet
+    return this.load();
   }
 
   private async fetchSession(): Promise<void> {
@@ -63,6 +75,7 @@ export class SessionService {
     );
     this.user.set(response.user);
     this.loaded.set(true);
+    this.signedOut.set(false);
     return response;
   }
 
@@ -88,6 +101,7 @@ export class SessionService {
     );
     this.user.set(response.user);
     this.loaded.set(true);
+    this.signedOut.set(false);
     return response;
   }
 
@@ -96,13 +110,20 @@ export class SessionService {
    * local est vidé et l'on revient à l'écran de connexion.
    */
   async logout(): Promise<void> {
+    // Une saisie en cours se perdrait : même question qu'en quittant l'écran (SPEC 011.3, FR-005).
+    if (this.leaveConfirm.unsavedAnywhere() && !(await this.leaveConfirm.ask())) {
+      return;
+    }
+    let confirmed = true;
     try {
       await firstValueFrom(this.http.post('/api/auth/deconnexion', {}));
-    } catch {
-      // Session déjà fermée côté serveur : rien d'autre à faire.
+    } catch (error) {
+      // Session déjà fermée côté serveur (401) : rien d'autre à faire. Autre échec : ne rien affirmer.
+      confirmed = error instanceof HttpErrorResponse && error.status === 401;
     } finally {
       this.user.set(null);
       this.accessRefused.set(null);
+      this.signedOut.set(confirmed);
       await this.router.navigateByUrl('/login');
     }
   }

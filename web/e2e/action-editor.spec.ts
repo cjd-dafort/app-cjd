@@ -168,7 +168,7 @@ test('FR-008 : quitter avec une saisie demande confirmation (lien, menu, retour)
 
   await page.locator('#button-new-action').click();
   await page.locator('#action-title-fr').fill(title);
-  const dialog = page.locator('#confirmation-leave');
+  const dialog = page.locator('#leave');
   await back.click();
   await expect(dialog).toBeVisible();
   await verifyAccessibility(page, 'quitter sans enregistrer');
@@ -178,12 +178,12 @@ test('FR-008 : quitter avec une saisie demande confirmation (lien, menu, retour)
 
   await page.goBack();
   await expect(dialog).toBeVisible();
-  await page.locator('#button-leave-cancel').click();
+  await page.locator('#leave-stay').click();
   await expect(page).toHaveURL(/\/admin\/actions\/new$/);
   await expect(page.locator('#action-title-fr')).toHaveValue(title);
 
   await back.click();
-  await page.locator('#button-leave-confirm').click();
+  await page.locator('#leave-discard').click();
   await expect(page).toHaveURL(/\/admin\/actions$/);
   await expect(page.getByText(title)).toHaveCount(0);
 });

@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
+import { CashService } from '../cash/cash.service';
 
 /**
  * Compteurs du backoffice (`/api/admin/counters`) : messages « Nouveau », pastille de « Messages » (SPEC 009, FR-009),
@@ -17,6 +18,16 @@ export class MessagesCounter {
 
   readonly unread = signal<number | null>(null);
   readonly pendingExpenses = signal<number | null>(null);
+
+  constructor() {
+    // Une dépense validée ou saisie sans changer de page met la pastille à jour (SPEC 030, FR-004).
+    const cash = inject(CashService);
+    effect(() => {
+      if (cash.changes() > 0 && untracked(() => this.timer !== null)) {
+        void untracked(() => this.refresh());
+      }
+    });
+  }
 
   /** Démarre le suivi (une seule fois) pour un compte qui lit les messages. */
   start(): void {

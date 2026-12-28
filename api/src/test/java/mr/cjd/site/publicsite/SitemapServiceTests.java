@@ -38,6 +38,11 @@ class SitemapServiceTests {
         }
 
         @Override
+        public List<NewsTitle> titles() {
+            return List.of();
+        }
+
+        @Override
         public List<String> publicPaths() {
             return paths;
         }

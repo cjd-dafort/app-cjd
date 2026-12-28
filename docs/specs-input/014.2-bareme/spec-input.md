@@ -1,24 +1,43 @@
-### SPEC 014.2 — Barème des cotisations
+### SPEC 014.2 — Vue « Barème des cotisations »
 
-**Spec parente** SPEC 014 (US4, FR-002) · **Branche** `014.2-bareme` · **Priorité** P1 · **Dépend de** 014
+**Spec parente** SPEC 014 (US4) · **Branche** `036-vues-membres-cotisations` · **Priorité** P1 · **Dépend de** 014, 011.3 · **Accès** administrateur
 
-> **Couvert par la SPEC 022** (US3, `specs/022-cotisation-mensuelle/spec.md`) : barème par catégorie, réservé aux
-> administrateurs, et correction d'une erreur. Ne pas ouvrir de spec séparée. Les montants restent `[À CONFIRMER]`.
+| Téléphone | Ordinateur |
+|---|---|
+| BO-Mobile-Bareme | BO-PC-Bareme |
 
-### Maquettes de référence
+#### Contenu de la vue
 
-| Écran | Mobile (390 px) | Desktop (1440 px) |
-|---|---|---|
-| Barème par exercice | `BO-Mobile-Bareme` | `BO-PC-Bareme` |
+**Ordinateur**
 
-### User Scenarios & Testing
+- En-tête : « Annuler », « Enregistrer ».
+- « Exercice » avec « Du 1er septembre au 31 août. » ; « Périodicité » (« Mensuelle », « Annuelle ») avec « À confirmer par le bureau. »
+- Tableau : « Catégorie », « Cotisants », « Montant par mois » (ou « Montant par an »), « Attendu ». Lignes : « Étudiant·e », « Membre actif », « Bureau », « Sympathisant ».
+- « Effet du barème » : total « attendus par mois, pour 41 cotisants », « Soit {montant} MRU sur un exercice complet. »
+- « Un nouveau montant vaut pour les périodes à venir. Celles déjà dues ou payées gardent l'ancien. », « Les 2 membres exemptés ne sont pas comptés. Une exemption se règle sur la fiche du membre. »
 
-**US1 — Fixer les montants (P1, administrateur)**
+**Téléphone** : pastille « Administrateur » ; « Exercice », « Périodicité », « Catégorie », « Montant par mois » ; « Montants d'exemple à confirmer. » ; « Un nouveau montant s'applique aux périodes à venir. Les périodes déjà dues ou payées gardent l'ancien montant. » ; bouton « Enregistrer le barème ».
 
-1. **Quand** j'ouvre le barème, **alors** je vois l'exercice, la périodicité et un montant par catégorie.
-2. **Quand** j'enregistre un nouveau montant, **alors** il s'applique aux périodes à venir ; les périodes dues ou payées gardent l'ancien.
+#### Messages
 
-### Requirements
+« Barème enregistré pour les périodes à venir ». Raisons du blocage : « Aucune modification », « Un montant manque ». Sous le tableau : « Chaque catégorie doit avoir un montant. »
 
-- **FR-001** : Le barème DOIT être réservé aux administrateurs.
-- **FR-002** : Les montants des maquettes (500 MRU par mois) sont des exemples `[NEEDS CLARIFICATION: montants et périodicité, point ouvert n° 21]`.
+#### User Scenarios & Testing
+
+*Test indépendant* : passer les étudiants de 500 à 300 MRU (20 cotisants) ; l'attendu du mois baisse de 4 000.
+
+1. **Quand** je change un montant, **alors** l'attendu et l'effet sont recalculés avant l'enregistrement.
+2. **Quand** je choisis « Annuelle », **alors** la colonne devient « Montant par an » et l'effet « attendus par an ».
+3. **Étant donné** un montant vide ou à zéro, **alors** l'enregistrement est bloqué.
+
+#### Différences
+
+- Le nombre de cotisants, l'attendu et l'effet manquent au téléphone : à ajouter.
+
+#### Non dessiné
+
+- Changement de périodicité en cours d'exercice (point ouvert n° 21).
+
+#### Requirements
+
+- **FR-001** : Les périodes déjà dues ou payées DOIVENT garder l'ancien montant.

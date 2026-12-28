@@ -9,7 +9,7 @@ import { BoardService } from './board.service';
 
 /**
  * Anciens membres du bureau (SPEC 007.1, planches `BO-Mobile-Anciens` et `BO-PC-Anciens`) : « Réactiver » s'applique
- * tout de suite ; le nom ouvre la page du membre. Les années de mandat de la planche n'existent dans aucune donnée.
+ * tout de suite ; le nom ouvre la page du membre. « Années au bureau » (SPEC 033) suit la fonction.
  */
 @Component({
   selector: 'bo-former-page',
@@ -59,7 +59,7 @@ import { BoardService } from './board.service';
                     <span class="text-[15px] font-semibold wrap-anywhere text-ink">{{
                       m.name
                     }}</span>
-                    <span class="text-[13px] wrap-anywhere text-gray">{{ m.role.fr }}</span>
+                    <span class="text-[13px] wrap-anywhere text-gray">{{ roleAndYears(m) }}</span>
                   </a>
                   <button
                     type="button"
@@ -139,5 +139,9 @@ export class FormerPage {
     afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(`#${id}`)?.focus(), {
       injector: this.injector,
     });
+  }
+
+  protected roleAndYears(m: BoardMember): string {
+    return [m.role.fr, m.termYears].filter(Boolean).join(' · ');
   }
 }

@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { ListExportFormat } from 'ui';
 import {
   Audience,
   AudienceInput,
@@ -85,5 +86,34 @@ export class BoardService {
 
   saveAudience(key: AudienceKey, input: AudienceInput): Promise<Audience> {
     return firstValueFrom(this.http.put<Audience>(`/api/admin/audiences/${key}`, input));
+  }
+
+  /** Statut de plusieurs membres, en une fois ; `order` rétablit l'ordre des actifs (annulation). */
+  bulkStatus(
+    items: { id: string; version: number }[],
+    status: MemberStatus,
+    order?: string[],
+  ): Promise<void> {
+    return firstValueFrom(
+      this.http.put<void>('/api/admin/board-members/status', { items, status, order }),
+    );
+  }
+
+  reorderAudiences(keys: string[]): Promise<void> {
+    return firstValueFrom(this.http.put<void>('/api/admin/audiences/order', { keys }));
+  }
+
+  export(
+    list: 'board-members' | 'partners' | 'audiences',
+    format: ListExportFormat,
+    ids: readonly string[],
+  ): Promise<Blob> {
+    return firstValueFrom(
+      this.http.post(
+        `/api/admin/${list}/export.${format}`,
+        list === 'audiences' ? { keys: ids } : { ids },
+        { responseType: 'blob' },
+      ),
+    );
   }
 }

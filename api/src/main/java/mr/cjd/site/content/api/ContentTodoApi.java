@@ -1,11 +1,7 @@
 package mr.cjd.site.content.api;
 
-import java.time.Instant;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
-import mr.cjd.site.common.PublicationStatus;
-import mr.cjd.site.media.api.PublicImage;
 
 /**
  * Ce que les contenus éditoriaux ont « à faire » pour le tableau de bord (SPEC 011, FR-001) : calculé à la lecture,
@@ -25,16 +21,8 @@ public interface ContentTodoApi {
     /** Un contenu concerné ; {@code id} est nul pour les contenus uniques (accroche, constat, qui sommes-nous). */
     record PendingContent(Kind kind, UUID id, String title) {}
 
-    /** Action de l'année scolaire en cours, pour le tableau du bureau (FR-002). */
-    record ActionSummary(
-            UUID id,
-            String title,
-            String place,
-            LocalDate date,
-            PublicationStatus status,
-            boolean arabicComplete,
-            Instant updatedAt,
-            PublicImage photo) {}
+    /** Actions du site : en ligne, et brouillons jamais publiés (SPEC 030). */
+    record ActionCounts(int published, int drafts) {}
 
     /** Contenus en ligne dont la traduction arabe est incomplète : actions, actualités, « Qui sommes-nous ». */
     List<PendingContent> missingArabic();
@@ -45,9 +33,5 @@ public interface ContentTodoApi {
      */
     List<PendingContent> drafts();
 
-    /** « 2025-2026 » : l'année scolaire en cours. */
-    String currentSchoolYear();
-
-    /** Actions rangées dans l'année scolaire en cours, la plus récemment modifiée d'abord. */
-    List<ActionSummary> currentYearActions(int limit);
+    ActionCounts actionCounts();
 }

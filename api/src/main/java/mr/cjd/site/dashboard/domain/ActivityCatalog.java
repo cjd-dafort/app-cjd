@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import mr.cjd.site.common.SearchFold;
 
 /**
  * Phrase française et domaine de chaque activité (SPEC 011.1, FR-003 et FR-009) : seule source pour l'écran, l'export et
@@ -46,12 +47,16 @@ public final class ActivityCatalog {
         add(ActivityDomain.CONTENT, "board-member.status", "a changé le statut d’un membre du bureau");
         add(ActivityDomain.CONTENT, "board-member.registry-link", "a changé le lien au registre d’un membre du bureau");
         add(ActivityDomain.CONTENT, "board-member.reordered", "a réordonné le bureau");
+        add(ActivityDomain.CONTENT, "board.exported", "a exporté le bureau");
+        add(ActivityDomain.CONTENT, "partners.exported", "a exporté les partenaires");
         add(ActivityDomain.CONTENT, "board-member.deleted", "a retiré un membre du bureau");
         add(ActivityDomain.CONTENT, "partner.created", "a ajouté un partenaire");
         add(ActivityDomain.CONTENT, "partner.edited", "a modifié un partenaire");
         add(ActivityDomain.CONTENT, "partner.reordered", "a réordonné les partenaires");
         add(ActivityDomain.CONTENT, "partner.deleted", "a supprimé un partenaire");
         add(ActivityDomain.CONTENT, "audience.edited", "a modifié un public « Devenir partenaire »");
+        add(ActivityDomain.CONTENT, "audience.reordered", "a réordonné les textes « Devenir partenaire »");
+        add(ActivityDomain.CONTENT, "audiences.exported", "a exporté les textes « Devenir partenaire »");
         add(ActivityDomain.CONTENT, "media.uploaded", "a ajouté un média");
         add(ActivityDomain.CONTENT, "media.cropped", "a recadré un média");
         add(ActivityDomain.CONTENT, "media.described", "a décrit un média");
@@ -68,6 +73,7 @@ public final class ActivityCatalog {
         add(ActivityDomain.CASH, "cash.transaction.created", "a saisi une opération");
         add(ActivityDomain.CASH, "cash.transaction.updated", "a modifié une opération");
         add(ActivityDomain.CASH, "cash.transaction.validated", "a validé une opération");
+        add(ActivityDomain.CASH, "cash.transaction.validation_undone", "a annulé une validation");
         add(ActivityDomain.CASH, "cash.transaction.rejected", "a refusé une opération");
         add(ActivityDomain.CASH, "cash.transaction.cancelled", "a annulé une opération");
         add(ActivityDomain.CASH, "cash.transaction.allocated", "a rattaché une opération à une subvention");
@@ -132,6 +138,8 @@ public final class ActivityCatalog {
         add(ActivityDomain.USERS, "ACCOUNT_REACTIVATED", "a réactivé un compte");
         add(ActivityDomain.USERS, "ACCOUNT_RENAMED", "a modifié son nom");
         add(ActivityDomain.USERS, "SESSIONS_REVOKED", "a fermé des sessions");
+        add(ActivityDomain.USERS, "users.exported", "a exporté les comptes");
+        add(ActivityDomain.USERS, "roles.exported", "a exporté les rôles et permissions");
 
         add(ActivityDomain.SETTINGS, "SETTING_UPDATED", "a modifié un paramètre");
 

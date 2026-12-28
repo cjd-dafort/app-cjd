@@ -51,15 +51,15 @@ test('un administrateur consulte l’historique, restaure une ancienne version p
   ]);
   await expect(page.locator('#badge-status')).toHaveText('Brouillon');
 
-  // Garde « Quitter sans enregistrer ? » : lien « Historique » au téléphone, « Fermer » sur ordinateur (SPEC 006.3).
+  // Garde commune « Quitter sans enregistrer ? » (SPEC 011.3) : lien « Historique » au téléphone, « Fermer » sur ordinateur (SPEC 006.3).
   const leave = page.locator(isDesktop() ? '#link-close' : '#link-history');
   await page.locator('#action-title-fr').fill(`${second} (non enregistré)`);
   await leave.click();
-  await expect(page.locator('#confirmation-leave')).toBeVisible();
+  await expect(page.locator('#leave')).toBeVisible();
   // SPEC 027, US2 : la touche Entrée par réflexe garde la saisie.
-  await expect(page.locator('#button-leave-cancel')).toBeFocused();
+  await expect(page.locator('#leave-stay')).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.locator('#confirmation-leave')).toBeHidden();
+  await expect(page.locator('#leave')).toBeHidden();
   await expect(page.locator('#action-title-fr')).toHaveValue(`${second} (non enregistré)`);
   await page.locator('#action-title-fr').fill(second);
   await openHistory(page);

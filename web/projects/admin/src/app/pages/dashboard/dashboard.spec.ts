@@ -34,31 +34,37 @@ const EDITORIAL: DashboardData = {
       at: NOW,
     },
   ],
-  schoolYear: '2026-2027',
-  actions: [
-    {
-      id: 'a1',
-      title: 'Journée d’orientation',
-      place: 'Dafort',
-      date: '2026-07-04',
-      status: 'PUBLISHED',
-      arabicComplete: false,
-      updatedAt: NOW,
-      photo: null,
-    },
-  ],
-  recentMessages: [
-    {
-      id: 'm1',
-      name: 'Mariem S.',
-      excerpt: 'Les cours sont-ils ouverts ?',
-      receivedAt: NOW,
-      unread: true,
-    },
-  ],
+  tiles: { actions: { published: 7, drafts: 1 } },
 };
 
+const FINANCE: DashboardData = {
+  firstName: 'Awa',
+  todo: [
+    { type: 'LATE_DUES', count: 9, titles: [], period: '2026-2027', amount: 4000 },
+    { type: 'DUES_TO_REMIND', count: 9, titles: [], period: '2026-2027', amount: 4000 },
+    { type: 'EXPENSES_TO_VALIDATE', count: 2, titles: [], amount: 20500 },
+  ],
+  activity: [],
+  tiles: {
+    available: { total: 217950, monthIncome: 62500, monthExpense: 28900 },
+    dues: { collected: 37000, expected: 41000 },
+    members: { active: 41, upToDate: 32 },
+  },
+  accounts: [{ name: 'Espèces', balance: 52000 }],
+};
+
+function desktop(): void {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+import { desktopTodo } from './todo-links';
+
 describe('Tableau de bord (SPEC 011)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   async function create(role: Role, data: DashboardData | 'error') {
     await TestBed.configureTestingModule({
       imports: [Dashboard],
@@ -112,31 +118,77 @@ describe('Tableau de bord (SPEC 011)', () => {
       a.getAttribute('href'),
     );
     expect(links).toEqual(['/actions/new', '/news/new']);
-    expect(root.querySelector('bo-page-header a')!.getAttribute('href')).toBe('/actions/new');
   });
 
-  it('trésorier : ni raccourcis, ni actions, ni messages', async () => {
-    const root = await create('TREASURER', {
-      firstName: 'Awa',
-      todo: [{ type: 'LATE_DUES', count: 2, titles: [], period: '2026-2027' }],
-      activity: [],
-    });
+  it('trésorier au téléphone : ni raccourcis ni recherche, sa relance seulement', async () => {
+    const root = await create('TREASURER', FINANCE);
     expect(root.querySelector('[data-testid=shortcuts]')).toBeNull();
-    expect(root.querySelector('bo-page-header a')).toBeNull();
-    expect(root.querySelector('#actions-title')).toBeNull();
-    expect(root.querySelector('#messages-title')).toBeNull();
+    expect(root.querySelector('[data-testid=tiles]')).toBeNull();
+    expect(root.querySelector('bo-dashboard-search')).toBeNull();
     expect(root.querySelector('[data-testid=todo-LATE_DUES]')!.getAttribute('href')).toBe(
       '/dues?status=LATE',
     );
     expect(root.textContent).toContain('Aucune activité récente');
   });
 
-  it('bureau : actions de l’année et messages récents (FR-002)', async () => {
-    const root = await create('ADMIN', EDITORIAL);
-    expect(root.querySelector('#actions-title')!.textContent).toContain('Actions 2026-2027');
-    expect(root.querySelector('tbody tr')!.textContent).toContain('AR incomplet');
-    expect(root.querySelector('#messages-title')).not.toBeNull();
-    expect(root.textContent).toContain('Mariem S.');
+  it('ordinateur : repères, comptes, raccourcis et tâches par urgence (SPEC 030)', async () => {
+    desktop();
+    const root = await create('TREASURER', FINANCE);
+    const tiles = root.querySelector('[data-testid=tiles]')!.textContent!;
+    expect(tiles).toContain('Disponible');
+    expect(tiles).toContain('90 %');
+    expect(tiles).toContain('dont 32 à jour');
+    expect(tiles).not.toContain('Actions sur le site');
+    expect(root.querySelector('#accounts-title')).not.toBeNull();
+    const header = [...root.querySelectorAll('header a')].map((a) => a.textContent!.trim());
+    expect(header).toEqual(['Dépense', 'Encaisser une cotisation']);
+    const todos = [...root.querySelectorAll('[data-testid^=todo-]')].map((a) =>
+      a.getAttribute('data-testid'),
+    );
+    expect(todos).toEqual(['todo-EXPENSES_TO_VALIDATE', 'todo-DUES_TO_REMIND']);
+    expect(root.textContent).toContain('Relancer 9 cotisations');
+    expect(root.textContent).not.toContain('Tout le journal');
+  });
+
+  it('ordinateur, éditeur : « Nouvelle action », recherche, ni finance ni comptes', async () => {
+    desktop();
+    const root = await create('EDITOR', EDITORIAL);
+    expect(root.querySelector('header a')!.getAttribute('href')).toBe('/actions/new');
+    expect(root.querySelector('bo-dashboard-search input')).not.toBeNull();
+    expect(root.querySelector('#accounts-title')).toBeNull();
+    expect(root.querySelector('[data-testid=tiles]')!.textContent).toContain('et 1 brouillon');
+    await verifyAccessibility(root);
+  });
+
+  it('ordinateur : brouillons regroupés et auteurs des dépenses (planche BO-PC-Accueil)', () => {
+    const rows = desktopTodo([
+      { type: 'DRAFTS', kind: 'ACTION', count: 1, titles: ['Cours de vacances'] },
+      { type: 'DRAFTS', kind: 'NEWS', count: 1, titles: ['Rentrée'] },
+      {
+        type: 'EXPENSES_TO_VALIDATE',
+        count: 2,
+        amount: 20500,
+        titles: ['Personne A', 'Personne B'],
+      },
+    ]);
+    expect(rows.map((row) => row.view.title)).toEqual([
+      'Valider 2 dépenses',
+      'Publier 2 brouillons',
+    ]);
+    expect(rows[0].view.detail).toContain('saisis par Personne A et Personne B');
+    expect(rows[1].view.detail).toBe('Cours de vacances · Rentrée');
+    expect(rows[1].view.target.route).toEqual(['/actions']);
+  });
+
+  it('ordinateur : montant des cotisations inconnu, repère [À CONFIRMER]', async () => {
+    desktop();
+    const root = await create('TREASURER', {
+      ...FINANCE,
+      tiles: { dues: { collected: null, expected: null } },
+    });
+    const tiles = root.querySelector('[data-testid=tiles]')!.textContent!;
+    expect(tiles).toContain('[À CONFIRMER]');
+    expect(tiles).toContain('Montant des cotisations non renseigné');
   });
 
   it('erreur de chargement : message et bouton « Réessayer »', async () => {

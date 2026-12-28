@@ -193,7 +193,9 @@ for (const width of WIDTHS) {
       const label = `${route} @ ${width}px`;
       // L'écran attendu est réellement affiché (ni connexion, ni redirection) avant de mesurer ; le tableau de bord
       // a un titre par format (salutation au téléphone, « Tableau de bord » sur ordinateur) : on prend le visible.
-      expect(page.url(), `${label} : redirigé`).toContain(`/admin${route === '/' ? '/' : route}`);
+      // Sur ordinateur, les pages du bureau du téléphone sont des fiches ou des onglets de `/board` (SPEC 033).
+      const expected = width >= 1024 && route.startsWith('/board/') ? '/board?' : route;
+      expect(page.url(), `${label} : redirigé`).toContain(`/admin${expected}`);
       await expect(
         page
           .locator(route === '/new-password' ? 'main h1' : '#content h1')
@@ -255,6 +257,93 @@ for (const width of WIDTHS) {
     expect(failures, `Défilement horizontal : ${failures.join(' ; ')}`).toEqual([]);
   });
 }
+
+/** Pages de liste sur ordinateur (SPEC 011.2, FR-002) : chaque lot qui adopte le modèle ajoute la sienne. */
+const LISTS = ['/cash'];
+
+test('listes : la page ne défile pas de 1024 × 768 à 1920 × 1080, menu réduit ou non, fiche ouverte ou non (SPEC 011.2)', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  await signIn(page, request, 'ADMIN');
+  await page.goto('/admin/');
+  await page.evaluate(async () => {
+    const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+    const call = async (path: string, body: object) =>
+      (
+        await fetch(`/api/admin/cashbook${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+          body: JSON.stringify(body),
+        })
+      ).json();
+    const account = await call('/accounts', {
+      name: `E2E Hauteurs au nom assez long ${Date.now()}`,
+      type: 'CASH',
+      openingBalance: 9_876_543,
+    });
+    for (let i = 0; i < 30; i++) {
+      await call('/transactions', {
+        type: 'INCOME',
+        date: new Date().toISOString().slice(0, 10),
+        amount: 1_234_567,
+        accountId: account.id,
+        categoryId: '00000000-0000-7013-8000-000000000001',
+        label: `E2E hauteurs, don des familles et des anciens élèves du village n° ${i}`,
+      });
+    }
+  });
+  const failures: string[] = [];
+  try {
+    for (const route of LISTS) {
+      for (const [width, height] of [
+        [1024, 768],
+        [1180, 760],
+        [1366, 768],
+        [1440, 900],
+        [1920, 1080],
+      ]) {
+        await page.setViewportSize({ width, height });
+        for (const collapsed of [false, true]) {
+          await page.evaluate(
+            (value) => localStorage.setItem('cjd-bo-sidebar-collapsed', value),
+            collapsed ? '1' : '0',
+          );
+          await page.goto(`/admin${route}`);
+          await expect(page.locator('tbody tr').first()).toBeVisible();
+          for (const detail of [false, true]) {
+            if (detail) {
+              await page.locator('tbody th button').first().click();
+              await expect(page.locator('#list-detail-title')).toBeFocused();
+              await page.waitForLoadState('networkidle');
+            }
+            const label = `${route} @ ${width}×${height}${collapsed ? ', menu réduit' : ''}${detail ? ', fiche' : ''}`;
+            const over = await page.evaluate(() => {
+              const html = document.documentElement;
+              const panel = document.getElementById('list-panel')!;
+              const nav = document.querySelector('ui-data-list-pager')!.getBoundingClientRect();
+              return {
+                x: html.scrollWidth - innerWidth,
+                y: html.scrollHeight - innerHeight,
+                table: panel.scrollHeight - panel.clientHeight,
+                pager: Math.round(nav.bottom - innerHeight),
+              };
+            });
+            // En « Auto », le tableau non plus ne défile pas : il montre un nombre entier de lignes.
+            if (over.x > 0 || over.y > 0 || over.table > 1 || over.pager > 0) {
+              failures.push(`${label} ${JSON.stringify(over)}`);
+            }
+          }
+        }
+      }
+    }
+  } finally {
+    await cancelTransactions(page, 'E2E hauteurs');
+    resetCash();
+  }
+  expect(failures).toEqual([]);
+});
 
 test('connexion du backoffice : aucun défilement horizontal de 360 à 1920 px', async ({ page }) => {
   for (const width of WIDTHS) {

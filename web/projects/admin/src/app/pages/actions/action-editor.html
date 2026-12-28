@@ -738,21 +738,6 @@
     }
   </div>
 
-  <bo-confirm-dialog
-    #confirmLeave
-    dialogId="confirmation-leave"
-    heading="Quitter sans enregistrer ?"
-    confirmLabel="Quitter"
-    confirmId="button-leave-confirm"
-    cancelLabel="Rester"
-    cancelId="button-leave-cancel"
-    (confirm)="answerLeave(true)"
-    (cancel)="answerLeave(false)"
-    (dismissed)="answerLeave(false)"
-  >
-    <p>Vos modifications non enregistrées seront perdues.</p>
-  </bo-confirm-dialog>
-
   @if (action(); as a) {
     <bo-action-delete-dialog
       [action]="a"

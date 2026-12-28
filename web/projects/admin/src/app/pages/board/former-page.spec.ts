@@ -50,6 +50,12 @@ describe('FormerPage (SPEC 007.1, FR-004)', () => {
     expect(document.activeElement?.id).toBe('former-heading');
   });
 
+  it('montre les années au bureau après la fonction (SPEC 033, US4.4)', async () => {
+    await open([boardMember({ status: 'FORMER', termYears: '2023-2025' })]);
+
+    expect(element('#former-b1').textContent).toContain('Fonction d’essai · 2023-2025');
+  });
+
   it('modifié ailleurs : la liste est relue et l’erreur reste affichée', async () => {
     await open([boardMember({ status: 'FORMER' })]);
     element('#reactivate-b1').click();

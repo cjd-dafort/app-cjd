@@ -91,7 +91,7 @@ describe('Connexion', () => {
 
     const state = page.querySelector('[role=status]')!;
     expect(state.textContent).toContain('Vérifiez votre boîte e-mail');
-    expect(state.textContent).toContain('Il est valable 15 minutes.');
+    expect(state.textContent).toContain('Il est valable 15 minutes');
     expect(page.querySelector('form')).toBeNull();
   });
 
@@ -111,11 +111,20 @@ describe('Connexion', () => {
     await validate();
     http.expectNone('/api/auth/link');
     expect(page.querySelector('#email-error')!.textContent).toContain(
-      'Saisissez votre adresse e-mail.',
+      'Saisissez une adresse e-mail valide.',
     );
     expect(page.querySelector('#email')!.getAttribute('aria-invalid')).toBe('true');
     expect(page.querySelector('#email')!.getAttribute('aria-describedby')).toBe('email-error');
     expect(document.activeElement!.id).toBe('email'); // le focus va au champ fautif
+  });
+
+  it('refuse une adresse mal formée sans appeler l’API (SPEC 031, US1.4)', async () => {
+    enter('prenom@exemple');
+    await validate();
+    http.expectNone('/api/auth/link');
+    expect(page.querySelector('#email-error')!.textContent).toContain(
+      'Saisissez une adresse e-mail valide.',
+    );
   });
 
   it('affiche un message clair quand la limite est atteinte (429)', async () => {

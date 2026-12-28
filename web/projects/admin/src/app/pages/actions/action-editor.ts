@@ -30,8 +30,7 @@ import {
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
 import { Conflict, conflictOf, errorsFields } from '../../shared/api-errors';
-import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
-import { Leavable } from '../../shared/leave-guard';
+import { HasUnsavedChanges, warnBeforeUnload } from '../../shared/unsaved-changes';
 import { arPublishable, clean, missingForPublication, previewCard } from './action-content';
 import { ActionDeleteDialog } from './action-delete-dialog';
 import {
@@ -105,13 +104,11 @@ function textGroup(): TextGroup {
     UiChoiceChips,
     UiIcon,
     UiSegmentedTabs,
-    BoConfirmDialog,
     ActionDeleteDialog,
   ],
-  host: { '(window:beforeunload)': 'beforeUnload($event)' },
   templateUrl: './action-editor.html',
 })
-export class ActionEditor implements Leavable {
+export class ActionEditor implements HasUnsavedChanges {
   private readonly service = inject(ActionsService);
   private readonly mediaService = inject(MediaService);
   private readonly session = inject(SessionService);
@@ -119,7 +116,6 @@ export class ActionEditor implements Leavable {
   private readonly injector = inject(Injector);
   private readonly picker = viewChild(MediaPicker);
   private readonly deletion = viewChild(ActionDeleteDialog);
-  private readonly confirmLeave = viewChild.required<BoConfirmDialog>('confirmLeave');
 
   /** Identifiant de l'action (paramètre de route) ; absent pour une nouvelle action. */
   readonly id = input<string | undefined>(undefined);
@@ -149,8 +145,6 @@ export class ActionEditor implements Leavable {
   private readonly saved = signal<ActionContent | null>(null);
   readonly target = signal<Target>('DRAFT');
   readonly screen = signal<Screen>('phone');
-  /** Réponse attendue par la garde de sortie tant que « Quitter sans enregistrer ? » est ouvert. */
-  private leaveAnswer: ((leave: boolean) => void) | null = null;
   /** Position à l'écran des chiffres envoyés : les lignes vides ne partent pas, les erreurs de l'API les ignorent. */
   private sentRows: number[] = [];
   readonly announcement = signal('');
@@ -307,6 +301,7 @@ export class ActionEditor implements Leavable {
   });
 
   constructor() {
+    warnBeforeUnload(() => this.hasUnsavedChanges());
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       const query = window.matchMedia('(min-width: 64rem)');
       const follow = (e: { matches: boolean }) => {
@@ -633,27 +628,9 @@ export class ActionEditor implements Leavable {
 
   // --- Quitter ------------------------------------------------------------------------------------------------------
 
-  /** Garde de sortie (FR-008) : liens, menu et retour du navigateur demandent d'abord s'il y a une saisie en cours. */
-  canLeave(): boolean | Promise<boolean> {
-    if (!this.updated()) {
-      return true;
-    }
-    this.leaveAnswer?.(false); // une autre navigation remplace celle qui attendait
-    this.confirmLeave().open();
-    return new Promise((resolve) => (this.leaveAnswer = resolve));
-  }
-
-  protected answerLeave(leave: boolean): void {
-    this.confirmLeave().close();
-    this.leaveAnswer?.(leave);
-    this.leaveAnswer = null;
-  }
-
-  /** Fermeture de l'onglet ou rechargement : c'est le navigateur qui demande. */
-  protected beforeUnload(event: Event): void {
-    if (this.updated()) {
-      event.preventDefault();
-    }
+  /** Garde de sortie commune (SPEC 011.3) : liens, menu et retour du navigateur la traversent (FR-008). */
+  hasUnsavedChanges(): boolean {
+    return this.updated();
   }
 
   protected askDeletion(): void {

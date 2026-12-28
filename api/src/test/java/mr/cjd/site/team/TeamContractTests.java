@@ -32,7 +32,8 @@ class TeamContractTests extends TeamIntegrationTest {
                         "position",
                         "updatedBy",
                         "updatedAt",
-                        "registryLink");
+                        "registryLink",
+                        "termYears");
         assertThat(fields(json(editor.get("/api/admin/partners")).get(0)))
                 .containsExactlyInAnyOrder(
                         "id",

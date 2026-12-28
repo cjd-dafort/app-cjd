@@ -23,6 +23,10 @@ export interface NavItem {
   tab?: number;
   /** Rang dans la barre d'onglets du trésorier (rôle de la SPEC 013). */
   treasurerTab?: number;
+  /** Entrée du seul menu latéral : « Plus » montre déjà le profil (SPEC 030). */
+  sidebarOnly?: boolean;
+  /** Rang dans le menu latéral, quand il diffère de celui de « Plus » (SPEC 030, planches PC). */
+  sidebarRank?: number;
 }
 
 export interface NavGroup {
@@ -157,6 +161,7 @@ export const NAV_GROUPS: NavGroup[] = [
         roles: FINANCE,
         delivered: true,
         treasurerTab: 2,
+        sidebarRank: 2,
       },
       {
         id: 'dues',
@@ -166,11 +171,13 @@ export const NAV_GROUPS: NavGroup[] = [
         roles: FINANCE,
         delivered: true,
         treasurerTab: 3,
+        sidebarRank: 3,
       },
       {
         id: 'members',
         label: 'Membres',
         route: '/members',
+        sidebarRank: 1,
         icon: 'member-check',
         roles: FINANCE,
         delivered: true,
@@ -179,6 +186,7 @@ export const NAV_GROUPS: NavGroup[] = [
         id: 'cards',
         label: 'Cartes de membre',
         route: '/cards',
+        sidebarRank: 4,
         icon: 'id-card',
         roles: FINANCE,
         delivered: true,
@@ -187,6 +195,7 @@ export const NAV_GROUPS: NavGroup[] = [
         id: 'reports',
         label: 'Rapports',
         route: '/reports',
+        sidebarRank: 5,
         icon: 'chart',
         roles: FINANCE,
         delivered: true,
@@ -222,6 +231,15 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: 'list',
         roles: ADMIN,
         delivered: true,
+      },
+      {
+        id: 'account',
+        label: 'Mon compte',
+        route: '/account',
+        icon: 'user',
+        roles: EVERYONE,
+        delivered: true,
+        sidebarOnly: true,
       },
     ],
   },

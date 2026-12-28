@@ -136,6 +136,8 @@ export class BoConfirmDialog {
   /** Envoi en cours : ni l'annulation ni Échap ne ferment la boîte, elles n'arrêteraient pas l'envoi. */
   readonly busy = input(false);
   readonly confirm = output<void>();
+  /** Fermeture par Échap ou `dismiss()` : rien n'a été choisi, le focus est déjà rendu. */
+  readonly dismissed = output<void>();
 
   protected readonly dialogClasses = computed(() =>
     this.sheet()
@@ -172,8 +174,6 @@ export class BoConfirmDialog {
       : 'min-h-12 rounded-field border border-navy bg-white px-4 text-base font-bold text-navy',
   );
   readonly cancel = output<void>();
-  /** Fermée par Échap, sans passer par un bouton : pour l'écran qui attend une réponse (garde de sortie). */
-  readonly dismissed = output<void>();
 
   readonly isOpen = signal(false);
 
@@ -205,6 +205,12 @@ export class BoConfirmDialog {
       typeof dialog.close === 'function' ? dialog.close() : dialog.removeAttribute('open');
     }
     this.closingByScreen = false;
+  }
+
+  /** Ferme comme Échap : le focus revient à ce qui a ouvert la boîte. */
+  dismiss(): void {
+    const dialog = this.dialog().nativeElement;
+    typeof dialog.close === 'function' ? dialog.close() : this.closed();
   }
 
   /** Méthode sans valeur de retour : Angular annule l'événement si l'expression du gabarit vaut `false`. */

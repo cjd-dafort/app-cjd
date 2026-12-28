@@ -4,6 +4,8 @@ import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
+import mr.cjd.site.auth.domain.UserExportService;
+import mr.cjd.site.auth.domain.UserExportService.Format;
 import mr.cjd.site.auth.domain.UserManagementService;
 import mr.cjd.site.auth.domain.UserStatus;
 import mr.cjd.site.auth.web.dto.Invitation;
@@ -11,6 +13,7 @@ import mr.cjd.site.auth.web.dto.UserDto;
 import mr.cjd.site.auth.web.dto.UserUpdate;
 import mr.cjd.site.common.ApiError;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -30,9 +33,24 @@ import org.springframework.web.bind.annotation.RestController;
 class UsersAdminController {
 
     private final UserManagementService management;
+    private final UserExportService exports;
 
-    UsersAdminController(UserManagementService management) {
+    UsersAdminController(UserManagementService management, UserExportService exports) {
         this.management = management;
+        this.exports = exports;
+    }
+
+    /** {@code ids} absent : tous les comptes. */
+    record ExportInput(List<UUID> ids) {}
+
+    @PostMapping("/export.xlsx")
+    ResponseEntity<byte[]> workbook(@RequestBody ExportInput input, @AuthenticationPrincipal CurrentUser actor) {
+        return ExportResponses.of(exports.accounts(input.ids(), Format.EXCEL, actor.id()), Format.EXCEL);
+    }
+
+    @PostMapping("/export.pdf")
+    ResponseEntity<byte[]> pdf(@RequestBody ExportInput input, @AuthenticationPrincipal CurrentUser actor) {
+        return ExportResponses.of(exports.accounts(input.ids(), Format.PDF, actor.id()), Format.PDF);
     }
 
     @GetMapping

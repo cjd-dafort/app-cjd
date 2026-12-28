@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import mr.cjd.site.auth.AuthIntegrationTest;
-import mr.cjd.site.dashboard.domain.SearchFold;
+import mr.cjd.site.common.SearchFold;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

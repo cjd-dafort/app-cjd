@@ -53,6 +53,11 @@ public class Audience {
         this.updatedAt = when;
     }
 
+    /** Réglage de liste : l’auteur et la date de modification ne changent pas. */
+    public void moveTo(int position) {
+        this.position = position;
+    }
+
     /** Les champs arabes vides alors que l'équivalent français est rempli. */
     public int missingArabicFields() {
         int missing = 0;

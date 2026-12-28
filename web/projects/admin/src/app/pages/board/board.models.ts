@@ -17,6 +17,8 @@ export interface BoardMember {
   position: number;
   updatedBy: string | null;
   updatedAt: string | null;
+  /** « Années au bureau » (SPEC 033), jamais publiées sur le site. */
+  termYears: string | null;
   /** Fiche du registre (SPEC 007.1) ; `member` n'est envoyé qu'aux administrateurs. */
   registryLink: { linked: boolean; member: RegistryMember | null };
 }
@@ -34,6 +36,8 @@ export interface BoardMemberInput {
   name: string;
   role: { fr: string; ar: string };
   portraitId: string | null;
+  /** Absent : inchangé (le téléphone ne le saisit pas) ; vide : effacé. */
+  termYears?: string;
   /** Absent : statut inchangé. */
   status?: MemberStatus;
   /** Absent : lien au registre inchangé ; réservé aux administrateurs. */

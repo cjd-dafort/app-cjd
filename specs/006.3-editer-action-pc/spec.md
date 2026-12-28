@@ -91,7 +91,7 @@ L'éditeur modifie une action et voit la carte du site changer pendant la saisie
 ### Edge Cases
 
 - **Nouvelle action fermée sans enregistrer** : elle n'est pas créée ; une saisie en cours demande d'abord confirmation.
-- **Quitter avec une saisie non enregistrée** (Fermer, menu, retour du navigateur) : « Quitter sans enregistrer ? » ; rester garde la saisie.
+- **Quitter avec une saisie non enregistrée** (Fermer, menu, retour du navigateur) : « Quitter sans enregistrer ? », « Des modifications ne sont pas enregistrées. » ; « Continuer » garde la saisie, « Abandonner » quitte (garde commune de la SPEC 011.3).
 - **Action déplacée dans une autre année** : elle quitte la une de l'ancienne année ; elle ne prend la une de la nouvelle année que si celle-ci est libre.
 - **« Publier » depuis la fiche avec un manque en français** : l'éditeur s'ouvre et dit ce qui manque ; rien n'est publié.
 - **Mise à la une d'une action modifiée ailleurs entre-temps** : refusée, avec l'auteur et l'heure (SPEC-006/FR-006).
@@ -130,7 +130,7 @@ L'éditeur modifie une action et voit la carte du site changer pendant la saisie
 
 ## Assumptions
 
-- La **SPEC 011.3** (modèle commun de saisie) n'est pas livrée. Seul le nécessaire est fait ici avec les composants existants : confirmation avant de quitter et raison à côté du bouton. « Annuler » pendant 8 secondes relève de la 011.3.
+- La **SPEC 011.3** (modèle commun de saisie), livrée pendant cette spec, fournit la garde de sortie et son message. La raison à côté du bouton reste celle de FR-007. « Annuler » pendant 8 secondes n'est pas repris ici : il relève des lots de vues.
 - La liste en tableau de `BO-PC-Actions` relève de la **SPEC 011.2** : la liste actuelle reste, la fiche prend la place du panneau.
 - La mise en page du grand format sur le site relève de la **SPEC 008.3** ; le rendu actuel est conservé.
 - Les libellés d'interface du backoffice sont en français ; les champs arabes gardent leur libellé arabe au téléphone et sur ordinateur (planches).

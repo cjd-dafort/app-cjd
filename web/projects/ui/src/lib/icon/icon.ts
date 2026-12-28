@@ -49,7 +49,10 @@ const ICONS = {
   eye: [{ d: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z' }, { cx: 12, cy: 12, r: 3 }],
   logout: [{ d: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10' }],
   plus: [{ d: 'M12 5v14M5 12h14' }],
+  external: [{ d: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6' }], // BO-PC-*, « Voir le site »
   chevron: [{ d: 'M9 6l6 6-6 6' }],
+  /** Pagination d'une liste (BO-PC-Caisse) : première et dernière page. */
+  'chevron-double': [{ d: 'M6 6l6 6-6 6M13 6l6 6-6 6' }],
   search: [{ cx: 11, cy: 11, r: 7 }, { d: 'M20 20l-3.5-3.5' }],
   /** Planches BO · Actualités : image absente, outils « Liste » et « Lien » de l'éditeur de texte. */
   image: [{ d: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01' }],

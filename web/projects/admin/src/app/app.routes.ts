@@ -1,3 +1,4 @@
+import { onBoardWhenWide } from './pages/board/desktop/desktop-route';
 import { isDevMode } from '@angular/core';
 import {
   ActivatedRouteSnapshot,
@@ -8,7 +9,7 @@ import {
 } from '@angular/router';
 import { connectedGuard, roleGuard } from './auth/role.guard';
 import { BoShell } from './layout/bo-shell';
-import { leaveGuard } from './shared/leave-guard';
+import { unsavedChangesGuard, unsavedChildGuard } from './shared/unsaved-changes';
 
 /**
  * Lance le téléchargement d'un écran dès que l'adresse est reconnue (`canMatch` passe avant les gardes de session),
@@ -153,7 +154,7 @@ export const routes: Routes = [
               route.paramMap.has('id')
                 ? 'Modifier l’action · Backoffice C.J.D.'
                 : 'Nouvelle action · Backoffice C.J.D.',
-            canDeactivate: [leaveGuard],
+            canDeactivate: [unsavedChangesGuard],
             loadComponent: () =>
               import('./pages/actions/action-editor').then((m) => m.ActionEditor),
           },
@@ -195,38 +196,45 @@ export const routes: Routes = [
         path: 'board',
         title: 'Bureau et partenaires · Backoffice C.J.D.',
         canActivate: [roleGuard('EDITOR')],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./pages/board/board-page').then((m) => m.BoardPage),
       },
       {
         // Membre du bureau (SPEC 007.1) : page dédiée ; suppression et lien au registre réservés aux administrateurs (API).
         path: 'board/members/new',
         title: 'Ajouter un membre du bureau · Backoffice C.J.D.',
-        canActivate: [roleGuard('EDITOR')],
+        canActivate: [roleGuard('EDITOR'), onBoardWhenWide(() => ({ member: 'new' }))],
         loadComponent: () => import('./pages/board/member-page').then((m) => m.MemberPage),
       },
       {
         path: 'board/members/:id',
         title: 'Modifier un membre du bureau · Backoffice C.J.D.',
-        canActivate: [roleGuard('EDITOR')],
+        canActivate: [
+          roleGuard('EDITOR'),
+          onBoardWhenWide((route) => ({ member: route.params['id'] })),
+        ],
         loadComponent: () => import('./pages/board/member-page').then((m) => m.MemberPage),
       },
       {
         path: 'board/former',
         title: 'Anciens membres du bureau · Backoffice C.J.D.',
-        canActivate: [roleGuard('EDITOR')],
+        canActivate: [roleGuard('EDITOR'), onBoardWhenWide(() => ({ tab: 'former' }))],
         loadComponent: () => import('./pages/board/former-page').then((m) => m.FormerPage),
       },
       {
         // Partenaire (SPEC 007.2) : page dédiée ; la suppression reste réservée aux administrateurs (API).
         path: 'board/partners/new',
         title: 'Ajouter un partenaire · Backoffice C.J.D.',
-        canActivate: [roleGuard('EDITOR')],
+        canActivate: [roleGuard('EDITOR'), onBoardWhenWide(() => ({ partner: 'new' }))],
         loadComponent: () => import('./pages/board/partner-page').then((m) => m.PartnerPage),
       },
       {
         path: 'board/partners/:id',
         title: 'Modifier un partenaire · Backoffice C.J.D.',
-        canActivate: [roleGuard('EDITOR')],
+        canActivate: [
+          roleGuard('EDITOR'),
+          onBoardWhenWide((route) => ({ partner: route.params['id'] })),
+        ],
         loadComponent: () => import('./pages/board/partner-page').then((m) => m.PartnerPage),
       },
       {
@@ -267,6 +275,8 @@ export const routes: Routes = [
         canMatch: [prefetch(() => Promise.all([cashPage(), cashShared()]))],
         canActivate: [roleGuard('TREASURER')],
         loadComponent: () => cashPage().then((m) => m.CashPage),
+        canDeactivate: [unsavedChangesGuard],
+        canActivateChild: [unsavedChildGuard],
         children: [
           {
             path: 'new',
@@ -285,6 +295,7 @@ export const routes: Routes = [
             title: 'Opération · Backoffice C.J.D.',
             canMatch: [prefetch(transactionDetail)],
             loadComponent: () => transactionDetail().then((m) => m.TransactionDetail),
+            canDeactivate: [unsavedChangesGuard],
           },
         ],
       },
@@ -399,12 +410,14 @@ export const routes: Routes = [
         title: 'Paramètres · Backoffice C.J.D.',
         canActivate: [roleGuard('ADMIN')],
         loadComponent: () => import('./pages/settings/settings').then((m) => m.Settings),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         // Réservé aux administrateurs : la garde sert l'ergonomie, l'API reste l'autorité (R-15).
         path: 'settings/users',
         title: 'Utilisateurs · Backoffice C.J.D.',
         canActivate: [roleGuard('ADMIN')],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./pages/settings/users/users').then((m) => m.Users),
       },
       {

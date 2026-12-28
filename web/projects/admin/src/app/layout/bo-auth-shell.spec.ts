@@ -36,17 +36,17 @@ describe('BoAuthShell', () => {
     expect(text).toContain('Accès réservé aux membres du bureau.');
   });
 
-  it('bascule à 1024 px : grille 560 px | reste, panneau masqué en dessous, contenu limité à 440 px', () => {
+  it('bascule à 1024 px : colonnes 5/6, contenu limité à 400 px', () => {
     const page = render();
     const grid = page.querySelector('[data-testid=auth-grid]') as HTMLElement;
-    expect(grid.className).toContain('lg:grid-cols-[560px_minmax(0,1fr)]');
+    expect(grid.className).toContain('lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]');
     expect((page.querySelector('[data-testid=auth-panel]') as HTMLElement).className).toContain(
       'lg:flex',
     );
     expect((page.querySelector('[data-testid=auth-mobile]') as HTMLElement).className).toContain(
       'lg:hidden',
     );
-    expect((page.querySelector('main') as HTMLElement).className).toContain('lg:w-[440px]');
+    expect((page.querySelector('main') as HTMLElement).className).toContain('lg:w-[400px]');
   });
 
   it('n’utilise aucune propriété physique : la mise en page se retourne avec dir="rtl"', () => {

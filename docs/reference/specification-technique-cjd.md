@@ -678,6 +678,13 @@ Conventions :
 | Garde de routes | `authGuard` (session), `roleGuard` (ADMIN) ; l'API reste l'autorité |
 | Langue de l'interface | Français seulement (le bureau est francophone) ; les champs AR sont en `dir="rtl"` |
 
+**Listes sur ordinateur (SPEC 011.2)** : `ui-data-list` (onglets, recherche, filtres, tri, pagination, sélection, fiche à
+droite, export) est purement présentationnel ; `ListState` (`admin/src/app/shared/list`) garde la requête, la sélection et
+la ligne ouverte. Tri, filtres, recherche et nombres sont calculés par l'API sur tout le résultat. Par liste, l'API
+expose `GET …?q&tab&sort&page&size`, `GET …/ids`, `POST …/export.xlsx` et `POST …/export.pdf` (paquet
+`common::listing` : fastexcel et PDFBox, 10 000 lignes au plus, export inscrit au journal sans le texte recherché).
+Marche à suivre pour convertir une liste : `web/README.md`.
+
 ### 9.3 Bibliothèque `ui`
 
 Jetons de design (couleurs, rayons, espacements, typographies) en variables CSS et thème Tailwind ; composants : bouton, champ, zone de texte avec compteur, onglets, pastille de statut, sélecteur de média, liste réordonnable, boîte de confirmation. Chaque composant a un test d'accessibilité (axe) et une histoire de démonstration `[NEEDS CLARIFICATION: Storybook utile, ou trop lourd pour un développeur seul ?]`.

@@ -133,6 +133,47 @@ export interface TransactionPage {
   total: number;
   incomeTotal: number;
   expenseTotal: number;
+  /** Mêmes filtres, limités au mois en cours : « Solde du mois » tant qu'aucune période n'est choisie. */
+  monthIncome: number;
+  monthExpense: number;
+  /** Nombre d'opérations de chaque onglet, filtres et recherche compris (SPEC 011.2). */
+  tabs: Record<TransactionTab, number>;
+}
+
+/** Onglets rapides de la liste sur ordinateur (SPEC 011.2). */
+export type TransactionTab = 'ALL' | 'PENDING' | 'INCOME' | 'EXPENSE' | 'TRANSFER';
+
+/** Colonnes triables de la liste (SPEC 011.2). */
+export type TransactionSortColumn = 'DATE' | 'LABEL' | 'CATEGORY' | 'ACCOUNT' | 'AMOUNT' | 'STATUS';
+
+/** Dépenses que la validation groupée peut valider, et lignes écartées par raison. */
+export interface BulkPreview {
+  items: BulkItem[];
+  total: number;
+  skipped: BulkSkipped;
+}
+
+export interface BulkItem {
+  id: string;
+  version: number;
+}
+
+export interface BulkSkipped {
+  notPending: number;
+  /** Écarts de caisse : chacun demande sa propre décision. */
+  countGap: number;
+  /** Saisies par la personne connectée. */
+  own: number;
+  negativeBalance: number;
+  /** Modifiées entre l'aperçu et la validation. */
+  changed: number;
+}
+
+export interface BulkResult {
+  /** Les opérations validées, avec leur nouvelle version : de quoi annuler. */
+  items: BulkItem[];
+  validated: number;
+  skipped: BulkSkipped;
 }
 
 export interface HistoryEntry {
@@ -244,6 +285,9 @@ export interface JournalFilter {
   categoryId?: string | null;
   type?: TransactionType | null;
   status?: TransactionStatus | null;
+  /** Recherche et onglet de la liste sur ordinateur (SPEC 011.2). */
+  q?: string | null;
+  tab?: TransactionTab | null;
 }
 
 /** Avertissement à confirmer (409 avec `warnings`, research R-07). */

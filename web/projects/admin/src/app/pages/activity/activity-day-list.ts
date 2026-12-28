@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { UiAvatar, activityMoment, dayHeading, dayKey, initialsOf } from 'ui';
 import { ActivityDetail } from './activity-detail';
-import { exactMoment } from './activity-table';
+import { exactMoment } from './activity-format';
 import { AuditLogEntry } from './activity.models';
 
 /** Auteurs qui ne sont pas des personnes : libellé entier, jamais réduit à un prénom. */

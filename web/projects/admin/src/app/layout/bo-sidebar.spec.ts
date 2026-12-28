@@ -89,6 +89,7 @@ describe('BoSidebar', () => {
         'Paramètres du site',
         'Utilisateurs',
         'Journal d’activité',
+        'Mon compte',
       ]);
       const current = Array.from(page.querySelectorAll('nav a[aria-current="page"]'));
       expect(current.length).toBe(1);
@@ -122,9 +123,9 @@ describe('BoSidebar', () => {
       expect(menu('Réglages').getAttribute('aria-expanded')).toBe('false');
       expect(links()).toEqual([
         'Tableau de bord',
+        'Membres',
         'Caisse',
         'Cotisations',
-        'Membres',
         'Cartes de membre',
         'Rapports',
       ]);
@@ -150,13 +151,9 @@ describe('BoSidebar', () => {
       counters.unread.set(3);
       counters.pendingExpenses.set(2);
       await render();
-      expect(menu('Finances').textContent?.replace(/\s+/g, ' ')).toContain(
-        'Finances, 2 éléments à traiter',
-      );
+      expect(menu('Finances').textContent?.replace(/\s+/g, ' ')).toContain('Finances, 2 à traiter');
       expect(menu('Finances').textContent).toContain('2');
-      expect(menu('Échanges').textContent?.replace(/\s+/g, ' ')).toContain(
-        'Échanges, 3 éléments à traiter',
-      );
+      expect(menu('Échanges').textContent?.replace(/\s+/g, ' ')).toContain('Échanges, 3 à traiter');
       // Ouvert, le total quitte le titre et chaque entrée garde sa pastille.
       menu('Finances').click();
       await render();
@@ -188,13 +185,13 @@ describe('BoSidebar', () => {
       const { page, menu, render } = await create('TREASURER', '/cash');
       TestBed.inject(MessagesCounter).pendingExpenses.set(2);
       await render();
-      expect(menuTitles(page)).toEqual(['Finances']);
+      expect(menuTitles(page)).toEqual(['Finances', 'Réglages']);
       expect(menu('Finances').querySelector('.sr-only')!.textContent!.trim()).toBe('Finances');
     });
 
-    it('un éditeur ne voit ni Finances ni Réglages', async () => {
+    it('un éditeur ne voit ni Finances ni les paramètres', async () => {
       const { page } = await create('EDITOR', '/actions');
-      expect(menuTitles(page)).toEqual(['Contenu du site', 'Échanges']);
+      expect(menuTitles(page)).toEqual(['Contenu du site', 'Échanges', 'Réglages']);
       expect(page.textContent).not.toContain('Paramètres du site');
     });
 
@@ -228,7 +225,9 @@ describe('BoSidebar', () => {
     it('« Se déconnecter » ferme la session', async () => {
       const { page, session } = await create();
       const logout = vi.spyOn(session, 'logout').mockResolvedValue();
-      (page.querySelector('button[aria-label="Se déconnecter"]') as HTMLButtonElement).click();
+      [...page.querySelectorAll('button')]
+        .find((b) => b.textContent!.trim() === 'Se déconnecter')!
+        .click();
       expect(logout).toHaveBeenCalled();
     });
 
@@ -285,13 +284,38 @@ describe('BoSidebar', () => {
         'group-focus-visible:block',
       );
       const finance = menu('Finances');
-      expect(finance.textContent?.replace(/\s+/g, ' ')).toContain('Finances, 2 éléments à traiter');
+      expect(finance.textContent?.replace(/\s+/g, ' ')).toContain('Finances, 2 à traiter');
       const tips = Array.from(finance.querySelectorAll('span[aria-hidden="true"]')).map((s) =>
         s.textContent!.trim(),
       );
-      expect(tips).toEqual(['2', 'Finances']);
+      expect(tips).toEqual(['2']);
       // Aucune entrée de sous-menu tant qu'aucun panneau n'est ouvert.
       expect(page.querySelectorAll('nav [role=group]').length).toBe(0);
+    });
+
+    it('le survol ou le focus ouvre le panneau, la sortie de la souris le ferme (spec 030, US1)', async () => {
+      const { fixture, page } = await create('ADMIN', '/', true);
+      const button = page.querySelector<HTMLButtonElement>('nav button[id^=menu-button-]')!;
+      const group = button.parentElement!;
+      group.dispatchEvent(new MouseEvent('mouseenter'));
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+      group.dispatchEvent(new MouseEvent('mouseleave'));
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      button.focus();
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('Échap ferme le panneau ouvert au survol, le focus restant dans la page (WCAG 1.4.13)', async () => {
+      const { fixture, page } = await create('ADMIN', '/', true);
+      const button = page.querySelector<HTMLButtonElement>('nav button[id^=menu-button-]')!;
+      button.parentElement!.dispatchEvent(new MouseEvent('mouseenter'));
+      fixture.detectChanges();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-expanded')).toBe('false');
     });
 
     it('un clic ouvre le panneau flottant des sous-menus, page mise en valeur (scénario 3)', async () => {
@@ -300,11 +324,11 @@ describe('BoSidebar', () => {
       await render();
       expect(menu('Finances').getAttribute('aria-expanded')).toBe('true');
       const panel = page.querySelector('#menu-finance')!;
-      expect(panel.textContent).toContain('Finances');
+      expect(panel.getAttribute('aria-label')).toBe('Finances');
       const current = panel.querySelector('a[aria-current="page"]')!;
       expect(current.textContent).toContain('Caisse');
-      expect(current.className).toContain('bg-blue-soft');
-      expect(panel.className).toContain('start-[calc(100%+14px)]');
+      expect(current.className).toContain('bg-white/10');
+      expect(panel.className).toContain('start-full');
     });
 
     it('Échap ferme le panneau et rend le focus à l’icône', async () => {
@@ -372,8 +396,7 @@ describe('BoSidebar', () => {
       // contient aussi ces initiales, seul texte affiché (WCAG 2.5.3, SPEC 027).
       const account = page.querySelector('a[href="/account"]')!;
       expect(account.hasAttribute('aria-label')).toBe(false);
-      expect(account.querySelector('ui-avatar')!.getAttribute('aria-label')).toBe('Salou Camara');
-      expect(account.querySelector('.sr-only')!.textContent).toBe(', mon compte, SC');
+      expect(account.textContent!.replace(/\s+/g, ' ')).toContain('SC, mon compte, Salou Camara');
       const site = page.querySelector('a[target="_blank"]')!;
       expect(site.getAttribute('aria-label')).toBe('Voir le site (nouvel onglet)');
       expect(page.querySelector('button[aria-label="Se déconnecter"]')).not.toBeNull();

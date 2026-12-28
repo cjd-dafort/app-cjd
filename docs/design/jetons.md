@@ -37,6 +37,11 @@ Implémentation : `web/projects/ui/src/styles/tokens.css` (thème Tailwind 4). U
 | `chat` | `#EFEAE2` | Fond de la conversation WhatsApp (BO-*-Relance) |
 | `chat-bubble` | `#E7F7E1` | Bulle du message à relire, texte `ink` (BO-*-Relance) |
 | `plum` | `#B0466E` | 2ᵉ part de la barre empilée des ressources (Site-Transparence) ; toujours doublée d’une légende chiffrée |
+| `button-line` | `#CFC9BA` | Bordure des boutons d’une liste (BO-PC-Caisse) ; le libellé porte le sens |
+| `field-line` | `#8A8474` | Bordure des champs d’une liste (BO-PC-Caisse), 3,7:1 sur blanc |
+| `table-head` | `#F7F5EF` | Fond des titres de colonnes d’une liste (BO-PC-Caisse) |
+| `row-hover` | `#FAF9F5` | Survol d’une ligne de liste (BO-PC-Caisse) |
+| `gold-hover` | `#E5A800` | Survol du bouton principal doré (BO-PC-Caisse) |
 | `paper` | `#FBFAF6` | Verso de la carte de membre (Carte-Membre, SPEC 021) |
 
 Règle : jamais de texte or sur fond bleu (`blue`) — contraste insuffisant. Or (`gold`) sur `navy` uniquement en grande taille (titres, chiffres).

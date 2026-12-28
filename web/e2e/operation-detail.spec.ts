@@ -93,7 +93,17 @@ test('ouvrir une dépense, la modifier, puis l’annuler avec un motif (US1)', a
     .click();
   await expect(admin.getByText(/Validée par/)).toBeVisible();
   await admin.goto('/admin/cash');
-  await admin.getByRole('link', { name: label }).first().click();
+  if (isDesktop()) {
+    // La fiche s'ouvre à droite de la liste, avec un lien vers la page entière (SPEC 011.2, FR-011).
+    await admin.getByRole('searchbox', { name: 'Rechercher' }).fill(label);
+    await admin.getByRole('button', { name: label, exact: true }).click();
+    await expect(admin.locator('#list-detail-title')).toHaveText(label);
+    await expect(admin.getByRole('button', { name: 'Annuler l’opération' })).toBeVisible();
+    await verifyAccessibility(admin, 'fiche d’une opération');
+    await admin.getByRole('link', { name: 'Ouvrir la page entière' }).click();
+  } else {
+    await admin.getByRole('link', { name: label }).first().click();
+  }
   await expect(admin.getByRole('heading', { name: /^Opération/ })).toBeVisible();
   await verifyAccessibility(admin, `détail d’une opération (${test.info().project.name})`);
   await expectNoHorizontalScroll(admin, 'détail d’une opération');

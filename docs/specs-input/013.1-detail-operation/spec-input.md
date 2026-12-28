@@ -1,22 +1,38 @@
-### SPEC 013.1 — Détail d'une opération et annulation
+### SPEC 013.1 — Vue « Détail d'une opération »
 
-**Spec parente** SPEC 013 (US5, US8) · **Branche** `013.1-detail-operation` · **Priorité** P1 · **Dépend de** 013
+**Spec parente** SPEC 013 (US5, US8) · **Branche** `035-vues-caisse` · **Priorité** P1 · **Dépend de** 013.6
 
-### Maquettes de référence
+| Téléphone | Ordinateur |
+|---|---|
+| BO-Mobile-Operation-Detail | fiche de `BO-PC-Caisse`, puis `BO-PC-Operation-Detail` |
 
-| Écran | Mobile (390 px) | Desktop (1440 px) |
-|---|---|---|
-| Détail d'une opération, avec annulation | `BO-Mobile-Operation-Detail` | `BO-PC-Operation-Detail` |
+#### Contenu de la vue
 
-### User Scenarios & Testing
+**Fiche dans la caisse (ordinateur)** : libellé, « Opération n° {n} » et tiers ; montant et statut ; « Date », « Compte », « Catégorie », « Tiers », « Saisie par » ; « Voir le justificatif » ou « Aucun justificatif joint. » ; en bas « Fermer » et « Modifier ou annuler », qui ouvre la page complète.
 
-**US1 — Consulter et corriger une opération (P1)**<br>*Test indépendant* : ouvrir une dépense depuis la caisse, l'annuler avec un motif ; une contre-opération apparaît et l'originale est barrée.
+**Page complète (téléphone et ordinateur)**
 
-1. **Quand** je touche une opération dans la caisse, **alors** je vois montant, libellé, statut, compte, catégorie, tiers, auteur, numéro, justificatif et historique des changements.
-2. **Étant donné** une opération modifiable (SPEC-013/US5.1), **quand** je touche « Modifier », **alors** le formulaire s'ouvre pré-rempli.
-3. **Quand** je touche « Annuler l'opération » et saisis un motif, **alors** une opération inverse datée du jour est créée et l'originale reste visible, barrée, avec la mention « Annulée ».
+- Montant, libellé, statut « Enregistrée » ou « Annulée ».
+- « Date », « Compte », « Catégorie », « Payé à », « Saisie par » (nom, rôle, heure), numéro (« OP-2026-0142 »).
+- « Justificatif » avec le nom et le poids du fichier.
+- « Historique » : une ligne par changement (« 4 oct. 17:31 — catégorie « Autres dépenses » → « Transport », par Dialla »).
+- Règle : « Modifiable par son auteur pendant 7 jours si elle n'est ni validée ni dans un mois clôturé. Sinon, on l'annule : une opération inverse est créée et l'originale reste visible, barrée. Rien n'est jamais supprimé. »
+- « Modifier » et « Annuler l'opération ».
 
-### Requirements
+**Annulation (fenêtre au téléphone, à la place du justificatif et de l’historique sur ordinateur, où « Agrandir », « Télécharger » et « Fermer » s’ajoutent)** : « Annuler cette opération ? », « Une contre-opération de {montant} sera créée sur Espèces, datée d'aujourd'hui. L'opération d'origine reste visible, barrée. », « Motif de l'annulation (obligatoire) », « Retour », puis « Confirmer » au téléphone ou « Confirmer l'annulation » sur ordinateur.
+
+#### User Scenarios & Testing
+
+*Test indépendant* : annuler une dépense avec un motif ; la contre-opération apparaît, l'originale est barrée.
+
+1. **Quand** je confirme, **alors** le montant est barré, le statut devient « Annulée » et la page dit « Annulée par {nom}, aujourd'hui à {heure}. », puis « Contre-opération créée : » avec le montant, le compte et le motif.
+2. **Étant donné** une opération annulée, **alors** « Modifier » et « Annuler l'opération » disparaissent. Sur ordinateur, « Confirmer l’annulation » reste grisé sans motif ; ensuite « Opération annulée, contre-opération créée » s’affiche.
+
+#### Non dessiné
+
+- « Modifier » absent quand la règle des 7 jours l'interdit ; motif vide au téléphone ; annulation d'une cotisation, qui rouvre les mois payés.
+
+#### Requirements
 
 - **FR-001** : Le motif d'annulation DOIT être obligatoire.
-- **FR-002** : Le bouton « Modifier » NE DOIT apparaître que si la règle de SPEC-013/US5.1 l'autorise.
+- **FR-002** : Rien NE DOIT être supprimé ; l'historique montre chaque valeur avant et après.
