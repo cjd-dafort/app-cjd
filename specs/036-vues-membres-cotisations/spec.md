@@ -36,6 +36,16 @@ Réponses prises d'après la maquette, les entrées du lot et les tickets Trello
 - Q: Montant du barème laissé vide (014.2, scénario 3) ? → A: La règle de la SPEC 022 l'emporte (FR-003) : une
   catégorie jamais fixée peut rester vide `[écart signalé]`.
 
+Après la revue de la maquette (18 écarts corrigés d'après les planches) :
+
+- Cotisations : le panneau de droite est celui de la planche (reste dû, douze mois, « Relancer », « Encaisser ») et
+  remplace ici la fiche réutilisée. L'historique et l'annulation d'un paiement s'ouvrent depuis « Membres ».
+- « Exporter » est dans la barre d'onglets des listes. Cotisations et cartes s'exportent en CSV (nouvel export des
+  cartes, inscrit au journal) ; le registre en .xlsx, pour l'administrateur seulement.
+- Encaisser : « Espèces » est présélectionné sur ordinateur ; « Encaisser » ouvre WhatsApp quand l'interrupteur est
+  mis. Un bouton « Envoyer sur WhatsApp » n'apparaît que si la fenêtre ne s'est pas ouverte `[écart signalé]`. Le
+  numéro du reçu reste affiché sous « Reçu PDF » (SPEC 022) `[écart signalé]`.
+
 ## User Scenarios & Testing
 
 ### User Story 1 — Parcourir le registre des membres (P1)
