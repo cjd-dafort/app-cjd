@@ -225,6 +225,26 @@ describe('TransactionForm (saisie d’une opération)', () => {
     await wait(fixture);
   });
 
+  it('modification d’une dépense enregistrée : son montant, déjà retiré, reste disponible', async () => {
+    await open({ id: 't1', wide: true });
+    http
+      .expectOne('/api/admin/cashbook/transactions/t1')
+      .flush(
+        detail({
+          status: 'VALIDATED',
+          canEdit: true,
+          canDecide: false,
+          accountId: 'a1',
+          version: 1,
+        }),
+      );
+    await wait(fixture);
+    type('#transaction-amount', '9000');
+    await wait(fixture);
+    // 18 400 sur le compte, 8 500 déjà retirés : après modification, 18 400 + 8 500 − 9 000.
+    expect(q('#account-effect').textContent!.replace(/\s/g, ' ')).toContain('17 900');
+  });
+
   it('une erreur par champ de l’API s’affiche sous le champ', async () => {
     await open({ type: 'INCOME' });
     type('#transaction-amount', '100');

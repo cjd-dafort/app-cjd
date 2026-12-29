@@ -182,7 +182,7 @@ Une recette de 2 000 MRU a été validée par erreur. J'annule l'opération : le
 - **FR-003**: Le système DOIT gérer trois types d'opérations : recette, dépense, transfert entre deux comptes.
 - **FR-004**: Une dépense DOIT avoir un justificatif (image ou PDF, 15 Mo au maximum) ; elle ne diminue le solde qu'une fois validée.
 - **FR-005**: Seul un administrateur DOIT pouvoir valider ou rejeter une dépense ; un utilisateur NE DOIT NI valider NI rejeter une dépense qu'il a saisie. Un rejet DOIT avoir un motif.
-- **FR-006**: Une opération validée DOIT être immuable : ni modification ni suppression. Toute correction DOIT passer par une contre-passation liée à l'originale et motivée (ADR-0007).
+- **FR-006**: Une opération validée DOIT être immuable : ni modification ni suppression (exception SPEC 035 : une dépense « Enregistrée », comptée sans décision, reste modifiable 7 jours par son auteur). Toute correction DOIT passer par une contre-passation liée à l'originale et motivée (ADR-0007).
 - **FR-007**: Les justificatifs DOIVENT être stockés dans l'espace privé (SPEC 003) et lus uniquement par un administrateur ou un trésorier.
 - **FR-008**: L'accès à la caisse DOIT être réservé aux rôles Administrateur et Trésorier ; un Éditeur reçoit 403 sur toutes les routes de la caisse.
 - **FR-009**: Le système DOIT gérer une liste de catégories de recettes et de dépenses, modifiable par l'administrateur. Liste initiale : voir *Clarifications* (recettes : Don, Cotisation, Subvention, Autre ; dépenses : Cours et fournitures, Transport, Restauration, Communication, Frais financiers, Fonctionnement, Autre).

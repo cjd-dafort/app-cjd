@@ -121,6 +121,8 @@ export class TransactionForm {
   /** Opération reprise (modification d'une dépense non validée). */
   readonly editId = signal<string | null>(null);
   private version: number | undefined;
+  /** Dépense « Enregistrée » reprise : son montant est déjà retiré du compte. */
+  private readonly counted = signal<{ accountId: string; amount: number } | null>(null);
   /** Dernier fichier choisi : « Réessayer » le renvoie sans le redemander. */
   private lastFile: File | null = null;
 
@@ -191,13 +193,15 @@ export class TransactionForm {
     }
     const type = this.type();
     const moved = amount + this.feeValue();
+    const counted = this.counted();
+    const balance = account.balance + (counted?.accountId === account.id ? counted.amount : 0);
     const target = this.accounts().find((a) => a.id === this.targetAccountId());
     return {
       name: account.name,
       before: account.balance,
       label: type === 'INCOME' ? 'Recette' : type === 'TRANSFER' ? 'Transfert et frais' : 'Dépense',
       moved: type === 'INCOME' ? moved : -moved,
-      after: account.balance + (type === 'INCOME' ? moved : -moved),
+      after: balance + (type === 'INCOME' ? moved : -moved),
       target:
         type === 'TRANSFER' && target && target.id !== account.id
           ? { name: target.name, after: target.balance + amount }
@@ -295,6 +299,9 @@ export class TransactionForm {
           return;
         }
         this.editId.set(id);
+        this.counted.set(
+          t.status === 'VALIDATED' ? { accountId: t.accountId, amount: t.amount } : null,
+        );
         this.version = t.version;
         this.type.set(t.type);
         this.accountId.set(t.accountId);

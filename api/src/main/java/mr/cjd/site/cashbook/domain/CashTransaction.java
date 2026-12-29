@@ -195,6 +195,18 @@ public class CashTransaction {
         this.decidedAt = now;
     }
 
+    /** Dépense « Enregistrée » : comptée sans qu'un administrateur ait eu à décider (SPEC 035). */
+    public boolean recordedExpense() {
+        return type == TransactionType.EXPENSE
+                && status == TransactionStatus.VALIDATED
+                && decidedBy == null
+                && reversalOfId == null;
+    }
+
+    private boolean notValidated() {
+        return status == TransactionStatus.PENDING || status == TransactionStatus.REJECTED || recordedExpense();
+    }
+
     /** Délai pendant lequel une dépense non validée reste modifiable (SPEC 013 fonctionnelle, US5.1). */
     static final Duration EDIT_WINDOW = Duration.ofDays(7);
 
@@ -203,14 +215,17 @@ public class CashTransaction {
         return type == TransactionType.EXPENSE
                 && !countGap
                 && feeOfId == null
-                && (status == TransactionStatus.PENDING || status == TransactionStatus.REJECTED)
+                && notValidated()
                 && user.equals(createdBy)
                 && now.isBefore(createdAt.plus(EDIT_WINDOW));
     }
 
-    /** Modifie une dépense en attente ou rejetée, par son auteur seulement ; elle repasse « À valider » (US7-3). */
+    /**
+     * Modifie une dépense non validée, par son auteur seulement. Au-dessus du seuil, ou après un refus, elle attend une
+     * validation ; sinon elle reste « Enregistrée ».
+     */
     public void edit(Fields fields, UUID author, Instant now, long threshold) {
-        if (status != TransactionStatus.PENDING && status != TransactionStatus.REJECTED) {
+        if (!notValidated()) {
             throw CashErrors.conflict("Une opération validée ou annulée ne se modifie pas : annulez-la plutôt.");
         }
         if (countGap) {

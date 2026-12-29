@@ -1,6 +1,7 @@
 package mr.cjd.site.cashbook;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -78,5 +79,31 @@ class ValidationThresholdTests extends CashBookIntegrationTest {
         var resubmitted = json(expected(treasurer.put(path, versioned(pending, lowered)), HttpStatus.OK));
 
         assertThat(resubmitted.get("status").asString()).isEqualTo("PENDING");
+    }
+
+    @Test
+    @DisplayName("Une dépense enregistrée se modifie par son auteur, avec son justificatif et son solde")
+    void aRecordedExpenseStaysEditableByItsAuthor() {
+        var treasurer = openSession("TREASURER").browser();
+        var admin = openSession("ADMIN").browser();
+        var cash = account(treasurer, "Espèces", "CASH", 1000);
+        var id = id(record(treasurer, expense(cash, 900, "Craies", receipt(treasurer))));
+        var path = BASE + "/transactions/" + id;
+        var replaced = body(expense(cash, 950, "Craies", receipt(treasurer)));
+
+        var byAdmin = body(expense(cash, 950, "Craies", receipt(admin)));
+        expected(admin.put(path, versioned(id, byAdmin)), HttpStatus.FORBIDDEN);
+        var edited = json(expected(treasurer.put(path, versioned(id, replaced)), HttpStatus.OK));
+
+        assertThat(edited.get("status").asString()).isEqualTo("VALIDATED");
+        assertThat(balance(treasurer, cash)).isEqualTo(50);
+        var tooMuch = body(expense(cash, 1001, "Craies", receipt(treasurer)));
+        expected(treasurer.put(path, versioned(id, tooMuch)), HttpStatus.BAD_REQUEST);
+
+        // La garde en base n'admet que la modification faite au nom de l'auteur, tracée par ailleurs.
+        assertThatThrownBy(() -> jdbc.update(
+                        "update cash_transaction set amount = 1, updated_by = gen_random_uuid() where id = ?::uuid",
+                        id.toString()))
+                .hasMessageContaining("ne se modifie pas");
     }
 }

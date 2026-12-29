@@ -40,9 +40,8 @@ Réponses prises d'après la maquette récente, les entrées du lot et la carte 
 - Q: Dépense sans justificatif avec motif (point ouvert n° 41) ? → A: Non dessiné : le justificatif reste obligatoire.
 - Q: Clôture avec une opération à valider (point ouvert n° 29) ? → A: Non dessiné : comportement actuel conservé.
 - Q: La recette (013.4) ? → A: Hors lot ; son écran ne change pas, sauf ce que partage le formulaire.
-- **À trancher par le bureau** : une dépense au seuil ou en dessous est « Enregistrée », c'est-à-dire figée
-  (ADR-0007) : elle ne se modifie pas, elle s'annule. La phrase de 013.1 « Modifiable par son auteur pendant 7 jours »
-  ne vaut donc que pour une dépense « À valider » ou « Rejetée ».
+- Une dépense « Enregistrée » reste modifiable par son auteur pendant 7 jours, hors mois clôturé, comme le montre
+  BO-PC-Operation-Detail (décision du responsable, 2026-12-29 ; amendement de l'ADR-0007).
 - Une dépense refusée puis corrigée repasse toujours « À valider », même sous le seuil.
 - Les frais d'un transfert ne se modifient pas seuls : on annule le transfert.
 - Ordinateur, justificatif agrandi : le zoom reste proposé (accessibilité au pointeur), bien que la planche ne le

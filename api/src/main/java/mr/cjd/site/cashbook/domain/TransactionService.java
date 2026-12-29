@@ -206,7 +206,7 @@ public class TransactionService {
         return transaction;
     }
 
-    /** Modification d'une dépense non validée par son auteur ; elle repasse « À valider » (US7-3). */
+    /** Modification d'une dépense non validée (en attente, refusée ou enregistrée) par son auteur. */
     @Transactional
     public CashTransaction edit(UUID id, Input input, UUID author) {
         var transaction = find(id);
@@ -215,7 +215,7 @@ public class TransactionService {
             throw CashErrors.conflict(
                     "Cette opération vient d'être modifiée par quelqu'un d'autre. Rechargez la page.");
         }
-        if (transaction.getStatus() == TransactionStatus.VALIDATED
+        if ((transaction.getStatus() == TransactionStatus.VALIDATED && !transaction.recordedExpense())
                 || transaction.getStatus() == TransactionStatus.CANCELLED) {
             throw CashErrors.conflict("Une opération validée ou annulée ne se modifie pas : annulez-la plutôt.");
         }
@@ -247,8 +247,11 @@ public class TransactionService {
             warnings.add(Warning.DUPLICATE);
         }
         requireConfirmed(warnings, input.confirmedWarnings());
-        // Une dépense en attente ou refusée ne pèse pas sur le solde : son ancien montant n'est pas compté.
-        requireFunds(fields, 0);
+        // Une dépense enregistrée pèse déjà sur son compte : son ancien montant redevient disponible. En attente ou
+        // refusée, elle ne pèse pas.
+        boolean counted =
+                transaction.recordedExpense() && transaction.getAccountId().equals(fields.accountId());
+        requireFunds(fields, 0, counted ? transaction.getAmount() : 0);
         // Une seule date pour la modification, sa trace et le journal : l'historique les rapproche (FR-004).
         var now = clock.instant().truncatedTo(ChronoUnit.MICROS);
         var before = snapshot(transaction);
@@ -736,12 +739,16 @@ public class TransactionService {
 
     /** Une dépense ou un transfert, frais compris, ne rend jamais le compte de départ négatif (FR-005). */
     private void requireFunds(CashTransaction.Fields fields, long fee) {
+        requireFunds(fields, fee, 0);
+    }
+
+    private void requireFunds(CashTransaction.Fields fields, long fee, long alreadyCounted) {
         if (fields.type() == TransactionType.INCOME) {
             return;
         }
         // Même verrou que les validations : le solde lu est celui qui sera débité.
         accounts.lock(fields.accountId());
-        long available = queries.balance(fields.accountId());
+        long available = queries.balance(fields.accountId()) + alreadyCounted;
         if (fields.amount() > available || fee > available - fields.amount()) {
             throw CashErrors.field("amount", CashErrors.INSUFFICIENT_BALANCE);
         }
