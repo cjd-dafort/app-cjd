@@ -97,7 +97,7 @@ function textGroup(): TextGroup {
 })
 export class Findings implements OnInit, HasUnsavedChanges {
   hasUnsavedChanges(): boolean {
-    return this.dirty();
+    return this.findings() !== null && this.dirty();
   }
 
   private readonly service = inject(FindingsService);
@@ -188,7 +188,7 @@ export class Findings implements OnInit, HasUnsavedChanges {
   );
 
   constructor() {
-    warnBeforeUnload(() => this.dirty());
+    warnBeforeUnload(() => this.hasUnsavedChanges());
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       const query = window.matchMedia('(min-width: 64rem)');
       const follow = (e: { matches: boolean }) => this.wide.set(e.matches);

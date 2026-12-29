@@ -110,6 +110,12 @@ test('US1 : la bannière d’accueil se recadre en 27:20, zoom et aperçus, puis
   expect(media.crop.w).toBe(1080); // 1600 × 27/20 = 2160, puis / 2 au zoom 200 %
   expect(Math.abs(media.crop.h - (1080 * 20) / 27)).toBeLessThanOrEqual(1);
   await expect(dialog).toBeHidden();
+  if (isDesktop()) {
+    // US6-2 : la photo n'est pas encore en ligne.
+    await expect(
+      page.getByText('Cadrage prêt : publiez la page pour le mettre en ligne'),
+    ).toBeVisible();
+  }
 
   // Réouverture : le zoom est restitué.
   await page.getByRole('button', { name: 'Recadrer' }).click();
@@ -192,4 +198,8 @@ test('US3 : une action mise en avant règle sa carte 12:7 et son grand format 16
   const body = (await saved).request().postDataJSON();
   expect(body.crop).toBeNull();
   expect(body.featuredCrop.w).toBe(1600); // 2400 / 1,5
+  if (isDesktop()) {
+    // US7-2 : action en brouillon.
+    await expect(page.getByText('Cadrage prêt : enregistrez pour le garder')).toBeVisible();
+  }
 });
