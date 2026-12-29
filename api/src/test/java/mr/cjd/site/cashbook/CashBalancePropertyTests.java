@@ -24,7 +24,7 @@ class CashBalancePropertyTests extends CashBookIntegrationTest {
         var accounts = new ArrayList<UUID>();
         var expected = new HashMap<UUID, Long>();
         for (int i = 0; i < 3; i++) {
-            long opening = random.nextInt(10) * 1000L;
+            long opening = 1_000_000 + random.nextInt(10) * 1000L;
             var id = account(treasurer, "Compte " + i, i == 0 ? "CASH" : "BANK", opening);
             accounts.add(id);
             expected.put(id, opening);

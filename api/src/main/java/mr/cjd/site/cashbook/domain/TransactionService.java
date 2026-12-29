@@ -34,6 +34,7 @@ import mr.cjd.site.common.listing.ListWorkbook;
 import mr.cjd.site.media.api.PrivateDocuments;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -54,6 +55,9 @@ public class TransactionService {
     static final String RECEIPTS_FOLDER = "receipts";
     private static final java.time.format.DateTimeFormatter DAY =
             java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    /** Catégorie « Frais financiers » du jeu initial (V013_3), reprise pour les frais d'un transfert. */
+    private static final UUID FEE_CATEGORY = UUID.fromString("00000000-0000-7013-8000-000000000010");
+
     private static final Logger LOG = LoggerFactory.getLogger(TransactionService.class);
 
     private final CashTransactionRepository transactions;
@@ -70,6 +74,7 @@ public class TransactionService {
     private final ApplicationEventPublisher events;
     private final TransactionTemplate writing;
     private final Clock clock;
+    private final long validationThreshold;
 
     TransactionService(
             CashTransactionRepository transactions,
@@ -85,7 +90,8 @@ public class TransactionService {
             ListPdf pdf,
             ApplicationEventPublisher events,
             PlatformTransactionManager manager,
-            Clock clock) {
+            Clock clock,
+            @Value("${cjd.cashbook.validation-threshold}") long validationThreshold) {
         this.transactions = transactions;
         this.accounts = accounts;
         this.categories = categories;
@@ -100,6 +106,7 @@ public class TransactionService {
         this.events = events;
         this.writing = new TransactionTemplate(manager);
         this.clock = clock;
+        this.validationThreshold = validationThreshold;
     }
 
     /** Saisie brute reçue de l'écran ; le montant arrive en décimal pour refuser explicitement « 12,5 ». */
@@ -114,7 +121,13 @@ public class TransactionService {
             String payee,
             UUID receiptId,
             Set<Warning> confirmedWarnings,
-            Integer version) {}
+            Integer version,
+            BigDecimal fee) {}
+
+    /** Au-dessus de ce montant, une dépense attend un second administrateur (SPEC 035, FR-004). */
+    public long validationThreshold() {
+        return validationThreshold;
+    }
 
     // ------------------------------------------------------------------ justificatifs
 
@@ -173,19 +186,18 @@ public class TransactionService {
                 null)) {
             warnings.add(Warning.DUPLICATE);
         }
-        if (fields.type() == TransactionType.TRANSFER) {
-            // Même verrou que les validations : le solde lu est celui qui sera débité.
-            accounts.lock(fields.accountId());
-            if (queries.balance(fields.accountId()) - fields.amount() < 0) {
-                warnings.add(Warning.NEGATIVE_BALANCE);
-            }
-        }
         requireConfirmed(warnings, input.confirmedWarnings());
-        var transaction = transactions.saveAndFlush(CashTransaction.record(fields, author, clock.instant()));
+        long fee = fee(input);
+        requireFunds(fields, fee);
+        var transaction =
+                transactions.saveAndFlush(CashTransaction.record(fields, author, clock.instant(), validationThreshold));
         if (receipt != null) {
             receipt.attachTo(transaction.getId());
         }
-        log(author, "cash.transaction.created", transaction, describe(transaction, "enregistrée"));
+        log(author, "cash.transaction.created", transaction, describe(transaction, recorded(transaction)));
+        if (fee > 0) {
+            recordFee(transaction, fee, author);
+        }
         return transaction;
     }
 
@@ -214,7 +226,8 @@ public class TransactionService {
                 input.payee(),
                 input.receiptId(),
                 input.confirmedWarnings(),
-                input.version()));
+                input.version(),
+                null));
         // Le type est celui de l'opération en base, jamais celui envoyé par le client (revue de sécurité).
         var receipt = receiptFor(transaction.getType(), input.receiptId(), author, id);
         var warnings = new ArrayList<Warning>();
@@ -229,12 +242,14 @@ public class TransactionService {
             warnings.add(Warning.DUPLICATE);
         }
         requireConfirmed(warnings, input.confirmedWarnings());
+        // Une dépense en attente ou refusée ne pèse pas sur le solde : son ancien montant n'est pas compté.
+        requireFunds(fields, 0);
         // Une seule date pour la modification, sa trace et le journal : l'historique les rapproche (FR-004).
         var now = clock.instant().truncatedTo(ChronoUnit.MICROS);
         var before = snapshot(transaction);
         var oldDate = transaction.getDate();
         long oldAmount = transaction.getAmount();
-        transaction.edit(fields, author, now);
+        transaction.edit(fields, author, now, validationThreshold);
         var after = snapshot(transaction);
         before.forEach((field, old) -> {
             if (!Objects.equals(old, after.get(field))) {
@@ -347,6 +362,22 @@ public class TransactionService {
         return transaction;
     }
 
+    /** Annulation d'un refus tout récent (SPEC 013.8) ; refusée sur un mois clôturé. */
+    @Transactional
+    public CashTransaction undoRejection(UUID id, Integer version, UUID admin) {
+        var transaction = find(id);
+        requireVersion(transaction, version);
+        closedMonths.requireEditable(transaction.getDate());
+        transaction.undoRejection(admin, clock.instant());
+        transactions.flush();
+        log(
+                admin,
+                "cash.transaction.rejection_undone",
+                transaction,
+                describe(transaction, "remise à valider (refus annulé)"));
+        return transaction;
+    }
+
     /** Annulation par contre-passation (US7-1) ; renvoie l'originale. */
     @Transactional
     public CashTransaction cancel(UUID id, String reason, Integer version, UUID admin) {
@@ -354,12 +385,24 @@ public class TransactionService {
         var transaction = find(id);
         requireVersion(transaction, version);
         var clean = reason(reason);
-        var reversal = transaction.cancel(admin, clean, clock.instant(), LocalDate.now(clock));
+        reverse(transaction, clean, admin);
+        // Les frais suivent leur transfert (SPEC 013.5) ; refusés ou déjà annulés, ils ne pèsent plus.
+        var fee = transactions.findByFeeOfId(id).orElse(null);
+        if (fee != null && fee.getStatus() == TransactionStatus.PENDING) {
+            throw CashErrors.conflict("Les frais de ce transfert attendent une validation : traitez-les d'abord.");
+        }
+        if (fee != null && fee.getStatus() == TransactionStatus.VALIDATED) {
+            reverse(fee, clean, admin);
+        }
+        return transaction;
+    }
+
+    private void reverse(CashTransaction transaction, String reason, UUID admin) {
+        var reversal = transaction.cancel(admin, reason, clock.instant(), LocalDate.now(clock));
         transactions.flush();
         transactions.saveAndFlush(reversal);
         log(admin, "cash.transaction.cancelled", transaction, describe(transaction, "annulée"));
         log(admin, "cash.transaction.created", reversal, describe(reversal, "enregistrée (contre-passation)"));
-        return transaction;
     }
 
     // ------------------------------------------------------------------ recettes de cotisation (SPEC 014)
@@ -394,7 +437,8 @@ public class TransactionService {
         }
         var fields = new CashTransaction.Fields(
                 TransactionType.INCOME, date, amount, account.getId(), null, category.getId(), clean, null);
-        var transaction = transactions.saveAndFlush(CashTransaction.record(fields, author, clock.instant()));
+        var transaction =
+                transactions.saveAndFlush(CashTransaction.record(fields, author, clock.instant(), validationThreshold));
         log(author, "cash.transaction.created", transaction, describe(transaction, "enregistrée"));
         return transaction;
     }
@@ -625,6 +669,56 @@ public class TransactionService {
 
     // ------------------------------------------------------------------ règles de saisie
 
+    /** Frais d'un transfert : facultatifs, entiers ; ignorés pour les autres types. */
+    private static long fee(Input input) {
+        if (input.type() != TransactionType.TRANSFER
+                || input.fee() == null
+                || input.fee().signum() == 0) {
+            return 0;
+        }
+        try {
+            return amount(input.fee());
+        } catch (ApiError e) {
+            throw CashErrors.field("fee", CashErrors.AMOUNT);
+        }
+    }
+
+    /** Une dépense ou un transfert, frais compris, ne rend jamais le compte de départ négatif (FR-005). */
+    private void requireFunds(CashTransaction.Fields fields, long fee) {
+        if (fields.type() == TransactionType.INCOME) {
+            return;
+        }
+        // Même verrou que les validations : le solde lu est celui qui sera débité.
+        accounts.lock(fields.accountId());
+        long available = queries.balance(fields.accountId());
+        if (fields.amount() > available || fee > available - fields.amount()) {
+            throw CashErrors.field("amount", CashErrors.INSUFFICIENT_BALANCE);
+        }
+    }
+
+    private void recordFee(CashTransaction transfer, long amount, UUID author) {
+        var fields = new CashTransaction.Fields(
+                TransactionType.EXPENSE,
+                transfer.getDate(),
+                amount,
+                transfer.getAccountId(),
+                null,
+                FEE_CATEGORY,
+                abbreviate("Frais — " + transfer.getLabel()),
+                null);
+        var fee = transactions.saveAndFlush(
+                CashTransaction.recordFee(fields, transfer.getId(), author, clock.instant(), validationThreshold));
+        log(author, "cash.transaction.created", fee, describe(fee, recorded(fee)));
+    }
+
+    private static String abbreviate(String label) {
+        return label.length() <= 140 ? label : label.substring(0, 139) + "…";
+    }
+
+    private static String recorded(CashTransaction transaction) {
+        return transaction.getStatus() == TransactionStatus.PENDING ? "à valider" : "enregistrée";
+    }
+
     /** Contrôle les champs saisis (FR-002, US2-2, US2-3, US5-2) et renvoie les champs propres. */
     private CashTransaction.Fields check(Input input) {
         var type = input.type();
@@ -671,9 +765,6 @@ public class TransactionService {
             category = found.getId();
         }
         var label = text(input.label());
-        if (label == null && type == TransactionType.TRANSFER) {
-            label = "Transfert " + account.getName() + " → " + accountName(target);
-        }
         if (label == null) {
             throw CashErrors.field("label", "Saisissez un libellé");
         }
@@ -721,7 +812,7 @@ public class TransactionService {
 
     /** Justificatif joint ; seule la personne qui l'a envoyé peut le joindre (revue de sécurité). */
     private CashReceipt receiptFor(TransactionType type, UUID receiptId, UUID author, UUID editing) {
-        if (receiptId == null || type == TransactionType.TRANSFER) {
+        if (receiptId == null) {
             return null;
         }
         var receipt = receipts.findById(receiptId)

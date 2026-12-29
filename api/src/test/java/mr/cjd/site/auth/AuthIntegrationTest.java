@@ -20,7 +20,12 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"server.servlet.session.cookie.secure=false", "cjd.admin-url=http://admin.test/admin"})
+        properties = {
+            "server.servlet.session.cookie.secure=false",
+            "cjd.admin-url=http://admin.test/admin",
+            // Les tests écrits pour « toute dépense est validée » gardent ce cadre ; le seuil a ses propres tests.
+            "cjd.cashbook.validation-threshold=0"
+        })
 public abstract class AuthIntegrationTest {
 
     // Conteneurs partagés par toute la JVM de test : démarrés une fois, arrêtés par Ryuk à la fin.

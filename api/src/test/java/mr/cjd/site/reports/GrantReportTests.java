@@ -17,7 +17,7 @@ class GrantReportTests extends ReportsIntegrationTest {
 
     private Scenario scenario() {
         var admin = openSession("ADMIN").browser();
-        var cash = account(admin, "Banque", "BANK", 0);
+        var cash = account(admin, "Banque", "BANK", 1_000_000);
         var id = grant(treasurer(), "Bailleur X", 500_000).get("id").asString();
         var income = incomeOn(admin, cash, day(1), 250_000, DONATION);
         var expense = expenseOn(admin, cash, day(2), 80_000, COURSES);
@@ -86,7 +86,7 @@ class GrantReportTests extends ReportsIntegrationTest {
     @DisplayName("015.1 US2-3 : dépassement du reçu et de l'accordé, distincts ; à valider et annulées exclues")
     void overrunsAreDistinctAndOnlyCountValidatedExpenses() {
         var admin = openSession("ADMIN").browser();
-        var cash = account(admin, "Banque", "BANK", 0);
+        var cash = account(admin, "Banque", "BANK", 1_000_000);
         var id = grant(treasurer(), "Bailleur Y", 10_000).get("id").asString();
         // Rien reçu : 0 %, et toute dépense comptée est un dépassement.
         allocate(treasurer(), pendingExpenseOn(treasurer(), cash, day(1), 700, COURSES), id, null);
@@ -116,7 +116,7 @@ class GrantReportTests extends ReportsIntegrationTest {
     @DisplayName("015.1 FR-007 : J-01, J-02… par date puis enregistrement ; sans justificatif, aucun numéro")
     void receiptsAreNumberedByDateThenRecording() {
         var admin = openSession("ADMIN").browser();
-        var cash = account(admin, "Banque", "BANK", 0);
+        var cash = account(admin, "Banque", "BANK", 1_000_000);
         var id = grant(treasurer(), "Bailleur Y", 10_000).get("id").asString();
         var date = day(0);
         var sameDayFirst = pendingExpenseOn(treasurer(), cash, date, 100, COURSES);

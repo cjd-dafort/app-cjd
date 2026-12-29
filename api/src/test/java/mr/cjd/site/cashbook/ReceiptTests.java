@@ -85,7 +85,7 @@ class ReceiptTests extends CashBookIntegrationTest {
     @Test
     void unattachedReceiptsArePurgedAfter24Hours() {
         var treasurer = openSession("TREASURER").browser();
-        var cash = account(treasurer, "Espèces", "CASH", 0);
+        var cash = account(treasurer, "Espèces", "CASH", 1_000_000);
         var orphan = receipt(treasurer);
         var attached = receipt(treasurer);
         record(treasurer, expense(cash, 100, "Taxi", attached));
@@ -254,7 +254,7 @@ class ReceiptTests extends CashBookIntegrationTest {
     @Test
     void operationWithoutReceiptHasAnEmptySeries() {
         var treasurer = openSession("TREASURER").browser();
-        var cash = account(treasurer, "Espèces", "CASH", 0);
+        var cash = account(treasurer, "Espèces", "CASH", 1_000_000);
         var income = id(record(treasurer, income(cash, 2000, "Cotisation")));
         var detail = json(expected(treasurer.get(BASE + "/transactions/" + income), HttpStatus.OK));
         assertThat(detail.get("receipts")).isEmpty();

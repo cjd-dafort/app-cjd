@@ -15,9 +15,9 @@ import org.hibernate.annotations.Generated;
 import org.hibernate.annotations.UuidGenerator;
 
 /**
- * Opération de caisse (FR-003) : recette, dépense ou transfert, montant entier en MRU. Une recette ou un transfert est
- * validé dès son enregistrement ; une dépense attend la validation d'un administrateur autre que son auteur (FR-005,
- * FR-014). Une opération validée est immuable (FR-006) : elle ne se corrige que par contre-passation ; la base le
+ * Opération de caisse (FR-003) : recette, dépense ou transfert, montant entier en MRU. Elle est validée dès son
+ * enregistrement, sauf une dépense au-dessus du seuil, qui attend la validation d'un administrateur autre que son
+ * auteur (SPEC 035, FR-004). Une opération validée est immuable (FR-006) : elle ne se corrige que par contre-passation ; la base le
  * garantit aussi par un déclencheur ({@code cash_transaction_guard}).
  */
 @Entity
@@ -102,6 +102,10 @@ public class CashTransaction {
     @Column(name = "count_gap", nullable = false, updatable = false)
     private boolean countGap;
 
+    /** Transfert dont cette dépense porte les frais (SPEC 013.5) ; null sinon. */
+    @Column(name = "fee_of_id", updatable = false)
+    private UUID feeOfId;
+
     @Version
     private int version;
 
@@ -118,20 +122,32 @@ public class CashTransaction {
             String label,
             String payee) {}
 
-    public static CashTransaction record(Fields fields, UUID author, Instant now) {
+    public static CashTransaction record(Fields fields, UUID author, Instant now, long threshold) {
         var transaction = new CashTransaction();
         transaction.type = fields.type();
         transaction.apply(fields);
-        transaction.status =
-                fields.type() == TransactionType.EXPENSE ? TransactionStatus.PENDING : TransactionStatus.VALIDATED;
+        transaction.status = statusFor(fields, threshold);
         transaction.createdBy = author;
         transaction.createdAt = now;
         return transaction;
     }
 
+    /** Frais d'un transfert : une dépense comme les autres, liée à lui (SPEC 013.5). */
+    static CashTransaction recordFee(Fields fields, UUID transfer, UUID author, Instant now, long threshold) {
+        var transaction = record(fields, author, now, threshold);
+        transaction.feeOfId = transfer;
+        return transaction;
+    }
+
+    private static TransactionStatus statusFor(Fields fields, long threshold) {
+        return fields.type() == TransactionType.EXPENSE && fields.amount() > threshold
+                ? TransactionStatus.PENDING
+                : TransactionStatus.VALIDATED;
+    }
+
     /** Écart d'un contrôle de caisse : attend la validation d'une autre personne, dépense comme recette. */
     static CashTransaction recordCountGap(Fields fields, UUID author, Instant now) {
-        var transaction = record(fields, author, now);
+        var transaction = record(fields, author, now, 0);
         transaction.status = TransactionStatus.PENDING;
         transaction.countGap = true;
         return transaction;
@@ -192,7 +208,7 @@ public class CashTransaction {
     }
 
     /** Modifie une dépense en attente ou rejetée, par son auteur seulement ; elle repasse « À valider » (US7-3). */
-    public void edit(Fields fields, UUID author, Instant now) {
+    public void edit(Fields fields, UUID author, Instant now, long threshold) {
         if (status != TransactionStatus.PENDING && status != TransactionStatus.REJECTED) {
             throw CashErrors.conflict("Une opération validée ou annulée ne se modifie pas : annulez-la plutôt.");
         }
@@ -209,7 +225,7 @@ public class CashTransaction {
             throw CashErrors.field("type", "Le type d'une opération ne change pas.");
         }
         apply(fields);
-        this.status = TransactionStatus.PENDING;
+        this.status = statusFor(fields, threshold);
         this.rejectReason = null;
         this.decidedBy = null;
         this.decidedAt = null;
@@ -260,6 +276,23 @@ public class CashTransaction {
             effect = amount;
         }
         return reversalOfId == null ? effect : -effect;
+    }
+
+    /** Remet « À valider » une dépense que la même personne vient de refuser (SPEC 013.8). */
+    public void undoRejection(UUID admin, Instant now) {
+        if (status != TransactionStatus.REJECTED || decidedBy == null) {
+            throw CashErrors.conflict("Ce refus ne peut plus être annulé.");
+        }
+        if (!admin.equals(decidedBy)) {
+            throw CashErrors.forbidden("Seule la personne qui a refusé peut annuler le refus.");
+        }
+        if (now.isAfter(decidedAt.plus(UNDO_WINDOW))) {
+            throw CashErrors.conflict("Le délai d'annulation du refus est passé.");
+        }
+        this.status = TransactionStatus.PENDING;
+        this.rejectReason = null;
+        this.decidedBy = null;
+        this.decidedAt = null;
     }
 
     private void apply(Fields fields) {
@@ -360,6 +393,10 @@ public class CashTransaction {
 
     public UUID getReversalOfId() {
         return reversalOfId;
+    }
+
+    public UUID getFeeOfId() {
+        return feeOfId;
     }
 
     /** « OP-2026-0142 » : exercice puis compteur sur quatre chiffres au moins. */

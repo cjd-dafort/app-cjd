@@ -20,7 +20,8 @@ public record TransactionInput(
         String payee,
         UUID receiptId,
         Set<Warning> confirmedWarnings,
-        Integer version) {
+        Integer version,
+        BigDecimal fee) {
 
     public TransactionService.Input toInput() {
         return new TransactionService.Input(
@@ -34,6 +35,7 @@ public record TransactionInput(
                 payee,
                 receiptId,
                 confirmedWarnings,
-                version);
+                version,
+                fee);
     }
 }

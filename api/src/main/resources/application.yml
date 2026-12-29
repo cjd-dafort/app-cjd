@@ -72,6 +72,8 @@ management:
         enabled: true
 
 cjd:
+  cashbook:
+    validation-threshold: ${CJD_CASH_VALIDATION_THRESHOLD:5000}   # SPEC 035 : au-dessus, un second administrateur valide
   demo:
     mode: ${CJD_DEMO_MODE:false}   # SPEC 025 : données de démonstration au démarrage (local, recette) ; refusé sous « prod »
   scheduling:

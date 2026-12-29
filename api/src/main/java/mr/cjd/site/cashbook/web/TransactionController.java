@@ -241,6 +241,16 @@ class TransactionController {
         return detail(service.undoValidation(id, version, actor.id()), actor);
     }
 
+    @PostMapping("/{id}/undo-rejection")
+    @PreAuthorize("hasRole('ADMIN')")
+    TransactionDetail undoRejection(
+            @PathVariable UUID id,
+            @RequestBody(required = false) Decision decision,
+            @AuthenticationPrincipal CurrentUser actor) {
+        var version = decision == null ? null : decision.version();
+        return detail(service.undoRejection(id, version, actor.id()), actor);
+    }
+
     @PostMapping("/{id}/reject")
     @PreAuthorize("hasRole('ADMIN')")
     TransactionDetail reject(

@@ -85,7 +85,8 @@ public class ClosingQueries {
         var expenses = "t.type = 'EXPENSE' AND NOT t.count_gap AND t.status IN ('PENDING', 'VALIDATED')";
         return jdbc.sql("SELECT count(*) FILTER (WHERE t.status = 'PENDING') AS pending,"
                         + " count(*) FILTER (WHERE " + expenses + ") AS expenses,"
-                        + " count(*) FILTER (WHERE " + expenses + " AND NOT EXISTS"
+                        // Les frais d'un transfert ont le justificatif du transfert (SPEC 013.5).
+                        + " count(*) FILTER (WHERE " + expenses + " AND t.fee_of_id IS NULL AND NOT EXISTS"
                         + "   (SELECT 1 FROM cash_receipt r WHERE r.transaction_id = t.id)) AS missing,"
                         + " COALESCE(sum(t.amount) FILTER (WHERE t.type = 'INCOME' AND t.status = 'VALIDATED'), 0)"
                         + "   AS income,"

@@ -136,8 +136,10 @@ class ValidationTests extends CashBookIntegrationTest {
     void validationThatEmptiesTheAccountAsksForConfirmation() {
         var treasurer = openSession("TREASURER").browser();
         var admin = openSession("ADMIN").browser();
-        var cash = account(treasurer, "Espèces", "CASH", 1000);
+        var cash = account(treasurer, "Espèces", "CASH", 1500);
+        var first = id(record(treasurer, expense(cash, 1000, "Craies", receipt(treasurer))));
         var expense = id(record(treasurer, expense(cash, 1500, "Cahiers", receipt(treasurer))));
+        expected(admin.post(BASE + "/transactions/" + first + "/validate", versioned(first, "{}")), HttpStatus.OK);
 
         var warned = admin.post(BASE + "/transactions/" + expense + "/validate", versioned(expense, "{}"));
         expected(warned, HttpStatus.CONFLICT);
@@ -148,7 +150,7 @@ class ValidationTests extends CashBookIntegrationTest {
                         BASE + "/transactions/" + expense + "/validate",
                         versioned(expense, "{\"confirmedWarnings\":[\"NEGATIVE_BALANCE\"]}")),
                 HttpStatus.OK);
-        assertThat(balance(admin, cash)).isEqualTo(-500);
+        assertThat(balance(admin, cash)).isEqualTo(-1000);
     }
 
     @Test
