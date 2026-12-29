@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UiDueStatusPill, UiIcon, UiMonthState } from 'ui';
-import { DueLine, MONTHS, formatMru, isBehind } from './dues.models';
+import { DueLine, MONTHS, formatMru, isBehind, AMOUNT_PLACEHOLDER } from './dues.models';
 
 const MONTH_STATES: Record<UiMonthState, { text: string; classes: string }> = {
   PAID: { text: 'payé', classes: 'bg-success-bg text-success' },
@@ -24,7 +24,11 @@ const MONTH_STATES: Record<UiMonthState, { text: string; classes: string }> = {
     <div class="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-[18px] py-3.5">
       <p class="flex items-center justify-between gap-3">
         <strong class="text-[20px] font-bold tabular-nums">{{
-          line().remainingDue ? formatMru(line().remainingDue) + ' dus' : 'Rien à payer'
+          line().status === 'UNKNOWN_AMOUNT'
+            ? placeholder
+            : line().remainingDue
+              ? formatMru(line().remainingDue) + ' dus'
+              : 'Rien à payer'
         }}</strong>
         <ui-due-status [status]="line().status" />
       </p>
@@ -72,6 +76,7 @@ export class DueSheet {
   readonly year = input.required<number>();
 
   protected readonly formatMru = formatMru;
+  protected readonly placeholder = AMOUNT_PLACEHOLDER;
   protected readonly remindable = computed(
     () => isBehind(this.line().status) && !!this.line().phone,
   );

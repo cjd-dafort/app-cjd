@@ -28,12 +28,11 @@ export class DuesService {
   private readonly http = inject(HttpClient);
 
   /** Adresse du classeur du registre (administrateur) ; le texte cherché n'y entre pas (journaux d'accès). */
-  registryExportUrl(status: string | null, category: string | null): string {
-    const params = new URLSearchParams(status ? { status } : {});
-    if (category) {
-      params.set('category', category);
-    }
-    return `${MEMBERS}/export.xlsx?${params}`;
+  /** Registre en classeur : les lignes affichées (la sélection, sinon le résultat filtré). */
+  registryExport(ids: string[]): Promise<Blob> {
+    return firstValueFrom(
+      this.http.post(`${MEMBERS}/export.xlsx`, { ids }, { responseType: 'blob' }),
+    );
   }
 
   members(status?: 'ACTIVE' | 'FORMER'): Promise<MemberSummary[]> {
@@ -80,17 +79,10 @@ export class DuesService {
     return firstValueFrom(this.http.get<DueOverview>(DUES, { params }));
   }
 
-  exportUrl(
-    fiscalYear: number,
-    status?: DueStatus | null,
-    category?: MemberCategory | null,
-    behind = false,
-  ): string {
-    return (
-      `${DUES}/export.csv?fiscalYear=${fiscalYear}` +
-      (status ? `&status=${status}` : '') +
-      (category ? `&category=${category}` : '') +
-      (behind ? '&behind=true' : '')
+  /** CSV des lignes affichées (la sélection, sinon le résultat filtré). */
+  export(fiscalYear: number, ids: string[]): Promise<Blob> {
+    return firstValueFrom(
+      this.http.post(`${DUES}/export.csv`, { fiscalYear, ids }, { responseType: 'blob' }),
     );
   }
 

@@ -1,6 +1,7 @@
 package mr.cjd.site.members.web;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.cashbook.api.FiscalYear;
@@ -58,6 +59,19 @@ class DueController {
             @RequestParam(defaultValue = "false") boolean behind,
             @AuthenticationPrincipal CurrentUser actor) {
         int year = year(fiscalYear);
+        return csv(year, service.export(year, status, category, behind, actor.id()));
+    }
+
+    record ExportInput(Integer fiscalYear, List<UUID> ids) {}
+
+    /** Export des lignes affichées sur ordinateur : la sélection, sinon le résultat filtré. */
+    @PostMapping("/export.csv")
+    ResponseEntity<byte[]> exportRows(@RequestBody ExportInput input, @AuthenticationPrincipal CurrentUser actor) {
+        int year = year(input.fiscalYear());
+        return csv(year, service.export(year, input.ids(), actor.id()));
+    }
+
+    private static ResponseEntity<byte[]> csv(int year, byte[] body) {
         return ResponseEntity.ok()
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
                 .header(
@@ -66,7 +80,7 @@ class DueController {
                                 .filename("cotisations-" + new FiscalYear(year).label() + ".csv")
                                 .build()
                                 .toString())
-                .body(service.export(year, status, category, behind, actor.id()));
+                .body(body);
     }
 
     @PutMapping("/{memberId}/{fiscalYear}/exception")

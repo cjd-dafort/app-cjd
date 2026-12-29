@@ -146,7 +146,7 @@ class CardGenerationTests extends CardsIntegrationTest {
         var id = UUID.randomUUID();
         String[][] routes = {
             {"GET", CARDS},
-            {"GET", CARDS + "/export.csv"},
+            {"POST", CARDS + "/export.csv"},
             {"GET", MEMBERS + "/" + id + "/card"},
             {"POST", MEMBERS + "/" + id + "/cards"},
             {"GET", CARDS + "/" + id + "/card.pdf"},

@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import mr.cjd.site.cashbook.api.DueIncomes;
@@ -282,15 +283,33 @@ public class DueService {
     /** {@code behind} : seuls les membres en retard ou partiellement à jour (onglet de l'écran, SPEC 014.5). */
     @Transactional
     public byte[] export(int fiscalYear, DueStatus filter, MemberCategory category, boolean behind, UUID author) {
-        var overview = overview(fiscalYear, filter, category);
+        var lines = overview(fiscalYear, filter, category).lines().stream()
+                .filter(line -> !behind || line.status() == DueStatus.LATE || line.status() == DueStatus.PARTIAL)
+                .toList();
+        return csv(fiscalYear, lines, author);
+    }
+
+    /**
+     * Export des lignes affichées à l'écran, dans leur ordre : la sélection, sinon tout le résultat filtré (SPEC 011.2) ;
+     * {@code ids} absent : toutes les lignes de l'exercice.
+     */
+    @Transactional
+    public byte[] export(int fiscalYear, List<UUID> ids, UUID author) {
+        var lines = overview(fiscalYear, null, null).lines();
+        if (ids != null) {
+            var byId = lines.stream()
+                    .collect(Collectors.toMap(line -> line.member().getId(), line -> line));
+            lines = ids.stream().map(byId::get).filter(Objects::nonNull).toList();
+        }
+        return csv(fiscalYear, lines, author);
+    }
+
+    private byte[] csv(int fiscalYear, List<Line> lines, UUID author) {
         var header = new ArrayList<>(List.of("Membre", "Catégorie", "Statut", "Mensualité (MRU)"));
         header.addAll(MONTH_LABELS);
         header.addAll(List.of("Payé (MRU)", "Reste dû à ce jour (MRU)"));
         var csv = new CsvWriter().line(header);
-        for (var line : overview.lines()) {
-            if (behind && line.status() != DueStatus.LATE && line.status() != DueStatus.PARTIAL) {
-                continue;
-            }
+        for (var line : lines) {
             var row = new ArrayList<String>();
             row.add(line.member().getName());
             row.add(label(line.member().getCategory()));
@@ -308,11 +327,11 @@ public class DueService {
                         "due.export",
                         "DUE_EXPORT",
                         String.valueOf(fiscalYear),
-                        "Export CSV des cotisations " + new FiscalYear(fiscalYear).label() + " : "
-                                + overview.lines().size() + " membre(s)",
+                        "Export CSV des cotisations " + new FiscalYear(fiscalYear).label() + " : " + lines.size()
+                                + " membre(s)",
                         clock.instant())
-                .withDetail("Exercice " + new FiscalYear(fiscalYear).label() + " · "
-                        + overview.lines().size() + (overview.lines().size() > 1 ? " membres" : " membre")));
+                .withDetail("Exercice " + new FiscalYear(fiscalYear).label() + " · " + lines.size()
+                        + (lines.size() > 1 ? " membres" : " membre")));
         return csv.bytes();
     }
 

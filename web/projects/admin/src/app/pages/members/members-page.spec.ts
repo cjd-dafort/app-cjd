@@ -155,18 +155,19 @@ describe('MembersPage (ordinateur)', () => {
     await verifyAccessibility(root);
     await choose(fixture, '#list-filter-category', 'BOARD');
     expect(rows(root)).toBe(1);
-    let downloaded = '';
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
-      this: HTMLAnchorElement,
-    ) {
-      downloaded = this.getAttribute('href') ?? '';
-    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     root.querySelector<HTMLButtonElement>('[data-list-export]')!.click();
     await wait(fixture);
     [...root.querySelectorAll('button')]
       .find((button) => button.textContent!.trim() === 'Excel (.xlsx)')!
       .click();
-    expect(downloaded).toBe('/api/admin/members/export.xlsx?status=ACTIVE&category=BOARD');
+    await wait(fixture);
+    // Le fichier contient les lignes affichées, ce que le menu annonce.
+    const request = http.expectOne('/api/admin/members/export.xlsx');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body.ids).toHaveLength(1);
+    request.flush(new Blob());
+    await wait(fixture);
     vi.restoreAllMocks();
   });
 

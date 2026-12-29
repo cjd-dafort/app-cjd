@@ -36,14 +36,22 @@ class CardListTests extends CardsIntegrationTest {
     @Test
     void exportFollowsTheScreenAndIsJournaled() {
         var admin = openSession("ADMIN").browser();
-        generated(admin, eligibleMember(admin, "Export Carte"));
+        var card = generated(admin, eligibleMember(admin, "Export Carte"));
+        eligibleMember(admin, "Export Autre");
 
-        var csv = expected(admin.get(CARDS + "/export.csv?state=ACTIVE"), HttpStatus.OK)
+        var csv = expected(
+                        admin.post(
+                                CARDS + "/export.csv",
+                                "{\"ids\":[\"" + card.get("memberId").asString() + "\"]}"),
+                        HttpStatus.OK)
                 .body();
-        assertThat(csv).contains("Membre;N°;Catégorie;Cotisation;Carte").containsPattern("Export Carte;CJD-\\d{4};");
-        assertThat(expected(admin.get(CARDS + "/export.csv?state=BLOCKED"), HttpStatus.OK)
+        assertThat(csv)
+                .contains("Membre;N°;Catégorie;Cotisation;Carte")
+                .containsPattern("Export Carte;CJD-\\d{4};")
+                .doesNotContain("Export Autre");
+        assertThat(expected(admin.post(CARDS + "/export.csv", "{}"), HttpStatus.OK)
                         .body())
-                .doesNotContain("Export Carte");
+                .contains("Export Autre");
         assertThat(auditActions()).contains("card.export");
     }
 

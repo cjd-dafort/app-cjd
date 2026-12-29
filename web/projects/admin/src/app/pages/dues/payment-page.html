@@ -466,7 +466,11 @@
             </div>
           </dl>
           @if (wide() && recorded(); as done) {
-            <div id="receipt-summary" class="flex flex-col gap-1 rounded-field bg-success-bg p-3">
+            <div
+              id="receipt-summary"
+              tabindex="-1"
+              class="flex flex-col gap-1 rounded-field bg-success-bg p-3"
+            >
               <p class="font-semibold">
                 {{ formatMru(done.amount) }} encaissés pour {{ done.line.name }}
               </p>
@@ -492,11 +496,13 @@
             <p id="receipt-number" class="text-center text-[13px] text-gray tabular-nums">
               N° {{ done.receiptNumber }}
             </p>
-            <!-- Seulement si WhatsApp ne s'est pas ouvert à l'encaissement (fenêtre refusée, réseau). -->
             @if (sendFailure(); as failure) {
               <p role="alert" class="rounded-field bg-error-bg p-3 text-[14px] text-error">
                 {{ failure }}
               </p>
+            }
+            <!-- Seulement tant que le reçu n'est pas parti : interrupteur coupé, fenêtre refusée, réseau. -->
+            @if (!sent() && done.line.phone) {
               <button
                 id="receipt-whatsapp"
                 type="button"

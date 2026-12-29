@@ -1,6 +1,6 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DOCUMENT, computed, inject, signal } from '@angular/core';
 import { wideScreen } from '../../shared/wide-screen';
-import { downloadUrl } from '../../shared/save-blob';
+import { saveBlob } from '../../shared/save-blob';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UiAvatar, UiChoiceChips, UiDueStatusPill, UiIcon } from 'ui';
 import { SessionService } from '../../auth/session.service';
@@ -39,6 +39,7 @@ type Filter = 'ALL' | 'BEHIND' | 'UP_TO_DATE';
 })
 export class DuesPage {
   private readonly service = inject(DuesService);
+  private readonly document = inject(DOCUMENT);
   protected readonly session = inject(SessionService);
 
   readonly year = signal(currentFiscalYear());
@@ -93,26 +94,21 @@ export class DuesPage {
       : 0;
   });
 
-  protected exportList(): void {
-    downloadUrl(this.exportUrl());
+  /** La sélection, sinon le résultat filtré : ce que le menu annonce. */
+  protected async exportList(): Promise<void> {
+    this.error.set(null);
+    try {
+      const blob = await this.service.export(this.year(), await this.list.exportIds());
+      saveBlob(blob, `cotisations-${this.year()}-${this.year() + 1}.csv`, this.document);
+    } catch (error) {
+      this.error.set(cashError(error));
+    }
   }
 
   protected async retry(): Promise<void> {
     await this.load();
     await this.list.reload();
   }
-
-  /** L'export suit l'onglet et la catégorie de la liste. */
-  readonly exportUrl = computed(() =>
-    this.service.exportUrl(
-      this.year(),
-      this.list.tab() === 'UP_TO_DATE' || this.list.tab() === 'EXEMPT'
-        ? (this.list.tab() as DueStatus)
-        : null,
-      (this.list.filters()['category'] as MemberCategory | undefined) || null,
-      this.list.tab() === 'BEHIND',
-    ),
-  );
 
   constructor() {
     // Lien « Cotisations en retard » du tableau de bord (SPEC 011) : `?status=LATE`.

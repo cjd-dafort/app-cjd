@@ -144,6 +144,15 @@ class DueOverviewTests extends MembersIntegrationTest {
                         .bytes(),
                 StandardCharsets.UTF_8);
         assertThat(behind).contains("Export Un").doesNotContain("À jour", "Exempté;");
+        // Sur ordinateur : les lignes affichées, et elles seules.
+        var year = "{\"fiscalYear\":" + pastYear();
+        assertThat(expected(admin.post(DUES + "/export.csv", year + ",\"ids\":[\"" + id + "\"]}"), HttpStatus.OK)
+                        .body()
+                        .split("\r\n"))
+                .hasSize(2);
+        assertThat(expected(admin.post(DUES + "/export.csv", year + ",\"ids\":[]}"), HttpStatus.OK)
+                        .body())
+                .doesNotContain("Export Un");
     }
 
     @Test

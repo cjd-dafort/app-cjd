@@ -1,15 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { DueStatus, MemberCategory } from '../dues/dues.models';
-import {
-  Card,
-  CardList,
-  CardState,
-  CardStatus,
-  MemberCard,
-  RevocationReason,
-} from './cards.models';
+import { Card, CardList, CardStatus, MemberCard, RevocationReason } from './cards.models';
 
 const CARDS = '/api/admin/cards';
 const MEMBERS = '/api/admin/members';
@@ -91,19 +83,9 @@ export class CardsService {
     return firstValueFrom(this.http.delete<void>(`${MEMBERS}/${memberId}/photo`));
   }
 
-  /** Export CSV de la liste (SPEC 036). */
-  exportUrl(
-    state: CardState | null,
-    category: MemberCategory | null,
-    due: DueStatus | null,
-  ): string {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries({ state, category, dueStatus: due })) {
-      if (value) {
-        params.set(key, value);
-      }
-    }
-    return `/api/admin/cards/export.csv${params.size ? `?${params}` : ''}`;
+  /** Export CSV des lignes affichées (SPEC 036). */
+  export(ids: string[]): Promise<Blob> {
+    return firstValueFrom(this.http.post(`${CARDS}/export.csv`, { ids }, { responseType: 'blob' }));
   }
 }
 

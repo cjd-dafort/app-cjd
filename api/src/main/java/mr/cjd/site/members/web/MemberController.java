@@ -81,6 +81,22 @@ class MemberController {
             @RequestParam(required = false) MemberStatus status,
             @RequestParam(required = false) MemberCategory category,
             @AuthenticationPrincipal CurrentUser actor) {
+        return workbook(registry.export(status, category, actor.id()));
+    }
+
+    record ExportInput(List<UUID> ids) {}
+
+    /** Export des lignes affichées : la sélection, sinon le résultat filtré ; réservé aux administrateurs. */
+    @PostMapping("/export.xlsx")
+    @PreAuthorize("hasRole('ADMIN')")
+    ResponseEntity<byte[]> exportRows(@RequestBody ExportInput input, @AuthenticationPrincipal CurrentUser actor) {
+        if (input.ids() == null) {
+            return exportRegistry(null, null, actor);
+        }
+        return workbook(registry.export(input.ids(), actor.id()));
+    }
+
+    private static ResponseEntity<byte[]> workbook(byte[] body) {
         return ResponseEntity.ok()
                 .contentType(
                         MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
@@ -91,7 +107,7 @@ class MemberController {
                                 .build()
                                 .toString())
                 .cacheControl(CacheControl.noStore().cachePrivate())
-                .body(registry.export(status, category, actor.id()));
+                .body(body);
     }
 
     @PostMapping

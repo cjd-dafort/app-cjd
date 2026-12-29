@@ -1,5 +1,6 @@
 import {
   Component,
+  DOCUMENT,
   DestroyRef,
   Injector,
   afterNextRender,
@@ -25,7 +26,7 @@ import { DuesService } from '../dues/dues.service';
 import { MembersDesktop } from './members-desktop';
 import { membersList } from './members-list';
 import { MembersView } from './members-view';
-import { downloadUrl } from '../../shared/save-blob';
+import { saveBlob } from '../../shared/save-blob';
 
 /**
  * Registre des membres (SPEC 014, US1 ; SPEC 014.1, planches BO-Mobile-Registre et BO-PC-Registre) : liste chargée
@@ -49,6 +50,7 @@ import { downloadUrl } from '../../shared/save-blob';
 })
 export class MembersPage {
   private readonly service = inject(DuesService);
+  private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   protected readonly view = inject(MembersView);
   protected readonly isAdmin = inject(SessionService).isAdmin;
@@ -92,16 +94,15 @@ export class MembersPage {
     ].map((s) => ({ ...s, label: `${s.name} · ${s.count}` }));
   });
 
-  /** L'export suit l'onglet et la catégorie de la liste. */
-  protected readonly exportUrl = computed(() =>
-    this.service.registryExportUrl(
-      this.list.tab() === 'ALL' ? null : this.list.tab(),
-      this.list.filters()['category'] || null,
-    ),
-  );
-
-  protected exportList(): void {
-    downloadUrl(this.exportUrl());
+  /** La sélection, sinon le résultat filtré : ce que le menu annonce. */
+  protected async exportList(): Promise<void> {
+    this.error.set(null);
+    try {
+      const blob = await this.service.registryExport(await this.list.exportIds());
+      saveBlob(blob, 'registre-membres.xlsx', this.document);
+    } catch (error) {
+      this.error.set(cashError(error));
+    }
   }
 
   constructor() {

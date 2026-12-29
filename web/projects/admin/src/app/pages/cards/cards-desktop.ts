@@ -1,5 +1,6 @@
 import {
   Component,
+  DOCUMENT,
   computed,
   effect,
   inject,
@@ -22,13 +23,12 @@ import {
   UiDueStatusPill,
 } from 'ui';
 import { ListState } from '../../shared/list/list-state';
-import { downloadUrl } from '../../shared/save-blob';
+import { saveBlob } from '../../shared/save-blob';
 import { cashError } from '../cash/cash.service';
 import { CATEGORY_LABELS, DUE_STATUS_LABELS, DueStatus, MemberCategory } from '../dues/dues.models';
 import { CardPanel } from './card-panel';
 import { CardStateBadge } from './card-state';
 import type { CardRow } from './cards-page';
-import type { CardState } from './cards.models';
 import { CardsService } from './cards.service';
 
 const COLUMNS: ListColumn[] = [
@@ -138,6 +138,7 @@ const FILTERED_STATUSES: DueStatus[] = ['UP_TO_DATE', 'PARTIAL', 'LATE', 'EXEMPT
 })
 export class CardsDesktop {
   private readonly cards = inject(CardsService);
+  private readonly document = inject(DOCUMENT);
 
   readonly list = input.required<ListState<CardRow>>();
   /** Membres actifs et l'état de leur carte. */
@@ -202,17 +203,14 @@ export class CardsDesktop {
     });
   }
 
-  /** L'export suit l'onglet et les filtres de la liste. */
-  protected exportList(): void {
-    const filters = this.list().filters();
-    const tab = this.list().tab();
-    downloadUrl(
-      this.cards.exportUrl(
-        tab === 'ALL' ? null : (tab as CardState),
-        (filters['category'] as MemberCategory) || null,
-        (filters['due'] as DueStatus) || null,
-      ),
-    );
+  /** La sélection, sinon le résultat filtré : ce que le menu annonce. */
+  protected async exportList(): Promise<void> {
+    try {
+      const ids = await this.list().exportIds();
+      saveBlob(await this.cards.export(ids), 'cartes.csv', this.document);
+    } catch (error) {
+      this.failed.emit(cashError(error));
+    }
   }
 
   /** Cartes des membres choisis, dans la sélection courante. */

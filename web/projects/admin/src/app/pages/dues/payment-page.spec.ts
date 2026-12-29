@@ -230,6 +230,23 @@ describe('PaymentPage (encaisser une cotisation)', () => {
     expect(fixture.componentInstance.memberId()).toBe('m2');
   }, 20_000);
 
+  it('sur ordinateur : encaisse même si la fenêtre de WhatsApp est bloquée, et propose l’envoi', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    vi.spyOn(window, 'open').mockReturnValue(null);
+    await open();
+    await click('#payment-account-a1');
+    await click('#payment-save');
+    http.expectOne(PAY).flush(recorded());
+    await wait(fixture);
+    expect(root().querySelector('#receipt-summary')!.textContent).toContain('pas été envoyé');
+    expect(root().textContent).toContain('a été bloquée');
+    expect(root().querySelector('#receipt-whatsapp')).not.toBeNull();
+  });
+
   it('repart à neuf pour un autre membre', async () => {
     await open();
     await click('#payment-account-a1');

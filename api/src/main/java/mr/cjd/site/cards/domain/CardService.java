@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -183,28 +184,27 @@ public class CardService {
     }
 
     /**
-     * Export CSV de la liste des cartes (SPEC 036) : les membres actifs et l'état de leur carte pour l'exercice en
-     * cours, selon l'onglet et les filtres de l'écran ; inscrit au journal.
+     * Export CSV de la liste des cartes (SPEC 036) : les membres actifs affichés à l'écran (la sélection, sinon le
+     * résultat filtré), dans leur ordre, et l'état de leur carte pour l'exercice en cours ; {@code ids} absent : tous.
+     * Inscrit au journal.
      */
     @Transactional
-    public byte[] export(ListState state, String category, String dueStatus, UUID author) {
+    public byte[] export(List<UUID> ids, UUID author) {
         int year = members.currentFiscalYear();
         var dues = members.currentDueStatuses();
         Map<UUID, List<MembershipCard>> byMember = cards.findByFiscalYearOrderByPrintedNameAsc(year).stream()
                 .collect(Collectors.groupingBy(MembershipCard::getMemberId));
+        var active = members.identified().stream()
+                .filter(MemberDirectory.MemberSummary::active)
+                .toList();
+        if (ids != null) {
+            var byId = active.stream().collect(Collectors.toMap(MemberDirectory.MemberSummary::id, m -> m));
+            active = ids.stream().map(byId::get).filter(Objects::nonNull).toList();
+        }
         var csv = new CsvWriter().line(List.of("Membre", "N°", "Catégorie", "Cotisation", "Carte"));
-        int count = 0;
-        for (var member : members.identified()) {
-            if (!member.active()) {
-                continue;
-            }
+        for (var member : active) {
             var due = dues.get(member.id());
             var current = ListState.of(byMember.getOrDefault(member.id(), List.of()), due);
-            if (state != null && current != state
-                    || category != null && !category.equals(member.category())
-                    || dueStatus != null && !dueStatus.equals(due)) {
-                continue;
-            }
             var number = MemberNumbers.format(member.memberNumber());
             csv.line(List.of(
                     member.name(),
@@ -212,8 +212,8 @@ public class CardService {
                     categoryLabel(member.category()),
                     dueLabel(due),
                     current.label()));
-            count++;
         }
+        int count = active.size();
         var label = year + "-" + (year + 1);
         events.publishEvent(new ActivityPerformed(
                         author,
@@ -227,7 +227,7 @@ public class CardService {
     }
 
     /** État de la carte d'un membre actif, tel que la liste de l'écran l'affiche. */
-    public enum ListState {
+    private enum ListState {
         ACTIVE("Active"),
         TO_GENERATE("À générer"),
         BLOCKED("Bloquée"),

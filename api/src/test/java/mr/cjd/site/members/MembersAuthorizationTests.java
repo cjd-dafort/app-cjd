@@ -16,6 +16,7 @@ class MembersAuthorizationTests extends MembersIntegrationTest {
         return List.of(
                 new Route("GET", MEMBERS, null),
                 new Route("GET", MEMBERS + "/export.xlsx", null),
+                new Route("POST", MEMBERS + "/export.xlsx", "{}"),
                 new Route("POST", MEMBERS, "{}"),
                 new Route("GET", MEMBERS + "/" + id, null),
                 new Route("PATCH", MEMBERS + "/" + id, "{}"),
@@ -24,6 +25,7 @@ class MembersAuthorizationTests extends MembersIntegrationTest {
                 new Route("GET", MEMBERS + "/" + id + "/export", null),
                 new Route("GET", DUES, null),
                 new Route("GET", DUES + "/export.csv", null),
+                new Route("POST", DUES + "/export.csv", "{}"),
                 new Route("GET", DUES + "/scales/2026", null),
                 new Route("PUT", DUES + "/scales/2026", "{}"),
                 new Route("GET", DUES + "/scales/2026/correction?category=STUDENT&amount=5", null),

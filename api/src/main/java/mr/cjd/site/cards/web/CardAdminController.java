@@ -2,6 +2,7 @@ package mr.cjd.site.cards.web;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.cards.domain.CardService;
@@ -61,14 +62,12 @@ class CardAdminController {
                         .toList());
     }
 
-    @GetMapping("/export.csv")
-    ResponseEntity<byte[]> export(
-            @RequestParam(required = false) CardService.ListState state,
-            @RequestParam(required = false) String category,
-            @RequestParam(required = false) String dueStatus,
-            @AuthenticationPrincipal CurrentUser actor) {
+    record ExportInput(List<UUID> ids) {}
+
+    @PostMapping("/export.csv")
+    ResponseEntity<byte[]> export(@RequestBody ExportInput input, @AuthenticationPrincipal CurrentUser actor) {
         return file(
-                cards.export(state, category, dueStatus, actor.id()),
+                cards.export(input.ids(), actor.id()),
                 new MediaType("text", "csv", StandardCharsets.UTF_8),
                 "cartes-" + cards.currentFiscalYear() + "-" + (cards.currentFiscalYear() + 1) + ".csv");
     }

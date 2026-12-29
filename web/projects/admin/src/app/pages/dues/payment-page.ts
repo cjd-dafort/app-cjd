@@ -41,7 +41,9 @@ import {
 } from './dues.models';
 import { DuesService } from './dues.service';
 import { PaymentReceipt } from './payment-receipt';
-import { NO_PHONE, openWhatsapp, sendReceipt } from './whatsapp';
+import { NO_PHONE, PopupBlockedError, openWhatsapp, sendReceipt } from './whatsapp';
+
+const POPUP_BLOCKED = 'La fenêtre de WhatsApp a été bloquée : le reçu n’est pas parti.';
 
 /** Membres montrés d'un coup, au téléphone et sur ordinateur : au-delà, la recherche. */
 const SHOWN = 6;
@@ -389,24 +391,31 @@ export class PaymentPage {
     this.sendFailure.set(null);
     if (this.whatsapp() && this.line()?.phone) {
       try {
-        const opened = await openWhatsapp(this.document, async () =>
-          this.dues.receiptMessage((await record()).id),
+        const opened = await openWhatsapp(
+          this.document,
+          async () => this.dues.receiptMessage((await record()).id),
+          true,
         );
         this.sent.set(opened);
         this.sendFailure.set(opened ? null : NO_PHONE);
       } catch (error) {
-        // Sans encaissement, l'erreur est celle du paiement ; après lui, seul l'envoi a échoué.
-        if (!recorded) {
+        if (error instanceof PopupBlockedError) {
+          // Rien n'est encore enregistré : on encaisse, et le bouton d'envoi reprendra la main.
+          await record();
+          this.sendFailure.set(POPUP_BLOCKED);
+        } else if (recorded) {
+          // Le paiement est fait : seul l'envoi a échoué.
+          this.sendFailure.set(cashError(error));
+        } else {
           throw error;
         }
-        this.sendFailure.set(cashError(error));
       }
     } else {
       await record();
     }
     this.cash.changed();
     this.recorded.set(recorded);
-    afterNextRender(() => this.document.getElementById('payment-recap')?.focus(), {
+    afterNextRender(() => this.document.getElementById('receipt-summary')?.focus(), {
       injector: this.injector,
     });
   }
@@ -442,5 +451,11 @@ export class PaymentPage {
     this.error.set(null);
     this.queue = this.queue.slice(1);
     void this.load(this.queue[0] ?? null);
+    // Le bouton de l'en-tête disparaît : le focus revient à la recherche.
+    if (this.wide()) {
+      afterNextRender(() => this.document.getElementById('payment-search')?.focus(), {
+        injector: this.injector,
+      });
+    }
   }
 }

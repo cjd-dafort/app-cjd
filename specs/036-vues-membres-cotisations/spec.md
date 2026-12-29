@@ -42,6 +42,10 @@ Après la revue de la maquette (18 écarts corrigés d'après les planches) :
   remplace ici la fiche réutilisée. L'historique et l'annulation d'un paiement s'ouvrent depuis « Membres ».
 - « Exporter » est dans la barre d'onglets des listes. Cotisations et cartes s'exportent en CSV (nouvel export des
   cartes, inscrit au journal) ; le registre en .xlsx, pour l'administrateur seulement.
+- Chaque export suit ce que le menu annonce (SPEC 011.2) : les lignes cochées, sinon le résultat filtré, recherche
+  comprise. Le bouton est absent pour qui n'a pas le droit d'exporter (011.2 FR-009 l'emporte sur 014.1).
+- Cotisations : le rappel du barème sous les compteurs n'est plus affiché sur ordinateur, absent de la planche ; la
+  mensualité est dite dans le panneau du membre et sur « Encaisser ».
 - Encaisser : « Espèces » est présélectionné sur ordinateur ; « Encaisser » ouvre WhatsApp quand l'interrupteur est
   mis. Un bouton « Envoyer sur WhatsApp » n'apparaît que si la fenêtre ne s'est pas ouverte `[écart signalé]`. Le
   numéro du reçu reste affiché sous « Reçu PDF » (SPEC 022) `[écart signalé]`.

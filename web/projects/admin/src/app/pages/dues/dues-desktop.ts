@@ -68,7 +68,7 @@ const TABS = [
       [openId]="list().openId()"
       [hasPrevious]="list().hasPrevious()"
       [hasNext]="list().hasNext()"
-      [detailTitle]="list().openRow()?.name ?? 'Cotisation'"
+      [detailTitle]="opened()?.name ?? 'Cotisation'"
       [detailSubtitle]="subtitle()"
       [exportable]="true"
       [exportFormats]="exportFormats"
@@ -145,7 +145,7 @@ const TABS = [
       </ng-template>
       <ng-template uiCell="STATUS" let-row><ui-due-status [status]="row.status" /></ng-template>
       <div uiListDetail class="flex min-h-0 flex-1 flex-col">
-        @if (list().openRow(); as line) {
+        @if (opened(); as line) {
           <bo-due-sheet [line]="line" [year]="year()" />
         }
       </div>
@@ -155,8 +155,12 @@ const TABS = [
 export class DuesDesktop {
   private readonly router = inject(Router);
   protected readonly exportFormats: ListExportChoice[] = [{ key: 'xlsx', label: 'Excel (.csv)' }];
+  /** Ligne ouverte, gardée quand la page ou le tri changent. */
+  protected readonly opened = computed(
+    () => this.lines()?.find((l) => l.memberId === this.list().openId()) ?? null,
+  );
   protected readonly subtitle = computed(() => {
-    const line = this.list().openRow();
+    const line = this.opened();
     return line
       ? [line.memberNumber, line.category && CATEGORY_LABELS[line.category]]
           .filter(Boolean)
