@@ -16,4 +16,4 @@ public record FindingsInput(
         BilingualText title,
         BilingualText explanation,
         @Size(max = 2, message = "2 maximum") List<KeyFigure> keyFigures,
-        @Size(max = 8, message = "8 maximum") List<ExamResult> examResults) {}
+        @Size(max = 4, message = "4 maximum") List<ExamResult> examResults) {}

@@ -68,6 +68,20 @@ class FindingsPublicationTests extends FindingsIntegrationTest {
     }
 
     @Test
+    void unconfirmedResultBlocksPublicationButDraftIsKept() {
+        var admin = openSession("ADMIN").browser();
+        var input = publishableInput().examResult(null, 73, "brevet 2026", "شهادة 2026", true);
+
+        var response = saveAndPublish(admin, input);
+
+        expected(response, HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(fieldErrors(response)).containsEntry("examResults[2].admitted", "Un chiffre reste à confirmer");
+        assertThat(jdbc.queryForObject(
+                        "select draft is not null and published_at is null from findings", Boolean.class))
+                .isTrue();
+    }
+
+    @Test
     void publishingWithEmptyListsIsAllowed() {
         var admin = openSession("ADMIN").browser();
         var input = new InputData().title("Titre", "عنوان").explanation("Texte", "نص");
@@ -82,7 +96,7 @@ class FindingsPublicationTests extends FindingsIntegrationTest {
     @Test
     void incompleteArabicGivesWarningsNotRefusal() {
         var admin = openSession("ADMIN").browser();
-        var input = publishableInput().examResult(57, 73, "brevet 2026", null, true);
+        var input = publishableInput().examResult(57, 73, "brevet 2026", null, false);
 
         var response = saveAndPublish(admin, input);
 

@@ -1,6 +1,7 @@
 package mr.cjd.site.content.web.dto;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import mr.cjd.site.common.PublicationStatus;
@@ -13,6 +14,8 @@ public record ActionList(List<Year> schoolYears, int currentSchoolYear, boolean 
     public record Item(
             UUID id,
             String title,
+            String place,
+            LocalDate date,
             int schoolYear,
             int position,
             boolean featured,

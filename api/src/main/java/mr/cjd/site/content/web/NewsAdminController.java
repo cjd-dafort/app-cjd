@@ -4,16 +4,21 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.common.Language;
+import mr.cjd.site.content.domain.NewsExportService;
 import mr.cjd.site.content.domain.NewsItem;
 import mr.cjd.site.content.domain.NewsMarkdown;
 import mr.cjd.site.content.domain.NewsService;
 import mr.cjd.site.content.web.dto.MarkdownPreview;
 import mr.cjd.site.content.web.dto.NewsAdmin;
+import mr.cjd.site.content.web.dto.NewsExportInput;
 import mr.cjd.site.content.web.dto.NewsInput;
 import mr.cjd.site.content.web.dto.ScheduleRequest;
 import mr.cjd.site.content.web.dto.VersionRequest;
 import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -35,9 +40,11 @@ import org.springframework.web.bind.annotation.RestController;
 class NewsAdminController {
 
     private final NewsService service;
+    private final NewsExportService exports;
 
-    NewsAdminController(NewsService service) {
+    NewsAdminController(NewsService service, NewsExportService exports) {
         this.service = service;
+        this.exports = exports;
     }
 
     @GetMapping
@@ -120,6 +127,33 @@ class NewsAdminController {
     @PostMapping("/preview-body")
     MarkdownPreview.Response previewBody(@Valid @RequestBody MarkdownPreview.Request request) {
         return new MarkdownPreview.Response(NewsMarkdown.render(request.markdown()));
+    }
+
+    /** Liste affichée au format Excel ou PDF (SPEC 032, planche BO-PC-Actions). */
+    @PostMapping("/export.xlsx")
+    ResponseEntity<byte[]> workbook(
+            @AuthenticationPrincipal CurrentUser actor, @Valid @RequestBody NewsExportInput input) {
+        return file(
+                exports.export(input.ids(), NewsExportService.Format.EXCEL, actor.id()),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    }
+
+    @PostMapping("/export.pdf")
+    ResponseEntity<byte[]> pdf(@AuthenticationPrincipal CurrentUser actor, @Valid @RequestBody NewsExportInput input) {
+        return file(exports.export(input.ids(), NewsExportService.Format.PDF, actor.id()), "application/pdf");
+    }
+
+    private static ResponseEntity<byte[]> file(NewsExportService.Export export, String type) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(type))
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(export.fileName())
+                                .build()
+                                .toString())
+                .cacheControl(CacheControl.noStore())
+                .body(export.content());
     }
 
     private NewsAdmin toDto(NewsItem item) {

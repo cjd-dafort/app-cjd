@@ -167,9 +167,7 @@ describe('HomePage', () => {
     );
     await wait(fixture);
 
-    expect(root(fixture).textContent).toContain(
-      'Version de travail enregistrée. Le site n’a pas changé.',
-    );
+    expect(root(fixture).textContent).toContain('Brouillon enregistré');
   });
 
   it('ouvre l’aperçu dans la langue de l’onglet actif, sans enregistrer un formulaire inchangé', async () => {
@@ -337,9 +335,7 @@ describe('HomePage', () => {
     });
     await wait(fixture);
 
-    expect(root(fixture).textContent).toContain(
-      'Accroche publiée. Le site l’affiche dans la minute.',
-    );
+    expect(root(fixture).textContent).toContain('Page d’accueil publiée en français et en arabe');
   });
 
   it('publie sans enregistrer quand rien n’a changé', async () => {
@@ -353,7 +349,7 @@ describe('HomePage', () => {
     });
     await wait(fixture);
 
-    expect(root(fixture).textContent).toContain('Accroche publiée');
+    expect(root(fixture).textContent).toContain('Page d’accueil publiée');
   });
 
   it('refuse une publication incomplète et montre les champs manquants', async () => {
@@ -426,7 +422,7 @@ describe('HomePage', () => {
     expect(httpRequest.request.body.photoId).toBe('p2');
     httpRequest.flush(hero({ version: 4, working: working({ photoId: 'p2' }) }));
     await wait(fixture);
-    expect(root(fixture).textContent).toContain('Version de travail enregistrée');
+    expect(root(fixture).textContent).toContain('Brouillon enregistré');
   });
 
   it('garde le choix de la photo dans la saisie non enregistrée (R-13)', async () => {
@@ -635,7 +631,7 @@ describe('HomePage', () => {
         ],
       });
       await wait(fixture);
-      expect(root(fixture).textContent).toContain('Accroche publiée');
+      expect(root(fixture).textContent).toContain('Page d’accueil publiée');
       expect(root(fixture).textContent).toContain('Version arabe incomplète');
       expect(
         (root(fixture).querySelector('#confirmation-arabic') as HTMLDialogElement).hasAttribute(
@@ -805,5 +801,85 @@ describe('HomePage', () => {
   it('est accessible', async () => {
     const fixture = await open();
     await verifyAccessibility(root(fixture));
+  });
+
+  describe('sur ordinateur (planche BO-PC-Page)', () => {
+    beforeEach(() =>
+      vi.stubGlobal('matchMedia', () => ({
+        matches: true,
+        media: '(min-width: 64rem)',
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        // API ancienne, encore utilisée par `BreakpointObserver` du CDK.
+        addListener: () => undefined,
+        removeListener: () => undefined,
+      })),
+    );
+    afterEach(() => vi.unstubAllGlobals());
+
+    const published = () => hero({ status: 'PUBLISHED', publishedAt: '2026-10-09T10:00:00Z' });
+    const preview = (f: ComponentFixture<unknown>) =>
+      (f.nativeElement as HTMLElement).querySelector('[data-testid="live-preview"]')!;
+    const by = (f: ComponentFixture<unknown>, id: string) =>
+      (f.nativeElement as HTMLElement).querySelector(`#${id}`) as HTMLInputElement;
+
+    async function type(f: ComponentFixture<unknown>, id: string, value: string) {
+      by(f, id).value = value;
+      by(f, id).dispatchEvent(new Event('input'));
+      await wait(f);
+    }
+
+    it('l’aperçu suit la saisie et la langue, le mot en valeur en or', async () => {
+      const fixture = await open();
+
+      await type(fixture, 'field-title-fr', 'Ensemble pour réussir');
+      expect(preview(fixture).textContent).toContain('Ensemble pour réussir');
+      expect(preview(fixture).querySelector('.text-gold')?.textContent).toBe('réussir');
+
+      by(fixture, 'tab-ar').click();
+      await wait(fixture);
+      expect(preview(fixture).textContent).toContain('لنساعد');
+      expect(by(fixture, 'field-title-fr')).toBeNull();
+    });
+
+    it('mot en or absent du titre : « Publier » grisé avec sa raison', async () => {
+      const fixture = await open();
+
+      await type(fixture, 'field-highlightedWord-fr', 'absent');
+
+      expect(by(fixture, 'hero-blocked').textContent).toContain(
+        'Le mot en or manque dans le titre',
+      );
+      expect(by(fixture, 'button-publish').getAttribute('aria-disabled')).toBe('true');
+      by(fixture, 'button-publish').click();
+      http.expectNone('/api/admin/hero/publish');
+    });
+
+    it('introduction de plus de 220 caractères : « Publier » grisé', async () => {
+      const fixture = await open();
+
+      await type(fixture, 'field-intro-fr', 'a'.repeat(221));
+
+      expect(by(fixture, 'hero-blocked').textContent).toContain('Texte d’introduction trop long');
+      expect(by(fixture, 'counter-intro').textContent).toContain('221 / 220');
+    });
+
+    it('« Aucune modification », puis « Annuler » revient à la version enregistrée', async () => {
+      const fixture = await open(published());
+      expect(by(fixture, 'hero-blocked').textContent).toContain('Aucune modification');
+
+      await type(fixture, 'field-button1-fr', 'Donner');
+      expect(by(fixture, 'hero-blocked')).toBeNull();
+      by(fixture, 'button-cancel').click();
+      await wait(fixture);
+
+      expect(by(fixture, 'field-button1-fr').value).toBe('Faire un don');
+    });
+
+    it('passe axe (WCAG 2.2 AA)', async () => {
+      const fixture = await open();
+
+      await verifyAccessibility(fixture.nativeElement);
+    });
   });
 });

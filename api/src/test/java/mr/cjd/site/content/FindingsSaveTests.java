@@ -68,10 +68,10 @@ class FindingsSaveTests extends FindingsIntegrationTest {
     }
 
     @Test
-    void thirdKeyFigureAndNinthResultAreRejected() {
+    void thirdKeyFigureAndFifthResultAreRejected() {
         var admin = openSession("ADMIN").browser();
         var input = publishableInput().keyFigure("3", "trop", "كثير");
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < 3; i++) {
             input.examResult(1, 2, "r" + i, "ن");
         }
 
@@ -81,7 +81,7 @@ class FindingsSaveTests extends FindingsIntegrationTest {
         expected(response, HttpStatus.BAD_REQUEST);
         assertThat(fieldErrors(response))
                 .containsEntry("keyFigures", "2 maximum")
-                .containsEntry("examResults", "8 maximum");
+                .containsEntry("examResults", "4 maximum");
     }
 
     @Test

@@ -68,7 +68,7 @@ export const LIMITS = {
   keyFigureLabel: 80,
   examResultLabel: 160,
   keyFigures: 2,
-  examResults: 8,
+  examResults: 4,
 } as const;
 
 /** Propriétés de premier niveau, pour les tests de contrat. */

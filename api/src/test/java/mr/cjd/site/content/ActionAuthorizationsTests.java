@@ -21,6 +21,8 @@ class ActionAuthorizationsTests extends ActionIntegrationTest {
         {"PUT", "/api/admin/actions" + ID + "/featured", "{\"version\":0,\"featured\":true}"},
         {"GET", "/api/admin/actions" + ID + "/preview?lang=fr", ""},
         {"PUT", "/api/admin/actions/order", "{\"schoolYear\":2025,\"ids\":[]}"},
+        {"POST", "/api/admin/actions/export.xlsx", "{\"ids\":[]}"},
+        {"POST", "/api/admin/actions/export.pdf", "{\"ids\":[]}"},
     };
 
     @Test
@@ -59,6 +61,19 @@ class ActionAuthorizationsTests extends ActionIntegrationTest {
         var editor = openSession("EDITOR").browser();
         assertThat(editor.call("DELETE", "/api/admin/actions" + ID, "").status())
                 .isEqualTo(403);
+    }
+
+    @Test
+    void editorExportsTheListedActionsAndTheExportIsLogged() {
+        var editor = openSession("EDITOR").browser();
+        var id = createAndPublish(editor, publishable("Journée d'orientation"));
+
+        for (var format : new String[] {"xlsx", "pdf"}) {
+            var response = editor.call("POST", "/api/admin/actions/export." + format, "{\"ids\":[\"" + id + "\"]}");
+            assertThat(response.status()).as(format).isEqualTo(200);
+        }
+
+        assertThat(auditLogLabels("actions.exported")).hasSize(2);
     }
 
     @Test

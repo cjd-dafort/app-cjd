@@ -435,6 +435,10 @@
               [featured]="featured()"
               [errorId]="errorOf('photoId') ? 'action-photoId-error' : null"
               (mediaChange)="choosePhoto($event)"
+              [cropPage]="true"
+              [cropMenuWidth]="menuWidth()"
+              [cropPreview]="cropPreview"
+              (cropped)="cropSaved()"
             >
               @if (errorOf('photoId'); as e) {
                 <p id="action-photoId-error" class="text-sm text-error">{{ e }}</p>
@@ -518,11 +522,11 @@
                   [src]="m.preview"
                   alt=""
                   class="w-full rounded-2xl bg-line object-cover"
-                  [class]="featured() ? 'aspect-video' : 'aspect-3/2'"
+                  [class]="featured() ? 'aspect-video' : 'aspect-[12/7]'"
                 />
               } @else {
                 <p
-                  class="flex aspect-3/2 w-full items-center justify-center rounded-2xl bg-line-soft text-sm text-gray"
+                  class="flex aspect-[12/7] w-full items-center justify-center rounded-2xl bg-line-soft text-sm text-gray"
                 >
                   Aucune photo
                 </p>
@@ -794,3 +798,12 @@
     />
   }
 </section>
+
+<ng-template #cropPreview let-placements="placements">
+  <bo-crop-preview
+    kind="action"
+    [source]="media()!.previewComplete!"
+    [placements]="placements"
+    [texts]="previewTexts()"
+  />
+</ng-template>

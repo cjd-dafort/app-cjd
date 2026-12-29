@@ -11,7 +11,18 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { CountedField, Media, MediaPicker, MediaService, UiSegmentedTabs, UiTab } from 'ui';
+import {
+  CountedField,
+  Media,
+  MediaPicker,
+  MediaService,
+  UiHeroBanner,
+  UiSegmentedTabs,
+  UiTab,
+  splitTitle,
+} from 'ui';
+import { wideScreen } from '../../shared/wide-screen';
+import { HomePageDesktop } from './home-page-desktop';
 import { messageError } from '../../auth/errors';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
 import { BoPublicationHeader } from '../../shared/bo-publication-header';
@@ -28,6 +39,9 @@ import {
 } from './hero.models';
 import { HeroService, Conflict, conflictDe, errorsFields } from './hero.service';
 import { draftLocal } from './local-draft';
+import { CropPreview } from '../../shared/crop-preview';
+import { SidebarState } from '../../layout/sidebar-state';
+import { UndoToast } from '../../shared/undo-toast';
 
 /** Présentation d'un champ de texte de l'accroche (maquettes « BO · Page d'accueil »). */
 interface Presentation {
@@ -69,6 +83,7 @@ function clean(text: string | null | undefined): string | null {
 @Component({
   selector: 'bo-page-home',
   imports: [
+    CropPreview,
     ReactiveFormsModule,
     RouterLink,
     CountedField,
@@ -77,6 +92,8 @@ function clean(text: string | null | undefined): string | null {
     BoPublicationHeader,
     BoPublishBar,
     BoConfirmDialog,
+    HomePageDesktop,
+    UiHeroBanner,
   ],
   templateUrl: './home-page.html',
 })
@@ -113,6 +130,35 @@ export class HomePage implements OnInit {
   private readonly confirmation = viewChild.required(BoConfirmDialog);
   /** Le sélecteur de photo : on attend ses enregistrements en cours avant d'enregistrer, de prévisualiser ou de publier. */
   private readonly selector = viewChild(MediaPicker);
+  /** À partir de 1024 px : planche `BO-PC-Page`. */
+  protected readonly wide = wideScreen();
+  private readonly sidebar = inject(SidebarState);
+  private readonly cropToast = inject(UndoToast);
+  /** La page de recadrage laisse le menu visible. */
+  protected readonly menuWidth = computed(() => (this.sidebar.collapsed() ? 72 : 264));
+
+  protected cropSaved(): void {
+    this.cropToast.show(
+      this.photoEnLine()
+        ? 'Cadrage enregistré : il est déjà en ligne'
+        : 'Cadrage prêt : publiez la page pour le mettre en ligne',
+    );
+  }
+
+  /** Textes en cours de saisie, pour les aperçus du recadrage. */
+  protected previewTexts() {
+    const value = this.form.getRawValue();
+    const text = (language: 'fr' | 'ar') => ({
+      title: value.title[language],
+      highlightedWord: value.highlightedWord[language],
+      detail: value.intro[language],
+      button1: value.button1[language],
+      button2: value.button2[language],
+    });
+    return { fr: text('fr'), ar: text('ar') };
+  }
+  /** Change à chaque saisie, pour recalculer l'aperçu et les blocages. */
+  private readonly revision = signal(0);
   /** Photo choisie ; elle n'est pas dans le formulaire texte mais fait partie de la saisie. */
   readonly photoId = signal<string | null>(null);
   /** Média de la photo choisie (pour le sélecteur) ; `null` tant qu'aucune photo n'est choisie ou chargée. */
@@ -164,6 +210,80 @@ export class HomePage implements OnInit {
     ),
   );
 
+  /** Saisie en cours dans la langue affichée, telle que l'aperçu la montre. */
+  protected readonly live = computed(() => {
+    this.revision();
+    const language = this.languageActive();
+    const text = (field: FieldHero) => clean(this.check(field, language).value);
+    return {
+      title: text('title'),
+      highlightedWord: text('highlightedWord'),
+      intro: text('intro'),
+      button1: text('button1'),
+      button2: text('button2'),
+    };
+  });
+
+  protected readonly placeholder = computed(() =>
+    this.languageActive() === 'ar' ? '[للتأكيد]' : '[À CONFIRMER]',
+  );
+
+  protected readonly alt = computed(() => {
+    const media = this.media();
+    if (!media) {
+      return null;
+    }
+    return (this.languageActive() === 'fr' ? media.altFr : media.altAr) ?? '';
+  });
+
+  protected readonly introLength = computed(() => [...(this.live().intro ?? '')].length);
+
+  /** Le mot en or manque à son titre, en français ou en arabe. */
+  protected readonly missingWord = computed(() => {
+    this.revision();
+    return LANGUAGES.some((language) => {
+      const title = clean(this.check('title', language).value);
+      const word = clean(this.check('highlightedWord', language).value);
+      return !!word && !splitTitle(title, word);
+    });
+  });
+
+  protected readonly introTooLong = computed(() => {
+    this.revision();
+    return LANGUAGES.some(
+      (language) => [...(clean(this.check('intro', language).value) ?? '')].length > LIMITS.intro,
+    );
+  });
+
+  protected readonly complete = computed(() => {
+    this.revision();
+    const filled = (language: LanguageHero) =>
+      FIELDS_HERO.every((field) => !!clean(this.check(field, language).value));
+    return { fr: filled('fr'), ar: filled('ar') };
+  });
+
+  protected readonly dirty = computed(() => {
+    this.revision();
+    this.hero();
+    return this.isUpdated();
+  });
+
+  protected readonly statusLabel = computed(() => {
+    const status = this.hero()?.status;
+    return status ? (status === 'DRAFT' ? 'Brouillon' : 'Publié') : null;
+  });
+
+  /** Raison qui grise « Publier » sur ordinateur. */
+  protected readonly blocked = computed(() => {
+    if (this.missingWord()) {
+      return 'Le mot en or manque dans le titre';
+    }
+    if (this.introTooLong()) {
+      return 'Texte d’introduction trop long';
+    }
+    return !this.dirty() && this.hero()?.status === 'PUBLISHED' ? 'Aucune modification' : null;
+  });
+
   protected readonly canAct = computed(() => !this.loading() && !this.enCours());
 
   protected check(field: FieldHero, language: LanguageHero): FormControl<string> {
@@ -178,6 +298,50 @@ export class HomePage implements OnInit {
     return this.errors()[`${field}.${language}`] ?? null;
   }
 
+  /** « Annuler » : revient à la version enregistrée. */
+  protected cancel(): void {
+    const hero = this.hero();
+    if (!hero) {
+      return;
+    }
+    this.errors.set({});
+    this.apply(hero.working);
+    draftLocal.erase();
+    this.restore.set(null);
+    this.message.set('Modifications annulées');
+  }
+
+  private async finishMedia(): Promise<void> {
+    await this.altSaving;
+    await this.selector()?.finish();
+  }
+
+  private altSaving: Promise<void> = Promise.resolve();
+
+  /** Description de la photo saisie dans le formulaire (ordinateur) : elle appartient au média. */
+  protected saveAlt(value: string): Promise<void> {
+    this.altSaving = this.altSaving.then(() => this.writeAlt(value));
+    return this.altSaving;
+  }
+
+  private async writeAlt(value: string): Promise<void> {
+    const media = this.media();
+    if (!media) {
+      return;
+    }
+    const field = this.languageActive() === 'fr' ? 'altFr' : 'altAr';
+    try {
+      this.media.set(
+        await this.mediaService.modify(media.id, {
+          version: media.version,
+          [field]: value.trim() || null,
+        }),
+      );
+    } catch (e) {
+      this.error.set(messageError(e));
+    }
+  }
+
   constructor() {
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       const httpRequest = window.matchMedia('(max-width: 1023.98px)');
@@ -189,7 +353,10 @@ export class HomePage implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    this.form.valueChanges.subscribe(() => this.keepDraftLocal());
+    this.form.valueChanges.subscribe(() => {
+      this.revision.update((n) => n + 1);
+      this.keepDraftLocal();
+    });
     await this.load();
   }
 
@@ -239,6 +406,7 @@ export class HomePage implements OnInit {
   protected choosePhoto(media: Media | null): void {
     this.media.set(media);
     this.photoId.set(media?.id ?? null);
+    this.revision.update((n) => n + 1);
     this.keepDraftLocal();
   }
 
@@ -250,9 +418,9 @@ export class HomePage implements OnInit {
     }
     this.enCours.set(true);
     try {
-      await this.selector()?.finish();
+      await this.finishMedia();
       if (await this.persist()) {
-        this.message.set('Version de travail enregistrée. Le site n’a pas changé.');
+        this.message.set('Brouillon enregistré');
       }
     } finally {
       this.enCours.set(false);
@@ -268,7 +436,7 @@ export class HomePage implements OnInit {
     // Ouverte tout de suite, dans le geste de l'utilisateur : les navigateurs bloquent sinon la fenêtre.
     const popup = window.open('', '_blank');
     try {
-      await this.selector()?.finish();
+      await this.finishMedia();
       if (!(await this.saveSiUpdated())) {
         popup?.close();
         return;
@@ -297,7 +465,7 @@ export class HomePage implements OnInit {
     try {
       // Une description tout juste saisie doit être enregistrée avant la demande de publication, sinon l'API la
       // refuserait (« Description arabe manquante ») alors que l'administrateur vient de la taper.
-      await this.selector()?.finish();
+      await this.finishMedia();
       if (!(await this.saveSiUpdated())) {
         return;
       }
@@ -358,7 +526,7 @@ export class HomePage implements OnInit {
       this.warnings.set(result.warnings);
       draftLocal.erase();
       this.restore.set(null);
-      this.message.set('Accroche publiée. Le site l’affiche dans la minute.');
+      this.message.set('Page d’accueil publiée en français et en arabe');
     } catch (e) {
       this.processError(e, 'publication');
     }
@@ -472,6 +640,7 @@ export class HomePage implements OnInit {
       }
     }
     this.photoId.set(content.photoId ?? null);
+    this.revision.update((n) => n + 1);
     void this.loadPhoto(content.photoId ?? null);
   }
 

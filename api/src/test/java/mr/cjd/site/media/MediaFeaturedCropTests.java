@@ -10,7 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
-/** SPEC 003.1 US3 : une photo d'action a deux cadrages, carte 3:2 et « mise en avant » 16:9. */
+/** SPEC 003.1 US3 : une photo d'action a deux cadrages, carte 12:7 et « mise en avant » 16:9. */
 class MediaFeaturedCropTests extends MediaIntegrationTest {
 
     private static String zone(String field, int x, int y, int w, int h) {
@@ -60,7 +60,7 @@ class MediaFeaturedCropTests extends MediaIntegrationTest {
 
         var response = browser.patch(
                 "/api/admin/media/" + idDe(created),
-                body(versionDe(created), zone("crop", 0, 0, 1500, 1000), zone("featuredCrop", 100, 300, 1600, 900)));
+                body(versionDe(created), zone("crop", 0, 0, 1500, 875), zone("featuredCrop", 100, 300, 1600, 900)));
 
         assertStatus(response, HttpStatus.OK);
         assertThat(response.body())

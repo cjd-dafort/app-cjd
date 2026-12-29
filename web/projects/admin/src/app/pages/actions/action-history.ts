@@ -11,8 +11,10 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { messageError } from '../../auth/errors';
+import { UndoToast } from '../../shared/undo-toast';
+import { wideScreen } from '../../shared/wide-screen';
 import { ActionsService } from './actions.service';
-import { ActionAdmin, Revision } from './actions.models';
+import { ActionAdmin, ActionContent, RestoreResult, Revision } from './actions.models';
 import { datedVersion, revisionDate, revisionSummary, revisionTitle } from './revision-summary';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -29,6 +31,8 @@ export class ActionHistory {
   private readonly service = inject(ActionsService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  private readonly toast = inject(UndoToast);
+  protected readonly wide = wideScreen();
 
   readonly id = input.required<string>();
 
@@ -41,6 +45,19 @@ export class ActionHistory {
   readonly message = signal<string | null>(null);
 
   protected readonly title = computed(() => this.action()?.working.title.fr ?? 'Sans titre');
+
+  private readonly chosen = signal<string | null>(null);
+  /** Version affichée à droite sur ordinateur : la choisie, sinon la première restaurable. */
+  protected readonly current = computed(() => {
+    const items = this.items();
+    return (
+      items.find((r) => r.id === this.chosen()) ??
+      items.find((r) => r.restorable) ??
+      items[0] ??
+      null
+    );
+  });
+  protected readonly confirming = signal(false);
 
   constructor() {
     effect(() => {
@@ -99,6 +116,53 @@ export class ActionHistory {
     }
   }
 
+  protected select(revision: Revision): void {
+    this.chosen.set(revision.id);
+    this.confirming.set(false);
+  }
+
+  protected askRestore(): void {
+    this.confirming.set(true);
+    this.focus('button-restore-cancel');
+  }
+
+  protected cancelRestore(): void {
+    this.confirming.set(false);
+    this.focus('button-restore');
+  }
+
+  protected dayOf(revision: Revision): string {
+    return this.whenOf(revision).split(' à ')[0];
+  }
+
+  private focus(id: string): void {
+    afterNextRender(() => document.getElementById(id)?.focus(), { injector: this.injector });
+  }
+
+  /** Sur ordinateur, on reste sur l'historique ; « Annuler » remet la version de travail d'avant. */
+  private async restored(before: ActionContent, result: RestoreResult): Promise<void> {
+    this.confirming.set(false);
+    this.chosen.set(null);
+    const warning = result.warnings.length ? ' (photo introuvable : choisissez-en une)' : '';
+    this.toast.show(
+      'Version restaurée dans la version de travail' + warning,
+      () => void this.undoRestore(before, result.action.version),
+    );
+    await this.load();
+    this.focus('history-detail-title');
+  }
+
+  private async undoRestore(before: ActionContent, version: number): Promise<void> {
+    try {
+      await this.service.save(this.id(), { ...before, version });
+      this.service.notifyChange();
+      this.toast.show('Modifications annulées');
+    } catch (e) {
+      this.toast.fail(messageError(e));
+    }
+    await this.load();
+  }
+
   protected async restore(revision: Revision): Promise<void> {
     const action = this.action();
     if (!action || this.busy()) {
@@ -112,6 +176,10 @@ export class ActionHistory {
       this.service.notifyChange();
       if (result.unchanged) {
         this.message.set('Cette version est déjà la version de travail.');
+        return;
+      }
+      if (this.wide()) {
+        await this.restored(action.working, result);
         return;
       }
       await this.router.navigate(['/actions', action.id, 'edit'], {

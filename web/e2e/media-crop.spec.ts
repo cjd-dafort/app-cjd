@@ -9,7 +9,7 @@ import {
 } from './support';
 
 /**
- * SPEC 003.1 — Recadrer une photo, en format mobile ET desktop : bannière d'accueil en 16:9 (zoom, aperçus, Centrer,
+ * SPEC 003.1 — Recadrer une photo, en format mobile ET desktop : bannière d'accueil en 27:20 (zoom, aperçus, Centrer,
  * Réinitialiser), recadrage au clavier seul, deux cadrages pour une action mise en avant. L'API doit tourner avec
  * `CJD_COOKIE_SECURE=false CJD_MEDIA_SERVE=true` (comme `/demo-local`).
  */
@@ -54,6 +54,10 @@ async function photo(page: Page): Promise<Buffer> {
   return Buffer.from(base64, 'base64');
 }
 
+const isDesktop = () => test.info().project.name === 'desktop';
+/** Page de recadrage sur ordinateur (SPEC 032), dialogue au téléphone. */
+const applyName = () => (isDesktop() ? 'Utiliser ce cadrage' : 'Appliquer le recadrage');
+
 async function noHorizontalScroll(page: Page): Promise<void> {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -61,7 +65,7 @@ async function noHorizontalScroll(page: Page): Promise<void> {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-test('US1 : la bannière d’accueil se recadre en 16:9, zoom et aperçus, puis restitution', async ({
+test('US1 : la bannière d’accueil se recadre en 27:20, zoom et aperçus, puis restitution', async ({
   browser,
   request,
 }) => {
@@ -71,40 +75,51 @@ test('US1 : la bannière d’accueil se recadre en 16:9, zoom et aperçus, puis 
   await page
     .locator('#hero-photo-file')
     .setInputFiles({ name: 'hero.jpg', mimeType: 'image/jpeg', buffer: await photo(page) });
-  await expect(page.locator('#hero-photo-alt-fr')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('#hero-photo-alt-fr, #field-alt-fr')).toBeVisible({ timeout: 60_000 });
 
   await page.getByRole('button', { name: 'Recadrer' }).click();
   const dialog = page.getByRole('dialog', { name: /Recadrer (la|une) photo/ });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText(/Bannière d’accueil · 16:9 · glissez/)).toBeVisible();
-  const scene = dialog.getByTestId('scene');
+  // Le cadre a le format de la bannière : sur ordinateur, sur la page ; au téléphone, la scène du dialogue.
+  if (!isDesktop()) {
+    await expect(dialog.getByText(/Bannière d’accueil · 27:20 · glissez/)).toBeVisible();
+  }
+  const scene = dialog.getByTestId(isDesktop() ? 'round-frame' : 'scene');
   const box = (await scene.boundingBox())!;
-  expect(Math.abs(box.height - (box.width * 9) / 16)).toBeLessThanOrEqual(2);
+  expect(Math.abs(box.height - (box.width * 20) / 27)).toBeLessThanOrEqual(2);
   await noHorizontalScroll(page);
   await verifyAccessibility(page, 'recadrage de la bannière d’accueil');
 
   // Zoom à 200 % : la valeur et les aperçus suivent.
-  const preview = dialog.getByTestId('preview-large').locator('img');
+  const preview = isDesktop()
+    ? dialog.locator('bo-crop-preview img').first()
+    : dialog.getByTestId('preview-large').locator('img');
   const before = await preview.getAttribute('style');
   await dialog.getByLabel(/Zoom/).fill('200');
-  await expect(dialog.getByText('Zoom · 200 %')).toBeVisible();
+  await expect(dialog.getByText(/Zoom( ·)? 200 %/)).toBeVisible();
   expect(await preview.getAttribute('style')).not.toBe(before);
   await dialog.getByRole('button', { name: 'Déplacer vers le haut' }).click();
 
   const saved = page.waitForResponse(
     (r) => r.url().includes('/api/admin/media/') && r.request().method() === 'PATCH',
   );
-  await dialog.getByRole('button', { name: 'Appliquer le recadrage' }).click();
+  await dialog.getByRole('button', { name: applyName() }).click();
   const response = await saved;
   expect(response.ok()).toBe(true);
   const media = response.request().postDataJSON();
-  expect(media.crop.w).toBe(1200); // 2400 / 2 au zoom 200 %
-  expect(Math.abs(media.crop.h - (1200 * 9) / 16)).toBeLessThanOrEqual(1);
+  expect(media.crop.w).toBe(1080); // 1600 × 27/20 = 2160, puis / 2 au zoom 200 %
+  expect(Math.abs(media.crop.h - (1080 * 20) / 27)).toBeLessThanOrEqual(1);
   await expect(dialog).toBeHidden();
+  if (isDesktop()) {
+    // US6-2 : la photo n'est pas encore en ligne.
+    await expect(
+      page.getByText('Cadrage prêt : publiez la page pour le mettre en ligne'),
+    ).toBeVisible();
+  }
 
   // Réouverture : le zoom est restitué.
   await page.getByRole('button', { name: 'Recadrer' }).click();
-  await expect(page.getByRole('dialog').getByText('Zoom · 200 %')).toBeVisible();
+  await expect(page.getByRole('dialog').getByText(/Zoom( ·)? 200 %/)).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Annuler' }).click();
 });
 
@@ -141,7 +156,7 @@ test('US2 : recadrer au clavier seul (boutons de direction, Centrer, Réinitiali
   await expect(dialog).toBeHidden();
 });
 
-test('US3 : une action mise en avant règle sa carte 3:2 et son grand format 16:9', async ({
+test('US3 : une action mise en avant règle sa carte 12:7 et son grand format 16:9', async ({
   browser,
   request,
 }) => {
@@ -159,7 +174,7 @@ test('US3 : une action mise en avant règle sa carte 3:2 et son grand format 16:
   await page.getByText('Mettre en avant', { exact: true }).click();
   await expect(page.getByRole('switch', { name: /Mettre en avant/ })).toBeChecked();
   if (test.info().project.name === 'desktop') {
-    await expect(page.locator('#sheet-message')).toContainText('Action mise à la une');
+    await expect(page.getByText(/À la une de \d{4}-\d{4}/)).toBeVisible();
     await page.locator('#link-edit').click();
   }
   await page
@@ -170,7 +185,7 @@ test('US3 : une action mise en avant règle sa carte 3:2 et son grand format 16:
   await page.getByRole('button', { name: 'Recadrer' }).click();
   const dialog = page.getByRole('dialog', { name: /Recadrer (la|une) photo/ });
   const tabs = dialog.getByRole('tab');
-  await expect(tabs).toHaveText(['Carte · 3:2', 'Mise en avant · 16:9']);
+  await expect(tabs).toHaveText(['Carte · 12:7', 'Mise en avant · 16:9']);
   await tabs.nth(1).click();
   await dialog.getByLabel(/Zoom/).fill('150');
   await noHorizontalScroll(page);
@@ -179,8 +194,12 @@ test('US3 : une action mise en avant règle sa carte 3:2 et son grand format 16:
   const saved = page.waitForResponse(
     (r) => r.url().includes('/api/admin/media/') && r.request().method() === 'PATCH',
   );
-  await dialog.getByRole('button', { name: 'Appliquer le recadrage' }).click();
+  await dialog.getByRole('button', { name: applyName() }).click();
   const body = (await saved).request().postDataJSON();
   expect(body.crop).toBeNull();
   expect(body.featuredCrop.w).toBe(1600); // 2400 / 1,5
+  if (isDesktop()) {
+    // US7-2 : action en brouillon.
+    await expect(page.getByText('Cadrage prêt : enregistrez pour le garder')).toBeVisible();
+  }
 });

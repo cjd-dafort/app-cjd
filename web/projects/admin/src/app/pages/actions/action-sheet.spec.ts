@@ -24,6 +24,8 @@ function item(id: string, position: number, remains: Partial<ActionListItem> = {
     position,
     featured: false,
     status: 'PUBLISHED',
+    place: 'Dafort',
+    date: '2026-07-04',
     arIncomplete: false,
     thumbnail: null,
     updatedBy: null,

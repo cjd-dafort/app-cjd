@@ -26,6 +26,7 @@ import {
   UiIcon,
   UiSegmentedTabs,
   UiTab,
+  actionWhere,
 } from 'ui';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
@@ -50,6 +51,9 @@ import {
 import { ActionsService } from './actions.service';
 import { revisionDate } from './revision-summary';
 import { schoolYearLabel, schoolYearOf } from './school-year';
+import { CropPreview } from '../../shared/crop-preview';
+import { SidebarState } from '../../layout/sidebar-state';
+import { UndoToast } from '../../shared/undo-toast';
 
 type TextGroup = FormGroup<{ fr: FormControl<string>; ar: FormControl<string> }>;
 type ResultGroup = FormGroup<{
@@ -94,6 +98,7 @@ function textGroup(): TextGroup {
 @Component({
   selector: 'bo-action-editor',
   imports: [
+    CropPreview,
     NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
@@ -138,6 +143,31 @@ export class ActionEditor implements HasUnsavedChanges {
   readonly conflict = signal<Conflict | null>(null);
   readonly errors = signal<Record<string, string>>({});
   readonly languageActive = signal<Language>('fr');
+  private readonly sidebar = inject(SidebarState);
+  private readonly cropToast = inject(UndoToast);
+  /** La page de recadrage laisse le menu visible. */
+  protected readonly menuWidth = computed(() => (this.sidebar.collapsed() ? 72 : 264));
+
+  protected cropSaved(): void {
+    // Le cadrage est une propriété du média : il est déjà appliqué si la photo est en ligne.
+    this.cropToast.show(
+      this.online()
+        ? 'Cadrage enregistré : il est déjà en ligne si la photo est publiée'
+        : 'Cadrage prêt : enregistrez pour le garder',
+    );
+  }
+
+  protected previewTexts() {
+    const value = this.form.getRawValue();
+    const text = (language: 'fr' | 'ar') => ({
+      title: value.title[language],
+      eyebrow: actionWhere(value.place[language], value.date, language),
+      detail: value.description[language],
+      note: value.shortNote[language],
+    });
+    return { fr: text('fr'), ar: text('ar') };
+  }
+
   readonly media = signal<Media | null>(null);
   /** Photo de la saisie : connue avant que le média soit relu, et gardée s'il ne peut pas l'être. */
   private readonly photoId = signal<string | null>(null);
@@ -407,6 +437,11 @@ export class ActionEditor implements HasUnsavedChanges {
     if (state?.publish) {
       this.target.set('PUBLISHED');
       this.showMissing();
+      if (this.desktop() && this.missing()) {
+        this.error.set(
+          `À compléter avant de publier : textes en français et photo (${this.missing()!.reason})`,
+        );
+      }
       history.replaceState({ ...state, publish: false }, '');
     }
   }

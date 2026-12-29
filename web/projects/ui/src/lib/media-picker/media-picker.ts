@@ -2,11 +2,13 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   DestroyRef,
+  TemplateRef,
   computed,
   inject,
   input,
   linkedSignal,
   model,
+  output,
   signal,
   untracked,
 } from '@angular/core';
@@ -22,6 +24,7 @@ import {
   UsageMedia,
 } from '../media.models';
 import { CropFrame, MediaCrop } from '../media-crop/media-crop';
+import { CropPreviewContext, MediaCropPage } from '../media-crop/media-crop-page';
 import { MediaService, isOutageNetwork, messageError, problemDe } from '../media.service';
 import { convertHeic, isHeic } from './conversion-heic';
 
@@ -36,7 +39,7 @@ let counter = 0;
  */
 @Component({
   selector: 'ui-media-picker',
-  imports: [NgTemplateOutlet, MediaCrop],
+  imports: [NgTemplateOutlet, MediaCrop, MediaCropPage],
   templateUrl: './media-picker.html',
   // Garde de page (spec 017, R-06) : tant qu'un sélecteur est affiché, un fichier lâché à côté de la zone ne doit pas
   // faire naviguer le navigateur vers l'image. Les écouteurs de fenêtre disparaissent avec le composant.
@@ -68,16 +71,33 @@ export class MediaPicker {
    * l'écran projette à la place l'aperçu qui montre la photo.
    */
   readonly variant = input<'photo' | 'logo' | 'portrait' | 'controls'>('photo');
+  /** Faux quand l'écran demande lui-même la description (SPEC 032, planche `BO-PC-Page`). */
+  readonly descriptions = input(true);
   protected readonly withDescriptions = computed(
-    () => this.variant() === 'photo' || this.variant() === 'controls',
+    () => this.descriptions() && (this.variant() === 'photo' || this.variant() === 'controls'),
   );
   protected readonly portrait = computed(() => this.variant() === 'portrait');
+  /** Fil d'Ariane de la page de recadrage : l'élément en cours, pas sa liste. */
+  protected readonly pageSection = computed(() => {
+    const singular: Record<string, string> = { Actions: 'Action', Actualités: 'Actualité' };
+    return singular[this.cropSection()] ?? this.cropSection();
+  });
+
+  /** Sur ordinateur, le recadrage est une page à côté du menu, avec les aperçus de l'écran (SPEC 032). */
+  readonly cropPage = input(false);
+  readonly cropMenuWidth = input(0);
+  readonly cropPreview = input<TemplateRef<CropPreviewContext> | null>(null);
+  /** Un recadrage vient d'être enregistré. */
+  readonly cropped = output<void>();
 
   protected readonly state = signal<State>('rest');
   /** Un envoi est en cours : le formulaire parent attend avant d'enregistrer. */
   /** Variantes `logo`, `portrait` et `controls` : message d'erreur de l'écran, relié au bouton de choix. */
   /** Variante `controls` au téléphone : aperçu d'abord, boutons dessous (planche `BO-Mobile-Action`). */
   readonly buttonsBelow = input(false);
+  /** Variante `controls` : libellé du bouton de remplacement, et sa place avant « Recadrer » (planche `BO-PC-Page`). */
+  readonly chooseLabel = input('Remplacer');
+  readonly chooseFirst = input(false);
   readonly errorId = input<string | null>(null);
   readonly uploading = computed(() => this.state() === 'upload');
   protected readonly dragging = signal(false);
@@ -133,9 +153,12 @@ export class MediaPicker {
   );
   protected readonly classRatio = computed(
     () =>
-      ({ '1:1': 'aspect-square', '16:9': 'aspect-video', '3:2': 'aspect-3/2' })[
-        this.media()?.ratio ?? this.ratioSlot()
-      ],
+      ({
+        '1:1': 'aspect-square',
+        '16:9': 'aspect-video',
+        '12:7': 'aspect-[12/7]',
+        '27:20': 'aspect-[27/20]',
+      })[this.media()?.ratio ?? this.ratioSlot()],
   );
 
   /** Cadrages proposés par l'écran de recadrage (SPEC 003.1) : le principal, plus le 16:9 d'une action mise en avant. */
@@ -276,6 +299,7 @@ export class MediaPicker {
     this.errorDescription.set(null);
     try {
       this.media.set(await this.service.modify(media.id, modification));
+      this.cropped.emit();
     } catch (e) {
       this.errorDescription.set(messageError(e));
     } finally {
@@ -328,9 +352,15 @@ export class MediaPicker {
   private ratioSlot(): Ratio {
     const e = this.slot();
     if (e === 'HERO') {
-      return '16:9';
+      return '27:20';
     }
-    return e === 'PORTRAIT' || e === 'CLUB_LOGO' || e === 'PARTNER_LOGO' ? '1:1' : '3:2';
+    return e === 'PORTRAIT' || e === 'CLUB_LOGO' || e === 'PARTNER_LOGO' ? '1:1' : '12:7';
+  }
+
+  /** « Remplacer » depuis la page de recadrage : même envoi que le bouton de choix. */
+  protected async replaceWith(file: File): Promise<void> {
+    this.notice.set(null);
+    await this.handle(file);
   }
 
   protected async choose(event: Event): Promise<void> {

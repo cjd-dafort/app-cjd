@@ -293,9 +293,18 @@ describe('ActionEditor (éditeur d’une action)', () => {
 
   it('arrivée depuis « Publier » de la fiche : dit ce qui manque (FR-004)', async () => {
     history.replaceState({ publish: true }, '');
-    const f = await open('a1', ready({ status: 'DRAFT' }, { photoId: null }), true);
+    const f = await open('a1', ready({ status: 'DRAFT' }, { photoId: null }), false);
     expect(root(f).querySelector('[role="alert"]')!.textContent).toContain('Photo manquante');
     expect(el(f, 'button-publish')).not.toBeNull();
+    history.replaceState(null, '');
+  });
+
+  it('US3-5 : sur ordinateur, « Publier » depuis la fiche annonce ce qui manque', async () => {
+    history.replaceState({ publish: true }, '');
+    const f = await open('a1', ready({ status: 'DRAFT' }, { photoId: null }), true);
+    expect(root(f).querySelector('[role="alert"]')!.textContent).toContain(
+      'À compléter avant de publier : textes en français et photo',
+    );
     history.replaceState(null, '');
   });
 

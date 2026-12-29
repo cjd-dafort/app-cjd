@@ -39,12 +39,31 @@ class MediaFormatUpgradeTests extends MediaIntegrationTest {
         assertThat(jdbc.queryForObject("select revision from media where id = ?", Integer.class, hero))
                 .isEqualTo(2);
         assertThat(jdbc.queryForObject("select variants::text from media where id = ?", String.class, hero))
-                .contains("\"height\": 540");
+                .contains("\"height\": 711");
         assertThat(jdbc.queryForObject("select featured_variants::text from media where id = ?", String.class, action))
                 .contains("-r2-f960.jpg");
         assertThat(fingerprint(original)).as("original intact").isEqualTo(before);
         assertThat(upgrade.run()).as("idempotent").isZero();
         assertThat(auditLogActions()).doesNotContain("media.cropped");
+    }
+
+    @Test
+    @DisplayName("SPEC 032 : une couverture recadrée en 3:2 est reprise en 12:7, centrée dans l'ancienne zone")
+    void storedCropIsReducedToTheNewRatio() {
+        var browser = openSession("EDITOR").browser();
+        var news = idDe(uploadPhoto(browser, ImageFactory.jpeg(ImageFactory.realisticPhoto(1600, 1200)), "NEWS"));
+        jdbc.update(
+                "update media set crop = '{\"x\":0,\"y\":0,\"w\":1200,\"h\":800}', variants = jsonb_build_array("
+                        + "jsonb_build_object('width', 960, 'height', 640, 'format', 'jpg', 'key',"
+                        + " '2026/01/old-r1-960.jpg', 'weight', 10)) where id = ?",
+                news);
+
+        assertThat(upgrade.run()).isEqualTo(1);
+
+        assertThat(jdbc.queryForObject("select crop::text from media where id = ?", String.class, news))
+                .contains("\"y\": 50")
+                .contains("\"h\": 700");
+        assertThat(upgrade.run()).isZero();
     }
 
     @Test

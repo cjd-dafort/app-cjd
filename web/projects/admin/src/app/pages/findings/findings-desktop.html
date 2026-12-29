@@ -1,0 +1,381 @@
+<header class="flex min-h-[50px] shrink-0 flex-wrap items-center justify-between gap-3">
+  <div>
+    <div class="flex flex-wrap items-center gap-2">
+      <h1 class="font-heading text-[26px] leading-[1.15] font-extrabold text-ink">
+        Constat et résultats
+      </h1>
+      @if (status(); as s) {
+        <span
+          id="badge-status"
+          class="rounded-full px-3 py-1 text-sm font-semibold"
+          [class]="s === 'Publié' ? 'bg-success-bg text-success' : 'bg-line text-gray'"
+          >{{ s }}</span
+        >
+      }
+      @if (dirty()) {
+        <span class="rounded-full bg-warning-bg px-3 py-1 text-sm font-semibold text-warning"
+          >Non enregistré</span
+        >
+      }
+    </div>
+    <p class="text-[13px] text-gray">Contenu et réglages du site</p>
+  </div>
+  <div class="flex items-center gap-2">
+    @if (blocked(); as reason) {
+      <span id="findings-blocked" class="text-[13px] text-gray">{{ reason }}</span>
+    }
+    <button
+      id="button-cancel"
+      type="button"
+      class="h-11 rounded-[10px] border border-button-line bg-white px-3.5 font-medium text-navy aria-disabled:opacity-50"
+      [attr.aria-disabled]="!dirty() || null"
+      (click)="dirty() && cancelled.emit()"
+    >
+      Annuler
+    </button>
+    <button
+      id="button-save"
+      type="button"
+      class="h-11 rounded-[10px] border border-button-line bg-white px-3.5 font-medium text-navy aria-disabled:opacity-50"
+      [attr.aria-disabled]="busy() || null"
+      (click)="saved.emit()"
+    >
+      Enregistrer
+    </button>
+    <button
+      id="button-publish"
+      type="button"
+      class="h-11 rounded-[10px] bg-gold px-4 font-bold text-navy aria-disabled:opacity-50"
+      [attr.aria-disabled]="busy() || !!blocked() || null"
+      [attr.aria-describedby]="blocked() ? 'findings-blocked' : null"
+      (click)="!blocked() && published.emit()"
+    >
+      Publier
+    </button>
+  </div>
+</header>
+
+<div class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_348px] gap-3.5">
+  <section
+    aria-label="Saisie"
+    class="flex min-h-0 flex-col overflow-hidden rounded-[14px] border border-line bg-white"
+  >
+    <div class="flex items-center justify-between gap-3 border-b border-line-soft px-4 py-2.5">
+      <div role="group" aria-label="Langue" class="flex rounded-[10px] bg-sand p-1">
+        @for (l of languages; track l.value) {
+          <button
+            type="button"
+            class="h-11 rounded-lg px-4 font-medium"
+            [class]="language() === l.value ? 'bg-white text-ink shadow-sm' : 'text-gray'"
+            [attr.id]="'findings-tab-' + l.value"
+            [attr.lang]="l.value"
+            [attr.aria-pressed]="language() === l.value"
+            (click)="languageChange.emit(l.value)"
+          >
+            {{ l.label }}
+          </button>
+        }
+      </div>
+      @if (toConfirmCount() > 0) {
+        <span
+          id="badge-to-confirm"
+          class="rounded-full bg-warning-bg px-3 py-1 text-sm font-semibold text-warning"
+          >{{ toConfirmCount() }}
+          {{ toConfirmCount() > 1 ? 'chiffres à confirmer' : 'chiffre à confirmer' }}</span
+        >
+      }
+    </div>
+
+    <form
+      id="form-findings"
+      class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-3 text-[14px]"
+      novalidate
+      [formGroup]="form()"
+      (submit)="$event.preventDefault(); saved.emit()"
+    >
+      @for (field of ['title', 'explanation']; track field) {
+        <div class="flex flex-col gap-1">
+          <label [for]="id(field + '.' + language())" class="font-medium text-gray">{{
+            field === 'title' ? 'Titre de la section' : 'Texte d’explication'
+          }}</label>
+          <textarea
+            [id]="id(field + '.' + language())"
+            [rows]="field === 'title' ? 1 : 2"
+            [formControl]="control($any(form().get(field)), 'fr', 'ar')"
+            [attr.dir]="language() === 'ar' ? 'rtl' : null"
+            [attr.lang]="language()"
+            [attr.aria-invalid]="errorOf(field + '.' + language()) ? 'true' : null"
+            [attr.aria-describedby]="describedBy(field + '.' + language())"
+            class="min-h-11 resize-none rounded-field border border-field bg-white px-3 py-2 text-ink [field-sizing:content]"
+          ></textarea>
+          @if (errorOf(field + '.' + language()); as e) {
+            <span [id]="id(field + '.' + language()) + '-error'" class="text-error">{{ e }}</span>
+          }
+        </div>
+      }
+
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 class="text-[16px] font-semibold text-ink">Chiffres de départ</h2>
+        <span class="text-[13px] text-gray">Affichés en très grand, 2 maximum</span>
+      </div>
+      @if (errorOf('keyFigures'); as e) {
+        <p class="text-error">{{ e }}</p>
+      }
+      <div
+        aria-hidden="true"
+        class="grid grid-cols-[7rem_minmax(0,1fr)_2.75rem] gap-2 text-[13px] text-gray"
+      >
+        <span>Valeur</span>
+        <span>{{ language() === 'fr' ? 'Libellé français' : 'Libellé arabe' }}</span>
+      </div>
+      <div formArrayName="keyFigures" class="flex flex-col gap-2">
+        @for (row of keyFigures(); track row; let i = $index) {
+          <div [formGroup]="row" class="grid grid-cols-[7rem_minmax(0,1fr)_2.75rem] gap-2">
+            <input
+              [id]="id('keyFigures[' + i + '].value')"
+              formControlName="value"
+              [attr.aria-label]="'Valeur du chiffre ' + (i + 1)"
+              [attr.aria-invalid]="errorOf('keyFigures[' + i + '].value') ? 'true' : null"
+              [attr.aria-describedby]="describedBy('keyFigures[' + i + '].value')"
+              class="min-h-11 rounded-field border border-field bg-white px-3 text-center font-bold tabular-nums"
+            />
+            <input
+              [id]="id('keyFigures[' + i + '].label.' + language())"
+              [formControl]="control(row, 'labelFr', 'labelAr')"
+              [attr.dir]="language() === 'ar' ? 'rtl' : null"
+              [attr.lang]="language()"
+              [attr.aria-label]="
+                (language() === 'fr' ? 'Libellé français' : 'Libellé arabe') +
+                ' du chiffre ' +
+                (i + 1)
+              "
+              [attr.aria-invalid]="
+                errorOf('keyFigures[' + i + '].label.' + language()) ? 'true' : null
+              "
+              [attr.aria-describedby]="describedBy('keyFigures[' + i + '].label.' + language())"
+              class="min-h-11 rounded-field border border-field bg-white px-3"
+            />
+            <button
+              type="button"
+              [id]="'findings-keyFigures-' + i + '-remove'"
+              class="flex size-11 items-center justify-center rounded-field text-error"
+              [attr.aria-label]="'Retirer ce chiffre ' + (i + 1)"
+              title="Retirer ce chiffre"
+              (click)="removed.emit({ kind: 'keyFigures', index: i })"
+            >
+              <ui-icon name="trash" [size]="18" />
+            </button>
+          </div>
+          @for (path of ['value', 'label.' + language()]; track path) {
+            @if (errorOf('keyFigures[' + i + '].' + path); as e) {
+              <p [id]="id('keyFigures[' + i + '].' + path) + '-error'" class="text-error">
+                {{ e }}
+              </p>
+            }
+          }
+        }
+      </div>
+      @if (keyFigures().length < limits.keyFigures) {
+        <button
+          id="findings-add-keyFigure"
+          type="button"
+          class="flex min-h-11 items-center gap-2 self-start rounded-field border border-button-line bg-white px-4 font-medium text-navy"
+          (click)="added.emit('keyFigures')"
+        >
+          <ui-icon name="plus" [size]="18" />
+          Ajouter un chiffre
+        </button>
+      }
+
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 class="text-[16px] font-semibold text-ink">Premiers résultats</h2>
+        <span class="text-[13px] text-gray">Dans l’ordre du site, 4 maximum</span>
+      </div>
+      @if (errorOf('examResults'); as e) {
+        <p class="text-error">{{ e }}</p>
+      }
+      <div
+        aria-hidden="true"
+        class="grid grid-cols-[2.75rem_4.5rem_4.5rem_minmax(0,1fr)_2.75rem_2.75rem_2.75rem] gap-1.5 text-[13px] text-gray max-xl:grid-cols-[2.75rem_4.5rem_4.5rem_minmax(0,1fr)_2.75rem_2.75rem]"
+      >
+        <span></span>
+        <span>Admis</span>
+        <span>Sur</span>
+        <span class="max-xl:hidden">{{
+          language() === 'fr' ? 'Libellé français' : 'Libellé arabe'
+        }}</span>
+      </div>
+      <div
+        cdkDropList
+        cdkDropListLockAxis="y"
+        class="flex flex-col gap-2"
+        (cdkDropListDropped)="dropped.emit($event)"
+      >
+        @for (row of examResults(); track row; let i = $index) {
+          <div
+            cdkDrag
+            [formGroup]="row"
+            class="bg-white"
+            [attr.data-testid]="'examResult-row-' + i"
+          >
+            <div
+              class="grid grid-cols-[2.75rem_4.5rem_4.5rem_minmax(0,1fr)_2.75rem_2.75rem_2.75rem] max-xl:grid-cols-[2.75rem_4.5rem_4.5rem_minmax(0,1fr)_2.75rem_2.75rem] items-start gap-1.5"
+            >
+              <button
+                type="button"
+                cdkDragHandle
+                [id]="'findings-examResults-' + i + '-grip'"
+                class="flex size-11 cursor-grab items-center justify-center text-gray"
+                [attr.aria-label]="'Déplacer le résultat ' + (i + 1) + ' : flèches haut et bas'"
+                title="Glisser pour déplacer"
+                (keydown)="gripKey($event, i)"
+              >
+                <ui-icon name="grip" [size]="20" />
+              </button>
+              <input
+                [id]="id('examResults[' + i + '].admitted')"
+                formControlName="admitted"
+                [attr.aria-label]="'Admis, résultat ' + (i + 1)"
+                [attr.aria-invalid]="errorOf('examResults[' + i + '].admitted') ? 'true' : null"
+                [attr.aria-describedby]="
+                  (row.controls.toConfirm.value ? 'findings-confirm-' + i + ' ' : '') +
+                    (describedBy('examResults[' + i + '].admitted') ?? '') || null
+                "
+                class="min-h-11 w-full rounded-field border px-1 text-center font-bold tabular-nums"
+                [class]="
+                  row.controls.toConfirm.value
+                    ? 'border-warning bg-warning-bg'
+                    : 'border-field bg-white'
+                "
+                (input)="admittedTyped(row, $event)"
+              />
+              <input
+                [id]="id('examResults[' + i + '].total')"
+                formControlName="total"
+                inputmode="numeric"
+                [attr.aria-label]="'Sur, résultat ' + (i + 1)"
+                [attr.aria-invalid]="errorOf('examResults[' + i + '].total') ? 'true' : null"
+                [attr.aria-describedby]="describedBy('examResults[' + i + '].total')"
+                class="min-h-11 w-full rounded-field border border-field bg-white px-1 text-center font-bold tabular-nums"
+              />
+              <textarea
+                [id]="id('examResults[' + i + '].label.' + language())"
+                [formControl]="control(row, 'labelFr', 'labelAr')"
+                rows="2"
+                [attr.dir]="language() === 'ar' ? 'rtl' : null"
+                [attr.lang]="language()"
+                [attr.aria-label]="
+                  (language() === 'fr' ? 'Libellé français' : 'Libellé arabe') +
+                  ' du résultat ' +
+                  (i + 1)
+                "
+                [attr.aria-invalid]="
+                  errorOf('examResults[' + i + '].label.' + language()) ? 'true' : null
+                "
+                [attr.aria-describedby]="describedBy('examResults[' + i + '].label.' + language())"
+                class="min-h-11 w-full resize-none rounded-field border border-field bg-white px-3 py-1.5 leading-snug [field-sizing:content] max-xl:order-last max-xl:col-span-full"
+              ></textarea>
+              <button
+                type="button"
+                [id]="'findings-examResults-' + i + '-up'"
+                class="max-xl:justify-self-end flex size-11 items-center justify-center rounded-field text-navy aria-disabled:opacity-40"
+                [attr.aria-label]="'Monter le résultat ' + (i + 1)"
+                title="Monter"
+                [attr.aria-disabled]="i === 0 || null"
+                (click)="moved.emit({ kind: 'examResults', index: i, delta: -1 })"
+              >
+                <ui-icon name="arrow-up" [size]="18" />
+              </button>
+              <button
+                type="button"
+                [id]="'findings-examResults-' + i + '-down'"
+                class="flex size-11 items-center justify-center rounded-field text-navy aria-disabled:opacity-40"
+                [attr.aria-label]="'Descendre le résultat ' + (i + 1)"
+                title="Descendre"
+                [attr.aria-disabled]="i === examResults().length - 1 || null"
+                (click)="moved.emit({ kind: 'examResults', index: i, delta: 1 })"
+              >
+                <ui-icon name="arrow-down" [size]="18" />
+              </button>
+              <button
+                type="button"
+                [id]="'findings-examResults-' + i + '-remove'"
+                class="flex size-11 items-center justify-center rounded-field text-error"
+                [attr.aria-label]="'Retirer ce résultat ' + (i + 1)"
+                title="Retirer ce résultat"
+                (click)="removed.emit({ kind: 'examResults', index: i })"
+              >
+                <ui-icon name="trash" [size]="18" />
+              </button>
+            </div>
+            @if (row.controls.toConfirm.value) {
+              <p [id]="'findings-confirm-' + i" class="text-[13px] text-warning">
+                Admis à confirmer
+              </p>
+            }
+            @for (path of ['admitted', 'total', 'label.' + language()]; track path) {
+              @if (errorOf('examResults[' + i + '].' + path); as e) {
+                <p [id]="id('examResults[' + i + '].' + path) + '-error'" class="text-error">
+                  {{ e }}
+                </p>
+              }
+            }
+          </div>
+        }
+      </div>
+      @if (examResults().length < limits.examResults) {
+        <button
+          id="findings-add-examResult"
+          type="button"
+          class="flex min-h-11 items-center gap-2 self-start rounded-field border border-button-line bg-white px-4 font-medium text-navy"
+          (click)="added.emit('examResults')"
+        >
+          <ui-icon name="plus" [size]="18" />
+          Ajouter un résultat
+        </button>
+      }
+      @if (toConfirmCount() > 0) {
+        <p class="rounded-[10px] bg-warning-bg px-3 py-2.5 text-warning">
+          Un nombre d’admis reste à confirmer. La publication est bloquée jusque-là.
+        </p>
+      }
+    </form>
+  </section>
+
+  <section
+    aria-label="Aperçu en direct"
+    data-testid="live-preview"
+    class="flex min-h-0 flex-col gap-3 overflow-y-auto rounded-[14px] bg-navy p-5 text-white"
+    tabindex="0"
+  >
+    <h2 class="text-[13px] font-normal text-white/75">Aperçu en direct</h2>
+    <div
+      class="flex flex-col gap-3"
+      [attr.dir]="language() === 'ar' ? 'rtl' : 'ltr'"
+      [attr.lang]="language()"
+    >
+      <p class="font-heading text-[20px] leading-snug font-extrabold">{{ preview().title }}</p>
+      @for (f of preview().figures; track $index) {
+        <p class="flex flex-col">
+          <span
+            dir="ltr"
+            class="self-start font-heading text-[44px] leading-tight font-extrabold whitespace-nowrap text-gold"
+            >{{ f.value }}</span
+          >
+          <span class="text-white/85">{{ f.label }}</span>
+        </p>
+      }
+      <div class="flex flex-col gap-3 border-t border-white/15 pt-4">
+        @for (r of preview().results; track $index) {
+          <p class="flex items-baseline gap-3">
+            <span dir="ltr" class="min-w-20 shrink-0 font-heading font-extrabold whitespace-nowrap">
+              <span class="text-[20px] text-gold">{{ r.admitted }}</span>
+              <span class="text-[14px]">/ {{ r.total }}</span>
+            </span>
+            <span class="text-[13px] leading-snug text-white/85">{{ r.label }}</span>
+          </p>
+        }
+      </div>
+    </div>
+  </section>
+</div>

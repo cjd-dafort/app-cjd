@@ -104,7 +104,7 @@ class MediaContractTests extends MediaIntegrationTest {
         // Après un recadrage, la zone suit le schéma de recadrage.
         var cropped = browser.patch(
                 "/api/admin/media/" + idDe(response),
-                "{\"version\":%d,\"crop\":{\"x\":0,\"y\":0,\"w\":900,\"h\":600}}".formatted(versionDe(response)));
+                "{\"version\":%d,\"crop\":{\"x\":0,\"y\":0,\"w\":900,\"h\":525}}".formatted(versionDe(response)));
         assertThat(keys(JSON.readTree(cropped.body()).get("crop")))
                 .as("champs d'un recadrage")
                 .isEqualTo(properties(schema(contract, "Crop")));
@@ -151,7 +151,7 @@ class MediaContractTests extends MediaIntegrationTest {
 
         // Chaque champ du contrat est réellement pris en compte.
         var body =
-                ("{\"version\":%d,\"altFr\":\"Français\",\"altAr\":\"عربي\",\"crop\":{\"x\":0,\"y\":0,\"w\":600,\"h\":400},"
+                ("{\"version\":%d,\"altFr\":\"Français\",\"altAr\":\"عربي\",\"crop\":{\"x\":0,\"y\":0,\"w\":600,\"h\":350},"
                                 + "\"featuredCrop\":{\"x\":0,\"y\":0,\"w\":640,\"h\":360}}")
                         .formatted(versionDe(created));
         assertThat(keys(JSON.readTree(body))).isEqualTo(expected);

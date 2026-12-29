@@ -11,7 +11,7 @@ import { MediaPicker } from './media-picker';
 const media = {
   id: 'abc',
   typeMime: 'image/jpeg',
-  ratio: '3:2',
+  ratio: '12:7',
   preview: '/media/2026/10/abc-r1-960.jpg',
   altFr: null,
   variants: [

@@ -10,8 +10,10 @@ import mr.cjd.site.auth.api.UserNames;
 import mr.cjd.site.common.Language;
 import mr.cjd.site.content.domain.Action;
 import mr.cjd.site.content.domain.ActionContent;
+import mr.cjd.site.content.domain.ActionExportService;
 import mr.cjd.site.content.domain.ActionService;
 import mr.cjd.site.content.web.dto.ActionAdmin;
+import mr.cjd.site.content.web.dto.ActionExportInput;
 import mr.cjd.site.content.web.dto.ActionInput;
 import mr.cjd.site.content.web.dto.ActionList;
 import mr.cjd.site.content.web.dto.ActionPublicationResult;
@@ -25,7 +27,10 @@ import mr.cjd.site.content.web.dto.RevisionPage;
 import mr.cjd.site.content.web.dto.RevisionView;
 import mr.cjd.site.content.web.dto.VersionRequest;
 import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -48,8 +53,10 @@ class ActionAdminController {
 
     private final ActionService service;
     private final UserNames names;
+    private final ActionExportService exports;
 
-    ActionAdminController(ActionService service, UserNames names) {
+    ActionAdminController(ActionService service, UserNames names, ActionExportService exports) {
+        this.exports = exports;
         this.service = service;
         this.names = names;
     }
@@ -72,6 +79,8 @@ class ActionAdminController {
             items.add(new ActionList.Item(
                     action.getId(),
                     working.title().fr(),
+                    working.place().fr(),
+                    working.date(),
                     action.groupYear(),
                     action.getPosition(),
                     action.isOnline() && action.contentPublished().featured(),
@@ -169,9 +178,18 @@ class ActionAdminController {
                         e.revision().getCreatedBy() == null
                                 ? null
                                 : namesById.get(e.revision().getCreatedBy()),
-                        e.changes()))
+                        e.changes(),
+                        summary(e.revision().getContent())))
                 .toList();
         return new RevisionPage(items, page.hasMore());
+    }
+
+    private static RevisionView.Summary summary(ActionContent content) {
+        return new RevisionView.Summary(
+                content.title() == null ? null : content.title().fr(),
+                content.title() == null ? null : content.title().ar(),
+                content.photoId() != null,
+                content.results() == null ? 0 : content.results().size());
     }
 
     /** Recopie une ancienne version dans la version de travail ; rien n'est publié (SPEC 006.2). */
@@ -189,6 +207,34 @@ class ActionAdminController {
                                 "La photo de cette version n'est plus dans la médiathèque : choisissez-en une avant de publier."))
                 : List.<RestoreResult.Warning>of();
         return new RestoreResult(toDto(restoration.action()), restoration.unchanged(), warnings);
+    }
+
+    /** Liste affichée au format Excel ou PDF (SPEC 032, planche BO-PC-Actions). */
+    @PostMapping("/export.xlsx")
+    ResponseEntity<byte[]> workbook(
+            @AuthenticationPrincipal CurrentUser actor, @Valid @RequestBody ActionExportInput input) {
+        return file(
+                exports.export(input.ids(), ActionExportService.Format.EXCEL, actor.id()),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    }
+
+    @PostMapping("/export.pdf")
+    ResponseEntity<byte[]> pdf(
+            @AuthenticationPrincipal CurrentUser actor, @Valid @RequestBody ActionExportInput input) {
+        return file(exports.export(input.ids(), ActionExportService.Format.PDF, actor.id()), "application/pdf");
+    }
+
+    private static ResponseEntity<byte[]> file(ActionExportService.Export export, String type) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(type))
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(export.fileName())
+                                .build()
+                                .toString())
+                .cacheControl(CacheControl.noStore())
+                .body(export.content());
     }
 
     @PutMapping("/order")

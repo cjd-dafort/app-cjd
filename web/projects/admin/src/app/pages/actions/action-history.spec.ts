@@ -1,3 +1,4 @@
+import { UndoToast } from '../../shared/undo-toast';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -26,6 +27,7 @@ function revision(over: Partial<Revision>): Revision {
     createdAt: '2026-10-10T21:15:00Z',
     createdBy: 'Salou Camara',
     changes: [],
+    content: { title: 'Orientation', titleAr: null, hasPhoto: true, results: 0 },
     ...over,
   };
 }
@@ -275,5 +277,66 @@ describe('ActionHistory (historique d’une action, SPEC 006.2)', () => {
     expect(navigate).toHaveBeenCalledWith(['/actions'], {
       state: { notice: 'Cette action n’existe plus.' },
     });
+  });
+});
+
+describe('ActionHistory sur ordinateur (planche BO-PC-Action-Historique, SPEC 032)', () => {
+  it('détail à droite, confirmation avant de restaurer, puis « Annuler »', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    await TestBed.configureTestingModule({
+      imports: [ActionHistory],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    const http = TestBed.inject(HttpTestingController);
+    const f = TestBed.createComponent(ActionHistory);
+    f.componentRef.setInput('id', 'a1');
+    f.detectChanges();
+    await wait(f);
+    http.expectOne('/api/admin/actions/a1').flush(ACTION);
+    http.expectOne('/api/admin/actions/a1/revisions').flush(PAGE);
+    await wait(f);
+    const root = f.nativeElement as HTMLElement;
+    const click = async (selector: string) => {
+      root.querySelector<HTMLButtonElement>(selector)!.click();
+      await wait(f);
+    };
+
+    expect(root.querySelector('#history-detail')!.textContent).toContain('Titre en arabe');
+    await click('#revision-r1');
+    await click('#button-restore');
+    expect(root.querySelector('[role="alert"] strong')!.textContent).toContain(
+      'Restaurer la version du',
+    );
+    await verifyAccessibility(root);
+    await click('#button-restore-confirm');
+    http
+      .expectOne('/api/admin/actions/a1/revisions/r1/restore')
+      .flush({ action: ACTION, unchanged: false, warnings: [] });
+    await wait(f);
+    http.expectOne('/api/admin/actions/a1').flush(ACTION);
+    http.expectOne('/api/admin/actions/a1/revisions').flush(PAGE);
+    await wait(f);
+
+    expect(TestBed.inject(UndoToast).message()).toBe(
+      'Version restaurée dans la version de travail',
+    );
+    expect(TestBed.inject(UndoToast).undoable()).toBe(true);
+
+    // « Annuler » réenregistre la version de travail d'avant, même pour une action publiée sans modification.
+    TestBed.inject(UndoToast).runUndo();
+    await wait(f);
+    const undo = http.expectOne({ method: 'PUT', url: '/api/admin/actions/a1' });
+    expect(undo.request.body).toEqual({ ...ACTION.working, version: ACTION.version });
+    undo.flush(ACTION);
+    await wait(f);
+    http.expectOne('/api/admin/actions/a1').flush(ACTION);
+    http.expectOne('/api/admin/actions/a1/revisions').flush(PAGE);
+    await wait(f);
+    http.verify();
+    vi.unstubAllGlobals();
   });
 });

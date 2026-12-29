@@ -21,4 +21,9 @@ public record RevisionView(
         Instant restoredFromDate,
         Instant createdAt,
         String createdBy,
-        List<RevisionChanges.Change> changes) {}
+        List<RevisionChanges.Change> changes,
+        Summary content) {
+
+    /** Ce que contient la version, pour son détail sur ordinateur (SPEC 032, vue 006.2). */
+    public record Summary(String title, String titleAr, boolean hasPhoto, int results) {}
+}

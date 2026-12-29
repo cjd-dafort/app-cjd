@@ -11,14 +11,14 @@ class SlotTests {
     @Test
     @DisplayName("SPEC 003.1 : la bannière d'accueil est en 16:9")
     void heroIsSixteenByNine() {
-        assertThat(Slot.HERO.ratio()).hasToString("16:9");
+        assertThat(Slot.HERO.ratio()).hasToString("27:20");
         assertThat(Slot.HERO.featuredRatio()).isEmpty();
     }
 
     @Test
-    void actionsAndNewsAreThreeByTwo() {
+    void actionsAndNewsAreTwelveBySeven() {
         for (var e : new Slot[] {Slot.ACTION, Slot.NEWS}) {
-            assertThat(e.ratio()).as(e.name()).hasToString("3:2");
+            assertThat(e.ratio()).as(e.name()).hasToString("12:7");
         }
     }
 

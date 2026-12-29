@@ -1,45 +1,61 @@
-<section aria-labelledby="sheet-heading" class="px-4 pt-3 pb-8 lg:px-7 lg:pt-6">
-  <a
-    routerLink="/actions"
-    class="flex min-h-11 items-center gap-1 text-[15px] font-semibold text-blue lg:hidden"
+<section
+  [attr.aria-labelledby]="embedded() ? 'list-detail-title' : 'sheet-heading'"
+  [class]="embedded() ? 'flex min-h-0 flex-1 flex-col' : 'px-4 pt-3 pb-8 lg:px-7 lg:pt-6'"
+>
+  @if (!embedded()) {
+    <a
+      routerLink="/actions"
+      class="flex min-h-11 items-center gap-1 text-[15px] font-semibold text-blue lg:hidden"
+    >
+      <span aria-hidden="true">←</span> Retour aux actions
+    </a>
+  }
+  <div
+    [class]="
+      embedded()
+        ? 'flex min-h-0 flex-1 flex-col'
+        : 'flex max-w-140 flex-col rounded-card border border-line bg-white lg:max-w-87'
+    "
   >
-    <span aria-hidden="true">←</span> Retour aux actions
-  </a>
-  <div class="flex max-w-140 flex-col lg:max-w-87 rounded-card border border-line bg-white">
-    <header class="flex items-start gap-2 border-b border-line-soft py-3.5 ps-4.5 pe-2">
-      <div class="flex min-w-0 grow flex-col gap-0.5 wrap-anywhere">
-        @if (wide()) {
-          <h2
-            id="sheet-heading"
-            tabindex="-1"
-            class="font-body text-base leading-snug font-semibold text-ink"
-          >
-            {{ heading() }}
-          </h2>
-        } @else {
-          <h1
-            id="sheet-heading"
-            tabindex="-1"
-            class="font-body text-base leading-snug font-semibold text-ink"
-          >
-            {{ heading() }}
-          </h1>
-        }
-        @if (where(); as text) {
-          <span class="text-[13px] text-gray">{{ text }}</span>
-        }
-      </div>
-      <a
-        id="sheet-close"
-        routerLink="/actions"
-        aria-label="Fermer la fiche"
-        class="hidden size-11 shrink-0 items-center justify-center text-gray lg:flex"
-      >
-        <ui-icon name="close" [size]="18" />
-      </a>
-    </header>
+    @if (!embedded()) {
+      <header class="flex items-start gap-2 border-b border-line-soft py-3.5 ps-4.5 pe-2">
+        <div class="flex min-w-0 grow flex-col gap-0.5 wrap-anywhere">
+          @if (wide()) {
+            <h2
+              id="sheet-heading"
+              tabindex="-1"
+              class="font-body text-base leading-snug font-semibold text-ink"
+            >
+              {{ heading() }}
+            </h2>
+          } @else {
+            <h1
+              id="sheet-heading"
+              tabindex="-1"
+              class="font-body text-base leading-snug font-semibold text-ink"
+            >
+              {{ heading() }}
+            </h1>
+          }
+          @if (where(); as text) {
+            <span class="text-[13px] text-gray">{{ text }}</span>
+          }
+        </div>
+        <a
+          id="sheet-close"
+          routerLink="/actions"
+          aria-label="Fermer la fiche"
+          class="hidden size-11 shrink-0 items-center justify-center text-gray lg:flex"
+        >
+          <ui-icon name="close" [size]="18" />
+        </a>
+      </header>
+    }
 
-    <div class="flex flex-col gap-3.5 px-4.5 py-3.5">
+    <div
+      class="flex flex-col gap-3.5 px-4.5 py-3.5"
+      [class]="embedded() ? 'min-h-0 flex-1 overflow-y-auto' : ''"
+    >
       <div role="status" class="empty:hidden">
         @if (loading()) {
           <p class="text-gray">Chargement…</p>
@@ -117,7 +133,11 @@
             id="sheet-arabic"
             class="rounded-[10px] bg-warning-bg px-3 py-2.5 text-sm leading-normal text-warning-ink"
           >
-            La version arabe est incomplète : elle ne sera pas publiée.
+            {{
+              embedded() && arDescriptionEmpty()
+                ? 'La description en arabe est vide.'
+                : 'La version arabe est incomplète : elle ne sera pas publiée.'
+            }}
           </p>
         }
 

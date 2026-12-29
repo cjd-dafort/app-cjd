@@ -20,6 +20,7 @@ function revision(over: Partial<Revision>): Revision {
     createdAt: '2026-10-12T18:02:00Z',
     createdBy: 'Fatoumata N’Diaye',
     changes: [],
+    content: { title: null, titleAr: null, hasPhoto: false, results: 0 },
     ...over,
   };
 }

@@ -64,7 +64,7 @@ paths:
         partir de l'original, puis supprime les anciennes. `version` est celle lue avec le média (verrou optimiste).
         `crop: null` rétablit le recadrage centré. Interdit pour un SVG (aucun recadrage ; descriptions permises).
         SPEC 003.1 : `featuredCrop` (16:9) pour une photo d'action seulement (422 `featuredCrop` sinon) ; les deux jeux de
-        versions sont refaits ensemble sous la même révision. La bannière d'accueil (`HERO`) est en 16:9.
+        versions sont refaits ensemble sous la même révision. La bannière d'accueil (`HERO`) est en 27:20 (SPEC 032).
       security: [{ session: [] }]
       requestBody:
         required: true
@@ -151,7 +151,7 @@ components:
         originalName: { type: string }
         typeMime: { type: string }
         slot: { $ref: '#/components/schemas/Slot' }
-        ratio: { type: string, enum: ['16:9', '3:2', '1:1'], description: "Format imposé par l'emplacement (HERO 16:9 depuis la SPEC 003.1)" }
+        ratio: { type: string, enum: ['27:20', '12:7', '1:1'], description: "Format imposé par l'emplacement (SPEC 032 : HERO 27:20, ACTION et NEWS 12:7)" }
         featuredRatio: { type: [string, 'null'], enum: ['16:9', null], description: "Format du cadrage « mise en avant » (ACTION : 16:9), sinon null — SPEC 003.1" }
         width: { type: integer, description: Width de l'original redressé }
         height: { type: integer }

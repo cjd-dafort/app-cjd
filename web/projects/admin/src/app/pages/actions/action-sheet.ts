@@ -17,6 +17,7 @@ import { UiBadge, UiIcon, UiSwitch, actionWhere } from 'ui';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
 import { conflictOf } from '../../shared/api-errors';
+import { UndoToast } from '../../shared/undo-toast';
 import { ActionDeleteDialog } from './action-delete-dialog';
 import { arPublishable, missingForPublication } from './action-content';
 import {
@@ -46,9 +47,12 @@ export class ActionSheet {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  private readonly toast = inject(UndoToast);
   private readonly deletion = viewChild(ActionDeleteDialog);
 
   readonly id = input.required<string>();
+  /** Dans le panneau de la liste sur ordinateur (SPEC 032) : sans cadre ni titre, messages annulables. */
+  readonly embedded = input(false);
 
   /** Dès 1024 px la liste porte déjà le `h1` de la page : la fiche commence alors au niveau 2. */
   readonly wide = signal(false);
@@ -117,6 +121,10 @@ export class ActionSheet {
     const working = this.action()?.working;
     return working ? actionWhere(working.place.fr, working.date, 'fr') : '';
   });
+  protected readonly arDescriptionEmpty = computed(() => {
+    const description = this.action()?.working.description;
+    return !!description?.fr && !description.ar;
+  });
   protected readonly arIncomplete = computed(() => {
     const working = this.action()?.working;
     return !!working && !arPublishable(working);
@@ -162,9 +170,13 @@ export class ActionSheet {
   /** « Recharger » disparaît avec l'erreur : le focus passe au titre de la fiche. */
   protected async reload(): Promise<void> {
     await this.load();
-    afterNextRender(() => document.getElementById('sheet-heading')?.focus(), {
-      injector: this.injector,
-    });
+    afterNextRender(
+      () =>
+        document.getElementById(this.embedded() ? 'list-detail-title' : 'sheet-heading')?.focus(),
+      {
+        injector: this.injector,
+      },
+    );
   }
 
   protected async load(): Promise<void> {
@@ -198,9 +210,17 @@ export class ActionSheet {
       return;
     }
     this.pending.set(value);
+    const year = this.yearLabel();
+    const before = this.siblings().find((a) => a.featured && a.id !== action.id)?.id;
     await this.run(async () => {
       const result = await this.service.feature(action.id, action.version, value);
       this.action.set(result.action);
+      this.undoable(value ? `À la une de ${year}` : 'Retirée de la une', async () => {
+        // « Annuler » : l'ancienne action à la une reprend sa place ; sinon l'interrupteur revient.
+        const target = value && before ? before : action.id;
+        const current = await this.service.read(target);
+        await this.service.feature(target, current.version, target === before || !value);
+      });
       const replaced = result.unfeatured.map((title) => `« ${title} »`).join(', ');
       return value
         ? `Action mise à la une.${replaced ? ` ${replaced} redevient une carte normale.` : ''}`
@@ -217,8 +237,10 @@ export class ActionSheet {
     const ids = this.siblings().map((a) => a.id);
     const from = this.index();
     [ids[from], ids[from + delta]] = [ids[from + delta], ids[from]];
+    const previous = this.siblings().map((a) => a.id);
     await this.run(async () => {
       await this.service.reorder(year, ids);
+      this.undoable('Ordre mis à jour sur le site', () => this.service.reorder(year, previous));
       return `Action déplacée en position ${from + delta + 1} sur ${ids.length}.`;
     });
   }
@@ -233,9 +255,15 @@ export class ActionSheet {
       await this.router.navigate(['/actions', action.id, 'edit'], { state: { publish: true } });
       return;
     }
+    const changes = action.status === 'PUBLISHED_MODIFIED';
     await this.run(async () => {
       const result = await this.service.publish(action.id, action.version);
       this.action.set(result.action);
+      // Des modifications publiées ne se reprennent pas : la version en ligne précédente n'est pas rejouable.
+      this.undoable(
+        changes ? 'Modifications publiées' : 'Action publiée',
+        changes ? undefined : () => this.service.unpublish(action.id, result.action.version),
+      );
       return 'Action publiée. Le site l’affiche dans la minute.';
     });
   }
@@ -245,8 +273,15 @@ export class ActionSheet {
     if (!action) {
       return;
     }
+    // Republier enverrait aussi les modifications en attente : « Annuler » n'est alors pas proposé.
+    const changes = action.status === 'PUBLISHED_MODIFIED';
     await this.run(async () => {
-      this.action.set(await this.service.unpublish(action.id, action.version));
+      const unpublished = await this.service.unpublish(action.id, action.version);
+      this.action.set(unpublished);
+      this.undoable(
+        'Action repassée en brouillon',
+        changes ? undefined : () => this.service.publish(action.id, unpublished.version),
+      );
       return 'Action dépubliée : elle n’est plus sur le site et redevient un brouillon.';
     });
   }
@@ -256,7 +291,31 @@ export class ActionSheet {
   }
 
   protected async afterDeletion(): Promise<void> {
+    if (this.embedded()) {
+      this.toast.show('Action supprimée'); // suppression définitive : rien à annuler
+      this.service.notifyChange();
+      await this.router.navigate(['/actions']);
+      // La fiche se ferme : le focus revient au titre de la liste.
+      document.getElementById('actions-heading')?.focus();
+      return;
+    }
     await this.router.navigate(['/actions'], { state: { notice: 'Action supprimée.' } });
+  }
+
+  /** Message annulable 8 secondes, sur ordinateur seulement. */
+  private undoable(message: string, undo?: () => Promise<unknown>): void {
+    if (!this.embedded()) {
+      return;
+    }
+    this.toast.show(
+      message,
+      undo &&
+        (() =>
+          void undo()
+            .then(() => this.toast.show('Modifications annulées'))
+            .catch((e) => this.toast.fail(messageError(e)))
+            .finally(() => this.service.notifyChange())),
+    );
   }
 
   /** Une opération à la fois ; ensuite la liste voisine et la fiche sont relues. */
@@ -272,7 +331,7 @@ export class ActionSheet {
       const message = await operation();
       this.service.notifyChange();
       await this.load();
-      this.message.set(message);
+      this.message.set(this.embedded() ? null : message);
     } catch (e) {
       const conflict = conflictOf(e, 'Cette action a été modifiée ailleurs.');
       this.conflicted.set(!!conflict);

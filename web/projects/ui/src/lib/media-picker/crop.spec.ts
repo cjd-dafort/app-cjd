@@ -9,7 +9,7 @@ const photo = {
   id: 'abc',
   typeMime: 'image/jpeg',
   slot: 'ACTION',
-  ratio: '3:2',
+  ratio: '12:7',
   featuredRatio: '16:9',
   width: 4000,
   height: 3000,
@@ -63,7 +63,7 @@ describe('MediaPicker — recadrage', () => {
   afterEach(() => http.verify());
 
   it('ouvre la fenêtre sur la photo entière et enregistre la zone avec la version du média', async () => {
-    await open({ ...photo, crop: { x: 0, y: 167, w: 4000, h: 2667 } });
+    await open({ ...photo, crop: { x: 0, y: 333, w: 4000, h: 2333 } });
 
     button('Recadrer')!.click();
     await wait(fixture);
@@ -72,7 +72,7 @@ describe('MediaPicker — recadrage', () => {
     expect((dialog.querySelector('img') as HTMLImageElement).getAttribute('src')).toBe(
       '/api/admin/media/abc/preview',
     );
-    expect(dialog.textContent).toContain('Carte · 3:2');
+    expect(dialog.textContent).toContain('Carte · 12:7');
     expect(dialog.querySelector('[data-testid=breadcrumb]')?.textContent).toContain(
       'Actions › Recadrer',
     );
@@ -85,9 +85,9 @@ describe('MediaPicker — recadrage', () => {
     expect(httpRequest.request.method).toBe('PATCH');
     expect(httpRequest.request.body).toEqual({
       version: 7,
-      crop: { x: 0, y: 197, w: 4000, h: 2667 },
+      crop: { x: 0, y: 363, w: 4000, h: 2333 },
     });
-    httpRequest.flush({ ...photo, version: 8, crop: { x: 0, y: 167, w: 4000, h: 2667 } });
+    httpRequest.flush({ ...photo, version: 8, crop: { x: 0, y: 333, w: 4000, h: 2333 } });
     await wait(fixture);
 
     expect(fixture.componentInstance.chosen()?.version).toBe(8);
@@ -108,7 +108,7 @@ describe('MediaPicker — recadrage', () => {
   });
 
   it('« Réinitialiser » puis « Appliquer » envoie crop: null (recadrage automatique)', async () => {
-    await open({ ...photo, crop: { x: 10, y: 10, w: 2000, h: 1333 } });
+    await open({ ...photo, crop: { x: 10, y: 10, w: 2000, h: 1167 } });
     button('Recadrer')!.click();
     await wait(fixture);
 
@@ -132,12 +132,14 @@ describe('MediaPicker — recadrage', () => {
     http
       .expectOne('/api/admin/media/abc')
       .flush(
-        { detail: 'La zone choisie doit respecter le format 3:2.' },
+        { detail: 'La zone choisie doit respecter le format 12:7.' },
         { status: 422, statusText: 'x' },
       );
     await wait(fixture);
 
-    expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('format 3:2');
+    expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain(
+      'format 12:7',
+    );
     expect(fixture.nativeElement.querySelector('[role=dialog]')).toBeNull();
     expect(fixture.componentInstance.chosen()).toEqual(photo);
   });
@@ -155,7 +157,10 @@ describe('MediaPicker — recadrage', () => {
     await wait(fixture);
 
     const tabs = Array.from(fixture.nativeElement.querySelectorAll('[role=tab]')) as HTMLElement[];
-    expect(tabs.map((t) => t.textContent?.trim())).toEqual(['Carte · 3:2', 'Mise en avant · 16:9']);
+    expect(tabs.map((t) => t.textContent?.trim())).toEqual([
+      'Carte · 12:7',
+      'Mise en avant · 16:9',
+    ]);
     tabs[1].click();
     await wait(fixture);
     button('Déplacer vers le haut')!.click();

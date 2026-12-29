@@ -50,21 +50,21 @@ class MediaCropTests extends MediaIntegrationTest {
         var action = photo(browser, "ACTION", 1600, 1200);
         var portrait = photo(browser, "PORTRAIT", 1600, 1200);
 
-        // 3:2 accepté pour une action ; refusé pour un portrait (1:1), et inversement.
+        // 12:7 accepté pour une action ; refusé pour un portrait (1:1), et inversement.
         assertStatus(
-                browser.patch("/api/admin/media/" + idDe(action), body(versionDe(action), zone(100, 100, 900, 600))),
+                browser.patch("/api/admin/media/" + idDe(action), body(versionDe(action), zone(100, 100, 900, 525))),
                 HttpStatus.OK);
         assertStatus(
                 browser.patch("/api/admin/media/" + idDe(portrait), body(versionDe(portrait), zone(0, 0, 900, 900))),
                 HttpStatus.OK);
         var wrong = browser.patch(
-                "/api/admin/media/" + idDe(portrait), body(versionDe(portrait) + 1, zone(0, 0, 900, 600)));
+                "/api/admin/media/" + idDe(portrait), body(versionDe(portrait) + 1, zone(0, 0, 900, 525)));
         assertStatus(wrong, HttpStatus.UNPROCESSABLE_CONTENT);
         assertThat(wrong.body()).contains("\"field\":\"crop\"").contains("1:1");
         var square =
                 browser.patch("/api/admin/media/" + idDe(action), body(versionDe(action) + 1, zone(0, 0, 600, 600)));
         assertStatus(square, HttpStatus.UNPROCESSABLE_CONTENT);
-        assertThat(square.body()).contains("3:2");
+        assertThat(square.body()).contains("12:7");
     }
 
     @Test
@@ -77,12 +77,12 @@ class MediaCropTests extends MediaIntegrationTest {
         var before = publicKeys();
         assertThat(before).allMatch(c -> c.contains("-r1-"));
 
-        var response = browser.patch("/api/admin/media/" + id, body(versionDe(created), zone(200, 100, 1200, 800)));
+        var response = browser.patch("/api/admin/media/" + id, body(versionDe(created), zone(200, 100, 1200, 700)));
 
         assertStatus(response, HttpStatus.OK);
         assertThat(response.body())
                 .contains("\"revision\":2")
-                .contains("\"crop\":{\"x\":200,\"y\":100,\"w\":1200,\"h\":800}");
+                .contains("\"crop\":{\"x\":200,\"y\":100,\"w\":1200,\"h\":700}");
         assertThat(fingerprint(original)).as("l'original n'est jamais altéré").isEqualTo(fingerprintBefore);
         var after = publicKeys();
         assertThat(after).isNotEmpty().allMatch(c -> c.contains("-r2-")); // anciennes versions supprimées
@@ -102,7 +102,7 @@ class MediaCropTests extends MediaIntegrationTest {
         var created = uploadPhoto(browser, ImageFactory.jpeg(ImageFactory.withPlaceholder(1200, 800)), "ACTION");
 
         var response =
-                browser.patch("/api/admin/media/" + idDe(created), body(versionDe(created), zone(0, 0, 300, 200)));
+                browser.patch("/api/admin/media/" + idDe(created), body(versionDe(created), zone(0, 0, 300, 175)));
 
         assertStatus(response, HttpStatus.OK);
         var jpeg = publicKeys().stream()
@@ -124,7 +124,7 @@ class MediaCropTests extends MediaIntegrationTest {
         var before = storedFiles();
 
         for (var zone :
-                List.of(zone(900, 0, 600, 400), zone(0, 600, 600, 400), zone(-1, 0, 600, 400), zone(0, 0, 30, 20))) {
+                List.of(zone(900, 0, 600, 350), zone(0, 600, 600, 350), zone(-1, 0, 600, 350), zone(0, 0, 30, 20))) {
             var response = browser.patch("/api/admin/media/" + id, body(versionDe(created), zone));
             assertStatus(response, HttpStatus.UNPROCESSABLE_CONTENT);
             assertThat(response.body()).contains("\"field\":\"crop\"");
@@ -139,7 +139,7 @@ class MediaCropTests extends MediaIntegrationTest {
         var browser = openSession("EDITOR").browser();
         var created = photo(browser, "ACTION", 1200, 800);
         var id = idDe(created);
-        var cropped = browser.patch("/api/admin/media/" + id, body(versionDe(created), zone(0, 0, 900, 600)));
+        var cropped = browser.patch("/api/admin/media/" + id, body(versionDe(created), zone(0, 0, 900, 525)));
         assertStatus(cropped, HttpStatus.OK);
 
         var reset = browser.patch("/api/admin/media/" + id, body(versionDe(cropped), "\"crop\":null"));
@@ -154,10 +154,10 @@ class MediaCropTests extends MediaIntegrationTest {
         var browser = openSession("EDITOR").browser();
         var created = photo(browser, "ACTION", 1200, 800);
         var id = idDe(created);
-        var first = browser.patch("/api/admin/media/" + id, body(versionDe(created), zone(0, 0, 900, 600)));
+        var first = browser.patch("/api/admin/media/" + id, body(versionDe(created), zone(0, 0, 900, 525)));
         var before = storedFiles();
 
-        var second = browser.patch("/api/admin/media/" + id, body(versionDe(first), zone(0, 0, 900, 600)));
+        var second = browser.patch("/api/admin/media/" + id, body(versionDe(first), zone(0, 0, 900, 525)));
 
         assertStatus(second, HttpStatus.OK);
         assertThat(second.body()).contains("\"revision\":2");
@@ -173,10 +173,10 @@ class MediaCropTests extends MediaIntegrationTest {
         var created = photo(marie, "ACTION", 1200, 800);
         var id = idDe(created);
         int version = versionDe(created);
-        assertStatus(marie.patch("/api/admin/media/" + id, body(version, zone(0, 0, 900, 600))), HttpStatus.OK);
+        assertStatus(marie.patch("/api/admin/media/" + id, body(version, zone(0, 0, 900, 525))), HttpStatus.OK);
         var before = storedFiles();
 
-        var losing = omar.patch("/api/admin/media/" + id, body(version, zone(100, 100, 600, 400)));
+        var losing = omar.patch("/api/admin/media/" + id, body(version, zone(100, 100, 600, 350)));
 
         assertStatus(losing, HttpStatus.CONFLICT);
         assertThat(storedFiles()).isEqualTo(before);
@@ -189,7 +189,7 @@ class MediaCropTests extends MediaIntegrationTest {
 
         assertStatus(
                 editor.browser()
-                        .patch("/api/admin/media/" + idDe(created), body(versionDe(created), zone(0, 0, 900, 600))),
+                        .patch("/api/admin/media/" + idDe(created), body(versionDe(created), zone(0, 0, 900, 525))),
                 HttpStatus.OK);
 
         assertThat(auditLogActions())
@@ -199,33 +199,33 @@ class MediaCropTests extends MediaIntegrationTest {
                 .isEqualTo(editor.id());
     }
 
-    // ------------------------------------------------------------------ SPEC 003.1 : bannière d'accueil en 16:9
+    // ------------------------------------------------------------------ SPEC 003.1 : bannière d'accueil en 27:20
 
     @Test
-    @DisplayName("SPEC 003.1 US1-1 : une accroche se recadre en 16:9 et ses versions sont en 16:9")
-    void heroIsCroppedSixteenByNine() throws Exception {
+    @DisplayName("SPEC 003.1 US1-1 : une accroche se recadre en 27:20 et ses versions sont en 27:20")
+    void heroIsCroppedToItsRatio() throws Exception {
         var browser = openSession("EDITOR").browser();
         var created = photo(browser, "HERO", 2000, 1500);
-        assertThat(created.body()).contains("\"ratio\":\"16:9\"").contains("\"featuredRatio\":null");
+        assertThat(created.body()).contains("\"ratio\":\"27:20\"").contains("\"featuredRatio\":null");
         var original = originalKey();
         var fingerprintBefore = fingerprint(original);
 
-        var response =
-                browser.patch("/api/admin/media/" + idDe(created), body(versionDe(created), zone(100, 200, 1600, 900)));
+        var response = browser.patch(
+                "/api/admin/media/" + idDe(created), body(versionDe(created), zone(100, 200, 1350, 1000)));
 
         assertStatus(response, HttpStatus.OK);
         assertThat(response.body()).contains("\"revision\":2");
         assertThat(fingerprint(original)).as("SC-002 : original intact").isEqualTo(fingerprintBefore);
         for (var key : publicKeys()) {
             var image = ImageIO.read(new ByteArrayInputStream(content(key.replace(".webp", ".jpg"))));
-            assertThat(Math.abs(image.getHeight() - image.getWidth() * 9.0 / 16))
+            assertThat(Math.abs(image.getHeight() - image.getWidth() * 20.0 / 27))
                     .as(key)
                     .isLessThanOrEqualTo(1.0);
         }
     }
 
     @Test
-    @DisplayName("SPEC 003.1 : un cadrage 3:2 sur une accroche est refusé (format 16:9)")
+    @DisplayName("SPEC 003.1 : un cadrage 3:2 sur une accroche est refusé (format 27:20)")
     void heroRejectsThreeByTwo() {
         var browser = openSession("EDITOR").browser();
         var created = photo(browser, "HERO", 2000, 1500);
@@ -234,18 +234,18 @@ class MediaCropTests extends MediaIntegrationTest {
                 browser.patch("/api/admin/media/" + idDe(created), body(versionDe(created), zone(0, 0, 900, 600)));
 
         assertStatus(response, HttpStatus.UNPROCESSABLE_CONTENT);
-        assertThat(response.body()).contains("\"field\":\"crop\"").contains("16:9");
+        assertThat(response.body()).contains("\"field\":\"crop\"").contains("27:20");
     }
 
     @Test
-    @DisplayName("SPEC 003.1 : une couverture d'actualité reste en 3:2")
-    void newsStaysThreeByTwo() {
+    @DisplayName("SPEC 003.1 : une couverture d'actualité est en 12:7")
+    void newsIsCroppedTwelveBySeven() {
         var browser = openSession("EDITOR").browser();
         var created = photo(browser, "NEWS", 2000, 1500);
-        assertThat(created.body()).contains("\"ratio\":\"3:2\"");
+        assertThat(created.body()).contains("\"ratio\":\"12:7\"");
 
         assertStatus(
-                browser.patch("/api/admin/media/" + idDe(created), body(versionDe(created), zone(0, 0, 1500, 1000))),
+                browser.patch("/api/admin/media/" + idDe(created), body(versionDe(created), zone(0, 0, 1500, 875))),
                 HttpStatus.OK);
     }
 }

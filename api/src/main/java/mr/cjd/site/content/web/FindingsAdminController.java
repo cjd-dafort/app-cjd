@@ -27,10 +27,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Constat et résultats, réservés aux administrateurs (contrat : contracts/findings-api.yaml). */
+/** Constat et résultats, pour les administrateurs et les éditeurs (contrat : contracts/findings-api.yaml). */
 @RestController
 @RequestMapping("/api/admin/findings")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'EDITOR')")
 class FindingsAdminController {
 
     private final FindingsService service;

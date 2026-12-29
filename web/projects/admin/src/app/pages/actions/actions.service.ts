@@ -91,6 +91,13 @@ export class ActionsService {
     );
   }
 
+  /** Liste affichée au format Excel ou PDF. */
+  export(format: 'xlsx' | 'pdf', ids: readonly string[]): Promise<Blob> {
+    return firstValueFrom(
+      this.http.post(`/api/admin/actions/export.${format}`, { ids }, { responseType: 'blob' }),
+    );
+  }
+
   /** Signale à la liste qu'une action a changé. */
   notifyChange(): void {
     this.changes.update((n) => n + 1);

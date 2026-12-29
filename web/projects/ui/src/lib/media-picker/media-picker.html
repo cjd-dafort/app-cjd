@@ -350,7 +350,25 @@
   }
 </div>
 
-@if (cropOpen() && media(); as m) {
+@if (cropOpen() && cropPage() && media()?.previewComplete) {
+  @for (id of [media()!.id]; track id) {
+    <ui-media-crop-page
+      [source]="media()!.previewComplete!"
+      [width]="media()!.width"
+      [height]="media()!.height"
+      [frames]="cropFrames()"
+      [note]="cropNote()"
+      [breadcrumb]="pageSection()"
+      [menuWidth]="cropMenuWidth()"
+      [busy]="state() === 'upload'"
+      [error]="error()"
+      [preview]="cropPreview() ?? plainPreview"
+      (replaced)="replaceWith($event)"
+      (validate)="saveCrop($event)"
+      (cancel)="cropOpen.set(false)"
+    />
+  }
+} @else if (cropOpen() && media(); as m) {
   <ui-media-crop
     [source]="m.previewComplete ?? m.preview"
     [width]="m.width"
@@ -363,6 +381,32 @@
   />
 }
 
+<!-- Aperçu par défaut : chaque cadrage à son format. -->
+<ng-template #plainPreview let-placements="placements">
+  <div
+    tabindex="0"
+    role="group"
+    aria-label="La photo dans la page"
+    class="flex flex-col gap-3 overflow-y-auto p-[18px]"
+  >
+    <h2 class="text-[16px] font-semibold" style="font-family: inherit">Aperçu sur le site</h2>
+    @for (frame of cropFrames(); track frame.id) {
+      <span class="text-[13px] text-gray">{{ frame.label }}</span>
+      <div
+        class="relative w-full overflow-hidden rounded-xl bg-line"
+        [style.aspect-ratio]="frame.ratio.replace(':', ' / ')"
+      >
+        <img
+          [src]="media()!.previewComplete"
+          alt=""
+          class="absolute max-w-none"
+          [style]="placements[frame.id]"
+        />
+      </div>
+    }
+  </div>
+</ng-template>
+
 <ng-template #controlsBar>
   <div
     [class]="buttonsBelow() ? 'flex flex-col' : 'flex flex-wrap items-center justify-between gap-2'"
@@ -374,29 +418,42 @@
       {{ label() }}
     </h2>
     <span [class]="buttonsBelow() ? 'grid auto-cols-fr grid-flow-col gap-2.5' : 'flex gap-1.5'">
-      @if (media() && !isSvg()) {
-        <button
-          type="button"
-          class="min-h-11 rounded-xl border-[1.5px] border-line-strong bg-white px-3 text-sm font-medium whitespace-nowrap text-navy disabled:opacity-60"
-          [attr.aria-describedby]="idBase() + '-label'"
-          [disabled]="savingCrop() || state() === 'upload'"
-          (click)="cropOpen.set(true)"
-        >
-          Recadrer
-        </button>
+      @if (chooseFirst()) {
+        <ng-container [ngTemplateOutlet]="chooseButton" />
+        <ng-container [ngTemplateOutlet]="cropButton" />
+      } @else {
+        <ng-container [ngTemplateOutlet]="cropButton" />
+        <ng-container [ngTemplateOutlet]="chooseButton" />
       }
-      <button
-        type="button"
-        [id]="idBase() + '-choose'"
-        class="min-h-11 rounded-xl border-[1.5px] border-line-strong bg-white px-3 text-sm font-medium whitespace-nowrap text-navy aria-disabled:opacity-60"
-        [attr.aria-describedby]="
-          idBase() + '-label ' + idBase() + '-help' + (errorId() ? ' ' + errorId() : '')
-        "
-        [attr.aria-disabled]="state() === 'upload' ? 'true' : null"
-        (click)="state() !== 'upload' && file.click()"
-      >
-        {{ media() ? 'Remplacer' : 'Ajouter une photo' }}
-      </button>
     </span>
   </div>
+</ng-template>
+
+<ng-template #cropButton>
+  @if (media() && !isSvg()) {
+    <button
+      type="button"
+      class="min-h-11 rounded-xl border-[1.5px] border-line-strong bg-white px-3 text-sm font-medium whitespace-nowrap text-navy disabled:opacity-60"
+      [attr.aria-describedby]="idBase() + '-label'"
+      [disabled]="savingCrop() || state() === 'upload'"
+      (click)="cropOpen.set(true)"
+    >
+      Recadrer
+    </button>
+  }
+</ng-template>
+
+<ng-template #chooseButton>
+  <button
+    type="button"
+    [id]="idBase() + '-choose'"
+    class="min-h-11 rounded-xl border-[1.5px] border-line-strong bg-white px-3 text-sm font-medium whitespace-nowrap text-navy aria-disabled:opacity-60"
+    [attr.aria-describedby]="
+      idBase() + '-label ' + idBase() + '-help' + (errorId() ? ' ' + errorId() : '')
+    "
+    [attr.aria-disabled]="state() === 'upload' ? 'true' : null"
+    (click)="state() !== 'upload' && file.click()"
+  >
+    {{ media() ? chooseLabel() : 'Ajouter une photo' }}
+  </button>
 </ng-template>

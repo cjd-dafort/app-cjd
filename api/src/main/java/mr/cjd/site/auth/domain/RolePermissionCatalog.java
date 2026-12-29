@@ -12,7 +12,7 @@ public final class RolePermissionCatalog {
 
     private static final List<Permission> ALL = List.of(
             admin("SITE_CONTENT", "Contenu du site (actions, actualités, bureau, partenaires)", true, false),
-            admin("HOME_CONTENT", "Accroche et constat de la page d’accueil", false, false),
+            admin("HOME_CONTENT", "Accroche et constat de la page d’accueil", true, false),
             admin(
                     "DELETE_CONTENT",
                     "Supprimer un contenu (l’éditeur peut supprimer un brouillon d’actualité)",

@@ -1,0 +1,174 @@
+<header class="flex min-h-[50px] shrink-0 items-center justify-between gap-4">
+  <div class="min-w-0">
+    <h1 id="news-heading" class="font-heading text-[26px] leading-[1.15] font-extrabold text-ink">
+      Actualités
+    </h1>
+    <p class="text-[13px] text-gray">Publiées en français et en arabe</p>
+  </div>
+  <a
+    id="button-new-news"
+    routerLink="/news/new"
+    class="flex min-h-11 items-center gap-2 rounded-[10px] border border-button-line bg-white px-4 font-medium text-navy"
+    ><ui-icon name="plus" [size]="18" />Nouvelle actualité</a
+  >
+</header>
+
+<ui-data-list
+  label="Actualités"
+  searchPlaceholder="Titre ou résumé"
+  emptyText="Aucune actualité pour le moment."
+  [columns]="columns()"
+  [rows]="list.rows()"
+  [rowId]="rowId"
+  [rowLabel]="rowLabel"
+  [tabs]="tabs()"
+  [tab]="list.tab()"
+  [query]="list.query()"
+  [filters]="filters()"
+  [total]="list.total()"
+  [page]="list.page()"
+  [pageSize]="list.pageSize()"
+  [sort]="list.sort()"
+  [direction]="list.direction()"
+  [selected]="list.selected()"
+  [selectedCount]="list.selection().length"
+  [openId]="list.openId()"
+  [hasPrevious]="list.hasPrevious()"
+  [hasNext]="list.hasNext()"
+  [status]="list.status()"
+  [error]="list.error()"
+  [exportable]="true"
+  [exporting]="exporting()"
+  [detailTitle]="open() ? name(open()!) : ''"
+  [detailSubtitle]="detailSubtitle()"
+  [actions]="actions"
+  (queryChange)="list.search($event)"
+  (filterChange)="list.setFilter($event.key, $event.value)"
+  (clear)="list.clear()"
+  (sortChange)="list.sortBy($event.sort, $event.direction)"
+  (pageChange)="list.goTo($event)"
+  (pageSizeChange)="list.resize($event)"
+  (fitChange)="list.fitted($event)"
+  (selectionChange)="list.select($event)"
+  (selectAll)="list.selectAll()"
+  (tabChange)="list.setTab($event)"
+  (action)="draftSelection()"
+  (open)="list.open($event)"
+  (close)="list.close()"
+  (previous)="list.step(-1)"
+  (next)="list.step(1)"
+  (retry)="reload()"
+  (export)="export($event)"
+>
+  <ng-template uiCell="title" let-row>
+    <span class="inline-flex max-w-full items-center gap-2 align-middle">
+      @if (row.cover) {
+        <img [src]="row.cover.src" alt="" class="h-[30px] w-[40px] shrink-0 rounded object-cover" />
+      } @else {
+        <span aria-hidden="true" class="h-[30px] w-[40px] shrink-0 rounded bg-line"></span>
+      }
+      <span class="truncate" dir="auto">{{ name(row) }}</span>
+    </span>
+  </ng-template>
+  <ng-template uiCell="status" let-row>
+    <span class="rounded-full px-2 py-0.5 text-[12.5px] font-medium" [class]="tone(row)">{{
+      status(row)
+    }}</span>
+    @if (row.status === 'PUBLISHED_MODIFIED') {
+      <span
+        role="img"
+        aria-label="Modifications non publiées"
+        title="Modifications non publiées"
+        class="ms-1.5 inline-block size-2 rounded-full bg-warning"
+      ></span>
+    }
+  </ng-template>
+  <ng-template uiCell="arabic" let-row>
+    <span
+      class="rounded-full px-2 py-0.5 text-[12.5px] font-medium"
+      [class]="
+        row.emptyArFields.length || !row.working.title.ar
+          ? 'bg-warning-bg text-warning'
+          : 'bg-success-bg text-success'
+      "
+      >{{ row.emptyArFields.length || !row.working.title.ar ? 'À compléter' : 'Complet' }}</span
+    >
+  </ng-template>
+  <ng-template uiCell="date" let-row>{{ date(row) }}</ng-template>
+  @if (open(); as item) {
+    <div uiListDetail class="flex min-h-0 flex-1 flex-col">
+      <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4.5 py-3.5">
+        <div class="flex items-center justify-between gap-3">
+          <h3 class="font-body text-[13px] font-normal text-gray">Aperçu du partage</h3>
+          <span class="rounded-full px-2 py-0.5 text-[12.5px] font-medium" [class]="tone(item)">{{
+            status(item)
+          }}</span>
+        </div>
+        <div class="shrink-0 overflow-hidden rounded-field border border-line">
+          @if (item.cover) {
+            <img [src]="item.cover.src" alt="" class="aspect-[12/7] w-full object-cover" />
+          } @else {
+            <span aria-hidden="true" class="block aspect-[12/7] w-full bg-line"></span>
+          }
+          <div class="flex flex-col gap-1 px-3.5 py-3">
+            <strong class="text-[15px]" dir="auto">{{ name(item) }}</strong>
+            @if (item.working.summary.fr) {
+              <span class="text-[13px] text-gray">{{ item.working.summary.fr }}</span>
+            }
+            <span class="text-[13px] text-gray" dir="ltr">{{ siteAddress }}</span>
+          </div>
+        </div>
+        <dl class="m-0 flex flex-col">
+          @for (line of lines(); track line[0]) {
+            <div class="flex justify-between gap-4 border-t border-line-soft py-2">
+              <dt class="text-gray">{{ line[0] }}</dt>
+              <dd class="m-0 text-end font-semibold">{{ line[1] }}</dd>
+            </div>
+          }
+        </dl>
+        @if (online()) {
+          <div class="flex gap-2">
+            <button
+              id="button-share"
+              type="button"
+              class="min-h-11 flex-1 rounded-[10px] border-[1.5px] border-field bg-white px-4 font-medium text-navy"
+              (click)="share(item)"
+            >
+              Partager
+            </button>
+            <button
+              id="button-unpublish"
+              type="button"
+              class="min-h-11 flex-1 rounded-[10px] border-[1.5px] border-field bg-white px-4 font-medium text-navy aria-disabled:opacity-60"
+              [attr.aria-disabled]="busy() ? 'true' : null"
+              (click)="unpublish(item)"
+            >
+              Dépublier
+            </button>
+          </div>
+        }
+      </div>
+      <footer class="flex shrink-0 gap-2 border-t border-line px-4.5 py-3">
+        @if (!online()) {
+          <button
+            id="button-publish"
+            type="button"
+            class="min-h-11 flex-1 rounded-[10px] border-[1.5px] border-field bg-white px-4 font-medium text-navy aria-disabled:opacity-60"
+            [attr.aria-disabled]="busy() ? 'true' : null"
+            (click)="publish(item)"
+          >
+            Publier
+          </button>
+        }
+        <button
+          id="button-edit"
+          type="button"
+          class="min-h-11 flex-1 rounded-[10px] bg-gold px-4 font-bold text-navy"
+          (click)="edit(item.id)"
+        >
+          Modifier
+        </button>
+      </footer>
+    </div>
+  }
+</ui-data-list>

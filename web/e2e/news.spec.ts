@@ -280,3 +280,34 @@ test('actualité non chargée : pas de formulaire, donc pas de doublon ; « Rée
   ]);
   expect(saved.request().method()).toBe('PUT');
 });
+
+test('010.3 : sur ordinateur, tableau, aperçu du partage, export et dépublication', async ({
+  page,
+  request,
+}) => {
+  test.skip(!isDesktop(), 'vue PC (BO-PC-Actualites)');
+  const title = `Aperçu du partage ${randomUUID().slice(0, 6)}`;
+  await signIn(page, request, 'EDITOR');
+  await page.goto('/admin/');
+  await publish(page, title, null);
+  await page.goto('/admin/news');
+
+  await expect(page.getByRole('tab', { name: /Programmées/ })).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Rechercher' }).fill(title);
+  const rows = page.locator('#list-panel tbody tr');
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('À compléter');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exporter' }).click();
+  await page.getByRole('button', { name: 'Excel (.xlsx)' }).click();
+  expect((await download).suggestedFilename()).toBe('actualites.xlsx');
+
+  await rows.locator('th button').click();
+  await expect(page.locator('#list-detail-title')).toHaveText(title);
+  await expectNoHorizontalScroll(page, 'liste des actualités');
+  await verifyAccessibility(page, 'liste des actualités');
+  await page.locator('#button-unpublish').click();
+  await expect(page.locator('#button-publish')).toBeVisible();
+  await page.locator('#button-edit').click();
+  await expect(page.locator('#news-title-fr')).toHaveValue(title);
+});

@@ -13,12 +13,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Met les médias existants au format de la SPEC 003.1, au démarrage de l'API (research R-05) :
- *
- * <ul>
- *   <li>bannière d'accueil ({@code HERO}) dont les versions ne sont pas en 16:9 : versions refaites en 16:9 centré ;
- *   <li>photo d'action sans versions « mise en avant » : versions 16:9 centrées ajoutées.
- * </ul>
+ * Met les médias existants au format de leur emplacement, au démarrage de l'API (research R-05 de la SPEC 003.1, R-03 de
+ * la SPEC 032) : photos dont les versions ne sont plus au format (bannière en 27:20, cartes en 12:7), ou photo d'action
+ * sans versions « mise en avant ». La zone enregistrée est réduite au nouveau format, centrée.
  *
  * <p>Idempotent : un second passage ne trouve plus rien. Chaque média a sa propre transaction ; un échec (original
  * manquant, image illisible) est journalisé et n'empêche ni les autres médias ni le démarrage. L'original n'est jamais
@@ -52,8 +49,8 @@ class MediaFormatUpgrade implements ApplicationRunner {
 
     /** Traite les médias à reprendre ; renvoie le nombre de médias mis au nouveau format. */
     int upgrade() {
-        List<UUID> found =
-                transaction.execute(status -> mediaRepository.findBySlotIn(List.of(Slot.HERO, Slot.ACTION)).stream()
+        List<UUID> found = transaction.execute(
+                status -> mediaRepository.findBySlotIn(List.of(Slot.HERO, Slot.ACTION, Slot.NEWS)).stream()
                         .filter(MediaFormatUpgrade::needsUpgrade)
                         .map(Media::getId)
                         .toList());
@@ -65,7 +62,7 @@ class MediaFormatUpgrade implements ApplicationRunner {
                     var media = mediaService.read(id);
                     mediaService.applyCrop(
                             media,
-                            media.getCrop(),
+                            fitted(media),
                             media.getFeaturedCrop(),
                             // updated_by est NOT NULL (V003) : on garde le dernier auteur ; le journal d'activité n'est
                             // pas alimenté par cette reprise technique.
@@ -79,24 +76,30 @@ class MediaFormatUpgrade implements ApplicationRunner {
             }
         }
         if (!pending.isEmpty()) {
-            LOG.info("Médias mis au nouveau format (SPEC 003.1) : {} sur {}", done, pending.size());
+            LOG.info("Médias mis au nouveau format (SPEC 032) : {} sur {}", done, pending.size());
         }
         return done;
     }
 
+    /** Zone enregistrée ramenée au format de l'emplacement, centrée ; {@code null} = recadrage centré par défaut. */
+    private static Crop fitted(Media media) {
+        var zone = media.getCrop();
+        var ratio = media.getSlot().ratio();
+        return zone == null || ratio.matches(zone.w(), zone.h()) ? zone : Crop.centerWithin(ratio, zone);
+    }
+
     static boolean needsUpgrade(Media media) {
-        if (media.isSvg() || media.getOriginalKey() == null) {
+        var slot = media.getSlot();
+        if (media.isSvg()
+                || media.getOriginalKey() == null
+                || (slot != Slot.HERO && slot != Slot.ACTION && slot != Slot.NEWS)) {
             return false;
         }
-        return switch (media.getSlot()) {
-            case HERO ->
-                media.getVariants().stream()
-                        .filter(v -> v.format().equals("jpg"))
-                        .max(java.util.Comparator.comparingInt(MediaVariant::width))
-                        .map(v -> !Ratio.WIDE.matches(v.width(), v.height()))
-                        .orElse(false);
-            case ACTION -> media.getFeaturedVariants().isEmpty();
-            default -> false;
-        };
+        boolean outdated = media.getVariants().stream()
+                .filter(v -> v.format().equals("jpg"))
+                .max(java.util.Comparator.comparingInt(MediaVariant::width))
+                .map(v -> !slot.ratio().matches(v.width(), v.height()))
+                .orElse(false);
+        return outdated || (slot == Slot.ACTION && media.getFeaturedVariants().isEmpty());
     }
 }

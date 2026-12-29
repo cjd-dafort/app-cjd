@@ -149,9 +149,7 @@ describe('Findings (écran du constat)', () => {
       request.flush(findings({ version: 4 }));
       await wait(fixture);
 
-      expect(root(fixture).textContent).toContain(
-        'Version de travail enregistrée. Le site n’a pas changé.',
-      );
+      expect(root(fixture).textContent).toContain('Brouillon enregistré');
     });
 
     it('avec 2 chiffres de départ, l’ajout est désactivé et signale « 2 maximum » (US1-3)', async () => {
@@ -165,17 +163,17 @@ describe('Findings (écran du constat)', () => {
       expect(el(fixture, 'findings-keyFigures-2-value')).toBeNull();
     });
 
-    it('ajoute un résultat vide et y place le focus ; à 8, l’ajout est désactivé (US2-4)', async () => {
+    it('ajoute un résultat vide et y place le focus ; à 4, l’ajout est désactivé (US2-4)', async () => {
       const fixture = await open();
 
       await click(fixture, 'findings-add-examResult');
       expect(document.activeElement?.id).toBe('findings-examResults-2-admitted');
 
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 1; i++) {
         await click(fixture, 'findings-add-examResult');
       }
       expect(el(fixture, 'findings-add-examResult').getAttribute('aria-disabled')).toBe('true');
-      expect(root(fixture).textContent).toContain('8 maximum');
+      expect(root(fixture).textContent).toContain('4 maximum');
     });
 
     it('« Descendre » réordonne, l’annonce et le corps enregistré suit l’ordre (US2-2)', async () => {
@@ -254,7 +252,7 @@ describe('Findings (écran du constat)', () => {
       expect(card.textContent).toContain('Nombre d’admis à confirmer avant publication.');
     });
 
-    it('demande confirmation avant de publier un chiffre à confirmer, puis publie (US3-3)', async () => {
+    it('un chiffre à confirmer : pas de confirmation, l’API refuse et le champ est signalé (US2)', async () => {
       const fixture = await open(
         findings({
           working: working({ examResults: [result(57, 73, 'brevet 2026', { toConfirm: true })] }),
@@ -263,33 +261,17 @@ describe('Findings (écran du constat)', () => {
       );
 
       await click(fixture, 'button-publish');
-      http.expectNone('/api/admin/findings/publish');
-      const dialog = el<HTMLDialogElement>(fixture, 'confirmation-findings');
-      expect(dialog.textContent).toContain('brevet 2026 (57 / 73)');
-      expect(document.activeElement?.id).toBe('button-publish-anyway');
-
-      await click(fixture, 'button-publish-anyway');
-      const request = http.expectOne('/api/admin/findings/publish');
-      expect(request.request.body).toEqual({ version: 3 });
-      request.flush({ findings: findings({ status: 'PUBLISHED', version: 4 }), warnings: [] });
+      http.expectOne('/api/admin/findings/publish').flush(
+        {
+          errors: [{ field: 'examResults[0].admitted', message: 'Un chiffre reste à confirmer' }],
+        },
+        { status: 422, statusText: 'Unprocessable Content' },
+      );
       await wait(fixture);
-      expect(root(fixture).textContent).toContain(
-        'Constat publié. Le site l’affiche dans la minute.',
+
+      expect(el(fixture, 'findings-examResults-0-admitted-error').textContent).toContain(
+        'Un chiffre reste à confirmer',
       );
-    });
-
-    it('« Revenir à la saisie » ferme la confirmation et ramène sur le résultat à confirmer', async () => {
-      const fixture = await open(
-        findings({
-          working: working({ examResults: [result(57, 73, 'brevet 2026', { toConfirm: true })] }),
-          toConfirmCount: 1,
-        }),
-      );
-
-      await click(fixture, 'button-publish');
-      await click(fixture, 'button-back-to-input');
-
-      expect(el(fixture, 'button-publish-anyway')).toBeNull();
       expect(document.activeElement?.id).toBe('findings-examResults-0-admitted');
     });
 
@@ -399,64 +381,90 @@ describe('Findings (écran du constat)', () => {
     });
   });
 
-  describe('sur ordinateur (colonnes FR | AR, tableaux)', () => {
-    it('affiche les deux langues côte à côte et les résultats en tableau', async () => {
-      const fixture = await open(findings(), true);
+  describe('sur ordinateur (saisie et aperçu en direct)', () => {
+    const unconfirmed = () =>
+      findings({
+        working: working({ examResults: [result(57, 73, 'BEPC 2026', { toConfirm: true })] }),
+        toConfirmCount: 1,
+      });
 
-      expect(root(fixture).querySelector('[role="tablist"]')).toBeNull();
-      expect(el(fixture, 'findings-title-fr').value).toContain('brevet');
+    it('une langue à la fois, l’aperçu suit la saisie', async () => {
+      const fixture = await open(findings(), true);
+      const preview = () => root(fixture).querySelector('[data-testid="live-preview"]')!;
+
+      enter(fixture, 'findings-title-fr', 'Nouveau constat');
+      await wait(fixture);
+      expect(preview().textContent).toContain('Nouveau constat');
+      expect(root(fixture).textContent).toContain('Non enregistré');
+
+      await click(fixture, 'findings-tab-ar');
       expect(el(fixture, 'findings-title-ar').value).toBe('لم ينجح أي تلميذ');
-      expect(root(fixture).querySelectorAll('table')).toHaveLength(2);
-      expect(el(fixture, 'findings-examResults-1-label-ar').value).toBe('ع bac 2025');
-      expect(el(fixture, 'findings-hint-examResults').textContent).toContain(
-        'Glissez pour réordonner',
-      );
+      expect(el(fixture, 'findings-title-fr')).toBeNull();
+      expect(preview().textContent).toContain('لم ينجح أي تلميذ');
     });
 
-    it('l’aperçu suit la langue de la colonne qui a le focus', async () => {
+    it('« Annuler » revient à la version enregistrée', async () => {
       const fixture = await open(findings(), true);
-      const popup = { location: { href: '' }, close: vi.fn(), opener: {} };
-      vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+      expect(el(fixture, 'button-cancel').getAttribute('aria-disabled')).toBe('true');
 
-      el(fixture, 'findings-title-ar').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-      await click(fixture, 'button-preview');
+      enter(fixture, 'findings-title-fr', 'Autre');
+      await wait(fixture);
+      await click(fixture, 'button-cancel');
 
-      const link = http.expectOne((r) => r.url === '/api/admin/findings/preview');
-      expect(link.request.params.get('lang')).toBe('ar');
-      link.flush({ url: 'u', expiresAt: 'e' });
+      expect(el(fixture, 'findings-title-fr').value).toBe('Aucun élève n’a obtenu le brevet.');
+    });
+
+    it('un chiffre à confirmer grise « Publier » et s’affiche entre crochets (US2)', async () => {
+      const fixture = await open(unconfirmed(), true);
+
+      expect(el(fixture, 'findings-examResults-0-admitted').value).toBe('[57]');
+      expect(el(fixture, 'findings-blocked').textContent).toContain('Un chiffre reste à confirmer');
+      expect(el(fixture, 'button-publish').getAttribute('aria-disabled')).toBe('true');
+      await click(fixture, 'button-publish');
+      http.expectNone('/api/admin/findings/publish');
+
+      enter(fixture, 'findings-examResults-0-admitted', '57');
+      await wait(fixture);
+      expect(el(fixture, 'button-publish').getAttribute('aria-disabled')).toBeNull();
+    });
+
+    it('un nombre d’admis vidé est enregistré comme à confirmer', async () => {
+      const fixture = await open(findings(), true);
+      enter(fixture, 'findings-examResults-0-admitted', '');
+
+      await click(fixture, 'button-save');
+      const request = http.expectOne('/api/admin/findings');
+      expect(request.request.body.examResults[0]).toMatchObject({
+        admitted: null,
+        toConfirm: true,
+      });
+      request.flush(findings());
       await wait(fixture);
     });
 
-    it('le dépôt d’une ligne glissée réordonne les résultats (US2-2)', async () => {
+    it('4 résultats au plus : le bouton d’ajout disparaît', async () => {
       const fixture = await open(findings(), true);
-      const page = fixture.componentInstance as unknown as {
-        dropped(e: { previousIndex: number; currentIndex: number }): void;
-      };
 
-      page.dropped({ previousIndex: 1, currentIndex: 0 });
-      fixture.detectChanges();
+      await click(fixture, 'findings-add-examResult');
+      await click(fixture, 'findings-add-examResult');
+
+      expect(el(fixture, 'findings-add-examResult')).toBeNull();
+    });
+
+    it('les flèches sur la poignée réordonnent les résultats', async () => {
+      const fixture = await open(findings(), true);
+
+      el(fixture, 'findings-examResults-1-grip').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowUp' }),
+      );
+      await wait(fixture);
 
       expect(el(fixture, 'findings-examResults-0-total').value).toBe('23');
       expect(el(fixture, 'findings-announcement').textContent).toContain('position 1 sur 2');
     });
 
-    it('un résultat à confirmer : champ des admis surligné et message sous le tableau (US3-2)', async () => {
-      const fixture = await open(
-        findings({
-          working: working({ examResults: [result(57, 73, 'BEPC 2026', { toConfirm: true })] }),
-          toConfirmCount: 1,
-        }),
-        true,
-      );
-
-      expect(el(fixture, 'findings-examResults-0-admitted').className).toContain('border-warning');
-      expect(root(fixture).textContent).toContain(
-        'BEPC 2026 : nombre d’admis à confirmer avant publication.',
-      );
-    });
-
     it('passe axe (WCAG 2.2 AA)', async () => {
-      const fixture = await open(findings(), true);
+      const fixture = await open(unconfirmed(), true);
 
       await verifyAccessibility(root(fixture));
     });

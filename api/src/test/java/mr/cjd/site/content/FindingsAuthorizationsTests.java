@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
-/** FR-001, SC-006 : seul un administrateur lit ou modifie le constat ; un visiteur ne lit que le publié. */
+/** FR-001, SC-006 : un administrateur ou un éditeur (SPEC 032) lit et modifie le constat ; un visiteur ne lit que le publié. */
 class FindingsAuthorizationsTests extends FindingsIntegrationTest {
 
     private static final String[][] ROUTES_ADMIN = {
@@ -25,34 +25,43 @@ class FindingsAuthorizationsTests extends FindingsIntegrationTest {
     }
 
     @Test
-    void editorGets403OnAllRoutes() {
-        var editor = openSession("EDITOR").browser();
+    void treasurerGets403OnAllRoutes() {
+        var treasurer = openSession("TREASURER").browser();
         for (var route : ROUTES_ADMIN) {
-            var response = editor.call(route[0], route[1], route[2]);
+            var response = treasurer.call(route[0], route[1], route[2]);
             assertThat(response.status()).as(route[0] + " " + route[1]).isEqualTo(403);
-            assertThat(response.body()).contains("Accès réservé aux administrateurs");
         }
     }
 
     @Test
-    void editorGets403EvenWithInvalidBody() {
-        var editor = openSession("EDITOR").browser();
+    void treasurerGets403EvenWithInvalidBody() {
+        var treasurer = openSession("TREASURER").browser();
 
-        assertThat(editor.put("/api/admin/findings", "{\"keyFigures\":\"pas une liste\"}")
+        assertThat(treasurer
+                        .put("/api/admin/findings", "{\"keyFigures\":\"pas une liste\"}")
                         .status())
                 .isEqualTo(403);
-        assertThat(editor.put("/api/admin/findings", "pas du json").status()).isEqualTo(403);
-        assertThat(editor.post("/api/admin/findings/publish", "{}").status()).isEqualTo(403);
+        assertThat(treasurer.put("/api/admin/findings", "pas du json").status()).isEqualTo(403);
+        assertThat(treasurer.post("/api/admin/findings/publish", "{}").status()).isEqualTo(403);
     }
 
     @Test
-    void editorDoesNotModifyFindings() {
-        var editor = openSession("EDITOR").browser();
+    void treasurerDoesNotModifyFindings() {
+        var treasurer = openSession("TREASURER").browser();
 
-        editor.put("/api/admin/findings", publishableInput().version(0).json());
+        treasurer.put("/api/admin/findings", publishableInput().version(0).json());
 
         assertThat(jdbc.queryForObject("select draft is null and title_fr is null from findings", Boolean.class))
                 .isTrue();
+    }
+
+    @Test
+    void editorAccessesEverything() {
+        var editor = openSession("EDITOR").browser();
+
+        expected(readAdmin(editor), HttpStatus.OK);
+        expected(editor.get("/api/admin/findings/preview?lang=fr"), HttpStatus.OK);
+        expected(save(editor, publishableInput().version(0)), HttpStatus.OK);
     }
 
     @Test

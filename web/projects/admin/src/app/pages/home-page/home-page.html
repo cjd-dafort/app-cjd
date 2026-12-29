@@ -1,14 +1,18 @@
-<main class="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-6 pb-28 lg:max-w-6xl">
-  <a routerLink="/" class="flex min-h-11 items-center gap-1 text-[15px] font-semibold text-blue">
-    <span aria-hidden="true">←</span> Retour
-  </a>
+<main
+  class="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-6 pb-28 lg:h-dvh lg:max-w-none lg:gap-3 lg:px-6 lg:pt-[18px] lg:pb-4"
+>
+  @if (!wide()) {
+    <a routerLink="/" class="flex min-h-11 items-center gap-1 text-[15px] font-semibold text-blue">
+      <span aria-hidden="true">←</span> Retour
+    </a>
 
-  <bo-publication-header
-    heading="Page d’accueil"
-    [status]="hero()?.status ?? null"
-    [updatedBy]="hero()?.updatedBy ?? null"
-    [updatedAt]="hero()?.updatedAt ?? null"
-  />
+    <bo-publication-header
+      heading="Page d’accueil"
+      [status]="hero()?.status ?? null"
+      [updatedBy]="hero()?.updatedBy ?? null"
+      [updatedAt]="hero()?.updatedAt ?? null"
+    />
+  }
 
   <!-- Régions annoncées présentes en permanence : seul leur contenu change. -->
   <div role="status" class="empty:hidden">
@@ -63,7 +67,87 @@
     </p>
   }
 
-  @if (!loading() && hero()) {
+  @if (!loading() && hero() && wide()) {
+    <bo-home-page-desktop
+      class="flex-1"
+      [form]="form"
+      [language]="languageActive()"
+      [errors]="errors()"
+      [status]="statusLabel()"
+      [updatedAt]="hero()?.updatedAt ?? null"
+      [dirty]="dirty()"
+      [blocked]="blocked()"
+      [busy]="enCours()"
+      [missingWord]="missingWord()"
+      [introTooLong]="introTooLong()"
+      [introLength]="introLength()"
+      [alt]="alt()"
+      [complete]="complete()"
+      (languageChange)="chooseLanguage($event)"
+      (altChange)="saveAlt($event)"
+      (previewed)="preview()"
+      (cancelled)="cancel()"
+      (saved)="save()"
+      (published)="publish()"
+    >
+      <ui-media-picker
+        slot="HERO"
+        variant="controls"
+        label="Aperçu en direct"
+        chooseLabel="Remplacer la photo"
+        [chooseFirst]="true"
+        idBase="hero-photo"
+        class="flex flex-1 flex-col [&>div]:flex-1"
+        [descriptions]="false"
+        [media]="media()"
+        (mediaChange)="choosePhoto($event)"
+        [cropPage]="true"
+        [cropMenuWidth]="menuWidth()"
+        [cropPreview]="cropPreview"
+        (cropped)="cropSaved()"
+      >
+        <ui-hero-banner
+          class="flex flex-1 flex-col [&_p.font-heading]:text-[34px] [&>section]:flex-1 [&>section]:p-3"
+          [embedded]="true"
+          [attr.dir]="languageActive() === 'ar' ? 'rtl' : 'ltr'"
+          [attr.lang]="languageActive()"
+          [heading]="live().title"
+          [highlightedWord]="live().highlightedWord"
+          [intro]="live().intro"
+          [button1]="live().button1"
+          [button2]="live().button2"
+          [placeholder]="placeholder()"
+        >
+          @if (media(); as m) {
+            <div class="relative me-3.5 mb-3.5">
+              <span
+                aria-hidden="true"
+                class="absolute start-3.5 -end-3.5 top-3.5 -bottom-3.5 rounded-xl border-2 border-gold"
+              ></span>
+              <img
+                class="relative aspect-[27/20] w-full rounded-xl object-cover"
+                [src]="m.preview"
+                [alt]="alt() || 'Photo principale actuelle'"
+              />
+            </div>
+          }
+        </ui-hero-banner>
+      </ui-media-picker>
+      @if (errors()['photoId']; as textError) {
+        <p id="error-photoId" role="alert" class="text-sm text-error">{{ textError }}</p>
+      }
+      @if (photoEnLine()) {
+        <p
+          id="warning-photo-en-line"
+          role="note"
+          class="rounded-field bg-warning-bg p-3 text-sm text-warning"
+        >
+          Cette photo est en ligne : les changements de description ou de recadrage s’appliquent
+          tout de suite, sans publication.
+        </p>
+      }
+    </bo-home-page-desktop>
+  } @else if (!loading() && hero()) {
     <form id="form-hero" class="flex flex-col gap-4" novalidate (submit)="save($event)">
       <!-- Onglets de langue sur téléphone ; sur PC les deux colonnes sont affichées côte à côte. -->
       <ui-segmented-tabs
@@ -166,14 +250,16 @@
     </form>
   }
 
-  <!-- Barre d'actions : après le formulaire dans le DOM (ordre de tabulation, WCAG 2.4.3), collée en bas de l'écran. -->
-  <bo-publish-bar
-    label="Actions sur l’accroche"
-    formId="form-hero"
-    [busy]="enCours() || loading()"
-    (preview)="preview()"
-    (publish)="publish()"
-  />
+  @if (!wide()) {
+    <!-- Barre d'actions : après le formulaire dans le DOM (ordre de tabulation, WCAG 2.4.3), collée en bas de l'écran. -->
+    <bo-publish-bar
+      label="Actions sur l’accroche"
+      formId="form-hero"
+      [busy]="enCours() || loading()"
+      (preview)="preview()"
+      (publish)="publish()"
+    />
+  }
 
   <!-- Confirmation native : focus piégé, Échap ferme, le fond est inerte (US4-5). -->
   <bo-confirm-dialog
@@ -199,3 +285,12 @@
     </ul>
   </bo-confirm-dialog>
 </main>
+
+<ng-template #cropPreview let-placements="placements">
+  <bo-crop-preview
+    kind="hero"
+    [source]="media()!.previewComplete!"
+    [placements]="placements"
+    [texts]="previewTexts()"
+  />
+</ng-template>

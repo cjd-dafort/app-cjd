@@ -299,7 +299,7 @@ const HIDDEN = {
                 @let id = rowId()(row);
                 <tr
                   cdkDrag
-                  [cdkDragDisabled]="!movable()"
+                  [cdkDragDisabled]="!movable() || !canMove()(row)"
                   class="group/row cursor-pointer"
                   [attr.data-row]="id"
                   [attr.data-on]="id === openId() || selected().has(id) ? '' : null"
@@ -337,7 +337,7 @@ const HIDDEN = {
                       </th>
                     } @else {
                       <td [class]="cell + pad + ' truncate ' + alignOf(c) + hiddenOf(c)">
-                        @if (movable() && c.key === handleColumn()) {
+                        @if (movable() && canMove()(row) && c.key === handleColumn()) {
                           <button
                             type="button"
                             cdkDragHandle
@@ -528,6 +528,8 @@ export class UiDataList<Row> {
 
   /** Lignes déplaçables à la poignée et aux flèches : seulement quand la liste est dans son ordre enregistré. */
   readonly movable = input(false);
+  /** Lignes qui gardent leur place (action à la une) : ni poignée ni flèches. */
+  readonly canMove = input<(row: Row) => boolean>(() => true);
   /** Colonne qui porte la poignée. */
   readonly handleColumn = input('');
   /** La ligne `id` va avant, ou après, la ligne `target` ; l'écran enregistre et réordonne les lignes. */
@@ -628,7 +630,7 @@ export class UiDataList<Row> {
 
   private move(from: number, to: number): void {
     const rows = this.rows();
-    if (from === to || from < 0 || to < 0 || to >= rows.length) {
+    if (from === to || from < 0 || to < 0 || to >= rows.length || !this.canMove()(rows[to])) {
       return;
     }
     const id = this.rowId()(rows[from]);

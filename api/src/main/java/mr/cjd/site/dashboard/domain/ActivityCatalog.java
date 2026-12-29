@@ -29,6 +29,7 @@ public final class ActivityCatalog {
         add(ActivityDomain.CONTENT, "action.featured", "a mis une action à la une");
         add(ActivityDomain.CONTENT, "action.unfeatured", "a retiré une action de la une");
         add(ActivityDomain.CONTENT, "action.deleted", "a supprimé une action");
+        add(ActivityDomain.CONTENT, "actions.exported", "a exporté les actions");
         add(ActivityDomain.CONTENT, "news.created", "a créé une actualité");
         add(ActivityDomain.CONTENT, "news.saved", "a modifié une actualité");
         add(ActivityDomain.CONTENT, "news.published", "a publié une actualité");
@@ -37,6 +38,7 @@ public final class ActivityCatalog {
         add(ActivityDomain.CONTENT, "news.unscheduled", "a annulé la programmation d’une actualité");
         add(ActivityDomain.CONTENT, "news.draft-discarded", "a abandonné les modifications d’une actualité");
         add(ActivityDomain.CONTENT, "news.deleted", "a supprimé une actualité");
+        add(ActivityDomain.CONTENT, "news.exported", "a exporté les actualités");
         add(ActivityDomain.CONTENT, "hero.saved", "a modifié l’accroche");
         add(ActivityDomain.CONTENT, "hero.published", "a publié l’accroche");
         add(ActivityDomain.CONTENT, "findings.saved", "a modifié le constat");

@@ -12,7 +12,7 @@ class CropTests {
 
     @Test
     void areaInsideImageWithRightRatioIsValid() {
-        assertThatCode(() -> new Crop(10, 20, 300, 200).validate(Slot.ACTION, 1000, 800))
+        assertThatCode(() -> new Crop(10, 20, 300, 175).validate(Slot.ACTION, 1000, 800))
                 .doesNotThrowAnyException();
         assertThatCode(() -> new Crop(0, 0, 400, 400).validate(Slot.PORTRAIT, 400, 400))
                 .doesNotThrowAnyException();
@@ -20,12 +20,12 @@ class CropTests {
 
     @Test
     void onePixelRoundingIsTolerated() {
-        // 301 × 2/3 = 200,67 : 201 ou 200 passent, 203 non.
-        assertThatCode(() -> new Crop(0, 0, 301, 201).validate(Slot.ACTION, 1000, 800))
+        // 301 × 7/12 = 175,6 : 175 ou 176 passent, 178 non.
+        assertThatCode(() -> new Crop(0, 0, 301, 176).validate(Slot.ACTION, 1000, 800))
                 .doesNotThrowAnyException();
-        assertThatCode(() -> new Crop(0, 0, 301, 200).validate(Slot.ACTION, 1000, 800))
+        assertThatCode(() -> new Crop(0, 0, 301, 175).validate(Slot.ACTION, 1000, 800))
                 .doesNotThrowAnyException();
-        assertThatThrownBy(() -> new Crop(0, 0, 301, 203).validate(Slot.ACTION, 1000, 800))
+        assertThatThrownBy(() -> new Crop(0, 0, 301, 178).validate(Slot.ACTION, 1000, 800))
                 .isInstanceOf(ApiError.class);
     }
 
@@ -37,7 +37,7 @@ class CropTests {
                     assertThat(e.errors())
                             .extracting(ApiError.FieldError::field)
                             .containsExactly("crop");
-                    assertThat(e.getMessage()).contains("3:2");
+                    assertThat(e.getMessage()).contains("12:7");
                 });
         assertThatThrownBy(() -> new Crop(0, 0, 300, 200).validate(Slot.PORTRAIT, 1000, 800))
                 .isInstanceOf(ApiError.class);
@@ -45,11 +45,11 @@ class CropTests {
 
     @Test
     void areaOutsideImageOrTooSmallIsRejected() {
-        assertThatThrownBy(() -> new Crop(900, 0, 300, 200).validate(Slot.ACTION, 1000, 800))
+        assertThatThrownBy(() -> new Crop(900, 0, 300, 175).validate(Slot.ACTION, 1000, 800))
                 .isInstanceOf(ApiError.class);
-        assertThatThrownBy(() -> new Crop(0, 700, 300, 200).validate(Slot.ACTION, 1000, 800))
+        assertThatThrownBy(() -> new Crop(0, 700, 300, 175).validate(Slot.ACTION, 1000, 800))
                 .isInstanceOf(ApiError.class);
-        assertThatThrownBy(() -> new Crop(-1, 0, 300, 200).validate(Slot.ACTION, 1000, 800))
+        assertThatThrownBy(() -> new Crop(-1, 0, 300, 175).validate(Slot.ACTION, 1000, 800))
                 .isInstanceOf(ApiError.class);
         assertThatThrownBy(() -> new Crop(0, 0, 31, 31).validate(Slot.PORTRAIT, 1000, 800))
                 .isInstanceOf(ApiError.class);
@@ -57,10 +57,10 @@ class CropTests {
 
     @Test
     void centeringProducesLargestAreaWithRightRatio() {
-        var landscape = Crop.center(Slot.ACTION, 4000, 2000); // plus large que 3:2
-        assertThat(landscape).isEqualTo(new Crop(500, 0, 3000, 2000));
-        var portrait = Crop.center(Slot.ACTION, 2000, 4000); // plus haut que 3:2
-        assertThat(portrait).isEqualTo(new Crop(0, 1333, 2000, 1333));
+        var landscape = Crop.center(Slot.ACTION, 4000, 2000); // plus large que 12:7
+        assertThat(landscape).isEqualTo(new Crop(285, 0, 3429, 2000));
+        var portrait = Crop.center(Slot.ACTION, 2000, 4000); // plus haut que 12:7
+        assertThat(portrait).isEqualTo(new Crop(0, 1416, 2000, 1167));
         var square = Crop.center(Slot.PORTRAIT, 4000, 3000);
         assertThat(square).isEqualTo(new Crop(500, 0, 3000, 3000));
         // Le recadrage par défaut est toujours valide.
@@ -75,19 +75,19 @@ class CropTests {
     void wideCenteringOnLandscapeAndPortrait() {
         assertThat(Crop.center(Ratio.WIDE, 4000, 3000)).isEqualTo(new Crop(0, 375, 4000, 2250));
         assertThat(Crop.center(Ratio.WIDE, 3000, 4000)).isEqualTo(new Crop(0, 1156, 3000, 1688));
-        assertThat(Crop.center(Slot.HERO, 1920, 1080)).isEqualTo(new Crop(0, 0, 1920, 1080));
+        assertThat(Crop.center(Slot.HERO, 1920, 1080)).isEqualTo(new Crop(231, 0, 1458, 1080));
     }
 
     @Test
     @DisplayName("SPEC 003.1 : le 16:9 tolère un pixel d'arrondi, pas deux")
     void wideRatioToleratesOnePixel() {
-        assertThatCode(() -> new Crop(0, 0, 1600, 900).validate(Slot.HERO, 4000, 3000))
+        assertThatCode(() -> new Crop(0, 0, 1600, 900).validate(Ratio.WIDE, "crop", 4000, 3000))
                 .doesNotThrowAnyException();
-        assertThatCode(() -> new Crop(0, 0, 1600, 901).validate(Slot.HERO, 4000, 3000))
+        assertThatCode(() -> new Crop(0, 0, 1600, 901).validate(Ratio.WIDE, "crop", 4000, 3000))
                 .doesNotThrowAnyException();
-        assertThatThrownBy(() -> new Crop(0, 0, 1600, 902).validate(Slot.HERO, 4000, 3000))
+        assertThatThrownBy(() -> new Crop(0, 0, 1600, 902).validate(Ratio.WIDE, "crop", 4000, 3000))
                 .isInstanceOf(ApiError.class);
-        assertThatThrownBy(() -> new Crop(0, 0, 1500, 1000).validate(Slot.HERO, 4000, 3000))
+        assertThatThrownBy(() -> new Crop(0, 0, 1500, 1000).validate(Ratio.WIDE, "crop", 4000, 3000))
                 .isInstanceOfSatisfying(
                         ApiError.class, e -> assertThat(e.getMessage()).contains("16:9"));
     }

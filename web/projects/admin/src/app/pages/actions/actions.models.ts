@@ -53,6 +53,9 @@ export interface SchoolYearOption {
 export interface ActionListItem {
   id: string;
   title: string | null;
+  /** Lieu en français et date (SPEC 032, liste sur ordinateur). */
+  place: string | null;
+  date: string | null;
   schoolYear: number;
   position: number;
   featured: boolean;
@@ -118,6 +121,8 @@ export interface Revision {
   createdAt: string;
   createdBy: string | null;
   changes: RevisionChange[];
+  /** Contenu de la version, pour son détail sur ordinateur. */
+  content: { title: string | null; titleAr: string | null; hasPhoto: boolean; results: number };
 }
 
 export interface RevisionPage {

@@ -8,7 +8,7 @@ import { MediaPicker } from './media-picker';
 const base = {
   id: 'abc',
   typeMime: 'image/jpeg',
-  ratio: '3:2',
+  ratio: '12:7',
   preview: '/media/abc-480.jpg',
   variants: [],
   version: 4,

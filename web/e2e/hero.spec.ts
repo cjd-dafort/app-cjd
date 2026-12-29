@@ -10,6 +10,7 @@ import {
   resetHero,
   restoreHero,
   verifyAccessibility,
+  fillHeroAlt,
 } from './support';
 
 /**
@@ -125,16 +126,12 @@ test('un administrateur enregistre, prévisualise puis publie l’accroche', asy
   await page
     .locator('#hero-photo-file')
     .setInputFiles({ name: 'hero.jpg', mimeType: 'image/jpeg', buffer: await photoDeTest(page) });
-  await expect(page.locator('#hero-photo-alt-fr')).toBeVisible({ timeout: 60_000 });
-  await enter('hero-photo-alt-fr', `Les membres du club ${unique}`);
-  await page.locator('#hero-photo-alt-fr').blur(); // la description est enregistrée à la sortie du champ
-  await enter('hero-photo-alt-ar', 'أعضاء النادي مع التلاميذ');
-  await page.locator('#hero-photo-alt-ar').blur();
+  interactions += 2;
+  await fillHeroAlt(page, 'fr', `Les membres du club ${unique}`);
+  await fillHeroAlt(page, 'ar', 'أعضاء النادي مع التلاميذ');
   await verifyAccessibility(page, 'page d’accueil du backoffice, photo choisie');
   await click('button-save');
-  await expect(
-    page.getByText('Version de travail enregistrée. Le site n’a pas changé.'),
-  ).toBeVisible();
+  await expect(page.getByText('Brouillon enregistré')).toBeVisible();
   expect(await htmlDuSite(request, '/fr')).not.toContain(unique);
   expect(blocAccroche(await htmlDuSite(request, '/fr'))).not.toContain('<picture'); // la photo n'est pas en ligne non plus
 
@@ -208,7 +205,7 @@ test('un administrateur enregistre, prévisualise puis publie l’accroche', asy
   ]);
   await verifyAccessibility(page, 'confirmation de publication avec un arabe incomplet');
   await click('button-publish-when-same');
-  await expect(page.getByText('Accroche publiée. Le site l’affiche dans la minute.')).toBeVisible();
+  await expect(page.getByText('Page d’accueil publiée en français et en arabe')).toBeVisible();
   await expect(page.locator('#badge-status')).toHaveText('Publié');
   await expect
     .poll(async () => (await htmlDuSite(request, '/fr')).includes(unique), {
@@ -250,7 +247,13 @@ test('un mot absent du titre est refusé avec un message clair et rien n’est p
   await expect(page.locator('#field-highlightedWord-fr')).toBeFocused();
   await expect(page.locator('#field-title-fr')).toHaveValue(`Titre ${unique}`); // la saisie n'est pas perdue
   await verifyAccessibility(page, 'page d’accueil du backoffice, avec une erreur de champ');
-  await page.locator('#button-publish').click();
+  // Sur ordinateur, « Publier » est grisé avec sa raison ; au téléphone, l'API refuse (SPEC 032).
+  if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    await expect(page.locator('#button-publish')).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('#hero-blocked')).toHaveText('Le mot en or manque dans le titre');
+  } else {
+    await page.locator('#button-publish').click();
+  }
   await expect(page.locator('#field-highlightedWord-fr-error')).toBeVisible();
   expect(await htmlDuSite(request, '/fr')).not.toContain(unique);
 });

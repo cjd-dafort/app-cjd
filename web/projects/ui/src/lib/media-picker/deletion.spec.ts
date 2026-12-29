@@ -8,7 +8,7 @@ import { MediaPicker } from './media-picker';
 const photo = {
   id: 'abc',
   typeMime: 'image/jpeg',
-  ratio: '3:2',
+  ratio: '12:7',
   preview: '/media/abc-480.jpg',
   altFr: 'Les jeunes du club',
   altAr: null,

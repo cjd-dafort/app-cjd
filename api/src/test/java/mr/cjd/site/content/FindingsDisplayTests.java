@@ -39,7 +39,7 @@ class FindingsDisplayTests extends FindingsIntegrationTest {
                 .keyFigure("0 %", "brevet", "شهادة")
                 .keyFigure("14 %", "concours", null)
                 .examResult(11, 34, "bac 2026", "باك 2026")
-                .examResult(57, 73, "brevet 2026", null, true);
+                .examResult(57, 73, "brevet 2026", null, false);
         expected(saveAndPublish(admin, input), HttpStatus.OK);
 
         var ar = json(readPublic("ar"));
@@ -56,8 +56,10 @@ class FindingsDisplayTests extends FindingsIntegrationTest {
     void toConfirmIsExposedForBrackets() {
         var admin = openSession("ADMIN").browser();
         expected(
-                saveAndPublish(admin, publishableInput().examResult(57, 73, "brevet 2026", "شهادة 2026", true)),
+                saveAndPublish(admin, publishableInput().examResult(57, 73, "brevet 2026", "شهادة 2026", false)),
                 HttpStatus.OK);
+        // Version publiée avant la SPEC 032 : le site garde ses crochets.
+        jdbc.update("update findings set exam_results = jsonb_set(exam_results, '{2,toConfirm}', 'true')");
 
         var result = json(readPublic("fr")).get("examResults").get(2);
 

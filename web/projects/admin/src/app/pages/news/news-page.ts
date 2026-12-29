@@ -1,9 +1,11 @@
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { UiBadge, UiIcon } from 'ui';
 import { messageError } from '../../auth/errors';
 import { NewsAdmin, STATUS_LABELS, statusTone } from './news.models';
+import { NewsDesktop } from './desktop/news-desktop';
 import { NewsService } from './news.service';
 
 type Filter = 'ALL' | 'PUBLISHED' | 'DRAFT';
@@ -17,19 +19,19 @@ const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', {
 
 /**
  * Liste des actualités (maquettes `BO-Mobile-Actualites`, `BO-PC-Actualites` colonne centrale) : filtres Toutes /
- * Publiées / Brouillons avec compteur, recherche (ordinateur), vignette, titre, état et date. Sur ordinateur, l'éditeur
- * s'ouvre à côté ; au téléphone, il remplace la liste.
+ * Publiées / Brouillons avec compteur, vignette, titre, état et date ; l'éditeur remplace la liste. Sur ordinateur,
+ * la liste est le tableau de `bo-news-desktop` (SPEC 032).
  */
 @Component({
   selector: 'bo-news-page',
-  imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet, UiBadge, UiIcon],
+  imports: [FormsModule, NewsDesktop, RouterLink, RouterLinkActive, RouterOutlet, UiBadge, UiIcon],
   template: `
-    <main class="flex min-h-full flex-col lg:grid lg:grid-cols-[360px_minmax(0,1fr)]">
-      @if (wide() || !editing()) {
-        <section
-          aria-labelledby="news-heading"
-          class="flex flex-col gap-3 px-4 pt-6 pb-28 lg:border-e lg:border-line lg:bg-sand lg:px-5 lg:pb-8"
-        >
+    <main class="flex min-h-full flex-col">
+      @if (wide() && !editing()) {
+        <bo-news-desktop />
+      }
+      @if (!wide() && !editing()) {
+        <section aria-labelledby="news-heading" class="flex flex-col gap-3 px-4 pt-6 pb-28">
           <div class="flex items-center justify-between gap-3">
             <h1
               id="news-heading"
@@ -63,21 +65,6 @@ const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', {
               </button>
             }
           </div>
-
-          <label
-            class="hidden min-h-11 items-center gap-2 rounded-field border border-field bg-white px-3 text-gray focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-gold lg:flex"
-          >
-            <ui-icon name="search" [size]="17" />
-            <span class="sr-only">Rechercher une actualité</span>
-            <input
-              id="news-search"
-              type="search"
-              placeholder="Rechercher"
-              class="min-h-10 grow bg-transparent text-base text-ink outline-none"
-              [ngModel]="search()"
-              (ngModelChange)="search.set($event)"
-            />
-          </label>
 
           <div role="status" class="empty:hidden">
             @if (loading()) {
@@ -161,13 +148,8 @@ const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', {
         </section>
       }
 
-      <div class="min-w-0" [class.hidden]="!wide() && !editing()">
+      <div class="min-w-0" [class.hidden]="!editing()">
         <router-outlet (activate)="editing.set(true)" (deactivate)="editing.set(false)" />
-        @if (wide() && !editing()) {
-          <p id="news-choose" class="px-8 pt-24 text-center text-gray">
-            Choisissez une actualité dans la liste, ou créez-en une nouvelle.
-          </p>
-        }
       </div>
     </main>
   `,
@@ -177,12 +159,12 @@ export class NewsPage {
 
   /** Au-delà de 1024 px : liste et éditeur côte à côte (le balisage diffère). */
   readonly wide = signal(false);
-  readonly editing = signal(false);
+  private readonly router = inject(Router);
+  readonly editing = signal(/\/news\/[^/?#]+/.test(this.router.url));
   readonly items = signal<NewsAdmin[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly filter = signal<Filter>('ALL');
-  readonly search = signal('');
 
   protected readonly statusLabels = STATUS_LABELS;
 
@@ -199,13 +181,9 @@ export class NewsPage {
   });
 
   protected readonly visible = computed(() => {
-    const words = this.search().trim().toLocaleLowerCase('fr');
     return this.items().filter((n) => {
       const online = n.status === 'PUBLISHED' || n.status === 'PUBLISHED_MODIFIED';
-      const kept = this.filter() === 'ALL' || (this.filter() === 'PUBLISHED') === online;
-      return (
-        kept && (words === '' || (n.working.title.fr ?? '').toLocaleLowerCase('fr').includes(words))
-      );
+      return this.filter() === 'ALL' || (this.filter() === 'PUBLISHED') === online;
     });
   });
 
@@ -217,8 +195,17 @@ export class NewsPage {
       query.addEventListener('change', follow);
       inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
     }
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
+      if (e instanceof NavigationEnd) {
+        this.editing.set(/\/news\/[^/?#]+/.test(e.urlAfterRedirects));
+      }
+    });
+    // Sur ordinateur, la liste est celle de `bo-news-desktop`, qui charge ses propres lignes.
     effect(() => {
       this.service.changes();
+      if (this.wide()) {
+        return;
+      }
       untracked(() => void this.load());
     });
   }

@@ -1,10 +1,14 @@
 package mr.cjd.site.media.domain;
 
-/** Format d'un cadrage, largeur sur hauteur ({@code 16:9}, {@code 3:2}, {@code 1:1}). SPEC 003.1. */
+/** Format d'un cadrage, largeur sur hauteur ({@code 27:20}, {@code 12:7}, {@code 1:1}…). SPEC 003.1, 032. */
 public record Ratio(int w, int h) {
 
     public static final Ratio WIDE = new Ratio(16, 9);
-    public static final Ratio LANDSCAPE = new Ratio(3, 2);
+    /** Bannière d'accueil (planche BO-PC-Page-Recadrage). */
+    public static final Ratio HERO = new Ratio(27, 20);
+    /** Carte d'action et couverture d'actualité (planches de recadrage, SPEC 032). */
+    public static final Ratio CARD = new Ratio(12, 7);
+
     public static final Ratio SQUARE = new Ratio(1, 1);
 
     public Ratio {

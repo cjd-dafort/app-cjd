@@ -9,18 +9,28 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { UiSegmentedTabs } from '../segmented-tabs/segmented-tabs';
+import { imagePlacement } from './crop-geometry';
 import { MediaCrop } from './media-crop';
 
 /** En dessous de cette largeur, en pixels de l'original, un portrait affiché en 132 px paraîtrait flou. */
 const PORTRAIT_SHARP = 190;
+/** Même seuil pour les cadres en largeur (planches de recadrage, SPEC 032). */
+const WIDE_SHARP = 600;
+
+/** Ce que reçoit l'aperçu : le style de l'image du cadrage actif, et celui de chaque cadrage. */
+export interface CropPreviewContext {
+  $implicit: Record<string, string>;
+  placements: Record<string, Record<string, string>>;
+}
 
 /**
- * Recadrage d'un portrait sur ordinateur (SPEC 033, planche `BO-PC-Recadrage`) : une page à côté du menu, la photo
- * derrière un cercle à gauche, l'aperçu de l'écran appelant à droite. Même géométrie que `ui-media-crop`.
+ * Recadrage sur ordinateur (SPEC 033 et 032, planches `BO-PC-*Recadrage`) : une page à côté du menu, la photo derrière
+ * le cadre à gauche (rond pour un portrait), l'aperçu de l'écran appelant à droite. Même géométrie que `ui-media-crop`.
  */
 @Component({
   selector: 'ui-media-crop-page',
-  imports: [A11yModule, NgTemplateOutlet],
+  imports: [A11yModule, NgTemplateOutlet, UiSegmentedTabs],
   templateUrl: './media-crop-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -33,7 +43,7 @@ export class MediaCropPage extends MediaCrop {
   readonly error = input<string | null>(null);
   /** La photo a été remplacée depuis l'ouverture : « Annuler » doit le dire. */
   readonly swapped = input(false);
-  readonly preview = input.required<TemplateRef<{ $implicit: Record<string, string> }>>();
+  readonly preview = input.required<TemplateRef<CropPreviewContext>>();
   readonly replaced = output<File>();
 
   /** « Annuler » après un changement : la question d'abord. */
@@ -47,7 +57,20 @@ export class MediaCropPage extends MediaCrop {
       Math.abs(zone.y - (this.height() - zone.h) / 2) <= 1
     );
   });
-  protected readonly blurry = computed(() => this.zone().w < PORTRAIT_SHARP);
+  protected readonly round = computed(() => this.frame().ratio === '1:1');
+  /** Largeur sur hauteur du cadre affiché. */
+  protected readonly shape = computed(() => {
+    const [w, h] = this.frame().ratio.split(':').map(Number);
+    return w / h;
+  });
+  protected readonly placements = computed(() =>
+    Object.fromEntries(
+      this.frames().map((f) => [f.id, imagePlacement(this.width(), this.height(), this.zoneOf(f))]),
+    ),
+  );
+  protected readonly blurry = computed(
+    () => this.zone().w < (this.round() ? PORTRAIT_SHARP : WIDE_SHARP),
+  );
   protected readonly limits = computed(() => {
     const { x, y, w, h } = this.zone();
     return {
