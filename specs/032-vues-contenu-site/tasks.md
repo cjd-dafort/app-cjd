@@ -9,11 +9,11 @@
 ## Phase 2 — US1 « Page d'accueil » (004.2)
 - [x] T005 Aperçu en direct avec le composant du site public
 - [x] T006 En-tête, langues, complétude, raisons de blocage, messages selon BO-PC-Page
-- [ ] T007 Tests Vitest et E2E mobile + desktop
+- [x] T007 Tests Vitest et E2E mobile + desktop
 
 ## Phase 3 — US2 « Constat » (005.1)
 - [x] T008 Écran PC selon BO-PC-Constat (poignée, pastille, aperçu, 4 maximum)
-- [ ] T009 Tests Vitest et E2E
+- [x] T009 Tests Vitest et E2E
 
 ## Phase 4 — US3 « Actions » (006.1)
 - [ ] T010 API liste : année, lieu, date, version arabe, modifications non publiées, auteur
