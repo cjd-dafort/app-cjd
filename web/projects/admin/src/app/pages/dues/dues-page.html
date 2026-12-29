@@ -278,10 +278,16 @@
       </section>
 
       @if (wide()) {
-        <bo-dues-desktop [list]="list" [lines]="loading() ? null : o.lines" [year]="year()" />
+        <bo-dues-desktop
+          [list]="list"
+          [lines]="o.lines"
+          [year]="year()"
+          (changed)="load()"
+          (retry)="retry()"
+        />
         <p class="text-[13px] text-gray">
-          Barème : {{ scaleSummary(o.scale) }} par mois et par membre. Un mois à venir est marqué
-          d’un point.
+          Barème : {{ scaleSummary(o.scale) }} par mois et par membre, à confirmer. Un mois à venir
+          est marqué d’un point.
         </p>
       }
     }

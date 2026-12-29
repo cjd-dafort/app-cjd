@@ -190,7 +190,7 @@ describe('PaymentPage (encaisser une cotisation)', () => {
     expect(root().querySelector('fieldset')!.textContent).toContain('Salou');
     await click('#payment-account-a1');
     expect(after()).toContain('À jour jusqu’en octobre');
-    expect(reason()).toBeUndefined();
+    expect(reason()).toBe('');
     await type('700');
     expect(after()).toContain('Partiel · reste 300 MRU');
     expect(root().querySelector('#payment-partial')!.textContent).toContain('il restera');

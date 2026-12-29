@@ -71,8 +71,12 @@ export class CardsPage {
 
   /** Lecture en cours ou faite : la liste de l'ordinateur l'attend. */
   private pending: Promise<unknown> = Promise.resolve();
+  private failure: unknown = null;
   protected readonly list = cardsList(async () => {
     await this.pending;
+    if (this.failure) {
+      throw this.failure;
+    }
     return this.rows();
   });
   private readonly desktop = viewChild(CardsDesktop);
@@ -144,7 +148,9 @@ export class CardsPage {
         })
         .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
       this.rows.set(rows);
+      this.failure = null;
     } catch (error) {
+      this.failure = error;
       this.error.set(cashError(error));
     } finally {
       this.loading.set(false);
@@ -179,12 +185,13 @@ export class CardsPage {
       }
     }
     this.busy.set(false);
+    this.desktop()?.done();
+    // La relecture efface les annonces : le résultat est dit ensuite.
+    await this.load();
     this.message.set(done ? `${done} ${done > 1 ? 'cartes générées' : 'carte générée'}` : null);
     if (failed.length) {
       this.error.set(`Cartes non générées : ${failed.join(', ')}.`);
     }
-    this.desktop()?.done();
-    await this.load();
   }
 
   /**

@@ -1,6 +1,6 @@
 <main class="flex min-h-full flex-col">
   <header
-    class="flex items-center gap-1 border-b border-line bg-white py-2 ps-1 pe-4 lg:items-end lg:justify-between lg:gap-2 lg:bg-transparent lg:px-8 lg:pt-5 lg:pb-4"
+    class="lg:flex-wrap flex items-center gap-1 border-b border-line bg-white py-2 ps-1 pe-4 lg:items-end lg:justify-between lg:gap-2 lg:bg-transparent lg:px-8 lg:pt-5 lg:pb-4"
   >
     <a
       routerLink="/dues"
@@ -32,8 +32,10 @@
           <option [value]="y" [selected]="y === fiscalYear()">Exercice {{ y }}-{{ y + 1 }}</option>
         }
       </select>
-      @if (wide() && reason()) {
-        <p id="payment-reason" role="status" class="text-[13px] text-gray">{{ reason() }}</p>
+      @if (wide()) {
+        <p id="payment-reason" role="status" class="text-[13px] text-gray empty:hidden">
+          {{ reason() }}
+        </p>
       }
       <a
         routerLink="/dues"
@@ -48,6 +50,7 @@
           class="min-h-11 rounded-field bg-gold px-4 font-bold text-navy"
           [class.opacity-55]="blocked()"
           [attr.aria-disabled]="blocked() ? 'true' : null"
+          [attr.aria-describedby]="reason() ? 'payment-reason' : null"
           [disabled]="busy()"
         >
           {{ line() ? action() : 'Encaisser' }}
@@ -204,7 +207,7 @@
               <span
                 class="flex size-6 items-center justify-center rounded-full bg-navy text-[13px] text-white"
                 >2</span
-              >Périodes couvertes
+              >{{ wide() ? 'Périodes de ' + l.name : 'Périodes couvertes' }}
             </h2>
             @if (l.monthly === null) {
               <p
@@ -247,8 +250,13 @@
                 <p id="payment-months-error" class="text-[14px] text-error">{{ e }}</p>
               }
               <p id="payment-months-hint" class="text-[13px] text-gray">
-                Mensualité : {{ formatMru(l.monthly) }}. Les mois dus sont cochés ; touchez un mois
-                à venir pour le payer d’avance.
+                @if (wide()) {
+                  Cliquez un mois à venir pour le payer d’avance. Barème :
+                  {{ formatMru(l.monthly) }} par mois, à confirmer.
+                } @else {
+                  Mensualité : {{ formatMru(l.monthly) }}. Les mois dus sont cochés ; touchez un
+                  mois à venir pour le payer d’avance.
+                }
               </p>
             }
           </section>

@@ -160,6 +160,26 @@ describe('DuesPage (cotisations)', () => {
     vi.unstubAllGlobals();
   });
 
+  it('sur ordinateur : la fiche s’ouvre à côté de la liste et se ferme sans quitter l’écran', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    await open();
+    const url = TestBed.inject(Router).url;
+    root().querySelector<HTMLButtonElement>('#row-m1')!.click();
+    await wait(fixture);
+    http.match(() => true).forEach((r) => r.flush(null, { status: 404, statusText: 'Absent' }));
+    await wait(fixture);
+    expect(root().querySelector('bo-member-detail')).not.toBeNull();
+    root().querySelector<HTMLButtonElement>('button[aria-label="Fermer la fiche"]')!.click();
+    await wait(fixture);
+    expect(root().querySelector('bo-member-detail')).toBeNull();
+    expect(TestBed.inject(Router).url).toBe(url);
+    vi.unstubAllGlobals();
+  });
+
   it('réserve le bouton Barème à l’administrateur', async () => {
     await open('TREASURER');
     expect(root().querySelector('#dues-scale')).toBeNull();

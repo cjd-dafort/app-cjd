@@ -285,6 +285,8 @@ export class ScalePage {
     try {
       this.fill(await this.dues.setScale(scale.fiscalYear, input));
       this.message.set('Barème enregistré pour les périodes à venir.');
+      // « Enregistrer » se grise : le focus ne doit pas se perdre.
+      document.getElementById(`scale-${this.categories[0].value}`)?.focus();
     } catch (error) {
       this.error.set(cashError(error));
       this.showErrors(fieldErrors(error));

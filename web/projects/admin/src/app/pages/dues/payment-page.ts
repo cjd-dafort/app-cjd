@@ -125,6 +125,7 @@ export class PaymentPage {
         name: MONTH_NAMES[i],
         state: month.state,
         remaining: month.remaining.toLocaleString('fr-FR'),
+        amount: this.wide() ? (month.due?.toLocaleString('fr-FR') ?? null) : null,
       })) ?? [],
   );
   /** Au moins un mois peut être payé. */

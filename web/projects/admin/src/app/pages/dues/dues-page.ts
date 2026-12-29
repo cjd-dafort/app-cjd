@@ -92,6 +92,11 @@ export class DuesPage {
       : 0;
   });
 
+  protected async retry(): Promise<void> {
+    await this.load();
+    await this.list.reload();
+  }
+
   /** L'export suit l'onglet et la catégorie de la liste. */
   readonly exportUrl = computed(() =>
     this.service.exportUrl(
@@ -100,6 +105,7 @@ export class DuesPage {
         ? (this.list.tab() as DueStatus)
         : null,
       (this.list.filters()['category'] as MemberCategory | undefined) || null,
+      this.list.tab() === 'BEHIND',
     ),
   );
 

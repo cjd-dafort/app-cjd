@@ -31,6 +31,11 @@ Réponses prises d'après la maquette, les entrées du lot et les tickets Trello
   trois listes (aucun rendu serveur) `[écart signalé]`.
 - Q: Nom du quatrième compte ? → A: « Compte bancaire » (entrée 014.6).
 
+- Q: « Annulable 8 secondes » après la génération de cartes (021.3) ? → A: Non livré : l'API n'a pas d'annulation de
+  génération et la révocation est un autre acte, réservé à l'administrateur `[écart signalé]`.
+- Q: Montant du barème laissé vide (014.2, scénario 3) ? → A: La règle de la SPEC 022 l'emporte (FR-003) : une
+  catégorie jamais fixée peut rester vide `[écart signalé]`.
+
 ## User Scenarios & Testing
 
 ### User Story 1 — Parcourir le registre des membres (P1)

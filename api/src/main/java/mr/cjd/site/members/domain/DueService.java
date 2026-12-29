@@ -276,12 +276,21 @@ public class DueService {
 
     @Transactional
     public byte[] export(int fiscalYear, DueStatus filter, MemberCategory category, UUID author) {
+        return export(fiscalYear, filter, category, false, author);
+    }
+
+    /** {@code behind} : seuls les membres en retard ou partiellement à jour (onglet de l'écran, SPEC 014.5). */
+    @Transactional
+    public byte[] export(int fiscalYear, DueStatus filter, MemberCategory category, boolean behind, UUID author) {
         var overview = overview(fiscalYear, filter, category);
         var header = new ArrayList<>(List.of("Membre", "Catégorie", "Statut", "Mensualité (MRU)"));
         header.addAll(MONTH_LABELS);
         header.addAll(List.of("Payé (MRU)", "Reste dû à ce jour (MRU)"));
         var csv = new CsvWriter().line(header);
         for (var line : overview.lines()) {
+            if (behind && line.status() != DueStatus.LATE && line.status() != DueStatus.PARTIAL) {
+                continue;
+            }
             var row = new ArrayList<String>();
             row.add(line.member().getName());
             row.add(label(line.member().getCategory()));

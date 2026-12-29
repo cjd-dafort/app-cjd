@@ -207,6 +207,10 @@ export class MemberDetail {
       this.member.set(member);
       this.current.set(overview.lines.find((l) => l.memberId === id) ?? null);
       this.error.set(null);
+      if (this.view?.added) {
+        this.message.set(`Membre ajouté : ${this.view.added}`);
+        this.view.added = null;
+      }
       if (opening) {
         this.focusHeading();
       }
@@ -273,7 +277,11 @@ export class MemberDetail {
       this.view?.changed();
       if (!this.left(id)) {
         this.view?.forget();
-        await this.router.navigate(['/members']);
+        if (this.view?.close) {
+          this.view.close();
+        } else {
+          await this.router.navigate(['/members']);
+        }
       }
     } catch (error) {
       if (!this.left(id)) {

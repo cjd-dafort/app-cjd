@@ -7,6 +7,7 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -20,6 +21,7 @@ import {
   UiDataList,
   UiDueStatusPill,
 } from 'ui';
+import { BoListNotice } from '../../shared/list/list-notice';
 import { ListState } from '../../shared/list/list-state';
 import { CardsService } from '../cards/cards.service';
 import { generateMissing } from '../cards/generate-missing';
@@ -56,19 +58,10 @@ const FILTERED_STATUSES: DueStatus[] = ['UP_TO_DATE', 'PARTIAL', 'LATE', 'EXEMPT
  */
 @Component({
   selector: 'bo-members-desktop',
-  imports: [UiCell, UiDataList, UiDueStatusPill],
+  imports: [BoListNotice, UiCell, UiDataList, UiDueStatusPill],
   host: { class: 'flex min-h-0 flex-1 flex-col gap-2' },
   template: `
-    @if (notice(); as n) {
-      <p
-        id="members-notice"
-        class="shrink-0 rounded-field p-3"
-        [class]="n.failed ? 'bg-error-bg text-error' : 'bg-success-bg text-success'"
-        [attr.role]="n.failed ? 'alert' : 'status'"
-      >
-        {{ n.text }}
-      </p>
-    }
+    <bo-list-notice id="members-notice" [notice]="notice()" />
     <ui-data-list
       class="min-h-0 flex-1"
       label="Registre des membres"
@@ -179,6 +172,7 @@ export class MembersDesktop {
 
   protected readonly notice = signal<{ text: string; failed: boolean } | null>(null);
   private busy = false;
+  private readonly table = viewChild.required<UiDataList<MemberSummary>>(UiDataList);
 
   constructor() {
     // Registre relu (ajout, fiche modifiée) : la page affichée suit.
@@ -239,11 +233,12 @@ export class MembersDesktop {
         this.notice.set({
           text: done
             ? `${done} ${done > 1 ? 'cartes générées' : 'carte générée'}, à retrouver dans Cartes de membre`
-            : 'Aucune carte générée : ces membres doivent d’abord être à jour',
+            : 'Aucune carte à générer dans la sélection',
           failed: false,
         });
       }
       this.list().unselect();
+      this.table().focusList();
       this.changed.emit();
     } catch (error) {
       this.notice.set({ text: cashError(error), failed: true });

@@ -55,6 +55,7 @@ class DueController {
             @RequestParam(required = false) Integer fiscalYear,
             @RequestParam(required = false) DueStatus status,
             @RequestParam(required = false) MemberCategory category,
+            @RequestParam(defaultValue = "false") boolean behind,
             @AuthenticationPrincipal CurrentUser actor) {
         int year = year(fiscalYear);
         return ResponseEntity.ok()
@@ -65,7 +66,7 @@ class DueController {
                                 .filename("cotisations-" + new FiscalYear(year).label() + ".csv")
                                 .build()
                                 .toString())
-                .body(service.export(year, status, category, actor.id()));
+                .body(service.export(year, status, category, behind, actor.id()));
     }
 
     @PutMapping("/{memberId}/{fiscalYear}/exception")

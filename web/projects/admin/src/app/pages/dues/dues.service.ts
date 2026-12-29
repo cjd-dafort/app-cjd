@@ -84,11 +84,13 @@ export class DuesService {
     fiscalYear: number,
     status?: DueStatus | null,
     category?: MemberCategory | null,
+    behind = false,
   ): string {
     return (
       `${DUES}/export.csv?fiscalYear=${fiscalYear}` +
       (status ? `&status=${status}` : '') +
-      (category ? `&category=${category}` : '')
+      (category ? `&category=${category}` : '') +
+      (behind ? '&behind=true' : '')
     );
   }
 

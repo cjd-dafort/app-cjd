@@ -8,6 +8,10 @@ import { Injectable, signal } from '@angular/core';
 export class MembersView {
   readonly split = signal(false);
   changed: () => void = () => undefined;
+  /** Fiche affichée hors du registre (cotisations) : « Fermer » rend la place à sa liste sans changer d'écran. */
+  close: (() => void) | null = null;
+  /** Membre qui vient d'être ajouté, à annoncer sur sa fiche. */
+  added: string | null = null;
   /** La fiche ouverte n'existe plus : le focus ne revient pas sur sa ligne. */
   forget: () => void = () => undefined;
 }

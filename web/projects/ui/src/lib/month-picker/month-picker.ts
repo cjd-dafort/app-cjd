@@ -8,6 +8,8 @@ export interface UiPickableMonth {
   state: UiMonthState;
   /** Reste à payer, déjà mis en forme (mois « Partiel »). */
   remaining?: string | null;
+  /** Mensualité affichée sous un mois dû ou payé d'avance (BO-PC-Encaissement). */
+  amount?: string | null;
 }
 
 /**
@@ -68,9 +70,12 @@ export class UiMonthPicker {
       case 'PARTIAL':
         return month.remaining ? `reste ${month.remaining}` : 'partiel';
       case 'DUE':
-        return 'dû';
+        return month.amount ? `${month.amount} dus` : 'dû';
       case 'UPCOMING':
-        return this.chosen(index) ? 'avance' : 'à venir';
+        if (!this.chosen(index)) {
+          return 'à venir';
+        }
+        return month.amount ? `Avance ${month.amount}` : 'avance';
       case 'EXEMPT':
       case 'NOT_OWED':
         return 'non dû';
