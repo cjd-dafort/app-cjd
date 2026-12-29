@@ -112,14 +112,14 @@ async function expense(page: Page, receiptId: string, tag: string) {
   const account = await api<{ id: string }>(page, 'POST', '/accounts', {
     name: `E2E Espèces ${tag}`,
     type: 'CASH',
-    openingBalance: 5000,
+    openingBalance: 10_000,
   });
   const categories = await api<{ id: string; direction: string }[]>(page, 'GET', '/categories');
   const category = categories.find((c) => c.direction === 'EXPENSE')!;
   const input = {
     type: 'EXPENSE',
     date: new Date().toISOString().slice(0, 10),
-    amount: 1500,
+    amount: 6000,
     accountId: account.id,
     categoryId: category.id,
     label: `E2E reçu ${tag}`,

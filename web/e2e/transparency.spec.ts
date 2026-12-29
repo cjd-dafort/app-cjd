@@ -134,9 +134,11 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   const expense = await api(admin, 'POST', '/api/admin/cashbook/transactions', {
     type: 'EXPENSE',
     date: CLOSED_DAY,
-    amount: 1000,
+    // Au-dessus du seuil de validation (5 000 MRU) : un autre compte doit la valider.
+    amount: 6000,
     accountId: account.json.id,
     categoryId: categories.find((c) => c.direction === 'EXPENSE')!.id,
+    label: `${secret} dépense`,
     label: `${secret} dépense`,
     payee: 'Librairie [essai]',
     receiptId,
