@@ -72,6 +72,8 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   const number = phone();
 
   // 1. L'administrateur fixe le barème de l'exercice et crée un compte de trésorerie.
+  // Sur ordinateur, « Enregistrer » ne s'active qu'après une saisie différente du barème en place (014.2).
+  restoreDueScale(YEAR, '400;0;STUDENT=400');
   const admin = await newSession(browser, 'ADMIN');
   await createCashAccount(admin, `E2E Espèces ${suffix}`);
   await admin.goto('/admin/dues');
@@ -81,12 +83,14 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   await admin.locator('#dues-scale, #dues-scale-mobile').locator('visible=true').click();
   await scale;
   const saveScale = admin.locator('#scale-save, #scale-save-mobile').locator('visible=true');
-  await expect(saveScale).toBeEnabled();
+  await expect(admin.getByLabel('Étudiant', { exact: true })).toHaveValue('400');
   for (const category of ['Étudiant', 'Membre actif', 'Bureau', 'Sympathisant']) {
     await admin.getByLabel(category, { exact: true }).fill('500');
   }
   await saveScale.click();
-  await expect(admin.getByRole('status').filter({ hasText: 'Barème enregistré.' })).toBeVisible();
+  await expect(
+    admin.getByRole('status').filter({ hasText: 'Barème enregistré pour les périodes' }),
+  ).toBeVisible();
   await admin.context().close();
 
   // 2. Le trésorier ajoute un membre ; le même téléphone déclenche l'avertissement de doublon.
@@ -139,8 +143,9 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   if (test.info().project.use.isMobile) {
     await expect(treasurer.getByText('Payé jusqu’à août')).toBeVisible();
   } else {
-    await expect(treasurer.getByRole('img', { name: 'oct. : Payé' })).toBeVisible();
-    await expect(treasurer.getByRole('cell', { name: 'Étudiant' })).toBeVisible();
+    const row = treasurer.getByRole('row', { name: new RegExp(name) });
+    await expect(row.getByRole('img', { name: 'oct. : Payé' })).toBeVisible();
+    await expect(row.getByRole('cell', { name: 'Étudiant' })).toBeVisible();
   }
 
   // 5. La fiche montre le paiement lié à la caisse ; l'annulation est réservée à l'administrateur.
@@ -164,12 +169,13 @@ test('registre : recherche sans accents, sans rechargement', async ({ browser })
   await expect(treasurer).toHaveURL(/\/admin\/members\/[0-9a-f-]+$/);
 
   await treasurer.goto('/admin/members');
-  await expect(treasurer.locator('#members-search')).toBeVisible();
+  const search = treasurer.getByRole('searchbox', { name: /Rechercher/ }).locator('visible=true');
+  await expect(search).toBeVisible();
   let reloads = 0;
   treasurer.on('request', (r) => {
     if (r.url().endsWith('/api/admin/members')) reloads++;
   });
-  await treasurer.locator('#members-search').fill(`FATIMETOU ${suffix.toUpperCase()}`);
+  await search.fill(`FATIMETOU ${suffix.toUpperCase()}`);
   await expect(treasurer.getByText(`E2E Fatimétou ${suffix}`)).toBeVisible();
   expect(reloads).toBe(0);
   await verifyAccessibility(treasurer, 'Registre des membres');
