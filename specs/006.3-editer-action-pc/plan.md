@@ -10,7 +10,7 @@ Côté API : chiffres libres, publication sans arabe, mise à la une directe.
 ## Technical Context
 
 - **Langages** : Java 25 / Spring Boot 4.1 ; Angular 22 (`ui`, `site`, `admin`). **Base** : PostgreSQL 18.
-- **Dépendances** : aucune nouvelle. **Migration** : `V022_6`, compatible N-1 (R-02).
+- **Dépendances** : aucune nouvelle. **Migration** : `V033_1`, compatible N-1 (R-02).
 - **Tests** : JUnit/Testcontainers, Vitest + axe, Playwright 390 et 1440 px, balayage 360–1920 px.
 
 ## Constitution Check
@@ -36,7 +36,7 @@ api/src/main/java/mr/cjd/site/content/
 ├── domain/  Action, ActionContent, ActionResult, ActionValidation, ActionService
 ├── api/     ActionsDisplay
 └── web/     ActionAdminController, dto/FeaturedRequest, dto/FeaturedResult
-api/src/main/resources/db/migration/V022_6__action_figures.sql
+api/src/main/resources/db/migration/V033_1__action_figures.sql
 web/projects/ui/src/lib/action-card/         # carte partagée site / aperçu
 web/projects/ui/src/lib/media-picker/        # variante « controls »
 web/projects/site/src/app/components/actions/

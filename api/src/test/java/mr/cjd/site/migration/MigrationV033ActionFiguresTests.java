@@ -10,8 +10,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-/** V022_6 (SPEC 006.3, SC-005) : les résultats existants gardent leur valeur affichée ; N-1 et N écrivent sans conflit. */
-class MigrationV022ActionFiguresTests {
+/** V033_1 (SPEC 006.3, SC-005) : les résultats existants gardent leur valeur affichée ; N-1 et N écrivent sans conflit. */
+class MigrationV033ActionFiguresTests {
 
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18");
     static final String ID = "00000000-0000-7000-8000-000000000001";
@@ -47,14 +47,14 @@ class MigrationV022ActionFiguresTests {
 
     @Test
     void existingResultsBecomeFiguresAndBothVersionsCanWrite() {
-        migrate("022.5");
+        migrate("033");
         jdbc.update(
                 "insert into action (id, draft_school_year, status, created_at) values (?::uuid, 2025, 'DRAFT', now())",
                 ID);
         insertOld(0, 11, 34);
         insertOld(1, 23, 23);
 
-        migrate("022.6");
+        migrate("033.1");
 
         assertThat(value(0)).isEqualTo("11 / 34");
         assertThat(value(1)).isEqualTo("23");

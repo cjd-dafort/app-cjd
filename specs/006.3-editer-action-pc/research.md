@@ -2,7 +2,7 @@
 
 - **R-01 Chiffre = texte court.** `value` ≤ 15 caractères, avec au moins un chiffre ou un repère entre crochets.
   Conserve « 11 / 34 » et accepte « 85 % » ou « [À CONFIRMER] ». Écarté : entier (perd les résultats existants).
-- **R-02 Compatibilité N-1 de `action_result`.** `V022_6` ajoute `value`, le remplit, rend `admitted` et `total`
+- **R-02 Compatibilité N-1 de `action_result`.** `V033_1` ajoute `value`, le remplit, rend `admitted` et `total`
   facultatifs. L'ancienne API continue d'écrire ses deux colonnes : un déclencheur calcule alors `value`. Elle ignore à
   l'affichage un résultat sans `admitted`. Retrait des colonnes et du déclencheur : version suivante.
 - **R-03 JSON (`draft`, `action_revision.content`) non réécrit.** `ActionResult` sait lire `admitted` / `total` et en

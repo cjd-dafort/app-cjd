@@ -1,6 +1,6 @@
 # Data model — SPEC 006.3
 
-## Migration `V022_6__action_figures.sql`
+## Migration `V033_1__action_figures.sql`
 
 | Table | Changement |
 |---|---|

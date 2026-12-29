@@ -3,7 +3,7 @@
 ## Phase 1 — Fondations
 
 - [x] T001 Glossaire (`docs/glossary.md`) et contrat 006 (`specs/006-actions/contracts/actions-api.yaml`) à jour
-- [x] T002 Migration `V022_6__action_figures.sql` et `MigrationV022ActionFiguresTests` (FR-009, SC-005)
+- [x] T002 Migration `V033_1__action_figures.sql` et `MigrationV033ActionFiguresTests` (FR-009, SC-005)
 - [x] T003 `ActionResult.value`, lecture de l'ancien JSON, validation à 3 chiffres (FR-002)
 - [x] T004 `ui-action-card` (test et axe), utilisée par le site (FR-003)
 
