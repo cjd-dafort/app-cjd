@@ -28,8 +28,8 @@
 
 ## Phase 6 — US6/US7 Recadrages (004.3, 006.4)
 - [x] T017 Ratios 27:20 et 12:7, reprise des médias existants (tests)
-- [ ] T018 Recadrage en page générique avec aperçus du site
-- [ ] T019 Tests Vitest et E2E
+- [x] T018 Recadrage en page générique avec aperçus du site
+- [x] T019 Tests Vitest et E2E
 
 ## Phase 7 — Finition
 - [ ] T020 `verify`, `build`, `test`, E2E affectés ; revues ; PR ; CI

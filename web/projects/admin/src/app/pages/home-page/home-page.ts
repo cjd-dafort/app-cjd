@@ -39,6 +39,9 @@ import {
 } from './hero.models';
 import { HeroService, Conflict, conflictDe, errorsFields } from './hero.service';
 import { draftLocal } from './local-draft';
+import { CropPreview } from '../../shared/crop-preview';
+import { SidebarState } from '../../layout/sidebar-state';
+import { UndoToast } from '../../shared/undo-toast';
 
 /** Présentation d'un champ de texte de l'accroche (maquettes « BO · Page d'accueil »). */
 interface Presentation {
@@ -80,6 +83,7 @@ function clean(text: string | null | undefined): string | null {
 @Component({
   selector: 'bo-page-home',
   imports: [
+    CropPreview,
     ReactiveFormsModule,
     RouterLink,
     CountedField,
@@ -128,6 +132,31 @@ export class HomePage implements OnInit {
   private readonly selector = viewChild(MediaPicker);
   /** À partir de 1024 px : planche `BO-PC-Page`. */
   protected readonly wide = wideScreen();
+  private readonly sidebar = inject(SidebarState);
+  private readonly cropToast = inject(UndoToast);
+  /** La page de recadrage laisse le menu visible. */
+  protected readonly menuWidth = computed(() => (this.sidebar.collapsed() ? 72 : 264));
+
+  protected cropSaved(): void {
+    this.cropToast.show(
+      this.photoEnLine()
+        ? 'Cadrage enregistré : il est déjà en ligne'
+        : 'Cadrage prêt : publiez la page pour le mettre en ligne',
+    );
+  }
+
+  /** Textes en cours de saisie, pour les aperçus du recadrage. */
+  protected previewTexts() {
+    const value = this.form.getRawValue();
+    const text = (language: 'fr' | 'ar') => ({
+      title: value.title[language],
+      highlightedWord: value.highlightedWord[language],
+      detail: value.intro[language],
+      button1: value.button1[language],
+      button2: value.button2[language],
+    });
+    return { fr: text('fr'), ar: text('ar') };
+  }
   /** Change à chaque saisie, pour recalculer l'aperçu et les blocages. */
   private readonly revision = signal(0);
   /** Photo choisie ; elle n'est pas dans le formulaire texte mais fait partie de la saisie. */

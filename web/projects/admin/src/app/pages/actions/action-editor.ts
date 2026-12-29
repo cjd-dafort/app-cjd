@@ -50,6 +50,9 @@ import {
 import { ActionsService } from './actions.service';
 import { revisionDate } from './revision-summary';
 import { schoolYearLabel, schoolYearOf } from './school-year';
+import { CropPreview } from '../../shared/crop-preview';
+import { SidebarState } from '../../layout/sidebar-state';
+import { UndoToast } from '../../shared/undo-toast';
 
 type TextGroup = FormGroup<{ fr: FormControl<string>; ar: FormControl<string> }>;
 type ResultGroup = FormGroup<{
@@ -94,6 +97,7 @@ function textGroup(): TextGroup {
 @Component({
   selector: 'bo-action-editor',
   imports: [
+    CropPreview,
     NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
@@ -138,6 +142,24 @@ export class ActionEditor implements HasUnsavedChanges {
   readonly conflict = signal<Conflict | null>(null);
   readonly errors = signal<Record<string, string>>({});
   readonly languageActive = signal<Language>('fr');
+  private readonly sidebar = inject(SidebarState);
+  private readonly cropToast = inject(UndoToast);
+  /** La page de recadrage laisse le menu visible. */
+  protected readonly menuWidth = computed(() => (this.sidebar.collapsed() ? 72 : 264));
+
+  protected cropSaved(): void {
+    this.cropToast.show('Cadrage prêt : enregistrez pour le garder');
+  }
+
+  protected previewTexts() {
+    const value = this.form.getRawValue();
+    const text = (language: 'fr' | 'ar') => ({
+      title: value.title[language],
+      detail: value.place[language],
+    });
+    return { fr: text('fr'), ar: text('ar') };
+  }
+
   readonly media = signal<Media | null>(null);
   /** Photo de la saisie : connue avant que le média soit relu, et gardée s'il ne peut pas l'être. */
   private readonly photoId = signal<string | null>(null);

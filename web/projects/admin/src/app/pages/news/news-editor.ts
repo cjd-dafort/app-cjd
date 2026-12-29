@@ -31,6 +31,9 @@ import {
 } from './news.models';
 import { NewsService } from './news.service';
 import { wrapSelection } from './markdown-tools';
+import { CropPreview } from '../../shared/crop-preview';
+import { SidebarState } from '../../layout/sidebar-state';
+import { UndoToast } from '../../shared/undo-toast';
 
 type Mode = 'DRAFT' | 'SCHEDULED' | 'PUBLISHED';
 type Text = 'title' | 'summary' | 'body';
@@ -59,6 +62,7 @@ function pair(): Pair {
 @Component({
   selector: 'bo-news-editor',
   imports: [
+    CropPreview,
     ReactiveFormsModule,
     RouterLink,
     CountedField,
@@ -84,6 +88,24 @@ export class NewsEditor {
   readonly message = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly fieldErrors = signal<Record<string, string>>({});
+  private readonly sidebar = inject(SidebarState);
+  private readonly cropToast = inject(UndoToast);
+  /** La page de recadrage laisse le menu visible. */
+  protected readonly menuWidth = computed(() => (this.sidebar.collapsed() ? 72 : 264));
+
+  protected cropSaved(): void {
+    this.cropToast.show('Cadrage prêt : enregistrez pour le garder');
+  }
+
+  protected previewTexts() {
+    const value = this.form.getRawValue();
+    const text = (language: 'fr' | 'ar') => ({
+      title: value.title[language],
+      detail: value.summary[language],
+    });
+    return { fr: text('fr'), ar: text('ar') };
+  }
+
   readonly media = signal<Media | null>(null);
   readonly mode = signal<Mode>('DRAFT');
   readonly language = signal<Language>('fr');

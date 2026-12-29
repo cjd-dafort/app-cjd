@@ -96,6 +96,10 @@
             idBase="news-cover"
             [media]="media()"
             (mediaChange)="chooseCover($event)"
+            [cropPage]="wide()"
+            [cropMenuWidth]="menuWidth()"
+            [cropPreview]="cropPreview"
+            (cropped)="cropSaved()"
           />
           @if (errorOf('coverId'); as e) {
             <p class="text-sm text-error">{{ e }}</p>
@@ -406,3 +410,12 @@
     <p>L’actualité disparaîtra du backoffice. Son image reste dans la médiathèque.</p>
   </bo-confirm-dialog>
 </section>
+
+<ng-template #cropPreview let-placements="placements">
+  <bo-crop-preview
+    kind="news"
+    [source]="media()!.previewComplete!"
+    [placements]="placements"
+    [texts]="previewTexts()"
+  />
+</ng-template>

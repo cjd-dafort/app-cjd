@@ -154,7 +154,7 @@ export class MediaCrop implements OnInit {
     this.active.set(this.frames()[0]?.id ?? '');
   }
 
-  private zoneOf(f: CropFrame): Crop {
+  protected zoneOf(f: CropFrame): Crop {
     const s = this.states()[f.id];
     const outer = f.within ? this.frames().find((o) => o.id === f.within) : undefined;
     if (!s && outer && outer !== f) {

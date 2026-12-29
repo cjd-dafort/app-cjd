@@ -98,6 +98,10 @@
         [descriptions]="false"
         [media]="media()"
         (mediaChange)="choosePhoto($event)"
+        [cropPage]="true"
+        [cropMenuWidth]="menuWidth()"
+        [cropPreview]="cropPreview"
+        (cropped)="cropSaved()"
       >
         <ui-hero-banner
           [embedded]="true"
@@ -271,3 +275,12 @@
     </ul>
   </bo-confirm-dialog>
 </main>
+
+<ng-template #cropPreview let-placements="placements">
+  <bo-crop-preview
+    kind="hero"
+    [source]="media()!.previewComplete!"
+    [placements]="placements"
+    [texts]="previewTexts()"
+  />
+</ng-template>

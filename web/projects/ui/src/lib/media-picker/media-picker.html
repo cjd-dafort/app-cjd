@@ -350,7 +350,25 @@
   }
 </div>
 
-@if (cropOpen() && media(); as m) {
+@if (cropOpen() && cropPage() && media()?.previewComplete) {
+  @for (id of [media()!.id]; track id) {
+    <ui-media-crop-page
+      [source]="media()!.previewComplete!"
+      [width]="media()!.width"
+      [height]="media()!.height"
+      [frames]="cropFrames()"
+      [note]="cropNote()"
+      [breadcrumb]="cropSection()"
+      [menuWidth]="cropMenuWidth()"
+      [busy]="state() === 'upload'"
+      [error]="error()"
+      [preview]="cropPreview() ?? plainPreview"
+      (replaced)="replaceWith($event)"
+      (validate)="saveCrop($event)"
+      (cancel)="cropOpen.set(false)"
+    />
+  }
+} @else if (cropOpen() && media(); as m) {
   <ui-media-crop
     [source]="m.previewComplete ?? m.preview"
     [width]="m.width"
@@ -362,6 +380,32 @@
     (cancel)="cropOpen.set(false)"
   />
 }
+
+<!-- Aperçu par défaut : chaque cadrage à son format. -->
+<ng-template #plainPreview let-placements="placements">
+  <div
+    tabindex="0"
+    role="group"
+    aria-label="La photo dans la page"
+    class="flex flex-col gap-3 overflow-y-auto p-[18px]"
+  >
+    <h2 class="text-[16px] font-semibold" style="font-family: inherit">Aperçu sur le site</h2>
+    @for (frame of cropFrames(); track frame.id) {
+      <span class="text-[13px] text-gray">{{ frame.label }}</span>
+      <div
+        class="relative w-full overflow-hidden rounded-xl bg-line"
+        [style.aspect-ratio]="frame.ratio.replace(':', ' / ')"
+      >
+        <img
+          [src]="media()!.previewComplete"
+          alt=""
+          class="absolute max-w-none"
+          [style]="placements[frame.id]"
+        />
+      </div>
+    }
+  </div>
+</ng-template>
 
 <ng-template #controlsBar>
   <div

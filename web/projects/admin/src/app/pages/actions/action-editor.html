@@ -435,6 +435,10 @@
               [featured]="featured()"
               [errorId]="errorOf('photoId') ? 'action-photoId-error' : null"
               (mediaChange)="choosePhoto($event)"
+              [cropPage]="true"
+              [cropMenuWidth]="menuWidth()"
+              [cropPreview]="cropPreview"
+              (cropped)="cropSaved()"
             >
               @if (errorOf('photoId'); as e) {
                 <p id="action-photoId-error" class="text-sm text-error">{{ e }}</p>
@@ -794,3 +798,12 @@
     />
   }
 </section>
+
+<ng-template #cropPreview let-placements="placements">
+  <bo-crop-preview
+    kind="action"
+    [source]="media()!.previewComplete!"
+    [placements]="placements"
+    [texts]="previewTexts()"
+  />
+</ng-template>
