@@ -12,7 +12,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
-import { UiAmount, UiChoice, UiChoiceChips, UiIcon, UiSwitch, formatMru } from 'ui';
+import { UiAmount, UiChoice, UiChoiceChips, UiIcon, UiSwitch, UiToast, formatMru } from 'ui';
 import {
   Account,
   CashWarning,
@@ -83,6 +83,7 @@ function acceptedReceipt(file: File): boolean {
     UiChoiceChips,
     UiIcon,
     UiSwitch,
+    UiToast,
   ],
   templateUrl: './transaction-form.html',
   host: {
@@ -145,6 +146,7 @@ export class TransactionForm implements HasUnsavedChanges {
   readonly threshold = signal(5000);
   /** « Enregistrée, saisissez la suivante » (BO-PC-Operation). */
   readonly notice = signal('');
+  private noticeTimer?: ReturnType<typeof setTimeout>;
 
   readonly form = this.fb.group({
     amount: [''],
@@ -170,9 +172,8 @@ export class TransactionForm implements HasUnsavedChanges {
       .filter((a) => a.active)
       .map((a) => ({
         value: a.id,
+        // Noms seuls (planches) : le solde est dans « Effet sur le compte ».
         label: a.name,
-        // Sur ordinateur, le solde est dans « Effet sur le compte » (BO-PC-Operation).
-        hint: this.wide() ? null : `${formatMru(a.balance)} MRU`,
       })),
   );
 
@@ -294,6 +295,7 @@ export class TransactionForm implements HasUnsavedChanges {
   constructor() {
     const destroy = inject(DestroyRef);
     destroy.onDestroy(() => this.revokePreview());
+    destroy.onDestroy(() => clearTimeout(this.noticeTimer));
     warnBeforeUnload(() => this.hasUnsavedChanges());
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       const query = window.matchMedia('(min-width: 64rem)');
@@ -356,7 +358,7 @@ export class TransactionForm implements HasUnsavedChanges {
         this.accountId.set(t.accountId);
         this.categoryId.set(t.categoryId);
         this.form.setValue({
-          amount: this.wide() ? formatMru(t.amount) : String(t.amount),
+          amount: formatMru(t.amount),
           date: t.date,
           label: t.label,
           payee: t.payee ?? '',
@@ -493,11 +495,11 @@ export class TransactionForm implements HasUnsavedChanges {
       : `${Math.max(1, Math.round(size / 1024))} ko`;
   }
 
-  /** « 8 500 » à la sortie du champ (BO-PC-Operation). */
+  /** « 8 500 » à la sortie du champ, dans les deux formats. */
   protected groupAmount(): void {
     const amount = this.form.controls.amount;
     const value = whole(amount.value);
-    if (this.wide() && value > 0) {
+    if (value > 0) {
       amount.setValue(formatMru(value));
     }
   }
@@ -686,6 +688,8 @@ export class TransactionForm implements HasUnsavedChanges {
     this.removeReceipt();
     this.accounts.set((await this.service.accounts()).accounts);
     this.notice.set('Enregistrée, saisissez la suivante');
+    clearTimeout(this.noticeTimer);
+    this.noticeTimer = setTimeout(() => this.notice.set(''), 3200);
     setTimeout(() => document.getElementById('transaction-amount')?.focus());
   }
 

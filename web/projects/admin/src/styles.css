@@ -8,10 +8,10 @@ html {
   scroll-padding-top: var(--sticky-header-h, 0px);
 }
 
-/* Recette au téléphone (SPEC 013.4) : la barre porte la raison du blocage et deux boutons. */
+/* Recette au téléphone (SPEC 013.4) : la barre porte la raison du blocage au-dessus du bouton. */
 @media (max-width: 63.99rem) {
-  html:has(#transaction-another) {
-    scroll-padding-bottom: calc(11rem + var(--tabbar-h));
+  html:has(#transaction-blocker) {
+    scroll-padding-bottom: calc(8rem + var(--tabbar-h));
   }
 }
 

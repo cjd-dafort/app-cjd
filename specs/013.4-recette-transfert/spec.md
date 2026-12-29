@@ -102,7 +102,7 @@ Le trésorier saisit plusieurs recettes à la suite, par exemple après une coll
 - **FR-007**: Le champ du tiers d'une recette DOIT s'intituler « Donateur » et rester facultatif (sauf FR-003).
 - **FR-008**: L'accès reste réservé aux rôles Administrateur et Trésorier (403 pour un Éditeur, 401 sans session).
 - **FR-009**: Aucune donnée de donateur NE DOIT être exposée publiquement ; le nom NE DOIT PAS apparaître dans le journal d'activité.
-- **FR-010**: La saisie de la dépense et du transfert NE DOIT PAS changer.
+- **FR-010**: Les règles de la dépense et du transfert NE DOIVENT PAS changer ; leur présentation, partagée, suit les planches (décision du porteur de projet après la revue de maquette).
 
 ### Key Entities
 

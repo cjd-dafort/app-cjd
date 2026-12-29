@@ -216,7 +216,7 @@ describe('TransactionForm (saisie d’une opération)', () => {
       .flush(detail({ status: 'REJECTED', canEdit: true, canDecide: false, version: 2 }));
     await wait(fixture);
     expect(q('#transaction-title').textContent).toContain('Modifier la dépense');
-    expect(q<HTMLInputElement>('#transaction-amount').value).toBe('8500');
+    expect(q<HTMLInputElement>('#transaction-amount').value.replace(/\s/g, ' ')).toBe('8 500');
     type('#transaction-amount', '8000');
     await submit();
     const call = http.expectOne({ method: 'PUT', url: '/api/admin/cashbook/transactions/t1' });

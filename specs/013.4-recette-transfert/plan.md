@@ -19,3 +19,6 @@ Extension du code de la SPEC 013 ; aucune dépendance ni route nouvelle.
 
 - La fiche d'une opération montre le choix du donateur (non dessiné, FR-004).
 - Noms de catégories enregistrés (« Don », « Autre ») au lieu des libellés de la planche.
+- Au téléphone, piste éteinte des interrupteurs en #8A8474 et non #D5D0C2 (contraste insuffisant, accessibilité).
+- Au téléphone, « Enregistrer et saisir une autre » est dans la page et la barre ne garde que « Enregistrer » (bouton
+  non dessiné).
