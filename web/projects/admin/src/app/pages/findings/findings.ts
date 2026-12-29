@@ -29,6 +29,7 @@ import {
   Language,
   Warning,
 } from './findings.models';
+import { FindingsDesktop } from './findings-desktop';
 import { FindingsService } from './findings.service';
 
 type TextGroup = FormGroup<{ fr: FormControl<string>; ar: FormControl<string> }>;
@@ -70,7 +71,7 @@ function textGroup(): TextGroup {
 
 /**
  * Écran « Constat et résultats » (maquettes `BO-Mobile-Constat` et `BO-PC-Constat`) : titre et texte FR / AR, 0 à 2
- * chiffres de départ, 0 à 8 résultats « admis / total » avec indicateur « à confirmer », cycle Enregistrer / Aperçu /
+ * chiffres de départ, 0 à 4 résultats « admis / total » avec indicateur « à confirmer », cycle Enregistrer / Aperçu /
  * Publier. Sous 1024 px : cartes et onglets de langue ; au-delà : colonnes FR | AR et tableaux, glisser-déposer des
  * résultats. Les boutons Monter / Descendre restent disponibles partout (toucher, clavier : WCAG 2.5.7).
  */
@@ -89,6 +90,7 @@ function textGroup(): TextGroup {
     BoPublicationHeader,
     BoPublishBar,
     BoConfirmDialog,
+    FindingsDesktop,
   ],
   templateUrl: './findings.html',
 })
@@ -121,7 +123,7 @@ export class Findings implements OnInit {
   /** Annonce des déplacements pour les lecteurs d'écran (« Résultat déplacé en position 2 sur 3 »). */
   readonly announcement = signal('');
   /** Version du formulaire, pour recalculer ce qui dépend des listes (signaux dérivés). */
-  private readonly revision = signal(0);
+  protected readonly revision = signal(0);
 
   readonly form = new FormGroup({
     title: textGroup(),
@@ -145,24 +147,35 @@ export class Findings implements OnInit {
     () => this.examResultRows().length < LIMITS.examResults,
   );
 
-  /** Résultats cochés « à confirmer » dans la saisie en cours (pastille de l'en-tête, FR-007). */
+  /** Résultats « à confirmer » dans la saisie en cours (pastille de l'en-tête, FR-007). */
   protected readonly toConfirmCount = computed(() => {
     this.revision();
-    return this.form.controls.examResults.controls.filter((g) => g.controls.toConfirm.value).length;
+    return this.contentEntered().examResults.filter((r) => r.toConfirm).length;
+  });
+
+  protected readonly dirty = computed(() => {
+    this.revision();
+    this.findings();
+    return this.isUpdated();
+  });
+
+  protected readonly statusLabel = computed(() => {
+    const status = this.findings()?.status;
+    return status ? (status === 'DRAFT' ? 'Brouillon' : 'Publié') : null;
+  });
+
+  /** Raison qui grise « Publier » sur ordinateur (planche `BO-PC-Constat`). */
+  protected readonly blocked = computed(() => {
+    if (this.toConfirmCount() > 0) {
+      return 'Un chiffre reste à confirmer';
+    }
+    return !this.dirty() && this.findings()?.status === 'PUBLISHED' ? 'Aucune modification' : null;
   });
 
   protected readonly neverPublished = computed(() => {
     const f = this.findings();
     return f !== null && f.publishedAt === null;
   });
-
-  /** Libellés français des résultats à confirmer de la version enregistrée (confirmation de publication). */
-  protected readonly toConfirmLabels = computed(() =>
-    (this.findings()?.working.examResults ?? [])
-      .map((r, i) => ({ r, i }))
-      .filter(({ r }) => r.toConfirm)
-      .map(({ r, i }) => `${r.label.fr ?? `Résultat ${i + 1}`} (${r.admitted} / ${r.total})`),
-  );
 
   /** Champs arabes vides de la version enregistrée, en libellés lisibles. */
   protected readonly emptyArLabels = computed(() =>
@@ -273,14 +286,6 @@ export class Findings implements OnInit {
     this.languageActive.set(language);
   }
 
-  /** Sur ordinateur, la langue de l'aperçu suit la colonne où se trouve le focus (comme l'écran de l'accroche). */
-  protected followFocus(event: FocusEvent): void {
-    const id = (event.target as HTMLElement | null)?.id ?? '';
-    if (this.wide() && /-(fr|ar)$/.test(id)) {
-      this.languageActive.set(id.endsWith('-ar') ? 'ar' : 'fr');
-    }
-  }
-
   // --- Listes -------------------------------------------------------------------------------------------------------
 
   protected addKeyFigure(): void {
@@ -365,7 +370,7 @@ export class Findings implements OnInit {
     this.busy.set(true);
     try {
       if (await this.persist()) {
-        this.message.set('Version de travail enregistrée. Le site n’a pas changé.');
+        this.message.set('Brouillon enregistré');
       }
     } finally {
       this.busy.set(false);
@@ -410,12 +415,8 @@ export class Findings implements OnInit {
       }
       const f = this.findings();
       // Confirmation seulement si la publication peut aboutir : sinon l'API liste tout de suite ce qui manque.
-      if (
-        f &&
-        this.publishable(f.working) &&
-        (f.toConfirmCount > 0 || f.emptyArFields.length > 0)
-      ) {
-        this.confirmation().open(); // chiffres à confirmer ou arabe incomplet (US3-3, US4-5)
+      if (f && this.publishable(f.working) && f.emptyArFields.length > 0) {
+        this.confirmation().open(); // arabe incomplet (US4-5)
         return;
       }
       await this.executePublication();
@@ -440,12 +441,6 @@ export class Findings implements OnInit {
   /** « Revenir à la saisie » : ferme la confirmation et ramène sur le premier élément signalé. */
   protected backToInput(): void {
     this.confirmation().close();
-    const working = this.findings()?.working;
-    const index = working?.examResults.findIndex((r) => r.toConfirm) ?? -1;
-    if (index >= 0) {
-      this.focusLater(this.id(`examResults[${index}].admitted`));
-      return;
-    }
     const field = this.findings()?.emptyArFields[0];
     if (field) {
       this.languageActive.set('ar');
@@ -461,7 +456,7 @@ export class Findings implements OnInit {
       !!content.title.fr &&
       !!content.explanation.fr &&
       content.keyFigures.every((f) => !!f.label.fr) &&
-      content.examResults.every((r) => !!r.label.fr)
+      content.examResults.every((r) => !!r.label.fr && !r.toConfirm)
     );
   }
 
@@ -474,7 +469,7 @@ export class Findings implements OnInit {
       this.findings.set(result.findings);
       this.apply(result.findings.working);
       this.warnings.set(result.warnings);
-      this.message.set('Constat publié. Le site l’affiche dans la minute.');
+      this.message.set('Constat publié');
     } catch (e) {
       this.processError(e, 'publication');
     }
@@ -574,10 +569,12 @@ export class Findings implements OnInit {
         label: { fr: f.labelFr, ar: f.labelAr },
       })),
       examResults: v.examResults.map((r) => ({
-        admitted: integer(r.admitted),
+        admitted: integer(r.admitted.replace(/[[\]]/g, '')),
         total: integer(r.total),
         label: { fr: r.labelFr, ar: r.labelAr },
-        toConfirm: r.toConfirm,
+        // Sur ordinateur, un nombre vide ou entre crochets est « à confirmer » (planche).
+        toConfirm:
+          r.toConfirm || r.admitted.includes('[') || (this.wide() && r.admitted.trim() === ''),
       })),
     };
   }
@@ -625,14 +622,29 @@ export class Findings implements OnInit {
 
   private examResultGroup(r: ExamResult): ExamResultGroup {
     return new FormGroup({
-      admitted: new FormControl(r.admitted === null ? '' : String(r.admitted), {
-        nonNullable: true,
-      }),
+      admitted: new FormControl(this.admittedText(r), { nonNullable: true }),
       total: new FormControl(r.total === null ? '' : String(r.total), { nonNullable: true }),
       labelFr: new FormControl(r.label.fr ?? '', { nonNullable: true }),
       labelAr: new FormControl(r.label.ar ?? '', { nonNullable: true }),
       toConfirm: new FormControl(!!r.toConfirm, { nonNullable: true }),
     });
+  }
+
+  private admittedText(r: ExamResult): string {
+    if (r.admitted === null) {
+      return '';
+    }
+    return this.wide() && r.toConfirm ? `[${r.admitted}]` : String(r.admitted);
+  }
+
+  /** « Annuler » : revient à la version enregistrée. */
+  protected cancel(): void {
+    const working = this.findings()?.working;
+    if (working) {
+      this.errors.set({});
+      this.apply(working);
+      this.message.set('Modifications annulées');
+    }
   }
 
   /** Vide puis remplit la région annoncée : deux annonces identiques de suite sont bien relues. */

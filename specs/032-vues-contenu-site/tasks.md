@@ -12,7 +12,7 @@
 - [ ] T007 Tests Vitest et E2E mobile + desktop
 
 ## Phase 3 — US2 « Constat » (005.1)
-- [ ] T008 Écran PC selon BO-PC-Constat (poignée, pastille, aperçu, 4 maximum)
+- [x] T008 Écran PC selon BO-PC-Constat (poignée, pastille, aperçu, 4 maximum)
 - [ ] T009 Tests Vitest et E2E
 
 ## Phase 4 — US3 « Actions » (006.1)

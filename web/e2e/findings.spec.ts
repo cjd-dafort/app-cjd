@@ -35,11 +35,9 @@ async function siteHtml(request: APIRequestContext, path: string): Promise<strin
 
 const isDesktop = () => test.info().project.name === 'desktop';
 
-/** Champ d'un libellé : sur ordinateur les deux langues sont visibles ; au téléphone, on passe par l'onglet. */
+/** Champ d'un libellé : une langue à la fois, choisie par son bouton (téléphone et ordinateur). */
 async function fillLabel(page: Page, path: string, language: 'fr' | 'ar', value: string) {
-  if (!isDesktop()) {
-    await page.locator(`#findings-tab-${language}`).click();
-  }
+  await page.locator(`#findings-tab-${language}`).click();
   await page
     .locator(`#findings-${path.replace(/\[(\d+)\]/g, '-$1').replace(/\./g, '-')}-label-${language}`)
     .fill(value);
@@ -64,14 +62,10 @@ test('un administrateur saisit, vérifie, réordonne puis publie le constat', as
   await page
     .locator('#findings-explanation-fr')
     .fill('Nous avons répondu par des cours de soutien.');
-  if (!isDesktop()) {
-    await page.locator('#findings-tab-ar').click();
-  }
+  await page.locator('#findings-tab-ar').click();
   await page.locator('#findings-title-ar').fill(`الواقع ${unique}`);
   await page.locator('#findings-explanation-ar').fill('دروس دعم');
-  if (!isDesktop()) {
-    await page.locator('#findings-tab-fr').click();
-  }
+  await page.locator('#findings-tab-fr').click();
 
   // Deux chiffres de départ ; le troisième est impossible (« 2 maximum »).
   for (const [i, value, fr, ar] of [
@@ -83,7 +77,11 @@ test('un administrateur saisit, vérifie, réordonne puis publie le constat', as
     await fillLabel(page, `keyFigures[${i}]`, 'fr', fr);
     await fillLabel(page, `keyFigures[${i}]`, 'ar', ar);
   }
-  await expect(page.locator('#findings-add-keyFigure')).toHaveAttribute('aria-disabled', 'true');
+  if (isDesktop()) {
+    await expect(page.locator('#findings-add-keyFigure')).toHaveCount(0);
+  } else {
+    await expect(page.locator('#findings-add-keyFigure')).toHaveAttribute('aria-disabled', 'true');
+  }
 
   // Deux résultats, le second saisi avec trop d'admis.
   for (const [i, admitted, total, fr] of [
@@ -96,9 +94,7 @@ test('un administrateur saisit, vérifie, réordonne puis publie le constat', as
     await fillLabel(page, `examResults[${i}]`, 'fr', fr);
     await fillLabel(page, `examResults[${i}]`, 'ar', `نتيجة ${i + 1}`);
   }
-  if (!isDesktop()) {
-    await page.locator('#findings-tab-fr').click();
-  }
+  await page.locator('#findings-tab-fr').click();
   await page.locator('#button-save').click();
   await expect(page.locator('#findings-examResults-1-admitted-error')).toHaveText(
     "Le nombre d'admis ne peut pas dépasser le total",
@@ -109,13 +105,15 @@ test('un administrateur saisit, vérifie, réordonne puis publie le constat', as
   await page.locator('#findings-examResults-1-up').click();
   await expect(page.locator('#findings-examResults-0-total')).toHaveValue('34');
 
-  // Le résultat 2025 est à confirmer.
-  await page.locator('#findings-examResults-1-toConfirm').check();
-  await expect(page.locator('#badge-to-confirm')).toContainText('1 chiffre à confirmer');
+  // Le résultat 2025 est à confirmer : entre crochets sur ordinateur, case cochée au téléphone.
+  if (isDesktop()) {
+    await page.locator('#findings-examResults-1-admitted').fill('[11]');
+  } else {
+    await page.locator('#findings-examResults-1-toConfirm').check();
+  }
+  await expect(page.locator('#badge-to-confirm')).toContainText('à confirmer');
   await page.locator('#button-save').click();
-  await expect(
-    page.getByText('Version de travail enregistrée. Le site n’a pas changé.'),
-  ).toBeVisible();
+  await expect(page.getByText('Brouillon enregistré')).toBeVisible();
   await expectNoHorizontalScroll(page, 'constat du backoffice, saisi');
   if (isDesktop()) {
     // Tableaux remplis à la largeur de bascule : le cas le plus étroit pour les 7 colonnes des résultats.
@@ -125,26 +123,37 @@ test('un administrateur saisit, vérifie, réordonne puis publie le constat', as
   }
   await verifyAccessibility(page, 'constat du backoffice, saisi');
 
-  // L'aperçu s'ouvre sur la vraie page, section du constat.
-  // Sur ordinateur, la langue de l'aperçu suit la colonne qui a le focus : on se place côté français.
-  await page.locator('#findings-title-fr').focus();
-  const [preview] = await Promise.all([
-    page.context().waitForEvent('page'),
-    page.locator('#button-preview').click(),
-  ]);
-  await preview.waitForURL(/\?preview=.*#findings/);
-  await expect(preview.locator('#banner-preview')).toBeVisible();
-  await expect(preview.locator('#findings-title')).toContainText(`Constat ${unique}`);
-  await preview.close();
+  // Au téléphone, l'aperçu s'ouvre sur la vraie page ; sur ordinateur il est à côté de la saisie (SPEC 032).
+  if (isDesktop()) {
+    await expect(page.getByTestId('live-preview')).toContainText(`Constat ${unique}`);
+  } else {
+    const [preview] = await Promise.all([
+      page.context().waitForEvent('page'),
+      page.locator('#button-preview').click(),
+    ]);
+    await preview.waitForURL(/\?preview=.*#findings/);
+    await expect(preview.locator('#banner-preview')).toBeVisible();
+    await expect(preview.locator('#findings-title')).toContainText(`Constat ${unique}`);
+    await preview.close();
+  }
 
   // Le site n'a pas changé tant que rien n'est publié.
   expect(await siteHtml(request, '/fr')).not.toContain(`Constat ${unique}`);
 
-  // Publier : la confirmation liste le chiffre à confirmer.
+  // Publication bloquée tant qu'un chiffre reste à confirmer, puis levée.
+  if (isDesktop()) {
+    await expect(page.locator('#button-publish')).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('#findings-blocked')).toHaveText('Un chiffre reste à confirmer');
+    await page.locator('#findings-examResults-1-admitted').fill('11');
+  } else {
+    await page.locator('#button-publish').click();
+    await expect(page.locator('#findings-examResults-1-admitted-error')).toHaveText(
+      'Un chiffre reste à confirmer',
+    );
+    await page.locator('#findings-examResults-1-toConfirm').uncheck();
+  }
   await page.locator('#button-publish').click();
-  await expect(page.locator('#confirmation-findings')).toContainText('(11 / 23)');
-  await page.locator('#button-publish-anyway').click();
-  await expect(page.getByText('Constat publié. Le site l’affiche dans la minute.')).toBeVisible();
+  await expect(page.getByText('Constat publié')).toBeVisible();
   await expect(page.locator('#badge-status')).toHaveText('Publié');
 
   // Le site affiche les valeurs publiées, en FR et en AR, dans la minute (cache de 30 s côté API).
@@ -156,7 +165,6 @@ test('un administrateur saisit, vérifie, réordonne puis publie le constat', as
     .toBe(true);
   const fr = await siteHtml(request, '/fr');
   expect(fr).toContain('14');
-  expect(fr).toContain('[11]');
   expect(fr.indexOf('candidats au bac admis en 2026')).toBeLessThan(
     fr.indexOf('candidats au bac admis en 2025'),
   );
@@ -165,9 +173,10 @@ test('un administrateur saisit, vérifie, réordonne puis publie le constat', as
   expect(ar).toContain('النتائج الأولى');
 });
 
-test('un éditeur n’a pas accès au constat', async ({ page, request }) => {
+test('un éditeur ouvre le constat (SPEC 032)', async ({ page, request }) => {
   await signIn(page, request, 'EDITOR');
-  await expect(page.getByRole('link', { name: 'Constat et résultats' })).toHaveCount(0);
+  await page.goto('/admin/findings');
+  await expect(page.getByRole('heading', { name: 'Constat et résultats' })).toBeVisible();
   const response = await page.request.get('/api/admin/findings');
-  expect(response.status()).toBe(403);
+  expect(response.status()).toBe(200);
 });
