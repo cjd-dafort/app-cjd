@@ -68,8 +68,10 @@ export class MediaPicker {
    * l'écran projette à la place l'aperçu qui montre la photo.
    */
   readonly variant = input<'photo' | 'logo' | 'portrait' | 'controls'>('photo');
+  /** Faux quand l'écran demande lui-même la description (SPEC 032, planche `BO-PC-Page`). */
+  readonly descriptions = input(true);
   protected readonly withDescriptions = computed(
-    () => this.variant() === 'photo' || this.variant() === 'controls',
+    () => this.descriptions() && (this.variant() === 'photo' || this.variant() === 'controls'),
   );
   protected readonly portrait = computed(() => this.variant() === 'portrait');
 

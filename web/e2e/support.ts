@@ -654,3 +654,25 @@ export async function yearsReadLeftToRight(target: Locator): Promise<boolean> {
     return results.length > 0 && results.every(Boolean);
   });
 }
+
+/**
+ * Description de la photo d'accueil : au téléphone sous le sélecteur, sur ordinateur dans le formulaire, à la langue
+ * choisie (SPEC 032). Elle est enregistrée à la sortie du champ.
+ */
+export async function fillHeroAlt(page: Page, language: 'fr' | 'ar', value: string) {
+  const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+  if (wide) {
+    await page.locator(`#tab-${language}`).click();
+  }
+  const field = page.locator(wide ? `#field-alt-${language}` : `#hero-photo-alt-${language}`);
+  await expect(field).toBeEnabled({ timeout: 60_000 });
+  const saved = page.waitForResponse(
+    (r) => r.request().method() === 'PATCH' && r.url().includes('/api/admin/media/'),
+  );
+  await field.fill(value);
+  await field.blur();
+  await saved;
+  if (wide) {
+    await page.locator('#tab-fr').click();
+  }
+}

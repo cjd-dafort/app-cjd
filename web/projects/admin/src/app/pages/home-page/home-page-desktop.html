@@ -1,0 +1,195 @@
+<header class="flex min-h-[50px] shrink-0 flex-wrap items-center justify-between gap-3">
+  <div>
+    <div class="flex flex-wrap items-center gap-2">
+      <h1 class="font-heading text-[26px] leading-[1.15] font-extrabold text-ink">
+        Page d’accueil
+      </h1>
+      @if (status(); as s) {
+        <span
+          id="badge-status"
+          class="rounded-full px-3 py-1 text-sm font-semibold"
+          [class]="s === 'Publié' ? 'bg-success-bg text-success' : 'bg-line text-gray'"
+          >{{ s }}</span
+        >
+      }
+      @if (dirty()) {
+        <span class="rounded-full bg-warning-bg px-3 py-1 text-sm font-semibold text-warning"
+          >Non enregistré</span
+        >
+      }
+    </div>
+    <p id="line-modification" class="text-[13px] text-gray">
+      Contenu et réglages du site{{ modified() }}
+    </p>
+  </div>
+  <div class="flex items-center gap-2">
+    @if (blocked(); as reason) {
+      <span id="hero-blocked" class="max-w-xs text-[13px] text-warning" role="status">{{
+        reason
+      }}</span>
+    }
+    <button
+      id="button-preview"
+      type="button"
+      class="h-11 rounded-[10px] border border-button-line bg-white px-3.5 font-medium text-navy aria-disabled:opacity-50"
+      [attr.aria-disabled]="busy() || null"
+      (click)="previewed.emit()"
+    >
+      Aperçu
+    </button>
+    <button
+      id="button-cancel"
+      type="button"
+      class="h-11 rounded-[10px] border border-button-line bg-white px-3.5 font-medium text-navy aria-disabled:opacity-50"
+      [attr.aria-disabled]="!dirty() || null"
+      (click)="dirty() && cancelled.emit()"
+    >
+      Annuler
+    </button>
+    <button
+      id="button-save"
+      type="button"
+      class="h-11 rounded-[10px] border border-button-line bg-white px-3.5 font-medium text-navy aria-disabled:opacity-50"
+      [attr.aria-disabled]="busy() || null"
+      (click)="saved.emit()"
+    >
+      Enregistrer
+    </button>
+    <button
+      id="button-publish"
+      type="button"
+      class="h-11 rounded-[10px] bg-gold px-4 font-bold text-navy aria-disabled:opacity-50"
+      [attr.aria-disabled]="busy() || !!blocked() || null"
+      [attr.aria-describedby]="blocked() ? 'hero-blocked' : null"
+      (click)="!blocked() && published.emit()"
+    >
+      Publier
+    </button>
+  </div>
+</header>
+
+<div class="grid min-h-0 flex-1 grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-3.5">
+  <section
+    aria-label="Saisie"
+    class="flex min-h-0 flex-col overflow-hidden rounded-[14px] border border-line bg-white"
+  >
+    <div
+      class="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-4 py-2.5"
+    >
+      <div role="group" aria-label="Langue" class="flex rounded-[10px] bg-sand p-1">
+        @for (l of languages; track l.value) {
+          <button
+            type="button"
+            class="h-11 rounded-lg px-4 font-medium"
+            [class]="language() === l.value ? 'bg-white text-ink shadow-sm' : 'text-gray'"
+            [attr.id]="'tab-' + l.value"
+            [attr.lang]="l.value"
+            [attr.aria-pressed]="language() === l.value"
+            (click)="languageChange.emit(l.value)"
+          >
+            {{ l.label }}
+          </button>
+        }
+      </div>
+      <div class="flex gap-2">
+        @for (l of languages; track l.value) {
+          @if (complete()[l.value]) {
+            <span class="rounded-full bg-success-bg px-3 py-1 text-sm font-semibold text-success">{{
+              l.complete
+            }}</span>
+          }
+        }
+      </div>
+    </div>
+
+    <form
+      id="form-hero"
+      class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 text-[14px]"
+      novalidate
+      (submit)="$event.preventDefault(); saved.emit()"
+    >
+      <div
+        class="grid grid-cols-2 gap-3"
+        [attr.dir]="language() === 'ar' ? 'rtl' : null"
+        [attr.lang]="language()"
+      >
+        @for (f of fields; track f.field) {
+          <div class="flex flex-col gap-1" [class.col-span-2]="f.wide">
+            @let id = 'field-' + f.field + '-' + language();
+            <label [for]="id" class="font-medium text-gray">{{ labels()[f.field] }}</label>
+            @if (f.field === 'alt') {
+              <input
+                [id]="id"
+                [value]="alt() ?? ''"
+                [disabled]="alt() === null"
+                maxlength="300"
+                [attr.aria-describedby]="id + '-help'"
+                class="min-h-11 rounded-field border border-field bg-white px-3 text-ink disabled:opacity-60"
+                (change)="altChange.emit($any($event.target).value)"
+              />
+              <span [id]="id + '-help'" class="text-[13px] text-gray" lang="fr" dir="ltr"
+                >Lue par les lecteurs d’écran.</span
+              >
+            } @else {
+              @if (f.rows > 1) {
+                <textarea
+                  [id]="id"
+                  [rows]="f.rows"
+                  [formControl]="control(f.field)"
+                  [attr.aria-invalid]="errorOf(f.field) ? 'true' : null"
+                  [attr.aria-describedby]="errorOf(f.field) ? id + '-error' : null"
+                  class="min-h-11 resize-none rounded-field border border-field bg-white px-3 py-2 text-ink"
+                ></textarea>
+              } @else {
+                <input
+                  [id]="id"
+                  [formControl]="control(f.field)"
+                  [attr.aria-invalid]="errorOf(f.field) ? 'true' : null"
+                  [attr.aria-describedby]="errorOf(f.field) ? id + '-error' : null"
+                  class="min-h-11 rounded-field border border-field bg-white px-3 text-ink"
+                />
+              }
+              @if (f.field === 'highlightedWord') {
+                <span class="text-[13px] text-gray" lang="fr" dir="ltr"
+                  >Doit apparaître tel quel dans le titre.</span
+                >
+              }
+              @if (f.field === 'intro') {
+                <span
+                  id="counter-intro"
+                  dir="ltr"
+                  class="text-end text-[13px] tabular-nums"
+                  [class]="introLength() > limit ? 'font-semibold text-error' : 'text-gray'"
+                  >{{ introLength() }} / {{ limit }}</span
+                >
+              }
+              @if (errorOf(f.field); as e) {
+                <span [id]="id + '-error'" class="text-error" lang="fr" dir="ltr">{{ e }}</span>
+              }
+            }
+          </div>
+        }
+      </div>
+      @if (missingWord()) {
+        <p class="rounded-[10px] bg-warning-bg px-3 py-2.5 text-warning" role="alert">
+          Le mot mis en valeur ne se trouve pas dans le titre. Corrigez l’un des deux pour pouvoir
+          publier.
+        </p>
+      }
+      @if (introTooLong()) {
+        <p class="rounded-[10px] bg-warning-bg px-3 py-2.5 text-warning" role="alert">
+          Le texte d’introduction dépasse 220 caractères.
+        </p>
+      }
+    </form>
+  </section>
+
+  <section
+    aria-label="Aperçu en direct"
+    data-testid="live-preview"
+    class="flex min-h-0 flex-col gap-3 overflow-y-auto rounded-[14px] border border-line bg-white p-4"
+  >
+    <h2 class="text-[13px] font-semibold text-gray">Aperçu en direct</h2>
+    <ng-content />
+  </section>
+</div>

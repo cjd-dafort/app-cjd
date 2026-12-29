@@ -7,8 +7,8 @@
 - [x] T004 Routes et menu du backoffice : accroche et constat pour l'éditeur
 
 ## Phase 2 — US1 « Page d'accueil » (004.2)
-- [ ] T005 Aperçu en direct avec le composant du site public
-- [ ] T006 En-tête, langues, complétude, raisons de blocage, messages selon BO-PC-Page
+- [x] T005 Aperçu en direct avec le composant du site public
+- [x] T006 En-tête, langues, complétude, raisons de blocage, messages selon BO-PC-Page
 - [ ] T007 Tests Vitest et E2E mobile + desktop
 
 ## Phase 3 — US2 « Constat » (005.1)

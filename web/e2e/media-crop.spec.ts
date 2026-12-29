@@ -71,7 +71,7 @@ test('US1 : la bannière d’accueil se recadre en 16:9, zoom et aperçus, puis 
   await page
     .locator('#hero-photo-file')
     .setInputFiles({ name: 'hero.jpg', mimeType: 'image/jpeg', buffer: await photo(page) });
-  await expect(page.locator('#hero-photo-alt-fr')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('#hero-photo-alt-fr, #field-alt-fr')).toBeVisible({ timeout: 60_000 });
 
   await page.getByRole('button', { name: 'Recadrer' }).click();
   const dialog = page.getByRole('dialog', { name: /Recadrer (la|une) photo/ });
