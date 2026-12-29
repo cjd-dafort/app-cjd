@@ -435,7 +435,9 @@ export class ActionEditor implements HasUnsavedChanges {
       this.target.set('PUBLISHED');
       this.showMissing();
       if (this.desktop() && this.missing()) {
-        this.error.set('À compléter avant de publier : textes en français et photo');
+        this.error.set(
+          `À compléter avant de publier : textes en français et photo (${this.missing()!.reason})`,
+        );
       }
       history.replaceState({ ...state, publish: false }, '');
     }
