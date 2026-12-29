@@ -28,8 +28,8 @@ export class DuesService {
   private readonly http = inject(HttpClient);
 
   /** Adresse du classeur du registre (administrateur) ; le texte cherché n'y entre pas (journaux d'accès). */
-  registryExportUrl(status: string, category: string | null): string {
-    const params = new URLSearchParams({ status });
+  registryExportUrl(status: string | null, category: string | null): string {
+    const params = new URLSearchParams(status ? { status } : {});
     if (category) {
       params.set('category', category);
     }

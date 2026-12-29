@@ -302,7 +302,7 @@ const HIDDEN = {
                   [cdkDragDisabled]="!movable() || !canMove()(row)"
                   class="group/row cursor-pointer"
                   [attr.data-row]="id"
-                  [attr.data-on]="id === openId() || selected().has(id) ? '' : null"
+                  [attr.data-on]="id === openId() || id === current() || selected().has(id) ? '' : null"
                   (click)="clickRow($event, id)"
                 >
                   @if (selectable()) {
@@ -327,7 +327,8 @@ const HIDDEN = {
                           [id]="'row-' + id"
                           class="inline-block max-w-full truncate align-middle font-semibold text-navy hover:underline"
                           dir="auto"
-                          [attr.aria-expanded]="id === openId()"
+                          [attr.aria-expanded]="current() === null ? id === openId() : null"
+                          [attr.aria-current]="id === current() ? 'true' : null"
                           (click)="openRow(id)"
                         >
                           <ng-container
@@ -494,6 +495,8 @@ export class UiDataList<Row> {
   readonly selectedCount = input(0);
   readonly actions = input<ListAction[]>([]);
   readonly openId = input<string | null>(null);
+  /** Ligne dont la fiche est affichée hors de la liste (écran à routes) : mise en évidence sans ouvrir de panneau. */
+  readonly current = input<string | null>(null);
   readonly hasPrevious = input(false);
   readonly hasNext = input(false);
   readonly detailTitle = input('');

@@ -52,6 +52,8 @@ export class ReminderPage {
   /** Membre demandé (`?member=`) ; sans lui, tous les membres joignables sont sélectionnés. */
   readonly member = input<string | undefined>(undefined);
   readonly year = input<string | undefined>(undefined);
+  /** Sélection faite dans une liste (`?members=a,b`, SPEC 014.1 et 014.5). */
+  readonly members = input<string | undefined>(undefined);
 
   private readonly title = viewChild<ElementRef<HTMLElement>>('title');
   private readonly heading = viewChild<ElementRef<HTMLElement>>('current');
@@ -134,7 +136,11 @@ export class ReminderPage {
       const lines = overview.lines.filter((l) => isBehind(l.status));
       this.lines.set(lines);
       const asked = this.member();
-      const chosen = lines.filter((l) => l.phone && (!asked || l.memberId === asked));
+      const listed = this.members()?.split(',');
+      const chosen = lines.filter(
+        (l) =>
+          l.phone && (!asked || l.memberId === asked) && (!listed || listed.includes(l.memberId)),
+      );
       this.selected.set(chosen.map((l) => l.memberId));
       if (chosen.length > 0) {
         await this.show(chosen[0].memberId, false);

@@ -25,7 +25,7 @@ describe('ReminderPage (SPEC 014.3)', () => {
     };
   }
 
-  async function open(member?: string, overview = dueOverview(), wide = false) {
+  async function open(member?: string, overview = dueOverview(), wide = false, members?: string) {
     vi.stubGlobal('matchMedia', () => ({
       matches: wide,
       addEventListener: () => undefined,
@@ -38,6 +38,7 @@ describe('ReminderPage (SPEC 014.3)', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ReminderPage);
     fixture.componentRef.setInput('member', member);
+    fixture.componentRef.setInput('members', members);
     fixture.detectChanges();
     http.expectOne((r) => r.url === '/api/admin/dues').flush(overview);
     await wait(fixture);
@@ -110,7 +111,9 @@ describe('ReminderPage (SPEC 014.3)', () => {
       `https://wa.me/22222334455?text=${encodeURIComponent('Salut & à bientôt')}`,
     );
     expect(root().querySelector('#reminder-last')!.textContent).toContain('25 déc. 2026');
-    expect(root().querySelector('[role=status]')!.textContent).toContain('Message prêt dans WhatsApp pour');
+    expect(root().querySelector('[role=status]')!.textContent).toContain(
+      'Message prêt dans WhatsApp pour',
+    );
   });
 
   it('refusée par l’API : la fenêtre se referme, le texte reste', async () => {
@@ -210,6 +213,12 @@ describe('ReminderPage (SPEC 014.3)', () => {
     expect(root().textContent).not.toContain('Préparé');
     await click('#reminder-all');
     expect(boxes().map((b) => b.checked)).toEqual([false, false]);
+  });
+
+  it('reprend la sélection faite dans une liste', async () => {
+    await open(undefined, dueOverview(), false, 'm2');
+    await answer('m2');
+    expect(boxes().map((b) => b.checked)).toEqual([false, true]);
   });
 
   it('sans membre demandé, sélectionne tous les membres joignables', async () => {

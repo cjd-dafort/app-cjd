@@ -64,7 +64,9 @@ test('relancer un membre, puis le suivant sur ordinateur', async ({ page, reques
   await opened.waitForURL(/^https:\/\/wa\.me\/222/);
   expect(new URL(opened.url()).searchParams.get('text')).toBe('Bonjour, un rappel & à bientôt');
   await opened.close();
-  await expect(page.getByRole('status').filter({ hasText: 'Message prêt dans WhatsApp' })).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Message prêt dans WhatsApp' }),
+  ).toBeVisible();
   await expect(page.locator('#reminder-last')).not.toContainText('jamais');
 
   if ((page.viewportSize()?.width ?? 0) >= 1024) {
@@ -81,9 +83,14 @@ test('relancer un membre, puis le suivant sur ordinateur', async ({ page, reques
 
   // La date est sur la fiche du membre.
   await page.goto('/admin/members');
-  await page.locator('#members-search').fill(`${name} arabe`);
   await page
-    .getByRole('link', { name: new RegExp(`${name} arabe`) })
+    .getByRole('searchbox', { name: /Rechercher/ })
+    .locator('visible=true')
+    .fill(`${name} arabe`);
+  await page
+    .getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'button' : 'link', {
+      name: new RegExp(`^${name} arabe`),
+    })
     .locator('visible=true')
     .first()
     .click();

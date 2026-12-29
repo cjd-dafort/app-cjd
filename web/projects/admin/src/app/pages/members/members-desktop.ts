@@ -1,0 +1,254 @@
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import { Router } from '@angular/router';
+import {
+  ListAction,
+  ListColumn,
+  ListFilter,
+  ListPageSize,
+  ListTab,
+  SortDirection,
+  UiCell,
+  UiDataList,
+  UiDueStatusPill,
+} from 'ui';
+import { ListState } from '../../shared/list/list-state';
+import { CardsService } from '../cards/cards.service';
+import { generateMissing } from '../cards/generate-missing';
+import { cashError } from '../cash/cash.service';
+import {
+  CATEGORY_LABELS,
+  DUE_STATUS_LABELS,
+  DueStatus,
+  MemberCategory,
+  MemberSummary,
+  formatPhone,
+  isBehind,
+} from '../dues/dues.models';
+
+const COLUMNS: ListColumn[] = [
+  { key: 'NAME', label: 'Membre', width: 'auto', sortable: true, title: true },
+  { key: 'NUMBER', label: 'N°', width: '6.5rem', sortable: true },
+  { key: 'CATEGORY', label: 'Catégorie', width: '18%', sortable: true, priority: 'compact' },
+  { key: 'PHONE', label: 'Téléphone', width: '9rem', priority: 'secondary' },
+  { key: 'DUE', label: 'Cotisation', width: '9rem', sortable: true },
+];
+
+const TABS = [
+  { key: 'ACTIVE', label: 'Actifs' },
+  { key: 'FORMER', label: 'Anciens' },
+  { key: 'ALL', label: 'Tous' },
+];
+
+const FILTERED_STATUSES: DueStatus[] = ['UP_TO_DATE', 'PARTIAL', 'LATE', 'EXEMPT'];
+
+/**
+ * Registre des membres sur ordinateur (SPEC 014.1, BO-PC-Registre) : la liste commune (SPEC 011.2). La fiche reste une
+ * route, affichée par l'écran à côté de la liste ; la liste met sa ligne en évidence.
+ */
+@Component({
+  selector: 'bo-members-desktop',
+  imports: [UiCell, UiDataList, UiDueStatusPill],
+  host: { class: 'flex min-h-0 flex-1 flex-col gap-2' },
+  template: `
+    @if (notice(); as n) {
+      <p
+        id="members-notice"
+        class="shrink-0 rounded-field p-3"
+        [class]="n.failed ? 'bg-error-bg text-error' : 'bg-success-bg text-success'"
+        [attr.role]="n.failed ? 'alert' : 'status'"
+      >
+        {{ n.text }}
+      </p>
+    }
+    <ui-data-list
+      class="min-h-0 flex-1"
+      label="Registre des membres"
+      [columns]="columns"
+      [rows]="list().rows()"
+      [rowId]="rowId"
+      [rowLabel]="rowLabel"
+      [tabs]="tabs()"
+      [tab]="list().tab()"
+      [query]="list().query()"
+      searchPlaceholder="Nom, téléphone ou n° CJD"
+      [filters]="filters()"
+      [total]="list().total()"
+      [page]="list().page()"
+      [pageSize]="list().pageSize()"
+      [sort]="list().sort()"
+      [direction]="list().direction()"
+      [selected]="list().selected()"
+      [selectedCount]="list().selection().length"
+      [actions]="actions"
+      [current]="current()"
+      [status]="list().status()"
+      [error]="list().error()"
+      emptyText="Aucun membre pour l’instant."
+      (tabChange)="list().setTab($event)"
+      (queryChange)="list().search($event)"
+      (filterChange)="list().setFilter($event.key, $event.value)"
+      (clear)="list().clear()"
+      (sortChange)="sortBy($event)"
+      (pageChange)="list().goTo($event)"
+      (pageSizeChange)="resize($event)"
+      (fitChange)="list().fitted($event)"
+      (selectionChange)="list().select($event)"
+      (selectAll)="selectAll()"
+      (action)="run($event)"
+      (open)="open($event)"
+      (retry)="retry.emit()"
+    >
+      <ng-template uiCell="NAME" let-row>{{ row.name }}</ng-template>
+      <ng-template uiCell="NUMBER" let-row>
+        <span class="tabular-nums">{{ row.memberNumber ?? 'Sans numéro' }}</span>
+      </ng-template>
+      <ng-template uiCell="CATEGORY" let-row>{{ category(row) }}</ng-template>
+      <ng-template uiCell="PHONE" let-row>
+        <bdi dir="ltr" class="tabular-nums text-gray">{{ phone(row) }}</bdi>
+      </ng-template>
+      <ng-template uiCell="DUE" let-row>
+        @if (row.status === 'FORMER') {
+          <span class="rounded-full bg-line px-2.5 py-0.5 text-[12.5px] font-medium text-ink"
+            >Ancien</span
+          >
+        } @else if (row.dueStatus) {
+          <ui-due-status [status]="row.dueStatus" />
+        }
+      </ng-template>
+    </ui-data-list>
+  `,
+})
+export class MembersDesktop {
+  private readonly router = inject(Router);
+  private readonly cards = inject(CardsService);
+
+  readonly list = input.required<ListState<MemberSummary>>();
+  readonly members = input.required<MemberSummary[]>();
+  /** Membre dont la fiche est affichée à côté. */
+  readonly current = input<string | null>(null);
+
+  readonly opened = output<string>();
+  readonly retry = output<void>();
+  readonly changed = output<void>();
+
+  protected readonly columns = COLUMNS;
+  protected readonly actions: ListAction[] = [
+    { key: 'pay', label: 'Encaisser' },
+    { key: 'remind', label: 'Relancer' },
+    { key: 'cards', label: 'Générer les cartes' },
+  ];
+  protected readonly rowId = (m: MemberSummary) => m.id;
+  protected readonly rowLabel = (m: MemberSummary) => m.name;
+  protected readonly category = (m: MemberSummary) =>
+    m.category ? CATEGORY_LABELS[m.category] : '[À CONFIRMER]';
+  protected readonly phone = (m: MemberSummary) => formatPhone(m.phone);
+
+  protected readonly tabs = computed<ListTab[]>(() =>
+    TABS.map((tab) => ({ ...tab, count: this.list().tabs()[tab.key] ?? null })),
+  );
+
+  protected readonly filters = computed<ListFilter[]>(() => {
+    const values = this.list().filters();
+    return [
+      {
+        key: 'category',
+        label: 'Catégorie',
+        value: values['category'] ?? '',
+        options: (Object.keys(CATEGORY_LABELS) as MemberCategory[]).map((value) => ({
+          value,
+          label: CATEGORY_LABELS[value],
+        })),
+      },
+      {
+        key: 'due',
+        label: 'Cotisation',
+        value: values['due'] ?? '',
+        options: FILTERED_STATUSES.map((value) => ({ value, label: DUE_STATUS_LABELS[value] })),
+      },
+    ];
+  });
+
+  protected readonly notice = signal<{ text: string; failed: boolean } | null>(null);
+  private busy = false;
+
+  constructor() {
+    // Registre relu (ajout, fiche modifiée) : la page affichée suit.
+    effect(() => {
+      this.members();
+      untracked(() => void this.list().reload());
+    });
+  }
+
+  protected sortBy({ sort, direction }: { sort: string; direction: SortDirection }): void {
+    void this.list().sortBy(sort, direction);
+  }
+
+  protected resize(size: ListPageSize): void {
+    void this.list().resize(size);
+  }
+
+  protected selectAll(): void {
+    this.list()
+      .selectAll()
+      .catch((error) => this.notice.set({ text: cashError(error), failed: true }));
+  }
+
+  protected open(id: string): void {
+    this.opened.emit(id);
+    void this.router.navigate(['/members', id]);
+  }
+
+  protected async run(action: string): Promise<void> {
+    const chosen = new Set(this.list().selection());
+    const members = this.members().filter((m) => chosen.has(m.id));
+    this.notice.set(null);
+    if (action === 'cards') {
+      await this.generate(members);
+      return;
+    }
+    // Seuls ceux qui doivent quelque chose se présentent, un par un (SPEC 014.1).
+    const behind = members.filter((m) => m.dueStatus && isBehind(m.dueStatus)).map((m) => m.id);
+    if (!behind.length) {
+      this.notice.set({ text: 'Aucun membre en retard dans la sélection', failed: false });
+      return;
+    }
+    await this.router.navigate(['/dues', action === 'pay' ? 'pay' : 'remind'], {
+      queryParams: { members: behind.join(',') },
+    });
+  }
+
+  private async generate(members: MemberSummary[]): Promise<void> {
+    if (this.busy) {
+      return;
+    }
+    this.busy = true;
+    try {
+      const { done, failed } = await generateMissing(this.cards, members);
+      if (failed.length) {
+        this.notice.set({ text: `Cartes non générées : ${failed.join(', ')}.`, failed: true });
+      } else {
+        this.notice.set({
+          text: done
+            ? `${done} ${done > 1 ? 'cartes générées' : 'carte générée'}, à retrouver dans Cartes de membre`
+            : 'Aucune carte générée : ces membres doivent d’abord être à jour',
+          failed: false,
+        });
+      }
+      this.list().unselect();
+      this.changed.emit();
+    } catch (error) {
+      this.notice.set({ text: cashError(error), failed: true });
+    } finally {
+      this.busy = false;
+    }
+  }
+}

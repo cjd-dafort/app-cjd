@@ -55,15 +55,20 @@ test('registre : ajouter, retrouver par téléphone, modifier, encaisser', async
   await expect(page.locator('#member-number')).toHaveText('Sans numéro');
 
   await page.goto('/admin/members');
-  await page.locator('#members-search').fill(phone.replace(/(\d{2})(?=\d)/g, '$1 '));
+  await page
+    .getByRole('searchbox', { name: /Rechercher/ })
+    .locator('visible=true')
+    .fill(phone.replace(/(\d{2})(?=\d)/g, '$1 '));
   await expect(page.getByText(name).locator('visible=true')).toBeVisible();
   await verifyAccessibility(page, 'Registre des membres');
   await expectNoHorizontalScroll(page, 'Registre des membres');
 
-  await page.getByRole('link', { name: new RegExp(suffix) }).click();
+  await page.getByRole(mobile ? 'link' : 'button', { name: new RegExp(`^E2E.*${suffix}`) }).click();
   await expect(page.locator('#member-save')).toBeVisible();
   // Ordinateur : la liste reste à gauche de la fiche ; téléphone : la fiche la remplace.
-  await expect(page.locator('#members-search')).toHaveCount(mobile ? 0 : 1);
+  await expect(
+    page.getByRole('searchbox', { name: /Rechercher/ }).locator('visible=true'),
+  ).toHaveCount(mobile ? 0 : 1);
   // Focus : sur le titre à l'ouverture, rendu à la ligne à la fermeture.
   const title = page.getByRole('heading', { name: new RegExp(name) });
   await expect(title).toBeFocused();
@@ -74,8 +79,9 @@ test('registre : ajouter, retrouver par téléphone, modifier, encaisser', async
       .locator('visible=true'),
   ).toHaveAttribute('aria-current', 'page');
   await page.getByRole('link', { name: mobile ? 'Retour' : 'Fermer la fiche' }).click();
-  await expect(page.locator('[id^="member-row-"]:focus')).toHaveCount(1);
-  await page.locator('[id^="member-row-"]:focus').press('Enter');
+  const focused = page.locator('[id^="member-row-"]:focus, [id^="row-"]:focus');
+  await expect(focused).toHaveCount(1);
+  await focused.press('Enter');
   await expect(title).toBeFocused();
   await verifyAccessibility(page, 'Fiche membre à côté du registre');
   await expectNoHorizontalScroll(page, 'Fiche membre');
