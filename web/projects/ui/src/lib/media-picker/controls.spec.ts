@@ -11,7 +11,7 @@ const MEDIA = {
   version: 1,
   slot: 'ACTION',
   typeMime: 'image/jpeg',
-  ratio: '3:2',
+  ratio: '12:7',
   preview: '/media/abc.jpg',
   altFr: null,
   altAr: null,

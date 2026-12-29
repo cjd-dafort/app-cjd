@@ -4,18 +4,18 @@ import { verifyAccessibility } from '../testing/axe';
 import { CropFrame, MediaCrop } from './media-crop';
 import { centeredZone, computeZone, zoneMaximum, zoomDeZone, zoomMaximum } from './crop-geometry';
 
-const parts: Record<Ratio, number> = { '16:9': 9 / 16, '3:2': 2 / 3, '1:1': 1 };
+const parts: Record<Ratio, number> = { '16:9': 9 / 16, '12:7': 7 / 12, '27:20': 20 / 27, '1:1': 1 };
 
 describe('géométrie du recadrage', () => {
-  it('la zone maximale suit le format de l’emplacement (16:9, 3:2, 1:1)', () => {
+  it('la zone maximale suit le format de l’emplacement (16:9, 12:7, 1:1)', () => {
     expect(zoneMaximum(4000, 3000, '16:9')).toEqual({ w: 4000, h: 2250 });
-    expect(zoneMaximum(4000, 3000, '3:2')).toEqual({ w: 4000, h: 2667 });
-    expect(zoneMaximum(2000, 4000, '3:2')).toEqual({ w: 2000, h: 1333 });
+    expect(zoneMaximum(4000, 3000, '12:7')).toEqual({ w: 4000, h: 2333 });
+    expect(zoneMaximum(2000, 4000, '12:7')).toEqual({ w: 2000, h: 1167 });
     expect(zoneMaximum(4000, 3000, '1:1')).toEqual({ w: 3000, h: 3000 });
   });
 
   it('garde toujours le format à un pixel près et reste dans l’image', () => {
-    for (const ratio of ['16:9', '3:2', '1:1'] as const) {
+    for (const ratio of ['16:9', '12:7', '1:1'] as const) {
       for (const zoom of [1, 1.37, 2, 3]) {
         for (const [x, y] of [
           [-50, -50],
@@ -35,14 +35,14 @@ describe('géométrie du recadrage', () => {
   });
 
   it('borne le zoom à 300 %, ou moins pour garder 32 px de large', () => {
-    expect(zoomMaximum(4000, 3000, '3:2')).toBe(3);
+    expect(zoomMaximum(4000, 3000, '12:7')).toBe(3);
     expect(zoomMaximum(64, 64, '1:1')).toBe(2);
   });
 
   it('retrouve le zoom d’une zone enregistrée', () => {
-    const zone: Crop = { x: 100, y: 50, w: 2000, h: 1333 };
-    expect(zoomDeZone(4000, 3000, '3:2', zone)).toBeCloseTo(2, 5);
-    expect(zoomDeZone(4000, 3000, '3:2', { x: 0, y: 0, w: 4000, h: 2667 })).toBe(1);
+    const zone: Crop = { x: 100, y: 50, w: 2000, h: 1167 };
+    expect(zoomDeZone(4000, 3000, '12:7', zone)).toBeCloseTo(2, 5);
+    expect(zoomDeZone(4000, 3000, '12:7', { x: 0, y: 0, w: 4000, h: 2333 })).toBe(1);
   });
 });
 
@@ -96,13 +96,13 @@ describe('MediaCrop', () => {
     expect(scene().style.aspectRatio).toBe('16 / 9');
     expect(fixture.nativeElement.textContent).toContain('Bannière d’accueil · 16:9');
 
-    one('3:2', null, 'Image d’une actualité · 3:2');
-    expect(scene().style.aspectRatio).toBe('3 / 2');
-    expect(fixture.nativeElement.textContent).toContain('Image d’une actualité · 3:2');
+    one('12:7', null, 'Image d’une actualité · 12:7');
+    expect(scene().style.aspectRatio).toBe('12 / 7');
+    expect(fixture.nativeElement.textContent).toContain('Image d’une actualité · 12:7');
   });
 
   it('US1-2 : zoom gradué de 100 à 300 %, la valeur et les deux aperçus suivent', () => {
-    one('3:2');
+    one('12:7');
     expect(cursor().min).toBe('100');
     expect(cursor().max).toBe('300');
     expect(fixture.nativeElement.querySelector('label').textContent).toContain('Zoom · 100 %');
@@ -121,13 +121,13 @@ describe('MediaCrop', () => {
     expect(large()).toBe('200%'); // la zone fait la moitié de la largeur de l'image
     const zone = apply()!;
     expect(zone.w).toBe(2000);
-    expect(Math.abs(zone.h - (zone.w * 2) / 3)).toBeLessThanOrEqual(1);
+    expect(Math.abs(zone.h - (zone.w * 7) / 12)).toBeLessThanOrEqual(1);
     // Zoom autour du centre : la zone reste centrée.
     expect(zone.x).toBe(1000);
   });
 
   it('US1-2 : le déplacement met aussi les aperçus à jour', () => {
-    one('3:2', { x: 1000, y: 500, w: 2000, h: 1333 });
+    one('12:7', { x: 1000, y: 500, w: 2000, h: 1167 });
     const left = () =>
       (fixture.nativeElement.querySelector('[data-testid=preview-small] img') as HTMLElement).style
         .insetInlineStart;
@@ -140,15 +140,15 @@ describe('MediaCrop', () => {
   });
 
   it('US1-4 : restitue zoom et position d’un cadrage enregistré', () => {
-    const zone = { x: 1200, y: 600, w: 2000, h: 1333 };
-    one('3:2', zone);
+    const zone = { x: 1200, y: 600, w: 2000, h: 1167 };
+    one('12:7', zone);
 
     expect(fixture.nativeElement.querySelector('label').textContent).toContain('Zoom · 200 %');
     expect(apply()).toEqual(zone);
   });
 
   it('US1-5 : « Annuler », « Retour » et Échap ne valident rien', () => {
-    one('3:2');
+    one('12:7');
 
     button('Annuler').click();
     button('Retour, sans enregistrer').click();
@@ -174,18 +174,18 @@ describe('MediaCrop', () => {
   });
 
   it('un cadrage laissé au centrage automatique part en null', () => {
-    one('3:2');
+    one('12:7');
     expect(apply()).toBeNull();
   });
 
   it('FR-010 : « Image trop petite » si la zone fait moins de 960 px, sans bloquer', () => {
-    one('3:2', null);
+    one('12:7', null);
     expect(fixture.nativeElement.querySelector('[data-testid=too-small]')).toBeNull();
 
     zoomTo(300); // 4000 / 3 = 1333 px : encore net
     expect(fixture.nativeElement.querySelector('[data-testid=too-small]')).toBeNull();
 
-    open([{ id: 'crop', label: 'Carte · 3:2', ratio: '3:2', initial: null }], 800, 600);
+    open([{ id: 'crop', label: 'Carte · 12:7', ratio: '12:7', initial: null }], 800, 600);
     const message = fixture.nativeElement.querySelector('[data-testid=too-small]') as HTMLElement;
     expect(message.textContent).toContain('Image trop petite, elle peut paraître floue');
     expect(message.closest('[role=status]')).not.toBeNull();
@@ -195,7 +195,7 @@ describe('MediaCrop', () => {
   // ------------------------------------------------------------------ US2
 
   it('US2-1 : les boutons de direction déplacent l’image d’un pas (1 %) dans leur sens', () => {
-    one('3:2', { x: 1000, y: 500, w: 2000, h: 1333 });
+    one('12:7', { x: 1000, y: 500, w: 2000, h: 1167 });
 
     button('Déplacer à gauche').click(); // l'image va à gauche : on voit plus à droite
     fixture.detectChanges();
@@ -213,7 +213,7 @@ describe('MediaCrop', () => {
   it('US2-4 : les directions restent physiques dans une page en arabe', () => {
     document.documentElement.setAttribute('dir', 'rtl');
     try {
-      one('3:2', { x: 1000, y: 500, w: 2000, h: 1333 });
+      one('12:7', { x: 1000, y: 500, w: 2000, h: 1167 });
       button('Déplacer à gauche').click();
       fixture.detectChanges();
       expect(apply()).toMatchObject({ x: 1040 });
@@ -226,16 +226,16 @@ describe('MediaCrop', () => {
   });
 
   it('US2-2 : « Centrer » garde le zoom et centre', () => {
-    one('3:2', { x: 0, y: 0, w: 2000, h: 1333 });
+    one('12:7', { x: 0, y: 0, w: 2000, h: 1167 });
 
     button('Centrer').click();
     fixture.detectChanges();
 
-    expect(apply()).toEqual(centeredZone(4000, 3000, '3:2', 2));
+    expect(apply()).toEqual(centeredZone(4000, 3000, '12:7', 2));
   });
 
   it('US2-3 : « Réinitialiser » revient au zoom 100 % centré', () => {
-    one('3:2', { x: 0, y: 0, w: 2000, h: 1333 });
+    one('12:7', { x: 0, y: 0, w: 2000, h: 1167 });
 
     button('Réinitialiser').click();
     fixture.detectChanges();
@@ -245,7 +245,7 @@ describe('MediaCrop', () => {
   });
 
   it('clavier : flèches (1 %), Maj + flèche (10 %), + et − pour zoomer', () => {
-    one('3:2', { x: 1000, y: 500, w: 2000, h: 1333 });
+    one('12:7', { x: 1000, y: 500, w: 2000, h: 1167 });
 
     scene().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
     fixture.detectChanges();
@@ -265,7 +265,7 @@ describe('MediaCrop', () => {
   });
 
   it('glisser : l’image suit le pointeur, converti en pixels de l’original', () => {
-    one('3:2', { x: 1000, y: 500, w: 2000, h: 1333 });
+    one('12:7', { x: 1000, y: 500, w: 2000, h: 1167 });
     scene().getBoundingClientRect = () =>
       ({ width: 400, height: 266.6, left: 0, top: 0 }) as DOMRect;
 
@@ -284,7 +284,7 @@ describe('MediaCrop', () => {
 
   it('US3-1/3 : deux onglets, chacun son cadrage, enregistrés ensemble', () => {
     open([
-      { id: 'crop', label: 'Carte · 3:2', ratio: '3:2', initial: null },
+      { id: 'crop', label: 'Carte · 12:7', ratio: '12:7', initial: null },
       {
         id: 'featuredCrop',
         label: 'Mise en avant · 16:9',
@@ -294,7 +294,10 @@ describe('MediaCrop', () => {
       },
     ]);
     const tabs = Array.from(fixture.nativeElement.querySelectorAll('[role=tab]')) as HTMLElement[];
-    expect(tabs.map((t) => t.textContent?.trim())).toEqual(['Carte · 3:2', 'Mise en avant · 16:9']);
+    expect(tabs.map((t) => t.textContent?.trim())).toEqual([
+      'Carte · 12:7',
+      'Mise en avant · 16:9',
+    ]);
 
     zoomTo(200);
     tabs[1].click();
@@ -316,7 +319,7 @@ describe('MediaCrop', () => {
 
   it('revue sécurité : la mise en avant non touchée suit la carte et part en null', () => {
     open([
-      { id: 'crop', label: 'Carte · 3:2', ratio: '3:2', initial: null },
+      { id: 'crop', label: 'Carte · 12:7', ratio: '12:7', initial: null },
       {
         id: 'featuredCrop',
         label: 'Mise en avant · 16:9',
@@ -352,7 +355,7 @@ describe('MediaCrop', () => {
 
   it('US3-2 : un seul format sans onglets, avec la mention transmise', () => {
     open(
-      [{ id: 'crop', label: 'Carte · 3:2', ratio: '3:2', initial: null }],
+      [{ id: 'crop', label: 'Carte · 12:7', ratio: '12:7', initial: null }],
       4000,
       3000,
       'Mettez l’action en avant pour régler aussi le grand format (16:9).',
@@ -368,7 +371,7 @@ describe('MediaCrop', () => {
 
   it('est accessible : dialogue nommé, zoom libellé, scène focalisable, axe sans violation', async () => {
     const root = open([
-      { id: 'crop', label: 'Carte · 3:2', ratio: '3:2', initial: null },
+      { id: 'crop', label: 'Carte · 12:7', ratio: '12:7', initial: null },
       { id: 'featuredCrop', label: 'Mise en avant · 16:9', ratio: '16:9', initial: null },
     ]);
 

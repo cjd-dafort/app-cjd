@@ -810,6 +810,9 @@ describe('HomePage', () => {
         media: '(min-width: 64rem)',
         addEventListener: () => undefined,
         removeEventListener: () => undefined,
+        // API ancienne, encore utilisée par `BreakpointObserver` du CDK.
+        addListener: () => undefined,
+        removeListener: () => undefined,
       })),
     );
     afterEach(() => vi.unstubAllGlobals());

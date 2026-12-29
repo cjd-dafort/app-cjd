@@ -32,4 +32,4 @@
 - [x] T019 Tests Vitest et E2E
 
 ## Phase 7 — Finition
-- [ ] T020 `verify`, `build`, `test`, E2E affectés ; revues ; PR ; CI
+- [x] T020 `verify`, `build`, `test`, E2E affectés ; revues ; PR ; CI
