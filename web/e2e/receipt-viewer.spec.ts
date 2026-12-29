@@ -146,7 +146,7 @@ test('le justificatif s’ouvre en plein écran : zoom, rotation, téléchargeme
   await expect(thumbnail).toBeVisible();
   await thumbnail.click();
 
-  // Plein écran sur fond sombre, Fermer et Télécharger
+  // Plein écran (sombre au téléphone, clair sur ordinateur), Fermer et Télécharger
   const viewer = admin.locator('#receipt-viewer');
   await expect(viewer).toBeVisible();
   const box = await viewer.boundingBox();
@@ -168,13 +168,17 @@ test('le justificatif s’ouvre en plein écran : zoom, rotation, téléchargeme
   expect(download.headers()['content-disposition']).toMatch(/^attachment/);
   expect(download.headers()['cache-control']).toContain('no-store');
 
-  // Zoom, rotation, retour à la taille d'origine
-  await admin.locator('#receipt-viewer-zoom-in').click();
-  await expect(admin.locator('#receipt-viewer-zoom')).toHaveText(/125/);
+  // Zoom au téléphone ; l'ordinateur n'a que « Pivoter » (BO-PC-Justificatif)
+  if (!isDesktop()) {
+    await admin.locator('#receipt-viewer-zoom-in').click();
+    await expect(admin.locator('#receipt-viewer-zoom')).toHaveText(/125/);
+  }
   await admin.locator('#receipt-viewer-rotate').click();
   await expect(admin.locator('#receipt-viewer-image')).toHaveAttribute('style', /rotate\(90deg\)/);
-  await admin.locator('#receipt-viewer-reset').click();
-  await expect(admin.locator('#receipt-viewer-zoom')).toHaveText(/100/);
+  if (!isDesktop()) {
+    await admin.locator('#receipt-viewer-reset').click();
+    await expect(admin.locator('#receipt-viewer-zoom')).toHaveText(/100/);
+  }
   await expectNoHorizontalScroll(admin, 'visionneuse');
   await verifyAccessibility(admin, `visionneuse (${test.info().project.name})`);
 

@@ -13,7 +13,7 @@
 - [x] T012 Caisse (013.6, BO-PC-Caisse)
 - [x] T013 Valider / refuser (013.8, BO-PC-Validation)
 - [x] T014 Détail et annulation (013.1, BO-PC-Operation-Detail)
-- [ ] T015 Justificatif agrandi (013.2, BO-PC-Justificatif)
+- [x] T015 Justificatif agrandi (013.2, BO-PC-Justificatif)
 - [ ] T016 Contrôle et clôture (013.3, BO-PC-Cloture)
 
 ## Fin

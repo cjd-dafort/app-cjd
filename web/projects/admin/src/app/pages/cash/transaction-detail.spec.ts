@@ -393,7 +393,7 @@ describe('TransactionDetail (détail et validation)', () => {
     await wait(fixture);
     expect(q('#receipt-viewer')).toBeTruthy();
     expect(q('#receipt-viewer-operation').textContent).toContain('Cahiers et stylos');
-    expect(q('#receipt-viewer-operation').textContent).toContain('Justificatif privé');
+    expect(q('#receipt-viewer-operation').textContent).toContain('Cahiers et stylos');
     q<HTMLButtonElement>('#receipt-viewer-close').click();
     await new Promise((r) => setTimeout(r, 20));
     await wait(fixture);

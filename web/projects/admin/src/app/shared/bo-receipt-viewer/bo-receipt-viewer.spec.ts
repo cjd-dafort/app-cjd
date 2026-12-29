@@ -246,15 +246,15 @@ describe('BoReceiptViewer', () => {
     expect(q('#receipt-viewer-session').textContent).toContain('session a expiré');
   });
 
-  it('sur ordinateur, l’opération liée s’affiche à côté du fichier (US1-5)', async () => {
+  it('sur ordinateur : fond clair, libellé et montant sous le titre, sans barre de zoom (BO-PC-Justificatif)', async () => {
     await show([photo('a')], { wide: true, op: true });
-    const aside = q('#receipt-viewer-operation');
-    expect(aside.textContent).toContain('Opération liée');
-    expect(aside.textContent).toContain('Cahiers et stylos');
-    expect(aside.textContent).toContain('Espèces');
-    expect(aside.textContent).toContain('saisie par Membre essai');
-    expect(aside.textContent).toContain('À valider');
-    expect(aside.textContent).toContain('Justificatif privé');
+    expect(q('#receipt-viewer').className).toContain('bg-sand');
+    const subtitle = q('#receipt-viewer-operation').textContent!.replace(/\s/g, ' ');
+    expect(subtitle).toContain('Cahiers et stylos · −8 500 MRU');
+    expect(root().querySelector('#receipt-viewer-zoom-in')).toBeNull();
+    q<HTMLButtonElement>('#receipt-viewer-rotate').click();
+    await wait();
+    expect(q('#receipt-viewer-image').getAttribute('style')).toContain('rotate(90deg)');
     await verifyAccessibility(root());
   });
 

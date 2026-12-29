@@ -29,9 +29,9 @@ type Status = 'loading' | 'ready' | 'error' | 'session';
 
 /**
  * Visionneuse de justificatif en plein écran (SPEC 013.2 ; planches BO-Mobile-Justificatif et BO-PC-Justificatif) :
- * élément `<dialog>` natif modal (focus piégé, fond inerte), fond sombre, zoom, déplacement et rotation des images,
- * lecture des PDF page par page, navigation « n sur N » dans la série, téléchargement. Sur ordinateur, l'opération liée
- * s'affiche à côté du fichier. L'écran appelant la monte quand il faut l'ouvrir et la retire à `closed`.
+ * élément `<dialog>` natif modal (focus piégé, fond inerte), fond sombre au téléphone et clair sur ordinateur, zoom, déplacement et rotation des images,
+ * lecture des PDF page par page, navigation « n sur N » dans la série, téléchargement. Sur ordinateur, le libellé et le montant
+ * de l'opération liée suivent le titre. L'écran appelant la monte quand il faut l'ouvrir et la retire à `closed`.
  * Le retour arrière du navigateur ferme la visionneuse ; le focus revient à la vignette appelante.
  */
 @Component({
@@ -68,6 +68,14 @@ export class BoReceiptViewer {
   protected readonly zoomPercent = computed(() => `${Math.round(this.zoom() * 100)} %`);
   protected readonly canZoomIn = computed(() => this.zoom() < ZOOM_MAX - 0.001);
   protected readonly canZoomOut = computed(() => this.zoom() > ZOOM_MIN + 0.001);
+  /** Boutons d'en-tête : texte sur fond sombre au téléphone, boutons blancs sur ordinateur (BO-PC-Justificatif). */
+  protected readonly action = computed(
+    () =>
+      'flex min-h-11 items-center rounded-field px-3 text-[14px] font-medium ' +
+      (this.wide()
+        ? 'border border-button-line bg-white text-navy hover:bg-sand'
+        : 'text-white hover:bg-white/10'),
+  );
   protected readonly imageStyle = computed(
     () =>
       `transform: translate(${this.panX()}px, ${this.panY()}px) rotate(${this.rotation()}deg) scale(${this.zoom()})`,
