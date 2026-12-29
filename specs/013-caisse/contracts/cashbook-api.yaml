@@ -145,6 +145,13 @@ paths:
         '400': { description: Motif vide ou version absente }
         '403': { description: Trésorier, ou « Une autre personne doit valider » (l'auteur ne rejette pas sa dépense) }
         '409': { description: "Déjà traitée, ou version périmée (« Rechargez-la avant de décider »)" }
+  /transactions/{id}/undo-rejection:
+    post:
+      summary: Annuler un refus tout récent (SPEC 035), par l'administrateur qui a refusé
+      responses:
+        '200': { description: Dépense de nouveau « À valider » }
+        '403': { description: Autre personne ou autre rôle }
+        '409': { description: Délai dépassé ou opération changée }
   /transactions/{id}/cancel:
     post:
       summary: Annuler une opération validée par contre-passation (ADMIN seulement)
@@ -182,6 +189,7 @@ components:
         pendingAmount: { type: integer, format: int64 }
         fiscalYear: { type: integer, description: 'Année de début : 2026 = « 2026-2027 »' }
         canValidate: { type: boolean, description: Vrai pour un administrateur }
+        validationThreshold: { type: integer, description: "Au-dessus de ce montant, une dépense attend un second administrateur (SPEC 035)" }
     AccountInput:
       type: object
       required: [name, type, openingBalance]
@@ -237,6 +245,7 @@ components:
         payee: { type: [string, 'null'], maxLength: 100 }
         receiptId: { type: [string, 'null'], format: uuid, description: "Obligatoire pour une dépense ; envoyé par la personne qui saisit (sinon 400 « Justificatif introuvable »). En modification, le type pris en compte est celui en base." }
         confirmedWarnings: { type: array, items: { $ref: '#/components/schemas/Warning' } }
+        fee: { type: [integer, 'null'], description: "Transfert seulement : frais, enregistrés en dépense « Frais financiers ». Solde insuffisant (frais compris) : 400 sur amount (SPEC 035)" }
         version: { type: integer, description: "Obligatoire pour PUT (absente → 400, périmée → 409)" }
     TransactionSummary:
       type: object
