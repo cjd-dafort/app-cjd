@@ -5,7 +5,7 @@
   >
     <span aria-hidden="true">←</span> Retour aux actions
   </a>
-  <div class="flex max-w-140 flex-col rounded-card border border-line bg-white">
+  <div class="flex max-w-140 flex-col lg:max-w-87 rounded-card border border-line bg-white">
     <header class="flex items-start gap-2 border-b border-line-soft py-3.5 ps-4.5 pe-2">
       <div class="flex min-w-0 grow flex-col gap-0.5 wrap-anywhere">
         @if (wide()) {
@@ -91,6 +91,27 @@
             >
           }
         </div>
+        @if (a.updatedBy) {
+          <p id="sheet-modified-by" class="-mt-1.5 text-[13px] text-gray">
+            Modifié par {{ lastModification() }}
+          </p>
+        }
+        @if (a.status === 'PUBLISHED_MODIFIED') {
+          <div
+            class="flex items-center justify-between gap-2.5 rounded-[10px] bg-warning-bg px-3 py-2 text-sm text-warning-ink"
+          >
+            <span>Modifications non publiées</span>
+            <button
+              id="sheet-publish-changes"
+              type="button"
+              class="min-h-11 shrink-0 rounded-xl border border-line-strong bg-white px-3.5 font-medium text-navy aria-disabled:opacity-60"
+              [attr.aria-disabled]="busy() ? 'true' : null"
+              (click)="publish()"
+            >
+              Publier
+            </button>
+          </div>
+        }
         @if (arIncomplete()) {
           <p
             id="sheet-arabic"
@@ -121,9 +142,8 @@
         <dl class="flex flex-col text-sm">
           @for (
             row of [
-              ['Année scolaire', yearLabel()],
-              ['Position dans l’année', position()],
-              ['Dernière modification', lastModification()],
+              ['Position sur le site', position()],
+              ['Année', yearLabel()],
             ];
             track row[0]
           ) {

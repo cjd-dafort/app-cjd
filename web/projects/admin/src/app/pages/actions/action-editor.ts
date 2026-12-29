@@ -247,7 +247,7 @@ export class ActionEditor implements HasUnsavedChanges {
   protected readonly card = computed(() =>
     previewCard(this.content(), this.media(), this.languageActive()),
   );
-  /** La colonne de droite n'a que la place d'une carte normale (planche PC) ; la une est dite à côté. */
+  /** La colonne de droite n'a que la place d'une carte normale (planche PC) ; la une est dite sous la carte. */
   protected readonly cardAlone = computed(() => ({ ...this.card(), featured: false }));
   protected readonly year = computed(() => {
     const year = this.content().schoolYear;
@@ -278,14 +278,19 @@ export class ActionEditor implements HasUnsavedChanges {
         }
       }
     }
-    return { filled, total, complete: filled === total };
+    const titled = !!clean(this.form.controls.title.controls.ar.value);
+    return { filled, total, complete: titled && filled === total };
   });
 
   protected readonly languageTabs = computed<UiTab[]>(() => [
     { value: 'fr', label: 'Français', lang: 'fr' },
     {
       value: 'ar',
-      label: 'العربية',
+      // Téléphone : le compte est dans l'onglet (planche « العربية · 3/4 »).
+      label:
+        this.desktop() || this.completeness().complete
+          ? 'العربية'
+          : `العربية · ${this.completeness().filled}/${this.completeness().total}`,
       lang: 'ar',
       marker: this.completeness().complete ? null : 'Traduction incomplète',
     },
@@ -523,9 +528,11 @@ export class ActionEditor implements HasUnsavedChanges {
         this.message.set('Aucune modification à enregistrer.');
       } else if (await this.persist()) {
         this.message.set(
-          this.online()
-            ? 'Brouillon enregistré. Le site garde la version publiée.'
-            : 'Brouillon enregistré. Le site n’a pas changé.',
+          !this.online()
+            ? 'Brouillon enregistré. Le site n’a pas changé.'
+            : this.desktop() && this.target() === 'PUBLISHED'
+              ? 'Modifications enregistrées, pas encore publiées.'
+              : 'Brouillon enregistré. Le site garde la version publiée.',
         );
       }
     } finally {

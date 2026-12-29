@@ -48,6 +48,13 @@ Réponses prises par défaut, appuyées sur la spec fonctionnelle, l'entrée de 
 - Q: « Date affichée » en texte libre (planche PC) ou date ? → A: Date (planche mobile et SPEC-006) ; l'année scolaire et
   le tri en dépendent. Écart signalé.
 
+### Session 2026-12-29 (vérification de maquette)
+
+- Q: Écarts avec les planches dans le backoffice ? → A: Suivre la planche : « Enregistrer sans publier », encart « Modifications non publiées / Publier » sur la fiche, fiche à 348 px, barre d'onglets masquée dans l'éditeur au téléphone.
+- Q: Pastille « À la une » sur la photo du site ? → A: Dans cette spec (la mise en page du grand format reste à la SPEC 008.3).
+- Q: Polices du site dans le backoffice ? → A: Ticket à part.
+- Non repris : le bouton « ⋯ » de `BO-Mobile-Action`, sans contenu sur la planche.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Écrire une action et la voir comme sur le site (Priority: P1)

@@ -97,16 +97,25 @@ export function actionWhere(place: string | null, date: string | null, lang: 'fr
       [attr.data-featured]="card().featured ? '' : null"
     >
       @if (card().photo; as photo) {
-        <ui-image
-          [class]="wideCrop() ? '[&_img]:aspect-video [&_img]:object-cover' : ''"
-          [image]="photo"
-          [sizes]="
-            card().featured
-              ? '(max-width: 1024px) 100vw, 600px'
-              : '(max-width: 1024px) 100vw, 400px'
-          "
-          [labelDescriptionMissing]="labelDescriptionMissing()"
-        />
+        <div class="relative">
+          @if (card().featured && labelFeatured()) {
+            <span
+              data-featured-badge
+              class="absolute start-3 top-3 z-10 rounded-full bg-gold px-2.5 py-1 text-[13px] font-bold text-navy"
+              >{{ labelFeatured() }}</span
+            >
+          }
+          <ui-image
+            [class]="wideCrop() ? '[&_img]:aspect-video [&_img]:object-cover' : ''"
+            [image]="photo"
+            [sizes]="
+              card().featured
+                ? '(max-width: 1024px) 100vw, 600px'
+                : '(max-width: 1024px) 100vw, 400px'
+            "
+            [labelDescriptionMissing]="labelDescriptionMissing()"
+          />
+        </div>
       } @else if (labelPhotoMissing()) {
         <p
           data-photo-missing
@@ -146,13 +155,12 @@ export function actionWhere(place: string | null, date: string | null, lang: 'fr
               <div class="flex flex-col-reverse justify-end" [class]="classes().figure">
                 <dt class="text-sm leading-snug text-gray">{{ figure.label }}</dt>
                 <dd
-                  dir="ltr"
                   data-figure
                   [attr.aria-hidden]="figure.spoken ? 'true' : null"
                   class="font-heading leading-none font-extrabold text-navy tabular-nums"
                   [class]="valueSize(figure.value)"
                 >
-                  {{ figure.value }}
+                  <bdi dir="ltr">{{ figure.value }}</bdi>
                 </dd>
                 @if (figure.spoken) {
                   <dd class="sr-only">{{ figure.spoken }}</dd>
@@ -170,6 +178,8 @@ export class UiActionCard {
   readonly layout = input<UiActionCardLayout>('auto');
   /** Nom accessible de la liste des chiffres (« Résultats »). */
   readonly figuresLabel = input.required<string>();
+  /** Pastille sur la photo d'une action à la une (« À la une ») ; vide : aucune. */
+  readonly labelFeatured = input('');
   /** Repère sous une photo sans description ; vide : rien. */
   readonly labelDescriptionMissing = input('');
   /** Texte du cadre vide quand il n'y a pas de photo (aperçu) ; vide : pas de cadre (site). */

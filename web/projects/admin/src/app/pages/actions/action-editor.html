@@ -161,8 +161,11 @@
   @if (featured()) {
     <p
       id="preview-featured"
-      class="self-start rounded-full bg-gold-soft px-2.5 py-1 text-[12.5px] font-semibold text-gold-ink"
+      class="flex items-center gap-1.5 self-start rounded-full bg-gold-soft px-2.5 py-1 text-[12.5px] font-semibold text-gold-ink"
     >
+      <svg aria-hidden="true" viewBox="0 0 24 24" class="size-3.5 shrink-0 fill-current">
+        <path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z" />
+      </svg>
       À la une · grand format en tête de {{ year() }}
     </p>
   }
@@ -225,6 +228,17 @@
           >Fermer</a
         >
         @if (!loading() && !failed()) {
+          @if (online() && target() === 'PUBLISHED') {
+            <button
+              id="button-save-unpublished"
+              type="button"
+              class="min-h-11 rounded-xl border border-line-strong bg-white px-3.5 text-sm font-medium text-navy aria-disabled:opacity-60"
+              [attr.aria-disabled]="busy() || saveReason() ? 'true' : null"
+              (click)="save()"
+            >
+              Enregistrer sans publier
+            </button>
+          }
           <button
             [id]="target() === 'DRAFT' ? 'button-save' : 'button-publish'"
             type="button"
@@ -344,7 +358,7 @@
               role="tabpanel"
               [attr.aria-labelledby]="'action-tab-' + languageActive()"
               [attr.dir]="languageActive() === 'ar' ? 'rtl' : null"
-              class="flex min-h-0 grow flex-col gap-3.5 overflow-y-auto px-5 py-4"
+              class="flex min-h-0 grow flex-col gap-3.5 overflow-y-auto px-5 py-4 [@media(max-height:800px)]:gap-2 [@media(max-height:800px)]:py-2.5"
             >
               <ng-container
                 [ngTemplateOutlet]="textField"
@@ -387,7 +401,7 @@
 
           <section
             aria-label="Statut, photo et aperçu"
-            class="flex min-h-0 flex-col gap-3.5 overflow-y-auto rounded-card border border-line bg-white px-5 py-4"
+            class="flex min-h-0 flex-col gap-3.5 overflow-y-auto rounded-card border border-line bg-white px-5 py-4 [@media(max-height:800px)]:gap-2 [@media(max-height:800px)]:py-2.5"
           >
             <div class="flex flex-col gap-1.5">
               <div class="flex items-center justify-between gap-2">
@@ -425,7 +439,6 @@
               @if (errorOf('photoId'); as e) {
                 <p id="action-photoId-error" class="text-sm text-error">{{ e }}</p>
               }
-              <ng-container [ngTemplateOutlet]="featuredChip" />
               <div
                 id="action-preview"
                 role="group"
@@ -433,15 +446,17 @@
                 class="w-full max-w-96"
               >
                 <ui-action-card
-                  class="rounded-[23px] border border-line"
-                  layout="desktop"
+                  class="rounded-[21px] border border-line [zoom:0.85]"
+                  layout="phone"
                   [attr.lang]="languageActive()"
                   [attr.dir]="languageActive() === 'ar' ? 'rtl' : 'ltr'"
                   [card]="cardAlone()"
                   [figuresLabel]="languageActive() === 'ar' ? 'النتائج' : 'Résultats'"
+                  [labelFeatured]="languageActive() === 'ar' ? 'في الواجهة' : 'À la une'"
                   [labelPhotoMissing]="languageActive() === 'ar' ? 'لا توجد صورة' : 'Aucune photo'"
                 />
               </div>
+              <ng-container [ngTemplateOutlet]="featuredChip" />
               @if (arHidden()) {
                 <p
                   id="action-arabic"
@@ -465,9 +480,16 @@
             <p class="font-heading text-[22px] leading-tight font-extrabold wrap-anywhere text-ink">
               {{ content().title.fr || 'Sans titre' }}
             </p>
-            <ui-badge id="badge-status" [tone]="tone()">{{
-              statusLabels[action()?.status ?? 'DRAFT']
-            }}</ui-badge>
+            <span class="flex flex-wrap gap-1.5">
+              <ui-badge id="badge-status" [tone]="tone()">{{
+                statusLabels[action()?.status ?? 'DRAFT']
+              }}</ui-badge>
+              @if (online() && updated()) {
+                <ui-badge id="badge-unpublished" tone="warning"
+                  >Modifications non publiées</ui-badge
+                >
+              }
+            </span>
           </div>
 
           <section aria-labelledby="action-photo-heading" class="flex flex-col gap-2">
@@ -480,6 +502,8 @@
               Photo
             </h2>
             <ui-media-picker
+              variant="controls"
+              [buttonsBelow]="true"
               slot="ACTION"
               label="Photo de l’action"
               idBase="action-photo"
@@ -487,7 +511,23 @@
               [featured]="featured()"
               [errorId]="errorOf('photoId') ? 'action-photoId-error' : null"
               (mediaChange)="choosePhoto($event)"
-            />
+            >
+              @if (media(); as m) {
+                <img
+                  id="action-thumbnail"
+                  [src]="m.preview"
+                  alt=""
+                  class="w-full rounded-2xl bg-line object-cover"
+                  [class]="featured() ? 'aspect-video' : 'aspect-3/2'"
+                />
+              } @else {
+                <p
+                  class="flex aspect-3/2 w-full items-center justify-center rounded-2xl bg-line-soft text-sm text-gray"
+                >
+                  Aucune photo
+                </p>
+              }
+            </ui-media-picker>
             @if (errorOf('photoId'); as e) {
               <p id="action-photoId-error" class="text-sm text-error">{{ e }}</p>
             }
@@ -531,18 +571,6 @@
             (selectedChange)="chooseLanguage($event)"
             [panelFor]="panelOf"
           />
-          <p
-            id="action-completeness"
-            class="text-sm"
-            [class]="completeness().complete ? 'text-success' : 'text-warning'"
-          >
-            Arabe :
-            {{
-              completeness().complete
-                ? 'complet'
-                : completeness().filled + ' / ' + completeness().total + ' champs'
-            }}
-          </p>
           <div
             id="action-panel"
             role="tabpanel"
@@ -594,13 +622,16 @@
             class="flex flex-col gap-3 rounded-[18px] bg-blue-soft p-4"
           >
             <div class="flex flex-col gap-0.5">
-              <h2
-                id="preview-heading"
-                tabindex="-1"
-                class="scroll-mt-4 font-body text-base font-semibold text-ink"
-              >
-                Rendu sur le site
-              </h2>
+              <span class="flex items-center gap-2">
+                <span aria-hidden="true" class="size-2 shrink-0 rounded-full bg-success"></span>
+                <h2
+                  id="preview-heading"
+                  tabindex="-1"
+                  class="scroll-mt-4 font-body text-base font-semibold text-ink"
+                >
+                  Rendu sur le site
+                </h2>
+              </span>
               <p class="text-[13px] text-gray">Mis à jour pendant la saisie, avant « Publier ».</p>
               <button
                 id="button-preview"
@@ -643,6 +674,7 @@
                 [layout]="screen()"
                 [card]="card()"
                 [figuresLabel]="languageActive() === 'ar' ? 'النتائج' : 'Résultats'"
+                [labelFeatured]="languageActive() === 'ar' ? 'في الواجهة' : 'À la une'"
                 [labelPhotoMissing]="languageActive() === 'ar' ? 'لا توجد صورة' : 'Aucune photo'"
               />
             </div>

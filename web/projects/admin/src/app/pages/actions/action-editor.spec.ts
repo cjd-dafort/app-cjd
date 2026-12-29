@@ -155,11 +155,11 @@ describe('ActionEditor (éditeur d’une action)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('au téléphone : onglets FR / AR, pastille et « 3 / 4 champs » quand l’arabe est incomplet (US4)', async () => {
+  it('au téléphone : onglets FR / AR, pastille et « العربية · 3/4 » quand l’arabe est incomplet (US4)', async () => {
     const f = await open('a1');
     expect(el(f, 'action-title-fr').value).toBe('Journée d’orientation');
     expect(el(f, 'action-tab-ar').querySelector('[role="img"]')).not.toBeNull();
-    expect(el(f, 'action-completeness').textContent).toContain('3 / 4 champs');
+    expect(el(f, 'action-tab-ar').textContent).toContain('العربية · 3/4');
     el<HTMLButtonElement>(f, 'action-tab-ar').click();
     await wait(f);
     expect(el(f, 'action-description-ar').className).toContain('border-warning');

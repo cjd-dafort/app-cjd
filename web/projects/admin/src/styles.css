@@ -8,6 +8,16 @@ html {
   scroll-padding-top: var(--sticky-header-h, 0px);
 }
 
+/* L'éditeur d'action n'a que sa barre du bas (planche `BO-Mobile-Action`). */
+@media (max-width: 63.999rem) {
+  :root:has(bo-action-editor) {
+    --tabbar-h: 0rem !important;
+  }
+  :root:has(bo-action-editor) bo-tab-bar {
+    display: none;
+  }
+}
+
 /* Hauteur de la barre d'onglets du téléphone (SPEC 016) : les barres collantes se posent au-dessus. */
 :root {
   --tabbar-h: 4.75rem;

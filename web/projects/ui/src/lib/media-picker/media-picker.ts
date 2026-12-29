@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -35,7 +36,7 @@ let counter = 0;
  */
 @Component({
   selector: 'ui-media-picker',
-  imports: [MediaCrop],
+  imports: [NgTemplateOutlet, MediaCrop],
   templateUrl: './media-picker.html',
   // Garde de page (spec 017, R-06) : tant qu'un sélecteur est affiché, un fichier lâché à côté de la zone ne doit pas
   // faire naviguer le navigateur vers l'image. Les écouteurs de fenêtre disparaissent avec le composant.
@@ -75,6 +76,8 @@ export class MediaPicker {
   protected readonly state = signal<State>('rest');
   /** Un envoi est en cours : le formulaire parent attend avant d'enregistrer. */
   /** Variantes `logo`, `portrait` et `controls` : message d'erreur de l'écran, relié au bouton de choix. */
+  /** Variante `controls` au téléphone : aperçu d'abord, boutons dessous (planche `BO-Mobile-Action`). */
+  readonly buttonsBelow = input(false);
   readonly errorId = input<string | null>(null);
   readonly uploading = computed(() => this.state() === 'upload');
   protected readonly dragging = signal(false);

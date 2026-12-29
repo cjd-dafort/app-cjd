@@ -54,6 +54,7 @@ type Translate = (key: string, params?: Record<string, unknown>) => string;
                 [class]="card.featured ? 'lg:col-span-3' : ''"
                 [card]="content(card, t)"
                 [figuresLabel]="t('actions.resultsLabel')"
+                [labelFeatured]="t('actions.featured')"
                 [labelDescriptionMissing]="t('image.descriptionMissing')"
               />
             }
