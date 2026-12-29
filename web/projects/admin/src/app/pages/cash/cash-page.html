@@ -79,22 +79,27 @@
           <p class="rounded-field bg-error-bg p-3 text-error">{{ message }}</p>
         }
       </div>
-      @if (toClose(); as c) {
-        <div id="closing-banner" class="flex shrink-0 flex-wrap items-center gap-2.5">
-          <p class="min-w-0 flex-1">
-            <strong class="font-semibold">{{ c.title }}</strong>
-            <span class="ms-1.5 text-[13px] text-gray">{{ c.text }}</span>
-          </p>
-          <a
-            id="closing-banner-link"
-            routerLink="/cash/closing"
-            class="flex h-9 items-center rounded-[10px] border border-button-line bg-white px-3.5 font-medium whitespace-nowrap text-navy hover:bg-sand"
-          >
-            Contrôler et clôturer
-          </a>
-        </div>
-      }
-      <bo-cash-journal-desktop [overview]="overview()" [categories]="categories()" />
+      <bo-cash-journal-desktop
+        [overview]="overview()"
+        [categories]="categories()"
+        [counts]="counts()"
+      >
+        @if (toClose(); as c) {
+          <div id="closing-banner" class="flex shrink-0 flex-wrap items-center gap-2.5">
+            <p class="min-w-0 flex-1">
+              <strong class="font-semibold">{{ c.title }}</strong>
+              <span class="ms-1.5 text-[13px] text-gray">{{ c.text }}</span>
+            </p>
+            <a
+              id="closing-banner-link"
+              routerLink="/cash/closing"
+              class="flex h-9 items-center rounded-[10px] border border-button-line bg-white px-3.5 font-medium whitespace-nowrap text-navy hover:bg-sand"
+            >
+              Contrôler et clôturer
+            </a>
+          </div>
+        }
+      </bo-cash-journal-desktop>
     } @else {
       <header class="border-b border-line bg-sand px-4 py-4">
         <h1 class="font-heading text-[26px] font-extrabold text-ink">Caisse</h1>

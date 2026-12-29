@@ -55,7 +55,7 @@
           Fermer
         </a>
       }
-      @if (transaction()?.canEdit && (wide() || reviewing())) {
+      @if (transaction()?.canEdit && (wide() || reviewing()) && pending() !== 'CANCEL') {
         <a
           id="transaction-edit"
           [routerLink]="['/cash', transaction()!.id, 'edit']"
@@ -83,11 +83,10 @@
           {{ transaction()?.countGap ? 'Valider l’écart' : 'Valider la dépense' }}
         </button>
       }
-      @if (wide() && transaction()?.canCancel) {
+      @if (wide() && transaction()?.canCancel && pending() !== 'CANCEL') {
         <button
           id="transaction-cancel"
           type="button"
-          [attr.aria-expanded]="pending() === 'CANCEL'"
           class="min-h-11 rounded-field border-[1.5px] border-error bg-white px-4 font-semibold text-error"
           (click)="ask('CANCEL')"
         >
@@ -173,12 +172,25 @@
               : 'lg:grid-cols-[minmax(0,1fr)_420px]')
       "
     >
-      <div class="flex min-w-0 flex-col" [class]="panel() ? 'gap-3' : 'gap-5'">
+      <div
+        class="flex min-w-0 flex-col"
+        [class]="
+          panel()
+            ? inline()
+              ? 'flex-1 shrink-0 gap-3'
+              : 'gap-3'
+            : single()
+              ? 'gap-3 self-start p-5 ' + box()
+              : 'gap-5'
+        "
+      >
         <div
           [class]="
             panel()
               ? 'flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1'
-              : 'flex flex-col items-start gap-2 lg:p-6 ' + box()
+              : single()
+                ? 'relative flex flex-col items-start gap-1 pe-28'
+                : 'flex flex-col items-start gap-2 lg:p-6 ' + box()
           "
         >
           <p
@@ -204,6 +216,8 @@
               id="decision-status"
               tabindex="-1"
               [status]="t.status"
+              [neutral]="!t.reversal && t.status === 'VALIDATED' && !t.decidedBy"
+              [class]="single() ? 'absolute end-0 top-0' : ''"
               [text]="
                 t.reversal
                   ? 'Contre-passation'
@@ -234,8 +248,8 @@
           </div>
         }
         @if (t.status === 'CANCELLED') {
-          <div id="cancel-note" class="break-words rounded-field bg-error-bg p-3 text-ink">
-            <p class="font-semibold text-error">
+          <div id="cancel-note" class="break-words rounded-field bg-warning-bg p-3 text-ink">
+            <p class="font-semibold text-warning">
               Annulée par {{ t.cancelledBy ?? '—'
               }}{{ t.cancelledAt ? ', le ' + moment(t.cancelledAt) : '' }}.
             </p>
@@ -266,20 +280,18 @@
         }
 
         @if (panel() && inline() && t.receipt && receiptItems().length) {
-          <section aria-label="Justificatif" class="flex flex-col gap-2">
+          <section aria-label="Justificatif" class="flex flex-1 flex-col gap-2">
             @if (t.receipt.contentType === 'application/pdf') {
               <p class="rounded-field bg-sand p-4 text-center text-gray">
                 Justificatif au format PDF
               </p>
             } @else {
-              <div
-                class="flex h-80 items-center justify-center overflow-hidden rounded-field bg-sand p-3"
-              >
+              <div class="relative min-h-50 flex-1 overflow-hidden rounded-field bg-sand">
                 <img
                   id="receipt-inline"
                   [src]="receiptItems()[0].src"
                   alt="Justificatif de l’opération"
-                  class="max-h-full max-w-full object-contain"
+                  class="absolute inset-0 m-auto max-h-[calc(100%-24px)] max-w-[calc(100%-24px)] object-contain"
                   [style.transform]="inlineStyle()"
                 />
               </div>
@@ -319,10 +331,18 @@
         }
 
         <dl
-          [class.hidden]="panel() && inline()"
-          class="flex flex-col divide-y divide-line-soft rounded-card border border-line bg-white"
+          class="flex flex-col divide-y divide-line-soft"
+          [class]="
+            panel() && inline()
+              ? 'hidden'
+              : panel()
+                ? 'text-[14px] [&>div]:px-0 [&>div]:py-2'
+                : single()
+                  ? '[&>div]:px-0 [&>div]:py-2'
+                  : 'rounded-card border border-line bg-white'
+          "
         >
-          @if (reviewing()) {
+          @if (reviewing() && !panel()) {
             <div class="flex justify-between gap-4 p-3">
               <dt class="text-gray">Type</dt>
               <dd class="min-w-0 break-words text-end font-medium">{{ typeLabels[t.type] }}</dd>
@@ -334,7 +354,9 @@
           }
           <div class="flex justify-between gap-4 p-3">
             <dt class="text-gray">Date</dt>
-            <dd class="min-w-0 break-words text-end font-medium">{{ longDate(t.date) }}</dd>
+            <dd class="min-w-0 break-words text-end font-medium">
+              {{ panel() ? fullDate(t.date) : longDate(t.date) }}
+            </dd>
           </div>
           <div class="flex justify-between gap-4 p-3">
             <dt class="text-gray">{{ t.type === 'TRANSFER' ? 'Comptes' : 'Compte' }}</dt>
@@ -381,7 +403,7 @@
               <div class="flex justify-between gap-4 p-3">
                 <dt class="text-gray">Solde après</dt>
                 <dd id="balance-after" class="min-w-0 text-end font-medium">
-                  <ui-amount kind="plain" [value]="balanceAfter()!" /> MRU
+                  <ui-amount kind="plain" [value]="balanceAfter()!" />
                 </dd>
               </div>
             }
@@ -422,10 +444,6 @@
           </p>
         }
 
-        @if (t.type !== 'TRANSFER' && !t.reversal) {
-          <bo-allocation-field [transactionId]="t.id" />
-        }
-
         @if (!wide() && !panel()) {
           <ng-container *ngTemplateOutlet="receiptBlock; context: { $implicit: t }" />
         }
@@ -440,6 +458,10 @@
             clôturé. Sinon, on l’annule : une opération inverse est créée et l’originale reste
             visible, barrée. Rien n’est jamais supprimé.
           </p>
+        }
+
+        @if (t.type !== 'TRANSFER' && !t.reversal) {
+          <bo-allocation-field [transactionId]="t.id" />
         }
 
         @if (t.monthClosed) {
@@ -629,11 +651,22 @@
         [class]="panel() ? '' : 'lg:p-5 ' + box()"
       >
         <h3 id="history-heading" class="font-semibold">Historique</h3>
-        <ol class="flex list-disc flex-col gap-1.5 ps-5 text-[14px] text-gray">
-          @for (line of history(); track $index) {
-            <li class="break-words">{{ line }}</li>
-          }
-        </ol>
+        @if (panel()) {
+          <ol class="flex flex-col gap-1.5 text-[13px] text-gray">
+            @for (line of history(); track $index) {
+              <li class="break-words">{{ line.clock }} — {{ line.text }}</li>
+            }
+          </ol>
+        } @else {
+          <ol class="flex flex-col divide-y divide-line-soft text-[14px]">
+            @for (line of history(); track $index) {
+              <li class="flex flex-col gap-0.5 py-2 break-words">
+                <span class="text-[13px] text-gray">{{ line.when }}</span>
+                <span>{{ line.text }}</span>
+              </li>
+            }
+          </ol>
+        }
       </section>
     }
   </ng-template>
@@ -941,6 +974,7 @@
 <ng-template #reasonField let-label>
   <label for="decision-reason" class="font-medium text-gray">{{ label }}</label>
   <textarea
+    [attr.placeholder]="pending() === 'CANCEL' ? 'ex. Montant saisi en double.' : null"
     id="decision-reason"
     rows="3"
     maxlength="500"

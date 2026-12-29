@@ -69,7 +69,7 @@ test('ouvrir une dépense, la modifier, puis l’annuler avec un motif (US1)', a
 
   // « Modifier » : formulaire pré-rempli, puis l'historique garde l'ancienne valeur.
   await page.locator('#transaction-edit').click();
-  await expect(page.getByLabel('Montant')).toHaveValue('6000');
+  await expect(page.getByLabel('Montant')).toHaveValue(/^6\s?000$/);
   await expect(page.getByLabel('Libellé')).toHaveValue(label);
   await page.getByLabel('Montant').fill('6100');
   await page.getByRole('button', { name: /^Enregistrer/ }).click();

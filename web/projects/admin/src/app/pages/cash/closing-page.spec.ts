@@ -112,7 +112,7 @@ describe('ClosingPage (contrôle de caisse et clôture, SPEC 013.3)', () => {
         last: { at: '2026-10-01T10:00:00Z', by: 'Membre essai', gap: -400 },
       },
     ]);
-    expect(text('#count-last')).toContain('1 octobre 2026 par Membre essai, écart de −400 MRU');
+    expect(text('#count-last')).toContain('1 oct. par Membre essai, écart de −400 MRU');
     expect(q('#count-gap-pending')).not.toBeNull();
   });
 

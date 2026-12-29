@@ -55,6 +55,9 @@
   </dl>
 </div>
 
+<!-- Bandeau « à clôturer » : entre les indicateurs et la liste (BO-PC-Caisse). -->
+<ng-content />
+
 <ui-data-list
   label="Opérations de caisse"
   searchPlaceholder="Libellé, tiers…"
@@ -130,6 +133,7 @@
     <ui-status-pill
       class="max-w-full"
       [status]="row.status"
+      [neutral]="!row.reversal && row.status === 'VALIDATED' && !row.decided"
       [text]="
         row.reversal
           ? 'Contre-passation'

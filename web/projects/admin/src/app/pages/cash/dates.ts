@@ -42,6 +42,30 @@ export function dayOf(instant: string): string {
   return DAY.format(new Date(instant));
 }
 
+const CLOCK = new Intl.DateTimeFormat('fr-FR', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Africa/Nouakchott',
+});
+
+/** « 09:12 » (heure de Nouakchott). */
+export function clock(instant: string): string {
+  return CLOCK.format(new Date(instant));
+}
+
+/** « 4 oct. 17:20 » : historique d'une opération (BO-PC-Operation-Detail). */
+export function shortMoment(instant: string): string {
+  // L'heure de Nouakchott est UTC+0 : la date ISO de l'instant est celle du jour.
+  return `${shortDate(new Date(instant).toISOString().slice(0, 10))} ${clock(instant)}`;
+}
+
+/** « 30 septembre » (sans l'année). */
+export function dayMonth(isoDate: string): string {
+  return DAY_MONTH.format(calendar(isoDate));
+}
+
+const DAY_MONTH = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
+
 /** « septembre » pour « 2026-09 ». */
 export function monthOnly(month: string): string {
   return MONTH.format(calendar(`${month}-01`));

@@ -10,15 +10,15 @@
       <ui-icon name="chevron" [size]="22" class="rotate-180 rtl:rotate-0" />
     </a>
     <div class="flex min-w-0 flex-col gap-1">
-      <nav aria-label="Fil d’Ariane" class="hidden text-[13px] text-gray lg:block">
-        <a routerLink="/cash" class="text-blue underline underline-offset-2">Caisse</a>
-        <span aria-hidden="true"> › </span><span aria-current="page">Contrôle et clôture</span>
-      </nav>
       <h1
         class="text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
       >
         Contrôle et clôture
       </h1>
+      <nav aria-label="Fil d’Ariane" class="hidden text-[13px] text-gray lg:block">
+        <a routerLink="/cash" class="text-blue underline underline-offset-2">Caisse</a>
+        <span aria-hidden="true"> › </span><span aria-current="page">Contrôle et clôture</span>
+      </nav>
     </div>
     @if (wide()) {
       <div class="ms-auto flex items-center gap-2 self-end">
@@ -63,7 +63,7 @@
     @if (loading()) {
       <p role="status" class="text-gray">Chargement…</p>
     } @else if (closing(); as o) {
-      <div class="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-5">
+      <div class="grid gap-4 lg:grid-cols-2 lg:gap-3">
         <!-- 1. Contrôle des espèces -->
         <section
           aria-labelledby="count-heading"
@@ -112,20 +112,26 @@
                 </p>
               }
               <div class="flex flex-col gap-1.5">
-                <label for="count-amount" class="text-sm font-medium text-ink"
-                  >Montant compté (MRU)</label
-                >
-                <input
-                  id="count-amount"
-                  type="text"
-                  inputmode="numeric"
-                  autocomplete="off"
-                  class="min-h-12 w-full rounded-xl border-[1.5px] border-field bg-white px-3.5 text-xl font-semibold text-ink tabular-nums"
-                  [value]="typed()"
-                  [attr.aria-invalid]="countError() ? 'true' : null"
-                  [attr.aria-describedby]="countError() ? 'count-error' : null"
-                  (input)="type($event)"
-                />
+                <label for="count-amount" class="text-sm font-medium text-ink">{{
+                  wide() ? 'Montant compté' : 'Montant compté (MRU)'
+                }}</label>
+                <div class="flex items-center gap-2.5">
+                  <input
+                    id="count-amount"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    class="min-h-12 w-full min-w-0 rounded-xl border-[1.5px] border-field bg-white px-3.5 text-xl font-semibold text-ink tabular-nums lg:h-14 lg:text-[26px]"
+                    [value]="typed()"
+                    [attr.aria-invalid]="countError() ? 'true' : null"
+                    [attr.aria-describedby]="countDescription()"
+                    (input)="type($event)"
+                    (change)="groupCounted()"
+                  />
+                  @if (wide()) {
+                    <span id="count-unit" class="text-[17px] text-gray">MRU</span>
+                  }
+                </div>
                 <div role="alert" class="empty:hidden">
                   @if (countError(); as message) {
                     <p id="count-error" class="text-sm text-error">{{ message }}</p>
@@ -140,7 +146,7 @@
                   id="count-gap"
                   for="count-amount"
                   aria-live="off"
-                  class="text-end font-bold tabular-nums"
+                  class="text-end font-bold tabular-nums lg:text-[20px]"
                   [class]="
                     gap() === null ? 'text-gray' : gap() === 0 ? 'text-success' : 'text-error'
                   "
@@ -263,7 +269,7 @@
             </ul>
             <dl
               id="closing-totals"
-              class="rounded-[18px] border border-line px-4 py-0.5 text-[15px]"
+              class="rounded-[18px] border border-line px-4 py-0.5 text-[15px] lg:rounded-none lg:border-0 lg:p-0"
             >
               @if (wide()) {
                 <div

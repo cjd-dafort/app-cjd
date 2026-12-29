@@ -440,13 +440,7 @@ describe('TransactionDetail (détail et validation)', () => {
     it('mêmes informations que la page entière, sans son en-tête, avec un lien vers elle (FR-011)', async () => {
       await panel(detail());
       const text = root().textContent!;
-      for (const part of [
-        '7 octobre 2026',
-        'Espèces',
-        'Autre',
-        'Librairie [essai]',
-        'Membre essai',
-      ]) {
+      for (const part of ['07/10/2026', 'Espèces', 'Autre', 'Librairie [essai]', 'Membre essai']) {
         expect(text, part).toContain(part);
       }
       expect(text).toContain('Historique');

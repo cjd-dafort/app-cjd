@@ -30,10 +30,13 @@ export class UiStatusPill {
   /** Libellé à la place du libellé par défaut (ex. « Contre-passation »). */
   readonly text = input<string | null>(null);
 
+  /** Gris : « Enregistrée », sans décision d'un administrateur (BO-PC-Caisse). */
+  readonly neutral = input(false);
+
   protected readonly label = computed(() => this.text() ?? STATUSES[this.status()].label);
   protected readonly classes = computed(
     () =>
       'inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[12.5px] font-medium ' +
-      STATUSES[this.status()].classes,
+      (this.neutral() ? 'bg-line-soft text-gray' : STATUSES[this.status()].classes),
   );
 }

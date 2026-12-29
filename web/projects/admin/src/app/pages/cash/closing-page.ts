@@ -16,7 +16,7 @@ import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
 import { UndoToast } from '../../shared/undo-toast';
 import { CashCount, ClosingChecks, ClosingOverview } from './cash.models';
 import { CashService, cashError } from './cash.service';
-import { dayOf, monthName, monthOnly, ofMonth, shortDate } from './dates';
+import { dayMonth, dayOf, monthName, monthOnly, ofMonth, shortDate } from './dates';
 
 interface Check {
   id: string;
@@ -72,10 +72,24 @@ export class ClosingPage {
     return /^\d+$/.test(digits) && Number.isSafeInteger(value) ? value : null;
   });
 
+  /** « 18 000 » à la sortie du champ (BO-PC-Cloture). */
+  protected groupCounted(): void {
+    const value = this.counted();
+    if (this.wide() && value !== null) {
+      this.typed.set(formatMru(value));
+    }
+  }
+
   protected readonly gap = computed(() => {
     const counted = this.counted();
     const account = this.account();
     return counted === null || !account ? null : counted - account.balance;
+  });
+
+  /** « MRU » est lu avec le champ quand il est écrit à côté. */
+  protected readonly countDescription = computed(() => {
+    const ids = [this.countError() ? 'count-error' : null, this.wide() ? 'count-unit' : null];
+    return ids.filter(Boolean).join(' ') || null;
   });
 
   protected readonly gapText = computed(() => {
@@ -92,7 +106,7 @@ export class ClosingPage {
       last.gap === 0
         ? 'sans écart'
         : `écart de ${last.gap > 0 ? '+' : '−'}${formatMru(last.gap)} MRU`;
-    return `Dernier contrôle : ${dayOf(last.at)}${last.by ? ` par ${last.by}` : ''}, ${gap}.`;
+    return `Dernier contrôle : ${shortDate(last.at.slice(0, 10))}${last.by ? ` par ${last.by}` : ''}, ${gap}.`;
   });
 
   // --- 2. Clôture ----------------------------------------------------------------------------------------------------
@@ -129,7 +143,7 @@ export class ClosingPage {
           c.cashAccounts === 0
             ? 'Aucun compte Espèces à contrôler'
             : c.countedOn
-              ? `Contrôle des espèces fait le ${shortDate(c.countedOn)}`
+              ? `Contrôle des espèces fait le ${dayMonth(c.countedOn)}`
               : 'Contrôle des espèces à faire',
       },
       {
@@ -148,7 +162,7 @@ export class ClosingPage {
         text:
           c.duesWithoutReceipt === 0
             ? 'Toutes les cotisations encaissées ont un reçu'
-            : `${plural(c.duesWithoutReceipt, 'cotisation encaissée', 'cotisations encaissées')} sans reçu`,
+            : `${plural(c.duesWithoutReceipt, 'cotisation encaissée', 'cotisations encaissées')} sans reçu envoyé`,
       },
     ];
   });

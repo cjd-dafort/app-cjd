@@ -11,6 +11,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
 import { UiAmount, UiChoice, UiChoiceChips, UiIcon, formatMru } from 'ui';
 import {
   Account,
@@ -47,7 +48,12 @@ const BUTTONS: Record<TransactionType, string> = {
 
 /** Entier de MRU saisi, 0 sinon. */
 function whole(text: string): number {
-  return /^\d+$/.test(text.trim()) ? Number(text.trim()) : 0;
+  return /^\d+$/.test(digits(text)) ? Number(digits(text)) : 0;
+}
+
+/** Saisie sans les espaces de groupement des milliers (« 8 500 »). */
+function digits(text: string): string {
+  return text.replace(/\s/g, '');
 }
 
 /** Formats acceptés par l'API pour un justificatif (FR-004, `PrivateDocumentStore`) ; l'API reste l'autorité. */
@@ -67,7 +73,15 @@ function acceptedReceipt(file: File): boolean {
  */
 @Component({
   selector: 'bo-transaction-form',
-  imports: [BoReceiptViewer, ReactiveFormsModule, RouterLink, UiAmount, UiChoiceChips, UiIcon],
+  imports: [
+    BoReceiptViewer,
+    NgTemplateOutlet,
+    ReactiveFormsModule,
+    RouterLink,
+    UiAmount,
+    UiChoiceChips,
+    UiIcon,
+  ],
   templateUrl: './transaction-form.html',
   host: {
     // Un fichier lâché à côté de la zone de dépôt ne doit pas remplacer la page (saisie perdue).
@@ -140,7 +154,17 @@ export class TransactionForm {
   protected readonly accountChoices = computed<UiChoice[]>(() =>
     this.accounts()
       .filter((a) => a.active)
-      .map((a) => ({ value: a.id, label: a.name, hint: `${formatMru(a.balance)} MRU` })),
+      .map((a) => ({
+        value: a.id,
+        label: a.name,
+        // Sur ordinateur, le solde est dans « Effet sur le compte » (BO-PC-Operation).
+        hint: this.wide() ? null : `${formatMru(a.balance)} MRU`,
+      })),
+  );
+
+  /** Barre segmentée de la planche, tant que les noms y tiennent. */
+  protected readonly accountVariant = computed(() =>
+    this.wide() && this.accountChoices().length <= 5 ? 'segmented-navy' : 'chips',
   );
 
   private readonly values = toSignal(this.form.valueChanges, {
@@ -276,7 +300,7 @@ export class TransactionForm {
         this.accountId.set(t.accountId);
         this.categoryId.set(t.categoryId);
         this.form.setValue({
-          amount: String(t.amount),
+          amount: this.wide() ? formatMru(t.amount) : String(t.amount),
           date: t.date,
           label: t.label,
           payee: t.payee ?? '',
@@ -411,6 +435,15 @@ export class TransactionForm {
       : `${Math.max(1, Math.round(size / 1024))} ko`;
   }
 
+  /** « 8 500 » à la sortie du champ (BO-PC-Operation). */
+  protected groupAmount(): void {
+    const amount = this.form.controls.amount;
+    const value = whole(amount.value);
+    if (this.wide() && value > 0) {
+      amount.setValue(formatMru(value));
+    }
+  }
+
   // --- Enregistrement -------------------------------------------------------------------------------
 
   protected fieldError(name: string): string | null {
@@ -422,7 +455,7 @@ export class TransactionForm {
     const v = this.form.getRawValue();
     const errors: Record<string, string> = {};
     const type = this.type();
-    if (!/^\d+$/.test(v.amount.trim()) || Number(v.amount.trim()) <= 0) {
+    if (whole(v.amount) <= 0) {
       errors['amount'] = 'Le montant doit être un nombre entier de MRU supérieur à 0';
     }
     if (!v.date) {
@@ -478,7 +511,13 @@ export class TransactionForm {
   ];
 
   private focusFirstError(errors: Record<string, string>): void {
-    const first = TransactionForm.ORDER.find((f) => errors[f]);
+    // Sur ordinateur, « Payé à » précède « Libellé ».
+    const order = this.wide()
+      ? TransactionForm.ORDER.flatMap((f) =>
+          f === 'label' ? ['payee', 'label'] : f === 'payee' ? [] : [f],
+        )
+      : TransactionForm.ORDER;
+    const first = order.find((f) => errors[f]);
     const ids: Record<string, string> = {
       amount: 'transaction-amount',
       date: 'transaction-date',
@@ -527,7 +566,7 @@ export class TransactionForm {
     const input: TransactionInput = {
       type,
       date: v.date,
-      amount: Number(v.amount.trim()),
+      amount: whole(v.amount),
       accountId: this.accountId()!,
       targetAccountId: type === 'TRANSFER' ? this.targetAccountId() : null,
       categoryId: type === 'TRANSFER' ? null : this.categoryId(),

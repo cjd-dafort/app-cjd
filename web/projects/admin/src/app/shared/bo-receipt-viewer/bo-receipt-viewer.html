@@ -2,8 +2,13 @@
   #dialog
   id="receipt-viewer"
   aria-labelledby="receipt-viewer-title"
-  class="m-0 h-dvh max-h-none w-dvw max-w-none overflow-hidden p-0 backdrop:bg-black"
-  [class]="wide() ? 'bg-sand text-ink' : 'bg-ink text-white'"
+  class="m-0 h-dvh max-h-none max-w-none overflow-hidden p-0"
+  [class]="
+    wide()
+      ? 'ms-auto me-0 bg-sand text-ink backdrop:bg-transparent'
+      : 'w-dvw bg-ink text-white backdrop:bg-black'
+  "
+  [style.width]="wide() ? wideWidth() : null"
   (cancel)="onCancel($event)"
   (keydown)="onKey($event)"
 >
@@ -35,7 +40,7 @@
         <div class="flex shrink-0 items-center gap-1 lg:gap-2">
           @if (wide() && !isPdf()) {
             <button id="receipt-viewer-rotate" type="button" [class]="action()" (click)="rotate()">
-              Pivoter
+              <ui-icon name="rotate" [size]="17" /> Pivoter
             </button>
           }
           @if (current(); as item) {
@@ -45,7 +50,7 @@
               download
               (click)="download($event, item.downloadSrc)"
               [class]="action()"
-              >Télécharger</a
+              ><ui-icon name="download" [size]="17" /> Télécharger</a
             >
           }
           <button id="receipt-viewer-close" type="button" [class]="action()" (click)="close()">
@@ -60,7 +65,7 @@
 
       <!-- Scène : image (zoom, déplacement, rotation) ou PDF (pages défilantes) -->
       <div
-        class="relative min-h-0 flex-1 lg:rounded-card lg:bg-line-soft"
+        class="relative min-h-0 flex-1 lg:rounded-card lg:bg-track"
         [class.overflow-auto]="isPdf()"
         [class.overflow-hidden]="!isPdf()"
       >

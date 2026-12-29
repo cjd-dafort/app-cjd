@@ -246,7 +246,7 @@ describe('TransactionForm (saisie d’une opération)', () => {
   it('sur ordinateur : page entière, fil d’Ariane et actions dans l’en-tête (FR-017)', async () => {
     await open({ type: 'EXPENSE', wide: true });
     expect(root().querySelector('#transaction-close')).toBeNull();
-    expect(q('nav[aria-label="Fil d’Ariane"]').textContent).toContain('nouvelle opération');
+    expect(q('nav[aria-label="Fil d’Ariane"]').textContent).toContain('Nouvelle dépense');
     const save = q<HTMLButtonElement>('#transaction-submit');
     expect(save.closest('header')).toBeTruthy();
     expect(save.getAttribute('form')).toBe('transaction-form');

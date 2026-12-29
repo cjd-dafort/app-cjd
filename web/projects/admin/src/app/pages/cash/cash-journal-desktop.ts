@@ -33,6 +33,7 @@ import { CashListState, journalFilter, sortOf } from './cash-list-state';
 import {
   Account,
   AccountList,
+  CashCount,
   BulkPreview,
   BulkSkipped,
   Category,
@@ -43,17 +44,17 @@ import {
   accountTypeLabel,
 } from './cash.models';
 import { CashService, cashError } from './cash.service';
-import { fullDate, listDate, today } from './dates';
+import { fullDate, listDate, shortDate, today } from './dates';
 import { TransactionDetail } from './transaction-detail';
 import { offerUndo } from './undo-validation';
 
 const COLUMNS: ListColumn[] = [
   { key: 'DATE', label: 'Date', width: '4.75rem', sortable: true },
   { key: 'LABEL', label: 'Libellé', width: 'auto', sortable: true, title: true },
-  { key: 'CATEGORY', label: 'Catégorie', width: '17%', sortable: true, priority: 'secondary' },
-  { key: 'ACCOUNT', label: 'Compte', width: '16%', sortable: true, priority: 'compact' },
+  { key: 'CATEGORY', label: 'Catégorie', width: '15%', sortable: true, priority: 'secondary' },
+  { key: 'ACCOUNT', label: 'Compte', width: '14%', sortable: true, priority: 'compact' },
   { key: 'AMOUNT', label: 'Montant (MRU)', width: '8.75rem', sortable: true, align: 'end' },
-  { key: 'STATUS', label: 'Statut', width: '9.25rem', narrowWidth: '7.5rem', sortable: true },
+  { key: 'STATUS', label: 'Statut', width: '8.5rem', narrowWidth: '7.5rem', sortable: true },
   { key: 'RECEIPT', label: 'Reçu', width: '4rem', priority: 'optional' },
 ];
 
@@ -105,14 +106,26 @@ export class CashJournalDesktop {
 
   readonly overview = input.required<AccountList | null>();
   readonly categories = input.required<Category[]>();
+  readonly counts = input<CashCount[]>([]);
 
   protected readonly columns = COLUMNS;
   protected readonly typeLabel = (row: TransactionSummary) => TYPE_LABELS[row.type];
-  /** Sous le solde d'un compte : désactivé, sinon son type (s'il ne répète pas le nom) et son numéro. */
+  /** Sous le solde d'un compte (BO-PC-Caisse) : dernier comptage, « Mobile money » ou la banque. */
   protected readonly accountNote = (a: Account): string => {
-    const type = accountTypeLabel(a.type);
-    const parts = [a.active ? (type === a.name ? '' : type) : 'Désactivé', a.settingsNumber ?? ''];
-    return parts.filter(Boolean).join(' · ') || '\u00a0';
+    if (!a.active) {
+      return 'Désactivé';
+    }
+    if (a.type === 'BANKILY' || a.type === 'MASRVI') {
+      return 'Mobile money';
+    }
+    if (a.type === 'BANK') {
+      // Le nom de la banque n'est saisi que s'il nomme le compte.
+      return a.name === accountTypeLabel(a.type)
+        ? '[Banque à confirmer]'
+        : accountTypeLabel(a.type);
+    }
+    const last = this.counts().find((c) => c.accountId === a.id)?.last;
+    return last ? `Compté le ${shortDate(last.at.slice(0, 10))}` : 'Jamais compté';
   };
   protected readonly listDate = listDate;
   protected readonly fullDate = fullDate;

@@ -27,8 +27,8 @@ import {
 import { AccountList, CashWarning, TYPE_LABELS, TransactionDetail as Detail } from './cash.models';
 import { CashService, cashError, fieldErrors, warningsOf } from './cash.service';
 import { AllocationField } from './allocation-field';
-import { longDate, moment } from './dates';
-import { fileSize, historyLines } from './history';
+import { clock, fullDate, longDate, moment, shortMoment } from './dates';
+import { fileSize, historyLine, historyLines } from './history';
 import { seriesOf, viewerItems, viewerOperation } from './receipt-viewer-data';
 
 /** Décision en cours de saisie : refus ou annulation demandent un motif. */
@@ -115,11 +115,15 @@ export class TransactionDetail implements HasUnsavedChanges {
     this.panel() ? '' : 'lg:rounded-card lg:border lg:border-line lg:bg-white',
   );
 
+  /** Page entière sur ordinateur hors validation : une seule carte (BO-PC-Operation-Detail). */
+  protected readonly single = computed(() => this.wide() && !this.reviewing());
+
   protected readonly typeLabels = TYPE_LABELS;
   protected readonly formatMru = formatMru;
   protected readonly small =
     'flex h-10 items-center justify-center rounded-[10px] border border-button-line bg-white px-2 font-medium whitespace-nowrap text-navy hover:bg-sand';
   protected readonly longDate = longDate;
+  protected readonly fullDate = fullDate;
   protected readonly moment = moment;
   protected readonly fileSize = fileSize;
 
@@ -154,7 +158,10 @@ export class TransactionDetail implements HasUnsavedChanges {
       lines.splice(
         1,
         0,
-        `${moment(t.createdAt)} — Mise en attente : montant au-dessus du seuil de ${formatMru(threshold)} MRU.`,
+        historyLine(
+          t.createdAt,
+          `Mise en attente : montant au-dessus du seuil de ${formatMru(threshold)} MRU.`,
+        ),
       );
     }
     return lines;

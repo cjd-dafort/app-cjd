@@ -1,3 +1,4 @@
+import { SidebarState } from '../../layout/sidebar-state';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -62,6 +63,11 @@ export class BoReceiptViewer {
   readonly pages = signal(0);
   readonly attempt = signal(0);
   readonly wide = signal(false);
+  private readonly sidebar = inject(SidebarState);
+  /** Sur ordinateur, le menu latéral reste visible à côté (BO-PC-Justificatif) : 264 px, ou 72 px replié. */
+  protected readonly wideWidth = computed(
+    () => `calc(100dvw - ${this.sidebar.collapsed() ? 72 : 264}px)`,
+  );
   readonly rtl = signal(false);
 
   protected readonly current = computed(() => this.items()[this.index()] ?? null);
@@ -73,7 +79,7 @@ export class BoReceiptViewer {
   /** Boutons d'en-tête : texte sur fond sombre au téléphone, boutons blancs sur ordinateur (BO-PC-Justificatif). */
   protected readonly action = computed(
     () =>
-      'flex min-h-11 items-center rounded-field px-3 text-[14px] font-medium ' +
+      'flex min-h-11 items-center gap-2 rounded-field px-3 text-[14px] font-medium ' +
       (this.wide()
         ? 'border border-button-line bg-white text-navy hover:bg-sand'
         : 'text-white hover:bg-white/10'),

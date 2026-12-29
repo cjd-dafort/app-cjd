@@ -151,7 +151,9 @@ test('le justificatif s’ouvre en plein écran : zoom, rotation, téléchargeme
   await expect(viewer).toBeVisible();
   const box = await viewer.boundingBox();
   const size = admin.viewportSize()!;
-  expect(box!.width).toBeGreaterThanOrEqual(size.width - 1);
+  // Sur ordinateur, le menu latéral reste visible à côté (BO-PC-Justificatif).
+  const menu = size.width >= 1024 ? (await admin.locator('aside').first().boundingBox())!.width : 0;
+  expect(box!.width).toBeGreaterThanOrEqual(size.width - menu - 1);
   expect(box!.height).toBeGreaterThanOrEqual(size.height - 1);
   await expect(admin.locator('#receipt-viewer-download')).toHaveAttribute(
     'href',

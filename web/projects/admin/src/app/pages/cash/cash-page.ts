@@ -19,7 +19,7 @@ import { HasUnsavedChanges } from '../../shared/unsaved-changes';
 import { CashJournalDesktop } from './cash-journal-desktop';
 import { CashJournalMobile, CashMobileState } from './cash-journal-mobile';
 import { CashListState } from './cash-list-state';
-import { AccountList, Category, fiscalYearLabel } from './cash.models';
+import { AccountList, CashCount, Category, fiscalYearLabel } from './cash.models';
 import { CashService, cashError } from './cash.service';
 import { monthName, today } from './dates';
 
@@ -67,6 +67,9 @@ export class CashPage implements HasUnsavedChanges {
   readonly error = signal<string | null>(null);
 
   /** Bandeau « {mois} à clôturer » (BO-PC-Caisse) ; absent si aucun mois n'est à clôturer. */
+  /** Derniers contrôles des comptes Espèces : bandeau et « Compté le … » (ordinateur). */
+  readonly counts = signal<CashCount[]>([]);
+
   readonly toClose = signal<{ title: string; text: string } | null>(null);
 
   readonly accountsOpen = signal(false);
@@ -145,15 +148,16 @@ export class CashPage implements HasUnsavedChanges {
   /** Le bandeau est un rappel : en cas d'échec, la caisse reste utilisable et le lien d'en-tête revient. */
   private async loadClosing(): Promise<void> {
     try {
-      const { nextMonth } = await this.service.closings();
+      const [{ nextMonth }, counts] = await Promise.all([
+        this.service.closings(),
+        this.service.counts(),
+      ]);
+      this.counts.set(counts);
       if (!nextMonth) {
         this.toClose.set(null);
         return;
       }
-      const [checks, counts] = await Promise.all([
-        this.service.closingChecks(nextMonth),
-        this.service.counts(),
-      ]);
+      const checks = await this.service.closingChecks(nextMonth);
       const gap = counts.reduce((sum, c) => sum + (c.last?.gap ?? 0), 0);
       const cash = counts.reduce((sum, c) => sum + c.balance, 0);
       const month = monthName(nextMonth).split(' ')[0];

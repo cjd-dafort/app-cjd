@@ -51,12 +51,14 @@ describe('CashPage (caisse)', () => {
       http
         .expectOne('/api/admin/cashbook/closings')
         .flush({ nextMonth: options.toClose ?? null, last: null, canClose: false });
+      http
+        .expectOne('/api/admin/cashbook/counts')
+        .flush([{ balance: 18400, last: { at: '2026-09-30T17:00:00Z', by: null, gap: 0 } }]);
       if (options.toClose) {
         await wait(fixture);
         http
           .expectOne(`/api/admin/cashbook/closings/${options.toClose}/checks`)
           .flush({ operationCount: 41 });
-        http.expectOne('/api/admin/cashbook/counts').flush([{ balance: 18400, last: { gap: 0 } }]);
       }
     }
     await wait(fixture);

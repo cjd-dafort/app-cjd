@@ -47,6 +47,10 @@ Réponses prises d'après la maquette récente, les entrées du lot et la carte 
 - Les frais d'un transfert ne se modifient pas seuls : on annule le transfert.
 - Ordinateur, justificatif agrandi : le zoom reste proposé (accessibilité au pointeur), bien que la planche ne le
   dessine pas.
+- Écarts relevés contre la maquette, tous alignés sur les planches à la demande du responsable. Restent : le zoom du
+  justificatif agrandi et les zones de 44 px (accessibilité) ; « Gérer les comptes », « Catégories » et le bloc
+  « Subvention / Action », que les planches ne dessinent pas. La fenêtre du justificatif agrandi laisse le menu
+  visible mais inactif tant qu'elle est ouverte. L'historique n'annonce aucune notification : il n'en existe pas.
 
 ## User Scenarios & Testing
 
