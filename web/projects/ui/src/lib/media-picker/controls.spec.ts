@@ -26,7 +26,7 @@ const MEDIA = {
     label="Photo et aperçu"
     idBase="photo"
     [(media)]="chosen"
-    ><p id="apercu">Carte</p></ui-media-picker
+    ><p id="preview">Carte</p></ui-media-picker
   >`,
 })
 class Parent {
@@ -44,7 +44,7 @@ describe('MediaPicker, variante controls (SPEC 006.3)', () => {
     const root = fixture.nativeElement as HTMLElement;
     const choose = () => root.querySelector('#photo-choose')!.textContent!.trim();
     expect(choose()).toBe('Ajouter une photo');
-    expect(root.querySelector('#apercu')).not.toBeNull();
+    expect(root.querySelector('#preview')).not.toBeNull();
     expect(root.textContent).not.toContain('Recadrer');
     await verifyAccessibility(root);
 

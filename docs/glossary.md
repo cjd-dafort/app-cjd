@@ -15,7 +15,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Session (d'un compte) | `session` | AR : جلسة ; liste `GET /api/auth/me/sessions` |
 | Appareil | `device` | AR : جهاز ; libellé « navigateur · système » d'une session |
 | Résultat (d'une action) | `ActionResult` | table `action_result` |
-| Chiffre (valeur d'un résultat d'action) | `value` | colonne `action_result.value`, texte affiché tel quel (SPEC 006.3) |
+| Chiffre (valeur d'un résultat d'action) | `value` (`figure` sur la carte : `UiActionFigure`) | colonne `action_result.value`, texte affiché tel quel (SPEC 006.3) |
 | Fiche (d'une action) | `ActionSheet` | écran `/actions/:id` (SPEC 006.3) |
 | Lieu | `place` | |
 | Mention courte | `shortNote` | |

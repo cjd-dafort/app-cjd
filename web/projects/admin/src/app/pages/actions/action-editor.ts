@@ -258,6 +258,10 @@ export class ActionEditor implements HasUnsavedChanges {
     this.revision();
     return [...this.form.controls.results.controls];
   });
+  /** La planche PC n'a pas de suppression : elle n'apparaît que pour retirer un quatrième chiffre hérité. */
+  protected readonly removable = computed(
+    () => !this.desktop() || this.resultRows().length > LIMITS.results,
+  );
   protected readonly canAddResult = computed(() => this.resultRows().length < LIMITS.results);
 
   /** Complétude de l'arabe de la saisie en cours : champs textuels dont le français est rempli (FR-011). */
@@ -619,6 +623,7 @@ export class ActionEditor implements HasUnsavedChanges {
       this.target.set('DRAFT');
       this.message.set('Action dépubliée : elle n’est plus sur le site et redevient un brouillon.');
       this.service.notifyChange();
+      this.focusLater('editor-heading'); // « Dépublier » disparaît avec la mise hors ligne
     } catch (e) {
       this.processError(e);
     } finally {

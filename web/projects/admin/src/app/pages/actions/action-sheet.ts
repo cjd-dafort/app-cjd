@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -43,6 +45,7 @@ export class ActionSheet {
   private readonly service = inject(ActionsService);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
   private readonly deletion = viewChild(ActionDeleteDialog);
 
   readonly id = input.required<string>();
@@ -153,6 +156,14 @@ export class ActionSheet {
         }
         seen = changes;
       });
+    });
+  }
+
+  /** « Recharger » disparaît avec l'erreur : le focus passe au titre de la fiche. */
+  protected async reload(): Promise<void> {
+    await this.load();
+    afterNextRender(() => document.getElementById('sheet-heading')?.focus(), {
+      injector: this.injector,
     });
   }
 

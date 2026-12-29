@@ -580,8 +580,7 @@ erDiagram
   RESULTAT_ACTION {
     uuid id PK
     uuid action_id FK
-    int admis
-    int total
+    text valeur
     bilingue libelle
     int ordre
   }
@@ -643,7 +642,7 @@ erDiagram
 Conventions :
 - Clés primaires UUID v7 (ordonnées dans le temps), sauf singletons (`id = 1`) et tables de référence.
 - `created_at`, `updated_at`, `updated_by` sur toutes les tables éditoriales.
-- Contrainte `CHECK (admis BETWEEN 0 AND total)` sur les résultats des actions ; pour le constat, la règle est vérifiée par l'API (au plus 2 chiffres de départ et 8 résultats, bornés aussi en base par `jsonb_array_length`).
+- Les chiffres d'une action sont un texte libre de 15 caractères au plus (`action_result.value`, V022_6), 3 par action ; `admitted` et `total` ne sont gardés que pour le retour à la version précédente. Pour le constat, la règle est vérifiée par l'API (au plus 2 chiffres de départ et 8 résultats, bornés aussi en base par `jsonb_array_length`).
 - Les résultats d'une version de travail vivent dans le `brouillon jsonb` du parent ; les tables enfants ne contiennent que la version publiée.
 - Le constat (SPEC 005, research R-01) range ses chiffres de départ et ses résultats publiés dans deux colonnes `jsonb` ordonnées (`key_figures`, `exam_results`) plutôt que dans des tables enfants : 10 éléments au plus, toujours lus et écrits en entier avec la section.
 - Une migration Flyway par spec (`V001__auth.sql`, `V002__parametres.sql`…), jamais modifiée une fois en production.

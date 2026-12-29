@@ -1,15 +1,17 @@
-<div class="flex flex-col gap-2">
+<!-- Variante `controls` : tout le bloc reçoit le dépôt, aperçu et aide compris. -->
+<div
+  class="flex flex-col gap-2 rounded-xl"
+  [class.ring-2]="variant() === 'controls' && dragging()"
+  [class.ring-gold]="variant() === 'controls' && dragging()"
+  [attr.data-testid]="variant() === 'controls' ? 'dropzone' : null"
+  [attr.data-dragging]="variant() === 'controls' ? dragging() : null"
+  (dragenter)="variant() === 'controls' && dragOver($event)"
+  (dragover)="variant() === 'controls' && dragOver($event)"
+  (dragleave)="variant() === 'controls' && dragLeave()"
+  (drop)="variant() === 'controls' && drop($event)"
+>
   @if (variant() === 'controls') {
-    <div
-      class="flex flex-wrap items-center justify-between gap-2 rounded-xl"
-      [class]="dragging() ? 'ring-2 ring-gold' : ''"
-      data-testid="dropzone"
-      [attr.data-dragging]="dragging()"
-      (dragenter)="dragOver($event)"
-      (dragover)="dragOver($event)"
-      (dragleave)="dragLeave()"
-      (drop)="drop($event)"
-    >
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 class="font-body text-base font-semibold text-ink" [id]="idBase() + '-label'">
         {{ label() }}
       </h2>
@@ -259,7 +261,8 @@
         [attr.aria-describedby]="
           idBase() +
           '-help-alt-fr' +
-          (errorDescription() ? ' ' + idBase() + '-error-description' : '')
+          (errorDescription() ? ' ' + idBase() + '-error-description' : '') +
+          (errorId() ? ' ' + errorId() : '')
         "
         [attr.aria-invalid]="errorDescription() ? 'true' : null"
         (input)="enter('altFr', $event)"

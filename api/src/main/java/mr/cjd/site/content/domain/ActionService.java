@@ -140,6 +140,7 @@ public class ActionService implements ActionsApi {
      */
     @Transactional
     public Publication publish(UUID id, int version, UUID actor) {
+        lockActions(); // publier une action à la une et mettre une autre à la une se suivent (409, jamais 500)
         var action = readForUpdate(id, version);
         if (!action.hasDraft()) {
             throw new ApiError(HttpStatus.CONFLICT, "Rien à publier", "Aucune modification à publier");
@@ -173,8 +174,7 @@ public class ActionService implements ActionsApi {
      */
     @Transactional
     public Publication defineFeatured(UUID id, int version, boolean featured, UUID actor) {
-        // Même verrou que l'ordre : deux mises à la une simultanées de la même année se suivent.
-        jdbc.sql("select id from action for update").query(UUID.class).list();
+        lockActions();
         var action = readForUpdate(id, version);
         var unfeatured = featured && action.isOnline() ? unfeatureOthers(action.groupYear(), id) : List.<String>of();
         if (!action.defineFeatured(featured, actor, now())) {
@@ -373,7 +373,7 @@ public class ActionService implements ActionsApi {
         boolean photoMissing =
                 source.photoId() != null && mediaApi.slotOf(source.photoId()).isEmpty();
         var restored = photoMissing ? withoutPhoto(source) : source;
-        var content = validForSave(restored);
+        var content = validForRestore(restored);
         if (content.equals(action.workingVersion())) {
             return new Restoration(action, true, photoMissing);
         }
@@ -588,6 +588,24 @@ public class ActionService implements ActionsApi {
                 content.featured(),
                 content.featured() ? featuredPhoto(content.photoId(), language) : photo(content.photoId(), language),
                 results);
+    }
+
+    /** Même verrou que l'ordre : deux changements de la une d'une même année se suivent. */
+    private void lockActions() {
+        jdbc.sql("select id from action for update").query(UUID.class).list();
+    }
+
+    /**
+     * Une version d'avant la SPEC 006.3 peut porter quatre chiffres : elle reste restaurable telle quelle, comme une
+     * action en ligne à quatre chiffres reste affichée ; l'enregistrement suivant demande d'en retirer un.
+     */
+    private ActionContent validForRestore(ActionContent raw) {
+        var all = raw.results();
+        if (all.size() <= ActionValidation.RESULTS_MAX) {
+            return validForSave(raw);
+        }
+        var checked = validForSave(raw.withResults(all.subList(0, ActionValidation.RESULTS_MAX)));
+        return checked.withResults(all);
     }
 
     private ActionContent validForSave(ActionContent raw) {

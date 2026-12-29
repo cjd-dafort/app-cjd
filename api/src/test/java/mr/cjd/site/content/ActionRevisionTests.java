@@ -172,6 +172,23 @@ class ActionRevisionTests extends ActionIntegrationTest {
     }
 
     @Test
+    void restoringAnOldVersionWithFourFiguresKeepsAllOfThem() {
+        var editor = openSession("EDITOR").browser();
+        var id = fiveRevisions(editor, publishable("V1"));
+        var firstPublication = idOf(revisionItems(editor, id).get(2));
+        var figure = "{\"value\":\"7\",\"label\":{\"fr\":\"admis\",\"ar\":null}}";
+        jdbc.update(
+                "update action_revision set content = jsonb_set(content, '{results}', cast(? as jsonb)) where id = ?",
+                "[" + String.join(",", java.util.Collections.nCopies(4, figure)) + "]",
+                firstPublication);
+
+        var response = restore(editor, id, firstPublication, currentVersion(editor, id));
+
+        expected(response, HttpStatus.OK);
+        assertThat(json(readAdmin(editor, id)).get("working").get("results")).hasSize(4);
+    }
+
+    @Test
     void restoreCreatesRevisionAndActivity() {
         var editor = openSession("EDITOR").browser();
         var id = fiveRevisions(editor, publishable("V1"));

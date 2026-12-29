@@ -34,6 +34,11 @@ public record ActionContent(
         return new ActionContent(photoId, date, schoolYear, place, title, description, shortNote, value, results);
     }
 
+    /** Le même contenu avec d'autres chiffres. */
+    public ActionContent withResults(List<ActionResult> values) {
+        return new ActionContent(photoId, date, schoolYear, place, title, description, shortNote, featured, values);
+    }
+
     /**
      * Version arabe publiable (SPEC 006.3, FR-006) : un titre arabe, et une description arabe si la française existe.
      * Sinon l'action est masquée sur le site arabe. Un lieu, une mention ou un libellé vide n'est pas affiché.

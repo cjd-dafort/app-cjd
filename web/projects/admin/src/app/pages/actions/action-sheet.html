@@ -9,11 +9,19 @@
     <header class="flex items-start gap-2 border-b border-line-soft py-3.5 ps-4.5 pe-2">
       <div class="flex min-w-0 grow flex-col gap-0.5 wrap-anywhere">
         @if (wide()) {
-          <h2 id="sheet-heading" class="font-body text-base leading-snug font-semibold text-ink">
+          <h2
+            id="sheet-heading"
+            tabindex="-1"
+            class="font-body text-base leading-snug font-semibold text-ink"
+          >
             {{ heading() }}
           </h2>
         } @else {
-          <h1 id="sheet-heading" class="font-body text-base leading-snug font-semibold text-ink">
+          <h1
+            id="sheet-heading"
+            tabindex="-1"
+            class="font-body text-base leading-snug font-semibold text-ink"
+          >
             {{ heading() }}
           </h1>
         }
@@ -50,7 +58,7 @@
                 id="sheet-reload"
                 type="button"
                 class="min-h-11 self-start rounded-field border border-navy bg-white px-4 font-bold text-navy"
-                (click)="load()"
+                (click)="reload()"
               >
                 {{ conflicted() ? 'Recharger' : 'Réessayer' }}
               </button>
@@ -175,27 +183,16 @@
 
     @if (action(); as a) {
       <footer class="grid grid-cols-2 gap-2 border-t border-line-soft px-4.5 py-3">
-        @if (online()) {
-          <button
-            id="button-unpublish"
-            type="button"
-            class="min-h-11 rounded-xl border border-line-strong bg-white font-medium text-navy aria-disabled:opacity-60"
-            [attr.aria-disabled]="busy() ? 'true' : null"
-            (click)="unpublish()"
-          >
-            Dépublier
-          </button>
-        } @else {
-          <button
-            id="button-publish"
-            type="button"
-            class="min-h-11 rounded-xl border border-line-strong bg-white font-medium text-navy aria-disabled:opacity-60"
-            [attr.aria-disabled]="busy() ? 'true' : null"
-            (click)="publish()"
-          >
-            Publier
-          </button>
-        }
+        <!-- Un seul bouton : il garde le focus quand son libellé change. -->
+        <button
+          [id]="online() ? 'button-unpublish' : 'button-publish'"
+          type="button"
+          class="min-h-11 rounded-xl border border-line-strong bg-white font-medium text-navy aria-disabled:opacity-60"
+          [attr.aria-disabled]="busy() ? 'true' : null"
+          (click)="online() ? unpublish() : publish()"
+        >
+          {{ online() ? 'Dépublier' : 'Publier' }}
+        </button>
         <a
           id="link-edit"
           [routerLink]="['/actions', a.id, 'edit']"

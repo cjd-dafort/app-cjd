@@ -73,7 +73,9 @@
         <div
           class="grid gap-2"
           [class]="
-            desktop() ? 'grid-cols-[92px_minmax(0,1fr)]' : 'grid-cols-[92px_minmax(0,1fr)_2.75rem]'
+            removable()
+              ? 'grid-cols-[92px_minmax(0,1fr)_2.75rem]'
+              : 'grid-cols-[92px_minmax(0,1fr)]'
           "
         >
           <input
@@ -85,7 +87,13 @@
             [attr.maxlength]="limits.resultValue"
             [attr.aria-label]="'Chiffre ' + (i + 1)"
             [attr.aria-invalid]="errorOf(value) ? 'true' : null"
-            [attr.aria-describedby]="errorOf(value) ? fieldId(value) + '-error' : null"
+            [attr.aria-describedby]="
+              errorOf(value)
+                ? fieldId(value) + '-error'
+                : i === 0 && errorOf('results')
+                  ? 'action-results-error'
+                  : null
+            "
             class="min-h-12 w-full min-w-0 rounded-field border bg-white px-3 text-base font-semibold text-ink tabular-nums placeholder:font-normal placeholder:text-muted"
             [class]="errorOf(value) ? 'border-error' : 'border-field'"
           />
@@ -114,7 +122,7 @@
                   : 'border-field bg-white'
             "
           />
-          @if (!desktop()) {
+          @if (removable()) {
             <button
               type="button"
               [id]="'action-results-' + i + '-remove'"
@@ -463,13 +471,21 @@
           </div>
 
           <section aria-labelledby="action-photo-heading" class="flex flex-col gap-2">
-            <h2 id="action-photo-heading" tabindex="-1" class="sr-only">Photo</h2>
+            <h2
+              id="action-photo-heading"
+              tabindex="-1"
+              class="sr-only"
+              [attr.aria-describedby]="errorOf('photoId') ? 'action-photoId-error' : null"
+            >
+              Photo
+            </h2>
             <ui-media-picker
               slot="ACTION"
               label="Photo de l’action"
               idBase="action-photo"
               [media]="media()"
               [featured]="featured()"
+              [errorId]="errorOf('photoId') ? 'action-photoId-error' : null"
               (mediaChange)="choosePhoto($event)"
             />
             @if (errorOf('photoId'); as e) {
@@ -500,7 +516,7 @@
               />
               <span
                 aria-hidden="true"
-                class="flex h-8 w-13 shrink-0 rounded-full bg-gray p-0.75 transition-colors peer-checked:justify-end peer-checked:bg-success peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold motion-reduce:transition-none"
+                class="flex h-8 w-13 shrink-0 rounded-full bg-gray p-0.75 transition-colors peer-checked:justify-end peer-checked:bg-success peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy motion-reduce:transition-none"
                 ><span class="size-6.5 rounded-full bg-white shadow"></span
               ></span>
             </label>

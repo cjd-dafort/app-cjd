@@ -1,5 +1,5 @@
 import { Media, PublicImage, UiActionCardContent, actionWhere } from 'ui';
-import { ActionContent, BilingualText, Language } from './actions.models';
+import { ActionContent, BilingualText, LIMITS, Language } from './actions.models';
 
 /** Blancs réduits, NFC, espaces de bord retirés ; vide → `null` (même nettoyage que l'API, pour comparer). */
 export function clean(text: string | null | undefined): string | null {
@@ -10,7 +10,8 @@ export function clean(text: string | null | undefined): string | null {
 /** Ce qui empêche de publier, dans l'ordre de l'écran : raison à écrire près du bouton et champ à compléter. */
 export interface Missing {
   reason: string;
-  path: 'title.fr' | 'date' | 'description.fr' | 'photoId';
+  path:
+    'title.fr' | 'date' | 'description.fr' | 'photoId' | 'results' | `results[${number}].label.fr`;
 }
 
 /** `altFr` : description française de la photo ; `undefined` tant qu'elle n'est pas connue (l'API tranche). */
@@ -26,6 +27,13 @@ export function missingForPublication(
   }
   if (!clean(content.description.fr)) {
     return { reason: 'Description manquante', path: 'description.fr' };
+  }
+  if (content.results.length > LIMITS.results) {
+    return { reason: 'Trois chiffres au plus', path: 'results' };
+  }
+  const unlabelled = content.results.findIndex((r) => !clean(r.label.fr));
+  if (unlabelled >= 0) {
+    return { reason: 'Libellé d’un chiffre manquant', path: `results[${unlabelled}].label.fr` };
   }
   if (!content.photoId) {
     return { reason: 'Photo manquante', path: 'photoId' };
