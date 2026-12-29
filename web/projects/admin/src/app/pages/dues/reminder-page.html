@@ -11,7 +11,7 @@
     </a>
     <div class="flex min-w-0 grow flex-col gap-1">
       <p class="hidden text-[13px] text-gray lg:block">
-        <a routerLink="/dues" class="text-blue underline">Cotisations</a> › Relance
+        <a routerLink="/dues" class="text-blue underline">Cotisations</a> › Relancer les retards
       </p>
       <h1
         #title
@@ -19,13 +19,30 @@
         class="text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
       >
         <span class="lg:hidden">Relancer un membre</span>
-        <span class="hidden lg:inline">Relancer les cotisations en retard</span>
+        <span class="hidden lg:inline">Relancer les retards</span>
       </h1>
     </div>
-    @if (position() > 0) {
-      <p id="reminder-position" class="hidden text-[13px] text-gray lg:block">
-        {{ position() }} sur {{ queue().length }}
-      </p>
+    @if (wide()) {
+      <div class="flex shrink-0 items-center gap-2">
+        <a
+          id="reminder-close"
+          routerLink="/dues"
+          class="flex min-h-11 items-center rounded-field border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-navy"
+          >Fermer</a
+        >
+        @if (current()) {
+          <button
+            id="reminder-next"
+            type="button"
+            class="min-h-11 rounded-field border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-navy aria-disabled:opacity-60"
+            [attr.aria-disabled]="busy() || !next() ? 'true' : null"
+            (click)="skip()"
+          >
+            Passer au suivant
+          </button>
+          <ng-container [ngTemplateOutlet]="openButton" />
+        }
+      </div>
     }
   </header>
 
@@ -37,27 +54,53 @@
       aria-labelledby="reminder-list-heading"
       class="hidden rounded-card border border-line bg-white px-5 py-[18px] lg:block"
     >
-      <h2 id="reminder-list-heading" class="mb-1.5 font-body text-[16px] font-semibold">
-        Membres en retard
-        @if (lines(); as all) {
-          · {{ all.length }}
+      <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="reminder-list-heading" class="font-body text-[16px] font-semibold">
+          Membres en retard
+          @if (lines(); as all) {
+            · {{ all.length }}
+          }
+        </h2>
+        @if (lines()?.length) {
+          <button
+            id="reminder-all"
+            type="button"
+            class="min-h-11 rounded-field border-[1.5px] border-line-strong bg-white px-3 text-[14px] font-medium text-navy"
+            [disabled]="busy()"
+            (click)="toggleAll()"
+          >
+            {{ allSelected() ? 'Tout décocher' : 'Tout cocher' }}
+          </button>
         }
-      </h2>
+      </div>
       @if (lines()?.length === 0) {
         <p class="text-[14px] text-gray">Aucun membre en retard pour cet exercice.</p>
       }
       <ul>
         @for (l of lines(); track l.memberId) {
-          <li class="border-t border-line-soft">
-            <label class="flex min-h-11 items-center gap-3 py-2.5" [class.cursor-pointer]="l.phone">
+          <li
+            class="flex items-center gap-1 rounded-field border-[1.5px] px-1.5"
+            [class]="
+              l.memberId === currentId() ? 'border-navy bg-blue-soft' : 'border-transparent'
+            "
+          >
+            <label class="flex size-11 shrink-0 items-center justify-center">
+              <span class="sr-only">Relancer {{ l.name }}</span>
               <input
                 type="checkbox"
-                class="size-5 shrink-0 accent-navy"
-                [attr.aria-current]="l.memberId === currentId() ? 'true' : null"
+                class="size-5 accent-navy"
                 [checked]="selected().includes(l.memberId)"
                 [disabled]="!l.phone || busy()"
                 (change)="toggle(l, $any($event.target).checked)"
               />
+            </label>
+            <button
+              type="button"
+              class="flex min-h-[50px] min-w-0 grow items-center gap-3 py-1.5 text-start disabled:cursor-default"
+              [attr.aria-current]="l.memberId === currentId() ? 'true' : null"
+              [disabled]="!l.phone"
+              (click)="open(l)"
+            >
               <span aria-hidden="true">
                 <ui-avatar
                   [initials]="initials(l.name)"
@@ -66,33 +109,44 @@
                   [tone]="tone(l)"
                 />
               </span>
-              <span class="flex min-w-0 grow flex-col">
+              <span class="flex min-w-0 flex-col">
                 <span class="font-semibold break-words text-ink">{{ l.name }}</span>
                 <span class="text-[13px] text-gray"
                   >{{ owes(l) }}{{ l.phone ? '' : ' · sans téléphone' }}</span
                 >
               </span>
-            </label>
+            </button>
+            @if (prepared().has(l.memberId)) {
+              <span
+                class="shrink-0 rounded-full bg-success-bg px-2.5 py-0.5 text-[12.5px] font-medium text-success"
+                >Préparé</span
+              >
+            }
           </li>
         }
       </ul>
-      @if (lines()?.length) {
-        <p class="mt-2.5 text-[13px] text-gray">
-          @if (queue().length > 1) {
-            {{ queue().length }} sélectionnés : un message par membre, ouvert l’un après l’autre.
-          } @else if (queue().length === 1) {
-            1 sélectionné. Cochez d’autres membres pour les relancer à la suite.
-          } @else {
-            Cochez les membres à relancer.
-          }
-        </p>
-      }
     </section>
 
     <section
       aria-label="Message de relance"
       class="flex min-w-0 flex-col gap-4 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5"
     >
+      @if (wide() && queue().length) {
+        <div id="reminder-progress" class="flex flex-col gap-1.5">
+          <p class="text-[14px]">
+            <strong>{{ queue().length }} sélectionné{{ queue().length > 1 ? 's' : '' }}</strong>
+            <span class="text-gray">
+              · {{ preparedCount() }} sur {{ queue().length }} préparé{{
+                preparedCount() > 1 ? 's' : ''
+              }}</span
+            >
+          </p>
+          <ui-progress-bar
+            [value]="percent()"
+            [label]="preparedCount() + ' sur ' + queue().length + ' messages préparés'"
+          />
+        </div>
+      }
       <div role="alert" class="empty:hidden">
         @if (error(); as e) {
           <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
@@ -114,7 +168,6 @@
                 #current
                 id="reminder-member"
                 tabindex="-1"
-                [attr.aria-describedby]="queue().length > 1 ? 'reminder-position' : null"
                 class="font-body text-base font-bold break-words"
               >
                 {{ l.name }}
@@ -152,7 +205,7 @@
             class="flex flex-col gap-1.5"
           >
             <label for="reminder-text" class="text-[14px] font-medium text-neutral"
-              >Message (modifiable)</label
+              >{{ wide() ? 'Message, modifiable' : 'Message (modifiable)' }}</label
             >
             <div class="rounded-2xl bg-chat p-3.5">
               <textarea
@@ -193,8 +246,13 @@
             </p>
           }
           <p id="reminder-hint" class="text-[13px] leading-normal text-gray">
-            « Ouvrir WhatsApp » prépare le message dans WhatsApp ; vous l’envoyez vous-même. La
-            relance est notée dans le journal.
+            @if (wide()) {
+              WhatsApp s’ouvre avec le message prêt ; c’est vous qui l’envoyez. La relance est notée
+              au journal.
+            } @else {
+              « Ouvrir WhatsApp » prépare le message dans WhatsApp ; vous l’envoyez vous-même. La
+              relance est notée dans le journal.
+            }
           </p>
         }
       } @else if (lines() && !error()) {
@@ -209,40 +267,26 @@
         }
       </div>
 
-      @if (current()) {
+      @if (current() && !wide()) {
         <div
-          class="sticky bottom-[var(--tabbar-h)] z-10 -mx-4 mt-auto flex gap-2 border-t border-line bg-white px-4 py-3 lg:static lg:mx-0 lg:mt-0 lg:justify-end lg:border-0 lg:p-0"
+          class="sticky bottom-[var(--tabbar-h)] z-10 -mx-4 mt-auto flex gap-2 border-t border-line bg-white px-4 py-3"
         >
-          @if (next()) {
-            <button
-              id="reminder-next"
-              type="button"
-              class="hidden min-h-11 items-center rounded-field border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-navy lg:flex"
-              [attr.aria-disabled]="busy() ? 'true' : null"
-              (click)="skip()"
-            >
-              Passer au suivant
-            </button>
-          } @else if (queue().length > 1) {
-            <a
-              id="reminder-done"
-              routerLink="/dues"
-              class="hidden min-h-11 items-center rounded-field border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-navy lg:flex"
-              >Terminer</a
-            >
-          }
-          <button
-            id="reminder-open"
-            type="button"
-            class="flex min-h-[52px] grow items-center justify-center gap-2 rounded-field bg-success px-4 text-[15px] font-semibold text-white disabled:opacity-60 aria-disabled:opacity-60 lg:min-h-11 lg:grow-0"
-            [disabled]="!draft()"
-            [attr.aria-disabled]="busy() ? 'true' : null"
-            (click)="openWhatsapp()"
-          >
-            <ui-icon name="whatsapp" [size]="18" /> Ouvrir WhatsApp
-          </button>
+          <ng-container [ngTemplateOutlet]="openButton" />
         </div>
       }
     </section>
   </div>
 </main>
+
+<ng-template #openButton>
+  <button
+    id="reminder-open"
+    type="button"
+    class="flex min-h-[52px] grow items-center justify-center gap-2 rounded-field bg-success px-4 text-[15px] font-semibold text-white disabled:opacity-60 aria-disabled:opacity-60 lg:min-h-11 lg:grow-0"
+    [disabled]="!draft()"
+    [attr.aria-disabled]="busy() ? 'true' : null"
+    (click)="openWhatsapp()"
+  >
+    <ui-icon name="whatsapp" [size]="18" /> Ouvrir WhatsApp
+  </button>
+</ng-template>

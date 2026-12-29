@@ -64,14 +64,14 @@ test('relancer un membre, puis le suivant sur ordinateur', async ({ page, reques
   await opened.waitForURL(/^https:\/\/wa\.me\/222/);
   expect(new URL(opened.url()).searchParams.get('text')).toBe('Bonjour, un rappel & à bientôt');
   await opened.close();
-  await expect(page.getByRole('status').filter({ hasText: 'Relance notée' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Message prêt dans WhatsApp' })).toBeVisible();
   await expect(page.locator('#reminder-last')).not.toContainText('jamais');
 
   if ((page.viewportSize()?.width ?? 0) >= 1024) {
     await page.getByRole('checkbox', { name: new RegExp(`${name} 1`) }).check();
     await page.getByRole('checkbox', { name: new RegExp(`${name} 2`) }).check();
     // Le membre affiché est le dernier de la liste : ceux cochés plus haut viennent quand même ensuite.
-    await expect(page.locator('#reminder-position')).toHaveText(/1 sur 3/);
+    await expect(page.locator('#reminder-progress')).toContainText('1 sur 3 préparé');
     await page.locator('#reminder-next').click();
     await expect(page.locator('#reminder-member')).toHaveText(`${name} 1`);
     await page.locator('#reminder-next').click();

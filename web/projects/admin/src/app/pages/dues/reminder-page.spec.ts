@@ -25,7 +25,12 @@ describe('ReminderPage (SPEC 014.3)', () => {
     };
   }
 
-  async function open(member?: string, overview = dueOverview()) {
+  async function open(member?: string, overview = dueOverview(), wide = false) {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: wide,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
     await TestBed.configureTestingModule({
       imports: [ReminderPage],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -67,6 +72,7 @@ describe('ReminderPage (SPEC 014.3)', () => {
   afterEach(() => {
     http.verify();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('US1-1 : message dans la langue préférée, modifiable, chaque langue gardant son texte', async () => {
@@ -104,7 +110,7 @@ describe('ReminderPage (SPEC 014.3)', () => {
       `https://wa.me/22222334455?text=${encodeURIComponent('Salut & à bientôt')}`,
     );
     expect(root().querySelector('#reminder-last')!.textContent).toContain('25 déc. 2026');
-    expect(root().querySelector('[role=status]')!.textContent).toContain('Relance notée');
+    expect(root().querySelector('[role=status]')!.textContent).toContain('Message prêt dans WhatsApp pour');
   });
 
   it('refusée par l’API : la fenêtre se referme, le texte reste', async () => {
@@ -147,11 +153,10 @@ describe('ReminderPage (SPEC 014.3)', () => {
   });
 
   it('un membre coché plus haut dans la liste est proposé ensuite', async () => {
-    await open('m2');
+    await open('m2', dueOverview(), true);
     await answer('m2');
     boxes()[0].click();
     await wait(fixture);
-    expect(root().querySelector('#reminder-position')!.textContent).toContain('1 sur 2');
     await click('#reminder-next');
     await answer('m1');
     expect(root().querySelector('#reminder-member')!.textContent).toContain('Aminetou');
@@ -169,27 +174,42 @@ describe('ReminderPage (SPEC 014.3)', () => {
   });
 
   it('US1-3 : plusieurs membres, l’un après l’autre', async () => {
-    await open('m1');
+    await open('m1', dueOverview(), true);
     await answer('m1');
     expect(boxes().map((b) => b.checked)).toEqual([true, false]);
-    expect(root().querySelector('#reminder-next')).toBeNull();
+    const next = () => root().querySelector('#reminder-next')!;
+    const progress = () => root().querySelector('#reminder-progress')!.textContent;
+    expect(next().getAttribute('aria-disabled')).toBe('true');
     boxes()[1].click();
     await wait(fixture);
-    expect(root().querySelector('#reminder-position')!.textContent).toContain('1 sur 2');
+    expect(progress()).toContain('0 sur 2');
 
+    // Ouvrir WhatsApp : « Préparé », l'avancement augmente et le suivant s'affiche.
+    popup();
+    await click('#reminder-open');
+    http.expectOne(`/api/admin/dues/m1/${year}/reminders`).flush({
+      remindedAt: '2026-12-25T10:00:00Z',
+    });
+    await wait(fixture);
+    await answer('m2');
+    expect(progress()).toContain('1 sur 2');
+    expect(root().textContent).toContain('Préparé');
+    expect(document.activeElement).toBe(root().querySelector('#reminder-member'));
+    expect(root().querySelector('[role=status]')!.textContent).toContain('Message prêt');
+    // Plus d'autre membre à préparer : « Passer au suivant » est grisé.
+    expect(next().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('US1-2 : « Passer au suivant » ne note rien ; « Tout cocher » prend les membres joignables', async () => {
+    await open('m1', dueOverview(), true);
+    await answer('m1');
+    await click('#reminder-all');
+    expect(boxes().map((b) => b.checked)).toEqual([true, true]);
     await click('#reminder-next');
     await answer('m2');
-    expect(root().querySelector('#reminder-position')!.textContent).toContain('2 sur 2');
-    expect(document.activeElement).toBe(root().querySelector('#reminder-member'));
-    expect(root().querySelector('#reminder-member')!.textContent).toContain('Oumar Ba');
-    expect(root().querySelector('#reminder-next')).toBeNull();
-    expect(root().querySelector('#reminder-done')).not.toBeNull();
-
-    // Le membre affiché est décoché : le premier restant le remplace.
-    boxes()[1].click();
-    await wait(fixture);
-    await answer('m1');
-    expect(root().querySelector('#reminder-member')!.textContent).toContain('Aminetou');
+    expect(root().textContent).not.toContain('Préparé');
+    await click('#reminder-all');
+    expect(boxes().map((b) => b.checked)).toEqual([false, false]);
   });
 
   it('sans membre demandé, sélectionne tous les membres joignables', async () => {
