@@ -7,4 +7,4 @@
 - [x] T013 Barème (014.2, BO-PC-Bareme)
 - [x] T014 Relance (014.3, BO-PC-Relance)
 - [x] T015 Cartes de membre (021.3, BO-PC-Cartes)
-- [ ] T020 `build`, `test`, E2E affectés ; revues ; PR
+- [x] T020 `build`, `test`, E2E affectés ; revues ; PR
