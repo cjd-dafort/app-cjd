@@ -34,6 +34,18 @@
     </div>
   </dl>
 
+  @if (wide()) {
+    <div id="receipt-summary" class="flex flex-col gap-1 rounded-field bg-success-bg p-3">
+      <p class="font-semibold">
+        {{ formatMru(recorded().amount) }} encaissés pour {{ recorded().line.name }}
+      </p>
+      <p>{{ situation() }}</p>
+      <p class="text-[13px] text-neutral">
+        Recette créée dans la caisse.
+        {{ whatsapp() ? 'Le reçu est prêt à partir sur WhatsApp.' : 'Le reçu n’a pas été envoyé.' }}
+      </p>
+    </div>
+  }
   <p class="text-[13px] leading-normal text-gray">
     @if (whatsapp()) {
       Envoyez le reçu sur WhatsApp : le message est déjà rédigé ({{ language() }}), vous le relisez
@@ -76,7 +88,7 @@
       class="min-h-12 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
       (click)="another.emit()"
     >
-      Encaisser pour un autre membre
+      {{ wide() ? 'Encaisser un autre membre' : 'Encaisser pour un autre membre' }}
     </button>
     <a
       routerLink="/dues"

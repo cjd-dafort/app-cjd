@@ -26,7 +26,8 @@
     >
     <div class="hidden items-center gap-2 lg:flex">
       @if (dirty()) {
-        <span class="rounded-full bg-warning-bg px-2.5 py-1 text-[12.5px] font-medium text-warning-ink"
+        <span
+          class="rounded-full bg-warning-bg px-2.5 py-1 text-[12.5px] font-medium text-warning-ink"
           >Non enregistré</span
         >
       } @else if (scale()) {
@@ -219,7 +220,11 @@
           }
           @if (exempted()) {
             <p class="text-[13px] text-gray">
-              {{ exempted() === 1 ? 'Le membre exempté n’est pas compté.' : 'Les ' + exempted() + ' membres exemptés ne sont pas comptés.' }}
+              {{
+                exempted() === 1
+                  ? 'Le membre exempté n’est pas compté.'
+                  : 'Les ' + exempted() + ' membres exemptés ne sont pas comptés.'
+              }}
               Une exemption se règle sur la fiche du membre.
             </p>
           }

@@ -465,3 +465,32 @@ export function todayIso(today = new Date()): string {
   const d = String(today.getDate()).padStart(2, '0');
   return `${today.getFullYear()}-${m}-${d}`;
 }
+
+/**
+ * Situation du membre une fois `received` encaissé sur les mois choisis (BO-PC-Encaissement) ; sans mois choisi, sa
+ * situation actuelle.
+ */
+export function dueSituation(line: DueLine, months: readonly number[], received = 0): string {
+  const due = dueFor(line, months);
+  const missing =
+    Math.max(0, due - received) +
+    line.dueMonths
+      .filter((month) => !months.includes(month))
+      .reduce((sum, month) => sum + line.months[month].remaining, 0);
+  if (received < due || (missing && line.status === 'PARTIAL' && !months.length)) {
+    return `Partiel · reste ${formatMru(missing)}`;
+  }
+  if (missing) {
+    return `En retard · reste ${formatMru(missing)}`;
+  }
+  // Dernier mois payé sans trou depuis septembre ; les mois non dus ne coupent pas la suite.
+  let last: number | null = null;
+  for (const [i, month] of line.months.entries()) {
+    if (month.state === 'PAID' || months.includes(i)) {
+      last = i;
+    } else if (month.remaining > 0 || month.state === 'UPCOMING') {
+      break;
+    }
+  }
+  return last === null ? 'À jour' : `À jour jusqu’en ${MONTH_NAMES[last]}`;
+}

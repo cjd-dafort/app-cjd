@@ -115,7 +115,9 @@ test('deux mois, partiel, dépassement et reçu', async ({ browser }) => {
   await page.locator('#payment-amount').fill('1200');
   await expect(page.getByText(/Le montant dépasse le dû/)).toBeVisible();
   await page.locator('#payment-amount').fill('700');
-  await expect(page.locator('#payment-partial')).toContainText('octobre sera « Partiel »');
+  await expect(page.locator('#payment-partial')).toContainText(
+    (page.viewportSize()?.width ?? 0) >= 1024 ? 'il restera' : 'octobre sera « Partiel »',
+  );
   await page.locator('#payment-amount').fill('1000');
   await submit(page);
   await expect(page.getByRole('heading', { name: 'Cotisation encaissée' })).toBeVisible();

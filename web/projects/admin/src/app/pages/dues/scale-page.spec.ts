@@ -81,7 +81,9 @@ describe('ScalePage (barème par catégorie)', () => {
     });
     request.flush(dueScale({ version: 4 }));
     await wait(fixture);
-    expect(root().querySelector('[role=status]')!.textContent).toContain('Barème enregistré pour les périodes à venir.');
+    expect(root().querySelector('[role=status]')!.textContent).toContain(
+      'Barème enregistré pour les périodes à venir.',
+    );
   });
 
   it('refuse un montant invalide, un montant vidé et un délai hors limites', async () => {

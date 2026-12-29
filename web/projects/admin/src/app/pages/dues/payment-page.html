@@ -11,7 +11,7 @@
     </a>
     <div class="flex min-w-0 grow flex-col gap-1">
       <p class="hidden text-[13px] text-gray lg:block">
-        <a routerLink="/dues" class="text-blue">Cotisations</a> › Encaisser
+        <a routerLink="/dues" class="text-blue">Cotisations</a> › Encaisser une cotisation
       </p>
       <h1
         class="text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
@@ -32,11 +32,27 @@
           <option [value]="y" [selected]="y === fiscalYear()">Exercice {{ y }}-{{ y + 1 }}</option>
         }
       </select>
+      @if (wide() && reason()) {
+        <p id="payment-reason" role="status" class="text-[13px] text-gray">{{ reason() }}</p>
+      }
       <a
         routerLink="/dues"
         class="hidden min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy lg:flex"
-        >Annuler</a
+        >Fermer</a
       >
+      @if (wide()) {
+        <button
+          id="payment-save"
+          type="submit"
+          form="payment-form"
+          class="min-h-11 rounded-field bg-gold px-4 font-bold text-navy"
+          [class.opacity-55]="blocked()"
+          [attr.aria-disabled]="blocked() ? 'true' : null"
+          [disabled]="busy()"
+        >
+          {{ line() ? action() : 'Encaisser' }}
+        </button>
+      }
     }
   </header>
 
@@ -101,7 +117,7 @@
                 id="payment-search"
                 type="search"
                 autocomplete="off"
-                placeholder="Nom ou téléphone"
+                [placeholder]="wide() ? 'Nom ou numéro' : 'Nom ou téléphone'"
                 class="min-w-0 grow bg-transparent text-base outline-none"
                 [value]="query()"
                 [attr.aria-describedby]="fieldError('member') ? 'payment-member-error' : null"
@@ -118,7 +134,7 @@
           } @else if (overview()) {
             <fieldset class="min-w-0">
               <legend class="pb-2 text-[13px] text-gray">
-                {{ query().trim() ? 'Membres trouvés' : 'Membres en retard' }}
+                {{ query().trim() ? 'Membres trouvés' : wide() ? 'Membres' : 'Membres en retard' }}
               </legend>
               <div class="grid gap-2 lg:gap-2.5 min-[1200px]:grid-cols-2 min-[1400px]:grid-cols-3">
                 @for (l of choices(); track l.memberId) {
@@ -142,14 +158,28 @@
                     /></span>
                     <span class="flex min-w-0 grow flex-col gap-0.5">
                       <span class="text-[15px] font-semibold wrap-anywhere">{{ l.name }}</span>
-                      <span class="text-[13px] text-gray">{{ detail(l) }}</span>
+                      @if (wide()) {
+                        <span
+                          class="text-[13px]"
+                          [class]="l.remainingDue ? 'text-error' : 'text-neutral'"
+                          >{{
+                            l.remainingDue ? formatMru(l.remainingDue) + ' dus' : 'À jour'
+                          }}</span
+                        >
+                      } @else {
+                        <span class="text-[13px] text-gray">{{ detail(l) }}</span>
+                      }
                     </span>
                   </label>
                 }
               </div>
             </fieldset>
             <p role="status" class="text-[14px] text-gray empty:hidden">
-              @if (choices().length === 0) {
+              @if (wide() && choices().length === 0) {
+                Aucun membre trouvé
+              } @else if (wide() && hidden() > 0) {
+                {{ hidden() }} autres : précisez la recherche
+              } @else if (choices().length === 0) {
                 {{
                   query().trim()
                     ? 'Aucun membre ne correspond.'
@@ -325,10 +355,14 @@
                     class="flex gap-2.5 rounded-field bg-error-bg p-3 text-[14px] text-error"
                   >
                     <ui-icon name="warning" [size]="20" />
-                    <span
-                      >Le montant dépasse le dû ({{ formatMru(due()) }}). Ajoutez un mois payé
-                      d’avance ou corrigez le montant.</span
-                    >
+                    <span>
+                      @if (wide()) {
+                        Le montant dépasse le dû. Ajoutez un mois d’avance ou corrigez-le.
+                      } @else {
+                        Le montant dépasse le dû ({{ formatMru(due()) }}). Ajoutez un mois payé
+                        d’avance ou corrigez le montant.
+                      }
+                    </span>
                   </p>
                 } @else if (fieldError('amount'); as e) {
                   <p id="payment-amount-error" class="text-[14px] text-error">{{ e }}</p>
@@ -341,11 +375,15 @@
                     class="flex gap-2.5 rounded-field bg-warning-bg p-3 text-[14px] text-warning-ink"
                   >
                     <ui-icon name="warning" [size]="20" />
-                    <span
-                      >Paiement partiel : {{ p.month }}
-                      {{ p.partial ? 'sera « Partiel »' : 'ne sera pas couvert' }}, reste dû
-                      {{ formatMru(p.remaining) }}.</span
-                    >
+                    <span>
+                      @if (wide()) {
+                        Paiement partiel : il restera {{ formatMru(p.remaining) }} à payer.
+                      } @else {
+                        Paiement partiel : {{ p.month }}
+                        {{ p.partial ? 'sera « Partiel »' : 'ne sera pas couvert' }}, reste dû
+                        {{ formatMru(p.remaining) }}.
+                      }
+                    </span>
                   </p>
                 }
               </div>
@@ -399,6 +437,10 @@
           </div>
           <dl class="hidden flex-col text-[14.5px] lg:flex">
             <div class="flex justify-between gap-3 border-t border-line-soft py-2.5">
+              <dt class="text-gray">Exercice</dt>
+              <dd class="tabular-nums">{{ fiscalYear() }}-{{ fiscalYear() + 1 }}</dd>
+            </div>
+            <div class="flex justify-between gap-3 border-t border-line-soft py-2.5">
               <dt class="text-gray">Périodes</dt>
               <dd class="text-end">{{ periods() }}</dd>
             </div>
@@ -409,6 +451,10 @@
             <div class="flex justify-between gap-3 border-t border-line-soft py-2.5">
               <dt class="text-gray">Compte</dt>
               <dd class="text-end">{{ accountName() }}</dd>
+            </div>
+            <div class="flex justify-between gap-3 border-t border-line-soft py-2.5">
+              <dt class="text-gray">Après paiement</dt>
+              <dd id="payment-after" class="text-end font-medium">{{ after() }}</dd>
             </div>
             <div
               class="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line-soft pt-3"
@@ -443,23 +489,12 @@
           <p class="flex gap-2 text-[13.5px] leading-normal text-gray">
             <ui-icon name="info" [size]="18" class="text-blue" />
             <span
-              >Une recette « Cotisation » est créée dans la caisse ; le reçu PDF est numéroté
-              automatiquement.</span
+              >Une recette « Cotisations » est créée dans la caisse et le reçu est numéroté.</span
             >
           </p>
         } @else {
           <p class="text-[14px] text-gray">Choisissez un membre pour commencer.</p>
         }
-        <button
-          id="payment-save"
-          type="submit"
-          class="hidden min-h-[52px] rounded-field bg-gold px-4 text-base font-bold text-navy lg:block"
-          [class.opacity-55]="blocked()"
-          [attr.aria-disabled]="blocked() ? 'true' : null"
-          [disabled]="busy()"
-        >
-          {{ action() }}
-        </button>
       </aside>
 
       <div

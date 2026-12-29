@@ -2,6 +2,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UiAvatar, UiChoiceChips, UiIcon, UiMonthPicker } from 'ui';
 import { SessionService } from '../../auth/session.service';
+import { wideScreen } from '../../shared/wide-screen';
 import { problemOf } from '../../shared/api-errors';
 import { Account } from '../cash/cash.models';
 import { CashService, cashError, fieldErrors } from '../cash/cash.service';
@@ -18,6 +19,7 @@ import {
   STATUS_TONES,
   currentFiscalYear,
   dueFor,
+  dueSituation,
   formatMru,
   initials,
   isBehind,
@@ -31,8 +33,9 @@ import {
 import { DuesService } from './dues.service';
 import { PaymentReceipt } from './payment-receipt';
 
-/** Membres montrés d'un coup : au-delà, la recherche. */
+/** Membres montrés d'un coup, au téléphone et sur ordinateur : au-delà, la recherche. */
 const SHOWN = 6;
+const SHOWN_WIDE = 7;
 const FIELDS = ['member', 'months', 'amount', 'accountId', 'paidOn', 'note'] as const;
 
 /**
@@ -49,10 +52,14 @@ export class PaymentPage {
   private readonly dues = inject(DuesService);
   private readonly cash = inject(CashService);
   protected readonly session = inject(SessionService);
+  protected readonly wide = wideScreen();
 
   /** Membre et exercice ouverts depuis le suivi ou la fiche (`?member=…&year=2026`). */
   readonly member = input<string | undefined>(undefined);
   readonly year = input<string | undefined>(undefined);
+  /** Membres en retard choisis dans le registre (`?members=a,b`), encaissés l'un après l'autre (SPEC 014.1). */
+  readonly members = input<string | undefined>(undefined);
+  private queue: string[] = [];
 
   protected readonly years = [currentFiscalYear(), currentFiscalYear() - 1];
   protected readonly today = todayIso();
@@ -89,13 +96,23 @@ export class PaymentPage {
   );
   private readonly found = computed(() => {
     const query = this.query().trim();
-    return this.payable().filter((l) => (query ? matches(l, query) : isBehind(l.status)));
+    if (query) {
+      return this.payable().filter((l) => matches(l, query));
+    }
+    const behind = this.payable().filter((l) => isBehind(l.status));
+    // Sur ordinateur, tout le monde est proposé, les retards d'abord (BO-PC-Encaissement).
+    return this.wide() ? [...behind, ...this.payable().filter((l) => !isBehind(l.status))] : behind;
   });
   /** Le membre choisi reste visible en tête, même hors de la recherche. */
   readonly choices = computed(() => {
     const line = this.line();
-    const others = this.found().filter((l) => l !== line);
-    return (line ? [line, ...others] : others).slice(0, SHOWN);
+    const found = this.found();
+    // Sur ordinateur, choisir ne déplace pas la ligne.
+    if (this.wide() && (!line || found.slice(0, SHOWN_WIDE).includes(line))) {
+      return found.slice(0, SHOWN_WIDE);
+    }
+    const others = found.filter((l) => l !== line);
+    return (line ? [line, ...others] : others).slice(0, this.wide() ? SHOWN_WIDE : SHOWN);
   });
   protected readonly hidden = computed(
     () => this.found().filter((l) => !this.choices().some((c) => c.memberId === l.memberId)).length,
@@ -139,6 +156,24 @@ export class PaymentPage {
   protected readonly blocked = computed(
     () => !this.line() || this.months().length === 0 || !this.received() || this.above(),
   );
+  /** Ce qui empêche d'encaisser, dit à côté du bouton (BO-PC-Encaissement). */
+  protected readonly reason = computed(() =>
+    !this.line()
+      ? 'Choisissez un membre'
+      : this.months().length === 0
+        ? 'Choisissez une période'
+        : !this.received()
+          ? 'Indiquez le montant reçu'
+          : this.above()
+            ? 'Montant supérieur au dû'
+            : null,
+  );
+  protected readonly after = computed(() => {
+    const line = this.line();
+    return line && this.months().length
+      ? dueSituation(line, this.months(), this.received() ?? 0)
+      : '—';
+  });
   protected readonly action = computed(() =>
     !this.line()
       ? 'Choisissez un membre'
@@ -152,7 +187,8 @@ export class PaymentPage {
     if (this.years.includes(asked)) {
       this.fiscalYear.set(asked);
     }
-    await Promise.all([this.load(this.member() ?? null), this.loadAccounts()]);
+    this.queue = this.members()?.split(',') ?? [];
+    await Promise.all([this.load(this.member() ?? this.queue[0] ?? null), this.loadAccounts()]);
   }
 
   protected detail(line: DueLine): string {
@@ -323,6 +359,7 @@ export class PaymentPage {
     this.note.set('');
     this.paidOn.set(todayIso());
     this.error.set(null);
-    void this.load(null);
+    this.queue = this.queue.slice(1);
+    void this.load(this.queue[0] ?? null);
   }
 }

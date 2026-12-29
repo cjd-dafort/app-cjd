@@ -17,7 +17,7 @@ describe('PaymentPage (encaisser une cotisation)', () => {
   let fixture: ComponentFixture<PaymentPage>;
 
   async function open(
-    inputs: { member?: string; year?: string } = { member: 'm1' },
+    inputs: { member?: string; year?: string; members?: string } = { member: 'm1' },
     data: DueOverview = dueOverview(),
   ) {
     await TestBed.configureTestingModule({
@@ -69,7 +69,7 @@ describe('PaymentPage (encaisser une cotisation)', () => {
     expect(amount().value.replace(/\s/g, '')).toBe('1500');
     expect(root().textContent).toContain('3 mois : septembre → novembre');
     await click('#payment-account-a1');
-    await click('#payment-save');
+    await click('#payment-save-mobile');
     const request = http.expectOne(PAY);
     expect(request.request.body).toMatchObject({
       months: [0, 1, 2],
@@ -95,7 +95,7 @@ describe('PaymentPage (encaisser une cotisation)', () => {
     expect(root().querySelector('#payment-partial')!.textContent).toContain('ne sera pas couvert');
     await type('1 200');
     expect(root().querySelector('#payment-amount-error')!.textContent).toContain('dépasse le dû');
-    await click('#payment-save');
+    await click('#payment-save-mobile');
     http.expectNone(PAY);
     expect(amount().getAttribute('aria-invalid')).toBe('true');
   });
@@ -104,7 +104,7 @@ describe('PaymentPage (encaisser une cotisation)', () => {
     await open();
     document.body.appendChild(root());
     await type('12,5');
-    await click('#payment-save');
+    await click('#payment-save-mobile');
     expect(root().querySelector('#payment-amount-error')!.textContent).toContain('nombre entier');
     expect(root().querySelector('#payment-accountId-error')).not.toBeNull();
     expect(document.activeElement?.id).toBe('payment-amount');
@@ -114,7 +114,7 @@ describe('PaymentPage (encaisser une cotisation)', () => {
   it('reprend la situation à jour quand elle a changé (409 DUES_CHANGED)', async () => {
     await open();
     await click('#payment-account-a1');
-    await click('#payment-save');
+    await click('#payment-save-mobile');
     http.expectOne(PAY).flush(
       {
         code: 'DUES_CHANGED',
@@ -178,16 +178,50 @@ describe('PaymentPage (encaisser une cotisation)', () => {
     );
   });
 
-  it('repart à neuf pour un autre membre', async () => {
-    await open();
+  it('sur ordinateur : tous les membres, motif du blocage et situation après paiement (014.6)', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    await open({ members: 'm1,m2' });
+    const after = () => root().querySelector('#payment-after')!.textContent!.replace(/\s/g, ' ');
+    const reason = () => root().querySelector('#payment-reason')?.textContent?.trim();
+    expect(root().querySelector('fieldset')!.textContent).toContain('Salou');
     await click('#payment-account-a1');
+    expect(after()).toContain('À jour jusqu’en octobre');
+    expect(reason()).toBeUndefined();
+    await type('700');
+    expect(after()).toContain('Partiel · reste 300 MRU');
+    expect(root().querySelector('#payment-partial')!.textContent).toContain('il restera');
+    await type('1 200');
+    expect(reason()).toBe('Montant supérieur au dû');
+    await type('');
+    expect(reason()).toBe('Indiquez le montant reçu');
+    await verifyAccessibility(root());
+
+    // Sélection du registre : le membre suivant se présente.
+    await type('1000');
     await click('#payment-save');
     http.expectOne(PAY).flush(recorded());
     await wait(fixture);
     await click('#receipt-another');
     http.expectOne(`/api/admin/dues?fiscalYear=${YEAR}`).flush(dueOverview());
     await wait(fixture);
+    expect(fixture.componentInstance.memberId()).toBe('m2');
+    vi.unstubAllGlobals();
+  }, 20_000);
+
+  it('repart à neuf pour un autre membre', async () => {
+    await open();
+    await click('#payment-account-a1');
+    await click('#payment-save-mobile');
+    http.expectOne(PAY).flush(recorded());
+    await wait(fixture);
+    await click('#receipt-another');
+    http.expectOne(`/api/admin/dues?fiscalYear=${YEAR}`).flush(dueOverview());
+    await wait(fixture);
     expect(fixture.componentInstance.line()).toBeNull();
-    expect(root().querySelector('#payment-save')!.textContent).toContain('Choisissez un membre');
+    expect(root().querySelector('#payment-save-mobile')!.textContent).toContain('Choisissez un membre');
   });
 });

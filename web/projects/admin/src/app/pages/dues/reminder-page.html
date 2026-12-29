@@ -80,9 +80,7 @@
         @for (l of lines(); track l.memberId) {
           <li
             class="flex items-center gap-1 rounded-field border-[1.5px] px-1.5"
-            [class]="
-              l.memberId === currentId() ? 'border-navy bg-blue-soft' : 'border-transparent'
-            "
+            [class]="l.memberId === currentId() ? 'border-navy bg-blue-soft' : 'border-transparent'"
           >
             <label class="flex size-11 shrink-0 items-center justify-center">
               <span class="sr-only">Relancer {{ l.name }}</span>
@@ -204,9 +202,9 @@
             [attr.aria-labelledby]="'reminder-language-' + language()"
             class="flex flex-col gap-1.5"
           >
-            <label for="reminder-text" class="text-[14px] font-medium text-neutral"
-              >{{ wide() ? 'Message, modifiable' : 'Message (modifiable)' }}</label
-            >
+            <label for="reminder-text" class="text-[14px] font-medium text-neutral">{{
+              wide() ? 'Message, modifiable' : 'Message (modifiable)'
+            }}</label>
             <div class="rounded-2xl bg-chat p-3.5">
               <textarea
                 id="reminder-text"
