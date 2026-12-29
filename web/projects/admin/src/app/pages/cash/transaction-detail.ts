@@ -516,7 +516,7 @@ export class TransactionDetail implements HasUnsavedChanges {
         return result;
       }
       const result = await this.service.cancel(t.id, t.version, reason);
-      this.announce('Opération annulée : une contre-passation a été enregistrée.');
+      this.announce('Opération annulée, contre-opération créée');
       return result;
     });
   }

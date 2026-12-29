@@ -319,20 +319,22 @@ describe('TransactionDetail (détail et validation)', () => {
     expect(root().querySelector('#transaction-edit')).toBeNull();
   });
 
-  it('013.1 US1-3 : le dialogue annonce la contre-opération et exige un motif', async () => {
+  it('013.1 US1-3 : sur ordinateur, la confirmation remplace le justificatif, annonce la contre-opération et exige un motif', async () => {
     await open(recorded(), true);
     expect(q('#detail-title').textContent).toContain('Opération OP-2026-0007');
     expect(q('#transaction-cancel').closest('header')).toBeTruthy();
-    expect(root().querySelector('#cancel-dialog #decision-reason')).toBeNull();
+    expect(root().querySelector('#cancel-panel')).toBeNull();
     q<HTMLButtonElement>('#transaction-cancel').click();
     await wait(fixture);
-    expect(q('#cancel-dialog').textContent).toContain('sur \u2068Espèces\u2069');
+    expect(q('#cancel-panel').textContent).toContain('sur \u2068Espèces\u2069');
+    expect(root().querySelector('#receipt-heading')).toBeNull();
+    expect(q('#decision-confirm').getAttribute('aria-disabled')).toBe('true');
     q<HTMLButtonElement>('#decision-confirm').click();
     await wait(fixture);
     expect(q('#decision-reason-error').textContent).toContain('Indiquez le motif de l’annulation');
     q<HTMLButtonElement>('#decision-back').click();
     await wait(fixture);
-    expect(root().querySelector('#cancel-dialog #decision-reason')).toBeNull();
+    expect(root().querySelector('#cancel-panel')).toBeNull();
     await verifyAccessibility(root());
   });
 

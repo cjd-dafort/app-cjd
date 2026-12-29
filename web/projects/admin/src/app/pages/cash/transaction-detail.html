@@ -46,6 +46,15 @@
       <ui-status-pill id="decision-status" tabindex="-1" [status]="transaction()!.status" />
     }
     <div class="flex items-center gap-2">
+      @if (wide() && transaction() && !reviewing()) {
+        <a
+          id="detail-close"
+          routerLink="/cash"
+          class="flex min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
+        >
+          Fermer
+        </a>
+      }
       @if (transaction()?.canEdit && (wide() || reviewing())) {
         <a
           id="transaction-edit"
@@ -427,9 +436,9 @@
 
         @if (!reviewing() && !panel()) {
           <p class="text-[13px] leading-normal text-gray">
-            Modifiable par son auteur pendant 7 jours tant qu’elle n’est pas validée. Une opération
-            validée ne se corrige que par annulation : une opération inverse est créée et
-            l’originale reste visible, barrée. Rien n’est jamais supprimé.
+            Modifiable par son auteur pendant 7 jours si elle n’est ni validée ni dans un mois
+            clôturé. Sinon, on l’annule : une opération inverse est créée et l’originale reste
+            visible, barrée. Rien n’est jamais supprimé.
           </p>
         }
 
@@ -561,8 +570,50 @@
 
       @if (wide()) {
         <div class="flex min-w-0 flex-col gap-4">
-          <ng-container *ngTemplateOutlet="receiptBlock; context: { $implicit: t }" />
-          <ng-container *ngTemplateOutlet="historyBlock" />
+          @if (pending() === 'CANCEL') {
+            <!-- La confirmation prend la place du justificatif et de l'historique (BO-PC-Operation-Detail). -->
+            <section
+              id="cancel-panel"
+              aria-labelledby="cancel-title"
+              class="flex flex-col gap-3 rounded-card border border-line bg-white p-5"
+              (keydown.escape)="escapeStep($event, leaveReason)"
+            >
+              <h3 id="cancel-title" class="text-[17px] font-semibold">Annuler cette opération ?</h3>
+              <p class="leading-relaxed">
+                Une contre-opération de
+                <strong class="font-semibold">{{ reversalEffect() }}</strong>
+                sera créée, datée d’aujourd’hui. L’opération d’origine reste visible, barrée.
+              </p>
+              <ng-container
+                *ngTemplateOutlet="
+                  reasonField;
+                  context: { $implicit: 'Motif de l’annulation (obligatoire)' }
+                "
+              />
+              <div class="grid grid-cols-[1fr_1.6fr] gap-2">
+                <button
+                  id="decision-back"
+                  type="button"
+                  class="min-h-11 rounded-field border border-button-line bg-white font-medium text-navy"
+                  (click)="closeReason()"
+                >
+                  Retour
+                </button>
+                <button
+                  id="decision-confirm"
+                  type="button"
+                  class="min-h-11 rounded-field bg-error font-semibold text-white aria-disabled:opacity-60"
+                  [attr.aria-disabled]="busy() || !reason().trim() ? 'true' : null"
+                  (click)="confirmReason()"
+                >
+                  Confirmer l’annulation
+                </button>
+              </div>
+            </section>
+          } @else {
+            <ng-container *ngTemplateOutlet="receiptBlock; context: { $implicit: t }" />
+            <ng-container *ngTemplateOutlet="historyBlock" />
+          }
         </div>
       }
     </article>
@@ -594,7 +645,7 @@
     >
       <div class="flex items-center justify-between gap-3">
         <h3 id="receipt-heading" class="font-semibold">Justificatif</h3>
-        @if (wide() && receiptItems().length) {
+        @if (wide() && reviewing() && receiptItems().length) {
           <button
             id="receipt-full"
             type="button"
@@ -607,7 +658,42 @@
         }
       </div>
       @if (t.receipt && receiptItems().length) {
-        @if (!reviewing()) {
+        @if (wide() && !reviewing()) {
+          <div class="flex items-center gap-3.5">
+            @if (t.receipt.contentType === 'application/pdf') {
+              <ui-icon name="paperclip" [size]="24" />
+            } @else {
+              <img
+                [src]="receiptItems()[0].src"
+                alt=""
+                class="h-18 w-14 rounded-md border border-line object-cover"
+              />
+            }
+            <span class="flex min-w-0 flex-col">
+              <span>{{ t.receipt.contentType === 'application/pdf' ? 'PDF' : 'Photo' }}</span>
+              <span class="text-[13px] text-gray">{{ fileSize(t.receipt.size) }}</span>
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              id="receipt-zoom"
+              type="button"
+              aria-haspopup="dialog"
+              [class]="small"
+              (click)="viewing.set(true)"
+            >
+              Agrandir
+            </button>
+            <a
+              id="receipt-download"
+              [class]="small"
+              [href]="receiptItems()[0].downloadSrc"
+              download
+            >
+              Télécharger
+            </a>
+          </div>
+        } @else if (!reviewing()) {
           <button
             [id]="t.receipt.contentType === 'application/pdf' ? 'receipt-open' : 'receipt-zoom'"
             type="button"
@@ -799,41 +885,46 @@
 <bo-form-dialog
   dialogId="cancel-dialog"
   heading="Annuler cette opération ?"
-  [open]="pending() === 'CANCEL'"
+  [open]="pending() === 'CANCEL' && !wide()"
   [sheet]="true"
   (closed)="closeReason()"
 >
-  <p>
-    Une contre-opération de <strong>{{ reversalEffect() }}</strong> sera créée, datée d’aujourd’hui.
-    L’opération d’origine reste visible, barrée.
-  </p>
-  <div class="flex flex-col gap-2">
-    <ng-container
-      *ngTemplateOutlet="reasonField; context: { $implicit: 'Motif de l’annulation (obligatoire)' }"
-    />
-  </div>
-  @if (error(); as e) {
-    <p role="alert" class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+  @if (!wide()) {
+    <p>
+      Une contre-opération de <strong>{{ reversalEffect() }}</strong> sera créée, datée
+      d’aujourd’hui. L’opération d’origine reste visible, barrée.
+    </p>
+    <div class="flex flex-col gap-2">
+      <ng-container
+        *ngTemplateOutlet="
+          reasonField;
+          context: { $implicit: 'Motif de l’annulation (obligatoire)' }
+        "
+      />
+    </div>
+    @if (error(); as e) {
+      <p role="alert" class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+    }
+    <div class="flex gap-2 lg:justify-end">
+      <button
+        type="button"
+        id="decision-back"
+        class="min-h-13 flex-1 rounded-field border border-navy bg-white px-4 font-semibold text-navy lg:min-h-11 lg:flex-none"
+        (click)="closeReason()"
+      >
+        Retour
+      </button>
+      <button
+        id="decision-confirm"
+        type="button"
+        class="min-h-13 flex-1 rounded-field bg-error px-4 font-semibold text-white lg:min-h-11 lg:flex-none"
+        [attr.aria-disabled]="busy() || !reason().trim() ? 'true' : null"
+        (click)="confirmReason()"
+      >
+        Confirmer<span class="max-lg:sr-only"> l’annulation</span>
+      </button>
+    </div>
   }
-  <div class="flex gap-2 lg:justify-end">
-    <button
-      type="button"
-      id="decision-back"
-      class="min-h-13 flex-1 rounded-field border border-navy bg-white px-4 font-semibold text-navy lg:min-h-11 lg:flex-none"
-      (click)="closeReason()"
-    >
-      Retour
-    </button>
-    <button
-      id="decision-confirm"
-      type="button"
-      class="min-h-13 flex-1 rounded-field bg-error px-4 font-semibold text-white lg:min-h-11 lg:flex-none"
-      [attr.aria-disabled]="busy() ? 'true' : null"
-      (click)="confirmReason()"
-    >
-      Confirmer<span class="max-lg:sr-only"> l’annulation</span>
-    </button>
-  </div>
 </bo-form-dialog>
 
 <ng-template #rejectHead let-t>
