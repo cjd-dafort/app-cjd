@@ -42,7 +42,11 @@ describe('PaymentPage (encaisser une cotisation)', () => {
     await wait(fixture);
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    http.verify();
+  });
 
   const root = () => fixture.nativeElement as HTMLElement;
   const amount = () => root().querySelector<HTMLInputElement>('#payment-amount')!;
@@ -190,7 +194,7 @@ describe('PaymentPage (encaisser une cotisation)', () => {
     expect(root().querySelector('fieldset')!.textContent).toContain('Salou');
     await click('#payment-account-a1');
     expect(after()).toContain('À jour jusqu’en octobre');
-    expect(reason()).toBe('');
+    expect(reason()).toBe('Aucune modification');
     await type('700');
     expect(after()).toContain('Partiel · reste 300 MRU');
     expect(root().querySelector('#payment-partial')!.textContent).toContain('il restera');
@@ -202,14 +206,28 @@ describe('PaymentPage (encaisser une cotisation)', () => {
 
     // Sélection du registre : le membre suivant se présente.
     await type('1000');
+    const popup = { location: { href: '' }, opener: window, close: vi.fn() };
+    const opened = vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
     await click('#payment-save');
+    // La fenêtre de WhatsApp s'ouvre dans le geste, avant la réponse de l'enregistrement.
+    expect(opened).toHaveBeenCalledWith('', '_blank');
     http.expectOne(PAY).flush(recorded());
     await wait(fixture);
+    http
+      .expectOne('/api/admin/dues/payments/p1/message')
+      .flush({ whatsappUrl: 'https://wa.me/22244000000' });
+    await wait(fixture);
+    expect(popup.location.href).toBe('https://wa.me/22244000000');
+    // Les trois colonnes restent ; le récapitulatif dit le résultat.
+    expect(root().querySelector('#receipt-summary')!.textContent).toContain('prêt à partir');
+    expect(root().querySelector('#payment-amount')).not.toBeNull();
+    expect(reason()).toBe('Tout est enregistré');
+    expect(root().querySelector('#receipt-whatsapp')).toBeNull();
+    await verifyAccessibility(root());
     await click('#receipt-another');
     http.expectOne(`/api/admin/dues?fiscalYear=${YEAR}`).flush(dueOverview());
     await wait(fixture);
     expect(fixture.componentInstance.memberId()).toBe('m2');
-    vi.unstubAllGlobals();
   }, 20_000);
 
   it('repart à neuf pour un autre membre', async () => {

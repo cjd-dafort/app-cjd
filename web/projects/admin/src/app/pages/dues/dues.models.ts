@@ -112,6 +112,8 @@ export interface DueLine {
   preferredLanguage: PreferredLanguage;
   /** Part de paiements qu'aucun mois ne peut encore recevoir. */
   unallocated: number;
+  /** « CJD-0014 » ; absent avant la première carte. */
+  memberNumber?: string | null;
 }
 
 /** Barème de l'exercice : montant par catégorie (nul = à confirmer) et délai de paiement. */
@@ -230,7 +232,7 @@ export const STATUS_TONES: Record<DueStatus, AvatarTone> = {
 };
 
 export const CATEGORY_LABELS: Record<MemberCategory, string> = {
-  STUDENT: 'Étudiant',
+  STUDENT: 'Étudiant·e',
   ACTIVE_MEMBER: 'Membre actif',
   BOARD: 'Bureau',
   SUPPORTER: 'Sympathisant',
@@ -443,13 +445,16 @@ export function formatPhone(phone: string | null): string {
 }
 
 /** Date de la dernière relance : « 25 déc. 2026 », « jamais ». */
-export function reminderDate(instant: string | null | undefined): string {
-  return instant
-    ? new Intl.DateTimeFormat('fr-FR', {
-        dateStyle: 'medium',
-        timeZone: 'Africa/Nouakchott',
-      }).format(new Date(instant))
-    : 'jamais';
+export function reminderDate(instant: string | null | undefined, now: Date = new Date()): string {
+  if (!instant) {
+    return 'jamais';
+  }
+  const day = new Intl.DateTimeFormat('fr-FR', {
+    dateStyle: 'medium',
+    timeZone: 'Africa/Nouakchott',
+  });
+  const date = day.format(new Date(instant));
+  return date === day.format(now) ? 'aujourd’hui' : date;
 }
 
 /** Exercice d'une date ISO (septembre à août). */

@@ -142,7 +142,7 @@ export class CardsPage {
             dueStatus: m.dueStatus,
             state: cardState(cards, m.dueStatus),
             card,
-            memberNumber: card?.memberNumber ?? null,
+            memberNumber: card?.memberNumber ?? m.memberNumber,
             hasPhoto: m.hasPhoto ?? false,
           };
         })

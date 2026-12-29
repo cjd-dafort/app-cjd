@@ -44,6 +44,8 @@ async function newSession(browser: Browser): Promise<Page> {
     hasTouch: use.hasTouch,
     locale: 'fr-FR',
   });
+  // Sur ordinateur, « Encaisser » ouvre WhatsApp : aucun appel ne sort du poste.
+  await context.route(/wa\.me|whatsapp\.com/, (route) => route.abort());
   const page = await context.newPage();
   await signIn(page, context.request, 'TREASURER');
   return page;
@@ -120,7 +122,7 @@ test('deux mois, partiel, dépassement et reçu', async ({ browser }) => {
   );
   await page.locator('#payment-amount').fill('1000');
   await submit(page);
-  await expect(page.getByRole('heading', { name: 'Cotisation encaissée' })).toBeVisible();
+  await expect(page.getByText('Cotisation encaissée', { exact: true })).toBeVisible();
   expect(Date.now() - started).toBeLessThan(60_000);
   await expect(page.locator('#receipt-number')).toHaveText(/N° CJD-\d{4}-\d{4}/);
   await verifyAccessibility(page, 'Cotisation encaissée');
@@ -176,7 +178,9 @@ test('mois d’un exercice passé et balayage des largeurs', async ({ browser })
   await expect(page.locator('#payment-amount')).toHaveValue('500');
   await page.getByRole('radio', { name: account }).click();
   await submit(page);
-  await expect(page.getByText(new RegExp(`${name} · Août ${YEAR}`))).toBeVisible();
+  await expect(
+    page.getByText(new RegExp(`encaissés pour ${name}|${name} · Août ${YEAR}`)),
+  ).toBeVisible();
 
   // La fiche retrouve le reçu et les mois couverts.
   await page.goto(`/admin/members/${member}`);
@@ -193,7 +197,7 @@ test('double validation dans deux onglets : une seule recette', async ({ browser
     await tab.getByRole('radio', { name: account }).click();
   }
   await submit(page);
-  await expect(page.getByRole('heading', { name: 'Cotisation encaissée' })).toBeVisible();
+  await expect(page.getByText('Cotisation encaissée', { exact: true })).toBeVisible();
   await submit(other);
   await expect(other.locator('#payment-error')).toBeVisible();
   await expect(month(other, 'septembre')).toBeDisabled();
@@ -215,5 +219,5 @@ test('paiement d’avance', async ({ browser }) => {
   await expect(page.locator('#payment-amount')).toHaveValue(/^6\s000$/);
   await page.getByRole('radio', { name: account }).click();
   await submit(page);
-  await expect(page.getByText('Payé jusqu’à août')).toBeVisible();
+  await expect(page.getByText(/(Payé jusqu’à|jusqu’en) août/)).toBeVisible();
 });

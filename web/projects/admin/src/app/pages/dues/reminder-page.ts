@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { UiAvatar, UiIcon, UiProgressBar, UiSegmentedTabs, UiTab } from 'ui';
+import { UiAvatar, UiChoiceChips, UiIcon, UiProgressBar, UiSegmentedTabs, UiTab } from 'ui';
 import { wideScreen } from '../../shared/wide-screen';
 import { cashError } from '../cash/cash.service';
 import {
@@ -20,6 +20,7 @@ import {
   DueReminderDraft,
   PreferredLanguage,
   STATUS_TONES,
+  MONTH_NAMES,
   currentFiscalYear,
   formatMru,
   initials,
@@ -40,7 +41,15 @@ const PAYMENT_NAMES = { BANKILY: 'Bankily', MASRVI: 'Masrvi' } as const;
  */
 @Component({
   selector: 'bo-reminder-page',
-  imports: [NgTemplateOutlet, RouterLink, UiAvatar, UiIcon, UiProgressBar, UiSegmentedTabs],
+  imports: [
+    UiChoiceChips,
+    NgTemplateOutlet,
+    RouterLink,
+    UiAvatar,
+    UiIcon,
+    UiProgressBar,
+    UiSegmentedTabs,
+  ],
   templateUrl: './reminder-page.html',
 })
 export class ReminderPage {
@@ -157,6 +166,15 @@ export class ReminderPage {
   protected owes(line: DueLine): string {
     const rest = line.status === 'PARTIAL' ? 'reste ' : '';
     return `${rest}${formatMru(line.remainingDue)} · ${monthList(line.dueMonths)}`;
+  }
+
+  /** « 1 000 MRU, septembre et octobre » (planche PC, à côté du nom). */
+  protected summary(line: DueLine): string {
+    const names = line.dueMonths.map((month) => MONTH_NAMES[month]);
+    const months =
+      names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names.at(-1)}` : (names[0] ?? '');
+    const rest = line.status === 'PARTIAL' ? 'reste ' : '';
+    return `${rest}${formatMru(line.remainingDue)}, ${months}`;
   }
 
   protected toggle(line: DueLine, checked: boolean): void {

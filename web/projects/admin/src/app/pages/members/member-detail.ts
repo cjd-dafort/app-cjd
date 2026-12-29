@@ -277,11 +277,7 @@ export class MemberDetail {
       this.view?.changed();
       if (!this.left(id)) {
         this.view?.forget();
-        if (this.view?.close) {
-          this.view.close();
-        } else {
-          await this.router.navigate(['/members']);
-        }
+        await this.router.navigate(['/members']);
       }
     } catch (error) {
       if (!this.left(id)) {

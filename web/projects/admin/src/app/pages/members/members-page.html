@@ -35,35 +35,17 @@
           }
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          @if (wide()) {
-            @if (isAdmin()) {
-              <a
-                id="members-export"
-                [href]="exportUrl()"
-                download
-                class="flex min-h-11 items-center gap-2 rounded-field border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-navy"
-              >
-                <ui-icon name="download" [size]="18" /> Exporter (.xlsx)
-              </a>
-            } @else {
-              <button
-                id="members-export"
-                type="button"
-                disabled
-                aria-describedby="members-export-hint"
-                class="flex min-h-11 items-center gap-2 rounded-field border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-gray"
-              >
-                <ui-icon name="download" [size]="18" /> Exporter
-              </button>
-              <span id="members-export-hint" class="text-[13px] text-gray"
-                >Réservé aux administrateurs</span
-              >
-            }
-          }
           <a
             id="members-new"
             routerLink="/members/new"
-            class="flex min-h-11 items-center gap-2 rounded-field bg-navy px-4 text-[15px] font-semibold text-white"
+            class="flex min-h-11 items-center gap-2 rounded-field px-4 text-[15px] font-semibold"
+            [class]="
+              !wide()
+                ? 'bg-navy text-white'
+                : child()
+                  ? 'border-[1.5px] border-line bg-white text-navy'
+                  : 'bg-gold text-navy'
+            "
           >
             <ui-icon name="plus" [size]="18" /> {{ wide() ? 'Ajouter un membre' : 'Ajouter' }}
           </a>
@@ -89,7 +71,7 @@
     [class]="
       (wide() ? 'min-h-0 flex-1 ' : '') +
       (child()
-        ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_440px] xl:grid-rows-[minmax(0,1fr)] xl:gap-5 xl:px-8 xl:py-5 min-[90rem]:grid-cols-[minmax(0,1fr)_520px]'
+        ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_348px] xl:grid-rows-[minmax(0,1fr)] xl:gap-5 xl:px-8 xl:py-5'
         : '')
     "
   >
@@ -104,6 +86,8 @@
           [list]="list"
           [members]="members()"
           [current]="current()"
+          [exportable]="isAdmin()"
+          (export)="exportList()"
           (opened)="opened($event)"
           (retry)="retry()"
           (changed)="load()"
@@ -164,7 +148,11 @@
       </div>
     }
 
-    <div class="min-w-0" [class.hidden]="!child()" [class.overflow-y-auto]="wide()">
+    <div
+      class="@container relative min-w-0"
+      [class.hidden]="!child()"
+      [class.overflow-y-auto]="wide()"
+    >
       <router-outlet (activate)="child.set(true)" (deactivate)="childClosed()" />
     </div>
   </div>

@@ -6,6 +6,8 @@ export interface UiChoice {
   label: string;
   hint?: string | null;
   disabled?: boolean;
+  /** Langue du libellé, s'il diffère de celle de l'écran. */
+  lang?: string;
 }
 
 /**
@@ -61,7 +63,7 @@ export interface UiChoice {
               }
             </span>
           } @else {
-            <span>{{ choice.label }}</span>
+            <span [attr.lang]="choice.lang ?? null">{{ choice.label }}</span>
             @if (choice.hint) {
               <span class="text-[12.5px] font-normal text-gray">{{ choice.hint }}</span>
             }

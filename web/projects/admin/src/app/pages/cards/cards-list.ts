@@ -3,7 +3,14 @@ import { localListSource } from '../../shared/list/local-list-source';
 import { cashError } from '../cash/cash.service';
 import { DUE_STATUS_LABELS, matches } from '../dues/dues.models';
 import type { CardRow } from './cards-page';
-import { CARD_STATE_LABELS } from './cards.models';
+import { CardState } from './cards.models';
+
+const CARD_ORDER: Record<CardState, number> = {
+  TO_GENERATE: 0,
+  BLOCKED: 1,
+  REVOKED: 2,
+  ACTIVE: 3,
+};
 
 const byName = (a: CardRow, b: CardRow) => a.name.localeCompare(b.name, 'fr');
 const due = (row: CardRow) => (row.dueStatus ? DUE_STATUS_LABELS[row.dueStatus] : '');
@@ -32,12 +39,11 @@ export function cardsList(rows: () => Promise<CardRow[]>): ListState<CardRow> {
           (a.memberNumber ?? '').localeCompare(b.memberNumber ?? '') || byName(a, b),
         CATEGORY: (a, b) => (a.category ?? '').localeCompare(b.category ?? '') || byName(a, b),
         DUE: (a, b) => due(a).localeCompare(due(b), 'fr') || byName(a, b),
-        CARD: (a, b) =>
-          CARD_STATE_LABELS[a.state].localeCompare(CARD_STATE_LABELS[b.state], 'fr') ||
-          byName(a, b),
+        // « À générer » d'abord : ce qui reste à faire (planche PC).
+        CARD: (a, b) => CARD_ORDER[a.state] - CARD_ORDER[b.state] || byName(a, b),
       },
       message: cashError,
     }),
-    { tab: 'ALL', sort: 'NAME', direction: 'asc' },
+    { tab: 'ALL', sort: 'CARD', direction: 'asc' },
   );
 }

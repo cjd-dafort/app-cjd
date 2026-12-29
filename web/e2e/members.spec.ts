@@ -96,7 +96,7 @@ test('registre : ajouter, retrouver par téléphone, modifier, encaisser', async
 
   if (!mobile) {
     await page.goto('/admin/members');
-    await expect(page.locator('button#members-export')).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Exporter' })).toHaveCount(0);
   }
   await page.context().close();
 });
@@ -106,7 +106,8 @@ test('export du registre par l’administrateur', async ({ browser }) => {
   const page = await newSession(browser, 'ADMIN');
   await page.goto('/admin/members');
   const download = page.waitForEvent('download');
-  await page.locator('a#members-export').click();
+  await page.getByRole('button', { name: 'Exporter' }).click();
+  await page.getByRole('button', { name: 'Excel (.xlsx)' }).click();
   expect((await download).suggestedFilename()).toBe('registre-membres.xlsx');
   await page.context().close();
 });

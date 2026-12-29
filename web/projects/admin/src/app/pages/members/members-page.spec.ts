@@ -155,9 +155,19 @@ describe('MembersPage (ordinateur)', () => {
     await verifyAccessibility(root);
     await choose(fixture, '#list-filter-category', 'BOARD');
     expect(rows(root)).toBe(1);
-    expect(root.querySelector('a#members-export')!.getAttribute('href')).toBe(
-      '/api/admin/members/export.xlsx?status=ACTIVE&category=BOARD',
-    );
+    let downloaded = '';
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloaded = this.getAttribute('href') ?? '';
+    });
+    root.querySelector<HTMLButtonElement>('[data-list-export]')!.click();
+    await wait(fixture);
+    [...root.querySelectorAll('button')]
+      .find((button) => button.textContent!.trim() === 'Excel (.xlsx)')!
+      .click();
+    expect(downloaded).toBe('/api/admin/members/export.xlsx?status=ACTIVE&category=BOARD');
+    vi.restoreAllMocks();
   });
 
   it('filtre par cotisation et relance les retards de la sélection', async () => {
@@ -180,10 +190,8 @@ describe('MembersPage (ordinateur)', () => {
     });
   });
 
-  it('désactive l’export pour le trésorier, avec l’explication (FR-001)', async () => {
+  it('n’offre pas l’export au trésorier (FR-001)', async () => {
     const root = (await open('TREASURER')).nativeElement as HTMLElement;
-    expect(root.querySelector<HTMLButtonElement>('button#members-export')!.disabled).toBe(true);
-    expect(root.querySelector('a#members-export')).toBeNull();
-    expect(root.textContent).toContain('Réservé aux administrateurs');
+    expect(root.querySelector('[data-list-export]')).toBeNull();
   });
 });

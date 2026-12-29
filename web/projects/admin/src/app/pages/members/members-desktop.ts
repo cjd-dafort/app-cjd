@@ -13,6 +13,7 @@ import { Router } from '@angular/router';
 import {
   ListAction,
   ListColumn,
+  ListExportChoice,
   ListFilter,
   ListPageSize,
   ListTab,
@@ -83,6 +84,9 @@ const FILTERED_STATUSES: DueStatus[] = ['UP_TO_DATE', 'PARTIAL', 'LATE', 'EXEMPT
       [selectedCount]="list().selection().length"
       [actions]="actions"
       [current]="current()"
+      [exportable]="exportable()"
+      [exportFormats]="exportFormats"
+      (export)="export.emit()"
       [status]="list().status()"
       [error]="list().error()"
       emptyText="Aucun membre pour l’instant."
@@ -128,6 +132,10 @@ export class MembersDesktop {
   readonly members = input.required<MemberSummary[]>();
   /** Membre dont la fiche est affichée à côté. */
   readonly current = input<string | null>(null);
+  /** L'export du registre est réservé à l'administrateur. */
+  readonly exportable = input(false);
+  readonly export = output<void>();
+  protected readonly exportFormats: ListExportChoice[] = [{ key: 'xlsx', label: 'Excel (.xlsx)' }];
 
   readonly opened = output<string>();
   readonly retry = output<void>();

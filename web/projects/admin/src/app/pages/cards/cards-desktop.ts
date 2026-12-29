@@ -11,6 +11,7 @@ import {
 import {
   ListAction,
   ListColumn,
+  ListExportChoice,
   ListFilter,
   ListPageSize,
   ListTab,
@@ -21,11 +22,13 @@ import {
   UiDueStatusPill,
 } from 'ui';
 import { ListState } from '../../shared/list/list-state';
+import { downloadUrl } from '../../shared/save-blob';
 import { cashError } from '../cash/cash.service';
 import { CATEGORY_LABELS, DUE_STATUS_LABELS, DueStatus, MemberCategory } from '../dues/dues.models';
 import { CardPanel } from './card-panel';
 import { CardStateBadge } from './card-state';
 import type { CardRow } from './cards-page';
+import type { CardState } from './cards.models';
 import { CardsService } from './cards.service';
 
 const COLUMNS: ListColumn[] = [
@@ -79,7 +82,10 @@ const FILTERED_STATUSES: DueStatus[] = ['UP_TO_DATE', 'PARTIAL', 'LATE', 'EXEMPT
       [hasPrevious]="list().hasPrevious()"
       [hasNext]="list().hasNext()"
       [detailTitle]="list().openRow()?.name ?? 'Carte de membre'"
-      [detailSubtitle]="list().openRow()?.memberNumber ?? ''"
+      [detailSubtitle]="subtitle()"
+      [exportable]="true"
+      [exportFormats]="exportFormats"
+      (export)="exportList()"
       [status]="list().status()"
       [error]="list().error()"
       emptyText="Aucun membre pour l’instant."
@@ -150,6 +156,15 @@ export class CardsDesktop {
     { key: 'generate', label: 'Générer' },
     { key: 'sheet', label: 'Planche A4' },
   ];
+  protected readonly exportFormats: ListExportChoice[] = [{ key: 'xlsx', label: 'Excel (.csv)' }];
+  protected readonly subtitle = computed(() => {
+    const row = this.list().openRow();
+    return row
+      ? [row.memberNumber, row.category && CATEGORY_LABELS[row.category]]
+          .filter(Boolean)
+          .join(' · ')
+      : '';
+  });
   protected readonly rowId = (r: CardRow) => r.memberId;
   protected readonly rowLabel = (r: CardRow) => r.name;
   protected readonly photo = (r: CardRow) => this.cards.photoUrl(r.memberId);
@@ -185,6 +200,19 @@ export class CardsDesktop {
       this.members();
       untracked(() => void this.list().reload());
     });
+  }
+
+  /** L'export suit l'onglet et les filtres de la liste. */
+  protected exportList(): void {
+    const filters = this.list().filters();
+    const tab = this.list().tab();
+    downloadUrl(
+      this.cards.exportUrl(
+        tab === 'ALL' ? null : (tab as CardState),
+        (filters['category'] as MemberCategory) || null,
+        (filters['due'] as DueStatus) || null,
+      ),
+    );
   }
 
   /** Cartes des membres choisis, dans la sélection courante. */

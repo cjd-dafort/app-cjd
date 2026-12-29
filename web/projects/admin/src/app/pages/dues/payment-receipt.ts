@@ -11,12 +11,10 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UiDueStatusPill, UiIcon } from 'ui';
-import { wideScreen } from '../../shared/wide-screen';
 import { cashError } from '../cash/cash.service';
 import {
   LANGUAGE_LABELS,
   RecordedPayment,
-  dueSituation,
   formatMru,
   lineDetail,
   periodLabel,
@@ -46,8 +44,6 @@ export class PaymentReceipt {
 
   readonly error = signal<string | null>(null);
   readonly busy = signal(false);
-  protected readonly wide = wideScreen();
-  protected readonly situation = computed(() => dueSituation(this.recorded().line, []));
 
   protected readonly formatMru = formatMru;
   protected readonly detail = lineDetail;

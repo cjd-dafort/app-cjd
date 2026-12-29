@@ -1,4 +1,13 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  DOCUMENT,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UiAvatar, UiChoiceChips, UiIcon, UiMonthPicker } from 'ui';
 import { SessionService } from '../../auth/session.service';
@@ -32,6 +41,7 @@ import {
 } from './dues.models';
 import { DuesService } from './dues.service';
 import { PaymentReceipt } from './payment-receipt';
+import { NO_PHONE, openWhatsapp, sendReceipt } from './whatsapp';
 
 /** Membres montrés d'un coup, au téléphone et sur ordinateur : au-delà, la recherche. */
 const SHOWN = 6;
@@ -53,6 +63,11 @@ export class PaymentPage {
   private readonly cash = inject(CashService);
   protected readonly session = inject(SessionService);
   protected readonly wide = wideScreen();
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  /** Ordinateur : le reçu est-il parti vers WhatsApp, et sinon pourquoi. */
+  protected readonly sent = signal(false);
+  protected readonly sendFailure = signal<string | null>(null);
 
   /** Membre et exercice ouverts depuis le suivi ou la fiche (`?member=…&year=2026`). */
   readonly member = input<string | undefined>(undefined);
@@ -145,6 +160,19 @@ export class PaymentPage {
     return line && received ? partialNotice(line, this.months(), received) : null;
   });
   protected readonly periods = computed(() => periodLabel(this.months(), this.fiscalYear()));
+  /** « sept., oct. » (récapitulatif de la planche PC). */
+  protected readonly shortPeriods = computed(
+    () =>
+      [...this.months()]
+        .sort((a, b) => a - b)
+        .map((m) => {
+          const short = MONTHS[m].toLowerCase();
+          return MONTH_NAMES[m] === short || short.endsWith('.') ? short : `${short}.`;
+        })
+        .join(', ') || '—',
+  );
+  protected readonly situationOf = (done: RecordedPayment) => dueSituation(done.line, []);
+  protected readonly receiptUrl = (done: RecordedPayment) => this.dues.receiptUrl(done.id);
   protected readonly accountChoices = computed(() =>
     (this.accounts() ?? []).map((a) => ({ value: a.id, label: a.name })),
   );
@@ -230,8 +258,10 @@ export class PaymentPage {
     try {
       const active = (await this.cash.accounts()).accounts.filter((a) => a.active);
       this.accounts.set(active);
-      if (active.length === 1) {
-        this.accountId.set(active[0].id);
+      // Ordinateur : « Espèces » est présélectionné (planche PC).
+      const cash = this.wide() ? active.find((a) => a.type === 'CASH') : undefined;
+      if (active.length === 1 || cash) {
+        this.accountId.set((cash ?? active[0]).id);
       }
     } catch (error) {
       this.error.set(cashError(error));
@@ -318,17 +348,23 @@ export class PaymentPage {
     this.errors.set({});
     this.busy.set(true);
     try {
-      const recorded = await this.dues.pay(this.memberId()!, this.fiscalYear(), {
-        months: [...this.months()],
-        amount: this.received()!,
-        expectedDue: this.due(),
-        paidOn: this.paidOn(),
-        accountId: this.accountId()!,
-        note: this.note().trim() || null,
-      });
-      this.cash.changed();
-      this.replace(recorded.line);
-      this.recorded.set(recorded);
+      const pay = () =>
+        this.dues.pay(this.memberId()!, this.fiscalYear(), {
+          months: [...this.months()],
+          amount: this.received()!,
+          expectedDue: this.due(),
+          paidOn: this.paidOn(),
+          accountId: this.accountId()!,
+          note: this.note().trim() || null,
+        });
+      if (this.wide()) {
+        await this.recordAndSend(pay);
+      } else {
+        const recorded = await pay();
+        this.cash.changed();
+        this.replace(recorded.line);
+        this.recorded.set(recorded);
+      }
     } catch (error) {
       const problem = problemOf(error);
       if (problem?.['code'] === 'DUES_CHANGED' && problem['line']) {
@@ -339,6 +375,50 @@ export class PaymentPage {
       this.error.set(cashError(error));
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  /**
+   * Ordinateur (BO-PC-Encaissement) : les trois colonnes restent en place, et « Encaisser » ouvre WhatsApp sur le reçu
+   * quand l'interrupteur est mis. La fenêtre s'ouvre dans le geste de la personne, avant l'enregistrement.
+   */
+  private async recordAndSend(pay: () => Promise<RecordedPayment>): Promise<void> {
+    let recorded: RecordedPayment | null = null;
+    const record = async () => (recorded = await pay());
+    this.sent.set(false);
+    this.sendFailure.set(null);
+    if (this.whatsapp() && this.line()?.phone) {
+      try {
+        const opened = await openWhatsapp(this.document, async () =>
+          this.dues.receiptMessage((await record()).id),
+        );
+        this.sent.set(opened);
+        this.sendFailure.set(opened ? null : NO_PHONE);
+      } catch (error) {
+        // Sans encaissement, l'erreur est celle du paiement ; après lui, seul l'envoi a échoué.
+        if (!recorded) {
+          throw error;
+        }
+        this.sendFailure.set(cashError(error));
+      }
+    } else {
+      await record();
+    }
+    this.cash.changed();
+    this.recorded.set(recorded);
+    afterNextRender(() => this.document.getElementById('payment-recap')?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  protected async send(done: RecordedPayment): Promise<void> {
+    this.sendFailure.set(null);
+    try {
+      const opened = await sendReceipt(this.document, this.dues, done);
+      this.sent.set(opened);
+      this.sendFailure.set(opened ? null : NO_PHONE);
+    } catch (error) {
+      this.sendFailure.set(cashError(error));
     }
   }
 

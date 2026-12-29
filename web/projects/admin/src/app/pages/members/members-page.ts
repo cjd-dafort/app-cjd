@@ -25,6 +25,7 @@ import { DuesService } from '../dues/dues.service';
 import { MembersDesktop } from './members-desktop';
 import { membersList } from './members-list';
 import { MembersView } from './members-view';
+import { downloadUrl } from '../../shared/save-blob';
 
 /**
  * Registre des membres (SPEC 014, US1 ; SPEC 014.1, planches BO-Mobile-Registre et BO-PC-Registre) : liste chargée
@@ -98,6 +99,10 @@ export class MembersPage {
       this.list.filters()['category'] || null,
     ),
   );
+
+  protected exportList(): void {
+    downloadUrl(this.exportUrl());
+  }
 
   constructor() {
     this.follow('(min-width: 64rem)', this.wide.set.bind(this.wide));

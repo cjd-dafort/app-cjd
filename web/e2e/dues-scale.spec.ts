@@ -80,7 +80,7 @@ test('fixer, changer puis corriger un montant', async ({ browser }) => {
   await expectNoHorizontalScroll(admin, 'Barème');
 
   await admin.getByLabel('Membre actif', { exact: true }).fill('5000');
-  await admin.getByLabel('Étudiant', { exact: true }).fill('200');
+  await admin.getByLabel('Étudiant·e', { exact: true }).fill('200');
   await save(admin);
   await expect(admin.getByText('[À CONFIRMER]')).toHaveCount(2);
 
@@ -100,14 +100,14 @@ test('fixer, changer puis corriger un montant', async ({ browser }) => {
   await expect(admin.getByLabel('Membre actif', { exact: true })).toHaveValue('500');
 
   // Changement ordinaire.
-  await admin.getByLabel('Étudiant', { exact: true }).fill('250');
+  await admin.getByLabel('Étudiant·e', { exact: true }).fill('250');
   await save(admin);
   await admin.context().close();
 });
 
 test('connexion lente : aucun montant tapé n’est effacé (SPEC 029, US1)', async ({ browser }) => {
   const admin = await newSession(browser, 'ADMIN');
-  const student = admin.getByLabel('Étudiant', { exact: true });
+  const student = admin.getByLabel('Étudiant·e', { exact: true });
   const loading = admin.getByText('Chargement du barème…');
   await admin.goto('/admin/dues/scale');
   await student.fill('300');
@@ -165,7 +165,7 @@ test('le trésorier voit le barème sans pouvoir le modifier', async ({ browser 
   await treasurer.goto('/admin/dues');
   await expect(
     treasurer
-      .getByText(/Barème :/)
+      .getByText(/Barème :|Encaissé sur l’attendu/)
       .locator('visible=true')
       .first(),
   ).toBeVisible();

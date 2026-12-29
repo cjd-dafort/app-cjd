@@ -83,8 +83,8 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   await admin.locator('#dues-scale, #dues-scale-mobile').locator('visible=true').click();
   await scale;
   const saveScale = admin.locator('#scale-save, #scale-save-mobile').locator('visible=true');
-  await expect(admin.getByLabel('Étudiant', { exact: true })).toHaveValue('400');
-  for (const category of ['Étudiant', 'Membre actif', 'Bureau', 'Sympathisant']) {
+  await expect(admin.getByLabel('Étudiant·e', { exact: true })).toHaveValue('400');
+  for (const category of ['Étudiant·e', 'Membre actif', 'Bureau', 'Sympathisant']) {
     await admin.getByLabel(category, { exact: true }).fill('500');
   }
   await saveScale.click();
@@ -101,7 +101,7 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   await treasurer.getByLabel('Téléphone').fill(number);
   // Inscrit dès le premier mois : les douze mois de l'exercice sont dus (SPEC 022).
   await treasurer.getByLabel('Date d’adhésion').fill(`${YEAR}-09-01`);
-  await treasurer.locator('#member-category').selectOption({ label: 'Étudiant' });
+  await treasurer.locator('#member-category').selectOption({ label: 'Étudiant·e' });
   await treasurer.locator('#member-save').click();
   await expect(treasurer).toHaveURL(/\/admin\/members\/[0-9a-f-]+$/);
   await expect(treasurer.getByRole('heading', { name: new RegExp(name) })).toBeVisible();
@@ -137,18 +137,26 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   }
   await treasurer.getByRole('radio', { name: `E2E Espèces ${suffix}` }).click();
   await treasurer.locator('#payment-save, #payment-save-mobile').locator('visible=true').click();
-  await expect(treasurer.getByRole('heading', { name: 'Cotisation encaissée' })).toBeVisible();
-  await treasurer.getByRole('link', { name: 'Retour aux cotisations' }).last().click();
+  await expect(treasurer.getByText('Cotisation encaissée', { exact: true })).toBeVisible();
+  await treasurer
+    .getByRole('link', { name: /^(Retour aux cotisations|Fermer)$/ })
+    .last()
+    .click();
   await search.fill(suffix);
   if (test.info().project.use.isMobile) {
     await expect(treasurer.getByText('Payé jusqu’à août')).toBeVisible();
   } else {
     const row = treasurer.getByRole('row', { name: new RegExp(name) });
     await expect(row.getByRole('img', { name: 'oct. : Payé' })).toBeVisible();
-    await expect(row.getByRole('cell', { name: 'Étudiant' })).toBeVisible();
+    await expect(row.getByRole('cell', { name: 'Étudiant·e' })).toBeVisible();
   }
 
   // 5. La fiche montre le paiement lié à la caisse ; l'annulation est réservée à l'administrateur.
+  // Sur ordinateur, le panneau des cotisations ne porte pas la fiche : elle s'ouvre depuis le registre.
+  if (!test.info().project.use.isMobile) {
+    await treasurer.goto('/admin/members');
+    await search.fill(suffix);
+  }
   await treasurer
     .getByRole(test.info().project.use.isMobile ? 'link' : 'button', { name, exact: true })
     .locator('visible=true')
@@ -251,7 +259,7 @@ test('suivi de 200 membres, avertissement et relance', async ({ browser }) => {
   expect(read).toBeLessThan(1000);
   await treasurer.reload();
   const start = Date.now();
-  await treasurer.locator('#dues-export, #dues-pay-mobile').locator('visible=true').waitFor();
+  await treasurer.locator('#dues-band, #dues-pay-mobile').locator('visible=true').waitFor();
   await treasurer.locator('#dues-missing-category').waitFor();
   expect(Date.now() - start).toBeLessThan(1000);
   await expect(treasurer.locator('#dues-missing-category a')).toHaveAttribute('href', /\/members$/);

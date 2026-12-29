@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { wideScreen } from '../../shared/wide-screen';
+import { downloadUrl } from '../../shared/save-blob';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UiAvatar, UiChoiceChips, UiDueStatusPill, UiIcon } from 'ui';
 import { SessionService } from '../../auth/session.service';
@@ -91,6 +92,10 @@ export class DuesPage {
       ? Math.min(100, Math.round((o.collected / o.expectedToDate) * 100))
       : 0;
   });
+
+  protected exportList(): void {
+    downloadUrl(this.exportUrl());
+  }
 
   protected async retry(): Promise<void> {
     await this.load();

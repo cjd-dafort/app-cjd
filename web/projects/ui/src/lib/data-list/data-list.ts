@@ -22,7 +22,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { UiIcon } from '../icon/icon';
-import { UiDataListExport, selectionLabel } from './data-list-export';
+import {
+  UiDataListExport,
+  selectionLabel,
+  EXPORT_CHOICES,
+  ListExportChoice,
+} from './data-list-export';
 import { UiDataListPager, rangeLabel } from './data-list-pager';
 import {
   ListAction,
@@ -129,6 +134,7 @@ const HIDDEN = {
             [total]="total()"
             [selectedCount]="selectedCount()"
             [busy]="exporting()"
+            [formats]="exportFormats()"
             (export)="export.emit($event)"
           />
         }
@@ -224,7 +230,7 @@ const HIDDEN = {
         role="tabpanel"
         [attr.aria-labelledby]="'list-tab-' + tab()"
         [attr.tabindex]="rows().length ? null : 0"
-        class="min-h-0 flex-auto scroll-pt-[38px] overflow-x-hidden overflow-y-auto"
+        class="relative min-h-0 flex-auto scroll-pt-[38px] overflow-x-hidden overflow-y-auto"
         [attr.aria-busy]="status() === 'loading'"
       >
         @if (status() === 'error') {
@@ -516,6 +522,8 @@ export class UiDataList<Row> {
   readonly status = input<ListStatus>('ready');
   /** Message d'un échec de chargement. */
   readonly error = input<string | null>(null);
+  /** Formats proposés par le menu « Exporter ». */
+  readonly exportFormats = input<ListExportChoice[]>(EXPORT_CHOICES);
   readonly emptyText = input('Aucune ligne pour l’instant.');
   /** Vrai si l'utilisateur a le droit d'exporter ; sinon le menu est absent. */
   readonly exportable = input(false);

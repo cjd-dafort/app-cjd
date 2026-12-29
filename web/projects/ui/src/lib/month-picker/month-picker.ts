@@ -27,7 +27,11 @@ export interface UiPickableMonth {
       role="group"
       [attr.aria-label]="label()"
       [attr.aria-describedby]="describedBy()"
-      class="grid grid-cols-4 gap-1.5 @[420px]:grid-cols-6 @[640px]:grid-cols-12"
+      [class]="
+        tiles()
+          ? 'grid grid-cols-3 gap-2'
+          : 'grid grid-cols-4 gap-1.5 @[420px]:grid-cols-6 @[640px]:grid-cols-12'
+      "
     >
       @for (month of months(); track $index) {
         <button
@@ -38,8 +42,8 @@ export interface UiPickableMonth {
           [class]="classes(month, $index)"
           (click)="toggle($index)"
         >
-          <span class="text-[14.5px] font-semibold">{{ month.label }}</span>
-          <span class="text-[12px] leading-tight">{{ stateText(month, $index) }}</span>
+          <span class="text-[14.5px] font-semibold">{{ shown(month.label) }}</span>
+          <span class="text-[12px] leading-tight">{{ shown(stateText(month, $index)) }}</span>
           <span class="sr-only">({{ month.name }}{{ precision(month) }})</span>
         </button>
       }
@@ -54,6 +58,12 @@ export class UiMonthPicker {
   readonly label = input.required<string>();
   readonly idPrefix = input('month');
   readonly describedBy = input<string | null>(null);
+  /** Trois tuiles par ligne, texte à gauche et initiale en capitale (ordinateur). */
+  readonly tiles = input(false);
+
+  protected shown(text: string): string {
+    return this.tiles() ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+  }
 
   protected chosen(index: number): boolean {
     return this.selected().includes(index);
@@ -93,7 +103,10 @@ export class UiMonthPicker {
 
   protected classes(month: UiPickableMonth, index: number): string {
     return (
-      'flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-field border-[1.5px] px-0.5 py-1 text-center ' +
+      'flex min-w-0 flex-col justify-center rounded-field border-[1.5px] ' +
+      (this.tiles()
+        ? 'min-h-[52px] items-start px-3 text-start '
+        : 'min-h-14 items-center gap-0.5 px-0.5 py-1 text-center ') +
       (month.state === 'PAID'
         ? 'cursor-not-allowed border-success-bg bg-success-bg text-success'
         : !this.pickable(month)

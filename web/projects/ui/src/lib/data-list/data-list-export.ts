@@ -14,6 +14,16 @@ import { ListExportFormat } from './data-list.models';
 
 const NUMBER = new Intl.NumberFormat('fr-FR');
 
+export interface ListExportChoice {
+  key: ListExportFormat;
+  label: string;
+}
+
+export const EXPORT_CHOICES: ListExportChoice[] = [
+  { key: 'xlsx', label: 'Excel (.xlsx)' },
+  { key: 'pdf', label: 'PDF à imprimer' },
+];
+
 /**
  * Menu « Exporter » d'une liste (SPEC 011.2, BO-PC-Caisse) : deux formats et le nombre de lignes concernées. Simple
  * panneau dépliant (`aria-expanded`), pas un menu applicatif : Tab parcourt les deux boutons. Échap ou un clic ailleurs
@@ -50,8 +60,9 @@ const NUMBER = new Intl.NumberFormat('fr-FR');
         aria-label="Exporter la liste"
         class="absolute end-0 top-[42px] z-10 flex w-[250px] flex-col rounded-xl border border-line bg-white p-1.5 shadow-xl"
       >
-        <button type="button" [class]="item" (click)="choose('xlsx')">Excel (.xlsx)</button>
-        <button type="button" [class]="item" (click)="choose('pdf')">PDF à imprimer</button>
+        @for (f of formats(); track f.key) {
+          <button type="button" [class]="item" (click)="choose(f.key)">{{ f.label }}</button>
+        }
         <p class="px-3.5 pt-1.5 pb-2 text-[13px] text-gray" data-list-export-note>{{ note() }}</p>
       </div>
     }
@@ -64,6 +75,7 @@ export class UiDataListExport {
   readonly total = input.required<number>();
   readonly selectedCount = input(0);
   readonly busy = input(false);
+  readonly formats = input<ListExportChoice[]>(EXPORT_CHOICES);
   readonly export = output<ListExportFormat>();
 
   protected readonly open = signal(false);

@@ -31,24 +31,13 @@
           </p>
         }
       </div>
-      @if (view?.close) {
-        <button
-          type="button"
-          aria-label="Fermer la fiche"
-          class="-me-2 flex size-11 shrink-0 items-center justify-center self-start text-gray"
-          (click)="view?.close?.()"
-        >
-          <ui-icon name="close" [size]="20" />
-        </button>
-      } @else {
-        <a
-          routerLink="/members"
-          aria-label="Fermer la fiche"
-          class="-me-2 flex size-11 shrink-0 items-center justify-center self-start text-gray"
-        >
-          <ui-icon name="close" [size]="20" />
-        </a>
-      }
+      <a
+        routerLink="/members"
+        aria-label="Fermer la fiche"
+        class="-me-2 flex size-11 shrink-0 items-center justify-center self-start text-gray"
+      >
+        <ui-icon name="close" [size]="20" />
+      </a>
     </header>
   } @else {
     <header

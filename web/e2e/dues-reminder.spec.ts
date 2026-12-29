@@ -57,7 +57,10 @@ test('relancer un membre, puis le suivant sur ordinateur', async ({ page, reques
   await verifyAccessibility(page, 'Relance');
   await expectNoHorizontalScroll(page, 'Relance');
 
-  await page.getByRole('tab', { name: 'Français' }).click();
+  // Onglets au téléphone, sélecteur segmenté sur ordinateur (BO-PC-Relance).
+  await page
+    .getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'radio' : 'tab', { name: 'Français' })
+    .click();
   await expect(message).toHaveValue(/Ta cotisation de septembre/);
   await message.fill('Bonjour, un rappel & à bientôt');
   const popup = page.waitForEvent('popup');
@@ -96,7 +99,5 @@ test('relancer un membre, puis le suivant sur ordinateur', async ({ page, reques
     .locator('visible=true')
     .first()
     .click();
-  await expect(page.locator('#member-last-reminder')).toContainText(
-    String(new Date().getFullYear()),
-  );
+  await expect(page.locator('#member-last-reminder')).toContainText('aujourd’hui');
 });

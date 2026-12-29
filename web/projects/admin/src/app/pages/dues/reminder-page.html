@@ -1,4 +1,4 @@
-<main class="flex min-h-full flex-col">
+<main class="flex flex-col" [class]="wide() ? 'h-dvh min-h-[640px]' : 'min-h-full'">
   <header
     class="flex items-center gap-1 border-b border-line bg-white py-2 ps-1 pe-4 lg:items-end lg:justify-between lg:gap-6 lg:bg-transparent lg:px-8 lg:pt-5 lg:pb-4"
   >
@@ -10,17 +10,17 @@
       <ui-icon name="chevron" [size]="22" class="rotate-180" />
     </a>
     <div class="flex min-w-0 grow flex-col gap-1">
-      <p class="hidden text-[13px] text-gray lg:block">
-        <a routerLink="/dues" class="text-blue underline">Cotisations</a> › Relancer les retards
-      </p>
       <h1
         #title
         tabindex="-1"
-        class="text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
+        class="outline-none! text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
       >
         <span class="lg:hidden">Relancer un membre</span>
         <span class="hidden lg:inline">Relancer les retards</span>
       </h1>
+      <p class="hidden text-[13px] text-gray lg:block">
+        <a routerLink="/dues" class="text-blue underline">Cotisations</a> › Relancer les retards
+      </p>
     </div>
     @if (wide()) {
       <div class="flex shrink-0 items-center gap-2">
@@ -47,12 +47,12 @@
   </header>
 
   <div
-    class="grid grow content-start gap-4 px-4 pt-[18px] lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start lg:gap-5 lg:px-8 lg:pt-[22px] lg:pb-10 xl:grid-cols-[420px_minmax(0,1fr)]"
+    class="grid grow content-start gap-4 px-4 pt-[18px] lg:min-h-0 lg:grid-cols-[280px_minmax(0,1fr)] lg:content-stretch lg:gap-3 lg:px-8 lg:py-4 xl:grid-cols-[360px_minmax(0,1fr)]"
   >
     <!-- Ordinateur : liste des retards (BO-PC-Relance). -->
     <section
       aria-labelledby="reminder-list-heading"
-      class="hidden rounded-card border border-line bg-white px-5 py-[18px] lg:block"
+      class="relative hidden min-h-0 overflow-y-auto rounded-card border border-line bg-white px-3 py-3 lg:block"
     >
       <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
         <h2 id="reminder-list-heading" class="font-body text-[16px] font-semibold">
@@ -65,7 +65,7 @@
           <button
             id="reminder-all"
             type="button"
-            class="min-h-11 rounded-field border-[1.5px] border-line-strong bg-white px-3 text-[14px] font-medium text-navy"
+            class="min-h-11 rounded-field px-2 text-[14px] font-medium text-blue hover:bg-sand"
             [disabled]="busy()"
             (click)="toggleAll()"
           >
@@ -99,14 +99,6 @@
               [disabled]="!l.phone"
               (click)="open(l)"
             >
-              <span aria-hidden="true">
-                <ui-avatar
-                  [initials]="initials(l.name)"
-                  [name]="l.name"
-                  [size]="34"
-                  [tone]="tone(l)"
-                />
-              </span>
               <span class="flex min-w-0 flex-col">
                 <span class="font-semibold break-words text-ink">{{ l.name }}</span>
                 <span class="text-[13px] text-gray"
@@ -127,19 +119,23 @@
 
     <section
       aria-label="Message de relance"
-      class="flex min-w-0 flex-col gap-4 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5"
+      class="relative flex min-w-0 flex-col gap-4 lg:min-h-0 lg:gap-3 lg:overflow-y-auto lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5"
     >
       @if (wide() && queue().length) {
-        <div id="reminder-progress" class="flex flex-col gap-1.5">
+        <div
+          id="reminder-progress"
+          class="flex shrink-0 items-center justify-between gap-4 border-b border-line-soft pb-4"
+        >
           <p class="text-[14px]">
             <strong>{{ queue().length }} sélectionné{{ queue().length > 1 ? 's' : '' }}</strong>
             <span class="text-gray">
               · {{ preparedCount() }} sur {{ queue().length }} préparé{{
-                preparedCount() > 1 ? 's' : ''
+                queue().length > 1 ? 's' : ''
               }}</span
             >
           </p>
           <ui-progress-bar
+            class="w-40 xl:w-80"
             [value]="percent()"
             [label]="preparedCount() + ' sur ' + queue().length + ' messages préparés'"
           />
@@ -156,11 +152,8 @@
       }
 
       @if (current(); as l) {
-        <div class="flex items-center gap-3 rounded-card border border-line bg-white px-4 py-3.5">
-          <span aria-hidden="true">
-            <ui-avatar [initials]="initials(l.name)" [name]="l.name" [size]="40" [tone]="tone(l)" />
-          </span>
-          <div class="flex min-w-0 grow flex-wrap items-center justify-between gap-x-3">
+        @if (wide()) {
+          <div class="flex shrink-0 flex-wrap items-start justify-between gap-3">
             <div class="flex min-w-0 flex-col">
               <h2
                 #current
@@ -170,47 +163,96 @@
               >
                 {{ l.name }}
               </h2>
-              <p class="text-[13px] text-gray">{{ detail(l) }}</p>
-            </div>
-            @if (draft(); as d) {
-              <p id="reminder-last" class="text-[13px] text-gray">
-                Dernière relance : {{ reminderDate(d.lastRemindedAt) }}
+              <p class="text-[13px] text-gray">
+                {{ summary(l) }}
+                @if (draft(); as d) {
+                  <span id="reminder-last"
+                    >· dernière relance : {{ reminderDate(d.lastRemindedAt) }}</span
+                  >
+                }
               </p>
+            </div>
+            @if (draft()) {
+              <span id="reminder-language-label" class="sr-only">Langue du message</span>
+              <ui-choice-chips
+                class="w-60"
+                idPrefix="reminder-language"
+                labelledBy="reminder-language-label"
+                variant="segmented-navy"
+                [choices]="languages"
+                [selected]="language()"
+                (selectedChange)="changeLanguage($event!)"
+              />
             }
           </div>
-        </div>
+        } @else {
+          <div class="flex items-center gap-3 rounded-card border border-line bg-white px-4 py-3.5">
+            <span aria-hidden="true">
+              <ui-avatar
+                [initials]="initials(l.name)"
+                [name]="l.name"
+                [size]="40"
+                [tone]="tone(l)"
+              />
+            </span>
+            <div class="flex min-w-0 grow flex-wrap items-center justify-between gap-x-3">
+              <div class="flex min-w-0 flex-col">
+                <h2
+                  #current
+                  id="reminder-member"
+                  tabindex="-1"
+                  class="font-body text-base font-bold break-words"
+                >
+                  {{ l.name }}
+                </h2>
+                <p class="text-[13px] text-gray">{{ detail(l) }}</p>
+              </div>
+              @if (draft(); as d) {
+                <p id="reminder-last" class="text-[13px] text-gray">
+                  Dernière relance : {{ reminderDate(d.lastRemindedAt) }}
+                </p>
+              }
+            </div>
+          </div>
+        }
 
         @if (draft(); as d) {
-          <div class="flex flex-col gap-1.5">
-            <p class="text-[14px] font-medium text-neutral" aria-hidden="true">Langue du message</p>
-            <ui-segmented-tabs
-              label="Langue du message"
-              idPrefix="reminder-language"
-              [tabs]="languages"
-              [selected]="language()"
-              (selectedChange)="changeLanguage($event)"
-              [panelFor]="panel"
-            />
-            <p class="text-[13px] text-gray">
-              Langue préférée du membre : {{ d.language === 'AR' ? 'arabe' : 'français' }}.
-            </p>
-          </div>
+          @if (!wide()) {
+            <div class="flex flex-col gap-1.5">
+              <p class="text-[14px] font-medium text-neutral" aria-hidden="true">
+                Langue du message
+              </p>
+              <ui-segmented-tabs
+                label="Langue du message"
+                idPrefix="reminder-language"
+                [tabs]="languages"
+                [selected]="language()"
+                (selectedChange)="changeLanguage($event)"
+                [panelFor]="panel"
+              />
+              <p class="text-[13px] text-gray">
+                Langue préférée du membre : {{ d.language === 'AR' ? 'arabe' : 'français' }}.
+              </p>
+            </div>
+          }
 
           <div
             id="reminder-panel"
-            role="tabpanel"
-            [attr.aria-labelledby]="'reminder-language-' + language()"
-            class="flex flex-col gap-1.5"
+            [attr.role]="wide() ? null : 'tabpanel'"
+            [attr.aria-labelledby]="wide() ? null : 'reminder-language-' + language()"
+            class="flex flex-col gap-1.5 lg:min-h-48 lg:flex-1"
           >
             <label for="reminder-text" class="text-[14px] font-medium text-neutral">{{
               wide() ? 'Message, modifiable' : 'Message (modifiable)'
             }}</label>
-            <div class="rounded-2xl bg-chat p-3.5">
+            <div
+              class="rounded-2xl bg-chat p-3.5 lg:flex lg:flex-1 lg:flex-col lg:bg-transparent lg:p-0"
+            >
               <textarea
                 id="reminder-text"
                 rows="8"
                 maxlength="2000"
-                class="field-sizing-content block min-h-40 w-full resize-y rounded-2xl rounded-ee-[4px] border-[1.5px] border-field bg-chat-bubble px-4 py-3.5 text-base leading-normal text-ink"
+                class="field-sizing-content block min-h-40 w-full resize-y lg:flex-1 lg:resize-none rounded-2xl rounded-ee-[4px] border-[1.5px] border-field bg-chat-bubble px-4 py-3.5 text-base leading-normal text-ink"
                 [attr.lang]="language() === 'AR' ? 'ar' : 'fr'"
                 [attr.dir]="language() === 'AR' ? 'rtl' : 'ltr'"
                 [attr.aria-invalid]="textError() ? 'true' : null"
