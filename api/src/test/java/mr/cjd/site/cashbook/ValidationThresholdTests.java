@@ -106,4 +106,47 @@ class ValidationThresholdTests extends CashBookIntegrationTest {
                         id.toString()))
                 .hasMessageContaining("ne se modifie pas");
     }
+
+    @Test
+    @DisplayName("Refusée, deux modifications ne la font pas compter sans accord")
+    void aRefusalCannotBeBypassedByEditingTwice() {
+        var treasurer = openSession("TREASURER").browser();
+        var admin = openSession("ADMIN").browser();
+        var cash = account(treasurer, "Espèces", "CASH", 20000);
+        var receipt = receipt(treasurer);
+        var id = id(record(treasurer, expense(cash, 8000, "Livres", receipt)));
+        var path = BASE + "/transactions/" + id;
+        expected(admin.post(path + "/reject", versioned(id, "{\"reason\":\"Montant à corriger\"}")), HttpStatus.OK);
+
+        expected(treasurer.put(path, versioned(id, body(expense(cash, 7000, "Livres", receipt)))), HttpStatus.OK);
+        var second = json(expected(
+                treasurer.put(path, versioned(id, body(expense(cash, 100, "Livres", receipt)))), HttpStatus.OK));
+
+        assertThat(second.get("status").asString()).isEqualTo("PENDING");
+        assertThat(balance(treasurer, cash)).isEqualTo(20000);
+    }
+
+    @Test
+    @DisplayName("Gonflée au-dessus du seuil, l'enregistrée attend une validation ; après 7 jours, rien ne bouge")
+    void aRecordedExpenseIsBoundedByThresholdAndDelay() {
+        var treasurer = openSession("TREASURER").browser();
+        var cash = account(treasurer, "Espèces", "CASH", 20000);
+        var receipt = receipt(treasurer);
+        var id = id(record(treasurer, expense(cash, 900, "Craies", receipt)));
+        var path = BASE + "/transactions/" + id;
+
+        // La base seule refuse un retour « À valider » qui ne daterait pas la modification.
+        assertThatThrownBy(() ->
+                        jdbc.update("update cash_transaction set status = 'PENDING' where id = ?::uuid", id.toString()))
+                .hasMessageContaining("ne se modifie pas");
+        var raised = json(expected(
+                treasurer.put(path, versioned(id, body(expense(cash, 9000, "Craies", receipt)))), HttpStatus.OK));
+        assertThat(raised.get("status").asString()).isEqualTo("PENDING");
+        assertThat(balance(treasurer, cash)).isEqualTo(20000);
+
+        var old = id(record(treasurer, expense(cash, 800, "Cahiers", receipt(treasurer))));
+        assertThatThrownBy(() -> jdbc.update(
+                        "update cash_receipt set transaction_id = null where transaction_id = ?::uuid", old.toString()))
+                .hasMessageContaining("ne se retire pas");
+    }
 }

@@ -255,6 +255,7 @@ public class TransactionService {
         // Une seule date pour la modification, sa trace et le journal : l'historique les rapproche (FR-004).
         var now = clock.instant().truncatedTo(ChronoUnit.MICROS);
         var before = snapshot(transaction);
+        var oldStatus = transaction.getStatus();
         var oldDate = transaction.getDate();
         long oldAmount = transaction.getAmount();
         transaction.edit(fields, author, now, validationThreshold);
@@ -287,12 +288,22 @@ public class TransactionService {
                 .value("libellé", before.get("LABEL"), after.get("LABEL"))
                 .masked("bénéficiaire", before.get("PAYEE"), after.get("PAYEE"))
                 .masked("justificatif", previousReceipt, newReceipt)
+                .value("statut", statusName(oldStatus), statusName(transaction.getStatus()))
                 .list();
         events.publishEvent(new ActivityPerformed(
                         author, "cash.transaction.updated", TYPE, id.toString(), describe(transaction, "modifiée"), now)
                 .withDetail(detail(transaction))
                 .withChanges(journal));
         return transaction;
+    }
+
+    private static String statusName(TransactionStatus status) {
+        return switch (status) {
+            case PENDING -> "À valider";
+            case VALIDATED -> "Enregistrée";
+            case REJECTED -> "Rejetée";
+            case CANCELLED -> "Annulée";
+        };
     }
 
     /** Valeurs affichables des champs tracés, figées au moment du changement (un compte renommé ne les change pas). */

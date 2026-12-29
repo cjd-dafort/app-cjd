@@ -221,8 +221,8 @@ public class CashTransaction {
     }
 
     /**
-     * Modifie une dépense non validée, par son auteur seulement. Au-dessus du seuil, ou après un refus, elle attend une
-     * validation ; sinon elle reste « Enregistrée ».
+     * Modifie une dépense non validée, par son auteur seulement. En attente ou refusée, elle reste à valider ;
+     * « Enregistrée », elle le reste tant qu'elle ne dépasse pas le seuil.
      */
     public void edit(Fields fields, UUID author, Instant now, long threshold) {
         if (!notValidated()) {
@@ -243,10 +243,10 @@ public class CashTransaction {
         if (fields.type() != type) {
             throw CashErrors.field("type", "Le type d'une opération ne change pas.");
         }
-        boolean refused = status == TransactionStatus.REJECTED;
+        boolean recorded = recordedExpense();
         apply(fields);
-        // Refusée, elle repasse toujours en validation : baisser le montant ne contourne pas le refus.
-        this.status = refused ? TransactionStatus.PENDING : statusFor(fields, threshold);
+        // En attente ou refusée, elle reste à valider : baisser le montant ne contourne ni l'attente ni le refus.
+        this.status = recorded ? statusFor(fields, threshold) : TransactionStatus.PENDING;
         this.rejectReason = null;
         this.decidedBy = null;
         this.decidedAt = null;
