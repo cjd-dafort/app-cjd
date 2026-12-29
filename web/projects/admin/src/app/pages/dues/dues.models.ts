@@ -17,6 +17,8 @@ export interface MemberSummary {
   status: MemberStatus;
   anonymized: boolean;
   dueStatus: DueStatus | null;
+  /** Photo de carte enregistrée (SPEC 021) : sinon les initiales. */
+  hasPhoto?: boolean;
 }
 
 export interface MemberPayment {

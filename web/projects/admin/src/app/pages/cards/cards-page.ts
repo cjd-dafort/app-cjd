@@ -1,7 +1,9 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UiAvatar, UiDueStatusPill, UiIcon } from 'ui';
+import { CardsDesktop } from './cards-desktop';
+import { cardsList } from './cards-list';
 import { cashError } from '../cash/cash.service';
 import {
   CATEGORY_LABELS,
@@ -11,7 +13,6 @@ import {
   initials,
 } from '../dues/dues.models';
 import { DuesService } from '../dues/dues.service';
-import { CardPanel } from './card-panel';
 import { CardStateBadge } from './card-state';
 import { Card, CardState, cardState } from './cards.models';
 import { saveBlob } from '../../shared/save-blob';
@@ -29,6 +30,7 @@ export interface CardRow {
   state: CardState;
   card: Card | null;
   memberNumber: string | null;
+  hasPhoto: boolean;
 }
 
 const FILTERS: { value: Filter; label: string; mobileLabel: string; mobile: boolean }[] = [
@@ -44,12 +46,12 @@ const SHEET_MAX = 100;
 
 /**
  * Écran Cartes de membre (US1, US2 ; planches BO-Mobile-Cartes et BO-PC-Cartes) : membres actifs et état de leur
- * carte pour l'exercice en cours, compteurs, filtres, génération des cartes à jour, planche A4 ; panneau de la carte
- * à droite sur ordinateur, écran dédié au téléphone.
+ * carte pour l'exercice en cours, génération des cartes à jour, planche A4 ; liste commune et carte à droite sur
+ * ordinateur (SPEC 021.3), compteurs, filtres et écran dédié au téléphone.
  */
 @Component({
   selector: 'bo-cards-page',
-  imports: [RouterLink, UiAvatar, UiDueStatusPill, UiIcon, CardPanel, CardStateBadge],
+  imports: [CardsDesktop, RouterLink, UiAvatar, UiDueStatusPill, UiIcon, CardStateBadge],
   templateUrl: './cards-page.html',
 })
 export class CardsPage {
@@ -64,10 +66,16 @@ export class CardsPage {
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly filter = signal<Filter>('ALL');
-  readonly selected = signal<string | null>(null);
-  readonly checked = signal<ReadonlySet<string>>(new Set());
-  /** Tableau et panneau (ordinateur) ou liste de liens (téléphone) : le balisage diffère. */
+  /** Liste commune (ordinateur) ou liste de liens (téléphone) : le balisage diffère. */
   protected readonly wide = signal(false);
+
+  /** Lecture en cours ou faite : la liste de l'ordinateur l'attend. */
+  private pending: Promise<unknown> = Promise.resolve();
+  protected readonly list = cardsList(async () => {
+    await this.pending;
+    return this.rows();
+  });
+  private readonly desktop = viewChild(CardsDesktop);
 
   protected readonly filters = FILTERS;
   protected readonly categoryLabels = CATEGORY_LABELS;
@@ -85,13 +93,6 @@ export class CardsPage {
     return this.rows().filter((row) => filter === 'ALL' || row.state === filter);
   });
 
-  /** Cartes actives cochées pour la planche (ordinateur). */
-  readonly sheetIds = computed(() =>
-    this.rows()
-      .filter((row) => row.card && row.state === 'ACTIVE' && this.checked().has(row.memberId))
-      .map((row) => row.card!.id),
-  );
-
   constructor() {
     if (typeof matchMedia === 'function') {
       const query = matchMedia('(min-width: 64rem)');
@@ -103,7 +104,13 @@ export class CardsPage {
     void this.load();
   }
 
-  async load(): Promise<void> {
+  load(): Promise<void> {
+    const request = this.fetch();
+    this.pending = request;
+    return request;
+  }
+
+  private async fetch(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
     try {
@@ -132,13 +139,11 @@ export class CardsPage {
             state: cardState(cards, m.dueStatus),
             card,
             memberNumber: card?.memberNumber ?? null,
+            hasPhoto: m.hasPhoto ?? false,
           };
         })
         .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
       this.rows.set(rows);
-      if (this.wide() && !this.selected() && rows.length) {
-        this.selected.set(rows[0].memberId);
-      }
     } catch (error) {
       this.error.set(cashError(error));
     } finally {
@@ -146,25 +151,18 @@ export class CardsPage {
     }
   }
 
-  select(row: CardRow): void {
-    this.selected.set(row.memberId);
-  }
-
-  toggle(row: CardRow, event: Event): void {
-    event.stopPropagation();
-    const next = new Set(this.checked());
-    if (next.has(row.memberId)) {
-      next.delete(row.memberId);
-    } else {
-      next.add(row.memberId);
-    }
-    this.checked.set(next);
+  protected async retry(): Promise<void> {
+    await this.load();
+    await this.list.reload();
   }
 
   /** Génère une à une les cartes des membres à jour qui n'en ont pas encore (FR-002). */
-  async generateAll(): Promise<void> {
-    const targets = this.rows().filter((row) => row.state === 'TO_GENERATE');
+  async generateAll(chosen?: CardRow[]): Promise<void> {
+    const targets = (chosen ?? this.rows()).filter((row) => row.state === 'TO_GENERATE');
+    this.error.set(null);
+    this.message.set(null);
     if (!targets.length) {
+      this.message.set(chosen ? 'Aucune carte à générer dans la sélection' : null);
       return;
     }
     this.busy.set(true);
@@ -181,24 +179,26 @@ export class CardsPage {
       }
     }
     this.busy.set(false);
-    this.message.set(done ? `${done} carte(s) générée(s).` : null);
+    this.message.set(done ? `${done} ${done > 1 ? 'cartes générées' : 'carte générée'}` : null);
     if (failed.length) {
       this.error.set(`Cartes non générées : ${failed.join(', ')}.`);
     }
+    this.desktop()?.done();
     await this.load();
   }
 
   /**
-   * Planche A4 (FR-007) : les cartes cochées sur ordinateur, toutes les cartes actives au téléphone (la planche du
-   * téléphone n'a pas de cases à cocher).
+   * Planche A4 (FR-007) : les cartes choisies, sinon toutes les cartes actives ; les cartes bloquées ou révoquées de la
+   * sélection sont ignorées (SPEC 021.3).
    */
-  async printSheet(): Promise<void> {
-    const ids = this.wide()
-      ? this.sheetIds()
-      : this.rows()
-          .filter((row) => row.state === 'ACTIVE' && row.card)
-          .map((row) => row.card!.id);
+  async printSheet(chosen?: CardRow[]): Promise<void> {
+    const ids = (chosen ?? this.rows())
+      .filter((row) => row.state === 'ACTIVE' && row.card)
+      .map((row) => row.card!.id);
+    this.error.set(null);
+    this.message.set(null);
     if (!ids.length) {
+      this.message.set('Aucune carte active dans la sélection');
       return;
     }
     if (ids.length > SHEET_MAX) {
@@ -209,6 +209,7 @@ export class CardsPage {
     this.error.set(null);
     try {
       saveBlob(await this.cards.sheet(ids), 'planche-cartes.pdf', this.document);
+      this.message.set(`Planche A4 prête : ${ids.length} ${ids.length > 1 ? 'cartes' : 'carte'}`);
     } catch (error) {
       this.error.set(cashError(error));
     } finally {

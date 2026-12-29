@@ -110,13 +110,19 @@ test('envoyer la carte sur WhatsApp et imprimer une planche', async ({ browser }
   await page.goto('/admin/cards');
   const mobile = test.info().project.use.isMobile;
   if (!mobile) {
+    await page.getByRole('searchbox', { name: 'Rechercher' }).fill(member.body.name);
     await page
       .getByRole('checkbox', { name: new RegExp(`Sélectionner ${member.body.name}`) })
       .check();
   }
   const [sheet] = await Promise.all([
     page.waitForEvent('download'),
-    page.locator(mobile ? '#cards-sheet-mobile' : '#cards-sheet').click(),
+    mobile
+      ? page.locator('#cards-sheet-mobile').click()
+      : page
+          .getByRole('group', { name: 'Sélection' })
+          .getByRole('button', { name: 'Planche A4' })
+          .click(),
   ]);
   expect(sheet.suggestedFilename()).toMatch(/\.pdf$/);
 });
