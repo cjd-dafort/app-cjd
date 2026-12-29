@@ -102,6 +102,12 @@ paths:
         '201': { description: Enregistrée, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionDetail' } } } }
         '400': { description: « Le montant doit être un nombre entier de MRU supérieur à 0 », « Joignez un justificatif », date future, compte inactif, source = destination, catégorie « Cotisation »… }
         '409': { description: Avertissements à confirmer, content: { application/problem+json: { schema: { $ref: '#/components/schemas/WarningProblem' } } } }
+  /transactions/receipts.pdf:
+    post:
+      summary: Justificatifs de la sélection (ou du résultat filtré) réunis en un PDF (SPEC 035) ; 100 fichiers et 100 Mo au plus
+      responses:
+        '200': { description: application/pdf, sans cache }
+        '422': { description: Aucun justificatif ou sélection trop grande }
   /transactions/export.csv:
     get:
       summary: Export CSV des opérations filtrées (mêmes filtres que la liste, sans pagination) ; inscrit au journal d'activité

@@ -9,6 +9,7 @@ import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +22,7 @@ import mr.cjd.site.cashbook.infra.CashCategoryRepository;
 import mr.cjd.site.cashbook.infra.CashReceiptRepository;
 import mr.cjd.site.cashbook.infra.CashTransactionRepository;
 import mr.cjd.site.cashbook.infra.ClosingQueries;
+import mr.cjd.site.cashbook.infra.ReceiptBundle;
 import mr.cjd.site.cashbook.infra.TransactionChanges;
 import mr.cjd.site.cashbook.infra.TransactionQueries;
 import mr.cjd.site.cashbook.infra.TransactionSheet;
@@ -71,6 +73,7 @@ public class TransactionService {
     private final ClosedMonths closedMonths;
     private final ClosingQueries closings;
     private final ListPdf pdf;
+    private final ReceiptBundle bundle;
     private final ApplicationEventPublisher events;
     private final TransactionTemplate writing;
     private final Clock clock;
@@ -88,6 +91,7 @@ public class TransactionService {
             ClosedMonths closedMonths,
             ClosingQueries closings,
             ListPdf pdf,
+            ReceiptBundle bundle,
             ApplicationEventPublisher events,
             PlatformTransactionManager manager,
             Clock clock,
@@ -103,6 +107,7 @@ public class TransactionService {
         this.closedMonths = closedMonths;
         this.closings = closings;
         this.pdf = pdf;
+        this.bundle = bundle;
         this.events = events;
         this.writing = new TransactionTemplate(manager);
         this.clock = clock;
@@ -593,6 +598,44 @@ public class TransactionService {
                         clock.instant())
                 .withDetail(rows.size() + (rows.size() > 1 ? " opérations" : " opération")));
         return csv;
+    }
+
+    /** Justificatifs de la sélection réunis, dans l'ordre des dates ; lecture de fichiers hors transaction. */
+    public byte[] receiptsPdf(TransactionQueries.Filter filter, UUID author) {
+        requireShortSearch(filter);
+        var rows = queries.all(filter, TransactionSort.parse(null), ListExport.MAX_ROWS + 1);
+        var files = rows.stream().filter(TransactionQueries.Row::hasReceipt).toList();
+        if (files.isEmpty()) {
+            throw new ApiError(
+                    HttpStatus.UNPROCESSABLE_CONTENT, "Aucun justificatif", "Aucun justificatif dans la sélection.");
+        }
+        if (files.size() > ReceiptBundle.MAX_FILES) {
+            throw new ApiError(
+                    HttpStatus.UNPROCESSABLE_CONTENT,
+                    "Sélection trop grande",
+                    "Réduisez la sélection : " + ReceiptBundle.MAX_FILES + " justificatifs au plus par fichier.");
+        }
+        var found = files.stream()
+                .sorted(Comparator.comparing(TransactionQueries.Row::date)
+                        .thenComparing(TransactionQueries.Row::createdAt))
+                .map(row -> receipt(row.receiptId()))
+                .toList();
+        if (found.stream().mapToLong(CashReceipt::getSize).sum() > ReceiptBundle.MAX_BYTES) {
+            throw new ApiError(
+                    HttpStatus.UNPROCESSABLE_CONTENT,
+                    "Sélection trop lourde",
+                    "Réduisez la sélection : 100 Mo de justificatifs au plus par fichier.");
+        }
+        var content = bundle.merge(found);
+        writing.executeWithoutResult(status -> events.publishEvent(new ActivityPerformed(
+                        author,
+                        "cash.export",
+                        "CASH_EXPORT",
+                        null,
+                        "Justificatifs de la caisse réunis en PDF : " + files.size(),
+                        clock.instant())
+                .withDetail(files.size() + (files.size() > 1 ? " justificatifs" : " justificatif"))));
+        return content;
     }
 
     public enum ExportFormat {

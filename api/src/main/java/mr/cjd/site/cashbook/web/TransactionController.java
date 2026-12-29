@@ -78,12 +78,13 @@ class TransactionController {
             @RequestParam(required = false) TransactionStatus status,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) TransactionTab tab,
+            @RequestParam(required = false) Boolean decided,
             @RequestParam(required = false) String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
             @AuthenticationPrincipal CurrentUser actor) {
         var result = service.journal(
-                new TransactionQueries.Filter(from, to, accountId, categoryId, type, status, q, tab, null),
+                new TransactionQueries.Filter(from, to, accountId, categoryId, type, status, q, tab, null, decided),
                 TransactionSort.parse(sort),
                 page,
                 size);
@@ -114,9 +115,10 @@ class TransactionController {
             @RequestParam(required = false) TransactionStatus status,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) TransactionTab tab,
+            @RequestParam(required = false) Boolean decided,
             @RequestParam(required = false) String sort) {
         return new ListRequests.Ids(service.ids(
-                new TransactionQueries.Filter(from, to, accountId, categoryId, type, status, q, tab, null),
+                new TransactionQueries.Filter(from, to, accountId, categoryId, type, status, q, tab, null, decided),
                 TransactionSort.parse(sort)));
     }
 
@@ -146,6 +148,24 @@ class TransactionController {
                         HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment()
                                 .filename("caisse-" + LocalDate.now(clock) + "." + extension)
+                                .build()
+                                .toString())
+                .body(content);
+    }
+
+    /** « Justificatifs PDF » : les justificatifs de la sélection en un seul document (SPEC 013.6). */
+    @PostMapping("/receipts.pdf")
+    ResponseEntity<byte[]> receipts(
+            @RequestBody ListRequests.Selection request, @AuthenticationPrincipal CurrentUser actor) {
+        var content = service.receiptsPdf(ListRequests.filter(request.filter(), request.ids()), actor.id());
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .cacheControl(CacheControl.noStore().cachePrivate())
+                .header("X-Content-Type-Options", "nosniff")
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename("justificatifs-" + LocalDate.now(clock) + ".pdf")
                                 .build()
                                 .toString())
                 .body(content);

@@ -72,7 +72,13 @@ public class ClosingQueries {
 
     /** Chiffres d'un mois. Une dépense refusée ne compte nulle part ; un écart de caisse n'a pas de justificatif. */
     public record Figures(
-            int pendingCount, int expenseCount, int missingReceipts, long income, long expense, long balance) {}
+            int pendingCount,
+            int expenseCount,
+            int missingReceipts,
+            long income,
+            long expense,
+            long balance,
+            int operationCount) {}
 
     public Figures figures(YearMonth month) {
         var balance = jdbc.sql("SELECT COALESCE(sum(a.opening_balance), 0)"
@@ -85,6 +91,7 @@ public class ClosingQueries {
         var expenses = "t.type = 'EXPENSE' AND NOT t.count_gap AND t.status IN ('PENDING', 'VALIDATED')";
         return jdbc.sql("SELECT count(*) FILTER (WHERE t.status = 'PENDING') AS pending,"
                         + " count(*) FILTER (WHERE " + expenses + ") AS expenses,"
+                        + " count(*) FILTER (WHERE t.status = 'VALIDATED') AS operations,"
                         // Les frais d'un transfert ont le justificatif du transfert (SPEC 013.5).
                         + " count(*) FILTER (WHERE " + expenses + " AND t.fee_of_id IS NULL AND NOT EXISTS"
                         + "   (SELECT 1 FROM cash_receipt r WHERE r.transaction_id = t.id)) AS missing,"
@@ -100,7 +107,8 @@ public class ClosingQueries {
                         rs.getInt("missing"),
                         rs.getLong("income"),
                         rs.getLong("expense"),
-                        balance))
+                        balance,
+                        rs.getInt("operations")))
                 .single();
     }
 

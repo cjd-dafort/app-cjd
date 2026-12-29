@@ -1,15 +1,15 @@
 # Tâches — 035
 
 ## API
-- [ ] T001 Seuil de validation (propriété, saisie, modification, `AccountList`) + tests
-- [ ] T002 Blocage « Solde insuffisant » à la saisie + tests
-- [ ] T003 Frais et justificatif de transfert, libellé obligatoire, V035, annulation liée, clôture + tests
-- [ ] T004 Annulation d'un refus + tests 401/403
-- [ ] T005 Contrat `specs/013-caisse/contracts`, données de démonstration
+- [x] T001 Seuil de validation (propriété, saisie, modification, `AccountList`) + tests
+- [x] T002 Blocage « Solde insuffisant » à la saisie + tests
+- [x] T003 Frais et justificatif de transfert, libellé obligatoire, V035, annulation liée, clôture + tests
+- [x] T004 Annulation d'un refus + tests 401/403
+- [x] T005 Contrat `specs/013-caisse/contracts`, données de démonstration
 
 ## Front
-- [ ] T010 Nouvelle dépense (013.7, BO-PC-Operation)
-- [ ] T011 Nouveau transfert (013.5, BO-PC-Transfert)
+- [x] T010 Nouvelle dépense (013.7, BO-PC-Operation)
+- [x] T011 Nouveau transfert (013.5, BO-PC-Transfert)
 - [ ] T012 Caisse (013.6, BO-PC-Caisse)
 - [ ] T013 Valider / refuser (013.8, BO-PC-Validation)
 - [ ] T014 Détail et annulation (013.1, BO-PC-Operation-Detail)

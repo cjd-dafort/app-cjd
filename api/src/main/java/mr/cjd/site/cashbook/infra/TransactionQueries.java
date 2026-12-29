@@ -146,7 +146,8 @@ public class TransactionQueries {
             TransactionStatus status,
             String q,
             TransactionTab tab,
-            Set<UUID> ids) {
+            Set<UUID> ids,
+            Boolean decided) {
 
         public Filter(
                 LocalDate from,
@@ -155,12 +156,12 @@ public class TransactionQueries {
                 UUID categoryId,
                 TransactionType type,
                 TransactionStatus status) {
-            this(from, to, accountId, categoryId, type, status, null, null, null);
+            this(from, to, accountId, categoryId, type, status, null, null, null, null);
         }
 
         /** Mêmes filtres, tous onglets : sert aux nombres des onglets et aux totaux. */
         Filter withoutTab() {
-            return new Filter(from, to, accountId, categoryId, type, status, q, null, ids);
+            return new Filter(from, to, accountId, categoryId, type, status, q, null, ids, decided);
         }
     }
 
@@ -390,6 +391,10 @@ public class TransactionQueries {
             if (filter.status() != null) {
                 sql.append(" AND t.status = :status");
                 params.put("status", filter.status().name());
+            }
+            // « Enregistrée » ou « Validée » (BO-PC-Caisse) : la seconde a reçu la décision d'un administrateur.
+            if (filter.decided() != null) {
+                sql.append(filter.decided() ? " AND t.decided_by IS NOT NULL" : " AND t.decided_by IS NULL");
             }
             if (filter.tab() != null) {
                 sql.append(" AND ").append(tab(filter.tab()));
