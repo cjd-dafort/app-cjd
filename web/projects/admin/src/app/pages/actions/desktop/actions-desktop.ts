@@ -207,6 +207,11 @@ export class ActionsDesktop {
       this.loading = null;
       this.toast.fail(messageError(e));
     }
+    // L'action ouverte a été supprimée : le panneau se ferme.
+    const open = this.list.openId();
+    if (open && !this.data()?.actions.some((a) => a.id === open)) {
+      this.list.close();
+    }
     await this.list.reload();
   }
 

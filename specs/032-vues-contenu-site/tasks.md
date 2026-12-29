@@ -22,7 +22,7 @@
 - [x] T013 Tests Vitest et E2E
 
 ## Phase 5 — US4 Historique (006.2) et US5 Actualités (010.3)
-- [ ] T014 Historique en deux colonnes avec confirmation et annulation
+- [x] T014 Historique en deux colonnes avec confirmation et annulation
 - [ ] T015 Liste des actualités en tableau avec fiche, partage, sélection
 - [ ] T016 Tests Vitest et E2E
 

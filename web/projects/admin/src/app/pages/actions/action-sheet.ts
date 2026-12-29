@@ -289,6 +289,8 @@ export class ActionSheet {
   protected async afterDeletion(): Promise<void> {
     if (this.embedded()) {
       this.toast.show('Action supprimée'); // suppression définitive : rien à annuler
+      this.service.notifyChange();
+      await this.router.navigate(['/actions']);
       return;
     }
     await this.router.navigate(['/actions'], { state: { notice: 'Action supprimée.' } });

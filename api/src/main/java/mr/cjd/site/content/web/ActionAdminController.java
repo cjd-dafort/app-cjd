@@ -178,9 +178,18 @@ class ActionAdminController {
                         e.revision().getCreatedBy() == null
                                 ? null
                                 : namesById.get(e.revision().getCreatedBy()),
-                        e.changes()))
+                        e.changes(),
+                        summary(e.revision().getContent())))
                 .toList();
         return new RevisionPage(items, page.hasMore());
+    }
+
+    private static RevisionView.Summary summary(ActionContent content) {
+        return new RevisionView.Summary(
+                content.title() == null ? null : content.title().fr(),
+                content.title() == null ? null : content.title().ar(),
+                content.photoId() != null,
+                content.results() == null ? 0 : content.results().size());
     }
 
     /** Recopie une ancienne version dans la version de travail ; rien n'est publié (SPEC 006.2). */

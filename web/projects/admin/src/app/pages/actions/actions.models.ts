@@ -121,6 +121,8 @@ export interface Revision {
   createdAt: string;
   createdBy: string | null;
   changes: RevisionChange[];
+  /** Contenu de la version, pour son détail sur ordinateur. */
+  content: { title: string | null; titleAr: string | null; hasPhoto: boolean; results: number };
 }
 
 export interface RevisionPage {

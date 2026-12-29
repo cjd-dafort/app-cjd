@@ -71,7 +71,9 @@ test('un administrateur consulte l’historique, restaure une ancienne version p
   await expect(rows.first()).toContainText('Version de travail');
   await expect(rows.first()).toContainText('Texte français du titre modifié');
   await expect(rows.last()).toContainText('Création de l’action');
-  await expect(rows.first().getByRole('button', { name: /Restaurer/ })).toHaveCount(0);
+  if (!isDesktop()) {
+    await expect(rows.first().getByRole('button', { name: /Restaurer/ })).toHaveCount(0);
+  }
   await verifyAccessibility(page, 'historique d’une action');
   await expectNoHorizontalScroll(page, 'historique d’une action');
   if (isDesktop()) {
@@ -81,13 +83,27 @@ test('un administrateur consulte l’historique, restaure une ancienne version p
   }
 
   // Restauration : la version de travail reprend le premier titre, rien n'est publié.
-  await rows
-    .last()
-    .getByRole('button', { name: /Restaurer/ })
-    .click();
+  if (isDesktop()) {
+    // La version choisie s'affiche à droite ; la confirmation précède la restauration, sans quitter l'écran.
+    await rows.first().getByRole('button').click();
+    await expect(page.locator('#button-restore')).toHaveCount(0);
+    await rows.last().getByRole('button').click();
+    await page.locator('#button-restore').click();
+    await page.locator('#button-restore-confirm').click();
+    await expect(page.getByText('Version restaurée dans la version de travail')).toBeVisible();
+    await expect(rows).toHaveCount(3);
+    await page.locator('#link-back-to-editing').click();
+  } else {
+    await rows
+      .last()
+      .getByRole('button', { name: /Restaurer/ })
+      .click();
+  }
   await expect(page).toHaveURL(/\/admin\/actions\/[0-9a-f-]{36}\/edit$/);
   await expect(page.locator('#action-title-fr')).toHaveValue(first);
-  await expect(page.getByText('Version restaurée dans la version de travail')).toBeVisible();
+  if (!isDesktop()) {
+    await expect(page.getByText('Version restaurée dans la version de travail')).toBeVisible();
+  }
   await expect(page.locator('#badge-status')).toHaveText('Brouillon');
 
   if (isDesktop()) {
