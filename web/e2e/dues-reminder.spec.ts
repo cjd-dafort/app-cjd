@@ -40,13 +40,15 @@ test('relancer un membre, puis le suivant sur ordinateur', async ({ page, reques
   );
   await page.goto('/admin/dues');
   await page
-    .locator('#dues-search, #dues-search-desktop')
+    .getByRole('searchbox', { name: /Rechercher/ })
     .locator('visible=true')
     .fill(`${name} arabe`);
-  await page
-    .getByRole('link', { name: `Relancer ${name} arabe sur WhatsApp` })
-    .locator('visible=true')
-    .click();
+  if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    await page.getByRole('checkbox', { name: `Sélectionner ${name} arabe` }).check();
+    await page.getByRole('button', { name: 'Relancer', exact: true }).click();
+  } else {
+    await page.getByRole('link', { name: `Relancer ${name} arabe sur WhatsApp` }).click();
+  }
 
   const message = page.locator('#reminder-text');
   await expect(message).toHaveValue(/سبتمبر/);

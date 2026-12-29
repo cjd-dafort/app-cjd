@@ -222,6 +222,8 @@ describe('PaymentPage (encaisser une cotisation)', () => {
     http.expectOne(`/api/admin/dues?fiscalYear=${YEAR}`).flush(dueOverview());
     await wait(fixture);
     expect(fixture.componentInstance.line()).toBeNull();
-    expect(root().querySelector('#payment-save-mobile')!.textContent).toContain('Choisissez un membre');
+    expect(root().querySelector('#payment-save-mobile')!.textContent).toContain(
+      'Choisissez un membre',
+    );
   });
 });

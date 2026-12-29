@@ -111,9 +111,9 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   await expect(treasurer.locator('#member-open-existing')).toBeVisible();
 
   // 3. L'écran Cotisations : grille des mois (ordinateur) ou liste (téléphone).
-  const search = '#dues-search, #dues-search-desktop';
+  const search = treasurer.getByRole('searchbox', { name: /Rechercher/ }).locator('visible=true');
   await treasurer.goto('/admin/dues');
-  await treasurer.locator(search).locator('visible=true').fill(suffix);
+  await search.fill(suffix);
   await verifyAccessibility(treasurer, 'Cotisations');
   await expectNoHorizontalScroll(treasurer, 'Cotisations');
   await expect(treasurer.getByText(name).locator('visible=true').first()).toBeVisible();
@@ -135,7 +135,7 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   await treasurer.locator('#payment-save, #payment-save-mobile').locator('visible=true').click();
   await expect(treasurer.getByRole('heading', { name: 'Cotisation encaissée' })).toBeVisible();
   await treasurer.getByRole('link', { name: 'Retour aux cotisations' }).last().click();
-  await treasurer.locator(search).locator('visible=true').fill(suffix);
+  await search.fill(suffix);
   if (test.info().project.use.isMobile) {
     await expect(treasurer.getByText('Payé jusqu’à août')).toBeVisible();
   } else {
@@ -144,7 +144,11 @@ test('barème, membre, doublon, encaissement', async ({ browser }) => {
   }
 
   // 5. La fiche montre le paiement lié à la caisse ; l'annulation est réservée à l'administrateur.
-  await treasurer.getByRole('link', { name }).locator('visible=true').first().click();
+  await treasurer
+    .getByRole(test.info().project.use.isMobile ? 'link' : 'button', { name, exact: true })
+    .locator('visible=true')
+    .first()
+    .click();
   await expect(treasurer.getByRole('link', { name: 'Voir en caisse' })).toBeVisible();
   await expect(treasurer.getByRole('button', { name: /^Annuler le paiement/ })).toBeDisabled();
   await treasurer.context().close();
@@ -249,14 +253,16 @@ test('suivi de 200 membres, avertissement et relance', async ({ browser }) => {
 
   // SPEC 014.3 : « Relancer » mène à l'écran de relance du membre (parcours complet : dues-reminder.spec.ts).
   await treasurer
-    .locator('#dues-search, #dues-search-desktop')
+    .getByRole('searchbox', { name: /Rechercher/ })
     .locator('visible=true')
     .fill(`${name} arabe`);
-  await treasurer
-    .getByRole('link', { name: `Relancer ${name} arabe sur WhatsApp` })
-    .locator('visible=true')
-    .click();
-  await expect(treasurer).toHaveURL(/\/dues\/remind\?member=/);
+  if (test.info().project.use.isMobile) {
+    await treasurer.getByRole('link', { name: `Relancer ${name} arabe sur WhatsApp` }).click();
+  } else {
+    await treasurer.getByRole('checkbox', { name: `Sélectionner ${name} arabe` }).check();
+    await treasurer.getByRole('button', { name: 'Relancer', exact: true }).click();
+  }
+  await expect(treasurer).toHaveURL(/\/dues\/remind\?members?=/);
   await expect(treasurer.locator('#reminder-text')).toHaveValue(/سبتمبر/);
   await treasurer.context().close();
 });

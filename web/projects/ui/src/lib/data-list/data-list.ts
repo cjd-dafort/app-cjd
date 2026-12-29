@@ -36,6 +36,13 @@ import {
 } from './data-list.models';
 import { DEFAULT_ROWS, watchFit } from './fit-rows';
 
+/** En-tête d'une colonne non triable à la place de son libellé (mois d'une grille, BO-PC-Cotisations). */
+@Directive({ selector: 'ng-template[uiHead]' })
+export class UiHead {
+  readonly uiHead = input.required<string>();
+  readonly template = inject<TemplateRef<unknown>>(TemplateRef);
+}
+
 /** Contenu d'une cellule : `<ng-template uiCell="amount" let-row>…</ng-template>`. */
 @Directive({ selector: 'ng-template[uiCell]' })
 export class UiCell {
@@ -282,6 +289,8 @@ const HIDDEN = {
                           <path [attr.d]="arrow(c.key)" />
                         </svg>
                       </button>
+                    } @else if (headTemplates()[c.key]; as head) {
+                      <ng-container *ngTemplateOutlet="head" />
                     } @else {
                       {{ c.label }}
                     }
@@ -302,7 +311,9 @@ const HIDDEN = {
                   [cdkDragDisabled]="!movable() || !canMove()(row)"
                   class="group/row cursor-pointer"
                   [attr.data-row]="id"
-                  [attr.data-on]="id === openId() || id === current() || selected().has(id) ? '' : null"
+                  [attr.data-on]="
+                    id === openId() || id === current() || selected().has(id) ? '' : null
+                  "
                   (click)="clickRow($event, id)"
                 >
                   @if (selectable()) {
@@ -468,6 +479,7 @@ export class UiDataList<Row> {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly cells = contentChildren(UiCell);
+  private readonly heads = contentChildren(UiHead);
   private readonly card = viewChild.required<ElementRef<HTMLElement>>('card');
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
 
@@ -581,6 +593,9 @@ export class UiDataList<Row> {
   protected readonly selectionText = computed(() => selectionLabel(this.selectedCount()));
   protected readonly templates = computed(() =>
     Object.fromEntries(this.cells().map((c) => [c.uiCell(), c.template])),
+  );
+  protected readonly headTemplates = computed<Record<string, TemplateRef<unknown> | undefined>>(
+    () => Object.fromEntries(this.heads().map((h) => [h.uiHead(), h.template])),
   );
   protected readonly announcement = computed(() => {
     if (this.status() !== 'ready') {

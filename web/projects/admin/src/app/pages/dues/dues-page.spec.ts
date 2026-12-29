@@ -41,20 +41,51 @@ describe('DuesPage (cotisations)', () => {
 
   it('lien « Cotisations en retard » du tableau de bord : filtre « En retard » appliqué (SPEC 011)', async () => {
     await open('TREASURER', dueOverview(), '/?status=LATE');
-    expect(fixture.componentInstance.statusFilter()).toBe('LATE');
     expect(fixture.componentInstance.filter()).toBe('BEHIND');
+    expect((fixture.componentInstance as unknown as { list: { tab(): string } }).list.tab()).toBe(
+      'BEHIND',
+    );
   });
 
   it('affiche les compteurs, l’encaissé et la liste, et reste accessible', async () => {
     await open();
     expect(root().textContent).toContain('60 %');
     expect(root().textContent).toContain('Aminetou Mint Ahmed');
-    // Téléphone : détail sous la pastille ; ordinateur : grille des 12 mois, chaque case nommée.
     expect(root().textContent).toContain('Doit sept. et oct.');
     expect(root().textContent).toContain('Payé jusqu’à déc.');
-    expect(root().querySelector('[aria-label="sept. : Dû"]')).not.toBeNull();
-    expect(root().querySelectorAll('tbody tr').length).toBe(3);
     await verifyAccessibility(root());
+  }, 20_000);
+
+  it('sur ordinateur : grille des mois, les plus gros montants d’abord, onglets (014.5)', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    await open();
+    const rows = () => [...root().querySelectorAll('tbody tr')];
+    expect(rows().length).toBe(3);
+    expect(rows()[0].textContent).toContain('Aminetou');
+    // Chaque case a un signe et un texte (FR-001).
+    expect(root().querySelector('[aria-label="sept. : Dû"]')).not.toBeNull();
+    expect(root().querySelector('[aria-label="oct. : Partiel, reste 200 MRU"]')).not.toBeNull();
+    const tabs = [...root().querySelectorAll('[role=tab]')].map((t) =>
+      t.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(tabs).toEqual(['Tous 3', 'En retard ou partiel 2', 'À jour 1', 'Exemptés 0']);
+    await verifyAccessibility(root());
+
+    // Une sélection sans retard est annoncée.
+    root().querySelector<HTMLInputElement>('tbody tr:last-child input[type=checkbox]')!.click();
+    await wait(fixture);
+    [...root().querySelectorAll('button')]
+      .find((b) => b.textContent!.trim() === 'Relancer')!
+      .click();
+    await wait(fixture);
+    expect(root().querySelector('#dues-notice')!.textContent).toContain(
+      'Aucun membre en retard dans la sélection',
+    );
+    vi.unstubAllGlobals();
   }, 20_000);
 
   it('mène à l’écran de relance, sauf sans téléphone (SPEC 014.3, US1-1)', async () => {
@@ -77,7 +108,7 @@ describe('DuesPage (cotisations)', () => {
     const notice = root().querySelector('#dues-missing-category')!;
     expect(notice.textContent).toContain('2');
     expect(notice.querySelector('a')!.getAttribute('href')).toBe('/members');
-    expect(root().querySelector('[aria-label="oct. : Partiel, reste 200 MRU"]')).not.toBeNull();
+
     expect(root().querySelector('#dues-pay')!.getAttribute('href')).toContain('/dues/pay?year=');
   });
 
@@ -107,22 +138,26 @@ describe('DuesPage (cotisations)', () => {
     expect(root().textContent).toContain('[MONTANT DE LA COTISATION À CONFIRMER]');
   });
 
-  it('filtre le registre par statut et par catégorie', async () => {
+  it('sur ordinateur : filtre par catégorie et par mois dû', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
     await open();
-    const status = root().querySelector<HTMLSelectElement>('#dues-status')!;
-    status.value = 'PARTIAL';
-    status.dispatchEvent(new Event('change'));
-    await wait(fixture);
-    expect(root().querySelector('tbody')!.textContent).toContain('Oumar Ba');
-    expect(root().querySelectorAll('tbody tr').length).toBe(1);
-    status.value = '';
-    status.dispatchEvent(new Event('change'));
-    const category = root().querySelector<HTMLSelectElement>('#dues-category')!;
-    category.value = 'BOARD';
-    category.dispatchEvent(new Event('change'));
-    await wait(fixture);
+    const choose = async (key: string, value: string) => {
+      const select = root().querySelector<HTMLSelectElement>(`#list-filter-${key}`)!;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      await wait(fixture);
+    };
+    await choose('category', 'BOARD');
     expect(root().querySelector('tbody')!.textContent).toContain('Salou Camara');
     expect(root().querySelectorAll('tbody tr').length).toBe(1);
+    await choose('category', '');
+    await choose('month', '0');
+    expect(root().querySelector('tbody')!.textContent).not.toContain('Salou Camara');
+    vi.unstubAllGlobals();
   });
 
   it('réserve le bouton Barème à l’administrateur', async () => {
