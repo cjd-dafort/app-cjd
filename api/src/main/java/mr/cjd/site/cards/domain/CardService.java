@@ -7,10 +7,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import mr.cjd.site.cards.infra.MembershipCardRepository;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
+import mr.cjd.site.common.CsvWriter;
 import mr.cjd.site.common.Language;
+import mr.cjd.site.common.MemberNumbers;
 import mr.cjd.site.members.api.MemberDirectory;
 import mr.cjd.site.members.api.MemberDirectory.Eligibility;
 import mr.cjd.site.members.api.MemberDirectory.MemberSummary;
@@ -177,6 +180,89 @@ public class CardService {
                         categoryLabel(c.getCategory()),
                         c.getStatus() == CardStatus.ACTIVE && !c.isExpired(now) && isLate(dues.get(c.getMemberId()))))
                 .toList();
+    }
+
+    /**
+     * Export CSV de la liste des cartes (SPEC 036) : les membres actifs et l'état de leur carte pour l'exercice en
+     * cours, selon l'onglet et les filtres de l'écran ; inscrit au journal.
+     */
+    @Transactional
+    public byte[] export(ListState state, String category, String dueStatus, UUID author) {
+        int year = members.currentFiscalYear();
+        var dues = members.currentDueStatuses();
+        Map<UUID, List<MembershipCard>> byMember = cards.findByFiscalYearOrderByPrintedNameAsc(year).stream()
+                .collect(Collectors.groupingBy(MembershipCard::getMemberId));
+        var csv = new CsvWriter().line(List.of("Membre", "N°", "Catégorie", "Cotisation", "Carte"));
+        int count = 0;
+        for (var member : members.identified()) {
+            if (!member.active()) {
+                continue;
+            }
+            var due = dues.get(member.id());
+            var current = ListState.of(byMember.getOrDefault(member.id(), List.of()), due);
+            if (state != null && current != state
+                    || category != null && !category.equals(member.category())
+                    || dueStatus != null && !dueStatus.equals(due)) {
+                continue;
+            }
+            var number = MemberNumbers.format(member.memberNumber());
+            csv.line(List.of(
+                    member.name(),
+                    number == null ? "" : number,
+                    categoryLabel(member.category()),
+                    dueLabel(due),
+                    current.label()));
+            count++;
+        }
+        var label = year + "-" + (year + 1);
+        events.publishEvent(new ActivityPerformed(
+                        author,
+                        "card.export",
+                        "CARD_EXPORT",
+                        String.valueOf(year),
+                        "Export CSV des cartes " + label + " : " + count + " membre(s)",
+                        clock.instant())
+                .withDetail("Exercice " + label + " · " + count + (count > 1 ? " membres" : " membre")));
+        return csv.bytes();
+    }
+
+    /** État de la carte d'un membre actif, tel que la liste de l'écran l'affiche. */
+    public enum ListState {
+        ACTIVE("Active"),
+        TO_GENERATE("À générer"),
+        BLOCKED("Bloquée"),
+        REVOKED("Révoquée");
+
+        private final String label;
+
+        ListState(String label) {
+            this.label = label;
+        }
+
+        String label() {
+            return label;
+        }
+
+        /** Une carte active l'emporte, puis une carte révoquée, puis l'éligibilité (FR-002). */
+        static ListState of(List<MembershipCard> cards, String dueStatus) {
+            if (cards.stream().anyMatch(c -> c.getStatus() == CardStatus.ACTIVE)) {
+                return ACTIVE;
+            }
+            if (cards.stream().anyMatch(c -> c.getStatus() == CardStatus.REVOKED)) {
+                return REVOKED;
+            }
+            return "UP_TO_DATE".equals(dueStatus) || "EXEMPT".equals(dueStatus) ? TO_GENERATE : BLOCKED;
+        }
+    }
+
+    private static String dueLabel(String status) {
+        return switch (status == null ? "" : status) {
+            case "UP_TO_DATE" -> "À jour";
+            case "PARTIAL" -> "Partiel";
+            case "LATE" -> "En retard";
+            case "EXEMPT" -> "Exempté";
+            default -> "Montant à confirmer";
+        };
     }
 
     @Transactional(readOnly = true)

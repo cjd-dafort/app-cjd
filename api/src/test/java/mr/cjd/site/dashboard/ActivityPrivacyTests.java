@@ -157,6 +157,7 @@ class ActivityPrivacyTests extends MembersIntegrationTest {
                 admin.post(
                         cards + "sheet.pdf", "{\"cardIds\":[\"" + card.get("id").asString() + "\"]}"),
                 HttpStatus.OK);
+        expected(admin.get(cards + "export.csv"), HttpStatus.OK);
         var second =
                 json(expected(admin.post(cards + card.get("id").asString() + "/reissue", "{}"), HttpStatus.CREATED));
         expected(admin.post(cards + second.get("id").asString() + "/revoke", "{\"reason\":\"LOST\"}"), HttpStatus.OK);
