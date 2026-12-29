@@ -11,7 +11,7 @@
     </a>
     <div class="flex min-w-0 grow flex-col gap-1">
       <p class="hidden text-[13px] text-gray lg:block">
-        <a routerLink="/dues" class="text-blue">Cotisations</a> › Barème
+        <a routerLink="/dues" class="text-blue">Cotisations</a> › Barème des cotisations
       </p>
       <h1
         class="text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
@@ -24,20 +24,31 @@
       class="shrink-0 rounded-full bg-neutral-bg px-2.5 py-1 text-[12.5px] font-medium text-neutral lg:hidden"
       >Administrateur</span
     >
-    <div class="hidden gap-2 lg:flex">
-      <a
-        routerLink="/dues"
-        class="flex min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
-        >Annuler</a
+    <div class="hidden items-center gap-2 lg:flex">
+      @if (dirty()) {
+        <span class="rounded-full bg-warning-bg px-2.5 py-1 text-[12.5px] font-medium text-warning-ink"
+          >Non enregistré</span
+        >
+      } @else if (scale()) {
+        <span id="scale-clean" class="text-[13px] text-gray">Aucune modification</span>
+      }
+      <button
+        type="button"
+        id="scale-reset"
+        class="min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy disabled:opacity-60"
+        [disabled]="!dirty() || busy()"
+        (click)="reset()"
       >
+        Annuler
+      </button>
       <button
         type="submit"
         form="scale-form"
         id="scale-save"
-        class="flex min-h-11 items-center gap-2 rounded-field bg-navy px-4 font-semibold text-white"
-        [disabled]="busy() || !scale()"
+        class="flex min-h-11 items-center gap-2 rounded-field bg-gold px-4 font-bold text-navy disabled:opacity-60"
+        [disabled]="busy() || !dirty()"
       >
-        <ui-icon name="check" [size]="18" /> Enregistrer le barème
+        <ui-icon name="check" [size]="18" /> Enregistrer
       </button>
     </div>
   </header>
@@ -90,14 +101,18 @@
       <fieldset class="rounded-card border border-line bg-white px-4 pt-1 pb-2">
         <legend class="sr-only">Montant par mois et par catégorie</legend>
         <div
-          class="grid grid-cols-[minmax(0,1fr)_140px] gap-3 pt-3 pb-1.5 text-[13px] text-gray"
+          class="grid grid-cols-[minmax(0,1fr)_140px] gap-3 pt-3 pb-1.5 text-[13px] text-gray lg:grid-cols-[minmax(0,1fr)_90px_150px_110px]"
           aria-hidden="true"
         >
-          <span>Catégorie</span><span class="text-end">Montant par mois</span>
+          <span>Catégorie</span><span class="hidden text-end lg:block">Cotisants</span
+          ><span class="text-end">Montant par mois</span
+          ><span class="hidden text-end lg:block">Attendu</span>
         </div>
         @for (c of categories; track c.value) {
           <div class="border-b border-line-soft py-1.5 last:border-b-0">
-            <div class="grid min-h-11 grid-cols-[minmax(0,1fr)_140px] items-center gap-3">
+            <div
+              class="grid min-h-11 grid-cols-[minmax(0,1fr)_140px] items-center gap-3 lg:grid-cols-[minmax(0,1fr)_90px_150px_110px]"
+            >
               <div class="flex flex-wrap items-center gap-x-2">
                 <label [for]="'scale-' + c.value" class="text-[15px]">{{ c.label }}</label>
                 @if (toConfirm(c.value)) {
@@ -108,6 +123,12 @@
                   >
                 }
               </div>
+              @if (wide()) {
+                <span class="text-end text-[14px] text-gray">
+                  <span class="sr-only">Cotisants : </span
+                  >{{ format(effect().byCategory[c.value].count) }}
+                </span>
+              }
               <span class="flex items-center gap-1.5">
                 <input
                   [id]="'scale-' + c.value"
@@ -129,6 +150,12 @@
                 />
                 <span class="text-[13px] text-gray">MRU</span>
               </span>
+              @if (wide()) {
+                <span class="text-end text-[14px] font-medium tabular-nums">
+                  <span class="sr-only">Attendu : </span
+                  >{{ format(effect().byCategory[c.value].expected) }} MRU
+                </span>
+              }
             </div>
             @if (fieldError('amounts.' + c.value); as e) {
               <p [id]="'scale-' + c.value + '-error'" class="text-[14px] text-error">{{ e }}</p>
@@ -165,6 +192,39 @@
     </div>
 
     <div class="flex min-w-0 flex-col gap-3">
+      @if (wide() && effect().payers !== null) {
+        <section
+          id="scale-effect"
+          aria-labelledby="scale-effect-title"
+          class="flex flex-col gap-1.5 rounded-card border border-line bg-white p-5"
+        >
+          <h2 id="scale-effect-title" class="text-[16px] font-semibold">Effet du barème</h2>
+          <p>
+            <strong class="font-heading text-[28px] font-extrabold tabular-nums"
+              >{{ format(effect().total) }} MRU</strong
+            >
+            <span class="text-[14px] text-gray">
+              attendus par mois, pour {{ effect().payers }} cotisant{{
+                effect().payers! > 1 ? 's' : ''
+              }}</span
+            >
+          </p>
+          <p class="text-[14px]">
+            Soit {{ format(effect().total! * 12) }} MRU sur un exercice complet.
+          </p>
+          @if (effect().partial) {
+            <p class="text-[13px] font-medium text-warning">
+              Sans les catégories dont le montant est à confirmer.
+            </p>
+          }
+          @if (exempted()) {
+            <p class="text-[13px] text-gray">
+              {{ exempted() === 1 ? 'Le membre exempté n’est pas compté.' : 'Les ' + exempted() + ' membres exemptés ne sont pas comptés.' }}
+              Une exemption se règle sur la fiche du membre.
+            </p>
+          }
+        </section>
+      }
       <p class="flex gap-2.5 rounded-field bg-warning-bg p-3 text-[14px] text-warning-ink">
         <ui-icon name="warning" [size]="20" />
         <span
@@ -188,10 +248,12 @@
           </button>
         </div>
       }
-      <p class="flex gap-2.5 rounded-field bg-neutral-bg p-3 text-[14px] text-neutral">
-        <ui-icon name="info" [size]="20" />
-        <span>Les exemptions se règlent sur la fiche du membre, avec un motif.</span>
-      </p>
+      @if (!wide() || !exempted()) {
+        <p class="flex gap-2.5 rounded-field bg-neutral-bg p-3 text-[14px] text-neutral">
+          <ui-icon name="info" [size]="20" />
+          <span>Les exemptions se règlent sur la fiche du membre, avec un motif.</span>
+        </p>
+      }
     </div>
 
     <div

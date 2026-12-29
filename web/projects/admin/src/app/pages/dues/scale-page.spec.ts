@@ -81,7 +81,7 @@ describe('ScalePage (barème par catégorie)', () => {
     });
     request.flush(dueScale({ version: 4 }));
     await wait(fixture);
-    expect(root().querySelector('[role=status]')!.textContent).toContain('Barème enregistré.');
+    expect(root().querySelector('[role=status]')!.textContent).toContain('Barème enregistré pour les périodes à venir.');
   });
 
   it('refuse un montant invalide, un montant vidé et un délai hors limites', async () => {
@@ -160,6 +160,46 @@ describe('ScalePage (barème par catégorie)', () => {
     await wait(fixture);
     expect(root().querySelector('[role=alert]')!.textContent).toContain('Rechargez-la.');
   });
+
+  it('sur ordinateur : cotisants, attendu et effet recalculés avant l’enregistrement (014.2)', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    await open();
+    const member = (id: string, category: string, dueStatus = 'LATE') => ({
+      id,
+      status: 'ACTIVE',
+      category,
+      dueStatus,
+    });
+    http
+      .expectOne((r) => r.url === '/api/admin/members')
+      .flush([
+        member('a', 'STUDENT'),
+        member('b', 'STUDENT'),
+        member('c', 'STUDENT', 'EXEMPT'),
+        member('d', 'ACTIVE_MEMBER'),
+      ]);
+    await wait(fixture);
+    const effect = () => root().querySelector('#scale-effect')!.textContent!.replace(/\s+/g, ' ');
+    const save = () => root().querySelector<HTMLButtonElement>('#scale-save')!;
+    expect(effect()).toContain('pour 3 cotisants');
+    expect(effect()).toMatch(/5.400 MRU/);
+    expect(effect()).toContain('Le membre exempté n’est pas compté.');
+    expect(save().disabled).toBe(true);
+
+    await fill('scale-STUDENT', '100');
+    expect(effect()).toMatch(/5.200 MRU/);
+    expect(save().disabled).toBe(false);
+    root().querySelector<HTMLButtonElement>('#scale-reset')!.click();
+    await wait(fixture);
+    expect(field('scale-STUDENT').value).toBe('200');
+    expect(save().disabled).toBe(true);
+    await verifyAccessibility(root());
+    vi.unstubAllGlobals();
+  }, 20_000);
 
   describe('sur connexion lente (SPEC 029)', () => {
     const FIELDS = ['STUDENT', 'ACTIVE_MEMBER', 'BOARD', 'SUPPORTER', 'graceDays'];
