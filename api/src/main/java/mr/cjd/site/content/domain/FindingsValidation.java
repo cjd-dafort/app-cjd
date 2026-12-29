@@ -19,12 +19,13 @@ public final class FindingsValidation {
     public static final int KEY_FIGURE_LABEL_MAX = 80;
     public static final int EXAM_RESULT_LABEL_MAX = 160;
     public static final int KEY_FIGURES_MAX = 2;
-    public static final int EXAM_RESULTS_MAX = 8;
+    public static final int EXAM_RESULTS_MAX = 4;
     public static final int TOTAL_MAX = 100_000;
 
     public static final String FORBIDDEN_CHARACTERS = "Caractères non autorisés";
     public static final String TO_FILL_IN = "À renseigner pour publier";
     public static final String ADMITTED_ABOVE_TOTAL = "Le nombre d'admis ne peut pas dépasser le total";
+    public static final String TO_CONFIRM_BLOCKS = "Un chiffre reste à confirmer";
     public static final String VALUE_REQUIRED = "Valeur obligatoire";
     public static final String INTEGER_EXPECTED = "Nombre entier attendu";
     public static final String POSITIVE_EXPECTED = "Nombre positif attendu";
@@ -70,7 +71,7 @@ public final class FindingsValidation {
         for (int i = 0; i < raw.examResults().size(); i++) {
             var result = raw.examResults().get(i);
             var path = "examResults[" + i + "]";
-            verifyNumbers(path, result.admitted(), result.total(), errors);
+            verifyNumbers(path, result, errors);
             examResults.add(new ExamResult(
                     result.admitted(),
                     result.total(),
@@ -84,7 +85,8 @@ public final class FindingsValidation {
 
     /**
      * Ce qui manque pour publier : le titre et le texte d'explication <b>français</b>, et le libellé français de chaque
-     * chiffre et de chaque résultat présent. Les champs arabes vides ne bloquent pas (avertissement, FR-012).
+     * chiffre et de chaque résultat présent, et aucun nombre d'admis à confirmer (SPEC 032, FR-005). Les champs arabes
+     * vides ne bloquent pas (avertissement, FR-012).
      */
     public static List<FieldError> forPublication(FindingsContent content) {
         var errors = new ArrayList<FieldError>();
@@ -103,12 +105,20 @@ public final class FindingsValidation {
             if (content.examResults().get(i).label().fr() == null) {
                 errors.add(new FieldError("examResults[" + i + "].label.fr", TO_FILL_IN));
             }
+            if (content.examResults().get(i).toConfirm()) {
+                errors.add(new FieldError("examResults[" + i + "].admitted", TO_CONFIRM_BLOCKS));
+            }
         }
         return errors;
     }
 
-    /** {@code 0 ≤ admis ≤ total} et {@code 1 ≤ total ≤ 100 000}, les deux renseignés (FR-004). */
-    private static void verifyNumbers(String path, Integer admitted, Integer total, List<FieldError> errors) {
+    /**
+     * {@code 0 ≤ admis ≤ total} et {@code 1 ≤ total ≤ 100 000} (FR-004). Le nombre d'admis peut manquer tant qu'il est
+     * « à confirmer » (SPEC 032) : la version s'enregistre mais ne se publie pas.
+     */
+    private static void verifyNumbers(String path, ExamResult result, List<FieldError> errors) {
+        var admitted = result.admitted();
+        var total = result.total();
         boolean totalValid = false;
         if (total == null) {
             errors.add(new FieldError(path + ".total", INTEGER_EXPECTED));
@@ -118,6 +128,9 @@ public final class FindingsValidation {
             totalValid = true;
         }
         if (admitted == null) {
+            if (result.toConfirm()) {
+                return;
+            }
             errors.add(new FieldError(path + ".admitted", INTEGER_EXPECTED));
         } else if (admitted < 0) {
             errors.add(new FieldError(path + ".admitted", POSITIVE_EXPECTED));

@@ -159,12 +159,8 @@ public class DashboardService {
         if (viewer.editorial()) {
             positive(items, TodoItem.count(Type.NEW_MESSAGES, messages.unreadCount()));
             byKind(items, Type.MISSING_ARABIC, content.missingArabic());
-            byKind(
-                    items,
-                    Type.DRAFTS,
-                    content.drafts().stream()
-                            .filter(c -> viewer.admin() || (c.kind() != Kind.HERO && c.kind() != Kind.FINDINGS))
-                            .toList());
+            byKind(items, Type.DRAFTS, content.drafts());
+            positive(items, TodoItem.count(Type.FIGURES_TO_CONFIRM, findings.toConfirmCount()));
         }
         if (viewer.admin()) {
             var labels = settings.labelsToComplete();
@@ -172,7 +168,6 @@ public class DashboardService {
                 items.add(
                         new TodoItem(Type.SETTINGS_TO_COMPLETE, null, labels.size(), first(labels), null, null, null));
             }
-            positive(items, TodoItem.count(Type.FIGURES_TO_CONFIRM, findings.toConfirmCount()));
             var pending = cash.pendingExpenses();
             if (pending.count() > 0) {
                 // « saisis par … » : les noms des auteurs, envoyés à l'administrateur seul.

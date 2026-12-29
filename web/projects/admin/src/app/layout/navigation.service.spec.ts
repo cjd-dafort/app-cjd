@@ -77,10 +77,12 @@ describe('NavigationService', () => {
     ]);
   });
 
-  it('un éditeur ne voit ni les paramètres, ni les utilisateurs, ni la page d’accueil, ni le constat', () => {
+  it('un éditeur voit la page d’accueil et le constat, ni les paramètres ni les utilisateurs', () => {
     const { navigation } = create('EDITOR');
     expect(ids(navigation.sidebarGroups())).toEqual([
       'dashboard',
+      'home-page',
+      'findings',
       'actions',
       'news',
       'about',

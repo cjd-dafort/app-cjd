@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** Accroche de la page d'accueil, réservée aux administrateurs (contrat : contracts/accroche-api.yaml). */
 @RestController
 @RequestMapping("/api/admin/hero")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'EDITOR')")
 class HeroAdminController {
 
     private final HeroService service;

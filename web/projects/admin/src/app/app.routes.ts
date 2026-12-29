@@ -128,17 +128,17 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/account/account').then((m) => m.Account),
       },
       {
-        // Accroche de la page d'accueil (SPEC 004) : administrateurs seulement ; l'API reste l'autorité.
+        // Accroche de la page d'accueil (SPEC 004) : éditeurs et administrateurs (SPEC 032) ; l'API reste l'autorité.
         path: 'home-page',
         title: 'Page d’accueil · Backoffice C.J.D.',
-        canActivate: [roleGuard('ADMIN')],
+        canActivate: [roleGuard('EDITOR')],
         loadComponent: () => import('./pages/home-page/home-page').then((m) => m.HomePage),
       },
       {
-        // Constat et résultats (SPEC 005) : administrateurs seulement ; l'API reste l'autorité.
+        // Constat et résultats (SPEC 005) : éditeurs et administrateurs (SPEC 032) ; l'API reste l'autorité.
         path: 'findings',
         title: 'Constat et résultats · Backoffice C.J.D.',
-        canActivate: [roleGuard('ADMIN')],
+        canActivate: [roleGuard('EDITOR')],
         loadComponent: () => import('./pages/findings/findings').then((m) => m.Findings),
       },
       {

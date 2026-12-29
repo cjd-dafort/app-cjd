@@ -5,7 +5,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.stereotype.Component;
 
 /**
- * Réserve le constat aux administrateurs <b>au niveau de l'URL</b>, avant la lecture du corps : un éditeur qui envoie
+ * Réserve le constat aux administrateurs et aux éditeurs (SPEC 032) <b>au niveau de l'URL</b>, avant la lecture du corps : un trésorier qui envoie
  * une saisie invalide reçoit un 403, pas un 400 (FR-001, SC-006). {@code @PreAuthorize} reste sur le contrôleur.
  */
 @Component
@@ -14,6 +14,6 @@ class FindingsAuthorizations implements SecurityCustomization {
     @Override
     public void customize(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(auth -> auth.requestMatchers("/api/admin/findings", "/api/admin/findings/**")
-                .hasRole("ADMIN"));
+                .hasAnyRole("ADMIN", "EDITOR"));
     }
 }

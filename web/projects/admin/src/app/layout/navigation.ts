@@ -76,7 +76,7 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Page d’accueil',
         route: '/home-page',
         icon: 'home',
-        roles: ADMIN,
+        roles: ALL,
         delivered: true,
       },
       {
@@ -84,7 +84,7 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Constat et résultats',
         route: '/findings',
         icon: 'chart',
-        roles: ADMIN,
+        roles: ALL,
         delivered: true,
       },
       {

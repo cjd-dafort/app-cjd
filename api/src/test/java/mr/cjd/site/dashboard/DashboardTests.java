@@ -130,7 +130,7 @@ class DashboardTests extends NewsIntegrationTest {
     }
 
     @Test
-    @DisplayName("Scénario 2 : l'éditeur ne voit ni les paramètres, ni le constat, ni la finance")
+    @DisplayName("Scénario 2 : l'éditeur ne voit ni les paramètres, ni la finance")
     void editorSeesNoAdminNorFinanceItems() {
         var editor = openSession("EDITOR").browser();
         var admin = openSession("ADMIN").browser();
@@ -140,12 +140,7 @@ class DashboardTests extends NewsIntegrationTest {
         var result = dashboard(editor);
 
         assertThat(types(result))
-                .doesNotContain(
-                        "SETTINGS_TO_COMPLETE",
-                        "FIGURES_TO_CONFIRM",
-                        "EXPENSES_TO_VALIDATE",
-                        "REJECTED_EXPENSES",
-                        "LATE_DUES");
+                .doesNotContain("SETTINGS_TO_COMPLETE", "EXPENSES_TO_VALIDATE", "REJECTED_EXPENSES", "LATE_DUES");
         assertThat(result.has("accounts")).isFalse();
         assertThat(result.get("tiles").has("actions")).isTrue();
         assertThat(result.get("tiles").has("available")).isFalse();
@@ -176,7 +171,7 @@ class DashboardTests extends NewsIntegrationTest {
     void adminSeesSettingsAndHeroDraft() {
         var admin = openSession("ADMIN").browser();
         var editor = openSession("EDITOR").browser();
-        // Accroche touchée mais jamais publiée : brouillon réservé à l'administrateur.
+        // Accroche touchée mais jamais publiée : brouillon montré aussi à l'éditeur (SPEC 032).
         jdbc.update("update hero set title_fr = 'Brouillon', updated_at = now() where id = 1");
 
         var todo = dashboard(admin).get("todo");
@@ -197,7 +192,7 @@ class DashboardTests extends NewsIntegrationTest {
         assertThat(settings.get("titles").size()).isBetween(1, 3);
         assertThat(hero).isNotNull();
         assertThat(hero.has("itemId")).isFalse();
-        assertThat(dashboard(editor).toString()).doesNotContain("\"HERO\"");
+        assertThat(dashboard(editor).toString()).contains("\"HERO\"");
     }
 
     @Test
@@ -258,7 +253,7 @@ class DashboardTests extends NewsIntegrationTest {
                     now);
         }
 
-        assertThat(labels(dashboard(editor))).containsExactly("Entrée NEWS");
+        assertThat(labels(dashboard(editor))).containsExactlyInAnyOrder("Entrée NEWS", "Entrée HERO");
         assertThat(labels(dashboard(treasurer)))
                 .containsExactlyInAnyOrder(
                         "Entrée CASH_TRANSACTION", "Entrée CASH_EXPORT", "Entrée DUE_EXPORT", "Entrée MEMBER");

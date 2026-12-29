@@ -18,7 +18,9 @@ class FindingsDashboardCountTests extends FindingsIntegrationTest {
         var admin = openSession("ADMIN").browser();
         assertThat(findings.toConfirmCount()).isZero();
 
-        expected(saveAndPublish(admin, publishableInput().examResult(57, 73, "brevet", "شهادة", true)), HttpStatus.OK);
+        expected(saveAndPublish(admin, publishableInput()), HttpStatus.OK);
+        // Une version publiée avant la SPEC 032 peut encore porter un chiffre à confirmer : l'API ne le publie plus.
+        jdbc.update("update findings set exam_results = jsonb_set(exam_results, '{0,toConfirm}', 'true')");
         assertThat(findings.toConfirmCount()).isEqualTo(1);
 
         // un brouillon non publié ne change pas le compte

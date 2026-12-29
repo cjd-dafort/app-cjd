@@ -93,7 +93,7 @@ class FindingsValidationTests {
 
         assertThat(normalizeErrors(content))
                 .containsEntry("keyFigures", "2 maximum")
-                .containsEntry("examResults", "8 maximum");
+                .containsEntry("examResults", "4 maximum");
     }
 
     @Test

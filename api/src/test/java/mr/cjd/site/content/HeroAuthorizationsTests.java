@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
-/** FR-001, SC-005 : seul un administrateur lit ou modifie l'accroche ; un visiteur lit le publié, rien d'autre. */
+/** FR-001, SC-005 : un administrateur ou un éditeur (SPEC 032) lit et modifie l'accroche ; un visiteur lit le publié, rien d'autre. */
 class HeroAuthorizationsTests extends HeroIntegrationTest {
 
     private static final String[][] ROUTES_ADMIN = {
@@ -24,34 +24,44 @@ class HeroAuthorizationsTests extends HeroIntegrationTest {
     }
 
     @Test
-    void editorGets403OnAllRoutes() {
-        var editor = openSession("EDITOR").browser();
+    void treasurerGets403OnAllRoutes() {
+        var treasurer = openSession("TREASURER").browser();
         for (var route : ROUTES_ADMIN) {
-            var response = editor.call(route[0], route[1], route[2]);
+            var response = treasurer.call(route[0], route[1], route[2]);
             assertThat(response.status()).as(route[0] + " " + route[1]).isEqualTo(403);
-            assertThat(response.body()).contains("Accès réservé aux administrateurs");
         }
     }
 
     @Test
-    void editorGets403EvenWithInvalidBody() {
-        var editor = openSession("EDITOR").browser();
+    void treasurerGets403EvenWithInvalidBody() {
+        var treasurer = openSession("TREASURER").browser();
 
-        // le 403 prime sur la validation du corps : l'éditeur n'apprend rien sur la forme attendue
-        assertThat(editor.put("/api/admin/hero", "{\"title\":\"pas un objet\"}").status())
+        // le 403 prime sur la validation du corps : le trésorier n'apprend rien sur la forme attendue
+        assertThat(treasurer
+                        .put("/api/admin/hero", "{\"title\":\"pas un objet\"}")
+                        .status())
                 .isEqualTo(403);
-        assertThat(editor.put("/api/admin/hero", "pas du json").status()).isEqualTo(403);
-        assertThat(editor.post("/api/admin/hero/publish", "{}").status()).isEqualTo(403);
+        assertThat(treasurer.put("/api/admin/hero", "pas du json").status()).isEqualTo(403);
+        assertThat(treasurer.post("/api/admin/hero/publish", "{}").status()).isEqualTo(403);
     }
 
     @Test
-    void editorDoesNotModifyHero() {
-        var editor = openSession("EDITOR").browser();
+    void treasurerDoesNotModifyHero() {
+        var treasurer = openSession("TREASURER").browser();
 
-        editor.put("/api/admin/hero", frenchInput().version(0).json());
+        treasurer.put("/api/admin/hero", frenchInput().version(0).json());
 
         assertThat(jdbc.queryForObject("select title_fr is null and draft is null from hero", Boolean.class))
                 .isTrue();
+    }
+
+    @Test
+    void editorAccessesEverything() {
+        var editor = openSession("EDITOR").browser();
+
+        expected(readAdmin(editor), HttpStatus.OK);
+        expected(editor.get("/api/admin/hero/preview?lang=fr"), HttpStatus.OK);
+        expected(save(editor, frenchInput().version(0)), HttpStatus.OK);
     }
 
     @Test

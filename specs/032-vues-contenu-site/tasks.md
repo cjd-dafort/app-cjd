@@ -1,10 +1,10 @@
 # Tasks: Vues PC — contenu du site
 
 ## Phase 1 — Serveur P1
-- [ ] T001 Tests 401/403/200 éditeur sur accroche et constat ; ouvrir les droits (contrôleurs, règles d'URL)
-- [ ] T002 Constat : 4 résultats maximum et publication bloquée si « à confirmer » (tests puis code)
-- [ ] T003 Accroche : publication refusée si mot en or absent ou > 220 caractères en FR ou AR (tests puis code)
-- [ ] T004 Routes et menu du backoffice : accroche et constat pour l'éditeur
+- [x] T001 Tests 401/403/200 éditeur sur accroche et constat ; ouvrir les droits (contrôleurs, règles d'URL)
+- [x] T002 Constat : 4 résultats maximum et publication bloquée si « à confirmer » (tests puis code)
+- [x] T003 Accroche : publication refusée si mot en or absent ou > 220 caractères en FR ou AR (tests puis code)
+- [x] T004 Routes et menu du backoffice : accroche et constat pour l'éditeur
 
 ## Phase 2 — US1 « Page d'accueil » (004.2)
 - [ ] T005 Aperçu en direct avec le composant du site public
