@@ -167,7 +167,9 @@ export class TransactionDetail implements HasUnsavedChanges {
     const saved = this.router.currentNavigation()?.extras.state?.['saved'];
     if (saved) {
       // Après le premier rendu : une région d'annonce qui arrive déjà remplie n'est pas lue.
-      afterNextRender(() => this.message.set('Opération enregistrée.'));
+      const text =
+        saved === 'PENDING' ? 'Dépense envoyée pour validation.' : 'Opération enregistrée.';
+      afterNextRender(() => this.message.set(text));
     }
     effect(() => {
       const id = this.id();

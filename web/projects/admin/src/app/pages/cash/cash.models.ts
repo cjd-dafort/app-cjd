@@ -53,6 +53,8 @@ export interface AccountList {
   /** Première année de l'exercice (du 1er septembre au 31 août). */
   fiscalYear: number;
   canValidate: boolean;
+  /** Au-dessus de ce montant, une dépense attend un second administrateur (SPEC 035). */
+  validationThreshold: number;
 }
 
 export interface AccountInput {
@@ -104,6 +106,8 @@ export interface TransactionInput {
   receiptId?: string | null;
   confirmedWarnings?: WarningCode[];
   version?: number;
+  /** Transfert seulement : frais, enregistrés en dépense « Frais financiers ». */
+  fee?: number | null;
 }
 
 export interface TransactionSummary {

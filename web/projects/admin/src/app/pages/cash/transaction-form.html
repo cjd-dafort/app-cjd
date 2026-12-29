@@ -34,7 +34,10 @@
     }
   </div>
   @if (wide() && !loading()) {
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center justify-end gap-2">
+      <span id="transaction-blocker" role="status" class="me-1.5 text-[13px] text-gray">{{
+        editId() ? '' : (blocker() ?? '')
+      }}</span>
       <a
         id="transaction-cancel"
         routerLink="/cash"
@@ -42,12 +45,26 @@
       >
         Annuler
       </a>
+      @if (!editId()) {
+        <button
+          id="transaction-another"
+          type="button"
+          class="min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
+          [attr.aria-disabled]="busy() ? 'true' : null"
+          (click)="submit(undefined, false, true)"
+        >
+          Enregistrer et saisir une autre
+        </button>
+      }
       <button
         id="transaction-submit"
         type="submit"
         form="transaction-form"
         class="min-h-11 rounded-field bg-gold px-4 font-bold text-navy aria-disabled:opacity-60"
-        [attr.aria-disabled]="busy() || receipt().kind === 'uploading' ? 'true' : null"
+        [attr.aria-disabled]="
+          busy() || receipt().kind === 'uploading' || (!editId() && blocker()) ? 'true' : null
+        "
+        [attr.aria-describedby]="!editId() && blocker() ? 'transaction-blocker' : null"
       >
         {{ busy() ? 'Enregistrement…' : button() }}
       </button>
@@ -69,6 +86,7 @@
     <div
       class="flex min-w-0 flex-col gap-5 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-6"
     >
+      <p role="status" class="empty:hidden text-success">{{ notice() }}</p>
       <div role="alert" class="empty:hidden">
         @if (error(); as e) {
           <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
@@ -112,9 +130,10 @@
           @if (fieldError('amount'); as e) {
             <p id="transaction-amount-error" class="text-[13.5px] text-error">{{ e }}</p>
           }
-          @if (type() === 'EXPENSE') {
-            <p class="text-[13px] text-gray">
-              Toute dépense est validée par un administrateur avant d’entrer dans les soldes.
+          @if (!wide() && type() === 'EXPENSE') {
+            <p id="transaction-threshold" class="text-[13px] text-gray">
+              Au-delà de <ui-amount kind="plain" [value]="threshold()" />, la dépense sera validée
+              par un administrateur avant d’entrer dans les rapports.
             </p>
           }
         </div>
@@ -166,7 +185,7 @@
           <ui-choice-chips
             idPrefix="target"
             labelledBy="transaction-target-label"
-            [choices]="targetChoices()"
+            [choices]="accountChoices()"
             [selected]="targetAccountId()"
             [invalid]="!!fieldError('targetAccountId')"
             [describedBy]="fieldError('targetAccountId') ? 'transaction-target-error' : null"
@@ -174,6 +193,27 @@
           />
           @if (fieldError('targetAccountId'); as e) {
             <p id="transaction-target-error" class="text-[13.5px] text-error">{{ e }}</p>
+          }
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="transaction-fee" class="font-medium text-gray">
+            {{ wide() ? 'Frais (facultatif)' : 'Frais de l’opération (facultatif)' }}
+          </label>
+          <input
+            id="transaction-fee"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            formControlName="fee"
+            class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 tabular-nums"
+            aria-describedby="transaction-fee-help"
+            [attr.aria-invalid]="fieldError('fee') ? 'true' : null"
+          />
+          <p id="transaction-fee-help" class="text-[13px] text-gray">
+            Enregistrés comme dépense « Frais financiers ».
+          </p>
+          @if (fieldError('fee'); as e) {
+            <p class="text-[13.5px] text-error">{{ e }}</p>
           }
         </div>
       } @else {
@@ -198,9 +238,7 @@
       }
 
       <div class="flex flex-col gap-1">
-        <label for="transaction-label" class="font-medium text-gray">
-          Libellé{{ type() === 'TRANSFER' ? ' (facultatif)' : '' }}
-        </label>
+        <label for="transaction-label" class="font-medium text-gray"> Libellé </label>
         <input
           id="transaction-label"
           type="text"
@@ -280,7 +318,7 @@
                 (drop)="dropFile($event)"
               >
                 <ui-icon name="camera" [size]="26" aria-hidden="true" />
-                <span>Glissez une image ou un PDF ici</span>
+                <span class="font-semibold text-ink">Glissez une image ou un PDF ici</span>
                 <button
                   id="receipt-add"
                   type="button"
@@ -288,7 +326,7 @@
                   [attr.aria-describedby]="fieldError('receiptId') ? 'receipt-error' : null"
                   (click)="fileInput.click()"
                 >
-                  Choisir un fichier
+                  ou cliquez pour choisir un fichier
                 </button>
               </div>
             } @else {
@@ -431,30 +469,58 @@
           <div id="account-effect-text" class="flex flex-col gap-2 text-[14.5px]">
             @if (accountEffect(); as e) {
               <p class="flex justify-between gap-3">
-                <span class="text-gray">{{ e.name }} aujourd’hui</span>
-                <ui-amount
-                  class="font-semibold"
-                  [kind]="e.before < 0 ? 'signed' : 'plain'"
-                  [value]="e.before"
-                />
+                <span class="text-gray"
+                  ><bdi>{{ e.name }}</bdi> aujourd’hui</span
+                >
+                <ui-amount class="font-semibold" kind="plain" [value]="e.before" />
               </p>
               <p class="flex justify-between gap-3">
-                <span class="text-gray">Après l’opération</span>
+                <span class="text-gray">{{ e.label }}</span>
+                <ui-amount class="font-semibold" [value]="e.moved" />
+              </p>
+              <p class="flex justify-between gap-3">
+                <span class="text-gray"
+                  ><bdi>{{ e.name }}</bdi> après</span
+                >
                 <ui-amount
                   class="font-bold"
                   [kind]="e.after < 0 ? 'signed' : 'plain'"
                   [value]="e.after"
                 />
               </p>
-              @if (type() === 'EXPENSE') {
-                <p class="text-[13px] text-gray">
-                  Le solde ne baisse qu’une fois la dépense validée.
+              @if (e.target; as to) {
+                <p class="flex justify-between gap-3">
+                  <span class="text-gray"
+                    ><bdi>{{ to.name }}</bdi> après</span
+                  >
+                  <ui-amount class="font-bold" kind="plain" [value]="to.after" />
                 </p>
               }
             } @else {
               <p class="text-gray">Choisissez le compte et le montant.</p>
             }
           </div>
+          @if (needsValidation()) {
+            <p id="effect-validation" class="rounded-field bg-warning-bg p-3 text-warning">
+              Au-dessus de <ui-amount kind="plain" [value]="threshold()" /> : un autre
+              administrateur doit valider cette dépense.
+            </p>
+          }
+          @if (insufficient()) {
+            <p role="alert" class="rounded-field bg-warning-bg p-3 text-warning">
+              Le solde du compte deviendrait négatif.
+            </p>
+          }
+          @if (sameAccounts()) {
+            <p role="alert" class="rounded-field bg-warning-bg p-3 text-warning">
+              Choisissez deux comptes différents.
+            </p>
+          }
+          @if (missingReceipt() && !insufficient() && accountEffect()) {
+            <p class="rounded-field bg-warning-bg p-3 text-warning">
+              Ajoutez un justificatif pour enregistrer la dépense.
+            </p>
+          }
         </section>
       }
     </div>

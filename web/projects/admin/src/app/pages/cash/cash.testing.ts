@@ -31,6 +31,7 @@ export function overview(partial: Partial<AccountList> = {}): AccountList {
     pendingCount: 2,
     pendingAmount: 20500,
     fiscalYear: 2026,
+    validationThreshold: 5000,
     canValidate: true,
     ...partial,
   };
