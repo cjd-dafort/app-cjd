@@ -26,7 +26,7 @@ import { HeroDisplay } from '../../hero/hero.models';
       [secondaryHref]="anchor('contact')"
     >
       @if (hero().photo; as photo) {
-        <!-- Photo d'accroche en 16:9 (SPEC 003.1), chargée en priorité (LCP). La description manquante reste lisible
+        <!-- Photo d'accroche en 27:20 (SPEC 032), chargée en priorité (LCP). La description manquante reste lisible
              sur fond nuit ; ui-image prend le format des dimensions de l'image. -->
         <div
           class="overflow-hidden rounded-2xl outline-2 outline-offset-4 outline-gold [&_p]:text-gold"
@@ -41,7 +41,7 @@ import { HeroDisplay } from '../../hero/hero.models';
       } @else {
         <div
           id="hero-photo-missing"
-          class="flex aspect-video w-full items-center justify-center rounded-2xl border border-white/30 bg-white/10 p-4 text-center font-bold"
+          class="flex aspect-[27/20] w-full items-center justify-center rounded-2xl border border-white/30 bg-white/10 p-4 text-center font-bold"
         >
           {{ t('hero.placeholder') }}
         </div>

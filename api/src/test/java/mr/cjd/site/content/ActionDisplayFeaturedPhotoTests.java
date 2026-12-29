@@ -8,11 +8,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/** SPEC 003.1 US3 : le site affiche l'image 16:9 de l'action mise en avant, l'image 3:2 des autres. */
+/** SPEC 003.1 US3 : le site affiche l'image 16:9 de l'action mise en avant, l’image 12:7 des autres. */
 class ActionDisplayFeaturedPhotoTests extends ActionIntegrationTest {
 
     @Test
-    @DisplayName("L'action mise en avant porte son image 16:9, les autres leur image 3:2, en FR et en AR")
+    @DisplayName("L'action mise en avant porte son image 16:9, les autres leur image 12:7, en FR et en AR")
     void featuredActionCarriesWideImage() {
         var editor = openSession("EDITOR").browser();
         createAndPublish(editor, publishable("Ordinaire"));
@@ -27,7 +27,7 @@ class ActionDisplayFeaturedPhotoTests extends ActionIntegrationTest {
             assertThat(featured.get("src").asText()).as(language).containsPattern("-r1-f\\d+\\.jpg$");
             assertRatio(featured, 16, 9);
             assertThat(ordinary.get("src").asText()).as(language).doesNotContainPattern("-f\\d+\\.jpg$");
-            assertRatio(ordinary, 3, 2);
+            assertRatio(ordinary, 12, 7);
         }
     }
 

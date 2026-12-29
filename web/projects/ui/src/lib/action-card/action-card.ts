@@ -120,7 +120,7 @@ export function actionWhere(place: string | null, date: string | null, lang: 'fr
         <p
           data-photo-missing
           class="flex items-center justify-center bg-line p-4 text-center text-sm text-gray"
-          [class]="card().featured ? 'aspect-video' : 'aspect-3/2'"
+          [class]="card().featured ? 'aspect-video' : 'aspect-[12/7]'"
         >
           {{ labelPhotoMissing() }}
         </p>

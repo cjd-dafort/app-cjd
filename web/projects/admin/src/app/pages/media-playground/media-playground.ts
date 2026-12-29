@@ -19,7 +19,7 @@ interface Trial {
 })
 export class MediaPlayground {
   protected readonly trials: Trial[] = [
-    { slot: 'ACTION', label: 'Photo d’une action (3:2)' },
+    { slot: 'ACTION', label: 'Photo d’une action (12:7)' },
     { slot: 'PORTRAIT', label: 'Portrait (1:1)' },
     { slot: 'PARTNER_LOGO', label: 'Logo de partenaire (1:1)' },
   ];

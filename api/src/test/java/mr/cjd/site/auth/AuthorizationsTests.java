@@ -27,6 +27,15 @@ class AuthorizationsTests extends AuthIntegrationTest {
             "GET /api/admin/media/{id}/preview",
             "PATCH /api/admin/media/{id}",
             "DELETE /api/admin/media/{id}",
+            // SPEC 032 (FR-004) : la page d’accueil et le constat sont ouverts aux éditeurs.
+            "GET /api/admin/hero",
+            "PUT /api/admin/hero",
+            "POST /api/admin/hero/publish",
+            "GET /api/admin/hero/preview",
+            "GET /api/admin/findings",
+            "PUT /api/admin/findings",
+            "POST /api/admin/findings/publish",
+            "GET /api/admin/findings/preview",
             // SPEC 006 : les éditeurs gèrent les actions ; seule la suppression leur est refusée
             // (ActionAuthorizationsTests).
             "GET /api/admin/actions",
@@ -42,6 +51,11 @@ class AuthorizationsTests extends AuthIntegrationTest {
             "GET /api/admin/actions/{id}/revisions",
             "POST /api/admin/actions/{id}/revisions/{id}/restore",
             // SPEC 010 : les éditeurs gèrent toutes les actualités, suppression des brouillons comprise
+            // SPEC 032 : exports des listes d’actions et d’actualités.
+            "POST /api/admin/actions/export.xlsx",
+            "POST /api/admin/actions/export.pdf",
+            "POST /api/admin/news/export.xlsx",
+            "POST /api/admin/news/export.pdf",
             "GET /api/admin/news",
             "POST /api/admin/news",
             "POST /api/admin/news/preview-body",
@@ -196,7 +210,7 @@ class AuthorizationsTests extends AuthIntegrationTest {
         assertThat(RolePermissionCatalog.all())
                 .filteredOn(RolePermissionCatalog.Permission::editor)
                 .extracting(RolePermissionCatalog.Permission::key)
-                .containsExactly("SITE_CONTENT", "MESSAGES");
+                .containsExactly("SITE_CONTENT", "HOME_CONTENT", "MESSAGES");
         assertThat(RolePermissionCatalog.all())
                 .filteredOn(RolePermissionCatalog.Permission::treasurer)
                 .extracting(RolePermissionCatalog.Permission::key)
@@ -238,10 +252,8 @@ class AuthorizationsTests extends AuthIntegrationTest {
     void permissionMatrixMatchesEnforcedRights() {
         var editor = openSession("EDITOR");
         var treasurer = openSession("TREASURER");
-        // Éditeur : accroche et constat, caisse, cotisations, rapports, paramètres, utilisateurs, journal.
+        // Éditeur : caisse, cotisations, rapports, paramètres, utilisateurs, journal.
         for (var path : List.of(
-                "/api/admin/hero",
-                "/api/admin/findings",
                 "/api/admin/cashbook/transactions",
                 "/api/admin/members",
                 "/api/admin/settings",
@@ -251,7 +263,6 @@ class AuthorizationsTests extends AuthIntegrationTest {
                     .as("GET %s pour un éditeur", path)
                     .isEqualTo(403);
         }
-        assertThat(editor.browser().put("/api/admin/hero", "{}").status()).isEqualTo(403);
         // Supprimer un contenu (hors brouillon d'actualité) : réservé à l'administrateur.
         assertThat(editor.browser()
                         .call("DELETE", "/api/admin/actions/" + UUID.randomUUID(), "")

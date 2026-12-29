@@ -3,16 +3,17 @@ package mr.cjd.site.media.domain;
 import java.util.Optional;
 
 /**
- * Endroit d'un contenu qui reçoit un média. Impose le format du recadrage (SPEC 003 FR-006, amendé par la SPEC 003.1 :
- * bannière d'accueil en 16:9, second cadrage 16:9 « mise en avant » pour une action), l'acceptation du SVG (FR-008) et,
+ * Endroit d'un contenu qui reçoit un média. Impose le format du recadrage (SPEC 003 FR-006, amendé par les SPEC 003.1 et
+ * 032 : bannière d'accueil en 27:20, cartes en 12:7, second cadrage 16:9 « mise en avant » pour une action),
+ * l'acceptation du SVG (FR-008) et,
  * pour le logo du club, la réservation à l'administrateur (écran des paramètres).
  */
 public enum Slot {
-    HERO(Ratio.WIDE, null, false, false),
-    /** Carte d'action en 3:2 ; grand format 16:9 quand l'action est mise en avant (SPEC 003.1). */
-    ACTION(Ratio.LANDSCAPE, Ratio.WIDE, false, false),
-    /** Couverture d'actualité : 3:2 (maquettes SPEC 010), plus une image de partage 1200 × 630 tirée de la zone. */
-    NEWS(Ratio.LANDSCAPE, null, false, false),
+    HERO(Ratio.HERO, null, false, false),
+    /** Carte d'action en 12:7 ; grand format 16:9 quand l'action est mise en avant (SPEC 003.1). */
+    ACTION(Ratio.CARD, Ratio.WIDE, false, false),
+    /** Couverture d'actualité : 12:7, plus une image de partage 1200 × 630 tirée de la zone. */
+    NEWS(Ratio.CARD, null, false, false),
     PORTRAIT(Ratio.SQUARE, null, false, false),
     CLUB_LOGO(Ratio.SQUARE, null, true, true),
     PARTNER_LOGO(Ratio.SQUARE, null, true, false);

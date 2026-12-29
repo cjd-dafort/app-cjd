@@ -153,7 +153,7 @@ class ImageProcessingTests {
         for (var v : processed.variants()) {
             assertThat((double) v.width() / v.height())
                     .as(v.format() + v.width())
-                    .isBetween(1.49, 1.51);
+                    .isBetween(1.70, 1.73);
             var reread = read(v.bytes());
             assertThat(reread.getWidth()).isEqualTo(v.width());
             assertThat(reread.getHeight()).isEqualTo(v.height());
@@ -191,11 +191,11 @@ class ImageProcessingTests {
         var processed = processing.process(
                 ImageFactory.jpeg(ImageFactory.realisticPhoto(2000, 1500)), FileType.JPEG, Slot.ACTION);
 
-        var versions = processing.regenerate(processed.original(), new Crop(100, 50, 1500, 1000), Slot.ACTION);
+        var versions = processing.regenerate(processed.original(), new Crop(100, 50, 1500, 875), Slot.ACTION);
 
         assertThat(versions).isNotEmpty();
         for (var v : versions) {
-            assertThat((double) v.width() / v.height()).isBetween(1.49, 1.51);
+            assertThat((double) v.width() / v.height()).isBetween(1.70, 1.73);
         }
         // Zone de 1500 px de large : 480 et 960 (1600 dépasserait la zone).
         assertThat(versions.stream()
@@ -220,8 +220,8 @@ class ImageProcessingTests {
             assertThat(Math.abs(v.height() - v.width() * 9.0 / 16)).isLessThanOrEqualTo(1.0);
         }
         for (var v : hero.variants()) {
-            assertThat(Math.abs(v.height() - v.width() * 9.0 / 16))
-                    .as("accroche 16:9")
+            assertThat(Math.abs(v.height() - v.width() * 20.0 / 27))
+                    .as("accroche 27:20")
                     .isLessThanOrEqualTo(1.0);
         }
         assertThat(hero.featuredVariants()).isEmpty();

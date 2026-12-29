@@ -135,7 +135,12 @@ export class MediaPicker {
   );
   protected readonly classRatio = computed(
     () =>
-      ({ '1:1': 'aspect-square', '16:9': 'aspect-video', '3:2': 'aspect-3/2' })[
+      ({
+        '1:1': 'aspect-square',
+        '16:9': 'aspect-video',
+        '12:7': 'aspect-[12/7]',
+        '27:20': 'aspect-[27/20]',
+      })[
         this.media()?.ratio ?? this.ratioSlot()
       ],
   );
@@ -330,9 +335,9 @@ export class MediaPicker {
   private ratioSlot(): Ratio {
     const e = this.slot();
     if (e === 'HERO') {
-      return '16:9';
+      return '27:20';
     }
-    return e === 'PORTRAIT' || e === 'CLUB_LOGO' || e === 'PARTNER_LOGO' ? '1:1' : '3:2';
+    return e === 'PORTRAIT' || e === 'CLUB_LOGO' || e === 'PARTNER_LOGO' ? '1:1' : '12:7';
   }
 
   protected async choose(event: Event): Promise<void> {

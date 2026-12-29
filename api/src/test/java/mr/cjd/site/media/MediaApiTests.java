@@ -32,7 +32,7 @@ class MediaApiTests extends MediaIntegrationTest {
                 .contains("-1600.jpg 1600w");
         assertThat(image.src()).endsWith("-r1-960.jpg"); // JPEG médian de repli
         assertThat(image.width()).isEqualTo(960);
-        assertThat(image.height()).isEqualTo(640);
+        assertThat(image.height()).isEqualTo(560);
         assertThat(image.src() + image.srcsetWebp() + image.srcsetJpeg()).doesNotContain("privateItem");
     }
 

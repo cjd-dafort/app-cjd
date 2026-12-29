@@ -35,7 +35,7 @@ class MediaUploadTests extends MediaIntegrationTest {
             assertThat(response.header("Location")).endsWith("/api/admin/media/" + id);
             assertThat(response.body())
                     .contains("\"slot\":\"ACTION\"")
-                    .contains("\"ratio\":\"3:2\"")
+                    .contains("\"ratio\":\"12:7\"")
                     .contains("\"revision\":1")
                     .contains("\"format\":\"webp\"")
                     .contains("\"format\":\"jpg\"")
@@ -223,7 +223,7 @@ class MediaUploadTests extends MediaIntegrationTest {
     @Test
     void fullPreviewShowsWholePhotoAndStaysReservedToLoggedInUsers() throws Exception {
         var browser = editor();
-        // 4:3, donc plus haute que le 3:2 de l'emplacement : l'aperçu complet garde tout, le recadrage par défaut non.
+        // 4:3, donc plus haute que le 12:7 de l'emplacement : l'aperçu complet garde tout, le recadrage par défaut non.
         var response = uploadPhoto(browser, ImageFactory.jpeg(ImageFactory.realisticPhoto(1600, 1200)), "ACTION");
         var id = idDe(response);
         assertThat(response.body()).contains("\"previewComplete\":\"/api/admin/media/" + id + "/preview\"");
@@ -233,7 +233,7 @@ class MediaUploadTests extends MediaIntegrationTest {
         assertThat(preview.status()).isEqualTo(200);
         var image = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(preview.bytes()));
         assertThat(image.getWidth()).isEqualTo(960);
-        assertThat(image.getHeight()).isEqualTo(720); // 4:3 : la photo entière, pas la zone 3:2
+        assertThat(image.getHeight()).isEqualTo(720); // 4:3 : la photo entière, pas la zone 12:7
         assertThat(preview.header("Cache-Control")).contains("private");
         assertThat(browser.get("/api/admin/media/" + id).body()).doesNotContain("-apercu.jpg");
         assertThat(browser().get("/api/admin/media/" + id + "/preview").status())
@@ -284,7 +284,7 @@ class MediaUploadTests extends MediaIntegrationTest {
         int version = versionDe(created);
         // 1 envoi + 19 recadrages = 20 opérations de la minute ; le recadrage suivant est refusé.
         for (int i = 0; i < 19; i++) {
-            var zone = "{\"version\":%d,\"crop\":{\"x\":%d,\"y\":0,\"w\":300,\"h\":200}}".formatted(version, i);
+            var zone = "{\"version\":%d,\"crop\":{\"x\":%d,\"y\":0,\"w\":300,\"h\":175}}".formatted(version, i);
             var response = browser.patch("/api/admin/media/" + id, zone);
             assertStatus(response, HttpStatus.OK);
             version = versionDe(response);
@@ -292,7 +292,7 @@ class MediaUploadTests extends MediaIntegrationTest {
 
         var too = browser.patch(
                 "/api/admin/media/" + id,
-                "{\"version\":%d,\"crop\":{\"x\":50,\"y\":50,\"w\":300,\"h\":200}}".formatted(version));
+                "{\"version\":%d,\"crop\":{\"x\":50,\"y\":50,\"w\":300,\"h\":175}}".formatted(version));
 
         assertStatus(too, HttpStatus.TOO_MANY_REQUESTS);
         assertThat(too.header("Retry-After")).isNotNull();

@@ -167,12 +167,12 @@ describe('Accroche (bloc du site)', () => {
     expect(page.querySelector('#hero-photo-missing')).toBeNull();
   });
 
-  it('affiche un bloc neutre au format 16:9 avec le repère quand il n’y a pas de photo (SPEC 003.1)', async () => {
+  it('affiche un bloc neutre au format 27:20 avec le repère quand il n’y a pas de photo (SPEC 032)', async () => {
     const { page } = await create({ ...FR, photo: null });
 
     const block = page.querySelector('#hero-photo-missing') as HTMLElement;
     expect(block.textContent?.trim()).toBe('[À CONFIRMER]');
-    expect(block.className).toContain('aspect-video');
+    expect(block.className).toContain('aspect-[27/20]');
     expect(page.querySelector('img')).toBeNull();
   });
 

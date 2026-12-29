@@ -9,8 +9,8 @@ export interface Crop {
   h: number;
 }
 
-/** Format d'un cadrage (SPEC 003.1 : bannière d'accueil et « mise en avant » d'une action en 16:9). */
-export type Ratio = '16:9' | '3:2' | '1:1';
+/** Format d'un cadrage (SPEC 032 : accueil en 27:20, cartes en 12:7 ; « mise en avant » d'une action en 16:9). */
+export type Ratio = '27:20' | '12:7' | '16:9' | '1:1';
 
 export interface Variant {
   width: number;
