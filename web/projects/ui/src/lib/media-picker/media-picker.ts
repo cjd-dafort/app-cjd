@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -35,7 +36,7 @@ let counter = 0;
  */
 @Component({
   selector: 'ui-media-picker',
-  imports: [MediaCrop],
+  imports: [NgTemplateOutlet, MediaCrop],
   templateUrl: './media-picker.html',
   // Garde de page (spec 017, R-06) : tant qu'un sélecteur est affiché, un fichier lâché à côté de la zone ne doit pas
   // faire naviguer le navigateur vers l'image. Les écouteurs de fenêtre disparaissent avec le composant.
@@ -63,13 +64,20 @@ export class MediaPicker {
    * description (le site prend le nom du partenaire comme texte alternatif) ni suppression du média.
    * `portrait` (SPEC 007.1, planches `BO-*-Bureau-Membre`) : même disposition, aperçu rond de 88 px, et « Retirer », qui
    * vide la valeur sans supprimer le média.
+   * `controls` (SPEC 006.3, planche `BO-PC-Action`) : titre, « Recadrer », « Remplacer » et descriptions, sans vignette ;
+   * l'écran projette à la place l'aperçu qui montre la photo.
    */
-  readonly variant = input<'photo' | 'logo' | 'portrait'>('photo');
+  readonly variant = input<'photo' | 'logo' | 'portrait' | 'controls'>('photo');
+  protected readonly withDescriptions = computed(
+    () => this.variant() === 'photo' || this.variant() === 'controls',
+  );
   protected readonly portrait = computed(() => this.variant() === 'portrait');
 
   protected readonly state = signal<State>('rest');
   /** Un envoi est en cours : le formulaire parent attend avant d'enregistrer. */
-  /** Variantes `logo` et `portrait` : message d'erreur de l'écran, relié au bouton de choix. */
+  /** Variantes `logo`, `portrait` et `controls` : message d'erreur de l'écran, relié au bouton de choix. */
+  /** Variante `controls` au téléphone : aperçu d'abord, boutons dessous (planche `BO-Mobile-Action`). */
+  readonly buttonsBelow = input(false);
   readonly errorId = input<string | null>(null);
   readonly uploading = computed(() => this.state() === 'upload');
   protected readonly dragging = signal(false);

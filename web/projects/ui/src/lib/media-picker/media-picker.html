@@ -1,5 +1,24 @@
-<div class="flex flex-col gap-2">
-  @if (variant() !== 'photo') {
+<!-- Variante `controls` : tout le bloc reçoit le dépôt, aperçu et aide compris. -->
+<div
+  class="flex flex-col gap-2 rounded-xl"
+  [class.ring-2]="variant() === 'controls' && dragging()"
+  [class.ring-gold]="variant() === 'controls' && dragging()"
+  [attr.data-testid]="variant() === 'controls' ? 'dropzone' : null"
+  [attr.data-dragging]="variant() === 'controls' ? dragging() : null"
+  (dragenter)="variant() === 'controls' && dragOver($event)"
+  (dragover)="variant() === 'controls' && dragOver($event)"
+  (dragleave)="variant() === 'controls' && dragLeave()"
+  (drop)="variant() === 'controls' && drop($event)"
+>
+  @if (variant() === 'controls') {
+    @if (!buttonsBelow()) {
+      <ng-container [ngTemplateOutlet]="controlsBar" />
+    }
+    <ng-content />
+    @if (buttonsBelow()) {
+      <ng-container [ngTemplateOutlet]="controlsBar" />
+    }
+  } @else if (variant() !== 'photo') {
     <div
       class="flex items-center gap-3.5 rounded-xl"
       [class]="dragging() ? 'ring-2 ring-gold' : ''"
@@ -168,7 +187,7 @@
     (change)="choose($event)"
   />
 
-  @if (variant() === 'photo') {
+  @if (withDescriptions()) {
     <p class="text-sm text-gray" aria-live="polite" [id]="idBase() + '-help'">
       @if (state() === 'upload') {
         Envoi en cours…
@@ -204,7 +223,7 @@
     </div>
   }
 
-  @if (media() && variant() === 'photo') {
+  @if (media() && withDescriptions()) {
     <div class="flex flex-col gap-1">
       <label class="font-medium text-gray" [for]="idBase() + '-alt-fr'"
         >Description de la photo (français)</label
@@ -218,7 +237,8 @@
         [attr.aria-describedby]="
           idBase() +
           '-help-alt-fr' +
-          (errorDescription() ? ' ' + idBase() + '-error-description' : '')
+          (errorDescription() ? ' ' + idBase() + '-error-description' : '') +
+          (errorId() ? ' ' + errorId() : '')
         "
         [attr.aria-invalid]="errorDescription() ? 'true' : null"
         (input)="enter('altFr', $event)"
@@ -342,3 +362,41 @@
     (cancel)="cropOpen.set(false)"
   />
 }
+
+<ng-template #controlsBar>
+  <div
+    [class]="buttonsBelow() ? 'flex flex-col' : 'flex flex-wrap items-center justify-between gap-2'"
+  >
+    <h2
+      [class]="buttonsBelow() ? 'sr-only' : 'font-body text-base font-semibold text-ink'"
+      [id]="idBase() + '-label'"
+    >
+      {{ label() }}
+    </h2>
+    <span [class]="buttonsBelow() ? 'grid auto-cols-fr grid-flow-col gap-2.5' : 'flex gap-1.5'">
+      @if (media() && !isSvg()) {
+        <button
+          type="button"
+          class="min-h-11 rounded-xl border-[1.5px] border-line-strong bg-white px-3 text-sm font-medium whitespace-nowrap text-navy disabled:opacity-60"
+          [attr.aria-describedby]="idBase() + '-label'"
+          [disabled]="savingCrop() || state() === 'upload'"
+          (click)="cropOpen.set(true)"
+        >
+          Recadrer
+        </button>
+      }
+      <button
+        type="button"
+        [id]="idBase() + '-choose'"
+        class="min-h-11 rounded-xl border-[1.5px] border-line-strong bg-white px-3 text-sm font-medium whitespace-nowrap text-navy aria-disabled:opacity-60"
+        [attr.aria-describedby]="
+          idBase() + '-label ' + idBase() + '-help' + (errorId() ? ' ' + errorId() : '')
+        "
+        [attr.aria-disabled]="state() === 'upload' ? 'true' : null"
+        (click)="state() !== 'upload' && file.click()"
+      >
+        {{ media() ? 'Remplacer' : 'Ajouter une photo' }}
+      </button>
+    </span>
+  </div>
+</ng-template>

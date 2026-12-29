@@ -15,6 +15,8 @@ import mr.cjd.site.content.web.dto.ActionAdmin;
 import mr.cjd.site.content.web.dto.ActionInput;
 import mr.cjd.site.content.web.dto.ActionList;
 import mr.cjd.site.content.web.dto.ActionPublicationResult;
+import mr.cjd.site.content.web.dto.FeaturedRequest;
+import mr.cjd.site.content.web.dto.FeaturedResult;
 import mr.cjd.site.content.web.dto.OrderRequest;
 import mr.cjd.site.content.web.dto.PreviewLink;
 import mr.cjd.site.content.web.dto.PublicationResult;
@@ -116,6 +118,16 @@ class ActionAdminController {
                     "Version arabe incomplète : « " + ActionContent.labelOf(field) + " » n'a pas de version arabe."));
         }
         return new ActionPublicationResult(toDto(publication.action()), warnings, publication.unfeatured());
+    }
+
+    /** Mise à la une, appliquée directement au site si l'action est en ligne (SPEC 006.3). */
+    @PutMapping("/{id}/featured")
+    FeaturedResult feature(
+            @AuthenticationPrincipal CurrentUser actor,
+            @PathVariable UUID id,
+            @Valid @RequestBody FeaturedRequest request) {
+        var result = service.defineFeatured(id, request.version(), request.featured(), actor.id());
+        return new FeaturedResult(toDto(result.action()), result.unfeatured());
     }
 
     @PostMapping("/{id}/unpublish")

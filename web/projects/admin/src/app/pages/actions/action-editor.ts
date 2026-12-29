@@ -1,4 +1,4 @@
-import { Location } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -14,13 +14,25 @@ import {
 } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { CountedField, Media, MediaPicker, MediaService, UiIcon, UiSegmentedTabs, UiTab } from 'ui';
+import {
+  CountedField,
+  Media,
+  MediaPicker,
+  MediaService,
+  UiActionCard,
+  UiBadge,
+  UiChoice,
+  UiChoiceChips,
+  UiIcon,
+  UiSegmentedTabs,
+  UiTab,
+} from 'ui';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
 import { Conflict, conflictOf, errorsFields } from '../../shared/api-errors';
-import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
-import { BoPublicationHeader } from '../../shared/bo-publication-header';
-import { BoPublishBar } from '../../shared/bo-publish-bar';
+import { HasUnsavedChanges, warnBeforeUnload } from '../../shared/unsaved-changes';
+import { arPublishable, clean, missingForPublication, previewCard } from './action-content';
+import { ActionDeleteDialog } from './action-delete-dialog';
 import {
   ActionAdmin,
   ActionContent,
@@ -28,10 +40,12 @@ import {
   BilingualText,
   LIMITS,
   Language,
+  STATUS_LABELS,
   SchoolYearOption,
   TEXT_FIELDS,
   TextField,
   Warning,
+  statusTone,
 } from './actions.models';
 import { ActionsService } from './actions.service';
 import { revisionDate } from './revision-summary';
@@ -39,13 +53,17 @@ import { schoolYearLabel, schoolYearOf } from './school-year';
 
 type TextGroup = FormGroup<{ fr: FormControl<string>; ar: FormControl<string> }>;
 type ResultGroup = FormGroup<{
-  admitted: FormControl<string>;
-  total: FormControl<string>;
+  value: FormControl<string>;
   labelFr: FormControl<string>;
   labelAr: FormControl<string>;
 }>;
 
-const LANGUAGES: readonly Language[] = ['fr', 'ar'];
+/** Rendu montré au téléphone : la carte du site sur téléphone ou sur ordinateur. */
+type Screen = 'phone' | 'desktop';
+/** Choix « Statut » de l'ordinateur : ce que fera le bouton principal. */
+type Target = 'DRAFT' | 'PUBLISHED';
+
+const EMPTY_RESULT: ActionResult = { value: null, label: { fr: null, ar: null } };
 
 /** Libellés des champs textuels, en français et en arabe (onglet AR de `BO-Mobile-Action`). */
 const TEXT_LABELS: Record<TextField, { fr: string; ar: string; limit: number; rows: number }> = {
@@ -61,18 +79,6 @@ const FORMAT_TIME = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'Africa/Nouakchott',
 });
 
-/** Blancs réduits, NFC, espaces de bord retirés ; vide → `null` (même nettoyage que l'API, pour comparer). */
-function clean(text: string | null | undefined): string | null {
-  const own = (text ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
-  return own === '' ? null : own;
-}
-
-/** Entier positif ou nul saisi en chiffres ; sinon `null` (l'API répond alors « Nombre entier attendu »). */
-function integer(text: string): number | null {
-  const own = text.trim();
-  return /^\d{1,9}$/.test(own) ? Number(own) : null;
-}
-
 function textGroup(): TextGroup {
   return new FormGroup({
     fr: new FormControl('', { nonNullable: true }),
@@ -81,46 +87,44 @@ function textGroup(): TextGroup {
 }
 
 /**
- * Création et modification d'une action (maquettes `BO-Mobile-Action` et panneau droit de `BO-PC-Actions`) : photo,
- * date et année scolaire, lieu / titre / description / mention courte en français et en arabe, 0 à 4 résultats, mise en
- * avant ; cycle Enregistrer / Aperçu / Publier, dépublication, suppression (administrateurs). Au téléphone : onglets
- * FR / AR ; sur ordinateur : colonnes FR | AR côte à côte.
+ * Création et modification d'une action avec la carte du site en aperçu direct (SPEC 006.3 ; maquettes `BO-PC-Action` et
+ * `BO-Mobile-Action`). Ordinateur : textes à gauche, statut, photo et aperçu à droite, un seul bouton principal selon
+ * le statut choisi. Téléphone : une colonne, « Enregistrer » et « Publier » dans la barre du bas. Une langue à la fois.
  */
 @Component({
   selector: 'bo-action-editor',
   imports: [
+    NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
     CountedField,
     MediaPicker,
+    UiActionCard,
+    UiBadge,
+    UiChoiceChips,
     UiIcon,
     UiSegmentedTabs,
-    BoPublicationHeader,
-    BoPublishBar,
-    BoConfirmDialog,
+    ActionDeleteDialog,
   ],
   templateUrl: './action-editor.html',
 })
-export class ActionEditor {
+export class ActionEditor implements HasUnsavedChanges {
   private readonly service = inject(ActionsService);
   private readonly mediaService = inject(MediaService);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
-  private readonly confirmPublication = viewChild.required<BoConfirmDialog>('confirmPublication');
-  private readonly confirmDeletion = viewChild.required<BoConfirmDialog>('confirmDeletion');
-  private readonly confirmLeave = viewChild.required<BoConfirmDialog>('confirmLeave');
+  private readonly picker = viewChild(MediaPicker);
+  private readonly deletion = viewChild(ActionDeleteDialog);
 
   /** Identifiant de l'action (paramètre de route) ; absent pour une nouvelle action. */
   readonly id = input<string | undefined>(undefined);
 
-  protected readonly languages = LANGUAGES;
   protected readonly textFields = TEXT_FIELDS;
-  protected readonly textLabels = TEXT_LABELS;
   protected readonly limits = LIMITS;
+  protected readonly statusLabels = STATUS_LABELS;
 
-  readonly wide = signal(false);
-  /** À partir de 1024 px (en-tête d'ordinateur) ; `wide` (1280 px) règle les colonnes du formulaire. */
+  /** À partir de 1024 px : deux colonnes et un seul bouton principal (balisage différent). */
   readonly desktop = signal(false);
   readonly action = signal<ActionAdmin | null>(null);
   readonly schoolYears = signal<SchoolYearOption[]>([]);
@@ -135,6 +139,14 @@ export class ActionEditor {
   readonly errors = signal<Record<string, string>>({});
   readonly languageActive = signal<Language>('fr');
   readonly media = signal<Media | null>(null);
+  /** Photo de la saisie : connue avant que le média soit relu, et gardée s'il ne peut pas l'être. */
+  private readonly photoId = signal<string | null>(null);
+  /** Contenu enregistré (ou vide pour une nouvelle action), auquel la saisie est comparée. */
+  private readonly saved = signal<ActionContent | null>(null);
+  readonly target = signal<Target>('DRAFT');
+  readonly screen = signal<Screen>('phone');
+  /** Position à l'écran des chiffres envoyés : les lignes vides ne partent pas, les erreurs de l'API les ignorent. */
+  private sentRows: number[] = [];
   readonly announcement = signal('');
   /** L'année a été choisie à la main : la date ne la change plus. */
   private yearChosen = false;
@@ -151,19 +163,21 @@ export class ActionEditor {
     results: new FormArray<ResultGroup>([]),
   });
 
-  /** Case « Mettre en avant » : le recadrage propose alors aussi le grand format 16:9 (SPEC 003.1). */
-  protected readonly featured = computed(() => {
-    this.revision(); // relu à chaque saisie
-    return this.form.controls.featured.value;
+  /** Saisie en cours, telle que l'API la recevrait. */
+  protected readonly content = computed(() => {
+    this.revision(); // relue à chaque saisie
+    return this.contentEntered();
+  });
+  protected readonly featured = computed(() => this.content().featured);
+  /** Vrai s'il y a une saisie non enregistrée. */
+  protected readonly updated = computed(() => {
+    const saved = this.saved();
+    return (
+      !!saved &&
+      JSON.stringify(this.normalized(this.content())) !== JSON.stringify(this.normalized(saved))
+    );
   });
   protected readonly isNew = computed(() => !this.id());
-  private readonly location = inject(Location);
-  /** Adresse réelle du lien « Historique » (clic droit, nouvel onglet) ; le clic simple passe par `openHistory`. */
-  protected readonly historyHref = computed(() =>
-    this.location.prepareExternalUrl(
-      this.router.serializeUrl(this.router.createUrlTree(['/actions', this.id() ?? '', 'history'])),
-    ),
-  );
   /** « Salou Camara · Hier à 18:40 » (carte « Dernière modification » du téléphone). */
   protected readonly lastModification = computed(() => {
     const action = this.action();
@@ -181,10 +195,73 @@ export class ActionEditor {
     return status === 'PUBLISHED' || status === 'PUBLISHED_MODIFIED';
   });
 
+  protected readonly tone = computed(() => statusTone(this.action()?.status ?? 'DRAFT'));
+  protected readonly targets: readonly UiChoice[] = [
+    { value: 'DRAFT', label: 'Brouillon' },
+    { value: 'PUBLISHED', label: 'Publié' },
+  ];
+  protected readonly screens: readonly UiTab[] = [
+    { value: 'phone', label: 'Téléphone' },
+    { value: 'desktop', label: 'Ordinateur' },
+  ];
+
+  /** Élément français qui empêche de publier (FR-005) ; l'API applique la même règle. */
+  protected readonly missing = computed(() => {
+    const photoId = this.photoId();
+    const media = this.media();
+    const alt =
+      media?.id === photoId
+        ? media?.altFr
+        : this.action()?.working.photoId === photoId
+          ? this.action()?.photo?.alt
+          : undefined;
+    return missingForPublication(this.content(), alt);
+  });
+  /** Raison écrite près du bouton qui ne peut pas agir (FR-007) ; `null` : il peut. */
+  protected readonly saveReason = computed(() => (this.updated() ? null : 'Aucune modification'));
+  protected readonly publishReason = computed(
+    () =>
+      this.missing()?.reason ??
+      (this.action()?.status === 'PUBLISHED' && !this.updated() ? 'Aucune modification' : null),
+  );
+  /** Ordinateur : un seul bouton, selon le statut choisi (US1-3). */
+  protected readonly mainLabel = computed(() =>
+    this.target() === 'DRAFT'
+      ? 'Enregistrer le brouillon'
+      : this.online()
+        ? 'Publier les modifications'
+        : 'Publier',
+  );
+  protected readonly mainReason = computed(() =>
+    this.target() === 'DRAFT' ? this.saveReason() : this.publishReason(),
+  );
+  /** Avertissement avant publication (FR-006) ; rien tant que l'action n'a pas de titre. */
+  protected readonly arHidden = computed(
+    () => !!clean(this.content().title.fr) && !arPublishable(this.content()),
+  );
+  protected readonly frComplete = computed(
+    () => !!clean(this.content().title.fr) && !!clean(this.content().description.fr),
+  );
+
+  /** Carte du site pour la saisie en cours, dans la langue de l'onglet (US1-2). */
+  protected readonly card = computed(() =>
+    previewCard(this.content(), this.media(), this.languageActive()),
+  );
+  /** La colonne de droite n'a que la place d'une carte normale (planche PC) ; la une est dite sous la carte. */
+  protected readonly cardAlone = computed(() => ({ ...this.card(), featured: false }));
+  protected readonly year = computed(() => {
+    const year = this.content().schoolYear;
+    return year === null ? '' : schoolYearLabel(year);
+  });
+
   protected readonly resultRows = computed(() => {
     this.revision();
     return [...this.form.controls.results.controls];
   });
+  /** La planche PC n'a pas de suppression : elle n'apparaît que pour retirer un quatrième chiffre hérité. */
+  protected readonly removable = computed(
+    () => !this.desktop() || this.resultRows().length > LIMITS.results,
+  );
   protected readonly canAddResult = computed(() => this.resultRows().length < LIMITS.results);
 
   /** Complétude de l'arabe de la saisie en cours : champs textuels dont le français est rempli (FR-011). */
@@ -201,24 +278,25 @@ export class ActionEditor {
         }
       }
     }
-    return { filled, total, complete: filled === total };
+    const titled = !!clean(this.form.controls.title.controls.ar.value);
+    return { filled, total, complete: titled && filled === total };
   });
 
   protected readonly languageTabs = computed<UiTab[]>(() => [
     { value: 'fr', label: 'Français', lang: 'fr' },
     {
       value: 'ar',
-      label: 'العربية',
+      // Téléphone : le compte est dans l'onglet (planche « العربية · 3/4 »).
+      label:
+        this.desktop() || this.completeness().complete
+          ? 'العربية'
+          : `العربية · ${this.completeness().filled}/${this.completeness().total}`,
       lang: 'ar',
       marker: this.completeness().complete ? null : 'Traduction incomplète',
     },
   ]);
   protected readonly panelOf = () => 'action-panel';
-
-  /** Libellés lisibles des champs arabes vides de la version enregistrée (confirmation de publication). */
-  protected readonly emptyArLabels = computed(() =>
-    (this.action()?.emptyArFields ?? []).map((field) => this.fieldLabel(field)),
-  );
+  protected readonly previewPanelOf = () => 'action-preview';
 
   /** Message de conflit de la maquette : « Cette action a été modifiée par Salou à 18:40. Recharger ? » */
   protected readonly conflictText = computed(() => {
@@ -232,19 +310,16 @@ export class ActionEditor {
   });
 
   constructor() {
+    warnBeforeUnload(() => this.hasUnsavedChanges());
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      const query = window.matchMedia('(min-width: 80rem)');
-      const follow = (e: { matches: boolean }) => this.wide.set(e.matches);
+      const query = window.matchMedia('(min-width: 64rem)');
+      const follow = (e: { matches: boolean }) => {
+        this.desktop.set(e.matches);
+        this.fitRows();
+      };
       follow(query);
       query.addEventListener('change', follow);
       inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
-      // Bascule téléphone / ordinateur (1024 px) : « Historique » et la suppression changent de place (balisage
-      // différent, mêmes identifiants), voir BO-Mobile-Action et BO-PC-Actions.
-      const desktopQuery = window.matchMedia('(min-width: 64rem)');
-      const followDesktop = (e: { matches: boolean }) => this.desktop.set(e.matches);
-      followDesktop(desktopQuery);
-      desktopQuery.addEventListener('change', followDesktop);
-      inject(DestroyRef).onDestroy(() => desktopQuery.removeEventListener('change', followDesktop));
     }
     this.form.valueChanges.subscribe(() => this.revision.update((n) => n + 1));
     // La date préremplit l'année scolaire, tant que l'année n'a pas été choisie à la main (US1.6).
@@ -269,6 +344,7 @@ export class ActionEditor {
   protected async load(id = this.id()): Promise<void> {
     this.loading.set(true);
     this.failed.set(false);
+    this.saved.set(null); // rien à perdre pendant le chargement
     if (this.action()?.id !== id) {
       this.action.set(null); // l'action affichée avant n'est pas celle demandée
     }
@@ -284,15 +360,19 @@ export class ActionEditor {
         const action = await this.service.read(id);
         this.action.set(action);
         this.apply(action.working);
+        this.target.set(action.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED');
         this.announceRestoration();
+        this.announceRefusedPublication();
       } else {
         this.action.set(null);
         this.apply(this.emptyContent(list.currentSchoolYear));
+        this.target.set('DRAFT');
       }
     } catch (e) {
       this.error.set(messageError(e));
       // Rechargement de l'action déjà affichée : elle reste modifiable.
       this.failed.set(!this.action());
+      this.saved.set(this.action()?.working ?? null);
     } finally {
       this.loading.set(false);
     }
@@ -301,7 +381,7 @@ export class ActionEditor {
   /** « Réessayer » disparaît pendant le chargement : le focus y revient en cas d'échec, sinon il passe au formulaire. */
   protected async retry(): Promise<void> {
     await this.load();
-    this.focusLater(this.failed() ? 'button-retry' : 'action-photo-heading');
+    this.focusLater(this.failed() ? 'button-retry' : 'editor-heading');
   }
 
   /** Arrivée depuis l'historique après une restauration : la version de travail vient d'être remplacée. */
@@ -321,12 +401,18 @@ export class ActionEditor {
     }
   }
 
-  protected async reload(): Promise<void> {
-    await this.load();
+  /** Arrivée depuis « Publier » de la fiche alors qu'il manque un élément français (FR-004). */
+  private announceRefusedPublication(): void {
+    const state = typeof history === 'undefined' ? null : history.state;
+    if (state?.publish) {
+      this.target.set('PUBLISHED');
+      this.showMissing();
+      history.replaceState({ ...state, publish: false }, '');
+    }
   }
 
-  protected yearLabel(start: number): string {
-    return schoolYearLabel(start);
+  protected async reload(): Promise<void> {
+    await this.load();
   }
 
   protected chooseYear(): void {
@@ -366,65 +452,69 @@ export class ActionEditor {
     return !!group && !!clean(group.labelFr.value) && !clean(group.labelAr.value);
   }
 
-  protected labelOf(field: TextField, language: Language): string {
-    const label = TEXT_LABELS[field][language];
-    if (this.wide()) {
-      return `${TEXT_LABELS[field].fr}, ${language === 'fr' ? 'français' : 'arabe'}`;
-    }
-    return field === 'shortNote' && language === 'fr' ? `${label} (facultatif)` : label;
+  protected metaOf(field: TextField): { limit: number; rows: number } {
+    return TEXT_LABELS[field];
   }
 
-  protected fieldLabel(path: string): string {
-    const match = /^results\[(\d+)\]/.exec(path);
-    if (match) {
-      return `Résultat ${Number(match[1]) + 1}`;
-    }
-    const field = path.split('.')[0] as TextField;
-    return TEXT_LABELS[field]?.fr ?? path;
+  protected labelOf(field: TextField): string {
+    const language = this.languageActive();
+    const label = TEXT_LABELS[field][language];
+    return field === 'shortNote' && language === 'fr' ? `${label} (facultatif)` : label;
   }
 
   // --- Photo --------------------------------------------------------------------------------------------------------
 
   protected choosePhoto(media: Media | null): void {
     this.media.set(media);
+    this.photoId.set(media?.id ?? null);
   }
 
-  // --- Résultats ----------------------------------------------------------------------------------------------------
+  // --- Chiffres ------------------------------------------------------------------------------------------------------
 
   protected addResult(): void {
     if (!this.canAddResult()) {
       return;
     }
-    this.form.controls.results.push(
-      this.resultGroup({ admitted: null, total: null, label: { fr: null, ar: null } }),
-    );
-    this.focusLater(this.fieldId(`results[${this.resultRows().length - 1}].admitted`));
+    this.form.controls.results.push(this.resultGroup(EMPTY_RESULT));
+    this.focusLater(this.fieldId(`results[${this.resultRows().length - 1}].value`));
   }
 
   protected removeResult(index: number): void {
     const list = this.form.controls.results;
     list.removeAt(index);
     this.errors.set({});
-    this.announce('Résultat supprimé.');
+    this.announce('Chiffre supprimé.');
     const next = Math.min(index, list.length - 1);
     this.focusLater(next >= 0 ? `action-results-${next}-remove` : 'action-add-result');
   }
 
-  protected moveResult(index: number, delta: -1 | 1): void {
+  /** Ordinateur : toujours trois lignes à remplir (planche PC) ; téléphone : seulement les lignes remplies. */
+  private fitRows(): void {
     const list = this.form.controls.results;
-    const target = index + delta;
-    if (target < 0 || target >= list.length) {
-      return;
+    if (this.desktop()) {
+      while (list.length < LIMITS.results) {
+        list.push(this.resultGroup(EMPTY_RESULT), { emitEvent: false });
+      }
+    } else {
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (this.isBlank(list.at(i))) {
+          list.removeAt(i, { emitEvent: false });
+        }
+      }
     }
-    const control = list.at(index);
-    list.removeAt(index, { emitEvent: false });
-    list.insert(target, control);
-    this.errors.set({});
-    this.announce(`Résultat déplacé en position ${target + 1} sur ${list.length}.`);
-    this.focusLater(`action-results-${target}-${delta < 0 ? 'up' : 'down'}`);
+    this.revision.update((n) => n + 1);
+  }
+
+  private isBlank(row: ResultGroup): boolean {
+    return Object.values(row.getRawValue()).every((text) => clean(text) === null);
   }
 
   // --- Cycle Enregistrer / Aperçu / Publier -------------------------------------------------------------------------
+
+  /** Bouton principal de l'ordinateur. */
+  protected async main(): Promise<void> {
+    await (this.target() === 'DRAFT' ? this.save() : this.publish());
+  }
 
   protected async save(event?: Event): Promise<void> {
     event?.preventDefault();
@@ -433,8 +523,17 @@ export class ActionEditor {
     }
     this.busy.set(true);
     try {
-      if (await this.persist()) {
-        this.message.set('Version de travail enregistrée. Le site n’a pas changé.');
+      await this.picker()?.finish();
+      if (!this.updated()) {
+        this.message.set('Aucune modification à enregistrer.');
+      } else if (await this.persist()) {
+        this.message.set(
+          !this.online()
+            ? 'Brouillon enregistré. Le site n’a pas changé.'
+            : this.desktop() && this.target() === 'PUBLISHED'
+              ? 'Modifications enregistrées, pas encore publiées.'
+              : 'Brouillon enregistré. Le site garde la version publiée.',
+        );
       }
     } finally {
       this.busy.set(false);
@@ -449,6 +548,7 @@ export class ActionEditor {
     // Ouverte tout de suite, dans le geste de l'utilisateur : les navigateurs bloquent sinon la fenêtre.
     const popup = window.open('', '_blank');
     try {
+      await this.picker()?.finish();
       if (!(await this.saveIfUpdated())) {
         popup?.close();
         return;
@@ -474,42 +574,47 @@ export class ActionEditor {
     }
     this.busy.set(true);
     try {
-      if (!(await this.saveIfUpdated())) {
+      // Une description de photo tout juste tapée compte : elle est enregistrée avant de juger ce qui manque.
+      await this.picker()?.finish();
+      if (this.missing()) {
+        this.clearMessages();
+        this.showMissing();
         return;
       }
-      const action = this.action();
-      // Confirmation seulement si la publication peut aboutir : sinon l'API liste tout de suite ce qui manque.
-      if (action && action.working.title.ar && action.emptyArFields.length > 0) {
-        this.confirmPublication().open(); // arabe incomplet (FR-012)
+      if (this.publishReason()) {
+        this.message.set('Aucune modification à publier.');
         return;
       }
-      await this.executePublication();
+      if (await this.saveIfUpdated()) {
+        await this.executePublication();
+      }
     } finally {
       this.busy.set(false);
     }
   }
 
-  protected async publishAnyway(): Promise<void> {
-    if (this.busy()) {
+  /** Dit ce qui manque en français et y place le focus ; rien n'est envoyé. */
+  private showMissing(): void {
+    const missing = this.missing();
+    if (!missing) {
       return;
     }
-    this.confirmPublication().close();
-    this.busy.set(true);
-    try {
-      await this.executePublication();
-    } finally {
-      this.busy.set(false);
-    }
+    this.error.set(`${missing.reason} : à compléter avant de publier.`);
+    this.errors.set({ [missing.path]: `${missing.reason}.` });
+    this.focusFirstError(this.errors());
   }
 
-  /** « Compléter l'arabe » : ferme la confirmation et place le focus sur le premier champ arabe vide. */
+  /** « Compléter l'arabe » : ouvre l'onglet arabe sur le premier texte à traduire. */
   protected completeArabic(): void {
-    this.confirmPublication().close();
-    const field = this.action()?.emptyArFields[0];
-    if (field) {
-      this.languageActive.set('ar');
-      this.focusLater(this.fieldId(`${field}.ar`));
-    }
+    const field = TEXT_FIELDS.find((f) => this.missingAr(f)) ?? 'title';
+    this.languageActive.set('ar');
+    this.focusLater(this.fieldId(`${field}.ar`));
+  }
+
+  protected showPreview(): void {
+    const heading = document.getElementById('preview-heading');
+    heading?.scrollIntoView?.({ block: 'start' });
+    heading?.focus({ preventScroll: true });
   }
 
   protected async unpublish(): Promise<void> {
@@ -522,8 +627,10 @@ export class ActionEditor {
       const action = await this.service.unpublish(this.action()!.id, this.action()!.version);
       this.action.set(action);
       this.apply(action.working);
+      this.target.set('DRAFT');
       this.message.set('Action dépubliée : elle n’est plus sur le site et redevient un brouillon.');
       this.service.notifyChange();
+      this.focusLater('editor-heading'); // « Dépublier » disparaît avec la mise hors ligne
     } catch (e) {
       this.processError(e);
     } finally {
@@ -531,51 +638,20 @@ export class ActionEditor {
     }
   }
 
-  /**
-   * Lien « Historique » : s'il y a une saisie non enregistrée, « Quitter sans enregistrer ? » est demandé d'abord
-   * (SPEC 006.2, FR-011) ; sinon on y va directement. Pendant le chargement, le formulaire est masqué : il n'y a rien à
-   * perdre, et l'adresse de la page suffit à désigner l'action (SPEC 029). De même après un chargement en échec.
-   */
-  protected openHistory(event: MouseEvent): void {
-    // Ctrl/Cmd/Maj + clic ou clic du milieu : le navigateur ouvre l'adresse lui-même (nouvel onglet, fenêtre).
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
-      return;
-    }
-    event.preventDefault();
-    if (!this.loading() && this.action() && this.isUpdated()) {
-      this.confirmLeave().open();
-      return;
-    }
-    void this.goToHistory();
-  }
+  // --- Quitter ------------------------------------------------------------------------------------------------------
 
-  protected async goToHistory(): Promise<void> {
-    this.confirmLeave().close();
-    const id = this.id();
-    if (id) {
-      await this.router.navigate(['/actions', id, 'history']);
-    }
+  /** Garde de sortie commune (SPEC 011.3) : liens, menu et retour du navigateur la traversent (FR-008). */
+  hasUnsavedChanges(): boolean {
+    return this.updated();
   }
 
   protected askDeletion(): void {
-    this.confirmDeletion().open();
+    this.deletion()?.open();
   }
 
-  protected async deleteAction(): Promise<void> {
-    if (this.busy() || !this.action()) {
-      return;
-    }
-    this.confirmDeletion().close();
-    this.busy.set(true);
-    try {
-      await this.service.delete(this.action()!.id);
-      this.service.notifyChange();
-      await this.router.navigate(['/actions']);
-    } catch (e) {
-      this.error.set(messageError(e));
-    } finally {
-      this.busy.set(false);
-    }
+  protected async afterDeletion(): Promise<void> {
+    this.saved.set(null); // l'action n'existe plus : rien à enregistrer
+    await this.router.navigate(['/actions'], { state: { notice: 'Action supprimée.' } });
   }
 
   private async executePublication(): Promise<void> {
@@ -584,10 +660,11 @@ export class ActionEditor {
       const result = await this.service.publish(this.action()!.id, this.action()!.version);
       this.action.set(result.action);
       this.apply(result.action.working);
+      this.target.set('PUBLISHED');
       this.warnings.set(result.warnings);
       const unfeatured =
         result.unfeatured.length > 0
-          ? ` « ${result.unfeatured.join(' », « ')} » n’est plus mise en avant.`
+          ? ` « ${result.unfeatured.join(' », « ')} » n’est plus à la une.`
           : '';
       this.message.set(`Action publiée. Le site l’affiche dans la minute.${unfeatured}`);
       this.service.notifyChange();
@@ -597,7 +674,7 @@ export class ActionEditor {
   }
 
   private async saveIfUpdated(): Promise<boolean> {
-    return this.isUpdated() ? this.persist() : true;
+    return this.updated() ? this.persist() : true;
   }
 
   private async persist(): Promise<boolean> {
@@ -605,6 +682,9 @@ export class ActionEditor {
     try {
       const current = this.action();
       const content = this.contentEntered();
+      this.sentRows = this.form.controls.results.controls.flatMap((row, i) =>
+        this.isBlank(row) ? [] : [i],
+      );
       const saved = current
         ? await this.service.save(current.id, { version: current.version, ...content })
         : await this.service.create(content);
@@ -613,7 +693,7 @@ export class ActionEditor {
       this.service.notifyChange();
       if (!current) {
         // Nouvelle action : l'adresse devient la sienne (le rechargement de l'écran garde la saisie enregistrée).
-        await this.router.navigate(['/actions', saved.id], { replaceUrl: true });
+        await this.router.navigate(['/actions', saved.id, 'edit'], { replaceUrl: true });
       }
       return true;
     } catch (e) {
@@ -636,7 +716,7 @@ export class ActionEditor {
       this.conflict.set(conflict);
       return;
     }
-    const fields = errorsFields(e);
+    const fields = this.onScreen(errorsFields(e));
     if (Object.keys(fields).length > 0) {
       this.errors.set(fields);
       this.error.set(
@@ -650,18 +730,27 @@ export class ActionEditor {
     this.error.set(messageError(e));
   }
 
+  /** Erreurs `results[n]` de l'API ramenées à la ligne de l'écran (les lignes vides n'ont pas été envoyées). */
+  private onScreen(fields: Record<string, string>): Record<string, string> {
+    return Object.fromEntries(
+      Object.entries(fields).map(([path, text]) => [
+        path.replace(/^results\[(\d+)\]/, (_, n) => `results[${this.sentRows[+n] ?? n}]`),
+        text,
+      ]),
+    );
+  }
+
   /** Focus sur le premier champ en erreur, dans l'ordre de l'écran ; ouvre au besoin l'onglet de sa langue. */
   private focusFirstError(fields: Record<string, string>): void {
-    const order = [
-      'photoId',
-      ...TEXT_FIELDS.flatMap((f) => [`${f}.fr`, `${f}.ar`]),
-      'date',
-      'schoolYear',
-      'results',
-    ];
+    const texts = TEXT_FIELDS.flatMap((f) => [`${f}.fr`, `${f}.ar`]);
+    const order = this.desktop()
+      ? [...texts, 'date', 'results', 'schoolYear', 'photoId']
+      : ['photoId', 'date', 'schoolYear', ...texts, 'results'];
     const rank = (path: string) => {
       const index = order.indexOf(path);
-      return index >= 0 ? index : 100 + Number(/\[(\d+)\]/.exec(path)?.[1] ?? 0);
+      return index >= 0
+        ? index
+        : order.indexOf('results') + 0.1 * (1 + Number(/\[(\d+)\]/.exec(path)?.[1] ?? 0));
     };
     const first = Object.keys(fields).sort((a, b) => rank(a) - rank(b))[0];
     if (!first) {
@@ -674,28 +763,23 @@ export class ActionEditor {
     }
     const target =
       first === 'photoId'
-        ? 'action-photo-heading'
+        ? this.media()
+          ? 'action-photo-alt-fr'
+          : this.desktop()
+            ? 'action-photo-choose'
+            : 'action-photo-heading'
         : first === 'results'
-          ? 'action-add-result'
+          ? this.fieldId('results[0].value')
           : this.fieldId(first);
     this.focusLater(target);
   }
 
-  protected isUpdated(): boolean {
-    const server = this.action();
-    return (
-      !server ||
-      JSON.stringify(this.normalized(this.contentEntered())) !==
-        JSON.stringify(this.normalized(server.working))
-    );
-  }
-
-  /** Saisie telle que l'API l'attend, résultats dans l'ordre de l'écran. */
-  protected contentEntered(): ActionContent {
+  /** Saisie telle que l'API l'attend : chiffres dans l'ordre de l'écran, sans les lignes vides. */
+  private contentEntered(): ActionContent {
     const v = this.form.getRawValue();
     const bilingual = (g: { fr: string; ar: string }): BilingualText => ({ fr: g.fr, ar: g.ar });
     return {
-      photoId: this.media()?.id ?? null,
+      photoId: this.photoId(),
       date: v.date === '' ? null : v.date,
       schoolYear: v.schoolYear === '' ? null : Number(v.schoolYear),
       title: bilingual(v.title),
@@ -703,11 +787,9 @@ export class ActionEditor {
       description: bilingual(v.description),
       shortNote: bilingual(v.shortNote),
       featured: v.featured,
-      results: v.results.map((r) => ({
-        admitted: integer(r.admitted),
-        total: integer(r.total),
-        label: { fr: r.labelFr, ar: r.labelAr },
-      })),
+      results: v.results
+        .filter((_, i) => !this.isBlank(this.form.controls.results.at(i)))
+        .map((r) => ({ value: r.value, label: { fr: r.labelFr, ar: r.labelAr } })),
     };
   }
 
@@ -723,8 +805,7 @@ export class ActionEditor {
       shortNote: n(content.shortNote),
       featured: !!content.featured,
       results: content.results.map((r) => ({
-        admitted: r.admitted,
-        total: r.total,
+        value: clean(r.value),
         label: n(r.label),
       })),
     };
@@ -761,8 +842,10 @@ export class ActionEditor {
     c.featured.setValue(content.featured, { emitEvent: false });
     c.results.clear({ emitEvent: false });
     content.results.forEach((r) => c.results.push(this.resultGroup(r), { emitEvent: false }));
+    this.photoId.set(content.photoId);
+    this.saved.set(content);
     void this.loadPhoto(content.photoId);
-    this.revision.update((n) => n + 1);
+    this.fitRows();
   }
 
   /** Relit le média de la photo pour le sélecteur (vignette, descriptions) ; rien si c'est déjà lui. */
@@ -774,19 +857,22 @@ export class ActionEditor {
     if (this.media()?.id === photoId) {
       return;
     }
+    this.media.set(null);
     try {
-      this.media.set(await this.mediaService.read(photoId));
+      const media = await this.mediaService.read(photoId);
+      if (this.photoId() === photoId) {
+        this.media.set(media);
+      }
     } catch {
-      this.media.set(null);
+      if (this.photoId() === photoId) {
+        this.error.set('La photo n’a pas pu être affichée. Elle reste enregistrée avec l’action.');
+      }
     }
   }
 
   private resultGroup(r: ActionResult): ResultGroup {
     return new FormGroup({
-      admitted: new FormControl(r.admitted === null ? '' : String(r.admitted), {
-        nonNullable: true,
-      }),
-      total: new FormControl(r.total === null ? '' : String(r.total), { nonNullable: true }),
+      value: new FormControl(r.value ?? '', { nonNullable: true }),
       labelFr: new FormControl(r.label.fr ?? '', { nonNullable: true }),
       labelAr: new FormControl(r.label.ar ?? '', { nonNullable: true }),
     });

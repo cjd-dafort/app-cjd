@@ -39,7 +39,9 @@ export interface UiTab {
           class="flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-3 text-sm"
           [class]="
             selected() === tab.value
-              ? 'bg-white font-semibold text-navy shadow-sm'
+              ? tone() === 'navy'
+                ? 'bg-navy font-semibold text-white'
+                : 'bg-white font-semibold text-navy shadow-sm'
               : 'font-medium text-neutral'
           "
           (click)="selected.set(tab.value)"
@@ -64,6 +66,8 @@ export class UiSegmentedTabs {
   /** Nom accessible de la liste d'onglets (« Langue de saisie », « Année scolaire »). */
   readonly label = input.required<string>();
   readonly idPrefix = input.required<string>();
+  /** Onglet choisi en blanc, ou en bleu nuit (`BO-*-Action`). */
+  readonly tone = input<'white' | 'navy'>('white');
   readonly panelFor = input<(value: string) => string | null>(() => null);
   /**
    * Nombre maximal de colonnes ; les onglets suivants passent à la ligne (années scolaires du backoffice, qui

@@ -27,7 +27,7 @@ class ActionTests {
                 null,
                 null,
                 featured,
-                List.of(new ActionResult(11, 34, new BilingualText("admis", "ناجح"))));
+                List.of(new ActionResult("11 / 34", new BilingualText("admis", "ناجح"))));
     }
 
     @Test

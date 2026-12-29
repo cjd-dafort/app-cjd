@@ -18,6 +18,7 @@ class ActionAuthorizationsTests extends ActionIntegrationTest {
         {"DELETE", "/api/admin/actions" + ID, ""},
         {"POST", "/api/admin/actions" + ID + "/publish", "{\"version\":0}"},
         {"POST", "/api/admin/actions" + ID + "/unpublish", "{\"version\":0}"},
+        {"PUT", "/api/admin/actions" + ID + "/featured", "{\"version\":0,\"featured\":true}"},
         {"GET", "/api/admin/actions" + ID + "/preview?lang=fr", ""},
         {"PUT", "/api/admin/actions/order", "{\"schoolYear\":2025,\"ids\":[]}"},
     };
@@ -28,6 +29,16 @@ class ActionAuthorizationsTests extends ActionIntegrationTest {
             assertThat(browser().call(route[0], route[1], route[2]).status())
                     .as(route[0] + " " + route[1])
                     .isEqualTo(401);
+        }
+    }
+
+    @Test
+    void treasurerGets403OnAllRoutes() {
+        var treasurer = openSession("TREASURER").browser();
+        for (var route : ROUTES) {
+            assertThat(treasurer.call(route[0], route[1], route[2]).status())
+                    .as(route[0] + " " + route[1])
+                    .isEqualTo(403);
         }
     }
 

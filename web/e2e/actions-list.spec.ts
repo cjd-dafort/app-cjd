@@ -196,10 +196,14 @@ test('US1-4 et US1-6 / SC-001 : ouvrir une action de l’année précédente en 
   await openActions(page);
   await page.locator(`#actions-year-${data.year - 1}`).click();
   await row(page, data.older).locator('a').click();
-  await expect(page).toHaveURL(new RegExp(`/admin/actions/${data.olderId}$`));
-  await expect(page.locator('#action-title-fr')).toHaveValue(data.older);
-  if (!isDesktop()) {
+  if (isDesktop()) {
+    // Sur ordinateur, la fiche s'ouvre à côté de la liste (SPEC 006.3).
+    await expect(page).toHaveURL(new RegExp(`/admin/actions/${data.olderId}$`));
+    await expect(page.locator('#sheet-heading')).toHaveText(data.older);
+  } else {
     // Au téléphone, l'éditeur remplace la liste.
+    await expect(page).toHaveURL(new RegExp(`/admin/actions/${data.olderId}/edit$`));
+    await expect(page.locator('#action-title-fr')).toHaveValue(data.older);
     await expect(page.locator('#actions-panel')).toBeHidden();
   }
 
@@ -281,7 +285,7 @@ test('WCAG 2.4.11 : au téléphone, une ligne qui reçoit le focus ne passe pas 
   );
 });
 
-test('US2-1 et US2-2 : sur ordinateur, la colonne de gauche montre la même liste à côté de l’éditeur', async ({
+test('US2-1 et US2-2 : sur ordinateur, la colonne de gauche montre la même liste à côté de la fiche', async ({
   page,
   request,
 }) => {
@@ -299,17 +303,17 @@ test('US2-1 et US2-2 : sur ordinateur, la colonne de gauche montre la même list
   await expect(row(page, data.older)).toContainText('Brouillon');
   await expect(page.locator('[data-chevron]:visible')).toHaveCount(0);
 
-  // Clic : l'éditeur s'ouvre à droite, la liste reste visible, la ligne ouverte est mise en évidence.
+  // Clic : la fiche s'ouvre à droite, la liste reste visible, la ligne ouverte est mise en évidence.
   await row(page, data.older).locator('a').click();
-  await expect(page.locator('#action-title-fr')).toHaveValue(data.older);
+  await expect(page.locator('#sheet-heading')).toHaveText(data.older);
   await expect(page.locator('#actions-panel')).toBeVisible();
   await expect(page.locator(`#action-${data.olderId}`)).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#actions-choose')).toHaveCount(0);
 
-  // « Nouvelle » : éditeur vide à droite, liste toujours là.
+  // « Nouvelle » : éditeur vide sur toute la largeur (BO-PC-Action, SPEC 006.3).
   await page.locator('#button-new-action').click();
   await expect(page).toHaveURL(/\/admin\/actions\/new$/);
-  await expect(page.locator('#actions-panel')).toBeVisible();
+  await expect(page.locator('#actions-panel')).toHaveCount(0);
   await expect(page.locator('#action-title-fr')).toHaveValue('');
 });
 

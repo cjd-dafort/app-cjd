@@ -2,7 +2,7 @@ import { PublicImage } from 'ui';
 
 /**
  * Actions à afficher, groupées par année scolaire (specs/006-actions/contracts/actions-api.yaml). Les champs vides dans
- * la langue demandée sont `null` ; `shortNote` n'est renseignée que s'il n'y a aucun résultat à afficher.
+ * la langue demandée sont `null` ; en arabe, une action sans titre ou description arabe est absente (SPEC 006.3).
  */
 export interface ActionsDisplay {
   years: ActionYear[];
@@ -29,8 +29,8 @@ export interface ActionCard {
 }
 
 export interface ActionResultDisplay {
-  admitted: number;
-  total: number;
+  /** Valeur affichée telle quelle : « 11 / 34 », « 57 ». */
+  value: string;
   label: string;
 }
 

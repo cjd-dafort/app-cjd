@@ -101,7 +101,7 @@ describe('Tableau de bord (SPEC 011)', () => {
       '/messages',
     );
     const translation = root.querySelector('[data-testid=todo-MISSING_ARABIC]')!;
-    expect(translation.getAttribute('href')).toBe('/actions/a1');
+    expect(translation.getAttribute('href')).toBe('/actions/a1/edit');
     expect(translation.textContent).toContain('1 traduction arabe manquante');
     expect(translation.textContent).toContain('Journée d’orientation');
   });

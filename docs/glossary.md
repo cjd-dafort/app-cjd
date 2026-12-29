@@ -15,11 +15,13 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Session (d'un compte) | `session` | AR : جلسة ; liste `GET /api/auth/me/sessions` |
 | Appareil | `device` | AR : جهاز ; libellé « navigateur · système » d'une session |
 | Résultat (d'une action) | `ActionResult` | table `action_result` |
+| Chiffre (valeur d'un résultat d'action) | `value` (`figure` sur la carte : `UiActionFigure`) | colonne `action_result.value`, texte affiché tel quel (SPEC 006.3) |
+| Fiche (d'une action) | `ActionSheet` | écran `/actions/:id` (SPEC 006.3) |
 | Lieu | `place` | |
 | Mention courte | `shortNote` | |
 | Date (d'une action) | `date` | colonne `action_date` |
 | Année scolaire | `SchoolYear` / `schoolYear` | entier de début : `2025` = « 2025-2026 » |
-| Mettre en avant | `featured` | |
+| Mettre en avant, action à la une | `featured` | une par année scolaire ; `PUT /api/admin/actions/{id}/featured` (SPEC 006.3) |
 | Ordre (position dans une liste) | `position` | |
 | Bureau (équipe) | `Board` | paquet `team` pour le module ; écran `/board` |
 | Membre du bureau | `BoardMember` | `/api/admin/board-members` ; ne pas confondre avec `Member` (adhérent) |

@@ -14,17 +14,16 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { UiBadge, UiIcon, UiSegmentedTabs, UiSortableList, UiTab } from 'ui';
 import { messageError } from '../../auth/errors';
 import { PublicationStatus } from '../../shared/bo-publication-header';
-import { ActionList, ActionListItem } from './actions.models';
+import {
+  ActionList,
+  ActionListItem,
+  STATUS_LABELS,
+  inSiteOrder,
+  statusTone,
+} from './actions.models';
 import { ActionsService } from './actions.service';
 
 type StatusFilter = 'ALL' | PublicationStatus;
-
-const STATUS_LABELS: Record<PublicationStatus, string> = {
-  DRAFT: 'Brouillon',
-  PUBLISHED: 'Publié',
-  PUBLISHED_MODIFIED: 'Modifications non publiées',
-  SCHEDULED: 'Programmé', // actualités seulement (SPEC 010)
-};
 
 const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
@@ -34,11 +33,17 @@ const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'Africa/Nouakchott',
 });
 
+/** Écrans enfants sans la liste à côté : nouvelle action, éditeur, historique. */
+function isFullWidth(url: string): boolean {
+  return /\/actions\/(new|[^/]+\/(edit|history))$/.test(url.split(/[?#]/)[0]);
+}
+
 /**
  * Liste des actions : `BO-Mobile-Actions` au téléphone (en-tête collé, années à segments avec compteur, lignes dans une
  * carte, aide sous la carte) et colonne de gauche de `BO-PC-Actions` sur ordinateur (SPEC 006.1). Recherche, filtre de
  * statut et lignes réordonnables viennent de la SPEC 006 (absents des planches, voir research.md R-04).
- * Sur ordinateur, l'éditeur s'ouvre à côté (`router-outlet`) ; au téléphone, il remplace la liste.
+ * Sur ordinateur, la fiche s'ouvre à côté (`router-outlet`) ; au téléphone, toucher une action ouvre l'éditeur, qui
+ * remplace la liste (SPEC 006.3).
  */
 @Component({
   selector: 'bo-actions-page',
@@ -58,12 +63,12 @@ export class ActionsPage {
   private readonly service = inject(ActionsService);
   private readonly router = inject(Router);
 
-  /** L'historique d'une action occupe toute la largeur (BO-PC-Action-Historique) : la liste s'efface. */
-  readonly historyOpen = signal(this.router.url.split(/[?#]/)[0].endsWith('/history'));
+  /** L'éditeur et l'historique occupent toute la largeur (BO-PC-Action, BO-PC-Action-Historique) : la liste s'efface. */
+  readonly fullWidth = signal(isFullWidth(this.router.url));
 
   /** Au-delà de 1024 px : liste et éditeur côte à côte (le balisage diffère, voir web/CLAUDE.md). */
   readonly wide = signal(false);
-  /** Un éditeur (nouvelle action ou action existante) est ouvert dans le `router-outlet`. */
+  /** Une fiche, un éditeur ou un historique est ouvert dans le `router-outlet`. */
   readonly editing = signal(false);
   readonly list = signal<ActionList | null>(null);
   readonly loading = signal(true);
@@ -112,9 +117,7 @@ export class ActionsPage {
 
   /** Actions de l'année choisie, dans l'ordre du site : la mise en avant d'abord, puis la position. */
   protected readonly yearActions = computed(() =>
-    (this.list()?.actions ?? [])
-      .filter((a) => String(a.schoolYear) === this.year())
-      .sort((a, b) => Number(b.featured) - Number(a.featured) || a.position - b.position),
+    inSiteOrder(this.list()?.actions ?? [], Number(this.year())),
   );
 
   protected readonly filtered = computed(() => this.yearActions().length !== this.visible().length);
@@ -136,7 +139,7 @@ export class ActionsPage {
   constructor() {
     const navigation = this.router.events.subscribe((e) => {
       if (e instanceof NavigationEnd) {
-        this.historyOpen.set(e.urlAfterRedirects.split(/[?#]/)[0].endsWith('/history'));
+        this.fullWidth.set(isFullWidth(e.urlAfterRedirects));
         const notice = typeof history === 'undefined' ? null : history.state?.notice;
         if (typeof notice === 'string') {
           this.message.set(notice);
@@ -201,12 +204,13 @@ export class ActionsPage {
     return STATUS_LABELS[item.status];
   }
 
-  protected statusTone(item: ActionListItem): 'success' | 'warning' | 'neutral' {
-    return item.status === 'PUBLISHED'
-      ? 'success'
-      : item.status === 'PUBLISHED_MODIFIED'
-        ? 'warning'
-        : 'neutral';
+  protected toneOf(item: ActionListItem) {
+    return statusTone(item.status);
+  }
+
+  /** Fiche à côté de la liste sur ordinateur ; éditeur directement au téléphone (BO-Mobile-Actions). */
+  protected linkOf(item: ActionListItem): string[] {
+    return this.wide() ? ['/actions', item.id] : ['/actions', item.id, 'edit'];
   }
 
   /** « Salou Camara · 9 oct. à 18:40 ». */
@@ -239,7 +243,7 @@ export class ActionsPage {
     try {
       await this.service.reorder(Number(this.year()), ids);
       this.message.set('Ordre enregistré. Le site le suit dans la minute.');
-      await this.load();
+      this.service.notifyChange(); // recharge la liste et la fiche ouverte
     } catch (e) {
       this.list.set(previous);
       this.error.set(`L’ordre n’a pas pu être enregistré : ${messageError(e)}`);

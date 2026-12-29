@@ -39,8 +39,8 @@ const PUBLISHED: ActionsDisplay = {
         }),
         card('b', 'Soutien au bac', {
           results: [
-            { admitted: 11, total: 34, label: 'admis au bac' },
-            { admitted: 23, total: 23, label: 'candidats' },
+            { value: '11 / 34', label: 'admis au bac' },
+            { value: '23', label: 'candidats' },
           ],
         }),
       ],
@@ -89,15 +89,17 @@ describe('Actions (bloc du site)', () => {
     );
     expect(root.querySelector('#actions-year-2025')!.getAttribute('aria-selected')).toBe('true');
     expect(titles(root)).toEqual(['Journée d’orientation', 'Soutien au bac']);
-    expect(root.querySelector('article[data-featured]')!.className).toContain('lg:col-span-3');
+    expect(root.querySelector('article[data-featured]')!.parentElement!.className).toContain(
+      'lg:col-span-3',
+    );
   });
 
-  it('affiche « lieu · date », les résultats, ou à défaut la mention courte (US3)', async () => {
+  it('affiche « lieu · date », la mention courte et les chiffres (SPEC 006.3, US2)', async () => {
     const root = await create(PUBLISHED);
     const articles = root.querySelectorAll('article');
     expect(articles[0].textContent).toContain('Dafort · 4 juillet 2026');
     expect(articles[0].textContent).toContain('Co-organisée avec l’AJDD');
-    const numbers = Array.from(articles[1].querySelectorAll('dd[aria-hidden]')).map((d) =>
+    const numbers = Array.from(articles[1].querySelectorAll('dd[data-figure]')).map((d) =>
       d.textContent!.trim(),
     );
     expect(numbers).toEqual(['11 / 34', '23']);

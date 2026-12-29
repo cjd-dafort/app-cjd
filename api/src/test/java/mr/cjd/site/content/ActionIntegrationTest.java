@@ -66,10 +66,9 @@ public abstract class ActionIntegrationTest extends MediaIntegrationTest {
             return this;
         }
 
-        public InputData result(Integer admitted, Integer total, String fr, String ar) {
+        public InputData result(String value, String fr, String ar) {
             var result = new LinkedHashMap<String, Object>();
-            result.put("admitted", admitted);
-            result.put("total", total);
+            result.put("value", value);
             result.put("label", bilingual(fr, ar));
             results.add(result);
             return this;
@@ -141,6 +140,12 @@ public abstract class ActionIntegrationTest extends MediaIntegrationTest {
 
     protected TestHttpClient.Reply publish(TestHttpClient browser, UUID id, int version) {
         return browser.post("/api/admin/actions/" + id + "/publish", "{\"version\":" + version + "}");
+    }
+
+    protected TestHttpClient.Reply feature(TestHttpClient browser, UUID id, int version, boolean featured) {
+        return browser.put(
+                "/api/admin/actions/" + id + "/featured",
+                "{\"version\":" + version + ",\"featured\":" + featured + "}");
     }
 
     protected TestHttpClient.Reply unpublish(TestHttpClient browser, UUID id, int version) {

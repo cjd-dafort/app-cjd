@@ -2,6 +2,7 @@ package mr.cjd.site.content;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
@@ -44,7 +45,7 @@ class ActionPublicationTests extends ActionIntegrationTest {
     }
 
     @Test
-    void publicationRequiresArabicTitleAndPhoto() {
+    void publicationRequiresFrenchDescriptionAndPhotoButNotArabic() {
         var editor = openSession("EDITOR").browser();
         var id = createId(editor, draftInput("Sans arabe"));
 
@@ -52,7 +53,8 @@ class ActionPublicationTests extends ActionIntegrationTest {
 
         expected(response, HttpStatus.UNPROCESSABLE_CONTENT);
         assertThat(fieldErrors(response))
-                .containsEntry("title.ar", "À renseigner pour publier")
+                .containsEntry("description.fr", "À renseigner pour publier")
+                .doesNotContainKey("title.ar")
                 .containsEntry("photoId", "Choisissez une photo pour publier");
     }
 
@@ -81,17 +83,18 @@ class ActionPublicationTests extends ActionIntegrationTest {
     }
 
     @Test
-    void resultsReplaceShortNoteAndArabicFilterHidesUnlabelledResult() {
+    void figuresAndShortNoteAreBothShownAndArabicHidesUnlabelledFigure() {
         var editor = openSession("EDITOR").browser();
         createAndPublish(
                 editor,
                 publishable("Soutien au bac")
-                        .result(11, 34, "admis au bac", null)
-                        .result(23, 23, "candidats", "مترشحًا"));
+                        .result("11 / 34", "admis au bac", null)
+                        .result("23", "candidats", "مترشحًا"));
 
         var fr = json(readPublic("fr")).get("years").get(0).get("actions").get(0);
         assertThat(fr.get("results")).hasSize(2);
-        assertThat(fr.get("shortNote").isNull()).isTrue();
+        assertThat(fr.get("results").get(0).get("value").asText()).isEqualTo("11 / 34");
+        assertThat(fr.get("shortNote").asText()).isEqualTo("Co-organisée");
         var ar = json(readPublic("ar")).get("years").get(0).get("actions").get(0);
         assertThat(ar.get("results")).hasSize(1);
         assertThat(ar.get("results").get(0).get("label").asText()).isEqualTo("مترشحًا");
@@ -148,7 +151,7 @@ class ActionPublicationTests extends ActionIntegrationTest {
                 editor,
                 publishable("Journée")
                         .text("description", "Une description.", null)
-                        .result(1, 2, "admis", null));
+                        .result("1 / 2", "admis", null));
 
         var response = publish(editor, id, currentVersion(editor, id));
 
@@ -156,5 +159,36 @@ class ActionPublicationTests extends ActionIntegrationTest {
         var fields = new java.util.ArrayList<String>();
         json(response).get("warnings").forEach(w -> fields.add(w.get("field").asText()));
         assertThat(fields).containsExactly("description", "results[0].label");
+    }
+
+    @Test
+    @DisplayName("US1-5 : arabe incomplet, l'action est publiée en français et absente du site arabe")
+    void incompleteArabicIsPublishedInFrenchOnly() {
+        var editor = openSession("EDITOR").browser();
+        createAndPublish(editor, publishable("Sans titre arabe").title("Sans titre arabe", null));
+        createAndPublish(editor, publishable("Sans description").text("description", "Une description.", null));
+        createAndPublish(editor, publishable("Sans lieu").text("place", "Dafort", null));
+
+        assertThat(publicTitles("fr", 2025)).containsExactly("Sans titre arabe", "Sans description", "Sans lieu");
+        assertThat(publicTitles("ar", 2025)).containsExactly("عنوان Sans lieu");
+    }
+
+    @Test
+    @DisplayName("US2-2 : trois chiffres au plus, chacun avec une valeur")
+    void atMostThreeFiguresWithAValue() {
+        var editor = openSession("EDITOR").browser();
+        var three =
+                draftInput("T").result("1", "a", null).result("85 %", "b", null).result("[57]", "c", null);
+        expected(create(editor, three), HttpStatus.CREATED);
+        assertThat(fieldErrors(create(editor, three.result("4", "d", null)))).containsEntry("results", "3 maximum");
+
+        var invalid = draftInput("T")
+                .result(null, "a", null)
+                .result("beaucoup", "b", null)
+                .result("1".repeat(16), "c", null);
+        assertThat(fieldErrors(create(editor, invalid)))
+                .containsEntry("results[0].value", "Indiquez un chiffre")
+                .containsEntry("results[1].value", "Indiquez un chiffre")
+                .containsEntry("results[2].value", "15 caractères au plus");
     }
 }

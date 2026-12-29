@@ -1,0 +1,28 @@
+openapi: 3.1.0
+info: { title: C.J.D. — Mise à la une d'une action (SPEC 006.3), version: 1.0.0 }
+# Les schémas ActionAdmin, Result et ActionsDisplay sont tenus à jour dans specs/006-actions/contracts/actions-api.yaml.
+paths:
+  /api/admin/actions/{id}/featured:
+    put:
+      summary: Mettre une action à la une de son année, ou l'en retirer (ADMIN, EDITOR ; appliqué directement au site)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, featured]
+              properties: { version: { type: integer }, featured: { type: boolean } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  action: { description: ActionAdmin }
+                  unfeatured: { type: array, items: { type: string }, description: Titres FR des actions remplacées }
+        '400': { description: Champ absent }
+        '401': {}
+        '403': {}
+        '404': {}
+        '409': { description: Version périmée (updatedBy, updatedAt) }

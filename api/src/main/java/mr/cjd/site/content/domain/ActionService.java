@@ -135,11 +135,12 @@ public class ActionService implements ActionsApi {
     }
 
     /**
-     * Met la version de travail en ligne. Refusée tant que le titre arabe, la photo ou sa description française
-     * manquent (FR-003). Une action mise en avant retire la mise en avant des autres actions de son année (FR-008).
+     * Met la version de travail en ligne. Refusée tant que la description, la photo ou sa description manquent en
+     * français ; l'arabe ne bloque pas (SPEC 006.3, FR-005). Une action mise en avant retire la mise en avant des autres actions de son année (FR-008).
      */
     @Transactional
     public Publication publish(UUID id, int version, UUID actor) {
+        lockActions(); // publier une action à la une et mettre une autre à la une se suivent (409, jamais 500)
         var action = readForUpdate(id, version);
         if (!action.hasDraft()) {
             throw new ApiError(HttpStatus.CONFLICT, "Rien à publier", "Aucune modification à publier");
@@ -152,15 +153,11 @@ public class ActionService implements ActionsApi {
         errors.addAll(verifyPhotoForPublish(content.photoId()));
         require(errors);
 
-        var unfeatured = new ArrayList<String>();
-        if (content.featured()) {
-            for (var other : actions.findFeatured(content.schoolYear())) {
-                if (!other.getId().equals(id)) {
-                    other.unfeature();
-                    unfeatured.add(other.contentPublished().title().fr());
-                    actions.saveAndFlush(other); // avant la publication : l'index unique est vérifié ligne à ligne
-                }
-            }
+        var unfeatured = List.<String>of();
+        if (losesFeaturedByMoving(action)) {
+            action.keepFeaturedOutOfNewYear();
+        } else if (content.featured()) {
+            unfeatured = unfeatureOthers(content.schoolYear(), id);
         }
         int nextPosition = actions.maxPosition(content.schoolYear()) + 1;
         action.publish(actor, now(), nextPosition);
@@ -169,6 +166,59 @@ public class ActionService implements ActionsApi {
         events.publishEvent(new ActionsChanged());
         trace(actor, "action.published", published, "publiée", List.of());
         return new Publication(published, unfeatured);
+    }
+
+    /**
+     * Met une action à la une de son année, ou l'en retire (SPEC 006.3, R-05). Réglage direct, comme l'ordre : le site
+     * change aussitôt si l'action est en ligne ; un brouillon le garde pour sa publication.
+     */
+    @Transactional
+    public Publication defineFeatured(UUID id, int version, boolean featured, UUID actor) {
+        lockActions();
+        var action = readForUpdate(id, version);
+        var unfeatured = featured && action.isOnline() ? unfeatureOthers(action.groupYear(), id) : List.<String>of();
+        if (!action.defineFeatured(featured, actor, now())) {
+            return new Publication(action, unfeatured);
+        }
+        var saved = save(action);
+        if (saved.isOnline()) {
+            events.publishEvent(new ActionsChanged());
+        } else {
+            revisions.save(ActionRevision.of(saved, RevisionKind.SAVED, actor, now()));
+        }
+        var year = new SchoolYear(saved.groupYear()).label();
+        var what = featured
+                ? "mise à la une de " + year
+                        + (unfeatured.isEmpty() ? "" : ", à la place de « " + String.join(" », « ", unfeatured) + " »")
+                : "retirée de la une de " + year;
+        trace(actor, featured ? "action.featured" : "action.unfeatured", saved, what, List.of());
+        return new Publication(saved, unfeatured);
+    }
+
+    /** Retire la mise en avant des autres actions en ligne de l'année ; renvoie leurs titres français. */
+    private List<String> unfeatureOthers(int year, UUID id) {
+        var titles = new ArrayList<String>();
+        for (var other : actions.findFeatured(year)) {
+            if (!other.getId().equals(id)) {
+                other.unfeature();
+                titles.add(other.contentPublished().title().fr());
+                actions.saveAndFlush(other); // avant l'autre action : l'index unique est vérifié ligne à ligne
+            }
+        }
+        return titles;
+    }
+
+    /**
+     * Vrai si une action en ligne à la une change d'année alors que la nouvelle année a déjà la sienne : elle quitte la
+     * une de l'ancienne année sans prendre la place de l'autre (SPEC 006, cas limites).
+     */
+    private boolean losesFeaturedByMoving(Action action) {
+        var content = action.workingVersion();
+        return action.isOnline()
+                && action.contentPublished().featured()
+                && content.featured()
+                && content.schoolYear() != action.groupYear()
+                && !actions.findFeatured(content.schoolYear()).isEmpty();
     }
 
     /** Retire l'action du site ; elle redevient un brouillon et garde son contenu (FR-013). */
@@ -323,7 +373,7 @@ public class ActionService implements ActionsApi {
         boolean photoMissing =
                 source.photoId() != null && mediaApi.slotOf(source.photoId()).isEmpty();
         var restored = photoMissing ? withoutPhoto(source) : source;
-        var content = validForSave(restored);
+        var content = validForRestore(restored);
         if (content.equals(action.workingVersion())) {
             return new Restoration(action, true, photoMissing);
         }
@@ -486,6 +536,9 @@ public class ActionService implements ActionsApi {
         }
         if (previewed != null) {
             var content = previewed.workingVersion();
+            if (losesFeaturedByMoving(previewed)) {
+                content = content.withFeatured(false);
+            }
             boolean sameYear = previewed.isOnline() && content.schoolYear() == previewed.groupYear();
             entries.add(new Entry(content, sameYear ? previewed.getPosition() : Integer.MAX_VALUE, previewed.getId()));
             if (content.featured()) {
@@ -495,10 +548,13 @@ public class ActionService implements ActionsApi {
                     if (!e.id().equals(previewed.getId())
                             && e.content().featured()
                             && e.content().schoolYear().equals(content.schoolYear())) {
-                        entries.set(i, new Entry(unfeatured(e.content()), e.position(), e.id()));
+                        entries.set(i, new Entry(e.content().withFeatured(false), e.position(), e.id()));
                     }
                 }
             }
+        }
+        if (language == Language.AR) {
+            entries.removeIf(e -> !e.content().arPublishable()); // SPEC 006.3, FR-006
         }
         entries.sort(Comparator.comparing((Entry e) -> -e.content().schoolYear())
                 .thenComparing(e -> !e.content().featured())
@@ -518,8 +574,8 @@ public class ActionService implements ActionsApi {
         var results = new ArrayList<ActionsDisplay.Result>();
         for (var result : content.results()) {
             var label = result.label().forLocale(language);
-            if (label != null && result.admitted() != null && result.total() != null) {
-                results.add(new ActionsDisplay.Result(result.admitted(), result.total(), label));
+            if (label != null && result.value() != null) {
+                results.add(new ActionsDisplay.Result(result.value(), label));
             }
         }
         return new ActionsDisplay.Card(
@@ -528,23 +584,28 @@ public class ActionService implements ActionsApi {
                 content.place().forLocale(language),
                 content.title().forLocale(language),
                 content.description().forLocale(language),
-                results.isEmpty() ? content.shortNote().forLocale(language) : null,
+                content.shortNote().forLocale(language),
                 content.featured(),
                 content.featured() ? featuredPhoto(content.photoId(), language) : photo(content.photoId(), language),
                 results);
     }
 
-    private static ActionContent unfeatured(ActionContent c) {
-        return new ActionContent(
-                c.photoId(),
-                c.date(),
-                c.schoolYear(),
-                c.place(),
-                c.title(),
-                c.description(),
-                c.shortNote(),
-                false,
-                c.results());
+    /** Même verrou que l'ordre : deux changements de la une d'une même année se suivent. */
+    private void lockActions() {
+        jdbc.sql("select id from action for update").query(UUID.class).list();
+    }
+
+    /**
+     * Une version d'avant la SPEC 006.3 peut porter quatre chiffres : elle reste restaurable telle quelle, comme une
+     * action en ligne à quatre chiffres reste affichée ; l'enregistrement suivant demande d'en retirer un.
+     */
+    private ActionContent validForRestore(ActionContent raw) {
+        var all = raw.results();
+        if (all.size() <= ActionValidation.RESULTS_MAX) {
+            return validForSave(raw);
+        }
+        var checked = validForSave(raw.withResults(all.subList(0, ActionValidation.RESULTS_MAX)));
+        return checked.withResults(all);
     }
 
     private ActionContent validForSave(ActionContent raw) {
@@ -708,7 +769,7 @@ public class ActionService implements ActionsApi {
     private static String fieldLabel(RevisionChanges.Change change) {
         var label = switch (change.field()) {
             case "photo" -> "photo";
-            case "results" -> "résultats";
+            case "results" -> "chiffres";
             case "place" -> "lieu";
             case "title" -> "titre";
             case "description" -> "description";

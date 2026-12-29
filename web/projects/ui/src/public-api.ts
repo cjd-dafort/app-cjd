@@ -10,6 +10,7 @@ export * from './lib/media-crop/media-crop-page';
 export { imagePlacement } from './lib/media-crop/crop-geometry';
 export * from './lib/media-picker/conversion-heic';
 export * from './lib/image/image';
+export * from './lib/action-card/action-card';
 export * from './lib/counted-field/counted-field';
 export * from './lib/icon/icon';
 export * from './lib/badge/badge';

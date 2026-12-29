@@ -22,6 +22,15 @@ const prefetch =
     void load().catch(() => undefined);
     return true;
   };
+/** `new` et `:id/edit` : une seule route, pour garder l'écran et son message après la création (SPEC 006.3, R-09). */
+const actionEditor: UrlMatcher = (segments) => {
+  if (segments.length === 1 && segments[0].path === 'new') {
+    return { consumed: segments };
+  }
+  return segments.length === 2 && segments[1].path === 'edit'
+    ? { consumed: segments, posParams: { id: segments[0] } }
+    : null;
+};
 /** Un seul segment : « new » (création, sans paramètre) ou l'identifiant (paramètre `id`). */
 const newOrId: UrlMatcher = (segments) => {
   if (segments.length !== 1) {
@@ -140,8 +149,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/actions/actions-page').then((m) => m.ActionsPage),
         children: [
           {
-            path: 'new',
-            title: 'Nouvelle action · Backoffice C.J.D.',
+            matcher: actionEditor,
+            title: (route: ActivatedRouteSnapshot) =>
+              route.paramMap.has('id')
+                ? 'Modifier l’action · Backoffice C.J.D.'
+                : 'Nouvelle action · Backoffice C.J.D.',
+            canDeactivate: [unsavedChangesGuard],
             loadComponent: () =>
               import('./pages/actions/action-editor').then((m) => m.ActionEditor),
           },
@@ -153,9 +166,8 @@ export const routes: Routes = [
           },
           {
             path: ':id',
-            title: 'Modifier l’action · Backoffice C.J.D.',
-            loadComponent: () =>
-              import('./pages/actions/action-editor').then((m) => m.ActionEditor),
+            title: 'Fiche de l’action · Backoffice C.J.D.',
+            loadComponent: () => import('./pages/actions/action-sheet').then((m) => m.ActionSheet),
           },
         ],
       },

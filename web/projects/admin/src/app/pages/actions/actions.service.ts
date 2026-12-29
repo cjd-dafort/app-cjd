@@ -6,6 +6,7 @@ import {
   ActionInput,
   ActionList,
   ActionPublicationResult,
+  FeaturedResult,
   Language,
   PreviewLink,
   RestoreResult,
@@ -45,6 +46,13 @@ export class ActionsService {
   unpublish(id: string, version: number): Promise<ActionAdmin> {
     return firstValueFrom(
       this.http.post<ActionAdmin>(`/api/admin/actions/${id}/unpublish`, { version }),
+    );
+  }
+
+  /** Met l'action à la une de son année, ou l'en retire : appliqué directement au site (SPEC 006.3). */
+  feature(id: string, version: number, featured: boolean): Promise<FeaturedResult> {
+    return firstValueFrom(
+      this.http.put<FeaturedResult>(`/api/admin/actions/${id}/featured`, { version, featured }),
     );
   }
 

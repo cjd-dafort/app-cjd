@@ -164,7 +164,12 @@ for (const width of WIDTHS) {
     expect(grant.status, 'subvention aux textes longs créée').toBe(201);
     screens = [...screens, `/reports/grants/${grant.id}`, `/reports/grants/${grant.id}/edit`];
     // SPEC 006.2 : l'éditeur de cette action et son historique (titre long, deux formats) font partie du balayage.
-    screens = [...screens, `/actions/${seeded.id}`, `/actions/${seeded.id}/history`];
+    screens = [
+      ...screens,
+      `/actions/${seeded.id}`,
+      `/actions/${seeded.id}/edit`,
+      `/actions/${seeded.id}/history`,
+    ];
     // SPEC 011.1 : une activité au détail très long, sans espace, avec beaucoup de champs changés et des valeurs arabes.
     seedActivities('Personne au nom particulièrement long pour le journal', [
       {

@@ -39,20 +39,26 @@ class ActionValidationTests {
     }
 
     @Test
-    void admittedCannotExceedTotal() {
+    void figureNeedsADigitOrAPlaceholder() {
+        var label = new BilingualText("admis", null);
         var raw = content(
-                new BilingualText("T", null), List.of(new ActionResult(35, 34, new BilingualText("admis", null))));
+                new BilingualText("T", null),
+                List.of(
+                        new ActionResult("[À CONFIRMER]", label),
+                        new ActionResult("beaucoup", label),
+                        new ActionResult(" ", label)));
         assertThat(ActionValidation.normalize(raw, CLOCK).errors())
                 .containsExactly(
-                        new FieldError("results[0].admitted", "Le nombre d'admis ne peut pas dépasser le total"));
+                        new FieldError("results[1].value", "Indiquez un chiffre"),
+                        new FieldError("results[2].value", "Indiquez un chiffre"));
     }
 
     @Test
-    void atMostFourResults() {
-        var one = new ActionResult(1, 2, BilingualText.EMPTY);
-        var raw = content(new BilingualText("T", null), List.of(one, one, one, one, one));
+    void atMostThreeFigures() {
+        var one = new ActionResult("1", BilingualText.EMPTY);
+        var raw = content(new BilingualText("T", null), List.of(one, one, one, one));
         assertThat(ActionValidation.normalize(raw, CLOCK).errors())
-                .containsExactly(new FieldError("results", "4 maximum"));
+                .containsExactly(new FieldError("results", "3 maximum"));
     }
 
     @Test
@@ -72,14 +78,14 @@ class ActionValidationTests {
     }
 
     @Test
-    void publicationRequiresArabicTitleAndFrenchResultLabels() {
+    void publicationRequiresFrenchDescriptionAndFigureLabels() {
         var normalized = ActionValidation.normalize(
                         content(
                                 new BilingualText("T", null),
-                                List.of(new ActionResult(1, 2, new BilingualText(null, "ناجح")))),
+                                List.of(new ActionResult("1 / 2", new BilingualText(null, "ناجح")))),
                         CLOCK)
                 .content();
         assertThat(fields(ActionValidation.forPublication(normalized)))
-                .containsExactly("title.ar", "results[0].label.fr");
+                .containsExactly("description.fr", "results[0].label.fr");
     }
 }

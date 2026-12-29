@@ -98,7 +98,7 @@ describe('ActionHistory (historique d’une action, SPEC 006.2)', () => {
     expect(lines[0]).toContain('Texte arabe du titre ajouté');
     expect(lines[0]).toContain('Fatoumata N’Diaye');
     expect(lines[1]).toContain('En ligne');
-    expect(lines[1]).toContain('Photo remplacée · 2 résultats ajoutés');
+    expect(lines[1]).toContain('Photo remplacée · 2 chiffres ajoutés');
     expect(lines[2]).toContain('Première publication');
     expect(lines[3]).toContain('Création de l’action');
   });
@@ -119,7 +119,7 @@ describe('ActionHistory (historique d’une action, SPEC 006.2)', () => {
     request.flush({ action: ACTION, unchanged: false, warnings: [] });
     await wait(f);
     expect(navigate).toHaveBeenCalledWith(
-      ['/actions', 'a1'],
+      ['/actions', 'a1', 'edit'],
       expect.objectContaining({ state: expect.objectContaining({ restored: true }) }),
     );
   });

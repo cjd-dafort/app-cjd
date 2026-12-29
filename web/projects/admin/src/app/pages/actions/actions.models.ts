@@ -7,8 +7,8 @@ export interface BilingualText {
 }
 
 export interface ActionResult {
-  admitted: number | null;
-  total: number | null;
+  /** Valeur affichée telle quelle : « 11 / 34 », « 57 » (SPEC 006.3). */
+  value: string | null;
   label: BilingualText;
 }
 
@@ -81,6 +81,12 @@ export interface ActionPublicationResult {
   unfeatured: string[];
 }
 
+/** Mise à la une directe (SPEC 006.3, contracts/action-editor-api.yaml). */
+export interface FeaturedResult {
+  action: ActionAdmin;
+  unfeatured: string[];
+}
+
 export interface PreviewLink {
   url: string;
   expiresAt: string;
@@ -130,6 +136,28 @@ export interface RestoreResult {
   warnings: RestoreWarning[];
 }
 
+export const STATUS_LABELS: Record<PublicationStatus, string> = {
+  DRAFT: 'Brouillon',
+  PUBLISHED: 'Publié',
+  PUBLISHED_MODIFIED: 'Modifications non publiées',
+  SCHEDULED: 'Programmé', // actualités seulement (SPEC 010)
+};
+
+export function statusTone(status: PublicationStatus): 'success' | 'warning' | 'neutral' {
+  return status === 'PUBLISHED'
+    ? 'success'
+    : status === 'PUBLISHED_MODIFIED'
+      ? 'warning'
+      : 'neutral';
+}
+
+/** Actions d'une année dans l'ordre du site : celle à la une d'abord, puis la position. */
+export function inSiteOrder(actions: readonly ActionListItem[], year: number): ActionListItem[] {
+  return actions
+    .filter((a) => a.schoolYear === year)
+    .sort((a, b) => Number(b.featured) - Number(a.featured) || a.position - b.position);
+}
+
 /** Limites en points de code (research.md R-11). */
 export const LIMITS = {
   title: 140,
@@ -137,7 +165,8 @@ export const LIMITS = {
   description: 300,
   shortNote: 80,
   resultLabel: 120,
-  results: 4,
+  resultValue: 15,
+  results: 3,
 } as const;
 
 /** Les quatre champs textuels bilingues, dans l'ordre de l'écran. */

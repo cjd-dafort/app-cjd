@@ -147,9 +147,21 @@ test('US3 : une action mise en avant règle sa carte 3:2 et son grand format 16:
 }) => {
   const page = await connect(browser, request);
   await page.goto('/admin/actions/new');
+  if (test.info().project.name === 'desktop') {
+    // Sur ordinateur, la mise en avant se règle dans la fiche (SPEC 006.3) : brouillon, fiche, puis « Modifier ».
+    await page.locator('#action-title-fr').fill('Recadrage à la une');
+    await page.locator('#action-date').fill('2026-07-04');
+    await page.locator('#button-save').click();
+    await expect(page).toHaveURL(/\/edit$/);
+    await page.locator('#link-close').click();
+  }
   // Interrupteur : case native masquée (sr-only), on clique sur son libellé.
   await page.getByText('Mettre en avant', { exact: true }).click();
   await expect(page.getByRole('switch', { name: /Mettre en avant/ })).toBeChecked();
+  if (test.info().project.name === 'desktop') {
+    await expect(page.locator('#sheet-message')).toContainText('Action mise à la une');
+    await page.locator('#link-edit').click();
+  }
   await page
     .locator('#action-photo-file')
     .setInputFiles({ name: 'action.jpg', mimeType: 'image/jpeg', buffer: await photo(page) });
