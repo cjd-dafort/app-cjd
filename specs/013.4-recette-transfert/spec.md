@@ -119,6 +119,6 @@ Le trésorier saisit plusieurs recettes à la suite, par exemple après une coll
 
 - Les noms de catégories affichés restent ceux enregistrés (« Don », « Autre »), modifiables par l'administrateur, et non les libellés de la planche (« Dons », « Autres recettes »).
 - Le backoffice est en français seulement ; aucun texte public n'est ajouté.
-- La saisie protégée (« Annuler », Échap) du modèle commun (SPEC 011.3) s'applique à la vue.
+- La saisie protégée du modèle commun (SPEC 011.3) s'applique à la recette : quitter une saisie commencée demande confirmation.
 - « Anonyme » signifie jamais cité ni enregistré comme tiers : le bureau peut encore reconnaître le donateur par le justificatif.
 - Pour la future publication des noms (SPEC 015.2) : exclure les opérations annulées et leurs contre-passations (`reversal_of_id`) ; le retrait d'un accord demandera un mécanisme à part.

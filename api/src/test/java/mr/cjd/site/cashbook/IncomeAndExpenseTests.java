@@ -172,6 +172,12 @@ class IncomeAndExpenseTests extends CashBookIntegrationTest {
                 with(donation, "donorNamePublic", true))) {
             expected(treasurer.post(BASE + "/transactions", body(refused)), HttpStatus.BAD_REQUEST);
         }
+        var bank = account(treasurer, "Banque refus", "BANK", 500);
+        for (var refused : java.util.List.of(
+                with(expense(bank, 100, "Cahiers", receipt(treasurer)), "donorAnonymous", true),
+                with(transfer(bank, cash, 100), "donorNamePublic", true))) {
+            expected(treasurer.post(BASE + "/transactions", body(refused)), HttpStatus.BAD_REQUEST);
+        }
         assertThat(balance(treasurer, cash)).isZero();
     }
 }
