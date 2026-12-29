@@ -23,8 +23,8 @@
 
 ## Phase 5 — US4 Historique (006.2) et US5 Actualités (010.3)
 - [x] T014 Historique en deux colonnes avec confirmation et annulation
-- [ ] T015 Liste des actualités en tableau avec fiche, partage, sélection
-- [ ] T016 Tests Vitest et E2E
+- [x] T015 Liste des actualités en tableau avec fiche, partage, sélection
+- [x] T016 Tests Vitest et E2E
 
 ## Phase 6 — US6/US7 Recadrages (004.3, 006.4)
 - [ ] T017 Ratios 27:20 et 12:7, reprise des médias existants (tests)

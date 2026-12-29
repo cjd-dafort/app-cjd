@@ -64,6 +64,13 @@ export class NewsService {
     return response.html;
   }
 
+  /** Liste affichée, dans son ordre, au format Excel ou PDF. */
+  export(format: 'xlsx' | 'pdf', ids: readonly string[]): Promise<Blob> {
+    return firstValueFrom(
+      this.http.post(`/api/admin/news/export.${format}`, { ids }, { responseType: 'blob' }),
+    );
+  }
+
   notifyChange(): void {
     this.changes.update((n) => n + 1);
   }
