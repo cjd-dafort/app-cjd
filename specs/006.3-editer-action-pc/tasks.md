@@ -28,6 +28,6 @@
 
 - [x] T013 E2E `action-editor.spec.ts` ; parcours 006, 006.1, 006.2 et 003.1 et balayage des largeurs adaptés
 - [x] T014 `./mvnw verify`, `npm run build && npm test`, E2E affectés
-- [ ] T015 Revues spec, sécurité, accessibilité et maquette ; PR ; CI verte
+- [x] T015 Revues spec, sécurité, accessibilité et maquette ; PR ; CI verte
 
 Dépendances : T002 → T003 → T005, T009, T011 ; T004 et T006 → T008 → T010 ; T011 → T012.
