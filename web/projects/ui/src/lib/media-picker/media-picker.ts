@@ -77,6 +77,12 @@ export class MediaPicker {
     () => this.descriptions() && (this.variant() === 'photo' || this.variant() === 'controls'),
   );
   protected readonly portrait = computed(() => this.variant() === 'portrait');
+  /** Fil d'Ariane de la page de recadrage : l'élément en cours, pas sa liste. */
+  protected readonly pageSection = computed(() => {
+    const singular: Record<string, string> = { Actions: 'Action', Actualités: 'Actualité' };
+    return singular[this.cropSection()] ?? this.cropSection();
+  });
+
   /** Sur ordinateur, le recadrage est une page à côté du menu, avec les aperçus de l'écran (SPEC 032). */
   readonly cropPage = input(false);
   readonly cropMenuWidth = input(0);
@@ -89,6 +95,9 @@ export class MediaPicker {
   /** Variantes `logo`, `portrait` et `controls` : message d'erreur de l'écran, relié au bouton de choix. */
   /** Variante `controls` au téléphone : aperçu d'abord, boutons dessous (planche `BO-Mobile-Action`). */
   readonly buttonsBelow = input(false);
+  /** Variante `controls` : libellé du bouton de remplacement, et sa place avant « Recadrer » (planche `BO-PC-Page`). */
+  readonly chooseLabel = input('Remplacer');
+  readonly chooseFirst = input(false);
   readonly errorId = input<string | null>(null);
   readonly uploading = computed(() => this.state() === 'upload');
   protected readonly dragging = signal(false);

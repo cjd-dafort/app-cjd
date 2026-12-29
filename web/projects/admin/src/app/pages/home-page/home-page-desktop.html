@@ -23,7 +23,7 @@
     </p>
   </div>
   <div class="flex items-center gap-2">
-    <span role="status" class="max-w-xs text-[13px] text-warning">
+    <span role="status" class="max-w-xs text-[13px] text-gray">
       @if (blocked(); as reason) {
         <span id="hero-blocked">{{ reason }}</span>
       }
@@ -199,7 +199,6 @@
     data-testid="live-preview"
     class="flex min-h-0 flex-col gap-3 overflow-y-auto rounded-[14px] border border-line bg-white p-4"
   >
-    <h2 class="text-[13px] font-semibold text-gray">Aperçu en direct</h2>
     <ng-content />
   </section>
 </div>

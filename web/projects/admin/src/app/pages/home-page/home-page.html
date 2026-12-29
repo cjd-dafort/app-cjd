@@ -93,8 +93,11 @@
       <ui-media-picker
         slot="HERO"
         variant="controls"
-        label="Photo principale"
+        label="Aperçu en direct"
+        chooseLabel="Remplacer la photo"
+        [chooseFirst]="true"
         idBase="hero-photo"
+        class="flex flex-1 flex-col [&>div]:flex-1"
         [descriptions]="false"
         [media]="media()"
         (mediaChange)="choosePhoto($event)"
@@ -104,6 +107,7 @@
         (cropped)="cropSaved()"
       >
         <ui-hero-banner
+          class="flex flex-1 flex-col [&_p.font-heading]:text-[34px] [&>section]:flex-1 [&>section]:p-3"
           [embedded]="true"
           [attr.dir]="languageActive() === 'ar' ? 'rtl' : 'ltr'"
           [attr.lang]="languageActive()"
@@ -115,11 +119,17 @@
           [placeholder]="placeholder()"
         >
           @if (media(); as m) {
-            <img
-              class="aspect-[27/20] w-full rounded-xl object-cover"
-              [src]="m.preview"
-              [alt]="alt() || 'Photo principale actuelle'"
-            />
+            <div class="relative me-3.5 mb-3.5">
+              <span
+                aria-hidden="true"
+                class="absolute start-3.5 -end-3.5 top-3.5 -bottom-3.5 rounded-xl border-2 border-gold"
+              ></span>
+              <img
+                class="relative aspect-[27/20] w-full rounded-xl object-cover"
+                [src]="m.preview"
+                [alt]="alt() || 'Photo principale actuelle'"
+              />
+            </div>
           }
         </ui-hero-banner>
       </ui-media-picker>

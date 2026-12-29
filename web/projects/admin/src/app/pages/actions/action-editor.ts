@@ -26,6 +26,7 @@ import {
   UiIcon,
   UiSegmentedTabs,
   UiTab,
+  actionWhere,
 } from 'ui';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
@@ -160,7 +161,9 @@ export class ActionEditor implements HasUnsavedChanges {
     const value = this.form.getRawValue();
     const text = (language: 'fr' | 'ar') => ({
       title: value.title[language],
-      detail: value.place[language],
+      eyebrow: actionWhere(value.place[language], value.date, language),
+      detail: value.description[language],
+      note: value.shortNote[language],
     });
     return { fr: text('fr'), ar: text('ar') };
   }

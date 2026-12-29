@@ -9,6 +9,7 @@ import {
   UiCell,
   UiDataList,
   actionWhere,
+  UiIcon,
 } from 'ui';
 import { messageError } from '../../../auth/errors';
 import { ListQuery, ListState } from '../../../shared/list/list-state';
@@ -69,7 +70,7 @@ export interface ActionRow {
  */
 @Component({
   selector: 'bo-actions-desktop',
-  imports: [ActionSheet, RouterLink, UiCell, UiDataList],
+  imports: [UiIcon, ActionSheet, RouterLink, UiCell, UiDataList],
   host: { class: 'flex h-dvh min-h-[560px] flex-col gap-3 px-6 pt-[18px] pb-4 text-[14px]' },
   templateUrl: './actions-desktop.html',
 })

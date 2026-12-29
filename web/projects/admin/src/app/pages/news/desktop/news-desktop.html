@@ -8,8 +8,8 @@
   <a
     id="button-new-news"
     routerLink="/news/new"
-    class="flex min-h-11 items-center rounded-[10px] bg-gold px-4 font-bold text-navy"
-    >Nouvelle actualité</a
+    class="flex min-h-11 items-center gap-2 rounded-[10px] border border-button-line bg-white px-4 font-medium text-navy"
+    ><ui-icon name="plus" [size]="18" />Nouvelle actualité</a
   >
 </header>
 
@@ -39,7 +39,7 @@
   [error]="list.error()"
   [exportable]="true"
   [exporting]="exporting()"
-  detailTitle="Aperçu du partage"
+  [detailTitle]="open() ? name(open()!) : ''"
   [detailSubtitle]="detailSubtitle()"
   [actions]="actions"
   (queryChange)="list.search($event)"
@@ -98,25 +98,26 @@
   @if (open(); as item) {
     <div uiListDetail class="flex min-h-0 flex-1 flex-col">
       <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4.5 py-3.5">
-        <span
-          class="self-start rounded-full px-2 py-0.5 text-[12.5px] font-medium"
-          [class]="tone(item)"
-          >{{ status(item) }}</span
-        >
-        @if (item.cover) {
-          <img
-            [src]="item.cover.src"
-            alt=""
-            class="aspect-[12/7] w-full rounded-field object-cover"
-          />
-        } @else {
-          <span aria-hidden="true" class="aspect-[12/7] w-full rounded-field bg-line"></span>
-        }
-        <strong class="text-[16px]" dir="auto">{{ name(item) }}</strong>
-        @if (item.working.summary.fr) {
-          <span class="text-gray">{{ item.working.summary.fr }}</span>
-        }
-        <span class="text-[13px] text-gray" dir="ltr">{{ siteAddress }}</span>
+        <div class="flex items-center justify-between gap-3">
+          <h3 class="font-body text-[13px] font-normal text-gray">Aperçu du partage</h3>
+          <span class="rounded-full px-2 py-0.5 text-[12.5px] font-medium" [class]="tone(item)">{{
+            status(item)
+          }}</span>
+        </div>
+        <div class="shrink-0 overflow-hidden rounded-field border border-line">
+          @if (item.cover) {
+            <img [src]="item.cover.src" alt="" class="aspect-[12/7] w-full object-cover" />
+          } @else {
+            <span aria-hidden="true" class="block aspect-[12/7] w-full bg-line"></span>
+          }
+          <div class="flex flex-col gap-1 px-3.5 py-3">
+            <strong class="text-[15px]" dir="auto">{{ name(item) }}</strong>
+            @if (item.working.summary.fr) {
+              <span class="text-[13px] text-gray">{{ item.working.summary.fr }}</span>
+            }
+            <span class="text-[13px] text-gray" dir="ltr">{{ siteAddress }}</span>
+          </div>
+        </div>
         <dl class="m-0 flex flex-col">
           @for (line of lines(); track line[0]) {
             <div class="flex justify-between gap-4 border-t border-line-soft py-2">
@@ -130,7 +131,7 @@
             <button
               id="button-share"
               type="button"
-              class="min-h-11 rounded-[10px] border-[1.5px] border-field bg-white px-4 font-medium text-navy"
+              class="min-h-11 flex-1 rounded-[10px] border-[1.5px] border-field bg-white px-4 font-medium text-navy"
               (click)="share(item)"
             >
               Partager
@@ -138,7 +139,7 @@
             <button
               id="button-unpublish"
               type="button"
-              class="min-h-11 rounded-[10px] border-[1.5px] border-field bg-white px-4 font-medium text-navy aria-disabled:opacity-60"
+              class="min-h-11 flex-1 rounded-[10px] border-[1.5px] border-field bg-white px-4 font-medium text-navy aria-disabled:opacity-60"
               [attr.aria-disabled]="busy() ? 'true' : null"
               (click)="unpublish(item)"
             >
@@ -147,12 +148,12 @@
           </div>
         }
       </div>
-      <footer class="flex shrink-0 justify-end gap-2 border-t border-line px-4.5 py-3">
+      <footer class="flex shrink-0 gap-2 border-t border-line px-4.5 py-3">
         @if (!online()) {
           <button
             id="button-publish"
             type="button"
-            class="min-h-11 rounded-[10px] border-[1.5px] border-field bg-white px-4 font-medium text-navy aria-disabled:opacity-60"
+            class="min-h-11 flex-1 rounded-[10px] border-[1.5px] border-field bg-white px-4 font-medium text-navy aria-disabled:opacity-60"
             [attr.aria-disabled]="busy() ? 'true' : null"
             (click)="publish(item)"
           >
@@ -162,7 +163,7 @@
         <button
           id="button-edit"
           type="button"
-          class="min-h-11 rounded-[10px] bg-gold px-4 font-bold text-navy"
+          class="min-h-11 flex-1 rounded-[10px] bg-gold px-4 font-bold text-navy"
           (click)="edit(item.id)"
         >
           Modifier

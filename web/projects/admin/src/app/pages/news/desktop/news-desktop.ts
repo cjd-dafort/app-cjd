@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { ListColumn, ListExportFormat, ListFilter, ListTab, UiCell, UiDataList } from 'ui';
+import { ListColumn, ListExportFormat, ListFilter, ListTab, UiCell, UiDataList, UiIcon } from 'ui';
 import { messageError } from '../../../auth/errors';
 import { ListQuery, ListState } from '../../../shared/list/list-state';
 import { saveBlob } from '../../../shared/save-blob';
@@ -11,9 +11,9 @@ import { NewsService } from '../news.service';
 
 const COLUMNS: ListColumn[] = [
   { key: 'title', label: 'Titre', width: 'auto', sortable: true, title: true },
-  { key: 'status', label: 'Statut', width: '10rem', sortable: true },
-  { key: 'arabic', label: 'Version arabe', width: '9rem', sortable: true, priority: 'compact' },
-  { key: 'date', label: 'Date', width: '10rem', sortable: true, priority: 'secondary' },
+  { key: 'status', label: 'Statut', width: '7rem', sortable: true },
+  { key: 'arabic', label: 'Version arabe', width: '8rem', sortable: true, priority: 'compact' },
+  { key: 'date', label: 'Date', width: '8.5rem', sortable: true, priority: 'compact' },
 ];
 
 const ARABIC = {
@@ -56,7 +56,7 @@ const moment = (item: NewsAdmin) =>
  */
 @Component({
   selector: 'bo-news-desktop',
-  imports: [RouterLink, UiCell, UiDataList],
+  imports: [UiIcon, RouterLink, UiCell, UiDataList],
   host: { class: 'flex h-dvh min-h-[560px] flex-col gap-3 px-6 pt-[18px] pb-4 text-[14px]' },
   templateUrl: './news-desktop.html',
 })
@@ -101,9 +101,7 @@ export class NewsDesktop {
   protected readonly filters = computed<ListFilter[]>(() => [
     { ...ARABIC, value: this.list.filters()[ARABIC.key] ?? '' },
   ]);
-  protected readonly columns = computed(() =>
-    this.list.openId() === null ? COLUMNS : COLUMNS.filter((c) => c.key !== 'date'),
-  );
+  protected readonly columns = () => COLUMNS;
   protected readonly actions = [{ key: 'draft', label: 'Repasser en brouillon' }];
   protected readonly rowId = (item: NewsAdmin) => item.id;
   protected readonly rowLabel = (item: NewsAdmin) => this.name(item);

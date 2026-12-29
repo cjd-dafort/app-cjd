@@ -303,7 +303,7 @@ test('010.3 : sur ordinateur, tableau, aperçu du partage, export et dépublicat
   expect((await download).suggestedFilename()).toBe('actualites.xlsx');
 
   await rows.locator('th button').click();
-  await expect(page.locator('#list-detail-title')).toHaveText('Aperçu du partage');
+  await expect(page.locator('#list-detail-title')).toHaveText(title);
   await expectNoHorizontalScroll(page, 'liste des actualités');
   await verifyAccessibility(page, 'liste des actualités');
   await page.locator('#button-unpublish').click();

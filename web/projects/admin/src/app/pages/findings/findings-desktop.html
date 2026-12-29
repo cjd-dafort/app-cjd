@@ -22,7 +22,7 @@
   </div>
   <div class="flex items-center gap-2">
     @if (blocked(); as reason) {
-      <span id="findings-blocked" class="text-[13px] text-warning">{{ reason }}</span>
+      <span id="findings-blocked" class="text-[13px] text-gray">{{ reason }}</span>
     }
     <button
       id="button-cancel"
@@ -55,7 +55,7 @@
   </div>
 </header>
 
-<div class="grid min-h-0 flex-1 grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-3.5">
+<div class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_348px] gap-3.5">
   <section
     aria-label="Saisie"
     class="flex min-h-0 flex-col overflow-hidden rounded-[14px] border border-line bg-white"
@@ -106,7 +106,7 @@
             [attr.lang]="language()"
             [attr.aria-invalid]="errorOf(field + '.' + language()) ? 'true' : null"
             [attr.aria-describedby]="describedBy(field + '.' + language())"
-            class="min-h-11 resize-none rounded-field border border-field bg-white px-3 py-2 text-ink"
+            class="min-h-11 resize-none rounded-field border border-field bg-white px-3 py-2 text-ink [field-sizing:content]"
           ></textarea>
           @if (errorOf(field + '.' + language()); as e) {
             <span [id]="id(field + '.' + language()) + '-error'" class="text-error">{{ e }}</span>
@@ -121,6 +121,13 @@
       @if (errorOf('keyFigures'); as e) {
         <p class="text-error">{{ e }}</p>
       }
+      <div
+        aria-hidden="true"
+        class="grid grid-cols-[7rem_minmax(0,1fr)_2.75rem] gap-2 text-[13px] text-gray"
+      >
+        <span>Valeur</span>
+        <span>{{ language() === 'fr' ? 'Libellé français' : 'Libellé arabe' }}</span>
+      </div>
       <div formArrayName="keyFigures" class="flex flex-col gap-2">
         @for (row of keyFigures(); track row; let i = $index) {
           <div [formGroup]="row" class="grid grid-cols-[7rem_minmax(0,1fr)_2.75rem] gap-2">
@@ -172,9 +179,10 @@
         <button
           id="findings-add-keyFigure"
           type="button"
-          class="min-h-11 self-start rounded-field border border-dashed border-field px-4 font-medium text-navy"
+          class="flex min-h-11 items-center gap-2 self-start rounded-field border border-button-line bg-white px-4 font-medium text-navy"
           (click)="added.emit('keyFigures')"
         >
+          <ui-icon name="plus" [size]="18" />
           Ajouter un chiffre
         </button>
       }
@@ -186,6 +194,17 @@
       @if (errorOf('examResults'); as e) {
         <p class="text-error">{{ e }}</p>
       }
+      <div
+        aria-hidden="true"
+        class="grid grid-cols-[2.75rem_4.5rem_4.5rem_minmax(0,1fr)_2.75rem_2.75rem_2.75rem] gap-1.5 text-[13px] text-gray max-xl:grid-cols-[2.75rem_4.5rem_4.5rem_minmax(0,1fr)_2.75rem_2.75rem]"
+      >
+        <span></span>
+        <span>Admis</span>
+        <span>Sur</span>
+        <span class="max-xl:hidden">{{
+          language() === 'fr' ? 'Libellé français' : 'Libellé arabe'
+        }}</span>
+      </div>
       <div
         cdkDropList
         cdkDropListLockAxis="y"
@@ -254,7 +273,7 @@
                   errorOf('examResults[' + i + '].label.' + language()) ? 'true' : null
                 "
                 [attr.aria-describedby]="describedBy('examResults[' + i + '].label.' + language())"
-                class="min-h-11 w-full resize-none rounded-field border border-field bg-white px-3 py-1.5 leading-snug max-xl:order-last max-xl:col-span-full"
+                class="min-h-11 w-full resize-none rounded-field border border-field bg-white px-3 py-1.5 leading-snug [field-sizing:content] max-xl:order-last max-xl:col-span-full"
               ></textarea>
               <button
                 type="button"
@@ -308,9 +327,10 @@
         <button
           id="findings-add-examResult"
           type="button"
-          class="min-h-11 self-start rounded-field border border-dashed border-field px-4 font-medium text-navy"
+          class="flex min-h-11 items-center gap-2 self-start rounded-field border border-button-line bg-white px-4 font-medium text-navy"
           (click)="added.emit('examResults')"
         >
+          <ui-icon name="plus" [size]="18" />
           Ajouter un résultat
         </button>
       }
@@ -325,33 +345,37 @@
   <section
     aria-label="Aperçu en direct"
     data-testid="live-preview"
-    class="flex min-h-0 flex-col gap-4 overflow-y-auto rounded-[14px] border border-line bg-white p-5"
+    class="flex min-h-0 flex-col gap-3 overflow-y-auto rounded-[14px] bg-navy p-5 text-white"
+    tabindex="0"
   >
-    <h2 class="text-[13px] font-semibold text-gray">Aperçu en direct</h2>
+    <h2 class="text-[13px] font-normal text-white/75">Aperçu en direct</h2>
     <div
-      class="flex flex-col gap-4"
+      class="flex flex-col gap-3"
       [attr.dir]="language() === 'ar' ? 'rtl' : 'ltr'"
       [attr.lang]="language()"
     >
-      <p class="font-heading text-[22px] leading-snug font-extrabold text-ink">
-        {{ preview().title }}
-      </p>
+      <p class="font-heading text-[20px] leading-snug font-extrabold">{{ preview().title }}</p>
       @for (f of preview().figures; track $index) {
-        <p class="flex items-baseline gap-3">
-          <span dir="ltr" class="font-heading text-[40px] font-extrabold text-ink">{{
-            f.value
-          }}</span>
-          <span class="text-gray">{{ f.label }}</span>
-        </p>
-      }
-      @for (r of preview().results; track $index) {
-        <p class="flex items-baseline gap-3 border-t border-line-soft pt-3">
-          <span dir="ltr" class="font-heading text-[24px] font-extrabold text-ink"
-            >{{ r.admitted }} / {{ r.total }}</span
+        <p class="flex flex-col">
+          <span
+            dir="ltr"
+            class="self-start font-heading text-[44px] leading-tight font-extrabold whitespace-nowrap text-gold"
+            >{{ f.value }}</span
           >
-          <span class="text-gray">{{ r.label }}</span>
+          <span class="text-white/85">{{ f.label }}</span>
         </p>
       }
+      <div class="flex flex-col gap-3 border-t border-white/15 pt-4">
+        @for (r of preview().results; track $index) {
+          <p class="flex items-baseline gap-3">
+            <span dir="ltr" class="min-w-20 shrink-0 font-heading font-extrabold whitespace-nowrap">
+              <span class="text-[20px] text-gold">{{ r.admitted }}</span>
+              <span class="text-[14px]">/ {{ r.total }}</span>
+            </span>
+            <span class="text-[13px] leading-snug text-white/85">{{ r.label }}</span>
+          </p>
+        }
+      </div>
     </div>
   </section>
 </div>

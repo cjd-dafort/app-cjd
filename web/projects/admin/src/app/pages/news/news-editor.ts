@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { CountedField, Media, MediaPicker, MediaService, UiIcon } from 'ui';
+import { CountedField, Media, MediaPicker, MediaService, UiIcon, actionWhere } from 'ui';
 import { messageError } from '../../auth/errors';
 import { conflictMessage, conflictOf, errorsFields } from '../../shared/api-errors';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
@@ -106,6 +106,7 @@ export class NewsEditor {
     const value = this.form.getRawValue();
     const text = (language: 'fr' | 'ar') => ({
       title: value.title[language],
+      eyebrow: actionWhere(null, value.displayDate, language),
       detail: value.summary[language],
     });
     return { fr: text('fr'), ar: text('ar') };
