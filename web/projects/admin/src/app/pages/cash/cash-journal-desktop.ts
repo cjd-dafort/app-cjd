@@ -106,7 +106,7 @@ export class CashJournalDesktop {
 
   readonly overview = input.required<AccountList | null>();
   readonly categories = input.required<Category[]>();
-  readonly counts = input<CashCount[]>([]);
+  readonly counts = input<CashCount[] | null>(null);
 
   protected readonly columns = COLUMNS;
   protected readonly typeLabel = (row: TransactionSummary) => TYPE_LABELS[row.type];
@@ -124,7 +124,11 @@ export class CashJournalDesktop {
         ? '[Banque à confirmer]'
         : accountTypeLabel(a.type);
     }
-    const last = this.counts().find((c) => c.accountId === a.id)?.last;
+    const counts = this.counts();
+    if (!counts) {
+      return '\u00a0';
+    }
+    const last = counts.find((c) => c.accountId === a.id)?.last;
     return last ? `Compté le ${shortDate(last.at.slice(0, 10))}` : 'Jamais compté';
   };
   protected readonly listDate = listDate;

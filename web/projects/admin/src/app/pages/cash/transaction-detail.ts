@@ -27,8 +27,8 @@ import {
 import { AccountList, CashWarning, TYPE_LABELS, TransactionDetail as Detail } from './cash.models';
 import { CashService, cashError, fieldErrors, warningsOf } from './cash.service';
 import { AllocationField } from './allocation-field';
-import { clock, fullDate, longDate, moment, shortMoment } from './dates';
-import { fileSize, historyLine, historyLines } from './history';
+import { clock, fullDate, longDate, moment, shortDate, shortMoment, today } from './dates';
+import { HistoryLine, fileSize, historyLine, historyLines } from './history';
 import { seriesOf, viewerItems, viewerOperation } from './receipt-viewer-data';
 
 /** Décision en cours de saisie : refus ou annulation demandent un motif. */
@@ -146,6 +146,10 @@ export class TransactionDetail implements HasUnsavedChanges {
     const account = this.overview()?.accounts?.find((a) => a.id === t?.accountId);
     return t && account ? account.balance + t.signedAmount : null;
   });
+
+  /** Dans la fiche : l'heure seule pour le jour même (BO-PC-Validation), sinon la date aussi. */
+  protected readonly lineTime = (line: HistoryLine) =>
+    line.when === `${shortDate(today())} ${line.clock}` ? line.clock : line.when;
 
   protected readonly history = computed(() => {
     const t = this.transaction();

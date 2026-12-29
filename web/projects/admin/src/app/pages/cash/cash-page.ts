@@ -68,7 +68,7 @@ export class CashPage implements HasUnsavedChanges {
 
   /** Bandeau « {mois} à clôturer » (BO-PC-Caisse) ; absent si aucun mois n'est à clôturer. */
   /** Derniers contrôles des comptes Espèces : bandeau et « Compté le … » (ordinateur). */
-  readonly counts = signal<CashCount[]>([]);
+  readonly counts = signal<CashCount[] | null>(null);
 
   readonly toClose = signal<{ title: string; text: string } | null>(null);
 

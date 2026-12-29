@@ -32,7 +32,7 @@
     }
   </div>
   @if (wide() && !loading()) {
-    <div class="flex items-center justify-end gap-2">
+    <div class="flex flex-wrap items-center justify-end gap-2">
       <span
         id="transaction-blocker"
         role="status"
@@ -50,7 +50,7 @@
         <button
           id="transaction-another"
           type="button"
-          class="min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium whitespace-nowrap text-navy max-[1199px]:hidden"
+          class="min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium whitespace-nowrap text-navy"
           [attr.aria-disabled]="busy() ? 'true' : null"
           (click)="submit(undefined, false, true)"
         >

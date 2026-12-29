@@ -654,7 +654,7 @@
         @if (panel()) {
           <ol class="flex flex-col gap-1.5 text-[13px] text-gray">
             @for (line of history(); track $index) {
-              <li class="break-words">{{ line.clock }} — {{ line.text }}</li>
+              <li class="break-words">{{ lineTime(line) }} — {{ line.text }}</li>
             }
           </ol>
         } @else {
