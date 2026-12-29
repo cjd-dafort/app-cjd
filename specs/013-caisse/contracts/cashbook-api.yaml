@@ -91,6 +91,7 @@ paths:
         - { name: categoryId, in: query, schema: { type: string, format: uuid } }
         - { name: type, in: query, schema: { $ref: '#/components/schemas/TransactionType' } }
         - { name: status, in: query, schema: { $ref: '#/components/schemas/TransactionStatus' } }
+        - { name: decided, in: query, description: 'Validée par un administrateur (true) ou enregistrée (false)', schema: { type: boolean } }
         - { name: page, in: query, schema: { type: integer, default: 0 } }
         - { name: size, in: query, schema: { type: integer, default: 50, maximum: 200 } }
       responses:
@@ -102,6 +103,12 @@ paths:
         '201': { description: Enregistrée, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionDetail' } } } }
         '400': { description: « Le montant doit être un nombre entier de MRU supérieur à 0 », « Joignez un justificatif », date future, compte inactif, source = destination, catégorie « Cotisation »… }
         '409': { description: Avertissements à confirmer, content: { application/problem+json: { schema: { $ref: '#/components/schemas/WarningProblem' } } } }
+  /transactions/receipts.pdf:
+    post:
+      summary: Justificatifs de la sélection (ou du résultat filtré) réunis en un PDF (SPEC 035) ; 100 fichiers et 100 Mo au plus
+      responses:
+        '200': { description: application/pdf, sans cache }
+        '422': { description: Aucun justificatif ou sélection trop grande }
   /transactions/export.csv:
     get:
       summary: Export CSV des opérations filtrées (mêmes filtres que la liste, sans pagination) ; inscrit au journal d'activité
@@ -145,6 +152,13 @@ paths:
         '400': { description: Motif vide ou version absente }
         '403': { description: Trésorier, ou « Une autre personne doit valider » (l'auteur ne rejette pas sa dépense) }
         '409': { description: "Déjà traitée, ou version périmée (« Rechargez-la avant de décider »)" }
+  /transactions/{id}/undo-rejection:
+    post:
+      summary: Annuler un refus tout récent (SPEC 035), par l'administrateur qui a refusé
+      responses:
+        '200': { description: Dépense de nouveau « À valider » }
+        '403': { description: Autre personne ou autre rôle }
+        '409': { description: Délai dépassé ou opération changée }
   /transactions/{id}/cancel:
     post:
       summary: Annuler une opération validée par contre-passation (ADMIN seulement)
@@ -182,6 +196,7 @@ components:
         pendingAmount: { type: integer, format: int64 }
         fiscalYear: { type: integer, description: 'Année de début : 2026 = « 2026-2027 »' }
         canValidate: { type: boolean, description: Vrai pour un administrateur }
+        validationThreshold: { type: integer, description: "Au-dessus de ce montant, une dépense attend un second administrateur (SPEC 035)" }
     AccountInput:
       type: object
       required: [name, type, openingBalance]
@@ -237,6 +252,7 @@ components:
         payee: { type: [string, 'null'], maxLength: 100 }
         receiptId: { type: [string, 'null'], format: uuid, description: "Obligatoire pour une dépense ; envoyé par la personne qui saisit (sinon 400 « Justificatif introuvable »). En modification, le type pris en compte est celui en base." }
         confirmedWarnings: { type: array, items: { $ref: '#/components/schemas/Warning' } }
+        fee: { type: [integer, 'null'], description: "Transfert seulement : frais, enregistrés en dépense « Frais financiers ». Solde insuffisant (frais compris) : 400 sur amount (SPEC 035)" }
         version: { type: integer, description: "Obligatoire pour PUT (absente → 400, périmée → 409)" }
     TransactionSummary:
       type: object
@@ -257,6 +273,7 @@ components:
         receiptId: { type: [string, 'null'], format: uuid, description: "Justificatif joint (lu par GET /receipts/{id}) ; sert au bouton « Pièce » du panneau « À valider »" }
         createdBy: { type: [string, 'null'], description: Nom de l'auteur }
         canDecide: { type: boolean, description: "Vrai si l'utilisateur peut valider ou rejeter cette dépense : en attente, administrateur autre que l'auteur (FR-005, FR-018)" }
+        decided: { type: boolean, description: Un administrateur a rendu une décision }
       required: [id, type, date, amount, signedAmount, label, status, reversal, hasReceipt, receiptId, createdBy, canDecide]
     TransactionPage:
       type: object
@@ -289,6 +306,7 @@ components:
               description: "SPEC 013.2 : série parcourable dans la visionneuse, justificatif actuel d'abord puis versions remplacées (récentes d'abord) ; vide sans pièce"
               items: { $ref: '#/components/schemas/Receipt' }
             createdBy: { type: string }
+            createdByRole: { type: [string, 'null'], description: 'ADMIN, TREASURER ou EDITOR' }
             createdAt: { type: string, format: date-time }
             rejectReason: { type: [string, 'null'] }
             reversalOfId: { type: [string, 'null'], format: uuid }

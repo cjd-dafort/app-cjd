@@ -21,7 +21,7 @@ class AllocationTests extends ReportsIntegrationTest {
     @Test
     void allocatingLeavesTheTransactionUntouchedAndIsTraced() {
         var admin = openSession("ADMIN").browser();
-        var cash = account(admin, "Espèces", "CASH", 0);
+        var cash = account(admin, "Espèces", "CASH", 1_000_000);
         var expense = expenseOn(admin, cash, day(2), 4_000, COURSES);
         var before = row(expense);
         var first = grant(treasurer(), "Bailleur X", 10_000).get("id").asString();
@@ -72,7 +72,7 @@ class AllocationTests extends ReportsIntegrationTest {
     @Test
     void staleVersionAndOptions() {
         var admin = openSession("ADMIN").browser();
-        var cash = account(admin, "Espèces", "CASH", 0);
+        var cash = account(admin, "Espèces", "CASH", 1_000_000);
         var income = incomeOn(admin, cash, day(1), 700, DONATION);
         var id = grant(treasurer(), "Bailleur X", 10_000).get("id").asString();
         expected(allocate(treasurer(), income, id, null), HttpStatus.OK);

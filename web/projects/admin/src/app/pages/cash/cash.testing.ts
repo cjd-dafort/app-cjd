@@ -31,6 +31,7 @@ export function overview(partial: Partial<AccountList> = {}): AccountList {
     pendingCount: 2,
     pendingAmount: 20500,
     fiscalYear: 2026,
+    validationThreshold: 5000,
     canValidate: true,
     ...partial,
   };
@@ -86,6 +87,7 @@ export function page(partial: Partial<TransactionPage> = {}): TransactionPage {
         receiptId: 'r1',
         createdBy: 'Membre essai',
         canDecide: false,
+        decided: false,
       },
       {
         id: 't2',
@@ -104,6 +106,7 @@ export function page(partial: Partial<TransactionPage> = {}): TransactionPage {
         receiptId: null,
         createdBy: 'Membre essai',
         canDecide: false,
+        decided: false,
       },
     ],
     page: 0,

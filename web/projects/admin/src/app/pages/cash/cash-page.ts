@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink, RouterOutlet } from '@angular/router';
-import { UiIcon } from 'ui';
+import { UiIcon, formatMru } from 'ui';
 import { SessionService } from '../../auth/session.service';
 import { AccountsDialog } from './accounts-dialog';
 import { CategoriesDialog } from './categories-dialog';
@@ -19,9 +19,9 @@ import { HasUnsavedChanges } from '../../shared/unsaved-changes';
 import { CashJournalDesktop } from './cash-journal-desktop';
 import { CashJournalMobile, CashMobileState } from './cash-journal-mobile';
 import { CashListState } from './cash-list-state';
-import { AccountList, Category, fiscalYearLabel } from './cash.models';
+import { AccountList, CashCount, Category, fiscalYearLabel } from './cash.models';
 import { CashService, cashError } from './cash.service';
-import { today } from './dates';
+import { monthName, today } from './dates';
 
 /**
  * Caisse (SPEC 013, planches BO-Mobile-Caisse et BO-PC-Caisse) : comptes, total disponible et opérations. Au téléphone,
@@ -66,6 +66,12 @@ export class CashPage implements HasUnsavedChanges {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
 
+  /** Bandeau « {mois} à clôturer » (BO-PC-Caisse) ; absent si aucun mois n'est à clôturer. */
+  /** Derniers contrôles des comptes Espèces : bandeau et « Compté le … » (ordinateur). */
+  readonly counts = signal<CashCount[] | null>(null);
+
+  readonly toClose = signal<{ title: string; text: string } | null>(null);
+
   readonly accountsOpen = signal(false);
   readonly categoriesOpen = signal(false);
 
@@ -105,6 +111,12 @@ export class CashPage implements HasUnsavedChanges {
       this.service.changes();
       untracked(() => void this.loadOverview());
     });
+    effect(() => {
+      this.service.changes();
+      if (this.wide()) {
+        untracked(() => void this.loadClosing());
+      }
+    });
     // Journal du téléphone : à chaque filtre, page ou changement, sans attendre les comptes (LCP mobile).
     effect(() => {
       if (this.wide()) {
@@ -130,6 +142,33 @@ export class CashPage implements HasUnsavedChanges {
       this.error.set(cashError(error));
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  /** Le bandeau est un rappel : en cas d'échec, la caisse reste utilisable et le lien d'en-tête revient. */
+  private async loadClosing(): Promise<void> {
+    try {
+      const [{ nextMonth }, counts] = await Promise.all([
+        this.service.closings(),
+        this.service.counts(),
+      ]);
+      this.counts.set(counts);
+      if (!nextMonth) {
+        this.toClose.set(null);
+        return;
+      }
+      const checks = await this.service.closingChecks(nextMonth);
+      const gap = counts.reduce((sum, c) => sum + (c.last?.gap ?? 0), 0);
+      const cash = counts.reduce((sum, c) => sum + c.balance, 0);
+      const month = monthName(nextMonth).split(' ')[0];
+      this.toClose.set({
+        title: `${month.charAt(0).toUpperCase()}${month.slice(1)} à clôturer`,
+        text:
+          `${checks.operationCount} opération${checks.operationCount > 1 ? 's' : ''} validée${checks.operationCount > 1 ? 's' : ''}, ` +
+          `écart de caisse ${formatMru(gap)} MRU. Espèces attendues aujourd’hui : ${formatMru(cash)} MRU.`,
+      });
+    } catch {
+      this.toClose.set(null);
     }
   }
 

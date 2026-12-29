@@ -112,14 +112,14 @@ async function expense(page: Page, receiptId: string, tag: string) {
   const account = await api<{ id: string }>(page, 'POST', '/accounts', {
     name: `E2E Espèces ${tag}`,
     type: 'CASH',
-    openingBalance: 5000,
+    openingBalance: 10_000,
   });
   const categories = await api<{ id: string; direction: string }[]>(page, 'GET', '/categories');
   const category = categories.find((c) => c.direction === 'EXPENSE')!;
   const input = {
     type: 'EXPENSE',
     date: new Date().toISOString().slice(0, 10),
-    amount: 1500,
+    amount: 6000,
     accountId: account.id,
     categoryId: category.id,
     label: `E2E reçu ${tag}`,
@@ -146,12 +146,14 @@ test('le justificatif s’ouvre en plein écran : zoom, rotation, téléchargeme
   await expect(thumbnail).toBeVisible();
   await thumbnail.click();
 
-  // Plein écran sur fond sombre, Fermer et Télécharger
+  // Plein écran (sombre au téléphone, clair sur ordinateur), Fermer et Télécharger
   const viewer = admin.locator('#receipt-viewer');
   await expect(viewer).toBeVisible();
   const box = await viewer.boundingBox();
   const size = admin.viewportSize()!;
-  expect(box!.width).toBeGreaterThanOrEqual(size.width - 1);
+  // Sur ordinateur, le menu latéral reste visible à côté (BO-PC-Justificatif).
+  const menu = size.width >= 1024 ? (await admin.locator('aside').first().boundingBox())!.width : 0;
+  expect(box!.width).toBeGreaterThanOrEqual(size.width - menu - 1);
   expect(box!.height).toBeGreaterThanOrEqual(size.height - 1);
   await expect(admin.locator('#receipt-viewer-download')).toHaveAttribute(
     'href',
@@ -168,13 +170,17 @@ test('le justificatif s’ouvre en plein écran : zoom, rotation, téléchargeme
   expect(download.headers()['content-disposition']).toMatch(/^attachment/);
   expect(download.headers()['cache-control']).toContain('no-store');
 
-  // Zoom, rotation, retour à la taille d'origine
-  await admin.locator('#receipt-viewer-zoom-in').click();
-  await expect(admin.locator('#receipt-viewer-zoom')).toHaveText(/125/);
+  // Zoom au téléphone ; l'ordinateur n'a que « Pivoter » (BO-PC-Justificatif)
+  if (!isDesktop()) {
+    await admin.locator('#receipt-viewer-zoom-in').click();
+    await expect(admin.locator('#receipt-viewer-zoom')).toHaveText(/125/);
+  }
   await admin.locator('#receipt-viewer-rotate').click();
   await expect(admin.locator('#receipt-viewer-image')).toHaveAttribute('style', /rotate\(90deg\)/);
-  await admin.locator('#receipt-viewer-reset').click();
-  await expect(admin.locator('#receipt-viewer-zoom')).toHaveText(/100/);
+  if (!isDesktop()) {
+    await admin.locator('#receipt-viewer-reset').click();
+    await expect(admin.locator('#receipt-viewer-zoom')).toHaveText(/100/);
+  }
   await expectNoHorizontalScroll(admin, 'visionneuse');
   await verifyAccessibility(admin, `visionneuse (${test.info().project.name})`);
 

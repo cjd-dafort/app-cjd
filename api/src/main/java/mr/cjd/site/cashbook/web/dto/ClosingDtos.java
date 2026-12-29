@@ -24,5 +24,6 @@ public final class ClosingDtos {
             long income,
             long expense,
             long balance,
-            int accountCount) {}
+            int accountCount,
+            int operationCount) {}
 }

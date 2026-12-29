@@ -53,6 +53,8 @@ export interface AccountList {
   /** Première année de l'exercice (du 1er septembre au 31 août). */
   fiscalYear: number;
   canValidate: boolean;
+  /** Au-dessus de ce montant, une dépense attend un second administrateur (SPEC 035). */
+  validationThreshold: number;
 }
 
 export interface AccountInput {
@@ -104,6 +106,8 @@ export interface TransactionInput {
   receiptId?: string | null;
   confirmedWarnings?: WarningCode[];
   version?: number;
+  /** Transfert seulement : frais, enregistrés en dépense « Frais financiers ». */
+  fee?: number | null;
 }
 
 export interface TransactionSummary {
@@ -124,6 +128,8 @@ export interface TransactionSummary {
   createdBy: string | null;
   /** Dépense en attente que l'utilisateur peut valider ou rejeter (calculé par l'API, FR-018). */
   canDecide: boolean;
+  /** Un administrateur a rendu une décision. */
+  decided: boolean;
 }
 
 export interface TransactionPage {
@@ -192,6 +198,8 @@ export interface FieldChange {
 }
 
 export interface TransactionDetail {
+  /** Rôle de l’auteur (ADMIN, TREASURER, EDITOR). */
+  createdByRole?: string | null;
   id: string;
   /** Numéro « OP-2026-0142 » (SPEC 013.1). */
   number: string;
@@ -275,6 +283,8 @@ export interface ClosingChecks {
   expense: number;
   balance: number;
   accountCount: number;
+  /** Opérations enregistrées ou validées du mois. */
+  operationCount: number;
 }
 
 /** Filtres du journal ; chaque critère vide est ignoré. */
@@ -288,6 +298,8 @@ export interface JournalFilter {
   /** Recherche et onglet de la liste sur ordinateur (SPEC 011.2). */
   q?: string | null;
   tab?: TransactionTab | null;
+  /** « false » : enregistrée ; « true » : validée par un administrateur. En texte : un faux ne serait pas envoyé. */
+  decided?: 'true' | 'false' | null;
 }
 
 /** Avertissement à confirmer (409 avec `warnings`, research R-07). */

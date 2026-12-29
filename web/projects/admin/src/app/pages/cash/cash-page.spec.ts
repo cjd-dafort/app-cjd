@@ -22,7 +22,13 @@ describe('CashPage (caisse)', () => {
   let fixture: ComponentFixture<CashPage>;
 
   async function open(
-    options: { wide?: boolean; role?: Role; list?: AccountList; journal?: TransactionPage } = {},
+    options: {
+      wide?: boolean;
+      role?: Role;
+      list?: AccountList;
+      journal?: TransactionPage;
+      toClose?: string;
+    } = {},
   ) {
     stubMatchMedia(options.wide ?? false);
     await TestBed.configureTestingModule({
@@ -41,6 +47,20 @@ describe('CashPage (caisse)', () => {
     fixture.detectChanges();
     await wait(fixture);
     flushAll(options.list ?? overview(), options.journal ?? page());
+    if (options.wide) {
+      http
+        .expectOne('/api/admin/cashbook/closings')
+        .flush({ nextMonth: options.toClose ?? null, last: null, canClose: false });
+      http
+        .expectOne('/api/admin/cashbook/counts')
+        .flush([{ balance: 18400, last: { at: '2026-09-30T17:00:00Z', by: null, gap: 0 } }]);
+      if (options.toClose) {
+        await wait(fixture);
+        http
+          .expectOne(`/api/admin/cashbook/closings/${options.toClose}/checks`)
+          .flush({ operationCount: 41 });
+      }
+    }
     await wait(fixture);
   }
 
@@ -58,6 +78,16 @@ describe('CashPage (caisse)', () => {
   afterEach(() => {
     http.verify();
     vi.unstubAllGlobals();
+  });
+
+  it('sur ordinateur : le mois à clôturer est rappelé, à la place du lien d’en-tête (013.6)', async () => {
+    await open({ wide: true, toClose: '2026-09' });
+    const banner = q('#closing-banner').textContent!.replace(/\s/g, ' ');
+    expect(banner).toContain('Septembre à clôturer');
+    expect(banner).toContain('41 opérations validées, écart de caisse 0 MRU');
+    expect(banner).toContain('Espèces attendues aujourd’hui : 18 400 MRU');
+    expect(q('#closing-banner-link').getAttribute('href')).toBe('/cash/closing');
+    expect(root().querySelector('#closing-link')).toBeNull();
   });
 
   it('une opération annulée est barrée au journal, au téléphone et sur ordinateur (013.1 FR-005)', async () => {
@@ -117,6 +147,7 @@ describe('CashPage (caisse)', () => {
     http.expectOne('/api/admin/cashbook/transactions/t1').flush(detail());
     await wait(fixture);
     http.match((r) => r.url.includes('allocation')).forEach((r) => r.flush([]));
+    http.expectOne('/api/admin/cashbook/accounts').flush(overview());
     expect(q('#new-expense').classList).not.toContain('bg-gold');
     expect(q('#transaction-validate').classList).toContain('bg-gold');
     expect(root().querySelectorAll('header .bg-gold, aside .bg-gold')).toHaveLength(1);

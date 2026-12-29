@@ -1,6 +1,6 @@
 import { formatMru } from 'ui';
 import { FieldChange, TransactionDetail } from './cash.models';
-import { longDate, moment } from './dates';
+import { clock, longDate, shortMoment } from './dates';
 
 const VERBS: Record<string, string> = {
   'cash.transaction.created': 'créée',
@@ -59,20 +59,33 @@ function initialAmount(t: TransactionDetail): number | null {
   return t.amount;
 }
 
+/** Quand (date courte, et heure seule pour la fiche) et quoi. */
+export interface HistoryLine {
+  when: string;
+  clock: string;
+  text: string;
+}
+
+export function historyLine(at: string, text: string): HistoryLine {
+  return { when: shortMoment(at), clock: clock(at), text };
+}
+
 /** Lignes de l'historique d'une opération (BO-Mobile-Operation-Detail) : quand, quoi, par qui. */
-export function historyLines(t: TransactionDetail): string[] {
+export function historyLines(t: TransactionDetail): HistoryLine[] {
   const initial = initialAmount(t);
   return t.history.map((h) => {
-    const when = moment(h.at);
     const by = h.by ? isolate(h.by) : '—';
     const changes = h.changes ?? [];
     if (changes.length) {
-      return `${when} — ${changes.map(describe).join(', ')}, par ${by}`;
+      return historyLine(h.at, `${changes.map(describe).join(', ')}, par ${by}`);
     }
-    const line = `${when} — ${VERBS[h.action] ?? h.action} par ${by}`;
-    return h.action === 'cash.transaction.created' && initial !== null
-      ? `${line} (montant ${formatMru(initial)})`
-      : line;
+    const line = `${VERBS[h.action] ?? h.action} par ${by}`;
+    return historyLine(
+      h.at,
+      h.action === 'cash.transaction.created' && initial !== null
+        ? `${line} (montant ${formatMru(initial)})`
+        : line,
+    );
   });
 }
 

@@ -34,3 +34,12 @@ valider » pendant le délai affiché (8 s, plus une marge réseau côté serveu
 `cash_transaction_guard` n'admet ce retour que si seuls le statut, la décision et la version changent, pour une
 décision de moins d'une minute. L'application contrôle l'auteur, le délai exact, le mois clôturé et les règles d'un
 écart de caisse, et les deux gestes restent au journal. Au-delà, la correction passe par la contre-passation.
+
+## Amendement (SPEC 035) : modification d'une dépense enregistrée
+
+Depuis le seuil de validation, une dépense au seuil ou en dessous est « Enregistrée » : elle compte sans qu'un
+administrateur ait décidé. La maquette (BO-PC-Operation-Detail) la laisse modifiable par son auteur pendant 7 jours,
+hors mois clôturé. Elle n'est donc pas « validée » au sens de la décision ci-dessus. La modification est tracée
+(ancienne et nouvelle valeur) ; au-dessus du seuil, la dépense repasse « À valider ». Les frais d'un transfert, les
+écarts de caisse, les contre-passations et toute opération validée par un administrateur restent immuables
+(contrôle Java et déclencheurs SQL, migration V035_1).

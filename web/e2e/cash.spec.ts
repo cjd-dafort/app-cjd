@@ -79,7 +79,7 @@ async function seedOperations(page: Page, tag: string): Promise<number> {
       const account = await call('/accounts', {
         name: `E2E Liste ${tag}`,
         type: 'CASH',
-        openingBalance: 10_000,
+        openingBalance: 20_000,
       });
       const categories: { id: string; direction: string; selectable: boolean }[] = await (
         await fetch(`${base}/categories`)
@@ -101,7 +101,11 @@ async function seedOperations(page: Page, tag: string): Promise<number> {
         await income(`E2E été ${tag} n° ${i}`, i * 10);
       }
       await income(`E2E lot ${tag} recette`, 50);
-      for (const amount of [100, 200]) {
+      // Au-dessus du seuil de validation (5 000 MRU) : les deux dépenses attendent une décision.
+      for (const [amount, mark] of [
+        [6000, 100],
+        [7000, 200],
+      ]) {
         const form = new FormData();
         const bytes = Uint8Array.from(atob(photo), (c) => c.charCodeAt(0));
         form.append('file', new Blob([bytes], { type: 'image/png' }), 'recu.png');
@@ -111,7 +115,7 @@ async function seedOperations(page: Page, tag: string): Promise<number> {
           type: 'EXPENSE',
           amount,
           categoryId: category('EXPENSE'),
-          label: `E2E lot ${tag} dépense ${amount}`,
+          label: `E2E lot ${tag} dépense ${mark}`,
           receiptId: receipt.id,
         });
         count++;
@@ -157,14 +161,14 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
   await expect(page.getByRole('heading', { level: 1, name: 'Caisse' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Actualités' })).toHaveCount(0);
 
-  await createCashAccount(page, cash, 'CASH', '5000');
+  await createCashAccount(page, cash, 'CASH', '10000');
   await createCashAccount(page, bank, 'BANK', '0');
-  await expect(accountCard(page, cash)).toContainText(/5\s000/);
+  await expect(accountCard(page, cash)).toContainText(/10\s000/);
 
   // 2. Dépense avec photo : en attente, solde inchangé. SC-001 : moins de 2 minutes au téléphone.
   const started = Date.now();
   await openNew(page, 'Dépense');
-  await page.getByLabel('Montant').fill('1500');
+  await page.getByLabel('Montant').fill('6000');
   await page.getByRole('radio', { name: new RegExp(cash) }).click();
   await page.getByLabel('Catégorie').selectOption({ index: 1 });
   await page.getByLabel('Libellé').fill(`E2E cahiers ${id}`);
@@ -186,7 +190,7 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
   // Le trésorier ne décide pas.
   await expect(page.getByRole('button', { name: 'Valider', exact: true })).toHaveCount(0);
   await page.goto('/admin/cash');
-  await expect(accountCard(page, cash)).toContainText(/5\s000/);
+  await expect(accountCard(page, cash)).toContainText(/10\s000/);
   // Téléphone : bandeau ; ordinateur : onglet « À valider », fiche sans décision pour le trésorier (SPEC 011.2).
   const expenseId = expenseUrl.split('/').pop()!;
   if (isDesktop()) {
@@ -217,12 +221,19 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
   } else {
     await admin.goto(expenseUrl);
   }
+  // Sur ordinateur, le justificatif s'affiche dans la fiche à la demande (BO-PC-Justificatif).
+  if (isDesktop()) {
+    await admin.locator('#receipt-show').click();
+  }
   await expect(admin.getByRole('img', { name: 'Justificatif de l’opération' })).toBeVisible();
   await verifyAccessibility(admin, `dépense à valider (${test.info().project.name})`);
   await expectNoHorizontalScroll(admin, 'dépense à valider');
+  if (isDesktop()) {
+    await admin.locator('#receipt-back').click();
+  }
   // SPEC 011.3, US1 et US3 : le refus nomme la dépense, et un motif commencé est protégé.
   await admin.locator('#transaction-reject').click();
-  await expect(admin.locator('#reject-title')).toContainText(`E2E cahiers ${id}`);
+  await expect(admin.locator('#reject-title')).toHaveText('Refuser cette dépense ?');
   await admin.locator('#decision-reason').fill('Pièce illisible');
   await admin.getByRole('button', { name: 'Retour', exact: true }).click();
   await expect(admin.locator('#unsaved-warning')).toContainText(
@@ -255,16 +266,16 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
   }
   await expect(admin.getByText(/Validée par Administrateur de test/)).toBeVisible();
   await admin.goto('/admin/cash');
-  await expect(accountCard(admin, cash)).toContainText(/3\s500/);
+  await expect(accountCard(admin, cash)).toContainText(/4\s000/);
   // FR-019 : la dépense validée entre dans le solde du mois du compte.
   if (isDesktop()) {
     await admin.getByLabel('Compte', { exact: true }).selectOption({ label: cash });
     await admin.getByLabel('Période', { exact: true }).selectOption('MONTH');
-    await expect(admin.locator('#cash-period-totals')).toContainText(/Solde du mois\s*−1\s500/);
+    await expect(admin.locator('#cash-period-totals')).toContainText(/Solde du mois\s*−6\s000/);
     await admin.getByRole('button', { name: 'Effacer', exact: true }).click();
   } else {
     await accountCard(admin, cash).click();
-    await expect(admin.locator('#journal-footer')).toContainText(/Solde du mois\s*−1\s500/);
+    await expect(admin.locator('#journal-footer')).toContainText(/Solde du mois\s*−6\s000/);
     await accountCard(admin, cash).click();
   }
 
@@ -279,10 +290,11 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
     .getByRole('radiogroup', { name: 'Vers' })
     .getByRole('radio', { name: new RegExp(bank) })
     .click();
+  await admin.getByLabel('Libellé').fill(`E2E transfert ${id}`);
   await admin.getByRole('button', { name: 'Enregistrer le transfert' }).click();
   await expect(admin.getByRole('heading', { name: /^Opération/ })).toBeVisible();
   await admin.goto('/admin/cash');
-  await expect(accountCard(admin, cash)).toContainText(/2\s500/);
+  await expect(accountCard(admin, cash)).toContainText(/3\s000/);
   await expect(accountCard(admin, bank)).toContainText(/1\s000/);
 
   // 5. Téléphone : journal filtré sur le compte, puis export CSV des lignes filtrées (inchangé, FR-013).
@@ -338,7 +350,7 @@ test('sur ordinateur : liste commune, validation groupée et exports (SPEC 011.2
     search: `ÉTÉ ${tag.toUpperCase()}`,
     results: 12,
     tab: 'Recettes',
-    filter: { key: 'status', option: 'Validée' },
+    filter: { key: 'status', option: 'Enregistrée' },
   });
 
   // Le trésorier exporte mais ne valide pas.
@@ -356,10 +368,10 @@ test('sur ordinateur : liste commune, validation groupée et exports (SPEC 011.2
   // SPEC 011.3 : la validation groupée part aussitôt, et « Annuler » la reprend en entier.
   const toast = admin.locator('bo-toast-host');
   await expect(toast).toContainText('2 dépenses validées.');
-  await expect(admin.getByRole('row').filter({ hasText: 'Validée' })).toHaveCount(3);
+  await expect(admin.getByRole('row').filter({ hasText: 'Validée' })).toHaveCount(2);
   await toast.getByRole('button', { name: 'Annuler' }).click();
   await expect(toast).toContainText('Validation annulée.');
-  await expect(admin.getByRole('row').filter({ hasText: 'Validée' })).toHaveCount(1);
+  await expect(admin.getByRole('row').filter({ hasText: 'Validée' })).toHaveCount(0);
   await verifyAccessibility(admin, 'annulation d’une validation groupée');
 
   // Un motif commencé dans la fiche est protégé avant de changer de ligne.
@@ -377,7 +389,7 @@ test('sur ordinateur : liste commune, validation groupée et exports (SPEC 011.2
   await admin.getByRole('checkbox', { name: 'Tout sélectionner sur cette page' }).check();
   await admin.getByRole('button', { name: 'Valider', exact: true }).click();
   await expect(toast).toContainText('2 dépenses validées.');
-  await expect(admin.getByRole('row').filter({ hasText: 'Validée' })).toHaveCount(3);
+  await expect(admin.getByRole('row').filter({ hasText: 'Validée' })).toHaveCount(2);
 
   // Exports : les lignes filtrées dans les deux formats, puis leur trace au journal, sans le texte recherché.
   for (const [name, extension] of [

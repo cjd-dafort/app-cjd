@@ -64,7 +64,7 @@ public final class TransactionCsv {
     static String status(TransactionQueries.Row row) {
         return switch (row.status()) {
             case PENDING -> "À valider";
-            case VALIDATED -> "Validée";
+            case VALIDATED -> row.decidedBy() != null ? "Validée" : "Enregistrée";
             case REJECTED -> "Rejetée";
             case CANCELLED -> "Annulée";
         };

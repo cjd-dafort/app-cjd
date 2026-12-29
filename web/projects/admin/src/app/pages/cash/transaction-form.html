@@ -15,7 +15,7 @@
       <ui-icon name="chevron" [size]="22" class="rotate-180 rtl:rotate-0" />
     </a>
   }
-  <div class="flex grow flex-col gap-1">
+  <div class="flex min-w-0 grow flex-col gap-1">
     <h2
       id="transaction-title"
       tabindex="-1"
@@ -27,14 +27,18 @@
       <nav aria-label="Fil d’Ariane" class="text-[13px] text-gray">
         <a routerLink="/cash" class="text-blue underline underline-offset-2">Caisse</a>
         <span aria-hidden="true">›</span>
-        <span aria-current="page">{{
-          editId() ? 'modifier l’opération' : 'nouvelle opération'
-        }}</span>
+        <span aria-current="page">{{ title() }}</span>
       </nav>
     }
   </div>
   @if (wide() && !loading()) {
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center justify-end gap-2">
+      <span
+        id="transaction-blocker"
+        role="status"
+        class="me-1.5 min-w-0 text-end text-[13px] text-gray"
+        >{{ editId() ? '' : (blocker() ?? '') }}</span
+      >
       <a
         id="transaction-cancel"
         routerLink="/cash"
@@ -42,12 +46,26 @@
       >
         Annuler
       </a>
+      @if (!editId()) {
+        <button
+          id="transaction-another"
+          type="button"
+          class="min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium whitespace-nowrap text-navy"
+          [attr.aria-disabled]="busy() ? 'true' : null"
+          (click)="submit(undefined, false, true)"
+        >
+          Enregistrer et saisir une autre
+        </button>
+      }
       <button
         id="transaction-submit"
         type="submit"
         form="transaction-form"
-        class="min-h-11 rounded-field bg-gold px-4 font-bold text-navy aria-disabled:opacity-60"
-        [attr.aria-disabled]="busy() || receipt().kind === 'uploading' ? 'true' : null"
+        class="min-h-11 rounded-field bg-gold px-4 font-bold whitespace-nowrap text-navy aria-disabled:opacity-60"
+        [attr.aria-disabled]="
+          busy() || receipt().kind === 'uploading' || (!editId() && blocker()) ? 'true' : null
+        "
+        [attr.aria-describedby]="!editId() && blocker() ? 'transaction-blocker' : null"
       >
         {{ busy() ? 'Enregistrement…' : button() }}
       </button>
@@ -69,6 +87,7 @@
     <div
       class="flex min-w-0 flex-col gap-5 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-6"
     >
+      <p role="status" class="empty:hidden text-success">{{ notice() }}</p>
       <div role="alert" class="empty:hidden">
         @if (error(); as e) {
           <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
@@ -77,10 +96,13 @@
 
       @if (!editId()) {
         <div class="flex flex-col gap-2">
-          <p id="transaction-type-label" class="font-medium text-gray">Type d’opération</p>
+          <p id="transaction-type-label" class="font-medium text-gray lg:sr-only">
+            Type d’opération
+          </p>
           <ui-choice-chips
+            class="lg:max-w-[420px]"
             idPrefix="type"
-            variant="segmented"
+            [variant]="wide() ? 'segmented-navy' : 'segmented'"
             labelledBy="transaction-type-label"
             [choices]="typeChoices"
             [selected]="type()"
@@ -89,12 +111,12 @@
         </div>
       }
 
-      <div class="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_220px] lg:items-start">
+      <div class="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3.5">
         <!-- Au téléphone, montant centré en grand (BO-Mobile-Operation). -->
         <div class="flex flex-col items-center gap-1 pt-2 lg:items-stretch lg:pt-0">
           <label for="transaction-amount" class="font-medium text-gray">Montant</label>
           <div
-            class="flex w-full items-baseline justify-center gap-2 border-b-2 border-navy pb-1 lg:justify-start"
+            class="flex w-full items-baseline justify-center gap-2 border-b-2 border-navy pb-1 lg:items-center lg:justify-start lg:gap-2.5 lg:border-0 lg:pb-0"
           >
             <input
               id="transaction-amount"
@@ -103,7 +125,8 @@
               autocomplete="off"
               formControlName="amount"
               placeholder="0"
-              class="w-52 min-w-0 bg-transparent text-end font-heading text-[44px] font-extrabold text-ink tabular-nums outline-offset-4 lg:w-full lg:text-start"
+              class="w-52 min-w-0 bg-transparent text-end font-heading text-[44px] font-extrabold text-ink tabular-nums outline-offset-4 lg:h-14 lg:w-full lg:rounded-field lg:border-[1.5px] lg:border-field lg:bg-white lg:px-3 lg:text-start lg:text-[26px] lg:outline-offset-0"
+              (change)="groupAmount()"
               [attr.aria-invalid]="fieldError('amount') ? 'true' : null"
               [attr.aria-describedby]="amountDescription()"
             />
@@ -112,9 +135,10 @@
           @if (fieldError('amount'); as e) {
             <p id="transaction-amount-error" class="text-[13.5px] text-error">{{ e }}</p>
           }
-          @if (type() === 'EXPENSE') {
-            <p class="text-[13px] text-gray">
-              Toute dépense est validée par un administrateur avant d’entrer dans les soldes.
+          @if (!wide() && type() === 'EXPENSE') {
+            <p id="transaction-threshold" class="text-[13px] text-gray">
+              Au-delà de <ui-amount kind="plain" [value]="threshold()" />, la dépense sera validée
+              par un administrateur avant d’entrer dans les rapports.
             </p>
           }
         </div>
@@ -148,6 +172,7 @@
         </p>
         <ui-choice-chips
           idPrefix="account"
+          [variant]="accountVariant()"
           labelledBy="transaction-account-label"
           [choices]="accountChoices()"
           [selected]="accountId()"
@@ -165,8 +190,9 @@
           <p id="transaction-target-label" class="font-medium text-gray">Vers</p>
           <ui-choice-chips
             idPrefix="target"
+            [variant]="accountVariant()"
             labelledBy="transaction-target-label"
-            [choices]="targetChoices()"
+            [choices]="accountChoices()"
             [selected]="targetAccountId()"
             [invalid]="!!fieldError('targetAccountId')"
             [describedBy]="fieldError('targetAccountId') ? 'transaction-target-error' : null"
@@ -176,46 +202,88 @@
             <p id="transaction-target-error" class="text-[13.5px] text-error">{{ e }}</p>
           }
         </div>
-      } @else {
-        <div class="flex flex-col gap-1">
-          <label for="transaction-category" class="font-medium text-gray">Catégorie</label>
-          <select
-            id="transaction-category"
-            class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-ink"
-            [attr.aria-invalid]="fieldError('categoryId') ? 'true' : null"
-            [attr.aria-describedby]="fieldError('categoryId') ? 'transaction-category-error' : null"
-            (change)="chooseCategory($event)"
-          >
-            <option value="" [selected]="!categoryId()">Choisir une catégorie</option>
-            @for (c of categoryChoices(); track c.value) {
-              <option [value]="c.value" [selected]="c.value === categoryId()">{{ c.label }}</option>
-            }
-          </select>
-          @if (fieldError('categoryId'); as e) {
-            <p id="transaction-category-error" class="text-[13.5px] text-error">{{ e }}</p>
+        <div class="flex flex-col gap-1 lg:w-[calc(50%-7px)]">
+          <label for="transaction-fee" class="font-medium text-gray">
+            {{ wide() ? 'Frais (facultatif)' : 'Frais de l’opération (facultatif)' }}
+          </label>
+          <input
+            id="transaction-fee"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            formControlName="fee"
+            class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 tabular-nums"
+            [attr.aria-describedby]="
+              fieldError('fee')
+                ? 'transaction-fee-error transaction-fee-help'
+                : 'transaction-fee-help'
+            "
+            [attr.aria-invalid]="fieldError('fee') ? 'true' : null"
+          />
+          <p id="transaction-fee-help" class="text-[13px] text-gray">
+            Enregistrés comme dépense « Frais financiers ».
+          </p>
+          @if (fieldError('fee'); as e) {
+            <p id="transaction-fee-error" class="text-[13.5px] text-error">{{ e }}</p>
           }
         </div>
       }
 
-      <div class="flex flex-col gap-1">
-        <label for="transaction-label" class="font-medium text-gray">
-          Libellé{{ type() === 'TRANSFER' ? ' (facultatif)' : '' }}
-        </label>
-        <input
-          id="transaction-label"
-          type="text"
-          maxlength="140"
-          formControlName="label"
-          class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3"
-          [attr.aria-invalid]="fieldError('label') ? 'true' : null"
-          [attr.aria-describedby]="fieldError('label') ? 'transaction-label-error' : null"
-        />
-        @if (fieldError('label'); as e) {
-          <p id="transaction-label-error" class="text-[13.5px] text-error">{{ e }}</p>
+      @if (type() === 'TRANSFER') {
+        <ng-container *ngTemplateOutlet="labelField" />
+      } @else {
+        <!-- Ordinateur : « Catégorie » et « Payé à » côte à côte, puis « Libellé » (BO-PC-Operation). -->
+        <div class="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3.5">
+          <div class="flex flex-col gap-1">
+            <label for="transaction-category" class="font-medium text-gray">Catégorie</label>
+            <select
+              id="transaction-category"
+              class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-ink"
+              [attr.aria-invalid]="fieldError('categoryId') ? 'true' : null"
+              [attr.aria-describedby]="
+                fieldError('categoryId') ? 'transaction-category-error' : null
+              "
+              (change)="chooseCategory($event)"
+            >
+              <option value="" [selected]="!categoryId()">Choisir une catégorie</option>
+              @for (c of categoryChoices(); track c.value) {
+                <option [value]="c.value" [selected]="c.value === categoryId()">
+                  {{ c.label }}
+                </option>
+              }
+            </select>
+            @if (fieldError('categoryId'); as e) {
+              <p id="transaction-category-error" class="text-[13.5px] text-error">{{ e }}</p>
+            }
+          </div>
+          @if (wide()) {
+            <ng-container *ngTemplateOutlet="payeeField" />
+          }
+        </div>
+        <ng-container *ngTemplateOutlet="labelField" />
+        @if (!wide()) {
+          <ng-container *ngTemplateOutlet="payeeField" />
         }
-      </div>
+      }
 
-      @if (type() !== 'TRANSFER') {
+      <ng-template #labelField>
+        <div class="flex flex-col gap-1">
+          <label for="transaction-label" class="font-medium text-gray"> Libellé </label>
+          <input
+            id="transaction-label"
+            type="text"
+            maxlength="140"
+            formControlName="label"
+            class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3"
+            [attr.aria-invalid]="fieldError('label') ? 'true' : null"
+            [attr.aria-describedby]="fieldError('label') ? 'transaction-label-error' : null"
+          />
+          @if (fieldError('label'); as e) {
+            <p id="transaction-label-error" class="text-[13.5px] text-error">{{ e }}</p>
+          }
+        </div>
+      </ng-template>
+      <ng-template #payeeField>
         <div class="flex flex-col gap-1">
           <label for="transaction-payee" class="font-medium text-gray">
             {{ type() === 'EXPENSE' ? 'Payé à' : 'Donateur ou payeur (facultatif)' }}
@@ -233,7 +301,7 @@
             <p id="transaction-payee-error" class="text-[13.5px] text-error">{{ e }}</p>
           }
         </div>
-      }
+      </ng-template>
     </div>
 
     <div class="flex min-w-0 flex-col gap-5 lg:gap-4">
@@ -273,22 +341,22 @@
               <!-- Zone de dépôt (BO-PC-Operation) : glisser-déposer ou bouton, même envoi. -->
               <div
                 id="receipt-drop"
-                class="flex h-[180px] flex-col items-center justify-center gap-2 rounded-card border-[1.5px] border-dashed text-[14.5px] text-gray"
-                [class]="dragging() ? 'border-navy bg-blue-soft' : 'border-field'"
+                class="flex h-[190px] flex-col items-center justify-center gap-1 rounded-card border-[1.5px] border-dashed text-[14.5px] text-gray"
+                [class]="dragging() ? 'border-navy bg-blue-soft' : 'border-field bg-sand'"
                 (dragover)="dragOver($event)"
                 (dragleave)="dragLeave($event)"
                 (drop)="dropFile($event)"
               >
-                <ui-icon name="camera" [size]="26" aria-hidden="true" />
-                <span>Glissez une image ou un PDF ici</span>
+                <ui-icon name="plus" [size]="22" aria-hidden="true" />
+                <span class="font-semibold text-ink">Glissez une image ou un PDF ici</span>
                 <button
                   id="receipt-add"
                   type="button"
-                  class="min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy"
+                  class="min-h-11 rounded-field px-3 text-gray hover:text-navy"
                   [attr.aria-describedby]="fieldError('receiptId') ? 'receipt-error' : null"
                   (click)="fileInput.click()"
                 >
-                  Choisir un fichier
+                  ou cliquez pour choisir un fichier
                 </button>
               </div>
             } @else {
@@ -352,63 +420,94 @@
           @case ('done') {
             @if (receipt(); as r) {
               @if (r.kind === 'done') {
-                @if (wide() && r.preview) {
-                  <img
-                    [src]="r.preview"
-                    alt=""
-                    class="max-h-[300px] w-full rounded-field bg-sand object-contain"
-                  />
-                }
-                <div class="flex items-center gap-3 rounded-card border border-line bg-white p-3">
-                  @if (r.preview && !wide()) {
-                    <img
-                      [src]="r.preview"
-                      alt=""
-                      class="size-16 shrink-0 rounded-field object-cover"
-                    />
-                  } @else if (!r.preview) {
-                    <span
-                      class="flex size-16 shrink-0 items-center justify-center rounded-field bg-blue-soft text-blue"
-                      aria-hidden="true"
-                    >
-                      <ui-icon name="paperclip" [size]="22" />
+                @if (wide()) {
+                  <button
+                    id="receipt-view"
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-label="Voir le justificatif"
+                    class="flex h-[190px] items-center justify-center overflow-hidden rounded-card bg-sand"
+                    (click)="viewing.set(true)"
+                  >
+                    @if (r.preview) {
+                      <img [src]="r.preview" alt="" class="max-h-full max-w-full object-contain" />
+                    } @else {
+                      <ui-icon name="paperclip" [size]="28" class="text-gray" aria-hidden="true" />
+                    }
+                  </button>
+                  <div class="flex items-center gap-2">
+                    <span id="receipt-name" class="min-w-0 grow truncate text-[13px] text-gray">
+                      {{ r.name }}
                     </span>
-                  }
-                  <span class="flex min-w-0 grow flex-col">
-                    <span id="receipt-name" class="truncate font-medium">{{ r.name }}</span>
-                    <span class="text-[13px] text-gray">
-                      {{ r.receipt.contentType === 'application/pdf' ? 'PDF' : 'Photo' }} ·
-                      {{ receiptSize(r.receipt.size) }}
-                    </span>
-                  </span>
-                  <span class="flex shrink-0 flex-col">
-                    <button
-                      id="receipt-view"
-                      type="button"
-                      aria-haspopup="dialog"
-                      class="min-h-11 px-2 font-medium text-blue"
-                      (click)="viewing.set(true)"
-                    >
-                      Voir
-                    </button>
                     <button
                       id="receipt-retake"
                       type="button"
-                      class="min-h-11 px-2 font-medium text-blue"
+                      class="min-h-11 rounded-field border-[1.5px] border-line bg-white px-3 font-medium text-navy"
                       (click)="fileInput.click()"
                     >
-                      {{ wide() ? 'Remplacer' : 'Reprendre' }}
+                      Remplacer
                     </button>
                     <button
                       id="receipt-remove"
                       type="button"
-                      class="min-h-11 px-2 font-medium text-error"
+                      class="min-h-11 rounded-field border-[1.5px] border-line bg-white px-3 font-medium text-error"
                       (click)="removeReceipt()"
                     >
                       Retirer
                     </button>
-                  </span>
-                </div>
+                  </div>
+                } @else {
+                  <div class="flex items-center gap-3 rounded-card border border-line bg-white p-3">
+                    @if (r.preview) {
+                      <img
+                        [src]="r.preview"
+                        alt=""
+                        class="size-16 shrink-0 rounded-field object-cover"
+                      />
+                    } @else {
+                      <span
+                        class="flex size-16 shrink-0 items-center justify-center rounded-field bg-blue-soft text-blue"
+                        aria-hidden="true"
+                      >
+                        <ui-icon name="paperclip" [size]="22" />
+                      </span>
+                    }
+                    <span class="flex min-w-0 grow flex-col">
+                      <span id="receipt-name" class="truncate font-medium">{{ r.name }}</span>
+                      <span class="text-[13px] text-gray">
+                        {{ r.receipt.contentType === 'application/pdf' ? 'PDF' : 'Photo' }} ·
+                        {{ receiptSize(r.receipt.size) }}
+                      </span>
+                    </span>
+                    <span class="flex shrink-0 flex-col">
+                      <button
+                        id="receipt-view"
+                        type="button"
+                        aria-haspopup="dialog"
+                        class="min-h-11 px-2 font-medium text-blue"
+                        (click)="viewing.set(true)"
+                      >
+                        Voir
+                      </button>
+                      <button
+                        id="receipt-retake"
+                        type="button"
+                        class="min-h-11 px-2 font-medium text-blue"
+                        (click)="fileInput.click()"
+                      >
+                        Reprendre
+                      </button>
+                      <button
+                        id="receipt-remove"
+                        type="button"
+                        class="min-h-11 px-2 font-medium text-error"
+                        (click)="removeReceipt()"
+                      >
+                        Retirer
+                      </button>
+                    </span>
+                  </div>
+                }
               }
             }
           }
@@ -428,33 +527,64 @@
           <h3 id="account-effect-title" class="mb-1 text-[16px] font-semibold text-ink">
             Effet sur le compte
           </h3>
-          <div id="account-effect-text" class="flex flex-col gap-2 text-[14.5px]">
+          <div
+            id="account-effect-text"
+            class="flex flex-col text-[14.5px] [&>p]:border-b [&>p]:border-line-soft [&>p]:py-2"
+          >
             @if (accountEffect(); as e) {
               <p class="flex justify-between gap-3">
-                <span class="text-gray">{{ e.name }} aujourd’hui</span>
-                <ui-amount
-                  class="font-semibold"
-                  [kind]="e.before < 0 ? 'signed' : 'plain'"
-                  [value]="e.before"
-                />
+                <span class="text-gray"
+                  ><bdi>{{ e.name }}</bdi> aujourd’hui</span
+                >
+                <ui-amount class="font-semibold" kind="plain" [value]="e.before" />
               </p>
               <p class="flex justify-between gap-3">
-                <span class="text-gray">Après l’opération</span>
+                <span class="text-gray">{{ e.label }}</span>
+                <ui-amount class="font-semibold" [value]="e.moved" />
+              </p>
+              <p class="flex justify-between gap-3">
+                <span class="text-gray"
+                  ><bdi>{{ e.name }}</bdi> après</span
+                >
                 <ui-amount
                   class="font-bold"
                   [kind]="e.after < 0 ? 'signed' : 'plain'"
                   [value]="e.after"
                 />
               </p>
-              @if (type() === 'EXPENSE') {
-                <p class="text-[13px] text-gray">
-                  Le solde ne baisse qu’une fois la dépense validée.
+              @if (e.target; as to) {
+                <p class="flex justify-between gap-3">
+                  <span class="text-gray"
+                    ><bdi>{{ to.name }}</bdi> après</span
+                  >
+                  <ui-amount class="font-bold" kind="plain" [value]="to.after" />
                 </p>
               }
             } @else {
               <p class="text-gray">Choisissez le compte et le montant.</p>
             }
           </div>
+          @if (needsValidation()) {
+            <p id="effect-validation" class="rounded-field bg-warning-bg p-3 text-warning">
+              Au-dessus de <ui-amount kind="plain" [value]="threshold()" /> : un autre
+              administrateur doit valider cette dépense.
+            </p>
+          }
+          @if (insufficient()) {
+            <p role="alert" class="rounded-field bg-warning-bg p-3 text-warning">
+              Le solde du compte deviendrait négatif.
+            </p>
+          }
+          @if (sameAccounts()) {
+            <p role="alert" class="rounded-field bg-warning-bg p-3 text-warning">
+              Choisissez deux comptes différents.
+            </p>
+          }
+          @if (missingReceipt() && !insufficient() && accountEffect()) {
+            <p class="rounded-field bg-warning-bg p-3 text-warning">
+              Ajoutez un justificatif pour enregistrer la dépense.
+            </p>
+          }
         </section>
       }
     </div>
@@ -478,7 +608,7 @@
             id="warnings-confirm"
             type="button"
             class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
-            (click)="submit(undefined, true)"
+            (click)="submit(undefined, true, wantAnother)"
           >
             Enregistrer quand même
           </button>

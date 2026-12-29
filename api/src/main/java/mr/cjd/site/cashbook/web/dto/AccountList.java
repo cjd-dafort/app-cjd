@@ -8,4 +8,5 @@ public record AccountList(
         int pendingCount,
         long pendingAmount,
         int fiscalYear,
-        boolean canValidate) {}
+        boolean canValidate,
+        long validationThreshold) {}

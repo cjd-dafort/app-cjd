@@ -20,7 +20,7 @@ class GrantTests extends ReportsIntegrationTest {
     @Test
     void figuresFollowAllocatedValidatedTransactions() {
         var admin = openSession("ADMIN").browser();
-        var cash = account(admin, "Banque", "BANK", 0);
+        var cash = account(admin, "Banque", "BANK", 1_000_000);
         var grant = grant(treasurer(), "Bailleur X", 500_000);
         var id = grant.get("id").asString();
         assertThat(grant.get("status").asString()).isEqualTo("GRANTED");
@@ -49,7 +49,7 @@ class GrantTests extends ReportsIntegrationTest {
     @Test
     void overrunAndNegativeRemaining() {
         var admin = openSession("ADMIN").browser();
-        var cash = account(admin, "Banque", "BANK", 0);
+        var cash = account(admin, "Banque", "BANK", 1_000_000);
         var id = grant(treasurer(), "Bailleur Y", 10_000).get("id").asString();
         allocate(treasurer(), incomeOn(admin, cash, day(1), 5_000, DONATION), id, null);
         allocate(treasurer(), expenseOn(admin, cash, day(2), 12_000, COURSES), id, null);
@@ -213,7 +213,7 @@ class GrantTests extends ReportsIntegrationTest {
     @Test
     void deleteOnlyWithoutAllocation() {
         var admin = openSession("ADMIN").browser();
-        var cash = account(admin, "Banque", "BANK", 0);
+        var cash = account(admin, "Banque", "BANK", 1_000_000);
         var used = grant(treasurer(), "Bailleur A", 1_000);
         allocate(
                 treasurer(),

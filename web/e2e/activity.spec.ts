@@ -80,7 +80,7 @@ test('US1 : une dépense modifiée montre l’ancien et le nouveau montant, jama
     const account = await send('POST', '/accounts', {
       name: `E2E ${label}`,
       type: 'CASH',
-      openingBalance: 5000,
+      openingBalance: 20_000,
     });
     const categories = await (await fetch(`${base}/categories`)).json();
     const canvas = document.createElement('canvas');

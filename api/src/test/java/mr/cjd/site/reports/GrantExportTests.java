@@ -48,7 +48,7 @@ class GrantExportTests extends ReportsIntegrationTest {
     @BeforeEach
     void openCash() {
         admin = openSession("ADMIN").browser();
-        cash = account(admin, "Banque", "BANK", 0);
+        cash = account(admin, "Banque", "BANK", 1_000_000);
     }
 
     /** Subvention avec une recette, deux dépenses comptées, une sans justificatif à valider et une annulée. */

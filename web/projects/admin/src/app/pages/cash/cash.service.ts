@@ -234,6 +234,21 @@ export class CashService {
     }
   }
 
+  /** Justificatifs des lignes `ids` réunis en un PDF (SPEC 013.6). */
+  async receiptsPdf(filter: JournalFilter, ids: readonly string[]): Promise<Blob> {
+    try {
+      return await firstValueFrom(
+        this.http.post(
+          `${BASE}/transactions/receipts.pdf`,
+          { filter, ids },
+          { responseType: 'blob' },
+        ),
+      );
+    } catch (error) {
+      throw await readableError(error);
+    }
+  }
+
   /** Ce que « Valider » ferait sur la sélection ; n'écrit rien. */
   previewValidation(filter: JournalFilter, ids: readonly string[]): Promise<BulkPreview> {
     return firstValueFrom(
@@ -276,6 +291,12 @@ export class CashService {
   undoValidation(id: string, version: number): Promise<TransactionDetail> {
     return firstValueFrom(
       this.http.post<TransactionDetail>(`${BASE}/transactions/${id}/undo-validation`, { version }),
+    );
+  }
+
+  undoRejection(id: string, version: number): Promise<TransactionDetail> {
+    return firstValueFrom(
+      this.http.post<TransactionDetail>(`${BASE}/transactions/${id}/undo-rejection`, { version }),
     );
   }
 

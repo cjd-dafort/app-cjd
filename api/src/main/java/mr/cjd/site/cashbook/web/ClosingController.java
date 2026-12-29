@@ -70,7 +70,8 @@ class ClosingController {
                 f.income(),
                 f.expense(),
                 f.balance(),
-                c.accountCount());
+                c.accountCount(),
+                f.operationCount());
     }
 
     @PostMapping("/closings/{month}")

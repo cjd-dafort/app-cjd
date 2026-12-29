@@ -88,7 +88,7 @@ describe('TransactionForm (saisie d’une opération)', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
     call.flush(detail({ id: 't9', type: 'INCOME', status: 'VALIDATED' }));
     await wait(fixture);
-    expect(navigate).toHaveBeenCalledWith(['/cash', 't9'], { state: { saved: true } });
+    expect(navigate).toHaveBeenCalledWith(['/cash', 't9'], { state: { saved: 'RECORDED' } });
   });
 
   it('refuse un montant décimal ou nul et place le focus sur le champ', async () => {
@@ -155,14 +155,20 @@ describe('TransactionForm (saisie d’une opération)', () => {
     expect(q('#receipt-add')).toBeTruthy();
   });
 
-  it('transfert : « Depuis » et « Vers », la source est exclue de la destination (US5)', async () => {
+  it('transfert : « Depuis » et « Vers », deux comptes différents et un libellé (013.5)', async () => {
     await open({ type: 'TRANSFER' });
     expect(root().querySelector('#transaction-category')).toBeNull();
     q<HTMLButtonElement>('#account-a1').click();
     await wait(fixture);
-    expect(q('#target-a1').getAttribute('aria-disabled')).toBe('true');
-    q<HTMLButtonElement>('#target-a2').click();
+    q<HTMLButtonElement>('#target-a1').click();
     type('#transaction-amount', '10000');
+    await submit();
+    expect(root().textContent).toContain('Choisissez deux comptes différents');
+    q<HTMLButtonElement>('#target-a2').click();
+    type('#transaction-fee', '100');
+    await submit();
+    expect(root().textContent).toContain('Saisissez un libellé');
+    type('#transaction-label', 'Retrait (essai)');
     await submit();
     const call = http.expectOne('/api/admin/cashbook/transactions');
     expect(call.request.body).toMatchObject({
@@ -170,21 +176,20 @@ describe('TransactionForm (saisie d’une opération)', () => {
       accountId: 'a1',
       targetAccountId: 'a2',
       categoryId: null,
+      fee: 100,
     });
     call.flush(
       {
-        warnings: [
-          { code: 'NEGATIVE_BALANCE', message: 'Le solde du compte deviendrait négatif.' },
-        ],
+        warnings: [{ code: 'DUPLICATE', message: 'Une opération identique existe déjà.' }],
       },
       { status: 409, statusText: 'Conflict' },
     );
     await wait(fixture);
-    expect(q('#warnings').textContent).toContain('deviendrait négatif');
+    expect(q('#warnings').textContent).toContain('identique');
     q<HTMLButtonElement>('#warnings-confirm').click();
     await wait(fixture);
     const confirmed = http.expectOne('/api/admin/cashbook/transactions');
-    expect(confirmed.request.body.confirmedWarnings).toEqual(['NEGATIVE_BALANCE']);
+    expect(confirmed.request.body.confirmedWarnings).toEqual(['DUPLICATE']);
     confirmed.flush(detail({ id: 't3', type: 'TRANSFER' }));
     await wait(fixture);
   });
@@ -220,6 +225,26 @@ describe('TransactionForm (saisie d’une opération)', () => {
     await wait(fixture);
   });
 
+  it('modification d’une dépense enregistrée : son montant, déjà retiré, reste disponible', async () => {
+    await open({ id: 't1', wide: true });
+    http
+      .expectOne('/api/admin/cashbook/transactions/t1')
+      .flush(
+        detail({
+          status: 'VALIDATED',
+          canEdit: true,
+          canDecide: false,
+          accountId: 'a1',
+          version: 1,
+        }),
+      );
+    await wait(fixture);
+    type('#transaction-amount', '9000');
+    await wait(fixture);
+    // 18 400 sur le compte, 8 500 déjà retirés : après modification, 18 400 + 8 500 − 9 000.
+    expect(q('#account-effect').textContent!.replace(/\s/g, ' ')).toContain('17 900');
+  });
+
   it('une erreur par champ de l’API s’affiche sous le champ', async () => {
     await open({ type: 'INCOME' });
     type('#transaction-amount', '100');
@@ -241,7 +266,7 @@ describe('TransactionForm (saisie d’une opération)', () => {
   it('sur ordinateur : page entière, fil d’Ariane et actions dans l’en-tête (FR-017)', async () => {
     await open({ type: 'EXPENSE', wide: true });
     expect(root().querySelector('#transaction-close')).toBeNull();
-    expect(q('nav[aria-label="Fil d’Ariane"]').textContent).toContain('nouvelle opération');
+    expect(q('nav[aria-label="Fil d’Ariane"]').textContent).toContain('Nouvelle dépense');
     const save = q<HTMLButtonElement>('#transaction-submit');
     expect(save.closest('header')).toBeTruthy();
     expect(save.getAttribute('form')).toBe('transaction-form');
@@ -262,7 +287,7 @@ describe('TransactionForm (saisie d’une opération)', () => {
     };
     drop(new File(['texte'], 'notes.txt', { type: 'text/plain' }));
     await wait(fixture);
-    expect(q('#receipt-error').textContent).toContain('(JPEG, PNG, WebP) ou un PDF');
+    expect(q('#receipt-error').textContent).toContain('Choisissez une image ou un PDF');
     drop(new File(['%PDF-1.4'], 'facture.pdf', { type: 'application/pdf' }));
     await wait(fixture);
     http
@@ -288,7 +313,11 @@ describe('TransactionForm (saisie d’une opération)', () => {
     expect(effect()).toContain('Espèces aujourd’hui');
     expect(effect()).toContain('18 400');
     expect(effect()).toContain('16 900');
-    expect(effect()).toContain('une fois la dépense validée');
+    expect(effect()).not.toContain('doit valider cette dépense');
+    type('#transaction-amount', '5001');
+    await wait(fixture);
+    expect(effect()).toContain('Au-dessus de 5 000 MRU');
+    type('#transaction-amount', '1500');
     q<HTMLButtonElement>('#type-INCOME').click();
     await wait(fixture);
     expect(effect()).toContain('19 900');
@@ -296,7 +325,34 @@ describe('TransactionForm (saisie d’une opération)', () => {
     q<HTMLButtonElement>('#type-TRANSFER').click();
     await wait(fixture);
     expect(effect()).toContain('16 900');
-    expect(effect()).not.toContain('une fois la dépense validée');
+  });
+
+  it('solde insuffisant : la raison est dite et rien n’est envoyé (013.7)', async () => {
+    await open({ type: 'EXPENSE', wide: true });
+    type('#transaction-amount', '999999');
+    q<HTMLButtonElement>('#account-a1').click();
+    await wait(fixture);
+    expect(q('#transaction-blocker').textContent).toContain('Solde insuffisant');
+    expect(q('#account-effect').textContent).toContain('Le solde du compte deviendrait négatif.');
+    await submit();
+    expect(root().textContent).toContain('Solde insuffisant');
+  });
+
+  it('« Enregistrer et saisir une autre » garde le type et vide la saisie (013.7)', async () => {
+    await open({ type: 'INCOME', wide: true });
+    type('#transaction-amount', '200');
+    q<HTMLButtonElement>('#account-a1').click();
+    category('c1');
+    type('#transaction-label', 'Don (essai)');
+    q<HTMLButtonElement>('#transaction-another').click();
+    await wait(fixture);
+    http.expectOne('/api/admin/cashbook/transactions').flush(detail({ status: 'VALIDATED' }));
+    await wait(fixture);
+    http.expectOne('/api/admin/cashbook/accounts').flush(overview());
+    await wait(fixture);
+    expect(root().textContent).toContain('Enregistrée, saisissez la suivante');
+    expect(q<HTMLInputElement>('#transaction-amount').value).toBe('');
+    expect(q('#transaction-title').textContent).toContain('Nouvelle recette');
   });
 
   it('est accessible (axe), au téléphone et sur ordinateur', async () => {

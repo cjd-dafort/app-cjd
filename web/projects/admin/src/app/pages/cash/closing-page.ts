@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   Injector,
   afterNextRender,
   computed,
@@ -10,10 +11,12 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UiAmount, UiIcon, formatMru } from 'ui';
+import { SessionService } from '../../auth/session.service';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
+import { UndoToast } from '../../shared/undo-toast';
 import { CashCount, ClosingChecks, ClosingOverview } from './cash.models';
 import { CashService, cashError } from './cash.service';
-import { dayOf, monthName, monthOnly, ofMonth, shortDate } from './dates';
+import { dayMonth, dayOf, monthName, monthOnly, ofMonth, shortDate } from './dates';
 
 interface Check {
   id: string;
@@ -37,6 +40,16 @@ export class ClosingPage {
   private readonly service = inject(CashService);
   private readonly injector = inject(Injector);
   private readonly dialog = viewChild(BoConfirmDialog);
+  private readonly toast = inject(UndoToast);
+  private readonly session = inject(SessionService);
+
+  /** Sur ordinateur (BO-PC-Cloture) : bouton en tête et confirmation dans la carte ; au téléphone, un dialogue. */
+  protected readonly wide = signal(false);
+  protected readonly confirming = signal(false);
+  /** Mois que l'on vient de clôturer : la carte le montre « Clôturé » au lieu de passer au suivant. */
+  protected readonly closed = signal<ClosingChecks | null>(null);
+  protected readonly shown = computed(() => this.closed() ?? this.checks());
+  protected readonly userName = computed(() => this.session.user()?.name ?? '');
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -47,7 +60,6 @@ export class ClosingPage {
   readonly accountId = signal<string | null>(null);
   readonly typed = signal('');
   readonly countError = signal<string | null>(null);
-  readonly countMessage = signal<string | null>(null);
 
   protected readonly account = computed(
     () => this.counts().find((c) => c.accountId === this.accountId()) ?? this.counts()[0] ?? null,
@@ -60,10 +72,24 @@ export class ClosingPage {
     return /^\d+$/.test(digits) && Number.isSafeInteger(value) ? value : null;
   });
 
+  /** « 18 000 » à la sortie du champ (BO-PC-Cloture). */
+  protected groupCounted(): void {
+    const value = this.counted();
+    if (this.wide() && value !== null) {
+      this.typed.set(formatMru(value));
+    }
+  }
+
   protected readonly gap = computed(() => {
     const counted = this.counted();
     const account = this.account();
     return counted === null || !account ? null : counted - account.balance;
+  });
+
+  /** « MRU » est lu avec le champ quand il est écrit à côté. */
+  protected readonly countDescription = computed(() => {
+    const ids = [this.countError() ? 'count-error' : null, this.wide() ? 'count-unit' : null];
+    return ids.filter(Boolean).join(' ') || null;
   });
 
   protected readonly gapText = computed(() => {
@@ -80,14 +106,13 @@ export class ClosingPage {
       last.gap === 0
         ? 'sans écart'
         : `écart de ${last.gap > 0 ? '+' : '−'}${formatMru(last.gap)} MRU`;
-    return `Dernier contrôle : ${dayOf(last.at)}${last.by ? ` par ${last.by}` : ''}, ${gap}.`;
+    return `Dernier contrôle : ${shortDate(last.at.slice(0, 10))}${last.by ? ` par ${last.by}` : ''}, ${gap}.`;
   });
 
   // --- 2. Clôture ----------------------------------------------------------------------------------------------------
   readonly closing = signal<ClosingOverview | null>(null);
   readonly checks = signal<ClosingChecks | null>(null);
   readonly closingError = signal<string | null>(null);
-  readonly closingMessage = signal<string | null>(null);
 
   protected readonly monthName = monthName;
   protected readonly ofMonth = ofMonth;
@@ -97,7 +122,7 @@ export class ClosingPage {
 
   /** Vérifications de la planche ; les opérations à valider restent en tête. */
   protected readonly checkList = computed<Check[]>(() => {
-    const c = this.checks();
+    const c = this.shown();
     if (!c) {
       return [];
     }
@@ -118,7 +143,7 @@ export class ClosingPage {
           c.cashAccounts === 0
             ? 'Aucun compte Espèces à contrôler'
             : c.countedOn
-              ? `Contrôle des espèces fait le ${shortDate(c.countedOn)}`
+              ? `Contrôle des espèces fait le ${dayMonth(c.countedOn)}`
               : 'Contrôle des espèces à faire',
       },
       {
@@ -137,12 +162,30 @@ export class ClosingPage {
         text:
           c.duesWithoutReceipt === 0
             ? 'Toutes les cotisations encaissées ont un reçu'
-            : `${plural(c.duesWithoutReceipt, 'cotisation encaissée', 'cotisations encaissées')} sans reçu`,
+            : `${plural(c.duesWithoutReceipt, 'cotisation encaissée', 'cotisations encaissées')} sans reçu envoyé`,
       },
     ];
   });
 
+  /** « d’octobre » : le mois qui suit, pour les annulations après clôture. */
+  protected readonly ofNextMonth = (month: string) => {
+    const [year, number] = month.split('-').map(Number);
+    const next = number === 12 ? [year + 1, 1] : [year, number + 1];
+    return ofMonth(`${next[0]}-${String(next[1]).padStart(2, '0')}`);
+  };
+  protected readonly capitalMonth = (month: string) => {
+    const name = monthOnly(month);
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  };
+
   constructor() {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      const query = window.matchMedia('(min-width: 64rem)');
+      const follow = (e: { matches: boolean }) => this.wide.set(e.matches);
+      follow(query);
+      query.addEventListener('change', follow);
+      inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
+    }
     void this.load();
   }
 
@@ -175,13 +218,11 @@ export class ClosingPage {
     this.accountId.set((event.target as HTMLSelectElement).value);
     this.typed.set('');
     this.countError.set(null);
-    this.countMessage.set(null);
   }
 
   protected type(event: Event): void {
     this.typed.set((event.target as HTMLInputElement).value);
     this.countError.set(null);
-    this.countMessage.set(null);
   }
 
   protected async saveCount(event: Event): Promise<void> {
@@ -206,10 +247,8 @@ export class ClosingPage {
         theoreticalBalance: account.balance,
       });
       this.typed.set('');
-      this.countMessage.set(
-        gap === 0
-          ? 'Contrôle enregistré, sans écart.'
-          : 'Contrôle enregistré. L’écart attend la validation d’un autre administrateur.',
+      this.toast.show(
+        gap === 0 ? 'Contrôle enregistré, caisse juste' : 'Contrôle enregistré, écart à valider',
       );
       this.service.changed();
     } catch (error) {
@@ -223,24 +262,30 @@ export class ClosingPage {
 
   protected askClosing(): void {
     this.closingError.set(null);
-    this.closingMessage.set(null);
+    if (this.wide()) {
+      this.confirming.set(true);
+      setTimeout(() => document.getElementById('closing-cancel')?.focus());
+      return;
+    }
     this.dialog()?.open();
   }
 
   protected async close(): Promise<void> {
-    const month = this.checks()?.month;
-    if (this.busy() || !month) {
+    const checks = this.checks();
+    if (this.busy() || !checks) {
       return;
     }
     this.dialog()?.close();
     this.busy.set(true);
     try {
-      await this.service.closeMonth(month);
-      this.closingMessage.set(`Clôture ${ofMonth(month)} enregistrée.`);
+      await this.service.closeMonth(checks.month);
+      this.closed.set(checks);
+      this.toast.show(`${this.capitalName(checks.month)} est clôturé`);
       this.service.changed();
     } catch (error) {
       this.closingError.set(cashError(error));
     } finally {
+      this.confirming.set(false);
       await this.load();
       this.busy.set(false);
       afterNextRender(() => document.getElementById('closing-heading')?.focus(), {
@@ -249,8 +294,15 @@ export class ClosingPage {
     }
   }
 
+  /** « Septembre 2026 ». */
+  private capitalName(month: string): string {
+    const name = monthName(month);
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  }
+
   protected cancelClosing(): void {
     this.dialog()?.close();
-    document.getElementById('closing-open')?.focus();
+    this.confirming.set(false);
+    setTimeout(() => document.getElementById('closing-open')?.focus());
   }
 }

@@ -33,6 +33,7 @@ import { CashListState, journalFilter, sortOf } from './cash-list-state';
 import {
   Account,
   AccountList,
+  CashCount,
   BulkPreview,
   BulkSkipped,
   Category,
@@ -43,17 +44,17 @@ import {
   accountTypeLabel,
 } from './cash.models';
 import { CashService, cashError } from './cash.service';
-import { fullDate, listDate, today } from './dates';
+import { fullDate, listDate, shortDate, today } from './dates';
 import { TransactionDetail } from './transaction-detail';
 import { offerUndo } from './undo-validation';
 
 const COLUMNS: ListColumn[] = [
   { key: 'DATE', label: 'Date', width: '4.75rem', sortable: true },
   { key: 'LABEL', label: 'Libellé', width: 'auto', sortable: true, title: true },
-  { key: 'CATEGORY', label: 'Catégorie', width: '17%', sortable: true, priority: 'secondary' },
-  { key: 'ACCOUNT', label: 'Compte', width: '16%', sortable: true, priority: 'compact' },
+  { key: 'CATEGORY', label: 'Catégorie', width: '15%', sortable: true, priority: 'secondary' },
+  { key: 'ACCOUNT', label: 'Compte', width: '14%', sortable: true, priority: 'compact' },
   { key: 'AMOUNT', label: 'Montant (MRU)', width: '8.75rem', sortable: true, align: 'end' },
-  { key: 'STATUS', label: 'Statut', width: '9.25rem', narrowWidth: '7.5rem', sortable: true },
+  { key: 'STATUS', label: 'Statut', width: '8.5rem', narrowWidth: '7.5rem', sortable: true },
   { key: 'RECEIPT', label: 'Reçu', width: '4rem', priority: 'optional' },
 ];
 
@@ -105,14 +106,30 @@ export class CashJournalDesktop {
 
   readonly overview = input.required<AccountList | null>();
   readonly categories = input.required<Category[]>();
+  readonly counts = input<CashCount[] | null>(null);
 
   protected readonly columns = COLUMNS;
   protected readonly typeLabel = (row: TransactionSummary) => TYPE_LABELS[row.type];
-  /** Sous le solde d'un compte : désactivé, sinon son type (s'il ne répète pas le nom) et son numéro. */
+  /** Sous le solde d'un compte (BO-PC-Caisse) : dernier comptage, « Mobile money » ou la banque. */
   protected readonly accountNote = (a: Account): string => {
-    const type = accountTypeLabel(a.type);
-    const parts = [a.active ? (type === a.name ? '' : type) : 'Désactivé', a.settingsNumber ?? ''];
-    return parts.filter(Boolean).join(' · ') || '\u00a0';
+    if (!a.active) {
+      return 'Désactivé';
+    }
+    if (a.type === 'BANKILY' || a.type === 'MASRVI') {
+      return 'Mobile money';
+    }
+    if (a.type === 'BANK') {
+      // Le nom de la banque n'est saisi que s'il nomme le compte.
+      return a.name === accountTypeLabel(a.type)
+        ? '[Banque à confirmer]'
+        : accountTypeLabel(a.type);
+    }
+    const counts = this.counts();
+    if (!counts) {
+      return '\u00a0';
+    }
+    const last = counts.find((c) => c.accountId === a.id)?.last;
+    return last ? `Compté le ${shortDate(last.at.slice(0, 10))}` : 'Jamais compté';
   };
   protected readonly listDate = listDate;
   protected readonly fullDate = fullDate;
@@ -147,21 +164,21 @@ export class CashJournalDesktop {
           label: `${c.nameFr} (${c.direction === 'INCOME' ? 'recette' : 'dépense'})`,
         })),
       ),
-      filter(
-        'status',
-        'Statut',
-        (['PENDING', 'VALIDATED', 'REJECTED', 'CANCELLED'] as const).map((s) => ({
-          value: s,
-          label: statusLabel(s),
-        })),
-      ),
+      filter('status', 'Statut', [
+        { value: 'PENDING', label: statusLabel('PENDING') },
+        { value: 'RECORDED', label: 'Enregistrée' },
+        { value: 'APPROVED', label: statusLabel('VALIDATED') },
+        { value: 'REJECTED', label: statusLabel('REJECTED') },
+        { value: 'CANCELLED', label: statusLabel('CANCELLED') },
+      ]),
     ];
   });
 
   /** « Valider » est réservé aux administrateurs ; l'API le vérifie aussi. */
-  protected readonly actions = computed<ListAction[]>(() =>
-    this.isAdmin() ? [{ key: 'validate', label: 'Valider' }] : [],
-  );
+  protected readonly actions = computed<ListAction[]>(() => [
+    ...(this.isAdmin() ? [{ key: 'validate', label: 'Valider' }] : []),
+    { key: 'receipts', label: 'Justificatifs PDF' },
+  ]);
 
   /** Un compte désactivé et soldé n'apprend plus rien : il reste dans « Gérer les comptes ». */
   protected readonly shownAccounts = computed(
@@ -197,7 +214,10 @@ export class CashJournalDesktop {
     () => this.list.openRow()?.label ?? this.openDetail()?.label ?? 'Opération',
   );
   protected readonly detailSubtitle = computed(() =>
-    [this.openDetail()?.number, this.list.openRow()?.payee ?? this.openDetail()?.payee]
+    [
+      this.openDetail()?.number && `Opération ${this.openDetail()!.number}`,
+      this.list.openRow()?.payee ?? this.openDetail()?.payee,
+    ]
       .filter(Boolean)
       .join(' · '),
   );
@@ -328,6 +348,10 @@ export class CashJournalDesktop {
 
   /** La validation est réversible : elle part aussitôt, avec « Annuler » (SPEC 011.3, US3). */
   protected async run(action: string): Promise<void> {
+    if (action === 'receipts') {
+      await this.bundleReceipts();
+      return;
+    }
     if (action !== 'validate' || this.busy()) {
       return;
     }
@@ -371,6 +395,26 @@ export class CashJournalDesktop {
     } catch (error) {
       this.say(cashError(error), true);
       this.service.changed();
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async bundleReceipts(): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    this.notice.set(null);
+    try {
+      const file = await this.service.receiptsPdf(
+        journalFilter(this.list.current()),
+        this.list.selection(),
+      );
+      saveBlob(file, `justificatifs-${today()}.pdf`, this.document);
+      this.say('Justificatifs réunis en un PDF.');
+    } catch (error) {
+      this.say(cashError(error), true);
     } finally {
       this.busy.set(false);
     }

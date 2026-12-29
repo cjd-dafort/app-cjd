@@ -17,22 +17,35 @@ import { Router, RouterLink } from '@angular/router';
 import { UiAmount, UiIcon, UiStatusPill, formatMru } from 'ui';
 import { HasUnsavedChanges, UNSAVED_MESSAGE, warnBeforeUnload } from '../../shared/unsaved-changes';
 import { UndoToast } from '../../shared/undo-toast';
-import { offerUndo } from './undo-validation';
+import { offerRejectionUndo, offerUndo } from './undo-validation';
 import { BoFormDialog } from '../../shared/bo-form-dialog';
 import { BoReceiptViewer } from '../../shared/bo-receipt-viewer/bo-receipt-viewer';
 import {
   ReceiptViewerItem,
   ReceiptViewerOperation,
 } from '../../shared/bo-receipt-viewer/receipt-viewer.models';
-import { CashWarning, TYPE_LABELS, TransactionDetail as Detail } from './cash.models';
+import { AccountList, CashWarning, TYPE_LABELS, TransactionDetail as Detail } from './cash.models';
 import { CashService, cashError, fieldErrors, warningsOf } from './cash.service';
 import { AllocationField } from './allocation-field';
-import { longDate, moment } from './dates';
-import { fileSize, historyLines } from './history';
+import { clock, fullDate, longDate, moment, shortDate, shortMoment, today } from './dates';
+import { HistoryLine, fileSize, historyLine, historyLines } from './history';
 import { seriesOf, viewerItems, viewerOperation } from './receipt-viewer-data';
 
 /** Décision en cours de saisie : refus ou annulation demandent un motif. */
 type Pending = 'REJECT' | 'CANCEL' | null;
+
+/** Motifs de refus proposés sur ordinateur (BO-PC-Validation). */
+const REJECT_REASONS = [
+  'Justificatif illisible ou absent',
+  'Montant à corriger',
+  'Dépense non prévue',
+] as const;
+
+const ROLES: Record<string, string> = {
+  ADMIN: 'administrateur',
+  TREASURER: 'trésorier',
+  EDITOR: 'éditeur',
+};
 
 /**
  * Détail d'une opération (SPEC 013 et 013.1). Deux dispositions : une dépense « À valider » suit BO-*-Validation
@@ -97,16 +110,20 @@ export class TransactionDetail implements HasUnsavedChanges {
   }
   /** Visionneuse de justificatif ouverte (SPEC 013.2) : null quand elle est fermée. */
   readonly viewing = signal(false);
-  /** Au-delà de 1024 px : décision dans l'en-tête et justificatif à droite (le balisage diffère). */
-  private readonly desktop = signal(false);
-  protected readonly wide = computed(() => this.desktop() && !this.panel());
   /** Encadré des blocs sur ordinateur ; la fiche étroite n'en a pas. */
   protected readonly box = computed(() =>
     this.panel() ? '' : 'lg:rounded-card lg:border lg:border-line lg:bg-white',
   );
 
+  /** Page entière sur ordinateur hors validation : une seule carte (BO-PC-Operation-Detail). */
+  protected readonly single = computed(() => this.wide() && !this.reviewing());
+
   protected readonly typeLabels = TYPE_LABELS;
+  protected readonly formatMru = formatMru;
+  protected readonly small =
+    'flex h-10 items-center justify-center rounded-[10px] border border-button-line bg-white px-2 font-medium whitespace-nowrap text-navy hover:bg-sand';
   protected readonly longDate = longDate;
+  protected readonly fullDate = fullDate;
   protected readonly moment = moment;
   protected readonly fileSize = fileSize;
 
@@ -116,10 +133,63 @@ export class TransactionDetail implements HasUnsavedChanges {
     return t?.type === 'EXPENSE' && t.status === 'PENDING';
   });
 
+  /** Au-delà de 1024 px : décision dans l'en-tête et justificatif à droite (le balisage diffère). */
+  private readonly desktop = signal(false);
+  protected readonly wide = computed(() => this.desktop() && !this.panel());
+  /** Seuil de validation et soldes, lus pour une dépense en attente (SPEC 013.8). */
+  private readonly overview = signal<AccountList | null>(null);
+  protected readonly threshold = computed(() => this.overview()?.validationThreshold ?? null);
+
+  /** « Solde après » : ce que le compte aurait si la dépense était validée. */
+  protected readonly balanceAfter = computed(() => {
+    const t = this.transaction();
+    const account = this.overview()?.accounts?.find((a) => a.id === t?.accountId);
+    return t && account ? account.balance + t.signedAmount : null;
+  });
+
+  /** Dans la fiche : l'heure seule pour le jour même (BO-PC-Validation), sinon la date aussi. */
+  protected readonly lineTime = (line: HistoryLine) =>
+    line.when === `${shortDate(today())} ${line.clock}` ? line.clock : line.when;
+
   protected readonly history = computed(() => {
     const t = this.transaction();
-    return t ? historyLines(t) : [];
+    if (!t) {
+      return [];
+    }
+    const lines = historyLines(t);
+    const threshold = this.threshold();
+    if (this.reviewing() && !t.countGap && threshold !== null && t.amount > threshold) {
+      lines.splice(
+        1,
+        0,
+        historyLine(
+          t.createdAt,
+          `Mise en attente : montant au-dessus du seuil de ${formatMru(threshold)} MRU.`,
+        ),
+      );
+    }
+    return lines;
   });
+
+  /** « Dialla Camara · trésorier ». */
+  protected readonly author = computed(() => {
+    const t = this.transaction();
+    const role = t?.createdByRole ? ROLES[t.createdByRole] : null;
+    return [t?.createdBy ?? '—', role].filter(Boolean).join(' · ');
+  });
+
+  /** Justificatif affiché dans la fiche, à la place des détails (BO-PC-Justificatif). */
+  protected readonly inline = signal(false);
+  protected readonly rotation = signal(0);
+  protected readonly rotate = () => this.rotation.update((r) => (r + 90) % 360);
+  protected readonly inlineStyle = computed(
+    () => `rotate(${this.rotation()}deg)${this.rotation() % 180 ? ' scale(.8)' : ''}`,
+  );
+
+  protected readonly rejectReasons = REJECT_REASONS;
+  protected readonly rejectMotif = signal<string>(REJECT_REASONS[0]);
+  /** Sur ordinateur, le motif se choisit dans une liste et la saisie libre n'est qu'une précision. */
+  protected readonly listedReason = this.desktop.asReadonly();
 
   /** « +1 200 MRU sur Espèces » : ce que la contre-passation enregistre (effet inverse de l'originale). */
   protected readonly reversalEffect = computed(() => {
@@ -167,7 +237,9 @@ export class TransactionDetail implements HasUnsavedChanges {
     const saved = this.router.currentNavigation()?.extras.state?.['saved'];
     if (saved) {
       // Après le premier rendu : une région d'annonce qui arrive déjà remplie n'est pas lue.
-      afterNextRender(() => this.message.set('Opération enregistrée.'));
+      const text =
+        saved === 'PENDING' ? 'Dépense envoyée pour validation.' : 'Opération enregistrée.';
+      afterNextRender(() => this.message.set(text));
     }
     effect(() => {
       const id = this.id();
@@ -190,6 +262,8 @@ export class TransactionDetail implements HasUnsavedChanges {
         this.reason.set('');
         this.warnings.set(null);
         this.viewing.set(false);
+        this.inline.set(false);
+        this.rotation.set(0);
         void this.load(id);
       });
     });
@@ -212,6 +286,9 @@ export class TransactionDetail implements HasUnsavedChanges {
         this.warnings.set(null);
       }
       this.transaction.set(t);
+      if (t.type === 'EXPENSE' && t.status === 'PENDING') {
+        void this.loadOverview();
+      }
       this.dropStaleStep(t);
       this.error.set(null);
       this.loaded.emit(t);
@@ -229,6 +306,15 @@ export class TransactionDetail implements HasUnsavedChanges {
       if (id === this.id()) {
         this.loading.set(false);
       }
+    }
+  }
+
+  /** Informations d'appoint : sans elles, la décision reste possible. */
+  private async loadOverview(): Promise<void> {
+    try {
+      this.overview.set(await this.service.accounts());
+    } catch {
+      this.overview.set(null);
     }
   }
 
@@ -281,7 +367,21 @@ export class TransactionDetail implements HasUnsavedChanges {
     });
   }
 
+  /** Le bouton cliqué disparaît : le focus passe à celui qui le remplace. */
+  protected showInline(shown: boolean): void {
+    this.inline.set(shown);
+    afterNextRender(
+      () => document.getElementById(shown ? 'receipt-back' : 'receipt-show')?.focus(),
+      { injector: this.injector },
+    );
+  }
+
   protected ask(kind: Pending): void {
+    // Panneau déjà ouvert : un second clic n'efface pas le motif commencé.
+    if (this.pending() === kind && !this.leaving()) {
+      document.getElementById('decision-reason')?.focus();
+      return;
+    }
     // Avertissement affiché : on revient à la saisie, on ne la vide pas.
     if (this.leaving()) {
       this.stay();
@@ -290,9 +390,11 @@ export class TransactionDetail implements HasUnsavedChanges {
     this.pending.set(kind);
     this.error.set(null);
     this.reason.set('');
+    this.rejectMotif.set(REJECT_REASONS[0]);
     this.reasonError.set(null);
     this.warnings.set(null);
-    setTimeout(() => document.getElementById('decision-reason')?.focus());
+    const first = kind === 'REJECT' && this.listedReason() ? 'reject-motif' : 'decision-reason';
+    setTimeout(() => document.getElementById(first)?.focus());
   }
 
   /** Un motif commencé est une saisie à protéger. */
@@ -415,7 +517,10 @@ export class TransactionDetail implements HasUnsavedChanges {
     if (!t || !kind || this.busy()) {
       return;
     }
-    const reason = this.reason().trim();
+    let reason = this.reason().trim();
+    if (kind === 'REJECT' && this.listedReason()) {
+      reason = [this.rejectMotif(), reason].filter(Boolean).join(' — ');
+    }
     if (!reason) {
       this.reasonError.set(
         kind === 'REJECT' ? 'Indiquez le motif du refus' : 'Indiquez le motif de l’annulation',
@@ -426,11 +531,18 @@ export class TransactionDetail implements HasUnsavedChanges {
     await this.decide(async () => {
       if (kind === 'REJECT') {
         const result = await this.service.reject(t.id, t.version, reason);
-        this.announce('Dépense refusée : l’auteur voit le motif.');
+        offerRejectionUndo(
+          this.toast,
+          this.service,
+          this.listedReason()
+            ? `Dépense refusée : ${reason.charAt(0).toLowerCase()}${reason.slice(1)}`
+            : `Refusée — ${t.createdBy ?? 'l’auteur'} est prévenu·e.`,
+          { id: result.id, version: result.version },
+        );
         return result;
       }
       const result = await this.service.cancel(t.id, t.version, reason);
-      this.announce('Opération annulée : une contre-passation a été enregistrée.');
+      this.announce('Opération annulée, contre-opération créée');
       return result;
     });
   }

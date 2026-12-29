@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 public final class CashErrors {
 
     public static final String AMOUNT = "Le montant doit être un nombre entier de MRU supérieur à 0";
+    public static final String INSUFFICIENT_BALANCE = "Solde insuffisant";
     public static final String RECEIPT_REQUIRED = "Joignez un justificatif";
     public static final String OTHER_VALIDATOR = "Une autre personne doit valider";
     public static final String ALREADY_HANDLED = "Déjà traitée";

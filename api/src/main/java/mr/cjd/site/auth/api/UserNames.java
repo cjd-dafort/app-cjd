@@ -11,4 +11,7 @@ import java.util.UUID;
 public interface UserNames {
 
     Map<UUID, String> names(Collection<UUID> ids);
+
+    /** Code du rôle (ADMIN, TREASURER, EDITOR), affiché à côté du nom de l'auteur (SPEC 013.8). */
+    Map<UUID, String> roles(Collection<UUID> ids);
 }

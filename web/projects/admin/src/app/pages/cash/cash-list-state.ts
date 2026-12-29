@@ -4,6 +4,14 @@ import { JournalFilter, TransactionPage, TransactionSummary, TransactionTab } fr
 import { Period, periodRange } from './cash-periods';
 import { CashService, cashError } from './cash.service';
 
+/** « Enregistrée » et « Validée » se distinguent par la décision d'un administrateur (BO-PC-Caisse). */
+function statusFilter(status: string | undefined): JournalFilter {
+  if (status === 'RECORDED' || status === 'APPROVED') {
+    return { status: 'VALIDATED', decided: status === 'APPROVED' ? 'true' : 'false' };
+  }
+  return status ? { status: status as JournalFilter['status'] } : {};
+}
+
 /** Filtres de l'écran traduits pour l'API ; un critère vide est absent. */
 export function journalFilter(query: ListQuery): JournalFilter {
   const { period, account, category, status } = query.filters;
@@ -11,7 +19,7 @@ export function journalFilter(query: ListQuery): JournalFilter {
     ...(period ? periodRange(period as Period, new Date()) : {}),
     ...(account && { accountId: account }),
     ...(category && { categoryId: category }),
-    ...(status && { status: status as JournalFilter['status'] }),
+    ...statusFilter(status),
     ...(query.q && { q: query.q }),
     ...(query.tab !== 'ALL' && { tab: query.tab as TransactionTab }),
   };

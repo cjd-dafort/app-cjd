@@ -34,7 +34,8 @@ test('le trésorier compte les espèces : l’écart s’affiche, une caisse jus
   await expect(dialog.getByRole('status')).toContainText(`Compte « ${name} » créé.`);
   await dialog.getByRole('button', { name: 'Fermer la fenêtre' }).click();
 
-  await page.locator('#closing-link').click();
+  // Lien d'en-tête, ou bandeau « à clôturer » quand un mois attend (BO-PC-Caisse).
+  await page.locator('#closing-link, #closing-banner-link').click();
   await expect(page).toHaveURL(/\/admin\/cash\/closing$/);
   await expect(page.locator('#count-form')).toBeVisible();
   // Le choix du compte n'apparaît que s'il y en a plusieurs.
@@ -49,6 +50,6 @@ test('le trésorier compte les espèces : l’écart s’affiche, une caisse jus
 
   await page.locator('#count-amount').fill('1000');
   await page.locator('#count-save').click();
-  await expect(page.getByText('Contrôle enregistré, sans écart.')).toBeVisible();
+  await expect(page.getByText('Contrôle enregistré, caisse juste')).toBeVisible();
   await expect(page.locator('#closing-open')).toHaveCount(0);
 });

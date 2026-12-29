@@ -14,7 +14,7 @@ class CashImmutabilityTests extends CashBookIntegrationTest {
     @Test
     void validatedTransactionResistsDirectSql() {
         var admin = openSession("ADMIN").browser();
-        var cash = account(admin, "Espèces", "CASH", 0);
+        var cash = account(admin, "Espèces", "CASH", 1_000_000);
         var donation = id(record(admin, income(cash, 2000, "Don")));
 
         assertThatThrownBy(() -> jdbc.update("update cash_transaction set amount = 1 where id = ?", donation))
@@ -25,13 +25,13 @@ class CashImmutabilityTests extends CashBookIntegrationTest {
         assertThatThrownBy(() -> jdbc.update("delete from cash_transaction where id = ?", donation))
                 .isInstanceOf(DataAccessException.class)
                 .hasMessageContaining("ne se supprime jamais");
-        assertThat(balance(admin, cash)).isEqualTo(2000);
+        assertThat(balance(admin, cash)).isEqualTo(1_002_000);
     }
 
     @Test
     void cancelledTransactionIsFrozenToo() {
         var admin = openSession("ADMIN").browser();
-        var cash = account(admin, "Espèces", "CASH", 0);
+        var cash = account(admin, "Espèces", "CASH", 1_000_000);
         var donation = id(record(admin, income(cash, 2000, "Don")));
         admin.post(
                 BASE + "/transactions/" + donation + "/cancel", versioned(donation, body(Map.of("reason", "Erreur"))));
@@ -49,7 +49,7 @@ class CashImmutabilityTests extends CashBookIntegrationTest {
     @Test
     void pendingExpenseCanStillChangeButNeverBeDeleted() {
         var treasurer = openSession("TREASURER").browser();
-        var cash = account(treasurer, "Espèces", "CASH", 0);
+        var cash = account(treasurer, "Espèces", "CASH", 1_000_000);
         UUID expense = id(record(treasurer, expense(cash, 100, "Taxi", receipt(treasurer))));
 
         assertThat(jdbc.update("update cash_transaction set label = 'Taxi aller' where id = ?", expense))

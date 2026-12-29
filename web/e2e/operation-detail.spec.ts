@@ -43,7 +43,7 @@ test('ouvrir une dépense, la modifier, puis l’annuler avec un motif (US1)', a
   await accounts.getByRole('button', { name: 'Ajouter un compte' }).click();
   await accounts.getByLabel('Nom du compte').fill(account);
   await accounts.getByLabel('Type').selectOption('CASH');
-  await accounts.getByLabel('Solde d’ouverture (MRU)').fill('5000');
+  await accounts.getByLabel('Solde d’ouverture (MRU)').fill('10000');
   await accounts.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(accounts.getByRole('status')).toContainText(`Compte « ${account} » créé.`);
   await accounts.getByRole('button', { name: 'Fermer la fenêtre' }).click();
@@ -53,7 +53,7 @@ test('ouvrir une dépense, la modifier, puis l’annuler avec un motif (US1)', a
     .filter({ visible: true })
     .first()
     .click();
-  await page.getByLabel('Montant').fill('1200');
+  await page.getByLabel('Montant').fill('6000');
   await page.getByRole('radio', { name: new RegExp(account) }).click();
   await page.getByLabel('Catégorie').selectOption({ index: 1 });
   await page.getByLabel('Libellé').fill(label);
@@ -69,12 +69,12 @@ test('ouvrir une dépense, la modifier, puis l’annuler avec un motif (US1)', a
 
   // « Modifier » : formulaire pré-rempli, puis l'historique garde l'ancienne valeur.
   await page.locator('#transaction-edit').click();
-  await expect(page.getByLabel('Montant')).toHaveValue('1200');
+  await expect(page.getByLabel('Montant')).toHaveValue(/^6\s?000$/);
   await expect(page.getByLabel('Libellé')).toHaveValue(label);
-  await page.getByLabel('Montant').fill('1300');
+  await page.getByLabel('Montant').fill('6100');
   await page.getByRole('button', { name: /^Enregistrer/ }).click();
   await expect(page).toHaveURL(new RegExp(`${url}$`));
-  await expect(page.getByText(/montant 1\s200 → 1\s300/)).toBeVisible();
+  await expect(page.getByText(/montant 6\s000 → 6\s100/)).toBeVisible();
 
   // Administrateur : valide, puis annule depuis le détail ouvert au journal.
   const use = test.info().project.use;
@@ -98,9 +98,8 @@ test('ouvrir une dépense, la modifier, puis l’annuler avec un motif (US1)', a
     await admin.getByRole('searchbox', { name: 'Rechercher' }).fill(label);
     await admin.getByRole('button', { name: label, exact: true }).click();
     await expect(admin.locator('#list-detail-title')).toHaveText(label);
-    await expect(admin.getByRole('button', { name: 'Annuler l’opération' })).toBeVisible();
     await verifyAccessibility(admin, 'fiche d’une opération');
-    await admin.getByRole('link', { name: 'Ouvrir la page entière' }).click();
+    await admin.getByRole('link', { name: 'Modifier ou annuler' }).click();
   } else {
     await admin.getByRole('link', { name: label }).first().click();
   }
@@ -109,11 +108,15 @@ test('ouvrir une dépense, la modifier, puis l’annuler avec un motif (US1)', a
   await expectNoHorizontalScroll(admin, 'détail d’une opération');
 
   await admin.getByRole('button', { name: 'Annuler l’opération' }).click();
-  const dialog = admin.getByRole('dialog', { name: 'Annuler cette opération ?' });
-  await expect(dialog).toContainText(/\+1\s300 MRU sur/);
+  // Fenêtre au téléphone ; sur ordinateur, à la place du justificatif (BO-PC-Operation-Detail).
+  const dialog = isDesktop()
+    ? admin.locator('#cancel-panel')
+    : admin.getByRole('dialog', { name: 'Annuler cette opération ?' });
+  await expect(dialog).toContainText(/\+6\s100 MRU sur/);
   await expect(dialog.getByRole('textbox')).toBeFocused();
   await verifyAccessibility(admin, `annulation (${test.info().project.name})`);
-  await dialog.locator('#decision-confirm').click();
+  // Grisé sans motif (aria-disabled) : le clic forcé montre l'explication.
+  await dialog.locator('#decision-confirm').click({ force: true });
   await expect(dialog.getByText('Indiquez le motif de l’annulation')).toBeVisible();
   await dialog.getByRole('textbox').fill('Montant saisi en double.');
   await dialog.locator('#decision-confirm').click();

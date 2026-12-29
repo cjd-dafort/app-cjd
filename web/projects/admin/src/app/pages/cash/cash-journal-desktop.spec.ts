@@ -75,6 +75,10 @@ describe('CashJournalDesktop (SPEC 011.2)', () => {
   }
 
   afterEach(() => {
+    http
+      .match('/api/admin/cashbook/accounts')
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush(overview()));
     root().remove();
     vi.restoreAllMocks();
   });
@@ -98,7 +102,14 @@ describe('CashJournalDesktop (SPEC 011.2)', () => {
     const statuses = [...q('#list-filter-status').querySelectorAll('option')].map((o) =>
       o.textContent!.trim(),
     );
-    expect(statuses).toEqual(['Statut', 'À valider', 'Validée', 'Rejetée', 'Annulée']);
+    expect(statuses).toEqual([
+      'Statut',
+      'À valider',
+      'Enregistrée',
+      'Validée',
+      'Rejetée',
+      'Annulée',
+    ]);
   });
 
   it('indicateurs : disponible, solde du mois, comptes (FR-012)', async () => {

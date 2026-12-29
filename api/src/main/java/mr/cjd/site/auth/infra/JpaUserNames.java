@@ -25,4 +25,11 @@ class JpaUserNames implements UserNames {
         users.findAllById(ids).forEach(u -> names.put(u.getId(), u.getName()));
         return names;
     }
+
+    @Override
+    public Map<UUID, String> roles(Collection<UUID> ids) {
+        var roles = new HashMap<UUID, String>();
+        users.findAllById(ids).forEach(u -> roles.put(u.getId(), u.getRole().name()));
+        return roles;
+    }
 }

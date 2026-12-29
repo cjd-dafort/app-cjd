@@ -11,6 +11,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
 import { UiAmount, UiChoice, UiChoiceChips, UiIcon, formatMru } from 'ui';
 import {
   Account,
@@ -45,6 +46,16 @@ const BUTTONS: Record<TransactionType, string> = {
   TRANSFER: 'Enregistrer le transfert',
 };
 
+/** Entier de MRU saisi, 0 sinon. */
+function whole(text: string): number {
+  return /^\d+$/.test(digits(text)) ? Number(digits(text)) : 0;
+}
+
+/** Saisie sans les espaces de groupement des milliers (« 8 500 »). */
+function digits(text: string): string {
+  return text.replace(/\s/g, '');
+}
+
 /** Formats acceptés par l'API pour un justificatif (FR-004, `PrivateDocumentStore`) ; l'API reste l'autorité. */
 export const RECEIPT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
@@ -62,7 +73,15 @@ function acceptedReceipt(file: File): boolean {
  */
 @Component({
   selector: 'bo-transaction-form',
-  imports: [BoReceiptViewer, ReactiveFormsModule, RouterLink, UiAmount, UiChoiceChips, UiIcon],
+  imports: [
+    BoReceiptViewer,
+    NgTemplateOutlet,
+    ReactiveFormsModule,
+    RouterLink,
+    UiAmount,
+    UiChoiceChips,
+    UiIcon,
+  ],
   templateUrl: './transaction-form.html',
   host: {
     // Un fichier lâché à côté de la zone de dépôt ne doit pas remplacer la page (saisie perdue).
@@ -102,6 +121,8 @@ export class TransactionForm {
   /** Opération reprise (modification d'une dépense non validée). */
   readonly editId = signal<string | null>(null);
   private version: number | undefined;
+  /** Dépense « Enregistrée » reprise : son montant est déjà retiré du compte. */
+  private readonly counted = signal<{ accountId: string; amount: number } | null>(null);
   /** Dernier fichier choisi : « Réessayer » le renvoie sans le redemander. */
   private lastFile: File | null = null;
 
@@ -109,12 +130,16 @@ export class TransactionForm {
   readonly accountId = signal<string | null>(null);
   readonly targetAccountId = signal<string | null>(null);
   readonly categoryId = signal<string | null>(null);
+  readonly threshold = signal(5000);
+  /** « Enregistrée, saisissez la suivante » (BO-PC-Operation). */
+  readonly notice = signal('');
 
   readonly form = this.fb.group({
     amount: [''],
     date: [today()],
     label: [''],
     payee: [''],
+    fee: [''],
   });
 
   protected readonly maxDate = today();
@@ -131,31 +156,84 @@ export class TransactionForm {
   protected readonly accountChoices = computed<UiChoice[]>(() =>
     this.accounts()
       .filter((a) => a.active)
-      .map((a) => ({ value: a.id, label: a.name, hint: `${formatMru(a.balance)} MRU` })),
+      .map((a) => ({
+        value: a.id,
+        label: a.name,
+        // Sur ordinateur, le solde est dans « Effet sur le compte » (BO-PC-Operation).
+        hint: this.wide() ? null : `${formatMru(a.balance)} MRU`,
+      })),
   );
 
-  /** « Vers » : tous les comptes actifs sauf la source. */
-  protected readonly targetChoices = computed<UiChoice[]>(() =>
-    this.accountChoices().map((c) => ({ ...c, disabled: c.value === this.accountId() })),
+  /** Barre segmentée de la planche, tant que les noms y tiennent. */
+  protected readonly accountVariant = computed(() =>
+    this.wide() && this.accountChoices().length <= 5 ? 'segmented-navy' : 'chips',
   );
 
-  private readonly amountText = toSignal(this.form.controls.amount.valueChanges, {
-    initialValue: '',
+  private readonly values = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+  private readonly amountValue = computed(() => {
+    this.values();
+    return whole(this.form.controls.amount.value);
+  });
+  private readonly feeValue = computed(() => {
+    this.values();
+    return this.type() === 'TRANSFER' ? whole(this.form.controls.fee.value) : 0;
   });
 
   /**
-   * « Effet sur le compte » (BO-PC-Operation) : solde actuel du compte choisi (le compte de départ pour un transfert)
-   * et solde après l'opération. Une dépense ne le change qu'une fois validée (FR-004).
+   * « Effet sur le compte » (BO-PC-Operation, BO-PC-Transfert) : solde du compte choisi, mouvement (frais compris) et
+   * solde après, puis celui du compte d'arrivée d'un transfert.
    */
   protected readonly accountEffect = computed(() => {
     const account = this.accounts().find((a) => a.id === this.accountId());
-    const text = this.amountText().trim();
-    if (!account || !/^\d+$/.test(text) || Number(text) <= 0) {
+    const amount = this.amountValue();
+    if (!account || amount <= 0) {
       return null;
     }
-    const amount = Number(text);
-    const delta = this.type() === 'INCOME' ? amount : -amount;
-    return { name: account.name, before: account.balance, after: account.balance + delta };
+    const type = this.type();
+    const moved = amount + this.feeValue();
+    const counted = this.counted();
+    const balance = account.balance + (counted?.accountId === account.id ? counted.amount : 0);
+    const target = this.accounts().find((a) => a.id === this.targetAccountId());
+    return {
+      name: account.name,
+      before: account.balance,
+      label: type === 'INCOME' ? 'Recette' : type === 'TRANSFER' ? 'Transfert et frais' : 'Dépense',
+      moved: type === 'INCOME' ? moved : -moved,
+      after: balance + (type === 'INCOME' ? moved : -moved),
+      target:
+        type === 'TRANSFER' && target && target.id !== account.id
+          ? { name: target.name, after: target.balance + amount }
+          : null,
+    };
+  });
+
+  protected readonly insufficient = computed(
+    () => this.type() !== 'INCOME' && (this.accountEffect()?.after ?? 0) < 0,
+  );
+  protected readonly sameAccounts = computed(
+    () =>
+      this.type() === 'TRANSFER' &&
+      this.accountId() === this.targetAccountId() &&
+      !!this.accountId(),
+  );
+  protected readonly needsValidation = computed(
+    () => this.type() === 'EXPENSE' && this.amountValue() > this.threshold(),
+  );
+  protected readonly missingReceipt = computed(
+    () => this.type() === 'EXPENSE' && this.receipt().kind !== 'done',
+  );
+
+  /** Raison du blocage affichée près des actions, dans l'ordre de la planche (SPEC 013.7, 013.5). */
+  protected readonly blocker = computed(() => {
+    this.values();
+    if (this.amountValue() <= 0) return 'Indiquez un montant';
+    if (this.insufficient()) return 'Solde insuffisant';
+    if (this.sameAccounts()) return 'Deux comptes identiques';
+    if (this.missingReceipt()) return 'Justificatif manquant';
+    if (!this.form.controls.label.value.trim()) return 'Indiquez un libellé';
+    return null;
   });
 
   /** Erreur du montant, puis, sur ordinateur, l'effet sur le compte (lu avec le champ plutôt qu'à chaque frappe). */
@@ -163,6 +241,7 @@ export class TransactionForm {
     const ids = [
       this.errors()['amount'] ? 'transaction-amount-error' : null,
       this.wide() ? 'account-effect-text' : null,
+      this.needsValidation() ? 'effect-validation' : null,
     ].filter((id) => id !== null);
     return ids.length > 0 ? ids.join(' ') : null;
   });
@@ -211,6 +290,7 @@ export class TransactionForm {
         this.service.categories(),
       ]);
       this.accounts.set(overview.accounts);
+      this.threshold.set(overview.validationThreshold);
       this.categories.set(categories);
       if (id) {
         const t = await this.service.read(id);
@@ -219,15 +299,19 @@ export class TransactionForm {
           return;
         }
         this.editId.set(id);
+        this.counted.set(
+          t.status === 'VALIDATED' ? { accountId: t.accountId, amount: t.amount } : null,
+        );
         this.version = t.version;
         this.type.set(t.type);
         this.accountId.set(t.accountId);
         this.categoryId.set(t.categoryId);
         this.form.setValue({
-          amount: String(t.amount),
+          amount: this.wide() ? formatMru(t.amount) : String(t.amount),
           date: t.date,
           label: t.label,
           payee: t.payee ?? '',
+          fee: '',
         });
         if (t.receipt) {
           this.receipt.set({
@@ -266,9 +350,6 @@ export class TransactionForm {
 
   protected chooseSource(value: string | null): void {
     this.accountId.set(value);
-    if (this.targetAccountId() === value) {
-      this.targetAccountId.set(null);
-    }
   }
 
   // --- Justificatif ---------------------------------------------------------------------------------
@@ -307,7 +388,7 @@ export class TransactionForm {
     if (!acceptedReceipt(file)) {
       this.errors.update((e) => ({
         ...e,
-        receiptId: 'Format non accepté : déposez une photo (JPEG, PNG, WebP) ou un PDF',
+        receiptId: 'Choisissez une image ou un PDF',
       }));
       // Le bouton porte le message (aria-describedby) : le refus est lu, pas seulement vu.
       setTimeout(() => document.getElementById('receipt-add')?.focus());
@@ -361,6 +442,15 @@ export class TransactionForm {
       : `${Math.max(1, Math.round(size / 1024))} ko`;
   }
 
+  /** « 8 500 » à la sortie du champ (BO-PC-Operation). */
+  protected groupAmount(): void {
+    const amount = this.form.controls.amount;
+    const value = whole(amount.value);
+    if (this.wide() && value > 0) {
+      amount.setValue(formatMru(value));
+    }
+  }
+
   // --- Enregistrement -------------------------------------------------------------------------------
 
   protected fieldError(name: string): string | null {
@@ -372,13 +462,19 @@ export class TransactionForm {
     const v = this.form.getRawValue();
     const errors: Record<string, string> = {};
     const type = this.type();
-    if (!/^\d+$/.test(v.amount.trim()) || Number(v.amount.trim()) <= 0) {
+    if (whole(v.amount) <= 0) {
       errors['amount'] = 'Le montant doit être un nombre entier de MRU supérieur à 0';
     }
     if (!v.date) {
       errors['date'] = 'Indiquez la date';
     } else if (v.date > today()) {
       errors['date'] = 'La date ne peut pas être dans le futur';
+    }
+    if (!errors['amount'] && this.insufficient()) {
+      errors['amount'] = 'Solde insuffisant';
+    }
+    if (type === 'TRANSFER' && v.fee.trim() && !/^\d+$/.test(v.fee.trim())) {
+      errors['fee'] = 'Les frais doivent être un nombre entier de MRU';
     }
     if (!this.accountId()) {
       errors['accountId'] =
@@ -387,14 +483,14 @@ export class TransactionForm {
     if (type === 'TRANSFER') {
       if (!this.targetAccountId()) {
         errors['targetAccountId'] = 'Choisissez le compte de destination';
+      } else if (this.sameAccounts()) {
+        errors['targetAccountId'] = 'Choisissez deux comptes différents';
       }
-    } else {
-      if (!this.categoryId()) {
-        errors['categoryId'] = 'Choisissez une catégorie';
-      }
-      if (!v.label.trim()) {
-        errors['label'] = 'Saisissez un libellé';
-      }
+    } else if (!this.categoryId()) {
+      errors['categoryId'] = 'Choisissez une catégorie';
+    }
+    if (!v.label.trim()) {
+      errors['label'] = 'Saisissez un libellé';
     }
     if (type === 'EXPENSE') {
       if (!v.payee.trim()) {
@@ -414,6 +510,7 @@ export class TransactionForm {
     'date',
     'accountId',
     'targetAccountId',
+    'fee',
     'categoryId',
     'label',
     'payee',
@@ -421,12 +518,19 @@ export class TransactionForm {
   ];
 
   private focusFirstError(errors: Record<string, string>): void {
-    const first = TransactionForm.ORDER.find((f) => errors[f]);
+    // Sur ordinateur, « Payé à » précède « Libellé ».
+    const order = this.wide()
+      ? TransactionForm.ORDER.flatMap((f) =>
+          f === 'label' ? ['payee', 'label'] : f === 'payee' ? [] : [f],
+        )
+      : TransactionForm.ORDER;
+    const first = order.find((f) => errors[f]);
     const ids: Record<string, string> = {
       amount: 'transaction-amount',
       date: 'transaction-date',
       accountId: 'transaction-account-label',
       targetAccountId: 'transaction-target-label',
+      fee: 'transaction-fee',
       categoryId: 'transaction-category',
       label: 'transaction-label',
       payee: 'transaction-payee',
@@ -444,8 +548,14 @@ export class TransactionForm {
     }
   }
 
-  protected async submit(event?: Event, confirmed = false): Promise<void> {
+  protected wantAnother = false;
+
+  protected async submit(event?: Event, confirmed = false, another = false): Promise<void> {
     event?.preventDefault();
+    // « Enregistrer quand même » reprend le choix fait avant l'avertissement.
+    if (!confirmed) {
+      this.wantAnother = another;
+    }
     // Envoi du justificatif en cours : `check()` le signale sous le champ.
     if (this.busy()) {
       return;
@@ -463,7 +573,7 @@ export class TransactionForm {
     const input: TransactionInput = {
       type,
       date: v.date,
-      amount: Number(v.amount.trim()),
+      amount: whole(v.amount),
       accountId: this.accountId()!,
       targetAccountId: type === 'TRANSFER' ? this.targetAccountId() : null,
       categoryId: type === 'TRANSFER' ? null : this.categoryId(),
@@ -472,7 +582,9 @@ export class TransactionForm {
       receiptId: state.kind === 'done' ? state.receipt.id : null,
       confirmedWarnings: confirmed ? (this.warnings() ?? []).map((w) => w.code) : [],
       version: this.version,
+      fee: type === 'TRANSFER' && v.fee.trim() ? Number(v.fee.trim()) : null,
     };
+    this.notice.set('');
     this.busy.set(true);
     this.error.set(null);
     try {
@@ -480,7 +592,13 @@ export class TransactionForm {
       const saved = id ? await this.service.edit(id, input) : await this.service.create(input);
       this.warnings.set(null);
       this.service.changed();
-      await this.router.navigate(['/cash', saved.id], { state: { saved: true } });
+      if (another) {
+        await this.next();
+        return;
+      }
+      await this.router.navigate(['/cash', saved.id], {
+        state: { saved: saved.status === 'PENDING' ? 'PENDING' : 'RECORDED' },
+      });
     } catch (error) {
       const warnings = warningsOf(error);
       if (warnings) {
@@ -498,6 +616,17 @@ export class TransactionForm {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** « Enregistrer et saisir une autre » : le type et la date restent, les soldes sont relus. */
+  private async next(): Promise<void> {
+    this.form.reset({ date: this.form.controls.date.value });
+    this.categoryId.set(null);
+    this.targetAccountId.set(null);
+    this.removeReceipt();
+    this.accounts.set((await this.service.accounts()).accounts);
+    this.notice.set('Enregistrée, saisissez la suivante');
+    setTimeout(() => document.getElementById('transaction-amount')?.focus());
   }
 
   protected cancelWarnings(): void {

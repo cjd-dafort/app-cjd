@@ -26,7 +26,8 @@ public final class ListRequests {
             TransactionType type,
             TransactionStatus status,
             String q,
-            TransactionTab tab) {}
+            TransactionTab tab,
+            Boolean decided) {}
 
     /** {@code ids} absent : tout le résultat filtré. */
     public record Export(FilterInput filter, String sort, Set<UUID> ids) {}
@@ -42,8 +43,17 @@ public final class ListRequests {
             throw CashErrors.field("ids", "Sélection invalide : 10 000 lignes au plus");
         }
         return f == null
-                ? new TransactionQueries.Filter(null, null, null, null, null, null, null, null, ids)
+                ? new TransactionQueries.Filter(null, null, null, null, null, null, null, null, ids, null)
                 : new TransactionQueries.Filter(
-                        f.from(), f.to(), f.accountId(), f.categoryId(), f.type(), f.status(), f.q(), f.tab(), ids);
+                        f.from(),
+                        f.to(),
+                        f.accountId(),
+                        f.categoryId(),
+                        f.type(),
+                        f.status(),
+                        f.q(),
+                        f.tab(),
+                        ids,
+                        f.decided());
     }
 }

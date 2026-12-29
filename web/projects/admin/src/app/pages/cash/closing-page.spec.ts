@@ -1,3 +1,4 @@
+import { UndoToast } from '../../shared/undo-toast';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -33,6 +34,7 @@ const CHECKS: ClosingChecks = {
   expense: 21750,
   balance: 153350,
   accountCount: 4,
+  operationCount: 41,
 };
 
 describe('ClosingPage (contrôle de caisse et clôture, SPEC 013.3)', () => {
@@ -110,7 +112,7 @@ describe('ClosingPage (contrôle de caisse et clôture, SPEC 013.3)', () => {
         last: { at: '2026-10-01T10:00:00Z', by: 'Membre essai', gap: -400 },
       },
     ]);
-    expect(text('#count-last')).toContain('1 octobre 2026 par Membre essai, écart de −400 MRU');
+    expect(text('#count-last')).toContain('1 oct. par Membre essai, écart de −400 MRU');
     expect(q('#count-gap-pending')).not.toBeNull();
   });
 
@@ -140,7 +142,7 @@ describe('ClosingPage (contrôle de caisse et clôture, SPEC 013.3)', () => {
     expect(checks[1]).toContain('Fait : Contrôle des espèces fait le');
     expect(checks[2]).toContain('Tous les justificatifs de dépense présents (9)');
     expect(checks[3]).toContain('1 cotisation encaissée sans reçu');
-    expect(text('#closing-totals')).toContain('Solde fin septembre (4 comptes)');
+    expect(text('#closing-totals')).toContain('Solde fin septembre, 4 comptes');
   });
 
   it('demande confirmation puis clôture le mois', async () => {
@@ -160,11 +162,31 @@ describe('ClosingPage (contrôle de caisse et clôture, SPEC 013.3)', () => {
       last: { month: '2026-09', by: 'Membre essai', at: '2026-10-03T09:00:00Z' },
       canClose: true,
     });
-    expect(text('#closing-last')).toContain(
-      'Clôture de septembre faite par Membre essai le 3 octobre 2026.',
-    );
+    expect(text('#closing-pill')).toBe('Clôturé');
+    expect(text('#closing-done')).toContain('Septembre est clôturé par');
     expect(q('#closing-open')).toBeNull();
-    expect(text('#closing-none')).toContain('Aucun mois terminé');
+    expect(TestBed.inject(UndoToast).message()).toBe('Septembre 2026 est clôturé');
+  });
+
+  it('sur ordinateur : bouton en tête, total des opérations et confirmation dans la carte', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    await open();
+    expect(q('#closing-open')!.closest('header')).not.toBeNull();
+    expect(text('#closing-operations')).toBe('41');
+    q<HTMLButtonElement>('#closing-open')!.click();
+    await wait(fixture);
+    expect(q('#closing-dialog')).toBeNull();
+    expect(text('#closing-confirm-title')).toBe('Clôturer septembre 2026 ?');
+    expect(fixture.nativeElement.textContent).toContain('par une annulation datée');
+    await verifyAccessibility(fixture.nativeElement);
+    q<HTMLButtonElement>('#closing-cancel')!.click();
+    await wait(fixture);
+    expect(q('#closing-confirm')).toBeNull();
+    vi.unstubAllGlobals();
   });
 
   it('le trésorier voit les vérifications sans pouvoir clôturer', async () => {

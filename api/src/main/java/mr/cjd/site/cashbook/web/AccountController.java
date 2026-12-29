@@ -3,6 +3,7 @@ package mr.cjd.site.cashbook.web;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.cashbook.domain.AccountService;
+import mr.cjd.site.cashbook.domain.TransactionService;
 import mr.cjd.site.cashbook.web.dto.AccountDto;
 import mr.cjd.site.cashbook.web.dto.AccountInput;
 import mr.cjd.site.cashbook.web.dto.AccountList;
@@ -28,8 +29,11 @@ class AccountController {
 
     private final AccountService service;
 
-    AccountController(AccountService service) {
+    private final TransactionService transactions;
+
+    AccountController(AccountService service, TransactionService transactions) {
         this.service = service;
+        this.transactions = transactions;
     }
 
     @GetMapping
@@ -41,7 +45,8 @@ class AccountController {
                 overview.pendingCount(),
                 overview.pendingAmount(),
                 overview.fiscalYear().start(),
-                actor.admin());
+                actor.admin(),
+                transactions.validationThreshold());
     }
 
     @PostMapping
