@@ -25,6 +25,7 @@ import {
 import { CashService, cashError, fieldErrors, warningsOf } from './cash.service';
 import { today } from './dates';
 import { viewerItems } from './receipt-viewer-data';
+import { HasUnsavedChanges, warnBeforeUnload } from '../../shared/unsaved-changes';
 import { BoReceiptViewer } from '../../shared/bo-receipt-viewer/bo-receipt-viewer';
 
 /** État du justificatif : rien, envoi en cours, envoyé, ou échec (la saisie est conservée). */
@@ -90,7 +91,7 @@ function acceptedReceipt(file: File): boolean {
     '(window:drop)': '$event.preventDefault()',
   },
 })
-export class TransactionForm {
+export class TransactionForm implements HasUnsavedChanges {
   private readonly service = inject(CashService);
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
@@ -126,6 +127,8 @@ export class TransactionForm {
   private readonly counted = signal<{ accountId: string; amount: number } | null>(null);
   /** Dernier fichier choisi : « Réessayer » le renvoie sans le redemander. */
   private lastFile: File | null = null;
+  /** La recette vient d'être enregistrée : la quitter ne perd rien. */
+  private recorded = false;
 
   readonly type = signal<TransactionType>('EXPENSE');
   readonly accountId = signal<string | null>(null);
@@ -251,6 +254,7 @@ export class TransactionForm {
   }
 
   protected chooseAnonymous(on: boolean): void {
+    this.errors.update(({ payee: _, ...rest }) => rest);
     this.anonymous.set(on);
     if (on) {
       this.namePublic.set(false);
@@ -258,6 +262,7 @@ export class TransactionForm {
   }
 
   protected chooseNamePublic(on: boolean): void {
+    this.errors.update(({ payee: _, ...rest }) => rest);
     this.namePublic.set(on);
     if (on) {
       this.anonymous.set(false);
@@ -289,6 +294,7 @@ export class TransactionForm {
   constructor() {
     const destroy = inject(DestroyRef);
     destroy.onDestroy(() => this.revokePreview());
+    warnBeforeUnload(() => this.hasUnsavedChanges());
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       const query = window.matchMedia('(min-width: 64rem)');
       const follow = (e: { matches: boolean }) => this.wide.set(e.matches);
@@ -314,6 +320,16 @@ export class TransactionForm {
         untracked(() => void this.load(id));
       }
     });
+  }
+
+  /** Recette commencée (SPEC 011.3, US1) ; la dépense et le transfert ne changent pas ici (013.4, FR-010). */
+  hasUnsavedChanges(): boolean {
+    const v = this.form.getRawValue();
+    return (
+      this.type() === 'INCOME' &&
+      !this.recorded &&
+      (!!(v.amount.trim() || v.label.trim() || v.payee.trim()) || this.receipt().kind !== 'none')
+    );
   }
 
   private async load(id: string | null): Promise<void> {
@@ -534,11 +550,13 @@ export class TransactionForm {
       if (!v.payee.trim()) {
         errors['payee'] = 'Indiquez à qui la dépense a été payée';
       }
-      if (this.receipt().kind === 'uploading') {
-        errors['receiptId'] = 'Attendez la fin de l’envoi du justificatif';
-      } else if (this.receipt().kind !== 'done') {
+      if (this.receipt().kind !== 'done') {
         errors['receiptId'] = 'Joignez un justificatif';
       }
+    }
+    // Quel que soit le type : partir sans attendre perdrait le justificatif choisi.
+    if (this.receipt().kind === 'uploading') {
+      errors['receiptId'] = 'Attendez la fin de l’envoi du justificatif';
     }
     return errors;
   }
@@ -636,6 +654,7 @@ export class TransactionForm {
         await this.next();
         return;
       }
+      this.recorded = true;
       await this.router.navigate(['/cash', saved.id], {
         state: { saved: saved.status === 'PENDING' ? 'PENDING' : 'RECORDED' },
       });

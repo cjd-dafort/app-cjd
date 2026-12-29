@@ -164,12 +164,12 @@ class IncomeAndExpenseTests extends CashBookIntegrationTest {
     void donorChoiceRules() {
         var treasurer = openSession("TREASURER").browser();
         var cash = account(treasurer, "Espèces refus", "CASH", 0);
-        var don = income(cash, 100, "Don");
+        var donation = income(cash, 100, "Don");
         for (var refused : java.util.List.of(
-                with(with(don, "categoryId", OTHER_INCOME), "donorAnonymous", true),
-                with(with(with(don, "donorAnonymous", true), "donorNamePublic", true), "payee", "Nom"),
-                with(with(don, "donorAnonymous", true), "payee", "Nom"),
-                with(don, "donorNamePublic", true))) {
+                with(with(donation, "categoryId", OTHER_INCOME), "donorAnonymous", true),
+                with(with(with(donation, "donorAnonymous", true), "donorNamePublic", true), "payee", "Nom"),
+                with(with(donation, "donorAnonymous", true), "payee", "Nom"),
+                with(donation, "donorNamePublic", true))) {
             expected(treasurer.post(BASE + "/transactions", body(refused)), HttpStatus.BAD_REQUEST);
         }
         assertThat(balance(treasurer, cash)).isZero();

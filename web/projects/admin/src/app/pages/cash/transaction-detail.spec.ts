@@ -562,6 +562,12 @@ describe('TransactionDetail (détail et validation)', () => {
     await open(detail({ canDecide: true }), true);
     await verifyAccessibility(root());
   });
+
+  it('écrit « Anonyme » pour un don anonyme', async () => {
+    await open(detail({ type: 'INCOME', status: 'VALIDATED', payee: null, donorAnonymous: true }));
+    answerAllocations();
+    expect(root().textContent).toContain('Anonyme');
+  });
 });
 
 describe('TransactionDetail (choix du donateur, 013.4)', () => {

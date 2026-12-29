@@ -428,4 +428,51 @@ describe('TransactionForm (saisie d’une opération)', () => {
     expect(q('#transaction-title').textContent).toContain('Nouvelle recette');
     expect(root().querySelector('#donor-anonymous')).toBeNull();
   });
+
+  it('recette : rien ne part tant que le justificatif est en cours d’envoi (013.4)', async () => {
+    await open({ type: 'INCOME' });
+    type('#transaction-amount', '500');
+    q<HTMLButtonElement>('#account-a1').click();
+    category('c1');
+    type('#transaction-label', 'Don (essai)');
+    const input = q<HTMLInputElement>('#receipt-file');
+    const file = new File(['%PDF-1.4'], 'recu.pdf', { type: 'application/pdf' });
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    await wait(fixture);
+    q<HTMLButtonElement>('#transaction-another').click();
+    await wait(fixture);
+    expect(root().textContent).toContain('Attendez la fin de l’envoi du justificatif');
+    http.expectNone('/api/admin/cashbook/transactions');
+    http.expectOne('/api/admin/cashbook/receipts').flush({
+      id: 'r1',
+      contentType: 'application/pdf',
+      size: 8,
+    });
+    await wait(fixture);
+  });
+
+  it('recette commencée : protégée tant qu’elle n’est pas enregistrée (011.3)', async () => {
+    await open({ type: 'INCOME' });
+    const component = fixture.componentInstance;
+    expect(component.hasUnsavedChanges()).toBe(false);
+    type('#transaction-amount', '500');
+    expect(component.hasUnsavedChanges()).toBe(true);
+  });
+
+  it('changer de type garde le montant et la date ; sans montant ni libellé, la raison est dite (013.4, US1)', async () => {
+    await open({ type: 'INCOME' });
+    const blocker = () => q('#transaction-blocker').textContent;
+    expect(blocker()).toContain('Indiquez un montant');
+    type('#transaction-amount', '500');
+    type('#transaction-date', '2026-01-15');
+    await wait(fixture);
+    expect(blocker()).toContain('Indiquez un libellé');
+    q<HTMLButtonElement>('#type-EXPENSE').click();
+    await wait(fixture);
+    q<HTMLButtonElement>('#type-INCOME').click();
+    await wait(fixture);
+    expect(q<HTMLInputElement>('#transaction-amount').value).toBe('500');
+    expect(q<HTMLInputElement>('#transaction-date').value).toBe('2026-01-15');
+  });
 });

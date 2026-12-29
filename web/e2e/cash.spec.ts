@@ -451,7 +451,8 @@ test('un don garde le choix du donateur, et la saisie s’enchaîne (SPEC 013.4)
   const named = page.getByRole('switch', { name: 'Nom cité dans le bilan public' });
   await expect(anonymous).not.toBeChecked();
   await expect(named).not.toBeChecked();
-  await anonymous.check({ force: true });
+  await page.getByText('Don anonyme', { exact: true }).click();
+  await expect(anonymous).toBeChecked();
   await expect(page.locator('#transaction-payee')).toHaveCount(0);
   await expect(page.locator('#account-effect')).toContainText(/10\s000/);
   await verifyAccessibility(page, 'nouvelle recette');
@@ -462,7 +463,8 @@ test('un don garde le choix du donateur, et la saisie s’enchaîne (SPEC 013.4)
   await page.getByLabel('Montant').fill('500');
   await page.getByLabel('Catégorie').selectOption({ label: 'Don' });
   await page.getByLabel('Libellé').fill(`E2E don cité ${id}`);
-  await named.check({ force: true });
+  await page.getByText('Nom cité dans le bilan public', { exact: true }).click();
+  await expect(named).toBeChecked();
   await expect(page.locator('#transaction-blocker')).toContainText('Indiquez le nom du donateur');
   await page.getByLabel('Donateur', { exact: true }).fill('Donateur [essai]');
   await page.getByRole('button', { name: 'Enregistrer la recette' }).click();

@@ -222,6 +222,7 @@ components:
         active: { type: boolean }
         selectable: { type: boolean, description: Faux pour « Cotisation » (SPEC 014) et les catégories inactives }
         used: { type: boolean }
+        donation: { type: boolean, description: "Catégorie « Don » (SPEC 013.4)" }
     CategoryInput:
       type: object
       required: [nameFr, nameAr, direction]
@@ -299,6 +300,8 @@ components:
         - type: object
           properties:
             fiscalYear: { type: string, description: 'Exercice de la date, par exemple « 2025-2026 »' }
+            donorAnonymous: { type: boolean }
+            donorNamePublic: { type: boolean }
             accountId: { type: string, format: uuid }
             targetAccountId: { type: [string, 'null'], format: uuid }
             categoryId: { type: [string, 'null'], format: uuid }

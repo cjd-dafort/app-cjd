@@ -12,7 +12,7 @@ Extension du code de la SPEC 013 ; aucune dépendance ni route nouvelle.
   `payee`, déjà masqué au journal d'activité.
 - **Front** : `transaction-form` (partagé) : interrupteurs pour « Don », libellé « Donateur », et pour la recette au
   téléphone « Effet sur le compte », « Enregistrer et saisir une autre », blocage et raison. Dépense et transfert
-  inchangés (FR-010). Fiche : la ligne du tiers indique « Anonyme » ou « peut être cité ».
+  inchangés (FR-010). Saisie protégée (SPEC 011.3) pour la recette. Fiche : la ligne du tiers indique « Anonyme » ou « peut être cité ».
 - **Routes** : la route existante avec `?type=INCOME` est conservée (l'entrée suggérait une route dédiée).
 
 ## Écarts à la maquette signalés

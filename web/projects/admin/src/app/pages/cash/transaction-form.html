@@ -346,6 +346,10 @@
             class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3"
             [attr.aria-invalid]="fieldError('payee') ? 'true' : null"
             [attr.aria-describedby]="fieldError('payee') ? 'transaction-payee-error' : null"
+            dir="auto"
+            [attr.aria-required]="
+              type() === 'EXPENSE' || (donation() && namePublic()) ? 'true' : null
+            "
           />
           @if (fieldError('payee'); as e) {
             <p id="transaction-payee-error" class="text-[13.5px] text-error">{{ e }}</p>
@@ -683,7 +687,7 @@
           <p
             id="transaction-blocker"
             role="status"
-            class="mb-2 text-center text-[13px] text-gray empty:hidden"
+            class="mb-2 text-center text-[13px] text-gray empty:mb-0"
           >
             {{ blocker() ?? '' }}
           </p>
@@ -705,8 +709,11 @@
           <button
             id="transaction-another"
             type="button"
-            class="mt-2 min-h-11 w-full rounded-card border-[1.5px] border-line bg-white px-4 font-medium text-navy"
-            [attr.aria-disabled]="busy() || blocker() ? 'true' : null"
+            class="mt-2 min-h-11 w-full rounded-card border-[1.5px] border-line bg-white px-4 font-medium text-navy aria-disabled:opacity-60"
+            [attr.aria-disabled]="
+              busy() || receipt().kind === 'uploading' || blocker() ? 'true' : null
+            "
+            [attr.aria-describedby]="blocker() ? 'transaction-blocker' : null"
             (click)="submit(undefined, false, true)"
           >
             Enregistrer et saisir une autre
