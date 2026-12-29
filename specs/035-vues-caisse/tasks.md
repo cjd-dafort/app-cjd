@@ -5,7 +5,7 @@
 - [x] T002 Blocage « Solde insuffisant » à la saisie + tests
 - [x] T003 Frais et justificatif de transfert, libellé obligatoire, V035, annulation liée, clôture + tests
 - [x] T004 Annulation d'un refus + tests 401/403
-- [x] T005 Contrat `specs/013-caisse/contracts`, données de démonstration
+- [x] T005 Contrat `specs/013-caisse/contracts` (données de démonstration inchangées : elles restent valides)
 
 ## Front
 - [x] T010 Nouvelle dépense (013.7, BO-PC-Operation)

@@ -61,4 +61,22 @@ class ValidationThresholdTests extends CashBookIntegrationTest {
         assertThat(restored.get("status").asString()).isEqualTo("PENDING");
         assertThat(restored.get("rejectReason").isNull()).isTrue();
     }
+
+    @Test
+    @DisplayName("Refusée puis resoumise sous le seuil, la dépense repasse en validation")
+    void aRefusedExpenseAlwaysWaitsAgain() {
+        var treasurer = openSession("TREASURER").browser();
+        var admin = openSession("ADMIN").browser();
+        var cash = account(treasurer, "Espèces", "CASH", 20000);
+        var receipt = receipt(treasurer);
+        var pending = id(record(treasurer, expense(cash, 8000, "Livres", receipt)));
+        var path = BASE + "/transactions/" + pending;
+        expected(
+                admin.post(path + "/reject", versioned(pending, "{\"reason\":\"Montant à corriger\"}")), HttpStatus.OK);
+
+        var lowered = body(expense(cash, 4000, "Livres", receipt));
+        var resubmitted = json(expected(treasurer.put(path, versioned(pending, lowered)), HttpStatus.OK));
+
+        assertThat(resubmitted.get("status").asString()).isEqualTo("PENDING");
+    }
 }

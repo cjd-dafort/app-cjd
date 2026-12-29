@@ -213,6 +213,7 @@ export class TransactionForm {
     const ids = [
       this.errors()['amount'] ? 'transaction-amount-error' : null,
       this.wide() ? 'account-effect-text' : null,
+      this.needsValidation() ? 'effect-validation' : null,
     ].filter((id) => id !== null);
     return ids.length > 0 ? ids.join(' ') : null;
   });
@@ -501,8 +502,14 @@ export class TransactionForm {
     }
   }
 
+  protected wantAnother = false;
+
   protected async submit(event?: Event, confirmed = false, another = false): Promise<void> {
     event?.preventDefault();
+    // « Enregistrer quand même » reprend le choix fait avant l'avertissement.
+    if (!confirmed) {
+      this.wantAnother = another;
+    }
     // Envoi du justificatif en cours : `check()` le signale sous le champ.
     if (this.busy()) {
       return;

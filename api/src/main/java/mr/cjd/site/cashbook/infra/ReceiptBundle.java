@@ -3,10 +3,10 @@ package mr.cjd.site.cashbook.infra;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import mr.cjd.site.cashbook.domain.CashReceipt;
+import mr.cjd.site.common.ApiError;
 import mr.cjd.site.media.api.PrivateDocuments;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.multipdf.PDFMergerUtility;
@@ -15,6 +15,7 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.graphics.image.JPEGFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 /** « Justificatifs PDF » (SPEC 013.6) : photos et PDF d'une sélection dans un seul document. */
@@ -53,7 +54,10 @@ public class ReceiptBundle {
             target.save(out);
             return out.toByteArray();
         } catch (IOException e) {
-            throw new UncheckedIOException("Justificatif illisible", e);
+            throw new ApiError(
+                    HttpStatus.UNPROCESSABLE_CONTENT,
+                    "Justificatif illisible",
+                    "Un justificatif de la sélection est illisible (PDF protégé ou abîmé) : retirez son opération.");
         } finally {
             for (var source : sources) {
                 try {

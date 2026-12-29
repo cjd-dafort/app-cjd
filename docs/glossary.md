@@ -214,6 +214,9 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Mois à clôturer | `monthToClose` | tâche `MONTH_TO_CLOSE` |
 | Cartes à générer | `cardsToGenerate` | tâche `CARDS_TO_GENERATE` |
 | Numéros de don | `donationNumbers` | Bankily, Masrvi ; tâche `DONATION_NUMBERS` |
+| Frais de transfert | `fee` | dépense liée, `fee_of_id` (SPEC 035) |
+| Seuil de validation | `validationThreshold` | `cjd.cashbook.validation-threshold` (SPEC 035) |
+| Enregistrée (sans décision) | `decided = false` | statut `VALIDATED` sans `decidedBy` (SPEC 035) |
 
 ## Paquets API
 

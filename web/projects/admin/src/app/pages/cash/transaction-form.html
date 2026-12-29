@@ -206,14 +206,18 @@
             autocomplete="off"
             formControlName="fee"
             class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 tabular-nums"
-            aria-describedby="transaction-fee-help"
+            [attr.aria-describedby]="
+              fieldError('fee')
+                ? 'transaction-fee-error transaction-fee-help'
+                : 'transaction-fee-help'
+            "
             [attr.aria-invalid]="fieldError('fee') ? 'true' : null"
           />
           <p id="transaction-fee-help" class="text-[13px] text-gray">
             Enregistrés comme dépense « Frais financiers ».
           </p>
           @if (fieldError('fee'); as e) {
-            <p class="text-[13.5px] text-error">{{ e }}</p>
+            <p id="transaction-fee-error" class="text-[13.5px] text-error">{{ e }}</p>
           }
         </div>
       } @else {
@@ -544,7 +548,7 @@
             id="warnings-confirm"
             type="button"
             class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white"
-            (click)="submit(undefined, true)"
+            (click)="submit(undefined, true, wantAnother)"
           >
             Enregistrer quand même
           </button>

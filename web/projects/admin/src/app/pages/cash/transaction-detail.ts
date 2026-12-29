@@ -356,7 +356,21 @@ export class TransactionDetail implements HasUnsavedChanges {
     });
   }
 
+  /** Le bouton cliqué disparaît : le focus passe à celui qui le remplace. */
+  protected showInline(shown: boolean): void {
+    this.inline.set(shown);
+    afterNextRender(
+      () => document.getElementById(shown ? 'receipt-back' : 'receipt-show')?.focus(),
+      { injector: this.injector },
+    );
+  }
+
   protected ask(kind: Pending): void {
+    // Panneau déjà ouvert : un second clic n'efface pas le motif commencé.
+    if (this.pending() === kind && !this.leaving()) {
+      document.getElementById('decision-reason')?.focus();
+      return;
+    }
     // Avertissement affiché : on revient à la saisie, on ne la vide pas.
     if (this.leaving()) {
       this.stay();
@@ -368,7 +382,8 @@ export class TransactionDetail implements HasUnsavedChanges {
     this.rejectMotif.set(REJECT_REASONS[0]);
     this.reasonError.set(null);
     this.warnings.set(null);
-    setTimeout(() => document.getElementById('decision-reason')?.focus());
+    const first = kind === 'REJECT' && this.listedReason() ? 'reject-motif' : 'decision-reason';
+    setTimeout(() => document.getElementById(first)?.focus());
   }
 
   /** Un motif commencé est une saisie à protéger. */

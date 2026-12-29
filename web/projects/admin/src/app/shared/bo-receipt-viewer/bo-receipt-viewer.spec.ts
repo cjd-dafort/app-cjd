@@ -246,12 +246,12 @@ describe('BoReceiptViewer', () => {
     expect(q('#receipt-viewer-session').textContent).toContain('session a expiré');
   });
 
-  it('sur ordinateur : fond clair, libellé et montant sous le titre, sans barre de zoom (BO-PC-Justificatif)', async () => {
+  it('sur ordinateur : fond clair, libellé et montant sous le titre, zoom conservé au pointeur', async () => {
     await show([photo('a')], { wide: true, op: true });
     expect(q('#receipt-viewer').className).toContain('bg-sand');
     const subtitle = q('#receipt-viewer-operation').textContent!.replace(/\s/g, ' ');
     expect(subtitle).toContain('Cahiers et stylos · −8 500 MRU');
-    expect(root().querySelector('#receipt-viewer-zoom-in')).toBeNull();
+    expect(q('#receipt-viewer-zoom-in')).toBeTruthy();
     q<HTMLButtonElement>('#receipt-viewer-rotate').click();
     await wait();
     expect(q('#receipt-viewer-image').getAttribute('style')).toContain('rotate(90deg)');

@@ -202,6 +202,7 @@ public class CashTransaction {
     public boolean editableBy(UUID user, Instant now) {
         return type == TransactionType.EXPENSE
                 && !countGap
+                && feeOfId == null
                 && (status == TransactionStatus.PENDING || status == TransactionStatus.REJECTED)
                 && user.equals(createdBy)
                 && now.isBefore(createdAt.plus(EDIT_WINDOW));
@@ -215,6 +216,9 @@ public class CashTransaction {
         if (countGap) {
             throw CashErrors.conflict("Un écart de caisse ne se modifie pas : refaites le contrôle.");
         }
+        if (feeOfId != null) {
+            throw CashErrors.conflict("Les frais d'un transfert ne se modifient pas : annulez le transfert.");
+        }
         if (!author.equals(createdBy)) {
             throw CashErrors.forbidden("Seule la personne qui a saisi cette dépense peut la modifier.");
         }
@@ -224,8 +228,10 @@ public class CashTransaction {
         if (fields.type() != type) {
             throw CashErrors.field("type", "Le type d'une opération ne change pas.");
         }
+        boolean refused = status == TransactionStatus.REJECTED;
         apply(fields);
-        this.status = statusFor(fields, threshold);
+        // Refusée, elle repasse toujours en validation : baisser le montant ne contourne pas le refus.
+        this.status = refused ? TransactionStatus.PENDING : statusFor(fields, threshold);
         this.rejectReason = null;
         this.decidedBy = null;
         this.decidedAt = null;

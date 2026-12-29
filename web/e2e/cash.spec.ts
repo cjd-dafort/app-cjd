@@ -221,7 +221,7 @@ test('le trésorier saisit une dépense justifiée, un administrateur la valide,
   } else {
     await admin.goto(expenseUrl);
   }
-    // Sur ordinateur, le justificatif s'affiche dans la fiche à la demande (BO-PC-Justificatif).
+  // Sur ordinateur, le justificatif s'affiche dans la fiche à la demande (BO-PC-Justificatif).
   if (isDesktop()) {
     await admin.locator('#receipt-show').click();
   }

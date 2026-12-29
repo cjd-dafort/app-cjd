@@ -49,6 +49,8 @@ export class BoReceiptViewer {
   readonly items = input.required<ReceiptViewerItem[]>();
   readonly operation = input<ReceiptViewerOperation | null>(null);
   readonly startIndex = input(0);
+  /** Quart de tour déjà appliqué dans la fiche (SPEC 013.2) : repris à l'ouverture en grand. */
+  readonly startRotation = input(0);
   readonly closed = output<void>();
 
   readonly index = signal(0);
@@ -120,6 +122,7 @@ export class BoReceiptViewer {
       this.attempt();
       untracked(() => {
         this.resetView();
+        this.rotation.set(this.startRotation());
         this.status.set('loading');
         void this.pdf?.destroy();
         this.pdf = null;

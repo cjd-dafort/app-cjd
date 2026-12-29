@@ -87,7 +87,7 @@
         <button
           id="transaction-cancel"
           type="button"
-          aria-haspopup="dialog"
+          [attr.aria-expanded]="pending() === 'CANCEL'"
           class="min-h-11 rounded-field border-[1.5px] border-error bg-white px-4 font-semibold text-error"
           (click)="ask('CANCEL')"
         >
@@ -104,7 +104,7 @@
   }
 </div>
 <div role="alert" class="mx-4 mt-3 empty:hidden" [class.lg:mx-8]="!panel()">
-  @if (pending() !== 'CANCEL' && error(); as e) {
+  @if ((pending() !== 'CANCEL' || wide()) && error(); as e) {
     <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
   }
 </div>
@@ -312,7 +312,7 @@
                 Télécharger
               </a>
             </div>
-            <button id="receipt-back" type="button" [class]="small" (click)="inline.set(false)">
+            <button id="receipt-back" type="button" [class]="small" (click)="showInline(false)">
               Revenir aux détails
             </button>
           </section>
@@ -402,7 +402,7 @@
               id="receipt-show"
               type="button"
               class="flex h-10 items-center justify-center gap-2 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand"
-              (click)="inline.set(true)"
+              (click)="showInline(true)"
             >
               <ui-icon name="paperclip" [size]="17" /> Voir le justificatif
             </button>
@@ -574,12 +574,14 @@
             <!-- La confirmation prend la place du justificatif et de l'historique (BO-PC-Operation-Detail). -->
             <section
               id="cancel-panel"
+              role="group"
               aria-labelledby="cancel-title"
+              aria-describedby="cancel-consequence"
               class="flex flex-col gap-3 rounded-card border border-line bg-white p-5"
-              (keydown.escape)="escapeStep($event, leaveReason)"
+              (keydown.escape)="leaving() || closeReason()"
             >
               <h3 id="cancel-title" class="text-[17px] font-semibold">Annuler cette opération ?</h3>
-              <p class="leading-relaxed">
+              <p id="cancel-consequence" class="leading-relaxed">
                 Une contre-opération de
                 <strong class="font-semibold">{{ reversalEffect() }}</strong>
                 sera créée, datée d’aujourd’hui. L’opération d’origine reste visible, barrée.
@@ -978,7 +980,7 @@
       (input)="typeReason($event)"
     ></textarea>
     @if (reasonError(); as e) {
-      <p class="text-[13.5px] text-error">{{ e }}</p>
+      <p role="alert" class="text-[13.5px] text-error">{{ e }}</p>
     }
   } @else {
     <ng-container
@@ -991,6 +993,7 @@
   <bo-receipt-viewer
     [items]="receiptItems()"
     [operation]="operationSummary()"
+    [startRotation]="rotation()"
     (closed)="viewing.set(false)"
   />
 }

@@ -373,6 +373,9 @@ public class TransactionService {
         var transaction = find(id);
         requireVersion(transaction, version);
         closedMonths.requireEditable(transaction.getDate());
+        if (transaction.isCountGap()) {
+            requireGapCanWaitAgain(transaction);
+        }
         transaction.undoRejection(admin, clock.instant());
         transactions.flush();
         log(
@@ -577,12 +580,12 @@ public class TransactionService {
                 : accounts.findById(id).map(CashAccount::getName).orElse(null);
     }
 
-    @Transactional(readOnly = true)
     /** Rôle de l'auteur d'une opération (SPEC 013.8), ou null si le compte n'existe plus. */
     public String roleOf(UUID userId) {
         return names.roles(java.util.List.of(userId)).get(userId);
     }
 
+    @Transactional(readOnly = true)
     public String categoryName(UUID id) {
         return id == null
                 ? null

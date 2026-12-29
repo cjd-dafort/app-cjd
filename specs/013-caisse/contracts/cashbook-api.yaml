@@ -91,6 +91,7 @@ paths:
         - { name: categoryId, in: query, schema: { type: string, format: uuid } }
         - { name: type, in: query, schema: { $ref: '#/components/schemas/TransactionType' } }
         - { name: status, in: query, schema: { $ref: '#/components/schemas/TransactionStatus' } }
+        - { name: decided, in: query, description: 'Validée par un administrateur (true) ou enregistrée (false)', schema: { type: boolean } }
         - { name: page, in: query, schema: { type: integer, default: 0 } }
         - { name: size, in: query, schema: { type: integer, default: 50, maximum: 200 } }
       responses:
@@ -272,6 +273,7 @@ components:
         receiptId: { type: [string, 'null'], format: uuid, description: "Justificatif joint (lu par GET /receipts/{id}) ; sert au bouton « Pièce » du panneau « À valider »" }
         createdBy: { type: [string, 'null'], description: Nom de l'auteur }
         canDecide: { type: boolean, description: "Vrai si l'utilisateur peut valider ou rejeter cette dépense : en attente, administrateur autre que l'auteur (FR-005, FR-018)" }
+        decided: { type: boolean, description: Un administrateur a rendu une décision }
       required: [id, type, date, amount, signedAmount, label, status, reversal, hasReceipt, receiptId, createdBy, canDecide]
     TransactionPage:
       type: object
