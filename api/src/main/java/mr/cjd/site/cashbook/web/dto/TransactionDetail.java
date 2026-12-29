@@ -19,6 +19,8 @@ public record TransactionDetail(
         long signedAmount,
         String label,
         String payee,
+        boolean donorAnonymous,
+        boolean donorNamePublic,
         UUID categoryId,
         String categoryName,
         UUID accountId,

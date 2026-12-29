@@ -21,7 +21,9 @@ public record TransactionInput(
         UUID receiptId,
         Set<Warning> confirmedWarnings,
         Integer version,
-        BigDecimal fee) {
+        BigDecimal fee,
+        Boolean donorAnonymous,
+        Boolean donorNamePublic) {
 
     public TransactionService.Input toInput() {
         return new TransactionService.Input(
@@ -36,6 +38,8 @@ public record TransactionInput(
                 receiptId,
                 confirmedWarnings,
                 version,
-                fee);
+                fee,
+                donorAnonymous,
+                donorNamePublic);
     }
 }

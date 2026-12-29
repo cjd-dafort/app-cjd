@@ -250,6 +250,8 @@ components:
         categoryId: { type: [string, 'null'], format: uuid }
         label: { type: string, maxLength: 140 }
         payee: { type: [string, 'null'], maxLength: 100 }
+        donorAnonymous: { type: boolean, description: "Don seulement (SPEC 013.4) ; exclut donorNamePublic et payee. La fiche (TransactionDetail) renvoie les deux" }
+        donorNamePublic: { type: boolean, description: "Don seulement ; exige payee. Accord recueilli, rien n'est publié" }
         receiptId: { type: [string, 'null'], format: uuid, description: "Obligatoire pour une dépense ; envoyé par la personne qui saisit (sinon 400 « Justificatif introuvable »). En modification, le type pris en compte est celui en base." }
         confirmedWarnings: { type: array, items: { $ref: '#/components/schemas/Warning' } }
         fee: { type: [integer, 'null'], description: "Transfert seulement : frais, enregistrés en dépense « Frais financiers ». Solde insuffisant (frais compris) : 400 sur amount (SPEC 035)" }

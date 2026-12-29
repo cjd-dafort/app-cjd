@@ -1,8 +1,10 @@
 package mr.cjd.site.cashbook;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
@@ -127,5 +129,49 @@ class IncomeAndExpenseTests extends CashBookIntegrationTest {
         expected(
                 treasurer.post(BASE + "/transactions", body(expense(cash, 900, "Stylos", receipt))),
                 HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    @DisplayName("013.4 US2 : un don garde le choix du donateur, jusque dans sa contre-passation")
+    void donationKeepsTheDonorChoice() {
+        var admin = openSession("ADMIN").browser();
+        var cash = account(admin, "Espèces dons", "CASH", 0);
+
+        var anonymous = record(admin, with(income(cash, 1000, "Don anonyme"), "donorAnonymous", true));
+        var named = record(
+                admin, with(with(income(cash, 2000, "Don cité"), "donorNamePublic", true), "payee", "Donateur test"));
+
+        assertThat(anonymous.get("donorAnonymous").asBoolean()).isTrue();
+        assertThat(anonymous.get("donorNamePublic").asBoolean()).isFalse();
+        assertThat(named.get("donorNamePublic").asBoolean()).isTrue();
+        var reversal = json(expected(
+                admin.post(
+                        BASE + "/transactions/" + id(named) + "/cancel",
+                        versioned(id(named), body(java.util.Map.of("reason", "Erreur")))),
+                HttpStatus.OK));
+        assertThat(jdbc.queryForObject(
+                        "select bool_and(donor_name_public) from cash_transaction where payee = 'Donateur test'",
+                        Boolean.class))
+                .as(reversal.toString())
+                .isTrue();
+        assertThatThrownBy(() ->
+                        jdbc.update("update cash_transaction set donor_anonymous = false where id = ?", id(anonymous)))
+                .hasMessageContaining("ne se modifie pas");
+    }
+
+    @Test
+    @DisplayName("013.4 FR-001 à FR-003 : choix refusés hors don, cumulés, ou contraires au nom")
+    void donorChoiceRules() {
+        var treasurer = openSession("TREASURER").browser();
+        var cash = account(treasurer, "Espèces refus", "CASH", 0);
+        var don = income(cash, 100, "Don");
+        for (var refused : java.util.List.of(
+                with(with(don, "categoryId", OTHER_INCOME), "donorAnonymous", true),
+                with(with(with(don, "donorAnonymous", true), "donorNamePublic", true), "payee", "Nom"),
+                with(with(don, "donorAnonymous", true), "payee", "Nom"),
+                with(don, "donorNamePublic", true))) {
+            expected(treasurer.post(BASE + "/transactions", body(refused)), HttpStatus.BAD_REQUEST);
+        }
+        assertThat(balance(treasurer, cash)).isZero();
     }
 }

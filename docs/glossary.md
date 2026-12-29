@@ -53,6 +53,8 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Libellé (d'une opération) | `label` | |
 | À valider / Validée / Rejetée / Annulée | `PENDING` / `VALIDATED` / `REJECTED` / `CANCELLED` (`TransactionStatus`) | |
 | Valider / Rejeter / Annuler (une opération) | `validate` / `reject` / `cancel` | |
+| Don anonyme | `donorAnonymous` | colonne `donor_anonymous` (SPEC 013.4) |
+| Nom cité dans le bilan public | `donorNamePublic` | colonne `donor_name_public` : accord recueilli, pas encore publié |
 | Contre-passation | `reversal` | colonne `reversal_of_id` |
 | Annulation d’une validation | `undoValidation` | « Annuler » après validation ; journal `cash.transaction.validation_undone` (SPEC 011.3) ; distinct de `cancel` (contre-passation) |
 | Numéro d’opération | `number` | « OP-AAAA-NNNN », colonnes `number_year` et `number_seq` (SPEC 013.1) |

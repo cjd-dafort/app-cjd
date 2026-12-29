@@ -17,6 +17,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import mr.cjd.site.auth.api.UserNames;
+import mr.cjd.site.cashbook.api.CashFigures;
 import mr.cjd.site.cashbook.infra.CashAccountRepository;
 import mr.cjd.site.cashbook.infra.CashCategoryRepository;
 import mr.cjd.site.cashbook.infra.CashReceiptRepository;
@@ -127,7 +128,9 @@ public class TransactionService {
             UUID receiptId,
             Set<Warning> confirmedWarnings,
             Integer version,
-            BigDecimal fee) {}
+            BigDecimal fee,
+            Boolean donorAnonymous,
+            Boolean donorNamePublic) {}
 
     /** Au-dessus de ce montant, une dépense attend un second administrateur (SPEC 035, FR-004). */
     public long validationThreshold() {
@@ -232,6 +235,8 @@ public class TransactionService {
                 input.receiptId(),
                 input.confirmedWarnings(),
                 input.version(),
+                null,
+                null,
                 null));
         // Le type est celui de l'opération en base, jamais celui envoyé par le client (revue de sécurité).
         var receipt = receiptFor(transaction.getType(), input.receiptId(), author, id);
@@ -852,7 +857,32 @@ public class TransactionService {
         if (type == TransactionType.EXPENSE && input.receiptId() == null) {
             throw CashErrors.field("receiptId", CashErrors.RECEIPT_REQUIRED);
         }
-        return new CashTransaction.Fields(type, input.date(), amount, account.getId(), target, category, label, payee);
+        boolean anonymous = Boolean.TRUE.equals(input.donorAnonymous());
+        boolean namePublic = Boolean.TRUE.equals(input.donorNamePublic());
+        requireDonorChoice(type, category, payee, anonymous, namePublic);
+        return new CashTransaction.Fields(
+                type, input.date(), amount, account.getId(), target, category, label, payee, anonymous, namePublic);
+    }
+
+    /** « Don anonyme » et « Nom cité » ne concernent qu'un don et s'excluent (SPEC 013.4, FR-001 à FR-003). */
+    private static void requireDonorChoice(
+            TransactionType type, UUID category, String payee, boolean anonymous, boolean namePublic) {
+        if (!anonymous && !namePublic) {
+            return;
+        }
+        var field = anonymous ? "donorAnonymous" : "donorNamePublic";
+        if (type != TransactionType.INCOME || !CashFigures.DONATION_CATEGORY.equals(category)) {
+            throw CashErrors.field(field, "Ce choix ne concerne que les dons");
+        }
+        if (anonymous && namePublic) {
+            throw CashErrors.field(field, "Un don anonyme ne peut pas citer de nom");
+        }
+        if (anonymous && payee != null) {
+            throw CashErrors.field("payee", "Un don anonyme ne porte pas de nom");
+        }
+        if (namePublic && payee == null) {
+            throw CashErrors.field("payee", "Indiquez le nom du donateur");
+        }
     }
 
     private static long amount(BigDecimal amount) {
