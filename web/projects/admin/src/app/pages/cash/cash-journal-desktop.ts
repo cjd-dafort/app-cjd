@@ -197,7 +197,10 @@ export class CashJournalDesktop {
     () => this.list.openRow()?.label ?? this.openDetail()?.label ?? 'Opération',
   );
   protected readonly detailSubtitle = computed(() =>
-    [this.openDetail()?.number, this.list.openRow()?.payee ?? this.openDetail()?.payee]
+    [
+      this.openDetail()?.number && `Opération ${this.openDetail()!.number}`,
+      this.list.openRow()?.payee ?? this.openDetail()?.payee,
+    ]
       .filter(Boolean)
       .join(' · '),
   );

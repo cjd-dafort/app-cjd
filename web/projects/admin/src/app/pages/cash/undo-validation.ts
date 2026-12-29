@@ -29,3 +29,23 @@ export function offerUndo(
     restoreFocus();
   });
 }
+
+/** Message d'un refus, avec « Annuler » pendant 8 secondes (SPEC 013.8). */
+export function offerRejectionUndo(
+  toast: UndoToast,
+  service: CashService,
+  message: string,
+  item: BulkItem,
+): void {
+  toast.show(message, async () => {
+    try {
+      await service.undoRejection(item.id, item.version);
+      toast.show('Refus annulé.');
+    } catch (error) {
+      toast.fail(cashError(error));
+    }
+    service.undone.update((n) => n + 1);
+    service.changed();
+    restoreFocus();
+  });
+}

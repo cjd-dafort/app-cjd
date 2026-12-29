@@ -578,6 +578,11 @@ public class TransactionService {
     }
 
     @Transactional(readOnly = true)
+    /** Rôle de l'auteur d'une opération (SPEC 013.8), ou null si le compte n'existe plus. */
+    public String roleOf(UUID userId) {
+        return names.roles(java.util.List.of(userId)).get(userId);
+    }
+
     public String categoryName(UUID id) {
         return id == null
                 ? null

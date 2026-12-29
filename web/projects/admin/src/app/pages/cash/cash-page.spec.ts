@@ -145,6 +145,7 @@ describe('CashPage (caisse)', () => {
     http.expectOne('/api/admin/cashbook/transactions/t1').flush(detail());
     await wait(fixture);
     http.match((r) => r.url.includes('allocation')).forEach((r) => r.flush([]));
+    http.expectOne('/api/admin/cashbook/accounts').flush(overview());
     expect(q('#new-expense').classList).not.toContain('bg-gold');
     expect(q('#transaction-validate').classList).toContain('bg-gold');
     expect(root().querySelectorAll('header .bg-gold, aside .bg-gold')).toHaveLength(1);

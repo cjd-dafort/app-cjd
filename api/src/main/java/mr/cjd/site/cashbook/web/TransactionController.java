@@ -324,6 +324,7 @@ class TransactionController {
                 ReceiptDto.of(service.receiptOf(t.getId())),
                 service.receiptSeriesOf(t.getId()).stream().map(ReceiptDto::of).toList(),
                 names.get(t.getCreatedBy()),
+                service.roleOf(t.getCreatedBy()),
                 t.getCreatedAt(),
                 t.getDecidedBy() == null ? null : names.get(t.getDecidedBy()),
                 t.getDecidedAt(),

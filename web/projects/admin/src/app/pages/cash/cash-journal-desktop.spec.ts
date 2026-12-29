@@ -75,6 +75,10 @@ describe('CashJournalDesktop (SPEC 011.2)', () => {
   }
 
   afterEach(() => {
+    http
+      .match('/api/admin/cashbook/accounts')
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush(overview()));
     root().remove();
     vi.restoreAllMocks();
   });

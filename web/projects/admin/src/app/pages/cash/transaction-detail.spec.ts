@@ -7,7 +7,7 @@ import { verifyAccessibility } from '../../testing/axe';
 import { TransactionDetail as Detail } from './cash.models';
 import { CashService } from './cash.service';
 import { TransactionDetail } from './transaction-detail';
-import { detail, wait } from './cash.testing';
+import { detail, wait, overview } from './cash.testing';
 
 function stubMatchMedia(matches: boolean): void {
   vi.stubGlobal('matchMedia', () => ({
@@ -38,6 +38,16 @@ describe('TransactionDetail (détail et validation)', () => {
     await wait(fixture);
     http.expectOne(`/api/admin/cashbook/transactions/${transaction.id}`).flush(transaction);
     await wait(fixture);
+    answerOverview();
+    await wait(fixture);
+  }
+
+  /** Soldes et seuil lus pour une dépense en attente (SPEC 013.8). */
+  function answerOverview(): void {
+    http
+      .match('/api/admin/cashbook/accounts')
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush(overview()));
   }
 
   const root = () => fixture.nativeElement as HTMLElement;
@@ -64,6 +74,7 @@ describe('TransactionDetail (détail et validation)', () => {
 
   afterEach(() => {
     answerAllocations();
+    answerOverview();
     http.verify();
     vi.unstubAllGlobals();
   });
@@ -117,9 +128,9 @@ describe('TransactionDetail (détail et validation)', () => {
     };
     q<HTMLButtonElement>('#transaction-reject').click();
     await wait(fixture);
-    expect(q('#reject-title').textContent).toContain('Refuser « ');
-    expect(q('#reject-consequence').textContent).toContain('ne sera pas comptée');
-    expect(q('#decision-confirm').textContent!.trim()).toBe('Refuser la dépense');
+    expect(q('#reject-title').textContent).toContain('Refuser cette dépense ?');
+    expect(q('#reject-consequence').textContent).toContain('ne comptera');
+    expect(q('#decision-confirm').textContent!.trim()).toBe('Confirmer le refus');
     expect(q('#decision-confirm').getAttribute('aria-describedby')).toBe('reject-reason-missing');
     expect(q('#reject-reason-missing').textContent).toBe('Motif manquant');
     // FR-009 : le focus est sur un élément qui ne refuse rien.
@@ -263,7 +274,13 @@ describe('TransactionDetail (détail et validation)', () => {
     await open(recorded());
     const text = root().textContent!.replace(/\s+/g, ' ');
     expect(q('#detail-title').textContent).toContain('Opération');
-    for (const expected of ['Cahiers et stylos', 'Enregistrée', 'Espèces', 'Autre', 'Membre essai']) {
+    for (const expected of [
+      'Cahiers et stylos',
+      'Enregistrée',
+      'Espèces',
+      'Autre',
+      'Membre essai',
+    ]) {
       expect(text).toContain(expected);
     }
     expect(q('#operation-number').textContent).toContain('OP-2026-0007');
@@ -317,6 +334,29 @@ describe('TransactionDetail (détail et validation)', () => {
     await wait(fixture);
     expect(root().querySelector('#cancel-dialog #decision-reason')).toBeNull();
     await verifyAccessibility(root());
+  });
+
+  it('013.8 : sur ordinateur, motif choisi dans la liste, précision facultative, « Annuler »', async () => {
+    await open(detail({ canDecide: true }), true);
+    expect(root().textContent).toContain('Mise en attente : montant au-dessus du seuil');
+    q<HTMLButtonElement>('#transaction-reject').click();
+    await wait(fixture);
+    expect(q('#decision-confirm').textContent!.trim()).toBe('Refuser la dépense');
+    const note = q<HTMLTextAreaElement>('#decision-reason');
+    note.value = 'total différent';
+    note.dispatchEvent(new Event('input'));
+    q<HTMLButtonElement>('#decision-confirm').click();
+    await wait(fixture);
+    const call = http.expectOne('/api/admin/cashbook/transactions/t1/reject');
+    expect(call.request.body).toEqual({
+      version: 0,
+      reason: 'Justificatif illisible ou absent — total différent',
+    });
+    call.flush(detail({ status: 'REJECTED', canDecide: false, version: 1 }));
+    await wait(fixture);
+    expect(TestBed.inject(UndoToast).message()).toBe(
+      'Dépense refusée : justificatif illisible ou absent — total différent',
+    );
   });
 
   it('opération introuvable', async () => {
@@ -409,8 +449,18 @@ describe('TransactionDetail (détail et validation)', () => {
       }
       expect(text).toContain('Historique');
       expect(root().querySelector('#detail-title')).toBeNull();
-      expect(root().querySelector('#receipt-zoom')).toBeTruthy();
-      expect(root().querySelector('#detail-page')!.getAttribute('href')).toBe('/cash/t1');
+      // BO-PC-Caisse : le justificatif s'affiche dans la fiche, à la place des détails.
+      q<HTMLButtonElement>('#receipt-show').click();
+      await wait(fixture);
+      expect(q('#receipt-inline').getAttribute('src')).toBe('/api/admin/cashbook/receipts/r1');
+      q<HTMLButtonElement>('#receipt-rotate').click();
+      await wait(fixture);
+      expect(q('#receipt-inline').style.transform).toContain('rotate(90deg)');
+      q<HTMLButtonElement>('#receipt-back').click();
+      await wait(fixture);
+      expect(root().querySelector('#receipt-inline')).toBeNull();
+      // Qui peut décider n'a que « Refuser » et « Valider » au pied.
+      expect(root().querySelector('#detail-page')).toBeNull();
     });
 
     it('refus : la confirmation remplace la fiche, puis l’avertissement remplace ses boutons', async () => {
@@ -480,13 +530,15 @@ describe('TransactionDetail (détail et validation)', () => {
 
     it('actions selon les droits : modifier, annuler, ou seulement fermer', async () => {
       await panel(detail({ canDecide: false, canEdit: true }));
-      expect(root().querySelector('#transaction-edit')!.getAttribute('href')).toBe('/cash/t1/edit');
+      expect(q('footer').textContent).toContain('Modifier ou annuler');
       TestBed.resetTestingModule();
       await panel(detail({ status: 'VALIDATED', canDecide: false, canCancel: true }));
-      expect(root().querySelector('#transaction-cancel')).toBeTruthy();
+      expect(root().querySelector('#detail-page')!.getAttribute('href')).toBe('/cash/t1');
       TestBed.resetTestingModule();
       await panel(detail({ status: 'VALIDATED', canDecide: false }));
-      expect(root().querySelector('footer')!.textContent!.trim()).toBe('Fermer');
+      expect(root().querySelector('footer')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+        'Fermer Ouvrir la page entière',
+      );
     });
 
     it('jamais les boutons d’une opération pendant le chargement d’une autre', async () => {

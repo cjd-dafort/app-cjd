@@ -198,6 +198,8 @@ export interface FieldChange {
 }
 
 export interface TransactionDetail {
+  /** Rôle de l’auteur (ADMIN, TREASURER, EDITOR). */
+  createdByRole?: string | null;
   id: string;
   /** Numéro « OP-2026-0142 » (SPEC 013.1). */
   number: string;

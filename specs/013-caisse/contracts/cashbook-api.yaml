@@ -304,6 +304,7 @@ components:
               description: "SPEC 013.2 : série parcourable dans la visionneuse, justificatif actuel d'abord puis versions remplacées (récentes d'abord) ; vide sans pièce"
               items: { $ref: '#/components/schemas/Receipt' }
             createdBy: { type: string }
+            createdByRole: { type: [string, 'null'], description: 'ADMIN, TREASURER ou EDITOR' }
             createdAt: { type: string, format: date-time }
             rejectReason: { type: [string, 'null'] }
             reversalOfId: { type: [string, 'null'], format: uuid }

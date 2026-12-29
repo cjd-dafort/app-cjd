@@ -120,10 +120,8 @@
       (keydown.escape)="escapeStep($event, leaveReason)"
     >
       <ng-container *ngTemplateOutlet="rejectHead; context: { $implicit: t }" />
-      <ng-container
-        *ngTemplateOutlet="reasonField; context: { $implicit: 'Motif du refus (obligatoire)' }"
-      />
-      @if (!reason().trim()) {
+      <ng-container *ngTemplateOutlet="rejectField" />
+      @if (!listedReason() && !reason().trim()) {
         <span id="reject-reason-missing" class="text-[13px] text-gray">Motif manquant</span>
       }
     </div>
@@ -143,11 +141,13 @@
           id="decision-confirm"
           type="button"
           class="h-10 rounded-[10px] bg-error font-semibold text-white aria-disabled:opacity-60"
-          [attr.aria-disabled]="busy() || !reason().trim() ? 'true' : null"
-          [attr.aria-describedby]="reason().trim() ? null : 'reject-reason-missing'"
+          [attr.aria-disabled]="busy() || (!listedReason() && !reason().trim()) ? 'true' : null"
+          [attr.aria-describedby]="
+            listedReason() || reason().trim() ? null : 'reject-reason-missing'
+          "
           (click)="confirmReason()"
         >
-          Refuser la dépense
+          {{ listedReason() ? 'Refuser la dépense' : 'Confirmer le refus' }}
         </button>
       </footer>
     }
@@ -256,7 +256,61 @@
           </p>
         }
 
+        @if (panel() && inline() && t.receipt && receiptItems().length) {
+          <section aria-label="Justificatif" class="flex flex-col gap-2">
+            @if (t.receipt.contentType === 'application/pdf') {
+              <p class="rounded-field bg-sand p-4 text-center text-gray">
+                Justificatif au format PDF
+              </p>
+            } @else {
+              <div
+                class="flex h-80 items-center justify-center overflow-hidden rounded-field bg-sand p-3"
+              >
+                <img
+                  id="receipt-inline"
+                  [src]="receiptItems()[0].src"
+                  alt="Justificatif de l’opération"
+                  class="max-h-full max-w-full object-contain"
+                  [style.transform]="inlineStyle()"
+                />
+              </div>
+            }
+            <span class="text-[13px] text-gray">
+              {{ t.receipt.contentType === 'application/pdf' ? 'PDF' : 'Photo' }} ·
+              {{ fileSize(t.receipt.size) }}
+            </span>
+            <div class="grid auto-cols-fr grid-flow-col gap-2">
+              <button
+                id="receipt-enlarge"
+                type="button"
+                aria-haspopup="dialog"
+                [class]="small"
+                (click)="viewing.set(true)"
+              >
+                Agrandir
+              </button>
+              @if (t.receipt.contentType !== 'application/pdf') {
+                <button id="receipt-rotate" type="button" [class]="small" (click)="rotate()">
+                  Pivoter
+                </button>
+              }
+              <a
+                id="receipt-download"
+                [class]="small"
+                [href]="receiptItems()[0].downloadSrc"
+                download
+              >
+                Télécharger
+              </a>
+            </div>
+            <button id="receipt-back" type="button" [class]="small" (click)="inline.set(false)">
+              Revenir aux détails
+            </button>
+          </section>
+        }
+
         <dl
+          [class.hidden]="panel() && inline()"
           class="flex flex-col divide-y divide-line-soft rounded-card border border-line bg-white"
         >
           @if (reviewing()) {
@@ -291,7 +345,7 @@
           @if (t.type !== 'TRANSFER') {
             <div class="flex justify-between gap-4 p-3">
               <dt class="text-gray">
-                {{ t.type === 'EXPENSE' ? 'Payé à' : 'Donateur ou payeur' }}
+                {{ panel() ? 'Tiers' : t.type === 'EXPENSE' ? 'Payé à' : 'Donateur ou payeur' }}
               </dt>
               <dd class="min-w-0 break-words text-end font-medium">
                 <bdi>{{ t.payee ?? '—' }}</bdi>
@@ -301,31 +355,77 @@
           <div class="flex justify-between gap-4 p-3">
             <dt class="text-gray">Saisie par</dt>
             <dd class="min-w-0 break-words text-end font-medium">
-              {{ t.createdBy ?? '—' }}
-              <span class="block text-[13px] font-normal text-gray">{{ moment(t.createdAt) }}</span>
+              <bdi>{{ author() }}</bdi>
+              @if (!(panel() && reviewing())) {
+                <span class="block text-[13px] font-normal text-gray">{{
+                  moment(t.createdAt)
+                }}</span>
+              }
             </dd>
           </div>
-          <div class="flex justify-between gap-4 p-3">
-            <dt class="text-gray">N°</dt>
-            <dd id="operation-number" class="min-w-0 break-words text-end font-medium">
-              <bdi dir="ltr">{{ t.number }}</bdi>
-            </dd>
-          </div>
+          @if (panel() && reviewing()) {
+            <div class="flex justify-between gap-4 p-3">
+              <dt class="text-gray">Saisie</dt>
+              <dd class="min-w-0 break-words text-end font-medium">{{ moment(t.createdAt) }}</dd>
+            </div>
+            @if (balanceAfter() !== null) {
+              <div class="flex justify-between gap-4 p-3">
+                <dt class="text-gray">Solde après</dt>
+                <dd id="balance-after" class="min-w-0 text-end font-medium">
+                  <ui-amount kind="plain" [value]="balanceAfter()!" /> MRU
+                </dd>
+              </div>
+            }
+          }
+          @if (!panel()) {
+            <div class="flex justify-between gap-4 p-3">
+              <dt class="text-gray">N°</dt>
+              <dd id="operation-number" class="min-w-0 break-words text-end font-medium">
+                <bdi dir="ltr">{{ t.number }}</bdi>
+              </dd>
+            </div>
+          }
         </dl>
+
+        @if (panel() && !inline()) {
+          @if (t.receipt && receiptItems().length) {
+            <button
+              id="receipt-show"
+              type="button"
+              class="flex h-10 items-center justify-center gap-2 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand"
+              (click)="inline.set(true)"
+            >
+              <ui-icon name="paperclip" [size]="17" /> Voir le justificatif
+            </button>
+          } @else {
+            <p class="text-gray">Aucun justificatif joint.</p>
+          }
+        }
+        @if (reviewing() && threshold() !== null && !t.countGap) {
+          <p id="threshold-rule" class="text-[13px] leading-normal text-gray">
+            @if (panel()) {
+              Au-dessus de {{ formatMru(threshold()!) }} MRU, un administrateur différent de
+              l’auteur valide la dépense.
+            } @else if (!wide()) {
+              Seuil de validation : {{ formatMru(threshold()!) }} MRU. Une dépense ne peut pas être
+              validée par la personne qui l’a saisie.
+            }
+          </p>
+        }
 
         @if (t.type !== 'TRANSFER' && !t.reversal) {
           <bo-allocation-field [transactionId]="t.id" />
         }
 
-        @if (!wide()) {
+        @if (!wide() && !panel()) {
           <ng-container *ngTemplateOutlet="receiptBlock; context: { $implicit: t }" />
         }
 
-        @if (!wide()) {
+        @if (!wide() && (!panel() || (!inline() && (reviewing() || t.decidedBy)))) {
           <ng-container *ngTemplateOutlet="historyBlock" />
         }
 
-        @if (!reviewing()) {
+        @if (!reviewing() && !panel()) {
           <p class="text-[13px] leading-normal text-gray">
             Modifiable par son auteur pendant 7 jours tant qu’elle n’est pas validée. Une opération
             validée ne se corrige que par annulation : une opération inverse est créée et
@@ -361,23 +461,22 @@
             aria-describedby="reject-consequence"
           >
             <ng-container *ngTemplateOutlet="rejectHead; context: { $implicit: t }" />
-            <ng-container
-              *ngTemplateOutlet="
-                reasonField;
-                context: { $implicit: 'Motif du refus (obligatoire)' }
-              "
-            />
+            <ng-container *ngTemplateOutlet="rejectField" />
             @if (!leaving()) {
               <div class="flex flex-wrap gap-2">
                 <button
                   id="decision-confirm"
                   type="button"
                   class="min-h-11 rounded-field bg-error px-4 font-semibold text-white aria-disabled:opacity-60"
-                  [attr.aria-disabled]="busy() || !reason().trim() ? 'true' : null"
-                  [attr.aria-describedby]="reason().trim() ? null : 'reject-reason-missing'"
+                  [attr.aria-disabled]="
+                    busy() || (!listedReason() && !reason().trim()) ? 'true' : null
+                  "
+                  [attr.aria-describedby]="
+                    listedReason() || reason().trim() ? null : 'reject-reason-missing'
+                  "
                   (click)="confirmReason()"
                 >
-                  Refuser la dépense
+                  {{ listedReason() ? 'Refuser la dépense' : 'Confirmer le refus' }}
                 </button>
                 <button
                   type="button"
@@ -386,7 +485,7 @@
                 >
                   Retour
                 </button>
-                @if (!reason().trim()) {
+                @if (!listedReason() && !reason().trim()) {
                   <span id="reject-reason-missing" class="self-center text-[13px] text-gray"
                     >Motif manquant</span
                   >
@@ -460,15 +559,6 @@
         }
       </div>
 
-      @if (panel()) {
-        <a
-          id="detail-page"
-          [routerLink]="['/cash', t.id]"
-          class="mt-2 flex min-h-11 items-center text-[14px] font-medium text-blue underline-offset-2 hover:underline"
-        >
-          Ouvrir la page entière
-        </a>
-      }
       @if (wide()) {
         <div class="flex min-w-0 flex-col gap-4">
           <ng-container *ngTemplateOutlet="receiptBlock; context: { $implicit: t }" />
@@ -682,25 +772,14 @@
           Fermer
         </button>
       }
-      @if (t.canEdit) {
+      @if (!t.canDecide) {
         <a
-          id="transaction-edit"
-          [routerLink]="['/cash', t.id, 'edit']"
-          class="flex h-10 items-center justify-center rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand"
+          id="detail-page"
+          [routerLink]="['/cash', t.id]"
+          class="flex h-10 items-center justify-center rounded-[10px] border border-button-line bg-white font-medium whitespace-nowrap text-navy hover:bg-sand"
         >
-          Modifier
+          {{ t.canEdit || t.canCancel ? 'Modifier ou annuler' : 'Ouvrir la page entière' }}
         </a>
-      }
-      @if (t.canCancel) {
-        <button
-          id="transaction-cancel"
-          type="button"
-          aria-haspopup="dialog"
-          class="h-10 rounded-[10px] border border-button-line bg-white font-medium whitespace-nowrap text-error hover:bg-sand"
-          (click)="ask('CANCEL')"
-        >
-          Annuler l’opération
-        </button>
       }
       @if (t.canDecide) {
         <button
@@ -759,12 +838,10 @@
 
 <ng-template #rejectHead let-t>
   <!-- Refus : la confirmation nomme la dépense et la conséquence (SPEC 011.3, US3). -->
-  <h3 id="reject-title" class="text-[16px] leading-snug font-semibold">
-    Refuser « {{ t.label }} » ?
-  </h3>
+  <h3 id="reject-title" class="text-[16px] leading-snug font-semibold">Refuser cette dépense ?</h3>
   <p id="reject-consequence" class="text-[14px] leading-normal text-gray">
-    La dépense de <ui-amount kind="plain" [value]="t.amount" /> ne sera pas comptée. Son auteur
-    verra le motif.
+    <bdi>{{ t.createdBy ?? 'L’auteur' }}</bdi> est prévenu·e avec le motif. La dépense ne comptera
+    pas dans les rapports.
   </p>
 </ng-template>
 
@@ -783,6 +860,39 @@
   ></textarea>
   @if (reasonError(); as e) {
     <p id="decision-reason-error" class="text-[13.5px] text-error">{{ e }}</p>
+  }
+</ng-template>
+
+<!-- Refus : liste de motifs et précision sur ordinateur, texte libre au téléphone (SPEC 013.8). -->
+<ng-template #rejectField>
+  @if (listedReason()) {
+    <label for="reject-motif" class="font-medium text-gray">Motif (obligatoire)</label>
+    <select
+      id="reject-motif"
+      class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3"
+      (change)="rejectMotif.set($any($event.target).value)"
+    >
+      @for (motif of rejectReasons; track motif) {
+        <option [value]="motif" [selected]="motif === rejectMotif()">{{ motif }}</option>
+      }
+    </select>
+    <label for="decision-reason" class="font-medium text-gray">Précision (facultatif)</label>
+    <textarea
+      id="decision-reason"
+      rows="3"
+      maxlength="450"
+      placeholder="ex. le total ne correspond pas au reçu"
+      class="rounded-field border-[1.5px] border-field p-3"
+      [value]="reason()"
+      (input)="typeReason($event)"
+    ></textarea>
+    @if (reasonError(); as e) {
+      <p class="text-[13.5px] text-error">{{ e }}</p>
+    }
+  } @else {
+    <ng-container
+      *ngTemplateOutlet="reasonField; context: { $implicit: 'Motif du refus (obligatoire)' }"
+    />
   }
 </ng-template>
 

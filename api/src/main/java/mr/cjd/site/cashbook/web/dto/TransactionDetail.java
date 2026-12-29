@@ -34,6 +34,7 @@ public record TransactionDetail(
         ReceiptDto receipt,
         List<ReceiptDto> receipts,
         String createdBy,
+        String createdByRole,
         Instant createdAt,
         String decidedBy,
         Instant decidedAt,

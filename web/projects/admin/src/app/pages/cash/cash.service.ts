@@ -294,6 +294,12 @@ export class CashService {
     );
   }
 
+  undoRejection(id: string, version: number): Promise<TransactionDetail> {
+    return firstValueFrom(
+      this.http.post<TransactionDetail>(`${BASE}/transactions/${id}/undo-rejection`, { version }),
+    );
+  }
+
   undoValidations(items: BulkItem[]): Promise<{ undone: number }> {
     return firstValueFrom(
       this.http.post<{ undone: number }>(`${BASE}/transactions/bulk-validation/undo`, { items }),
