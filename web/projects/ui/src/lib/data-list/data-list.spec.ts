@@ -116,6 +116,11 @@ class Host {
       [rows]="rows"
       [rowId]="rowId"
       [rowLabel]="rowLabel"
+      [tabs]="[]"
+      tab="ALL"
+      [page]="0"
+      sort="label"
+      direction="asc"
       [total]="1"
       current="b"
     >

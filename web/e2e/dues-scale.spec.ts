@@ -46,7 +46,9 @@ async function newSession(browser: Browser, role: 'ADMIN' | 'TREASURER'): Promis
 
 async function save(page: Page): Promise<void> {
   await page.locator('#scale-save, #scale-save-mobile').locator('visible=true').click();
-  await expect(page.getByRole('status').filter({ hasText: 'Barème enregistré pour les périodes' })).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Barème enregistré pour les périodes' }),
+  ).toBeVisible();
 }
 
 test('fixer, changer puis corriger un montant', async ({ browser }) => {
@@ -126,7 +128,9 @@ test('connexion lente : aucun montant tapé n’est effacé (SPEC 029, US1)', as
   await student.press('Enter');
   await admin.keyboard.type('999');
   await expect(student).toHaveValue('310');
-  await expect(admin.getByRole('status').filter({ hasText: 'Barème enregistré pour les périodes' })).toBeVisible();
+  await expect(
+    admin.getByRole('status').filter({ hasText: 'Barème enregistré pour les périodes' }),
+  ).toBeVisible();
   await expect(student).toHaveValue('310');
   await expect(student).toBeFocused();
   await admin.context().close();
