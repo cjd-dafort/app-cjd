@@ -29,6 +29,8 @@ export interface Move {
   kind: ListKind;
   index: number;
   delta: -1 | 1;
+  /** Déplacement aux flèches depuis la poignée : le focus y reste. */
+  grip?: boolean;
 }
 
 /**
@@ -115,11 +117,16 @@ export class FindingsDesktop {
     group.controls.toConfirm.setValue(text === '' || text.includes('['));
   }
 
+  /** Identifiant du message d'erreur du champ, pour `aria-describedby`. */
+  protected describedBy(path: string): string | null {
+    return this.errorOf(path) ? `${this.id(path)}-error` : null;
+  }
+
   protected gripKey(event: KeyboardEvent, index: number): void {
     const delta = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
     if (delta) {
       event.preventDefault();
-      this.moved.emit({ kind: 'examResults', index, delta });
+      this.moved.emit({ kind: 'examResults', index, delta, grip: true });
     }
   }
 }

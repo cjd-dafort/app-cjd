@@ -56,7 +56,11 @@ describe('NewsDesktop (planche BO-PC-Actualites)', () => {
   async function open() {
     await TestBed.configureTestingModule({
       imports: [NewsDesktop],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(NewsDesktop);
@@ -99,6 +103,70 @@ describe('NewsDesktop (planche BO-PC-Actualites)', () => {
     await wait(f);
 
     expect(TestBed.inject(UndoToast).message()).toBe('Actualité repassée en brouillon');
+    expect(TestBed.inject(UndoToast).undoable()).toBe(true);
+  });
+
+  it('US5-2 : « Partager » copie le lien public', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(window.navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    const f = await open();
+    f.componentInstance.list.open('old');
+    await wait(f);
+
+    root(f).querySelector<HTMLButtonElement>('#button-share')!.click();
+    await wait(f);
+    http
+      .expectOne((r) => r.url.startsWith('/api/admin/news/old/'))
+      .flush({ url: 'https://exemple.test/fr/news/old' });
+    await wait(f);
+
+    expect(writeText).toHaveBeenCalledWith('https://exemple.test/fr/news/old');
+    expect(TestBed.inject(UndoToast).message()).toBe('Lien de partage copié');
+    delete (window.navigator as { clipboard?: unknown }).clipboard;
+  });
+
+  it('US5-3 : publier une actualité incomplète dit ce qui manque', async () => {
+    const f = await open();
+    f.componentInstance.list.open('draft');
+    await wait(f);
+
+    root(f).querySelector<HTMLButtonElement>('#button-publish')!.click();
+    await wait(f);
+    http
+      .expectOne('/api/admin/news/draft/publish')
+      .flush(
+        { errors: [{ field: 'coverId', message: 'Photo' }] },
+        { status: 422, statusText: 'Unprocessable' },
+      );
+    await wait(f);
+
+    http.expectOne('/api/admin/news').flush(LIST);
+    await wait(f);
+
+    expect(TestBed.inject(UndoToast).message()).toBe(
+      'À compléter avant de publier : textes en français et photo',
+    );
+  });
+
+  it('US5-5 : « Repasser en brouillon » sur une actualité cochée', async () => {
+    const f = await open();
+    root(f).querySelector<HTMLInputElement>('tbody tr[data-row="old"] input')!.click();
+    await wait(f);
+
+    Array.from(root(f).querySelectorAll('button'))
+      .find((b) => b.textContent!.includes('Repasser en brouillon'))!
+      .click();
+    await wait(f);
+    http
+      .expectOne('/api/admin/news/old/unpublish')
+      .flush({ ...LIST[0], status: 'DRAFT', version: 3 });
+    await wait(f);
+    http.expectOne('/api/admin/news').flush(LIST);
+    await wait(f);
+
     expect(TestBed.inject(UndoToast).undoable()).toBe(true);
   });
 });

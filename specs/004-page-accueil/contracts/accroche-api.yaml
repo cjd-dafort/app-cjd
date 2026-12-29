@@ -3,7 +3,7 @@ info:
   title: API de l'accroche (SPEC 004)
   version: 1.0.0
   description: >
-    Accroche de la page d'accueil : version publiée (publique) et version de travail (administrateurs).
+    Accroche de la page d'accueil : version publiée (publique) et version de travail (administrateurs et éditeurs).
     Les erreurs suivent la RFC 9457 (`application/problem+json`, libellés en français, `errors[]` par champ).
 servers:
   - url: /
@@ -43,7 +43,7 @@ paths:
 
   /api/admin/hero:
     get:
-      summary: Version de travail, état et complétude (administrateurs)
+      summary: Version de travail, état et complétude (administrateurs et éditeurs)
       security: [{ session: [] }]
       responses:
         '200':
@@ -152,7 +152,7 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
     Forbidden:
-      description: Réservé aux administrateurs (un Éditeur reçoit ce refus avant même la lecture du corps)
+      description: Réservé aux administrateurs et aux éditeurs (les autres rôles reçoivent ce refus avant la lecture du corps)
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }

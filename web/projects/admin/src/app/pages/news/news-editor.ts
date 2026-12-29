@@ -94,7 +94,12 @@ export class NewsEditor {
   protected readonly menuWidth = computed(() => (this.sidebar.collapsed() ? 72 : 264));
 
   protected cropSaved(): void {
-    this.cropToast.show('Cadrage prêt : enregistrez pour le garder');
+    // Le cadrage est une propriété du média : il est déjà appliqué si la photo est en ligne.
+    this.cropToast.show(
+      this.online()
+        ? 'Cadrage enregistré : il est déjà en ligne si la photo est publiée'
+        : 'Cadrage prêt : enregistrez pour le garder',
+    );
   }
 
   protected previewTexts() {

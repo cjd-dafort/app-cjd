@@ -170,9 +170,13 @@ export class ActionSheet {
   /** « Recharger » disparaît avec l'erreur : le focus passe au titre de la fiche. */
   protected async reload(): Promise<void> {
     await this.load();
-    afterNextRender(() => document.getElementById('sheet-heading')?.focus(), {
-      injector: this.injector,
-    });
+    afterNextRender(
+      () =>
+        document.getElementById(this.embedded() ? 'list-detail-title' : 'sheet-heading')?.focus(),
+      {
+        injector: this.injector,
+      },
+    );
   }
 
   protected async load(): Promise<void> {
@@ -291,6 +295,8 @@ export class ActionSheet {
       this.toast.show('Action supprimée'); // suppression définitive : rien à annuler
       this.service.notifyChange();
       await this.router.navigate(['/actions']);
+      // La fiche se ferme : le focus revient au titre de la liste.
+      document.getElementById('actions-heading')?.focus();
       return;
     }
     await this.router.navigate(['/actions'], { state: { notice: 'Action supprimée.' } });

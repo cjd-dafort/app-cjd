@@ -19,6 +19,7 @@ import { Conflict, conflictOf, errorsFields } from '../../shared/api-errors';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
 import { BoPublicationHeader } from '../../shared/bo-publication-header';
 import { BoPublishBar } from '../../shared/bo-publish-bar';
+import { HasUnsavedChanges, warnBeforeUnload } from '../../shared/unsaved-changes';
 import {
   BilingualText,
   ExamResult,
@@ -94,7 +95,11 @@ function textGroup(): TextGroup {
   ],
   templateUrl: './findings.html',
 })
-export class Findings implements OnInit {
+export class Findings implements OnInit, HasUnsavedChanges {
+  hasUnsavedChanges(): boolean {
+    return this.dirty();
+  }
+
   private readonly service = inject(FindingsService);
   private readonly injector = inject(Injector);
   private readonly confirmation = viewChild.required(BoConfirmDialog);
@@ -183,6 +188,7 @@ export class Findings implements OnInit {
   );
 
   constructor() {
+    warnBeforeUnload(() => this.dirty());
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       const query = window.matchMedia('(min-width: 64rem)');
       const follow = (e: { matches: boolean }) => this.wide.set(e.matches);
@@ -329,14 +335,14 @@ export class Findings implements OnInit {
   }
 
   /** Monter / Descendre : alternative au glisser-déposer, au toucher et au clavier (FR-006, WCAG 2.5.7). */
-  protected move(kind: ListKind, index: number, delta: -1 | 1): void {
+  protected move(kind: ListKind, index: number, delta: -1 | 1, grip = false): void {
     const target = index + delta;
     if (target < 0 || target >= this.list(kind).length) {
       return;
     }
     this.reorder(kind, index, target);
     // Les boutons aux extrémités restent focalisables (aria-disabled) : le focus suit la ligne déplacée.
-    this.focusLater(`findings-${kind}-${target}-${delta < 0 ? 'up' : 'down'}`);
+    this.focusLater(`findings-${kind}-${target}-${grip ? 'grip' : delta < 0 ? 'up' : 'down'}`);
   }
 
   /** Dépôt d'une ligne glissée (desktop). */

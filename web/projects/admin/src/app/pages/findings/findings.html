@@ -92,7 +92,7 @@
       (languageChange)="chooseLanguage($event)"
       (added)="$event === 'keyFigures' ? addKeyFigure() : addExamResult()"
       (removed)="remove($event.kind, $event.index)"
-      (moved)="move($event.kind, $event.index, $event.delta)"
+      (moved)="move($event.kind, $event.index, $event.delta, $event.grip)"
       (dropped)="dropped($event)"
       (cancelled)="cancel()"
       (saved)="save()"

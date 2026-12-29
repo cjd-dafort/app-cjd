@@ -139,6 +139,7 @@ export const routes: Routes = [
         path: 'findings',
         title: 'Constat et résultats · Backoffice C.J.D.',
         canActivate: [roleGuard('EDITOR')],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./pages/findings/findings').then((m) => m.Findings),
       },
       {

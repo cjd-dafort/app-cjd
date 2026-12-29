@@ -14,7 +14,7 @@ import { messageError } from '../../auth/errors';
 import { UndoToast } from '../../shared/undo-toast';
 import { wideScreen } from '../../shared/wide-screen';
 import { ActionsService } from './actions.service';
-import { ActionAdmin, Revision } from './actions.models';
+import { ActionAdmin, ActionContent, RestoreResult, Revision } from './actions.models';
 import { datedVersion, revisionDate, revisionSummary, revisionTitle } from './revision-summary';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -139,21 +139,22 @@ export class ActionHistory {
     afterNextRender(() => document.getElementById(id)?.focus(), { injector: this.injector });
   }
 
-  /** Sur ordinateur, on reste sur l'historique ; « Annuler » restaure la version de travail d'avant. */
-  private async restored(previous: string | undefined): Promise<void> {
+  /** Sur ordinateur, on reste sur l'historique ; « Annuler » remet la version de travail d'avant. */
+  private async restored(before: ActionContent, result: RestoreResult): Promise<void> {
     this.confirming.set(false);
     this.chosen.set(null);
+    const warning = result.warnings.length ? ' (photo introuvable : choisissez-en une)' : '';
     this.toast.show(
-      'Version restaurée dans la version de travail',
-      previous ? () => void this.undoRestore(previous) : undefined,
+      'Version restaurée dans la version de travail' + warning,
+      () => void this.undoRestore(before, result.action.version),
     );
     await this.load();
+    this.focus('history-detail-title');
   }
 
-  private async undoRestore(revisionId: string): Promise<void> {
+  private async undoRestore(before: ActionContent, version: number): Promise<void> {
     try {
-      const action = await this.service.read(this.id());
-      await this.service.restore(action.id, revisionId, action.version);
+      await this.service.save(this.id(), { ...before, version });
       this.service.notifyChange();
       this.toast.show('Modifications annulées');
     } catch (e) {
@@ -178,7 +179,7 @@ export class ActionHistory {
         return;
       }
       if (this.wide()) {
-        await this.restored(this.items().find((r) => r.role === 'WORKING')?.id);
+        await this.restored(action.working, result);
         return;
       }
       await this.router.navigate(['/actions', action.id, 'edit'], {

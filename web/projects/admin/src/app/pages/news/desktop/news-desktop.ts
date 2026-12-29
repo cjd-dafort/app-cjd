@@ -116,7 +116,11 @@ export class NewsDesktop {
     if (!item) {
       return '';
     }
-    return item.updatedBy ? `Modifié par ${item.updatedBy}` : this.date(item);
+    if (!item.updatedBy) {
+      return this.date(item);
+    }
+    const day = item.updatedAt ? ` le ${DATE.format(new Date(item.updatedAt))}` : '';
+    return `Modifié par ${item.updatedBy}${day}`;
   });
   protected readonly lines = computed(() => {
     const item = this.open();
@@ -237,6 +241,7 @@ export class NewsDesktop {
           : undefined,
       );
     });
+    this.document.getElementById('list-detail-title')?.focus();
   }
 
   protected async unpublish(item: NewsAdmin): Promise<void> {
@@ -250,6 +255,7 @@ export class NewsDesktop {
           : () => void this.undoing(() => this.service.act(item.id, 'publish', result.version)),
       );
     });
+    this.document.getElementById('list-detail-title')?.focus();
   }
 
   protected async share(item: NewsAdmin): Promise<void> {

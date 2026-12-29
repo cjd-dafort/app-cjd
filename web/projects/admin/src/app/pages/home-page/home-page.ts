@@ -311,8 +311,20 @@ export class HomePage implements OnInit {
     this.message.set('Modifications annulées');
   }
 
+  private async finishMedia(): Promise<void> {
+    await this.altSaving;
+    await this.selector()?.finish();
+  }
+
+  private altSaving: Promise<void> = Promise.resolve();
+
   /** Description de la photo saisie dans le formulaire (ordinateur) : elle appartient au média. */
-  protected async saveAlt(value: string): Promise<void> {
+  protected saveAlt(value: string): Promise<void> {
+    this.altSaving = this.altSaving.then(() => this.writeAlt(value));
+    return this.altSaving;
+  }
+
+  private async writeAlt(value: string): Promise<void> {
     const media = this.media();
     if (!media) {
       return;
@@ -406,7 +418,7 @@ export class HomePage implements OnInit {
     }
     this.enCours.set(true);
     try {
-      await this.selector()?.finish();
+      await this.finishMedia();
       if (await this.persist()) {
         this.message.set('Brouillon enregistré');
       }
@@ -424,7 +436,7 @@ export class HomePage implements OnInit {
     // Ouverte tout de suite, dans le geste de l'utilisateur : les navigateurs bloquent sinon la fenêtre.
     const popup = window.open('', '_blank');
     try {
-      await this.selector()?.finish();
+      await this.finishMedia();
       if (!(await this.saveSiUpdated())) {
         popup?.close();
         return;
@@ -453,7 +465,7 @@ export class HomePage implements OnInit {
     try {
       // Une description tout juste saisie doit être enregistrée avant la demande de publication, sinon l'API la
       // refuserait (« Description arabe manquante ») alors que l'administrateur vient de la taper.
-      await this.selector()?.finish();
+      await this.finishMedia();
       if (!(await this.saveSiUpdated())) {
         return;
       }

@@ -94,8 +94,10 @@
       (submit)="$event.preventDefault(); saved.emit()"
     >
       @for (field of ['title', 'explanation']; track field) {
-        <label class="flex flex-col gap-1 font-medium text-gray">
-          {{ field === 'title' ? 'Titre de la section' : 'Texte d’explication' }}
+        <div class="flex flex-col gap-1">
+          <label [for]="id(field + '.' + language())" class="font-medium text-gray">{{
+            field === 'title' ? 'Titre de la section' : 'Texte d’explication'
+          }}</label>
           <textarea
             [id]="id(field + '.' + language())"
             [rows]="field === 'title' ? 1 : 2"
@@ -103,12 +105,13 @@
             [attr.dir]="language() === 'ar' ? 'rtl' : null"
             [attr.lang]="language()"
             [attr.aria-invalid]="errorOf(field + '.' + language()) ? 'true' : null"
-            class="min-h-11 resize-none rounded-field border border-field bg-white px-3 py-2 font-normal text-ink"
+            [attr.aria-describedby]="describedBy(field + '.' + language())"
+            class="min-h-11 resize-none rounded-field border border-field bg-white px-3 py-2 text-ink"
           ></textarea>
           @if (errorOf(field + '.' + language()); as e) {
             <span [id]="id(field + '.' + language()) + '-error'" class="text-error">{{ e }}</span>
           }
-        </label>
+        </div>
       }
 
       <div class="flex items-baseline justify-between gap-3">
@@ -125,6 +128,8 @@
               [id]="id('keyFigures[' + i + '].value')"
               formControlName="value"
               [attr.aria-label]="'Valeur du chiffre ' + (i + 1)"
+              [attr.aria-invalid]="errorOf('keyFigures[' + i + '].value') ? 'true' : null"
+              [attr.aria-describedby]="describedBy('keyFigures[' + i + '].value')"
               class="min-h-11 rounded-field border border-field bg-white px-3 text-center font-bold tabular-nums"
             />
             <input
@@ -137,6 +142,10 @@
                 ' du chiffre ' +
                 (i + 1)
               "
+              [attr.aria-invalid]="
+                errorOf('keyFigures[' + i + '].label.' + language()) ? 'true' : null
+              "
+              [attr.aria-describedby]="describedBy('keyFigures[' + i + '].label.' + language())"
               class="min-h-11 rounded-field border border-field bg-white px-3"
             />
             <button
@@ -191,7 +200,7 @@
             [attr.data-testid]="'examResult-row-' + i"
           >
             <div
-              class="grid grid-cols-[2.75rem_4.5rem_4.5rem_minmax(0,1fr)_2.75rem_2.75rem_2.75rem] items-start gap-1.5"
+              class="grid grid-cols-[2.75rem_4.5rem_4.5rem_minmax(0,1fr)_2.75rem_2.75rem_2.75rem] max-xl:grid-cols-[2.75rem_4.5rem_4.5rem_minmax(0,1fr)_2.75rem_2.75rem] items-start gap-1.5"
             >
               <button
                 type="button"
@@ -209,6 +218,10 @@
                 formControlName="admitted"
                 [attr.aria-label]="'Admis, résultat ' + (i + 1)"
                 [attr.aria-invalid]="errorOf('examResults[' + i + '].admitted') ? 'true' : null"
+                [attr.aria-describedby]="
+                  (row.controls.toConfirm.value ? 'findings-confirm-' + i + ' ' : '') +
+                    (describedBy('examResults[' + i + '].admitted') ?? '') || null
+                "
                 class="min-h-11 w-full rounded-field border px-1 text-center font-bold tabular-nums"
                 [class]="
                   row.controls.toConfirm.value
@@ -223,6 +236,7 @@
                 inputmode="numeric"
                 [attr.aria-label]="'Sur, résultat ' + (i + 1)"
                 [attr.aria-invalid]="errorOf('examResults[' + i + '].total') ? 'true' : null"
+                [attr.aria-describedby]="describedBy('examResults[' + i + '].total')"
                 class="min-h-11 w-full rounded-field border border-field bg-white px-1 text-center font-bold tabular-nums"
               />
               <textarea
@@ -236,12 +250,16 @@
                   ' du résultat ' +
                   (i + 1)
                 "
-                class="min-h-11 w-full resize-none rounded-field border border-field bg-white px-3 py-1.5 leading-snug"
+                [attr.aria-invalid]="
+                  errorOf('examResults[' + i + '].label.' + language()) ? 'true' : null
+                "
+                [attr.aria-describedby]="describedBy('examResults[' + i + '].label.' + language())"
+                class="min-h-11 w-full resize-none rounded-field border border-field bg-white px-3 py-1.5 leading-snug max-xl:order-last max-xl:col-span-full"
               ></textarea>
               <button
                 type="button"
                 [id]="'findings-examResults-' + i + '-up'"
-                class="flex size-11 items-center justify-center rounded-field text-navy aria-disabled:opacity-40"
+                class="max-xl:justify-self-end flex size-11 items-center justify-center rounded-field text-navy aria-disabled:opacity-40"
                 [attr.aria-label]="'Monter le résultat ' + (i + 1)"
                 title="Monter"
                 [attr.aria-disabled]="i === 0 || null"
@@ -271,6 +289,11 @@
                 <ui-icon name="trash" [size]="18" />
               </button>
             </div>
+            @if (row.controls.toConfirm.value) {
+              <p [id]="'findings-confirm-' + i" class="text-[13px] text-warning">
+                Admis à confirmer
+              </p>
+            }
             @for (path of ['admitted', 'total', 'label.' + language()]; track path) {
               @if (errorOf('examResults[' + i + '].' + path); as e) {
                 <p [id]="id('examResults[' + i + '].' + path) + '-error'" class="text-error">

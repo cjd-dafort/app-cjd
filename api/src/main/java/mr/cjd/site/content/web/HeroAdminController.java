@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Accroche de la page d'accueil, réservée aux administrateurs (contrat : contracts/accroche-api.yaml). */
+/** Accroche de la page d'accueil, pour les administrateurs et les éditeurs (contrat : contracts/accroche-api.yaml). */
 @RestController
 @RequestMapping("/api/admin/hero")
 @PreAuthorize("hasAnyRole('ADMIN', 'EDITOR')")

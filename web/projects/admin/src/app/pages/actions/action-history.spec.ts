@@ -325,6 +325,17 @@ describe('ActionHistory sur ordinateur (planche BO-PC-Action-Historique, SPEC 03
       'Version restaurée dans la version de travail',
     );
     expect(TestBed.inject(UndoToast).undoable()).toBe(true);
+
+    // « Annuler » réenregistre la version de travail d'avant, même pour une action publiée sans modification.
+    TestBed.inject(UndoToast).runUndo();
+    await wait(f);
+    const undo = http.expectOne({ method: 'PUT', url: '/api/admin/actions/a1' });
+    expect(undo.request.body).toEqual({ ...ACTION.working, version: ACTION.version });
+    undo.flush(ACTION);
+    await wait(f);
+    http.expectOne('/api/admin/actions/a1').flush(ACTION);
+    http.expectOne('/api/admin/actions/a1/revisions').flush(PAGE);
+    await wait(f);
     http.verify();
     vi.unstubAllGlobals();
   });

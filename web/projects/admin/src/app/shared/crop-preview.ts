@@ -86,7 +86,7 @@ type Screen = 'computer' | 'phone';
           [intro]="text.detail"
           [button1]="text.button1 ?? ''"
           [button2]="text.button2 ?? ''"
-          placeholder="[À CONFIRMER]"
+          [placeholder]="language() === 'ar' ? '[للتأكيد]' : '[À CONFIRMER]'"
         >
           <div class="relative aspect-[27/20] w-full overflow-hidden rounded-xl">
             <img
