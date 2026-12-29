@@ -130,7 +130,13 @@
     <ui-status-pill
       class="max-w-full"
       [status]="row.status"
-      [text]="row.reversal ? 'Contre-passation' : null"
+      [text]="
+        row.reversal
+          ? 'Contre-passation'
+          : row.status === 'VALIDATED' && !row.decided
+            ? 'Enregistrée'
+            : null
+      "
       [title]="row.reversal ? 'Contre-passation' : ''"
     />
   </ng-template>

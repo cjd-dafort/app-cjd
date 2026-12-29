@@ -263,7 +263,7 @@ describe('TransactionDetail (détail et validation)', () => {
     await open(recorded());
     const text = root().textContent!.replace(/\s+/g, ' ');
     expect(q('#detail-title').textContent).toContain('Opération');
-    for (const expected of ['Cahiers et stylos', 'Validée', 'Espèces', 'Autre', 'Membre essai']) {
+    for (const expected of ['Cahiers et stylos', 'Enregistrée', 'Espèces', 'Autre', 'Membre essai']) {
       expect(text).toContain(expected);
     }
     expect(q('#operation-number').textContent).toContain('OP-2026-0007');

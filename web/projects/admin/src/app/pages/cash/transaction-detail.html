@@ -195,7 +195,13 @@
               id="decision-status"
               tabindex="-1"
               [status]="t.status"
-              [text]="t.reversal ? 'Contre-passation' : null"
+              [text]="
+                t.reversal
+                  ? 'Contre-passation'
+                  : t.status === 'VALIDATED' && !t.decidedBy
+                    ? 'Enregistrée'
+                    : null
+              "
             />
           }
         </div>

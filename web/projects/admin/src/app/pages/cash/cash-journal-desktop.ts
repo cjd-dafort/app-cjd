@@ -147,21 +147,21 @@ export class CashJournalDesktop {
           label: `${c.nameFr} (${c.direction === 'INCOME' ? 'recette' : 'dépense'})`,
         })),
       ),
-      filter(
-        'status',
-        'Statut',
-        (['PENDING', 'VALIDATED', 'REJECTED', 'CANCELLED'] as const).map((s) => ({
-          value: s,
-          label: statusLabel(s),
-        })),
-      ),
+      filter('status', 'Statut', [
+        { value: 'PENDING', label: statusLabel('PENDING') },
+        { value: 'RECORDED', label: 'Enregistrée' },
+        { value: 'APPROVED', label: statusLabel('VALIDATED') },
+        { value: 'REJECTED', label: statusLabel('REJECTED') },
+        { value: 'CANCELLED', label: statusLabel('CANCELLED') },
+      ]),
     ];
   });
 
   /** « Valider » est réservé aux administrateurs ; l'API le vérifie aussi. */
-  protected readonly actions = computed<ListAction[]>(() =>
-    this.isAdmin() ? [{ key: 'validate', label: 'Valider' }] : [],
-  );
+  protected readonly actions = computed<ListAction[]>(() => [
+    ...(this.isAdmin() ? [{ key: 'validate', label: 'Valider' }] : []),
+    { key: 'receipts', label: 'Justificatifs PDF' },
+  ]);
 
   /** Un compte désactivé et soldé n'apprend plus rien : il reste dans « Gérer les comptes ». */
   protected readonly shownAccounts = computed(
@@ -328,6 +328,10 @@ export class CashJournalDesktop {
 
   /** La validation est réversible : elle part aussitôt, avec « Annuler » (SPEC 011.3, US3). */
   protected async run(action: string): Promise<void> {
+    if (action === 'receipts') {
+      await this.bundleReceipts();
+      return;
+    }
     if (action !== 'validate' || this.busy()) {
       return;
     }
@@ -371,6 +375,26 @@ export class CashJournalDesktop {
     } catch (error) {
       this.say(cashError(error), true);
       this.service.changed();
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async bundleReceipts(): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    this.notice.set(null);
+    try {
+      const file = await this.service.receiptsPdf(
+        journalFilter(this.list.current()),
+        this.list.selection(),
+      );
+      saveBlob(file, `justificatifs-${today()}.pdf`, this.document);
+      this.say('Justificatifs réunis en un PDF.');
+    } catch (error) {
+      this.say(cashError(error), true);
     } finally {
       this.busy.set(false);
     }

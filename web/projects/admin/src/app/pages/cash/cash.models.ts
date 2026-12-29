@@ -128,6 +128,8 @@ export interface TransactionSummary {
   createdBy: string | null;
   /** Dépense en attente que l'utilisateur peut valider ou rejeter (calculé par l'API, FR-018). */
   canDecide: boolean;
+  /** Un administrateur a rendu une décision. */
+  decided: boolean;
 }
 
 export interface TransactionPage {
@@ -279,6 +281,8 @@ export interface ClosingChecks {
   expense: number;
   balance: number;
   accountCount: number;
+  /** Opérations enregistrées ou validées du mois. */
+  operationCount: number;
 }
 
 /** Filtres du journal ; chaque critère vide est ignoré. */
@@ -292,6 +296,8 @@ export interface JournalFilter {
   /** Recherche et onglet de la liste sur ordinateur (SPEC 011.2). */
   q?: string | null;
   tab?: TransactionTab | null;
+  /** « false » : enregistrée ; « true » : validée par un administrateur. En texte : un faux ne serait pas envoyé. */
+  decided?: 'true' | 'false' | null;
 }
 
 /** Avertissement à confirmer (409 avec `warnings`, research R-07). */

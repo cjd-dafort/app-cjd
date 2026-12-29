@@ -87,6 +87,7 @@ export function page(partial: Partial<TransactionPage> = {}): TransactionPage {
         receiptId: 'r1',
         createdBy: 'Membre essai',
         canDecide: false,
+        decided: false,
       },
       {
         id: 't2',
@@ -105,6 +106,7 @@ export function page(partial: Partial<TransactionPage> = {}): TransactionPage {
         receiptId: null,
         createdBy: 'Membre essai',
         canDecide: false,
+        decided: false,
       },
     ],
     page: 0,

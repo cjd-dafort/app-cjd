@@ -33,6 +33,7 @@ const CHECKS: ClosingChecks = {
   expense: 21750,
   balance: 153350,
   accountCount: 4,
+  operationCount: 41,
 };
 
 describe('ClosingPage (contrôle de caisse et clôture, SPEC 013.3)', () => {
