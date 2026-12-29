@@ -17,6 +17,8 @@ export interface MemberSummary {
   status: MemberStatus;
   anonymized: boolean;
   dueStatus: DueStatus | null;
+  /** Photo de carte enregistrée (SPEC 021) : sinon les initiales. */
+  hasPhoto?: boolean;
 }
 
 export interface MemberPayment {
@@ -110,6 +112,8 @@ export interface DueLine {
   preferredLanguage: PreferredLanguage;
   /** Part de paiements qu'aucun mois ne peut encore recevoir. */
   unallocated: number;
+  /** « CJD-0014 » ; absent avant la première carte. */
+  memberNumber?: string | null;
 }
 
 /** Barème de l'exercice : montant par catégorie (nul = à confirmer) et délai de paiement. */
@@ -228,7 +232,7 @@ export const STATUS_TONES: Record<DueStatus, AvatarTone> = {
 };
 
 export const CATEGORY_LABELS: Record<MemberCategory, string> = {
-  STUDENT: 'Étudiant',
+  STUDENT: 'Étudiant·e',
   ACTIVE_MEMBER: 'Membre actif',
   BOARD: 'Bureau',
   SUPPORTER: 'Sympathisant',
@@ -441,13 +445,16 @@ export function formatPhone(phone: string | null): string {
 }
 
 /** Date de la dernière relance : « 25 déc. 2026 », « jamais ». */
-export function reminderDate(instant: string | null | undefined): string {
-  return instant
-    ? new Intl.DateTimeFormat('fr-FR', {
-        dateStyle: 'medium',
-        timeZone: 'Africa/Nouakchott',
-      }).format(new Date(instant))
-    : 'jamais';
+export function reminderDate(instant: string | null | undefined, now: Date = new Date()): string {
+  if (!instant) {
+    return 'jamais';
+  }
+  const day = new Intl.DateTimeFormat('fr-FR', {
+    dateStyle: 'medium',
+    timeZone: 'Africa/Nouakchott',
+  });
+  const date = day.format(new Date(instant));
+  return date === day.format(now) ? 'aujourd’hui' : date;
 }
 
 /** Exercice d'une date ISO (septembre à août). */
@@ -464,4 +471,33 @@ export function todayIso(today = new Date()): string {
   const m = String(today.getMonth() + 1).padStart(2, '0');
   const d = String(today.getDate()).padStart(2, '0');
   return `${today.getFullYear()}-${m}-${d}`;
+}
+
+/**
+ * Situation du membre une fois `received` encaissé sur les mois choisis (BO-PC-Encaissement) ; sans mois choisi, sa
+ * situation actuelle.
+ */
+export function dueSituation(line: DueLine, months: readonly number[], received = 0): string {
+  const due = dueFor(line, months);
+  const missing =
+    Math.max(0, due - received) +
+    line.dueMonths
+      .filter((month) => !months.includes(month))
+      .reduce((sum, month) => sum + line.months[month].remaining, 0);
+  if (received < due || (missing && line.status === 'PARTIAL' && !months.length)) {
+    return `Partiel · reste ${formatMru(missing)}`;
+  }
+  if (missing) {
+    return `En retard · reste ${formatMru(missing)}`;
+  }
+  // Dernier mois payé sans trou depuis septembre ; les mois non dus ne coupent pas la suite.
+  let last: number | null = null;
+  for (const [i, month] of line.months.entries()) {
+    if (month.state === 'PAID' || months.includes(i)) {
+      last = i;
+    } else if (month.remaining > 0 || month.state === 'UPCOMING') {
+      break;
+    }
+  }
+  return last === null ? 'À jour' : `À jour jusqu’en ${MONTH_NAMES[last]}`;
 }

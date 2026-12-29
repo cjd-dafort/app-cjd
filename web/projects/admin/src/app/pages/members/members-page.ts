@@ -1,5 +1,6 @@
 import {
   Component,
+  DOCUMENT,
   DestroyRef,
   Injector,
   afterNextRender,
@@ -8,13 +9,12 @@ import {
   signal,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
 import { UiAvatar, UiChoiceChips, UiDueStatusPill, UiIcon } from 'ui';
 import { SessionService } from '../../auth/session.service';
 import { cashError } from '../cash/cash.service';
 import {
   CATEGORY_LABELS,
-  MemberCategory,
   MemberStatus,
   MemberSummary,
   STATUS_TONES,
@@ -23,18 +23,22 @@ import {
   matches,
 } from '../dues/dues.models';
 import { DuesService } from '../dues/dues.service';
+import { MembersDesktop } from './members-desktop';
+import { membersList } from './members-list';
 import { MembersView } from './members-view';
+import { saveBlob } from '../../shared/save-blob';
 
 /**
  * Registre des membres (SPEC 014, US1 ; SPEC 014.1, planches BO-Mobile-Registre et BO-PC-Registre) : liste chargée
- * une fois et filtrée sur place. La fiche s'ouvre à droite de la liste (1280 px et plus) ou à sa place.
+ * une fois et filtrée sur place, sur ordinateur par la liste commune. La fiche s'ouvre à droite de la liste (1280 px et
+ * plus) ou à sa place.
  */
 @Component({
   selector: 'bo-members-page',
   imports: [
     NgTemplateOutlet,
+    MembersDesktop,
     RouterLink,
-    RouterLinkActive,
     RouterOutlet,
     UiAvatar,
     UiChoiceChips,
@@ -46,41 +50,41 @@ import { MembersView } from './members-view';
 })
 export class MembersPage {
   private readonly service = inject(DuesService);
+  private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   protected readonly view = inject(MembersView);
   protected readonly isAdmin = inject(SessionService).isAdmin;
 
-  /** À partir de 1024 px : tableau, filtre par catégorie et export (planche PC). */
+  /** À partir de 1024 px : la liste commune et l'export (planche PC). */
   readonly wide = signal(false);
   /** Une fiche ou un ajout est ouvert dans le `router-outlet`. */
   readonly child = signal(false);
   private openedId: string | null = null;
+  /** Ligne de la fiche affichée à côté de la liste. */
+  protected readonly current = signal<string | null>(null);
 
   readonly members = signal<MemberSummary[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly query = signal('');
   readonly status = signal<MemberStatus>('ACTIVE');
-  readonly category = signal<MemberCategory | null>(null);
+
+  /** Lecture en cours ou faite du registre : la liste de l'ordinateur l'attend. */
+  private pending: Promise<unknown> = Promise.resolve();
+  protected readonly list = membersList(async () => {
+    await this.pending;
+    return this.members();
+  });
 
   protected readonly initials = initials;
   protected readonly formatPhone = formatPhone;
   protected readonly categoryLabels = CATEGORY_LABELS;
-  protected readonly categories = Object.keys(CATEGORY_LABELS) as MemberCategory[];
 
   private readonly inStatus = computed(() =>
     this.members().filter((m) => m.status === this.status()),
   );
 
-  readonly visible = computed(() =>
-    this.inStatus().filter(
-      (m) =>
-        (!this.wide() || this.category() === null || m.category === this.category()) &&
-        matches(m, this.query()),
-    ),
-  );
-
-  protected readonly total = computed(() => this.inStatus().length);
+  readonly visible = computed(() => this.inStatus().filter((m) => matches(m, this.query())));
 
   protected readonly statuses = computed(() => {
     const active = this.members().filter((m) => m.status === 'ACTIVE').length;
@@ -90,15 +94,25 @@ export class MembersPage {
     ].map((s) => ({ ...s, label: `${s.name} · ${s.count}` }));
   });
 
-  protected readonly exportUrl = computed(() =>
-    this.service.registryExportUrl(this.status(), this.category()),
-  );
+  /** La sélection, sinon le résultat filtré : ce que le menu annonce. */
+  protected async exportList(): Promise<void> {
+    this.error.set(null);
+    try {
+      const blob = await this.service.registryExport(await this.list.exportIds());
+      saveBlob(blob, 'registre-membres.xlsx', this.document);
+    } catch (error) {
+      this.error.set(cashError(error));
+    }
+  }
 
   constructor() {
     this.follow('(min-width: 64rem)', this.wide.set.bind(this.wide));
     this.follow('(min-width: 80rem)', this.view.split.set.bind(this.view.split));
     this.view.changed = () => void this.load();
-    this.view.forget = () => (this.openedId = null);
+    this.view.forget = () => {
+      this.openedId = null;
+      this.current.set(null);
+    };
     void this.load();
   }
 
@@ -113,23 +127,28 @@ export class MembersPage {
     inject(DestroyRef).onDestroy(() => query.removeEventListener('change', update));
   }
 
-  private async load(): Promise<void> {
+  protected async load(): Promise<void> {
+    const request = this.service.members().then((members) => this.members.set(members));
+    this.pending = request;
     try {
-      this.members.set(await this.service.members());
+      await request;
       this.error.set(null);
     } catch (error) {
       this.error.set(cashError(error));
+      // La liste montre l'échec avec « Réessayer ».
+      await this.list.reload();
     } finally {
       this.loading.set(false);
     }
   }
 
-  protected setStatus(value: string | null): void {
-    this.status.set((value as MemberStatus | null) ?? 'ACTIVE');
+  protected async retry(): Promise<void> {
+    await this.load();
+    await this.list.reload();
   }
 
-  protected setCategory(value: string): void {
-    this.category.set((value || null) as MemberCategory | null);
+  protected setStatus(value: string | null): void {
+    this.status.set((value as MemberStatus | null) ?? 'ACTIVE');
   }
 
   /** Couleur de la pastille à initiales : statut de cotisation, comme sur l'écran Cotisations. */
@@ -139,6 +158,7 @@ export class MembersPage {
 
   protected opened(id: string): void {
     this.openedId = id;
+    this.current.set(id);
   }
 
   /**
@@ -149,12 +169,19 @@ export class MembersPage {
     this.child.set(false);
     const id = this.openedId;
     this.openedId = null;
+    this.current.set(null);
     afterNextRender(
       () => {
         // Un autre écran a pris la place (ajout puis fiche) : il gère son propre focus.
         if (!this.child()) {
-          const row = id ? document.getElementById(`member-row-${id}`) : null;
-          (row ?? document.getElementById('members-search'))?.focus();
+          const row = id
+            ? document.getElementById(`${this.wide() ? 'row' : 'member-row'}-${id}`)
+            : null;
+          (
+            row ??
+            document.getElementById('members-search') ??
+            document.querySelector<HTMLElement>('bo-members-desktop input[type=search]')
+          )?.focus();
         }
       },
       { injector: this.injector },

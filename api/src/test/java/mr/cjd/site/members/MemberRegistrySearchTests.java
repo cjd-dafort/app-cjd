@@ -75,6 +75,21 @@ class MemberRegistrySearchTests extends MembersIntegrationTest {
     }
 
     @Test
+    void registryExportHoldsOnlyTheRowsOnScreen() {
+        var admin = openSession("ADMIN").browser();
+        var shown = memberFields("Ligne Affichée", nextPhone());
+        var id = id(json(expected(admin.post(MEMBERS, body(shown)), HttpStatus.CREATED)));
+        expected(admin.post(MEMBERS, body(memberFields("Ligne Masquée", nextPhone()))), HttpStatus.CREATED);
+
+        var reply = admin.post(MEMBERS + "/export.xlsx", "{\"ids\":[\"" + id + "\"]}");
+
+        assertThat(reply.status()).isEqualTo(200);
+        assertThat(auditActions()).contains("member.registry.exported");
+        assertThat(String.join(" ", jdbc.queryForList("select label from audit_log", String.class)))
+                .contains("Export du registre des membres : 1 membre(s)");
+    }
+
+    @Test
     void treasurerCannotExportTheRegistry() {
         var treasurer = openSession("TREASURER").browser();
         expected(treasurer.get(MEMBERS + "/export.xlsx"), HttpStatus.FORBIDDEN);

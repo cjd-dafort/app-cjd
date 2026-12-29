@@ -75,9 +75,9 @@ export const CARD_STATUS_LABELS: Record<CardStatus, string> = {
 };
 
 /** Classe de pastille (planche : ok, neutre, warn, err). */
-export const CARD_STATE_TONES: Record<CardState, 'success' | 'neutral' | 'warning' | 'error'> = {
+export const CARD_STATE_TONES: Record<CardState, 'success' | 'info' | 'warning' | 'error'> = {
   ACTIVE: 'success',
-  TO_GENERATE: 'neutral',
+  TO_GENERATE: 'info',
   BLOCKED: 'warning',
   REVOKED: 'error',
 };

@@ -138,6 +138,21 @@ class DueOverviewTests extends MembersIntegrationTest {
                         "Export Un", "Membre actif", "Partiel", "500", "Non concerné", "Payé", "Partiel", "Dû")
                 .endsWith("700", "4800");
         assertThat(auditActions()).contains("due.export");
+        // Onglet « En retard ou partiel » de l'écran : le membre partiel y est, et seuls les retards ou partiels.
+        var behind = new String(
+                admin.getBytes(DUES + "/export.csv?fiscalYear=" + pastYear() + "&behind=true")
+                        .bytes(),
+                StandardCharsets.UTF_8);
+        assertThat(behind).contains("Export Un").doesNotContain("À jour", "Exempté;");
+        // Sur ordinateur : les lignes affichées, et elles seules.
+        var year = "{\"fiscalYear\":" + pastYear();
+        assertThat(expected(admin.post(DUES + "/export.csv", year + ",\"ids\":[\"" + id + "\"]}"), HttpStatus.OK)
+                        .body()
+                        .split("\r\n"))
+                .hasSize(2);
+        assertThat(expected(admin.post(DUES + "/export.csv", year + ",\"ids\":[]}"), HttpStatus.OK)
+                        .body())
+                .doesNotContain("Export Un");
     }
 
     @Test

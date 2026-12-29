@@ -188,6 +188,9 @@ export class MemberForm {
         const created = await this.service.createMember(input);
         this.view?.changed();
         if (!this.destroyed) {
+          if (this.view) {
+            this.view.added = created.name;
+          }
           await this.router.navigate(['/members', created.id]);
         }
       }

@@ -207,6 +207,10 @@ export class MemberDetail {
       this.member.set(member);
       this.current.set(overview.lines.find((l) => l.memberId === id) ?? null);
       this.error.set(null);
+      if (this.view?.added) {
+        this.message.set(`Membre ajouté : ${this.view.added}`);
+        this.view.added = null;
+      }
       if (opening) {
         this.focusHeading();
       }

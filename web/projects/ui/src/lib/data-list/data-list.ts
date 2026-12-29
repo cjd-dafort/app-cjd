@@ -22,7 +22,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { UiIcon } from '../icon/icon';
-import { UiDataListExport, selectionLabel } from './data-list-export';
+import {
+  UiDataListExport,
+  selectionLabel,
+  EXPORT_CHOICES,
+  ListExportChoice,
+} from './data-list-export';
 import { UiDataListPager, rangeLabel } from './data-list-pager';
 import {
   ListAction,
@@ -35,6 +40,13 @@ import {
   SortDirection,
 } from './data-list.models';
 import { DEFAULT_ROWS, watchFit } from './fit-rows';
+
+/** En-tête d'une colonne non triable à la place de son libellé (mois d'une grille, BO-PC-Cotisations). */
+@Directive({ selector: 'ng-template[uiHead]' })
+export class UiHead {
+  readonly uiHead = input.required<string>();
+  readonly template = inject<TemplateRef<unknown>>(TemplateRef);
+}
 
 /** Contenu d'une cellule : `<ng-template uiCell="amount" let-row>…</ng-template>`. */
 @Directive({ selector: 'ng-template[uiCell]' })
@@ -122,6 +134,7 @@ const HIDDEN = {
             [total]="total()"
             [selectedCount]="selectedCount()"
             [busy]="exporting()"
+            [formats]="exportFormats()"
             (export)="export.emit($event)"
           />
         }
@@ -217,7 +230,7 @@ const HIDDEN = {
         role="tabpanel"
         [attr.aria-labelledby]="'list-tab-' + tab()"
         [attr.tabindex]="rows().length ? null : 0"
-        class="min-h-0 flex-auto scroll-pt-[38px] overflow-x-hidden overflow-y-auto"
+        class="relative min-h-0 flex-auto scroll-pt-[38px] overflow-x-hidden overflow-y-auto"
         [attr.aria-busy]="status() === 'loading'"
       >
         @if (status() === 'error') {
@@ -282,6 +295,8 @@ const HIDDEN = {
                           <path [attr.d]="arrow(c.key)" />
                         </svg>
                       </button>
+                    } @else if (headTemplates()[c.key]; as head) {
+                      <ng-container *ngTemplateOutlet="head" />
                     } @else {
                       {{ c.label }}
                     }
@@ -302,7 +317,9 @@ const HIDDEN = {
                   [cdkDragDisabled]="!movable() || !canMove()(row)"
                   class="group/row cursor-pointer"
                   [attr.data-row]="id"
-                  [attr.data-on]="id === openId() || selected().has(id) ? '' : null"
+                  [attr.data-on]="
+                    id === openId() || id === current() || selected().has(id) ? '' : null
+                  "
                   (click)="clickRow($event, id)"
                 >
                   @if (selectable()) {
@@ -327,7 +344,8 @@ const HIDDEN = {
                           [id]="'row-' + id"
                           class="inline-block max-w-full truncate align-middle font-semibold text-navy hover:underline"
                           dir="auto"
-                          [attr.aria-expanded]="id === openId()"
+                          [attr.aria-expanded]="current() === null ? id === openId() : null"
+                          [attr.aria-current]="id === current() ? 'true' : null"
                           (click)="openRow(id)"
                         >
                           <ng-container
@@ -467,6 +485,7 @@ export class UiDataList<Row> {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly cells = contentChildren(UiCell);
+  private readonly heads = contentChildren(UiHead);
   private readonly card = viewChild.required<ElementRef<HTMLElement>>('card');
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
 
@@ -494,6 +513,8 @@ export class UiDataList<Row> {
   readonly selectedCount = input(0);
   readonly actions = input<ListAction[]>([]);
   readonly openId = input<string | null>(null);
+  /** Ligne dont la fiche est affichée hors de la liste (écran à routes) : mise en évidence sans ouvrir de panneau. */
+  readonly current = input<string | null>(null);
   readonly hasPrevious = input(false);
   readonly hasNext = input(false);
   readonly detailTitle = input('');
@@ -501,6 +522,8 @@ export class UiDataList<Row> {
   readonly status = input<ListStatus>('ready');
   /** Message d'un échec de chargement. */
   readonly error = input<string | null>(null);
+  /** Formats proposés par le menu « Exporter ». */
+  readonly exportFormats = input<ListExportChoice[]>(EXPORT_CHOICES);
   readonly emptyText = input('Aucune ligne pour l’instant.');
   /** Vrai si l'utilisateur a le droit d'exporter ; sinon le menu est absent. */
   readonly exportable = input(false);
@@ -578,6 +601,9 @@ export class UiDataList<Row> {
   protected readonly selectionText = computed(() => selectionLabel(this.selectedCount()));
   protected readonly templates = computed(() =>
     Object.fromEntries(this.cells().map((c) => [c.uiCell(), c.template])),
+  );
+  protected readonly headTemplates = computed<Record<string, TemplateRef<unknown> | undefined>>(
+    () => Object.fromEntries(this.heads().map((h) => [h.uiHead(), h.template])),
   );
   protected readonly announcement = computed(() => {
     if (this.status() !== 'ready') {

@@ -3,7 +3,7 @@ import { CARD_STATE_LABELS, CARD_STATE_TONES, CardState } from './cards.models';
 
 const TONES = {
   success: 'bg-success-bg text-success',
-  neutral: 'bg-neutral-bg text-neutral',
+  info: 'bg-blue-soft text-blue',
   warning: 'bg-warning-bg text-warning',
   error: 'bg-error-bg text-error',
 } as const;

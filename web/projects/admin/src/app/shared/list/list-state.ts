@@ -286,6 +286,13 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
     }
   }
 
+  /** Lignes à exporter, dans l'ordre de l'écran : la sélection, sinon tout le résultat filtré. */
+  async exportIds(): Promise<string[]> {
+    const all = await this.source.ids(this.current());
+    const chosen = new Set(this.selection());
+    return chosen.size ? all.filter((id) => chosen.has(id)) : [...all];
+  }
+
   unselect(): void {
     this.matching.set(null);
     this.selected.set(new Set());

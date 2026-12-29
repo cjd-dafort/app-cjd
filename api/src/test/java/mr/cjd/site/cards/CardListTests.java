@@ -34,6 +34,28 @@ class CardListTests extends CardsIntegrationTest {
     }
 
     @Test
+    void exportFollowsTheScreenAndIsJournaled() {
+        var admin = openSession("ADMIN").browser();
+        var card = generated(admin, eligibleMember(admin, "Export Carte"));
+        eligibleMember(admin, "Export Autre");
+
+        var csv = expected(
+                        admin.post(
+                                CARDS + "/export.csv",
+                                "{\"ids\":[\"" + card.get("memberId").asString() + "\"]}"),
+                        HttpStatus.OK)
+                .body();
+        assertThat(csv)
+                .contains("Membre;N°;Catégorie;Cotisation;Carte")
+                .containsPattern("Export Carte;CJD-\\d{4};")
+                .doesNotContain("Export Autre");
+        assertThat(expected(admin.post(CARDS + "/export.csv", "{}"), HttpStatus.OK)
+                        .body())
+                .contains("Export Autre");
+        assertThat(auditActions()).contains("card.export");
+    }
+
+    @Test
     void noIpAddressIsStored() {
         var columns = jdbc.queryForList(
                 "select column_name from information_schema.columns where table_name = 'membership_card'",

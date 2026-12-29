@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { Role } from '../../auth/auth.models';
 import { SessionService } from '../../auth/session.service';
 import { verifyAccessibility } from '../../testing/axe';
@@ -135,32 +135,64 @@ describe('MembersPage (ordinateur)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('montre le tableau, filtre par catégorie et exporte pour l’administrateur', async () => {
-    const fixture = await open('ADMIN');
-    const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelectorAll('tbody tr').length).toBe(2);
-    await verifyAccessibility(root);
-    const select = root.querySelector<HTMLSelectElement>('#members-category')!;
-    select.value = 'BOARD';
+  const rows = (root: HTMLElement) => root.querySelectorAll('tbody tr').length;
+  const choose = async (fixture: ComponentFixture<MembersPage>, id: string, value: string) => {
+    const select = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(id)!;
+    select.value = value;
     select.dispatchEvent(new Event('change'));
     await wait(fixture);
-    expect(root.querySelectorAll('tbody tr').length).toBe(1);
-    // Planche PC : statut en liste déroulante, dans la carte du tableau.
-    const status = root.querySelector<HTMLSelectElement>('#members-status')!;
-    expect(Array.from(status.options).map((o) => o.textContent!.trim())).toEqual([
-      'Actifs (2)',
-      'Anciens (0)',
-    ]);
-    expect(status.value).toBe('ACTIVE');
-    expect(root.querySelector('a#members-export')!.getAttribute('href')).toBe(
-      '/api/admin/members/export.xlsx?status=ACTIVE&category=BOARD',
-    );
+  };
+
+  it('montre les onglets, filtre par catégorie et exporte pour l’administrateur', async () => {
+    const fixture = await open('ADMIN');
+    const root = fixture.nativeElement as HTMLElement;
+    const tabs = () =>
+      [...root.querySelectorAll('[role=tab]')].map((t) =>
+        t.textContent!.replace(/\s+/g, ' ').trim(),
+      );
+    expect(tabs()).toEqual(['Actifs 2', 'Anciens 0', 'Tous 2']);
+    expect(rows(root)).toBe(2);
+    await verifyAccessibility(root);
+    await choose(fixture, '#list-filter-category', 'BOARD');
+    expect(rows(root)).toBe(1);
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    root.querySelector<HTMLButtonElement>('[data-list-export]')!.click();
+    await wait(fixture);
+    [...root.querySelectorAll('button')]
+      .find((button) => button.textContent!.trim() === 'Excel (.xlsx)')!
+      .click();
+    await wait(fixture);
+    // Le fichier contient les lignes affichées, ce que le menu annonce.
+    const request = http.expectOne('/api/admin/members/export.xlsx');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body.ids).toHaveLength(1);
+    request.flush(new Blob());
+    await wait(fixture);
+    vi.restoreAllMocks();
   });
 
-  it('désactive l’export pour le trésorier, avec l’explication (FR-001)', async () => {
+  it('filtre par cotisation et relance les retards de la sélection', async () => {
+    const fixture = await open('ADMIN');
+    const root = fixture.nativeElement as HTMLElement;
+    await choose(fixture, '#list-filter-due', 'UP_TO_DATE');
+    expect(rows(root)).toBe(0);
+    await choose(fixture, '#list-filter-due', '');
+    root.querySelector<HTMLInputElement>('tbody input[type=checkbox]')!.click();
+    await wait(fixture);
+    const button = [...root.querySelectorAll('button')].find(
+      (b) => b.textContent!.trim() === 'Relancer',
+    )!;
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    button.click();
+    await wait(fixture);
+    // La sélection (Aminetou) est en retard par défaut dans la fixture : la relance s'ouvre sur elle.
+    expect(navigate).toHaveBeenCalledWith(['/dues', 'remind'], {
+      queryParams: { members: 'm1' },
+    });
+  });
+
+  it('n’offre pas l’export au trésorier (FR-001)', async () => {
     const root = (await open('TREASURER')).nativeElement as HTMLElement;
-    expect(root.querySelector<HTMLButtonElement>('button#members-export')!.disabled).toBe(true);
-    expect(root.querySelector('a#members-export')).toBeNull();
-    expect(root.textContent).toContain('Réservé aux administrateurs');
+    expect(root.querySelector('[data-list-export]')).toBeNull();
   });
 });

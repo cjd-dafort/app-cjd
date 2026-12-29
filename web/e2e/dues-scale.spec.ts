@@ -46,7 +46,9 @@ async function newSession(browser: Browser, role: 'ADMIN' | 'TREASURER'): Promis
 
 async function save(page: Page): Promise<void> {
   await page.locator('#scale-save, #scale-save-mobile').locator('visible=true').click();
-  await expect(page.getByRole('status').filter({ hasText: 'Barème enregistré.' })).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Barème enregistré pour les périodes' }),
+  ).toBeVisible();
 }
 
 test('fixer, changer puis corriger un montant', async ({ browser }) => {
@@ -78,7 +80,7 @@ test('fixer, changer puis corriger un montant', async ({ browser }) => {
   await expectNoHorizontalScroll(admin, 'Barème');
 
   await admin.getByLabel('Membre actif', { exact: true }).fill('5000');
-  await admin.getByLabel('Étudiant', { exact: true }).fill('200');
+  await admin.getByLabel('Étudiant·e', { exact: true }).fill('200');
   await save(admin);
   await expect(admin.getByText('[À CONFIRMER]')).toHaveCount(2);
 
@@ -98,14 +100,14 @@ test('fixer, changer puis corriger un montant', async ({ browser }) => {
   await expect(admin.getByLabel('Membre actif', { exact: true })).toHaveValue('500');
 
   // Changement ordinaire.
-  await admin.getByLabel('Étudiant', { exact: true }).fill('250');
+  await admin.getByLabel('Étudiant·e', { exact: true }).fill('250');
   await save(admin);
   await admin.context().close();
 });
 
 test('connexion lente : aucun montant tapé n’est effacé (SPEC 029, US1)', async ({ browser }) => {
   const admin = await newSession(browser, 'ADMIN');
-  const student = admin.getByLabel('Étudiant', { exact: true });
+  const student = admin.getByLabel('Étudiant·e', { exact: true });
   const loading = admin.getByText('Chargement du barème…');
   await admin.goto('/admin/dues/scale');
   await student.fill('300');
@@ -126,7 +128,9 @@ test('connexion lente : aucun montant tapé n’est effacé (SPEC 029, US1)', as
   await student.press('Enter');
   await admin.keyboard.type('999');
   await expect(student).toHaveValue('310');
-  await expect(admin.getByRole('status').filter({ hasText: 'Barème enregistré.' })).toBeVisible();
+  await expect(
+    admin.getByRole('status').filter({ hasText: 'Barème enregistré pour les périodes' }),
+  ).toBeVisible();
   await expect(student).toHaveValue('310');
   await expect(student).toBeFocused();
   await admin.context().close();
@@ -161,7 +165,7 @@ test('le trésorier voit le barème sans pouvoir le modifier', async ({ browser 
   await treasurer.goto('/admin/dues');
   await expect(
     treasurer
-      .getByText(/Barème :/)
+      .getByText(/Barème :|Encaissé sur l’attendu/)
       .locator('visible=true')
       .first(),
   ).toBeVisible();

@@ -1,7 +1,17 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  DOCUMENT,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UiAvatar, UiChoiceChips, UiIcon, UiMonthPicker } from 'ui';
 import { SessionService } from '../../auth/session.service';
+import { wideScreen } from '../../shared/wide-screen';
 import { problemOf } from '../../shared/api-errors';
 import { Account } from '../cash/cash.models';
 import { CashService, cashError, fieldErrors } from '../cash/cash.service';
@@ -18,6 +28,7 @@ import {
   STATUS_TONES,
   currentFiscalYear,
   dueFor,
+  dueSituation,
   formatMru,
   initials,
   isBehind,
@@ -30,9 +41,13 @@ import {
 } from './dues.models';
 import { DuesService } from './dues.service';
 import { PaymentReceipt } from './payment-receipt';
+import { NO_PHONE, PopupBlockedError, openWhatsapp, sendReceipt } from './whatsapp';
 
-/** Membres montrés d'un coup : au-delà, la recherche. */
+const POPUP_BLOCKED = 'La fenêtre de WhatsApp a été bloquée : le reçu n’est pas parti.';
+
+/** Membres montrés d'un coup, au téléphone et sur ordinateur : au-delà, la recherche. */
 const SHOWN = 6;
+const SHOWN_WIDE = 7;
 const FIELDS = ['member', 'months', 'amount', 'accountId', 'paidOn', 'note'] as const;
 
 /**
@@ -49,10 +64,19 @@ export class PaymentPage {
   private readonly dues = inject(DuesService);
   private readonly cash = inject(CashService);
   protected readonly session = inject(SessionService);
+  protected readonly wide = wideScreen();
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  /** Ordinateur : le reçu est-il parti vers WhatsApp, et sinon pourquoi. */
+  protected readonly sent = signal(false);
+  protected readonly sendFailure = signal<string | null>(null);
 
   /** Membre et exercice ouverts depuis le suivi ou la fiche (`?member=…&year=2026`). */
   readonly member = input<string | undefined>(undefined);
   readonly year = input<string | undefined>(undefined);
+  /** Membres en retard choisis dans le registre (`?members=a,b`), encaissés l'un après l'autre (SPEC 014.1). */
+  readonly members = input<string | undefined>(undefined);
+  private queue: string[] = [];
 
   protected readonly years = [currentFiscalYear(), currentFiscalYear() - 1];
   protected readonly today = todayIso();
@@ -89,13 +113,23 @@ export class PaymentPage {
   );
   private readonly found = computed(() => {
     const query = this.query().trim();
-    return this.payable().filter((l) => (query ? matches(l, query) : isBehind(l.status)));
+    if (query) {
+      return this.payable().filter((l) => matches(l, query));
+    }
+    const behind = this.payable().filter((l) => isBehind(l.status));
+    // Sur ordinateur, tout le monde est proposé, les retards d'abord (BO-PC-Encaissement).
+    return this.wide() ? [...behind, ...this.payable().filter((l) => !isBehind(l.status))] : behind;
   });
   /** Le membre choisi reste visible en tête, même hors de la recherche. */
   readonly choices = computed(() => {
     const line = this.line();
-    const others = this.found().filter((l) => l !== line);
-    return (line ? [line, ...others] : others).slice(0, SHOWN);
+    const found = this.found();
+    // Sur ordinateur, choisir ne déplace pas la ligne.
+    if (this.wide() && (!line || found.slice(0, SHOWN_WIDE).includes(line))) {
+      return found.slice(0, SHOWN_WIDE);
+    }
+    const others = found.filter((l) => l !== line);
+    return (line ? [line, ...others] : others).slice(0, this.wide() ? SHOWN_WIDE : SHOWN);
   });
   protected readonly hidden = computed(
     () => this.found().filter((l) => !this.choices().some((c) => c.memberId === l.memberId)).length,
@@ -108,6 +142,7 @@ export class PaymentPage {
         name: MONTH_NAMES[i],
         state: month.state,
         remaining: month.remaining.toLocaleString('fr-FR'),
+        amount: this.wide() ? (month.due?.toLocaleString('fr-FR') ?? null) : null,
       })) ?? [],
   );
   /** Au moins un mois peut être payé. */
@@ -127,6 +162,19 @@ export class PaymentPage {
     return line && received ? partialNotice(line, this.months(), received) : null;
   });
   protected readonly periods = computed(() => periodLabel(this.months(), this.fiscalYear()));
+  /** « sept., oct. » (récapitulatif de la planche PC). */
+  protected readonly shortPeriods = computed(
+    () =>
+      [...this.months()]
+        .sort((a, b) => a - b)
+        .map((m) => {
+          const short = MONTHS[m].toLowerCase();
+          return MONTH_NAMES[m] === short || short.endsWith('.') ? short : `${short}.`;
+        })
+        .join(', ') || '—',
+  );
+  protected readonly situationOf = (done: RecordedPayment) => dueSituation(done.line, []);
+  protected readonly receiptUrl = (done: RecordedPayment) => this.dues.receiptUrl(done.id);
   protected readonly accountChoices = computed(() =>
     (this.accounts() ?? []).map((a) => ({ value: a.id, label: a.name })),
   );
@@ -139,6 +187,24 @@ export class PaymentPage {
   protected readonly blocked = computed(
     () => !this.line() || this.months().length === 0 || !this.received() || this.above(),
   );
+  /** Ce qui empêche d'encaisser, dit à côté du bouton (BO-PC-Encaissement). */
+  protected readonly reason = computed(() =>
+    !this.line()
+      ? 'Choisissez un membre'
+      : this.months().length === 0
+        ? 'Choisissez une période'
+        : !this.received()
+          ? 'Indiquez le montant reçu'
+          : this.above()
+            ? 'Montant supérieur au dû'
+            : null,
+  );
+  protected readonly after = computed(() => {
+    const line = this.line();
+    return line && this.months().length
+      ? dueSituation(line, this.months(), this.received() ?? 0)
+      : '—';
+  });
   protected readonly action = computed(() =>
     !this.line()
       ? 'Choisissez un membre'
@@ -152,7 +218,8 @@ export class PaymentPage {
     if (this.years.includes(asked)) {
       this.fiscalYear.set(asked);
     }
-    await Promise.all([this.load(this.member() ?? null), this.loadAccounts()]);
+    this.queue = this.members()?.split(',') ?? [];
+    await Promise.all([this.load(this.member() ?? this.queue[0] ?? null), this.loadAccounts()]);
   }
 
   protected detail(line: DueLine): string {
@@ -193,8 +260,10 @@ export class PaymentPage {
     try {
       const active = (await this.cash.accounts()).accounts.filter((a) => a.active);
       this.accounts.set(active);
-      if (active.length === 1) {
-        this.accountId.set(active[0].id);
+      // Ordinateur : « Espèces » est présélectionné (planche PC).
+      const cash = this.wide() ? active.find((a) => a.type === 'CASH') : undefined;
+      if (active.length === 1 || cash) {
+        this.accountId.set((cash ?? active[0]).id);
       }
     } catch (error) {
       this.error.set(cashError(error));
@@ -281,17 +350,23 @@ export class PaymentPage {
     this.errors.set({});
     this.busy.set(true);
     try {
-      const recorded = await this.dues.pay(this.memberId()!, this.fiscalYear(), {
-        months: [...this.months()],
-        amount: this.received()!,
-        expectedDue: this.due(),
-        paidOn: this.paidOn(),
-        accountId: this.accountId()!,
-        note: this.note().trim() || null,
-      });
-      this.cash.changed();
-      this.replace(recorded.line);
-      this.recorded.set(recorded);
+      const pay = () =>
+        this.dues.pay(this.memberId()!, this.fiscalYear(), {
+          months: [...this.months()],
+          amount: this.received()!,
+          expectedDue: this.due(),
+          paidOn: this.paidOn(),
+          accountId: this.accountId()!,
+          note: this.note().trim() || null,
+        });
+      if (this.wide()) {
+        await this.recordAndSend(pay);
+      } else {
+        const recorded = await pay();
+        this.cash.changed();
+        this.replace(recorded.line);
+        this.recorded.set(recorded);
+      }
     } catch (error) {
       const problem = problemOf(error);
       if (problem?.['code'] === 'DUES_CHANGED' && problem['line']) {
@@ -302,6 +377,57 @@ export class PaymentPage {
       this.error.set(cashError(error));
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  /**
+   * Ordinateur (BO-PC-Encaissement) : les trois colonnes restent en place, et « Encaisser » ouvre WhatsApp sur le reçu
+   * quand l'interrupteur est mis. La fenêtre s'ouvre dans le geste de la personne, avant l'enregistrement.
+   */
+  private async recordAndSend(pay: () => Promise<RecordedPayment>): Promise<void> {
+    let recorded: RecordedPayment | null = null;
+    const record = async () => (recorded = await pay());
+    this.sent.set(false);
+    this.sendFailure.set(null);
+    if (this.whatsapp() && this.line()?.phone) {
+      try {
+        const opened = await openWhatsapp(
+          this.document,
+          async () => this.dues.receiptMessage((await record()).id),
+          true,
+        );
+        this.sent.set(opened);
+        this.sendFailure.set(opened ? null : NO_PHONE);
+      } catch (error) {
+        if (error instanceof PopupBlockedError) {
+          // Rien n'est encore enregistré : on encaisse, et le bouton d'envoi reprendra la main.
+          await record();
+          this.sendFailure.set(POPUP_BLOCKED);
+        } else if (recorded) {
+          // Le paiement est fait : seul l'envoi a échoué.
+          this.sendFailure.set(cashError(error));
+        } else {
+          throw error;
+        }
+      }
+    } else {
+      await record();
+    }
+    this.cash.changed();
+    this.recorded.set(recorded);
+    afterNextRender(() => this.document.getElementById('receipt-summary')?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  protected async send(done: RecordedPayment): Promise<void> {
+    this.sendFailure.set(null);
+    try {
+      const opened = await sendReceipt(this.document, this.dues, done);
+      this.sent.set(opened);
+      this.sendFailure.set(opened ? null : NO_PHONE);
+    } catch (error) {
+      this.sendFailure.set(cashError(error));
     }
   }
 
@@ -323,6 +449,13 @@ export class PaymentPage {
     this.note.set('');
     this.paidOn.set(todayIso());
     this.error.set(null);
-    void this.load(null);
+    this.queue = this.queue.slice(1);
+    void this.load(this.queue[0] ?? null);
+    // Le bouton de l'en-tête disparaît : le focus revient à la recherche.
+    if (this.wide()) {
+      afterNextRender(() => this.document.getElementById('payment-search')?.focus(), {
+        injector: this.injector,
+      });
+    }
   }
 }

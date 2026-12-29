@@ -16,7 +16,8 @@ public record MemberSummary(
         MemberCategory category,
         MemberStatus status,
         boolean anonymized,
-        DueStatus dueStatus) {
+        DueStatus dueStatus,
+        boolean hasPhoto) {
 
     public static MemberSummary of(Member m, DueStatus dueStatus) {
         return new MemberSummary(
@@ -27,6 +28,7 @@ public record MemberSummary(
                 m.getCategory(),
                 m.getStatus(),
                 m.isAnonymized(),
-                dueStatus);
+                dueStatus,
+                m.getPhotoKey() != null);
     }
 }

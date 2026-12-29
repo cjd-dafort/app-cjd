@@ -120,6 +120,7 @@ public final class ActivityCatalog {
         add(ActivityDomain.CARDS, "card.reissued", "a réémis une carte");
         add(ActivityDomain.CARDS, "card.revoked", "a révoqué une carte");
         add(ActivityDomain.CARDS, "card.sheet.printed", "a imprimé des cartes");
+        add(ActivityDomain.CARDS, "card.export", "a exporté les cartes");
 
         add(ActivityDomain.REPORTS, "report.exported", "a exporté un rapport");
         add(ActivityDomain.REPORTS, "grant.created", "a créé une subvention");

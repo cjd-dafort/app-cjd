@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import mr.cjd.site.common.Language;
+import mr.cjd.site.common.MemberNumbers;
 import mr.cjd.site.members.domain.DuePaymentService;
 import mr.cjd.site.members.domain.DueScaleService;
 import mr.cjd.site.members.domain.DueService;
@@ -104,7 +105,8 @@ public final class DueDtos {
             List<Integer> dueMonths,
             String customReason,
             Language preferredLanguage,
-            long unallocated) {
+            long unallocated,
+            String memberNumber) {
 
         public static Line of(DueService.Line l) {
             return new Line(
@@ -127,7 +129,8 @@ public final class DueDtos {
                     l.dueMonths(),
                     l.customReason(),
                     l.member().getPreferredLanguage(),
-                    l.unallocated());
+                    l.unallocated(),
+                    MemberNumbers.format(l.member().getMemberNumber()));
         }
     }
 

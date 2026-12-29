@@ -1,6 +1,6 @@
-<main class="flex min-h-full flex-col">
+<main class="flex flex-col" [class]="wide() ? 'h-dvh min-h-[640px]' : 'min-h-full'">
   <header
-    class="flex items-center gap-1 border-b border-line bg-white py-2 ps-1 pe-4 lg:items-end lg:justify-between lg:gap-2 lg:bg-transparent lg:px-8 lg:pt-5 lg:pb-4"
+    class="lg:flex-wrap flex items-center gap-1 border-b border-line bg-white py-2 ps-1 pe-4 lg:items-end lg:justify-between lg:gap-2 lg:bg-transparent lg:px-8 lg:pt-5 lg:pb-4"
   >
     <a
       routerLink="/dues"
@@ -10,38 +10,68 @@
       <ui-icon name="chevron" [size]="22" class="rotate-180" />
     </a>
     <div class="flex min-w-0 grow flex-col gap-1">
-      <p class="hidden text-[13px] text-gray lg:block">
-        <a routerLink="/dues" class="text-blue">Cotisations</a> › Encaisser
-      </p>
       <h1
         class="text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
       >
         Encaisser une cotisation
       </h1>
+      <p class="hidden text-[13px] text-gray lg:block">
+        <a routerLink="/dues" class="text-blue underline">Cotisations</a> › Encaisser une cotisation
+      </p>
     </div>
-    @if (!recorded()) {
+    @if (!recorded() || wide()) {
       <!-- Ordinateur : l'exercice est dans l'en-tête (BO-PC-Encaissement) ; téléphone : en tête du formulaire. -->
       <select
         id="payment-year-desktop"
         aria-label="Exercice"
         class="hidden min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-[14.5px] lg:block"
-        [disabled]="busy()"
+        [disabled]="busy() || !!recorded()"
         (change)="changeYear($any($event.target).value)"
       >
         @for (y of years; track y) {
           <option [value]="y" [selected]="y === fiscalYear()">Exercice {{ y }}-{{ y + 1 }}</option>
         }
       </select>
+      @if (wide()) {
+        <p id="payment-reason" role="status" class="text-[13px] text-gray empty:hidden">
+          {{ recorded() ? 'Tout est enregistré' : (reason() ?? 'Aucune modification') }}
+        </p>
+      }
       <a
         routerLink="/dues"
         class="hidden min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-4 font-medium text-navy lg:flex"
-        >Annuler</a
+        >Fermer</a
       >
+      @if (wide()) {
+        @if (recorded()) {
+          <button
+            id="receipt-another"
+            type="button"
+            class="min-h-11 rounded-field bg-gold px-4 font-bold text-navy"
+            (click)="another()"
+          >
+            Encaisser un autre membre
+          </button>
+        } @else {
+          <button
+            id="payment-save"
+            type="submit"
+            form="payment-form"
+            class="min-h-11 rounded-field bg-gold px-4 font-bold text-navy"
+            [class.opacity-55]="blocked()"
+            [attr.aria-disabled]="blocked() ? 'true' : null"
+            [attr.aria-describedby]="reason() ? 'payment-reason' : null"
+            [disabled]="busy()"
+          >
+            {{ line() ? action() : 'Encaisser' }}
+          </button>
+        }
+      }
     }
   </header>
 
-  @if (recorded(); as r) {
-    <div class="px-4 py-6 lg:px-8 lg:py-5">
+  @if (!wide() && recorded(); as r) {
+    <div class="px-4 py-6">
       <bo-payment-receipt
         [recorded]="r"
         [fiscalYear]="fiscalYear()"
@@ -53,11 +83,11 @@
     <form
       id="payment-form"
       novalidate
-      class="grid gap-[22px] px-4 pt-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-5 lg:px-8 lg:py-5 min-[1400px]:grid-cols-[minmax(0,1fr)_380px]"
+      class="grid gap-[22px] px-4 pt-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[230px_minmax(0,1fr)_260px] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-x-3 lg:gap-y-0 lg:px-8 lg:py-4 xl:grid-cols-[300px_minmax(0,1fr)_340px] xl:gap-x-4"
       (submit)="save($event)"
     >
-      <div class="flex min-w-0 flex-col gap-[22px] lg:gap-4">
-        <div role="alert" class="empty:hidden">
+      <div class="flex min-w-0 flex-col gap-[22px] lg:contents">
+        <div role="alert" class="empty:hidden lg:col-span-3 lg:row-start-1 lg:pb-3">
           @if (error(); as e) {
             <p id="payment-error" class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
           }
@@ -78,22 +108,21 @@
 
         <section
           aria-labelledby="payment-step-member"
-          class="flex flex-col gap-2.5 lg:gap-3.5 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5"
+          class="relative flex flex-col gap-2.5 lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-4"
+          [attr.inert]="recorded() ? '' : null"
         >
-          <div
-            class="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4"
-          >
+          <div class="flex flex-col gap-2.5">
             <h2
               id="payment-step-member"
               class="flex items-center gap-2 text-[15px] font-semibold lg:text-base"
             >
               <span
-                class="flex size-6 items-center justify-center rounded-full bg-navy text-[13px] text-white"
+                class="flex size-6 items-center justify-center rounded-full bg-navy text-[13px] text-white lg:hidden"
                 >1</span
               >Membre
             </h2>
             <label
-              class="flex min-h-12 items-center gap-2 rounded-field border-[1.5px] border-field bg-white px-3.5 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-navy lg:min-h-11 lg:min-w-0 lg:max-w-[300px] lg:grow"
+              class="flex min-h-12 items-center gap-2 rounded-field border-[1.5px] border-field bg-white px-3.5 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-navy lg:min-h-11"
             >
               <ui-icon name="search" [size]="18" />
               <span class="sr-only">Rechercher un membre</span>
@@ -101,7 +130,7 @@
                 id="payment-search"
                 type="search"
                 autocomplete="off"
-                placeholder="Nom ou téléphone"
+                [placeholder]="wide() ? 'Nom ou numéro' : 'Nom ou téléphone'"
                 class="min-w-0 grow bg-transparent text-base outline-none"
                 [value]="query()"
                 [attr.aria-describedby]="fieldError('member') ? 'payment-member-error' : null"
@@ -117,13 +146,13 @@
             <p role="status" class="text-gray">Chargement…</p>
           } @else if (overview()) {
             <fieldset class="min-w-0">
-              <legend class="pb-2 text-[13px] text-gray">
-                {{ query().trim() ? 'Membres trouvés' : 'Membres en retard' }}
+              <legend class="pb-2 text-[13px] text-gray lg:sr-only">
+                {{ query().trim() ? 'Membres trouvés' : wide() ? 'Membres' : 'Membres en retard' }}
               </legend>
-              <div class="grid gap-2 lg:gap-2.5 min-[1200px]:grid-cols-2 min-[1400px]:grid-cols-3">
+              <div class="grid gap-2 lg:gap-0.5">
                 @for (l of choices(); track l.memberId) {
                   <label
-                    class="flex min-h-16 cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-line bg-white px-3.5 py-2.5 has-checked:border-navy has-checked:bg-blue-soft has-checked:shadow-[inset_0_0_0_1px_var(--color-navy)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-navy"
+                    class="flex min-h-16 cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-line bg-white px-3.5 py-2.5 lg:min-h-12 lg:gap-2.5 lg:border-transparent lg:px-2 lg:py-1 has-checked:border-navy has-checked:bg-blue-soft has-checked:shadow-[inset_0_0_0_1px_var(--color-navy)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-navy"
                   >
                     <input
                       type="radio"
@@ -137,19 +166,33 @@
                       ><ui-avatar
                         [initials]="initials(l.name)"
                         [name]="l.name"
-                        [size]="40"
+                        [size]="wide() ? 32 : 40"
                         [tone]="tone(l)"
                     /></span>
                     <span class="flex min-w-0 grow flex-col gap-0.5">
                       <span class="text-[15px] font-semibold wrap-anywhere">{{ l.name }}</span>
-                      <span class="text-[13px] text-gray">{{ detail(l) }}</span>
+                      @if (wide()) {
+                        <span
+                          class="text-[13px]"
+                          [class]="l.remainingDue ? 'text-error' : 'text-neutral'"
+                          >{{
+                            l.remainingDue ? formatMru(l.remainingDue) + ' dus' : 'À jour'
+                          }}</span
+                        >
+                      } @else {
+                        <span class="text-[13px] text-gray">{{ detail(l) }}</span>
+                      }
                     </span>
                   </label>
                 }
               </div>
             </fieldset>
             <p role="status" class="text-[14px] text-gray empty:hidden">
-              @if (choices().length === 0) {
+              @if (wide() && choices().length === 0) {
+                Aucun membre trouvé
+              } @else if (wide() && hidden() > 0) {
+                {{ hidden() }} autres : précisez la recherche
+              } @else if (choices().length === 0) {
                 {{
                   query().trim()
                     ? 'Aucun membre ne correspond.'
@@ -162,245 +205,252 @@
           }
         </section>
 
-        @if (line(); as l) {
-          <section
-            aria-labelledby="payment-step-months"
-            class="flex flex-col gap-2.5 lg:gap-3.5 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5"
-          >
-            <h2
-              id="payment-step-months"
-              class="flex items-center gap-2 text-[15px] font-semibold lg:text-base"
-            >
-              <span
-                class="flex size-6 items-center justify-center rounded-full bg-navy text-[13px] text-white"
-                >2</span
-              >Périodes couvertes
-            </h2>
-            @if (l.monthly === null) {
-              <p
-                id="payment-unknown"
-                class="rounded-field bg-warning-bg p-3 text-[14px] text-warning-ink"
-              >
-                {{ placeholder }}
-                @if (!l.category) {
-                  <a
-                    [routerLink]="['/members', l.memberId]"
-                    class="inline-flex min-h-11 items-center font-semibold underline"
-                    >Choisir sa catégorie</a
-                  >
-                } @else if (session.isAdmin()) {
-                  <a
-                    routerLink="/dues/scale"
-                    [queryParams]="{ year: fiscalYear() }"
-                    class="inline-flex min-h-11 items-center font-semibold underline"
-                    >Compléter le barème</a
-                  >
-                }
-              </p>
-            } @else if (!open()) {
-              <p id="payment-nothing" class="rounded-field bg-neutral-bg p-3 text-[14px]">
-                Aucun mois à payer sur cet exercice.
-              </p>
-            } @else {
-              <ui-month-picker
-                [months]="pickable()"
-                [selected]="months()"
-                [label]="'Mois de l’exercice ' + fiscalYear() + '-' + (fiscalYear() + 1)"
-                [describedBy]="
-                  fieldError('months')
-                    ? 'payment-months-error payment-months-hint'
-                    : 'payment-months-hint'
-                "
-                (selectedChange)="pick($event)"
-              />
-              @if (fieldError('months'); as e) {
-                <p id="payment-months-error" class="text-[14px] text-error">{{ e }}</p>
-              }
-              <p id="payment-months-hint" class="text-[13px] text-gray">
-                Mensualité : {{ formatMru(l.monthly) }}. Les mois dus sont cochés ; touchez un mois
-                à venir pour le payer d’avance.
-              </p>
-            }
-          </section>
-
-          @if (l.monthly !== null && open()) {
-            <section
-              aria-labelledby="payment-step-amount"
-              class="flex flex-col gap-3 lg:gap-3.5 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5"
-            >
+        <fieldset
+          class="contents min-w-0 lg:relative lg:col-start-2 lg:row-start-2 lg:flex lg:min-h-0 lg:flex-col lg:gap-4 lg:overflow-y-auto lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5"
+          [disabled]="!!recorded()"
+        >
+          @if (line(); as l) {
+            <section aria-labelledby="payment-step-months" class="flex flex-col gap-2.5 lg:gap-3">
               <h2
-                id="payment-step-amount"
+                id="payment-step-months"
                 class="flex items-center gap-2 text-[15px] font-semibold lg:text-base"
               >
                 <span
-                  class="flex size-6 items-center justify-center rounded-full bg-navy text-[13px] text-white"
-                  >3</span
-                >Paiement
+                  class="flex size-6 items-center justify-center rounded-full bg-navy text-[13px] text-white lg:hidden"
+                  >2</span
+                >{{ wide() ? 'Périodes de ' + l.name : 'Périodes couvertes' }}
               </h2>
-              <p
-                class="flex items-baseline justify-between gap-2.5 rounded-card border border-line bg-white px-4 py-3.5 lg:hidden"
-              >
-                <span class="text-[14.5px] text-neutral">Dû pour {{ periods() }}</span>
-                <span class="text-[17px] font-bold whitespace-nowrap tabular-nums">{{
-                  formatMru(due())
-                }}</span>
-              </p>
-              <div
-                class="grid gap-3 lg:gap-4 min-[1200px]:grid-cols-[220px_minmax(0,1fr)] min-[1400px]:grid-cols-[220px_minmax(0,1fr)_180px]"
-              >
-                <div class="flex flex-col gap-1.5">
-                  <label for="payment-amount" class="text-[14px] font-medium text-neutral"
-                    >Montant reçu (MRU)</label
-                  >
-                  <input
-                    id="payment-amount"
-                    type="text"
-                    inputmode="numeric"
-                    maxlength="12"
-                    autocomplete="off"
-                    class="min-h-14 w-full min-w-0 rounded-field border-[1.5px] border-field bg-white px-3.5 font-heading text-[26px] font-extrabold tabular-nums lg:min-h-12 lg:font-body lg:text-[18px] lg:font-bold"
-                    [value]="amount()"
-                    [attr.aria-invalid]="fieldError('amount') || above() ? 'true' : null"
-                    [attr.aria-describedby]="
-                      above() || fieldError('amount')
-                        ? 'payment-amount-error'
-                        : partial()
-                          ? 'payment-partial'
-                          : null
-                    "
-                    (input)="amount.set($any($event.target).value)"
-                  />
-                  <p class="hidden text-[13px] text-gray tabular-nums lg:block">
-                    Dû : {{ formatMru(due()) }}
-                  </p>
-                </div>
-                <div class="flex min-w-0 flex-col gap-1.5">
-                  <span id="payment-account-label" class="text-[14px] font-medium text-neutral"
-                    >Reçu sur le compte</span
-                  >
-                  @if (accounts()?.length === 0) {
-                    <p class="text-[14px] text-gray">
-                      Aucun compte actif.
-                      <a routerLink="/cash" class="font-medium text-blue"
-                        >Créer un compte dans la caisse</a
-                      >
-                    </p>
-                  } @else {
-                    <ui-choice-chips
-                      idPrefix="payment-account"
-                      labelledBy="payment-account-label"
-                      [choices]="accountChoices()"
-                      [invalid]="!!fieldError('accountId')"
-                      [describedBy]="fieldError('accountId') ? 'payment-accountId-error' : null"
-                      [(selected)]="accountId"
-                    />
-                  }
-                  @if (fieldError('accountId'); as e) {
-                    <p id="payment-accountId-error" class="text-[14px] text-error">{{ e }}</p>
-                  }
-                </div>
-                <div class="flex flex-col gap-1.5">
-                  <label for="payment-paidOn" class="text-[14px] font-medium text-neutral"
-                    >Date</label
-                  >
-                  <input
-                    id="payment-paidOn"
-                    type="date"
-                    class="min-h-12 w-full min-w-0 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
-                    [max]="today"
-                    [value]="paidOn()"
-                    [attr.aria-invalid]="fieldError('paidOn') ? 'true' : null"
-                    [attr.aria-describedby]="fieldError('paidOn') ? 'payment-paidOn-error' : null"
-                    (input)="paidOn.set($any($event.target).value)"
-                  />
-                  @if (fieldError('paidOn'); as e) {
-                    <p id="payment-paidOn-error" class="text-[14px] text-error">{{ e }}</p>
-                  }
-                </div>
-              </div>
-              <div role="alert" class="empty:hidden">
-                @if (above()) {
-                  <p
-                    id="payment-amount-error"
-                    class="flex gap-2.5 rounded-field bg-error-bg p-3 text-[14px] text-error"
-                  >
-                    <ui-icon name="warning" [size]="20" />
-                    <span
-                      >Le montant dépasse le dû ({{ formatMru(due()) }}). Ajoutez un mois payé
-                      d’avance ou corrigez le montant.</span
-                    >
-                  </p>
-                } @else if (fieldError('amount'); as e) {
-                  <p id="payment-amount-error" class="text-[14px] text-error">{{ e }}</p>
-                }
-              </div>
-              <div role="status" class="empty:hidden">
-                @if (partial(); as p) {
-                  <p
-                    id="payment-partial"
-                    class="flex gap-2.5 rounded-field bg-warning-bg p-3 text-[14px] text-warning-ink"
-                  >
-                    <ui-icon name="warning" [size]="20" />
-                    <span
-                      >Paiement partiel : {{ p.month }}
-                      {{ p.partial ? 'sera « Partiel »' : 'ne sera pas couvert' }}, reste dû
-                      {{ formatMru(p.remaining) }}.</span
-                    >
-                  </p>
-                }
-              </div>
-              <div class="flex flex-col gap-1.5">
-                <label for="payment-note" class="text-[14px] font-medium text-neutral"
-                  >Note <span class="font-normal text-gray">(facultatif)</span></label
+              @if (l.monthly === null) {
+                <p
+                  id="payment-unknown"
+                  class="rounded-field bg-warning-bg p-3 text-[14px] text-warning-ink"
                 >
-                <input
-                  id="payment-note"
-                  type="text"
-                  maxlength="500"
-                  autocomplete="off"
-                  placeholder="ex. remis par son frère"
-                  class="min-h-12 rounded-field border-[1.5px] border-field bg-white px-3.5 text-base"
-                  [value]="note()"
-                  [attr.aria-invalid]="fieldError('note') ? 'true' : null"
-                  [attr.aria-describedby]="fieldError('note') ? 'payment-note-error' : null"
-                  (input)="note.set($any($event.target).value)"
+                  {{ placeholder }}
+                  @if (!l.category) {
+                    <a
+                      [routerLink]="['/members', l.memberId]"
+                      class="inline-flex min-h-11 items-center font-semibold underline"
+                      >Choisir sa catégorie</a
+                    >
+                  } @else if (session.isAdmin()) {
+                    <a
+                      routerLink="/dues/scale"
+                      [queryParams]="{ year: fiscalYear() }"
+                      class="inline-flex min-h-11 items-center font-semibold underline"
+                      >Compléter le barème</a
+                    >
+                  }
+                </p>
+              } @else if (!open()) {
+                <p id="payment-nothing" class="rounded-field bg-neutral-bg p-3 text-[14px]">
+                  Aucun mois à payer sur cet exercice.
+                </p>
+              } @else {
+                <ui-month-picker
+                  [tiles]="wide()"
+                  [months]="pickable()"
+                  [selected]="months()"
+                  [label]="'Mois de l’exercice ' + fiscalYear() + '-' + (fiscalYear() + 1)"
+                  [describedBy]="
+                    fieldError('months')
+                      ? 'payment-months-error payment-months-hint'
+                      : 'payment-months-hint'
+                  "
+                  (selectedChange)="pick($event)"
                 />
-                @if (fieldError('note'); as e) {
-                  <p id="payment-note-error" class="text-[14px] text-error">{{ e }}</p>
+                @if (fieldError('months'); as e) {
+                  <p id="payment-months-error" class="text-[14px] text-error">{{ e }}</p>
                 }
-              </div>
+                <p id="payment-months-hint" class="text-[13px] text-gray">
+                  @if (wide()) {
+                    Cliquez un mois à venir pour le payer d’avance. Barème :
+                    {{ formatMru(l.monthly) }} par mois, à confirmer.
+                  } @else {
+                    Mensualité : {{ formatMru(l.monthly) }}. Les mois dus sont cochés ; touchez un
+                    mois à venir pour le payer d’avance.
+                  }
+                </p>
+              }
             </section>
+
+            @if (l.monthly !== null && open()) {
+              <section aria-labelledby="payment-step-amount" class="flex flex-col gap-3">
+                <h2
+                  id="payment-step-amount"
+                  class="flex items-center gap-2 text-[15px] font-semibold lg:sr-only"
+                >
+                  <span
+                    class="flex size-6 items-center justify-center rounded-full bg-navy text-[13px] text-white"
+                    >3</span
+                  >Paiement
+                </h2>
+                <p
+                  class="flex items-baseline justify-between gap-2.5 rounded-card border border-line bg-white px-4 py-3.5 lg:hidden"
+                >
+                  <span class="text-[14.5px] text-neutral">Dû pour {{ periods() }}</span>
+                  <span class="text-[17px] font-bold whitespace-nowrap tabular-nums">{{
+                    formatMru(due())
+                  }}</span>
+                </p>
+                <div class="grid gap-3 lg:grid-cols-2">
+                  <div class="flex flex-col gap-1.5">
+                    <label for="payment-amount" class="text-[14px] font-medium text-neutral"
+                      >Montant reçu<span class="lg:sr-only"> (MRU)</span></label
+                    >
+                    <div class="flex items-center gap-2">
+                      <input
+                        id="payment-amount"
+                        type="text"
+                        inputmode="numeric"
+                        maxlength="12"
+                        autocomplete="off"
+                        class="min-h-14 w-full min-w-0 rounded-field border-[1.5px] border-field bg-white px-3.5 font-heading text-[26px] font-extrabold tabular-nums lg:min-h-12 lg:font-body lg:text-[18px] lg:font-bold"
+                        [value]="amount()"
+                        [attr.aria-invalid]="fieldError('amount') || above() ? 'true' : null"
+                        [attr.aria-describedby]="
+                          above() || fieldError('amount')
+                            ? 'payment-amount-error'
+                            : partial()
+                              ? 'payment-partial'
+                              : null
+                        "
+                        (input)="amount.set($any($event.target).value)"
+                      />
+                      <span class="hidden text-[14px] text-gray lg:inline" aria-hidden="true"
+                        >MRU</span
+                      >
+                    </div>
+                  </div>
+                  <div class="flex min-w-0 flex-col gap-1.5 lg:order-1 lg:col-span-2">
+                    <span id="payment-account-label" class="text-[14px] font-medium text-neutral"
+                      >Reçu sur le compte</span
+                    >
+                    @if (accounts()?.length === 0) {
+                      <p class="text-[14px] text-gray">
+                        Aucun compte actif.
+                        <a routerLink="/cash" class="font-medium text-blue"
+                          >Créer un compte dans la caisse</a
+                        >
+                      </p>
+                    } @else {
+                      <ui-choice-chips
+                        idPrefix="payment-account"
+                        [variant]="wide() ? 'segmented-navy' : 'chips'"
+                        labelledBy="payment-account-label"
+                        [choices]="accountChoices()"
+                        [invalid]="!!fieldError('accountId')"
+                        [describedBy]="fieldError('accountId') ? 'payment-accountId-error' : null"
+                        [(selected)]="accountId"
+                      />
+                    }
+                    @if (fieldError('accountId'); as e) {
+                      <p id="payment-accountId-error" class="text-[14px] text-error">{{ e }}</p>
+                    }
+                  </div>
+                  <div class="flex flex-col gap-1.5">
+                    <label for="payment-paidOn" class="text-[14px] font-medium text-neutral"
+                      >Date</label
+                    >
+                    <input
+                      id="payment-paidOn"
+                      type="date"
+                      class="min-h-12 w-full min-w-0 rounded-field border-[1.5px] border-field bg-white px-3 text-base"
+                      [max]="today"
+                      [value]="paidOn()"
+                      [attr.aria-invalid]="fieldError('paidOn') ? 'true' : null"
+                      [attr.aria-describedby]="fieldError('paidOn') ? 'payment-paidOn-error' : null"
+                      (input)="paidOn.set($any($event.target).value)"
+                    />
+                    @if (fieldError('paidOn'); as e) {
+                      <p id="payment-paidOn-error" class="text-[14px] text-error">{{ e }}</p>
+                    }
+                  </div>
+                </div>
+                <div role="alert" class="empty:hidden">
+                  @if (above()) {
+                    <p
+                      id="payment-amount-error"
+                      class="flex gap-2.5 rounded-field bg-error-bg p-3 text-[14px] text-error"
+                    >
+                      <ui-icon name="warning" [size]="20" />
+                      <span>
+                        @if (wide()) {
+                          Le montant dépasse le dû. Ajoutez un mois d’avance ou corrigez-le.
+                        } @else {
+                          Le montant dépasse le dû ({{ formatMru(due()) }}). Ajoutez un mois payé
+                          d’avance ou corrigez le montant.
+                        }
+                      </span>
+                    </p>
+                  } @else if (fieldError('amount'); as e) {
+                    <p id="payment-amount-error" class="text-[14px] text-error">{{ e }}</p>
+                  }
+                </div>
+                <div role="status" class="empty:hidden">
+                  @if (partial(); as p) {
+                    <p
+                      id="payment-partial"
+                      class="flex gap-2.5 rounded-field bg-warning-bg p-3 text-[14px] text-warning-ink"
+                    >
+                      <ui-icon name="warning" [size]="20" />
+                      <span>
+                        @if (wide()) {
+                          Paiement partiel : il restera {{ formatMru(p.remaining) }} à payer.
+                        } @else {
+                          Paiement partiel : {{ p.month }}
+                          {{ p.partial ? 'sera « Partiel »' : 'ne sera pas couvert' }}, reste dû
+                          {{ formatMru(p.remaining) }}.
+                        }
+                      </span>
+                    </p>
+                  }
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label for="payment-note" class="text-[14px] font-medium text-neutral"
+                    >Note <span class="font-normal text-gray">(facultatif)</span></label
+                  >
+                  <input
+                    id="payment-note"
+                    type="text"
+                    maxlength="500"
+                    autocomplete="off"
+                    placeholder="ex. remis par son frère"
+                    class="min-h-12 rounded-field border-[1.5px] border-field bg-white px-3.5 text-base"
+                    [value]="note()"
+                    [attr.aria-invalid]="fieldError('note') ? 'true' : null"
+                    [attr.aria-describedby]="fieldError('note') ? 'payment-note-error' : null"
+                    (input)="note.set($any($event.target).value)"
+                  />
+                  @if (fieldError('note'); as e) {
+                    <p id="payment-note-error" class="text-[14px] text-error">{{ e }}</p>
+                  }
+                </div>
+              </section>
+            }
           }
-        }
+        </fieldset>
       </div>
 
       <aside
         aria-labelledby="payment-summary"
-        class="flex min-w-0 flex-col gap-3.5 lg:sticky lg:top-5 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5"
+        class="relative flex min-w-0 flex-col gap-3.5 lg:col-start-3 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-5"
         [class.max-lg:hidden]="!line()"
+        tabindex="-1"
+        id="payment-recap"
       >
         <h2 id="payment-summary" class="text-[17px] font-semibold max-lg:sr-only">Récapitulatif</h2>
         @if (line(); as l) {
-          <div class="hidden items-center gap-3 lg:flex">
-            <span aria-hidden="true"
-              ><ui-avatar
-                [initials]="initials(l.name)"
-                [name]="l.name"
-                [size]="40"
-                [tone]="tone(l)"
-            /></span>
-            <p class="flex min-w-0 flex-col">
-              <span class="font-semibold wrap-anywhere">{{ l.name }}</span>
-              <span class="text-[13px] text-gray"
-                >{{ l.category ? categoryLabels[l.category] : 'Catégorie [À CONFIRMER]' }} · reçu en
-                {{ language() }}</span
-              >
-            </p>
-          </div>
+          <p class="hidden font-heading text-[30px] font-extrabold tabular-nums lg:block">
+            <span class="sr-only">Montant reçu : </span>{{ formatMru(received() ?? 0) }}
+          </p>
           <dl class="hidden flex-col text-[14.5px] lg:flex">
             <div class="flex justify-between gap-3 border-t border-line-soft py-2.5">
+              <dt class="text-gray">Exercice</dt>
+              <dd class="tabular-nums">{{ fiscalYear() }}-{{ fiscalYear() + 1 }}</dd>
+            </div>
+            <div class="flex justify-between gap-3 border-t border-line-soft py-2.5">
               <dt class="text-gray">Périodes</dt>
-              <dd class="text-end">{{ periods() }}</dd>
+              <dd class="text-end">{{ shortPeriods() }}</dd>
             </div>
             <div class="flex justify-between gap-3 border-t border-line-soft py-2.5">
               <dt class="text-gray">Dû</dt>
@@ -410,56 +460,92 @@
               <dt class="text-gray">Compte</dt>
               <dd class="text-end">{{ accountName() }}</dd>
             </div>
-            <div
-              class="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line-soft pt-3"
-            >
-              <dt class="text-base font-semibold">Montant reçu</dt>
-              <dd class="font-heading text-[24px] font-extrabold tabular-nums">
-                {{ formatMru(received() ?? 0) }}
-              </dd>
+            <div class="flex justify-between gap-3 border-t border-line-soft py-2.5">
+              <dt class="text-gray">Après paiement</dt>
+              <dd id="payment-after" class="text-end font-medium">{{ after() }}</dd>
             </div>
           </dl>
-          <label
-            class="flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-card border border-line bg-white px-3.5 py-1.5 text-[15px] lg:rounded-none lg:border-x-0 lg:border-b-0 lg:px-0.5"
-          >
-            <span class="flex flex-col gap-0.5">
-              <span>Envoyer le reçu sur WhatsApp</span>
-              <span class="text-[13px] text-gray">Dans la langue du membre ({{ language() }})</span>
-            </span>
-            <input
-              id="payment-whatsapp"
-              type="checkbox"
-              role="switch"
-              class="peer sr-only"
-              [checked]="whatsapp()"
-              (change)="whatsapp.set($any($event.target).checked)"
-            />
-            <span
-              aria-hidden="true"
-              class="flex h-8 w-13 shrink-0 rounded-full bg-gray p-0.75 transition-colors peer-checked:justify-end peer-checked:bg-navy peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy motion-reduce:transition-none"
-              ><span class="size-6.5 rounded-full bg-white shadow"></span
-            ></span>
-          </label>
-          <p class="flex gap-2 text-[13.5px] leading-normal text-gray">
-            <ui-icon name="info" [size]="18" class="text-blue" />
-            <span
-              >Une recette « Cotisation » est créée dans la caisse ; le reçu PDF est numéroté
-              automatiquement.</span
+          @if (wide() && recorded(); as done) {
+            <div
+              id="receipt-summary"
+              tabindex="-1"
+              class="flex flex-col gap-1 rounded-field bg-success-bg p-3"
             >
-          </p>
+              <p class="font-semibold">
+                {{ formatMru(done.amount) }} encaissés pour {{ done.line.name }}
+              </p>
+              <p>{{ situationOf(done) }}</p>
+              <p class="text-[13px] text-neutral">
+                Recette créée dans la caisse.
+                {{
+                  sent() ? 'Le reçu est prêt à partir sur WhatsApp.' : 'Le reçu n’a pas été envoyé.'
+                }}
+              </p>
+            </div>
+            <a
+              id="receipt-pdf"
+              [href]="receiptUrl(done)"
+              target="_blank"
+              rel="noopener"
+              class="flex min-h-11 items-center justify-center gap-2 rounded-field border-[1.5px] border-line bg-white px-3 font-medium text-navy"
+            >
+              <ui-icon name="download" [size]="18" /> Reçu PDF<span class="sr-only">
+                (nouvel onglet)</span
+              >
+            </a>
+            <p id="receipt-number" class="text-center text-[13px] text-gray tabular-nums">
+              N° {{ done.receiptNumber }}
+            </p>
+            @if (sendFailure(); as failure) {
+              <p role="alert" class="rounded-field bg-error-bg p-3 text-[14px] text-error">
+                {{ failure }}
+              </p>
+            }
+            <!-- Seulement tant que le reçu n'est pas parti : interrupteur coupé, fenêtre refusée, réseau. -->
+            @if (!sent() && done.line.phone) {
+              <button
+                id="receipt-whatsapp"
+                type="button"
+                class="min-h-11 rounded-field border-[1.5px] border-success px-3 font-semibold text-success"
+                (click)="send(done)"
+              >
+                Envoyer sur WhatsApp
+              </button>
+            }
+          } @else {
+            <label
+              class="flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-card border border-line bg-white px-3.5 py-1.5 text-[15px] lg:rounded-none lg:border-x-0 lg:border-b-0 lg:px-0.5"
+            >
+              <span class="flex flex-col gap-0.5">
+                <span>Envoyer le reçu sur WhatsApp</span>
+                <span class="text-[13px] text-gray"
+                  >Dans la langue du membre ({{ language() }})</span
+                >
+              </span>
+              <input
+                id="payment-whatsapp"
+                type="checkbox"
+                role="switch"
+                class="peer sr-only"
+                [checked]="whatsapp()"
+                (change)="whatsapp.set($any($event.target).checked)"
+              />
+              <span
+                aria-hidden="true"
+                class="flex h-8 w-13 shrink-0 rounded-full bg-gray p-0.75 transition-colors peer-checked:justify-end peer-checked:bg-navy peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy motion-reduce:transition-none"
+                ><span class="size-6.5 rounded-full bg-white shadow"></span
+              ></span>
+            </label>
+            <p class="flex gap-2 text-[13.5px] leading-normal text-gray">
+              <ui-icon name="info" [size]="18" class="text-blue" />
+              <span
+                >Une recette « Cotisations » est créée dans la caisse et le reçu est numéroté.</span
+              >
+            </p>
+          }
         } @else {
           <p class="text-[14px] text-gray">Choisissez un membre pour commencer.</p>
         }
-        <button
-          id="payment-save"
-          type="submit"
-          class="hidden min-h-[52px] rounded-field bg-gold px-4 text-base font-bold text-navy lg:block"
-          [class.opacity-55]="blocked()"
-          [attr.aria-disabled]="blocked() ? 'true' : null"
-          [disabled]="busy()"
-        >
-          {{ action() }}
-        </button>
       </aside>
 
       <div
@@ -478,4 +564,11 @@
       </div>
     </form>
   }
+  <div role="status" class="pointer-events-none fixed inset-x-0 bottom-6 z-20 flex justify-center">
+    @if (wide() && recorded()) {
+      <p class="rounded-full bg-navy px-4 py-2 text-[14px] font-medium text-white shadow">
+        Cotisation encaissée
+      </p>
+    }
+  </div>
 </main>

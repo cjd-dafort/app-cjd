@@ -10,14 +10,17 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { UiAvatar, UiIcon, UiSegmentedTabs, UiTab } from 'ui';
+import { UiAvatar, UiChoiceChips, UiIcon, UiProgressBar, UiSegmentedTabs, UiTab } from 'ui';
+import { wideScreen } from '../../shared/wide-screen';
 import { cashError } from '../cash/cash.service';
 import {
   DueLine,
   DueReminderDraft,
   PreferredLanguage,
   STATUS_TONES,
+  MONTH_NAMES,
   currentFiscalYear,
   formatMru,
   initials,
@@ -38,17 +41,28 @@ const PAYMENT_NAMES = { BANKILY: 'Bankily', MASRVI: 'Masrvi' } as const;
  */
 @Component({
   selector: 'bo-reminder-page',
-  imports: [RouterLink, UiAvatar, UiIcon, UiSegmentedTabs],
+  imports: [
+    UiChoiceChips,
+    NgTemplateOutlet,
+    RouterLink,
+    UiAvatar,
+    UiIcon,
+    UiProgressBar,
+    UiSegmentedTabs,
+  ],
   templateUrl: './reminder-page.html',
 })
 export class ReminderPage {
   private readonly service = inject(DuesService);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
+  protected readonly wide = wideScreen();
 
   /** Membre demandé (`?member=`) ; sans lui, tous les membres joignables sont sélectionnés. */
   readonly member = input<string | undefined>(undefined);
   readonly year = input<string | undefined>(undefined);
+  /** Sélection faite dans une liste (`?members=a,b`, SPEC 014.1 et 014.5). */
+  readonly members = input<string | undefined>(undefined);
 
   private readonly title = viewChild<ElementRef<HTMLElement>>('title');
   private readonly heading = viewChild<ElementRef<HTMLElement>>('current');
@@ -88,7 +102,27 @@ export class ReminderPage {
   protected readonly position = computed(
     () => this.queue().findIndex((l) => l.memberId === this.currentId()) + 1,
   );
-  protected readonly next = computed(() => this.queue()[this.position()] ?? null);
+  /** Membres dont le message a été ouvert dans WhatsApp depuis l'arrivée sur l'écran. */
+  protected readonly prepared = signal<ReadonlySet<string>>(new Set());
+  protected readonly preparedCount = computed(
+    () => this.queue().filter((l) => this.prepared().has(l.memberId)).length,
+  );
+  protected readonly percent = computed(() =>
+    this.queue().length ? Math.round((this.preparedCount() / this.queue().length) * 100) : 0,
+  );
+  /** Prochain membre sélectionné sans message préparé : après le membre affiché, sinon depuis le début. */
+  protected readonly next = computed(() => {
+    const queue = this.queue();
+    const index = queue.findIndex((l) => l.memberId === this.currentId());
+    return (
+      [...queue.slice(index + 1), ...queue.slice(0, Math.max(index, 0))].find(
+        (l) => !this.prepared().has(l.memberId),
+      ) ?? null
+    );
+  });
+  protected readonly allSelected = computed(() =>
+    (this.lines() ?? []).every((l) => !l.phone || this.selected().includes(l.memberId)),
+  );
 
   readonly text = computed(
     () => this.edits()[this.editKey()] ?? this.draft()?.texts[this.language()] ?? '',
@@ -111,7 +145,11 @@ export class ReminderPage {
       const lines = overview.lines.filter((l) => isBehind(l.status));
       this.lines.set(lines);
       const asked = this.member();
-      const chosen = lines.filter((l) => l.phone && (!asked || l.memberId === asked));
+      const listed = this.members()?.split(',');
+      const chosen = lines.filter(
+        (l) =>
+          l.phone && (!asked || l.memberId === asked) && (!listed || listed.includes(l.memberId)),
+      );
       this.selected.set(chosen.map((l) => l.memberId));
       if (chosen.length > 0) {
         await this.show(chosen[0].memberId, false);
@@ -130,6 +168,15 @@ export class ReminderPage {
     return `${rest}${formatMru(line.remainingDue)} · ${monthList(line.dueMonths)}`;
   }
 
+  /** « 1 000 MRU, septembre et octobre » (planche PC, à côté du nom). */
+  protected summary(line: DueLine): string {
+    const names = line.dueMonths.map((month) => MONTH_NAMES[month]);
+    const months =
+      names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names.at(-1)}` : (names[0] ?? '');
+    const rest = line.status === 'PARTIAL' ? 'reste ' : '';
+    return `${rest}${formatMru(line.remainingDue)}, ${months}`;
+  }
+
   protected toggle(line: DueLine, checked: boolean): void {
     const before = this.queue();
     this.selected.update((ids) =>
@@ -141,6 +188,27 @@ export class ReminderPage {
       const target = before.slice(index + 1)[0] ?? this.queue()[0];
       void this.show(target?.memberId ?? null, false);
     } else if (checked && this.currentId() === null) {
+      void this.show(line.memberId, false);
+    }
+  }
+
+  /** « Tout cocher » ne prend que les membres joignables. */
+  protected toggleAll(): void {
+    if (this.allSelected()) {
+      this.selected.set([]);
+      return;
+    }
+    const added = (this.lines() ?? [])
+      .filter((l) => l.phone && !this.selected().includes(l.memberId))
+      .map((l) => l.memberId);
+    this.selected.update((ids) => [...ids, ...added]);
+    if (this.currentId() === null && this.queue().length) {
+      void this.show(this.queue()[0].memberId, false);
+    }
+  }
+
+  protected open(line: DueLine): void {
+    if (line.memberId !== this.currentId() && !this.busy()) {
       void this.show(line.memberId, false);
     }
   }
@@ -216,6 +284,7 @@ export class ReminderPage {
     }
     const url = `https://wa.me/${draft.whatsappNumber}?text=${encodeURIComponent(text)}`;
     this.busy.set(true);
+    let recorded = false;
     try {
       await openWhatsapp(
         this.document,
@@ -227,12 +296,21 @@ export class ReminderPage {
           );
           if (this.currentId() === id) {
             this.draft.set({ ...draft, lastRemindedAt: remindedAt });
-            this.message.set('Relance notée. Envoyez le message dans WhatsApp.');
+            recorded = true;
           }
           return { whatsappUrl: url };
         },
         true,
       );
+      if (recorded) {
+        const name = this.current()?.name ?? '';
+        this.prepared.update((ids) => new Set(ids).add(id));
+        const next = this.next();
+        if (next) {
+          await this.show(next.memberId, true);
+        }
+        this.message.set(`Message prêt dans WhatsApp pour ${name}`);
+      }
     } catch (error) {
       if (this.currentId() === id) {
         this.error.set(

@@ -15,6 +15,11 @@ const STATES: Record<UiMonthState, { glyph: string; label: string; classes: stri
   NOT_OWED: { glyph: '/', label: 'Non concerné', classes: 'bg-neutral-bg text-muted' },
 };
 
+const SMALL: Partial<Record<UiMonthState, string>> = {
+  PARTIAL: 'bg-warning-bg text-warning',
+  DUE: 'bg-error-bg text-error',
+};
+
 export function monthStateLabel(state: UiMonthState): string {
   return STATES[state].label;
 }
@@ -50,7 +55,9 @@ export class UiMonthCell {
   protected readonly classes = computed(
     () =>
       'flex items-center justify-center rounded-lg text-[13px] font-bold ' +
-      (this.size() === 'sm' ? 'size-[22px] ' : 'mx-auto size-[30px] ') +
-      STATES[this.state()].classes,
+      (this.size() === 'sm'
+        ? // Grille de la planche : fonds pleins, sans bordure.
+          'size-[22px] ' + (SMALL[this.state()] ?? STATES[this.state()].classes)
+        : 'mx-auto size-[30px] ' + STATES[this.state()].classes),
   );
 }

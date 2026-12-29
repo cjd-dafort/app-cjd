@@ -1,17 +1,15 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DOCUMENT, computed, inject, signal } from '@angular/core';
+import { wideScreen } from '../../shared/wide-screen';
+import { saveBlob } from '../../shared/save-blob';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { UiAvatar, UiChoiceChips, UiDueStatusPill, UiIcon, UiMonthCell } from 'ui';
+import { UiAvatar, UiChoiceChips, UiDueStatusPill, UiIcon } from 'ui';
 import { SessionService } from '../../auth/session.service';
 import { cashError } from '../cash/cash.service';
 import {
   AMOUNT_PLACEHOLDER,
-  CATEGORY_LABELS,
-  DUE_STATUS_LABELS,
   DueLine,
-  DueMonth,
   DueOverview,
   DueStatus,
-  MONTHS,
   MemberCategory,
   STATUS_TONES,
   currentFiscalYear,
@@ -23,6 +21,8 @@ import {
   matches,
   scaleSummary,
 } from './dues.models';
+import { DuesDesktop } from './dues-desktop';
+import { duesList } from './dues-list';
 import { DuesService } from './dues.service';
 
 type Filter = 'ALL' | 'BEHIND' | 'UP_TO_DATE';
@@ -34,11 +34,12 @@ type Filter = 'ALL' | 'BEHIND' | 'UP_TO_DATE';
  */
 @Component({
   selector: 'bo-dues-page',
-  imports: [RouterLink, UiAvatar, UiChoiceChips, UiDueStatusPill, UiIcon, UiMonthCell],
+  imports: [DuesDesktop, RouterLink, UiAvatar, UiChoiceChips, UiDueStatusPill, UiIcon],
   templateUrl: './dues-page.html',
 })
 export class DuesPage {
   private readonly service = inject(DuesService);
+  private readonly document = inject(DOCUMENT);
   protected readonly session = inject(SessionService);
 
   readonly year = signal(currentFiscalYear());
@@ -47,9 +48,13 @@ export class DuesPage {
   readonly error = signal<string | null>(null);
   /** Onglets du téléphone. */
   readonly filter = signal<Filter>('ALL');
-  /** Filtres du registre (ordinateur). */
-  readonly statusFilter = signal<DueStatus | ''>('');
-  readonly categoryFilter = signal<MemberCategory | ''>('');
+  protected readonly wide = wideScreen();
+  /** Lecture en cours ou faite de l'exercice : la liste de l'ordinateur l'attend. */
+  private pending: Promise<unknown> = Promise.resolve();
+  protected readonly list = duesList(async () => {
+    await this.pending;
+    return this.overview()?.lines ?? [];
+  });
   readonly query = signal('');
 
   protected readonly placeholder = AMOUNT_PLACEHOLDER;
@@ -59,22 +64,13 @@ export class DuesPage {
   protected readonly detail = lineDetail;
   protected readonly behind = (line: DueLine) => isBehind(line.status);
   protected readonly tone = (line: DueLine) => STATUS_TONES[line.status];
-  protected readonly months = MONTHS;
   protected readonly scaleSummary = scaleSummary;
-  protected readonly categoryLabels = CATEGORY_LABELS;
   protected readonly years = [currentFiscalYear(), currentFiscalYear() - 1];
   protected readonly filters = [
     { value: 'ALL', label: 'Tous' },
     { value: 'BEHIND', label: 'En retard' },
     { value: 'UP_TO_DATE', label: 'À jour' },
   ];
-  protected readonly statuses = (Object.keys(DUE_STATUS_LABELS) as DueStatus[]).map((value) => ({
-    value,
-    label: DUE_STATUS_LABELS[value],
-  }));
-  protected readonly categories = (Object.keys(CATEGORY_LABELS) as MemberCategory[]).map(
-    (value) => ({ value, label: CATEGORY_LABELS[value] }),
-  );
 
   readonly lines = computed(() => {
     const o = this.overview();
@@ -82,16 +78,12 @@ export class DuesPage {
       return [];
     }
     const f = this.filter();
-    const status = this.statusFilter();
-    const category = this.categoryFilter();
     return o.lines.filter(
       (l) =>
         matches(l, this.query()) &&
         (f === 'ALL' ||
           (f === 'BEHIND' && isBehind(l.status)) ||
-          (f === 'UP_TO_DATE' && l.status === 'UP_TO_DATE')) &&
-        (!status || l.status === status) &&
-        (!category || l.category === category),
+          (f === 'UP_TO_DATE' && l.status === 'UP_TO_DATE')),
     );
   });
 
@@ -102,23 +94,37 @@ export class DuesPage {
       : 0;
   });
 
-  readonly exportUrl = computed(() =>
-    this.service.exportUrl(this.year(), this.statusFilter() || null, this.categoryFilter() || null),
-  );
+  /** La sélection, sinon le résultat filtré : ce que le menu annonce. */
+  protected async exportList(): Promise<void> {
+    this.error.set(null);
+    try {
+      const blob = await this.service.export(this.year(), await this.list.exportIds());
+      saveBlob(blob, `cotisations-${this.year()}-${this.year() + 1}.csv`, this.document);
+    } catch (error) {
+      this.error.set(cashError(error));
+    }
+  }
+
+  protected async retry(): Promise<void> {
+    await this.load();
+    await this.list.reload();
+  }
 
   constructor() {
     // Lien « Cotisations en retard » du tableau de bord (SPEC 011) : `?status=LATE`.
     if (inject(ActivatedRoute).snapshot.queryParamMap.get('status') === 'LATE') {
-      this.statusFilter.set('LATE');
       this.filter.set('BEHIND');
+      void this.list.setTab('BEHIND');
     }
     void this.load();
   }
 
   protected async load(): Promise<void> {
     this.loading.set(true);
+    const request = this.service.overview(this.year()).then((o) => this.overview.set(o));
+    this.pending = request;
     try {
-      this.overview.set(await this.service.overview(this.year()));
+      await request;
       this.error.set(null);
     } catch (error) {
       this.error.set(cashError(error));
@@ -134,10 +140,5 @@ export class DuesPage {
 
   protected setFilter(value: string | null): void {
     this.filter.set((value as Filter | null) ?? 'ALL');
-  }
-
-  /** Reste d'un mois, ajouté au libellé de sa case. */
-  protected rest(cell: DueMonth): string | null {
-    return cell.state === 'PARTIAL' ? `reste ${formatMru(cell.remaining)}` : null;
   }
 }

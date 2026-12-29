@@ -82,6 +82,11 @@ export class CardsService {
   removePhoto(memberId: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${MEMBERS}/${memberId}/photo`));
   }
+
+  /** Export CSV des lignes affichées (SPEC 036). */
+  export(ids: string[]): Promise<Blob> {
+    return firstValueFrom(this.http.post(`${CARDS}/export.csv`, { ids }, { responseType: 'blob' }));
+  }
 }
 
 /** Enregistre un fichier reçu de l'API (téléchargement côté navigateur). */

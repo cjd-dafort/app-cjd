@@ -5,7 +5,9 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.Language;
 import mr.cjd.site.common.MemberNumbers;
@@ -46,7 +48,18 @@ public class MemberRegistryExport {
 
     @Transactional
     public byte[] export(MemberStatus status, MemberCategory category, UUID author) {
-        var rows = members.search(null, status, category);
+        return workbook(members.search(null, status, category), status, category, author);
+    }
+
+    /** Export des lignes affichées à l'écran, dans leur ordre : la sélection, sinon le résultat filtré (SPEC 011.2). */
+    @Transactional
+    public byte[] export(List<UUID> ids, UUID author) {
+        var byId = members.search(null, null, null).stream().collect(Collectors.toMap(Member::getId, m -> m));
+        var rows = ids.stream().map(byId::get).filter(Objects::nonNull).toList();
+        return workbook(rows, null, null, author);
+    }
+
+    private byte[] workbook(List<Member> rows, MemberStatus status, MemberCategory category, UUID author) {
         var statuses = dues.currentStatuses();
         var out = new ByteArrayOutputStream();
         try (var workbook = new Workbook(out, "CJD", "1.0")) {

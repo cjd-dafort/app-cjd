@@ -40,13 +40,15 @@ test('relancer un membre, puis le suivant sur ordinateur', async ({ page, reques
   );
   await page.goto('/admin/dues');
   await page
-    .locator('#dues-search, #dues-search-desktop')
+    .getByRole('searchbox', { name: /Rechercher/ })
     .locator('visible=true')
     .fill(`${name} arabe`);
-  await page
-    .getByRole('link', { name: `Relancer ${name} arabe sur WhatsApp` })
-    .locator('visible=true')
-    .click();
+  if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    await page.getByRole('checkbox', { name: `Sélectionner ${name} arabe` }).check();
+    await page.getByRole('button', { name: 'Relancer', exact: true }).click();
+  } else {
+    await page.getByRole('link', { name: `Relancer ${name} arabe sur WhatsApp` }).click();
+  }
 
   const message = page.locator('#reminder-text');
   await expect(message).toHaveValue(/سبتمبر/);
@@ -55,7 +57,10 @@ test('relancer un membre, puis le suivant sur ordinateur', async ({ page, reques
   await verifyAccessibility(page, 'Relance');
   await expectNoHorizontalScroll(page, 'Relance');
 
-  await page.getByRole('tab', { name: 'Français' }).click();
+  // Onglets au téléphone, sélecteur segmenté sur ordinateur (BO-PC-Relance).
+  await page
+    .getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'radio' : 'tab', { name: 'Français' })
+    .click();
   await expect(message).toHaveValue(/Ta cotisation de septembre/);
   await message.fill('Bonjour, un rappel & à bientôt');
   const popup = page.waitForEvent('popup');
@@ -64,14 +69,16 @@ test('relancer un membre, puis le suivant sur ordinateur', async ({ page, reques
   await opened.waitForURL(/^https:\/\/wa\.me\/222/);
   expect(new URL(opened.url()).searchParams.get('text')).toBe('Bonjour, un rappel & à bientôt');
   await opened.close();
-  await expect(page.getByRole('status').filter({ hasText: 'Relance notée' })).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Message prêt dans WhatsApp' }),
+  ).toBeVisible();
   await expect(page.locator('#reminder-last')).not.toContainText('jamais');
 
   if ((page.viewportSize()?.width ?? 0) >= 1024) {
     await page.getByRole('checkbox', { name: new RegExp(`${name} 1`) }).check();
     await page.getByRole('checkbox', { name: new RegExp(`${name} 2`) }).check();
     // Le membre affiché est le dernier de la liste : ceux cochés plus haut viennent quand même ensuite.
-    await expect(page.locator('#reminder-position')).toHaveText(/1 sur 3/);
+    await expect(page.locator('#reminder-progress')).toContainText('1 sur 3 préparé');
     await page.locator('#reminder-next').click();
     await expect(page.locator('#reminder-member')).toHaveText(`${name} 1`);
     await page.locator('#reminder-next').click();
@@ -81,13 +88,16 @@ test('relancer un membre, puis le suivant sur ordinateur', async ({ page, reques
 
   // La date est sur la fiche du membre.
   await page.goto('/admin/members');
-  await page.locator('#members-search').fill(`${name} arabe`);
   await page
-    .getByRole('link', { name: new RegExp(`${name} arabe`) })
+    .getByRole('searchbox', { name: /Rechercher/ })
+    .locator('visible=true')
+    .fill(`${name} arabe`);
+  await page
+    .getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'button' : 'link', {
+      name: new RegExp(`^${name} arabe`),
+    })
     .locator('visible=true')
     .first()
     .click();
-  await expect(page.locator('#member-last-reminder')).toContainText(
-    String(new Date().getFullYear()),
-  );
+  await expect(page.locator('#member-last-reminder')).toContainText('aujourd’hui');
 });

@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { verifyAccessibility } from '../testing/axe';
-import { UiCell, UiDataList } from './data-list';
+import { UiCell, UiDataList, UiHead } from './data-list';
 import { ListColumn, ListFilter, ListStatus, SortDirection } from './data-list.models';
 
 interface Item {
@@ -105,6 +105,39 @@ class Host {
   log(...event: unknown[]) {
     this.events.push(event);
   }
+}
+
+@Component({
+  imports: [UiCell, UiDataList, UiHead],
+  template: `
+    <ui-data-list
+      label="Mois"
+      [columns]="columns"
+      [rows]="rows"
+      [rowId]="rowId"
+      [rowLabel]="rowLabel"
+      [tabs]="[]"
+      tab="ALL"
+      [page]="0"
+      sort="label"
+      direction="asc"
+      [total]="1"
+      current="b"
+    >
+      <ng-template uiHead="months">S O</ng-template>
+      <ng-template uiCell="label" let-row>{{ row.label }}</ng-template>
+      <ng-template uiCell="months">✓</ng-template>
+    </ui-data-list>
+  `,
+})
+class HeadHost {
+  readonly columns: ListColumn[] = [
+    { key: 'label', label: 'Membre', width: '60%', title: true },
+    { key: 'months', label: 'Libellé caché', width: '40%' },
+  ];
+  readonly rows: Item[] = [{ id: 'b', label: 'Taxi', amount: 0 }];
+  readonly rowId = (row: Item) => row.id;
+  readonly rowLabel = (row: Item) => row.label;
 }
 
 describe('UiDataList', () => {
@@ -346,4 +379,17 @@ describe('UiDataList', () => {
     expect(root().textContent).toContain('« Cahiers » déplacé en position 2 sur 52.');
     await verifyAccessibility(root());
   });
+
+  it('en-tête personnalisé d’une colonne et ligne courante sans panneau (SPEC 036)', async () => {
+    const fixture = TestBed.createComponent(HeadHost);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('thead')!.textContent).toContain('S O');
+    expect(root.querySelector('thead')!.textContent).not.toContain('Libellé caché');
+    const row = root.querySelector('#row-b')!;
+    expect(row.getAttribute('aria-current')).toBe('true');
+    expect(row.hasAttribute('aria-expanded')).toBe(false);
+    await verifyAccessibility(root);
+  }, 20_000);
 });

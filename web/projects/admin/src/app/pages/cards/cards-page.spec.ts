@@ -96,19 +96,35 @@ describe('CardsPage (cartes de membre)', () => {
         cards: [...CARDS, card({ id: 'c3', memberId: 'm3' })],
       });
     await wait(fixture);
-    expect(root().textContent).toContain('1 carte(s) générée(s).');
+    expect(root().textContent).toContain('1 carte générée');
   });
 
-  it('ordinateur : tableau, panneau du membre sélectionné et planche des cartes cochées', async () => {
+  it('ordinateur : onglets, carte à droite et sélection pour la planche (021.3)', async () => {
     await open(true);
     expect(root().querySelectorAll('tbody tr').length).toBe(4);
+    const tabs = [...root().querySelectorAll('[role=tab]')].map((t) =>
+      t.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(tabs).toEqual(['Toutes 4', 'Actives 1', 'À générer 1', 'Bloquées 1', 'Révoquées 1']);
+    await verifyAccessibility(root());
+
+    // Sélection sans carte à générer (Aminetou, active) : le message le dit, rien n'est envoyé.
+    root()
+      .querySelector<HTMLInputElement>('input[aria-label="Sélectionner Aminetou Mint Ahmed"]')!
+      .click();
+    await wait(fixture);
+    const action = (label: string) =>
+      [...root().querySelectorAll<HTMLButtonElement>('[data-list-selection] button')].find(
+        (b) => b.textContent!.trim() === label,
+      )!;
+    action('Générer').click();
+    await wait(fixture);
+    expect(root().textContent).toContain('Aucune carte à générer dans la sélection');
+
+    root().querySelector<HTMLButtonElement>('#row-m1')!.click();
+    await wait(fixture);
     http.expectOne('/api/admin/members/m1/card').flush(memberCard());
     await wait(fixture);
-    const boxes = root().querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]');
-    expect(boxes[1].disabled).toBe(true);
-    boxes[0].click();
-    fixture.detectChanges();
-    expect(fixture.componentInstance.sheetIds()).toEqual(['c1']);
-    await verifyAccessibility(root());
+    expect(root().querySelector('bo-card-panel')).not.toBeNull();
   }, 20_000);
 });
