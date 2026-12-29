@@ -46,6 +46,7 @@ export const CATEGORIES: Category[] = [
     active: true,
     selectable: true,
     used: true,
+    donation: true,
   },
   {
     id: 'c2',

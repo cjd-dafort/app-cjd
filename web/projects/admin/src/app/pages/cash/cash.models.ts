@@ -79,6 +79,8 @@ export interface Category {
   /** Proposée à la saisie (active et hors « Cotisation », saisie par la SPEC 014). */
   selectable: boolean;
   used: boolean;
+  /** Catégorie « Don » : ses recettes proposent le choix du donateur (SPEC 013.4). */
+  donation?: boolean;
 }
 
 export interface CategoryInput {
@@ -106,6 +108,8 @@ export interface TransactionInput {
   receiptId?: string | null;
   confirmedWarnings?: WarningCode[];
   version?: number;
+  donorAnonymous?: boolean;
+  donorNamePublic?: boolean;
   /** Transfert seulement : frais, enregistrés en dépense « Frais financiers ». */
   fee?: number | null;
 }
@@ -211,6 +215,8 @@ export interface TransactionDetail {
   signedAmount: number;
   label: string;
   payee: string | null;
+  donorAnonymous?: boolean;
+  donorNamePublic?: boolean;
   categoryId: string | null;
   categoryName: string | null;
   accountId: string;

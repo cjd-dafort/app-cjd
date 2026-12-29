@@ -80,6 +80,7 @@
     id="transaction-form"
     novalidate
     aria-labelledby="transaction-title"
+    [class.max-lg:pb-60]="type() === 'INCOME'"
     class="flex flex-col gap-5 px-4 pt-5 pb-28 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-5 lg:px-8 lg:pb-10"
     [formGroup]="form"
     (submit)="submit($event)"
@@ -256,13 +257,62 @@
               <p id="transaction-category-error" class="text-[13.5px] text-error">{{ e }}</p>
             }
           </div>
-          @if (wide()) {
+          @if (wide() && !(donation() && anonymous())) {
             <ng-container *ngTemplateOutlet="payeeField" />
           }
         </div>
         <ng-container *ngTemplateOutlet="labelField" />
-        @if (!wide()) {
+        @if (!wide() && !(donation() && anonymous())) {
           <ng-container *ngTemplateOutlet="payeeField" />
+        }
+        @if (donation()) {
+          <!-- Choix du donateur : une carte au téléphone, deux bandes sur ordinateur (BO-PC-Recette). -->
+          <div
+            class="flex flex-col rounded-card border border-line bg-white px-3.5 py-1 lg:gap-3 lg:border-0 lg:p-0"
+          >
+            <label
+              class="flex min-h-13 cursor-pointer items-center justify-between gap-3 border-b border-line-soft lg:rounded-field lg:border-0 lg:bg-sand lg:px-3.5 lg:py-2.5"
+            >
+              <span class="flex flex-col">
+                <span id="donor-anonymous-label" class="lg:font-semibold">Don anonyme</span>
+                @if (wide()) {
+                  <span id="donor-anonymous-help" class="text-[13px] text-gray">
+                    Le montant d’un don n’est jamais publié, même si le nom est cité.
+                  </span>
+                }
+              </span>
+              <ui-switch
+                inputId="donor-anonymous"
+                labelledBy="donor-anonymous-label"
+                [describedBy]="wide() ? 'donor-anonymous-help' : null"
+                [checked]="anonymous()"
+                (checkedChange)="chooseAnonymous($event)"
+              />
+            </label>
+            <label
+              class="flex min-h-13 cursor-pointer items-center justify-between gap-3 lg:rounded-field lg:bg-sand lg:px-3.5 lg:py-2.5"
+            >
+              <span class="flex flex-col">
+                <span id="donor-public-label" class="lg:font-semibold">
+                  Nom cité dans le bilan public
+                </span>
+                <span id="donor-public-help" class="text-[13px] text-gray">
+                  {{
+                    wide()
+                      ? 'Seulement avec l’accord du donateur.'
+                      : 'Le montant n’est jamais publié'
+                  }}
+                </span>
+              </span>
+              <ui-switch
+                inputId="donor-public"
+                labelledBy="donor-public-label"
+                describedBy="donor-public-help"
+                [checked]="namePublic()"
+                (checkedChange)="chooseNamePublic($event)"
+              />
+            </label>
+          </div>
         }
       }
 
@@ -286,7 +336,7 @@
       <ng-template #payeeField>
         <div class="flex flex-col gap-1">
           <label for="transaction-payee" class="font-medium text-gray">
-            {{ type() === 'EXPENSE' ? 'Payé à' : 'Donateur ou payeur (facultatif)' }}
+            {{ type() === 'EXPENSE' ? 'Payé à' : 'Donateur' }}
           </label>
           <input
             id="transaction-payee"
@@ -367,7 +417,8 @@
                 [attr.aria-describedby]="fieldError('receiptId') ? 'receipt-error' : null"
                 (click)="fileInput.click()"
               >
-                <ui-icon name="camera" [size]="20" /> Ajouter une photo ou un PDF
+                <ui-icon name="camera" [size]="20" />
+                {{ type() === 'INCOME' ? 'Ajouter une photo' : 'Ajouter une photo ou un PDF' }}
               </button>
             }
           }
@@ -517,8 +568,8 @@
         }
       </section>
 
-      @if (wide()) {
-        <!-- Effet sur le compte (BO-PC-Operation, FR-017) -->
+      @if (wide() || type() === 'INCOME') {
+        <!-- Effet sur le compte (BO-PC-Operation, FR-017 ; aussi au téléphone pour une recette, SPEC 013.4) -->
         <section
           id="account-effect"
           aria-labelledby="account-effect-title"
@@ -628,14 +679,39 @@
       <div
         class="fixed inset-x-0 bottom-[var(--tabbar-h)] z-10 border-t border-line bg-white px-4 pt-3 pb-4"
       >
+        @if (type() === 'INCOME') {
+          <p
+            id="transaction-blocker"
+            role="status"
+            class="mb-2 text-center text-[13px] text-gray empty:hidden"
+          >
+            {{ blocker() ?? '' }}
+          </p>
+        }
         <button
           id="transaction-submit"
           type="submit"
-          class="min-h-13 w-full rounded-card bg-gold px-4 text-[16px] font-bold text-navy"
-          [attr.aria-disabled]="busy() || receipt().kind === 'uploading' ? 'true' : null"
+          class="min-h-13 w-full rounded-card bg-gold px-4 text-[16px] font-bold text-navy aria-disabled:opacity-60"
+          [attr.aria-disabled]="
+            busy() || receipt().kind === 'uploading' || (type() === 'INCOME' && blocker())
+              ? 'true'
+              : null
+          "
+          [attr.aria-describedby]="type() === 'INCOME' && blocker() ? 'transaction-blocker' : null"
         >
           {{ busy() ? 'Enregistrement…' : button() }}
         </button>
+        @if (type() === 'INCOME') {
+          <button
+            id="transaction-another"
+            type="button"
+            class="mt-2 min-h-11 w-full rounded-card border-[1.5px] border-line bg-white px-4 font-medium text-navy"
+            [attr.aria-disabled]="busy() || blocker() ? 'true' : null"
+            (click)="submit(undefined, false, true)"
+          >
+            Enregistrer et saisir une autre
+          </button>
+        }
       </div>
     }
   </form>

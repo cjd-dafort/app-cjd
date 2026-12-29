@@ -227,17 +227,15 @@ describe('TransactionForm (saisie d’une opération)', () => {
 
   it('modification d’une dépense enregistrée : son montant, déjà retiré, reste disponible', async () => {
     await open({ id: 't1', wide: true });
-    http
-      .expectOne('/api/admin/cashbook/transactions/t1')
-      .flush(
-        detail({
-          status: 'VALIDATED',
-          canEdit: true,
-          canDecide: false,
-          accountId: 'a1',
-          version: 1,
-        }),
-      );
+    http.expectOne('/api/admin/cashbook/transactions/t1').flush(
+      detail({
+        status: 'VALIDATED',
+        canEdit: true,
+        canDecide: false,
+        accountId: 'a1',
+        version: 1,
+      }),
+    );
     await wait(fixture);
     type('#transaction-amount', '9000');
     await wait(fixture);
@@ -364,5 +362,70 @@ describe('TransactionForm (saisie d’une opération)', () => {
     q<HTMLButtonElement>('#account-a1').click();
     await wait(fixture);
     await verifyAccessibility(root());
+  });
+
+  const toggle = async (selector: string) => {
+    q<HTMLInputElement>(selector).click();
+    await wait(fixture);
+  };
+
+  it('don : les deux choix sont désactivés au départ, s’excluent et masquent « Donateur » (013.4)', async () => {
+    await open({ type: 'INCOME' });
+    expect(root().querySelector('#donor-anonymous')).toBeNull();
+    category('c1');
+    await wait(fixture);
+    const anonymous = () => q<HTMLInputElement>('#donor-anonymous');
+    const named = () => q<HTMLInputElement>('#donor-public');
+    expect([anonymous().checked, named().checked]).toEqual([false, false]);
+    await toggle('#donor-anonymous');
+    expect(root().querySelector('#transaction-payee')).toBeNull();
+    await toggle('#donor-public');
+    expect([anonymous().checked, named().checked]).toEqual([false, true]);
+    expect(root().querySelector('#transaction-payee')).not.toBeNull();
+    await verifyAccessibility(root());
+  });
+
+  it('don cité : bloqué sans nom, puis envoyé avec l’accord (013.4)', async () => {
+    await open({ type: 'INCOME' });
+    type('#transaction-amount', '10000');
+    q<HTMLButtonElement>('#account-a2').click();
+    category('c1');
+    type('#transaction-label', 'Don (essai)');
+    await wait(fixture);
+    await toggle('#donor-public');
+    expect(q('#transaction-blocker').textContent).toContain('Indiquez le nom du donateur');
+    expect(q('#transaction-submit').getAttribute('aria-disabled')).toBe('true');
+    type('#transaction-payee', 'Donateur (essai)');
+    await submit();
+    const call = http.expectOne({ method: 'POST', url: '/api/admin/cashbook/transactions' });
+    expect(call.request.body).toMatchObject({
+      payee: 'Donateur (essai)',
+      donorNamePublic: true,
+      donorAnonymous: false,
+    });
+    call.flush(detail({ id: 't9', type: 'INCOME', status: 'VALIDATED' }));
+    await wait(fixture);
+  });
+
+  it('recette au téléphone : effet sur le compte et « saisir une autre », choix remis à zéro (013.4)', async () => {
+    await open({ type: 'INCOME' });
+    type('#transaction-amount', '500');
+    q<HTMLButtonElement>('#account-a1').click();
+    category('c1');
+    type('#transaction-label', 'Don (essai)');
+    await wait(fixture);
+    await toggle('#donor-anonymous');
+    expect(q('#account-effect').textContent).toContain('après');
+    q<HTMLButtonElement>('#transaction-another').click();
+    await wait(fixture);
+    const call = http.expectOne({ method: 'POST', url: '/api/admin/cashbook/transactions' });
+    expect(call.request.body).toMatchObject({ donorAnonymous: true, payee: null });
+    call.flush(detail({ id: 't9', type: 'INCOME', status: 'VALIDATED' }));
+    await wait(fixture);
+    http.expectOne('/api/admin/cashbook/accounts').flush(overview());
+    await wait(fixture);
+    expect(root().textContent).toContain('Enregistrée, saisissez la suivante');
+    expect(q('#transaction-title').textContent).toContain('Nouvelle recette');
+    expect(root().querySelector('#donor-anonymous')).toBeNull();
   });
 });

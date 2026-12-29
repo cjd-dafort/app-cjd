@@ -563,3 +563,37 @@ describe('TransactionDetail (détail et validation)', () => {
     await verifyAccessibility(root());
   });
 });
+
+describe('TransactionDetail (choix du donateur, 013.4)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('indique « Anonyme », ou le nom avec l’accord de le citer', async () => {
+    stubMatchMedia(false);
+    await TestBed.configureTestingModule({
+      imports: [TransactionDetail],
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    }).compileComponents();
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(TransactionDetail);
+    fixture.componentRef.setInput('id', 't5');
+    fixture.detectChanges();
+    await wait(fixture);
+    http.expectOne('/api/admin/cashbook/transactions/t5').flush(
+      detail({
+        id: 't5',
+        type: 'INCOME',
+        status: 'VALIDATED',
+        payee: 'Donateur (essai)',
+        donorNamePublic: true,
+      }),
+    );
+    await wait(fixture);
+    const text = (fixture.nativeElement as HTMLElement).textContent!;
+    expect(text).toContain('Donateur (essai)');
+    expect(text).toContain('Peut être cité dans le bilan public');
+  });
+});

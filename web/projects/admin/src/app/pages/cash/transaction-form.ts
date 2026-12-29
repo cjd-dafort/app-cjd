@@ -12,7 +12,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
-import { UiAmount, UiChoice, UiChoiceChips, UiIcon, formatMru } from 'ui';
+import { UiAmount, UiChoice, UiChoiceChips, UiIcon, UiSwitch, formatMru } from 'ui';
 import {
   Account,
   CashWarning,
@@ -81,6 +81,7 @@ function acceptedReceipt(file: File): boolean {
     UiAmount,
     UiChoiceChips,
     UiIcon,
+    UiSwitch,
   ],
   templateUrl: './transaction-form.html',
   host: {
@@ -130,6 +131,14 @@ export class TransactionForm {
   readonly accountId = signal<string | null>(null);
   readonly targetAccountId = signal<string | null>(null);
   readonly categoryId = signal<string | null>(null);
+  /** Choix du donateur d'un don (SPEC 013.4) : désactivés au départ, ils s'excluent. */
+  readonly anonymous = signal(false);
+  readonly namePublic = signal(false);
+  protected readonly donation = computed(
+    () =>
+      this.type() === 'INCOME' &&
+      !!this.categories().find((c) => c.id === this.categoryId())?.donation,
+  );
   readonly threshold = signal(5000);
   /** « Enregistrée, saisissez la suivante » (BO-PC-Operation). */
   readonly notice = signal('');
@@ -233,8 +242,32 @@ export class TransactionForm {
     if (this.sameAccounts()) return 'Deux comptes identiques';
     if (this.missingReceipt()) return 'Justificatif manquant';
     if (!this.form.controls.label.value.trim()) return 'Indiquez un libellé';
+    if (this.missingDonorName()) return 'Indiquez le nom du donateur';
     return null;
   });
+
+  private missingDonorName(): boolean {
+    return this.donation() && this.namePublic() && !this.form.controls.payee.value.trim();
+  }
+
+  protected chooseAnonymous(on: boolean): void {
+    this.anonymous.set(on);
+    if (on) {
+      this.namePublic.set(false);
+    }
+  }
+
+  protected chooseNamePublic(on: boolean): void {
+    this.namePublic.set(on);
+    if (on) {
+      this.anonymous.set(false);
+    }
+  }
+
+  private resetDonor(): void {
+    this.anonymous.set(false);
+    this.namePublic.set(false);
+  }
 
   /** Erreur du montant, puis, sur ordinateur, l'effet sur le compte (lu avec le champ plutôt qu'à chaque frappe). */
   protected readonly amountDescription = computed(() => {
@@ -338,6 +371,7 @@ export class TransactionForm {
     if (value === 'INCOME' || value === 'EXPENSE' || value === 'TRANSFER') {
       this.type.set(value);
       this.categoryId.set(null);
+      this.resetDonor();
       this.warnings.set(null);
       this.errors.set({});
     }
@@ -346,6 +380,7 @@ export class TransactionForm {
   /** Liste native plutôt que des puces : la liste des catégories peut être longue (BO-Mobile-Operation). */
   protected chooseCategory(event: Event): void {
     this.categoryId.set((event.target as HTMLSelectElement).value || null);
+    this.resetDonor();
   }
 
   protected chooseSource(value: string | null): void {
@@ -492,6 +527,9 @@ export class TransactionForm {
     if (!v.label.trim()) {
       errors['label'] = 'Saisissez un libellé';
     }
+    if (this.missingDonorName()) {
+      errors['payee'] = 'Indiquez le nom du donateur';
+    }
     if (type === 'EXPENSE') {
       if (!v.payee.trim()) {
         errors['payee'] = 'Indiquez à qui la dépense a été payée';
@@ -578,7 +616,9 @@ export class TransactionForm {
       targetAccountId: type === 'TRANSFER' ? this.targetAccountId() : null,
       categoryId: type === 'TRANSFER' ? null : this.categoryId(),
       label: v.label.trim(),
-      payee: v.payee.trim() || null,
+      payee: this.donation() && this.anonymous() ? null : v.payee.trim() || null,
+      donorAnonymous: this.donation() && this.anonymous(),
+      donorNamePublic: this.donation() && this.namePublic(),
       receiptId: state.kind === 'done' ? state.receipt.id : null,
       confirmedWarnings: confirmed ? (this.warnings() ?? []).map((w) => w.code) : [],
       version: this.version,
@@ -622,6 +662,7 @@ export class TransactionForm {
   private async next(): Promise<void> {
     this.form.reset({ date: this.form.controls.date.value });
     this.categoryId.set(null);
+    this.resetDonor();
     this.targetAccountId.set(null);
     this.removeReceipt();
     this.accounts.set((await this.service.accounts()).accounts);
