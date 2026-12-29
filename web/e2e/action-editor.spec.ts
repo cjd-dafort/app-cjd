@@ -244,9 +244,14 @@ test('US3 : mettre une action à la une remplace la précédente, sur la fiche e
     await verifyAccessibility(page, 'fiche d’une action');
     await expectNoHorizontalScroll(page, 'fiche d’une action');
     await page.locator('#sheet-featured-label').click();
-    await expect(page.locator('#sheet-message')).toContainText(
-      `« Première ${unique} » redevient une carte normale.`,
-    );
+    // Sur ordinateur, un message annulable (SPEC 032) ; au téléphone, le message de la fiche.
+    if (isDesktop()) {
+      await expect(page.getByText(/À la une de \d{4}-\d{4}/)).toBeVisible();
+    } else {
+      await expect(page.locator('#sheet-message')).toContainText(
+        `« Première ${unique} » redevient une carte normale.`,
+      );
+    }
     await expect(hint).toContainText('Grand format, en tête de');
     await expect
       .poll(

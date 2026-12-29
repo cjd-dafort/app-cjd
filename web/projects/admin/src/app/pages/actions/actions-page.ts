@@ -22,6 +22,7 @@ import {
   statusTone,
 } from './actions.models';
 import { ActionsService } from './actions.service';
+import { ActionsDesktop } from './desktop/actions-desktop';
 
 type StatusFilter = 'ALL' | PublicationStatus;
 
@@ -38,6 +39,10 @@ function isFullWidth(url: string): boolean {
   return /\/actions\/(new|[^/]+\/(edit|history))$/.test(url.split(/[?#]/)[0]);
 }
 
+function linkedId(url: string): string | null {
+  return /\/actions\/([^/]+)$/.exec(url.split(/[?#]/)[0])?.[1]?.replace(/^new$/, '') || null;
+}
+
 /**
  * Liste des actions : `BO-Mobile-Actions` au téléphone (en-tête collé, années à segments avec compteur, lignes dans une
  * carte, aide sous la carte) et colonne de gauche de `BO-PC-Actions` sur ordinateur (SPEC 006.1). Recherche, filtre de
@@ -48,6 +53,7 @@ function isFullWidth(url: string): boolean {
 @Component({
   selector: 'bo-actions-page',
   imports: [
+    ActionsDesktop,
     FormsModule,
     RouterLink,
     RouterLinkActive,
@@ -65,6 +71,8 @@ export class ActionsPage {
 
   /** L'éditeur et l'historique occupent toute la largeur (BO-PC-Action, BO-PC-Action-Historique) : la liste s'efface. */
   readonly fullWidth = signal(isFullWidth(this.router.url));
+  /** Action désignée par l'adresse `/actions/:id`, ouverte dans la liste sur ordinateur. */
+  readonly linked = signal(linkedId(this.router.url));
 
   /** Au-delà de 1024 px : liste et éditeur côte à côte (le balisage diffère, voir web/CLAUDE.md). */
   readonly wide = signal(false);
@@ -140,6 +148,7 @@ export class ActionsPage {
     const navigation = this.router.events.subscribe((e) => {
       if (e instanceof NavigationEnd) {
         this.fullWidth.set(isFullWidth(e.urlAfterRedirects));
+        this.linked.set(linkedId(e.urlAfterRedirects));
         const notice = typeof history === 'undefined' ? null : history.state?.notice;
         if (typeof notice === 'string') {
           this.message.set(notice);
@@ -179,8 +188,12 @@ export class ActionsPage {
       });
     });
     // Chargement initial, puis rechargement après chaque changement fait dans l'éditeur.
+    // Sur ordinateur, la liste est celle de `bo-actions-desktop`, qui charge ses propres lignes.
     effect(() => {
       this.service.changes();
+      if (this.wide() && !this.fullWidth()) {
+        return;
+      }
       untracked(() => void this.load());
     });
   }

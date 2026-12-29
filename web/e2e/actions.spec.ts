@@ -103,18 +103,20 @@ test('un éditeur crée, publie, réordonne puis dépublie une action', async ({
 
   // Liste : l'action est dans 2025-2026, marquée « AR incomplet » ; elle peut monter (US2.3).
   await page.goto('/admin/actions');
-  await page.locator('#actions-year-2025').click();
-  const row = page.locator('li', { hasText: title });
-  await expect(row).toContainText('AR incomplet');
-  const up = row.locator('[id$="-up"]');
-  if ((await up.count()) > 0 && (await up.getAttribute('aria-disabled')) !== 'true') {
-    await up.click();
-    await expect(page.locator('#actions-announcement')).toContainText('déplacé en position');
+  await page.locator(isDesktop() ? '#list-tab-2025' : '#actions-year-2025').click();
+  const row = page.locator(isDesktop() ? '#list-panel tbody tr' : 'li', { hasText: title });
+  await expect(row).toContainText(isDesktop() ? 'À compléter' : 'AR incomplet');
+  if (!isDesktop()) {
+    const up = row.locator('[id$="-up"]');
+    if ((await up.count()) > 0 && (await up.getAttribute('aria-disabled')) !== 'true') {
+      await up.click();
+      await expect(page.locator('#actions-announcement')).toContainText('déplacé en position');
+    }
   }
   await expectNoHorizontalScroll(page, 'liste des actions');
 
   // US5.1 : dépublier retire l'action du site ; US5.3 : un éditeur ne supprime pas.
-  await row.locator('a').click(); // fiche sur ordinateur, éditeur au téléphone
+  await row.locator(isDesktop() ? 'th button' : 'a').click(); // fiche sur ordinateur, éditeur au téléphone
   await page.locator('#button-unpublish').click();
   await expect(page.locator('#badge-status')).toHaveText('Brouillon');
   await expect.poll(() => siteHtml(request, '/fr'), { timeout: 70_000 }).not.toContain(title);

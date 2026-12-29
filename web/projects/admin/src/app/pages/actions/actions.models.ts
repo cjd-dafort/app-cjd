@@ -53,6 +53,9 @@ export interface SchoolYearOption {
 export interface ActionListItem {
   id: string;
   title: string | null;
+  /** Lieu en français et date (SPEC 032, liste sur ordinateur). */
+  place: string | null;
+  date: string | null;
   schoolYear: number;
   position: number;
   featured: boolean;

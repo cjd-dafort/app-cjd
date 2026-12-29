@@ -143,6 +143,8 @@ components:
               position: { type: integer }
               featured: { type: boolean }
               status: { enum: [DRAFT, PUBLISHED, PUBLISHED_MODIFIED] }
+              place: { type: [string, 'null'], description: lieu en français (SPEC 032) }
+              date: { type: [string, 'null'], format: date }
               arIncomplete: { type: boolean }
               thumbnail: { type: [string, 'null'] }
               updatedBy: { type: [string, 'null'] }

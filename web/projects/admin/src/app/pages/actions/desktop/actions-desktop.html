@@ -1,0 +1,122 @@
+<header class="flex min-h-[50px] shrink-0 items-center justify-between gap-4">
+  <div class="min-w-0">
+    <h1
+      id="actions-heading"
+      class="font-heading text-[26px] leading-[1.15] font-extrabold text-ink"
+    >
+      Actions
+    </h1>
+    <p class="text-[13px] text-gray">Ce que le club a fait, année par année</p>
+  </div>
+  <a
+    id="button-new-action"
+    routerLink="/actions/new"
+    class="flex min-h-11 items-center rounded-[10px] bg-gold px-4 font-bold text-navy"
+    >Nouvelle action</a
+  >
+</header>
+
+<ui-data-list
+  label="Actions"
+  searchPlaceholder="Titre ou lieu"
+  emptyText="Aucune action pour l’instant."
+  handleColumn="position"
+  [columns]="columns()"
+  [rows]="list.rows()"
+  [rowId]="rowId"
+  [rowLabel]="rowLabel"
+  [tabs]="tabs()"
+  [tab]="tab()"
+  [query]="list.query()"
+  [filters]="filters()"
+  [total]="list.total()"
+  [page]="list.page()"
+  [pageSize]="list.pageSize()"
+  [sort]="list.sort()"
+  [direction]="list.direction()"
+  [selected]="list.selected()"
+  [selectedCount]="list.selection().length"
+  [openId]="list.openId()"
+  [hasPrevious]="list.hasPrevious()"
+  [hasNext]="list.hasNext()"
+  [status]="list.status()"
+  [error]="list.error()"
+  [exportable]="true"
+  [exporting]="exporting()"
+  [detailTitle]="detailTitle()"
+  [detailSubtitle]="detailSubtitle()"
+  [actions]="actions"
+  [movable]="movable()"
+  [canMove]="canMove"
+  (queryChange)="list.search($event)"
+  (filterChange)="list.setFilter($event.key, $event.value)"
+  (clear)="list.clear()"
+  (sortChange)="list.sortBy($event.sort, $event.direction)"
+  (pageChange)="list.goTo($event)"
+  (pageSizeChange)="list.resize($event)"
+  (fitChange)="list.fitted($event)"
+  (selectionChange)="list.select($event)"
+  (selectAll)="list.selectAll()"
+  (tabChange)="list.setTab($event)"
+  (action)="draftSelection()"
+  (open)="openRow($event)"
+  (close)="closeDetail()"
+  (previous)="list.step(-1)"
+  (next)="list.step(1)"
+  (retry)="reload()"
+  (export)="export($event)"
+  (moved)="move($event)"
+>
+  <p uiListHeader class="ms-auto text-[13px] whitespace-nowrap text-gray max-[1391px]:hidden">
+    L’action à la une reste en tête
+  </p>
+  <ng-template uiCell="position" let-row>{{ row.rank }}</ng-template>
+  <ng-template uiCell="title" let-row>
+    <span class="inline-flex max-w-full items-center gap-2 align-middle">
+      @if (row.item.thumbnail) {
+        <img
+          [src]="row.item.thumbnail"
+          alt=""
+          class="h-[30px] w-[40px] shrink-0 rounded object-cover"
+        />
+      } @else {
+        <span aria-hidden="true" class="h-[30px] w-[40px] shrink-0 rounded bg-line"></span>
+      }
+      <span class="truncate">{{ row.name }}</span>
+      @if (row.item.featured) {
+        <span
+          class="shrink-0 rounded-full bg-gold-soft px-2 py-0.5 text-[12.5px] font-medium text-gold-ink"
+          >À la une</span
+        >
+      }
+    </span>
+  </ng-template>
+  <ng-template uiCell="status" let-row>
+    <span
+      class="rounded-full px-2 py-0.5 text-[12.5px] font-medium"
+      [class]="row.item.status === 'DRAFT' ? 'bg-sand text-gray' : 'bg-success-bg text-success'"
+      >{{ row.item.status === 'DRAFT' ? 'Brouillon' : 'Publié' }}</span
+    >
+    @if (row.item.status === 'PUBLISHED_MODIFIED') {
+      <span
+        role="img"
+        aria-label="Modifications non publiées"
+        title="Modifications non publiées"
+        class="ms-1.5 inline-block size-2 rounded-full bg-warning"
+      ></span>
+    }
+  </ng-template>
+  <ng-template uiCell="arabic" let-row>
+    <span
+      class="rounded-full px-2 py-0.5 text-[12.5px] font-medium"
+      [class]="row.item.arIncomplete ? 'bg-warning-bg text-warning' : 'bg-success-bg text-success'"
+      >{{ row.item.arIncomplete ? 'À compléter' : 'Complet' }}</span
+    >
+  </ng-template>
+  <ng-template uiCell="date" let-row>{{ date(row) }}</ng-template>
+  @if (list.openId(); as id) {
+    <div uiListDetail class="flex min-h-0 flex-1 flex-col">
+      <bo-action-sheet [id]="id" [embedded]="true" />
+    </div>
+  }
+</ui-data-list>

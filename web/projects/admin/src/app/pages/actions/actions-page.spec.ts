@@ -34,6 +34,8 @@ function item(id: string, title: string, remains: Partial<ActionListItem> = {}):
     position: 0,
     featured: false,
     status: 'PUBLISHED',
+    place: 'Dafort',
+    date: '2026-07-04',
     arIncomplete: false,
     thumbnail: null,
     updatedBy: 'Salou Camara',
@@ -289,28 +291,18 @@ describe('ActionsPage (liste des actions)', () => {
     expect(tablist.style.gridTemplateColumns).toBe('repeat(2, minmax(0, 1fr))');
   });
 
-  it('le bouton « Nouvelle » a le même libellé et une zone de 44 px sur mobile et ordinateur', async () => {
-    for (const wide of [false, true]) {
+  it('le bouton « Nouvelle » a une zone de 44 px sur mobile et ordinateur', async () => {
+    for (const [wide, label] of [
+      [false, 'Nouvelle'],
+      [true, 'Nouvelle action'],
+    ] as const) {
       TestBed.resetTestingModule();
       const f = await open(wide);
       const button = root(f).querySelector('#button-new-action') as HTMLElement;
-      expect(button.textContent!.trim()).toBe('Nouvelle');
+      expect(button.textContent!.trim()).toBe(label);
       expect(button.className).toContain('min-h-11');
       http.verify();
     }
-  });
-
-  // --- US2 : même liste sur ordinateur -------------------------------------------------------------------------------
-
-  it('US2 : sur ordinateur, liste et éditeur coexistent, sans chevron ni aide mobile', async () => {
-    const f = await open(true);
-    expect(root(f).querySelector('#actions-panel')).not.toBeNull();
-    expect(root(f).querySelector('#actions-choose')).not.toBeNull();
-    expect(root(f).querySelector('#actions-hint')!.className).toContain('lg:hidden');
-    expect(root(f).querySelector('[data-chevron]')!.closest('.lg\\:hidden')).not.toBeNull();
-    expect(root(f).textContent).toContain('Glissez les actions ou utilisez les flèches');
-    expect(root(f).querySelector('#actions-year-2025')!.textContent).toContain('2025-2026 · 3');
-    expect(titles(f)).toEqual(['Journée d’orientation', 'Soutien au bac', 'Cours de vacances']);
   });
 
   it('est accessible, au téléphone et sur ordinateur', async () => {

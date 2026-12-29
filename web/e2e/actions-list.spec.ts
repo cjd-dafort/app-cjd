@@ -139,7 +139,16 @@ async function openActions(page: Page): Promise<void> {
   await actionsLinks(page).filter({ visible: true }).first().click();
 }
 
-const row = (page: Page, title: string) => page.locator('#actions-panel li', { hasText: title });
+/** Sur ordinateur : tableau (SPEC 032) ; au téléphone : cartes. */
+const rows = (page: Page) =>
+  page.locator(isDesktop() ? '#list-panel tbody tr' : '#actions-panel li');
+const row = (page: Page, title: string) => rows(page).filter({ hasText: title });
+const yearTab = (page: Page, year: number) =>
+  page.locator(isDesktop() ? `#list-tab-${year}` : `#actions-year-${year}`);
+const openRow = (page: Page, title: string) =>
+  row(page, title)
+    .locator(isDesktop() ? 'th button' : 'a')
+    .click();
 
 async function prepare(page: Page, request: Parameters<typeof signIn>[1]): Promise<Seed> {
   await signIn(page, request, 'EDITOR');
@@ -159,21 +168,21 @@ test('US1-1 à US1-3 : l’année en cours avec statuts et alerte AR, puis l’a
   await expect(page).toHaveURL(/\/admin\/actions$/);
 
   // US1-1 : année en cours choisie, actions de l'année avec statut et « AR incomplet ».
-  await expect(page.locator(`#actions-year-${data.year}`)).toHaveAttribute('aria-selected', 'true');
+  await expect(yearTab(page, data.year)).toHaveAttribute('aria-selected', 'true');
   const published = row(page, data.published);
   await expect(published).toContainText('Publié');
-  await expect(published).toContainText('AR incomplet');
+  await expect(published).toContainText(isDesktop() ? 'À compléter' : 'AR incomplet');
   await expect(published.locator('img')).toHaveCount(1); // la photo
   await expect(row(page, data.draft)).toContainText('Brouillon');
   await expect(row(page, data.older)).toHaveCount(0);
 
   // US1-2 : chaque année affiche son nombre d'actions (SC-003 : égal aux lignes réellement listées).
   for (const year of [data.year, data.year - 1]) {
-    await page.locator(`#actions-year-${year}`).click();
-    await expect(page.locator(`#actions-year-${year}`)).toHaveAttribute('aria-selected', 'true');
-    const label = (await page.locator(`#actions-year-${year}`).innerText()).trim();
-    const count = Number(/·\s*(\d+)$/.exec(label)![1]);
-    await expect(page.locator('#actions-panel li')).toHaveCount(count);
+    await yearTab(page, year).click();
+    await expect(yearTab(page, year)).toHaveAttribute('aria-selected', 'true');
+    const label = (await yearTab(page, year).innerText()).trim();
+    const count = Number(/(\d+)$/.exec(label)![1]);
+    await expect(rows(page)).toHaveCount(count);
   }
 
   // US1-3 : l'année précédente ne montre que ses actions.
@@ -194,12 +203,11 @@ test('US1-4 et US1-6 / SC-001 : ouvrir une action de l’année précédente en 
 
   // SC-001 (téléphone) : trois touchers depuis le tableau de bord : onglet « Actions », année précédente, action.
   await openActions(page);
-  await page.locator(`#actions-year-${data.year - 1}`).click();
-  await row(page, data.older).locator('a').click();
+  await yearTab(page, data.year - 1).click();
+  await openRow(page, data.older);
   if (isDesktop()) {
     // Sur ordinateur, la fiche s'ouvre à côté de la liste (SPEC 006.3).
-    await expect(page).toHaveURL(new RegExp(`/admin/actions/${data.olderId}$`));
-    await expect(page.locator('#sheet-heading')).toHaveText(data.older);
+    await expect(page.locator('#list-detail-title')).toHaveText(data.older);
   } else {
     // Au téléphone, l'éditeur remplace la liste.
     await expect(page).toHaveURL(new RegExp(`/admin/actions/${data.olderId}/edit$`));
@@ -208,12 +216,13 @@ test('US1-4 et US1-6 / SC-001 : ouvrir une action de l’année précédente en 
   }
 
   // US1-6 : au retour, la liste montre toujours l'année précédente.
-  await page.goBack();
+  if (isDesktop()) {
+    await page.getByRole('button', { name: 'Fermer le détail' }).click();
+  } else {
+    await page.goBack();
+  }
   await expect(page).toHaveURL(/\/admin\/actions$/);
-  await expect(page.locator(`#actions-year-${data.year - 1}`)).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await expect(yearTab(page, data.year - 1)).toHaveAttribute('aria-selected', 'true');
   await expect(row(page, data.older)).toBeVisible();
 });
 
@@ -222,7 +231,7 @@ test('US1-5 : « Nouvelle » ouvre l’éditeur d’une action vide', async ({ p
   await signIn(page, request, 'EDITOR');
   await page.goto('/admin/actions');
   const button = page.locator('#button-new-action');
-  await expect(button).toHaveText('Nouvelle');
+  await expect(button).toHaveText(isDesktop() ? 'Nouvelle action' : 'Nouvelle');
   const box = (await button.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
   await button.click();
@@ -285,35 +294,39 @@ test('WCAG 2.4.11 : au téléphone, une ligne qui reçoit le focus ne passe pas 
   );
 });
 
-test('US2-1 et US2-2 : sur ordinateur, la colonne de gauche montre la même liste à côté de la fiche', async ({
+test('006.1 : sur ordinateur, tableau par année, filtres et fiche à droite', async ({
   page,
   request,
 }) => {
-  test.skip(!isDesktop(), 'parité desktop (BO-PC-Actions)');
+  test.skip(!isDesktop(), 'vue PC (BO-PC-Actions)');
   test.setTimeout(120_000);
   const data = await prepare(page, request);
   await page.goto('/admin/actions');
 
-  // Mêmes années, compteurs, statuts et alerte AR que sur mobile.
-  await expect(page.locator(`#actions-year-${data.year}`)).toHaveAttribute('aria-selected', 'true');
-  await expect(row(page, data.published)).toContainText('Publié');
-  await expect(row(page, data.published)).toContainText('AR incomplet');
-  await expect(row(page, data.draft)).toContainText('Brouillon');
-  await page.locator(`#actions-year-${data.year - 1}`).click();
-  await expect(row(page, data.older)).toContainText('Brouillon');
-  await expect(page.locator('[data-chevron]:visible')).toHaveCount(0);
+  await expect(yearTab(page, data.year)).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: /Toutes/ })).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Rechercher' }).fill(data.published);
+  await expect(rows(page)).toHaveCount(1);
+  await page.getByRole('button', { name: 'Effacer' }).click();
+  await page.getByRole('combobox', { name: 'Statut' }).selectOption('DRAFT');
+  await expect(row(page, data.published)).toHaveCount(0);
+  await expect(row(page, data.draft)).toHaveCount(1);
+  await page.getByRole('combobox', { name: 'Statut' }).selectOption('');
 
-  // Clic : la fiche s'ouvre à droite, la liste reste visible, la ligne ouverte est mise en évidence.
-  await row(page, data.older).locator('a').click();
-  await expect(page.locator('#sheet-heading')).toHaveText(data.older);
-  await expect(page.locator('#actions-panel')).toBeVisible();
-  await expect(page.locator(`#action-${data.olderId}`)).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('#actions-choose')).toHaveCount(0);
+  // Clic : la fiche s'ouvre à droite, la liste reste visible.
+  await openRow(page, data.published);
+  await expect(page.locator('#list-detail-title')).toHaveText(data.published);
+  await expect(page.locator('#link-edit')).toBeVisible();
+  await expectNoHorizontalScroll(page, 'liste des actions, fiche ouverte');
+  await verifyAccessibility(page, 'liste des actions, fiche ouverte');
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expectNoHorizontalScroll(page, 'liste des actions @ 1024 px');
+  await page.setViewportSize({ width: 1440, height: 900 });
 
-  // « Nouvelle » : éditeur vide sur toute la largeur (BO-PC-Action, SPEC 006.3).
+  // « Nouvelle action » : éditeur vide sur toute la largeur (SPEC 006.3).
   await page.locator('#button-new-action').click();
   await expect(page).toHaveURL(/\/admin\/actions\/new$/);
-  await expect(page.locator('#actions-panel')).toHaveCount(0);
+  await expect(page.locator('#list-panel')).toHaveCount(0);
   await expect(page.locator('#action-title-fr')).toHaveValue('');
 });
 

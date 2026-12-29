@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { messageError } from '../../auth/errors';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
+import { wideScreen } from '../../shared/wide-screen';
 import { ActionAdmin } from './actions.models';
 import { ActionsService } from './actions.service';
 
@@ -28,7 +29,7 @@ import { ActionsService } from './actions.service';
       [sheet]="true"
       [busy]="busy()"
       confirmId="button-delete-confirm"
-      cancelLabel="Annuler"
+      [cancelLabel]="wide() ? 'Retour' : 'Annuler'"
       cancelId="button-delete-cancel"
       returnFocusId="button-delete"
       (confirm)="delete()"
@@ -41,7 +42,7 @@ import { ActionsService } from './actions.service';
         } @else {
           « {{ action().working.title.fr ?? 'Sans titre' }} » disparaît du site, en français et en
           arabe. Ses photos restent dans la médiathèque. Pour la retirer sans la perdre,
-          dépubliez-la plutôt.
+          {{ wide() ? 'repassez-la plutôt en brouillon' : 'dépubliez-la plutôt' }}.
         }
       </p>
       <p class="mt-3 hidden text-[13px] text-gray lg:block">
@@ -58,6 +59,7 @@ export class ActionDeleteDialog {
   readonly deleted = output<void>();
   readonly failed = output<string>();
   protected readonly busy = signal(false);
+  protected readonly wide = wideScreen();
 
   open(): void {
     this.dialog().open();

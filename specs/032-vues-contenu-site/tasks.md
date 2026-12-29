@@ -16,10 +16,10 @@
 - [x] T009 Tests Vitest et E2E
 
 ## Phase 4 — US3 « Actions » (006.1)
-- [ ] T010 API liste : année, lieu, date, version arabe, modifications non publiées, auteur
-- [ ] T011 Tableau avec onglets, filtres, recherche, poignée, sélection « Repasser en brouillon »
-- [ ] T012 Fiche selon BO-PC-Actions (mise en avant, position, historique, suppression, annulation)
-- [ ] T013 Tests Vitest et E2E
+- [x] T010 API liste : année, lieu, date, version arabe, modifications non publiées, auteur
+- [x] T011 Tableau avec onglets, filtres, recherche, poignée, sélection « Repasser en brouillon »
+- [x] T012 Fiche selon BO-PC-Actions (mise en avant, position, historique, suppression, annulation)
+- [x] T013 Tests Vitest et E2E
 
 ## Phase 5 — US4 Historique (006.2) et US5 Actualités (010.3)
 - [ ] T014 Historique en deux colonnes avec confirmation et annulation
