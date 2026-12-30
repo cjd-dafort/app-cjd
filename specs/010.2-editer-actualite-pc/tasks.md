@@ -21,7 +21,7 @@
 
 ## Phase 5 — Vérification
 
-- [X] T008 E2E `web/e2e/news.spec.ts` et `widths.spec.ts` (écrits ; lancement hors de cette session)
+- [X] T008 E2E `web/e2e/news.spec.ts` et `widths.spec.ts` (écrits ; lancés sur une pile à part)
 - [X] T009 `./mvnw verify`, `npm run build && npm test`
 
 Dépendances : T001 → T005 ; T003, T004 → T005 → T006, T007 → T008, T009.
