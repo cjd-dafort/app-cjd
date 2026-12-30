@@ -113,5 +113,11 @@ test('export du registre par l’administrateur', async ({ browser }) => {
   await page.getByRole('button', { name: 'Exporter' }).click();
   await page.getByRole('button', { name: 'Excel (.xlsx)' }).click();
   expect((await download).suggestedFilename()).toBe('registre-membres.xlsx');
+
+  // Export en échec : le message est visible sur ordinateur aussi.
+  await page.route('**/api/admin/members/export.xlsx', (route) => route.fulfill({ status: 500 }));
+  await page.getByRole('button', { name: 'Exporter' }).click();
+  await page.getByRole('button', { name: 'Excel (.xlsx)' }).click();
+  await expect(page.locator('#members-notice [role=alert] p')).toBeVisible();
   await page.context().close();
 });

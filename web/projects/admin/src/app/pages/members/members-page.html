@@ -87,6 +87,7 @@
           [members]="members()"
           [current]="current()"
           [exportable]="isAdmin()"
+          [exportError]="exportError()"
           (export)="exportList()"
           (opened)="opened($event)"
           (retry)="retry()"

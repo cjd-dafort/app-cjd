@@ -67,6 +67,8 @@ export class MembersPage {
   readonly members = signal<MemberSummary[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
+  /** Échec de l'export, propre à l'ordinateur : l'échec de lecture, lui, est montré par la liste. */
+  readonly exportError = signal<string | null>(null);
   readonly query = signal('');
   readonly status = signal<MemberStatus>('ACTIVE');
 
@@ -97,12 +99,12 @@ export class MembersPage {
 
   /** La sélection, sinon le résultat filtré : ce que le menu annonce. */
   protected async exportList(): Promise<void> {
-    this.error.set(null);
+    this.exportError.set(null);
     try {
       const blob = await this.service.registryExport(await this.list.exportIds());
       saveBlob(blob, 'registre-membres.xlsx', this.document);
     } catch (error) {
-      this.error.set(cashError(error));
+      this.exportError.set(cashError(error));
     }
   }
 
