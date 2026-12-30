@@ -22,6 +22,11 @@ import { UiIcon } from 'ui';
   imports: [NgTemplateOutlet, RouterLink, UiIcon],
   template: `
     <ng-template #actions>
+      @if (wide() && saveReason(); as reason) {
+        <p [id]="idPrefix() + '-save-reason'" role="status" class="me-1.5 text-[13px] text-gray">
+          {{ reason }}
+        </p>
+      }
       <a
         [id]="idPrefix() + '-cancel'"
         [routerLink]="parentLink()"
@@ -34,7 +39,8 @@ import { UiIcon } from 'ui';
         type="submit"
         [attr.form]="formId()"
         class="flex min-h-13 flex-2 items-center justify-center gap-2 rounded-xl bg-navy px-4 text-[15px] font-semibold text-white disabled:opacity-60 lg:min-h-11 lg:flex-none"
-        [disabled]="saveDisabled() || loading()"
+        [disabled]="saveDisabled() || loading() || (wide() && !!saveReason())"
+        [attr.aria-describedby]="wide() && saveReason() ? idPrefix() + '-save-reason' : null"
       >
         @if (wide()) {
           <ui-icon name="check" [size]="18" />
@@ -135,6 +141,8 @@ export class BoFormPage {
   /** Formulaire envoyé par « Enregistrer » ; nul : page sans barre d'actions. */
   readonly formId = input<string | null>(null);
   readonly saveDisabled = input(false);
+  /** Ordinateur : pourquoi « Enregistrer » est grisé, écrit à côté (SPEC 015.5) ; nul : aucune raison. */
+  readonly saveReason = input<string | null>(null);
   readonly loading = input(false);
   readonly message = input<string | null>(null);
   readonly error = input<string | null>(null);

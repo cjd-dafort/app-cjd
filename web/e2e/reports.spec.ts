@@ -135,9 +135,7 @@ test('subvention : rattachement depuis le détail d’une recette, chiffres de l
   const treasurer = await newSession(browser, 'TREASURER');
   const funder = `E2E Bailleur ${randomUUID().slice(0, 8)}`;
   await treasurer.goto('/admin/reports/grants/new');
-  await treasurer
-    .getByLabel('Bailleur', { exact: true })
-    .selectOption({ label: 'Autre bailleur…' });
+  await treasurer.getByLabel('Bailleur', { exact: true }).selectOption('OTHER');
   await treasurer.getByLabel('Nom du bailleur', { exact: true }).fill(funder);
   await treasurer.getByLabel('Objet', { exact: true }).fill('Cours du bac');
   await treasurer.getByLabel('Montant accordé (MRU)').fill('500000');

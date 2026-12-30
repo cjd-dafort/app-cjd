@@ -2,6 +2,7 @@ import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
+  DestroyRef,
   Injector,
   OnInit,
   afterNextRender,
@@ -11,14 +12,23 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { UiIcon, formatMru } from 'ui';
 import { problemOf } from '../../shared/api-errors';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
 import { BoFormPage } from '../../shared/bo-form-page';
+import { UndoToast } from '../../shared/undo-toast';
 import { cashError, fieldErrors } from '../cash/cash.service';
-import { AllocationOptions, GRANT_STATUS, Grant, GrantInput, GrantStatus } from './reports.models';
+import {
+  AllocationOptions,
+  GRANT_STATUS,
+  Grant,
+  GrantInput,
+  GrantStatus,
+  shortDate,
+} from './reports.models';
 import { ReportsService } from './reports.service';
 
 const MAX_AGREEMENT = 15 * 1024 * 1024;
@@ -56,6 +66,7 @@ export class GrantForm implements OnInit {
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly injector = inject(Injector);
+  private readonly toast = inject(UndoToast);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly confirmDeletion = viewChild.required<BoConfirmDialog>('confirmDeletion');
 
@@ -73,6 +84,9 @@ export class GrantForm implements OnInit {
   readonly fileError = signal<string | null>(null);
 
   protected readonly other = OTHER;
+  protected readonly formatMru = formatMru;
+  /** Dès 1024 px : statut en boutons, aperçu de la future fiche et raison du blocage (SPEC 015.5). */
+  readonly wide = signal(false);
   protected readonly statuses = (Object.keys(GRANT_STATUS) as GrantStatus[]).map((value) => ({
     value,
     label: GRANT_STATUS[value].label,
@@ -111,8 +125,78 @@ export class GrantForm implements OnInit {
     actionId: [''],
   });
 
+  private readonly values = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+
+  /** Ce que la fiche montrera après l'enregistrement. */
+  protected readonly preview = computed(() => {
+    this.values();
+    const v = this.form.getRawValue();
+    const partner = this.options().partners.find((p) => p.id === v.funderChoice);
+    const hidden = this.hiddenPartner();
+    const funder =
+      partner?.label ??
+      (hidden && hidden.id === v.funderChoice ? hidden.label : v.funderName.trim());
+    const day = (value: string) => (value ? shortDate(value) : '—');
+    return {
+      funder: funder || 'Nouveau bailleur',
+      logoUrl: partner?.logoUrl ?? null,
+      title: v.title.trim(),
+      amount: this.amountOf(v.grantedAmount) || 0,
+      period: `${day(v.startDate)} – ${day(v.endDate)}`,
+      received: this.existing()?.received ?? 0,
+      spent: this.existing()?.spent ?? 0,
+    };
+  });
+
+  protected readonly endBeforeStart = computed(() => {
+    this.values();
+    const { startDate, endDate } = this.form.getRawValue();
+    return !!startDate && !!endDate && endDate < startDate;
+  });
+
+  /** Ordre de la planche `BO-PC-Subvention-Form`. */
+  protected readonly saveReason = computed(() => {
+    this.values();
+    const v = this.form.getRawValue();
+    if (this.endBeforeStart()) {
+      return 'Dates à corriger';
+    }
+    if (!(this.amountOf(v.grantedAmount) > 0)) {
+      return 'Indiquez un montant';
+    }
+    if (!v.title.trim()) {
+      return 'Indiquez un objet';
+    }
+    if (!v.funderChoice || (v.funderChoice === OTHER && !v.funderName.trim())) {
+      return 'Nommez le bailleur';
+    }
+    return v.startDate && v.endDate ? null : 'Dates à corriger';
+  });
+
+  constructor() {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      const query = window.matchMedia('(min-width: 64rem)');
+      const follow = (e: { matches: boolean }) => this.wide.set(e.matches);
+      follow(query);
+      query.addEventListener('change', follow);
+      inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
+    }
+  }
+
   ngOnInit(): void {
     void this.load();
+  }
+
+  /** Montant saisi en MRU entiers ; `NaN` sinon. */
+  private amountOf(text: string): number {
+    const raw = text.replace(/\s/g, '');
+    return /^\d+$/.test(raw) ? Number(raw) : NaN;
+  }
+
+  /** « Retirer » le PDF choisi, avant son envoi. */
+  protected removeFile(): void {
+    this.file.set(null);
+    this.focus('grant-agreement');
   }
 
   private async load(): Promise<void> {
@@ -237,8 +321,7 @@ export class GrantForm implements OnInit {
     }
     this.error.set(null);
     this.conflicted.set(false);
-    const raw = this.form.getRawValue().grantedAmount.replace(/\s/g, '');
-    const amount = /^\d+$/.test(raw) ? Number(raw) : NaN;
+    const amount = this.amountOf(this.form.getRawValue().grantedAmount);
     const local = this.check(amount);
     this.errors.set(local);
     if (Object.keys(local).length > 0) {
@@ -255,6 +338,7 @@ export class GrantForm implements OnInit {
       if (file && !(await this.attach(saved, file))) {
         return;
       }
+      this.toast.show('Subvention enregistrée');
       await this.router.navigate(['/reports/grants', saved.id]);
     } catch (e) {
       this.fail(e);

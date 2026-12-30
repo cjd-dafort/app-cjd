@@ -209,17 +209,26 @@ test('US1 : enregistrer une subvention liée à un partenaire, puis avec un bail
   await admin.goto('/admin/reports/grants/new');
   await expect(admin.getByRole('heading', { level: 1 })).toHaveText('Nouvelle subvention');
   await admin.getByLabel('الموضوع').fill('دروس الباكالوريا');
-  await admin.locator('#grant-save').click();
-  for (const field of ['funder', 'title', 'amount', 'start', 'end']) {
-    await expect(admin.locator(`#grant-${field}-error`)).toBeVisible();
+  if ((admin.viewportSize()?.width ?? 0) >= 1024) {
+    await expect(admin.locator('#grant-save')).toBeDisabled();
+    await expect(admin.locator('#grant-save-reason')).toHaveText('Indiquez un montant');
+  } else {
+    await admin.locator('#grant-save').click();
+    for (const field of ['funder', 'title', 'amount', 'start', 'end']) {
+      await expect(admin.locator(`#grant-${field}-error`)).toBeVisible();
+    }
+    await expect(admin.locator('#grant-funder')).toBeFocused();
   }
-  await expect(admin.locator('#grant-funder')).toBeFocused();
   await expect(admin.getByLabel('الموضوع')).toHaveValue('دروس الباكالوريا');
   await verifyAccessibility(admin, 'formulaire de subvention');
   await expectNoHorizontalScroll(admin, 'formulaire de subvention');
 
   // US1-1 et US1-2 : partenaire, objet dans les deux langues, convention.
-  await admin.locator('#grant-funder').selectOption({ label: `${partner} (partenaire)` });
+  // Ordinateur et téléphone ne nomment pas les options de la même façon (planches).
+  const wide = (admin.viewportSize()?.width ?? 0) >= 1024;
+  await admin
+    .locator('#grant-funder')
+    .selectOption({ label: wide ? partner : `${partner} (partenaire)` });
   await admin.getByLabel('Objet', { exact: true }).fill('Cours du bac [essai]');
   await admin.getByLabel('Montant accordé (MRU)').fill('500 000');
   await admin.getByLabel('Début', { exact: true }).fill(PERIOD.startDate);
@@ -238,7 +247,11 @@ test('US1 : enregistrer une subvention liée à un partenaire, puis avec un bail
   await admin.locator('#grant-edit').click();
   await expect(admin.getByRole('heading', { level: 1 })).toHaveText('Modifier la subvention');
   await expect(admin.getByLabel('Objet', { exact: true })).toHaveValue('Cours du bac [essai]');
-  await admin.getByLabel('Statut', { exact: true }).selectOption({ label: 'Clôturée' });
+  if (wide) {
+    await admin.getByRole('radio', { name: 'Clôturée' }).check({ force: true });
+  } else {
+    await admin.getByLabel('Statut', { exact: true }).selectOption({ label: 'Clôturée' });
+  }
   await admin.locator('#grant-save').click();
   await expect(admin).toHaveURL(sheet);
   await expect(admin.locator('#grant-status')).toHaveText('Clôturée');
@@ -247,7 +260,9 @@ test('US1 : enregistrer une subvention liée à un partenaire, puis avec un bail
   // US1-2 : « Autre bailleur… » demande son nom ; suppression après confirmation (FR-013).
   const funder = `E2E Bailleur ${unique()}`;
   await admin.goto('/admin/reports/grants/new');
-  await admin.locator('#grant-funder').selectOption({ label: 'Autre bailleur…' });
+  await admin
+    .locator('#grant-funder')
+    .selectOption({ label: wide ? 'Autre bailleur' : 'Autre bailleur…' });
   await admin.getByLabel('Nom du bailleur', { exact: true }).fill(funder);
   await admin.getByLabel('Objet', { exact: true }).fill('Bibliothèque [essai]');
   await admin.getByLabel('Montant accordé (MRU)').fill('20000');
