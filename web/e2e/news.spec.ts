@@ -43,13 +43,11 @@ async function chooseCover(page: Page) {
   const sent = page.waitForResponse(
     (r) => r.url().endsWith('/api/admin/media') && r.request().method() === 'POST',
   );
-  await page
-    .locator('#news-cover-file')
-    .setInputFiles({
-      name: 'couverture.jpg',
-      mimeType: 'image/jpeg',
-      buffer: Buffer.from(data, 'base64'),
-    });
+  await page.locator('#news-cover-file').setInputFiles({
+    name: 'couverture.jpg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.from(data, 'base64'),
+  });
   expect((await sent).status()).toBe(201);
 }
 
@@ -345,4 +343,30 @@ test('010.3 : sur ordinateur, tableau, aperçu du partage, export et dépublicat
   await expect(page.locator('#button-publish')).toBeVisible();
   await page.locator('#button-edit').click();
   await expect(page.locator('#news-title-fr')).toHaveValue(title);
+});
+
+test('quitter avec une saisie non enregistrée demande confirmation (SPEC 010.2, US3)', async ({
+  page,
+  request,
+}) => {
+  await signIn(page, request, 'EDITOR');
+  await page.goto('/admin/news/new');
+  const close = isDesktop()
+    ? page.locator('#link-close')
+    : page.getByRole('link', { name: 'Retour aux actualités' });
+  // US3-2 : sans changement, rien n'arrête.
+  await expect(page.locator('#news-title-fr')).toBeVisible();
+  await close.click();
+  await expect(page).toHaveURL(/\/admin\/news$/);
+
+  await page.goto('/admin/news/new');
+  await page.locator('#news-title-fr').fill('Saisie en cours');
+  await close.click();
+  await expect(page.locator('#leave')).toBeVisible();
+  await page.locator('#leave-stay').click();
+  await expect(page).toHaveURL(/\/admin\/news\/new$/);
+  await expect(page.locator('#news-title-fr')).toHaveValue('Saisie en cours');
+  await close.click();
+  await page.locator('#leave-discard').click();
+  await expect(page).toHaveURL(/\/admin\/news$/);
 });
