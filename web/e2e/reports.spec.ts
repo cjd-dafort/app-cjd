@@ -79,9 +79,12 @@ test('le trésorier lit le bilan et change d’exercice', async ({ browser }) =>
   await treasurer.getByRole('button', { name: 'Voir les montants par mois' }).click();
   await expect(treasurer.locator('ui-month-bars tbody tr')).toHaveCount(12);
   if (wide) {
+    // Ordinateur : la liste commune (SPEC 015.3).
     await treasurer.getByRole('tab', { name: 'Soldes par compte' }).click();
+    await expect(treasurer.getByRole('region', { name: 'Soldes par compte' })).toBeVisible();
+  } else {
+    await expect(treasurer.getByRole('heading', { name: 'Soldes par compte' })).toBeVisible();
   }
-  await expect(treasurer.getByRole('heading', { name: 'Soldes par compte' })).toBeVisible();
   await verifyAccessibility(treasurer, 'Rapports');
   await expectNoHorizontalScroll(treasurer, 'Rapports');
 
@@ -154,13 +157,22 @@ test('subvention : rattachement depuis le détail d’une recette, chiffres de l
   await treasurer.getByLabel('Fin', { exact: true }).fill(`${YEAR + 1}-08-31`);
   await treasurer.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(treasurer).toHaveURL(/\/admin\/reports\/grants\/[0-9a-f-]{36}$/);
-  await treasurer.goto('/admin/reports');
-  if ((treasurer.viewportSize()?.width ?? 0) >= 1024) {
-    await treasurer.getByRole('tab', { name: 'Subventions' }).click();
-  }
-  const card = treasurer.locator('[data-grant]').filter({ hasText: funder });
+  const wide = (treasurer.viewportSize()?.width ?? 0) >= 1024;
+  // Ordinateur : une ligne de la liste (SPEC 015.3) ; téléphone : une carte.
+  const card = wide
+    ? treasurer.getByRole('row').filter({ hasText: funder })
+    : treasurer.locator('[data-grant]').filter({ hasText: funder });
+  const openGrants = async () => {
+    await treasurer.goto(wide ? '/admin/reports?view=grants' : '/admin/reports');
+    if (wide) {
+      await treasurer.getByRole('searchbox', { name: 'Rechercher' }).fill(funder);
+    }
+  };
+  await openGrants();
   await expect(card).toContainText('Accordée');
-  await expect(card).toContainText('Reçu 0');
+  if (!wide) {
+    await expect(card).toContainText('Reçu 0');
+  }
 
   // Recette saisie par l'API (la caisse a ses propres parcours), puis rattachée depuis son détail.
   const account = await api(treasurer, 'POST', '/api/admin/cashbook/accounts', {
@@ -183,14 +195,17 @@ test('subvention : rattachement depuis le détail d’une recette, chiffres de l
   await grantSelect.selectOption({ label: `${funder} · Cours du bac` });
   await expect(treasurer.getByText('Rattachement enregistré.')).toBeVisible();
 
-  await treasurer.goto('/admin/reports');
-  if ((treasurer.viewportSize()?.width ?? 0) >= 1024) {
-    await treasurer.getByRole('tab', { name: 'Subventions' }).click();
+  await openGrants();
+  if (wide) {
+    await expect(card).toContainText(/250\s000/);
+    await card.getByRole('button', { name: funder }).click();
+    await treasurer.getByRole('link', { name: 'Ouvrir le détail' }).click();
+  } else {
+    await expect(card).toContainText(/Reçu 250\s000 · dépensé 0 \(0 %\) · reste 250\s000/);
+    await card.getByRole('link', { name: /^Rapport/ }).click();
   }
-  await expect(card).toContainText(/Reçu 250\s000 · dépensé 0 \(0 %\) · reste 250\s000/);
 
   // La fiche liste l'opération ; ses parcours complets sont dans `grants.spec.ts` (SPEC 015.1).
-  await card.getByRole('link', { name: /^Rapport/ }).click();
   await expect(treasurer.getByRole('heading', { level: 1 })).toContainText(funder);
   await expect(treasurer.locator('[data-line]')).toHaveCount(1);
 });

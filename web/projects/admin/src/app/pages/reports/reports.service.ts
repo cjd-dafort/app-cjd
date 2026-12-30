@@ -128,6 +128,22 @@ export class ReportsService {
     );
   }
 
+  /** Lignes d'une liste des rapports, dans l'ordre de l'écran (SPEC 015.3) ; l'export est journalisé par l'API. */
+  reportListExport(
+    list: 'categories' | 'grants' | 'accounts',
+    format: 'xlsx' | 'pdf',
+    year: number,
+    ids: string[],
+  ): Promise<Blob> {
+    return firstValueFrom(
+      this.http.post(
+        `${REPORTS}/${list}/export.${format}`,
+        { ids },
+        { params: new HttpParams().set('year', year), responseType: 'blob' },
+      ),
+    );
+  }
+
   dues(year: number): Promise<DuesSummary> {
     return firstValueFrom(
       this.http.get<DuesSummary>(`${REPORTS}/dues`, { params: new HttpParams().set('year', year) }),

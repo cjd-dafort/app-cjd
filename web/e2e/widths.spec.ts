@@ -58,6 +58,10 @@ const SCREENS = [
     '/board/former',
     // Nouvelle subvention (SPEC 015.1).
     '/reports/grants/new',
+    // Listes des rapports (SPEC 015.3) : onglets sur ordinateur, sections au téléphone.
+    '/reports?view=categories',
+    '/reports?view=grants',
+    '/reports?view=accounts',
     // Publier la transparence (SPEC 015.2).
     `/reports/transparency/${new Date().getFullYear() - 1}`,
   ]),
@@ -210,6 +214,22 @@ for (const width of WIDTHS) {
       if (scrollWidth > innerWidth && !KNOWN_GAPS.has(label)) {
         failures.push(`${label} (${scrollWidth} > ${innerWidth})`);
       }
+      if (route === '/reports?view=grants' && width >= 1024) {
+        // SPEC 015.3 : en-têtes, montants et statuts de la liste des subventions entiers, sans points de suspension
+        // (« Projet », texte libre, est abrégé comme dans les autres listes).
+        const list = page.getByRole('region', { name: 'Subventions' });
+        await expect(list.locator('tbody tr').first()).toBeVisible();
+        const clipped = await list.evaluate((section) =>
+          [...section.querySelectorAll<HTMLElement>('thead th, tbody td')]
+            .filter(
+              (cell) => cell.scrollWidth > cell.clientWidth && !cell.querySelector('[dir="auto"]'),
+            )
+            .map((cell) => cell.textContent!.trim()),
+        );
+        if (clipped.length > 0) {
+          failures.push(`${label} (coupé : ${clipped.join(', ')})`);
+        }
+      }
       if (route === `/actions/${seeded.id}`) {
         // Confirmation de suppression ouverte (feuille sous 1024 px, boîte au-delà) : rien ne déborde non plus.
         await page.locator('#button-delete').click();
@@ -324,6 +344,7 @@ test('listes : la page ne défile pas de 1024 × 768 à 1920 × 1080, menu rédu
           );
           await page.goto(`/admin${route}`);
           await expect(page.locator('tbody tr').first()).toBeVisible();
+          await page.waitForLoadState('networkidle');
           for (const detail of [false, true]) {
             if (detail) {
               await page.locator('tbody th button').first().click();

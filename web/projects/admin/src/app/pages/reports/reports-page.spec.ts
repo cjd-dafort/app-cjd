@@ -78,12 +78,11 @@ describe('ReportsPage (bilan de l’exercice)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('carte « Subventions » : barre, ligne chiffrée, dépassement, liens', async () => {
-    await open(true);
-    await tab('grants');
+  it('téléphone : « Subventions » avec « + Ajouter », « Rapport », barre et ligne chiffrée (SPEC 015.3, US3)', async () => {
+    await open(false);
     const card = root().querySelector('[data-grant="g1"]')!;
     expect(card.textContent!.replace(/\s+/g, ' ')).toContain(
-      'Reçu 150 000 · dépensé 138 200 (92 %) · reste 11 800 MRU',
+      'Reçu 150 000 · dépensé 138 200 (92 %) · reste 11 800',
     );
     expect(card.querySelector('[role="img"]')!.getAttribute('aria-label')).toBe(
       '92 % du montant reçu dépensé',
@@ -91,9 +90,25 @@ describe('ReportsPage (bilan de l’exercice)', () => {
     expect(root().querySelector('[data-grant="g2"]')!.textContent!.replace(/\s+/g, ' ')).toContain(
       'Dépassement de 20 000 MRU',
     );
+    expect(text('#reports-grant-new')).toBe('+ Ajouter');
+    expect(card.querySelector('a')!.textContent).toContain('Rapport');
     expect(root().querySelector('#reports-grant-new')!.getAttribute('href')).toBe(
       '/reports/grants/new',
     );
+  });
+
+  it('téléphone : les trois sections, soldes compris, sans liste d’ordinateur (SPEC 015.3, FR-005)', async () => {
+    await open(false);
+    const titles = [...root().querySelectorAll('h2')].map((h) => h.textContent!.trim());
+    expect(titles).toEqual(
+      expect.arrayContaining([
+        'Recettes par catégorie',
+        'Dépenses par catégorie',
+        'Subventions',
+        'Soldes par compte',
+      ]),
+    );
+    expect(root().querySelector('ui-data-list')).toBeNull();
   });
 
   it('statut de chaque subvention : Accordée, En cours, Clôturée (SPEC 015.1, FR-004)', async () => {
@@ -167,24 +182,159 @@ describe('ReportsPage (bilan de l’exercice)', () => {
     await verifyAccessibility(root());
   });
 
-  it('ordinateur (1440 px) : tableau des soldes avec dates de l’exercice et total hors transferts', async () => {
+  const column = (selector: string) =>
+    [...root().querySelectorAll(selector)].map((e) => e.textContent!.replace(/\s+/g, ' ').trim());
+  const headers = () => column('ui-data-list th[scope="col"]').filter(Boolean);
+  const click = async (selector: string) => {
+    root().querySelector<HTMLElement>(selector)!.click();
+    await wait(fixture);
+  };
+
+  it('catégories : colonnes, vues avec leur nombre, somme des dépenses égale à l’en-tête (US1-1, SC-001)', async () => {
+    await open(true);
+    await tab('categories');
+    expect(headers()).toEqual(['Catégorie', 'Type', 'Montant (MRU)', 'Part du total']);
+    expect(column('ui-data-list [role="tab"]')).toEqual(['Toutes 3', 'Recettes 1', 'Dépenses 2']);
+    await click('#list-tab-EXPENSE');
+    const sum = column('ui-data-list tbody tr td:nth-child(4)')
+      .map((t) => Number(t.replace(/\s/g, '')))
+      .reduce((a, b) => a + b, 0);
+    expect(sum).toBe(12000);
+    expect(text('#reports-expense')).toContain('12 000');
+    await click('#row-EXPENSE\\:Transport');
+    expect(text('#list-detail-title')).toBe('Transport');
+    expect(text('[uiListDetail] dl')).toBe('Part du total25 %Exercice2026-2027');
+    // Rien d'autre qu'une subvention n'a de détail ni de rapport.
+    expect(root().querySelector('#reports-grant-pdf')).toBeNull();
+    await verifyAccessibility(root());
+  });
+
+  it('subventions : colonnes, « Ajouter », « Soldée », fiche avec détail et rapport (US1-2, US1-4, US1-5)', async () => {
+    await open(true);
+    await tab('grants');
+    http
+      .expectOne((r) => r.url === '/api/admin/grants' && r.params.get('status') === 'ALL')
+      .flush([
+        GRANT,
+        grant({ id: 'g2', funder: 'UDDS', received: 100000, spent: 100000, remaining: 0 }),
+        grant({ id: 'g3', funder: 'UJDG', status: 'CLOSED' }),
+      ]);
+    await wait(fixture);
+    expect(headers()).toEqual([
+      'Financeur',
+      'Projet',
+      'Reçu (MRU)',
+      'Dépensé (MRU)',
+      'Reste (MRU)',
+      'Statut',
+    ]);
+    // Clôturée : seulement quand le filtre la demande (SPEC 015.1, FR-004).
+    expect(column('ui-data-list tbody th')).toEqual(['AJDD', 'UDDS']);
+    expect(column('ui-data-list ui-badge')).toEqual(['En cours', 'Soldée']);
+    expect(column('#list-filter-status option')).toEqual([
+      'Statut',
+      'En cours',
+      'Soldée',
+      'Clôturée',
+    ]);
+    expect(root().querySelector('#reports-grant-new')!.getAttribute('href')).toBe(
+      '/reports/grants/new',
+    );
+    const filter = root().querySelector<HTMLSelectElement>('#list-filter-status')!;
+    filter.value = 'CLOSED';
+    filter.dispatchEvent(new Event('change'));
+    await wait(fixture);
+    expect(column('ui-data-list tbody th')).toEqual(['UJDG']);
+    filter.value = '';
+    filter.dispatchEvent(new Event('change'));
+    await wait(fixture);
+    await click('#row-g1');
+    expect(text('#list-detail-title')).toBe('AJDD');
+    expect(text('[uiListDetail] dl')).toContain('Dépensé138 200 MRU (92 %)');
+    expect(root().querySelector('#reports-grant-open')!.getAttribute('href')).toBe(
+      '/reports/grants/g1',
+    );
+    expect(text('#reports-grant-pdf')).toBe('Rapport (PDF)');
+    await verifyAccessibility(root());
+  });
+
+  it('fiche : dépensé au-delà du reçu et au-delà de l’accordé, deux messages distincts (SPEC 015.1, US3-3)', async () => {
+    await open(true);
+    await tab('grants');
+    http
+      .expectOne((r) => r.url === '/api/admin/grants' && r.params.get('status') === 'ALL')
+      .flush([
+        grant({ id: 'avance', received: 100, spent: 160, remaining: -60, receivedOverrun: 60 }),
+        grant({ id: 'depasse', funder: 'UDDS', overrun: 40 }),
+      ]);
+    await wait(fixture);
+    await click('#row-avance');
+    expect(text('#reports-grant-received-overrun')).toBe(
+      'Les dépenses dépassent le montant reçu de 60 MRU : le club avance cette somme.',
+    );
+    expect(root().querySelector('#reports-grant-overrun')).toBeNull();
+    expect(text('[uiListDetail] dl')).toContain('Reste− 60 MRU');
+    await click('#row-depasse');
+    expect(text('#reports-grant-overrun')).toContain('le montant accordé de 40 MRU');
+    expect(root().querySelector('#reports-grant-received-overrun')).toBeNull();
+  });
+
+  it('export d’une sélection : les seules lignes cochées (US2-1)', async () => {
+    const createObjectURL = vi.fn(() => 'blob:x');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    await open(true);
+    await tab('categories');
+    await click('input[aria-label="Sélectionner Transport"]');
+    const action = [...root().querySelectorAll<HTMLButtonElement>('[data-list-selection] button')];
+    action.find((b) => b.textContent!.includes('Exporter la sélection'))!.click();
+    await wait(fixture);
+    const request = http.expectOne((r) => r.url === '/api/admin/reports/categories/export.xlsx');
+    expect(request.request.body).toEqual({ ids: ['EXPENSE:Transport'] });
+    request.flush(new Blob(['PK']));
+    await wait(fixture);
+    expect(createObjectURL).toHaveBeenCalled();
+  });
+
+  it('soldes : dates de l’exercice, mention des transferts, fiche du compte (US1-3)', async () => {
     await open(true);
     await tab('accounts');
-    const headers = [
-      ...root().querySelectorAll(
-        'section[aria-labelledby="reports-accounts-title"] th[scope="col"]',
-      ),
-    ].map((th) => th.textContent!.trim());
-    expect(headers).toEqual([
+    expect(headers()).toEqual([
       'Compte',
       'Au 1er sept. 2026',
       'Entrées',
       'Sorties',
       'Au 31 août 2026',
     ]);
-    expect(text('#reports-total')).toContain('40 000');
-    expect(text('#reports-available')).toContain('Disponible au 31 août 2026');
+    expect(root().textContent).toContain('Transferts entre comptes compris');
+    expect(column('ui-data-list tbody th')).toEqual(['Espèces', 'Banque']);
+    await click('#row-Banque');
+    expect(text('[uiListDetail] dl')).toContain('Entrées5 000');
+    expect(text('#list-detail-title')).toBe('Banque');
+    expect(root().textContent).toContain('Compte · exercice 2026-2027');
     await verifyAccessibility(root());
+  });
+
+  it('export : les lignes filtrées, dans l’ordre de l’écran (US2-1)', async () => {
+    const createObjectURL = vi.fn(() => 'blob:x');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    await open(true);
+    await tab('categories');
+    await click('#list-tab-EXPENSE');
+    await click('[data-list-export]');
+    [...root().querySelectorAll<HTMLButtonElement>('ui-data-list-export button')]
+      .find((b) => b.textContent!.includes('PDF'))!
+      .click();
+    await wait(fixture);
+    const request = http.expectOne(
+      (r) =>
+        r.url === '/api/admin/reports/categories/export.pdf' && r.params.get('year') === '2026',
+    );
+    expect(request.request.body).toEqual({
+      ids: ['EXPENSE:Cours et fournitures', 'EXPENSE:Transport'],
+    });
+    request.flush(new Blob(['%PDF']));
+    await wait(fixture);
+    expect(createObjectURL).toHaveBeenCalled();
   });
 
   it('change d’exercice ; un exercice clôturé n’est pas provisoire ; un exercice vide le dit', async () => {
@@ -213,6 +363,6 @@ describe('ReportsPage (bilan de l’exercice)', () => {
     expect(root().querySelector('#reports-provisional')).toBeNull();
     expect(root().querySelector('#reports-empty')).not.toBeNull();
     await tab('categories');
-    expect(root().textContent).toContain('Aucune recette sur cet exercice.');
+    expect(root().textContent).toContain('Aucune recette ni dépense sur cet exercice.');
   });
 });

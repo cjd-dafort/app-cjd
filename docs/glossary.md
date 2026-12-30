@@ -97,6 +97,7 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Rapports (module) | `reports` | `/api/admin/reports`, écran `/reports` |
 | Bilan d'exercice | `AnnualReport` | `/api/admin/reports/annual` |
 | Subvention | `Grant` | table `grant_funding` (`grant` est réservé en SQL), `/api/admin/grants` ; statuts `GRANTED` (Accordée) / `ONGOING` (En cours) / `CLOSED` (Clôturée) (`GrantStatus`) ; « Accordée » est stockée par `awaiting_start` (SPEC 015.1) |
+| Soldée (subvention) | `SETTLED` | statut affiché, non stocké : subvention en cours, montant reçu supérieur à 0 et reste nul (SPEC 015.3) |
 | Bailleur | `funder` | |
 | Montant accordé / reçu / dépensé / reste / à recevoir / dépassement | `grantedAmount` / `received` / `spent` / `remaining` / `toReceive` / `overrun` | |
 | Dépassement du montant reçu | `receivedOverrun` | dépensé − reçu ; `overrun` se mesure au montant accordé |

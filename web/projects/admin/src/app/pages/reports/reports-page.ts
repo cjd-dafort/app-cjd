@@ -1,6 +1,16 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   UiBadge,
   UiIcon,
@@ -26,6 +36,7 @@ import {
 } from './reports.models';
 import { DuesSummarySection } from './dues-summary';
 import { ExportsCard } from './exports-card';
+import { ReportListsDesktop } from './report-lists-desktop';
 import { TransparencyCard } from './transparency-card';
 import { ReportsService } from './reports.service';
 
@@ -39,8 +50,8 @@ const TABS: readonly { id: ReportTab; label: string }[] = [
 ];
 
 /**
- * Écran Rapports (US1, maquettes BO-Mobile-Rapports et BO-PC-Rapports) : exercice, quatre chiffres, recettes et
- * dépenses par mois, répartition par catégorie, soldes par compte. Les opérations à valider sont exclues et
+ * Écran Rapports (US1, maquettes BO-Mobile-Rapports, BO-PC-Rapports et
+ * BO-PC-Rapports-Categories) : exercice, quatre chiffres, recettes et dépenses par mois, répartition par catégorie, soldes par compte. Les opérations à valider sont exclues et
  * signalées ; un exercice en cours est provisoire.
  */
 @Component({
@@ -49,6 +60,7 @@ const TABS: readonly { id: ReportTab; label: string }[] = [
     DuesSummarySection,
     NgTemplateOutlet,
     ExportsCard,
+    ReportListsDesktop,
     TransparencyCard,
     RouterLink,
     UiBadge,
@@ -70,7 +82,7 @@ export class ReportsPage {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly grants = signal<Grant[] | null>(null);
-  /** Ordinateur (≥ 1024 px) : graphique large et tableau des soldes. */
+  /** Ordinateur (≥ 1024 px) : graphique large, onglets et listes. */
   readonly wide = signal(false);
 
   protected readonly formatMru = formatMru;
@@ -78,16 +90,25 @@ export class ReportsPage {
   protected readonly funderName = funderName;
   protected readonly yearOptionLabel = (y: YearOption) =>
     this.wide() ? `Exercice ${y.label}` : yearOptionLabel(y);
-  protected readonly annualUrl = (year: number) => this.service.annualExportUrl(year);
   protected readonly tabs = TABS;
-  /** Onglet affiché sur ordinateur (SPEC 015.4). */
-  readonly tab = signal<ReportTab>('summary');
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly params = toSignal(this.route.queryParamMap);
+  /** Onglet affiché sur ordinateur (SPEC 015.4), donné par `?view=` (SPEC 015.3, FR-003). */
+  readonly tab = linkedSignal<ReportTab>(() => {
+    const view = this.params()?.get('view');
+    return TABS.find((t) => t.id === view)?.id ?? 'summary';
+  });
+  /** Onglet en liste : elle occupe la hauteur de l'écran, la page ne défile pas (SPEC 011.2). */
+  protected readonly listView = computed(() => {
+    const tab = this.tab();
+    return this.wide() && tab !== 'summary' ? tab : null;
+  });
   protected readonly yearState = computed(() => {
     const r = this.report();
     return r ? ` · exercice ${r.closed ? 'clôturé' : 'en cours'}` : '';
   });
-  protected readonly grantSummary = (g: Grant) =>
-    grantSummary(g, formatMru, this.wide() ? ' MRU' : '');
+  protected readonly grantSummary = (g: Grant) => grantSummary(g, formatMru, '');
 
   protected readonly availableDate = computed(() => {
     const r = this.report();
@@ -104,10 +125,6 @@ export class ReportsPage {
   protected readonly openingLabel = computed(() => {
     const r = this.report();
     return r ? `Au ${shortDate(firstDay(r.year))}` : '';
-  });
-  protected readonly closingLabel = computed(() => {
-    const r = this.report();
-    return r ? `Au ${shortDate(r.availableOn)}` : '';
   });
   protected readonly chartTitle = computed(() => {
     const r = this.report();
@@ -154,8 +171,17 @@ export class ReportsPage {
       return;
     }
     event.preventDefault();
-    this.tab.set(TABS[next].id);
+    this.choose(TABS[next].id);
     (event.currentTarget as HTMLElement).querySelectorAll('button')[next].focus();
+  }
+
+  protected choose(tab: ReportTab): void {
+    this.tab.set(tab);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { view: tab === 'summary' ? null : tab },
+      replaceUrl: true,
+    });
   }
 
   protected signed(value: number): string {
