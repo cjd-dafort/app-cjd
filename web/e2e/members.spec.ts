@@ -88,11 +88,15 @@ test('registre : ajouter, retrouver par téléphone, modifier, encaisser', async
 
   await page.getByLabel('E-mail (facultatif)').fill(`e2e-${suffix}@example.test`);
   await page.locator('#member-save').click();
-  await expect(page.getByRole('status').filter({ hasText: 'Fiche enregistrée.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Fiche enregistrée' })).toBeVisible();
 
-  await page.locator('#member-pay').click();
-  await expect(page).toHaveURL(/\/admin\/dues\/pay\?member=/);
-  await expect(page.getByText(name).locator('visible=true').first()).toBeVisible();
+  // Au téléphone, « Encaisser » ouvre sa vue ; sur ordinateur, il n'apparaît que s'il y a une dette
+  // (parcours : dues-sheet.spec.ts).
+  if (mobile) {
+    await page.locator('#member-pay').click();
+    await expect(page).toHaveURL(/\/admin\/dues\/pay\?member=/);
+    await expect(page.getByText(name).locator('visible=true').first()).toBeVisible();
+  }
 
   if (!mobile) {
     await page.goto('/admin/members');

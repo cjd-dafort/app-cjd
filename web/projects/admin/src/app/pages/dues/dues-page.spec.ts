@@ -5,7 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { Role } from '../../auth/auth.models';
 import { SessionService } from '../../auth/session.service';
 import { verifyAccessibility } from '../../testing/axe';
-import { wait } from '../cash/cash.testing';
+import { overview as accounts, wait } from '../cash/cash.testing';
 import { DuesPage } from './dues-page';
 import { DueOverview } from './dues.models';
 import { dueOverview } from './dues.testing';
@@ -171,8 +171,18 @@ describe('DuesPage (cotisations)', () => {
     await wait(fixture);
     const sheet = root().querySelector('bo-due-sheet')!;
     expect(sheet.querySelectorAll('ul li').length).toBe(12);
-    expect(sheet.querySelector('#sheet-pay')!.getAttribute('href')).toContain('member=m1');
+    expect(sheet.querySelector('#sheet-pay')!.textContent!.trim()).toBe('Encaisser');
     await verifyAccessibility(root());
+    // L'étape « Encaisser » prend la place de la cotisation (SPEC 014.4, US1-1).
+    sheet.querySelector<HTMLButtonElement>('#sheet-pay')!.click();
+    await wait(fixture);
+    http.expectOne('/api/admin/cashbook/accounts').flush(accounts());
+    await wait(fixture);
+    expect(root().querySelector('#pay-confirm')!.textContent).toMatch(/Encaisser 1\s000/);
+    await verifyAccessibility(root());
+    root().querySelector<HTMLButtonElement>('#pay-back')!.click();
+    await wait(fixture);
+    expect(root().querySelector('bo-due-sheet')).not.toBeNull();
     root().querySelector<HTMLButtonElement>('button[aria-label="Fermer le détail"]')!.click();
     await wait(fixture);
     expect(root().querySelector('bo-due-sheet')).toBeNull();

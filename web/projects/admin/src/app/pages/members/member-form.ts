@@ -17,6 +17,7 @@ import {
   fiscalYearOf,
   todayIso,
 } from '../dues/dues.models';
+import { HasUnsavedChanges, warnBeforeUnload } from '../../shared/unsaved-changes';
 import { DuesService } from '../dues/dues.service';
 import { MembersView } from './members-view';
 
@@ -33,21 +34,30 @@ import { MembersView } from './members-view';
     '[class]': "member() ? 'block' : 'block xl:rounded-card xl:border xl:border-line xl:bg-white'",
   },
 })
-export class MemberForm {
+export class MemberForm implements HasUnsavedChanges {
   private readonly service = inject(DuesService);
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
 
   /** Fiche à modifier ; absente pour un ajout. */
   readonly member = input<MemberDetail | undefined>(undefined);
-  readonly saved = output<void>();
+  /** Fiche enregistrée ; la fonction rétablit les valeurs précédentes, quand c'est possible. */
+  readonly saved = output<(() => Promise<unknown>) | null>();
   protected readonly view = inject(MembersView, { optional: true });
   /** Formulaire quitté pendant un enregistrement : sa réponse n'agit plus sur l'écran. */
   private destroyed = false;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+    warnBeforeUnload(() => this.hasUnsavedChanges());
   }
+
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
+  }
+
+  /** Fiche dans le panneau à côté du registre (BO-PC-Registre). */
+  protected readonly split = computed(() => !!this.member() && !!this.view?.split());
 
   readonly error = signal<string | null>(null);
   readonly errors = signal<Record<string, string>>({});
@@ -95,8 +105,7 @@ export class MemberForm {
     this.reset();
   }
 
-  /** « Annuler » sur la fiche : les valeurs enregistrées reviennent. */
-  protected reset(): void {
+  private reset(): void {
     this.errors.set({});
     this.error.set(null);
     this.duplicateOf.set(null);
@@ -133,6 +142,21 @@ export class MemberForm {
     return this.removing() === 'CHOICE' && value.removal === 'MISTAKE'
       ? { exemption: null, exemptionMistake: true }
       : { exemption: null };
+  }
+
+  private restore(previous: MemberDetail, version: number): Promise<MemberDetail> {
+    return this.service.updateMember(previous.id, {
+      name: previous.name,
+      phone: previous.phone ?? '',
+      email: previous.email,
+      joinedOn: previous.joinedOn,
+      notes: previous.notes,
+      category: previous.category,
+      preferredLanguage: previous.preferredLanguage,
+      status: previous.status,
+      confirmedWarnings: ['DUPLICATE_CONTACT'],
+      version,
+    });
   }
 
   protected fieldError(name: string): string | null {
@@ -177,15 +201,19 @@ export class MemberForm {
     };
     try {
       if (existing) {
-        await this.service.updateMember(existing.id, input);
+        const exemptionChanged = 'exemption' in input;
+        const updated = await this.service.updateMember(existing.id, input);
+        this.form.markAsPristine();
         if (this.destroyed) {
           this.view?.changed();
           return;
         }
         this.duplicateOf.set(null);
-        this.saved.emit();
+        // Un changement d'exemption est historisé : il ne se défait pas d'un geste.
+        this.saved.emit(exemptionChanged ? null : () => this.restore(existing, updated.version));
       } else {
         const created = await this.service.createMember(input);
+        this.form.markAsPristine();
         this.view?.changed();
         if (!this.destroyed) {
           if (this.view) {

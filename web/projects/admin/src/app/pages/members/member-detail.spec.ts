@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Role } from '../../auth/auth.models';
 import { SessionService } from '../../auth/session.service';
+import { UndoToast } from '../../shared/undo-toast';
 import { verifyAccessibility } from '../../testing/axe';
 import { wait } from '../cash/cash.testing';
 import { DueLine, MemberDetail as Detail } from '../dues/dues.models';
@@ -179,8 +180,10 @@ describe('MemberDetail (fiche d’un membre)', () => {
     expect(root().querySelector('dl')).toBeNull();
     expect(root().querySelector('h2')!.textContent).toContain('Aminetou');
     expect(root().querySelector('#member-due-state')!.textContent).toMatch(
-      /En retard · doit sept\. et oct\. · 1\s000\sMRU/,
+      /En retard\s*1\s000\sMRU dus/,
     );
+    expect(root().querySelector('#member-exempt')!.tagName).toBe('SELECT');
+    expect(root().textContent).toContain('membre actif');
     expect(root().querySelector('#member-card')!.getAttribute('href')).toBe('/cards/m1');
     expect(root().querySelector('[aria-label="Fermer la fiche"]')).not.toBeNull();
     await verifyAccessibility(root());
@@ -213,7 +216,23 @@ describe('MemberDetail (fiche d’un membre)', () => {
     await wait(fixture);
     http.expectOne('/api/admin/members/m1/card').flush(null, { status: 404, statusText: 'x' });
     await wait(fixture);
-    expect(root().textContent).toContain('Fiche enregistrée.');
+    const toast = TestBed.inject(UndoToast);
+    expect(toast.message()).toBe('Fiche enregistrée');
+    expect(toast.undoable()).toBe(true);
+    // « Annuler » réenregistre les valeurs précédentes.
+    toast.runUndo();
+    await wait(fixture);
+    const undo = http.expectOne({ method: 'PATCH', url: '/api/admin/members/m1' });
+    expect(undo.request.body).toMatchObject({ status: 'ACTIVE', version: 1 });
+    undo.flush(memberDetail({ version: 2 }));
+    await wait(fixture);
+    http.expectOne('/api/admin/members/m1').flush(memberDetail({ status: 'FORMER', version: 1 }));
+    http
+      .match((r) => r.url === '/api/admin/dues')
+      .forEach((r) => r.flush(dueOverview({ lines: [] })));
+    await wait(fixture);
+    http.expectOne('/api/admin/members/m1/card').flush(null, { status: 404, statusText: 'x' });
+    await wait(fixture);
     expect(root().querySelector('#member-pay')).toBeNull();
   });
 

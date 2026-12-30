@@ -36,6 +36,8 @@ import {
   formatPhone,
   isBehind,
 } from '../dues/dues.models';
+import { DueStep } from '../dues/step-queue';
+import { MembersView } from './members-view';
 
 const COLUMNS: ListColumn[] = [
   { key: 'NAME', label: 'Membre', width: 'auto', sortable: true, title: true },
@@ -127,6 +129,7 @@ const FILTERED_STATUSES: DueStatus[] = ['UP_TO_DATE', 'PARTIAL', 'LATE', 'EXEMPT
 export class MembersDesktop {
   private readonly router = inject(Router);
   private readonly cards = inject(CardsService);
+  private readonly view = inject(MembersView, { optional: true });
 
   readonly list = input.required<ListState<MemberSummary>>();
   readonly members = input.required<MemberSummary[]>();
@@ -218,9 +221,19 @@ export class MembersDesktop {
       return;
     }
     // Seuls ceux qui doivent quelque chose se présentent, un par un (SPEC 014.1).
-    const behind = members.filter((m) => m.dueStatus && isBehind(m.dueStatus)).map((m) => m.id);
+    const behind = members
+      .filter((m) => m.dueStatus && isBehind(m.dueStatus) && (action === 'pay' || m.phone))
+      .map((m) => m.id);
     if (!behind.length) {
       this.notice.set({ text: 'Aucun membre en retard dans la sélection', failed: false });
+      return;
+    }
+    if (this.view?.split()) {
+      // Grand écran : la fiche s'ouvre sur le premier et les enchaîne (SPEC 014.4, US3).
+      this.view.queue.start(action as DueStep, behind);
+      this.list().unselect();
+      this.opened.emit(behind[0]);
+      await this.router.navigate(['/members', behind[0]]);
       return;
     }
     await this.router.navigate(['/dues', action === 'pay' ? 'pay' : 'remind'], {

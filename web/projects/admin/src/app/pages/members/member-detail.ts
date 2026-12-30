@@ -39,6 +39,11 @@ import { CardsService } from '../cards/cards.service';
 import { DuesService } from '../dues/dues.service';
 import { NO_PHONE, sendReceipt } from '../dues/whatsapp';
 import { MemberForm } from './member-form';
+import { PayStep } from '../dues/pay-step';
+import { RemindStep } from '../dues/remind-step';
+import { DueStep } from '../dues/step-queue';
+import { HasUnsavedChanges } from '../../shared/unsaved-changes';
+import { UndoToast } from '../../shared/undo-toast';
 import { MembersView } from './members-view';
 
 /**
@@ -53,6 +58,8 @@ import { MembersView } from './members-view';
     FormsModule,
     MemberForm,
     NgTemplateOutlet,
+    PayStep,
+    RemindStep,
     RouterLink,
     UiAvatar,
     UiDueStatusPill,
@@ -61,11 +68,12 @@ import { MembersView } from './members-view';
   ],
   templateUrl: './member-detail.html',
 })
-export class MemberDetail {
+export class MemberDetail implements HasUnsavedChanges {
   private readonly service = inject(DuesService);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
+  private readonly toast = inject(UndoToast);
   protected readonly session = inject(SessionService);
 
   private readonly cards = inject(CardsService);
@@ -73,6 +81,7 @@ export class MemberDetail {
 
   readonly id = input.required<string>();
   readonly card = signal<MemberCard | null>(null);
+  private readonly form = viewChild(MemberForm);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
 
   readonly member = signal<Detail | null>(null);
@@ -140,17 +149,15 @@ export class MemberDetail {
     return text[0].toLowerCase() + text.slice(1);
   });
 
-  /** « sept. 2025 ». */
-  protected readonly since = computed(() => {
-    const joined = this.member()?.joinedOn;
-    return joined
-      ? new Intl.DateTimeFormat('fr-FR', {
-          month: 'short',
-          year: 'numeric',
-          timeZone: 'UTC',
-        }).format(new Date(joined))
-      : '';
+  /** Étape ouverte à la place de la fiche, sur grand écran (SPEC 014.4). */
+  protected readonly step = computed(() => {
+    const queue = this.view?.queue;
+    return this.view?.split() && queue?.current() === this.id() ? queue.step() : null;
   });
+
+  hasUnsavedChanges(): boolean {
+    return this.form()?.hasUnsavedChanges() ?? false;
+  }
 
   readonly hasPayments = computed(() => (this.member()?.history.length ?? 0) > 0);
 
@@ -190,6 +197,10 @@ export class MemberDetail {
 
   private async load(id: string): Promise<void> {
     const opening = this.shownId !== id;
+    // Autre membre que celui de la file (ligne cliquée) : la file est abandonnée.
+    if (opening && this.view?.queue.current() !== id) {
+      this.view?.queue.stop();
+    }
     if (opening && this.shownId !== null) {
       this.reset();
     }
@@ -251,14 +262,55 @@ export class MemberDetail {
     }
   }
 
-  protected async formSaved(): Promise<void> {
+  protected async formSaved(undo: (() => Promise<unknown>) | null): Promise<void> {
     const id = this.id();
-    this.message.set('Fiche enregistrée.');
+    this.message.set(null);
+    this.toast.show('Fiche enregistrée', undo ? () => void this.restore(id, undo) : undefined);
     this.view?.changed();
     await this.load(id);
     if (!this.left(id)) {
       this.focusHeading();
     }
+  }
+
+  private async restore(id: string, undo: () => Promise<unknown>): Promise<void> {
+    try {
+      await undo();
+      this.view?.changed();
+      this.toast.show('Modification annulée');
+      if (!this.left(id)) {
+        await this.load(id);
+      }
+    } catch (error) {
+      this.toast.fail(cashError(error));
+    }
+  }
+
+  protected startStep(step: DueStep): void {
+    this.view?.queue.start(step, [this.id()]);
+  }
+
+  /** Cotisation encaissée ou relance notée : la liste et la fiche sont relues. */
+  protected readonly reread = () => {
+    this.view?.changed();
+    if (!this.destroyed) {
+      void this.load(this.id());
+    }
+  };
+
+  /** Membre suivant de la sélection ; à la fin, la fiche reste ouverte. */
+  protected advance(): void {
+    const next = this.view?.queue.next();
+    if (next) {
+      void this.router.navigate(['/members', next]);
+    } else {
+      this.focusHeading();
+    }
+  }
+
+  protected leaveStep(): void {
+    this.view?.queue.stop();
+    this.focusHeading();
   }
 
   protected completeCategory(): void {
@@ -274,6 +326,7 @@ export class MemberDetail {
     const id = this.id();
     try {
       await this.service.deleteMember(id);
+      this.form()?.form.markAsPristine();
       this.view?.changed();
       if (!this.left(id)) {
         this.view?.forget();

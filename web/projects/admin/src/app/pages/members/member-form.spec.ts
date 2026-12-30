@@ -122,15 +122,12 @@ describe('MemberForm (retirer une exemption)', () => {
 
   afterEach(() => http.verify());
 
-  it('« Annuler » rend les valeurs enregistrées, sans requête', async () => {
+  it('« Annuler » ferme la fiche, et la saisie en cours est signalée', async () => {
     await open(`${currentFiscalYear()}-09-01`);
-    fixture.componentInstance.form.patchValue({ name: 'Autre', status: 'FORMER' });
-    root().querySelector<HTMLButtonElement>('#member-cancel')!.click();
-    await wait(fixture);
-    expect(root().querySelector<HTMLInputElement>('#member-name')!.value).toBe(
-      'Aminetou Mint Ahmed',
-    );
-    expect(root().querySelector<HTMLSelectElement>('#member-status')!.value).toBe('ACTIVE');
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
+    fixture.componentInstance.form.controls.name.markAsDirty();
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
+    expect(root().querySelector('#member-cancel')!.getAttribute('href')).toBe('/members');
   });
 
   it('n’envoie rien sur l’exemption si elle ne change pas', async () => {

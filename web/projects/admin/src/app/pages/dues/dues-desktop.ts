@@ -8,7 +8,6 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { Router } from '@angular/router';
 import {
   ListAction,
   ListColumn,
@@ -37,6 +36,9 @@ import {
   isBehind,
 } from './dues.models';
 import { DueSheet } from './due-sheet';
+import { PayStep } from './pay-step';
+import { RemindStep } from './remind-step';
+import { DueStep, StepQueue } from './step-queue';
 
 const COLUMNS: ListColumn[] = [
   { key: 'NAME', label: 'Membre', width: 'auto', sortable: true, title: true },
@@ -59,7 +61,17 @@ const TABS = [
  */
 @Component({
   selector: 'bo-dues-desktop',
-  imports: [BoListNotice, DueSheet, UiCell, UiDataList, UiDueStatusPill, UiHead, UiMonthCell],
+  imports: [
+    BoListNotice,
+    DueSheet,
+    PayStep,
+    RemindStep,
+    UiCell,
+    UiDataList,
+    UiDueStatusPill,
+    UiHead,
+    UiMonthCell,
+  ],
   host: { class: 'flex min-h-0 flex-1 flex-col gap-2' },
   template: `
     <bo-list-notice id="dues-notice" [notice]="notice()" />
@@ -73,9 +85,9 @@ const TABS = [
       [exportable]="true"
       [exportFormats]="exportFormats"
       (export)="export.emit()"
-      (close)="list().close()"
-      (previous)="list().step(-1)"
-      (next)="list().step(1)"
+      (close)="close()"
+      (previous)="move(-1)"
+      (next)="move(1)"
       label="Cotisations par membre"
       [columns]="columns"
       [rows]="list().rows()"
@@ -146,14 +158,39 @@ const TABS = [
       <ng-template uiCell="STATUS" let-row><ui-due-status [status]="row.status" /></ng-template>
       <div uiListDetail class="flex min-h-0 flex-1 flex-col">
         @if (opened(); as line) {
-          <bo-due-sheet [line]="line" [year]="year()" />
+          @if (queue.current() === line.memberId && queue.step() === 'pay') {
+            <bo-pay-step
+              [line]="line"
+              [year]="year()"
+              [position]="queue.position()"
+              [changed]="reread"
+              (paid)="advance()"
+              (skip)="advance()"
+              (back)="queue.stop()"
+            />
+          } @else if (queue.current() === line.memberId && queue.step() === 'remind') {
+            <bo-remind-step
+              [line]="line"
+              [year]="year()"
+              [position]="queue.position()"
+              [changed]="reread"
+              (sent)="advance()"
+              (skip)="advance()"
+              (back)="queue.stop()"
+            />
+          } @else {
+            <bo-due-sheet
+              [line]="line"
+              (pay)="queue.start('pay', [line.memberId])"
+              (remind)="queue.start('remind', [line.memberId])"
+            />
+          }
         }
       </div>
     </ui-data-list>
   `,
 })
 export class DuesDesktop {
-  private readonly router = inject(Router);
   protected readonly exportFormats: ListExportChoice[] = [{ key: 'xlsx', label: 'Excel (.csv)' }];
   /** Ligne ouverte, gardée quand la page ou le tri changent. */
   protected readonly opened = computed(
@@ -221,6 +258,10 @@ export class DuesDesktop {
   protected readonly notice = signal<{ text: string; failed: boolean } | null>(null);
 
   readonly export = output<void>();
+  /** Un encaissement ou une relance : les lignes sont relues sans quitter le panneau. */
+  readonly changed = output<void>();
+  protected readonly queue = new StepQueue();
+  protected readonly reread = () => this.changed.emit();
   readonly retry = output<void>();
 
   constructor() {
@@ -247,21 +288,41 @@ export class DuesDesktop {
   }
 
   protected open(id: string): void {
+    this.queue.stop();
     void this.list().open(id);
   }
 
-  protected async run(action: string): Promise<void> {
+  protected close(): void {
+    this.queue.stop();
+    this.list().close();
+  }
+
+  protected move(way: -1 | 1): void {
+    this.queue.stop();
+    void this.list().step(way);
+  }
+
+  /** Membre suivant de la sélection ; à la fin, le panneau revient à la cotisation. */
+  protected advance(): void {
+    const next = this.queue.next();
+    if (next) {
+      void this.list().open(next);
+    }
+  }
+
+  protected run(action: string): void {
     const chosen = new Set(this.list().selection());
-    const behind = (this.lines() ?? [])
-      .filter((l) => chosen.has(l.memberId) && isBehind(l.status))
-      .map((l) => l.memberId);
+    const behind = (this.lines() ?? []).filter(
+      (l) => chosen.has(l.memberId) && isBehind(l.status) && (action === 'pay' || l.phone),
+    );
     this.notice.set(null);
     if (!behind.length) {
       this.notice.set({ text: 'Aucun membre en retard dans la sélection', failed: false });
       return;
     }
-    await this.router.navigate(['/dues', action], {
-      queryParams: { members: behind.join(','), year: this.year() },
-    });
+    const ids = behind.map((l) => l.memberId);
+    this.queue.start(action as DueStep, ids);
+    this.list().unselect();
+    void this.list().open(ids[0]);
   }
 }

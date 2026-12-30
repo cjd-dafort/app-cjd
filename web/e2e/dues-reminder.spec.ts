@@ -38,15 +38,19 @@ test('relancer un membre, puis le suivant sur ordinateur', async ({ page, reques
   await context.route('https://wa.me/**', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<title>WhatsApp</title>' }),
   );
-  await page.goto('/admin/dues');
-  await page
-    .getByRole('searchbox', { name: /Rechercher/ })
-    .locator('visible=true')
-    .fill(`${name} arabe`);
   if ((page.viewportSize()?.width ?? 0) >= 1024) {
-    await page.getByRole('checkbox', { name: `Sélectionner ${name} arabe` }).check();
-    await page.getByRole('button', { name: 'Relancer', exact: true }).click();
+    // Depuis une liste, la relance se fait dans le panneau (dues-sheet.spec.ts) ; ici, l'écran des relances.
+    const members: { id: string; name: string }[] = await (
+      await page.request.get('/api/admin/members')
+    ).json();
+    const id = members.find((m) => m.name === `${name} arabe`)!.id;
+    await page.goto(`/admin/dues/remind?members=${id}`);
   } else {
+    await page.goto('/admin/dues');
+    await page
+      .getByRole('searchbox', { name: /Rechercher/ })
+      .locator('visible=true')
+      .fill(`${name} arabe`);
     await page.getByRole('link', { name: `Relancer ${name} arabe sur WhatsApp` }).click();
   }
 

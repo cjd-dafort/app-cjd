@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { StepQueue } from '../dues/step-queue';
 
 /**
  * Lien entre le registre et la fiche ouverte à côté de lui : deux colonnes (`split`) à partir de 1280 px, et
@@ -7,6 +8,8 @@ import { Injectable, signal } from '@angular/core';
 @Injectable()
 export class MembersView {
   readonly split = signal(false);
+  /** « Encaisser » et « Relancer » dans la fiche (SPEC 014.4). */
+  readonly queue = new StepQueue();
   changed: () => void = () => undefined;
   /** Membre qui vient d'être ajouté, à annoncer sur sa fiche. */
   added: string | null = null;

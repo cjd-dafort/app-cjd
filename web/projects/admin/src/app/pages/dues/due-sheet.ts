@@ -1,5 +1,4 @@
-import { Component, computed, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, input, output } from '@angular/core';
 import { UiDueStatusPill, UiIcon, UiMonthState } from 'ui';
 import { DueLine, MONTHS, formatMru, isBehind, AMOUNT_PLACEHOLDER } from './dues.models';
 
@@ -18,7 +17,7 @@ const MONTH_STATES: Record<UiMonthState, { text: string; classes: string }> = {
  */
 @Component({
   selector: 'bo-due-sheet',
-  imports: [RouterLink, UiDueStatusPill, UiIcon],
+  imports: [UiDueStatusPill, UiIcon],
   host: { class: 'flex min-h-0 flex-1 flex-col' },
   template: `
     <div class="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-[18px] py-3.5">
@@ -52,28 +51,31 @@ const MONTH_STATES: Record<UiMonthState, { text: string; classes: string }> = {
     @if (line().status !== 'EXEMPT') {
       <div class="grid shrink-0 grid-cols-2 gap-2 border-t border-line-soft px-[18px] py-3">
         @if (remindable()) {
-          <a
+          <button
             id="sheet-remind"
-            routerLink="/dues/remind"
-            [queryParams]="{ member: line().memberId, year: year() }"
+            type="button"
             class="flex min-h-11 items-center justify-center gap-2 rounded-field border-[1.5px] border-line bg-white font-medium text-navy"
-            ><ui-icon name="whatsapp" [size]="17" />Relancer</a
+            (click)="remind.emit()"
           >
+            <ui-icon name="whatsapp" [size]="17" />Relancer
+          </button>
         }
-        <a
+        <button
           id="sheet-pay"
-          routerLink="/dues/pay"
-          [queryParams]="{ member: line().memberId, year: year() }"
+          type="button"
           class="col-start-2 flex min-h-11 items-center justify-center rounded-field bg-gold font-bold text-navy"
-          >Encaisser</a
+          (click)="pay.emit()"
         >
+          {{ line().remainingDue ? 'Encaisser' : 'Encaisser d’avance' }}
+        </button>
       </div>
     }
   `,
 })
 export class DueSheet {
   readonly line = input.required<DueLine>();
-  readonly year = input.required<number>();
+  readonly pay = output<void>();
+  readonly remind = output<void>();
 
   protected readonly formatMru = formatMru;
   protected readonly placeholder = AMOUNT_PLACEHOLDER;
