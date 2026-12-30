@@ -23,7 +23,7 @@ export function lengthInput(text: string | null | undefined): number {
   imports: [ReactiveFormsModule],
   template: `
     <div class="relative flex flex-col gap-1.5">
-      <label [for]="identifier()" class="font-medium text-gray" [attr.lang]="arabic() ? 'ar' : null"
+      <label [for]="identifier()" class="field-label" [attr.lang]="arabic() ? 'ar' : null"
         >{{ label()
         }}<span class="font-normal text-gray">{{
           labelNote() ? ' ' + labelNote() : ''

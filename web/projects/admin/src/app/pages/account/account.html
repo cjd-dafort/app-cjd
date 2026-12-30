@@ -34,9 +34,7 @@
         </div>
         <form class="mt-4 flex flex-col gap-3" novalidate (submit)="saveName($event)">
           <div class="flex flex-col gap-1.5">
-            <label for="account-name" class="font-medium text-gray lg:text-[13px]"
-              >Nom affiché</label
-            >
+            <label for="account-name" class="field-label">Nom affiché</label>
             <div class="flex gap-2">
               <input
                 id="account-name"
@@ -67,7 +65,7 @@
             </div>
           </div>
           <div class="flex flex-col gap-1.5">
-            <label for="account-email" class="font-medium text-gray lg:text-[13px]">E-mail</label>
+            <label for="account-email" class="field-label">E-mail</label>
             <input
               id="account-email"
               type="email"

@@ -100,7 +100,7 @@
       </div>
     </div>
   } @else {
-    <span class="font-medium text-gray" [id]="idBase() + '-label'">{{ label() }}</span>
+    <span class="field-label" [id]="idBase() + '-label'">{{ label() }}</span>
 
     <div
       class="relative w-full overflow-hidden rounded-(--radius-carte) border bg-white"
@@ -343,7 +343,7 @@
 <ng-template #descriptionsBlock>
   @if (media() && withDescriptions()) {
     <div class="flex flex-col gap-1">
-      <label class="font-medium text-gray" [for]="idBase() + '-alt-fr'"
+      <label class="field-label" [for]="idBase() + '-alt-fr'"
         >Description de la photo (français)</label
       >
       <textarea
@@ -378,7 +378,7 @@
     </div>
 
     <div class="flex flex-col gap-1">
-      <label class="font-medium text-gray" [for]="idBase() + '-alt-ar'"
+      <label class="field-label" [for]="idBase() + '-alt-ar'"
         >Description de la photo (arabe)</label
       >
       <textarea

@@ -24,7 +24,7 @@
 
 <ng-template #statusField>
   <div class="flex flex-col gap-1.5">
-    <span id="news-mode-label" class="font-medium text-gray">Statut</span>
+    <span id="news-mode-label" class="field-label">Statut</span>
     <ui-choice-chips
       variant="segmented-navy"
       idPrefix="news-mode"
@@ -42,7 +42,7 @@
 
 <ng-template #dateField>
   <div class="flex flex-col gap-1.5">
-    <label for="news-date" class="font-medium text-gray">Date affichée</label>
+    <label for="news-date" class="field-label">Date affichée</label>
     <input
       id="news-date"
       type="date"
@@ -60,7 +60,7 @@
 
 <ng-template #scheduleField>
   <div class="flex flex-col gap-1.5">
-    <label for="news-scheduled" class="font-medium text-gray">Date et heure de publication</label>
+    <label for="news-scheduled" class="field-label">Date et heure de publication</label>
     <input
       #scheduled
       id="news-scheduled"
@@ -108,7 +108,7 @@
       [error]="errorOf('summary.' + lang)"
     />
     <div class="flex flex-col gap-1.5 lg:min-h-48 lg:grow">
-      <label [for]="'news-body-' + lang" class="font-medium text-gray">{{
+      <label [for]="'news-body-' + lang" class="field-label">{{
         lang === 'ar' ? 'النص' : 'Texte'
       }}</label>
       <div class="flex flex-col lg:min-h-0 lg:grow">

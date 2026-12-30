@@ -171,9 +171,7 @@
             >
               <div class="grid grid-cols-[6rem_minmax(0,1fr)] items-end gap-2.5">
                 <div class="flex flex-col gap-1.5">
-                  <label
-                    [for]="id('keyFigures[' + i + '].value')"
-                    class="text-sm font-medium text-gray"
+                  <label [for]="id('keyFigures[' + i + '].value')" class="field-label"
                     >{{ languageActive() === 'ar' ? 'القيمة' : 'Valeur'
                     }}<span class="sr-only"> — chiffre {{ i + 1 }}</span></label
                   >
@@ -192,7 +190,7 @@
                 >
                   <label
                     [for]="id('keyFigures[' + i + '].label.' + languageActive())"
-                    class="text-sm font-medium text-gray"
+                    class="field-label"
                     >{{ languageActive() === 'fr' ? 'Libellé' : 'النص'
                     }}<span class="sr-only" lang="fr"> — n° {{ i + 1 }}</span></label
                   >
@@ -299,11 +297,9 @@
                 <div class="grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] items-end gap-2">
                   @for (n of ['admitted', 'total']; track n; let last = $last) {
                     <div class="flex flex-col gap-1.5" [class.col-start-3]="last">
-                      <label
-                        [for]="id('examResults[' + i + '].' + n)"
-                        class="text-sm font-medium text-gray"
-                        >{{ n === 'admitted' ? 'Admis' : 'Sur' }}</label
-                      >
+                      <label [for]="id('examResults[' + i + '].' + n)" class="field-label">{{
+                        n === 'admitted' ? 'Admis' : 'Sur'
+                      }}</label>
                       <input
                         [id]="id('examResults[' + i + '].' + n)"
                         [formControlName]="n"
@@ -343,7 +339,7 @@
                 >
                   <label
                     [for]="id('examResults[' + i + '].label.' + languageActive())"
-                    class="text-sm font-medium text-gray"
+                    class="field-label"
                     >{{ languageActive() === 'fr' ? 'Libellé' : 'النص'
                     }}<span class="sr-only" lang="fr"> — n° {{ i + 1 }}</span></label
                   >
