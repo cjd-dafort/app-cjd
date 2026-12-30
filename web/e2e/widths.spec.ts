@@ -344,6 +344,7 @@ test('listes : la page ne défile pas de 1024 × 768 à 1920 × 1080, menu rédu
           );
           await page.goto(`/admin${route}`);
           await expect(page.locator('tbody tr').first()).toBeVisible();
+          await page.waitForLoadState('networkidle');
           for (const detail of [false, true]) {
             if (detail) {
               await page.locator('tbody th button').first().click();
