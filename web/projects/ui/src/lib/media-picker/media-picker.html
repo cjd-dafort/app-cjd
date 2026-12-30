@@ -147,8 +147,9 @@
         <div class="absolute inset-s-2 bottom-2 flex gap-2">
           <button
             type="button"
+            [id]="idBase() + '-choose'"
             class="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy/85 px-4 font-medium text-white"
-            [attr.aria-describedby]="idBase() + '-label'"
+            [attr.aria-describedby]="idBase() + '-label' + (errorId() ? ' ' + errorId() : '')"
             (click)="file.click()"
           >
             <svg

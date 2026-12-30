@@ -127,4 +127,13 @@ describe('UiChoiceChips', () => {
     expect(a.className).toContain('bg-blue-soft');
     expect(root.querySelector<HTMLElement>('#r-b')!.className).toContain('opacity-50');
   });
+
+  it('segmented-navy : un choix désactivé se voit (SPEC 010.2)', async () => {
+    const { fixture, root, host } = await create();
+    host.variant.set('segmented-navy');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(root.querySelector('#account-off')!.classList).toContain('opacity-50');
+    expect(root.querySelector('#account-cash')!.classList).not.toContain('opacity-50');
+  });
 });

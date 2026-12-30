@@ -92,7 +92,8 @@ export class UiChoiceChips {
     if (this.variant() === 'segmented-navy') {
       return (
         'flex min-h-11 items-center justify-center rounded-[10px] px-2 text-sm ' +
-        (on ? 'bg-navy font-semibold text-white' : 'text-navy')
+        (on ? 'bg-navy font-semibold text-white' : 'text-navy') +
+        (choice.disabled ? ' cursor-not-allowed opacity-50' : '')
       );
     }
     if (this.variant() === 'segmented') {
