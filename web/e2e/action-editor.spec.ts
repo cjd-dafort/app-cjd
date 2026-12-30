@@ -211,7 +211,9 @@ async function expectFeaturedLayout(page: Page, lang: 'fr' | 'ar'): Promise<void
   const card = page.locator('#actions article[data-featured]');
   await expect(async () => {
     await page.goto(`${SITE_URL}/${lang}`);
-    await expect(card).toContainText(lang === 'fr' ? 'Seconde' : 'الثانية', { timeout: 2_000 });
+    await expect(card).toContainText(lang === 'fr' ? 'Une phrase assez longue' : 'الثانية', {
+      timeout: 2_000,
+    });
   }).toPass({ timeout: 70_000 });
   await expect(page.locator('#actions article').first()).toHaveAttribute('data-featured', '');
   // Ordinateur le plus étroit : un texte long ne doit jamais passer sous la photo.
