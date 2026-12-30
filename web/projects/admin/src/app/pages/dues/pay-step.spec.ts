@@ -20,7 +20,7 @@ describe('PayStep (encaisser dans le panneau, SPEC 014.4)', () => {
   let changed: ReturnType<typeof vi.fn<() => void>>;
   let paid: ReturnType<typeof vi.fn<() => void>>;
 
-  async function open(role: Role, due: Partial<DueLine> = {}) {
+  async function open(role: Role, due: Partial<DueLine> = {}, list = accounts()) {
     await TestBed.configureTestingModule({
       imports: [PayStep],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -41,7 +41,7 @@ describe('PayStep (encaisser dans le panneau, SPEC 014.4)', () => {
     fixture.componentRef.setInput('changed', changed);
     fixture.componentInstance.paid.subscribe(() => paid());
     fixture.detectChanges();
-    http.expectOne('/api/admin/cashbook/accounts').flush(accounts());
+    http.expectOne('/api/admin/cashbook/accounts').flush(list);
     await wait(fixture);
   }
 
@@ -120,6 +120,12 @@ describe('PayStep (encaisser dans le panneau, SPEC 014.4)', () => {
     expect(skipped).toHaveBeenCalledTimes(1);
     http.expectOne({ method: 'POST', url: PAY }).flush(recorded());
     await wait(fixture);
+  });
+
+  it('explique pourquoi on ne peut pas encaisser sans compte actif', async () => {
+    await open('TREASURER', {}, { ...accounts(), accounts: [] });
+    expect(confirm().disabled).toBe(true);
+    expect(root().textContent).toContain('Aucun compte actif.');
   });
 
   it('Échap revient à la fiche', async () => {

@@ -91,6 +91,14 @@ const UNDO_REASON = 'Annulé juste après la saisie';
               </button>
             }
           </div>
+          @if (noAccount()) {
+            <p class="text-[14px] text-gray">
+              Aucun compte actif.
+              <a routerLink="/cash" class="font-medium text-blue underline"
+                >Créer un compte dans la caisse</a
+              >
+            </p>
+          }
         </div>
         <p class="text-[13px] leading-normal text-gray">
           Une recette « Cotisations » est créée dans la caisse. Montant partiel ou autre date :
@@ -164,6 +172,7 @@ export class PayStep {
     'min-h-11 rounded-field border-[1.5px] border-line bg-white px-2 font-medium text-navy aria-disabled:opacity-60';
 
   protected readonly accounts = signal<Account[]>([]);
+  protected readonly noAccount = signal(false);
   protected readonly accountId = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = linkedSignal<string, string | null>({
@@ -228,6 +237,7 @@ export class PayStep {
     try {
       const active = (await this.cash.accounts()).accounts.filter((a) => a.active);
       this.accounts.set(active);
+      this.noAccount.set(!active.length);
       // « Espèces » présélectionné, comme sur la planche.
       this.accountId.set((active.find((a) => a.type === 'CASH') ?? active[0])?.id ?? null);
     } catch (error) {

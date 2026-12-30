@@ -4,6 +4,7 @@ import {
   cleanAccounts,
   expectNoHorizontalScroll,
   readDueScale,
+  resetCash,
   resetMembers,
   restoreDueScale,
   seedMembers,
@@ -26,6 +27,7 @@ test.beforeAll(() => {
 
 test.afterAll(() => {
   restoreDueScale(YEAR, savedScale);
+  resetCash();
   resetMembers();
   cleanAccounts();
 });
@@ -39,6 +41,20 @@ test('encaisser et relancer depuis la fiche', async ({ page, request, context })
     route.fulfill({ contentType: 'text/html', body: '<title>WhatsApp</title>' }),
   );
   await page.goto('/admin/members');
+  // Une base neuve n'a aucun compte de trésorerie.
+  const status = await page.evaluate(
+    async (account) => {
+      const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+      const response = await fetch('/api/admin/cashbook/accounts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+        body: JSON.stringify({ name: account, type: 'CASH', openingBalance: 0 }),
+      });
+      return response.status;
+    },
+    `E2E Espèces ${randomUUID().slice(0, 6)}`,
+  );
+  expect(status).toBe(201);
   const search = page.getByRole('searchbox', { name: /Rechercher/ }).locator('visible=true');
   await search.fill(name);
 
