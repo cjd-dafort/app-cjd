@@ -64,6 +64,20 @@ describe('UiActionCard', () => {
     expect(article.firstElementChild!.className).toContain('aspect-video');
   });
 
+  it('à la une : la photo garde sa colonne et le repère de description reste visible', () => {
+    const fixture = create({ featured: true, photo: { ...PHOTO, alt: '', missingAlt: true } });
+    const frame = fixture.root.querySelector('article')!.firstElementChild!;
+    expect(frame.className).toContain('w-full');
+    expect(frame.className).toContain('[&_p]:absolute');
+  });
+
+  it('à la une : le texte reste centré, mention et chiffres compris', () => {
+    const { root } = create({ featured: true, photo: PHOTO });
+    for (const selector of ['[data-short-note]', 'dl']) {
+      expect(root.querySelector(selector)!.className).not.toContain('mt-auto');
+    }
+  });
+
   it('à la une sans photo : le texte garde toute la largeur', () => {
     const { root } = create({ featured: true });
     expect(root.querySelector('article')!.className).not.toContain('grid-cols');

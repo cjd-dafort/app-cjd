@@ -194,7 +194,10 @@ async function translate(page: Page, id: string, title: string): Promise<void> {
   const saved = await api(page, 'PUT', `/api/admin/actions/${id}`, {
     ...working,
     title: { fr: working.title.fr, ar: title },
-    description: { fr: working.description.fr, ar: 'نص تجريبي.' },
+    description: {
+      fr: 'Une phrase assez longue. '.repeat(11),
+      ar: 'نص تجريبي طويل نسبيا. '.repeat(11),
+    },
     version,
   });
   expect(saved.status).toBe(200);
@@ -211,15 +214,21 @@ async function expectFeaturedLayout(page: Page, lang: 'fr' | 'ar'): Promise<void
     await expect(card).toContainText(lang === 'fr' ? 'Seconde' : 'الثانية', { timeout: 2_000 });
   }).toPass({ timeout: 70_000 });
   await expect(page.locator('#actions article').first()).toHaveAttribute('data-featured', '');
+  // Ordinateur le plus étroit : un texte long ne doit jamais passer sous la photo.
+  const viewport = page.viewportSize()!;
+  if (isDesktop()) {
+    await page.setViewportSize({ width: 1024, height: viewport.height });
+  }
   await card.scrollIntoViewIfNeeded();
   const photo = (await card.locator('img').boundingBox())!;
   const title = (await card.locator('h3').boundingBox())!;
-  expect(photo.width / photo.height, 'photo 16:9').toBeCloseTo(16 / 9, 1);
   if (isDesktop()) {
     const beside =
       lang === 'fr' ? title.x >= photo.x + photo.width : title.x + title.width <= photo.x;
     expect(beside, `texte à côté de la photo (${lang})`).toBe(true);
+    await page.setViewportSize(viewport);
   } else {
+    expect(photo.width / photo.height, 'photo 16:9').toBeCloseTo(16 / 9, 1);
     expect(title.y, 'texte sous la photo').toBeGreaterThanOrEqual(photo.y + photo.height);
   }
   await expectNoHorizontalScroll(page, `section des actions (${lang})`);
@@ -301,11 +310,9 @@ test('US3 : mettre une action à la une remplace la précédente, sur la fiche e
       )
       .toBe(true);
     // SPEC 008.3 : en tête, photo 16:9 à côté du texte sur ordinateur, au-dessus au téléphone ; miroir en arabe.
+    // Textes longs dans les deux langues (le site arabe exige titre et description) : le cas où la photo débordait.
+    await translate(page, second.id, `الثانية ${unique}`);
     for (const lang of ['fr', 'ar']) {
-      // L'action de test n'a pas d'arabe : elle n'apparaît sur le site arabe qu'avec un titre et une description.
-      if (lang === 'ar') {
-        await translate(page, second.id, `الثانية ${unique}`);
-      }
       await expectFeaturedLayout(page, lang as 'fr' | 'ar');
     }
   } finally {

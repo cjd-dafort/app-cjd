@@ -31,7 +31,7 @@ const LAYOUTS = {
   auto: {
     radius: 'rounded-[20px] lg:rounded-[22px]',
     featured: 'lg:grid lg:grid-cols-[minmax(0,8fr)_minmax(0,7fr)]',
-    featuredPhoto: 'aspect-video lg:self-stretch',
+    featuredPhoto: 'aspect-video w-full lg:self-stretch',
     badge:
       'start-3 top-3 px-2.5 py-1 text-[13px] lg:start-4.5 lg:top-4.5 lg:px-3 lg:py-[5px] lg:text-[15px]',
     body: 'gap-2 p-4.5 pb-5 lg:gap-2.5 lg:p-6',
@@ -43,6 +43,7 @@ const LAYOUTS = {
     title: 'text-[21px] lg:text-[23px]',
     titleFeatured: 'text-[21px] lg:text-[32px]',
     note: 'mt-1.5 lg:mt-auto lg:pt-3',
+    noteFeatured: 'mt-1.5 lg:pt-1.5',
     figures: 'mt-2 pt-3.5 lg:pt-4',
     figuresAlone: 'lg:mt-auto',
     figure: 'gap-0.5 lg:gap-1',
@@ -62,6 +63,7 @@ const LAYOUTS = {
     title: 'text-[21px]',
     titleFeatured: 'text-[21px]',
     note: 'mt-1.5',
+    noteFeatured: 'mt-1.5',
     figures: 'mt-2 pt-3.5',
     figuresAlone: '',
     figure: 'gap-0.5',
@@ -70,7 +72,7 @@ const LAYOUTS = {
   desktop: {
     radius: 'rounded-[22px]',
     featured: 'grid grid-cols-[minmax(0,8fr)_minmax(0,7fr)]',
-    featuredPhoto: 'aspect-video self-stretch',
+    featuredPhoto: 'aspect-video w-full self-stretch',
     badge: 'start-4.5 top-4.5 px-3 py-[5px] text-[15px]',
     body: 'gap-2.5 p-6',
     bodyFeatured: 'justify-center gap-3.5 px-11 py-10',
@@ -81,6 +83,7 @@ const LAYOUTS = {
     title: 'text-[23px]',
     titleFeatured: 'text-[32px]',
     note: 'mt-auto pt-3',
+    noteFeatured: 'pt-1.5',
     figures: 'mt-2 pt-4',
     figuresAlone: 'mt-auto',
     figure: 'gap-1',
@@ -128,7 +131,7 @@ export function actionWhere(place: string | null, date: string | null, lang: 'fr
           [class]="
             card().featured
               ? classes().featuredPhoto +
-                ' overflow-hidden [&_img]:absolute [&_img]:inset-0 [&_img]:size-full [&_img]:object-cover'
+                ' overflow-hidden [&_img]:absolute [&_img]:inset-0 [&_img]:size-full [&_img]:object-cover [&_p]:absolute [&_p]:inset-x-0 [&_p]:bottom-0 [&_p]:bg-white [&_p]:px-3 [&_p]:py-1'
               : ''
           "
         >
@@ -144,7 +147,7 @@ export function actionWhere(place: string | null, date: string | null, lang: 'fr
             [image]="photo"
             [sizes]="
               card().featured
-                ? '(max-width: 1024px) 100vw, 600px'
+                ? '(max-width: 1024px) 100vw, 640px'
                 : '(max-width: 1024px) 100vw, 400px'
             "
             [labelDescriptionMissing]="labelDescriptionMissing()"
@@ -187,7 +190,7 @@ export function actionWhere(place: string | null, date: string | null, lang: 'fr
           <p
             data-short-note
             class="flex items-center gap-2 text-[15px] font-medium text-navy"
-            [class]="classes().note"
+            [class]="card().featured ? classes().noteFeatured : classes().note"
           >
             <span aria-hidden="true" class="size-2 shrink-0 bg-gold"></span>{{ card().shortNote }}
           </p>
@@ -195,7 +198,11 @@ export function actionWhere(place: string | null, date: string | null, lang: 'fr
         @if (card().figures.length > 0) {
           <dl
             class="grid grid-cols-3 gap-3 border-t border-line-soft"
-            [class]="classes().figures + ' ' + (card().shortNote ? '' : classes().figuresAlone)"
+            [class]="
+              classes().figures +
+              ' ' +
+              (card().shortNote || card().featured ? '' : classes().figuresAlone)
+            "
             [attr.aria-label]="figuresLabel()"
           >
             @for (figure of card().figures; track $index) {
