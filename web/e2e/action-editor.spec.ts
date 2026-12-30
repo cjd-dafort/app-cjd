@@ -188,6 +188,54 @@ test('FR-008 : quitter avec une saisie demande confirmation (lien, menu, retour)
   await expect(page.getByText(title)).toHaveCount(0);
 });
 
+/** Publie le titre et la description arabes d'une action déjà en ligne. */
+async function translate(page: Page, id: string, title: string): Promise<void> {
+  const { version, working } = (await api(page, 'GET', `/api/admin/actions/${id}`)).body;
+  const saved = await api(page, 'PUT', `/api/admin/actions/${id}`, {
+    ...working,
+    title: { fr: working.title.fr, ar: title },
+    description: {
+      fr: 'Une phrase assez longue. '.repeat(11),
+      ar: 'نص تجريبي طويل نسبيا. '.repeat(11),
+    },
+    version,
+  });
+  expect(saved.status).toBe(200);
+  const published = await api(page, 'POST', `/api/admin/actions/${id}/publish`, {
+    version: saved.body.version,
+  });
+  expect(published.status).toBe(200);
+}
+
+async function expectFeaturedLayout(page: Page, lang: 'fr' | 'ar'): Promise<void> {
+  const card = page.locator('#actions article[data-featured]');
+  await expect(async () => {
+    await page.goto(`${SITE_URL}/${lang}`);
+    await expect(card).toContainText(lang === 'fr' ? 'Une phrase assez longue' : 'الثانية', {
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 70_000 });
+  await expect(page.locator('#actions article').first()).toHaveAttribute('data-featured', '');
+  // Ordinateur le plus étroit : un texte long ne doit jamais passer sous la photo.
+  const viewport = page.viewportSize()!;
+  if (isDesktop()) {
+    await page.setViewportSize({ width: 1024, height: viewport.height });
+  }
+  await card.scrollIntoViewIfNeeded();
+  const photo = (await card.locator('img').boundingBox())!;
+  const title = (await card.locator('h3').boundingBox())!;
+  if (isDesktop()) {
+    const beside =
+      lang === 'fr' ? title.x >= photo.x + photo.width : title.x + title.width <= photo.x;
+    expect(beside, `texte à côté de la photo (${lang})`).toBe(true);
+    await page.setViewportSize(viewport);
+  } else {
+    expect(photo.width / photo.height, 'photo 16:9').toBeCloseTo(16 / 9, 1);
+    expect(title.y, 'texte sous la photo').toBeGreaterThanOrEqual(photo.y + photo.height);
+  }
+  await expectNoHorizontalScroll(page, `section des actions (${lang})`);
+}
+
 test('US3 : mettre une action à la une remplace la précédente, sur la fiche et sur le site', async ({
   page,
   request,
@@ -263,6 +311,12 @@ test('US3 : mettre une action à la une remplace la précédente, sur la fiche e
         { timeout: 70_000 },
       )
       .toBe(true);
+    // SPEC 008.3 : en tête, photo 16:9 à côté du texte sur ordinateur, au-dessus au téléphone ; miroir en arabe.
+    // Textes longs dans les deux langues (le site arabe exige titre et description) : le cas où la photo débordait.
+    await translate(page, second.id, `الثانية ${unique}`);
+    for (const lang of ['fr', 'ar']) {
+      await expectFeaturedLayout(page, lang as 'fr' | 'ar');
+    }
   } finally {
     if (before) {
       const { version } = (await api(page, 'GET', `/api/admin/actions/${before.id}`)).body;

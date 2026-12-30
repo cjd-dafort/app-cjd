@@ -10,7 +10,7 @@ type Translate = (key: string, params?: Record<string, unknown>) => string;
  * Section « Nos actions, année par année » de la page d'accueil (maquettes `Main`, `Desktop`, `Mobile-AR`,
  * `Desktop-AR`) : onglets d'années scolaires (la plus récente ouverte), cartes avec photo, « lieu · date », titre,
  * description, mention courte et chiffres. L'action mise en avant ouvre son année en grand
- * format (spec § Hypothèses : pas de maquette). Aucune action publiée : un repère, rien d'inventé.
+ * format : photo 16:9 et texte côte à côte sur ordinateur, photo au-dessus au téléphone (SPEC 008.3). Aucune action publiée : un repère, rien d'inventé.
  */
 @Component({
   selector: 'cjd-actions',
@@ -26,13 +26,14 @@ type Translate = (key: string, params?: Record<string, unknown>) => string;
         <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
           <h2
             id="actions-title"
-            class="text-[28px] leading-snug font-bold text-ink lg:text-[48px] lg:leading-tight ltr:font-heading ltr:text-[31px] ltr:font-extrabold ltr:lg:text-[48px]"
+            class="text-[28px] leading-[1.4] font-bold text-ink lg:text-[42px] lg:leading-[1.35] ltr:font-heading ltr:text-[31px] ltr:leading-[1.1] ltr:font-extrabold ltr:lg:text-[48px] ltr:lg:leading-[1.06]"
           >
             {{ t('actions.title') }}
           </h2>
           @if (tabs().length > 1) {
             <ui-segmented-tabs
-              class="lg:w-[340px]"
+              class="lg:w-[340px] [&_[aria-selected=false]]:text-navy [&_[role=tab]]:min-h-[46px] [&_[role=tab]]:text-base [&_[role=tablist]]:gap-1.5 [&_[role=tablist]]:rounded-[14px] [&_[role=tablist]]:p-[5px]"
+              tone="navy"
               [label]="t('actions.yearsLabel')"
               idPrefix="actions-year"
               [tabs]="tabs()"

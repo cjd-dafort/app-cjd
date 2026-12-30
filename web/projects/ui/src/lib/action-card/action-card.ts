@@ -30,39 +30,68 @@ export type UiActionCardLayout = 'auto' | 'phone' | 'desktop';
 const LAYOUTS = {
   auto: {
     radius: 'rounded-[20px] lg:rounded-[22px]',
-    featured: 'lg:grid lg:grid-cols-2',
-    body: 'gap-2 p-4.5 pb-5 lg:gap-2.5 lg:p-6',
-    title: 'text-[21px] lg:text-[23px]',
-    titleFeatured: 'text-[21px] lg:text-[30px]',
+    featured: 'lg:grid lg:grid-cols-[minmax(0,8fr)_minmax(0,7fr)]',
+    featuredPhoto: 'aspect-video w-full lg:self-stretch',
+    badge:
+      'start-3 top-3 px-2.5 py-1 text-[13px] lg:start-4.5 lg:top-4.5 lg:px-3 lg:py-[5px] lg:text-[15px]',
+    body: 'gap-2 p-4.5 pb-5 lg:gap-2.5 lg:p-6 lg:pb-[26px]',
+    bodyFeatured: 'gap-2 p-4.5 pb-5 lg:justify-center lg:gap-3.5 lg:px-11 lg:py-10',
+    where: 'text-sm lg:text-[14.5px] ltr:lg:text-sm',
+    whereFeatured: 'text-sm lg:text-[15px]',
+    text: 'text-base',
+    textFeatured: 'text-base lg:text-[17px]',
+    title: 'text-[20px] lg:text-[21px] ltr:text-[21px] ltr:lg:text-[23px]',
+    titleFeatured:
+      'text-[20px] lg:text-[30px] ltr:text-[21px] ltr:lg:text-[32px] ltr:lg:leading-[1.15]',
     note: 'mt-1.5 lg:mt-auto lg:pt-3',
+    noteFeatured: 'mt-1.5 lg:pt-1.5',
     figures: 'mt-2 pt-3.5 lg:pt-4',
     figuresAlone: 'lg:mt-auto',
     figure: 'gap-0.5 lg:gap-1',
     value: 'text-[28px] lg:text-[32px]',
+    photo: '[&_img]:h-[180px] lg:[&_img]:h-56',
   },
   phone: {
     radius: 'rounded-[20px]',
     featured: '',
+    featuredPhoto: 'aspect-video',
+    badge: 'start-3 top-3 px-2.5 py-1 text-[13px]',
     body: 'gap-2 p-4.5 pb-5',
-    title: 'text-[21px]',
-    titleFeatured: 'text-[21px]',
+    bodyFeatured: 'gap-2 p-4.5 pb-5',
+    where: 'text-sm',
+    whereFeatured: 'text-sm',
+    text: 'text-base',
+    textFeatured: 'text-base',
+    title: 'text-[20px] ltr:text-[21px]',
+    titleFeatured: 'text-[20px] ltr:text-[21px]',
     note: 'mt-1.5',
+    noteFeatured: 'mt-1.5',
     figures: 'mt-2 pt-3.5',
     figuresAlone: '',
     figure: 'gap-0.5',
     value: 'text-[28px]',
+    photo: '[&_img]:h-[180px]',
   },
   desktop: {
     radius: 'rounded-[22px]',
-    featured: 'grid grid-cols-2',
-    body: 'gap-2.5 p-6',
-    title: 'text-[23px]',
-    titleFeatured: 'text-[30px]',
+    featured: 'grid grid-cols-[minmax(0,8fr)_minmax(0,7fr)]',
+    featuredPhoto: 'aspect-video w-full self-stretch',
+    badge: 'start-4.5 top-4.5 px-3 py-[5px] text-[15px]',
+    body: 'gap-2.5 p-6 pb-[26px]',
+    bodyFeatured: 'justify-center gap-3.5 px-11 py-10',
+    where: 'text-[14.5px] ltr:text-sm',
+    whereFeatured: 'text-[15px]',
+    text: 'text-base',
+    textFeatured: 'text-[17px]',
+    title: 'text-[21px] ltr:text-[23px]',
+    titleFeatured: 'text-[30px] ltr:text-[32px] ltr:leading-[1.15]',
     note: 'mt-auto pt-3',
+    noteFeatured: 'pt-1.5',
     figures: 'mt-2 pt-4',
     figuresAlone: 'mt-auto',
     figure: 'gap-1',
     value: 'text-[32px]',
+    photo: '[&_img]:h-56',
   },
 } as const;
 
@@ -93,24 +122,36 @@ export function actionWhere(place: string | null, date: string | null, lang: 'fr
   template: `
     <article
       class="flex w-full min-w-0 flex-col overflow-hidden bg-white"
-      [class]="classes().radius + ' ' + (card().featured ? classes().featured : '')"
+      [class]="
+        classes().radius +
+        ' ' +
+        (card().featured && (card().photo || labelPhotoMissing()) ? classes().featured : '')
+      "
       [attr.data-featured]="card().featured ? '' : null"
     >
       @if (card().photo; as photo) {
-        <div class="relative">
+        <div
+          class="relative"
+          [class]="
+            card().featured
+              ? classes().featuredPhoto +
+                ' overflow-hidden [&_img]:absolute [&_img]:inset-0 [&_img]:size-full [&_img]:object-cover [&_p]:absolute [&_p]:inset-x-0 [&_p]:bottom-0 [&_p]:bg-white [&_p]:px-3 [&_p]:py-1'
+              : classes().photo + ' [&_img]:w-full [&_img]:object-cover'
+          "
+        >
           @if (card().featured && labelFeatured()) {
             <span
               data-featured-badge
-              class="absolute start-3 top-3 z-10 rounded-full bg-gold px-2.5 py-1 text-[13px] font-bold text-navy"
+              class="absolute z-10 rounded-full bg-gold font-bold text-navy"
+              [class]="classes().badge"
               >{{ labelFeatured() }}</span
             >
           }
           <ui-image
-            [class]="wideCrop() ? '[&_img]:aspect-video [&_img]:object-cover' : ''"
             [image]="photo"
             [sizes]="
               card().featured
-                ? '(max-width: 1024px) 100vw, 600px'
+                ? '(max-width: 1024px) 100vw, 640px'
                 : '(max-width: 1024px) 100vw, 400px'
             "
             [labelDescriptionMissing]="labelDescriptionMissing()"
@@ -125,22 +166,35 @@ export function actionWhere(place: string | null, date: string | null, lang: 'fr
           {{ labelPhotoMissing() }}
         </p>
       }
-      <div class="flex min-w-0 grow flex-col wrap-anywhere" [class]="classes().body">
-        <p class="text-sm font-medium text-blue">{{ card().where }}</p>
+      <div
+        class="flex min-w-0 grow flex-col wrap-anywhere"
+        [class]="card().featured ? classes().bodyFeatured : classes().body"
+      >
+        <p
+          class="font-medium text-blue"
+          [class]="card().featured ? classes().whereFeatured : classes().where"
+        >
+          {{ card().where }}
+        </p>
         <h3
-          class="leading-tight font-bold text-ink ltr:font-heading ltr:font-extrabold"
+          class="leading-[1.45] font-bold text-ink ltr:font-heading ltr:leading-[1.2] ltr:font-extrabold"
           [class]="card().featured ? classes().titleFeatured : classes().title"
         >
           {{ card().title }}
         </h3>
         @if (card().description) {
-          <p class="text-base leading-relaxed text-gray">{{ card().description }}</p>
+          <p
+            class="leading-[1.8] text-gray ltr:leading-[1.6]"
+            [class]="card().featured ? classes().textFeatured : classes().text"
+          >
+            {{ card().description }}
+          </p>
         }
         @if (card().shortNote) {
           <p
             data-short-note
             class="flex items-center gap-2 text-[15px] font-medium text-navy"
-            [class]="classes().note"
+            [class]="card().featured ? classes().noteFeatured : classes().note"
           >
             <span aria-hidden="true" class="size-2 shrink-0 bg-gold"></span>{{ card().shortNote }}
           </p>
@@ -148,12 +202,18 @@ export function actionWhere(place: string | null, date: string | null, lang: 'fr
         @if (card().figures.length > 0) {
           <dl
             class="grid grid-cols-3 gap-3 border-t border-line-soft"
-            [class]="classes().figures + ' ' + (card().shortNote ? '' : classes().figuresAlone)"
+            [class]="
+              classes().figures +
+              ' ' +
+              (card().shortNote || card().featured ? '' : classes().figuresAlone)
+            "
             [attr.aria-label]="figuresLabel()"
           >
             @for (figure of card().figures; track $index) {
               <div class="flex flex-col-reverse justify-end" [class]="classes().figure">
-                <dt class="text-sm leading-snug text-gray">{{ figure.label }}</dt>
+                <dt class="text-sm leading-[1.5] text-gray ltr:leading-[1.35]">
+                  {{ figure.label }}
+                </dt>
                 <dd
                   data-figure
                   [attr.aria-hidden]="figure.spoken ? 'true' : null"
@@ -186,14 +246,8 @@ export class UiActionCard {
   readonly labelPhotoMissing = input('');
 
   protected readonly classes = computed(() => LAYOUTS[this.layout()]);
-  /** Une colonne fait un tiers de la carte : « 57 » en grand, « 11 / 34 » sur une seule ligne, au-delà plus petit. */
+  /** Une colonne fait un tiers de la carte : « 57 » et « 11 / 34 » à la taille de la planche, sur une ligne ; au-delà plus petit. */
   protected valueSize(value: string): string {
-    return value.length > 8
-      ? 'text-base'
-      : value.length > 5
-        ? 'text-xl whitespace-nowrap'
-        : this.classes().value;
+    return value.length > 8 ? 'text-base' : this.classes().value + ' whitespace-nowrap';
   }
-  /** Aperçu d'une action à la une : l'image de la carte est montrée au format 16:9 du site. */
-  protected readonly wideCrop = computed(() => this.layout() !== 'auto' && this.card().featured);
 }

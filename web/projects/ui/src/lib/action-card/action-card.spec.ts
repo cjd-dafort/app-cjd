@@ -43,8 +43,51 @@ describe('UiActionCard', () => {
     for (const layout of ['phone', 'desktop'] as const) {
       expect(create({ featured: true }, layout).root.innerHTML).not.toContain('lg:');
     }
-    expect(create({ featured: true }).root.querySelector('article')!.className).toContain(
-      'lg:grid-cols-2',
+  });
+
+  const PHOTO = {
+    src: '/media/x.jpg',
+    srcsetWebp: '',
+    srcsetJpeg: '',
+    width: 960,
+    height: 640,
+    alt: 'Une classe',
+    missingAlt: false,
+  };
+
+  it('à la une : photo 16:9 puis texte, côte à côte sur ordinateur (SPEC 008.3, US1)', () => {
+    const { root } = create({ featured: true, photo: PHOTO });
+    const article = root.querySelector('article')!;
+    expect(article.className).toContain('lg:grid-cols-[minmax(0,8fr)_minmax(0,7fr)]');
+    // La photo précède le texte dans la page : au-dessus au téléphone, à droite en arabe par le sens d'écriture.
+    expect(article.firstElementChild!.querySelector('img')).not.toBeNull();
+    expect(article.firstElementChild!.className).toContain('aspect-video');
+  });
+
+  it('à la une : la photo garde sa colonne et le repère de description reste visible', () => {
+    const fixture = create({ featured: true, photo: { ...PHOTO, alt: '', missingAlt: true } });
+    const frame = fixture.root.querySelector('article')!.firstElementChild!;
+    expect(frame.className).toContain('w-full');
+    expect(frame.className).toContain('[&_p]:absolute');
+  });
+
+  it('à la une : le texte reste centré, mention et chiffres compris', () => {
+    const { root } = create({ featured: true, photo: PHOTO });
+    for (const selector of ['[data-short-note]', 'dl']) {
+      expect(root.querySelector(selector)!.className).not.toContain('mt-auto');
+    }
+  });
+
+  it('à la une sans photo : le texte garde toute la largeur', () => {
+    const { root } = create({ featured: true });
+    expect(root.querySelector('article')!.className).not.toContain('grid-cols');
+  });
+
+  it('sans à la une : la carte reste une carte ordinaire (SPEC 008.3, US1.3)', () => {
+    const { root } = create({ photo: PHOTO });
+    expect(root.querySelector('article')!.className).not.toContain('grid-cols');
+    expect(root.querySelector('article')!.firstElementChild!.className).not.toContain(
+      'aspect-video',
     );
   });
 
