@@ -13,11 +13,11 @@
 
 ## Phase 3 — US2 Statuts (P1)
 
-- [X] T006 [US2] Bouton principal par statut et format, programmation, messages, brouillon d'une programmée ; tests dans `news-editor.spec.ts` (US2-1 à US2-6 ; publication à l'heure : `NewsScheduleTests`)
+- [X] T006 [US2] Bouton principal par statut et format, programmation, messages, brouillon d'une programmée ; tests dans `news-editor.spec.ts` (US2-1, US2-2, US2-3, US2-5, et US2-4 pour le brouillon d'une actualité en ligne) ; US2-6 (date passée) : `NewsScheduleTests` et E2E ; publication à l'heure : `NewsScheduleTests`
 
 ## Phase 4 — US3 Garde de sortie (P1)
 
-- [X] T007 [US3] `canDeactivate` dans `app.routes.ts`, `beforeunload`, « Fermer » ; test (US3-1, US3-2, FR-007)
+- [X] T007 [US3] `canDeactivate` dans `app.routes.ts`, `beforeunload`, « Fermer » ; tests `news-route.spec.ts`, `news-editor.spec.ts` et E2E (US3-1, US3-2, FR-007)
 
 ## Phase 5 — Vérification
 
