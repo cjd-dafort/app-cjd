@@ -12,6 +12,7 @@ import {
   restoreTransparency,
   seedActivities,
   signIn,
+  uploadNewsPhoto,
   resetGrants,
   resetMembers,
 } from './support';
@@ -391,9 +392,10 @@ test('site en arabe : actualité, transparence et vérification sans défilement
   const saved = instantTransparency();
   await signIn(page, request, 'ADMIN');
   await page.goto('/admin/');
+  const coverId = await uploadNewsPhoto(page);
   try {
     // Le titre le plus long permis et de grands montants : le cas le plus large des trois pages.
-    const { slug, statuses } = await page.evaluate(async () => {
+    const { slug, statuses } = await page.evaluate(async (coverId) => {
       const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
       const statuses: number[] = [];
       const call = async (method: string, path: string, body?: unknown) => {
@@ -406,7 +408,7 @@ test('site en arabe : actualité, transparence et vérification sans défilement
         return response.json();
       };
       const news = await call('POST', 'news', {
-        coverId: null,
+        coverId,
         displayDate: '2026-08-24',
         title: {
           fr: 'E2E largeurs',
@@ -453,7 +455,7 @@ test('site en arabe : actualité, transparence et vérification sans défilement
         figuresToken: editor.figuresToken,
       });
       return { slug: news.slug as string, statuses };
-    });
+    }, coverId);
     expect(
       statuses.filter((status) => status >= 300),
       `réponses de l’API : ${statuses.join(', ')}`,

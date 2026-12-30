@@ -676,3 +676,30 @@ export async function fillHeroAlt(page: Page, language: 'fr' | 'ar', value: stri
     await page.locator('#tab-fr').click();
   }
 }
+
+/** Téléverse une photo d'actualité avec la session ouverte : sans photo, rien ne se publie (SPEC 010.2). */
+export async function uploadNewsPhoto(page: Page): Promise<string> {
+  const media = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1800;
+    canvas.height = 1200;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#3a6ea5';
+    context.fillRect(0, 0, 1800, 1200);
+    const blob = await new Promise<Blob>((done) =>
+      canvas.toBlob((b) => done(b!), 'image/jpeg', 0.9),
+    );
+    const data = new FormData();
+    data.append('file', blob, 'actualite.jpg');
+    data.append('slot', 'NEWS');
+    const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+    const response = await fetch('/api/admin/media', {
+      method: 'POST',
+      headers: { 'X-XSRF-TOKEN': xsrf },
+      body: data,
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  expect(media.status).toBe(201);
+  return media.body.id as string;
+}
