@@ -257,8 +257,8 @@ export const routes: Routes = [
         canActivate: [roleGuard('EDITOR')],
         loadComponent: () => import('./pages/messages/messages-page').then((m) => m.MessagesPage),
         canDeactivate: [unsavedChangesGuard],
+        // La fiche PC se remplace sans `router-outlet` : la garde doit aussi jouer entre `/messages` et `/messages/:id`.
         runGuardsAndResolvers: 'always',
-        resolve: { replacing: unsavedBeforeReplacing },
         children: [
           {
             path: ':id',
