@@ -216,7 +216,7 @@ describe('TransactionForm (saisie d’une opération)', () => {
       .flush(detail({ status: 'REJECTED', canEdit: true, canDecide: false, version: 2 }));
     await wait(fixture);
     expect(q('#transaction-title').textContent).toContain('Modifier la dépense');
-    expect(q<HTMLInputElement>('#transaction-amount').value).toBe('8500');
+    expect(q<HTMLInputElement>('#transaction-amount').value.replace(/\s/g, ' ')).toBe('8 500');
     type('#transaction-amount', '8000');
     await submit();
     const call = http.expectOne({ method: 'PUT', url: '/api/admin/cashbook/transactions/t1' });
@@ -227,17 +227,15 @@ describe('TransactionForm (saisie d’une opération)', () => {
 
   it('modification d’une dépense enregistrée : son montant, déjà retiré, reste disponible', async () => {
     await open({ id: 't1', wide: true });
-    http
-      .expectOne('/api/admin/cashbook/transactions/t1')
-      .flush(
-        detail({
-          status: 'VALIDATED',
-          canEdit: true,
-          canDecide: false,
-          accountId: 'a1',
-          version: 1,
-        }),
-      );
+    http.expectOne('/api/admin/cashbook/transactions/t1').flush(
+      detail({
+        status: 'VALIDATED',
+        canEdit: true,
+        canDecide: false,
+        accountId: 'a1',
+        version: 1,
+      }),
+    );
     await wait(fixture);
     type('#transaction-amount', '9000');
     await wait(fixture);
@@ -364,5 +362,117 @@ describe('TransactionForm (saisie d’une opération)', () => {
     q<HTMLButtonElement>('#account-a1').click();
     await wait(fixture);
     await verifyAccessibility(root());
+  });
+
+  const toggle = async (selector: string) => {
+    q<HTMLInputElement>(selector).click();
+    await wait(fixture);
+  };
+
+  it('don : les deux choix sont désactivés au départ, s’excluent et masquent « Donateur » (013.4)', async () => {
+    await open({ type: 'INCOME' });
+    expect(root().querySelector('#donor-anonymous')).toBeNull();
+    category('c1');
+    await wait(fixture);
+    const anonymous = () => q<HTMLInputElement>('#donor-anonymous');
+    const named = () => q<HTMLInputElement>('#donor-public');
+    expect([anonymous().checked, named().checked]).toEqual([false, false]);
+    await toggle('#donor-anonymous');
+    expect(root().querySelector('#transaction-payee')).toBeNull();
+    await toggle('#donor-public');
+    expect([anonymous().checked, named().checked]).toEqual([false, true]);
+    expect(root().querySelector('#transaction-payee')).not.toBeNull();
+    await verifyAccessibility(root());
+  });
+
+  it('don cité : bloqué sans nom, puis envoyé avec l’accord (013.4)', async () => {
+    await open({ type: 'INCOME' });
+    type('#transaction-amount', '10000');
+    q<HTMLButtonElement>('#account-a2').click();
+    category('c1');
+    type('#transaction-label', 'Don (essai)');
+    await wait(fixture);
+    await toggle('#donor-public');
+    expect(q('#transaction-blocker').textContent).toContain('Indiquez le nom du donateur');
+    expect(q('#transaction-submit').getAttribute('aria-disabled')).toBe('true');
+    type('#transaction-payee', 'Donateur (essai)');
+    await submit();
+    const call = http.expectOne({ method: 'POST', url: '/api/admin/cashbook/transactions' });
+    expect(call.request.body).toMatchObject({
+      payee: 'Donateur (essai)',
+      donorNamePublic: true,
+      donorAnonymous: false,
+    });
+    call.flush(detail({ id: 't9', type: 'INCOME', status: 'VALIDATED' }));
+    await wait(fixture);
+  });
+
+  it('recette au téléphone : effet sur le compte et « saisir une autre », choix remis à zéro (013.4)', async () => {
+    await open({ type: 'INCOME' });
+    type('#transaction-amount', '500');
+    q<HTMLButtonElement>('#account-a1').click();
+    category('c1');
+    type('#transaction-label', 'Don (essai)');
+    await wait(fixture);
+    await toggle('#donor-anonymous');
+    expect(q('#account-effect').textContent).toContain('après');
+    q<HTMLButtonElement>('#transaction-another').click();
+    await wait(fixture);
+    const call = http.expectOne({ method: 'POST', url: '/api/admin/cashbook/transactions' });
+    expect(call.request.body).toMatchObject({ donorAnonymous: true, payee: null });
+    call.flush(detail({ id: 't9', type: 'INCOME', status: 'VALIDATED' }));
+    await wait(fixture);
+    http.expectOne('/api/admin/cashbook/accounts').flush(overview());
+    await wait(fixture);
+    expect(root().textContent).toContain('Enregistrée, saisissez la suivante');
+    expect(q('#transaction-title').textContent).toContain('Nouvelle recette');
+    expect(root().querySelector('#donor-anonymous')).toBeNull();
+  });
+
+  it('recette : rien ne part tant que le justificatif est en cours d’envoi (013.4)', async () => {
+    await open({ type: 'INCOME' });
+    type('#transaction-amount', '500');
+    q<HTMLButtonElement>('#account-a1').click();
+    category('c1');
+    type('#transaction-label', 'Don (essai)');
+    const input = q<HTMLInputElement>('#receipt-file');
+    const file = new File(['%PDF-1.4'], 'recu.pdf', { type: 'application/pdf' });
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    await wait(fixture);
+    q<HTMLButtonElement>('#transaction-another').click();
+    await wait(fixture);
+    expect(root().textContent).toContain('Attendez la fin de l’envoi du justificatif');
+    http.expectNone('/api/admin/cashbook/transactions');
+    http.expectOne('/api/admin/cashbook/receipts').flush({
+      id: 'r1',
+      contentType: 'application/pdf',
+      size: 8,
+    });
+    await wait(fixture);
+  });
+
+  it('recette commencée : protégée tant qu’elle n’est pas enregistrée (011.3)', async () => {
+    await open({ type: 'INCOME' });
+    const component = fixture.componentInstance;
+    expect(component.hasUnsavedChanges()).toBe(false);
+    type('#transaction-amount', '500');
+    expect(component.hasUnsavedChanges()).toBe(true);
+  });
+
+  it('changer de type garde le montant et la date ; sans montant ni libellé, la raison est dite (013.4, US1)', async () => {
+    await open({ type: 'INCOME' });
+    const blocker = () => q('#transaction-blocker').textContent;
+    expect(blocker()).toContain('Indiquez un montant');
+    type('#transaction-amount', '500');
+    type('#transaction-date', '2026-01-15');
+    await wait(fixture);
+    expect(blocker()).toContain('Indiquez un libellé');
+    q<HTMLButtonElement>('#type-EXPENSE').click();
+    await wait(fixture);
+    q<HTMLButtonElement>('#type-INCOME').click();
+    await wait(fixture);
+    expect(q<HTMLInputElement>('#transaction-amount').value).toBe('500');
+    expect(q<HTMLInputElement>('#transaction-date').value).toBe('2026-01-15');
   });
 });

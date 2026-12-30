@@ -310,6 +310,8 @@ class TransactionController {
                 sign * t.getAmount(),
                 t.getLabel(),
                 t.getPayee(),
+                t.isDonorAnonymous(),
+                t.isDonorNamePublic(),
                 t.getCategoryId(),
                 service.categoryName(t.getCategoryId()),
                 t.getAccountId(),

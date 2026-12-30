@@ -21,7 +21,8 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
     />
     <span
       aria-hidden="true"
-      class="flex h-7 w-12 rounded-full border-2 border-transparent bg-gray p-px transition-colors peer-checked:justify-end peer-checked:bg-navy peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy motion-reduce:transition-none"
+      [class]="tone() === 'field' ? 'bg-field-line' : 'bg-gray'"
+      class="flex h-7 w-12 rounded-full border-2 border-transparent p-px transition-colors peer-checked:justify-end peer-checked:bg-navy peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy motion-reduce:transition-none"
       ><span class="size-5.5 rounded-full border-2 border-transparent bg-white shadow"></span
     ></span>
   `,
@@ -29,6 +30,8 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
 export class UiSwitch {
   readonly inputId = input.required<string>();
   readonly checked = model(false);
+  /** Piste éteinte : `field` pour les planches de la caisse (#8A8474). */
+  readonly tone = input<'gray' | 'field'>('gray');
   readonly labelledBy = input<string | null>(null);
   readonly describedBy = input<string | null>(null);
 

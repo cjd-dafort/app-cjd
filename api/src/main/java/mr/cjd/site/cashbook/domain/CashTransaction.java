@@ -52,6 +52,12 @@ public class CashTransaction {
 
     private String payee;
 
+    @Column(name = "donor_anonymous", nullable = false, updatable = false)
+    private boolean donorAnonymous;
+
+    @Column(name = "donor_name_public", nullable = false, updatable = false)
+    private boolean donorNamePublic;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TransactionStatus status;
@@ -120,7 +126,23 @@ public class CashTransaction {
             UUID targetAccountId,
             UUID categoryId,
             String label,
-            String payee) {}
+            String payee,
+            boolean donorAnonymous,
+            boolean donorNamePublic) {
+
+        /** Opération sans choix de donateur : tout sauf un don saisi à la main (SPEC 013.4). */
+        public Fields(
+                TransactionType type,
+                LocalDate date,
+                long amount,
+                UUID accountId,
+                UUID targetAccountId,
+                UUID categoryId,
+                String label,
+                String payee) {
+            this(type, date, amount, accountId, targetAccountId, categoryId, label, payee, false, false);
+        }
+    }
 
     public static CashTransaction record(Fields fields, UUID author, Instant now, long threshold) {
         var transaction = new CashTransaction();
@@ -278,6 +300,8 @@ public class CashTransaction {
         reversal.categoryId = categoryId;
         reversal.label = abbreviate("Annulation — " + label, 140);
         reversal.payee = payee;
+        reversal.donorAnonymous = donorAnonymous;
+        reversal.donorNamePublic = donorNamePublic;
         reversal.status = TransactionStatus.VALIDATED;
         reversal.createdBy = admin;
         reversal.createdAt = now;
@@ -324,6 +348,8 @@ public class CashTransaction {
         this.categoryId = fields.categoryId();
         this.label = fields.label();
         this.payee = fields.payee();
+        this.donorAnonymous = fields.donorAnonymous();
+        this.donorNamePublic = fields.donorNamePublic();
     }
 
     private void requirePending() {
@@ -366,6 +392,14 @@ public class CashTransaction {
 
     public String getLabel() {
         return label;
+    }
+
+    public boolean isDonorAnonymous() {
+        return donorAnonymous;
+    }
+
+    public boolean isDonorNamePublic() {
+        return donorNamePublic;
     }
 
     public String getPayee() {

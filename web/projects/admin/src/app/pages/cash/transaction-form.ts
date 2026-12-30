@@ -12,7 +12,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
-import { UiAmount, UiChoice, UiChoiceChips, UiIcon, formatMru } from 'ui';
+import { UiAmount, UiChoice, UiChoiceChips, UiIcon, UiSwitch, UiToast, formatMru } from 'ui';
 import {
   Account,
   CashWarning,
@@ -25,6 +25,7 @@ import {
 import { CashService, cashError, fieldErrors, warningsOf } from './cash.service';
 import { today } from './dates';
 import { viewerItems } from './receipt-viewer-data';
+import { HasUnsavedChanges, warnBeforeUnload } from '../../shared/unsaved-changes';
 import { BoReceiptViewer } from '../../shared/bo-receipt-viewer/bo-receipt-viewer';
 
 /** État du justificatif : rien, envoi en cours, envoyé, ou échec (la saisie est conservée). */
@@ -81,6 +82,8 @@ function acceptedReceipt(file: File): boolean {
     UiAmount,
     UiChoiceChips,
     UiIcon,
+    UiSwitch,
+    UiToast,
   ],
   templateUrl: './transaction-form.html',
   host: {
@@ -89,7 +92,7 @@ function acceptedReceipt(file: File): boolean {
     '(window:drop)': '$event.preventDefault()',
   },
 })
-export class TransactionForm {
+export class TransactionForm implements HasUnsavedChanges {
   private readonly service = inject(CashService);
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
@@ -125,14 +128,25 @@ export class TransactionForm {
   private readonly counted = signal<{ accountId: string; amount: number } | null>(null);
   /** Dernier fichier choisi : « Réessayer » le renvoie sans le redemander. */
   private lastFile: File | null = null;
+  /** La recette vient d'être enregistrée : la quitter ne perd rien. */
+  private recorded = false;
 
   readonly type = signal<TransactionType>('EXPENSE');
   readonly accountId = signal<string | null>(null);
   readonly targetAccountId = signal<string | null>(null);
   readonly categoryId = signal<string | null>(null);
+  /** Choix du donateur d'un don (SPEC 013.4) : désactivés au départ, ils s'excluent. */
+  readonly anonymous = signal(false);
+  readonly namePublic = signal(false);
+  protected readonly donation = computed(
+    () =>
+      this.type() === 'INCOME' &&
+      !!this.categories().find((c) => c.id === this.categoryId())?.donation,
+  );
   readonly threshold = signal(5000);
   /** « Enregistrée, saisissez la suivante » (BO-PC-Operation). */
   readonly notice = signal('');
+  private noticeTimer?: ReturnType<typeof setTimeout>;
 
   readonly form = this.fb.group({
     amount: [''],
@@ -158,9 +172,8 @@ export class TransactionForm {
       .filter((a) => a.active)
       .map((a) => ({
         value: a.id,
+        // Noms seuls (planches) : le solde est dans « Effet sur le compte ».
         label: a.name,
-        // Sur ordinateur, le solde est dans « Effet sur le compte » (BO-PC-Operation).
-        hint: this.wide() ? null : `${formatMru(a.balance)} MRU`,
       })),
   );
 
@@ -233,8 +246,34 @@ export class TransactionForm {
     if (this.sameAccounts()) return 'Deux comptes identiques';
     if (this.missingReceipt()) return 'Justificatif manquant';
     if (!this.form.controls.label.value.trim()) return 'Indiquez un libellé';
+    if (this.missingDonorName()) return 'Indiquez le nom du donateur';
     return null;
   });
+
+  private missingDonorName(): boolean {
+    return this.donation() && this.namePublic() && !this.form.controls.payee.value.trim();
+  }
+
+  protected chooseAnonymous(on: boolean): void {
+    this.errors.update(({ payee: _, ...rest }) => rest);
+    this.anonymous.set(on);
+    if (on) {
+      this.namePublic.set(false);
+    }
+  }
+
+  protected chooseNamePublic(on: boolean): void {
+    this.errors.update(({ payee: _, ...rest }) => rest);
+    this.namePublic.set(on);
+    if (on) {
+      this.anonymous.set(false);
+    }
+  }
+
+  private resetDonor(): void {
+    this.anonymous.set(false);
+    this.namePublic.set(false);
+  }
 
   /** Erreur du montant, puis, sur ordinateur, l'effet sur le compte (lu avec le champ plutôt qu'à chaque frappe). */
   protected readonly amountDescription = computed(() => {
@@ -256,6 +295,8 @@ export class TransactionForm {
   constructor() {
     const destroy = inject(DestroyRef);
     destroy.onDestroy(() => this.revokePreview());
+    destroy.onDestroy(() => clearTimeout(this.noticeTimer));
+    warnBeforeUnload(() => this.hasUnsavedChanges());
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       const query = window.matchMedia('(min-width: 64rem)');
       const follow = (e: { matches: boolean }) => this.wide.set(e.matches);
@@ -283,6 +324,16 @@ export class TransactionForm {
     });
   }
 
+  /** Recette commencée (SPEC 011.3, US1) ; la dépense et le transfert ne changent pas ici (013.4, FR-010). */
+  hasUnsavedChanges(): boolean {
+    const v = this.form.getRawValue();
+    return (
+      this.type() === 'INCOME' &&
+      !this.recorded &&
+      (!!(v.amount.trim() || v.label.trim() || v.payee.trim()) || this.receipt().kind !== 'none')
+    );
+  }
+
   private async load(id: string | null): Promise<void> {
     try {
       const [overview, categories] = await Promise.all([
@@ -307,7 +358,7 @@ export class TransactionForm {
         this.accountId.set(t.accountId);
         this.categoryId.set(t.categoryId);
         this.form.setValue({
-          amount: this.wide() ? formatMru(t.amount) : String(t.amount),
+          amount: formatMru(t.amount),
           date: t.date,
           label: t.label,
           payee: t.payee ?? '',
@@ -338,6 +389,7 @@ export class TransactionForm {
     if (value === 'INCOME' || value === 'EXPENSE' || value === 'TRANSFER') {
       this.type.set(value);
       this.categoryId.set(null);
+      this.resetDonor();
       this.warnings.set(null);
       this.errors.set({});
     }
@@ -346,6 +398,7 @@ export class TransactionForm {
   /** Liste native plutôt que des puces : la liste des catégories peut être longue (BO-Mobile-Operation). */
   protected chooseCategory(event: Event): void {
     this.categoryId.set((event.target as HTMLSelectElement).value || null);
+    this.resetDonor();
   }
 
   protected chooseSource(value: string | null): void {
@@ -442,11 +495,11 @@ export class TransactionForm {
       : `${Math.max(1, Math.round(size / 1024))} ko`;
   }
 
-  /** « 8 500 » à la sortie du champ (BO-PC-Operation). */
+  /** « 8 500 » à la sortie du champ, dans les deux formats. */
   protected groupAmount(): void {
     const amount = this.form.controls.amount;
     const value = whole(amount.value);
-    if (this.wide() && value > 0) {
+    if (value > 0) {
       amount.setValue(formatMru(value));
     }
   }
@@ -492,15 +545,20 @@ export class TransactionForm {
     if (!v.label.trim()) {
       errors['label'] = 'Saisissez un libellé';
     }
+    if (this.missingDonorName()) {
+      errors['payee'] = 'Indiquez le nom du donateur';
+    }
     if (type === 'EXPENSE') {
       if (!v.payee.trim()) {
         errors['payee'] = 'Indiquez à qui la dépense a été payée';
       }
-      if (this.receipt().kind === 'uploading') {
-        errors['receiptId'] = 'Attendez la fin de l’envoi du justificatif';
-      } else if (this.receipt().kind !== 'done') {
+      if (this.receipt().kind !== 'done') {
         errors['receiptId'] = 'Joignez un justificatif';
       }
+    }
+    // Quel que soit le type : partir sans attendre perdrait le justificatif choisi.
+    if (this.receipt().kind === 'uploading') {
+      errors['receiptId'] = 'Attendez la fin de l’envoi du justificatif';
     }
     return errors;
   }
@@ -578,7 +636,9 @@ export class TransactionForm {
       targetAccountId: type === 'TRANSFER' ? this.targetAccountId() : null,
       categoryId: type === 'TRANSFER' ? null : this.categoryId(),
       label: v.label.trim(),
-      payee: v.payee.trim() || null,
+      payee: this.donation() && this.anonymous() ? null : v.payee.trim() || null,
+      donorAnonymous: this.donation() && this.anonymous(),
+      donorNamePublic: this.donation() && this.namePublic(),
       receiptId: state.kind === 'done' ? state.receipt.id : null,
       confirmedWarnings: confirmed ? (this.warnings() ?? []).map((w) => w.code) : [],
       version: this.version,
@@ -596,6 +656,7 @@ export class TransactionForm {
         await this.next();
         return;
       }
+      this.recorded = true;
       await this.router.navigate(['/cash', saved.id], {
         state: { saved: saved.status === 'PENDING' ? 'PENDING' : 'RECORDED' },
       });
@@ -622,10 +683,13 @@ export class TransactionForm {
   private async next(): Promise<void> {
     this.form.reset({ date: this.form.controls.date.value });
     this.categoryId.set(null);
+    this.resetDonor();
     this.targetAccountId.set(null);
     this.removeReceipt();
     this.accounts.set((await this.service.accounts()).accounts);
     this.notice.set('Enregistrée, saisissez la suivante');
+    clearTimeout(this.noticeTimer);
+    this.noticeTimer = setTimeout(() => this.notice.set(''), 3200);
     setTimeout(() => document.getElementById('transaction-amount')?.focus());
   }
 

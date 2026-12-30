@@ -8,6 +8,13 @@ html {
   scroll-padding-top: var(--sticky-header-h, 0px);
 }
 
+/* Recette au téléphone (SPEC 013.4) : la barre porte la raison du blocage au-dessus du bouton. */
+@media (max-width: 63.99rem) {
+  html:has(#transaction-blocker) {
+    scroll-padding-bottom: calc(8rem + var(--tabbar-h));
+  }
+}
+
 /* L'éditeur d'action n'a que sa barre du bas (planche `BO-Mobile-Action`). */
 @media (max-width: 63.999rem) {
   :root:has(bo-action-editor) {

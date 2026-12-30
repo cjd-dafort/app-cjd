@@ -19,12 +19,12 @@
     <h2
       id="transaction-title"
       tabindex="-1"
-      class="text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold"
+      class="text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:font-extrabold lg:whitespace-nowrap"
     >
       {{ title() }}
     </h2>
     @if (wide()) {
-      <nav aria-label="Fil d’Ariane" class="text-[13px] text-gray">
+      <nav aria-label="Fil d’Ariane" class="text-[13px] text-gray max-[1080px]:hidden">
         <a routerLink="/cash" class="text-blue underline underline-offset-2">Caisse</a>
         <span aria-hidden="true">›</span>
         <span aria-current="page">{{ title() }}</span>
@@ -50,7 +50,7 @@
         <button
           id="transaction-another"
           type="button"
-          class="min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium whitespace-nowrap text-navy"
+          class="max-[1080px]:hidden min-h-11 rounded-field border-[1.5px] border-line bg-white px-4 font-medium whitespace-nowrap text-navy"
           [attr.aria-disabled]="busy() ? 'true' : null"
           (click)="submit(undefined, false, true)"
         >
@@ -80,14 +80,14 @@
     id="transaction-form"
     novalidate
     aria-labelledby="transaction-title"
-    class="flex flex-col gap-5 px-4 pt-5 pb-28 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-5 lg:px-8 lg:pb-10"
+    [class.max-lg:pb-40]="type() === 'INCOME'"
+    class="flex flex-col gap-5 px-4 pt-5 pb-28 lg:grid lg:grid-cols-[minmax(0,1fr)_312px] min-[1300px]:grid-cols-[minmax(0,1fr)_348px] lg:items-start lg:gap-5 lg:px-8 lg:pb-10"
     [formGroup]="form"
     (submit)="submit($event)"
   >
     <div
       class="flex min-w-0 flex-col gap-5 lg:rounded-card lg:border lg:border-line lg:bg-white lg:p-6"
     >
-      <p role="status" class="empty:hidden text-success">{{ notice() }}</p>
       <div role="alert" class="empty:hidden">
         @if (error(); as e) {
           <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
@@ -96,13 +96,11 @@
 
       @if (!editId()) {
         <div class="flex flex-col gap-2">
-          <p id="transaction-type-label" class="font-medium text-gray lg:sr-only">
-            Type d’opération
-          </p>
+          <p id="transaction-type-label" class="sr-only">Type d’opération</p>
           <ui-choice-chips
             class="lg:max-w-[420px]"
             idPrefix="type"
-            [variant]="wide() ? 'segmented-navy' : 'segmented'"
+            variant="segmented-navy"
             labelledBy="transaction-type-label"
             [choices]="typeChoices"
             [selected]="type()"
@@ -114,7 +112,9 @@
       <div class="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3.5">
         <!-- Au téléphone, montant centré en grand (BO-Mobile-Operation). -->
         <div class="flex flex-col items-center gap-1 pt-2 lg:items-stretch lg:pt-0">
-          <label for="transaction-amount" class="font-medium text-gray">Montant</label>
+          <label for="transaction-amount" class="text-sm font-medium text-neutral lg:text-[13px]"
+            >Montant</label
+          >
           <div
             class="flex w-full items-baseline justify-center gap-2 border-b-2 border-navy pb-1 lg:items-center lg:justify-start lg:gap-2.5 lg:border-0 lg:pb-0"
           >
@@ -144,7 +144,9 @@
         </div>
 
         <div class="flex flex-col gap-1">
-          <label for="transaction-date" class="font-medium text-gray">Date</label>
+          <label for="transaction-date" class="text-sm font-medium text-neutral lg:text-[13px]"
+            >Date</label
+          >
           <input
             id="transaction-date"
             type="date"
@@ -167,10 +169,11 @@
       }
 
       <div class="flex flex-col gap-2">
-        <p id="transaction-account-label" class="font-medium text-gray">
+        <p id="transaction-account-label" class="text-sm font-medium text-neutral lg:text-[13px]">
           {{ type() === 'TRANSFER' ? 'Depuis' : 'Compte' }}
         </p>
         <ui-choice-chips
+          class="lg:[&_button]:px-0.5"
           idPrefix="account"
           [variant]="accountVariant()"
           labelledBy="transaction-account-label"
@@ -187,8 +190,11 @@
 
       @if (type() === 'TRANSFER') {
         <div class="flex flex-col gap-2">
-          <p id="transaction-target-label" class="font-medium text-gray">Vers</p>
+          <p id="transaction-target-label" class="text-sm font-medium text-neutral lg:text-[13px]">
+            Vers
+          </p>
           <ui-choice-chips
+            class="lg:[&_button]:px-0.5"
             idPrefix="target"
             [variant]="accountVariant()"
             labelledBy="transaction-target-label"
@@ -203,7 +209,7 @@
           }
         </div>
         <div class="flex flex-col gap-1 lg:w-[calc(50%-7px)]">
-          <label for="transaction-fee" class="font-medium text-gray">
+          <label for="transaction-fee" class="text-sm font-medium text-neutral lg:text-[13px]">
             {{ wide() ? 'Frais (facultatif)' : 'Frais de l’opération (facultatif)' }}
           </label>
           <input
@@ -235,40 +241,105 @@
         <!-- Ordinateur : « Catégorie » et « Payé à » côte à côte, puis « Libellé » (BO-PC-Operation). -->
         <div class="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3.5">
           <div class="flex flex-col gap-1">
-            <label for="transaction-category" class="font-medium text-gray">Catégorie</label>
-            <select
-              id="transaction-category"
-              class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3 text-ink"
-              [attr.aria-invalid]="fieldError('categoryId') ? 'true' : null"
-              [attr.aria-describedby]="
-                fieldError('categoryId') ? 'transaction-category-error' : null
-              "
-              (change)="chooseCategory($event)"
+            <label
+              for="transaction-category"
+              class="text-sm font-medium text-neutral lg:text-[13px]"
+              >Catégorie</label
             >
-              <option value="" [selected]="!categoryId()">Choisir une catégorie</option>
-              @for (c of categoryChoices(); track c.value) {
-                <option [value]="c.value" [selected]="c.value === categoryId()">
-                  {{ c.label }}
-                </option>
-              }
-            </select>
+            <div class="relative">
+              <select
+                id="transaction-category"
+                class="min-h-11 w-full rounded-field max-lg:appearance-none max-lg:pe-10 border-[1.5px] border-field bg-white px-3 text-ink"
+                [attr.aria-invalid]="fieldError('categoryId') ? 'true' : null"
+                [attr.aria-describedby]="
+                  fieldError('categoryId') ? 'transaction-category-error' : null
+                "
+                (change)="chooseCategory($event)"
+              >
+                <option value="" [selected]="!categoryId()">Choisir une catégorie</option>
+                @for (c of categoryChoices(); track c.value) {
+                  <option [value]="c.value" [selected]="c.value === categoryId()">
+                    {{ c.label }}
+                  </option>
+                }
+              </select>
+              <ui-icon
+                name="chevron"
+                [size]="18"
+                class="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 rotate-90 text-gray lg:hidden"
+                aria-hidden="true"
+              />
+            </div>
             @if (fieldError('categoryId'); as e) {
               <p id="transaction-category-error" class="text-[13.5px] text-error">{{ e }}</p>
             }
           </div>
-          @if (wide()) {
+          @if (wide() && !(donation() && anonymous())) {
             <ng-container *ngTemplateOutlet="payeeField" />
           }
         </div>
         <ng-container *ngTemplateOutlet="labelField" />
-        @if (!wide()) {
+        @if (!wide() && !(donation() && anonymous())) {
           <ng-container *ngTemplateOutlet="payeeField" />
+        }
+        @if (donation()) {
+          <!-- Choix du donateur : une carte au téléphone, deux bandes sur ordinateur (BO-PC-Recette). -->
+          <div
+            class="flex flex-col rounded-card border border-line bg-white px-3.5 py-1 lg:gap-3 lg:border-0 lg:p-0"
+          >
+            <label
+              class="flex min-h-13 cursor-pointer items-center justify-between gap-3 border-b border-line-soft lg:rounded-field lg:border-0 lg:bg-table-head lg:px-3.5 lg:py-2.5"
+            >
+              <span class="flex flex-col">
+                <span id="donor-anonymous-label" class="lg:font-semibold">Don anonyme</span>
+                @if (wide()) {
+                  <span id="donor-anonymous-help" class="text-[13px] text-gray">
+                    Le montant d’un don n’est jamais publié, même si le nom est cité.
+                  </span>
+                }
+              </span>
+              <ui-switch
+                inputId="donor-anonymous"
+                tone="field"
+                labelledBy="donor-anonymous-label"
+                [describedBy]="wide() ? 'donor-anonymous-help' : null"
+                [checked]="anonymous()"
+                (checkedChange)="chooseAnonymous($event)"
+              />
+            </label>
+            <label
+              class="flex min-h-13 cursor-pointer items-center justify-between gap-3 lg:rounded-field lg:bg-table-head lg:px-3.5 lg:py-2.5"
+            >
+              <span class="flex flex-col">
+                <span id="donor-public-label" class="lg:font-semibold">
+                  Nom cité dans le bilan public
+                </span>
+                <span id="donor-public-help" class="text-[13px] text-gray">
+                  {{
+                    wide()
+                      ? 'Seulement avec l’accord du donateur.'
+                      : 'Le montant n’est jamais publié'
+                  }}
+                </span>
+              </span>
+              <ui-switch
+                inputId="donor-public"
+                tone="field"
+                labelledBy="donor-public-label"
+                describedBy="donor-public-help"
+                [checked]="namePublic()"
+                (checkedChange)="chooseNamePublic($event)"
+              />
+            </label>
+          </div>
         }
       }
 
       <ng-template #labelField>
         <div class="flex flex-col gap-1">
-          <label for="transaction-label" class="font-medium text-gray"> Libellé </label>
+          <label for="transaction-label" class="text-sm font-medium text-neutral lg:text-[13px]">
+            Libellé
+          </label>
           <input
             id="transaction-label"
             type="text"
@@ -285,8 +356,8 @@
       </ng-template>
       <ng-template #payeeField>
         <div class="flex flex-col gap-1">
-          <label for="transaction-payee" class="font-medium text-gray">
-            {{ type() === 'EXPENSE' ? 'Payé à' : 'Donateur ou payeur (facultatif)' }}
+          <label for="transaction-payee" class="text-sm font-medium text-neutral lg:text-[13px]">
+            {{ type() === 'EXPENSE' ? 'Payé à' : 'Donateur' }}
           </label>
           <input
             id="transaction-payee"
@@ -296,6 +367,10 @@
             class="min-h-11 rounded-field border-[1.5px] border-field bg-white px-3"
             [attr.aria-invalid]="fieldError('payee') ? 'true' : null"
             [attr.aria-describedby]="fieldError('payee') ? 'transaction-payee-error' : null"
+            dir="auto"
+            [attr.aria-required]="
+              type() === 'EXPENSE' || (donation() && namePublic()) ? 'true' : null
+            "
           />
           @if (fieldError('payee'); as e) {
             <p id="transaction-payee-error" class="text-[13.5px] text-error">{{ e }}</p>
@@ -342,7 +417,7 @@
               <div
                 id="receipt-drop"
                 class="flex h-[190px] flex-col items-center justify-center gap-1 rounded-card border-[1.5px] border-dashed text-[14.5px] text-gray"
-                [class]="dragging() ? 'border-navy bg-blue-soft' : 'border-field bg-sand'"
+                [class]="dragging() ? 'border-navy bg-blue-soft' : 'border-field-line bg-row-hover'"
                 (dragover)="dragOver($event)"
                 (dragleave)="dragLeave($event)"
                 (drop)="dropFile($event)"
@@ -367,7 +442,7 @@
                 [attr.aria-describedby]="fieldError('receiptId') ? 'receipt-error' : null"
                 (click)="fileInput.click()"
               >
-                <ui-icon name="camera" [size]="20" /> Ajouter une photo ou un PDF
+                <ui-icon name="camera" [size]="20" /> Ajouter une photo
               </button>
             }
           }
@@ -517,8 +592,8 @@
         }
       </section>
 
-      @if (wide()) {
-        <!-- Effet sur le compte (BO-PC-Operation, FR-017) -->
+      @if (wide() || type() === 'INCOME') {
+        <!-- Effet sur le compte (BO-PC-Operation, FR-017 ; aussi au téléphone pour une recette, SPEC 013.4) -->
         <section
           id="account-effect"
           aria-labelledby="account-effect-title"
@@ -536,18 +611,18 @@
                 <span class="text-gray"
                   ><bdi>{{ e.name }}</bdi> aujourd’hui</span
                 >
-                <ui-amount class="font-semibold" kind="plain" [value]="e.before" />
+                <ui-amount class="font-medium text-ink!" kind="plain" [value]="e.before" />
               </p>
               <p class="flex justify-between gap-3">
                 <span class="text-gray">{{ e.label }}</span>
-                <ui-amount class="font-semibold" [value]="e.moved" />
+                <ui-amount class="font-medium text-ink!" [value]="e.moved" />
               </p>
               <p class="flex justify-between gap-3">
                 <span class="text-gray"
                   ><bdi>{{ e.name }}</bdi> après</span
                 >
                 <ui-amount
-                  class="font-bold"
+                  class="font-medium"
                   [kind]="e.after < 0 ? 'signed' : 'plain'"
                   [value]="e.after"
                 />
@@ -557,7 +632,7 @@
                   <span class="text-gray"
                     ><bdi>{{ to.name }}</bdi> après</span
                   >
-                  <ui-amount class="font-bold" kind="plain" [value]="to.after" />
+                  <ui-amount class="font-medium" kind="plain" [value]="to.after" />
                 </p>
               }
             } @else {
@@ -588,6 +663,19 @@
         </section>
       }
     </div>
+
+    @if (!wide() && type() === 'INCOME') {
+      <button
+        id="transaction-another"
+        type="button"
+        class="min-h-11 w-full rounded-card border-[1.5px] border-line bg-white px-4 font-medium text-navy aria-disabled:opacity-60"
+        [attr.aria-disabled]="busy() || receipt().kind === 'uploading' || blocker() ? 'true' : null"
+        [attr.aria-describedby]="blocker() ? 'transaction-blocker' : null"
+        (click)="submit(undefined, false, true)"
+      >
+        Enregistrer et saisir une autre
+      </button>
+    }
 
     @if (warnings(); as list) {
       <div
@@ -628,11 +716,25 @@
       <div
         class="fixed inset-x-0 bottom-[var(--tabbar-h)] z-10 border-t border-line bg-white px-4 pt-3 pb-4"
       >
+        @if (type() === 'INCOME') {
+          <p
+            id="transaction-blocker"
+            role="status"
+            class="mb-2 text-center text-[13px] text-gray empty:mb-0"
+          >
+            {{ blocker() ?? '' }}
+          </p>
+        }
         <button
           id="transaction-submit"
           type="submit"
-          class="min-h-13 w-full rounded-card bg-gold px-4 text-[16px] font-bold text-navy"
-          [attr.aria-disabled]="busy() || receipt().kind === 'uploading' ? 'true' : null"
+          class="min-h-13 w-full rounded-card bg-gold px-4 text-[16px] font-bold text-navy aria-disabled:opacity-60"
+          [attr.aria-disabled]="
+            busy() || receipt().kind === 'uploading' || (type() === 'INCOME' && blocker())
+              ? 'true'
+              : null
+          "
+          [attr.aria-describedby]="type() === 'INCOME' && blocker() ? 'transaction-blocker' : null"
         >
           {{ busy() ? 'Enregistrement…' : button() }}
         </button>
@@ -644,3 +746,9 @@
 @if (viewing() && receiptItems().length) {
   <bo-receipt-viewer [items]="receiptItems()" (closed)="viewing.set(false)" />
 }
+
+<div
+  class="pointer-events-none fixed inset-x-4 bottom-[calc(var(--tabbar-h)+6rem)] z-20 flex justify-center lg:bottom-19"
+>
+  <ui-toast [message]="notice() || null" />
+</div>

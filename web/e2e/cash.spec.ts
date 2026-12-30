@@ -431,3 +431,43 @@ test('un éditeur n’entre pas dans la caisse ; un trésorier n’entre pas dan
   );
   await treasurer.context().close();
 });
+
+test('un don garde le choix du donateur, et la saisie s’enchaîne (SPEC 013.4)', async ({
+  page,
+  request,
+}) => {
+  const id = randomUUID().slice(0, 6);
+  const cash = `E2E Dons ${id}`;
+  await signIn(page, request, 'TREASURER');
+  await page.goto('/admin/cash');
+  await createCashAccount(page, cash, 'CASH', '0');
+  await openNew(page, 'Recette');
+
+  await page.getByLabel('Montant').fill('10000');
+  await page.getByRole('radio', { name: new RegExp(cash) }).click();
+  await page.getByLabel('Catégorie').selectOption({ label: 'Don' });
+  await page.getByLabel('Libellé').fill(`E2E don ${id}`);
+  const anonymous = page.getByRole('switch', { name: 'Don anonyme' });
+  const named = page.getByRole('switch', { name: 'Nom cité dans le bilan public' });
+  await expect(anonymous).not.toBeChecked();
+  await expect(named).not.toBeChecked();
+  await page.getByText('Don anonyme', { exact: true }).click();
+  await expect(anonymous).toBeChecked();
+  await expect(page.locator('#transaction-payee')).toHaveCount(0);
+  await expect(page.locator('#account-effect')).toContainText(/10\s000/);
+  await verifyAccessibility(page, 'nouvelle recette');
+  await expectNoHorizontalScroll(page, 'nouvelle recette');
+  await page.getByRole('button', { name: 'Enregistrer et saisir une autre' }).click();
+  await expect(page.getByText('Enregistrée, saisissez la suivante')).toBeVisible();
+
+  await page.getByLabel('Montant').fill('500');
+  await page.getByLabel('Catégorie').selectOption({ label: 'Don' });
+  await page.getByLabel('Libellé').fill(`E2E don cité ${id}`);
+  await page.getByText('Nom cité dans le bilan public', { exact: true }).click();
+  await expect(named).toBeChecked();
+  await expect(page.locator('#transaction-blocker')).toContainText('Indiquez le nom du donateur');
+  await page.getByLabel('Donateur', { exact: true }).fill('Donateur [essai]');
+  await page.getByRole('button', { name: 'Enregistrer la recette' }).click();
+  await expect(page).toHaveURL(/\/admin\/cash\/[0-9a-f-]{36}$/);
+  await expect(page.getByText('Peut être cité dans le bilan public')).toBeVisible();
+});

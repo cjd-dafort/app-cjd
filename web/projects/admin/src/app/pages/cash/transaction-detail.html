@@ -376,10 +376,15 @@
           @if (t.type !== 'TRANSFER') {
             <div class="flex justify-between gap-4 p-3">
               <dt class="text-gray">
-                {{ panel() ? 'Tiers' : t.type === 'EXPENSE' ? 'Payé à' : 'Donateur ou payeur' }}
+                {{ panel() ? 'Tiers' : t.type === 'EXPENSE' ? 'Payé à' : 'Donateur' }}
               </dt>
               <dd class="min-w-0 break-words text-end font-medium">
-                <bdi>{{ t.payee ?? '—' }}</bdi>
+                <bdi>{{ t.donorAnonymous ? 'Anonyme' : (t.payee ?? '—') }}</bdi>
+                @if (t.donorNamePublic) {
+                  <span class="block text-[13px] font-normal text-gray">
+                    Peut être cité dans le bilan public
+                  </span>
+                }
               </dd>
             </div>
           }

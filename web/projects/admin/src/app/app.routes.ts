@@ -284,6 +284,7 @@ export const routes: Routes = [
             title: 'Nouvelle opération · Backoffice C.J.D.',
             canMatch: [prefetch(() => Promise.all([transactionForm(), import('@angular/forms')]))],
             loadComponent: () => transactionForm().then((m) => m.TransactionForm),
+            canDeactivate: [unsavedChangesGuard],
           },
           {
             path: ':id/edit',
