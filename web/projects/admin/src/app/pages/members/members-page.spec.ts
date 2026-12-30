@@ -133,6 +133,7 @@ describe('MembersPage (ordinateur)', () => {
 
   afterEach(() => {
     http.verify();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -217,7 +218,6 @@ describe('MembersPage (ordinateur)', () => {
     (await exportAll()).flush(new Blob());
     await wait(fixture);
     expect(alert().textContent!.trim()).toBe('');
-    vi.restoreAllMocks();
   });
 
   it('n’offre pas l’export au trésorier (FR-001)', async () => {
