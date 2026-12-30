@@ -36,11 +36,6 @@ export class StepQueue {
     return this.current();
   }
 
-  /** Changement de membre refusé (saisie protégée) : la file revient d'un cran. */
-  back(): void {
-    this.state.update((s) => (s && s.index > 0 ? { ...s, index: s.index - 1 } : s));
-  }
-
   stop(): void {
     this.state.set(null);
   }

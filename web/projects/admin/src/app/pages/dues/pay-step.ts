@@ -130,7 +130,7 @@ const UNDO_REASON = 'Annulé juste après la saisie';
       <button
         id="pay-confirm"
         type="button"
-        class="min-h-11 rounded-field bg-gold px-2 font-bold text-navy disabled:opacity-60"
+        class="min-h-11 rounded-field bg-gold px-2 font-bold text-navy disabled:opacity-60 aria-disabled:opacity-60"
         [disabled]="!ready()"
         [attr.aria-disabled]="busy()"
         (click)="pay()"
@@ -161,7 +161,7 @@ export class PayStep {
   protected readonly formatMru = formatMru;
   protected readonly placeholder = AMOUNT_PLACEHOLDER;
   protected readonly secondary =
-    'min-h-11 rounded-field border-[1.5px] border-line bg-white px-2 font-medium text-navy';
+    'min-h-11 rounded-field border-[1.5px] border-line bg-white px-2 font-medium text-navy aria-disabled:opacity-60';
 
   protected readonly accounts = signal<Account[]>([]);
   protected readonly accountId = signal<string | null>(null);

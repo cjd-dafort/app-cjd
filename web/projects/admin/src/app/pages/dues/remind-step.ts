@@ -118,7 +118,7 @@ const PAYMENT_NAMES = { BANKILY: 'Bankily', MASRVI: 'Masrvi' } as const;
       <button
         id="remind-send"
         type="button"
-        class="min-h-11 rounded-field bg-success px-2 font-medium text-white disabled:opacity-60"
+        class="min-h-11 rounded-field bg-success px-2 font-medium text-white disabled:opacity-60 aria-disabled:opacity-60"
         [disabled]="!draft()"
         [attr.aria-disabled]="busy()"
         (click)="send()"
@@ -146,7 +146,7 @@ export class RemindStep {
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
 
   protected readonly secondary =
-    'min-h-11 rounded-field border-[1.5px] border-line bg-white px-2 font-medium text-navy';
+    'min-h-11 rounded-field border-[1.5px] border-line bg-white px-2 font-medium text-navy aria-disabled:opacity-60';
   protected readonly languages: UiTab[] = [
     { value: 'FR', label: 'Français' },
     { value: 'AR', label: 'العربية', lang: 'ar' },

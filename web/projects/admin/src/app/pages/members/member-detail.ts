@@ -314,7 +314,8 @@ export class MemberDetail implements HasUnsavedChanges {
     if (next) {
       void this.router.navigate(['/members', next]).then((moved) => {
         if (moved === false) {
-          queue!.back();
+          // La fiche reste : la file est abandonnée, pas ramenée sur un membre déjà traité.
+          queue!.stop();
         }
       });
     } else {
