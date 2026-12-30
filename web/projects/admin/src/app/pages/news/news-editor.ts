@@ -51,10 +51,8 @@ import {
   Language,
   NewsAdmin,
   NewsInput,
-  STATUS_LABELS,
   SharePreview,
   localToInstant,
-  statusTone,
 } from './news.models';
 import { NewsService } from './news.service';
 
@@ -144,7 +142,6 @@ export class NewsEditor implements HasUnsavedChanges {
   private readonly initialDate = signal(today());
 
   protected readonly limits = LIMITS;
-  protected readonly statusLabels = STATUS_LABELS;
 
   readonly form = new FormGroup({
     displayDate: new FormControl('', { nonNullable: true }),
@@ -165,7 +162,6 @@ export class NewsEditor implements HasUnsavedChanges {
     const status = this.news()?.status;
     return status === 'PUBLISHED' || status === 'PUBLISHED_MODIFIED';
   });
-  protected readonly tone = computed(() => statusTone(this.news()?.status ?? 'DRAFT'));
   protected readonly modes = computed<UiChoice[]>(() => [
     { value: 'DRAFT', label: 'Brouillon' },
     // Une actualité en ligne ne se programme pas (l'API le refuse).

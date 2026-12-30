@@ -2,7 +2,7 @@
   <button
     id="button-publish"
     type="button"
-    class="min-h-12 rounded-[14px] bg-gold px-4 text-[15px] font-bold text-navy aria-disabled:opacity-50 lg:min-h-11 lg:rounded-xl lg:text-sm"
+    class="min-h-13 rounded-[14px] bg-gold px-4 text-[15.5px] font-bold text-navy aria-disabled:opacity-50 lg:min-h-11 lg:rounded-xl lg:text-sm"
     aria-describedby="button-reason"
     [attr.aria-disabled]="busy() || reason() ? 'true' : null"
     (click)="main()"
@@ -15,7 +15,7 @@
   <button
     id="button-preview"
     type="button"
-    class="min-h-12 rounded-[14px] border-[1.5px] border-line-strong bg-white px-3.5 text-[15px] font-semibold text-navy lg:min-h-11 lg:rounded-xl lg:border lg:text-sm lg:font-medium"
+    class="min-h-13 rounded-[14px] border-[1.5px] border-navy bg-white px-3.5 text-[15.5px] font-semibold text-navy lg:min-h-11 lg:rounded-xl lg:border lg:border-line-strong lg:text-sm lg:font-medium"
     (click)="showPreview()"
   >
     Aperçu
@@ -24,12 +24,7 @@
 
 <ng-template #statusField>
   <div class="flex flex-col gap-1.5">
-    <div class="flex items-center justify-between gap-2">
-      <span id="news-mode-label" class="font-medium text-gray">Statut</span>
-      <ui-badge id="badge-status" [tone]="tone()">{{
-        statusLabels[news()?.status ?? 'DRAFT']
-      }}</ui-badge>
-    </div>
+    <span id="news-mode-label" class="font-medium text-gray">Statut</span>
     <ui-choice-chips
       variant="segmented-navy"
       idPrefix="news-mode"
@@ -40,14 +35,7 @@
       (selectedChange)="chooseMode($event)"
     />
     @if (online()) {
-      <p id="news-mode-help" class="text-sm text-gray">
-        Une actualité en ligne ne se programme pas.
-      </p>
-    }
-    @if (online() && mode() === 'DRAFT') {
-      <p class="text-sm text-gray">
-        Le site garde la version publiée. Pour la retirer, utilisez « Dépublier ».
-      </p>
+      <p id="news-mode-help" class="sr-only">Une actualité en ligne ne se programme pas.</p>
     }
   </div>
 </ng-template>
@@ -102,23 +90,20 @@
       [multiline]="!wide()"
       [rows]="2"
       [compact]="wide()"
+      counter="over"
       [arabic]="lang === 'ar'"
       [error]="errorOf('title.' + lang)"
     />
     <ui-counted-field
       [identifier]="'news-summary-' + lang"
-      [label]="
-        lang === 'ar'
-          ? 'الملخص'
-          : wide()
-            ? 'Résumé, pour la liste et le partage'
-            : 'Résumé (liste et partage WhatsApp)'
-      "
+      [label]="lang === 'ar' ? 'الملخص' : wide() ? 'Résumé, pour la liste et le partage' : 'Résumé'"
+      [labelNote]="lang === 'fr' && !wide() ? '(liste et partage WhatsApp)' : ''"
       [check]="control('summary', lang)"
       [limit]="limits.summary"
       [multiline]="true"
       [rows]="2"
       [compact]="wide()"
+      counter="over"
       [arabic]="lang === 'ar'"
       [error]="errorOf('summary.' + lang)"
     />
@@ -178,14 +163,9 @@
           [attr.maxlength]="limits.body"
           class="block w-full resize-y rounded-b-field border border-field bg-white px-3.5 py-3 text-base leading-relaxed text-ink lg:min-h-0 lg:grow lg:resize-none"
           [attr.aria-invalid]="errorOf('body.' + lang) ? 'true' : null"
-          [attr.aria-describedby]="
-            'news-body-help-' + lang + (errorOf('body.' + lang) ? ' news-body-error-' + lang : '')
-          "
+          [attr.aria-describedby]="errorOf('body.' + lang) ? 'news-body-error-' + lang : null"
         ></textarea>
       </div>
-      <p [id]="'news-body-help-' + lang" class="text-xs text-gray" lang="fr" dir="ltr">
-        Gras, italique, listes et liens https seulement. Une ligne vide sépare les paragraphes.
-      </p>
       @if (errorOf('body.' + lang); as e) {
         <p [id]="'news-body-error-' + lang" class="text-sm text-error" lang="fr" dir="ltr">
           {{ e }}
@@ -283,7 +263,7 @@
       <h1
         id="news-editor-heading"
         tabindex="-1"
-        class="text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:leading-tight lg:font-extrabold"
+        class="font-body text-[17px] font-semibold text-ink lg:font-heading lg:text-[26px] lg:leading-tight lg:font-extrabold"
       >
         {{ isNew() ? 'Nouvelle actualité' : 'Modifier l’actualité' }}
       </h1>
@@ -410,6 +390,7 @@
               slot="NEWS"
               label="Photo et aperçu"
               idBase="news-cover"
+              [quiet]="true"
               [media]="media()"
               [errorId]="errorOf('coverId') ? 'news-cover-error' : null"
               (mediaChange)="chooseCover($event)"
@@ -451,6 +432,9 @@
           }
           <div class="flex flex-col gap-2">
             <ui-media-picker
+              #cover
+              [detailsElsewhere]="true"
+              [quiet]="true"
               slot="NEWS"
               label="Image de couverture"
               idBase="news-cover"
@@ -471,6 +455,11 @@
           >
             <ng-container [ngTemplateOutlet]="texts" />
           </div>
+          @if (cover.details(); as photoDetails) {
+            <div id="news-photo-details" class="flex flex-col gap-2 empty:hidden">
+              <ng-container [ngTemplateOutlet]="photoDetails" />
+            </div>
+          }
           <ng-container [ngTemplateOutlet]="siteCard" />
           <ng-container [ngTemplateOutlet]="arabicWarning" />
           <ng-container [ngTemplateOutlet]="otherActions" />
@@ -479,7 +468,7 @@
         <div
           role="group"
           aria-label="Actions sur l’actualité"
-          class="fixed inset-x-0 bottom-[var(--tabbar-h)] z-10 flex flex-col gap-1.5 border-t border-line bg-white px-4 py-3"
+          class="fixed inset-x-0 bottom-[var(--tabbar-h)] z-10 flex flex-col gap-1.5 border-t border-line bg-white px-4 pt-3 pb-5"
         >
           <p id="button-reason" class="text-[13px] text-gray empty:hidden" role="status">
             {{ reason() ?? '' }}

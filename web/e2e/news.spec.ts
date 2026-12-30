@@ -92,7 +92,7 @@ test('un éditeur rédige, publie, modifie puis dépublie une actualité', async
   await expectNoHorizontalScroll(page, 'éditeur d’actualité, saisie');
   await page.locator('#button-publish').click();
   await expect(page.locator('#news-message')).toContainText('Actualité publiée');
-  await expect(page.locator('#badge-status')).toHaveText('Publié');
+  await expect(page.locator('#news-mode-PUBLISHED')).toHaveAttribute('aria-checked', 'true');
   await page.locator('#button-preview').click();
   await expect(page.locator('#share-preview')).toContainText(title); // US3.1
   await verifyAccessibility(page, 'aperçu de l’actualité');
@@ -127,10 +127,10 @@ test('un éditeur rédige, publie, modifie puis dépublie une actualité', async
   await page.locator('#news-mode-DRAFT').click();
   await page.locator('#button-publish').click();
   await expect(page.locator('#news-message')).toContainText('Brouillon enregistré');
-  await expect(page.locator('#badge-status')).toHaveText('Modifications non publiées');
+  await expect(page.locator('#button-discard')).toBeVisible();
   expect((await siteHtml(request, `/fr/actualites/${slug}`)).html).not.toContain('(modifié)');
   await page.locator('#button-discard').click();
-  await expect(page.locator('#badge-status')).toHaveText('Publié');
+  await expect(page.locator('#news-mode-PUBLISHED')).toHaveAttribute('aria-checked', 'true');
 
   // Dépublication : la page renvoie 404.
   await page.locator('#button-unpublish').click();
@@ -141,7 +141,7 @@ test('un éditeur rédige, publie, modifie puis dépublie une actualité', async
   expect((await siteHtml(request, `/fr/actualites/${slug}`)).status).toBe(200);
   await page.locator('#button-unpublish').click();
   await page.locator('#button-unpublish-confirm').click();
-  await expect(page.locator('#badge-status')).toHaveText('Brouillon');
+  await expect(page.locator('#news-mode-DRAFT')).toHaveAttribute('aria-checked', 'true');
   await expect
     .poll(async () => (await siteHtml(request, `/fr/actualites/${slug}`)).status, {
       timeout: 70_000,
@@ -279,7 +279,8 @@ test('une date de programmation passée est refusée', async ({ page, request })
   await expect(page.locator('#news-scheduled-error')).toHaveText(
     'La date de publication doit être dans le futur',
   );
-  await expect(page.locator('#badge-status')).toHaveText('Brouillon');
+  await page.reload();
+  await expect(page.locator('#news-mode-DRAFT')).toHaveAttribute('aria-checked', 'true');
 });
 
 test('actualité non chargée : pas de formulaire, donc pas de doublon ; « Réessayer » la recharge', async ({

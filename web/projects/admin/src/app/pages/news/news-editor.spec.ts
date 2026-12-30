@@ -348,7 +348,7 @@ describe('NewsEditor', () => {
     expect(element().querySelector<HTMLTextAreaElement>('#news-title-fr')!.value).toBe('');
     expect(text('news-message')).toContain('retirée du site');
     expect(element().querySelector('#news-error')).not.toBeNull();
-    expect(text('badge-status')).toBe('Brouillon');
+    expect(button('news-mode-DRAFT').getAttribute('aria-checked')).toBe('true');
   });
 
   it('arrivée depuis « Publier » du tableau : quitter sans rien saisir ne demande rien (US3-2)', async () => {
@@ -366,5 +366,16 @@ describe('NewsEditor', () => {
     await wait(fixture);
     expect(element().querySelector('#news-panel')!.getAttribute('lang')).toBe('ar');
     expect(button('news-cover-choose')).not.toBeNull();
+  });
+
+  it('planche du téléphone : le titre suit l’image, sans pastille, aide ni compteur ; la photo se détaille après « Texte »', async () => {
+    await openCovered({});
+    const order = [...element().querySelectorAll('[id]')].map((el) => el.id);
+    expect(order.indexOf('news-cover-choose')).toBeLessThan(order.indexOf('news-title-fr'));
+    expect(order.indexOf('news-body-fr')).toBeLessThan(order.indexOf('news-photo-details'));
+    expect(element().querySelector('#news-photo-details #news-cover-help')).not.toBeNull();
+    expect(element().querySelector('#badge-status')).toBeNull();
+    expect(element().querySelector('#news-title-fr-counter')).toBeNull();
+    expect(element().querySelector('#news-body-help-fr')).toBeNull();
   });
 });
