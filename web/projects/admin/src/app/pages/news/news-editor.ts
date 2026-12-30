@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -10,39 +11,61 @@ import {
   signal,
   untracked,
   viewChild,
-  viewChildren,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { CountedField, Media, MediaPicker, MediaService, UiIcon, actionWhere } from 'ui';
+import {
+  CountedField,
+  Media,
+  MediaPicker,
+  MediaService,
+  UiBadge,
+  UiChoice,
+  UiChoiceChips,
+  UiIcon,
+  UiNewsCard,
+  UiSegmentedTabs,
+  UiTab,
+} from 'ui';
 import { messageError } from '../../auth/errors';
 import { conflictMessage, conflictOf, errorsFields } from '../../shared/api-errors';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
-import { BoPublicationHeader } from '../../shared/bo-publication-header';
-import { BoPublishBar } from '../../shared/bo-publish-bar';
+import { HasUnsavedChanges, warnBeforeUnload } from '../../shared/unsaved-changes';
+import { CropPreview } from '../../shared/crop-preview';
+import { SidebarState } from '../../layout/sidebar-state';
+import { UndoToast } from '../../shared/undo-toast';
+import { wrapSelection } from './markdown-tools';
+import {
+  Mode,
+  blockedReason,
+  complete,
+  fingerprint,
+  modeOf,
+  previewCard,
+  valuesOf,
+} from './news-content';
+import { NewsPreview } from './news-preview';
 import {
   LIMITS,
   Language,
   NewsAdmin,
   NewsInput,
+  STATUS_LABELS,
   SharePreview,
-  instantToLocal,
   localToInstant,
+  statusTone,
 } from './news.models';
 import { NewsService } from './news.service';
-import { wrapSelection } from './markdown-tools';
-import { CropPreview } from '../../shared/crop-preview';
-import { SidebarState } from '../../layout/sidebar-state';
-import { UndoToast } from '../../shared/undo-toast';
 
-type Mode = 'DRAFT' | 'SCHEDULED' | 'PUBLISHED';
 type Text = 'title' | 'summary' | 'body';
 type Pair = FormGroup<{ fr: FormControl<string>; ar: FormControl<string> }>;
 
-const LABELS: Record<Text, Record<Language, string>> = {
-  title: { fr: 'Titre', ar: 'العنوان' },
-  summary: { fr: 'Résumé (liste et partage WhatsApp)', ar: 'الملخص' },
-  body: { fr: 'Texte', ar: 'النص' },
+/** Champ à rejoindre pour chaque erreur de l'API. */
+const FIELD_IDS: Record<string, string> = {
+  displayDate: 'news-date',
+  scheduledFor: 'news-scheduled',
+  coverId: 'news-cover-choose',
 };
 
 function pair(): Pair {
@@ -52,32 +75,47 @@ function pair(): Pair {
   });
 }
 
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 /**
- * Éditeur d'une actualité (maquettes `BO-Mobile-Actualite`, `BO-PC-Actualites`) : statut Brouillon / Programmé /
- * Publié, date affichée (ou date et heure de publication), couverture, aperçu du partage WhatsApp / Facebook, puis
- * titre, résumé et texte en FR et AR (onglets au téléphone, deux colonnes sur ordinateur). Le texte se met en forme par
- * une barre d'outils (gras, italique, liste, lien) qui écrit du Markdown restreint (FR-004). Une actualité publiée garde
- * sa version en ligne jusqu'à « Publier » (constitution VI).
+ * Éditeur d'une actualité (SPEC 010.2 ; maquettes `BO-Mobile-Actualite` et `BO-PC-Actualite`) : textes FR / AR, statut
+ * Brouillon / Programmé / Publié, date, photo et carte du site en aperçu direct. Un seul bouton principal selon le
+ * statut, avec la raison de son blocage. Une actualité en ligne ne change sur le site que par « Publier »
+ * (constitution VI).
  */
 @Component({
   selector: 'bo-news-editor',
   imports: [
     CropPreview,
+    NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
     CountedField,
     MediaPicker,
+    UiBadge,
+    UiChoiceChips,
     UiIcon,
+    UiNewsCard,
+    UiSegmentedTabs,
     BoConfirmDialog,
-    BoPublicationHeader,
-    BoPublishBar,
+    NewsPreview,
   ],
   templateUrl: './news-editor.html',
 })
-export class NewsEditor {
+export class NewsEditor implements HasUnsavedChanges {
   private readonly service = inject(NewsService);
   private readonly mediaService = inject(MediaService);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly sidebar = inject(SidebarState);
+  private readonly cropToast = inject(UndoToast);
+  private readonly picker = viewChild(MediaPicker);
+  private readonly bodyArea = viewChild<ElementRef<HTMLTextAreaElement>>('bodyArea');
+  private readonly preview = viewChild(NewsPreview);
+  private readonly unpublishDialog = viewChild<BoConfirmDialog>('confirmUnpublish');
+  private readonly deleteDialog = viewChild<BoConfirmDialog>('confirmDelete');
 
   /** Lié depuis la route `/news/:id` ; absent pour `/news/new`. */
   readonly id = input<string | undefined>(undefined);
@@ -88,44 +126,21 @@ export class NewsEditor {
   readonly message = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly fieldErrors = signal<Record<string, string>>({});
-  private readonly sidebar = inject(SidebarState);
-  private readonly cropToast = inject(UndoToast);
-  /** La page de recadrage laisse le menu visible. */
-  protected readonly menuWidth = computed(() => (this.sidebar.collapsed() ? 72 : 264));
-
-  protected cropSaved(): void {
-    // Le cadrage est une propriété du média : il est déjà appliqué si la photo est en ligne.
-    this.cropToast.show(
-      this.online()
-        ? 'Cadrage enregistré : il est déjà en ligne si la photo est publiée'
-        : 'Cadrage prêt : enregistrez pour le garder',
-    );
-  }
-
-  protected previewTexts() {
-    const value = this.form.getRawValue();
-    const text = (language: 'fr' | 'ar') => ({
-      title: value.title[language],
-      eyebrow: actionWhere(null, value.displayDate, language),
-      detail: value.summary[language],
-    });
-    return { fr: text('fr'), ar: text('ar') };
-  }
-
   readonly media = signal<Media | null>(null);
+  /** Photo de la saisie : connue avant que le média soit relu, et gardée s'il ne peut pas l'être. */
+  private readonly coverId = signal<string | null>(null);
   readonly mode = signal<Mode>('DRAFT');
   readonly language = signal<Language>('fr');
   readonly share = signal<SharePreview | null>(null);
-  readonly bodyPreview = signal<string | null>(null);
+  readonly bodyHtml = signal('');
+  /** À partir de 1024 px : deux colonnes, bouton dans l'en-tête (le balisage diffère). */
+  readonly wide = signal(false);
+  private readonly removed = signal(false);
+  private readonly revision = signal(0);
+  private readonly initialDate = signal(today());
 
-  protected readonly languages: readonly Language[] = ['fr', 'ar'];
-  protected readonly texts: readonly Text[] = ['title', 'summary', 'body'];
   protected readonly limits = LIMITS;
-  protected readonly modes: { value: Mode; label: string }[] = [
-    { value: 'DRAFT', label: 'Brouillon' },
-    { value: 'SCHEDULED', label: 'Programmé' },
-    { value: 'PUBLISHED', label: 'Publié' },
-  ];
+  protected readonly statusLabels = STATUS_LABELS;
 
   readonly form = new FormGroup({
     displayDate: new FormControl('', { nonNullable: true }),
@@ -135,32 +150,85 @@ export class NewsEditor {
     body: pair(),
   });
 
-  private readonly injector = inject(Injector);
-  private readonly bodies = viewChildren<ElementRef<HTMLTextAreaElement>>('bodyArea');
-  private readonly unpublishDialog = viewChild<BoConfirmDialog>('confirmUnpublish');
-  private readonly deleteDialog = viewChild<BoConfirmDialog>('confirmDelete');
-
+  protected readonly values = computed(() => {
+    this.revision(); // relue à chaque saisie
+    return this.form.getRawValue();
+  });
   protected readonly isNew = computed(() => !this.id());
   /** Sinon ni formulaire ni boutons : enregistrer sans l'actualité chargée en créerait une deuxième (SPEC 010). */
   protected readonly ready = computed(() => !this.loading() && (this.isNew() || !!this.news()));
   protected readonly online = computed(() => {
-    const s = this.news()?.status;
-    return s === 'PUBLISHED' || s === 'PUBLISHED_MODIFIED';
+    const status = this.news()?.status;
+    return status === 'PUBLISHED' || status === 'PUBLISHED_MODIFIED';
   });
-  protected readonly publishLabel = computed(() =>
-    this.mode() === 'SCHEDULED'
-      ? 'Programmer'
-      : this.mode() === 'DRAFT'
-        ? this.online()
-          ? 'Dépublier'
-          : 'Enregistrer'
-        : this.news()?.status === 'PUBLISHED_MODIFIED'
-          ? 'Publier les modifications'
-          : 'Publier',
+  protected readonly tone = computed(() => statusTone(this.news()?.status ?? 'DRAFT'));
+  protected readonly modes = computed<UiChoice[]>(() => [
+    { value: 'DRAFT', label: 'Brouillon' },
+    // Une actualité en ligne ne se programme pas (l'API le refuse).
+    { value: 'SCHEDULED', label: 'Programmé', disabled: this.online() },
+    { value: 'PUBLISHED', label: 'Publié' },
+  ]);
+
+  private readonly changed = computed(() => {
+    const news = this.news();
+    const empty = {
+      displayDate: this.initialDate(),
+      scheduledFor: '',
+      title: { fr: '', ar: '' },
+      summary: { fr: '', ar: '' },
+      body: { fr: '', ar: '' },
+    };
+    const saved = news
+      ? fingerprint(valuesOf(news), news.working.coverId, modeOf(news))
+      : fingerprint(empty, null, 'DRAFT');
+    // En ligne, « Brouillon » ne change rien à lui seul : le site garde la version publiée (FR-008).
+    const mode = this.online() && this.mode() === 'DRAFT' ? 'PUBLISHED' : this.mode();
+    return fingerprint(this.values(), this.coverId(), mode) !== saved;
+  });
+
+  /** Raison écrite à côté du bouton principal bloqué (FR-003) ; `null` : il peut agir. */
+  protected readonly reason = computed(() =>
+    blockedReason(
+      this.values(),
+      this.mode(),
+      !!this.coverId(),
+      this.changed() || (this.mode() === 'PUBLISHED' && !!this.news()?.hasDraft),
+    ),
   );
-  protected readonly arComplete = computed(() => (this.news()?.emptyArFields.length ?? 1) === 0);
+  protected readonly mainLabel = computed(() => {
+    switch (this.mode()) {
+      case 'SCHEDULED':
+        return 'Programmer';
+      case 'DRAFT':
+        return this.wide() ? 'Enregistrer le brouillon' : 'Enregistrer';
+      default:
+        return this.wide() && this.online() ? 'Publier les modifications' : 'Publier';
+    }
+  });
+  protected readonly frComplete = computed(() => complete(this.values(), 'fr'));
+  protected readonly arComplete = computed(() => complete(this.values(), 'ar'));
+  protected readonly arHidden = computed(() => this.mode() !== 'DRAFT' && !this.arComplete());
+  protected readonly card = computed(() =>
+    previewCard(this.values(), this.media(), this.language()),
+  );
+  protected readonly languageTabs: UiTab[] = [
+    { value: 'fr', label: 'Français', lang: 'fr' },
+    { value: 'ar', label: 'العربية', lang: 'ar' },
+  ];
+  protected readonly panelOf = () => 'news-panel';
+  /** La page de recadrage laisse le menu visible. */
+  protected readonly menuWidth = computed(() => (this.sidebar.collapsed() ? 72 : 264));
 
   constructor() {
+    warnBeforeUnload(() => this.hasUnsavedChanges());
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      const query = window.matchMedia('(min-width: 64rem)');
+      const follow = (e: { matches: boolean }) => this.wide.set(e.matches);
+      follow(query);
+      query.addEventListener('change', follow);
+      inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
+    }
+    this.form.valueChanges.subscribe(() => this.revision.update((n) => n + 1));
     effect(() => {
       const id = this.id();
       untracked(() => {
@@ -177,12 +245,12 @@ export class NewsEditor {
     });
   }
 
-  protected control(text: Text, language: Language): FormControl<string> {
-    return this.form.controls[text].controls[language];
+  hasUnsavedChanges(): boolean {
+    return !this.removed() && this.ready() && this.changed();
   }
 
-  protected label(text: Text, language: Language): string {
-    return LABELS[text][language];
+  protected control(text: Text, language: Language): FormControl<string> {
+    return this.form.controls[text].controls[language];
   }
 
   protected errorOf(field: string): string | null {
@@ -191,48 +259,51 @@ export class NewsEditor {
 
   protected chooseCover(media: Media | null): void {
     this.media.set(media);
+    this.coverId.set(media?.id ?? null);
   }
 
-  /** Sous 1024 px seulement, les textes sont des onglets (sinon deux colonnes). */
-  readonly wide = signal(
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(min-width: 64rem)').matches
-      : false,
-  );
-
-  /** Flèches, Début et Fin entre les onglets de langue (motif ARIA « tabs »). */
-  protected tabKey(event: KeyboardEvent): void {
-    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
-    if (!keys.includes(event.key)) {
-      return;
-    }
-    event.preventDefault();
-    const next: Language =
-      event.key === 'Home'
-        ? 'fr'
-        : event.key === 'End'
-          ? 'ar'
-          : this.language() === 'fr'
-            ? 'ar'
-            : 'fr';
-    this.language.set(next);
-    queueMicrotask(() => document.getElementById(`news-tab-${next}`)?.focus());
+  protected chooseLanguage(language: string): void {
+    this.language.set(language as Language);
   }
 
-  protected chooseMode(mode: Mode): void {
-    this.mode.set(mode);
+  protected chooseMode(mode: string | null): void {
+    this.mode.set(mode as Mode);
     this.message.set(null);
   }
 
+  /** Au téléphone, « Date affichée » laisse sa place : elle prend le jour de la publication. */
+  protected scheduleTyped(value: string): void {
+    if (!this.wide() && value) {
+      this.form.controls.displayDate.setValue(value.slice(0, 10));
+    }
+  }
+
+  protected cropSaved(): void {
+    // Le cadrage est une propriété du média : il est déjà appliqué si la photo est en ligne.
+    this.cropToast.show(
+      this.online()
+        ? 'Cadrage enregistré : il est déjà en ligne si la photo est publiée'
+        : 'Cadrage prêt : enregistrez pour le garder',
+    );
+  }
+
+  protected cropTexts() {
+    const value = this.form.getRawValue();
+    const text = (language: Language) => ({
+      title: value.title[language],
+      eyebrow: previewCard(value, null, language).date,
+      detail: value.summary[language],
+    });
+    return { fr: text('fr'), ar: text('ar') };
+  }
+
   /** Barre d'outils : entoure la sélection de la syntaxe Markdown (ou insère un modèle). */
-  protected format(language: Language, tool: 'bold' | 'italic' | 'list' | 'link'): void {
-    const area = this.bodies().find(
-      (b) => b.nativeElement.dataset['language'] === language,
-    )?.nativeElement;
+  protected format(tool: 'bold' | 'italic' | 'list' | 'link'): void {
+    const area = this.bodyArea()?.nativeElement;
     if (!area) {
       return;
     }
-    const control = this.control('body', language);
+    const control = this.control('body', this.language());
     const result = wrapSelection(control.value, area.selectionStart, area.selectionEnd, tool);
     control.setValue(result.text);
     control.markAsDirty();
@@ -242,69 +313,70 @@ export class NewsEditor {
     });
   }
 
-  protected async previewBody(): Promise<void> {
+  /** « Aperçu » : l'article saisi et l'aperçu de partage ; rien n'est enregistré. */
+  protected async showPreview(): Promise<void> {
+    const language = this.language();
+    const current = this.news();
+    this.error.set(null);
     try {
-      this.bodyPreview.set(
-        await this.service.renderBody(this.control('body', this.language()).value),
+      this.bodyHtml.set(await this.service.renderBody(this.control('body', language).value));
+      this.share.set(
+        current ? await this.service.sharePreview(current.id, language).catch(() => null) : null,
       );
+      this.preview()?.open();
     } catch (e) {
       this.error.set(messageError(e));
     }
   }
 
-  /** « Enregistrer » : version de travail seulement, le site ne change pas. */
-  protected async save(): Promise<void> {
-    await this.run(async () => {
-      const saved = await this.persist();
-      this.message.set(
-        this.online()
-          ? 'Modifications enregistrées. Le site ne changera qu’après « Publier ».'
-          : 'Actualité enregistrée.',
-      );
-      return saved;
-    });
-  }
-
-  /** Bouton principal : publier, programmer, dépublier ou enregistrer selon le statut choisi. */
-  protected async primary(): Promise<void> {
-    if (this.mode() === 'DRAFT') {
-      if (this.online()) {
-        this.unpublishDialog()?.open();
-      } else {
-        await this.save();
-      }
+  /** Bouton principal : enregistrer, programmer ou publier selon le statut choisi. */
+  protected async main(): Promise<void> {
+    if (this.reason() || this.busy()) {
       return;
     }
+    const mode = this.mode();
+    const scheduledFor = this.form.controls.scheduledFor.value;
     await this.run(async () => {
-      let saved = await this.persist();
-      if (this.mode() === 'SCHEDULED') {
-        const local = this.form.controls.scheduledFor.value;
-        if (!local) {
-          this.fieldErrors.set({
-            scheduledFor: 'La date et l’heure de publication sont obligatoires',
-          });
-          return saved;
+      await this.picker()?.finish();
+      let current = this.news();
+      if (mode === 'DRAFT') {
+        if (current?.status === 'SCHEDULED') {
+          this.news.set(await this.service.act(current.id, 'unschedule', current.version));
         }
-        saved = await this.service.schedule(saved.id, saved.version, localToInstant(local));
-        this.message.set(
-          `Actualité programmée : elle sera publiée le ${local.replace('T', ' à ')}.`,
-        );
-      } else if (saved.hasDraft || saved.status === 'SCHEDULED') {
-        saved = await this.service.act(saved.id, 'publish', saved.version);
-        this.message.set('Actualité publiée. Elle apparaît sur le site dans la minute.');
-      } else {
-        this.message.set('Rien à publier : le site est déjà à jour.');
+        current = await this.persist();
+        return [current, 'Brouillon enregistré'];
       }
-      return saved;
+      current = await this.persist();
+      if (mode === 'PUBLISHED') {
+        const published = await this.service.act(current.id, 'publish', current.version);
+        return [published, 'Actualité publiée'];
+      }
+      if (!scheduledFor) {
+        this.showErrors({ scheduledFor: 'La date et l’heure de publication sont obligatoires' });
+        return null;
+      }
+      const scheduled = await this.service.schedule(
+        current.id,
+        current.version,
+        localToInstant(scheduledFor),
+      );
+      return [scheduled, 'Publication programmée'];
     });
-  }
-
-  protected async unschedule(): Promise<void> {
-    await this.act('unschedule', 'Programmation annulée : l’actualité est un brouillon.');
   }
 
   protected async discard(): Promise<void> {
-    await this.act('discard-draft', 'Modifications abandonnées : la version en ligne est reprise.');
+    const current = this.news();
+    if (!current) {
+      return;
+    }
+    await this.run(async () => [
+      await this.service.act(current.id, 'discard-draft', current.version),
+      'Modifications abandonnées : la version en ligne est reprise.',
+    ]);
+  }
+
+  protected askUnpublish(): void {
+    this.unpublishDialog()?.open();
   }
 
   protected askDelete(): void {
@@ -313,7 +385,14 @@ export class NewsEditor {
 
   protected async unpublish(): Promise<void> {
     this.unpublishDialog()?.close();
-    await this.act('unpublish', 'Actualité retirée du site : sa page n’existe plus.');
+    await this.run(async () => {
+      // La saisie en cours est gardée dans le brouillon.
+      const current = this.changed() ? await this.persist() : this.news()!;
+      return [
+        await this.service.act(current.id, 'unpublish', current.version),
+        'Actualité retirée du site : sa page n’existe plus.',
+      ];
+    });
   }
 
   protected async remove(): Promise<void> {
@@ -324,7 +403,7 @@ export class NewsEditor {
     }
     await this.run(async () => {
       await this.service.delete(current.id);
-      this.service.notifyChange();
+      this.removed.set(true);
       await this.router.navigate(['/news']);
       return null;
     });
@@ -332,22 +411,7 @@ export class NewsEditor {
 
   // ------------------------------------------------------------------------------------------------------------------
 
-  private async act(
-    action: 'unpublish' | 'unschedule' | 'discard-draft',
-    done: string,
-  ): Promise<void> {
-    const current = this.news();
-    if (!current) {
-      return;
-    }
-    await this.run(async () => {
-      const saved = await this.service.act(current.id, action, current.version);
-      this.message.set(done);
-      return saved;
-    });
-  }
-
-  /** Crée ou enregistre, puis remplace l'écran par la réponse. */
+  /** Crée ou enregistre la saisie ; l'écran garde ses champs. */
   private async persist(): Promise<NewsAdmin> {
     const current = this.news();
     const input = this.input(current?.version ?? null);
@@ -358,10 +422,13 @@ export class NewsEditor {
       await this.router.navigate(['/news', created.id], { replaceUrl: true });
       return created;
     }
-    return this.service.save(current.id, input);
+    const saved = await this.service.save(current.id, input);
+    this.news.set(saved);
+    return saved;
   }
 
-  private async run(work: () => Promise<NewsAdmin | null>): Promise<void> {
+  /** Après un refus, la saisie reste telle quelle (les champs ne sont pas relus). */
+  private async run(work: () => Promise<[NewsAdmin, string] | null>): Promise<void> {
     if (this.busy()) {
       return;
     }
@@ -372,26 +439,36 @@ export class NewsEditor {
     try {
       const result = await work();
       if (result) {
-        this.apply(result);
+        this.apply(result[0]);
+        this.message.set(result[1]);
       }
       this.service.notifyChange();
     } catch (e) {
       const conflict = conflictOf(e);
-      this.fieldErrors.set(errorsFields(e));
       this.error.set(conflict ? conflictMessage(conflict, 'cette actualité') : messageError(e));
-      const current = this.news();
-      if (current && !conflict) {
-        // Une étape a pu réussir (enregistrement) avant l'échec (publication) : on relit l'état réel, en gardant le
-        // statut choisi et la date saisie pour corriger (l'erreur reste sous le champ, ex. date passée).
-        const mode = this.mode();
-        const scheduledFor = this.form.controls.scheduledFor.value;
-        this.apply(await this.service.read(current.id).catch(() => current));
-        this.mode.set(mode);
-        this.form.controls.scheduledFor.setValue(scheduledFor);
-      }
+      this.showErrors(errorsFields(e));
+      this.service.notifyChange();
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** Montre les erreurs sous les champs et place le focus sur le premier. */
+  private showErrors(errors: Record<string, string>): void {
+    this.fieldErrors.set(errors);
+    const [field] = Object.keys(errors);
+    if (!field) {
+      return;
+    }
+    const [name, language] = field.split('.');
+    if (language) {
+      this.language.set(language as Language);
+    }
+    this.focusLater(language ? `news-${name}-${language}` : (FIELD_IDS[name] ?? name));
+  }
+
+  private focusLater(id: string): void {
+    afterNextRender(() => document.getElementById(id)?.focus(), { injector: this.injector });
   }
 
   private input(version: number | null): NewsInput {
@@ -399,7 +476,7 @@ export class NewsEditor {
     const text = (p: { fr: string; ar: string }) => ({ fr: p.fr || null, ar: p.ar || null });
     return {
       version,
-      coverId: this.media()?.id ?? null,
+      coverId: this.coverId(),
       displayDate: v.displayDate || null,
       title: text(v.title),
       summary: text(v.summary),
@@ -412,8 +489,14 @@ export class NewsEditor {
     this.news.set(null);
     this.error.set(null);
     this.message.set(null);
+    this.fieldErrors.set({});
     try {
       this.apply(await this.service.read(id));
+      // Arrivée depuis « Publier » du tableau alors qu'il manque un élément : le bouton dit lequel.
+      if (typeof history !== 'undefined' && history.state?.publish) {
+        this.mode.set('PUBLISHED');
+        history.replaceState({ ...history.state, publish: false }, '');
+      }
     } catch (e) {
       this.error.set(messageError(e));
     } finally {
@@ -428,8 +511,7 @@ export class NewsEditor {
       return;
     }
     await this.load(id);
-    const target = this.ready() ? 'news-editor-heading' : 'button-retry';
-    afterNextRender(() => document.getElementById(target)?.focus(), { injector: this.injector });
+    this.focusLater(this.ready() ? 'news-editor-heading' : 'button-retry');
   }
 
   private reset(): void {
@@ -438,29 +520,20 @@ export class NewsEditor {
     this.error.set(null);
     this.fieldErrors.set({});
     this.media.set(null);
-    this.share.set(null);
+    this.coverId.set(null);
     this.mode.set('DRAFT');
-    this.form.reset({ displayDate: new Date().toISOString().slice(0, 10) });
+    this.removed.set(false);
+    this.initialDate.set(today());
+    this.form.reset({ displayDate: this.initialDate() });
   }
 
   private apply(news: NewsAdmin): void {
     this.news.set(news);
-    const w = news.working;
-    this.form.reset({
-      displayDate: w.displayDate ?? '',
-      scheduledFor: news.scheduledFor ? instantToLocal(news.scheduledFor) : '',
-      title: { fr: w.title.fr ?? '', ar: w.title.ar ?? '' },
-      summary: { fr: w.summary.fr ?? '', ar: w.summary.ar ?? '' },
-      body: { fr: w.body.fr ?? '', ar: w.body.ar ?? '' },
-    });
-    this.mode.set(
-      news.status === 'SCHEDULED' ? 'SCHEDULED' : news.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED',
-    );
-    void this.loadCover(w.coverId);
-    void this.service
-      .sharePreview(news.id, 'fr')
-      .then((p) => this.share.set(p))
-      .catch(() => this.share.set(null));
+    this.removed.set(false);
+    this.form.reset(valuesOf(news));
+    this.mode.set(modeOf(news));
+    this.coverId.set(news.working.coverId);
+    void this.loadCover(news.working.coverId);
   }
 
   private async loadCover(coverId: string | null): Promise<void> {

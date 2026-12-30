@@ -15,12 +15,12 @@ html {
   }
 }
 
-/* L'éditeur d'action n'a que sa barre du bas (planche `BO-Mobile-Action`). */
+/* Les éditeurs d'action et d'actualité n'ont que leur barre du bas (planches `BO-Mobile-Action`, `-Actualite`). */
 @media (max-width: 63.999rem) {
-  :root:has(bo-action-editor) {
+  :root:has(bo-action-editor, bo-news-editor) {
     --tabbar-h: 0rem !important;
   }
-  :root:has(bo-action-editor) bo-tab-bar {
+  :root:has(bo-action-editor, bo-news-editor) bo-tab-bar {
     display: none;
   }
 }
