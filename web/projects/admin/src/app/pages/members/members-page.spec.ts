@@ -195,7 +195,7 @@ describe('MembersPage (ordinateur)', () => {
     expect(view.queue.current()).toBe('m1');
   });
 
-  it('annonce un export en échec, puis efface le message au nouvel essai', async () => {
+  it('annonce un export en échec, puis efface le message à l’action suivante', async () => {
     const fixture = await open('ADMIN');
     const root = fixture.nativeElement as HTMLElement;
     const exportAll = async () => {
@@ -207,11 +207,18 @@ describe('MembersPage (ordinateur)', () => {
       await wait(fixture);
       return http.expectOne('/api/admin/members/export.xlsx');
     };
-    const alert = () => root.querySelector('[data-export-error]')!;
+    const alert = () => root.querySelector('#members-notice [role=alert]')!;
 
     (await exportAll()).flush(new Blob(), { status: 500, statusText: 'Erreur' });
     await wait(fixture);
     expect(alert().getAttribute('role')).toBe('alert');
+    expect(alert().textContent!.trim()).not.toBe('');
+
+    await choose(fixture, '#list-filter-category', 'BOARD');
+    expect(alert().textContent!.trim()).toBe('');
+
+    (await exportAll()).flush(new Blob(), { status: 500, statusText: 'Erreur' });
+    await wait(fixture);
     expect(alert().textContent!.trim()).not.toBe('');
 
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);

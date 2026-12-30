@@ -92,10 +92,10 @@ const FILTERED_STATUSES: DueStatus[] = ['UP_TO_DATE', 'PARTIAL', 'LATE', 'EXEMPT
       [status]="list().status()"
       [error]="list().error()"
       emptyText="Aucun membre pour l’instant."
-      (tabChange)="list().setTab($event)"
-      (queryChange)="list().search($event)"
-      (filterChange)="list().setFilter($event.key, $event.value)"
-      (clear)="list().clear()"
+      (tabChange)="notice.set(null); list().setTab($event)"
+      (queryChange)="notice.set(null); list().search($event)"
+      (filterChange)="notice.set(null); list().setFilter($event.key, $event.value)"
+      (clear)="notice.set(null); list().clear()"
       (sortChange)="sortBy($event)"
       (pageChange)="list().goTo($event)"
       (pageSizeChange)="resize($event)"
@@ -138,6 +138,8 @@ export class MembersDesktop {
   /** L'export du registre est réservé à l'administrateur. */
   readonly exportable = input(false);
   readonly export = output<void>();
+  /** Échec de l'export, montré avec les autres messages de la liste. */
+  readonly exportError = input<string | null>(null);
   protected readonly exportFormats: ListExportChoice[] = [{ key: 'xlsx', label: 'Excel (.xlsx)' }];
 
   readonly opened = output<string>();
@@ -186,6 +188,10 @@ export class MembersDesktop {
   private readonly table = viewChild.required<UiDataList<MemberSummary>>(UiDataList);
 
   constructor() {
+    effect(() => {
+      const text = this.exportError();
+      this.notice.set(text ? { text, failed: true } : null);
+    });
     // Registre relu (ajout, fiche modifiée) : la page affichée suit.
     effect(() => {
       this.members();
