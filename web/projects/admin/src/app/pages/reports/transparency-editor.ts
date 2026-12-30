@@ -21,16 +21,9 @@ import {
   ReactiveFormsModule,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import {
-  CountedField,
-  UiIcon,
-  UiSegmentedTabs,
-  UiShareBars,
-  UiShareLine,
-  UiTab,
-  formatMru,
-} from 'ui';
+import { CountedField, UiIcon, UiShareBars, UiShareLine, formatMru } from 'ui';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
+import { UndoToast } from '../../shared/undo-toast';
 import { cashError } from '../cash/cash.service';
 import {
   TransparencyDraft,
@@ -59,7 +52,7 @@ type TextsForm = FormGroup<Record<TextKey, FormControl<string>>>;
 /**
  * Publier la transparence (SPEC 015.2, `BO-Mobile-Transparence` et `BO-PC-Transparence`) : exercice, résumé de ce qui
  * sera publié, bailleurs cités, confirmation. Les réglages de la SPEC 015 (postes de dépenses, textes FR et AR) sont dans
- * des onglets sur ordinateur, dans des volets au téléphone. La publication porte sur les chiffres affichés : l'API la
+ * des volets, fermés par défaut pour que l'écran reste celui de la planche. La publication porte sur les chiffres affichés : l'API la
  * refuse s'ils ont changé.
  */
 @Component({
@@ -71,7 +64,6 @@ type TextsForm = FormGroup<Record<TextKey, FormControl<string>>>;
     BoConfirmDialog,
     CountedField,
     UiIcon,
-    UiSegmentedTabs,
     UiShareBars,
   ],
   templateUrl: './transparency-editor.html',
@@ -80,6 +72,7 @@ export class TransparencyEditor {
   private readonly service = inject(ReportsService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly router = inject(Router);
+  private readonly toast = inject(UndoToast);
   private readonly injector = inject(Injector);
   private readonly media = matchMedia('(min-width: 64rem)');
   private readonly publishDialog = viewChild<BoConfirmDialog>('publishDialog');
@@ -94,7 +87,7 @@ export class TransparencyEditor {
   readonly stale = signal(false);
   readonly busy = signal(false);
   readonly wide = signal(this.media.matches);
-  /** Onglet sur ordinateur ; au téléphone, volet de réglages ouvert (« publication » : aucun). */
+  /** Volet de réglages ouvert (« publication » : aucun). */
   readonly tab = signal('publication');
   /** Confirmation ouverte dans la colonne (ordinateur) ; au téléphone, la feuille modale en tient lieu. */
   readonly confirming = signal(false);
@@ -102,11 +95,6 @@ export class TransparencyEditor {
   protected readonly TEXT_MAX = TEXT_MAX;
   protected readonly LABEL_MAX = LABEL_MAX;
   protected readonly MAX_GROUPS = MAX_GROUPS;
-  protected readonly TABS: UiTab[] = [
-    { value: 'publication', label: 'Publication' },
-    { value: 'expenses', label: 'Postes' },
-    { value: 'texts', label: 'Textes' },
-  ];
   protected readonly SETTINGS = [
     { value: 'expenses', long: 'Postes de dépenses' },
     { value: 'texts', long: 'Textes français et arabes' },
@@ -251,7 +239,7 @@ export class TransparencyEditor {
 
   protected thanks(): string {
     const names = (this.editor()?.candidateFunders ?? []).filter((n) => !this.isHidden(n));
-    return names.length ? `Merci à ${names.join(', ')}.` : 'Aucun bailleur cité.';
+    return names.length ? `Merci à ${names.join(', ')}` : 'Aucun nom cité';
   }
 
   protected donations(): string {
@@ -401,11 +389,18 @@ export class TransparencyEditor {
       const languages = result.status.languages.includes('ar')
         ? 'en français et en arabe'
         : 'en français';
-      this.message.set(
-        result.status.onSite
-          ? `Bilan ${result.computed.label} publié ${languages}. La section Transparence du site l’affiche dans la minute.`
-          : `Bilan ${result.computed.label} publié ${languages}. Le site continue d’afficher un exercice plus récent.`,
-      );
+      const done = `Bilan ${result.computed.label} publié ${languages}`;
+      // Ordinateur (planche) : confirmation dans la colonne et message bref ; le site d'un exercice plus récent reste dit.
+      if (this.wide() && result.status.onSite) {
+        this.toast.show(done);
+        this.message.set('Publié aujourd’hui. La section Transparence du site affiche ce bilan.');
+      } else {
+        this.message.set(
+          result.status.onSite
+            ? `${done}. La section Transparence du site l’affiche dans la minute.`
+            : `${done}. Le site continue d’afficher un exercice plus récent.`,
+        );
+      }
       return result;
     });
     this.closeConfirmation();

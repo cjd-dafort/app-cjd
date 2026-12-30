@@ -176,6 +176,8 @@ export class UiMonthBars {
   readonly title = input.required<string>();
   /** Téléphone : graphique étroit, initiales des mois. */
   readonly compact = input(false);
+  /** Ordinateur : graphique sur la hauteur de la planche `BO-PC-Rapports`. */
+  readonly tall = input(false);
   readonly hint = input('Touchez ou survolez une barre pour le montant exact.');
 
   protected readonly selected = signal<number | null>(null);
@@ -184,7 +186,7 @@ export class UiMonthBars {
   protected readonly geometry = computed(() => {
     const compact = this.compact();
     const width = compact ? 326 : 720;
-    const height = compact ? 190 : 260;
+    const height = compact ? 190 : this.tall() ? 420 : 260;
     const left = compact ? 34 : 44;
     const base = height - (compact ? 26 : 34);
     const top = compact ? 14 : 20;

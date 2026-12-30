@@ -108,6 +108,10 @@ test('annuler un paiement, puis retrouver les mêmes compteurs partout', async (
   );
   expect(counts.late).toBeGreaterThan(0);
   await page.goto('/admin/reports');
+  // Ordinateur : « État des cotisations » est sous l'onglet « Catégories » (SPEC 015.4).
+  if (test.info().project.name === 'desktop') {
+    await page.getByRole('tab', { name: 'Catégories' }).click();
+  }
   await expect(page.locator('#reports-dues [data-status="LATE"]')).toContainText(
     String(counts.late),
   );

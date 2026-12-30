@@ -168,8 +168,13 @@
       </p>
     }
     <p class="mt-1 text-[13px] text-gray">
-      Seuls des organismes peuvent être cités : décochez tout bailleur qui serait une personne. Les
-      dons de particuliers sont comptés, jamais nommés.
+      @if (wide()) {
+        Tous les bailleurs cochés sont publiés : décochez tout bailleur qui serait une personne. Le
+        montant d’un don ne l’est jamais.
+      } @else {
+        Seuls des organismes peuvent être cités : décochez tout bailleur qui serait une personne.
+        Les dons de particuliers sont comptés, jamais nommés.
+      }
     </p>
   </section>
 </ng-template>
@@ -200,7 +205,8 @@
     [disabled]="busy() || confirming()"
     (click)="preview()"
   >
-    Aperçu sur le site<span class="sr-only"> (nouvel onglet)</span>
+    {{ wide() ? 'Ouvrir la page' : 'Aperçu sur le site'
+    }}<span class="sr-only"> (nouvel onglet)</span>
   </button>
 </ng-template>
 
@@ -350,7 +356,7 @@
 
     @if (editor(); as e) {
       <form
-        class="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)] lg:gap-5"
+        class="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)] lg:gap-3"
         novalidate
         [formGroup]="form"
         (submit)="$event.preventDefault()"
@@ -362,9 +368,9 @@
           <fieldset class="flex min-w-0 flex-col gap-4 lg:flex-1" [disabled]="confirming()">
             <legend class="sr-only">Bilan à publier</legend>
             <div class="flex flex-col gap-1.5">
-              <label for="transparency-year" class="text-sm font-medium text-neutral"
-                >Exercice</label
-              >
+              <label for="transparency-year" class="text-sm font-medium text-neutral">{{
+                wide() ? 'Exercice publié' : 'Exercice'
+              }}</label>
               <select
                 id="transparency-year"
                 class="min-h-12 w-full rounded-xl border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
@@ -374,7 +380,8 @@
               >
                 @for (y of yearOptions(); track y.year) {
                   <option [value]="y.year" [selected]="y.year === e.status.year">
-                    {{ y.label }} ({{ y.closed ? 'clôturé' : 'en cours' }})
+                    {{ y.label
+                    }}{{ wide() && y.closed ? '' : y.closed ? ' (clôturé)' : ' (en cours)' }}
                   </option>
                 }
               </select>
@@ -393,68 +400,34 @@
             </div>
 
             @if (wide()) {
-              <ui-segmented-tabs
-                label="Partie du bilan"
-                idPrefix="transparency-tab"
-                [tabs]="TABS"
-                [panelFor]="panel"
-                [(selected)]="tab"
-              />
-              <div
-                [id]="panel(tab())"
-                role="tabpanel"
-                [attr.aria-labelledby]="'transparency-tab-' + tab()"
-                class="flex flex-1 flex-col gap-4"
-              >
-                @switch (tab()) {
-                  @case ('publication') {
-                    <div class="flex flex-col gap-1.5">
-                      <label for="transparency-result" class="text-sm font-medium text-neutral"
-                        >Phrase de résultat</label
-                      >
-                      <textarea
-                        id="transparency-result"
-                        rows="2"
-                        class="w-full rounded-xl border-[1.5px] border-field bg-white px-3.5 py-2.5 text-base text-ink"
-                        aria-describedby="transparency-result-help"
-                        [maxlength]="TEXT_MAX"
-                        [formControl]="resultControl()"
-                      ></textarea>
-                      <p id="transparency-result-help" class="text-[13px] text-gray">
-                        {{
-                          e.computed.remaining > 0
-                            ? 'Suite du montant calculé (' + mru(e.computed.remaining) + ' MRU).'
-                            : 'Affichée car les dépenses atteignent les ressources.'
-                        }}
-                        @if (e.computed.remaining > 0) {
-                          « {{ '{suivant}' }} » = exercice suivant.
-                        }
-                        N’y écrivez aucun nom de membre ni de donateur.
-                      </p>
-                    </div>
-                    <ng-container
-                      [ngTemplateOutlet]="funders"
-                      [ngTemplateOutletContext]="{ $implicit: e }"
-                    />
-                  }
-                  @case ('expenses') {
-                    <ng-container
-                      [ngTemplateOutlet]="expensesPanel"
-                      [ngTemplateOutletContext]="{ $implicit: e }"
-                    />
-                  }
-                  @case ('texts') {
-                    <ng-container [ngTemplateOutlet]="textsPanel" />
-                  }
-                }
-              </div>
-              @if (!confirming()) {
-                <div
-                  class="mt-auto flex flex-wrap items-center justify-between gap-2 text-[14px] text-gray"
+              <div class="flex flex-col gap-1.5">
+                <label for="transparency-result" class="text-sm font-medium text-neutral"
+                  >Phrase de résultat</label
                 >
-                  <ng-container [ngTemplateOutlet]="onlineNote" />
-                </div>
-              }
+                <textarea
+                  id="transparency-result"
+                  rows="3"
+                  class="w-full rounded-xl border-[1.5px] border-field bg-white px-3.5 py-2.5 text-base text-ink"
+                  aria-describedby="transparency-result-help"
+                  [maxlength]="TEXT_MAX"
+                  [formControl]="resultControl()"
+                ></textarea>
+                <p id="transparency-result-help" class="text-[13px] text-gray">
+                  {{
+                    e.computed.remaining > 0
+                      ? 'Suite du montant calculé (' + mru(e.computed.remaining) + ' MRU).'
+                      : 'Affichée car les dépenses atteignent les ressources.'
+                  }}
+                  @if (e.computed.remaining > 0) {
+                    « {{ '{suivant}' }} » = exercice suivant.
+                  }
+                  N’y écrivez aucun nom de membre ni de donateur.
+                </p>
+              </div>
+              <ng-container
+                [ngTemplateOutlet]="funders"
+                [ngTemplateOutletContext]="{ $implicit: e }"
+              />
             } @else {
               <div
                 class="flex gap-2.5 rounded-[14px] bg-neutral-bg px-3.5 py-3 text-[14.5px] text-neutral"
@@ -509,36 +482,43 @@
                 [ngTemplateOutlet]="missingList"
                 [ngTemplateOutletContext]="{ $implicit: e }"
               />
-              @for (part of SETTINGS; track part.value) {
-                <section class="flex flex-col gap-3">
-                  <h2>
-                    <button
-                      [id]="'transparency-open-' + part.value"
-                      type="button"
-                      class="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border border-line bg-white px-4 text-start text-[15px] font-semibold text-navy"
-                      [attr.aria-expanded]="tab() === part.value"
-                      [attr.aria-controls]="tab() === part.value ? panel(part.value) : null"
-                      (click)="togglePart(part.value)"
-                    >
-                      {{ part.long }}
-                      <ui-icon
-                        name="chevron"
-                        [size]="18"
-                        [class.rotate-90]="tab() !== part.value"
-                        [class.-rotate-90]="tab() === part.value"
-                      />
-                    </button>
-                  </h2>
-                  @if (tab() === part.value) {
-                    <div [id]="panel(part.value)" class="flex flex-col gap-4">
-                      <ng-container
-                        [ngTemplateOutlet]="part.value === 'expenses' ? expensesPanel : textsPanel"
-                        [ngTemplateOutletContext]="{ $implicit: e }"
-                      />
-                    </div>
-                  }
-                </section>
-              }
+            }
+            @for (part of SETTINGS; track part.value) {
+              <section class="flex flex-col gap-3">
+                <h2>
+                  <button
+                    [id]="'transparency-open-' + part.value"
+                    type="button"
+                    class="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border border-line bg-white px-4 text-start text-[15px] font-semibold text-navy"
+                    [attr.aria-expanded]="tab() === part.value"
+                    [attr.aria-controls]="tab() === part.value ? panel(part.value) : null"
+                    (click)="togglePart(part.value)"
+                  >
+                    {{ part.long }}
+                    <ui-icon
+                      name="chevron"
+                      [size]="18"
+                      [class.rotate-90]="tab() !== part.value"
+                      [class.-rotate-90]="tab() === part.value"
+                    />
+                  </button>
+                </h2>
+                @if (tab() === part.value) {
+                  <div [id]="panel(part.value)" class="flex flex-col gap-4">
+                    <ng-container
+                      [ngTemplateOutlet]="part.value === 'expenses' ? expensesPanel : textsPanel"
+                      [ngTemplateOutletContext]="{ $implicit: e }"
+                    />
+                  </div>
+                }
+              </section>
+            }
+            @if (wide() && !confirming()) {
+              <div
+                class="mt-auto flex flex-wrap items-center justify-between gap-2 text-[14px] text-gray"
+              >
+                <ng-container [ngTemplateOutlet]="onlineNote" />
+              </div>
             }
           </fieldset>
           @if (wide() && confirming()) {
@@ -588,11 +568,13 @@
             <div
               class="flex shrink-0 items-center justify-between gap-2 border-b border-line-soft px-5 py-1.5"
             >
-              <h2 id="transparency-summary-title" class="text-base font-semibold">
-                Ce qui sera publié
-                <span class="font-normal text-gray">· Exercice {{ e.computed.label }}</span>
+              <h2
+                id="transparency-summary-title"
+                class="flex min-h-11 items-center text-base font-semibold"
+              >
+                Aperçu sur le site
               </h2>
-              <ng-container [ngTemplateOutlet]="previewLink" />
+              <span class="text-[13px] text-gray">Exercice {{ e.computed.label }}</span>
             </div>
             <div
               class="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-sand px-6.5 py-5"
@@ -625,7 +607,8 @@
               <p id="transparency-phrase" class="text-base leading-normal font-medium">
                 {{ resultPhrase() }}
               </p>
-              <p id="transparency-thanks" class="text-gray">{{ thanks() }} {{ donations() }}</p>
+              <p id="transparency-thanks" class="text-gray">{{ thanks() }}</p>
+              <p class="text-gray">{{ donations() }}</p>
               @if (form.dirty) {
                 <p class="text-[13px] text-gray">
                   Postes et pourcentages : dernière version enregistrée.
@@ -635,6 +618,7 @@
                 [ngTemplateOutlet]="missingList"
                 [ngTemplateOutletContext]="{ $implicit: e }"
               />
+              <div class="self-start"><ng-container [ngTemplateOutlet]="previewLink" /></div>
             </div>
           </section>
         }

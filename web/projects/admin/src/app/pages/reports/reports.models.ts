@@ -139,6 +139,8 @@ export interface Grant extends GrantInput {
 export interface Option {
   id: string;
   label: string;
+  /** Logo d'un partenaire, pour l'aperçu de la fiche (SPEC 015.5). */
+  logoUrl?: string | null;
 }
 
 export interface AllocationOptions {

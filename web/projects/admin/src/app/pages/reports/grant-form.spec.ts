@@ -60,6 +60,9 @@ describe('GrantForm (subvention, SPEC 015.1 US1)', () => {
     field(id).dispatchEvent(new Event(field(id).tagName === 'SELECT' ? 'change' : 'input'));
   }
 
+  const radio = (value: string) =>
+    root().querySelector<HTMLInputElement>(`input[type=radio][value=${value}]`)!;
+
   async function save() {
     field('save').click();
     await wait(fixture);
@@ -87,15 +90,58 @@ describe('GrantForm (subvention, SPEC 015.1 US1)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('enregistre tous les champs puis ouvre la fiche (US1-1)', async () => {
+  it('ordinateur : la future fiche suit la saisie (SPEC 015.5, US1-1)', async () => {
     await open({ wide: true });
+    const preview = () => root().querySelector('#grant-preview')!.textContent!.replace(/\s+/g, ' ');
+    expect(preview()).toContain('Nouveau bailleur');
+    await complete();
+    await wait(fixture);
+    expect(preview()).toContain('Partenaire [essai]');
+    expect(preview()).toContain('Cours [essai]');
+    expect(preview()).toMatch(/500\s000 MRU/);
+    expect(preview()).toContain('Dépensé0 MRU');
+  });
+
+  it('ordinateur : « Enregistrer » est grisé avec sa raison (US1-2)', async () => {
+    await open({ wide: true });
+    const reason = () =>
+      root().querySelector('#grant-save-reason')?.textContent?.trim() || undefined;
+    const step = async (id: string, value: string, expected: string | undefined) => {
+      type(id, value);
+      await wait(fixture);
+      expect(reason()).toBe(expected);
+      expect((field('save') as unknown as HTMLButtonElement).disabled).toBe(!!expected);
+    };
+    expect(reason()).toBe('Indiquez un montant');
+    await step('amount', '150 000', 'Indiquez un objet');
+    await step('title', 'Cours', 'Nommez le bailleur');
+    await step('funder', 'OTHER', 'Nommez le bailleur');
+    await step('funder-name', 'Mairie [essai]', 'Dates à corriger');
+    await step('start', '2027-06-30', 'Dates à corriger');
+    await step('end', '2026-09-01', 'Dates à corriger');
+    expect(text()).toContain('La date de fin est avant la date de début.');
+    await step('end', '2027-07-31', undefined);
+  });
+
+  it('ordinateur : statut en trois boutons, champs de la SPEC 015 conservés', async () => {
+    await open({ wide: true });
+    expect(root().querySelector('#grant-reference')).not.toBeNull();
+    expect(radio('GRANTED').checked).toBe(true);
+    expect(
+      [...root().querySelectorAll('fieldset label')].map((o) => o.textContent!.trim()),
+    ).toEqual(['Accordée', 'En cours', 'Clôturée']);
+  });
+
+  it('téléphone : ni aperçu ni raison, la liste des statuts reste (non-régression)', async () => {
+    await open();
+    expect(root().querySelector('#grant-preview, #grant-save-reason')).toBeNull();
+    expect(field('status').tagName).toBe('SELECT');
+  });
+
+  it('enregistre tous les champs puis ouvre la fiche (US1-1)', async () => {
+    await open();
     expect(root().querySelector('h1')!.textContent).toContain('Nouvelle subvention');
     expect(field('status').value).toBe('GRANTED');
-    expect([...field('status').options].map((o) => o.textContent!.trim())).toEqual([
-      'Accordée',
-      'En cours',
-      'Clôturée',
-    ]);
     await complete();
     expect(field('title-ar').getAttribute('lang')).toBe('ar');
     expect(field('title-ar').getAttribute('dir')).toBe('rtl');
@@ -195,7 +241,7 @@ describe('GrantForm (subvention, SPEC 015.1 US1)', () => {
     expect(field('funder').value).toBe('p1');
     expect(field('title-ar').value).toBe('دروس');
     expect(field('amount').value.replace(/\s/g, '')).toBe('200000');
-    expect(field('status').value).toBe('ONGOING');
+    expect(radio('ONGOING').checked).toBe(true);
     expect(root().querySelector('#grant-agreement-open')!.getAttribute('href')).toBe(
       '/api/admin/grants/g1/agreement',
     );
@@ -205,7 +251,7 @@ describe('GrantForm (subvention, SPEC 015.1 US1)', () => {
     expect(text()).toContain('Clôturez-la avec le champ « Statut »');
     await verifyAccessibility(root());
 
-    type('status', 'CLOSED');
+    radio('CLOSED').click();
     await save();
     const call = http.expectOne({ method: 'PUT', url: '/api/admin/grants/g1' });
     expect(call.request.body).toMatchObject({ status: 'CLOSED', version: 2 });

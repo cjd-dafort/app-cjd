@@ -21,7 +21,21 @@ import { UiIcon } from 'ui';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, RouterLink, UiIcon],
   template: `
+    <ng-template #trail>
+      <nav aria-label="Fil d’Ariane" class="text-[13px] text-gray">
+        <a [routerLink]="parentLink()" class="text-blue underline underline-offset-2">{{
+          parentLabel()
+        }}</a>
+        <span aria-hidden="true"> › </span>{{ crumb() }}
+      </nav>
+    </ng-template>
+
     <ng-template #actions>
+      @if (wide()) {
+        <p [id]="idPrefix() + '-save-reason'" role="status" class="me-1.5 text-[13px] text-gray">
+          {{ saveReason() }}
+        </p>
+      }
       <a
         [id]="idPrefix() + '-cancel'"
         [routerLink]="parentLink()"
@@ -34,9 +48,12 @@ import { UiIcon } from 'ui';
         type="submit"
         [attr.form]="formId()"
         class="flex min-h-13 flex-2 items-center justify-center gap-2 rounded-xl bg-navy px-4 text-[15px] font-semibold text-white disabled:opacity-60 lg:min-h-11 lg:flex-none"
-        [disabled]="saveDisabled() || loading()"
+        [class.lg:bg-gold]="gold()"
+        [class.lg:text-navy]="gold()"
+        [disabled]="saveDisabled() || loading() || (wide() && !!saveReason())"
+        [attr.aria-describedby]="wide() && saveReason() ? idPrefix() + '-save-reason' : null"
       >
-        @if (wide()) {
+        @if (wide() && !gold()) {
           <ui-icon name="check" [size]="18" />
         }
         Enregistrer
@@ -59,13 +76,8 @@ import { UiIcon } from 'ui';
           </a>
         }
         <div class="flex min-w-0 flex-col gap-1">
-          @if (wide()) {
-            <nav aria-label="Fil d’Ariane" class="text-[13px] text-gray">
-              <a [routerLink]="parentLink()" class="text-blue underline underline-offset-2">{{
-                parentLabel()
-              }}</a>
-              <span aria-hidden="true"> › </span>{{ crumb() }}
-            </nav>
+          @if (wide() && !crumbBelow()) {
+            <ng-container [ngTemplateOutlet]="trail" />
           }
           <h1
             [id]="idPrefix() + '-heading'"
@@ -74,6 +86,9 @@ import { UiIcon } from 'ui';
           >
             {{ heading() }}
           </h1>
+          @if (wide() && crumbBelow()) {
+            <ng-container [ngTemplateOutlet]="trail" />
+          }
         </div>
         @if (wide() && formId()) {
           <div class="flex items-center gap-2">
@@ -135,6 +150,11 @@ export class BoFormPage {
   /** Formulaire envoyé par « Enregistrer » ; nul : page sans barre d'actions. */
   readonly formId = input<string | null>(null);
   readonly saveDisabled = input(false);
+  /** Planche `BO-PC-Subvention-Form` : « Enregistrer » en or et fil d'Ariane sous le titre. */
+  readonly gold = input(false);
+  readonly crumbBelow = input(false);
+  /** Ordinateur : pourquoi « Enregistrer » est grisé, écrit à côté (SPEC 015.5) ; nul : aucune raison. */
+  readonly saveReason = input<string | null>(null);
   readonly loading = input(false);
   readonly message = input<string | null>(null);
   readonly error = input<string | null>(null);

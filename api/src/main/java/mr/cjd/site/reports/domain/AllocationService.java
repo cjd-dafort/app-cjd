@@ -28,7 +28,12 @@ public class AllocationService {
     public record View(
             UUID transactionId, UUID grantId, UUID actionId, Integer version, List<AllocationHistory> history) {}
 
-    public record Option(UUID id, String label) {}
+    public record Option(UUID id, String label, String logoUrl) {
+
+        Option(UUID id, String label) {
+            this(id, label, null);
+        }
+    }
 
     /** Subventions non clôturées et actions (rattachement) ; partenaires visibles (logo d'une subvention, SPEC 007). */
     public record Options(List<Option> grants, List<Option> actions, List<Option> partners) {}
@@ -71,7 +76,8 @@ public class AllocationService {
                         a.id(), a.schoolYear() == null ? a.title() : a.title() + " (" + a.schoolYear() + ")"))
                 .toList();
         var partners = team.visiblePartners().stream()
-                .map(p -> new Option(p.id(), p.name()))
+                .map(p -> new Option(
+                        p.id(), p.name(), p.logo() == null ? null : p.logo().src()))
                 .toList();
         return new Options(ongoing, all, partners);
     }

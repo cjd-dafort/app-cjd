@@ -1,6 +1,16 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { UiBadge, UiMonthBars, UiProgressBar, UiShareBars, UiStatTile, formatMru } from 'ui';
+import {
+  UiBadge,
+  UiIcon,
+  UiMonthBars,
+  UiProgressBar,
+  UiShareBars,
+  UiStatTile,
+  formatMru,
+} from 'ui';
+import { UndoToast } from '../../shared/undo-toast';
 import { cashError } from '../cash/cash.service';
 import {
   AnnualReport,
@@ -19,6 +29,15 @@ import { ExportsCard } from './exports-card';
 import { TransparencyCard } from './transparency-card';
 import { ReportsService } from './reports.service';
 
+type ReportTab = 'summary' | 'categories' | 'grants' | 'accounts';
+
+const TABS: readonly { id: ReportTab; label: string }[] = [
+  { id: 'summary', label: 'Synthèse' },
+  { id: 'categories', label: 'Catégories' },
+  { id: 'grants', label: 'Subventions' },
+  { id: 'accounts', label: 'Soldes par compte' },
+];
+
 /**
  * Écran Rapports (US1, maquettes BO-Mobile-Rapports et BO-PC-Rapports) : exercice, quatre chiffres, recettes et
  * dépenses par mois, répartition par catégorie, soldes par compte. Les opérations à valider sont exclues et
@@ -28,10 +47,12 @@ import { ReportsService } from './reports.service';
   selector: 'bo-reports-page',
   imports: [
     DuesSummarySection,
+    NgTemplateOutlet,
     ExportsCard,
     TransparencyCard,
     RouterLink,
     UiBadge,
+    UiIcon,
     UiMonthBars,
     UiProgressBar,
     UiShareBars,
@@ -41,6 +62,7 @@ import { ReportsService } from './reports.service';
 })
 export class ReportsPage {
   private readonly service = inject(ReportsService);
+  private readonly toast = inject(UndoToast);
 
   readonly years = signal<YearOption[]>([]);
   readonly year = signal<number | null>(null);
@@ -54,8 +76,16 @@ export class ReportsPage {
   protected readonly formatMru = formatMru;
   protected readonly grantStatus = GRANT_STATUS;
   protected readonly funderName = funderName;
-  protected readonly yearOptionLabel = yearOptionLabel;
-  protected readonly journalUrl = (year: number) => this.service.cashJournalUrl(year);
+  protected readonly yearOptionLabel = (y: YearOption) =>
+    this.wide() ? `Exercice ${y.label}` : yearOptionLabel(y);
+  protected readonly annualUrl = (year: number) => this.service.annualExportUrl(year);
+  protected readonly tabs = TABS;
+  /** Onglet affiché sur ordinateur (SPEC 015.4). */
+  readonly tab = signal<ReportTab>('summary');
+  protected readonly yearState = computed(() => {
+    const r = this.report();
+    return r ? ` · exercice ${r.closed ? 'clôturé' : 'en cours'}` : '';
+  });
   protected readonly grantSummary = (g: Grant) =>
     grantSummary(g, formatMru, this.wide() ? ' MRU' : '');
 
@@ -108,6 +138,32 @@ export class ReportsPage {
         untracked(() => void this.load(year));
       }
     });
+  }
+
+  /** Flèches, Début et Fin : l'onglet suivant est choisi et reçoit le focus. */
+  protected moveTab(event: KeyboardEvent): void {
+    const last = TABS.length - 1;
+    const i = TABS.findIndex((t) => t.id === this.tab());
+    const next = {
+      ArrowRight: i === last ? 0 : i + 1,
+      ArrowLeft: i === 0 ? last : i - 1,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (next === undefined) {
+      return;
+    }
+    event.preventDefault();
+    this.tab.set(TABS[next].id);
+    (event.currentTarget as HTMLElement).querySelectorAll('button')[next].focus();
+  }
+
+  protected signed(value: number): string {
+    return `${value < 0 ? '− ' : value > 0 ? '+ ' : ''}${formatMru(value)}`;
+  }
+
+  protected annualReady(): void {
+    this.toast.show('Bilan de l’AG (PDF) prêt');
   }
 
   changeYear(value: string): void {

@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { UndoToast } from '../../shared/undo-toast';
 import { verifyAccessibility } from '../../testing/axe';
 import { wait } from '../cash/cash.testing';
 import { GrantPage } from './grant-page';
@@ -171,6 +172,37 @@ describe('GrantPage (fiche d’une subvention, SPEC 015.1)', () => {
     expect(text('#grant-expenses-title')).toBe('Dépenses financées · 2');
     expect(q('#allocate-confirm')).toBeNull();
     expect(document.activeElement?.id).toBe('grant-allocate');
+  });
+
+  it('ordinateur : rattachement dans la colonne, annulable (SPEC 015.1)', async () => {
+    await open(data({}, { transactions: [] }), true);
+    await click('#grant-allocate');
+    http
+      .expectOne((r) => r.url === '/api/admin/grants/g1/allocatable')
+      .flush({ total: 1, items: [allocatable()] });
+    await wait(fixture);
+    expect(root().querySelector('bo-form-dialog')).toBeNull();
+    await click('#allocate-o1');
+    await click('#allocate-confirm');
+    http.expectOne('/api/admin/grants/g1/allocations').flush(data());
+    await wait(fixture);
+    const toast = TestBed.inject(UndoToast);
+    expect(toast.message()).toBe('1 dépense rattachée');
+    expect(q('#allocate-confirm')).toBeNull();
+
+    toast.runUndo();
+    await wait(fixture);
+    http
+      .expectOne('/api/admin/allocations/o1')
+      .flush({ grantId: 'g1', actionId: 'a1', version: 0 });
+    await wait(fixture);
+    const put = http.expectOne({ method: 'PUT', url: '/api/admin/allocations/o1' });
+    expect(put.request.body).toEqual({ grantId: null, actionId: 'a1', version: 0 });
+    put.flush({});
+    await wait(fixture);
+    http.expectOne('/api/admin/grants/g1/report').flush(data({}, { transactions: [] }));
+    await wait(fixture);
+    expect(text('#grant-expenses-title')).toBe('Dépenses financées · 0');
   });
 
   it('fermer « Rattacher » sans confirmer rend aussi le focus', async () => {

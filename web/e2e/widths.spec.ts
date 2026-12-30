@@ -226,8 +226,20 @@ for (const width of WIDTHS) {
         await page.locator('#button-delete-cancel').click();
       }
       if (route === `/reports/grants/${grant.id}`) {
-        // « Rattacher » (SPEC 015.1) : plein écran au téléphone, boîte sur ordinateur.
+        // « Rattacher » (SPEC 015.1) : plein écran au téléphone, panneau dans la colonne sur ordinateur, avec accès
+        // à la boîte complète (recettes, autres dates).
         await page.locator('#grant-allocate').click();
+        const wide = page.viewportSize()!.width >= 1024;
+        if (wide) {
+          await expect(page.locator('#allocate-back'), `${label} : rattacher`).toBeVisible();
+          const overflow = await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+          );
+          if (overflow > 0) {
+            failures.push(`${label} rattacher des dépenses (+${overflow} px)`);
+          }
+          await page.locator('#allocate-other').click();
+        }
         await expect(page.locator('#allocate-dialog'), `${label} : rattacher`).toBeVisible();
         const open = await page.evaluate(() => {
           const dialog = document.getElementById('allocate-dialog')!;

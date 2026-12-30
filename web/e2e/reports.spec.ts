@@ -63,12 +63,14 @@ test('le trésorier lit le bilan et change d’exercice', async ({ browser }) =>
   const treasurer = await newSession(browser, 'TREASURER');
   await treasurer.goto('/admin/reports');
   await expect(treasurer.getByRole('heading', { level: 1 })).toContainText('Rapports');
+  // Ordinateur : libellés et onglets de la planche `BO-PC-Rapports`.
+  const wide = (treasurer.viewportSize()?.width ?? 0) >= 1024;
   const year = treasurer.getByLabel('Exercice', { exact: true });
-  await expect(year).toContainText(`Exercice ${YEAR}-${YEAR + 1} (en cours)`);
-  for (const label of ['Recettes', 'Dépenses']) {
-    await expect(
-      treasurer.locator('ui-stat-tile').filter({ hasText: label }).first(),
-    ).toBeVisible();
+  await expect(year).toContainText(
+    wide ? `Exercice ${YEAR}-${YEAR + 1}` : `Exercice ${YEAR}-${YEAR + 1} (en cours)`,
+  );
+  for (const tile of ['#reports-income', '#reports-expense']) {
+    await expect(treasurer.locator(tile)).toBeVisible();
   }
   await expect(treasurer.getByText('Exercice non clôturé')).toBeVisible();
   await expect(
@@ -76,6 +78,9 @@ test('le trésorier lit le bilan et change d’exercice', async ({ browser }) =>
   ).toBeVisible();
   await treasurer.getByRole('button', { name: 'Voir les montants par mois' }).click();
   await expect(treasurer.locator('ui-month-bars tbody tr')).toHaveCount(12);
+  if (wide) {
+    await treasurer.getByRole('tab', { name: 'Soldes par compte' }).click();
+  }
   await expect(treasurer.getByRole('heading', { name: 'Soldes par compte' })).toBeVisible();
   await verifyAccessibility(treasurer, 'Rapports');
   await expectNoHorizontalScroll(treasurer, 'Rapports');
@@ -103,13 +108,19 @@ test('exports de l’exercice : bilan CSV et bilan de l’AG imprimable (US5, US
     };
   });
   await treasurer.goto('/admin/reports');
+  const wide = (treasurer.viewportSize()?.width ?? 0) >= 1024;
+  if (wide) {
+    await treasurer.getByRole('tab', { name: 'Catégories' }).click();
+  }
   await expect(treasurer.getByRole('heading', { name: 'État des cotisations' })).toBeVisible();
-  const exports = treasurer.getByRole('region', { name: 'Exports' });
   const download = treasurer.waitForEvent('download');
-  await exports.locator('#reports-export-annual').click();
+  await treasurer.locator('#reports-export-annual').click();
   expect((await download).suggestedFilename()).toBe(`bilan-${YEAR}-${YEAR + 1}.csv`);
 
-  await exports.locator('#reports-export-ag').click();
+  if (wide) {
+    await treasurer.getByRole('tab', { name: 'Synthèse' }).click();
+  }
+  await treasurer.locator(wide ? '#reports-header-ag' : '#reports-export-ag').click();
   await expect(treasurer).toHaveURL(new RegExp(`/admin/reports/print/annual\\?year=${YEAR}$`));
   await expect(treasurer.getByRole('heading', { level: 1 })).toContainText(
     `Bilan de l’exercice ${YEAR}-${YEAR + 1}`,
@@ -135,9 +146,7 @@ test('subvention : rattachement depuis le détail d’une recette, chiffres de l
   const treasurer = await newSession(browser, 'TREASURER');
   const funder = `E2E Bailleur ${randomUUID().slice(0, 8)}`;
   await treasurer.goto('/admin/reports/grants/new');
-  await treasurer
-    .getByLabel('Bailleur', { exact: true })
-    .selectOption({ label: 'Autre bailleur…' });
+  await treasurer.getByLabel('Bailleur', { exact: true }).selectOption('OTHER');
   await treasurer.getByLabel('Nom du bailleur', { exact: true }).fill(funder);
   await treasurer.getByLabel('Objet', { exact: true }).fill('Cours du bac');
   await treasurer.getByLabel('Montant accordé (MRU)').fill('500000');
@@ -146,6 +155,9 @@ test('subvention : rattachement depuis le détail d’une recette, chiffres de l
   await treasurer.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(treasurer).toHaveURL(/\/admin\/reports\/grants\/[0-9a-f-]{36}$/);
   await treasurer.goto('/admin/reports');
+  if ((treasurer.viewportSize()?.width ?? 0) >= 1024) {
+    await treasurer.getByRole('tab', { name: 'Subventions' }).click();
+  }
   const card = treasurer.locator('[data-grant]').filter({ hasText: funder });
   await expect(card).toContainText('Accordée');
   await expect(card).toContainText('Reçu 0');
@@ -172,6 +184,9 @@ test('subvention : rattachement depuis le détail d’une recette, chiffres de l
   await expect(treasurer.getByText('Rattachement enregistré.')).toBeVisible();
 
   await treasurer.goto('/admin/reports');
+  if ((treasurer.viewportSize()?.width ?? 0) >= 1024) {
+    await treasurer.getByRole('tab', { name: 'Subventions' }).click();
+  }
   await expect(card).toContainText(/Reçu 250\s000 · dépensé 0 \(0 %\) · reste 250\s000/);
 
   // La fiche liste l'opération ; ses parcours complets sont dans `grants.spec.ts` (SPEC 015.1).

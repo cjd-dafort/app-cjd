@@ -186,13 +186,10 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
       { width: 1920, height: 1080 },
     ]) {
       await admin.setViewportSize(size);
-      for (const tab of ['texts', 'expenses', 'publication']) {
-        await admin.locator(`#transparency-tab-${tab}`).click();
-        const overflow = await admin.evaluate(
-          () => document.scrollingElement!.scrollHeight - window.innerHeight,
-        );
-        expect(overflow, `${tab} @ ${size.width} × ${size.height}`).toBeLessThanOrEqual(0);
-      }
+      const overflow = await admin.evaluate(
+        () => document.scrollingElement!.scrollHeight - window.innerHeight,
+      );
+      expect(overflow, `${size.width} × ${size.height}`).toBeLessThanOrEqual(0);
     }
     await admin.setViewportSize(initial);
   }
@@ -231,7 +228,9 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   expect((await serverHtml(request, '/fr')).html).not.toContain('id="transparency"');
 
   await publish(admin);
-  await expect(admin.locator('#transparency-message')).toContainText('publié en français.');
+  await expect(admin.locator('#transparency-message')).toContainText(
+    wide ? 'Publié aujourd’hui.' : 'publié en français.',
+  );
   let fr = await serverHtml(request, '/fr');
   expect(fr.html).toContain('id="transparency"');
   expect(fr.html).toContain('href="/fr#transparency"');
@@ -257,8 +256,7 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
   await early.close();
 
   // Complétion de l'arabe, puis republication.
-  const part = (name: 'texts' | 'expenses') =>
-    admin.locator(wide ? `#transparency-tab-${name}` : `#transparency-open-${name}`).click();
+  const part = (name: 'texts' | 'expenses') => admin.locator(`#transparency-open-${name}`).click();
   await part('texts');
   for (const [key, value] of [
     ['intro', 'حصيلة السنة {exercice}.'],
@@ -275,7 +273,9 @@ test('préparer, prévisualiser, publier en FR, compléter l’arabe, republier,
     await groups.nth(i).fill('مجموعة');
   }
   await publish(admin);
-  await expect(admin.locator('#transparency-message')).toContainText('en français et en arabe');
+  await expect(admin.locator('#transparency-message')).toContainText(
+    wide ? 'Publié aujourd’hui.' : 'en français et en arabe',
+  );
   const ar = await serverHtml(request, '/ar');
   expect(ar.html).toContain('id="transparency"');
   await site.goto(`${SITE_URL}/ar#transparency`);
