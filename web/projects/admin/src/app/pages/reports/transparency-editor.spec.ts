@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { UndoToast } from '../../shared/undo-toast';
 import { verifyAccessibility } from '../../testing/axe';
 import { wait } from '../cash/cash.testing';
 import { TransparencyEditor as Editor, TransparencyStatus } from './reports.models';
@@ -113,9 +114,13 @@ describe('TransparencyEditor (publier la transparence, SPEC 015.2)', () => {
       await wait(fixture);
       http.expectOne('/api/admin/transparency').flush([transparencyStatus()]);
       await wait(fixture);
-      expect(find('#transparency-message')!.textContent).toContain(
-        'Bilan 2025-2026 publié en français et en arabe',
-      );
+      const done = 'Bilan 2025-2026 publié en français et en arabe';
+      if (wide) {
+        expect(TestBed.inject(UndoToast).message()).toBe(done);
+        expect(find('#transparency-message')!.textContent).toContain('Publié aujourd’hui.');
+      } else {
+        expect(find('#transparency-message')!.textContent).toContain(done);
+      }
     });
   }
 
@@ -226,7 +231,7 @@ describe('TransparencyEditor (publier la transparence, SPEC 015.2)', () => {
     expect(find('[role="alert"]')!.textContent).toContain('aucune opération');
   });
 
-  it('textes français incomplets : champs nommés, onglet Textes ouvert, pas de confirmation', async () => {
+  it('textes français incomplets : champs nommés, volet des textes ouvert, pas de confirmation', async () => {
     await open(
       true,
       transparencyEditor({
@@ -254,7 +259,7 @@ describe('TransparencyEditor (publier la transparence, SPEC 015.2)', () => {
       boxes[1].click();
       await wait(fixture);
       if (wide) {
-        expect(find('#transparency-thanks')!.textContent).toContain('Merci à AJDD.');
+        expect(find('#transparency-thanks')!.textContent).toContain('Merci à AJDD');
       }
       await click('#transparency-save');
       const put = http.expectOne({ method: 'PUT', url: URL_2025 });
@@ -269,13 +274,13 @@ describe('TransparencyEditor (publier la transparence, SPEC 015.2)', () => {
   it('US2-3 et US2-4 : aucun bailleur, publication possible, rappel sur les dons', async () => {
     await open(true, transparencyEditor({ candidateFunders: [] }));
     expect(find('#transparency-no-funder')).not.toBeNull();
-    expect(text()).toContain('comptés, jamais nommés');
+    expect(text()).toContain('Le montant d’un don ne l’est jamais');
     expect(find<HTMLButtonElement>('#transparency-publish')!.disabled).toBe(false);
   });
 
-  it('US3-1, ordinateur : postes, part pour les élèves et textes dans les onglets', async () => {
+  it('US3-1, ordinateur : postes, part pour les élèves et textes dans les volets', async () => {
     await open(true);
-    await click('#transparency-tab-expenses');
+    await click('#transparency-open-expenses');
     await verifyAccessibility(root());
     const group1 = root().querySelectorAll('[data-group]')[0];
     [...group1.querySelectorAll('label')]
@@ -285,7 +290,7 @@ describe('TransparencyEditor (publier la transparence, SPEC 015.2)', () => {
     find('[data-direct="c7"]')!.click();
     await click('#transparency-add-group');
     expect(root().querySelectorAll('[data-group]')).toHaveLength(3);
-    await click('#transparency-tab-texts');
+    await click('#transparency-open-texts');
     expect(find('#transparency-name-warning')!.textContent).toContain('aucun nom de membre');
     expect(text()).toContain('[À CONFIRMER]');
     type('#transparency-ar-intro', 'مقدمة');
@@ -426,9 +431,9 @@ describe('TransparencyEditor (publier la transparence, SPEC 015.2)', () => {
     expect(find('#transparency-phrase')).not.toBeNull();
   });
 
-  it('FR-001 : rappel sur les personnes dès l’onglet Publication', async () => {
+  it('FR-001 : rappel sur les personnes dès l’ouverture', async () => {
     await open(true);
-    expect(text()).toContain('décochez tout bailleur qui serait une personne');
+    expect(text()).toContain('Décochez tout bailleur qui serait une personne');
     expect(text()).toContain('N’y écrivez aucun nom de membre ni de donateur');
   });
 });
