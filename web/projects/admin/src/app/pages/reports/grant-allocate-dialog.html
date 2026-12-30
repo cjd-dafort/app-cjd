@@ -60,7 +60,9 @@
                   <ui-status-pill [status]="t.status" />
                 }
               </span>
-              <strong class="font-semibold tabular-nums">{{ formatMru(t.amount) }}</strong>
+              <strong class="font-semibold tabular-nums"
+                ><bdi dir="ltr">− {{ formatMru(t.amount) }}</bdi></strong
+              >
             </label>
           </li>
         }

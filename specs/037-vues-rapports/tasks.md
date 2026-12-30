@@ -5,7 +5,7 @@
 - [x] T003 015.1 « Fiche d'une subvention » : en-tête, chiffres, carte « Subvention », « Rattacher des dépenses » dans la colonne, annulation (`grant-page`, `grant-allocate-dialog`).
 - [x] T004 015.2 « Publier la transparence » : phrase, bailleurs, volets de réglages, aperçu sur le site (`transparency-editor`).
 - [x] T005 Tests Vitest et parcours `grants`, `reports`, `transparency` en mobile et ordinateur.
-- [ ] T006 Revues (spec, sécurité, accessibilité et RTL, maquette), PR, CI.
+- [x] T006 Revues (spec, sécurité, accessibilité et RTL, maquette), PR, CI.
 
 ## Écarts avec les planches, imposés par une règle
 
@@ -15,3 +15,4 @@
 - Fiche : lien « Recettes et autres dates » sous le rattachement (SPEC 015.1, FR-009).
 - Transparence : « Bailleurs cités » et « Tous les bailleurs cochés sont publiés » au lieu de l'accord, qui n'est pas enregistré.
 - Rapports : « État des cotisations » et export du bilan de l'exercice dans l'onglet « Catégories ».
+- Non repris : en-tête commun du backoffice, phrase de résultat affichée en « suite du montant » avec « {suivant} », phrase d’explication du graphique (aucune source), onglets de la SPEC 015.3.

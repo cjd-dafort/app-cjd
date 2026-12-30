@@ -1,5 +1,6 @@
 import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { UiIcon } from 'ui';
 import { UndoToast } from '../../shared/undo-toast';
 import { ReportsService } from './reports.service';
 
@@ -10,7 +11,7 @@ import { ReportsService } from './reports.service';
  */
 @Component({
   selector: 'bo-exports-card',
-  imports: [RouterLink],
+  imports: [RouterLink, UiIcon],
   template: `
     <section
       aria-labelledby="reports-exports-title"
@@ -23,17 +24,17 @@ import { ReportsService } from './reports.service';
             id="reports-export-journal"
             [href]="service.cashJournalUrl(year())"
             download
-            class="flex min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-4 text-[14px] font-medium text-navy"
+            class="flex min-h-11 items-center gap-2 rounded-field border-[1.5px] border-button-line bg-white px-4 text-[14px] font-medium text-navy"
             (click)="ready('Journal des opérations (Excel) prêt')"
-            >Journal (Excel)</a
+            ><ui-icon name="download" [size]="18" />Journal (Excel)</a
           >
           <a
             id="reports-export-dues"
             [href]="service.duesByMemberUrl(year())"
             download
-            class="flex min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-4 text-[14px] font-medium text-navy"
+            class="flex min-h-11 items-center gap-2 rounded-field border-[1.5px] border-button-line bg-white px-4 text-[14px] font-medium text-navy"
             (click)="ready('Cotisations par membre (Excel) prêt')"
-            >Cotisations (Excel)</a
+            ><ui-icon name="download" [size]="18" />Cotisations (Excel)</a
           >
         </div>
       } @else {

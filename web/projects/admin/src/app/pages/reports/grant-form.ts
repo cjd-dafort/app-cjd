@@ -21,14 +21,7 @@ import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
 import { BoFormPage } from '../../shared/bo-form-page';
 import { UndoToast } from '../../shared/undo-toast';
 import { cashError, fieldErrors } from '../cash/cash.service';
-import {
-  AllocationOptions,
-  GRANT_STATUS,
-  Grant,
-  GrantInput,
-  GrantStatus,
-  shortDate,
-} from './reports.models';
+import { AllocationOptions, GRANT_STATUS, Grant, GrantInput, GrantStatus } from './reports.models';
 import { ReportsService } from './reports.service';
 
 const MAX_AGREEMENT = 15 * 1024 * 1024;
@@ -136,13 +129,13 @@ export class GrantForm implements OnInit {
     const funder =
       partner?.label ??
       (hidden && hidden.id === v.funderChoice ? hidden.label : v.funderName.trim());
-    const day = (value: string) => (value ? shortDate(value) : '—');
+    const day = (value: string) => (value ? value.split('-').reverse().join('/') : '—');
     return {
       funder: funder || 'Nouveau bailleur',
       logoUrl: partner?.logoUrl ?? null,
       title: v.title.trim(),
       amount: this.amountOf(v.grantedAmount) || 0,
-      period: `${day(v.startDate)} – ${day(v.endDate)}`,
+      period: `${day(v.startDate)} au ${day(v.endDate)}`,
       received: this.existing()?.received ?? 0,
       spent: this.existing()?.spent ?? 0,
     };

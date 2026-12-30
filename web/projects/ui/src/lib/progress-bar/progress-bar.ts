@@ -16,7 +16,8 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     >
       <div
         class="h-full rounded-[inherit]"
-        [class.bg-navy]="value() <= 100"
+        [class.bg-navy]="value() <= 100 && !blue()"
+        [class.bg-blue]="value() <= 100 && blue()"
         [class.bg-error]="value() > 100"
         [style.inline-size.%]="width()"
       ></div>
@@ -29,6 +30,8 @@ export class UiProgressBar {
   readonly label = input.required<string>();
   /** Grande jauge de la fiche d'une subvention : 10 px sur une piste sable (BO-*-Subvention). */
   readonly large = input(false);
+  /** Barre bleue de la planche `BO-PC-Subvention`. */
+  readonly blue = input(false);
 
   protected readonly width = computed(() => Math.max(0, Math.min(100, this.value())));
 }

@@ -2,7 +2,13 @@
   <button
     id="grant-export-pdf"
     type="button"
-    class="flex min-h-13 flex-1 items-center justify-center gap-2 rounded-xl bg-navy px-4 text-[15px] font-semibold whitespace-nowrap text-white aria-disabled:opacity-60 lg:min-h-11 lg:flex-none lg:bg-gold lg:font-bold lg:text-navy"
+    class="flex min-h-13 flex-1 items-center justify-center gap-2 rounded-xl bg-navy px-4 text-[15px] font-semibold whitespace-nowrap text-white aria-disabled:opacity-60 lg:min-h-11 lg:flex-none lg:font-bold"
+    [class.lg:bg-gold]="!allocating()"
+    [class.lg:text-navy]="!allocating()"
+    [class.lg:border-line-strong]="allocating()"
+    [class.lg:bg-white]="allocating()"
+    [class.lg:text-navy!]="allocating()"
+    [class.lg:border-[1.5px]]="allocating()"
     [attr.aria-disabled]="exporting() ? 'true' : null"
     (click)="export('pdf')"
   >
@@ -68,6 +74,44 @@
       Modifier
     </span>
   </a>
+</ng-template>
+
+<ng-template #warnings let-r>
+  @if (r.grant.receivedOverrun > 0) {
+    <p
+      id="grant-received-overrun"
+      class="flex items-start gap-2.5 rounded-[14px] bg-warning-bg px-3.5 py-3 text-[14.5px] leading-snug text-warning"
+    >
+      <ui-icon name="warning" [size]="20" />
+      <span
+        >Les dépenses dépassent le montant reçu de {{ formatMru(r.grant.receivedOverrun) }} MRU : le
+        club avance cette somme.</span
+      >
+    </p>
+  }
+  @if (r.grant.overrun > 0) {
+    <p
+      id="grant-overrun"
+      class="flex items-start gap-2.5 rounded-[14px] bg-error-bg px-3.5 py-3 text-[14.5px] leading-snug text-error"
+    >
+      <ui-icon name="warning" [size]="20" />
+      <span
+        >Les dépenses dépassent le montant accordé de {{ formatMru(r.grant.overrun) }} MRU : cette
+        part ne sera pas remboursée par le bailleur.</span
+      >
+    </p>
+  }
+  @if (r.grant.receivedOverrun <= 0 && r.grant.overrun <= 0) {
+    <p
+      id="grant-no-overrun"
+      class="flex items-start gap-2.5 rounded-[14px] bg-neutral-bg px-3.5 py-3 text-[14.5px] leading-snug text-neutral"
+    >
+      <ui-icon name="info" [size]="20" />
+      <span
+        >Si les dépenses rattachées dépassent le montant reçu, un avertissement s’affiche ici.</span
+      >
+    </p>
+  }
 </ng-template>
 
 <main class="flex min-h-full flex-col pb-28 lg:pb-8">
@@ -137,7 +181,9 @@
         aria-label="Chiffres de la subvention"
         class="flex flex-col gap-3.5 rounded-card border border-line bg-white px-5 py-4.5 lg:flex-row lg:items-center lg:gap-6"
       >
-        <dl class="grid grid-cols-2 gap-3.5 lg:flex-[4] lg:grid-cols-4">
+        <dl
+          class="grid grid-cols-2 gap-3.5 lg:flex-[4] lg:grid-cols-4 lg:gap-0 lg:[&>div]:border-s lg:[&>div]:border-line-soft lg:[&>div]:px-4 lg:[&>div:first-child]:border-s-0 lg:[&>div:first-child]:ps-0"
+        >
           @for (f of figures(); track f.id) {
             <div class="flex min-w-0 flex-col gap-0.5">
               <dt class="text-[13px] text-gray">{{ f.label }}</dt>
@@ -154,6 +200,7 @@
         <div class="flex flex-col gap-2 lg:flex-[2]">
           <ui-progress-bar
             [large]="true"
+            [blue]="wide()"
             [value]="r.grant.spentShare"
             [label]="r.grant.spentShare + ' % du montant reçu dépensé'"
           />
@@ -279,7 +326,9 @@
                     <strong
                       class="shrink-0 tabular-nums"
                       [class]="t.counted ? 'text-success' : 'text-gray'"
-                      ><bdi dir="ltr">+{{ formatMru(t.amount) }}</bdi></strong
+                      ><bdi dir="ltr"
+                        >+{{ wide() ? ' ' : '' }}{{ formatMru(t.amount) }}</bdi
+                      ></strong
                     >
                   </li>
                 }
@@ -333,7 +382,7 @@
               <ul class="mt-1.5">
                 @for (t of expenses(); track t.id) {
                   <li
-                    class="flex flex-wrap items-center gap-x-2.5 border-t border-line-soft"
+                    class="flex flex-wrap items-center gap-x-2.5 border-t border-line-soft lg:min-h-13"
                     [attr.data-line]="t.id"
                   >
                     <time
@@ -365,9 +414,18 @@
                           "
                           (click)="openReceipt(t)"
                         >
-                          <ui-badge class="gap-1"
-                            ><ui-icon name="paperclip" [size]="14" />{{ t.receiptNumber }}</ui-badge
-                          >
+                          @if (wide()) {
+                            <span
+                              class="flex min-h-8 items-center gap-1.5 rounded-lg border-[1.5px] border-button-line bg-white px-2.5 text-sm font-medium text-navy"
+                              ><ui-icon name="paperclip" [size]="14" />{{ t.receiptNumber }}</span
+                            >
+                          } @else {
+                            <ui-badge class="gap-1"
+                              ><ui-icon name="paperclip" [size]="14" />{{
+                                t.receiptNumber
+                              }}</ui-badge
+                            >
+                          }
                         </button>
                       } @else {
                         <span class="w-20 shrink-0 text-center text-[13px] text-gray"
@@ -378,50 +436,30 @@
                         class="shrink-0 tabular-nums"
                         [class.font-normal]="!t.counted"
                         [class.text-gray]="!t.counted"
-                        ><bdi dir="ltr">−{{ formatMru(t.amount) }}</bdi></strong
+                        ><bdi dir="ltr"
+                          >−{{ wide() ? ' ' : '' }}{{ formatMru(t.amount) }}</bdi
+                        ></strong
                       >
                     </span>
                   </li>
                 }
               </ul>
             }
+            @if (wide()) {
+              <div class="flex flex-col gap-2 pt-2">
+                <ng-container
+                  [ngTemplateOutlet]="warnings"
+                  [ngTemplateOutletContext]="{ $implicit: r }"
+                />
+              </div>
+            }
           </section>
 
-          @if (r.grant.receivedOverrun > 0) {
-            <p
-              id="grant-received-overrun"
-              class="flex items-start gap-2.5 rounded-[14px] bg-warning-bg px-3.5 py-3 text-[14.5px] leading-snug text-warning"
-            >
-              <ui-icon name="warning" [size]="20" />
-              <span
-                >Les dépenses dépassent le montant reçu de
-                {{ formatMru(r.grant.receivedOverrun) }} MRU : le club avance cette somme.</span
-              >
-            </p>
-          }
-          @if (r.grant.overrun > 0) {
-            <p
-              id="grant-overrun"
-              class="flex items-start gap-2.5 rounded-[14px] bg-error-bg px-3.5 py-3 text-[14.5px] leading-snug text-error"
-            >
-              <ui-icon name="warning" [size]="20" />
-              <span
-                >Les dépenses dépassent le montant accordé de {{ formatMru(r.grant.overrun) }} MRU :
-                cette part ne sera pas remboursée par le bailleur.</span
-              >
-            </p>
-          }
-          @if (r.grant.receivedOverrun <= 0 && r.grant.overrun <= 0) {
-            <p
-              id="grant-no-overrun"
-              class="flex items-start gap-2.5 rounded-[14px] bg-neutral-bg px-3.5 py-3 text-[14.5px] leading-snug text-neutral"
-            >
-              <ui-icon name="info" [size]="20" />
-              <span
-                >Si les dépenses rattachées dépassent le montant reçu, un avertissement s’affiche
-                ici.</span
-              >
-            </p>
+          @if (!wide()) {
+            <ng-container
+              [ngTemplateOutlet]="warnings"
+              [ngTemplateOutletContext]="{ $implicit: r }"
+            />
           }
 
           <section

@@ -53,7 +53,7 @@ import { ReportsService } from './reports.service';
             href="/fr/transparence"
             target="_blank"
             rel="noopener"
-            class="flex min-h-12 items-center justify-center rounded-field border-[1.5px] border-navy bg-white px-4 text-[14px] font-medium text-navy lg:min-h-11"
+            class="flex min-h-12 items-center justify-center rounded-field border-[1.5px] border-navy bg-white px-4 text-[14px] font-medium text-navy lg:min-h-11 lg:border-button-line"
             >Voir<span class="lg:sr-only">&nbsp;sur le site</span
             ><span class="sr-only"> (nouvel onglet)</span></a
           >
@@ -62,7 +62,7 @@ import { ReportsService } from './reports.service';
           <a
             id="reports-transparency-edit"
             [routerLink]="['/reports/transparency', year()]"
-            class="flex min-h-12 items-center justify-center rounded-field bg-navy px-4 text-[14px] font-semibold text-white lg:min-h-11"
+            class="flex min-h-12 items-center justify-center rounded-field bg-navy px-4 text-[14px] font-semibold text-white lg:min-h-11 lg:border-[1.5px] lg:border-button-line lg:bg-white lg:font-medium lg:text-navy"
             >{{ status()?.publishedAt ? 'Republier' : 'Préparer le bilan' }}</a
           >
         }

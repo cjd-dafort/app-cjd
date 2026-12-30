@@ -16,7 +16,12 @@
         >
       </span>
     </div>
-    <ui-month-bars [months]="r.monthly" [title]="chartTitle()" [compact]="!wide()" />
+    <ui-month-bars
+      [months]="r.monthly"
+      [title]="chartTitle()"
+      [compact]="!wide()"
+      [tall]="wide()"
+    />
     @if (wide()) {
       <p id="reports-pending" class="text-[13px] text-gray">{{ pendingNote() }}</p>
     }
@@ -255,9 +260,9 @@
           id="reports-header-ag"
           routerLink="/reports/print/annual"
           [queryParams]="{ year: y }"
-          class="hidden min-h-11 items-center rounded-field bg-gold px-4 text-[14px] font-bold text-navy lg:flex"
+          class="hidden min-h-11 items-center gap-2 rounded-field bg-gold px-4 text-[14px] font-bold text-navy lg:flex"
           (click)="annualReady()"
-          >Bilan de l’AG (PDF)</a
+          ><ui-icon name="download" [size]="18" />Bilan de l’AG (PDF)</a
         >
       }
     </div>
@@ -283,23 +288,59 @@
         </p>
       }
 
-      <div class="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
-        <ui-stat-tile id="reports-income" label="Recettes" series="income" [value]="r.income" />
-        <ui-stat-tile id="reports-expense" label="Dépenses" series="expense" [value]="r.expense" />
-        <ui-stat-tile
-          id="reports-result"
-          label="Résultat"
-          wideLabel="Résultat de l’exercice"
-          [signed]="true"
-          [value]="r.result"
-        />
-        <ui-stat-tile
-          id="reports-available"
-          [label]="availableLabel()"
-          [wideLabel]="availableWideLabel()"
-          [value]="r.available"
-        />
-      </div>
+      @if (wide()) {
+        <dl
+          class="grid grid-cols-4 rounded-card border border-line bg-white py-3 [&>div]:border-s [&>div]:border-line-soft [&>div]:px-5 [&>div:first-child]:border-s-0 [&_dd]:text-xl [&_dd]:font-semibold [&_dd]:tabular-nums [&_dt]:text-[13px] [&_dt]:text-gray"
+        >
+          <div id="reports-income">
+            <dt>Recettes</dt>
+            <dd>
+              <bdi dir="ltr">{{ formatMru(r.income) }} MRU</bdi>
+            </dd>
+          </div>
+          <div id="reports-expense">
+            <dt>Dépenses</dt>
+            <dd>
+              <bdi dir="ltr">{{ formatMru(r.expense) }} MRU</bdi>
+            </dd>
+          </div>
+          <div id="reports-result">
+            <dt>Résultat de l’exercice</dt>
+            <dd>
+              <bdi dir="ltr">{{ signed(r.result) }} MRU</bdi>
+            </dd>
+          </div>
+          <div id="reports-available">
+            <dt>{{ availableWideLabel() }}</dt>
+            <dd>
+              <bdi dir="ltr">{{ r.available < 0 ? '− ' : '' }}{{ formatMru(r.available) }} MRU</bdi>
+            </dd>
+          </div>
+        </dl>
+      } @else {
+        <div class="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
+          <ui-stat-tile id="reports-income" label="Recettes" series="income" [value]="r.income" />
+          <ui-stat-tile
+            id="reports-expense"
+            label="Dépenses"
+            series="expense"
+            [value]="r.expense"
+          />
+          <ui-stat-tile
+            id="reports-result"
+            label="Résultat"
+            wideLabel="Résultat de l’exercice"
+            [signed]="true"
+            [value]="r.result"
+          />
+          <ui-stat-tile
+            id="reports-available"
+            [label]="availableLabel()"
+            [wideLabel]="availableWideLabel()"
+            [value]="r.available"
+          />
+        </div>
+      }
       <p class="-mt-1.5 text-[13px] text-gray lg:hidden">Montants en MRU.</p>
 
       @if (empty()) {
@@ -327,7 +368,7 @@
               [attr.aria-selected]="tab() === t.id"
               [attr.aria-controls]="tab() === t.id ? 'reports-panel' : null"
               [attr.tabindex]="tab() === t.id ? 0 : -1"
-              class="min-h-11 border-b-[3px] border-transparent px-4 text-[14.5px] font-medium text-gray aria-selected:border-navy aria-selected:font-semibold aria-selected:text-navy"
+              class="min-h-11 border-b-[3px] border-transparent px-4 text-[14.5px] font-medium text-gray aria-selected:border-gold aria-selected:font-semibold aria-selected:text-navy"
               (click)="tab.set(t.id)"
             >
               {{ t.label }}

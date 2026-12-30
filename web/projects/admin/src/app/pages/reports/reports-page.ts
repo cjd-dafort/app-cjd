@@ -1,7 +1,15 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { UiBadge, UiMonthBars, UiProgressBar, UiShareBars, UiStatTile, formatMru } from 'ui';
+import {
+  UiBadge,
+  UiIcon,
+  UiMonthBars,
+  UiProgressBar,
+  UiShareBars,
+  UiStatTile,
+  formatMru,
+} from 'ui';
 import { UndoToast } from '../../shared/undo-toast';
 import { cashError } from '../cash/cash.service';
 import {
@@ -44,6 +52,7 @@ const TABS: readonly { id: ReportTab; label: string }[] = [
     TransparencyCard,
     RouterLink,
     UiBadge,
+    UiIcon,
     UiMonthBars,
     UiProgressBar,
     UiShareBars,
@@ -147,6 +156,10 @@ export class ReportsPage {
     event.preventDefault();
     this.tab.set(TABS[next].id);
     (event.currentTarget as HTMLElement).querySelectorAll('button')[next].focus();
+  }
+
+  protected signed(value: number): string {
+    return `${value < 0 ? '− ' : value > 0 ? '+ ' : ''}${formatMru(value)}`;
   }
 
   protected annualReady(): void {
