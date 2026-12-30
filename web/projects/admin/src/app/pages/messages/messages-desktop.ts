@@ -137,7 +137,6 @@ export class MessagesDesktop {
 
   constructor() {
     warnBeforeUnload(() => this.hasUnsavedChanges());
-    this.leave.watch(() => this.hasUnsavedChanges());
     this.follow();
     this.router.events
       .pipe(

@@ -1,9 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { RedirectCommand, RouterStateSnapshot, provideRouter } from '@angular/router';
 import { SessionService } from '../auth/session.service';
 import {
   LeaveConfirm,
-  unsavedBeforeReplacing,
   unsavedChangesGuard,
   unsavedChildGuard,
   warnBeforeUnload,
@@ -15,7 +13,7 @@ describe('unsavedChangesGuard', () => {
   beforeEach(() => {
     session.user.mockReturnValue({});
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: SessionService, useValue: session }],
+      providers: [{ provide: SessionService, useValue: session }],
     });
   });
 
@@ -89,33 +87,5 @@ describe('saisie surveillée hors d’une désactivation de route', () => {
 
     expect(leave()).toBe(true);
     expect(TestBed.inject(LeaveConfirm).unsavedAnywhere()).toBe(true);
-  });
-});
-
-describe('unsavedBeforeReplacing (SPEC 034, US2-5)', () => {
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: SessionService, useValue: { user: () => ({}) } }],
-    });
-  });
-
-  const resolve = () =>
-    TestBed.runInInjectionContext(() =>
-      unsavedBeforeReplacing(null as never, { url: '/messages/b' } as RouterStateSnapshot),
-    );
-
-  it('laisse passer sans saisie en cours', () => {
-    expect(resolve()).toBe(true);
-  });
-
-  it('avec une note modifiée, « Retour » demande ; « Continuer » revient à l’adresse quittée', async () => {
-    const confirm = TestBed.inject(LeaveConfirm);
-    TestBed.runInInjectionContext(() => confirm.watch(() => true));
-    const answer = resolve() as Promise<unknown>;
-    expect(confirm.pending()).toBe(true);
-
-    confirm.reply(false);
-
-    await expect(answer).resolves.toBeInstanceOf(RedirectCommand);
   });
 });

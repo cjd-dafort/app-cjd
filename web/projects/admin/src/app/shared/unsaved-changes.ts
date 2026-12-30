@@ -1,11 +1,5 @@
 import { Component, DestroyRef, effect, inject, viewChild } from '@angular/core';
-import {
-  CanActivateChildFn,
-  CanDeactivateFn,
-  RedirectCommand,
-  ResolveFn,
-  Router,
-} from '@angular/router';
+import { CanActivateChildFn, CanDeactivateFn } from '@angular/router';
 import { SessionService } from '../auth/session.service';
 import { BoConfirmDialog } from './bo-confirm-dialog';
 import { LeaveConfirm } from './leave-confirm';
@@ -29,21 +23,6 @@ export const unsavedChildGuard: CanActivateChildFn = () => {
   const session = inject(SessionService);
   const confirm = inject(LeaveConfirm);
   return !confirm.unsaved() || !session.user() || confirm.ask();
-};
-
-/**
- * Écran qui remplace sa fiche sans `router-outlet` : « Précédent » ou un lien vers une autre ligne ne déclenchent
- * aucune garde. À poser en `resolve`, avec `runGuardsAndResolvers: 'always'` : « Continuer » revient à l'adresse quittée.
- */
-export const unsavedBeforeReplacing: ResolveFn<boolean> = (_route, state) => {
-  const session = inject(SessionService);
-  const confirm = inject(LeaveConfirm);
-  const router = inject(Router);
-  if (state.url === router.url || !confirm.unsaved() || !session.user()) {
-    return true;
-  }
-  const current = router.parseUrl(router.url);
-  return confirm.ask().then((leave) => leave || new RedirectCommand(current));
 };
 
 /** Fermeture ou rechargement de l'onglet : le navigateur pose sa propre question. À appeler dans un constructeur. */

@@ -9,11 +9,7 @@ import {
 } from '@angular/router';
 import { connectedGuard, roleGuard } from './auth/role.guard';
 import { BoShell } from './layout/bo-shell';
-import {
-  unsavedChangesGuard,
-  unsavedBeforeReplacing,
-  unsavedChildGuard,
-} from './shared/unsaved-changes';
+import { unsavedChangesGuard, unsavedChildGuard } from './shared/unsaved-changes';
 
 /**
  * Lance le téléchargement d'un écran dès que l'adresse est reconnue (`canMatch` passe avant les gardes de session),

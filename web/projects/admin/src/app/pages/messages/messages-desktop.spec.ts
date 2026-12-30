@@ -162,9 +162,6 @@ describe('MessagesDesktop (messages sur ordinateur, SPEC 034)', () => {
     note.value = 'Rappelée';
     note.dispatchEvent(new Event('input'));
     await settle();
-    // « Retour » du navigateur passe par la garde de route, qui lit cette saisie.
-    expect(TestBed.inject(LeaveConfirm).unsaved()).toBe(true);
-
     find('[aria-label="Fermer le détail"]')!.click();
     await settle();
 
