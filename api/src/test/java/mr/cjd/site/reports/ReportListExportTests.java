@@ -84,6 +84,22 @@ class ReportListExportTests extends ReportsIntegrationTest {
     }
 
     @Test
+    @DisplayName("Catégories d'origine : libellés de la planche, à l'écran et à l'export")
+    void seededCategoriesUseTheBoardLabels() {
+        var admin = openSession("ADMIN").browser();
+        var cash = account(admin, "Espèces", "CASH", 0);
+        incomeOn(admin, cash, day(1), 30_000, DONATION);
+        int year = currentYear().start();
+
+        var report = json(expected(treasurer().get(REPORTS + "annual?year=" + year), HttpStatus.OK));
+        var file = export(treasurer(), "categories/export.xlsx?year=" + year, List.of("INCOME:Dons"));
+
+        assertThat(report.get("incomeByCategory").get(0).get("label").asString())
+                .isEqualTo("Dons");
+        assertThat(WorkbookText.of(file.bytes())).contains("Dons");
+    }
+
+    @Test
     @DisplayName("Soldes par compte : colonnes datées de l'exercice et chiffres du bilan")
     void accountsMatchTheReport() {
         var admin = openSession("ADMIN").browser();
