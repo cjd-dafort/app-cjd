@@ -433,7 +433,7 @@ describe('TransparencyEditor (publier la transparence, SPEC 015.2)', () => {
 
   it('FR-001 : rappel sur les personnes dès l’ouverture', async () => {
     await open(true);
-    expect(text()).toContain('Décochez tout bailleur qui serait une personne');
+    expect(text()).toContain('décochez tout bailleur qui serait une personne');
     expect(text()).toContain('N’y écrivez aucun nom de membre ni de donateur');
   });
 });

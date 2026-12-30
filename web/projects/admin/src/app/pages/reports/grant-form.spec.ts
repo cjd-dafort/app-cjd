@@ -104,7 +104,8 @@ describe('GrantForm (subvention, SPEC 015.1 US1)', () => {
 
   it('ordinateur : « Enregistrer » est grisé avec sa raison (US1-2)', async () => {
     await open({ wide: true });
-    const reason = () => root().querySelector('#grant-save-reason')?.textContent?.trim();
+    const reason = () =>
+      root().querySelector('#grant-save-reason')?.textContent?.trim() || undefined;
     const step = async (id: string, value: string, expected: string | undefined) => {
       type(id, value);
       await wait(fixture);
@@ -122,9 +123,9 @@ describe('GrantForm (subvention, SPEC 015.1 US1)', () => {
     await step('end', '2027-07-31', undefined);
   });
 
-  it('ordinateur : seuls les champs de la planche, statut en trois boutons', async () => {
+  it('ordinateur : statut en trois boutons, champs de la SPEC 015 conservés', async () => {
     await open({ wide: true });
-    expect(root().querySelector('#grant-reference, #grant-action')).toBeNull();
+    expect(root().querySelector('#grant-reference')).not.toBeNull();
     expect(radio('GRANTED').checked).toBe(true);
     expect(
       [...root().querySelectorAll('fieldset label')].map((o) => o.textContent!.trim()),

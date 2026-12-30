@@ -15,7 +15,7 @@ import { UiBadge, UiIcon, UiProgressBar, UiShareBars, UiStatusPill, formatMru } 
 import { BoReceiptViewer } from '../../shared/bo-receipt-viewer/bo-receipt-viewer';
 import { ReceiptViewerItem } from '../../shared/bo-receipt-viewer/receipt-viewer.models';
 import { saveBlob } from '../../shared/save-blob';
-import { UndoToast, restoreFocus } from '../../shared/undo-toast';
+import { UndoToast } from '../../shared/undo-toast';
 import { CashService, cashError } from '../cash/cash.service';
 import { today } from '../cash/dates';
 import { GrantAllocateDialog } from './grant-allocate-dialog';
@@ -70,6 +70,8 @@ export class GrantPage implements OnInit {
   readonly exported = signal<ExportFormat | null>(null);
   readonly exportError = signal<string | null>(null);
   readonly allocating = signal(false);
+  /** Ordinateur : la boîte complète, demandée depuis le panneau. */
+  readonly fullDialog = signal(false);
   readonly viewing = signal<ReceiptViewerItem[] | null>(null);
   /** Dès 1024 px, les actions sont dans l'en-tête ; en dessous, les exports sont dans une barre en bas. */
   readonly wide = signal(false);
@@ -166,16 +168,33 @@ export class GrantPage implements OnInit {
 
   /** « Annuler » (SPEC 015.1) : les dépenses quittent la subvention, leur action liée reste. */
   private async detach(ids: string[]): Promise<void> {
+    let failure: string | null = null;
     try {
       for (const id of ids) {
         const current = await this.service.allocation(id);
+        // Déplacée entre-temps : son rattachement n'est pas défait.
+        if (current.grantId !== this.id()) {
+          failure =
+            'Une dépense n’est plus rattachée à cette subvention : elle reste telle quelle.';
+          continue;
+        }
         await this.service.allocate(id, null, current.actionId, current.version);
       }
-      restoreFocus();
     } catch (e) {
-      this.toast.fail(cashError(e));
+      failure = cashError(e);
     }
-    this.report.set(await this.service.grantReport(this.id()));
+    // Relue même après un échec : une partie des dépenses a pu être détachée.
+    try {
+      this.report.set(await this.service.grantReport(this.id()));
+    } catch (e) {
+      failure = cashError(e);
+    }
+    if (failure) {
+      this.toast.fail(failure);
+    } else {
+      this.toast.show('Rattachement annulé');
+    }
+    this.document.getElementById('grant-allocate')?.focus();
   }
 
   /** Le focus revient au bouton « Rattacher », quelle que soit la façon de fermer. */
@@ -184,6 +203,7 @@ export class GrantPage implements OnInit {
       return;
     }
     this.allocating.set(false);
+    this.fullDialog.set(false);
     afterNextRender(() => this.document.getElementById('grant-allocate')?.focus(), {
       injector: this.injector,
     });

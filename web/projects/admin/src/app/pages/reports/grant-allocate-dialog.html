@@ -2,7 +2,7 @@
   <section
     aria-labelledby="allocate-title"
     class="flex flex-col gap-3 rounded-card border border-line bg-white px-4.5 py-4"
-    (keydown.escape)="closed.emit()"
+    (keydown.escape)="escape()"
   >
     <h2 id="allocate-title" class="font-body text-base font-semibold">Rattacher des dépenses</h2>
     <p class="text-[13px] text-gray">Dépenses de la période, sans subvention.</p>
@@ -31,7 +31,14 @@
         (input)="changeQuery($event)"
       />
     </form>
-    <p id="allocate-result" role="status" class="sr-only">{{ resultLabel() }}</p>
+    <p
+      id="allocate-result"
+      role="status"
+      class="text-[13px] text-gray"
+      [class.sr-only]="(page()?.total ?? 0) <= (page()?.items?.length ?? 0)"
+    >
+      {{ resultLabel() }}
+    </p>
     @if (page()?.items?.length) {
       <ul aria-label="Dépenses rattachables" [attr.aria-busy]="loading()">
         @for (t of page()!.items; track t.id) {
@@ -47,7 +54,12 @@
                 (change)="toggle(t)"
               />
               <span class="text-[13px] text-gray tabular-nums">{{ dayMonth(t.date) }}</span>
-              <span class="wrap-anywhere">{{ t.label }}</span>
+              <span class="flex min-w-0 flex-wrap items-center gap-x-2 wrap-anywhere">
+                {{ t.label }}
+                @if (t.status !== 'VALIDATED') {
+                  <ui-status-pill [status]="t.status" />
+                }
+              </span>
               <strong class="font-semibold tabular-nums">{{ formatMru(t.amount) }}</strong>
             </label>
           </li>
@@ -70,7 +82,16 @@
         </p>
       }
     </div>
-    <div class="flex justify-end gap-2">
+    <div class="flex flex-wrap items-center justify-end gap-2">
+      <button
+        id="allocate-other"
+        type="button"
+        aria-haspopup="dialog"
+        class="me-auto min-h-11 text-sm font-medium text-blue underline underline-offset-2"
+        (click)="more.emit()"
+      >
+        Recettes et autres dates
+      </button>
       <button
         id="allocate-back"
         type="button"
@@ -83,7 +104,8 @@
         id="allocate-confirm"
         type="button"
         class="min-h-11 rounded-xl bg-gold px-4 text-[15px] font-bold text-navy disabled:opacity-60"
-        [disabled]="count() === 0 || busy()"
+        [disabled]="count() === 0"
+        [attr.aria-disabled]="busy() ? 'true' : null"
         (click)="confirm()"
       >
         {{ busy() ? 'Rattachement…' : expenseSubmitLabel() }}

@@ -192,7 +192,9 @@ describe('GrantPage (fiche d’une subvention, SPEC 015.1)', () => {
 
     toast.runUndo();
     await wait(fixture);
-    http.expectOne('/api/admin/allocations/o1').flush({ actionId: 'a1', version: 0 });
+    http
+      .expectOne('/api/admin/allocations/o1')
+      .flush({ grantId: 'g1', actionId: 'a1', version: 0 });
     await wait(fixture);
     const put = http.expectOne({ method: 'PUT', url: '/api/admin/allocations/o1' });
     expect(put.request.body).toEqual({ grantId: null, actionId: 'a1', version: 0 });

@@ -11,4 +11,7 @@
 
 - Fiche : « À recevoir », convention, dépenses par catégorie et rappel sur les libellés (SPEC 015.1, FR-006 et FR-010).
 - Transparence : aucun nom de donateur particulier (SPEC 015, FR-010) ; postes et textes arabes en volets ; lien « Ouvrir la page ».
+- Nouvelle subvention : « Référence de la convention » et « Action concernée » gardées sur ordinateur (SPEC 015.1, FR-002).
+- Fiche : lien « Recettes et autres dates » sous le rattachement (SPEC 015.1, FR-009).
+- Transparence : « Bailleurs cités » et « Tous les bailleurs cochés sont publiés » au lieu de l'accord, qui n'est pas enregistré.
 - Rapports : « État des cotisations » et export du bilan de l'exercice dans l'onglet « Catégories ».

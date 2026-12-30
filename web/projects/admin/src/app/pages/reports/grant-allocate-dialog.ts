@@ -49,6 +49,8 @@ export class GrantAllocateDialog {
   readonly received = input(0);
   readonly spent = input(0);
   readonly closed = output<void>();
+  /** Panneau : ouvrir la boîte complète (recettes, toutes les dates ; SPEC 015.1, FR-009). */
+  readonly more = output<void>();
   /** Rapport à jour, une fois les opérations rattachées, et leurs identifiants. */
   readonly allocated = output<{ report: GrantReport; count: number; ids: string[] }>();
 
@@ -159,6 +161,13 @@ export class GrantAllocateDialog {
       if (request === this.request) {
         this.loading.set(false);
       }
+    }
+  }
+
+  /** Échap dans une recherche remplie la vide : le panneau et les cases cochées restent. */
+  protected escape(): void {
+    if (!this.query()) {
+      this.closed.emit();
     }
   }
 

@@ -1,14 +1,16 @@
-<ng-template #exports>
-  <!-- Ordinateur : « Excel » puis « Rapport PDF » en or (planche) ; l'ordre du téléphone ne change pas. -->
+<ng-template #pdfButton>
   <button
     id="grant-export-pdf"
     type="button"
-    class="flex min-h-13 flex-1 items-center justify-center gap-2 rounded-xl bg-navy px-4 text-[15px] font-semibold whitespace-nowrap text-white aria-disabled:opacity-60 lg:order-last lg:min-h-11 lg:flex-none lg:bg-gold lg:font-bold lg:text-navy"
+    class="flex min-h-13 flex-1 items-center justify-center gap-2 rounded-xl bg-navy px-4 text-[15px] font-semibold whitespace-nowrap text-white aria-disabled:opacity-60 lg:min-h-11 lg:flex-none lg:bg-gold lg:font-bold lg:text-navy"
     [attr.aria-disabled]="exporting() ? 'true' : null"
     (click)="export('pdf')"
   >
     <ui-icon name="download" [size]="18" /> Rapport PDF
   </button>
+</ng-template>
+
+<ng-template #xlsxButton>
   <button
     id="grant-export-xlsx"
     type="button"
@@ -18,6 +20,17 @@
   >
     <ui-icon name="download" [size]="18" /> Excel
   </button>
+</ng-template>
+
+<!-- Ordinateur : « Excel » puis « Rapport PDF » en or (planche) ; l'ordre du téléphone ne change pas. -->
+<ng-template #exports>
+  @if (wide()) {
+    <ng-container [ngTemplateOutlet]="xlsxButton" />
+    <ng-container [ngTemplateOutlet]="pdfButton" />
+  } @else {
+    <ng-container [ngTemplateOutlet]="pdfButton" />
+    <ng-container [ngTemplateOutlet]="xlsxButton" />
+  }
 </ng-template>
 
 <!-- Près des boutons d’export : en haut sur ordinateur, dans la barre du bas au téléphone. -->
@@ -276,7 +289,7 @@
         </div>
 
         <div class="flex min-w-0 flex-col gap-4">
-          @if (wide() && allocating()) {
+          @if (wide() && allocating() && !fullDialog()) {
             <bo-grant-allocate-dialog
               [inline]="true"
               [grantId]="id()"
@@ -284,11 +297,12 @@
               [received]="r.grant.received"
               [spent]="r.grant.spent"
               (allocated)="allocated($event)"
+              (more)="fullDialog.set(true)"
               (closed)="closeAllocation()"
             />
           }
           <section
-            [class.hidden]="wide() && allocating()"
+            [class.hidden]="wide() && allocating() && !fullDialog()"
             aria-labelledby="grant-expenses-title"
             class="rounded-card border border-line bg-white px-4.5 pt-3 pb-2.5"
           >
@@ -300,7 +314,7 @@
                 <button
                   id="grant-allocate"
                   type="button"
-                  aria-haspopup="dialog"
+                  [attr.aria-haspopup]="wide() ? null : 'dialog'"
                   class="flex min-h-11 shrink-0 items-center rounded-xl"
                   (click)="openAllocation()"
                 >
@@ -440,7 +454,7 @@
   }
 </main>
 
-@if (!wide()) {
+@if (!wide() || fullDialog()) {
   <bo-grant-allocate-dialog
     [grantId]="id()"
     [open]="allocating()"

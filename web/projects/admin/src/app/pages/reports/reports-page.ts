@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UiBadge, UiMonthBars, UiProgressBar, UiShareBars, UiStatTile, formatMru } from 'ui';
+import { UndoToast } from '../../shared/undo-toast';
 import { cashError } from '../cash/cash.service';
 import {
   AnnualReport,
@@ -52,6 +53,7 @@ const TABS: readonly { id: ReportTab; label: string }[] = [
 })
 export class ReportsPage {
   private readonly service = inject(ReportsService);
+  private readonly toast = inject(UndoToast);
 
   readonly years = signal<YearOption[]>([]);
   readonly year = signal<number | null>(null);
@@ -145,6 +147,10 @@ export class ReportsPage {
     event.preventDefault();
     this.tab.set(TABS[next].id);
     (event.currentTarget as HTMLElement).querySelectorAll('button')[next].focus();
+  }
+
+  protected annualReady(): void {
+    this.toast.show('Bilan de l’AG (PDF) prêt');
   }
 
   changeYear(value: string): void {

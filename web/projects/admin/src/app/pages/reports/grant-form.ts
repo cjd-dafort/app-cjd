@@ -154,6 +154,16 @@ export class GrantForm implements OnInit {
     return !!startDate && !!endDate && endDate < startDate;
   });
 
+  /** Ordinateur : « Enregistrer » est grisé, un montant mal écrit doit donc être dit sous son champ. */
+  protected amountError(): string | null {
+    const api = this.fieldError('grantedAmount');
+    const text = this.values().grantedAmount ?? '';
+    if (api || !this.wide() || !text.trim() || this.amountOf(text) > 0) {
+      return api;
+    }
+    return 'Indiquez un montant en nombre entier de MRU.';
+  }
+
   /** Ordre de la planche `BO-PC-Subvention-Form`. */
   protected readonly saveReason = computed(() => {
     this.values();

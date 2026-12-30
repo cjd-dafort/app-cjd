@@ -22,9 +22,9 @@ import { UiIcon } from 'ui';
   imports: [NgTemplateOutlet, RouterLink, UiIcon],
   template: `
     <ng-template #actions>
-      @if (wide() && saveReason(); as reason) {
+      @if (wide()) {
         <p [id]="idPrefix() + '-save-reason'" role="status" class="me-1.5 text-[13px] text-gray">
-          {{ reason }}
+          {{ saveReason() }}
         </p>
       }
       <a
