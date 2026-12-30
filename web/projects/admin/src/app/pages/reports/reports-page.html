@@ -124,116 +124,46 @@
       class="flex flex-col gap-1 border-b border-line-soft px-4 py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-3 lg:px-5"
     >
       <h2 id="reports-accounts-title" class="text-base font-semibold">Soldes par compte</h2>
-      @if (!wide()) {
-        <p id="reports-pending" class="text-[13px] text-gray">{{ pendingNote() }}</p>
-      }
+      <p id="reports-pending" class="text-[13px] text-gray">{{ pendingNote() }}</p>
     </div>
-    @if (wide()) {
-      <table class="w-full border-collapse">
-        <thead>
-          <tr>
-            <th scope="col" class="px-3 py-2.5 ps-5 text-start text-[13px] font-medium text-gray">
-              Compte
-            </th>
-            <th scope="col" class="px-3 py-2.5 text-end text-[13px] font-medium text-gray">
-              {{ openingLabel() }}
-            </th>
-            <th scope="col" class="px-3 py-2.5 text-end text-[13px] font-medium text-gray">
-              Entrées
-            </th>
-            <th scope="col" class="px-3 py-2.5 text-end text-[13px] font-medium text-gray">
-              Sorties
-            </th>
-            <th scope="col" class="px-3 py-2.5 pe-5 text-end text-[13px] font-medium text-gray">
-              {{ closingLabel() }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (a of r.accounts; track a.name) {
-            <tr class="border-t border-line-soft text-[14.5px]">
-              <th scope="row" class="px-3 py-2.5 ps-5 text-start font-normal">
-                {{ a.name }}
-                @if (!a.active) {
-                  <span class="text-[13px] text-gray">(désactivé)</span>
-                }
-              </th>
-              <td class="px-3 py-2.5 text-end tabular-nums">
-                <bdi dir="ltr">{{ formatMru(a.opening) }}</bdi>
-              </td>
-              <td class="px-3 py-2.5 text-end tabular-nums">
-                <bdi dir="ltr">{{ formatMru(a.inflow) }}</bdi>
-              </td>
-              <td class="px-3 py-2.5 text-end tabular-nums">
-                <bdi dir="ltr">{{ formatMru(a.outflow) }}</bdi>
-              </td>
-              <td class="px-3 py-2.5 pe-5 text-end font-semibold tabular-nums">
-                <bdi dir="ltr">{{ a.closing < 0 ? '−' : '' }}{{ formatMru(a.closing) }}</bdi>
-              </td>
-            </tr>
-          }
-          <tr
-            id="reports-total"
-            class="border-t border-line-soft bg-sand/50 text-[14.5px] font-semibold"
-          >
-            <th scope="row" class="px-3 py-2.5 ps-5 text-start">Total</th>
-            <td class="px-3 py-2.5 text-end tabular-nums">
-              <bdi dir="ltr">{{ formatMru(r.totals.opening) }}</bdi>
-            </td>
-            <td class="px-3 py-2.5 text-end tabular-nums">
-              <bdi dir="ltr">{{ formatMru(r.totals.inflow) }}</bdi>
-            </td>
-            <td class="px-3 py-2.5 text-end tabular-nums">
-              <bdi dir="ltr">{{ formatMru(r.totals.outflow) }}</bdi>
-            </td>
-            <td class="px-3 py-2.5 pe-5 text-end tabular-nums">
-              <bdi dir="ltr"
-                >{{ r.totals.closing < 0 ? '−' : '' }}{{ formatMru(r.totals.closing) }}</bdi
-              >
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    } @else {
-      <ul>
-        @for (a of r.accounts; track a.name) {
-          <li class="flex flex-col gap-1 border-t border-line-soft px-4 py-3 first:border-t-0">
-            <span class="flex justify-between gap-3 text-[15px]">
-              <span class="font-medium">
-                {{ a.name }}
-                @if (!a.active) {
-                  <span class="text-[13px] font-normal text-gray">(désactivé)</span>
-                }
-              </span>
-              <bdi dir="ltr" class="font-semibold tabular-nums"
-                >{{ a.closing < 0 ? '−' : '' }}{{ formatMru(a.closing) }}</bdi
-              >
+    <ul>
+      @for (a of r.accounts; track a.name) {
+        <li class="flex flex-col gap-1 border-t border-line-soft px-4 py-3 first:border-t-0">
+          <span class="flex justify-between gap-3 text-[15px]">
+            <span class="font-medium">
+              {{ a.name }}
+              @if (!a.active) {
+                <span class="text-[13px] font-normal text-gray">(désactivé)</span>
+              }
             </span>
-            <span class="text-[13px] text-gray tabular-nums">
-              {{ openingLabel() }} : <bdi dir="ltr">{{ formatMru(a.opening) }}</bdi> · entrées
-              <bdi dir="ltr">{{ formatMru(a.inflow) }}</bdi> · sorties
-              <bdi dir="ltr">{{ formatMru(a.outflow) }}</bdi>
-            </span>
-          </li>
-        }
-        <li
-          id="reports-total"
-          class="flex justify-between gap-3 border-t border-line-soft bg-sand/50 px-4 py-3 font-semibold"
-        >
-          <span>Total</span>
-          <bdi dir="ltr" class="tabular-nums"
-            >{{ r.totals.closing < 0 ? '−' : '' }}{{ formatMru(r.totals.closing) }}</bdi
-          >
+            <bdi dir="ltr" class="font-semibold tabular-nums"
+              >{{ a.closing < 0 ? '−' : '' }}{{ formatMru(a.closing) }}</bdi
+            >
+          </span>
+          <span class="text-[13px] text-gray tabular-nums">
+            {{ openingLabel() }} : <bdi dir="ltr">{{ formatMru(a.opening) }}</bdi> · entrées
+            <bdi dir="ltr">{{ formatMru(a.inflow) }}</bdi> · sorties
+            <bdi dir="ltr">{{ formatMru(a.outflow) }}</bdi>
+          </span>
         </li>
-      </ul>
-    }
+      }
+      <li
+        id="reports-total"
+        class="flex justify-between gap-3 border-t border-line-soft bg-sand/50 px-4 py-3 font-semibold"
+      >
+        <span>Total</span>
+        <bdi dir="ltr" class="tabular-nums"
+          >{{ r.totals.closing < 0 ? '−' : '' }}{{ formatMru(r.totals.closing) }}</bdi
+        >
+      </li>
+    </ul>
     <p class="px-4 pt-2.5 pb-3.5 text-[13px] text-gray lg:px-5">
       Entrées et sorties comprennent les transferts entre comptes ; le total n’en tient pas compte.
     </p>
   </section>
 </ng-template>
 
-<main class="flex min-h-full flex-col">
+<main class="flex flex-col" [class]="listView() ? 'h-dvh min-h-[560px]' : 'min-h-full'">
   <header
     class="flex flex-col gap-2.5 px-4 pt-[18px] pb-1.5 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-6 lg:border-b lg:border-line lg:px-8 lg:pt-5 lg:pb-4"
   >
@@ -270,6 +200,8 @@
 
   <div
     class="flex flex-col gap-4 px-4 pt-2.5 pb-28 lg:gap-[18px] lg:px-8 lg:py-5"
+    [class.min-h-0]="listView()"
+    [class.flex-1]="listView()"
     [attr.aria-busy]="loading()"
   >
     <div role="alert" class="empty:hidden">
@@ -369,7 +301,7 @@
               [attr.aria-controls]="tab() === t.id ? 'reports-panel' : null"
               [attr.tabindex]="tab() === t.id ? 0 : -1"
               class="min-h-11 border-b-[3px] border-transparent px-4 text-[14.5px] font-medium text-gray aria-selected:border-gold aria-selected:font-semibold aria-selected:text-navy"
-              (click)="tab.set(t.id)"
+              (click)="choose(t.id)"
             >
               {{ t.label }}
             </button>
@@ -380,38 +312,21 @@
           role="tabpanel"
           tabindex="0"
           [attr.aria-labelledby]="'reports-tab-' + tab()"
+          [class]="listView() ? 'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto' : ''"
         >
-          @switch (tab()) {
-            @case ('summary') {
-              <div class="grid grid-cols-[minmax(0,1fr)_300px] items-start gap-4">
-                <ng-container *ngTemplateOutlet="monthly; context: { $implicit: r }" />
-                <aside class="flex flex-col gap-3">
-                  <bo-transparency-card [year]="r.year" [wide]="true" />
-                  <bo-exports-card [year]="r.year" [wide]="true" />
-                </aside>
-              </div>
+          @if (listView(); as view) {
+            <bo-report-lists class="h-full min-h-[360px] shrink-0" [view]="view" [report]="r" />
+            @if (view === 'categories') {
+              <bo-dues-summary class="block shrink-0" [year]="r.year" />
             }
-            @case ('categories') {
-              <div class="flex flex-col gap-4">
-                <a
-                  id="reports-export-annual"
-                  [href]="annualUrl(r.year)"
-                  download
-                  class="flex min-h-11 items-center self-end rounded-field border-[1.5px] border-line bg-white px-4 text-[14px] font-medium text-navy"
-                  >Bilan de l’exercice (Excel)</a
-                >
-                <div class="grid grid-cols-2 items-start gap-4">
-                  <ng-container *ngTemplateOutlet="categories; context: { $implicit: r }" />
-                </div>
-                <bo-dues-summary [year]="r.year" />
-              </div>
-            }
-            @case ('grants') {
-              <ng-container *ngTemplateOutlet="grantList" />
-            }
-            @case ('accounts') {
-              <ng-container *ngTemplateOutlet="accounts; context: { $implicit: r }" />
-            }
+          } @else {
+            <div class="grid grid-cols-[minmax(0,1fr)_300px] items-start gap-4">
+              <ng-container *ngTemplateOutlet="monthly; context: { $implicit: r }" />
+              <aside class="flex flex-col gap-3">
+                <bo-transparency-card [year]="r.year" [wide]="true" />
+                <bo-exports-card [year]="r.year" [wide]="true" />
+              </aside>
+            </div>
           }
         </div>
       } @else {
