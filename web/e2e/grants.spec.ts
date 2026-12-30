@@ -349,6 +349,26 @@ test('US3 : rattacher des opérations depuis la fiche', async ({ browser }) => {
     endDate: `${YEAR + 2}-08-31`,
   });
 
+  // Ordinateur : panneau « Rattacher des dépenses » de la planche, annulable ; la boîte reste au téléphone.
+  if ((treasurer.viewportSize()?.width ?? 0) >= 1024) {
+    const current = await addGrant(treasurer, {});
+    await treasurer.goto(`/admin/reports/grants/${current}`);
+    await treasurer.locator('#grant-allocate').click();
+    await treasurer.getByLabel('Rechercher une dépense').fill(tag);
+    await expect(treasurer.locator('[data-allocatable]')).toHaveCount(2);
+    await treasurer.locator(`#allocate-${first}`).check();
+    await treasurer.locator(`#allocate-${second}`).check();
+    await verifyAccessibility(treasurer, 'rattacher des dépenses');
+    await expectNoHorizontalScroll(treasurer, 'rattacher des dépenses');
+    await expect(treasurer.locator('#allocate-confirm')).toHaveText(/Rattacher 2 dépenses/);
+    await treasurer.locator('#allocate-confirm').click();
+    await expect(treasurer.getByText('2 dépenses rattachées')).toBeVisible();
+    await expect(treasurer.locator('#grant-spent')).toHaveText(/^\s*3\s000\s*$/);
+    await treasurer.getByRole('button', { name: 'Annuler' }).click();
+    await expect(treasurer.locator('#grant-spent')).toHaveText(/^\s*0\s*$/);
+    return;
+  }
+
   // US3-1 : période d'abord, recherche, type, toutes les dates.
   await treasurer.goto(`/admin/reports/grants/${id}`);
   await treasurer.locator('#grant-allocate').click();
