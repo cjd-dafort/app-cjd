@@ -58,7 +58,7 @@ public class MessageCopyService {
     public void attempt(UUID id) {
         var recipient = settings.messagesRecipient();
         var snapshot = transaction.execute(status -> messages.findById(id)
-                .filter(m -> m.getCopyStatus() == CopyStatus.PENDING)
+                .filter(m -> m.getCopyStatus() == CopyStatus.PENDING && !m.isDeleted())
                 .filter(m -> !m.getCopyNextAttemptAt().isAfter(clock.instant()))
                 .map(m -> new MessageMailer.Mail(
                         m.getId(),

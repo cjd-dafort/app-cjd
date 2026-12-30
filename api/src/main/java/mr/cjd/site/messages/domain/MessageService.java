@@ -4,14 +4,17 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import mr.cjd.site.auth.api.UserNames;
 import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
+import mr.cjd.site.common.listing.ListExport;
 import mr.cjd.site.messages.api.MessagesApi;
 import mr.cjd.site.messages.infra.MessageCsvWriter;
 import mr.cjd.site.messages.infra.MessageQueries;
@@ -34,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class MessageService implements MessagesApi {
 
     static final String TYPE = "MESSAGE";
+    private static final Duration ERASE_AFTER = Duration.ofHours(1);
     private static final Logger LOG = LoggerFactory.getLogger(MessageService.class);
 
     private final MessageRepository messages;
@@ -84,7 +88,7 @@ public class MessageService implements MessagesApi {
         }
         var input = MessageValidation.clean(raw);
         var now = now();
-        if (messages.existsByContactAndTextAndReceivedAtAfter(
+        if (messages.existsByContactAndTextAndReceivedAtAfterAndDeletedAtIsNull(
                 input.contact(), input.text(), now.minus(duplicateWindow))) {
             LOG.info("Message ignoré : doublon d'un envoi récent");
             return;
@@ -99,8 +103,13 @@ public class MessageService implements MessagesApi {
     }
 
     @Transactional(readOnly = true)
-    public MessagePage list(MessageFilter filter, String search, int page, int size) {
-        return queries.list(filter, term(search), Math.max(page, 0), Math.min(Math.max(size, 1), 50));
+    public MessagePage list(MessageSearch search, int page, int size) {
+        return queries.list(search, Math.max(page, 0), Math.min(Math.max(size, 1), 50));
+    }
+
+    @Transactional(readOnly = true)
+    public List<UUID> ids(MessageSearch search) {
+        return queries.ids(search);
     }
 
     /** Détail d'un message ; la première ouverture le fait passer de « Nouveau » à « Lu ». */
@@ -141,13 +150,108 @@ public class MessageService implements MessagesApi {
         return message;
     }
 
+    /** Un changement de statut demandé, ou le statut d'avant de chaque message changé (pour annuler). */
+    public record StatusChange(UUID id, MessageStatus status) {}
+
+    /**
+     * Statut de plusieurs messages (SPEC 034) : les disparus et ceux qui ont déjà ce statut sont ignorés. Renvoie le
+     * statut d'avant de chaque message changé.
+     */
+    @Transactional
+    public List<StatusChange> changeStatus(List<StatusChange> wanted, UUID actor) {
+        bounded(wanted);
+        var when = now();
+        var previous = new ArrayList<StatusChange>();
+        for (var change : wanted) {
+            var message = messages.findByIdAndDeletedAtIsNull(change.id()).orElse(null);
+            if (message == null) {
+                continue;
+            }
+            var before = message.getStatus();
+            boolean changed = switch (change.status()) {
+                case HANDLED -> message.markHandled(actor, when);
+                case READ -> message.unmarkHandled() || message.open(when);
+                case NEW -> message.unread();
+            };
+            if (changed) {
+                previous.add(new StatusChange(change.id(), before));
+                boolean handled = change.status() == MessageStatus.HANDLED;
+                if (handled || before == MessageStatus.HANDLED) {
+                    publish(
+                            actor,
+                            handled ? "message.handled" : "message.unhandled",
+                            handled ? "Message marqué comme traité" : "Traitement du message annulé",
+                            message,
+                            when);
+                }
+            }
+        }
+        return previous;
+    }
+
     @Transactional
     public void delete(UUID id, UUID actor) {
-        var message = find(id);
-        messages.delete(message);
+        delete(find(id), actor, now());
+    }
+
+    /** Supprime ceux qui existent encore ; renvoie leurs identifiants. */
+    @Transactional
+    public List<UUID> deleteAll(List<UUID> ids, UUID actor) {
+        bounded(ids);
+        var when = now();
+        var deleted = new ArrayList<UUID>();
+        for (var id : ids) {
+            messages.findByIdAndDeletedAtIsNull(id).ifPresent(message -> {
+                delete(message, actor, when);
+                deleted.add(id);
+            });
+        }
+        return deleted;
+    }
+
+    /** Annule des suppressions tant que les messages n'ont pas été effacés. */
+    @Transactional
+    public List<UUID> restoreAll(List<UUID> ids, UUID actor) {
+        bounded(ids);
+        var when = now();
+        var restored = new ArrayList<UUID>();
+        for (var message : messages.findAllById(ids)) {
+            if (message.isDeleted()) {
+                message.restore();
+                publish(actor, "message.restored", "Message restauré", message, when);
+                restored.add(message.getId());
+            }
+        }
+        if (restored.isEmpty()) {
+            throw new ApiError(
+                    HttpStatus.NOT_FOUND, "Message introuvable", "La suppression ne peut plus être annulée.");
+        }
+        return restored;
+    }
+
+    private void delete(Message message, UUID actor, Instant when) {
+        message.delete(actor, when);
+        publish(actor, "message.deleted", "Message supprimé", message, when);
+    }
+
+    private void publish(UUID actor, String action, String label, Message message, Instant when) {
         events.publishEvent(
-                new ActivityPerformed(actor, "message.deleted", TYPE, id.toString(), "Message supprimé", now())
+                new ActivityPerformed(actor, action, TYPE, message.getId().toString(), label, when)
                         .withDetail(received(message)));
+    }
+
+    private static void bounded(List<?> items) {
+        if (items == null
+                || items.size() > ListExport.MAX_ROWS
+                || items.stream().anyMatch(Objects::isNull)) {
+            throw new ApiError(HttpStatus.BAD_REQUEST, "Sélection invalide", "La sélection n'est pas valide.");
+        }
+    }
+
+    /** Efface définitivement les messages supprimés depuis plus d'une heure (FR-006). */
+    @Transactional
+    public int erase() {
+        return messages.eraseDeletedBefore(now().minus(ERASE_AFTER));
     }
 
     /** Un message se désigne par sa date : rien sur l'expéditeur ni le contenu (SPEC 011.1, FR-005). */
@@ -163,14 +267,16 @@ public class MessageService implements MessagesApi {
         return switch (filter) {
             case null -> "tous";
             case UNREAD -> "non lus";
+            case TO_HANDLE -> "à traiter";
             case HANDLED -> "traités";
         };
     }
 
     /** CSV des messages du filtre courant ; l'export est journalisé (acteur, filtre, nombre de lignes). */
     @Transactional
-    public byte[] export(MessageFilter filter, String search, UUID actor) {
-        var rows = queries.export(filter, term(search));
+    public byte[] export(MessageSearch search, UUID actor) {
+        var rows = queries.export(search);
+        var filter = search.status();
         events.publishEvent(new ActivityPerformed(
                         actor,
                         "messages.exported",
@@ -204,7 +310,7 @@ public class MessageService implements MessagesApi {
     @Override
     @Transactional(readOnly = true)
     public int unreadCount() {
-        return (int) messages.countByStatus(MessageStatus.NEW);
+        return (int) messages.countByStatusAndDeletedAtIsNull(MessageStatus.NEW);
     }
 
     @Override
@@ -243,16 +349,9 @@ public class MessageService implements MessagesApi {
     }
 
     private Message find(UUID id) {
-        return messages.findById(id)
+        return messages.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(
                         () -> new ApiError(HttpStatus.NOT_FOUND, "Message introuvable", "Ce message n'existe plus."));
-    }
-
-    private static String term(String search) {
-        if (search == null || search.isBlank()) {
-            return null;
-        }
-        return MessageValidation.searchTerm(search.strip());
     }
 
     private Instant now() {

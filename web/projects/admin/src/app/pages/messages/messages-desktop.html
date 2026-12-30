@@ -1,0 +1,125 @@
+<main class="flex h-dvh min-h-[560px] flex-col gap-3 px-6 pt-[18px] pb-4 text-[14px]">
+  <header class="min-h-[50px] shrink-0">
+    <h1
+      id="messages-heading"
+      class="font-heading text-[26px] leading-[1.15] font-extrabold text-ink"
+    >
+      Messages
+    </h1>
+    <p id="messages-subtitle" class="text-[13px] text-gray">
+      Reçus par le formulaire de contact du site
+      @if (meta()?.recipient; as recipient) {
+        · copie envoyée à {{ recipient }}
+      }
+    </p>
+  </header>
+
+  @if (meta(); as current) {
+    @if (!current.recipientConfigured) {
+      <p
+        id="messages-no-recipient"
+        role="status"
+        class="rounded-[10px] bg-warning-bg px-3 py-2 text-warning"
+      >
+        Aucune adresse de réception n’est renseignée : les messages ne sont pas envoyés par e-mail.
+        @if (isAdmin()) {
+          <a routerLink="/settings" class="font-semibold underline">Renseigner l’adresse</a>
+        }
+      </p>
+    }
+    @if (current.copyFailures > 0) {
+      <p
+        id="messages-copy-failures"
+        role="status"
+        class="rounded-[10px] bg-warning-bg px-3 py-2 text-warning"
+      >
+        {{ current.copyFailures }}
+        {{ current.copyFailures === 1 ? 'message' : 'messages' }} sans copie e-mail : ouvrez-les
+        pour les lire.
+      </p>
+    }
+  }
+
+  <ui-data-list
+    class="min-h-0 flex-1"
+    label="Messages"
+    searchPlaceholder="Nom ou mot"
+    emptyText="Aucun message pour le moment."
+    [columns]="columns()"
+    [rows]="list.rows()"
+    [rowId]="rowId"
+    [rowLabel]="rowLabel"
+    [tabs]="tabs()"
+    [tab]="list.tab()"
+    [query]="list.query()"
+    [filters]="filters()"
+    [total]="list.total()"
+    [page]="list.page()"
+    [pageSize]="list.pageSize()"
+    [sort]="list.sort()"
+    [direction]="list.direction()"
+    [selected]="list.selected()"
+    [selectedCount]="list.selection().length"
+    [actions]="actions()"
+    [openId]="list.openId()"
+    [hasPrevious]="list.hasPrevious()"
+    [hasNext]="list.hasNext()"
+    [status]="list.status()"
+    [error]="list.error()"
+    [exportable]="isAdmin()"
+    [exporting]="exporting()"
+    [detailTitle]="detailTitle()"
+    [detailSubtitle]="detailSubtitle()"
+    (tabChange)="setTab($event)"
+    (queryChange)="list.search($event)"
+    (filterChange)="list.setFilter($event.key, $event.value)"
+    (clear)="list.clear()"
+    (sortChange)="list.sortBy($event.sort, $event.direction)"
+    (pageChange)="list.goTo($event)"
+    (pageSizeChange)="list.resize($event)"
+    (fitChange)="list.fitted($event)"
+    (selectionChange)="list.select($event)"
+    (selectAll)="list.selectAll()"
+    (action)="run($event)"
+    (open)="openRow($event)"
+    (close)="closeDetail()"
+    (previous)="step(-1)"
+    (next)="step(1)"
+    (retry)="list.reload()"
+    (export)="export($event)"
+  >
+    <ng-template uiCell="name" let-row>
+      <span [class.font-bold]="row.status === 'NEW'">{{ row.name }}</span>
+    </ng-template>
+    <ng-template uiCell="profile" let-row>{{ profileLabel(row.profile) }}</ng-template>
+    <ng-template uiCell="message" let-row>
+      <span
+        dir="auto"
+        class="block truncate"
+        [class]="row.status === 'NEW' ? 'font-semibold' : 'text-neutral'"
+        >{{ row.preview }}</span
+      >
+    </ng-template>
+    <ng-template uiCell="received" let-row>
+      <span class="text-[13px] text-gray">{{ received(row.receivedAt) }}</span>
+    </ng-template>
+    <ng-template uiCell="status" let-row>
+      <span class="rounded-full px-2 py-0.5 text-[13px] font-medium" [class]="pillOf(row.status)">{{
+        statusLabel(row.status)
+      }}</span>
+    </ng-template>
+    @if (list.openId(); as id) {
+      <div uiListDetail class="flex min-h-0 flex-1 flex-col">
+        <bo-message-panel
+          [id]="id"
+          [busy]="busy()"
+          (toggled)="toggle($event)"
+          (noteSaved)="saveNote($event)"
+          (removed)="remove($event)"
+          (replied)="replied($event)"
+          (back)="closeDetail()"
+        />
+      </div>
+    }
+  </ui-data-list>
+</main>

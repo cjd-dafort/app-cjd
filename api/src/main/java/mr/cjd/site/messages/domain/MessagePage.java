@@ -10,5 +10,6 @@ public record MessagePage(
         long total,
         long all,
         long unread,
+        long toHandle,
         long handled,
         long copyFailures) {}

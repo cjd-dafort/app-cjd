@@ -252,6 +252,9 @@ export const routes: Routes = [
         title: 'Messages · Backoffice C.J.D.',
         canActivate: [roleGuard('EDITOR')],
         loadComponent: () => import('./pages/messages/messages-page').then((m) => m.MessagesPage),
+        canDeactivate: [unsavedChangesGuard],
+        // La fiche PC se remplace sans `router-outlet` : la garde doit aussi jouer entre `/messages` et `/messages/:id`.
+        runGuardsAndResolvers: 'always',
         children: [
           {
             path: ':id',

@@ -11,6 +11,8 @@ import mr.cjd.site.common.Language;
 
 /** Un message envoyé par un visiteur depuis le formulaire de contact (SPEC 009). */
 @jakarta.persistence.Entity
+// Seules les colonnes changées sont écrites : une écriture concurrente ne ressuscite pas un message supprimé.
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "message")
 public class Message {
 
@@ -76,6 +78,12 @@ public class Message {
     @Column(name = "search_text", nullable = false)
     private String searchText;
 
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
+    @Column(name = "deleted_by")
+    private UUID deletedBy;
+
     protected Message() {}
 
     /** Nouveau message : « Nouveau », copie « à envoyer » ou « non tentée » si aucune adresse de réception. */
@@ -132,6 +140,33 @@ public class Message {
             return false;
         }
         status = MessageStatus.READ;
+        handledBy = null;
+        handledAt = null;
+        return true;
+    }
+
+    /** Suppression annulable (SPEC 034, FR-006) : le message disparaît, puis la tâche horaire l'efface. */
+    public void delete(UUID actor, Instant when) {
+        deletedAt = when;
+        deletedBy = actor;
+    }
+
+    public void restore() {
+        deletedAt = null;
+        deletedBy = null;
+    }
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
+    /** Retour à « Non lu » : seulement pour annuler un changement de statut groupé. */
+    public boolean unread() {
+        if (status == MessageStatus.NEW) {
+            return false;
+        }
+        status = MessageStatus.NEW;
+        readAt = null;
         handledBy = null;
         handledAt = null;
         return true;

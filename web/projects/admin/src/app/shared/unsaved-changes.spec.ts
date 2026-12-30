@@ -12,7 +12,9 @@ describe('unsavedChangesGuard', () => {
 
   beforeEach(() => {
     session.user.mockReturnValue({});
-    TestBed.configureTestingModule({ providers: [{ provide: SessionService, useValue: session }] });
+    TestBed.configureTestingModule({
+      providers: [{ provide: SessionService, useValue: session }],
+    });
   });
 
   const guard = (dirty: boolean) =>

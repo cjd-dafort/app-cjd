@@ -1,7 +1,8 @@
 package mr.cjd.site.messages.domain;
 
-/** Filtre de la liste : « Non lus » (jamais ouverts) ou « Traités » ; absent = tous. */
+/** Onglet de la liste : « Non lus » (jamais ouverts), « À traiter » (lus) ou « Traités » ; absent = tous. */
 public enum MessageFilter {
     UNREAD,
+    TO_HANDLE,
     HANDLED
 }

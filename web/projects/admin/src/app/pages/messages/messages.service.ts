@@ -1,7 +1,15 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { MessageFilter, MessageList, MessagePatch, MessageView } from './messages.models';
+import { ListExportFormat } from 'ui';
+import { ListQuery } from '../../shared/list/list-state';
+import {
+  MessageFilter,
+  MessageList,
+  MessagePatch,
+  MessageView,
+  StatusChange,
+} from './messages.models';
 
 /** Appels de la messagerie (administrateurs et éditeurs ; suppression et export réservés aux administrateurs côté API). */
 @Injectable({ providedIn: 'root' })
@@ -17,6 +25,59 @@ export class MessagesService {
         params: this.params(filter, search).set('page', page).set('size', size),
       }),
     );
+  }
+
+  /** Page du tableau de l'ordinateur : onglet, recherche, profil, langue et tri (SPEC 034). */
+  page(query: ListQuery): Promise<MessageList> {
+    return firstValueFrom(
+      this.http.get<MessageList>('/api/admin/messages', {
+        params: this.queryParams(query).set('page', query.page).set('size', query.size),
+      }),
+    );
+  }
+
+  /** Identifiants de tout le résultat, dans l'ordre du tableau. */
+  ids(query: ListQuery): Promise<string[]> {
+    return firstValueFrom(
+      this.http.get<string[]>('/api/admin/messages/ids', { params: this.queryParams(query) }),
+    );
+  }
+
+  /** Change des statuts ; rend le statut d'avant de chaque message changé. */
+  async setStatus(items: StatusChange[]): Promise<StatusChange[]> {
+    const reply = await firstValueFrom(
+      this.http.put<{ changed: StatusChange[] }>('/api/admin/messages/status', { items }),
+    );
+    return reply.changed;
+  }
+
+  async deleteAll(ids: string[]): Promise<string[]> {
+    const reply = await firstValueFrom(
+      this.http.post<{ ids: string[] }>('/api/admin/messages/deletions', { ids }),
+    );
+    return reply.ids;
+  }
+
+  async restore(ids: string[]): Promise<void> {
+    await firstValueFrom(this.http.post('/api/admin/messages/restorations', { ids }));
+  }
+
+  export(format: ListExportFormat, ids: string[]): Promise<Blob> {
+    return firstValueFrom(
+      this.http.post(`/api/admin/messages/export.${format}`, { ids }, { responseType: 'blob' }),
+    );
+  }
+
+  private queryParams(query: ListQuery): HttpParams {
+    let params = this.params(query.tab as MessageFilter, query.q)
+      .set('sort', query.sort.toUpperCase())
+      .set('direction', query.direction);
+    for (const [key, value] of Object.entries(query.filters)) {
+      if (value) {
+        params = params.set(key, value);
+      }
+    }
+    return params;
   }
 
   /** Ouvre le message : un message « Nouveau » passe à « Lu ». */

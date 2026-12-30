@@ -69,6 +69,7 @@ public final class ActivityCatalog {
         add(ActivityDomain.MESSAGES, "message.unhandled", "a rouvert un message");
         add(ActivityDomain.MESSAGES, "message.note", "a modifié la note d’un message");
         add(ActivityDomain.MESSAGES, "message.deleted", "a supprimé un message");
+        add(ActivityDomain.MESSAGES, "message.restored", "a restauré un message");
         add(ActivityDomain.MESSAGES, "messages.exported", "a exporté les messages");
         add(ActivityDomain.MESSAGES, "messages.purged", "a purgé les anciens messages");
 

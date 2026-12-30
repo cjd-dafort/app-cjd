@@ -24,7 +24,7 @@ import { callLink, mailtoLink, whatsappLink } from './reply-links';
 const NOTE_MAX = 2000;
 
 /**
- * Détail d'un message (maquettes `BO-Mobile-Message` et `BO-PC-Messages`, volet de droite) : expéditeur, profil, date et
+ * Détail d'un message au téléphone (maquette `BO-Mobile-Message` ; l'ordinateur a sa fiche, `message-panel`) : expéditeur, profil, date et
  * langue du site, texte, réponse en un geste (WhatsApp pour un téléphone, e-mail pour une adresse), « Marquer comme
  * traité » réversible, note interne, suppression (administrateurs, après confirmation). L'ouvrir fait passer un message
  * « Nouveau » à « Lu ».

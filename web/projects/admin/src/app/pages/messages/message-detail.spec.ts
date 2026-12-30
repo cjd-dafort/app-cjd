@@ -219,14 +219,14 @@ describe('MessageDetail (détail d’un message)', () => {
 
   it('seul un administrateur voit « Supprimer » (US5.2)', async () => {
     await open(PHONE, 'EDITOR');
-    expect(root().querySelector('#message-delete-desktop')).toBeNull();
+    expect(root().querySelector('#message-delete-mobile')).toBeNull();
     expect(root().querySelector('#message-delete-mobile')).toBeNull();
   });
 
   it('un administrateur supprime après confirmation, et revient à la liste (US5.1)', async () => {
     await open(PHONE, 'ADMIN');
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    q<HTMLButtonElement>('#message-delete-desktop').click();
+    q<HTMLButtonElement>('#message-delete-mobile').click();
     await wait(fixture);
     http.expectNone({ method: 'DELETE', url: '/api/admin/messages/m1' });
     expect(root().querySelector('#message-delete-confirm')).not.toBeNull();
@@ -245,7 +245,7 @@ describe('MessageDetail (détail d’un message)', () => {
 
   it('annuler la confirmation ne supprime rien', async () => {
     await open(PHONE, 'ADMIN');
-    q<HTMLButtonElement>('#message-delete-desktop').click();
+    q<HTMLButtonElement>('#message-delete-mobile').click();
     await wait(fixture);
     q<HTMLButtonElement>('#message-delete-cancel').click();
     await wait(fixture);
@@ -312,7 +312,7 @@ describe('MessageDetail (détail d’un message)', () => {
   it('est accessible, au téléphone (avec la confirmation ouverte)', async () => {
     await open(PHONE, 'ADMIN');
     await verifyAccessibility(root());
-    q<HTMLButtonElement>('#message-delete-desktop').click();
+    q<HTMLButtonElement>('#message-delete-mobile').click();
     await wait(fixture);
     await verifyAccessibility(root());
   });

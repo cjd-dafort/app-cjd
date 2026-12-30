@@ -1,0 +1,176 @@
+@if (missing()) {
+  <div [class]="sheet.body">
+    <p
+      id="message-missing"
+      role="alert"
+      class="rounded-[10px] bg-warning-bg px-3 py-2.5 text-warning"
+    >
+      Ce message n’existe plus.
+    </p>
+    <button type="button" [class]="sheet.button" (click)="back.emit()">Retour à la liste</button>
+  </div>
+} @else if (message(); as m) {
+  <div [class]="sheet.body + ' gap-3 [&>*]:shrink-0'">
+    <div class="flex items-center justify-between gap-3">
+      <span
+        id="message-status"
+        class="rounded-full px-2.5 py-0.5 text-[13px] font-medium"
+        [class]="pills[m.status]"
+        >{{ statusLabels[m.status] }}</span
+      >
+      @if (isAdmin()) {
+        <button
+          type="button"
+          id="message-delete"
+          class="min-h-11 font-medium text-error hover:underline aria-disabled:opacity-50"
+          [attr.aria-disabled]="busy() || null"
+          (click)="removed.emit(m)"
+        >
+          Supprimer
+        </button>
+      }
+    </div>
+
+    <p
+      id="message-text"
+      dir="auto"
+      class="shrink-0 rounded-xl bg-sand px-[15px] py-[13px] leading-[1.55] break-words whitespace-pre-line text-ink"
+    >
+      {{ m.text }}
+    </p>
+
+    <dl>
+      <div class="flex justify-between gap-3 border-b border-line-soft py-2">
+        <dt class="text-gray">Contact</dt>
+        <dd id="message-contact" dir="ltr" class="text-end font-medium break-all">
+          {{ m.contact }}
+        </dd>
+      </div>
+      <div class="flex justify-between gap-3 border-b border-line-soft py-2">
+        <dt class="text-gray">Langue du site</dt>
+        <dd class="text-end font-medium">{{ m.language === 'AR' ? 'Arabe' : 'Français' }}</dd>
+      </div>
+      @if (m.handledBy) {
+        <div class="flex justify-between gap-3 border-b border-line-soft py-2">
+          <dt class="text-gray">Traité par</dt>
+          <dd dir="auto" class="text-end font-medium">{{ m.handledBy }}</dd>
+        </div>
+      }
+    </dl>
+
+    @if (m.copyStatus === 'FAILED' || m.copyStatus === 'SKIPPED') {
+      <p id="message-copy-warning" class="rounded-[10px] bg-warning-bg px-3 py-2.5 text-warning">
+        {{
+          m.copyStatus === 'FAILED'
+            ? 'La copie par e-mail de ce message n’a pas pu être envoyée.'
+            : 'Aucune copie par e-mail n’a été envoyée : l’adresse de réception n’était pas renseignée.'
+        }}
+      </p>
+    }
+
+    <div class="grid gap-2">
+      @if (whatsapp(); as href) {
+        <a
+          id="message-reply-whatsapp"
+          [href]="href"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex h-11 items-center justify-center gap-2 rounded-[10px] bg-success px-3 font-medium text-white"
+          (click)="replied.emit('whatsapp')"
+        >
+          <ui-icon name="whatsapp" [size]="17" />
+          Répondre sur WhatsApp<span class="sr-only"> (s’ouvre dans un nouvel onglet)</span>
+        </a>
+      }
+      @if (mail(); as href) {
+        <a
+          id="message-reply-mail"
+          [href]="href"
+          [class]="sheet.button + ' flex items-center justify-center gap-2'"
+          (click)="replied.emit('mail')"
+        >
+          <ui-icon name="mail" [size]="17" />
+          Répondre par e-mail
+        </a>
+      }
+    </div>
+
+    <label [class]="sheet.label + ' gap-1'">
+      <span [class]="sheet.caption">Note interne, visible par l’équipe seulement</span>
+      <textarea
+        id="message-note"
+        dir="auto"
+        rows="2"
+        class="w-full resize-none rounded-[9px] border bg-white px-2.5 py-2 leading-[1.45] text-ink"
+        [class]="tooLong() ? 'border-error' : 'border-field-line'"
+        [attr.aria-invalid]="tooLong() || null"
+        [attr.aria-describedby]="tooLong() ? 'message-note-error' : null"
+        placeholder="ex. Rappelée le 30/09"
+        [value]="draft()"
+        (input)="draft.set($any($event.target).value)"
+      ></textarea>
+    </label>
+    @if (tooLong()) {
+      <p id="message-note-error" role="alert" class="text-[13px] text-error">
+        {{ noteMax }} caractères au plus.
+      </p>
+    }
+    <button
+      type="button"
+      id="message-note-save"
+      [class]="sheet.button + ' self-start'"
+      [attr.aria-disabled]="!dirty() || tooLong() || busy() || null"
+      (click)="save(m)"
+    >
+      Enregistrer la note
+    </button>
+  </div>
+  @if (leaving()) {
+    <!-- Bandeau au pied de la fiche (BO-PC-Messages) : la saisie serait perdue -->
+    <div
+      id="unsaved-warning"
+      role="alert"
+      class="flex shrink-0 flex-col gap-2.5 bg-warning-bg px-[18px] py-3 text-warning-ink"
+    >
+      <p class="leading-snug">{{ unsavedMessage }}</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          id="unsaved-stay"
+          type="button"
+          class="h-11 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand"
+          (click)="answer(false)"
+        >
+          Continuer
+        </button>
+        <button
+          id="unsaved-discard"
+          type="button"
+          class="h-11 rounded-[10px] border border-button-line bg-white font-medium text-error hover:bg-error-bg"
+          (click)="answer(true)"
+        >
+          Abandonner
+        </button>
+      </div>
+    </div>
+  } @else {
+    <div class="grid shrink-0 border-t border-line-soft px-[18px] py-3">
+      <button
+        type="button"
+        id="message-handled"
+        [class]="m.status === 'HANDLED' ? sheet.button : sheet.primary"
+        [attr.aria-disabled]="busy() || null"
+        (click)="busy() || toggled.emit(m)"
+      >
+        {{ m.status === 'HANDLED' ? 'Remettre à traiter' : 'Marquer comme traité' }}
+      </button>
+    </div>
+  }
+} @else {
+  <div [class]="sheet.body">
+    @if (error(); as text) {
+      <p role="alert" class="rounded-[10px] bg-error-bg px-3 py-2.5 text-error">{{ text }}</p>
+    } @else {
+      <p role="status" class="text-gray">Chargement…</p>
+    }
+  </div>
+}

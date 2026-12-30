@@ -17,7 +17,10 @@ class MessageAuthorizations implements SecurityCustomization {
     public void customize(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.DELETE, "/api/admin/messages/*")
                 .hasRole("ADMIN")
-                .requestMatchers("/api/admin/messages/export.csv")
+                .requestMatchers(
+                        "/api/admin/messages/export.*",
+                        "/api/admin/messages/deletions",
+                        "/api/admin/messages/restorations")
                 .hasRole("ADMIN")
                 .requestMatchers("/api/admin/messages", "/api/admin/messages/**")
                 .hasAnyRole("ADMIN", "EDITOR"));

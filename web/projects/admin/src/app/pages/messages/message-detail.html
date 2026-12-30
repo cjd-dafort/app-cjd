@@ -1,5 +1,5 @@
 <!-- Barre du détail au téléphone : retour à la liste, titre, suppression (administrateurs). -->
-<header class="flex h-[60px] items-center gap-1 border-b border-line bg-white ps-1 pe-2 lg:hidden">
+<header class="flex h-[60px] items-center gap-1 border-b border-line bg-white ps-1 pe-2">
   <a
     id="message-back"
     routerLink="/messages"
@@ -23,26 +23,21 @@
 </header>
 
 @if (loading()) {
-  <p role="status" class="px-4 pt-6 text-gray lg:px-7">Chargement…</p>
+  <p role="status" class="px-4 pt-6 text-gray">Chargement…</p>
 } @else if (missing()) {
-  <div class="flex flex-col items-start gap-3 px-4 pt-6 lg:px-7">
+  <div class="flex flex-col items-start gap-3 px-4 pt-6">
     <p id="message-missing" role="alert" class="rounded-field bg-warning-bg p-3 text-warning">
       Ce message n’existe plus.
     </p>
     <a routerLink="/messages" class="font-semibold text-blue underline">Retour à la liste</a>
   </div>
 } @else if (message(); as m) {
-  <article
-    aria-labelledby="message-title"
-    class="flex flex-col gap-5 px-4 pt-5 pb-28 lg:px-7 lg:pt-6 lg:pb-10"
-  >
-    <header
-      class="flex flex-wrap items-start justify-between gap-4 lg:border-b lg:border-line lg:pb-4"
-    >
+  <article aria-labelledby="message-title" class="flex flex-col gap-5 px-4 pt-5 pb-28">
+    <header class="flex flex-wrap items-start justify-between gap-4">
       <div class="flex items-center gap-3">
         <ui-avatar [initials]="initials()" [name]="m.name" [size]="44" tone="soft" />
         <div class="flex flex-col gap-1">
-          <h2 id="message-title" dir="auto" class="text-[17px] font-semibold text-ink lg:text-xl">
+          <h2 id="message-title" dir="auto" class="text-[17px] font-semibold text-ink">
             {{ m.name }}
           </h2>
           <span class="flex flex-wrap items-center gap-1.5">
@@ -55,27 +50,15 @@
           </span>
         </div>
       </div>
-      <button
-        id="message-handled-desktop"
-        type="button"
-        [disabled]="busy()"
-        class="hidden min-h-11 cursor-pointer items-center rounded-field border-[1.5px] px-4 text-[15px] font-semibold lg:flex"
-        [class]="
-          handled() ? 'border-success bg-success-bg text-success' : 'border-gold bg-gold text-navy'
-        "
-        (click)="toggleHandled()"
-      >
-        {{ handled() ? 'Traité · annuler' : 'Marquer comme traité' }}
-      </button>
     </header>
 
     <p id="message-received" class="text-[13px] text-gray">{{ received() }}</p>
 
-    <div class="flex flex-col gap-3 rounded-card border border-line bg-white p-4 lg:p-5">
+    <div class="flex flex-col gap-3 rounded-card border border-line bg-white p-4">
       <p id="message-text" dir="auto" class="text-base leading-[1.7] whitespace-pre-line text-ink">
         {{ m.text }}
       </p>
-      <dl class="grid gap-2.5 border-t border-line-soft pt-3.5 lg:grid-cols-2">
+      <dl class="grid gap-2.5 border-t border-line-soft pt-3.5">
         <div class="flex flex-col-reverse gap-0.5">
           <dt class="text-[13px] text-gray">
             {{ m.contactType === 'PHONE' ? 'Téléphone' : 'E-mail' }}
@@ -115,14 +98,14 @@
       </p>
     }
 
-    <div class="flex flex-col gap-2.5 lg:flex-row">
+    <div class="flex flex-col gap-2.5">
       @if (whatsapp(); as href) {
         <a
           id="message-reply-whatsapp"
           [href]="href"
           target="_blank"
           rel="noopener noreferrer"
-          class="flex min-h-[52px] items-center justify-center gap-2 rounded-field border-[1.5px] border-navy bg-navy px-4 text-[15.5px] font-semibold text-white lg:min-h-11"
+          class="flex min-h-[52px] items-center justify-center gap-2 rounded-field border-[1.5px] border-navy bg-navy px-4 text-[15.5px] font-semibold text-white"
         >
           <ui-icon name="chat" [size]="19" />
           Répondre sur WhatsApp<span class="sr-only"> (s’ouvre dans un nouvel onglet)</span>
@@ -132,7 +115,7 @@
         <a
           id="message-reply-mail"
           [href]="href"
-          class="flex min-h-[52px] items-center justify-center gap-2 rounded-field border-[1.5px] border-navy bg-navy px-4 text-[15.5px] font-semibold text-white lg:min-h-11"
+          class="flex min-h-[52px] items-center justify-center gap-2 rounded-field border-[1.5px] border-navy bg-navy px-4 text-[15.5px] font-semibold text-white"
         >
           <ui-icon name="mail" [size]="19" />
           Répondre par e-mail
@@ -142,22 +125,11 @@
         <a
           id="message-call"
           [href]="href"
-          class="flex min-h-[52px] items-center justify-center gap-2 rounded-field border-[1.5px] border-navy bg-white px-4 text-[15.5px] font-semibold text-navy lg:hidden"
+          class="flex min-h-[52px] items-center justify-center gap-2 rounded-field border-[1.5px] border-navy bg-white px-4 text-[15.5px] font-semibold text-navy"
         >
           <ui-icon name="phone" [size]="19" />
           Appeler
         </a>
-      }
-      @if (isAdmin()) {
-        <button
-          id="message-delete-desktop"
-          type="button"
-          class="hidden min-h-11 cursor-pointer items-center gap-2 rounded-field px-4 text-[15px] font-medium text-error lg:ms-auto lg:flex"
-          (click)="askDeletion()"
-        >
-          <ui-icon name="trash" [size]="18" />
-          Supprimer
-        </button>
       }
     </div>
 
@@ -211,12 +183,12 @@
       }
     </div>
 
-    <!-- Pied du détail au téléphone : « Marquer comme traité » (le bouton de bureau est dans l'en-tête). -->
+    <!-- Pied du détail : « Marquer comme traité ». -->
     <button
       id="message-handled-mobile"
       type="button"
       [disabled]="busy()"
-      class="min-h-[52px] w-full cursor-pointer rounded-field border-[1.5px] text-[15.5px] font-bold lg:hidden"
+      class="min-h-[52px] w-full cursor-pointer rounded-field border-[1.5px] text-[15.5px] font-bold"
       [class]="
         handled() ? 'border-success bg-success-bg text-success' : 'border-gold bg-gold text-navy'
       "

@@ -181,6 +181,7 @@ class ActivityPrivacyTests extends MembersIntegrationTest {
         expected(admin.patch(path, "{\"note\":\"Note secrète\"}"), HttpStatus.OK);
         expected(admin.get("/api/admin/messages/export.csv?q=Zeinebou"), HttpStatus.OK);
         expected(admin.call("DELETE", "/api/admin/messages/" + ids.get(1), ""), HttpStatus.NO_CONTENT);
+        expected(admin.post("/api/admin/messages/restorations", "{\"ids\":[\"" + ids.get(1) + "\"]}"), HttpStatus.OK);
         messages.purge();
     }
 

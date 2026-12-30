@@ -253,6 +253,20 @@ describe('ListState (SPEC 011.2)', () => {
     expect(list.openId()).toBe('r4');
   });
 
+  it('fiche gardée ouverte hors du résultat : « suivante » ne saute aucune ligne (SPEC 034, US2-7)', async () => {
+    const held = new ListState(
+      { ...api.source, holds: () => true },
+      { tab: 'ALL', sort: 'date', direction: 'asc' },
+    );
+    await held.fitted(10);
+    held.open('r3');
+    api.data = api.data.filter((row) => row.id !== 'r3');
+    await held.reload();
+    expect(held.openId()).toBe('r3');
+    await held.step(1);
+    expect(held.openId()).toBe('r4');
+  });
+
   it('la sélection est gardée par page et tri, vidée par onglet et filtre (US3-3)', async () => {
     list.select(new Set(['r1', 'r2']));
     await list.goTo(1);

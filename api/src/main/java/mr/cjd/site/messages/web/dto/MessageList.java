@@ -13,5 +13,5 @@ public record MessageList(
         String recipient,
         long copyFailures) {
 
-    public record Counts(long all, long unread, long handled) {}
+    public record Counts(long all, long unread, long toHandle, long handled) {}
 }

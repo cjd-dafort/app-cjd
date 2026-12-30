@@ -99,7 +99,7 @@ public final class MessageValidation {
         return fold(term).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
-    private static String fold(String text) {
+    public static String fold(String text) {
         var decomposed = Normalizer.normalize(text, Normalizer.Form.NFD);
         return decomposed.replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
     }

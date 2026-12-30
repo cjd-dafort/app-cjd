@@ -68,6 +68,8 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
   private readonly fit = signal<number | null>(null);
   /** Rang de la ligne ouverte dans tout le résultat ; `null` : inconnu (elle n'est pas sur la page). */
   private readonly position = signal<number | null>(null);
+  /** La fiche gardée ouverte a quitté le résultat : son rang est désormais celui de la ligne suivante. */
+  private readonly gone = signal(false);
   /** Page réellement affichée : pendant un chargement, `page` est déjà la suivante. */
   private shown = { page: 0, size: 1 };
   /** Le résultat ou l'ordre a pu changer : à comparer dès le prochain chargement réussi, quel qu'il soit. */
@@ -89,7 +91,7 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
   readonly hasPrevious = computed(() => (this.position() ?? 0) > 0);
   readonly hasNext = computed(() => {
     const position = this.position();
-    return position !== null && position + 1 < this.total();
+    return position !== null && position + (this.gone() ? 0 : 1) < this.total();
   });
 
   constructor(
@@ -227,20 +229,21 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
   private locate(): void {
     const index = this.rows().findIndex((row) => this.source.id(row) === this.openId());
     if (index >= 0) {
+      this.gone.set(false);
       this.position.set(this.shown.page * this.shown.size + index);
     }
   }
 
   private async compare(query: ListQuery, request: number): Promise<void> {
     const open = this.openId();
-    const away =
-      open !== null && open !== NEW_ROW && this.openRow() === null && !this.source.holds?.();
+    const away = open !== null && open !== NEW_ROW && this.openRow() === null;
+    const held = away && !!this.source.holds?.();
     if (!away && this.selected().size === 0) {
       this.matching.set(null);
       this.due = false;
       return;
     }
-    if (away) {
+    if (away && !held) {
       this.position.set(null);
     }
     let ids: readonly string[] | null;
@@ -257,10 +260,13 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
     this.matching.set(ids && new Set(ids));
     if (away && ids && this.openId() === open) {
       const index = ids.indexOf(open);
-      if (index < 0) {
-        this.close();
-      } else {
+      if (index >= 0) {
+        this.gone.set(false);
         this.position.set(index);
+      } else if (held) {
+        this.gone.set(true);
+      } else {
+        this.close();
       }
     }
   }
@@ -303,6 +309,7 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
   open(id: string): void {
     // Autre ligne, hors de la page : son rang est inconnu, pas celui de la précédente.
     if (this.openId() !== id) {
+      this.gone.set(false);
       this.position.set(null);
     }
     this.openId.set(id);
@@ -311,6 +318,7 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
 
   close(): void {
     this.openId.set(null);
+    this.gone.set(false);
     this.position.set(null);
   }
 
@@ -326,7 +334,7 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
       return;
     }
     const from = this.openId();
-    const target = position + way;
+    const target = position + (this.gone() && way > 0 ? 0 : way);
     const page = Math.floor(target / this.size());
     if (page !== this.page()) {
       this.page.set(page);
