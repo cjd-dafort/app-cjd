@@ -1,39 +1,56 @@
 @if (!member()) {
-  <header
-    class="flex min-h-[60px] items-center gap-1 border-b border-line bg-white ps-1 pe-2 lg:px-6 xl:rounded-t-card xl:px-3"
-  >
-    <a
-      routerLink="/members"
-      aria-label="Retour"
-      class="flex size-11 items-center justify-center text-ink"
+  @if (split()) {
+    <header class="flex items-center gap-1 border-b border-line-soft py-3 ps-[18px] pe-2.5">
+      <h2 class="grow font-body text-[16px] font-semibold text-ink">Nouveau membre</h2>
+      <a
+        routerLink="/members"
+        aria-label="Fermer l’ajout"
+        class="flex size-11 shrink-0 items-center justify-center text-ink"
+      >
+        <ui-icon name="close" [size]="18" />
+      </a>
+    </header>
+  } @else {
+    <header
+      class="flex min-h-[60px] items-center gap-1 border-b border-line bg-white ps-1 pe-2 lg:px-6 xl:rounded-t-card xl:px-3"
     >
-      <ui-icon name="chevron" [size]="22" class="rotate-180 rtl:rotate-0" />
-    </a>
-    @if (view?.split()) {
-      <h2 class="font-body text-[17px] font-semibold text-ink">Ajouter un membre</h2>
-    } @else {
+      <a
+        routerLink="/members"
+        aria-label="Retour"
+        class="flex size-11 items-center justify-center text-ink"
+      >
+        <ui-icon name="chevron" [size]="22" class="rotate-180 rtl:rotate-0" />
+      </a>
       <h1 class="font-body text-[17px] font-semibold text-ink">Ajouter un membre</h1>
-    }
-  </header>
+    </header>
+  }
 }
 <form
-  class="flex flex-col gap-4"
-  [class]="member() ? '' : 'px-4 pt-4 pb-6 lg:max-w-3xl lg:px-8 lg:pb-10 xl:p-5'"
+  id="member-form"
+  class="flex flex-col"
+  [class]="
+    split()
+      ? member()
+        ? 'gap-3'
+        : 'min-h-0 flex-1 gap-3 overflow-y-auto px-[18px] pt-3.5'
+      : member()
+        ? 'gap-4'
+        : 'gap-4 px-4 pt-4 pb-6 lg:max-w-3xl lg:px-8 lg:pb-10 xl:p-5'
+  "
   novalidate
   [formGroup]="form"
   (submit)="save($event)"
 >
   <ng-template #field let-f>
-    <div class="flex flex-col gap-1.5">
-      <label [for]="'member-' + f.id" class="text-[14px] font-medium text-neutral">{{
-        f.label
-      }}</label>
+    <div class="flex flex-col" [class]="split() ? 'gap-[3px]' : 'gap-1.5'">
+      <label [for]="'member-' + f.id" [class]="labelClasses()">{{ f.label }}</label>
       <input
         [id]="'member-' + f.id"
         [type]="f.type"
         [formControlName]="f.id"
         [attr.autocomplete]="f.auto"
-        class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base"
+        [class]="fieldClasses()"
+        [attr.placeholder]="split() ? f.example : null"
         [attr.aria-invalid]="fieldError(f.id) ? 'true' : null"
         [attr.aria-describedby]="fieldError(f.id) ? 'member-' + f.id + '-error' : null"
       />
@@ -43,68 +60,103 @@
     </div>
   </ng-template>
 
-  <div role="alert" class="empty:hidden">
-    @if (error(); as e) {
-      <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
-    }
-  </div>
-  @if (duplicateOf(); as other) {
-    <div role="alert" class="flex flex-col gap-3 rounded-field bg-warning-bg p-3 text-warning">
-      <p>Doublon possible : ce téléphone ou cet e-mail est déjà utilisé par un autre membre.</p>
-      <a
-        id="member-open-existing"
-        [routerLink]="['/members', other]"
-        class="flex min-h-11 items-center justify-center rounded-field bg-navy px-4 font-semibold text-white"
-        >Ouvrir la fiche existante</a
-      >
-      <button
-        id="member-save-anyway"
-        type="button"
-        class="min-h-11 rounded-field border-[1.5px] border-navy bg-white px-4 font-semibold text-navy"
-        [disabled]="busy()"
-        (click)="save($event, true)"
-      >
-        Enregistrer quand même
-      </button>
+  <ng-template #mail>
+    <div [class]="split() ? 'col-span-2' : ''">
+      <ng-container
+        [ngTemplateOutlet]="field"
+        [ngTemplateOutletContext]="{
+          $implicit: {
+            id: 'email',
+            label: 'E-mail (facultatif)',
+            type: 'email',
+            auto: 'email',
+            example: 'nom@exemple.com',
+          },
+        }"
+      />
     </div>
-  }
-
-  <div class="grid gap-4 lg:items-start lg:gap-3 @min-[400px]:lg:grid-cols-2">
-    <ng-container
-      [ngTemplateOutlet]="field"
-      [ngTemplateOutletContext]="{
-        $implicit: { id: 'name', label: 'Nom', type: 'text', auto: 'name' },
-      }"
-    />
-    <ng-container
-      [ngTemplateOutlet]="field"
-      [ngTemplateOutletContext]="{
-        $implicit: { id: 'phone', label: 'Téléphone (WhatsApp)', type: 'tel', auto: 'tel' },
-      }"
-    />
-    <ng-container
-      [ngTemplateOutlet]="field"
-      [ngTemplateOutletContext]="{
-        $implicit: { id: 'email', label: 'E-mail (facultatif)', type: 'email', auto: 'email' },
-      }"
-    />
+  </ng-template>
+  <ng-template #language>
     <div class="flex flex-col gap-1.5">
-      <label for="member-preferredLanguage" class="text-[14px] font-medium text-neutral"
-        >Langue préférée</label
-      >
+      <label for="member-preferredLanguage" [class]="labelClasses()">Langue préférée</label>
       <select
         id="member-preferredLanguage"
-        aria-describedby="member-preferredLanguage-hint"
+        [attr.aria-describedby]="split() ? null : 'member-preferredLanguage-hint'"
         formControlName="preferredLanguage"
-        class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base"
+        [class]="fieldClasses()"
       >
         <option value="FR">Français</option>
         <option value="AR" lang="ar">العربية</option>
       </select>
-      <p id="member-preferredLanguage-hint" class="text-[13px] text-gray">
-        Langue des reçus et des relances.
-      </p>
+      @if (!split()) {
+        <p id="member-preferredLanguage-hint" class="text-[13px] text-gray">
+          Langue des reçus et des relances.
+        </p>
+      }
     </div>
+  </ng-template>
+
+  <div #alerts tabindex="-1" class="flex flex-col gap-3 empty:hidden">
+    <div role="alert" class="empty:hidden">
+      @if (error(); as e) {
+        <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+      }
+    </div>
+    @if (duplicateOf(); as other) {
+      <div role="alert" class="flex flex-col gap-3 rounded-field bg-warning-bg p-3 text-warning">
+        <p>Doublon possible : ce téléphone ou cet e-mail est déjà utilisé par un autre membre.</p>
+        <a
+          id="member-open-existing"
+          [routerLink]="['/members', other]"
+          class="flex min-h-11 items-center justify-center rounded-field bg-navy px-4 font-semibold text-white"
+          >Ouvrir la fiche existante</a
+        >
+        <button
+          id="member-save-anyway"
+          type="button"
+          class="min-h-11 rounded-field border-[1.5px] border-navy bg-white px-4 font-semibold text-navy"
+          [disabled]="busy()"
+          (click)="save($event, true)"
+        >
+          Enregistrer quand même
+        </button>
+      </div>
+    }
+  </div>
+
+  <div
+    class="grid lg:items-start"
+    [class]="
+      split() ? 'grid-cols-2 gap-x-2.5 gap-y-2' : 'gap-4 lg:gap-3 @min-[400px]:lg:grid-cols-2'
+    "
+  >
+    <div [class]="split() ? 'col-span-2' : ''">
+      <ng-container
+        [ngTemplateOutlet]="field"
+        [ngTemplateOutletContext]="{
+          $implicit: { id: 'name', label: 'Nom', type: 'text', auto: 'name' },
+        }"
+      />
+    </div>
+    <ng-container
+      [ngTemplateOutlet]="field"
+      [ngTemplateOutletContext]="{
+        $implicit: {
+          id: 'phone',
+          label: 'Téléphone (WhatsApp)',
+          type: 'tel',
+          auto: 'tel',
+          example: 'ex. 22 22 22 22',
+        },
+      }"
+    />
+    @if (split()) {
+      <ng-container [ngTemplateOutlet]="language" />
+      <ng-container [ngTemplateOutlet]="mail" />
+    } @else {
+      <ng-container [ngTemplateOutlet]="mail" />
+      <ng-container [ngTemplateOutlet]="language" />
+    }
     <ng-container
       [ngTemplateOutlet]="field"
       [ngTemplateOutletContext]="{
@@ -112,12 +164,12 @@
       }"
     />
     <div class="flex flex-col gap-1.5">
-      <label for="member-category" class="text-[14px] font-medium text-neutral">Catégorie</label>
+      <label for="member-category" [class]="labelClasses()">Catégorie</label>
       <select
         id="member-category"
         formControlName="category"
         [attr.aria-describedby]="category() ? null : 'member-category-hint'"
-        class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base"
+        [class]="fieldClasses()"
       >
         <option value="">Aucune</option>
         @for (c of categories; track c.value) {
@@ -132,12 +184,8 @@
     </div>
     @if (member()) {
       <div class="flex flex-col gap-1.5">
-        <label for="member-status" class="text-[14px] font-medium text-neutral">Statut</label>
-        <select
-          id="member-status"
-          formControlName="status"
-          class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base"
-        >
+        <label for="member-status" [class]="labelClasses()">Statut</label>
+        <select id="member-status" formControlName="status" [class]="fieldClasses()">
           <option value="ACTIVE">Actif</option>
           <option value="FORMER">Ancien</option>
         </select>
@@ -145,19 +193,32 @@
     }
     <fieldset
       class="flex flex-col justify-center gap-2"
-      [class]="needsReason() || removing() ? 'lg:col-span-2' : ''"
+      [class]="needsReason() || removing() ? (split() ? 'col-span-2' : 'lg:col-span-2') : ''"
     >
       <legend class="sr-only">Exemption de cotisation</legend>
-      <label class="flex min-h-11 items-center gap-2.5 text-[15px]" for="member-exempt">
-        <input
+      @if (split()) {
+        <label for="member-exempt" [class]="labelClasses()">Exempté·e de cotisation</label>
+        <select
           id="member-exempt"
-          type="checkbox"
           formControlName="exempt"
-          class="size-5 shrink-0 accent-navy"
+          [class]="fieldClasses()"
           [attr.aria-describedby]="needsReason() ? 'member-exempt-hint' : null"
-        />
-        Exempté·e de cotisation
-      </label>
+        >
+          <option [ngValue]="false">Non</option>
+          <option [ngValue]="true">Oui</option>
+        </select>
+      } @else {
+        <label class="flex min-h-11 items-center gap-2.5 text-[15px]" for="member-exempt">
+          <input
+            id="member-exempt"
+            type="checkbox"
+            formControlName="exempt"
+            class="size-5 shrink-0 accent-navy"
+            [attr.aria-describedby]="needsReason() ? 'member-exempt-hint' : null"
+          />
+          Exempté·e de cotisation
+        </label>
+      }
       @if (needsReason()) {
         <p id="member-exempt-hint" class="text-[13px] text-gray">
           À partir de l’exercice en cours, et jusqu’au retrait. Les exercices passés ne changent
@@ -169,16 +230,14 @@
       }
       @if (needsReason()) {
         <div class="flex flex-col gap-1">
-          <label for="member-exemptReason" class="text-[14px] font-medium text-neutral"
-            >Motif de l’exemption</label
-          >
+          <label for="member-exemptReason" [class]="labelClasses()">Motif de l’exemption</label>
           <input
             id="member-exemptReason"
             type="text"
             maxlength="500"
             autocomplete="off"
             formControlName="exemptReason"
-            class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base"
+            [class]="fieldClasses()"
             [attr.aria-invalid]="fieldError('exemptReason') ? 'true' : null"
             [attr.aria-describedby]="
               fieldError('exemptReason') ? 'member-exemptReason-error' : null
@@ -233,10 +292,9 @@
         </p>
       }
     </fieldset>
-    <div class="flex flex-col gap-1.5 lg:col-span-2">
-      <label for="member-notes" class="text-[14px] font-medium text-neutral"
-        >Notes internes (facultatif)</label
-      >
+    <ng-content select="[formActions]" />
+    <div class="flex flex-col gap-1.5" [class]="split() ? 'col-span-2' : 'lg:col-span-2'">
+      <label for="member-notes" [class]="labelClasses()">Notes internes (facultatif)</label>
       <textarea
         id="member-notes"
         formControlName="notes"
@@ -253,33 +311,43 @@
     Un membre avec le même téléphone existe déjà ? Le système avertit à l’enregistrement (doublon
     possible).
   </p>
-  <div
-    class="sticky bottom-[var(--tabbar-h)] z-10 -mx-4 flex gap-2.5 border-t border-line bg-white px-4 py-3 lg:static lg:mx-0 lg:justify-end lg:border-0 lg:bg-transparent lg:p-0"
-  >
-    @if (member()) {
-      <button
-        id="member-cancel"
-        type="button"
-        class="flex min-h-[52px] flex-1 items-center justify-center rounded-field border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-navy lg:min-h-11 lg:flex-none"
-        (click)="reset()"
-      >
-        Annuler
-      </button>
-    } @else {
+  @if (!split()) {
+    <div
+      class="sticky bottom-[var(--tabbar-h)] z-10 -mx-4 flex gap-2.5 border-t border-line bg-white px-4 py-3 lg:static lg:mx-0 lg:justify-end lg:border-0 lg:bg-transparent lg:p-0"
+    >
       <a
         id="member-cancel"
         routerLink="/members"
         class="flex min-h-[52px] flex-1 items-center justify-center rounded-field border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-navy lg:min-h-11 lg:flex-none"
         >Annuler</a
       >
-    }
+      <button
+        id="member-save"
+        type="submit"
+        class="min-h-[52px] flex-[2] rounded-field bg-navy px-4 text-[15px] font-semibold text-white lg:min-h-11 lg:flex-none"
+        [disabled]="busy()"
+      >
+        {{ member() ? 'Enregistrer' : 'Ajouter' }}
+      </button>
+    </div>
+  }
+</form>
+@if (split() && !member()) {
+  <div class="grid shrink-0 grid-cols-2 gap-2 border-t border-line-soft px-[18px] py-3">
+    <a
+      id="member-cancel"
+      routerLink="/members"
+      class="flex min-h-11 items-center justify-center rounded-field border-[1.5px] border-line bg-white font-medium text-navy"
+      >Annuler</a
+    >
     <button
       id="member-save"
       type="submit"
-      class="min-h-[52px] flex-[2] rounded-field bg-navy px-4 text-[15px] font-semibold text-white lg:min-h-11 lg:flex-none"
-      [disabled]="busy()"
+      form="member-form"
+      class="min-h-11 rounded-field bg-gold font-bold text-navy disabled:opacity-60"
+      [disabled]="busy() || !form.controls.name.value.trim()"
     >
-      Enregistrer
+      Ajouter
     </button>
   </div>
-</form>
+}

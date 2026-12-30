@@ -1,4 +1,16 @@
-import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -17,6 +29,7 @@ import {
   fiscalYearOf,
   todayIso,
 } from '../dues/dues.models';
+import { HasUnsavedChanges, warnBeforeUnload } from '../../shared/unsaved-changes';
 import { DuesService } from '../dues/dues.service';
 import { MembersView } from './members-view';
 
@@ -30,24 +43,46 @@ import { MembersView } from './members-view';
   imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, UiIcon],
   templateUrl: './member-form.html',
   host: {
-    '[class]': "member() ? 'block' : 'block xl:rounded-card xl:border xl:border-line xl:bg-white'",
+    '[class]':
+      "member() ? 'block' : 'xl:rounded-card xl:border xl:border-line xl:bg-white ' + (split() ? 'flex h-full flex-col overflow-hidden' : 'block')",
   },
 })
-export class MemberForm {
+export class MemberForm implements HasUnsavedChanges {
   private readonly service = inject(DuesService);
+  private readonly injector = inject(Injector);
+  private readonly alerts = viewChild<ElementRef<HTMLElement>>('alerts');
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
 
   /** Fiche à modifier ; absente pour un ajout. */
   readonly member = input<MemberDetail | undefined>(undefined);
-  readonly saved = output<void>();
+  /** Fiche enregistrée ; la fonction rétablit les valeurs précédentes, quand c'est possible. */
+  readonly saved = output<(() => Promise<unknown>) | null>();
   protected readonly view = inject(MembersView, { optional: true });
   /** Formulaire quitté pendant un enregistrement : sa réponse n'agit plus sur l'écran. */
   private destroyed = false;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+    warnBeforeUnload(() => this.hasUnsavedChanges());
   }
+
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
+  }
+
+  /** Fiche dans le panneau à côté du registre (BO-PC-Registre). */
+  protected readonly split = computed(() => !!this.view?.split());
+
+  /** Panneau : champs serrés, comme sur la planche ; sinon ceux du téléphone. */
+  protected readonly labelClasses = computed(() =>
+    this.split() ? 'text-[13px] text-gray' : 'text-[14px] font-medium text-neutral',
+  );
+  protected readonly fieldClasses = computed(
+    () =>
+      'w-full rounded-field border-[1.5px] border-field bg-white ' +
+      (this.split() ? 'min-h-11 px-2.5 text-[14px]' : 'min-h-12 px-3.5 text-base'),
+  );
 
   readonly error = signal<string | null>(null);
   readonly errors = signal<Record<string, string>>({});
@@ -95,8 +130,7 @@ export class MemberForm {
     this.reset();
   }
 
-  /** « Annuler » sur la fiche : les valeurs enregistrées reviennent. */
-  protected reset(): void {
+  private reset(): void {
     this.errors.set({});
     this.error.set(null);
     this.duplicateOf.set(null);
@@ -133,6 +167,33 @@ export class MemberForm {
     return this.removing() === 'CHOICE' && value.removal === 'MISTAKE'
       ? { exemption: null, exemptionMistake: true }
       : { exemption: null };
+  }
+
+  private restore(previous: MemberDetail, version: number): Promise<MemberDetail> {
+    return this.service.updateMember(previous.id, {
+      name: previous.name,
+      phone: previous.phone ?? '',
+      email: previous.email,
+      joinedOn: previous.joinedOn,
+      notes: previous.notes,
+      category: previous.category,
+      preferredLanguage: previous.preferredLanguage,
+      status: previous.status,
+      confirmedWarnings: ['DUPLICATE_CONTACT'],
+      version,
+    });
+  }
+
+  /** Bouton épinglé : le message, en haut du formulaire, est amené à l'écran. */
+  private reveal(): void {
+    afterNextRender(
+      () => {
+        const alerts = this.alerts()?.nativeElement;
+        alerts?.scrollIntoView?.({ block: 'nearest' });
+        alerts?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected fieldError(name: string): string | null {
@@ -177,15 +238,22 @@ export class MemberForm {
     };
     try {
       if (existing) {
-        await this.service.updateMember(existing.id, input);
+        const exemptionChanged = 'exemption' in input;
+        const updated = await this.service.updateMember(existing.id, input);
+        this.form.markAsPristine();
         if (this.destroyed) {
           this.view?.changed();
           return;
         }
         this.duplicateOf.set(null);
-        this.saved.emit();
+        // Ne se défont pas d'un geste : l'exemption (historisée), le statut (la carte révoquée le reste) et un
+        // téléphone qui manquait (l'API l'exige).
+        const reversible =
+          !exemptionChanged && input.status === existing.status && !!existing.phone;
+        this.saved.emit(reversible ? () => this.restore(existing, updated.version) : null);
       } else {
         const created = await this.service.createMember(input);
+        this.form.markAsPristine();
         this.view?.changed();
         if (!this.destroyed) {
           if (this.view) {
@@ -202,12 +270,16 @@ export class MemberForm {
       if (problem?.['code'] === 'DUPLICATE_CONTACT') {
         this.duplicateOf.set(String(problem['existingMemberId']));
         this.error.set(null);
+        this.reveal();
       } else {
         const { 'exemption.reason': exemptReason, ...others } = fieldErrors(error);
         const errors = exemptReason ? { ...others, exemptReason } : others;
         this.errors.set(errors);
         this.error.set(cashError(error));
         const first = Object.keys(errors)[0];
+        if (!first) {
+          this.reveal();
+        }
         if (first) {
           document.getElementById(`member-${first}`)?.focus();
         }

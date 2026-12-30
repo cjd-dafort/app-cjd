@@ -133,6 +133,19 @@ export class DuesPage {
     }
   }
 
+  /** Relecture après un encaissement ou une relance du panneau : sans écran de chargement, qui le fermerait. */
+  protected async refresh(): Promise<void> {
+    const year = this.year();
+    try {
+      const overview = await this.service.overview(year);
+      if (year === this.year()) {
+        this.overview.set(overview);
+      }
+    } catch (error) {
+      this.error.set(cashError(error));
+    }
+  }
+
   protected changeYear(value: string): void {
     this.year.set(Number(value));
     void this.load();

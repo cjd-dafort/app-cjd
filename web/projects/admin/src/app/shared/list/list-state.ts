@@ -301,6 +301,10 @@ export class ListState<Row, Result extends ListResult<Row> = ListResult<Row>> {
   // ------------------------------------------------------------------ fiche
 
   open(id: string): void {
+    // Autre ligne, hors de la page : son rang est inconnu, pas celui de la précédente.
+    if (this.openId() !== id) {
+      this.position.set(null);
+    }
     this.openId.set(id);
     this.locate();
   }

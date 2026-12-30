@@ -16,7 +16,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { UiAvatar, UiDueStatusPill, UiIcon, UiMonthCell } from 'ui';
+import { UiDueStatusPill, UiIcon, UiMonthCell } from 'ui';
 import { SessionService } from '../../auth/session.service';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
 import { cashError } from '../cash/cash.service';
@@ -26,19 +26,21 @@ import {
   MemberPayment,
   currentFiscalYear,
   formatMru,
-  initials,
   MONTHS,
-  STATUS_TONES,
   isBehind,
   lineDetail,
   monthList,
-  reminderDate,
 } from '../dues/dues.models';
 import { MemberCard } from '../cards/cards.models';
 import { CardsService } from '../cards/cards.service';
 import { DuesService } from '../dues/dues.service';
 import { NO_PHONE, sendReceipt } from '../dues/whatsapp';
 import { MemberForm } from './member-form';
+import { PayStep } from '../dues/pay-step';
+import { RemindStep } from '../dues/remind-step';
+import { DueStep } from '../dues/step-queue';
+import { HasUnsavedChanges } from '../../shared/unsaved-changes';
+import { UndoToast } from '../../shared/undo-toast';
 import { MembersView } from './members-view';
 
 /**
@@ -53,19 +55,22 @@ import { MembersView } from './members-view';
     FormsModule,
     MemberForm,
     NgTemplateOutlet,
+    PayStep,
+    RemindStep,
     RouterLink,
-    UiAvatar,
     UiDueStatusPill,
     UiIcon,
     UiMonthCell,
   ],
   templateUrl: './member-detail.html',
+  host: { '[class]': "view?.split() ? 'block h-full' : 'block'" },
 })
-export class MemberDetail {
+export class MemberDetail implements HasUnsavedChanges {
   private readonly service = inject(DuesService);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
+  private readonly toast = inject(UndoToast);
   protected readonly session = inject(SessionService);
 
   private readonly cards = inject(CardsService);
@@ -73,12 +78,14 @@ export class MemberDetail {
 
   readonly id = input.required<string>();
   readonly card = signal<MemberCard | null>(null);
+  protected readonly form = viewChild(MemberForm);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
 
   readonly member = signal<Detail | null>(null);
   readonly current = signal<DueLine | null>(null);
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
+  protected readonly announced = signal('');
   readonly busy = signal(false);
   readonly cancelling = signal<MemberPayment | null>(null);
   readonly cancelReason = signal('');
@@ -91,11 +98,9 @@ export class MemberDetail {
   protected readonly year = currentFiscalYear();
   protected readonly yearLabel = `${this.year}-${this.year + 1}`;
   protected readonly formatMru = formatMru;
-  protected readonly initials = initials;
   protected readonly months = MONTHS;
   protected readonly detail = lineDetail;
   protected readonly behind = isBehind;
-  protected readonly reminderDate = reminderDate;
 
   /** État de la carte (SPEC 021), tel qu'affiché sur la fiche. */
   protected readonly cardLabel = computed(() => {
@@ -124,33 +129,15 @@ export class MemberDetail {
     }
   });
 
-  /** Couleur de la pastille à initiales : statut de cotisation, comme dans la liste. */
-  protected readonly tone = computed(() => {
-    const line = this.current();
-    return line ? STATUS_TONES[line.status] : 'neutral';
+  /** Étape ouverte à la place de la fiche, sur grand écran (SPEC 014.4). */
+  protected readonly step = computed(() => {
+    const queue = this.view?.queue;
+    return this.view?.split() && queue?.current() === this.id() ? queue.step() : null;
   });
 
-  /** Panneau PC : « doit sept. et oct. · 1 000 MRU » après le statut ; rien si le montant est à confirmer. */
-  protected readonly panelDetail = computed(() => {
-    const line = this.current();
-    if (!line || line.status === 'UNKNOWN_AMOUNT') {
-      return null;
-    }
-    const text = lineDetail(line);
-    return text[0].toLowerCase() + text.slice(1);
-  });
-
-  /** « sept. 2025 ». */
-  protected readonly since = computed(() => {
-    const joined = this.member()?.joinedOn;
-    return joined
-      ? new Intl.DateTimeFormat('fr-FR', {
-          month: 'short',
-          year: 'numeric',
-          timeZone: 'UTC',
-        }).format(new Date(joined))
-      : '';
-  });
+  hasUnsavedChanges(): boolean {
+    return this.form()?.hasUnsavedChanges() ?? false;
+  }
 
   readonly hasPayments = computed(() => (this.member()?.history.length ?? 0) > 0);
 
@@ -160,7 +147,11 @@ export class MemberDetail {
   private destroyed = false;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      // Fiche fermée : la file ne doit pas revenir à sa réouverture.
+      this.view?.queue.stop();
+    });
     effect(() => {
       const id = this.id();
       untracked(() => void this.load(id));
@@ -190,6 +181,10 @@ export class MemberDetail {
 
   private async load(id: string): Promise<void> {
     const opening = this.shownId !== id;
+    // Autre membre que celui de la file (ligne cliquée) : la file est abandonnée.
+    if (opening && this.view?.queue.current() !== id) {
+      this.view?.queue.stop();
+    }
     if (opening && this.shownId !== null) {
       this.reset();
     }
@@ -211,8 +206,17 @@ export class MemberDetail {
         this.message.set(`Membre ajouté : ${this.view.added}`);
         this.view.added = null;
       }
+      // Pendant une étape, c'est son titre qui prend le focus.
       if (opening) {
-        this.focusHeading();
+        this.view?.show(id);
+        this.announced.set('');
+        if (this.view?.stepped) {
+          this.view.stepped = false;
+          // Le focus reste sur la flèche : le nom de la fiche est annoncé.
+          this.announced.set(member.name);
+        } else if (!this.step()) {
+          this.focusHeading();
+        }
       }
       // La carte dépend de la cotisation : relue avec la fiche ; son échec ne masque pas la fiche.
       const card = await this.cards.memberCard(id).catch(() => null);
@@ -251,14 +255,65 @@ export class MemberDetail {
     }
   }
 
-  protected async formSaved(): Promise<void> {
+  protected async formSaved(undo: (() => Promise<unknown>) | null): Promise<void> {
     const id = this.id();
-    this.message.set('Fiche enregistrée.');
+    this.message.set(null);
+    this.toast.show('Fiche enregistrée', undo ? () => void this.restore(id, undo) : undefined);
     this.view?.changed();
     await this.load(id);
     if (!this.left(id)) {
       this.focusHeading();
     }
+  }
+
+  private async restore(id: string, undo: () => Promise<unknown>): Promise<void> {
+    if (!this.left(id) && this.hasUnsavedChanges()) {
+      this.toast.fail('Annulation impossible : la fiche est de nouveau en cours de saisie.');
+      return;
+    }
+    try {
+      await undo();
+      this.view?.changed();
+      this.toast.show('Modification annulée');
+      if (!this.left(id)) {
+        await this.load(id);
+      }
+    } catch (error) {
+      this.toast.fail(cashError(error));
+    }
+  }
+
+  protected startStep(step: DueStep): void {
+    this.view?.queue.start(step, [this.id()]);
+  }
+
+  /** Cotisation encaissée ou relance notée : la liste et la fiche sont relues. */
+  protected readonly reread = () => {
+    this.view?.changed();
+    if (!this.destroyed) {
+      void this.load(this.id());
+    }
+  };
+
+  /** Membre suivant de la sélection ; à la fin, la fiche reste ouverte. */
+  protected advance(): void {
+    const queue = this.view?.queue;
+    const next = queue?.next();
+    if (next) {
+      void this.router.navigate(['/members', next]).then((moved) => {
+        if (moved === false) {
+          // La fiche reste : la file est abandonnée, pas ramenée sur un membre déjà traité.
+          queue!.stop();
+        }
+      });
+    } else {
+      this.focusHeading();
+    }
+  }
+
+  protected leaveStep(): void {
+    this.view?.queue.stop();
+    this.focusHeading();
   }
 
   protected completeCategory(): void {
@@ -274,6 +329,7 @@ export class MemberDetail {
     const id = this.id();
     try {
       await this.service.deleteMember(id);
+      this.form()?.form.markAsPristine();
       this.view?.changed();
       if (!this.left(id)) {
         this.view?.forget();

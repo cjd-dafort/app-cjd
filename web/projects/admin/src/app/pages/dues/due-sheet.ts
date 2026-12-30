@@ -1,5 +1,4 @@
-import { Component, computed, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, input, output } from '@angular/core';
 import { UiDueStatusPill, UiIcon, UiMonthState } from 'ui';
 import { DueLine, MONTHS, formatMru, isBehind, AMOUNT_PLACEHOLDER } from './dues.models';
 
@@ -18,7 +17,7 @@ const MONTH_STATES: Record<UiMonthState, { text: string; classes: string }> = {
  */
 @Component({
   selector: 'bo-due-sheet',
-  imports: [RouterLink, UiDueStatusPill, UiIcon],
+  imports: [UiDueStatusPill, UiIcon],
   host: { class: 'flex min-h-0 flex-1 flex-col' },
   template: `
     <div class="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-[18px] py-3.5">
@@ -38,7 +37,7 @@ const MONTH_STATES: Record<UiMonthState, { text: string; classes: string }> = {
             class="flex min-h-[52px] flex-col justify-center rounded-field px-2.5"
             [class]="m.classes"
           >
-            <span class="text-[14px] font-semibold capitalize">{{ m.label }}</span>
+            <span class="text-[14px] font-semibold">{{ m.label }}</span>
             <span class="text-[12.5px]">{{ m.text }}</span>
           </li>
         }
@@ -50,36 +49,55 @@ const MONTH_STATES: Record<UiMonthState, { text: string; classes: string }> = {
       }
     </div>
     @if (line().status !== 'EXEMPT') {
-      <div class="grid shrink-0 grid-cols-2 gap-2 border-t border-line-soft px-[18px] py-3">
-        @if (remindable()) {
-          <a
-            id="sheet-remind"
-            routerLink="/dues/remind"
-            [queryParams]="{ member: line().memberId, year: year() }"
-            class="flex min-h-11 items-center justify-center gap-2 rounded-field border-[1.5px] border-line bg-white font-medium text-navy"
-            ><ui-icon name="whatsapp" [size]="17" />Relancer</a
+      <div class="flex shrink-0 flex-col gap-2 border-t border-line-soft px-[18px] py-3">
+        <div class="grid auto-cols-fr grid-flow-col gap-2">
+          @if (behind()) {
+            <button
+              id="sheet-remind"
+              type="button"
+              class="flex min-h-11 items-center justify-center gap-2 rounded-field border-[1.5px] border-line bg-white font-medium text-navy disabled:text-gray"
+              [disabled]="!line().phone"
+              [attr.aria-describedby]="line().phone ? null : 'sheet-no-remind'"
+              (click)="remind.emit()"
+            >
+              <ui-icon name="whatsapp" [size]="17" />Relancer
+            </button>
+          }
+          <button
+            id="sheet-pay"
+            type="button"
+            class="flex min-h-11 items-center justify-center rounded-field"
+            [class]="
+              advance()
+                ? 'border-[1.5px] border-line bg-white font-medium text-navy'
+                : 'bg-gold font-bold text-navy'
+            "
+            (click)="pay.emit()"
           >
+            {{ advance() ? 'Encaisser d’avance' : 'Encaisser' }}
+          </button>
+        </div>
+        @if (behind() && !line().phone) {
+          <p id="sheet-no-remind" class="text-[13px] text-gray">
+            Aucun téléphone sur la fiche : relance impossible.
+          </p>
         }
-        <a
-          id="sheet-pay"
-          routerLink="/dues/pay"
-          [queryParams]="{ member: line().memberId, year: year() }"
-          class="col-start-2 flex min-h-11 items-center justify-center rounded-field bg-gold font-bold text-navy"
-          >Encaisser</a
-        >
       </div>
     }
   `,
 })
 export class DueSheet {
   readonly line = input.required<DueLine>();
-  readonly year = input.required<number>();
+  readonly pay = output<void>();
+  readonly remind = output<void>();
 
   protected readonly formatMru = formatMru;
   protected readonly placeholder = AMOUNT_PLACEHOLDER;
-  protected readonly remindable = computed(
-    () => isBehind(this.line().status) && !!this.line().phone,
+  /** « D'avance » seulement quand tout est payé, pas quand le montant est à confirmer. */
+  protected readonly advance = computed(
+    () => !this.line().remainingDue && this.line().status !== 'UNKNOWN_AMOUNT',
   );
+  protected readonly behind = computed(() => isBehind(this.line().status));
   protected readonly months = computed(() =>
     this.line().months.map((month, i) => ({ label: MONTHS[i], ...MONTH_STATES[month.state] })),
   );

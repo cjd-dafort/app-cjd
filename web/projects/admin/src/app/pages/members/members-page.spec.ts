@@ -8,6 +8,7 @@ import { verifyAccessibility } from '../../testing/axe';
 import { wait } from '../cash/cash.testing';
 import { summary } from '../dues/dues.testing';
 import { MembersPage } from './members-page';
+import { MembersView } from './members-view';
 
 describe('MembersPage (registre)', () => {
   let http: HttpTestingController;
@@ -186,9 +187,11 @@ describe('MembersPage (ordinateur)', () => {
     button.click();
     await wait(fixture);
     // La sélection (Aminetou) est en retard par défaut dans la fixture : la relance s'ouvre sur elle.
-    expect(navigate).toHaveBeenCalledWith(['/dues', 'remind'], {
-      queryParams: { members: 'm1' },
-    });
+    // Sur grand écran, la fiche s'ouvre sur le membre et porte l'étape (SPEC 014.4).
+    expect(navigate).toHaveBeenCalledWith(['/members', 'm1']);
+    const view = fixture.debugElement.injector.get(MembersView);
+    expect(view.queue.step()).toBe('remind');
+    expect(view.queue.current()).toBe('m1');
   });
 
   it('n’offre pas l’export au trésorier (FR-001)', async () => {

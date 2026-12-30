@@ -66,6 +66,17 @@ function phone(): string {
   return '4' + String(Math.floor(Math.random() * 10_000_000)).padStart(7, '0');
 }
 
+/** Case à cocher au téléphone ; « Non » / « Oui » dans le panneau de l'ordinateur (BO-PC-Registre). */
+async function setExempt(page: Page, exempt: boolean): Promise<void> {
+  const field = page.locator('#member-exempt');
+  await expect(field).toBeVisible();
+  if ((await field.evaluate((e) => e.tagName)) === 'SELECT') {
+    await field.selectOption({ label: exempt ? 'Oui' : 'Non' });
+  } else {
+    await field.setChecked(exempt);
+  }
+}
+
 test('barème, membre, doublon, encaissement', async ({ browser }) => {
   const suffix = randomUUID().slice(0, 6);
   const name = `E2E Membre ${suffix}`;
@@ -200,7 +211,7 @@ test('exempter un membre, puis retirer l’exemption', async ({ browser }) => {
   await treasurer.getByLabel('Téléphone').fill(phone());
   // Arrivé ce mois-ci : les mois antérieurs ne le concernent pas.
   await treasurer.getByLabel('Langue préférée').selectOption({ label: 'العربية' });
-  await treasurer.getByLabel('Exempté·e de cotisation').check();
+  await setExempt(treasurer, true);
   await treasurer.locator('#member-save').click();
   await expect(treasurer.locator('#member-exemptReason-error')).toBeVisible();
   await treasurer.getByLabel('Motif de l’exemption').fill('Décision du bureau');
@@ -216,18 +227,18 @@ test('exempter un membre, puis retirer l’exemption', async ({ browser }) => {
   }
 
   // Posée par erreur : elle s'efface. La fiche se modifie sur place (SPEC 014.1).
-  await treasurer.getByLabel('Exempté·e de cotisation').uncheck();
+  await setExempt(treasurer, false);
   await treasurer.getByLabel(/Exemption posée par erreur/).check();
   await verifyAccessibility(treasurer, 'Retirer une exemption');
   await treasurer.locator('#member-save').click();
   await expect(treasurer.locator('#member-exemption')).toHaveCount(0);
 
   // De nouveau exempté, puis retrait ordinaire.
-  await treasurer.getByLabel('Exempté·e de cotisation').check();
+  await setExempt(treasurer, true);
   await treasurer.getByLabel('Motif de l’exemption').fill('Décision du bureau');
   await treasurer.locator('#member-save').click();
   await expect(treasurer.locator('#member-exemption')).toBeVisible();
-  await treasurer.getByLabel('Exempté·e de cotisation').uncheck();
+  await setExempt(treasurer, false);
   await expect(treasurer.getByLabel(/Retirer à partir de ce mois/)).toBeChecked();
   await treasurer.locator('#member-save').click();
   await expect(treasurer.locator('#member-exemption')).toHaveCount(0);
@@ -272,11 +283,13 @@ test('suivi de 200 membres, avertissement et relance', async ({ browser }) => {
     .fill(`${name} arabe`);
   if (test.info().project.use.isMobile) {
     await treasurer.getByRole('link', { name: `Relancer ${name} arabe sur WhatsApp` }).click();
+    await expect(treasurer).toHaveURL(/\/dues\/remind\?members?=/);
+    await expect(treasurer.locator('#reminder-text')).toHaveValue(/سبتمبر/);
   } else {
+    // Sur ordinateur, la relance se fait dans le panneau (SPEC 014.4).
     await treasurer.getByRole('checkbox', { name: `Sélectionner ${name} arabe` }).check();
     await treasurer.getByRole('button', { name: 'Relancer', exact: true }).click();
+    await expect(treasurer.locator('#remind-text')).toHaveValue(/سبتمبر/);
   }
-  await expect(treasurer).toHaveURL(/\/dues\/remind\?members?=/);
-  await expect(treasurer.locator('#reminder-text')).toHaveValue(/سبتمبر/);
   await treasurer.context().close();
 });

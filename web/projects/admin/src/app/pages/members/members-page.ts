@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { UiAvatar, UiChoiceChips, UiDueStatusPill, UiIcon } from 'ui';
 import { SessionService } from '../../auth/session.service';
 import { cashError } from '../cash/cash.service';
@@ -52,6 +52,7 @@ export class MembersPage {
   private readonly service = inject(DuesService);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
   protected readonly view = inject(MembersView);
   protected readonly isAdmin = inject(SessionService).isAdmin;
 
@@ -109,6 +110,13 @@ export class MembersPage {
     this.follow('(min-width: 64rem)', this.wide.set.bind(this.wide));
     this.follow('(min-width: 80rem)', this.view.split.set.bind(this.view.split));
     this.view.changed = () => void this.load();
+    this.view.hasPrevious = this.list.hasPrevious;
+    this.view.hasNext = this.list.hasNext;
+    this.view.step = (way) => this.step(way);
+    this.view.show = (id) => {
+      this.opened(id);
+      this.list.open(id);
+    };
     this.view.forget = () => {
       this.openedId = null;
       this.current.set(null);
@@ -154,6 +162,21 @@ export class MembersPage {
   /** Couleur de la pastille à initiales : statut de cotisation, comme sur l'écran Cotisations. */
   protected tone(member: MemberSummary) {
     return member.dueStatus ? STATUS_TONES[member.dueStatus] : 'neutral';
+  }
+
+  private async step(way: -1 | 1): Promise<void> {
+    const from = this.list.openId();
+    await this.list.step(way);
+    const to = this.list.openId();
+    if (!to || to === from) {
+      return;
+    }
+    this.view.stepped = true;
+    // Saisie protégée et gardée : la liste revient sur la fiche à l'écran.
+    if ((await this.router.navigate(['/members', to])) === false && from) {
+      this.view.stepped = false;
+      this.list.open(from);
+    }
   }
 
   protected opened(id: string): void {

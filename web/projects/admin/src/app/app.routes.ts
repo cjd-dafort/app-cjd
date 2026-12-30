@@ -394,6 +394,7 @@ export const routes: Routes = [
           {
             path: 'new',
             title: 'Ajouter un membre · Backoffice C.J.D.',
+            canDeactivate: [unsavedChangesGuard],
             loadComponent: () => import('./pages/members/member-form').then((m) => m.MemberForm),
           },
           // Ancienne adresse de modification : la fiche se modifie sur place.
@@ -401,6 +402,7 @@ export const routes: Routes = [
           {
             path: ':id',
             title: 'Membre · Backoffice C.J.D.',
+            canDeactivate: [unsavedChangesGuard],
             loadComponent: () =>
               import('./pages/members/member-detail').then((m) => m.MemberDetail),
           },

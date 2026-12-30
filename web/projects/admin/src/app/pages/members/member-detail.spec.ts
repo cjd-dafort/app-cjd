@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Role } from '../../auth/auth.models';
 import { SessionService } from '../../auth/session.service';
+import { UndoToast } from '../../shared/undo-toast';
 import { verifyAccessibility } from '../../testing/axe';
 import { wait } from '../cash/cash.testing';
 import { DueLine, MemberDetail as Detail } from '../dues/dues.models';
@@ -179,8 +180,10 @@ describe('MemberDetail (fiche d’un membre)', () => {
     expect(root().querySelector('dl')).toBeNull();
     expect(root().querySelector('h2')!.textContent).toContain('Aminetou');
     expect(root().querySelector('#member-due-state')!.textContent).toMatch(
-      /En retard · doit sept\. et oct\. · 1\s000\sMRU/,
+      /En retard\s*1\s000\sMRU dus/,
     );
+    expect(root().querySelector('#member-exempt')!.tagName).toBe('SELECT');
+    expect(root().textContent).toContain('membre actif');
     expect(root().querySelector('#member-card')!.getAttribute('href')).toBe('/cards/m1');
     expect(root().querySelector('[aria-label="Fermer la fiche"]')).not.toBeNull();
     await verifyAccessibility(root());
@@ -213,27 +216,48 @@ describe('MemberDetail (fiche d’un membre)', () => {
     await wait(fixture);
     http.expectOne('/api/admin/members/m1/card').flush(null, { status: 404, statusText: 'x' });
     await wait(fixture);
-    expect(root().textContent).toContain('Fiche enregistrée.');
+    const toast = TestBed.inject(UndoToast);
+    expect(toast.message()).toBe('Fiche enregistrée');
+    // La carte révoquée ne reviendrait pas : « Annuler » n'est pas proposé.
+    expect(toast.undoable()).toBe(false);
     expect(root().querySelector('#member-pay')).toBeNull();
   });
 
-  it('mène à la relance du membre et montre la dernière (SPEC 014.3, US1-2)', async () => {
-    await open(
-      'TREASURER',
-      {
-        reminders: [{ fiscalYear: 2026, language: 'AR', remindedAt: '2026-12-20T10:00:00Z' }],
-      },
-      { status: 'LATE' },
-    );
+  it('« Annuler » réenregistre les valeurs précédentes (SPEC 014.4, US4-2)', async () => {
+    await open('TREASURER');
+    const lang = root().querySelector<HTMLSelectElement>('#member-preferredLanguage')!;
+    lang.value = 'AR';
+    lang.dispatchEvent(new Event('change'));
+    root().querySelector<HTMLButtonElement>('#member-save')!.click();
+    await wait(fixture);
+    http
+      .expectOne({ method: 'PATCH', url: '/api/admin/members/m1' })
+      .flush(memberDetail({ version: 1 }));
+    await wait(fixture);
+    const reread = async () => {
+      http.expectOne('/api/admin/members/m1').flush(memberDetail({ version: 1 }));
+      http
+        .match((r) => r.url === '/api/admin/dues')
+        .forEach((r) => r.flush(dueOverview({ lines: [] })));
+      await wait(fixture);
+      http.expectOne('/api/admin/members/m1/card').flush(null, { status: 404, statusText: 'x' });
+      await wait(fixture);
+    };
+    await reread();
+    TestBed.inject(UndoToast).runUndo();
+    await wait(fixture);
+    const undo = http.expectOne({ method: 'PATCH', url: '/api/admin/members/m1' });
+    expect(undo.request.body).toMatchObject({ preferredLanguage: 'FR', version: 1 });
+    undo.flush(memberDetail({ version: 2 }));
+    await wait(fixture);
+    await reread();
+  });
+
+  it('mène à la relance du membre (SPEC 014.3, US1-2)', async () => {
+    await open('TREASURER', {}, { status: 'LATE' });
     expect(root().querySelector('#member-remind')!.getAttribute('href')).toContain(
       '/dues/remind?member=m1&year=',
     );
-    expect(root().querySelector('#member-last-reminder')!.textContent).toContain('20 déc. 2026');
-  });
-
-  it('montre « jamais » pour un membre exempté jamais relancé (SPEC 014.3, FR-005)', async () => {
-    await open('TREASURER', {}, { status: 'EXEMPT' });
-    expect(root().querySelector('#member-last-reminder')!.textContent).toContain('jamais');
   });
 
   it('met le focus sur le titre à l’ouverture de la fiche', async () => {
