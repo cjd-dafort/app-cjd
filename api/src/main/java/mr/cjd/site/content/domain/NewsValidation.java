@@ -35,9 +35,15 @@ public final class NewsValidation {
         return new Normalization(content, errors);
     }
 
-    /** Pour publier ou programmer : date affichée, résumé et texte français en plus (FR-001). L'arabe peut manquer (FR-006). */
+    /**
+     * Pour publier ou programmer : date affichée, résumé, texte français et photo en plus (SPEC 010.2, FR-001). L'arabe
+     * peut manquer (SPEC 010, FR-006).
+     */
     public static List<FieldError> forPublication(NewsContent content) {
         var errors = new ArrayList<FieldError>();
+        if (content.coverId() == null) {
+            errors.add(new FieldError("coverId", "La photo est obligatoire pour publier"));
+        }
         if (content.displayDate() == null) {
             errors.add(new FieldError("displayDate", "La date affichée est obligatoire pour publier"));
         }

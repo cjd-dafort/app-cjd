@@ -424,7 +424,7 @@ public class NewsService implements NewsApi {
         return errors;
     }
 
-    /** La couverture choisie existe et est prévue pour une actualité. Elle reste facultative (FR-001). */
+    /** La couverture choisie existe et est prévue pour une actualité ; {@link NewsValidation#forPublication} l'exige. */
     private List<FieldError> verifyCover(UUID coverId) {
         if (coverId == null) {
             return List.of();

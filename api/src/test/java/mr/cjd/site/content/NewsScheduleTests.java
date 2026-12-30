@@ -67,7 +67,24 @@ class NewsScheduleTests extends NewsIntegrationTest {
         var response =
                 schedule(editor, id, Instant.now().plus(1, ChronoUnit.DAYS).toString());
         expected(response, HttpStatus.UNPROCESSABLE_CONTENT);
-        assertThat(fieldErrors(response)).containsKeys("summary.fr", "body.fr");
+        assertThat(fieldErrors(response)).containsKeys("summary.fr", "body.fr", "coverId");
+    }
+
+    @Test
+    void scheduledNewsMustKeepItsPhoto() {
+        var editor = openSession("EDITOR").browser();
+        var id = createId(editor, publishable("Rentrée"));
+        expected(schedule(editor, id, Instant.now().plus(1, ChronoUnit.DAYS).toString()), HttpStatus.OK);
+        var withoutPhoto = new NewsData()
+                .title("Rentrée", null)
+                .text("summary", "Résumé.", null)
+                .text("body", "Texte.", null)
+                .version(currentVersion(editor, id));
+
+        var response = save(editor, id, withoutPhoto);
+
+        expected(response, HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(fieldErrors(response)).containsKey("coverId");
     }
 
     @Test

@@ -45,7 +45,26 @@ class NewsPublicationTests extends NewsIntegrationTest {
         var response = publish(editor, id);
 
         expected(response, HttpStatus.UNPROCESSABLE_CONTENT);
-        assertThat(fieldErrors(response)).containsKeys("displayDate", "summary.fr", "body.fr");
+        assertThat(fieldErrors(response)).containsKeys("displayDate", "summary.fr", "body.fr", "coverId");
+        assertThat(publicTitles("fr")).isEmpty();
+    }
+
+    @Test
+    void publishRequiresAPhotoButSavingDoesNot() {
+        var editor = openSession("EDITOR").browser();
+        var id = createId(
+                editor,
+                new NewsData()
+                        .title("Sans photo", null)
+                        .text("summary", "Résumé.", null)
+                        .text("body", "Texte.", null));
+
+        var response = publish(editor, id);
+
+        expected(response, HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(fieldErrors(response))
+                .containsOnlyKeys("coverId")
+                .containsValue("La photo est obligatoire pour publier");
         assertThat(publicTitles("fr")).isEmpty();
     }
 
