@@ -58,14 +58,14 @@
 <ng-template #grantList>
   <section
     aria-labelledby="reports-grants-title"
-    class="flex min-w-0 flex-col rounded-card border border-line bg-white px-4 pt-4 pb-1.5 lg:pt-[18px]"
+    class="flex min-w-0 flex-col rounded-card border border-line bg-white px-4 pt-4 pb-1.5"
   >
     <div class="flex items-center justify-between gap-2 pb-2">
       <h2 id="reports-grants-title" class="text-base font-semibold">Subventions</h2>
       <a
         id="reports-grant-new"
         routerLink="/reports/grants/new"
-        class="flex min-h-11 items-center gap-1.5 rounded-field border-[1.5px] border-line bg-white px-3 text-[14px] font-medium text-navy"
+        class="flex min-h-11 items-center gap-1 text-[14.5px] font-medium text-blue"
         ><span aria-hidden="true">+</span> Ajouter</a
       >
     </div>
@@ -73,24 +73,17 @@
       <div class="flex flex-col gap-1.5 border-t border-line-soft py-3" [attr.data-grant]="g.id">
         <div class="flex justify-between gap-2">
           <span class="flex min-w-0 flex-col">
-            <span class="text-[15px] font-semibold lg:text-[14.5px]">{{ funderName(g) }}</span>
+            <span class="text-[15px] font-semibold">{{ funderName(g) }}</span>
             <span class="text-[13px] text-gray">{{ g.title }}</span>
             <ui-badge class="mt-1 self-start" [tone]="grantStatus[g.status].tone">{{
               grantStatus[g.status].label
             }}</ui-badge>
           </span>
-          <span class="flex shrink-0 items-start gap-3">
-            <a
-              [routerLink]="['/reports/grants', g.id]"
-              class="flex min-h-11 items-center text-[14px] font-medium text-blue lg:text-[13.5px]"
-              >Rapport<span class="sr-only"> {{ funderName(g) }}</span></a
-            >
-            <a
-              [routerLink]="['/reports/grants', g.id, 'edit']"
-              class="flex min-h-11 items-center text-[14px] font-medium text-blue lg:text-[13.5px]"
-              >Modifier<span class="sr-only"> {{ funderName(g) }}</span></a
-            >
-          </span>
+          <a
+            [routerLink]="['/reports/grants', g.id]"
+            class="flex min-h-9 shrink-0 items-center self-start text-[14px] font-medium text-blue"
+            >Rapport<span class="sr-only"> {{ funderName(g) }}</span></a
+          >
         </div>
         <ui-progress-bar
           [value]="g.spentShare"
@@ -165,7 +158,7 @@
 
 <main class="flex flex-col" [class]="listView() ? 'h-dvh min-h-[560px]' : 'min-h-full'">
   <header
-    class="flex flex-col gap-2.5 px-4 pt-[18px] pb-1.5 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-6 lg:border-b lg:border-line lg:px-8 lg:pt-5 lg:pb-4"
+    class="flex flex-col gap-2.5 px-4 pt-[18px] pb-1.5 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-6 lg:border-b lg:border-line lg:px-[18px] lg:pt-5 lg:pb-4 min-[1301px]:px-6"
   >
     <div class="flex flex-col gap-1">
       <h1 class="font-heading text-[26px] font-extrabold text-ink">Rapports</h1>
@@ -199,7 +192,7 @@
   </header>
 
   <div
-    class="flex flex-col gap-4 px-4 pt-2.5 pb-28 lg:gap-[18px] lg:px-8 lg:py-5"
+    class="flex flex-col gap-4 px-4 pt-2.5 pb-28 lg:gap-[18px] lg:px-[18px] lg:py-5 min-[1301px]:px-6"
     [class.min-h-0]="listView()"
     [class.flex-1]="listView()"
     [attr.aria-busy]="loading()"

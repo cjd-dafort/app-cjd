@@ -392,4 +392,10 @@ describe('UiDataList', () => {
     expect(row.hasAttribute('aria-expanded')).toBe(false);
     await verifyAccessibility(root);
   }, 20_000);
+
+  it('par défaut, la fiche passe au-dessus du tableau sous 1180 px (SPEC 011.2)', async () => {
+    host().openId.set('a');
+    await settle();
+    expect(q('aside').className).toContain('max-[1180px]:absolute');
+  });
 });

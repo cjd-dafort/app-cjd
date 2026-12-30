@@ -428,7 +428,12 @@ const HIDDEN = {
       <aside
         #panel
         aria-labelledby="list-detail-title"
-        class="flex w-[348px] shrink-0 flex-col overflow-hidden rounded-[14px] border border-line bg-white max-[1391px]:w-[328px] max-[1180px]:absolute max-[1180px]:inset-y-0 max-[1180px]:end-0 max-[1180px]:z-10 max-[1180px]:w-95 max-[1180px]:rounded-none max-[1180px]:shadow-2xl"
+        class="flex w-[348px] shrink-0 flex-col overflow-hidden rounded-[14px] border border-line bg-white max-[1391px]:w-[328px]"
+        [class]="
+          panelBeside()
+            ? 'max-[1001px]:absolute max-[1001px]:inset-y-0 max-[1001px]:end-0 max-[1001px]:z-10 max-[1001px]:w-95 max-[1001px]:rounded-none max-[1001px]:shadow-2xl'
+            : 'max-[1180px]:absolute max-[1180px]:inset-y-0 max-[1180px]:end-0 max-[1180px]:z-10 max-[1180px]:w-95 max-[1180px]:rounded-none max-[1180px]:shadow-2xl'
+        "
       >
         <header
           class="flex shrink-0 items-start gap-1 border-b border-line-soft ps-[18px] pe-2.5 pt-3.5 pb-3"
@@ -513,6 +518,11 @@ export class UiDataList<Row> {
   readonly selectedCount = input(0);
   readonly actions = input<ListAction[]>([]);
   readonly openId = input<string | null>(null);
+  /**
+   * Fiche à côté du tableau jusqu'à 1000 px, comme les planches (BO-PC-Rapports-Categories), au lieu des 1180 px de la
+   * SPEC 011.2 : réservé aux écrans dont le tableau reste lisible à côté d'elle.
+   */
+  readonly panelBeside = input(false);
   /** Ligne dont la fiche est affichée hors de la liste (écran à routes) : mise en évidence sans ouvrir de panneau. */
   readonly current = input<string | null>(null);
   readonly hasPrevious = input(false);
