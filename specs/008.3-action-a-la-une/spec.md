@@ -35,3 +35,5 @@
 - Une action à la une sans photo garde son texte sur toute la largeur ; l'aperçu du backoffice, lui, montre à sa
   place le cadre « Aucune photo », pour que la carte garde sa forme.
 - Les colonnes gardent le rapport de la planche (640 / 560 à 1440 px) quand l'écran est plus étroit.
+- Fidélité à la planche (décision du 2026-12-30) : toute la section « Nos actions » reprend les tailles, interlignages,
+  hauteurs de photo et onglets (actif marine) des quatre planches, y compris sur les cartes ordinaires.
