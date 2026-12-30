@@ -13,8 +13,8 @@ Préalable : SPEC 015, 015.4 (lot 037) et 011.2 livrées. Aucune mise en place n
 
 ## Phase 2 — US2 : exporter (P2)
 
-- [ ] T005 [US2] Tests `ReportListExportTests` (contenu et ordre, journal, 400, 401, 403, 404) dans `api/src/test/java/mr/cjd/site/reports/ReportListExportTests.java`
-- [ ] T006 [US2] `ReportListExportService` et `ReportListExportController` dans `api/src/main/java/mr/cjd/site/reports/`
+- [X] T005 [US2] Tests `ReportListExportTests` (contenu et ordre, journal, 400, 401, 403, 404) dans `api/src/test/java/mr/cjd/site/reports/ReportListExportTests.java`
+- [X] T006 [US2] `ReportListExportService` et `ReportListExportController` dans `api/src/main/java/mr/cjd/site/reports/`
 - [ ] T007 [US2] Menu « Exporter » et « Exporter la sélection » dans `reports.service.ts` et `report-lists-desktop.ts` ; test Vitest
 
 ## Phase 3 — US3 : téléphone (P2)
