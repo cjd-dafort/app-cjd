@@ -16,7 +16,7 @@ depuis plus d'une heure.
 |---|---|---|
 | `GET` | | `status` (`UNREAD`, `TO_HANDLE`, `HANDLED`), `q` (nom, texte, profil), `profile`, `language`, `sort` (`RECEIVED` défaut, `NAME`, `PROFILE`, `STATUS`), `direction`, `page`, `size` ; `counts.toHandle` ajouté |
 | `GET /ids` | | mêmes filtres : identifiants de tout le résultat, dans l'ordre |
-| `PUT /status` | | `{items:[{id,status}]}` → `{changed:[{id,previous}]}` ; sert aussi à annuler |
+| `PUT /status` | | `{items:[{id,status}]}` → `{changed:[{id,status}]}` (statut d'avant) ; sert aussi à annuler |
 | `DELETE /{id}` | ADMIN | suppression annulable |
 | `POST /deletions`, `POST /restorations` | ADMIN | `{ids}` → `{ids}` réellement supprimés ou restaurés |
 | `POST /export.xlsx`, `/export.pdf` | ADMIN | `{ids}` ; `ListExport` |

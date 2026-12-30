@@ -11,6 +11,8 @@ import mr.cjd.site.common.Language;
 
 /** Un message envoyé par un visiteur depuis le formulaire de contact (SPEC 009). */
 @jakarta.persistence.Entity
+// Seules les colonnes changées sont écrites : une écriture concurrente ne ressuscite pas un message supprimé.
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "message")
 public class Message {
 

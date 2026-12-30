@@ -46,12 +46,9 @@ export class MessagesService {
   /** Change des statuts ; rend le statut d'avant de chaque message changé. */
   async setStatus(items: StatusChange[]): Promise<StatusChange[]> {
     const reply = await firstValueFrom(
-      this.http.put<{ changed: { id: string; previous: StatusChange['status'] }[] }>(
-        '/api/admin/messages/status',
-        { items },
-      ),
+      this.http.put<{ changed: StatusChange[] }>('/api/admin/messages/status', { items }),
     );
-    return reply.changed.map((c) => ({ id: c.id, status: c.previous }));
+    return reply.changed;
   }
 
   async deleteAll(ids: string[]): Promise<string[]> {

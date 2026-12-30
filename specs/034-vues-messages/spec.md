@@ -158,4 +158,6 @@ Réponses prises d'après la carte Trello, les entrées du lot et la maquette (d
 
 - Les messages d'erreur, de chargement et de conflit gardent le comportement existant.
 - Les noms, messages et l'adresse de la planche sont des exemples ; rien n'en est recopié comme contenu.
+- Annuler « Remettre à traiter » rétablit le statut « Traité », attribué à la personne qui annule, à l'heure de
+  l'annulation.
 - « Traité par » reste affiché dans la fiche quand il est connu (SPEC 009, FR-004).

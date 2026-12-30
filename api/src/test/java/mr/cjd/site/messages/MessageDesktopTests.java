@@ -72,7 +72,7 @@ class MessageDesktopTests extends MessageIntegrationTest {
         expected(response, HttpStatus.OK);
         assertThat(json(response).get("changed").size()).isEqualTo(2);
 
-        var undo = json(response).get("changed").toString().replace("\"previous\"", "\"status\"");
+        var undo = json(response).get("changed").toString();
         expected(editor.put("/api/admin/messages/status", "{\"items\":" + undo + "}"), HttpStatus.OK);
         assertThat(status(unread)).isEqualTo("NEW");
         assertThat(status(read)).isEqualTo("READ");

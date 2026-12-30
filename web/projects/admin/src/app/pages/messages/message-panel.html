@@ -22,7 +22,7 @@
         <button
           type="button"
           id="message-delete"
-          class="h-8 font-medium text-error hover:underline aria-disabled:opacity-50"
+          class="min-h-11 font-medium text-error hover:underline aria-disabled:opacity-50"
           [attr.aria-disabled]="busy() || null"
           (click)="removed.emit(m)"
         >
@@ -53,7 +53,7 @@
       @if (m.handledBy) {
         <div class="flex justify-between gap-3 border-b border-line-soft py-2">
           <dt class="text-gray">Traité par</dt>
-          <dd class="text-end font-medium">{{ m.handledBy }}</dd>
+          <dd dir="auto" class="text-end font-medium">{{ m.handledBy }}</dd>
         </div>
       }
     </dl>
@@ -104,13 +104,16 @@
         class="w-full resize-none rounded-[9px] border bg-white px-2.5 py-2 leading-[1.45] text-ink"
         [class]="tooLong() ? 'border-error' : 'border-field-line'"
         [attr.aria-invalid]="tooLong() || null"
+        [attr.aria-describedby]="tooLong() ? 'message-note-error' : null"
         placeholder="ex. Rappelée le 30/09"
         [value]="draft()"
         (input)="draft.set($any($event.target).value)"
       ></textarea>
     </label>
     @if (tooLong()) {
-      <p role="alert" class="text-[13px] text-error">{{ noteMax }} caractères au plus.</p>
+      <p id="message-note-error" role="alert" class="text-[13px] text-error">
+        {{ noteMax }} caractères au plus.
+      </p>
     }
     <button
       type="button"

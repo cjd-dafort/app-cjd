@@ -162,6 +162,8 @@ describe('MessagesDesktop (messages sur ordinateur, SPEC 034)', () => {
     note.value = 'Rappelée';
     note.dispatchEvent(new Event('input'));
     await settle();
+    // « Retour » du navigateur passe par la garde de route, qui lit cette saisie.
+    expect(TestBed.inject(LeaveConfirm).unsaved()).toBe(true);
 
     find('[aria-label="Fermer le détail"]')!.click();
     await settle();
@@ -180,8 +182,13 @@ describe('MessagesDesktop (messages sur ordinateur, SPEC 034)', () => {
     http.expectOne('/api/admin/messages/a').flush(null);
     await settle();
 
-    expect(toast().message()).toBe('Message supprimé');
     expect(navigate).toHaveBeenCalledWith(['/messages']);
+    await flushList({ ...LIST, items: [summary('b')], total: 1 });
+    // La navigation est simulée : la liste croit la fiche encore ouverte et la cherche dans le résultat.
+    http.match((r) => r.url === '/api/admin/messages/ids').forEach((r) => r.flush(['b']));
+    await settle();
+    expect(toast().message()).toBe('Message supprimé');
+    expect(document.activeElement).not.toBe(document.body);
     toast().runUndo();
     await settle();
     expect(http.expectOne('/api/admin/messages/restorations').request.body).toEqual({ ids: ['a'] });
@@ -200,8 +207,8 @@ describe('MessagesDesktop (messages sur ordinateur, SPEC 034)', () => {
     expect(put.request.body.items).toHaveLength(2);
     put.flush({
       changed: [
-        { id: 'a', previous: 'NEW' },
-        { id: 'b', previous: 'READ' },
+        { id: 'a', status: 'NEW' },
+        { id: 'b', status: 'READ' },
       ],
     });
     await settle();

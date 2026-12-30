@@ -13,7 +13,7 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface MessageRepository extends JpaRepository<Message, UUID> {
 
-    boolean existsByContactAndTextAndReceivedAtAfter(String contact, String text, Instant since);
+    boolean existsByContactAndTextAndReceivedAtAfterAndDeletedAtIsNull(String contact, String text, Instant since);
 
     long countByStatusAndDeletedAtIsNull(MessageStatus status);
 

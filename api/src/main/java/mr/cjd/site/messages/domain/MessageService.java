@@ -88,7 +88,7 @@ public class MessageService implements MessagesApi {
         }
         var input = MessageValidation.clean(raw);
         var now = now();
-        if (messages.existsByContactAndTextAndReceivedAtAfter(
+        if (messages.existsByContactAndTextAndReceivedAtAfterAndDeletedAtIsNull(
                 input.contact(), input.text(), now.minus(duplicateWindow))) {
             LOG.info("Message ignoré : doublon d'un envoi récent");
             return;

@@ -6,5 +6,5 @@
 - [x] T004 API : exports Excel et PDF, journal ; tests (US4)
 - [x] T005 Web : tableau PC (US1), sélection et actions groupées (US3), export (US4) ; tests Vitest
 - [x] T006 Web : fiche PC (US2) ; tests Vitest
-- [ ] T007 E2E `messages.spec.ts` mobile et desktop ; `verify`, `build`, `test`
+- [x] T007 E2E `messages.spec.ts` mobile et desktop ; `verify`, `build`, `test`
 - [ ] T008 Revues (spec, sécurité, a11y/RTL, maquette), PR, CI

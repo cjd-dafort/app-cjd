@@ -89,13 +89,16 @@
     (export)="export($event)"
   >
     <ng-template uiCell="name" let-row>
-      <span dir="auto" [class.font-bold]="row.status === 'NEW'">{{ row.name }}</span>
+      <span [class.font-bold]="row.status === 'NEW'">{{ row.name }}</span>
     </ng-template>
     <ng-template uiCell="profile" let-row>{{ profileLabel(row.profile) }}</ng-template>
     <ng-template uiCell="message" let-row>
-      <span dir="auto" [class]="row.status === 'NEW' ? 'font-semibold' : 'text-gray'">{{
-        row.preview
-      }}</span>
+      <span
+        dir="auto"
+        class="block truncate"
+        [class]="row.status === 'NEW' ? 'font-semibold' : 'text-gray'"
+        >{{ row.preview }}</span
+      >
     </ng-template>
     <ng-template uiCell="received" let-row>
       <span class="text-[13px] text-gray">{{ received(row.receivedAt) }}</span>

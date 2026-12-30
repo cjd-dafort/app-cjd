@@ -70,6 +70,7 @@ export class MessagesDesktop {
   protected readonly isAdmin = inject(SessionService).isAdmin;
 
   private readonly panel = viewChild(MessagePanel);
+  private readonly table = viewChild.required<UiDataList<MessageSummary>>(UiDataList);
   /** Alertes et adresse de réception, lues avec la liste. */
   protected readonly meta = signal<MessageList | null>(null);
   protected readonly exporting = signal(false);
@@ -136,6 +137,7 @@ export class MessagesDesktop {
 
   constructor() {
     warnBeforeUnload(() => this.hasUnsavedChanges());
+    this.leave.watch(() => this.hasUnsavedChanges());
     this.follow();
     this.router.events
       .pipe(
@@ -221,6 +223,9 @@ export class MessagesDesktop {
       const undo = done.undo;
       this.toast.show(done.message, undo && (() => void this.undo(undo)));
     } catch (e) {
+      if ((e as { status?: number } | null)?.status === 404) {
+        this.panel()?.markMissing();
+      }
       this.toast.fail(messageError(e));
     } finally {
       this.busy.set(false);
@@ -230,8 +235,8 @@ export class MessagesDesktop {
 
   private async undo(action: () => Promise<unknown>): Promise<void> {
     try {
-      await action();
-      this.toast.show('Modification annulée');
+      const refused = await action();
+      this.toast.show(typeof refused === 'string' ? refused : 'Modification annulée');
     } catch (e) {
       this.toast.fail(messageError(e));
     }
@@ -257,7 +262,13 @@ export class MessagesDesktop {
 
   protected saveNote({ message, note }: { message: MessageView; note: string | null }): void {
     void this.act(async () => {
-      await this.patch(message.id, { note });
+      const sent = this.panel()?.draft();
+      const updated = await this.service.patch(message.id, { note });
+      // Le serveur normalise la note : sa version remplace la saisie, si elle n'a pas bougé.
+      if (this.panel()?.draft() === sent) {
+        this.panel()?.discard();
+      }
+      this.panel()?.apply(updated);
       return {
         message: 'Note enregistrée',
         undo: () => this.patch(message.id, { note: message.note }),
@@ -271,6 +282,9 @@ export class MessagesDesktop {
       await this.service.delete(message.id);
       this.panel()?.discard();
       await this.show(null);
+      // La ligne part avant de placer le focus : il ne doit pas rester sur elle (WCAG 2.4.3).
+      await this.list.reload();
+      this.table().focusList();
       return { message: 'Message supprimé', undo: () => this.service.restore([message.id]) };
     });
   }
@@ -291,13 +305,20 @@ export class MessagesDesktop {
           ids.map((id) => ({ id, status: 'HANDLED' }) satisfies StatusChange),
         );
         this.list.unselect();
+        this.table().focusList();
         previous.forEach((p) => this.panel()?.apply({ id: p.id, status: 'HANDLED' }));
         return {
           message: plural(previous.length, 'message traité', 'messages traités'),
-          undo: async () => {
-            await this.service.setStatus(previous);
-            previous.forEach((p) => this.panel()?.apply(p));
-          },
+          undo: previous.length
+            ? async () => {
+                const done = await this.service.setStatus(previous);
+                if (!done.length) {
+                  return 'Ces messages n’existent plus.';
+                }
+                previous.forEach((p) => this.panel()?.apply(p));
+                return undefined;
+              }
+            : undefined,
         };
       });
     } else {
@@ -306,6 +327,7 @@ export class MessagesDesktop {
         this.act(async () => {
           const deleted = await this.service.deleteAll(ids);
           this.list.unselect();
+          this.table().focusList();
           if (open !== null && deleted.includes(open)) {
             await this.show(null);
           }

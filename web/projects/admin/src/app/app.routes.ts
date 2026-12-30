@@ -9,7 +9,11 @@ import {
 } from '@angular/router';
 import { connectedGuard, roleGuard } from './auth/role.guard';
 import { BoShell } from './layout/bo-shell';
-import { unsavedChangesGuard, unsavedChildGuard } from './shared/unsaved-changes';
+import {
+  unsavedChangesGuard,
+  unsavedBeforeReplacing,
+  unsavedChildGuard,
+} from './shared/unsaved-changes';
 
 /**
  * Lance le téléchargement d'un écran dès que l'adresse est reconnue (`canMatch` passe avant les gardes de session),
@@ -253,6 +257,8 @@ export const routes: Routes = [
         canActivate: [roleGuard('EDITOR')],
         loadComponent: () => import('./pages/messages/messages-page').then((m) => m.MessagesPage),
         canDeactivate: [unsavedChangesGuard],
+        runGuardsAndResolvers: 'always',
+        resolve: { replacing: unsavedBeforeReplacing },
         children: [
           {
             path: ':id',

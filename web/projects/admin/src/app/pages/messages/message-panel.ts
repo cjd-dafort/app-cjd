@@ -127,6 +127,12 @@ export class MessagePanel {
     }
   }
 
+  /** Supprimé ailleurs pendant sa lecture. */
+  markMissing(): void {
+    this.message.set(null);
+    this.missing.set(true);
+  }
+
   /** La saisie est abandonnée : la question a été posée. */
   discard(): void {
     this.draft.set(this.message()?.note ?? '');
