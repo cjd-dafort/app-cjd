@@ -110,7 +110,7 @@ describe('unsavedBeforeReplacing (SPEC 034, US2-5)', () => {
 
   it('avec une note modifiée, « Retour » demande ; « Continuer » revient à l’adresse quittée', async () => {
     const confirm = TestBed.inject(LeaveConfirm);
-    confirm.watch(() => true);
+    TestBed.runInInjectionContext(() => confirm.watch(() => true));
     const answer = resolve() as Promise<unknown>;
     expect(confirm.pending()).toBe(true);
 
