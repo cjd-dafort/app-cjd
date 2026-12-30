@@ -217,8 +217,8 @@ export class DuesDesktop {
 
   protected readonly columns = COLUMNS;
   protected readonly actions: ListAction[] = [
-    { key: 'pay', label: 'Encaisser' },
     { key: 'remind', label: 'Relancer' },
+    { key: 'pay', label: 'Encaisser' },
   ];
   protected readonly monthLabels = MONTHS;
   protected readonly months = MONTH_NAMES.map((name) => ({ name, letter: name[0].toUpperCase() }));

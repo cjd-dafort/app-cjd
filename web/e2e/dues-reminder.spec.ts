@@ -89,19 +89,4 @@ test('relancer un membre, puis le suivant sur ordinateur', async ({ page, reques
     await expect(page.locator('#reminder-member')).toHaveText(`${name} 2`);
     await expect(page.locator('#reminder-member')).toBeFocused();
   }
-
-  // La date est sur la fiche du membre.
-  await page.goto('/admin/members');
-  await page
-    .getByRole('searchbox', { name: /Rechercher/ })
-    .locator('visible=true')
-    .fill(`${name} arabe`);
-  await page
-    .getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'button' : 'link', {
-      name: new RegExp(`^${name} arabe`),
-    })
-    .locator('visible=true')
-    .first()
-    .click();
-  await expect(page.locator('#member-last-reminder')).toContainText('aujourd’hui');
 });

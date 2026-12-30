@@ -31,7 +31,8 @@ import { MembersView } from './members-view';
   imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, UiIcon],
   templateUrl: './member-form.html',
   host: {
-    '[class]': "member() ? 'block' : 'block xl:rounded-card xl:border xl:border-line xl:bg-white'",
+    '[class]':
+      "member() ? 'block' : 'xl:rounded-card xl:border xl:border-line xl:bg-white ' + (split() ? 'flex h-full flex-col overflow-hidden' : 'block')",
   },
 })
 export class MemberForm implements HasUnsavedChanges {
@@ -57,7 +58,17 @@ export class MemberForm implements HasUnsavedChanges {
   }
 
   /** Fiche dans le panneau à côté du registre (BO-PC-Registre). */
-  protected readonly split = computed(() => !!this.member() && !!this.view?.split());
+  protected readonly split = computed(() => !!this.view?.split());
+
+  /** Panneau : champs serrés, comme sur la planche ; sinon ceux du téléphone. */
+  protected readonly labelClasses = computed(() =>
+    this.split() ? 'text-[13px] text-gray' : 'text-[14px] font-medium text-neutral',
+  );
+  protected readonly fieldClasses = computed(
+    () =>
+      'w-full rounded-field border-[1.5px] border-field bg-white ' +
+      (this.split() ? 'min-h-11 px-2.5 text-[14px]' : 'min-h-12 px-3.5 text-base'),
+  );
 
   readonly error = signal<string | null>(null);
   readonly errors = signal<Record<string, string>>({});

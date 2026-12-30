@@ -34,7 +34,7 @@ const UNDO_REASON = 'Annulé juste après la saisie';
   template: `
     <div class="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[18px] py-3.5">
       @if (position(); as p) {
-        <span class="self-start rounded-full bg-sand px-3 py-0.5 text-[12.5px] text-navy">{{
+        <span class="self-start rounded-full bg-blue-soft px-3 py-0.5 text-[12.5px] text-navy">{{
           p
         }}</span>
       }
@@ -66,25 +66,25 @@ const UNDO_REASON = 'Annulé juste après la saisie';
               [class]="m.on ? 'border-navy bg-navy text-white' : 'border-line bg-white'"
               (click)="toggle(m.index)"
             >
-              <span class="text-[14px] font-semibold capitalize">{{ m.label }}</span>
+              <span class="text-[14px] font-semibold">{{ m.label }}</span>
               <span class="text-[12.5px]">{{ m.note }}</span>
             </button>
           }
         </div>
         <div class="flex flex-col gap-1">
           <span id="pay-account-label" class="text-[13px] text-gray">Reçu sur le compte</span>
-          <div role="group" aria-labelledby="pay-account-label" class="flex flex-wrap gap-1">
+          <div
+            role="group"
+            aria-labelledby="pay-account-label"
+            class="grid auto-cols-fr grid-flow-col gap-[3px] rounded-[11px] bg-track p-[3px]"
+          >
             @for (a of accounts(); track a.id) {
               <button
                 type="button"
                 [id]="'pay-account-' + a.id"
                 [attr.aria-pressed]="a.id === accountId()"
-                class="min-h-11 grow rounded-field border-[1.5px] px-3 text-[14px]"
-                [class]="
-                  a.id === accountId()
-                    ? 'border-navy bg-navy font-semibold text-white'
-                    : 'border-line bg-white text-navy'
-                "
+                class="min-h-11 min-w-0 rounded-lg px-1 text-[14px] leading-tight break-words"
+                [class]="a.id === accountId() ? 'bg-navy font-semibold text-white' : 'text-neutral'"
                 (click)="accountId.set(a.id)"
               >
                 {{ a.name }}
@@ -143,7 +143,9 @@ const UNDO_REASON = 'Annulé juste après la saisie';
         [attr.aria-disabled]="busy()"
         (click)="pay()"
       >
-        {{ chosen().length ? 'Encaisser ' + formatMru(total()) : 'Choisissez un mois' }}
+        {{
+          chosen().length ? 'Encaisser ' + total().toLocaleString('fr-FR') : 'Choisissez un mois'
+        }}
       </button>
     </div>
   `,

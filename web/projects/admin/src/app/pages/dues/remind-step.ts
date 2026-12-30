@@ -13,7 +13,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { UiSegmentedTabs, UiTab } from 'ui';
+import { UiIcon, UiSegmentedTabs, UiTab } from 'ui';
 import { UndoToast } from '../../shared/undo-toast';
 import { cashError } from '../cash/cash.service';
 import {
@@ -34,12 +34,12 @@ const PAYMENT_NAMES = { BANKILY: 'Bankily', MASRVI: 'Masrvi' } as const;
  */
 @Component({
   selector: 'bo-remind-step',
-  imports: [UiSegmentedTabs],
+  imports: [UiIcon, UiSegmentedTabs],
   host: { class: 'flex min-h-0 flex-1 flex-col', '(keydown.escape)': 'escape($event)' },
   template: `
     <div class="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[18px] py-3.5">
       @if (position(); as p) {
-        <span class="self-start rounded-full bg-sand px-3 py-0.5 text-[12.5px] text-navy">{{
+        <span class="self-start rounded-full bg-blue-soft px-3 py-0.5 text-[12.5px] text-navy">{{
           p
         }}</span>
       }
@@ -53,6 +53,7 @@ const PAYMENT_NAMES = { BANKILY: 'Bankily', MASRVI: 'Masrvi' } as const;
         <ui-segmented-tabs
           idPrefix="remind-language"
           label="Langue du message"
+          tone="navy"
           [tabs]="languages"
           [selected]="language()"
           [panelFor]="panel"
@@ -118,12 +119,12 @@ const PAYMENT_NAMES = { BANKILY: 'Bankily', MASRVI: 'Masrvi' } as const;
       <button
         id="remind-send"
         type="button"
-        class="min-h-11 rounded-field bg-success px-2 font-medium text-white disabled:opacity-60 aria-disabled:opacity-60"
+        class="flex min-h-11 items-center justify-center gap-2 rounded-field bg-success px-2 font-medium text-white disabled:opacity-60 aria-disabled:opacity-60"
         [disabled]="!draft()"
         [attr.aria-disabled]="busy()"
         (click)="send()"
       >
-        WhatsApp
+        <ui-icon name="whatsapp" [size]="17" />WhatsApp
       </button>
     </div>
   `,

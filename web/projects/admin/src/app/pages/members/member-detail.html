@@ -14,14 +14,18 @@
   </a>
 </ng-template>
 
-<div class="flex min-h-full flex-col xl:rounded-card xl:border xl:border-line xl:bg-white">
+<div
+  class="flex flex-col xl:rounded-card xl:border xl:border-line xl:bg-white"
+  [class]="view?.split() ? 'h-full overflow-hidden' : 'min-h-full'"
+>
   @if (view?.split()) {
-    <header class="flex items-center gap-3 px-5 pt-5">
-      @if (member(); as m) {
-        <ui-avatar [initials]="initials(m.name)" [name]="m.name" [size]="48" [tone]="tone()" />
-      }
-      <div class="flex min-w-0 grow flex-col">
-        <h2 #heading tabindex="-1" class="font-body text-[18px] font-bold text-ink">
+    <header class="flex items-start gap-1 border-b border-line-soft py-3 ps-[18px] pe-2.5">
+      <div class="flex min-w-0 grow flex-col gap-0.5">
+        <h2
+          #heading
+          tabindex="-1"
+          class="font-body text-[16px] leading-snug font-semibold text-ink"
+        >
           {{ member()?.name ?? 'Membre' }}
         </h2>
         @if (member(); as m) {
@@ -30,13 +34,34 @@
             {{ m.status === 'FORMER' ? 'ancien membre' : 'membre actif' }}
           </p>
         }
+        <p role="status" class="sr-only">{{ member()?.name }}</p>
       </div>
+      <button
+        id="member-previous"
+        type="button"
+        aria-label="Ligne précédente"
+        class="flex size-11 shrink-0 items-center justify-center text-ink aria-disabled:opacity-35"
+        [attr.aria-disabled]="!view!.hasPrevious() || null"
+        (click)="view!.step(-1)"
+      >
+        <ui-icon name="chevron" [size]="16" class="-rotate-90" />
+      </button>
+      <button
+        id="member-next"
+        type="button"
+        aria-label="Ligne suivante"
+        class="flex size-11 shrink-0 items-center justify-center text-ink aria-disabled:opacity-35"
+        [attr.aria-disabled]="!view!.hasNext() || null"
+        (click)="view!.step(1)"
+      >
+        <ui-icon name="chevron" [size]="16" class="rotate-90" />
+      </button>
       <a
         routerLink="/members"
         aria-label="Fermer la fiche"
-        class="-me-2 flex size-11 shrink-0 items-center justify-center self-start text-gray"
+        class="flex size-11 shrink-0 items-center justify-center text-ink"
       >
-        <ui-icon name="close" [size]="20" />
+        <ui-icon name="close" [size]="18" />
       </a>
     </header>
   } @else {
@@ -85,7 +110,8 @@
 
   <!-- Masquée, et non détruite, pendant une étape : la saisie de la fiche est gardée. -->
   <div
-    class="flex flex-col gap-4 px-4 pt-4 pb-6 lg:px-8 lg:pb-10 xl:gap-3.5 xl:p-5 xl:pt-3.5"
+    class="flex flex-col gap-4 px-4 pt-4 pb-6 lg:px-8 lg:pb-10 xl:gap-3 xl:px-[18px] xl:py-3.5"
+    [class]="view?.split() ? 'min-h-0 flex-1 overflow-y-auto' : ''"
     [class.hidden]="step() && current()"
   >
     <div role="status" class="empty:hidden">
@@ -154,35 +180,7 @@
         </dl>
       }
 
-      @if (view?.split()) {
-        @if (current()?.remainingDue) {
-          <div class="grid grid-cols-2 gap-2">
-            <button
-              id="member-pay"
-              type="button"
-              class="flex min-h-11 items-center justify-center rounded-field border-[1.5px] border-line bg-white font-medium text-navy"
-              (click)="startStep('pay')"
-            >
-              Encaisser
-            </button>
-            <button
-              id="member-remind"
-              type="button"
-              class="flex min-h-11 items-center justify-center gap-2 rounded-field border-[1.5px] border-line bg-white font-medium text-navy disabled:text-gray"
-              [disabled]="!m.phone"
-              [attr.aria-describedby]="m.phone ? null : 'member-no-remind'"
-              (click)="startStep('remind')"
-            >
-              <ui-icon name="whatsapp" [size]="17" /> Relancer
-            </button>
-          </div>
-          @if (!m.phone) {
-            <p id="member-no-remind" class="text-[13px] text-gray">
-              Aucun téléphone sur la fiche : relance impossible.
-            </p>
-          }
-        }
-      } @else {
+      @if (!view?.split()) {
         @if (current(); as c) {
           @if (c.status !== 'EXEMPT') {
             <div class="grid grid-cols-2 gap-2.5">
@@ -227,12 +225,6 @@
         }
       }
 
-      @if (!m.anonymized) {
-        <p id="member-last-reminder" class="text-[13px] text-gray">
-          Dernière relance : {{ reminderDate(m.reminders[0]?.remindedAt) }}
-        </p>
-      }
-
       <section aria-labelledby="member-info" class="flex flex-col gap-3">
         <h2 id="member-info" class="font-body text-[16px] font-semibold xl:sr-only">
           Informations
@@ -247,6 +239,36 @@
           }
         }
       </section>
+
+      @if (view?.split()) {
+        @if (current()?.remainingDue) {
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              id="member-pay"
+              type="button"
+              class="flex min-h-11 items-center justify-center rounded-field border-[1.5px] border-line bg-white font-medium text-navy"
+              (click)="startStep('pay')"
+            >
+              Encaisser
+            </button>
+            <button
+              id="member-remind"
+              type="button"
+              class="flex min-h-11 items-center justify-center gap-2 rounded-field border-[1.5px] border-line bg-white font-medium text-navy disabled:text-gray"
+              [disabled]="!m.phone"
+              [attr.aria-describedby]="m.phone ? null : 'member-no-remind'"
+              (click)="startStep('remind')"
+            >
+              <ui-icon name="whatsapp" [size]="17" /> Relancer
+            </button>
+          </div>
+          @if (!m.phone) {
+            <p id="member-no-remind" class="text-[13px] text-gray">
+              Aucun téléphone sur la fiche : relance impossible.
+            </p>
+          }
+        }
+      }
 
       @if (view?.split() && !m.anonymized) {
         <!-- Absente de la planche PC : la fiche doit montrer l'état de la carte et y mener (FR-004). -->
@@ -502,6 +524,25 @@
       </div>
     }
   </div>
+  @if (view?.split() && !(step() && current()) && member() && !member()!.anonymized) {
+    <div class="grid shrink-0 grid-cols-2 gap-2 border-t border-line-soft px-[18px] py-3">
+      <a
+        id="member-cancel"
+        routerLink="/members"
+        class="flex min-h-11 items-center justify-center rounded-field border-[1.5px] border-line bg-white font-medium text-navy"
+        >Annuler</a
+      >
+      <button
+        id="member-save"
+        type="submit"
+        form="member-form"
+        class="min-h-11 rounded-field bg-gold font-bold text-navy disabled:opacity-60"
+        [disabled]="form()?.busy()"
+      >
+        Enregistrer
+      </button>
+    </div>
+  }
 </div>
 
 <bo-confirm-dialog

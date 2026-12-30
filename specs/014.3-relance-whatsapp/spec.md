@@ -69,7 +69,8 @@ texte modifié ; la date de relance figure sur sa fiche et l'opération au journ
 - **FR-002**: Le message DOIT contenir le nom du membre, les mois dus, le montant restant et les moyens de paiement connus, en français ou en arabe ; la langue préférée du membre est choisie par défaut.
 - **FR-003**: Le message DOIT être modifiable avant l'ouverture de WhatsApp ; c'est le texte modifié qui est transmis.
 - **FR-004**: Chaque ouverture de WhatsApp DOIT être notée (membre, exercice, langue, date) et inscrite au journal d'activité, sans nom, téléphone ni texte du message.
-- **FR-005**: La date de la dernière relance DOIT s'afficher sur l'écran de relance et sur la fiche du membre (« jamais » sinon).
+- **FR-005**: La date de la dernière relance DOIT s'afficher sur l'écran de relance (« jamais » sinon). La fiche du membre ne
+  l'affiche plus : la planche ne la porte pas (SPEC 014.4, clarification du 2026-12-30).
 - **FR-006**: Sur ordinateur, l'écran DOIT lister les membres en retard, permettre d'en sélectionner plusieurs et de passer de l'un à l'autre.
 - **FR-007**: L'écran et ses données DOIVENT être réservés aux trésoriers et aux administrateurs (401 sans session, 403 pour un éditeur).
 - **FR-008**: Une relance NE DOIT PAS être enregistrée pour un membre qui ne doit rien, « Ancien » ou sans téléphone.

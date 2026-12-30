@@ -16,7 +16,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { UiAvatar, UiDueStatusPill, UiIcon, UiMonthCell } from 'ui';
+import { UiDueStatusPill, UiIcon, UiMonthCell } from 'ui';
 import { SessionService } from '../../auth/session.service';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
 import { cashError } from '../cash/cash.service';
@@ -26,13 +26,10 @@ import {
   MemberPayment,
   currentFiscalYear,
   formatMru,
-  initials,
   MONTHS,
-  STATUS_TONES,
   isBehind,
   lineDetail,
   monthList,
-  reminderDate,
 } from '../dues/dues.models';
 import { MemberCard } from '../cards/cards.models';
 import { CardsService } from '../cards/cards.service';
@@ -61,12 +58,12 @@ import { MembersView } from './members-view';
     PayStep,
     RemindStep,
     RouterLink,
-    UiAvatar,
     UiDueStatusPill,
     UiIcon,
     UiMonthCell,
   ],
   templateUrl: './member-detail.html',
+  host: { '[class]': "view?.split() ? 'block h-full' : 'block'" },
 })
 export class MemberDetail implements HasUnsavedChanges {
   private readonly service = inject(DuesService);
@@ -81,7 +78,7 @@ export class MemberDetail implements HasUnsavedChanges {
 
   readonly id = input.required<string>();
   readonly card = signal<MemberCard | null>(null);
-  private readonly form = viewChild(MemberForm);
+  protected readonly form = viewChild(MemberForm);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
 
   readonly member = signal<Detail | null>(null);
@@ -100,11 +97,9 @@ export class MemberDetail implements HasUnsavedChanges {
   protected readonly year = currentFiscalYear();
   protected readonly yearLabel = `${this.year}-${this.year + 1}`;
   protected readonly formatMru = formatMru;
-  protected readonly initials = initials;
   protected readonly months = MONTHS;
   protected readonly detail = lineDetail;
   protected readonly behind = isBehind;
-  protected readonly reminderDate = reminderDate;
 
   /** État de la carte (SPEC 021), tel qu'affiché sur la fiche. */
   protected readonly cardLabel = computed(() => {
@@ -131,22 +126,6 @@ export class MemberDetail implements HasUnsavedChanges {
       default:
         return 'bg-neutral-bg text-neutral';
     }
-  });
-
-  /** Couleur de la pastille à initiales : statut de cotisation, comme dans la liste. */
-  protected readonly tone = computed(() => {
-    const line = this.current();
-    return line ? STATUS_TONES[line.status] : 'neutral';
-  });
-
-  /** Panneau PC : « doit sept. et oct. · 1 000 MRU » après le statut ; rien si le montant est à confirmer. */
-  protected readonly panelDetail = computed(() => {
-    const line = this.current();
-    if (!line || line.status === 'UNKNOWN_AMOUNT') {
-      return null;
-    }
-    const text = lineDetail(line);
-    return text[0].toLowerCase() + text.slice(1);
   });
 
   /** Étape ouverte à la place de la fiche, sur grand écran (SPEC 014.4). */
@@ -227,8 +206,13 @@ export class MemberDetail implements HasUnsavedChanges {
         this.view.added = null;
       }
       // Pendant une étape, c'est son titre qui prend le focus.
-      if (opening && !this.step()) {
-        this.focusHeading();
+      if (opening) {
+        this.view?.show(id);
+        if (this.view?.stepped) {
+          this.view.stepped = false;
+        } else if (!this.step()) {
+          this.focusHeading();
+        }
       }
       // La carte dépend de la cotisation : relue avec la fiche ; son échec ne masque pas la fiche.
       const card = await this.cards.memberCard(id).catch(() => null);

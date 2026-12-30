@@ -253,23 +253,11 @@ describe('MemberDetail (fiche d’un membre)', () => {
     await reread();
   });
 
-  it('mène à la relance du membre et montre la dernière (SPEC 014.3, US1-2)', async () => {
-    await open(
-      'TREASURER',
-      {
-        reminders: [{ fiscalYear: 2026, language: 'AR', remindedAt: '2026-12-20T10:00:00Z' }],
-      },
-      { status: 'LATE' },
-    );
+  it('mène à la relance du membre (SPEC 014.3, US1-2)', async () => {
+    await open('TREASURER', {}, { status: 'LATE' });
     expect(root().querySelector('#member-remind')!.getAttribute('href')).toContain(
       '/dues/remind?member=m1&year=',
     );
-    expect(root().querySelector('#member-last-reminder')!.textContent).toContain('20 déc. 2026');
-  });
-
-  it('montre « jamais » pour un membre exempté jamais relancé (SPEC 014.3, FR-005)', async () => {
-    await open('TREASURER', {}, { status: 'EXEMPT' });
-    expect(root().querySelector('#member-last-reminder')!.textContent).toContain('jamais');
   });
 
   it('met le focus sur le titre à l’ouverture de la fiche', async () => {

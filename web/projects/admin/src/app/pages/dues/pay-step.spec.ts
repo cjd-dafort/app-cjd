@@ -58,7 +58,7 @@ describe('PayStep (encaisser dans le panneau, SPEC 014.4)', () => {
       b.getAttribute('aria-pressed'),
     );
     expect(pressed).toEqual(['true', 'true', 'false', 'false', 'false']);
-    expect(confirm().textContent).toMatch(/Encaisser 1\s000\sMRU/);
+    expect(confirm().textContent).toMatch(/Encaisser 1\s000/);
     await verifyAccessibility(root());
   });
 

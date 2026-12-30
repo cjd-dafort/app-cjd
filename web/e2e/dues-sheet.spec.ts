@@ -96,7 +96,10 @@ test('encaisser et relancer depuis la fiche', async ({ page, request, context })
   await page.locator('#remind-send').click();
   await (await popup).close();
   await expect(page.getByRole('status').filter({ hasText: 'Message prêt pour' })).toBeVisible();
-  await expect(page.locator('#member-last-reminder')).toContainText('aujourd’hui');
+  // La liste suit les flèches du panneau.
+  await page.locator('#member-next').click();
+  await expect(page.getByRole('heading', { name: `${name} 3` })).toBeVisible();
+  await expect(page.locator('#member-next')).toBeFocused();
 
   // Cotisations : même étape, et « Encaisser d'avance » quand tout est payé.
   await page.goto('/admin/dues');

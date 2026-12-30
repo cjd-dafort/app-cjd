@@ -28,6 +28,13 @@ remplace la décision de la SPEC 036 qui ouvrait la vue « Encaisser » pour une
 
 ### Session 2026-12-30 (réponses d'après les planches et les specs, hypothèses à confirmer)
 
+- Q: Écarts entre la planche et l'écran ? → A: la planche est suivie (demande de l'utilisateur), y compris pour le
+  panneau « Nouveau membre » et la ligne « Dernière relance », retirée de la fiche (remplace la SPEC 014.3, FR-005,
+  sur ce point). Écarts gardés : cibles de 44 px, « Compte bancaire » (nom du compte), « Annuler » réservé à
+  l'Administrateur, sections gardées sous les informations, pas de « Statut » à l'ajout, explication quand un membre
+  n'a pas de téléphone.
+- Q: À quelle largeur le panneau s'ouvre-t-il ? → A: registre à partir de 1280 px ; Cotisations dès 1024 px
+  (panneau de la liste commune).
 - Q: « Annuler » après un encaissement pour le Trésorier, alors que seul l'Administrateur annule un paiement
   (SPEC 014, FR-002) ? → A: La règle de droit est gardée : « Annuler » n'est proposé qu'à l'Administrateur ; le
   Trésorier voit le message seul. `[À CONFIRMER]` par le bureau. `[écart signalé]`
