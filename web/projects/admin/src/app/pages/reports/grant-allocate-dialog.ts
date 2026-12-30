@@ -11,7 +11,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { UiAmount, UiBadge, UiChoiceChips, UiIcon, UiStatusPill } from 'ui';
+import { UiAmount, UiBadge, UiChoiceChips, UiIcon, UiStatusPill, formatMru } from 'ui';
 import { problemOf } from '../../shared/api-errors';
 import { BoFormDialog } from '../../shared/bo-form-dialog';
 import { cashError } from '../cash/cash.service';
@@ -43,9 +43,14 @@ export class GrantAllocateDialog {
 
   readonly grantId = input.required<string>();
   readonly open = input(false);
+  /** Ordinateur : panneau des dépenses dans la colonne de la fiche (planche `BO-PC-Subvention`). */
+  readonly inline = input(false);
+  /** Montants de la fiche, pour l'avertissement avant rattachement. */
+  readonly received = input(0);
+  readonly spent = input(0);
   readonly closed = output<void>();
-  /** Rapport à jour, une fois les opérations rattachées, et leur nombre. */
-  readonly allocated = output<{ report: GrantReport; count: number }>();
+  /** Rapport à jour, une fois les opérations rattachées, et leurs identifiants. */
+  readonly allocated = output<{ report: GrantReport; count: number; ids: string[] }>();
 
   readonly query = signal('');
   readonly type = signal<string | null>('ALL');
@@ -57,6 +62,19 @@ export class GrantAllocateDialog {
   readonly selected = signal<ReadonlyMap<string, AllocatableTransaction>>(new Map());
 
   protected readonly shortDate = shortDate;
+  protected readonly formatMru = formatMru;
+  protected readonly dayMonth = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+  /** Une opération à valider ne compte pas encore dans les dépenses. */
+  protected readonly excess = computed(() => {
+    const added = [...this.selected().values()]
+      .filter((t) => t.status === 'VALIDATED')
+      .reduce((sum, t) => sum + t.amount, 0);
+    return added ? this.spent() + added - this.received() : 0;
+  });
+  protected readonly expenseSubmitLabel = computed(() => {
+    const n = this.count();
+    return n === 0 ? 'Rattacher' : `Rattacher ${n} ${n === 1 ? 'dépense' : 'dépenses'}`;
+  });
   protected readonly types = [
     { value: 'ALL', label: 'Toutes' },
     { value: 'INCOME', label: 'Recettes' },
@@ -106,12 +124,15 @@ export class GrantAllocateDialog {
 
   private reset(): void {
     this.query.set('');
-    this.type.set('ALL');
+    this.type.set(this.inline() ? 'EXPENSE' : 'ALL');
     this.allDates.set(false);
     this.selected.set(new Map());
     this.page.set(null);
     this.error.set(null);
     void this.search();
+    if (this.inline()) {
+      this.focus('allocate-query');
+    }
   }
 
   /** Relit la liste ; une réponse dépassée par une recherche plus récente est ignorée. */
@@ -199,7 +220,7 @@ export class GrantAllocateDialog {
     this.busy.set(true);
     try {
       const report = await this.service.allocateAll(this.grantId(), ids);
-      this.allocated.emit({ report, count: ids.length });
+      this.allocated.emit({ report, count: ids.length, ids });
     } catch (e) {
       this.refused(e);
     } finally {

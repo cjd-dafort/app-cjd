@@ -273,48 +273,50 @@
           }
         </div>
 
-        <!-- Champs de la SPEC 015, absents des planches : conservés après les champs dessinés. -->
-        <div class="flex min-w-0 flex-col gap-1.5">
-          <label for="grant-reference" class="text-sm font-medium text-neutral"
-            >Référence de la convention (facultatif)</label
-          >
-          <input
-            id="grant-reference"
-            type="text"
-            maxlength="100"
-            autocomplete="off"
-            formControlName="agreementReference"
-            class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
-            [attr.aria-invalid]="fieldError('agreementReference') ? 'true' : null"
-            [attr.aria-describedby]="
-              fieldError('agreementReference') ? 'grant-reference-error' : null
-            "
-          />
-          @if (fieldError('agreementReference'); as e) {
-            <p id="grant-reference-error" class="text-sm text-error">{{ e }}</p>
-          }
-        </div>
-
-        <div class="flex min-w-0 flex-col gap-1.5">
-          <label for="grant-action" class="text-sm font-medium text-neutral"
-            >Action concernée (facultatif)</label
-          >
-          <select
-            id="grant-action"
-            formControlName="actionId"
-            class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
-            [attr.aria-invalid]="fieldError('actionId') ? 'true' : null"
-            [attr.aria-describedby]="fieldError('actionId') ? 'grant-action-error' : null"
-          >
-            <option value="">Aucune</option>
-            @for (a of options().actions; track a.id) {
-              <option [value]="a.id">{{ a.label }}</option>
+        <!-- Champs de la SPEC 015 absents de la planche PC : au téléphone seulement ; leurs valeurs restent envoyées. -->
+        @if (!wide()) {
+          <div class="flex min-w-0 flex-col gap-1.5">
+            <label for="grant-reference" class="text-sm font-medium text-neutral"
+              >Référence de la convention (facultatif)</label
+            >
+            <input
+              id="grant-reference"
+              type="text"
+              maxlength="100"
+              autocomplete="off"
+              formControlName="agreementReference"
+              class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
+              [attr.aria-invalid]="fieldError('agreementReference') ? 'true' : null"
+              [attr.aria-describedby]="
+                fieldError('agreementReference') ? 'grant-reference-error' : null
+              "
+            />
+            @if (fieldError('agreementReference'); as e) {
+              <p id="grant-reference-error" class="text-sm text-error">{{ e }}</p>
             }
-          </select>
-          @if (fieldError('actionId'); as e) {
-            <p id="grant-action-error" class="text-sm text-error">{{ e }}</p>
-          }
-        </div>
+          </div>
+
+          <div class="flex min-w-0 flex-col gap-1.5">
+            <label for="grant-action" class="text-sm font-medium text-neutral"
+              >Action concernée (facultatif)</label
+            >
+            <select
+              id="grant-action"
+              formControlName="actionId"
+              class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white px-3.5 text-base text-ink"
+              [attr.aria-invalid]="fieldError('actionId') ? 'true' : null"
+              [attr.aria-describedby]="fieldError('actionId') ? 'grant-action-error' : null"
+            >
+              <option value="">Aucune</option>
+              @for (a of options().actions; track a.id) {
+                <option [value]="a.id">{{ a.label }}</option>
+              }
+            </select>
+            @if (fieldError('actionId'); as e) {
+              <p id="grant-action-error" class="text-sm text-error">{{ e }}</p>
+            }
+          </div>
+        }
       </form>
 
       <div class="flex min-w-0 flex-col gap-4">

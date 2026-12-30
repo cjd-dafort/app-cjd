@@ -34,7 +34,9 @@ import { ReportsService } from './reports.service';
           <p class="rounded-field bg-error-bg p-3 text-[14px] text-error">{{ e }}</p>
         }
       </div>
-      <p id="reports-transparency-state" class="text-[14px] text-neutral">{{ stateLabel() }}</p>
+      <p id="reports-transparency-state" class="text-[14px] text-neutral">
+        {{ wide() ? wideStateLabel() : stateLabel() }}
+      </p>
       @if (status()?.figuresChanged) {
         <p id="reports-transparency-changed" class="text-[13.5px] font-medium text-warning">
           Chiffres modifiés depuis la publication : republiez pour mettre le site à jour.
@@ -73,6 +75,8 @@ export class TransparencyCard {
   protected readonly isAdmin = inject(SessionService).isAdmin;
 
   readonly year = input.required<number>();
+  /** Planche `BO-PC-Rapports`. */
+  readonly wide = input(false);
   readonly status = signal<TransparencyStatus | null>(null);
   readonly error = signal<string | null>(null);
 
@@ -103,6 +107,15 @@ export class TransparencyCard {
     return s.status === 'PUBLISHED_MODIFIED'
       ? `${label} La version de travail a changé depuis.`
       : label;
+  }
+
+  /** La planche parle des donateurs ayant accepté d'être cités ; aucun ne l'est (SPEC 015, FR-010). */
+  protected wideStateLabel(): string {
+    const s = this.status();
+    if (!s?.publishedAt) {
+      return this.stateLabel();
+    }
+    return `${this.stateLabel()} Aucun donateur particulier n’est nommé.`;
   }
 
   private async load(year: number): Promise<void> {

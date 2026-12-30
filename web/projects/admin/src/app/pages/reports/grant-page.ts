@@ -15,6 +15,7 @@ import { UiBadge, UiIcon, UiProgressBar, UiShareBars, UiStatusPill, formatMru } 
 import { BoReceiptViewer } from '../../shared/bo-receipt-viewer/bo-receipt-viewer';
 import { ReceiptViewerItem } from '../../shared/bo-receipt-viewer/receipt-viewer.models';
 import { saveBlob } from '../../shared/save-blob';
+import { UndoToast, restoreFocus } from '../../shared/undo-toast';
 import { CashService, cashError } from '../cash/cash.service';
 import { today } from '../cash/dates';
 import { GrantAllocateDialog } from './grant-allocate-dialog';
@@ -56,6 +57,7 @@ export class GrantPage implements OnInit {
   private readonly cash = inject(CashService);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
+  private readonly toast = inject(UndoToast);
 
   /** Paramètre de route `:id`. */
   readonly id = input.required<string>();
@@ -148,12 +150,32 @@ export class GrantPage implements OnInit {
     this.allocating.set(true);
   }
 
-  protected allocated(result: { report: GrantReport; count: number }): void {
+  protected allocated(result: { report: GrantReport; count: number; ids: string[] }): void {
     this.report.set(result.report);
-    this.message.set(
-      result.count === 1 ? '1 opération rattachée.' : `${result.count} opérations rattachées.`,
-    );
+    const n = result.count;
+    if (this.wide()) {
+      this.toast.show(
+        n === 1 ? '1 dépense rattachée' : `${n} dépenses rattachées`,
+        () => void this.detach(result.ids),
+      );
+    } else {
+      this.message.set(n === 1 ? '1 opération rattachée.' : `${n} opérations rattachées.`);
+    }
     this.closeAllocation();
+  }
+
+  /** « Annuler » (SPEC 015.1) : les dépenses quittent la subvention, leur action liée reste. */
+  private async detach(ids: string[]): Promise<void> {
+    try {
+      for (const id of ids) {
+        const current = await this.service.allocation(id);
+        await this.service.allocate(id, null, current.actionId, current.version);
+      }
+      restoreFocus();
+    } catch (e) {
+      this.toast.fail(cashError(e));
+    }
+    this.report.set(await this.service.grantReport(this.id()));
   }
 
   /** Le focus revient au bouton « Rattacher », quelle que soit la façon de fermer. */

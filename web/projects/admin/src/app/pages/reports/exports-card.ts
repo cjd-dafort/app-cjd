@@ -1,5 +1,6 @@
 import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { UndoToast } from '../../shared/undo-toast';
 import { ReportsService } from './reports.service';
 
 /**
@@ -16,52 +17,73 @@ import { ReportsService } from './reports.service';
       class="flex flex-col rounded-card border border-line bg-white px-4 pt-4 pb-2"
     >
       <h2 id="reports-exports-title" class="pb-1.5 text-base font-semibold">Exports</h2>
-      <ul class="flex flex-col">
-        <li class="border-t border-line-soft">
-          <a
-            id="reports-export-ag"
-            routerLink="/reports/print/annual"
-            [queryParams]="{ year: year() }"
-            class="flex min-h-12 items-center justify-between gap-3 py-2 font-medium text-navy"
-          >
-            <span>Bilan de l’AG</span
-            ><span class="text-[13px] font-normal text-gray">PDF signable</span>
-          </a>
-        </li>
-        <li class="border-t border-line-soft">
-          <a
-            id="reports-export-annual"
-            [href]="service.annualExportUrl(year())"
-            download
-            class="flex min-h-12 items-center justify-between gap-3 py-2 font-medium text-navy"
-          >
-            <span>Bilan de l’exercice</span
-            ><span class="text-[13px] font-normal text-gray">Excel</span>
-          </a>
-        </li>
-        <li class="border-t border-line-soft">
+      @if (wide()) {
+        <div class="flex flex-col gap-2 pb-2">
           <a
             id="reports-export-journal"
             [href]="service.cashJournalUrl(year())"
             download
-            class="flex min-h-12 items-center justify-between gap-3 py-2 font-medium text-navy"
+            class="flex min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-4 text-[14px] font-medium text-navy"
+            (click)="ready('Journal des opérations (Excel) prêt')"
+            >Journal (Excel)</a
           >
-            <span>Journal des opérations</span
-            ><span class="text-[13px] font-normal text-gray">Excel</span>
-          </a>
-        </li>
-        <li class="border-t border-line-soft">
           <a
             id="reports-export-dues"
             [href]="service.duesByMemberUrl(year())"
             download
-            class="flex min-h-12 items-center justify-between gap-3 py-2 font-medium text-navy"
+            class="flex min-h-11 items-center rounded-field border-[1.5px] border-line bg-white px-4 text-[14px] font-medium text-navy"
+            (click)="ready('Cotisations par membre (Excel) prêt')"
+            >Cotisations (Excel)</a
           >
-            <span>Cotisations par membre</span
-            ><span class="text-[13px] font-normal text-gray">Excel</span>
-          </a>
-        </li>
-      </ul>
+        </div>
+      } @else {
+        <ul class="flex flex-col">
+          <li class="border-t border-line-soft">
+            <a
+              id="reports-export-ag"
+              routerLink="/reports/print/annual"
+              [queryParams]="{ year: year() }"
+              class="flex min-h-12 items-center justify-between gap-3 py-2 font-medium text-navy"
+            >
+              <span>Bilan de l’AG</span
+              ><span class="text-[13px] font-normal text-gray">PDF signable</span>
+            </a>
+          </li>
+          <li class="border-t border-line-soft">
+            <a
+              id="reports-export-annual"
+              [href]="service.annualExportUrl(year())"
+              download
+              class="flex min-h-12 items-center justify-between gap-3 py-2 font-medium text-navy"
+            >
+              <span>Bilan de l’exercice</span
+              ><span class="text-[13px] font-normal text-gray">Excel</span>
+            </a>
+          </li>
+          <li class="border-t border-line-soft">
+            <a
+              id="reports-export-journal"
+              [href]="service.cashJournalUrl(year())"
+              download
+              class="flex min-h-12 items-center justify-between gap-3 py-2 font-medium text-navy"
+            >
+              <span>Journal des opérations</span
+              ><span class="text-[13px] font-normal text-gray">Excel</span>
+            </a>
+          </li>
+          <li class="border-t border-line-soft">
+            <a
+              id="reports-export-dues"
+              [href]="service.duesByMemberUrl(year())"
+              download
+              class="flex min-h-12 items-center justify-between gap-3 py-2 font-medium text-navy"
+            >
+              <span>Cotisations par membre</span
+              ><span class="text-[13px] font-normal text-gray">Excel</span>
+            </a>
+          </li>
+        </ul>
+      }
       <p class="border-t border-line-soft pt-2 text-[12.5px] text-gray">
         Chaque export est inscrit au journal d’activité.
       </p>
@@ -73,4 +95,12 @@ export class ExportsCard {
 
   /** Année de début de l'exercice affiché. */
   readonly year = input.required<number>();
+  /** Planche `BO-PC-Rapports` : deux boutons ; le bilan de l'AG est dans l'en-tête. */
+  readonly wide = input(false);
+
+  private readonly toast = inject(UndoToast);
+
+  protected ready(message: string): void {
+    this.toast.show(message);
+  }
 }

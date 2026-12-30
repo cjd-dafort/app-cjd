@@ -1,131 +1,225 @@
-<bo-form-dialog
-  dialogId="allocate-dialog"
-  heading="Rattacher des opérations"
-  [open]="open()"
-  (closed)="closed.emit()"
->
-  <p class="text-sm text-gray">
-    Cochez les recettes reçues et les dépenses financées. Les opérations elles-mêmes ne changent
-    pas. Montants en MRU.
-  </p>
-  <div role="alert" class="empty:hidden">
-    @if (error(); as e) {
-      <p id="allocate-error" tabindex="-1" class="rounded-field bg-error-bg p-3 text-error">
-        {{ e }}
+@if (inline()) {
+  <section
+    aria-labelledby="allocate-title"
+    class="flex flex-col gap-3 rounded-card border border-line bg-white px-4.5 py-4"
+    (keydown.escape)="closed.emit()"
+  >
+    <h2 id="allocate-title" class="font-body text-base font-semibold">Rattacher des dépenses</h2>
+    <p class="text-[13px] text-gray">Dépenses de la période, sans subvention.</p>
+    <div role="alert" class="empty:hidden">
+      @if (error(); as e) {
+        <p id="allocate-error" tabindex="-1" class="rounded-field bg-error-bg p-3 text-error">
+          {{ e }}
+        </p>
+      }
+    </div>
+    <form role="search" class="relative" (submit)="submitSearch($event)">
+      <label for="allocate-query" class="sr-only">Rechercher une dépense</label>
+      <ui-icon
+        name="search"
+        [size]="18"
+        class="pointer-events-none absolute inset-y-0 start-3.5 items-center text-gray"
+      />
+      <input
+        id="allocate-query"
+        type="search"
+        autocomplete="off"
+        maxlength="100"
+        placeholder="Libellé"
+        class="min-h-11 w-full rounded-field border-[1.5px] border-field bg-white ps-10 pe-3.5 text-[15px] text-ink"
+        [value]="query()"
+        (input)="changeQuery($event)"
+      />
+    </form>
+    <p id="allocate-result" role="status" class="sr-only">{{ resultLabel() }}</p>
+    @if (page()?.items?.length) {
+      <ul aria-label="Dépenses rattachables" [attr.aria-busy]="loading()">
+        @for (t of page()!.items; track t.id) {
+          <li class="border-t border-line-soft" [attr.data-allocatable]="t.id">
+            <label
+              class="grid min-h-12 cursor-pointer grid-cols-[22px_52px_minmax(0,1fr)_auto] items-center gap-3"
+            >
+              <input
+                type="checkbox"
+                class="size-[19px] accent-navy"
+                [id]="'allocate-' + t.id"
+                [checked]="selected().has(t.id)"
+                (change)="toggle(t)"
+              />
+              <span class="text-[13px] text-gray tabular-nums">{{ dayMonth(t.date) }}</span>
+              <span class="wrap-anywhere">{{ t.label }}</span>
+              <strong class="font-semibold tabular-nums">{{ formatMru(t.amount) }}</strong>
+            </label>
+          </li>
+        }
+      </ul>
+    } @else if (page() && !loading()) {
+      <p id="allocate-empty" class="py-3 text-[13px] text-gray">
+        {{
+          query().trim()
+            ? 'Aucune dépense trouvée.'
+            : 'Toutes les dépenses de la période sont rattachées.'
+        }}
       </p>
     }
-  </div>
-
-  <form role="search" class="flex flex-col gap-3" (submit)="submitSearch($event)">
-    <div class="flex flex-col gap-1.5">
-      <label for="allocate-query" class="text-sm font-medium text-neutral"
-        >Rechercher un libellé</label
+    <div role="alert" class="empty:hidden">
+      @if (excess() > 0) {
+        <p id="allocate-excess" class="rounded-field bg-warning-bg p-3 text-sm text-warning">
+          Avec cette sélection, les dépenses dépassent le montant reçu de
+          {{ formatMru(excess()) }} MRU.
+        </p>
+      }
+    </div>
+    <div class="flex justify-end gap-2">
+      <button
+        id="allocate-back"
+        type="button"
+        class="min-h-11 rounded-xl border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-navy"
+        (click)="closed.emit()"
       >
-      <div class="relative">
-        <ui-icon
-          name="search"
-          [size]="18"
-          class="pointer-events-none absolute inset-y-0 start-3.5 items-center text-gray"
-        />
-        <input
-          id="allocate-query"
-          type="search"
-          autocomplete="off"
-          maxlength="100"
-          class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white ps-10 pe-3.5 text-base text-ink"
-          [value]="query()"
-          (input)="changeQuery($event)"
-        />
-      </div>
+        Retour
+      </button>
+      <button
+        id="allocate-confirm"
+        type="button"
+        class="min-h-11 rounded-xl bg-gold px-4 text-[15px] font-bold text-navy disabled:opacity-60"
+        [disabled]="count() === 0 || busy()"
+        (click)="confirm()"
+      >
+        {{ busy() ? 'Rattachement…' : expenseSubmitLabel() }}
+      </button>
     </div>
-    <span id="allocate-type-label" class="sr-only">Type d’opération</span>
-    <ui-choice-chips
-      idPrefix="allocate-type"
-      labelledBy="allocate-type-label"
-      variant="segmented"
-      [choices]="types"
-      [selected]="type()"
-      (selectedChange)="changeType($event)"
-    />
-    <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px]">
-      <input
-        id="allocate-all-dates"
-        type="checkbox"
-        class="size-5 shrink-0 accent-navy"
-        [checked]="allDates()"
-        (change)="changeAllDates($event)"
-      />
-      Toutes les dates, même hors de la période
-    </label>
-  </form>
-
-  <p id="allocate-result" role="status" class="text-[13px] text-gray">{{ resultLabel() }}</p>
-
-  @if (page()?.items?.length) {
-    <ul
-      aria-label="Opérations rattachables"
-      class="rounded-card border border-line"
-      [attr.aria-busy]="loading()"
-    >
-      @for (t of page()!.items; track t.id) {
-        <li class="border-t border-line-soft first:border-t-0" [attr.data-allocatable]="t.id">
-          <label class="flex min-h-16 cursor-pointer items-center gap-3 px-3.5 py-2.5">
-            <input
-              type="checkbox"
-              class="size-5 shrink-0 scroll-mb-32 accent-navy"
-              [id]="'allocate-' + t.id"
-              [checked]="selected().has(t.id)"
-              (change)="toggle(t)"
-            />
-            <span class="flex min-w-0 grow flex-col gap-0.5">
-              <span class="font-medium wrap-anywhere">{{ t.label }}</span>
-              <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-gray">
-                {{ shortDate(t.date) }} · {{ t.category ?? 'Sans catégorie' }}
-                @if (t.status !== 'VALIDATED') {
-                  <ui-status-pill [status]="t.status" />
-                }
-                @if (t.outsidePeriod) {
-                  <ui-badge tone="warning">Hors période</ui-badge>
-                }
-              </span>
-            </span>
-            <ui-amount
-              class="shrink-0 text-[15px] font-bold"
-              [value]="t.type === 'EXPENSE' ? -t.amount : t.amount"
-              [unit]="false"
-            />
-          </label>
-        </li>
-      }
-    </ul>
-  }
-
-  <div
-    class="sticky bottom-0 mt-auto -mx-4 -mb-4 flex flex-col gap-2 border-t border-line bg-white px-4 py-3 lg:-mx-6 lg:-mb-6 lg:px-6"
+  </section>
+} @else {
+  <bo-form-dialog
+    dialogId="allocate-dialog"
+    heading="Rattacher des opérations"
+    [open]="open()"
+    (closed)="closed.emit()"
   >
-    <div class="flex items-center justify-between gap-3 text-sm">
-      <p id="allocate-count" role="status" [class.text-error]="tooMany()">
-        {{ countLabel() }}
-      </p>
-      @if (count() > 0) {
-        <button
-          id="allocate-clear"
-          type="button"
-          class="min-h-11 px-2 font-medium text-blue"
-          (click)="clear()"
-        >
-          Tout décocher
-        </button>
+    <p class="text-sm text-gray">
+      Cochez les recettes reçues et les dépenses financées. Les opérations elles-mêmes ne changent
+      pas. Montants en MRU.
+    </p>
+    <div role="alert" class="empty:hidden">
+      @if (error(); as e) {
+        <p id="allocate-error" tabindex="-1" class="rounded-field bg-error-bg p-3 text-error">
+          {{ e }}
+        </p>
       }
     </div>
-    <button
-      id="allocate-confirm"
-      type="button"
-      class="min-h-12 rounded-field bg-navy px-4 text-base font-semibold text-white aria-disabled:opacity-60"
-      [attr.aria-disabled]="busy() ? 'true' : null"
-      (click)="confirm()"
+
+    <form role="search" class="flex flex-col gap-3" (submit)="submitSearch($event)">
+      <div class="flex flex-col gap-1.5">
+        <label for="allocate-query" class="text-sm font-medium text-neutral"
+          >Rechercher un libellé</label
+        >
+        <div class="relative">
+          <ui-icon
+            name="search"
+            [size]="18"
+            class="pointer-events-none absolute inset-y-0 start-3.5 items-center text-gray"
+          />
+          <input
+            id="allocate-query"
+            type="search"
+            autocomplete="off"
+            maxlength="100"
+            class="min-h-12 w-full rounded-field border-[1.5px] border-field bg-white ps-10 pe-3.5 text-base text-ink"
+            [value]="query()"
+            (input)="changeQuery($event)"
+          />
+        </div>
+      </div>
+      <span id="allocate-type-label" class="sr-only">Type d’opération</span>
+      <ui-choice-chips
+        idPrefix="allocate-type"
+        labelledBy="allocate-type-label"
+        variant="segmented"
+        [choices]="types"
+        [selected]="type()"
+        (selectedChange)="changeType($event)"
+      />
+      <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px]">
+        <input
+          id="allocate-all-dates"
+          type="checkbox"
+          class="size-5 shrink-0 accent-navy"
+          [checked]="allDates()"
+          (change)="changeAllDates($event)"
+        />
+        Toutes les dates, même hors de la période
+      </label>
+    </form>
+
+    <p id="allocate-result" role="status" class="text-[13px] text-gray">{{ resultLabel() }}</p>
+
+    @if (page()?.items?.length) {
+      <ul
+        aria-label="Opérations rattachables"
+        class="rounded-card border border-line"
+        [attr.aria-busy]="loading()"
+      >
+        @for (t of page()!.items; track t.id) {
+          <li class="border-t border-line-soft first:border-t-0" [attr.data-allocatable]="t.id">
+            <label class="flex min-h-16 cursor-pointer items-center gap-3 px-3.5 py-2.5">
+              <input
+                type="checkbox"
+                class="size-5 shrink-0 scroll-mb-32 accent-navy"
+                [id]="'allocate-' + t.id"
+                [checked]="selected().has(t.id)"
+                (change)="toggle(t)"
+              />
+              <span class="flex min-w-0 grow flex-col gap-0.5">
+                <span class="font-medium wrap-anywhere">{{ t.label }}</span>
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-gray">
+                  {{ shortDate(t.date) }} · {{ t.category ?? 'Sans catégorie' }}
+                  @if (t.status !== 'VALIDATED') {
+                    <ui-status-pill [status]="t.status" />
+                  }
+                  @if (t.outsidePeriod) {
+                    <ui-badge tone="warning">Hors période</ui-badge>
+                  }
+                </span>
+              </span>
+              <ui-amount
+                class="shrink-0 text-[15px] font-bold"
+                [value]="t.type === 'EXPENSE' ? -t.amount : t.amount"
+                [unit]="false"
+              />
+            </label>
+          </li>
+        }
+      </ul>
+    }
+
+    <div
+      class="sticky bottom-0 mt-auto -mx-4 -mb-4 flex flex-col gap-2 border-t border-line bg-white px-4 py-3 lg:-mx-6 lg:-mb-6 lg:px-6"
     >
-      {{ busy() ? 'Rattachement…' : submitLabel() }}
-    </button>
-  </div>
-</bo-form-dialog>
+      <div class="flex items-center justify-between gap-3 text-sm">
+        <p id="allocate-count" role="status" [class.text-error]="tooMany()">
+          {{ countLabel() }}
+        </p>
+        @if (count() > 0) {
+          <button
+            id="allocate-clear"
+            type="button"
+            class="min-h-11 px-2 font-medium text-blue"
+            (click)="clear()"
+          >
+            Tout décocher
+          </button>
+        }
+      </div>
+      <button
+        id="allocate-confirm"
+        type="button"
+        class="min-h-12 rounded-field bg-navy px-4 text-base font-semibold text-white aria-disabled:opacity-60"
+        [attr.aria-disabled]="busy() ? 'true' : null"
+        (click)="confirm()"
+      >
+        {{ busy() ? 'Rattachement…' : submitLabel() }}
+      </button>
+    </div>
+  </bo-form-dialog>
+}

@@ -62,6 +62,10 @@ describe('ReportsPage (bilan de l’exercice)', () => {
   }
 
   const root = () => fixture.nativeElement as HTMLElement;
+  async function tab(id: string) {
+    root().querySelector<HTMLButtonElement>(`#reports-tab-${id}`)!.click();
+    await wait(fixture);
+  }
   const text = (selector: string) =>
     root().querySelector(selector)!.textContent!.replace(/\s+/g, ' ').trim();
 
@@ -76,6 +80,7 @@ describe('ReportsPage (bilan de l’exercice)', () => {
 
   it('carte « Subventions » : barre, ligne chiffrée, dépassement, liens', async () => {
     await open(true);
+    await tab('grants');
     const card = root().querySelector('[data-grant="g1"]')!;
     expect(card.textContent!.replace(/\s+/g, ' ')).toContain(
       'Reçu 150 000 · dépensé 138 200 (92 %) · reste 11 800 MRU',
@@ -104,15 +109,38 @@ describe('ReportsPage (bilan de l’exercice)', () => {
     await verifyAccessibility(root());
   });
 
-  it('exports sur ordinateur : boutons d’en-tête et carte de la colonne de droite', async () => {
+  it('ordinateur : en-tête de la planche, deux exports dans la colonne de droite', async () => {
     await open(true);
+    expect(text('h1')).toBe('Rapports');
+    expect(text('header p')).toBe('Bilans, subventions et transparence · exercice en cours');
+    expect(root().querySelector('#reports-header-journal')).toBeNull();
     expect(root().querySelector('#reports-header-ag')!.getAttribute('href')).toBe(
       '/reports/print/annual?year=2026',
     );
-    expect(root().querySelector('#reports-header-journal')!.getAttribute('href')).toContain(
-      'from=2026-09-01&to=2027-08-31',
-    );
-    expect(root().querySelector('aside bo-exports-card')).not.toBeNull();
+    const exports = [...root().querySelectorAll('aside bo-exports-card a')];
+    expect(exports.map((a) => a.textContent!.trim())).toEqual([
+      'Journal (Excel)',
+      'Cotisations (Excel)',
+    ]);
+    expect(exports[0].getAttribute('href')).toContain('from=2026-09-01&to=2027-08-31');
+  });
+
+  it('ordinateur : quatre onglets, parcourus aux flèches (SPEC 015.4)', async () => {
+    await open(true);
+    const tabs = () => [...root().querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    expect(tabs().map((t) => t.textContent!.trim())).toEqual([
+      'Synthèse',
+      'Catégories',
+      'Subventions',
+      'Soldes par compte',
+    ]);
+    expect(root().querySelector('#reports-grants-title')).toBeNull();
+    tabs()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await wait(fixture);
+    expect(tabs()[1].getAttribute('aria-selected')).toBe('true');
+    expect(root().querySelector('#reports-export-annual')).not.toBeNull();
+    expect(root().querySelector('#reports-monthly-title')).toBeNull();
+    await verifyAccessibility(root());
   });
 
   it('exports au téléphone : liste en bas de page, pas dans la colonne de droite', async () => {
@@ -141,6 +169,7 @@ describe('ReportsPage (bilan de l’exercice)', () => {
 
   it('ordinateur (1440 px) : tableau des soldes avec dates de l’exercice et total hors transferts', async () => {
     await open(true);
+    await tab('accounts');
     const headers = [
       ...root().querySelectorAll(
         'section[aria-labelledby="reports-accounts-title"] th[scope="col"]',
@@ -161,7 +190,7 @@ describe('ReportsPage (bilan de l’exercice)', () => {
   it('change d’exercice ; un exercice clôturé n’est pas provisoire ; un exercice vide le dit', async () => {
     await open(true);
     const select = root().querySelector<HTMLSelectElement>('#reports-year')!;
-    expect(select.options[0].textContent).toBe('Exercice 2026-2027 (en cours)');
+    expect(select.options[0].textContent).toBe('Exercice 2026-2027');
     select.value = '2025';
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -183,6 +212,7 @@ describe('ReportsPage (bilan de l’exercice)', () => {
     await wait(fixture);
     expect(root().querySelector('#reports-provisional')).toBeNull();
     expect(root().querySelector('#reports-empty')).not.toBeNull();
+    await tab('categories');
     expect(root().textContent).toContain('Aucune recette sur cet exercice.');
   });
 });

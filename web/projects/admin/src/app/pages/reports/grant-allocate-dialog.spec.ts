@@ -23,7 +23,7 @@ const OUTSIDE = allocatable({ id: 'o3', label: 'Transport [essai]', outsidePerio
 describe('GrantAllocateDialog (« Rattacher », SPEC 015.1 US3)', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<GrantAllocateDialog>;
-  let done: { report: GrantReport; count: number }[];
+  let done: { report: GrantReport; count: number; ids: string[] }[];
 
   const list = (): TestRequest =>
     http.expectOne((r) => r.url === '/api/admin/grants/g1/allocatable');
@@ -60,6 +60,30 @@ describe('GrantAllocateDialog (« Rattacher », SPEC 015.1 US3)', () => {
   }
 
   afterEach(() => http.verify());
+
+  it('ordinateur : « Rattacher des dépenses » dans la colonne, avec l’avertissement avant de valider', async () => {
+    await TestBed.configureTestingModule({
+      imports: [GrantAllocateDialog],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(GrantAllocateDialog);
+    fixture.componentRef.setInput('grantId', 'g1');
+    fixture.componentRef.setInput('inline', true);
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('received', 1000);
+    fixture.componentRef.setInput('spent', 900);
+    fixture.detectChanges();
+    await wait(fixture);
+    expect((await answer([allocatable({ amount: 500 })])).get('type')).toBe('EXPENSE');
+    expect(root().querySelector('bo-form-dialog, #allocate-all-dates')).toBeNull();
+    expect(text('h2')).toBe('Rattacher des dépenses');
+    expect(q<HTMLButtonElement>('#allocate-confirm').disabled).toBe(true);
+    await click('#allocate-o1');
+    expect(text('#allocate-confirm')).toBe('Rattacher 1 dépense');
+    expect(text('#allocate-excess')).toMatch(/dépassent le montant reçu de 400 MRU/);
+    await verifyAccessibility(root());
+  });
 
   it('montre d’abord la période, puis cherche, filtre par type et élargit aux autres dates (US3-1)', async () => {
     const first = await open();
@@ -100,7 +124,7 @@ describe('GrantAllocateDialog (« Rattacher », SPEC 015.1 US3)', () => {
     const report = grantReport();
     call.flush(report);
     await wait(fixture);
-    expect(done).toEqual([{ report, count: 2 }]);
+    expect(done).toEqual([{ report, count: 2, ids: ['o2', 'o1'] }]);
   });
 
   it('nomme l’opération devenue non rattachable, la décoche et relit la liste (US3-3)', async () => {

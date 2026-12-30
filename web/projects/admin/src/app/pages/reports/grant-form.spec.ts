@@ -122,6 +122,15 @@ describe('GrantForm (subvention, SPEC 015.1 US1)', () => {
     await step('end', '2027-07-31', undefined);
   });
 
+  it('ordinateur : seuls les champs de la planche, statut en trois boutons', async () => {
+    await open({ wide: true });
+    expect(root().querySelector('#grant-reference, #grant-action')).toBeNull();
+    expect(radio('GRANTED').checked).toBe(true);
+    expect(
+      [...root().querySelectorAll('fieldset label')].map((o) => o.textContent!.trim()),
+    ).toEqual(['Accordée', 'En cours', 'Clôturée']);
+  });
+
   it('téléphone : ni aperçu ni raison, la liste des statuts reste (non-régression)', async () => {
     await open();
     expect(root().querySelector('#grant-preview, #grant-save-reason')).toBeNull();
@@ -129,17 +138,14 @@ describe('GrantForm (subvention, SPEC 015.1 US1)', () => {
   });
 
   it('enregistre tous les champs puis ouvre la fiche (US1-1)', async () => {
-    await open({ wide: true });
+    await open();
     expect(root().querySelector('h1')!.textContent).toContain('Nouvelle subvention');
-    expect(radio('GRANTED').checked).toBe(true);
-    expect(
-      [...root().querySelectorAll('fieldset label')].map((o) => o.textContent!.trim()),
-    ).toEqual(['Accordée', 'En cours', 'Clôturée']);
+    expect(field('status').value).toBe('GRANTED');
     await complete();
     expect(field('title-ar').getAttribute('lang')).toBe('ar');
     expect(field('title-ar').getAttribute('dir')).toBe('rtl');
     type('title-ar', 'دروس');
-    radio('ONGOING').click();
+    type('status', 'ONGOING');
     type('reference', 'CONV-02');
     type('action', 'a1');
     await choose(pdf());
