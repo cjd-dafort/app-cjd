@@ -11,8 +11,14 @@ export type Profile =
   | 'COMPANY'
   | 'PUBLIC_INSTITUTION';
 
-/** Filtre de la liste : « Non lus » (jamais ouverts) ou « Traités » ; sans filtre, tous. */
-export type MessageFilter = 'ALL' | 'UNREAD' | 'HANDLED';
+/** Onglet de la liste ; sans filtre, tous. « À traiter » n'existe que sur ordinateur (SPEC 034). */
+export type MessageFilter = 'ALL' | 'UNREAD' | 'TO_HANDLE' | 'HANDLED';
+
+/** Statut d'un message, voulu ou d'avant un changement groupé. */
+export interface StatusChange {
+  id: string;
+  status: MessageStatus;
+}
 
 export interface MessageSummary {
   id: string;
@@ -28,7 +34,7 @@ export interface MessageList {
   page: number;
   size: number;
   total: number;
-  counts: { all: number; unread: number; handled: number };
+  counts: { all: number; unread: number; toHandle: number; handled: number };
   recipientConfigured: boolean;
   recipient: string | null;
   /** Messages dont la copie e-mail a échoué définitivement ou n'a pas été tentée. */
@@ -66,6 +72,13 @@ export const PROFILE_LABELS: Record<Profile, string> = {
   NGO_OR_FUNDER: 'ONG ou bailleur',
   COMPANY: 'Entreprise',
   PUBLIC_INSTITUTION: 'Institution publique',
+};
+
+/** Statuts tels que l'ordinateur les nomme (SPEC 009.1, FR-002). */
+export const STATUS_LABELS: Record<MessageStatus, string> = {
+  NEW: 'Non lu',
+  READ: 'À traiter',
+  HANDLED: 'Traité',
 };
 
 export const LANGUAGE_LABELS: Record<SiteLanguage, string> = { FR: 'français', AR: 'arabe' };

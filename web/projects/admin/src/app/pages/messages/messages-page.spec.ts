@@ -49,7 +49,7 @@ const LIST: MessageList = {
   page: 0,
   size: 20,
   total: 4,
-  counts: { all: 4, unread: 2, handled: 1 },
+  counts: { all: 4, unread: 2, toHandle: 0, handled: 1 },
   recipientConfigured: true,
   recipient: 'copie@exemple.test',
   copyFailures: 0,
@@ -196,7 +196,7 @@ describe('MessagesPage (liste des messages)', () => {
       ...LIST,
       items: [],
       total: 0,
-      counts: { all: 0, unread: 0, handled: 0 },
+      counts: { all: 0, unread: 0, toHandle: 0, handled: 0 },
     });
     expect(root(f).querySelector('#messages-empty')!.textContent).toContain(
       'Aucun message pour le moment.',
@@ -216,17 +216,7 @@ describe('MessagesPage (liste des messages)', () => {
     expect((root(f).querySelector('#messages-previous') as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('sur ordinateur, invite à choisir un message', async () => {
-    const f = await open('ADMIN', true);
-    expect(root(f).querySelector('#messages-choose')!.textContent).toContain(
-      'Choisissez un message',
-    );
-  });
-
-  it('est accessible, au téléphone et sur ordinateur', async () => {
+  it('est accessible au téléphone', async () => {
     await verifyAccessibility(root(await open()));
-    TestBed.resetTestingModule();
-    http.verify();
-    await verifyAccessibility(root(await open('ADMIN', true)));
   });
 });

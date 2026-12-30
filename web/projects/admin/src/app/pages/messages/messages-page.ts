@@ -1,10 +1,21 @@
-import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
 import { UiBadge, UiIcon } from 'ui';
 import { messageError } from '../../auth/errors';
 import { SessionService } from '../../auth/session.service';
+import { wideScreen } from '../../shared/wide-screen';
 import { shortDate } from './date-format';
+import { MessagesDesktop } from './messages-desktop';
 import { MessageFilter, MessageList, MessageSummary, PROFILE_LABELS } from './messages.models';
 import { MessagesService } from './messages.service';
 
@@ -17,15 +28,15 @@ const PAGE_SIZE = 20;
  */
 @Component({
   selector: 'bo-messages-page',
-  imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet, UiBadge, UiIcon],
+  imports: [FormsModule, MessagesDesktop, RouterLink, RouterOutlet, UiBadge, UiIcon],
   templateUrl: './messages-page.html',
 })
 export class MessagesPage {
   private readonly service = inject(MessagesService);
   protected readonly isAdmin = inject(SessionService).isAdmin;
 
-  /** Au-delà de 1024 px : liste et détail côte à côte (le balisage diffère, voir web/CLAUDE.md). */
-  readonly wide = signal(false);
+  /** Au-delà de 1024 px : le tableau commun et la fiche (SPEC 034). */
+  readonly wide = wideScreen();
   /** Un message est ouvert dans le `router-outlet`. */
   readonly editing = signal(false);
   readonly list = signal<MessageList | null>(null);
@@ -56,14 +67,14 @@ export class MessagesPage {
     ];
   });
 
+  private readonly desktop = viewChild(MessagesDesktop);
+
+  /** Note saisie dans la fiche de l'ordinateur (garde de la route). */
+  hasUnsavedChanges(): boolean {
+    return !!this.desktop()?.hasUnsavedChanges();
+  }
+
   constructor() {
-    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      const query = window.matchMedia('(min-width: 64rem)');
-      const follow = (e: { matches: boolean }) => this.wide.set(e.matches);
-      follow(query);
-      query.addEventListener('change', follow);
-      inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
-    }
     inject(DestroyRef).onDestroy(() => this.typing && clearTimeout(this.typing));
     // Chargement initial, puis à chaque filtre, recherche, page ou changement fait dans le détail.
     effect(() => {
@@ -71,7 +82,10 @@ export class MessagesPage {
       this.applied();
       this.page();
       this.service.changes();
-      untracked(() => void this.load());
+      // Sur ordinateur, le tableau fait ses propres lectures.
+      if (!this.wide()) {
+        untracked(() => void this.load());
+      }
     });
   }
 

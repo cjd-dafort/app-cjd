@@ -41,3 +41,19 @@ export function longDate(iso: string, now: Date = new Date()): string {
   }
   return days === 1 ? `hier à ${hour}` : `le ${DAY.format(date)} à ${hour}`;
 }
+
+const LONG_WEEKDAY = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', timeZone: ZONE });
+
+/** Colonne « Reçu » de l'ordinateur : « Aujourd’hui à 10:24 », « Hier », « Lundi », « 12 sept. ». */
+export function receivedLabel(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso);
+  const days = daysBetween(date, now);
+  if (days <= 0) {
+    return `Aujourd’hui à ${HOUR.format(date)}`;
+  }
+  if (days > 1 && days < 7) {
+    const day = LONG_WEEKDAY.format(date);
+    return day.charAt(0).toUpperCase() + day.slice(1);
+  }
+  return shortDate(iso, now);
+}
