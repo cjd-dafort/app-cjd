@@ -1,4 +1,4 @@
-import { APIRequestContext, expect, test } from '@playwright/test';
+import { APIRequestContext, Page, expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import {
@@ -34,6 +34,14 @@ test.afterAll(() => {
 });
 
 const isDesktop = () => test.info().project.name === 'desktop';
+
+/** Ouvre un message : la ligne du tableau sur ordinateur, la carte au téléphone. */
+async function openMessage(page: Page, name: string): Promise<void> {
+  await page
+    .getByRole(isDesktop() ? 'button' : 'link', { name: isDesktop() ? name : new RegExp(name) })
+    .first()
+    .click();
+}
 
 /** Dépose un message par l'API publique, comme le ferait le site (adresse IP fictive propre à l'appel). */
 async function deposit(
@@ -135,10 +143,11 @@ test('un visiteur écrit sur /fr, avec un e-mail, et peut renvoyer un autre mess
   await expect(page.locator('#cf-name')).toHaveValue('');
 });
 
-test('un éditeur traite un message : Nouveau, Lu, WhatsApp, note, Traité', async ({
+test('au téléphone, un éditeur traite un message : Nouveau, Lu, WhatsApp, note, Traité', async ({
   page,
   request,
 }) => {
+  test.skip(isDesktop(), 'parcours du téléphone');
   test.setTimeout(180_000);
   const name = `E2E Parent ${randomUUID().slice(0, 6)}`;
   await deposit(request, name, '22 33 44 55', 'AR');
@@ -172,7 +181,7 @@ test('un éditeur traite un message : Nouveau, Lu, WhatsApp, note, Traité', asy
   await expect(whatsapp).toHaveAttribute('href', /^https:\/\/wa\.me\/22222334455\?text=/);
   expect(decodeURIComponent((await whatsapp.getAttribute('href')) ?? '')).toContain('مرحبا');
   await expect(page.locator('#message-reply-mail')).toHaveCount(0);
-  await expect(page.locator('#message-delete-desktop, #message-delete-mobile')).toHaveCount(0);
+  await expect(page.locator('#message-delete-mobile')).toHaveCount(0);
   await expectNoHorizontalScroll(page, 'détail d’un message');
   await verifyAccessibility(page, 'détail d’un message');
 
@@ -182,9 +191,7 @@ test('un éditeur traite un message : Nouveau, Lu, WhatsApp, note, Traité', asy
   await expect(page.getByText('Note enregistrée.')).toBeVisible();
 
   // « Marquer comme traité », puis annuler, puis traiter.
-  const handled = page.locator(
-    isDesktop() ? '#message-handled-desktop' : '#message-handled-mobile',
-  );
+  const handled = page.locator('#message-handled-mobile');
   await handled.click();
   await expect(handled).toHaveText('Traité · annuler');
   await handled.click();
@@ -193,9 +200,7 @@ test('un éditeur traite un message : Nouveau, Lu, WhatsApp, note, Traité', asy
   await expect(handled).toHaveText('Traité · annuler');
 
   // Retour à la liste : le message est « Traité » et n'est plus dans « Non lus ».
-  if (!isDesktop()) {
-    await page.locator('#message-back').click();
-  }
+  await page.locator('#message-back').click();
   await expect(page.locator('#messages-heading')).toBeVisible();
   await page.locator('#messages-filter-handled').click();
   await expect(page.locator('a', { hasText: name }).first()).toContainText('Traité');
@@ -243,7 +248,7 @@ test('un message dont le contact est un e-mail se répond par e-mail', async ({ 
   await signIn(page, request, 'EDITOR');
 
   await page.goto('/admin/messages');
-  await page.locator('a', { hasText: name }).first().click();
+  await openMessage(page, name);
 
   const mail = page.locator('#message-reply-mail');
   await expect(mail).toHaveAttribute('href', /^mailto:partenaire@exemple\.test\?subject=/);
@@ -251,10 +256,11 @@ test('un message dont le contact est un e-mail se répond par e-mail', async ({ 
   await expect(page.locator('#message-reply-whatsapp')).toHaveCount(0);
 });
 
-test('un administrateur exporte en CSV puis supprime après confirmation', async ({
+test('au téléphone, un administrateur exporte en CSV puis supprime après confirmation', async ({
   page,
   request,
 }) => {
+  test.skip(isDesktop(), 'parcours du téléphone');
   test.setTimeout(180_000);
   const name = `E2E Donateur ${randomUUID().slice(0, 6)}`;
   await deposit(request, name, 'donateur@exemple.test');
@@ -275,7 +281,7 @@ test('un administrateur exporte en CSV puis supprime après confirmation', async
 
   // Suppression : annuler ne supprime rien ; confirmer supprime définitivement.
   await page.locator('a', { hasText: name }).first().click();
-  const remove = page.locator(isDesktop() ? '#message-delete-desktop' : '#message-delete-mobile');
+  const remove = page.locator('#message-delete-mobile');
   await remove.click();
   await expect(page.locator('#message-delete-confirm')).toBeVisible();
   await verifyAccessibility(page, 'confirmation de suppression');
@@ -289,4 +295,81 @@ test('un administrateur exporte en CSV puis supprime après confirmation', async
   await page.locator('#message-delete-confirm').click();
   await expect(page).toHaveURL(/\/admin\/messages$/);
   await expect(page.locator('a', { hasText: name })).toHaveCount(0);
+});
+
+test('sur ordinateur, un éditeur traite un message dans la fiche, avec annulation', async ({
+  page,
+  request,
+}) => {
+  test.skip(!isDesktop(), 'parcours de l’ordinateur');
+  test.setTimeout(180_000);
+  const name = `E2E Parent ${randomUUID().slice(0, 6)}`;
+  await deposit(request, name, '22 33 44 55', 'AR');
+  await signIn(page, request, 'EDITOR');
+
+  await page.goto('/admin/messages');
+  await expect(page.getByRole('heading', { name: 'Messages', level: 1 })).toBeVisible();
+  await expect(page.locator('#messages-subtitle')).toContainText(`copie envoyée à ${RECIPIENT}`);
+  await page.getByRole('searchbox', { name: 'Rechercher' }).fill(name.toLowerCase());
+  const row = page.locator('tbody tr', { hasText: name });
+  await expect(row).toContainText('Non lu');
+  await expect(page.getByRole('button', { name: 'Exporter' })).toHaveCount(0);
+  await expectNoHorizontalScroll(page, 'tableau des messages');
+  await verifyAccessibility(page, 'tableau des messages');
+
+  await openMessage(page, name);
+  await expect(page.locator('#message-status')).toHaveText('À traiter');
+  await expect(page.locator('#message-reply-whatsapp')).toHaveAttribute('href', /wa\.me/);
+  await expect(page.locator('#message-delete')).toHaveCount(0);
+  await verifyAccessibility(page, 'fiche d’un message');
+
+  await page.locator('#message-note').fill('Rappelée le 30/09.');
+  await page.getByRole('button', { name: 'Fermer le détail' }).click();
+  await expect(page.getByText('Des modifications ne sont pas enregistrées.')).toBeVisible();
+  await page.locator('#leave-stay').click();
+  await page.locator('#message-note-save').click();
+  await expect(page.getByText('Note enregistrée')).toBeVisible();
+
+  await page.locator('#message-handled').click();
+  await expect(page.locator('#message-status')).toHaveText('Traité');
+  await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await expect(page.locator('#message-status')).toHaveText('À traiter');
+
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/admin\/messages$/);
+});
+
+test('sur ordinateur, un administrateur traite, exporte et supprime une sélection', async ({
+  page,
+  request,
+}) => {
+  test.skip(!isDesktop(), 'parcours de l’ordinateur');
+  test.setTimeout(180_000);
+  const prefix = `E2E Lot ${randomUUID().slice(0, 6)}`;
+  await deposit(request, `${prefix} un`, 'un@exemple.test');
+  await deposit(request, `${prefix} deux`, 'deux@exemple.test');
+  await signIn(page, request, 'ADMIN');
+
+  await page.goto('/admin/messages');
+  await page.getByRole('searchbox', { name: 'Rechercher' }).fill(prefix);
+  const rows = page.locator('tbody tr', { hasText: prefix });
+  await expect(rows).toHaveCount(2);
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exporter' }).click();
+  await page.getByRole('button', { name: 'Excel (.xlsx)' }).click();
+  expect((await download).suggestedFilename()).toBe('messages.xlsx');
+
+  await page.getByLabel('Tout sélectionner sur cette page').check();
+  await page.getByRole('button', { name: 'Marquer traités' }).click();
+  await expect(page.getByText('2 messages traités')).toBeVisible();
+  await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await expect(rows.filter({ hasText: 'Non lu' })).toHaveCount(2);
+
+  await page.getByLabel('Tout sélectionner sur cette page').check();
+  await page.getByRole('button', { name: 'Supprimer' }).click();
+  await expect(page.getByText('2 messages supprimés')).toBeVisible();
+  await expect(rows).toHaveCount(0);
+  await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await expect(rows).toHaveCount(2);
 });
