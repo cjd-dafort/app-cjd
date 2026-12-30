@@ -36,8 +36,14 @@
       labelledBy="news-mode-label"
       [choices]="modes()"
       [selected]="mode()"
+      [describedBy]="online() ? 'news-mode-help' : null"
       (selectedChange)="chooseMode($event)"
     />
+    @if (online()) {
+      <p id="news-mode-help" class="text-sm text-gray">
+        Une actualité en ligne ne se programme pas.
+      </p>
+    }
     @if (online() && mode() === 'DRAFT') {
       <p class="text-sm text-gray">
         Le site garde la version publiée. Pour la retirer, utilisez « Dépublier ».
@@ -130,6 +136,7 @@
           <button
             type="button"
             aria-label="Gras"
+            lang="fr"
             class="size-11 rounded-lg font-bold text-ink hover:bg-line-soft"
             (click)="format('bold')"
           >
@@ -138,6 +145,7 @@
           <button
             type="button"
             aria-label="Italique"
+            lang="fr"
             class="size-11 rounded-lg font-serif text-ink italic hover:bg-line-soft"
             (click)="format('italic')"
           >
@@ -146,6 +154,7 @@
           <button
             type="button"
             aria-label="Liste"
+            lang="fr"
             class="flex size-11 items-center justify-center rounded-lg text-ink hover:bg-line-soft"
             (click)="format('list')"
           >
@@ -154,6 +163,7 @@
           <button
             type="button"
             aria-label="Lien"
+            lang="fr"
             class="flex size-11 items-center justify-center rounded-lg text-ink hover:bg-line-soft"
             (click)="format('link')"
           >
@@ -177,7 +187,9 @@
         Gras, italique, listes et liens https seulement. Une ligne vide sépare les paragraphes.
       </p>
       @if (errorOf('body.' + lang); as e) {
-        <p [id]="'news-body-error-' + lang" class="text-sm text-error">{{ e }}</p>
+        <p [id]="'news-body-error-' + lang" class="text-sm text-error" lang="fr" dir="ltr">
+          {{ e }}
+        </p>
       }
     </div>
   }
@@ -376,6 +388,7 @@
               id="news-panel"
               role="tabpanel"
               [attr.aria-labelledby]="'news-tab-' + language()"
+              [attr.lang]="language()"
               [attr.dir]="language() === 'ar' ? 'rtl' : null"
               class="flex min-h-0 grow flex-col gap-3.5 overflow-y-auto px-5 py-4 [@media(max-height:800px)]:gap-2 [@media(max-height:800px)]:py-2.5"
             >
@@ -442,6 +455,7 @@
               label="Image de couverture"
               idBase="news-cover"
               [media]="media()"
+              [errorId]="errorOf('coverId') ? 'news-cover-error' : null"
               (mediaChange)="chooseCover($event)"
               (cropped)="cropSaved()"
             />
@@ -451,6 +465,7 @@
             id="news-panel"
             role="tabpanel"
             [attr.aria-labelledby]="'news-tab-' + language()"
+            [attr.lang]="language()"
             [attr.dir]="language() === 'ar' ? 'rtl' : null"
             class="flex flex-col gap-4"
           >

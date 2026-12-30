@@ -227,4 +227,144 @@ describe('NewsEditor', () => {
     await type('news-title-fr', 'Autre');
     expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
   });
+
+  const COVERED = {
+    coverId: 'm1',
+    displayDate: '2026-08-24',
+    title: { fr: 'Actualité de test', ar: null },
+    summary: { fr: 'Résumé', ar: null },
+    body: { fr: 'Texte', ar: null },
+  };
+
+  /** Ouvre une actualité qui a sa photo, dont la lecture est refusée : seule sa présence compte ici. */
+  async function openCovered(over: Partial<NewsAdmin>) {
+    await open(news({ working: COVERED, ...over }));
+    http.expectOne('/api/admin/media/m1').flush({}, { status: 404, statusText: 'Not Found' });
+    await wait(fixture);
+  }
+
+  /** À partir de 1024 px (jsdom n'a pas `matchMedia`). */
+  function onDesktop() {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+    }));
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  const put = () => http.expectOne({ method: 'PUT', url: '/api/admin/news/n1' });
+  const act = (action: string) =>
+    http.expectOne({ method: 'POST', url: `/api/admin/news/n1/${action}` });
+
+  async function press(id: string) {
+    button(id).click();
+    await wait(fixture);
+  }
+
+  it('programmer : la saisie est enregistrée puis programmée (US2-1)', async () => {
+    await openCovered({ status: 'DRAFT', publishedAt: null, slugLocked: false });
+    await chooseStatus('SCHEDULED');
+    await type('news-scheduled', '2030-01-15T09:00');
+    await press('button-publish');
+    put().flush(news({ working: COVERED, status: 'DRAFT', version: 2 }));
+    await wait(fixture);
+    const request = act('schedule');
+    expect(request.request.body.version).toBe(2);
+    request.flush(
+      news({
+        working: COVERED,
+        status: 'SCHEDULED',
+        scheduledFor: '2030-01-15T09:00:00Z',
+        version: 3,
+      }),
+    );
+    await wait(fixture);
+    expect(text('news-message')).toBe('Publication programmée');
+  });
+
+  it('« Programmé » sans date : rien n’est envoyé (US2-1)', async () => {
+    await openCovered({ status: 'DRAFT', publishedAt: null, slugLocked: false });
+    await chooseStatus('SCHEDULED');
+    await press('button-publish');
+    http.expectNone({ method: 'PUT', url: '/api/admin/news/n1' });
+    expect(text('news-scheduled-error')).toBe(
+      'La date et l’heure de publication sont obligatoires',
+    );
+  });
+
+  it('programmée remise en brouillon : la programmation est annulée puis la saisie enregistrée (US2-5)', async () => {
+    await openCovered({
+      status: 'SCHEDULED',
+      scheduledFor: '2030-01-15T09:00:00Z',
+      publishedAt: null,
+    });
+    await chooseStatus('DRAFT');
+    await press('button-publish');
+    act('unschedule').flush(news({ working: COVERED, status: 'DRAFT', version: 2 }));
+    await wait(fixture);
+    const request = put();
+    expect(request.request.body.version).toBe(2);
+    request.flush(news({ working: COVERED, status: 'DRAFT', version: 3 }));
+    await wait(fixture);
+    expect(text('news-message')).toBe('Brouillon enregistré');
+  });
+
+  it('sur ordinateur, « Enregistrer le brouillon » (US2-2)', async () => {
+    onDesktop();
+    await open(draft());
+    expect(text('button-publish')).toBe('Enregistrer le brouillon');
+  });
+
+  it('sur ordinateur, une actualité en ligne propose « Publier les modifications » (US2-3)', async () => {
+    onDesktop();
+    await openCovered({ status: 'PUBLISHED_MODIFIED', hasDraft: true });
+    expect(text('button-publish')).toBe('Publier les modifications');
+    await press('button-publish');
+    put().flush(news({ working: COVERED, status: 'PUBLISHED_MODIFIED', version: 2 }));
+    await wait(fixture);
+    act('publish').flush(news({ working: COVERED, version: 3 }));
+    await wait(fixture);
+    expect(text('news-message')).toBe('Actualité publiée');
+  });
+
+  it('dépublier avec une saisie refusée : retirée d’abord, la saisie reste et l’erreur s’affiche', async () => {
+    await open(news({}));
+    await type('news-title-fr', '');
+    await press('button-unpublish');
+    await press('button-unpublish-confirm');
+    act('unpublish').flush(news({ status: 'DRAFT', version: 2 }));
+    await wait(fixture);
+    const request = put();
+    expect(request.request.body.version).toBe(2);
+    request.flush(
+      { errors: [{ field: 'title.fr', message: 'Le titre français est obligatoire' }] },
+      { status: 422, statusText: 'Unprocessable Content' },
+    );
+    await wait(fixture);
+    expect(element().querySelector<HTMLTextAreaElement>('#news-title-fr')!.value).toBe('');
+    expect(text('news-message')).toContain('retirée du site');
+    expect(element().querySelector('#news-error')).not.toBeNull();
+    expect(text('badge-status')).toBe('Brouillon');
+  });
+
+  it('arrivée depuis « Publier » du tableau : quitter sans rien saisir ne demande rien (US3-2)', async () => {
+    history.replaceState({ publish: true }, '');
+    await open(draft());
+    expect(text('button-reason')).toBe('Photo manquante');
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
+  });
+
+  it('en ligne, « Programmé » est désactivé et la raison est écrite ; les textes portent leur langue', async () => {
+    await open(news({}));
+    expect(button('news-mode-SCHEDULED').getAttribute('aria-disabled')).toBe('true');
+    expect(text('news-mode-help')).toBe('Une actualité en ligne ne se programme pas.');
+    button('news-tab-ar').click();
+    await wait(fixture);
+    expect(element().querySelector('#news-panel')!.getAttribute('lang')).toBe('ar');
+    expect(button('news-cover-choose')).not.toBeNull();
+  });
 });

@@ -2,6 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
+  afterNextRender,
+  inject,
   input,
   signal,
   viewChild,
@@ -31,6 +34,7 @@ import { Language, SharePreview } from './news.models';
         >
           <h2 id="news-preview-heading" class="text-base font-semibold">Aperçu</h2>
           <button
+            #closeButton
             id="news-preview-close"
             type="button"
             class="min-h-11 rounded-xl border border-line-strong px-3.5 text-sm font-medium text-navy"
@@ -72,10 +76,20 @@ import { Language, SharePreview } from './news.models';
                 <img [src]="image.url" alt="" class="size-18 shrink-0 rounded-lg object-cover" />
               }
               <span class="flex min-w-0 flex-col gap-0.5">
-                <span class="text-sm font-semibold">{{ p.title ?? '[Titre manquant]' }}</span>
-                <span class="text-[13px] leading-snug text-gray">{{
-                  p.description ?? '[Résumé manquant]'
-                }}</span>
+                <span
+                  id="share-title"
+                  class="text-sm font-semibold"
+                  [attr.lang]="p.title ? language() : 'fr'"
+                  [attr.dir]="p.title && language() === 'ar' ? 'rtl' : 'ltr'"
+                  >{{ p.title ?? '[Titre manquant]' }}</span
+                >
+                <span
+                  id="share-description"
+                  class="text-[13px] leading-snug text-gray"
+                  [attr.lang]="p.description ? language() : 'fr'"
+                  [attr.dir]="p.description && language() === 'ar' ? 'rtl' : 'ltr'"
+                  >{{ p.description ?? '[Résumé manquant]' }}</span
+                >
                 <span dir="ltr" class="truncate text-xs text-success">{{ p.url }}</span>
               </span>
             </div>
@@ -95,10 +109,19 @@ export class NewsPreview {
 
   protected readonly opened = signal(false);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
+  private readonly injector = inject(Injector);
 
+  /** La boîte s'ouvre une fois son contenu rendu : elle a alors son titre, et le focus va sur « Fermer ». */
   open(): void {
     this.opened.set(true);
-    this.dialog().nativeElement.showModal?.();
+    afterNextRender(
+      () => {
+        this.dialog().nativeElement.showModal?.();
+        this.closeButton()?.nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   close(): void {

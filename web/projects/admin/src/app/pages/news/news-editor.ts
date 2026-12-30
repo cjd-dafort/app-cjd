@@ -136,6 +136,10 @@ export class NewsEditor implements HasUnsavedChanges {
   /** À partir de 1024 px : deux colonnes, bouton dans l'en-tête (le balisage diffère). */
   readonly wide = signal(false);
   private readonly removed = signal(false);
+  /** Passage de « /news/new » à l'adresse de l'actualité créée : on ne quitte pas l'écran. */
+  private moving = false;
+  /** Statut « Publié » posé par l'écran (arrivée depuis « Publier » du tableau) : ce n'est pas une saisie. */
+  private readonly forcedMode = signal<Mode | null>(null);
   private readonly revision = signal(0);
   private readonly initialDate = signal(today());
 
@@ -169,7 +173,7 @@ export class NewsEditor implements HasUnsavedChanges {
     { value: 'PUBLISHED', label: 'Publié' },
   ]);
 
-  private readonly changed = computed(() => {
+  private readonly saved = computed(() => {
     const news = this.news();
     const empty = {
       displayDate: this.initialDate(),
@@ -178,13 +182,16 @@ export class NewsEditor implements HasUnsavedChanges {
       summary: { fr: '', ar: '' },
       body: { fr: '', ar: '' },
     };
-    const saved = news
+    return news
       ? fingerprint(valuesOf(news), news.working.coverId, modeOf(news))
       : fingerprint(empty, null, 'DRAFT');
-    // En ligne, « Brouillon » ne change rien à lui seul : le site garde la version publiée (FR-008).
-    const mode = this.online() && this.mode() === 'DRAFT' ? 'PUBLISHED' : this.mode();
-    return fingerprint(this.values(), this.coverId(), mode) !== saved;
   });
+  /** Le bouton principal a quelque chose à envoyer. */
+  private readonly changed = computed(() => this.differs(this.mode()));
+  /** La personne a saisi quelque chose qui n'est pas enregistré. */
+  private readonly edited = computed(() =>
+    this.differs(this.mode() === this.forcedMode() ? modeOf(this.news()) : this.mode()),
+  );
 
   /** Raison écrite à côté du bouton principal bloqué (FR-003) ; `null` : il peut agir. */
   protected readonly reason = computed(() =>
@@ -246,7 +253,13 @@ export class NewsEditor implements HasUnsavedChanges {
   }
 
   hasUnsavedChanges(): boolean {
-    return !this.removed() && this.ready() && this.changed();
+    return !this.moving && !this.removed() && this.ready() && this.edited();
+  }
+
+  private differs(chosen: Mode): boolean {
+    // En ligne, « Brouillon » ne change rien à lui seul : le site garde la version publiée (FR-008).
+    const mode = this.online() && chosen === 'DRAFT' ? 'PUBLISHED' : chosen;
+    return fingerprint(this.values(), this.coverId(), mode) !== this.saved();
   }
 
   protected control(text: Text, language: Language): FormControl<string> {
@@ -267,6 +280,7 @@ export class NewsEditor implements HasUnsavedChanges {
   }
 
   protected chooseMode(mode: string | null): void {
+    this.forcedMode.set(null);
     this.mode.set(mode as Mode);
     this.message.set(null);
   }
@@ -336,6 +350,12 @@ export class NewsEditor implements HasUnsavedChanges {
     }
     const mode = this.mode();
     const scheduledFor = this.form.controls.scheduledFor.value;
+    // Avant tout envoi : sans date, rien n'est enregistré ni programmé.
+    if (mode === 'SCHEDULED' && !scheduledFor) {
+      this.message.set(null);
+      this.showErrors({ scheduledFor: 'La date et l’heure de publication sont obligatoires' });
+      return;
+    }
     await this.run(async () => {
       await this.picker()?.finish();
       let current = this.news();
@@ -350,10 +370,6 @@ export class NewsEditor implements HasUnsavedChanges {
       if (mode === 'PUBLISHED') {
         const published = await this.service.act(current.id, 'publish', current.version);
         return [published, 'Actualité publiée'];
-      }
-      if (!scheduledFor) {
-        this.showErrors({ scheduledFor: 'La date et l’heure de publication sont obligatoires' });
-        return null;
       }
       const scheduled = await this.service.schedule(
         current.id,
@@ -383,15 +399,27 @@ export class NewsEditor implements HasUnsavedChanges {
     this.deleteDialog()?.open();
   }
 
+  /**
+   * Le retrait d'abord : un champ invalide ne l'empêche jamais. La saisie non enregistrée va ensuite dans le brouillon ;
+   * si elle est refusée, les champs la gardent et l'erreur s'affiche.
+   */
   protected async unpublish(): Promise<void> {
     this.unpublishDialog()?.close();
+    const current = this.news();
+    if (!current) {
+      return;
+    }
+    const done = 'Actualité retirée du site : sa page n’existe plus.';
     await this.run(async () => {
-      // La saisie en cours est gardée dans le brouillon.
-      const current = this.changed() ? await this.persist() : this.news()!;
-      return [
-        await this.service.act(current.id, 'unpublish', current.version),
-        'Actualité retirée du site : sa page n’existe plus.',
-      ];
+      const unsaved = this.edited();
+      const retired = await this.service.act(current.id, 'unpublish', current.version);
+      if (!unsaved) {
+        return [retired, done];
+      }
+      this.news.set(retired);
+      this.mode.set('DRAFT');
+      this.message.set(done);
+      return [await this.persist(), done];
     });
   }
 
@@ -419,7 +447,13 @@ export class NewsEditor implements HasUnsavedChanges {
       const created = await this.service.create(input);
       // Même route pour « new » et « :id » (app.routes.ts) : l'éditeur n'est pas recréé, il garde la saisie.
       this.news.set(created);
-      await this.router.navigate(['/news', created.id], { replaceUrl: true });
+      // La garde de sortie est aussi interrogée quand seul le paramètre change : ne rien demander ici.
+      this.moving = true;
+      try {
+        await this.router.navigate(['/news', created.id], { replaceUrl: true });
+      } finally {
+        this.moving = false;
+      }
       return created;
     }
     const saved = await this.service.save(current.id, input);
@@ -494,6 +528,7 @@ export class NewsEditor implements HasUnsavedChanges {
       this.apply(await this.service.read(id));
       // Arrivée depuis « Publier » du tableau alors qu'il manque un élément : le bouton dit lequel.
       if (typeof history !== 'undefined' && history.state?.publish) {
+        this.forcedMode.set('PUBLISHED');
         this.mode.set('PUBLISHED');
         history.replaceState({ ...history.state, publish: false }, '');
       }
@@ -523,6 +558,7 @@ export class NewsEditor implements HasUnsavedChanges {
     this.coverId.set(null);
     this.mode.set('DRAFT');
     this.removed.set(false);
+    this.forcedMode.set(null);
     this.initialDate.set(today());
     this.form.reset({ displayDate: this.initialDate() });
   }
@@ -530,6 +566,7 @@ export class NewsEditor implements HasUnsavedChanges {
   private apply(news: NewsAdmin): void {
     this.news.set(news);
     this.removed.set(false);
+    this.forcedMode.set(null);
     this.form.reset(valuesOf(news));
     this.mode.set(modeOf(news));
     this.coverId.set(news.working.coverId);
