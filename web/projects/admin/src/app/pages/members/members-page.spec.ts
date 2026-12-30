@@ -194,6 +194,32 @@ describe('MembersPage (ordinateur)', () => {
     expect(view.queue.current()).toBe('m1');
   });
 
+  it('annonce un export en échec, puis efface le message au nouvel essai', async () => {
+    const fixture = await open('ADMIN');
+    const root = fixture.nativeElement as HTMLElement;
+    const exportAll = async () => {
+      root.querySelector<HTMLButtonElement>('[data-list-export]')!.click();
+      await wait(fixture);
+      [...root.querySelectorAll('button')]
+        .find((button) => button.textContent!.trim() === 'Excel (.xlsx)')!
+        .click();
+      await wait(fixture);
+      return http.expectOne('/api/admin/members/export.xlsx');
+    };
+    const alert = () => root.querySelector('[data-export-error]')!;
+
+    (await exportAll()).flush(new Blob(), { status: 500, statusText: 'Erreur' });
+    await wait(fixture);
+    expect(alert().getAttribute('role')).toBe('alert');
+    expect(alert().textContent!.trim()).not.toBe('');
+
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    (await exportAll()).flush(new Blob());
+    await wait(fixture);
+    expect(alert().textContent!.trim()).toBe('');
+    vi.restoreAllMocks();
+  });
+
   it('n’offre pas l’export au trésorier (FR-001)', async () => {
     const root = (await open('TREASURER')).nativeElement as HTMLElement;
     expect(root.querySelector('[data-list-export]')).toBeNull();

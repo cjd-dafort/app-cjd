@@ -82,6 +82,11 @@
         [class]="child() ? 'xl:p-0' : 'px-8 py-5'"
         [class.hidden]="!view.split() && child()"
       >
+        <div role="alert" data-export-error class="empty:hidden">
+          @if (exportError(); as e) {
+            <p class="mb-2 rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
+          }
+        </div>
         <bo-members-desktop
           [list]="list"
           [members]="members()"
