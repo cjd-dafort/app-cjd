@@ -69,10 +69,8 @@ test('le trésorier lit le bilan et change d’exercice', async ({ browser }) =>
   await expect(year).toContainText(
     wide ? `Exercice ${YEAR}-${YEAR + 1}` : `Exercice ${YEAR}-${YEAR + 1} (en cours)`,
   );
-  for (const label of ['Recettes', 'Dépenses']) {
-    await expect(
-      treasurer.locator('ui-stat-tile').filter({ hasText: label }).first(),
-    ).toBeVisible();
+  for (const tile of ['#reports-income', '#reports-expense']) {
+    await expect(treasurer.locator(tile)).toBeVisible();
   }
   await expect(treasurer.getByText('Exercice non clôturé')).toBeVisible();
   await expect(
