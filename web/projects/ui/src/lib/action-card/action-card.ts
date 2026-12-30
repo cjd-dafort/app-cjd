@@ -30,10 +30,18 @@ export type UiActionCardLayout = 'auto' | 'phone' | 'desktop';
 const LAYOUTS = {
   auto: {
     radius: 'rounded-[20px] lg:rounded-[22px]',
-    featured: 'lg:grid lg:grid-cols-2',
+    featured: 'lg:grid lg:grid-cols-[minmax(0,8fr)_minmax(0,7fr)]',
+    featuredPhoto: 'aspect-video lg:self-stretch',
+    badge:
+      'start-3 top-3 px-2.5 py-1 text-[13px] lg:start-4.5 lg:top-4.5 lg:px-3 lg:py-[5px] lg:text-[15px]',
     body: 'gap-2 p-4.5 pb-5 lg:gap-2.5 lg:p-6',
+    bodyFeatured: 'gap-2 p-4.5 pb-5 lg:justify-center lg:gap-3.5 lg:px-11 lg:py-10',
+    where: 'text-sm',
+    whereFeatured: 'text-sm lg:text-[15px]',
+    text: 'text-base',
+    textFeatured: 'text-base lg:text-[17px]',
     title: 'text-[21px] lg:text-[23px]',
-    titleFeatured: 'text-[21px] lg:text-[30px]',
+    titleFeatured: 'text-[21px] lg:text-[32px]',
     note: 'mt-1.5 lg:mt-auto lg:pt-3',
     figures: 'mt-2 pt-3.5 lg:pt-4',
     figuresAlone: 'lg:mt-auto',
@@ -43,7 +51,14 @@ const LAYOUTS = {
   phone: {
     radius: 'rounded-[20px]',
     featured: '',
+    featuredPhoto: 'aspect-video',
+    badge: 'start-3 top-3 px-2.5 py-1 text-[13px]',
     body: 'gap-2 p-4.5 pb-5',
+    bodyFeatured: 'gap-2 p-4.5 pb-5',
+    where: 'text-sm',
+    whereFeatured: 'text-sm',
+    text: 'text-base',
+    textFeatured: 'text-base',
     title: 'text-[21px]',
     titleFeatured: 'text-[21px]',
     note: 'mt-1.5',
@@ -54,10 +69,17 @@ const LAYOUTS = {
   },
   desktop: {
     radius: 'rounded-[22px]',
-    featured: 'grid grid-cols-2',
+    featured: 'grid grid-cols-[minmax(0,8fr)_minmax(0,7fr)]',
+    featuredPhoto: 'aspect-video self-stretch',
+    badge: 'start-4.5 top-4.5 px-3 py-[5px] text-[15px]',
     body: 'gap-2.5 p-6',
+    bodyFeatured: 'justify-center gap-3.5 px-11 py-10',
+    where: 'text-sm',
+    whereFeatured: 'text-[15px]',
+    text: 'text-base',
+    textFeatured: 'text-[17px]',
     title: 'text-[23px]',
-    titleFeatured: 'text-[30px]',
+    titleFeatured: 'text-[32px]',
     note: 'mt-auto pt-3',
     figures: 'mt-2 pt-4',
     figuresAlone: 'mt-auto',
@@ -93,20 +115,32 @@ export function actionWhere(place: string | null, date: string | null, lang: 'fr
   template: `
     <article
       class="flex w-full min-w-0 flex-col overflow-hidden bg-white"
-      [class]="classes().radius + ' ' + (card().featured ? classes().featured : '')"
+      [class]="
+        classes().radius +
+        ' ' +
+        (card().featured && (card().photo || labelPhotoMissing()) ? classes().featured : '')
+      "
       [attr.data-featured]="card().featured ? '' : null"
     >
       @if (card().photo; as photo) {
-        <div class="relative">
+        <div
+          class="relative"
+          [class]="
+            card().featured
+              ? classes().featuredPhoto +
+                ' overflow-hidden [&_img]:absolute [&_img]:inset-0 [&_img]:size-full [&_img]:object-cover'
+              : ''
+          "
+        >
           @if (card().featured && labelFeatured()) {
             <span
               data-featured-badge
-              class="absolute start-3 top-3 z-10 rounded-full bg-gold px-2.5 py-1 text-[13px] font-bold text-navy"
+              class="absolute z-10 rounded-full bg-gold font-bold text-navy"
+              [class]="classes().badge"
               >{{ labelFeatured() }}</span
             >
           }
           <ui-image
-            [class]="wideCrop() ? '[&_img]:aspect-video [&_img]:object-cover' : ''"
             [image]="photo"
             [sizes]="
               card().featured
@@ -125,8 +159,16 @@ export function actionWhere(place: string | null, date: string | null, lang: 'fr
           {{ labelPhotoMissing() }}
         </p>
       }
-      <div class="flex min-w-0 grow flex-col wrap-anywhere" [class]="classes().body">
-        <p class="text-sm font-medium text-blue">{{ card().where }}</p>
+      <div
+        class="flex min-w-0 grow flex-col wrap-anywhere"
+        [class]="card().featured ? classes().bodyFeatured : classes().body"
+      >
+        <p
+          class="font-medium text-blue"
+          [class]="card().featured ? classes().whereFeatured : classes().where"
+        >
+          {{ card().where }}
+        </p>
         <h3
           class="leading-tight font-bold text-ink ltr:font-heading ltr:font-extrabold"
           [class]="card().featured ? classes().titleFeatured : classes().title"
@@ -134,7 +176,12 @@ export function actionWhere(place: string | null, date: string | null, lang: 'fr
           {{ card().title }}
         </h3>
         @if (card().description) {
-          <p class="text-base leading-relaxed text-gray">{{ card().description }}</p>
+          <p
+            class="leading-relaxed text-gray"
+            [class]="card().featured ? classes().textFeatured : classes().text"
+          >
+            {{ card().description }}
+          </p>
         }
         @if (card().shortNote) {
           <p
@@ -194,6 +241,4 @@ export class UiActionCard {
         ? 'text-xl whitespace-nowrap'
         : this.classes().value;
   }
-  /** Aperçu d'une action à la une : l'image de la carte est montrée au format 16:9 du site. */
-  protected readonly wideCrop = computed(() => this.layout() !== 'auto' && this.card().featured);
 }

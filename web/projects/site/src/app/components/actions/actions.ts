@@ -10,7 +10,7 @@ type Translate = (key: string, params?: Record<string, unknown>) => string;
  * Section « Nos actions, année par année » de la page d'accueil (maquettes `Main`, `Desktop`, `Mobile-AR`,
  * `Desktop-AR`) : onglets d'années scolaires (la plus récente ouverte), cartes avec photo, « lieu · date », titre,
  * description, mention courte et chiffres. L'action mise en avant ouvre son année en grand
- * format (spec § Hypothèses : pas de maquette). Aucune action publiée : un repère, rien d'inventé.
+ * format : photo 16:9 et texte côte à côte sur ordinateur, photo au-dessus au téléphone (SPEC 008.3). Aucune action publiée : un repère, rien d'inventé.
  */
 @Component({
   selector: 'cjd-actions',
