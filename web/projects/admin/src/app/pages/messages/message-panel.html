@@ -10,7 +10,7 @@
     <button type="button" [class]="sheet.button" (click)="back.emit()">Retour à la liste</button>
   </div>
 } @else if (message(); as m) {
-  <div [class]="sheet.body + ' gap-3'">
+  <div [class]="sheet.body + ' gap-3 [&>*]:shrink-0'">
     <div class="flex items-center justify-between gap-3">
       <span
         id="message-status"
@@ -78,7 +78,7 @@
           class="flex h-11 items-center justify-center gap-2 rounded-[10px] bg-success px-3 font-medium text-white"
           (click)="replied.emit('whatsapp')"
         >
-          <ui-icon name="chat" [size]="17" />
+          <ui-icon name="whatsapp" [size]="17" />
           Répondre sur WhatsApp<span class="sr-only"> (s’ouvre dans un nouvel onglet)</span>
         </a>
       }
@@ -125,17 +125,46 @@
       Enregistrer la note
     </button>
   </div>
-  <div class="grid shrink-0 border-t border-line-soft px-[18px] py-3">
-    <button
-      type="button"
-      id="message-handled"
-      [class]="m.status === 'HANDLED' ? sheet.button : sheet.primary"
-      [attr.aria-disabled]="busy() || null"
-      (click)="busy() || toggled.emit(m)"
+  @if (leaving()) {
+    <!-- Bandeau au pied de la fiche (BO-PC-Messages) : la saisie serait perdue -->
+    <div
+      id="unsaved-warning"
+      role="alert"
+      class="flex shrink-0 flex-col gap-2.5 bg-warning-bg px-[18px] py-3 text-warning-ink"
     >
-      {{ m.status === 'HANDLED' ? 'Remettre à traiter' : 'Marquer comme traité' }}
-    </button>
-  </div>
+      <p class="leading-snug">{{ unsavedMessage }}</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          id="unsaved-stay"
+          type="button"
+          class="h-11 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand"
+          (click)="answer(false)"
+        >
+          Continuer
+        </button>
+        <button
+          id="unsaved-discard"
+          type="button"
+          class="h-11 rounded-[10px] border border-button-line bg-white font-medium text-error hover:bg-error-bg"
+          (click)="answer(true)"
+        >
+          Abandonner
+        </button>
+      </div>
+    </div>
+  } @else {
+    <div class="grid shrink-0 border-t border-line-soft px-[18px] py-3">
+      <button
+        type="button"
+        id="message-handled"
+        [class]="m.status === 'HANDLED' ? sheet.button : sheet.primary"
+        [attr.aria-disabled]="busy() || null"
+        (click)="busy() || toggled.emit(m)"
+      >
+        {{ m.status === 'HANDLED' ? 'Remettre à traiter' : 'Marquer comme traité' }}
+      </button>
+    </div>
+  }
 } @else {
   <div [class]="sheet.body">
     @if (error(); as text) {

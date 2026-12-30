@@ -2,7 +2,6 @@ import { HttpTestingController, TestRequest } from '@angular/common/http/testing
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { Role } from '../../auth/auth.models';
-import { LeaveConfirm } from '../../shared/unsaved-changes';
 import { UndoToast } from '../../shared/undo-toast';
 import { verifyAccessibility } from '../../testing/axe';
 import { prepare } from '../board/board.testing';
@@ -157,7 +156,6 @@ describe('MessagesDesktop (messages sur ordinateur, SPEC 034)', () => {
   it('une note non enregistrée demande avant de fermer la fiche', async () => {
     await open();
     await openMessage();
-    const ask = vi.spyOn(TestBed.inject(LeaveConfirm), 'ask').mockResolvedValue(false);
     const note = find<HTMLTextAreaElement>('#message-note')!;
     note.value = 'Rappelée';
     note.dispatchEvent(new Event('input'));
@@ -165,9 +163,22 @@ describe('MessagesDesktop (messages sur ordinateur, SPEC 034)', () => {
     find('[aria-label="Fermer le détail"]')!.click();
     await settle();
 
-    expect(ask).toHaveBeenCalled();
+    expect(find('#unsaved-warning')!.textContent).toContain(
+      'Des modifications ne sont pas enregistrées.',
+    );
+    expect(find('#message-handled')).toBeNull();
+    await verifyAccessibility(root());
+    find('#unsaved-stay')!.click();
+    await settle();
     expect(navigate).not.toHaveBeenCalledWith(['/messages']);
     expect(find<HTMLTextAreaElement>('#message-note')!.value).toBe('Rappelée');
+    expect(find('#unsaved-warning')).toBeNull();
+
+    find('[aria-label="Fermer le détail"]')!.click();
+    await settle();
+    find('#unsaved-discard')!.click();
+    await settle();
+    expect(navigate).toHaveBeenCalledWith(['/messages']);
   });
 
   it('supprime sans confirmation, avec annulation', async () => {

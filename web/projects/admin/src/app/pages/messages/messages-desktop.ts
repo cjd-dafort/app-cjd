@@ -9,7 +9,7 @@ import { SessionService } from '../../auth/session.service';
 import { ListState } from '../../shared/list/list-state';
 import { saveBlob } from '../../shared/save-blob';
 import { UndoToast } from '../../shared/undo-toast';
-import { LeaveConfirm, warnBeforeUnload } from '../../shared/unsaved-changes';
+import { warnBeforeUnload } from '../../shared/unsaved-changes';
 import { receivedLabel } from './date-format';
 import { MessagePanel, STATUS_PILLS } from './message-panel';
 import { MessagesCounter } from './messages-counter';
@@ -26,8 +26,8 @@ import {
 import { MessagesService } from './messages.service';
 
 const COLUMNS: ListColumn[] = [
-  { key: 'name', label: 'De', width: '20%', sortable: true, title: true },
-  { key: 'profile', label: 'Profil', width: '15%', sortable: true, priority: 'compact' },
+  { key: 'name', label: 'De', width: '20%', narrowWidth: '24%', sortable: true, title: true },
+  { key: 'profile', label: 'Profil', width: '15%', sortable: true, priority: 'secondary' },
   { key: 'message', label: 'Message', width: 'auto' },
   { key: 'received', label: 'Reçu', width: '11rem', sortable: true },
   { key: 'status', label: 'Statut', width: '7.5rem', sortable: true },
@@ -62,7 +62,6 @@ const plural = (count: number, one: string, many: string) =>
 export class MessagesDesktop {
   private readonly service = inject(MessagesService);
   private readonly counter = inject(MessagesCounter);
-  private readonly leave = inject(LeaveConfirm);
   private readonly toast = inject(UndoToast);
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
@@ -173,7 +172,7 @@ export class MessagesDesktop {
   /** Ce qui remplace la fiche abandonne la saisie : la question d'abord (SPEC 011.3). */
   private async leaving(next: () => unknown): Promise<void> {
     if (this.hasUnsavedChanges()) {
-      if (!(await this.leave.ask())) {
+      if (!(await this.panel()!.confirmLeave())) {
         return;
       }
       this.panel()?.discard();

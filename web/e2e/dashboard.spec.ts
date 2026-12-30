@@ -59,13 +59,16 @@ test('« À faire » : un nouveau message mène à la messagerie et disparaît u
   const opened = page.waitForResponse(
     (r) => /\/api\/admin\/messages\/[^/?]+$/.test(r.url()) && r.ok(),
   );
+  // La ligne du tableau sur ordinateur (SPEC 034), la carte au téléphone.
   await page
-    .getByRole('link', { name: /E2E Parent/ })
+    .getByRole(isDesktop() ? 'button' : 'link', { name: /E2E Parent/ })
     .first()
     .click();
   await opened;
   // L'ouverture marque le message « Lu » : attendre qu'il soit affiché, sinon quitter la page annule la requête.
-  await expect(page.locator('#message-title')).toContainText('E2E Parent');
+  await expect(page.locator(isDesktop() ? '#message-text' : '#message-title')).toContainText(
+    'E2E Parent',
+  );
   await page.goto('/admin/');
   await expect(page.getByTestId('todo-NEW_MESSAGES')).toHaveCount(0);
   // Fil d'activité : présent aux deux formats, sous son titre propre à chacun.

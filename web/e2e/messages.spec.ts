@@ -326,7 +326,7 @@ test('sur ordinateur, un éditeur traite un message dans la fiche, avec annulati
   await page.locator('#message-note').fill('Rappelée le 30/09.');
   await page.getByRole('button', { name: 'Fermer le détail' }).click();
   await expect(page.getByText('Des modifications ne sont pas enregistrées.')).toBeVisible();
-  await page.locator('#leave-stay').click();
+  await page.locator('#unsaved-stay').click();
   await page.locator('#message-note-save').click();
   await expect(page.getByText('Note enregistrée')).toBeVisible();
 
@@ -352,8 +352,10 @@ test('sur ordinateur, un administrateur traite, exporte et supprime une sélecti
 
   await page.goto('/admin/messages');
   await page.getByRole('searchbox', { name: 'Rechercher' }).fill(prefix);
-  const rows = page.locator('tbody tr', { hasText: prefix });
+  // La recherche doit être appliquée avant de cocher : la liste entière contient déjà ces deux lignes.
+  const rows = page.locator('tbody tr');
   await expect(rows).toHaveCount(2);
+  await expect(rows.filter({ hasText: prefix })).toHaveCount(2);
 
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Exporter' }).click();

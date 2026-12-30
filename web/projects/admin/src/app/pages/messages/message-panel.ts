@@ -16,6 +16,7 @@ import { AssociationName } from './association-name';
 import { MessagesCounter } from './messages-counter';
 import { MessageView, STATUS_LABELS } from './messages.models';
 import { MessagesService } from './messages.service';
+import { UNSAVED_MESSAGE } from '../../shared/unsaved-changes';
 import { mailtoLink, whatsappLink } from './reply-links';
 
 const NOTE_MAX = 2000;
@@ -55,6 +56,9 @@ export class MessagePanel {
   readonly missing = signal(false);
   readonly error = signal<string | null>(null);
   readonly draft = signal('');
+  /** La question posée au pied de la fiche, en attente de réponse. */
+  protected readonly leaving = signal<((leave: boolean) => void) | null>(null);
+  protected readonly unsavedMessage = UNSAVED_MESSAGE;
   private readonly associationName = signal('');
 
   protected readonly sheet = SHEET;
@@ -87,7 +91,24 @@ export class MessagePanel {
     });
   }
 
+  /** Demande dans la fiche s'il faut abandonner la saisie ; une nouvelle demande remplace la précédente. */
+  confirmLeave(): Promise<boolean> {
+    this.answer(false);
+    setTimeout(() => document.getElementById('unsaved-stay')?.focus());
+    return new Promise((resolve) => this.leaving.set(resolve));
+  }
+
+  protected answer(leave: boolean): void {
+    const reply = this.leaving();
+    this.leaving.set(null);
+    reply?.(leave);
+    if (reply && !leave) {
+      setTimeout(() => document.getElementById('message-note')?.focus());
+    }
+  }
+
   private async load(id: string): Promise<void> {
+    this.answer(false);
     this.message.set(null);
     this.missing.set(false);
     this.error.set(null);
