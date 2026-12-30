@@ -258,6 +258,43 @@ describe('ReportsPage (bilan de l’exercice)', () => {
     await verifyAccessibility(root());
   });
 
+  it('fiche : dépensé au-delà du reçu et au-delà de l’accordé, deux messages distincts (SPEC 015.1, US3-3)', async () => {
+    await open(true);
+    await tab('grants');
+    http
+      .expectOne((r) => r.url === '/api/admin/grants' && r.params.get('status') === 'ALL')
+      .flush([
+        grant({ id: 'avance', received: 100, spent: 160, remaining: -60, receivedOverrun: 60 }),
+        grant({ id: 'depasse', funder: 'UDDS', overrun: 40 }),
+      ]);
+    await wait(fixture);
+    await click('#row-avance');
+    expect(text('#reports-grant-received-overrun')).toBe(
+      'Les dépenses dépassent le montant reçu de 60 MRU : le club avance cette somme.',
+    );
+    expect(root().querySelector('#reports-grant-overrun')).toBeNull();
+    expect(text('[uiListDetail] dl')).toContain('Reste− 60 MRU');
+    await click('#row-depasse');
+    expect(text('#reports-grant-overrun')).toContain('le montant accordé de 40 MRU');
+    expect(root().querySelector('#reports-grant-received-overrun')).toBeNull();
+  });
+
+  it('export d’une sélection : les seules lignes cochées (US2-1)', async () => {
+    const createObjectURL = vi.fn(() => 'blob:x');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    await open(true);
+    await tab('categories');
+    await click('input[aria-label="Sélectionner Transport"]');
+    const action = [...root().querySelectorAll<HTMLButtonElement>('[data-list-selection] button')];
+    action.find((b) => b.textContent!.includes('Exporter la sélection'))!.click();
+    await wait(fixture);
+    const request = http.expectOne((r) => r.url === '/api/admin/reports/categories/export.xlsx');
+    expect(request.request.body).toEqual({ ids: ['EXPENSE:Transport'] });
+    request.flush(new Blob(['PK']));
+    await wait(fixture);
+    expect(createObjectURL).toHaveBeenCalled();
+  });
+
   it('soldes : dates de l’exercice, mention des transferts, fiche du compte (US1-3)', async () => {
     await open(true);
     await tab('accounts');

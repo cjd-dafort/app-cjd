@@ -135,7 +135,9 @@ public class ReportListExportService {
     }
 
     private static List<Object> category(AnnualReport.AmountLine line, String type) {
-        return List.of(line.label(), type, line.amount(), line.percent());
+        // Comme à l'écran : une part non nulle arrondie à 0 n'est pas écrite 0.
+        Object share = line.percent() == 0 && line.amount() > 0 ? "< 1 %" : line.percent();
+        return List.of(line.label(), type, line.amount(), share);
     }
 
     private Table grantRows() {

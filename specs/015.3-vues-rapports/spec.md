@@ -2,7 +2,7 @@
 
 **Feature Branch**: `015.3-vues-rapports`
 **Created**: 2026-12-30
-**Status**: Draft
+**Status**: Implemented (E2E et revue visuelle à faire)
 **Input**: `docs/specs-input/015.3-vues-rapports/spec-input.md` (enfant de la SPEC 015, US1 et FR-001 ; priorité P2 ;
 dépend des SPEC 015.4 et 011.2).
 

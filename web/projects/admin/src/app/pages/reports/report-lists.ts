@@ -26,7 +26,10 @@ export interface GrantRow extends ReportRow {
   spent: number;
   spentShare: number;
   remaining: number;
+  /** Dépensé au-delà de l'accordé. */
   overrun: number;
+  /** Dépensé au-delà du reçu : c'est lui qui rend le reste négatif (SPEC 015.1, US3-3). */
+  receivedOverrun: number;
   status: GrantDisplayStatus;
 }
 
@@ -85,6 +88,7 @@ export function grantRows(grants: readonly Grant[]): GrantRow[] {
     spentShare: g.spentShare,
     remaining: g.remaining,
     overrun: g.overrun,
+    receivedOverrun: g.receivedOverrun,
     status: g.status === 'ONGOING' && g.received > 0 && g.remaining === 0 ? 'SETTLED' : g.status,
   }));
 }

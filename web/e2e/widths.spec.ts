@@ -58,6 +58,10 @@ const SCREENS = [
     '/board/former',
     // Nouvelle subvention (SPEC 015.1).
     '/reports/grants/new',
+    // Listes des rapports (SPEC 015.3) : onglets sur ordinateur, sections au téléphone.
+    '/reports?view=categories',
+    '/reports?view=grants',
+    '/reports?view=accounts',
     // Publier la transparence (SPEC 015.2).
     `/reports/transparency/${new Date().getFullYear() - 1}`,
   ]),
@@ -209,6 +213,19 @@ for (const width of WIDTHS) {
       }));
       if (scrollWidth > innerWidth && !KNOWN_GAPS.has(label)) {
         failures.push(`${label} (${scrollWidth} > ${innerWidth})`);
+      }
+      if (route === '/reports?view=grants' && width >= 1024) {
+        // SPEC 015.3 : en-têtes, montants et statuts de la liste des subventions entiers, sans points de suspension.
+        const list = page.getByRole('region', { name: 'Subventions' });
+        await expect(list.locator('tbody tr').first()).toBeVisible();
+        const clipped = await list.evaluate((section) =>
+          [...section.querySelectorAll<HTMLElement>('thead th, tbody td')]
+            .filter((cell) => cell.scrollWidth > cell.clientWidth)
+            .map((cell) => cell.textContent!.trim()),
+        );
+        if (clipped.length > 0) {
+          failures.push(`${label} (coupé : ${clipped.join(', ')})`);
+        }
       }
       if (route === `/actions/${seeded.id}`) {
         // Confirmation de suppression ouverte (feuille sous 1024 px, boîte au-delà) : rien ne déborde non plus.

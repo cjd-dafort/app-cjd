@@ -1,7 +1,17 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ListColumn, ListExportFormat, ListFilter, ListTab, UiBadge, UiCell, UiDataList } from 'ui';
+import {
+  ListColumn,
+  ListExportFormat,
+  ListFilter,
+  ListTab,
+  UiBadge,
+  UiCell,
+  UiDataList,
+  UiIcon,
+  formatMru,
+} from 'ui';
 import { BoListNotice, ListMessage } from '../../shared/list/list-notice';
 import { ListState } from '../../shared/list/list-state';
 import { saveBlob } from '../../shared/save-blob';
@@ -32,17 +42,47 @@ import { ReportsService } from './reports.service';
 const CATEGORY_COLUMNS: ListColumn[] = [
   { key: 'NAME', label: 'Catégorie', width: 'auto', sortable: true, title: true },
   { key: 'TYPE', label: 'Type', width: '14%', sortable: true, priority: 'secondary' },
-  { key: 'AMOUNT', label: 'Montant (MRU)', width: '18%', sortable: true, align: 'end' },
-  { key: 'PERCENT', label: 'Part du total', width: '34%', sortable: true },
+  {
+    key: 'AMOUNT',
+    label: 'Montant (MRU)',
+    width: '18%',
+    narrowWidth: '10rem',
+    sortable: true,
+    align: 'end',
+  },
+  { key: 'PERCENT', label: 'Part du total', width: '34%', narrowWidth: '28%', sortable: true },
 ];
 
+// Liste étroite (900 px et moins : écran de 1024 px, fiche ouverte) : largeurs fixes pour que les montants, jusqu'à
+// « − 100 000 000 », restent entiers ; le financeur prend la place restante. Fiche ouverte, le statut est dans la fiche.
 const GRANT_COLUMNS: ListColumn[] = [
-  { key: 'NAME', label: 'Financeur', width: '16%', sortable: true, title: true },
+  {
+    key: 'NAME',
+    label: 'Financeur',
+    width: '16%',
+    narrowWidth: 'auto',
+    sortable: true,
+    title: true,
+  },
   { key: 'PROJECT', label: 'Projet', width: 'auto', sortable: true, priority: 'secondary' },
-  { key: 'RECEIVED', label: 'Reçu (MRU)', width: '14%', sortable: true, align: 'end' },
-  { key: 'SPENT', label: 'Dépensé (MRU)', width: '15%', sortable: true, align: 'end' },
-  { key: 'REMAINING', label: 'Reste (MRU)', width: '13%', align: 'end' },
-  { key: 'STATUS', label: 'Statut', width: '8rem' },
+  {
+    key: 'RECEIVED',
+    label: 'Reçu (MRU)',
+    width: '14%',
+    narrowWidth: '7.5rem',
+    sortable: true,
+    align: 'end',
+  },
+  {
+    key: 'SPENT',
+    label: 'Dépensé (MRU)',
+    width: '15%',
+    narrowWidth: '8.5rem',
+    sortable: true,
+    align: 'end',
+  },
+  { key: 'REMAINING', label: 'Reste (MRU)', width: '15%', narrowWidth: '8.5rem', align: 'end' },
+  { key: 'STATUS', label: 'Statut', width: '8rem', narrowWidth: '6.5rem', priority: 'compact' },
 ];
 
 const TABS: Record<ReportListView, { key: string; label: string }[]> = {
@@ -74,6 +114,7 @@ interface Detail {
   subtitle: string;
   amount: string;
   lines: { label: string; value: string }[];
+  warnings: { id: string; text: string; tone: string }[];
   grantId: string | null;
 }
 
@@ -83,7 +124,7 @@ interface Detail {
  */
 @Component({
   selector: 'bo-report-lists',
-  imports: [BoListNotice, RouterLink, UiBadge, UiCell, UiDataList],
+  imports: [BoListNotice, RouterLink, UiBadge, UiCell, UiDataList, UiIcon],
   host: { class: 'flex min-h-0 flex-col gap-2' },
   template: `
     <bo-list-notice id="reports-list-notice" [notice]="notice()" />
@@ -144,7 +185,7 @@ interface Detail {
               id="reports-export-annual"
               [href]="annualUrl()"
               download
-              class="ms-auto text-[13px] font-medium text-blue underline underline-offset-2"
+              class="ms-auto inline-flex h-9 items-center text-[13px] font-medium whitespace-nowrap text-blue underline underline-offset-2"
               >Bilan de l’exercice (Excel)</a
             >
           }
@@ -231,6 +272,16 @@ interface Detail {
                   </div>
                 }
               </dl>
+              @for (w of d.warnings; track w.id) {
+                <p
+                  [id]="w.id"
+                  class="flex items-start gap-2.5 rounded-[14px] px-3.5 py-3 leading-snug"
+                  [class]="w.tone"
+                >
+                  <ui-icon name="warning" [size]="20" />
+                  <span>{{ w.text }}</span>
+                </p>
+              }
             </div>
             @if (d.grantId; as id) {
               <div class="grid shrink-0 grid-cols-2 gap-2 border-t border-line-soft px-[18px] py-3">
@@ -312,9 +363,30 @@ export class ReportListsDesktop {
       align: 'end',
       priority: 'secondary',
     },
-    { key: 'INFLOW', label: 'Entrées', width: '16%', sortable: true, align: 'end' },
-    { key: 'OUTFLOW', label: 'Sorties', width: '16%', sortable: true, align: 'end' },
-    { key: 'CLOSING', label: this.closingLabel(), width: '18%', sortable: true, align: 'end' },
+    {
+      key: 'INFLOW',
+      label: 'Entrées',
+      width: '16%',
+      narrowWidth: '8rem',
+      sortable: true,
+      align: 'end',
+    },
+    {
+      key: 'OUTFLOW',
+      label: 'Sorties',
+      width: '16%',
+      narrowWidth: '8rem',
+      sortable: true,
+      align: 'end',
+    },
+    {
+      key: 'CLOSING',
+      label: this.closingLabel(),
+      width: '18%',
+      narrowWidth: '9.5rem',
+      sortable: true,
+      align: 'end',
+    },
   ]);
 
   protected readonly columns = computed(() => {
@@ -397,6 +469,9 @@ export class ReportListsDesktop {
 
   /** La sélection, sinon le résultat filtré, dans l'ordre de l'écran (SPEC 011.2, US4). */
   protected async export(format: ListExportFormat): Promise<void> {
+    if (this.exporting()) {
+      return;
+    }
     const view = this.view();
     await this.download(async () => {
       const ids = await this.list().exportIds();
@@ -457,6 +532,7 @@ export class ReportListsDesktop {
         { label: 'Part du total', value: shareLabel(row) },
         { label: 'Exercice', value: year },
       ],
+      warnings: [],
       grantId: null,
     };
   }
@@ -468,14 +544,28 @@ export class ReportListsDesktop {
       { label: 'Reste', value: `${signedMru(row.remaining)} MRU` },
       { label: 'Statut', value: GRANT_DISPLAY_STATUS[row.status].label },
     ];
+    // Mêmes messages que la fiche de la subvention (grant-page.html).
+    const warnings: Detail['warnings'] = [];
+    if (row.receivedOverrun > 0) {
+      warnings.push({
+        id: 'reports-grant-received-overrun',
+        text: `Les dépenses dépassent le montant reçu de ${formatMru(row.receivedOverrun)} MRU : le club avance cette somme.`,
+        tone: 'bg-warning-bg text-warning',
+      });
+    }
     if (row.overrun > 0) {
-      lines.push({ label: 'Dépassement', value: `${signedMru(row.overrun)} MRU` });
+      warnings.push({
+        id: 'reports-grant-overrun',
+        text: `Les dépenses dépassent le montant accordé de ${formatMru(row.overrun)} MRU : cette part ne sera pas remboursée par le bailleur.`,
+        tone: 'bg-error-bg text-error',
+      });
     }
     return {
       title: row.name,
       subtitle: row.project,
       amount: `${signedMru(row.received)} MRU`,
       lines,
+      warnings,
       grantId: row.id,
     };
   }
@@ -491,6 +581,7 @@ export class ReportListsDesktop {
         { label: 'Sorties', value: signedMru(row.outflow) },
         { label: this.closingLabel(), value: signedMru(row.closing) },
       ],
+      warnings: [],
       grantId: null,
     };
   }

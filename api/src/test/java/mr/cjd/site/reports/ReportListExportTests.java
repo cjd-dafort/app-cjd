@@ -65,6 +65,25 @@ class ReportListExportTests extends ReportsIntegrationTest {
     }
 
     @Test
+    @DisplayName("Une part non nulle arrondie à 0 sort « < 1 % », en Excel comme en PDF")
+    void tinyShareIsNotWrittenAsZero() {
+        var admin = openSession("ADMIN").browser();
+        var cash = account(admin, "Espèces", "CASH", 0);
+        incomeOn(admin, cash, day(1), 200_000, DONATION);
+        expenseOn(admin, cash, day(3), 100_000, COURSES);
+        expenseOn(admin, cash, day(4), 100, TRANSPORT);
+        int year = currentYear().start();
+        var ids = List.of("EXPENSE:Transport");
+
+        var sheet = export(treasurer(), "categories/export.xlsx?year=" + year, ids);
+        var pdf = export(treasurer(), "categories/export.pdf?year=" + year, ids);
+
+        // Dans le classeur, « < » est écrit en entité XML.
+        assertThat(WorkbookText.of(sheet.bytes())).contains("&lt; 1 %");
+        assertThat(text(pdf.bytes())).contains("< 1 %");
+    }
+
+    @Test
     @DisplayName("Soldes par compte : colonnes datées de l'exercice et chiffres du bilan")
     void accountsMatchTheReport() {
         var admin = openSession("ADMIN").browser();

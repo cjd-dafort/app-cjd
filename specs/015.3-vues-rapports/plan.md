@@ -56,3 +56,5 @@ La route `/reports` est inchangée (paramètre de requête seulement).
 - « Accordée » et « Clôturée » gardées à côté de « En cours » et « Soldée » (SPEC 015.1, FR-004).
 - « Bilan de l'exercice (Excel) » et « État des cotisations » gardés dans « Catégories » (SPEC 037).
 - Recherche, tri, filtres et pages faits dans l'écran (research R-01).
+- Soldes par compte sur ordinateur : la ligne « Total » disparaît avec le passage à la liste commune ; le disponible
+  reste dans la bande de chiffres. Le téléphone garde sa ligne « Total ». [À CONFIRMER]
