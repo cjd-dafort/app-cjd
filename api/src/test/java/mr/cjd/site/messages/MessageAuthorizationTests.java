@@ -57,7 +57,7 @@ class MessageAuthorizationTests extends MessageIntegrationTest {
 
         expected(admin.call("DELETE", "/api/admin/messages/" + id, ""), HttpStatus.NO_CONTENT);
 
-        assertThat(count()).isZero();
+        // Suppression annulable (SPEC 034) : la ligne reste jusqu'à son effacement, mais n'est plus servie.
         expected(admin.get("/api/admin/messages/" + id), HttpStatus.NOT_FOUND);
         expected(admin.call("DELETE", "/api/admin/messages/" + id, ""), HttpStatus.NOT_FOUND);
         var labels = jdbc.queryForList("select label from audit_log where action = 'message.deleted'", String.class);

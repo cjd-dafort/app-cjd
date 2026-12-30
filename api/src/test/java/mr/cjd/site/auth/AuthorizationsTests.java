@@ -100,6 +100,8 @@ class AuthorizationsTests extends AuthIntegrationTest {
             "GET /api/admin/messages",
             "GET /api/admin/messages/{id}",
             "PATCH /api/admin/messages/{id}",
+            "GET /api/admin/messages/ids",
+            "PUT /api/admin/messages/status",
             "GET /api/admin/counters",
             // SPEC 030 : la recherche du tableau de bord ne rend à l'éditeur que des actions et des actualités
             // (DashboardSearchTests).

@@ -43,7 +43,7 @@ class MessageContractTests extends MessageIntegrationTest {
         assertThat(fields(list))
                 .containsExactlyInAnyOrder(
                         "items", "page", "size", "total", "counts", "recipientConfigured", "recipient", "copyFailures");
-        assertThat(fields(list.get("counts"))).containsExactly("all", "unread", "handled");
+        assertThat(fields(list.get("counts"))).containsExactly("all", "unread", "toHandle", "handled");
         assertThat(fields(list.get("items").get(0)))
                 .containsExactlyInAnyOrder("id", "name", "profile", "status", "receivedAt", "preview");
 

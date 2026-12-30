@@ -22,6 +22,11 @@ class MessageJobs {
         copies.attemptDue();
     }
 
+    @Scheduled(fixedDelay = 3_600_000, initialDelay = 60_000)
+    void erase() {
+        messages.erase();
+    }
+
     @Scheduled(cron = "0 30 3 * * *", zone = "Africa/Nouakchott")
     void purge() {
         messages.purge();
