@@ -36,7 +36,7 @@ import {
   formatPhone,
   isBehind,
 } from '../dues/dues.models';
-import { DueStep } from '../dues/step-queue';
+import { DueStep, NO_PHONE_IN_SELECTION } from '../dues/step-queue';
 import { MembersView } from './members-view';
 
 const COLUMNS: ListColumn[] = [
@@ -221,19 +221,22 @@ export class MembersDesktop {
       return;
     }
     // Seuls ceux qui doivent quelque chose se présentent, un par un (SPEC 014.1).
-    const behind = members
-      .filter((m) => m.dueStatus && isBehind(m.dueStatus) && (action === 'pay' || m.phone))
-      .map((m) => m.id);
+    const late = members.filter((m) => m.dueStatus && isBehind(m.dueStatus));
+    const behind = late.filter((m) => action === 'pay' || m.phone).map((m) => m.id);
     if (!behind.length) {
-      this.notice.set({ text: 'Aucun membre en retard dans la sélection', failed: false });
+      const text = late.length ? NO_PHONE_IN_SELECTION : 'Aucun membre en retard dans la sélection';
+      this.notice.set({ text, failed: false });
       return;
     }
     if (this.view?.split()) {
       // Grand écran : la fiche s'ouvre sur le premier et les enchaîne (SPEC 014.4, US3).
       this.view.queue.start(action as DueStep, behind);
-      this.list().unselect();
       this.opened.emit(behind[0]);
-      await this.router.navigate(['/members', behind[0]]);
+      if ((await this.router.navigate(['/members', behind[0]])) === false) {
+        this.view.queue.stop();
+      } else {
+        this.list().unselect();
+      }
       return;
     }
     await this.router.navigate(['/dues', action === 'pay' ? 'pay' : 'remind'], {

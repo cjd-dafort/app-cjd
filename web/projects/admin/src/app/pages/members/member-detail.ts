@@ -167,7 +167,11 @@ export class MemberDetail implements HasUnsavedChanges {
   private destroyed = false;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      // Fiche fermée : la file ne doit pas revenir à sa réouverture.
+      this.view?.queue.stop();
+    });
     effect(() => {
       const id = this.id();
       untracked(() => void this.load(id));
@@ -222,7 +226,8 @@ export class MemberDetail implements HasUnsavedChanges {
         this.message.set(`Membre ajouté : ${this.view.added}`);
         this.view.added = null;
       }
-      if (opening) {
+      // Pendant une étape, c'est son titre qui prend le focus.
+      if (opening && !this.step()) {
         this.focusHeading();
       }
       // La carte dépend de la cotisation : relue avec la fiche ; son échec ne masque pas la fiche.
@@ -274,6 +279,10 @@ export class MemberDetail implements HasUnsavedChanges {
   }
 
   private async restore(id: string, undo: () => Promise<unknown>): Promise<void> {
+    if (!this.left(id) && this.hasUnsavedChanges()) {
+      this.toast.fail('Annulation impossible : la fiche est de nouveau en cours de saisie.');
+      return;
+    }
     try {
       await undo();
       this.view?.changed();
@@ -300,9 +309,14 @@ export class MemberDetail implements HasUnsavedChanges {
 
   /** Membre suivant de la sélection ; à la fin, la fiche reste ouverte. */
   protected advance(): void {
-    const next = this.view?.queue.next();
+    const queue = this.view?.queue;
+    const next = queue?.next();
     if (next) {
-      void this.router.navigate(['/members', next]);
+      void this.router.navigate(['/members', next]).then((moved) => {
+        if (moved === false) {
+          queue!.back();
+        }
+      });
     } else {
       this.focusHeading();
     }

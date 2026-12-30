@@ -66,7 +66,7 @@ const MONTH_STATES: Record<UiMonthState, { text: string; classes: string }> = {
           class="col-start-2 flex min-h-11 items-center justify-center rounded-field bg-gold font-bold text-navy"
           (click)="pay.emit()"
         >
-          {{ line().remainingDue ? 'Encaisser' : 'Encaisser d’avance' }}
+          {{ advance() ? 'Encaisser d’avance' : 'Encaisser' }}
         </button>
       </div>
     }
@@ -79,6 +79,10 @@ export class DueSheet {
 
   protected readonly formatMru = formatMru;
   protected readonly placeholder = AMOUNT_PLACEHOLDER;
+  /** « D'avance » seulement quand tout est payé, pas quand le montant est à confirmer. */
+  protected readonly advance = computed(
+    () => !this.line().remainingDue && this.line().status !== 'UNKNOWN_AMOUNT',
+  );
   protected readonly remindable = computed(
     () => isBehind(this.line().status) && !!this.line().phone,
   );

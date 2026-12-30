@@ -1,6 +1,7 @@
 import {
   Component,
   DOCUMENT,
+  DestroyRef,
   ElementRef,
   afterNextRender,
   computed,
@@ -42,7 +43,7 @@ const PAYMENT_NAMES = { BANKILY: 'Bankily', MASRVI: 'Masrvi' } as const;
           p
         }}</span>
       }
-      <h3 #heading tabindex="-1" class="sr-only">Relancer {{ line().name }}</h3>
+      <h3 #heading tabindex="-1" class="sr-only">Relancer {{ line().name }} {{ position() }}</h3>
       <div role="alert" class="empty:hidden">
         @if (error(); as e) {
           <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
@@ -57,7 +58,12 @@ const PAYMENT_NAMES = { BANKILY: 'Bankily', MASRVI: 'Masrvi' } as const;
           [panelFor]="panel"
           (selectedChange)="changeLanguage($event)"
         />
-        <div id="remind-panel" class="flex flex-col gap-1">
+        <div
+          id="remind-panel"
+          role="tabpanel"
+          [attr.aria-labelledby]="'remind-language-' + language()"
+          class="flex flex-col gap-1"
+        >
           <label for="remind-text" class="text-[13px] text-gray">Message, modifiable</label>
           <textarea
             id="remind-text"
@@ -90,18 +96,31 @@ const PAYMENT_NAMES = { BANKILY: 'Bankily', MASRVI: 'Masrvi' } as const;
       class="grid shrink-0 auto-cols-fr grid-flow-col gap-2 border-t border-line-soft px-[18px] py-3"
     >
       @if (position()) {
-        <button id="remind-skip" type="button" [class]="secondary" (click)="skip.emit()">
+        <button
+          id="remind-skip"
+          type="button"
+          [class]="secondary"
+          [attr.aria-disabled]="busy()"
+          (click)="leave(skip)"
+        >
           Passer
         </button>
       }
-      <button id="remind-back" type="button" [class]="secondary" (click)="back.emit()">
+      <button
+        id="remind-back"
+        type="button"
+        [class]="secondary"
+        [attr.aria-disabled]="busy()"
+        (click)="leave(back)"
+      >
         Retour
       </button>
       <button
         id="remind-send"
         type="button"
         class="min-h-11 rounded-field bg-success px-2 font-medium text-white disabled:opacity-60"
-        [disabled]="busy() || !draft()"
+        [disabled]="!draft()"
+        [attr.aria-disabled]="busy()"
         (click)="send()"
       >
         WhatsApp
@@ -112,6 +131,7 @@ const PAYMENT_NAMES = { BANKILY: 'Bankily', MASRVI: 'Masrvi' } as const;
 export class RemindStep {
   private readonly dues = inject(DuesService);
   private readonly toast = inject(UndoToast);
+  private destroyed = false;
   private readonly document = inject(DOCUMENT);
 
   readonly line = input.required<DueLine>();
@@ -159,7 +179,12 @@ export class RemindStep {
       : `Dernière relance : ${reminderDate(at)}`;
   });
 
+  private edited(): boolean {
+    return Object.keys(this.edits()).length > 0;
+  }
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     afterNextRender(() => this.heading()?.nativeElement.focus());
     effect(() => {
       const id = this.memberId();
@@ -197,9 +222,18 @@ export class RemindStep {
     this.textError.set(null);
   }
 
+  /** Pas de départ pendant l'envoi : sa réponse concernerait alors un autre membre. */
+  protected leave(to: { emit(): void }): void {
+    if (!this.busy()) {
+      to.emit();
+    }
+  }
+
   protected escape(event: Event): void {
     event.stopPropagation();
-    this.back.emit();
+    if (!(event as KeyboardEvent).isComposing && !this.edited()) {
+      this.leave(this.back);
+    }
   }
 
   /** La relance est notée avant que WhatsApp reçoive le message : refusée, la fenêtre se referme. */
@@ -236,11 +270,14 @@ export class RemindStep {
       this.toast.show(`Message prêt pour ${name} : envoyez-le dans WhatsApp`);
       this.sent.emit();
     } catch (error) {
-      this.error.set(
+      const message =
         error instanceof PopupBlockedError
           ? 'Le navigateur a bloqué la fenêtre de WhatsApp. Autorisez les fenêtres pour ce site, puis réessayez : rien n’a été noté.'
-          : cashError(error),
-      );
+          : cashError(error);
+      if (this.destroyed) {
+        this.toast.fail(`${name} : ${message}`);
+      }
+      this.error.set(message);
     } finally {
       this.busy.set(false);
     }

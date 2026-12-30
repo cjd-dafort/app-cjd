@@ -107,6 +107,29 @@ describe('PayStep (encaisser dans le panneau, SPEC 014.4)', () => {
     expect(TestBed.inject(UndoToast).undoable()).toBe(false);
   });
 
+  it('« Passer » n’enregistre rien, et reste inactif pendant un encaissement (US3-2)', async () => {
+    await open('TREASURER');
+    fixture.componentRef.setInput('position', 'Membre 1 sur 3');
+    await wait(fixture);
+    const skipped = vi.fn<() => void>();
+    fixture.componentInstance.skip.subscribe(() => skipped());
+    await click('#pay-skip');
+    expect(skipped).toHaveBeenCalledTimes(1);
+    await click('#pay-confirm');
+    await click('#pay-skip');
+    expect(skipped).toHaveBeenCalledTimes(1);
+    http.expectOne({ method: 'POST', url: PAY }).flush(recorded());
+    await wait(fixture);
+  });
+
+  it('Échap revient à la fiche', async () => {
+    await open('TREASURER');
+    const back = vi.fn<() => void>();
+    fixture.componentInstance.back.subscribe(() => back());
+    root().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(back).toHaveBeenCalled();
+  });
+
   it('garde l’étape ouverte quand l’encaissement échoue', async () => {
     await open('TREASURER');
     await click('#pay-confirm');

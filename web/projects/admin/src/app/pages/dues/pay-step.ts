@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   computed,
   inject,
@@ -19,6 +20,7 @@ import { CashService, cashError } from '../cash/cash.service';
 import { AMOUNT_PLACEHOLDER, DueLine, MONTHS, dueFor, formatMru, todayIso } from './dues.models';
 import { DuesService } from './dues.service';
 
+const ARM_DELAY = 600;
 const UNDO_REASON = 'Annulé juste après la saisie';
 
 /**
@@ -37,7 +39,9 @@ const UNDO_REASON = 'Annulé juste après la saisie';
         }}</span>
       }
       <div class="flex items-baseline justify-between gap-2.5">
-        <h3 #heading tabindex="-1" class="font-body text-[15px] font-semibold">À encaisser</h3>
+        <h3 #heading tabindex="-1" class="font-body text-[15px] font-semibold">
+          À encaisser<span class="sr-only"> pour {{ line().name }} {{ position() }}</span>
+        </h3>
         <span class="text-[26px] font-semibold whitespace-nowrap tabular-nums">{{
           formatMru(total())
         }}</span>
@@ -104,16 +108,31 @@ const UNDO_REASON = 'Annulé juste après la saisie';
       class="grid shrink-0 auto-cols-fr grid-flow-col gap-2 border-t border-line-soft px-[18px] py-3"
     >
       @if (position()) {
-        <button id="pay-skip" type="button" [class]="secondary" (click)="skip.emit()">
+        <button
+          id="pay-skip"
+          type="button"
+          [class]="secondary"
+          [attr.aria-disabled]="busy()"
+          (click)="leave(skip)"
+        >
           Passer
         </button>
       }
-      <button id="pay-back" type="button" [class]="secondary" (click)="back.emit()">Retour</button>
+      <button
+        id="pay-back"
+        type="button"
+        [class]="secondary"
+        [attr.aria-disabled]="busy()"
+        (click)="leave(back)"
+      >
+        Retour
+      </button>
       <button
         id="pay-confirm"
         type="button"
         class="min-h-11 rounded-field bg-gold px-2 font-bold text-navy disabled:opacity-60"
-        [disabled]="busy() || !ready()"
+        [disabled]="!ready()"
+        [attr.aria-disabled]="busy()"
         (click)="pay()"
       >
         {{ chosen().length ? 'Encaisser ' + formatMru(total()) : 'Choisissez un mois' }}
@@ -125,6 +144,7 @@ export class PayStep {
   private readonly dues = inject(DuesService);
   private readonly cash = inject(CashService);
   private readonly toast = inject(UndoToast);
+  private destroyed = false;
   private readonly session = inject(SessionService);
 
   readonly line = input.required<DueLine>();
@@ -181,11 +201,25 @@ export class PayStep {
   });
 
   protected readonly total = computed(() => dueFor(this.line(), this.chosen()));
+  /** Faux un instant sur un membre enchaîné : un double-clic ne l'encaisse pas avec le précédent. */
+  private readonly armed = signal(true);
   protected readonly ready = computed(
-    () => !this.unknown() && this.total() > 0 && this.accountId() !== null,
+    () => this.armed() && !this.unknown() && this.total() > 0 && this.accountId() !== null,
   );
+  /** Rien de saisi que « Échap » ferait perdre. */
+  private edited(): boolean {
+    return false;
+  }
+
+  ngOnInit(): void {
+    if (this.position() && !this.position()!.startsWith('Membre 1 ')) {
+      this.armed.set(false);
+      setTimeout(() => this.armed.set(true), ARM_DELAY);
+    }
+  }
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     afterNextRender(() => this.heading()?.nativeElement.focus());
     void this.loadAccounts();
   }
@@ -209,9 +243,18 @@ export class PayStep {
     );
   }
 
+  /** Pas de départ pendant l'envoi : sa réponse concernerait alors un autre membre. */
+  protected leave(to: { emit(): void }): void {
+    if (!this.busy()) {
+      to.emit();
+    }
+  }
+
   protected escape(event: Event): void {
     event.stopPropagation();
-    this.back.emit();
+    if (!(event as KeyboardEvent).isComposing && !this.edited()) {
+      this.leave(this.back);
+    }
   }
 
   protected async pay(): Promise<void> {
@@ -241,6 +284,10 @@ export class PayStep {
       );
       this.paid.emit();
     } catch (error) {
+      // Étape quittée entre-temps : l'échec doit quand même se voir, avec le nom du membre.
+      if (this.destroyed) {
+        this.toast.fail(`${name} : ${cashError(error)}`);
+      }
       this.error.set(cashError(error));
       if (problemOf(error)?.['code'] === 'DUES_CHANGED') {
         changed();

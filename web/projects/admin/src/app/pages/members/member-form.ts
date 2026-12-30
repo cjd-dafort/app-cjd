@@ -209,8 +209,11 @@ export class MemberForm implements HasUnsavedChanges {
           return;
         }
         this.duplicateOf.set(null);
-        // Un changement d'exemption est historisé : il ne se défait pas d'un geste.
-        this.saved.emit(exemptionChanged ? null : () => this.restore(existing, updated.version));
+        // Ne se défont pas d'un geste : l'exemption (historisée), le statut (la carte révoquée le reste) et un
+        // téléphone qui manquait (l'API l'exige).
+        const reversible =
+          !exemptionChanged && input.status === existing.status && !!existing.phone;
+        this.saved.emit(reversible ? () => this.restore(existing, updated.version) : null);
       } else {
         const created = await this.service.createMember(input);
         this.form.markAsPristine();

@@ -2,6 +2,8 @@ import { computed, signal } from '@angular/core';
 
 export type DueStep = 'pay' | 'remind';
 
+export const NO_PHONE_IN_SELECTION = 'Aucun numéro de téléphone pour les retards de la sélection';
+
 /** Étape ouverte dans un panneau, sur un membre ou sur une sélection traitée à la suite (SPEC 014.4, US3). */
 export class StepQueue {
   private readonly state = signal<{ step: DueStep; ids: string[]; index: number } | null>(null);
@@ -32,6 +34,11 @@ export class StepQueue {
     }
     this.state.set({ ...state, index: state.index + 1 });
     return this.current();
+  }
+
+  /** Changement de membre refusé (saisie protégée) : la file revient d'un cran. */
+  back(): void {
+    this.state.update((s) => (s && s.index > 0 ? { ...s, index: s.index - 1 } : s));
   }
 
   stop(): void {

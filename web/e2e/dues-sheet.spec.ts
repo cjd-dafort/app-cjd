@@ -56,7 +56,7 @@ test('encaisser et relancer depuis la fiche', async ({ page, request, context })
   await page.getByRole('checkbox', { name: `Sélectionner ${name} 1` }).check();
   await page.getByRole('checkbox', { name: `Sélectionner ${name} 2` }).check();
   await page.getByRole('button', { name: 'Encaisser', exact: true }).click();
-  await expect(page.getByText('Membre 1 sur 2')).toBeVisible();
+  await expect(page.getByText('Membre 1 sur 2', { exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/admin\/members\/[0-9a-f-]+$/);
   const confirm = page.locator('#pay-confirm');
   await expect(confirm).toHaveText(/Encaisser \d/);
@@ -64,7 +64,9 @@ test('encaisser et relancer depuis la fiche', async ({ page, request, context })
   await expectNoHorizontalScroll(page, 'Étape Encaisser');
   await confirm.click();
   await expect(page.getByRole('status').filter({ hasText: 'encaissés pour' })).toBeVisible();
-  await expect(page.getByText('Membre 2 sur 2')).toBeVisible();
+  await expect(page.getByText('Membre 2 sur 2', { exact: true })).toBeVisible();
+  // Le focus suit le membre suivant, puis revient au bouton d'origine à la sortie.
+  await expect(page.getByRole('heading', { name: /À encaisser/ })).toBeFocused();
   // « Annuler » : les mois redeviennent dus.
   await page.getByRole('button', { name: 'Annuler', exact: true }).last().click();
   await expect(page.getByRole('status').filter({ hasText: 'Encaissement annulé' })).toBeVisible();
@@ -84,6 +86,9 @@ test('encaisser et relancer depuis la fiche', async ({ page, request, context })
   await page.goto('/admin/dues');
   await search.fill(`${name} 3`);
   await page.getByRole('button', { name: `${name} 3`, exact: true }).click();
+  await page.locator('#sheet-pay').click();
+  await page.locator('#pay-back').click();
+  await expect(page.locator('#sheet-pay')).toBeFocused();
   await page.locator('#sheet-pay').click();
   await page.locator('#pay-confirm').click();
   await expect(page.locator('#sheet-pay')).toHaveText(/Encaisser d’avance/);

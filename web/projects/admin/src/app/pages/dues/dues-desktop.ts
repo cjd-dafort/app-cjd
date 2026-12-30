@@ -7,6 +7,8 @@ import {
   output,
   signal,
   untracked,
+  Injector,
+  afterNextRender,
 } from '@angular/core';
 import {
   ListAction,
@@ -38,7 +40,7 @@ import {
 import { DueSheet } from './due-sheet';
 import { PayStep } from './pay-step';
 import { RemindStep } from './remind-step';
-import { DueStep, StepQueue } from './step-queue';
+import { DueStep, NO_PHONE_IN_SELECTION, StepQueue } from './step-queue';
 
 const COLUMNS: ListColumn[] = [
   { key: 'NAME', label: 'Membre', width: 'auto', sortable: true, title: true },
@@ -158,32 +160,35 @@ const TABS = [
       <ng-template uiCell="STATUS" let-row><ui-due-status [status]="row.status" /></ng-template>
       <div uiListDetail class="flex min-h-0 flex-1 flex-col">
         @if (opened(); as line) {
-          @if (queue.current() === line.memberId && queue.step() === 'pay') {
-            <bo-pay-step
-              [line]="line"
-              [year]="year()"
-              [position]="queue.position()"
-              [changed]="reread"
-              (paid)="advance()"
-              (skip)="advance()"
-              (back)="queue.stop()"
-            />
-          } @else if (queue.current() === line.memberId && queue.step() === 'remind') {
-            <bo-remind-step
-              [line]="line"
-              [year]="year()"
-              [position]="queue.position()"
-              [changed]="reread"
-              (sent)="advance()"
-              (skip)="advance()"
-              (back)="queue.stop()"
-            />
-          } @else {
-            <bo-due-sheet
-              [line]="line"
-              (pay)="queue.start('pay', [line.memberId])"
-              (remind)="queue.start('remind', [line.memberId])"
-            />
+          <!-- Une étape par membre : rien (compte, erreur, réponse en cours) ne passe de l'un à l'autre. -->
+          @for (id of [line.memberId]; track id) {
+            @if (queue.current() === line.memberId && queue.step() === 'pay') {
+              <bo-pay-step
+                [line]="line"
+                [year]="year()"
+                [position]="queue.position()"
+                [changed]="reread"
+                (paid)="advance()"
+                (skip)="advance()"
+                (back)="leaveStep()"
+              />
+            } @else if (queue.current() === line.memberId && queue.step() === 'remind') {
+              <bo-remind-step
+                [line]="line"
+                [year]="year()"
+                [position]="queue.position()"
+                [changed]="reread"
+                (sent)="advance()"
+                (skip)="advance()"
+                (back)="leaveStep()"
+              />
+            } @else {
+              <bo-due-sheet
+                [line]="line"
+                (pay)="queue.start('pay', [line.memberId])"
+                (remind)="queue.start('remind', [line.memberId])"
+              />
+            }
           }
         }
       </div>
@@ -261,10 +266,17 @@ export class DuesDesktop {
   /** Un encaissement ou une relance : les lignes sont relues sans quitter le panneau. */
   readonly changed = output<void>();
   protected readonly queue = new StepQueue();
+  private readonly injector = inject(Injector);
   protected readonly reread = () => this.changed.emit();
   readonly retry = output<void>();
 
   constructor() {
+    // Panneau refermé par la liste (filtre, onglet) : l'étape ne doit pas revenir à sa réouverture.
+    effect(() => {
+      if (!this.list().openId()) {
+        untracked(() => this.queue.stop());
+      }
+    });
     // Autre exercice ou relecture : la page affichée suit.
     effect(() => {
       if (this.lines()) {
@@ -304,23 +316,46 @@ export class DuesDesktop {
 
   /** Membre suivant de la sélection ; à la fin, le panneau revient à la cotisation. */
   protected advance(): void {
+    const step = this.queue.step();
     const next = this.queue.next();
     if (next) {
       void this.list().open(next);
+    } else {
+      this.focusSheet(step);
     }
+  }
+
+  protected leaveStep(): void {
+    const step = this.queue.step();
+    this.queue.stop();
+    this.focusSheet(step);
+  }
+
+  /** L'étape disparaît avec ses boutons : le focus revient sur celui qui l'avait ouverte. */
+  private focusSheet(step: DueStep | null): void {
+    afterNextRender(
+      () =>
+        (
+          document.getElementById(step === 'remind' ? 'sheet-remind' : 'sheet-pay') ??
+          document.getElementById('list-detail-title')
+        )?.focus(),
+      { injector: this.injector },
+    );
   }
 
   protected run(action: string): void {
     const chosen = new Set(this.list().selection());
-    const behind = (this.lines() ?? []).filter(
-      (l) => chosen.has(l.memberId) && isBehind(l.status) && (action === 'pay' || l.phone),
-    );
+    const behind = (this.lines() ?? []).filter((l) => chosen.has(l.memberId) && isBehind(l.status));
+    const ids = behind.filter((l) => action === 'pay' || l.phone).map((l) => l.memberId);
     this.notice.set(null);
     if (!behind.length) {
       this.notice.set({ text: 'Aucun membre en retard dans la sélection', failed: false });
       return;
     }
-    const ids = behind.map((l) => l.memberId);
+    if (!ids.length) {
+      this.notice.set({ text: NO_PHONE_IN_SELECTION, failed: false });
+      return;
+    }
     this.queue.start(action as DueStep, ids);
     this.list().unselect();
     void this.list().open(ids[0]);

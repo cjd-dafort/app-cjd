@@ -32,7 +32,8 @@ remplace la décision de la SPEC 036 qui ouvrait la vue « Encaisser » pour une
   (SPEC 014, FR-002) ? → A: La règle de droit est gardée : « Annuler » n'est proposé qu'à l'Administrateur ; le
   Trésorier voit le message seul. `[À CONFIRMER]` par le bureau. `[écart signalé]`
 - Q: Que fait « Annuler » après « Fiche enregistrée » ? → A: Il réenregistre les valeurs précédentes. Il n'est pas
-  proposé après un ajout, ni quand l'enregistrement a changé l'exemption (historisée).
+  proposé après un ajout, ni quand l'enregistrement a changé l'exemption (historisée) ou le statut (la carte d'un
+  ancien membre est révoquée et ne revient pas), ni sur une fiche qui n'avait pas de téléphone.
 - Q: Sections de la fiche absentes des planches (détail de la cotisation, historique, export, anonymisation,
   suppression, notes, lien vers la carte) ? → A: Gardées sous les informations : elles sont exigées par les SPEC 014,
   021 et 022. `[écart signalé]`

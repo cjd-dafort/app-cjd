@@ -218,22 +218,39 @@ describe('MemberDetail (fiche d’un membre)', () => {
     await wait(fixture);
     const toast = TestBed.inject(UndoToast);
     expect(toast.message()).toBe('Fiche enregistrée');
-    expect(toast.undoable()).toBe(true);
-    // « Annuler » réenregistre les valeurs précédentes.
-    toast.runUndo();
+    // La carte révoquée ne reviendrait pas : « Annuler » n'est pas proposé.
+    expect(toast.undoable()).toBe(false);
+    expect(root().querySelector('#member-pay')).toBeNull();
+  });
+
+  it('« Annuler » réenregistre les valeurs précédentes (SPEC 014.4, US4-2)', async () => {
+    await open('TREASURER');
+    const lang = root().querySelector<HTMLSelectElement>('#member-preferredLanguage')!;
+    lang.value = 'AR';
+    lang.dispatchEvent(new Event('change'));
+    root().querySelector<HTMLButtonElement>('#member-save')!.click();
+    await wait(fixture);
+    http
+      .expectOne({ method: 'PATCH', url: '/api/admin/members/m1' })
+      .flush(memberDetail({ version: 1 }));
+    await wait(fixture);
+    const reread = async () => {
+      http.expectOne('/api/admin/members/m1').flush(memberDetail({ version: 1 }));
+      http
+        .match((r) => r.url === '/api/admin/dues')
+        .forEach((r) => r.flush(dueOverview({ lines: [] })));
+      await wait(fixture);
+      http.expectOne('/api/admin/members/m1/card').flush(null, { status: 404, statusText: 'x' });
+      await wait(fixture);
+    };
+    await reread();
+    TestBed.inject(UndoToast).runUndo();
     await wait(fixture);
     const undo = http.expectOne({ method: 'PATCH', url: '/api/admin/members/m1' });
-    expect(undo.request.body).toMatchObject({ status: 'ACTIVE', version: 1 });
+    expect(undo.request.body).toMatchObject({ preferredLanguage: 'FR', version: 1 });
     undo.flush(memberDetail({ version: 2 }));
     await wait(fixture);
-    http.expectOne('/api/admin/members/m1').flush(memberDetail({ status: 'FORMER', version: 1 }));
-    http
-      .match((r) => r.url === '/api/admin/dues')
-      .forEach((r) => r.flush(dueOverview({ lines: [] })));
-    await wait(fixture);
-    http.expectOne('/api/admin/members/m1/card').flush(null, { status: 404, statusText: 'x' });
-    await wait(fixture);
-    expect(root().querySelector('#member-pay')).toBeNull();
+    await reread();
   });
 
   it('mène à la relance du membre et montre la dernière (SPEC 014.3, US1-2)', async () => {
