@@ -85,6 +85,7 @@ export class MemberDetail implements HasUnsavedChanges {
   readonly current = signal<DueLine | null>(null);
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
+  protected readonly announced = signal('');
   readonly busy = signal(false);
   readonly cancelling = signal<MemberPayment | null>(null);
   readonly cancelReason = signal('');
@@ -208,8 +209,11 @@ export class MemberDetail implements HasUnsavedChanges {
       // Pendant une étape, c'est son titre qui prend le focus.
       if (opening) {
         this.view?.show(id);
+        this.announced.set('');
         if (this.view?.stepped) {
           this.view.stepped = false;
+          // Le focus reste sur la flèche : le nom de la fiche est annoncé.
+          this.announced.set(member.name);
         } else if (!this.step()) {
           this.focusHeading();
         }

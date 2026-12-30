@@ -112,9 +112,7 @@ const UNDO_REASON = 'Annulé juste après la saisie';
         </p>
       }
     </div>
-    <div
-      class="grid shrink-0 auto-cols-fr grid-flow-col gap-2 border-t border-line-soft px-[18px] py-3"
-    >
+    <div class="flex shrink-0 gap-2 border-t border-line-soft px-[18px] py-3">
       @if (position()) {
         <button
           id="pay-skip"
@@ -138,9 +136,10 @@ const UNDO_REASON = 'Annulé juste après la saisie';
       <button
         id="pay-confirm"
         type="button"
-        class="min-h-11 rounded-field bg-gold px-2 font-bold text-navy disabled:opacity-60 aria-disabled:opacity-60"
+        class="min-h-11 flex-[2] rounded-field bg-gold px-2 font-bold whitespace-nowrap text-navy disabled:opacity-60 aria-disabled:opacity-60"
         [disabled]="!ready()"
         [attr.aria-disabled]="busy()"
+        [attr.aria-label]="chosen().length ? 'Encaisser ' + formatMru(total()) : null"
         (click)="pay()"
       >
         {{
@@ -171,7 +170,7 @@ export class PayStep {
   protected readonly formatMru = formatMru;
   protected readonly placeholder = AMOUNT_PLACEHOLDER;
   protected readonly secondary =
-    'min-h-11 rounded-field border-[1.5px] border-line bg-white px-2 font-medium text-navy aria-disabled:opacity-60';
+    'min-h-11 flex-1 rounded-field border-[1.5px] border-line bg-white px-2 font-medium text-navy aria-disabled:opacity-60';
 
   protected readonly accounts = signal<Account[]>([]);
   protected readonly noAccount = signal(false);

@@ -34,7 +34,7 @@
             {{ m.status === 'FORMER' ? 'ancien membre' : 'membre actif' }}
           </p>
         }
-        <p role="status" class="sr-only">{{ member()?.name }}</p>
+        <p role="status" class="sr-only">{{ announced() }}</p>
       </div>
       <button
         id="member-previous"
@@ -235,40 +235,43 @@
           </p>
         } @else {
           @for (version of [m.id + ':' + m.version]; track version) {
-            <bo-member-form [member]="m" (saved)="formSaved($event)" />
+            <bo-member-form [member]="m" (saved)="formSaved($event)">
+              <!-- Panneau : sous les champs et avant les notes, comme sur la planche. -->
+              <div formActions class="col-span-2 flex flex-col gap-2 empty:hidden">
+                @if (view?.split()) {
+                  @if (current()?.remainingDue) {
+                    <div class="grid grid-cols-2 gap-2">
+                      <button
+                        id="member-pay"
+                        type="button"
+                        class="flex min-h-11 items-center justify-center rounded-field border-[1.5px] border-line bg-white font-medium text-navy"
+                        (click)="startStep('pay')"
+                      >
+                        Encaisser
+                      </button>
+                      <button
+                        id="member-remind"
+                        type="button"
+                        class="flex min-h-11 items-center justify-center gap-2 rounded-field border-[1.5px] border-line bg-white font-medium text-navy disabled:text-gray"
+                        [disabled]="!m.phone"
+                        [attr.aria-describedby]="m.phone ? null : 'member-no-remind'"
+                        (click)="startStep('remind')"
+                      >
+                        <ui-icon name="whatsapp" [size]="17" /> Relancer
+                      </button>
+                    </div>
+                    @if (!m.phone) {
+                      <p id="member-no-remind" class="text-[13px] text-gray">
+                        Aucun téléphone sur la fiche : relance impossible.
+                      </p>
+                    }
+                  }
+                }
+              </div>
+            </bo-member-form>
           }
         }
       </section>
-
-      @if (view?.split()) {
-        @if (current()?.remainingDue) {
-          <div class="grid grid-cols-2 gap-2">
-            <button
-              id="member-pay"
-              type="button"
-              class="flex min-h-11 items-center justify-center rounded-field border-[1.5px] border-line bg-white font-medium text-navy"
-              (click)="startStep('pay')"
-            >
-              Encaisser
-            </button>
-            <button
-              id="member-remind"
-              type="button"
-              class="flex min-h-11 items-center justify-center gap-2 rounded-field border-[1.5px] border-line bg-white font-medium text-navy disabled:text-gray"
-              [disabled]="!m.phone"
-              [attr.aria-describedby]="m.phone ? null : 'member-no-remind'"
-              (click)="startStep('remind')"
-            >
-              <ui-icon name="whatsapp" [size]="17" /> Relancer
-            </button>
-          </div>
-          @if (!m.phone) {
-            <p id="member-no-remind" class="text-[13px] text-gray">
-              Aucun téléphone sur la fiche : relance impossible.
-            </p>
-          }
-        }
-      }
 
       @if (view?.split() && !m.anonymized) {
         <!-- Absente de la planche PC : la fiche doit montrer l'état de la carte et y mener (FR-004). -->
@@ -537,7 +540,7 @@
         type="submit"
         form="member-form"
         class="min-h-11 rounded-field bg-gold font-bold text-navy disabled:opacity-60"
-        [disabled]="form()?.busy()"
+        [disabled]="form()?.busy() || !form()?.form?.dirty"
       >
         Enregistrer
       </button>

@@ -1,4 +1,16 @@
-import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -37,6 +49,8 @@ import { MembersView } from './members-view';
 })
 export class MemberForm implements HasUnsavedChanges {
   private readonly service = inject(DuesService);
+  private readonly injector = inject(Injector);
+  private readonly alerts = viewChild<ElementRef<HTMLElement>>('alerts');
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
 
@@ -170,6 +184,18 @@ export class MemberForm implements HasUnsavedChanges {
     });
   }
 
+  /** Bouton épinglé : le message, en haut du formulaire, est amené à l'écran. */
+  private reveal(): void {
+    afterNextRender(
+      () => {
+        const alerts = this.alerts()?.nativeElement;
+        alerts?.scrollIntoView?.({ block: 'nearest' });
+        alerts?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
   protected fieldError(name: string): string | null {
     return this.errors()[name] ?? null;
   }
@@ -244,12 +270,16 @@ export class MemberForm implements HasUnsavedChanges {
       if (problem?.['code'] === 'DUPLICATE_CONTACT') {
         this.duplicateOf.set(String(problem['existingMemberId']));
         this.error.set(null);
+        this.reveal();
       } else {
         const { 'exemption.reason': exemptReason, ...others } = fieldErrors(error);
         const errors = exemptReason ? { ...others, exemptReason } : others;
         this.errors.set(errors);
         this.error.set(cashError(error));
         const first = Object.keys(errors)[0];
+        if (!first) {
+          this.reveal();
+        }
         if (first) {
           document.getElementById(`member-${first}`)?.focus();
         }
