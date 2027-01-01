@@ -40,6 +40,27 @@ class CardRevocationTests extends CardsIntegrationTest {
     }
 
     @Test
+    void noteAndAuthorAreShownToTheBoardButNeverPublicly() {
+        var admin = openSession("ADMIN").browser();
+        var member = eligibleMember(admin, "Révocation Précision");
+        var card = generated(admin, member);
+        var path = CARDS + "/" + card.get("id").asString() + "/revoke";
+        assertThat(admin.post(path, "{\"reason\":\"LOST\",\"note\":\"" + "x".repeat(201) + "\"}")
+                        .status())
+                .isEqualTo(422);
+        expected(admin.post(path, "{\"reason\":\"LOST\",\"note\":\"  Sac volé  \"}"), HttpStatus.OK);
+        var seen = json(expected(admin.get(MEMBERS + "/" + member + "/card"), HttpStatus.OK))
+                .get("history")
+                .get(0);
+        assertThat(seen.get("revocationNote").asString()).isEqualTo("Sac volé");
+        assertThat(seen.get("revokedByName").asString()).isNotBlank();
+        assertThat(seen.get("verificationCode").asString())
+                .isEqualTo(card.get("verificationCode").asString());
+        assertThat(browser().get(CardVerificationTests.PUBLIC + code(card)).body())
+                .doesNotContain("Sac volé");
+    }
+
+    @Test
     void reasonIsRequiredAndTreasurerCannotRevoke() {
         var admin = openSession("ADMIN").browser();
         var id = generated(admin, eligibleMember(admin, "Révocation Refus"))

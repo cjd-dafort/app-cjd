@@ -1,6 +1,10 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -8,6 +12,7 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -21,13 +26,19 @@ import {
   UiSegmentedTabs,
   UiTab,
 } from 'ui';
+import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
+import { UndoToast } from '../../shared/undo-toast';
+import { wideScreen } from '../../shared/wide-screen';
 import { cashError } from '../cash/cash.service';
 import { CardStateBadge } from './card-state';
 import {
   CardState,
   MemberCard,
+  REVOCATION_REASON_LABELS,
   RevocationReason,
   cardState,
+  endOfFiscalYear,
+  fullDate,
   holderOf,
   longDate,
   verificationCount,
@@ -43,15 +54,21 @@ interface PendingPhoto {
   height: number;
 }
 
+const SHARED = 'Carte prête dans WhatsApp : à vous de l’envoyer';
+
+type Confirm = 'revoke' | 'reissue' | 'renew';
+
 /**
- * Carte d'un membre (US1) : aperçu recto / verso, génération ou raison du refus, téléchargements PDF et image, photo.
- * Plein écran au téléphone (`BO-Mobile-Carte`), panneau droit sur ordinateur (`BO-PC-Cartes`).
+ * Carte d'un membre (SPEC 021, US1 ; SPEC 021.1) : carte, état, remise, réémission et révocation, photo. Plein écran au
+ * téléphone (`BO-Mobile-Carte`), fiche à droite de la liste sur ordinateur (`BO-PC-Cartes`).
  */
 @Component({
   selector: 'bo-card-panel',
   imports: [
+    NgTemplateOutlet,
     RouterLink,
     MediaCrop,
+    BoConfirmDialog,
     UiDueStatusPill,
     UiIcon,
     UiChoiceChips,
@@ -60,16 +77,22 @@ interface PendingPhoto {
     CardStateBadge,
   ],
   templateUrl: './card-panel.html',
+  styleUrl: './card-panel.css',
 })
 export class CardPanel {
   private readonly service = inject(CardsService);
   private readonly document = inject(DOCUMENT);
 
   readonly memberId = input.required<string>();
-  /** Titre de niveau 2 (panneau) ou caché (l'écran mobile a son propre titre). */
-  readonly showTitle = input(true);
   /** Une carte a été générée ou la photo a changé : la liste se met à jour. */
   readonly changed = output<void>();
+
+  private readonly toast = inject(UndoToast);
+  private readonly injector = inject(Injector);
+  private destroyed = false;
+  private readonly sheet = viewChild(BoConfirmDialog);
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('confirmHeading');
+  protected readonly wide = wideScreen();
 
   readonly view = signal<MemberCard | null>(null);
   readonly loading = signal(true);
@@ -77,18 +100,20 @@ export class CardPanel {
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly face = signal<'recto' | 'verso'>('recto');
-  /** Langue du message WhatsApp, choisie au moment de l'envoi (français par défaut, FR-015). */
+  /** Langue du message WhatsApp, choisie au moment de l'envoi (français par défaut, SPEC 021 FR-015). */
   readonly shareLanguage = signal<'fr' | 'ar'>('fr');
-  /** Confirmation en cours dans « Gérer la carte » (US4) ; les dialogues détaillés relèvent de la SPEC 021.1. */
-  readonly confirming = signal<'reissue' | 'revoke' | null>(null);
-  readonly revokeReason = signal<RevocationReason | null>(null);
-  /** Révocation réservée à l'administrateur (US4-4) ; la réémission est ouverte au trésorier. */
+  readonly confirming = signal<Confirm | null>(null);
+  /** Premier motif présélectionné, comme les planches. */
+  readonly revokeReason = signal<RevocationReason>('LOST');
+  readonly revokeNote = signal('');
+  /** Révocation réservée à l'administrateur ; la réémission est ouverte au trésorier. */
   protected readonly isAdmin = inject(SessionService).isAdmin;
-  protected readonly revocationReasons: UiChoice[] = [
-    { value: 'LOST', label: 'Carte perdue' },
-    { value: 'LEFT_CLUB', label: 'Départ du club' },
-    { value: 'ERROR', label: 'Erreur de saisie' },
-  ];
+  protected readonly reasonLabels = REVOCATION_REASON_LABELS;
+  protected readonly revocationReasons: UiChoice[] = Object.entries(REVOCATION_REASON_LABELS).map(
+    ([value, label]) => ({ value, label }),
+  );
+  protected readonly fullDate = fullDate;
+  protected readonly endOfFiscalYear = endOfFiscalYear;
   /** Cadrage carré de la photo du membre (`ui-media-crop` à cadrages multiples depuis la SPEC 003.1). */
   protected readonly photoFrames: readonly CropFrame[] = [
     { id: 'photo', label: 'Photo du membre · 1:1', ratio: '1:1', initial: null },
@@ -143,10 +168,35 @@ export class CardPanel {
     );
   });
 
+  protected readonly confirmTitle = computed(() => {
+    const name = this.view()?.member.name ?? '';
+    return this.confirming() === 'revoke'
+      ? `Révoquer la carte de ${name} ?`
+      : `Réémettre la carte de ${name} ?`;
+  });
+
+  protected readonly flipLabel = computed(() =>
+    this.face() === 'recto' ? 'Voir le verso de la carte' : 'Voir le recto de la carte',
+  );
+  protected readonly flipHelp = computed(() => {
+    if (this.face() === 'verso') {
+      return 'Touchez la carte pour revenir au recto';
+    }
+    return this.view()?.member.hasPhoto && this.view()?.member.active
+      ? 'Touchez la carte pour voir le verso, la photo pour la modifier'
+      : 'Touchez la carte pour voir le verso';
+  });
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     effect(() => {
       const id = this.memberId();
-      untracked(() => this.load(id));
+      untracked(() => {
+        this.confirming.set(null);
+        this.face.set('recto');
+        this.message.set(null);
+        void this.load(id);
+      });
     });
   }
 
@@ -154,7 +204,10 @@ export class CardPanel {
     this.loading.set(true);
     this.error.set(null);
     try {
-      this.view.set(await this.service.memberCard(id));
+      const view = await this.service.memberCard(id);
+      if (id === this.memberId()) {
+        this.view.set(view);
+      }
     } catch (error) {
       this.error.set(cashError(error));
     } finally {
@@ -162,49 +215,116 @@ export class CardPanel {
     }
   }
 
+  flip(): void {
+    this.face.update((face) => (face === 'recto' ? 'verso' : 'recto'));
+  }
+
   async generate(): Promise<void> {
+    const name = this.view()?.member.name;
     await this.run(async () => {
-      await this.service.generate(this.memberId());
-      this.message.set('Carte générée. Vous pouvez la télécharger.');
-      await this.load();
-      this.changed.emit();
+      const card = await this.service.generate(this.memberId());
+      this.toast.show(`Carte générée pour ${name}`, () => void this.undoGeneration(card.id));
+      await this.reload();
     });
   }
 
-  chooseReason(value: string | null): void {
-    this.revokeReason.set(
-      this.revocationReasons.some((r) => r.value === value) ? (value as RevocationReason) : null,
+  private async undoGeneration(cardId: string): Promise<void> {
+    try {
+      await this.service.cancelGeneration(cardId);
+      this.toast.show('Génération annulée');
+    } catch (error) {
+      this.toast.fail(cashError(error));
+    }
+    if (!this.destroyed) {
+      await this.load();
+    }
+  }
+
+  /** Confirmation : feuille au téléphone, dans la fiche sur ordinateur (planches). */
+  ask(action: Confirm): void {
+    this.revokeReason.set('LOST');
+    this.revokeNote.set('');
+    this.error.set(null);
+    this.confirming.set(action);
+    afterNextRender(
+      () => (this.wide() ? this.heading()?.nativeElement.focus() : this.sheet()?.open()),
+      { injector: this.injector },
     );
   }
 
-  async reissue(): Promise<void> {
+  cancelConfirm(event?: Event): void {
+    const action = this.confirming();
+    if (!action) {
+      return;
+    }
+    event?.stopPropagation();
+    this.confirming.set(null);
+    const opener = { revoke: 'card-revoke', reissue: 'card-reissue', renew: 'card-renew' }[action];
+    afterNextRender(() => this.document.getElementById(opener)?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  confirm(): void {
+    const action = this.confirming();
+    void (action === 'revoke'
+      ? this.revoke()
+      : action === 'reissue'
+        ? this.reissue()
+        : this.renew());
+  }
+
+  chooseReason(value: string | null): void {
+    if (value && value in REVOCATION_REASON_LABELS) {
+      this.revokeReason.set(value as RevocationReason);
+    }
+  }
+
+  private async reissue(): Promise<void> {
+    const card = this.view()?.activeCard;
+    if (card) {
+      await this.replace(() => this.service.reissue(card.id));
+    }
+  }
+
+  /** Après une révocation : nouvelle carte, même numéro, sans « Annuler » (FR-002). */
+  private async renew(): Promise<void> {
+    await this.replace(() => this.service.generate(this.memberId()));
+  }
+
+  private async replace(issue: () => Promise<unknown>): Promise<void> {
+    const name = this.view()?.member.name;
+    await this.run(async () => {
+      await issue();
+      this.closeConfirm();
+      this.toast.show(`Nouvelle carte émise pour ${name}`);
+      await this.reload();
+    });
+  }
+
+  private async revoke(): Promise<void> {
     const card = this.view()?.activeCard;
     if (!card) {
       return;
     }
     await this.run(async () => {
-      await this.service.reissue(card.id);
-      this.confirming.set(null);
-      this.message.set('Nouvelle carte émise : l’ancienne affiche désormais « Carte remplacée ».');
-      await this.load();
-      this.changed.emit();
+      await this.service.revoke(card.id, this.revokeReason(), this.revokeNote());
+      this.closeConfirm();
+      this.toast.show('Carte révoquée, action inscrite au journal');
+      await this.reload();
     });
   }
 
-  async revoke(): Promise<void> {
-    const card = this.view()?.activeCard;
-    const reason = this.revokeReason();
-    if (!card || !reason) {
-      return;
-    }
-    await this.run(async () => {
-      await this.service.revoke(card.id, reason);
-      this.confirming.set(null);
-      this.revokeReason.set(null);
-      this.message.set('Carte révoquée : un scan affiche désormais « Carte révoquée ».');
-      await this.load();
+  private closeConfirm(): void {
+    this.sheet()?.close();
+    this.confirming.set(null);
+  }
+
+  private async reload(): Promise<void> {
+    await this.load();
+    if (!this.destroyed) {
       this.changed.emit();
-    });
+    }
   }
 
   async download(kind: 'pdf' | 'png'): Promise<void> {
@@ -216,6 +336,7 @@ export class CardPanel {
       const blob =
         kind === 'pdf' ? await this.service.pdf(card.id) : await this.service.png(card.id);
       saveBlob(blob, `carte-${card.memberNumber}.${kind}`, this.document);
+      this.toast.show(kind === 'pdf' ? 'Carte PDF prête' : 'Image PNG prête');
     });
   }
 
@@ -247,6 +368,7 @@ export class CardPanel {
         if (native && nav) {
           try {
             await nav.share({ files: [file], text: message.text });
+            this.toast.show(SHARED);
           } catch (error) {
             if ((error as DOMException)?.name !== 'AbortError') {
               throw error;
@@ -260,7 +382,7 @@ export class CardPanel {
         } else {
           view?.open(whatsappUrl(message), '_blank', 'noopener');
         }
-        this.message.set('Image téléchargée : joignez-la au message dans WhatsApp.');
+        this.toast.show(SHARED);
       } catch (error) {
         popup?.close();
         throw error;
@@ -302,7 +424,7 @@ export class CardPanel {
       this.photoVersion.update((v) => v + 1);
       this.message.set(
         this.view()?.activeCard
-          ? 'Photo enregistrée. Elle figurera sur la prochaine carte imprimée.'
+          ? 'Photo enregistrée. Le code reste le même : téléchargez à nouveau la carte pour l’imprimer.'
           : 'Photo enregistrée.',
       );
       await this.load();
@@ -334,7 +456,13 @@ export class CardPanel {
     try {
       await action();
     } catch (error) {
-      this.error.set(cashError(error));
+      const failure = cashError(error);
+      // Carte changée entre-temps par quelqu'un d'autre : la vue se recharge, le message reste.
+      if ((error as { status?: number })?.status === 409) {
+        this.closeConfirm();
+        await this.load();
+      }
+      this.error.set(failure);
     } finally {
       this.busy.set(false);
     }

@@ -25,7 +25,7 @@ import { CardPanel } from './card-panel';
       </header>
       <div class="mx-auto flex w-full max-w-[480px] flex-col px-4 pt-4 pb-28">
         @if (memberId(); as id) {
-          <bo-card-panel [memberId]="id" [showTitle]="false" />
+          <bo-card-panel [memberId]="id" />
         }
       </div>
     </main>

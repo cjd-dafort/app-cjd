@@ -1,5 +1,14 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+  effect,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UiAvatar, UiDueStatusPill, UiIcon } from 'ui';
 import { CardsDesktop } from './cards-desktop';
@@ -106,6 +115,12 @@ export class CardsPage {
       inject(DestroyRef).onDestroy(() => query.removeEventListener('change', listener));
     }
     void this.load();
+    // Génération annulée depuis le message : la liste suit, même panneau fermé.
+    effect(() => {
+      if (this.cards.undone()) {
+        untracked(() => void this.load());
+      }
+    });
   }
 
   load(): Promise<void> {

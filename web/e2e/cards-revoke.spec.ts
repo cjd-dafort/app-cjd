@@ -2,6 +2,7 @@ import { Browser, Page, expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import {
   SITE_URL,
+  expectNoHorizontalScroll,
   readDueScale,
   resetMembers,
   restoreDueScale,
@@ -89,17 +90,19 @@ test('réémettre (trésorier), révoquer (administrateur) ; menu masqué pour l
   await treasurer.goto(`/admin/cards/${id}`);
   await expect(treasurer.locator('#card-revoke')).toHaveCount(0);
   await treasurer.locator('#card-reissue').click();
-  await treasurer.locator('#card-reissue-confirm').click();
+  await treasurer.locator('#card-confirm').click();
   await expect(treasurer.getByText('Nouvelle carte émise')).toBeVisible();
   const replaced = await request.get(`${SITE_URL}/api/public/cards/${firstCode}`);
   expect((await replaced.json()).status).toBe('REPLACED');
 
   await admin.goto(`/admin/cards/${id}`);
   await admin.locator('#card-revoke').click();
-  await admin.locator('#card-revoke-LOST').click();
+  await admin.locator('#card-revoke-note').fill('Perdue au marché');
   await verifyAccessibility(admin);
-  await admin.locator('#card-revoke-confirm').click();
-  await expect(admin.getByText('Carte révoquée').first()).toBeVisible();
+  await admin.locator('#card-confirm').click();
+  await expect(admin.getByText('Carte révoquée, action inscrite au journal')).toBeVisible();
+  await expect(admin.getByText('Perdue au marché')).toBeVisible();
+  await expectNoHorizontalScroll(admin);
 
   const editor = await session(browser, 'EDITOR');
   await expect(editor.getByRole('link', { name: 'Cartes de membre' })).toHaveCount(0);

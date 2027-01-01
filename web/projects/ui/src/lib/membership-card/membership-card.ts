@@ -63,7 +63,7 @@ export type { UiCardClub, UiCardHolder } from './membership-card.models';
               </svg>
             </span>
           } @else {
-            <span class="qr pending">QR généré<br />avec la carte</span>
+            <span class="qr pending">QR à venir</span>
           }
           <span class="code">{{ holder().code ?? '····-····-····' }}</span>
           <span class="scan">Scannez pour vérifier<br /><span lang="ar">امسح للتحقق</span></span>
