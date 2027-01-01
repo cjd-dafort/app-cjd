@@ -65,15 +65,17 @@ type Step = 'loading' | 'choose' | 'crop' | 'remove';
       min-block-size: 44px;
       padding-inline: 16px;
       border-radius: 12px;
-      border: 1.5px solid var(--color-line);
+      border: 1.5px solid var(--color-line-strong);
       background: var(--color-white);
       color: var(--color-navy);
+      font-size: 15px;
       font-weight: 500;
       cursor: pointer;
     }
     .choice:focus-within {
       outline: 3px solid var(--color-gold);
       outline-offset: 2px;
+      box-shadow: 0 0 0 2px var(--color-navy);
     }
   `,
 })

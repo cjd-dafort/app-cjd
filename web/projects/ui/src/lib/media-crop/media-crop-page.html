@@ -46,7 +46,7 @@
   @if (asking()) {
     <div
       role="alert"
-      class="flex shrink-0 items-center justify-between gap-3 rounded-xl bg-warning-bg px-3.5 py-2.5 text-warning"
+      class="flex shrink-0 items-center justify-between gap-3 rounded-xl bg-warning-bg px-3.5 py-2.5 text-warning-ink"
     >
       <span>Ce cadrage n’est pas enregistré. L’abandonner ?</span>
       <span class="flex gap-2">
@@ -92,6 +92,7 @@
       }
       <div
         [id]="panelId()"
+        cdkFocusInitial
         tabindex="0"
         role="group"
         aria-label="Photo : glissez, ou utilisez les flèches du clavier"
@@ -273,7 +274,7 @@
             </label>
           </span>
         </div>
-        <p role="status" [class]="blurry() ? 'text-warning' : 'text-gray'">
+        <p role="status" [class]="blurry() ? 'text-warning-ink' : 'text-gray'">
           {{
             blurry()
               ? 'Photo petite : à ce zoom, elle paraîtra floue sur le site.'
