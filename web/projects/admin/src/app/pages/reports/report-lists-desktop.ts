@@ -72,7 +72,7 @@ const GRANT_COLUMNS: ListColumn[] = [
     sortable: true,
     title: true,
   },
-  { key: 'PROJECT', label: 'Projet', width: '26%', narrowWidth: '4rem', sortable: true },
+  { key: 'PROJECT', label: 'Projet', width: '26%', narrowWidth: '4.25rem', sortable: true },
   {
     key: 'RECEIVED',
     label: 'Reçu (MRU)',
@@ -89,7 +89,7 @@ const GRANT_COLUMNS: ListColumn[] = [
     sortable: true,
     align: 'end',
   },
-  { key: 'REMAINING', label: 'Reste (MRU)', width: '13%', narrowWidth: '7rem', align: 'end' },
+  { key: 'REMAINING', label: 'Reste (MRU)', width: '13%', narrowWidth: '6.75rem', align: 'end' },
   { key: 'STATUS', label: 'Statut', width: '13%', narrowWidth: '6.25rem' },
 ];
 
