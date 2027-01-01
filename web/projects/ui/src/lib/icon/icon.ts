@@ -92,6 +92,11 @@ const ICONS = {
   ],
   camera: [{ d: 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7' }],
   /** Planches BO · Cartes (SPEC 021). */
+  'camera-plus': [
+    {
+      d: 'M13 5H9.5L8 7H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6M12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19 3v6M16 6h6',
+    },
+  ],
   'id-card': [{ d: 'M3 6h18v12H3zM3 10h18M7 15h4' }],
   rotate: [{ d: 'M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6' }], // BO-PC-Justificatif, « Pivoter »
   download: [{ d: 'M12 4v11M7 10l5 5 5-5M5 20h14' }],

@@ -42,7 +42,8 @@ public final class CardDtos {
             String verificationCode,
             String verificationUrl,
             String revocationNote,
-            String revokedByName) {
+            String revokedByName,
+            Instant revokedAt) {
 
         /** Carte révoquée vue par le backoffice : son code et l'auteur de la révocation (SPEC 021.1, FR-005). */
         public CardDto revokedBy(String name, String code) {
@@ -67,7 +68,8 @@ public final class CardDtos {
                     VerificationCode.display(code),
                     verificationUrl,
                     revocationNote,
-                    name);
+                    name,
+                    revokedAt);
         }
 
         public static CardDto of(MembershipCard card, Instant now, boolean dueAlert) {
@@ -101,7 +103,8 @@ public final class CardDtos {
                     verificationUrl == null ? null : VerificationCode.display(card.getVerificationCode()),
                     verificationUrl,
                     card.getRevocationNote(),
-                    null);
+                    null,
+                    card.getRevokedAt());
         }
     }
 
@@ -134,7 +137,8 @@ public final class CardDtos {
             boolean eligible,
             String dueStatus,
             String reason,
-            String dueSummary) {
+            String dueSummary,
+            String paidThrough) {
 
         public static EligibilityDto of(Eligibility e) {
             return new EligibilityDto(
@@ -143,11 +147,12 @@ public final class CardDtos {
                     e.eligible(),
                     e.dueStatus(),
                     e.reason(),
-                    e.dueSummary());
+                    e.dueSummary(),
+                    e.paidThrough());
         }
     }
 
-    /** {@code qr} : tracé du QR de la carte active (aperçu), nul sans carte active. */
+    /** {@code qr} : tracé du QR de l'aperçu (carte active, sinon carte révoquée de l'exercice), nul sans carte. */
     public record MemberCardDto(
             MemberDto member,
             EligibilityDto eligibility,

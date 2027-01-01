@@ -42,11 +42,19 @@ class MemberCardController {
                 ? null
                 : CardDto.of(view.activeCard(), now, view.dueAlert(), cards.verificationUrl(view.activeCard()));
         var revokers = cards.revokerNames(view.history());
+        // Une carte révoquée garde son QR et son code sur l'aperçu (planches de la carte).
+        var previewed = view.activeCard() != null
+                ? view.activeCard()
+                : view.history().stream()
+                        .filter(c -> c.getStatus() == CardStatus.REVOKED
+                                && c.getFiscalYear() == view.eligibility().fiscalYear())
+                        .findFirst()
+                        .orElse(null);
         return new MemberCardDto(
                 MemberDto.of(view.member()),
                 EligibilityDto.of(view.eligibility()),
                 active,
-                view.activeCard() == null ? null : QrCode.svg(cards.verificationUrl(view.activeCard())),
+                previewed == null ? null : QrCode.svg(cards.verificationUrl(previewed)),
                 cards.clubView(),
                 view.history().stream()
                         .map(c -> c.getStatus() == CardStatus.REVOKED

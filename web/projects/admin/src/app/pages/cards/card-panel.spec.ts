@@ -86,6 +86,7 @@ describe('CardPanel (carte d’un membre)', () => {
           revocationReason: 'LOST',
           revocationNote: 'Sac volé',
           revokedByName: 'Salou Camara',
+          revokedAt: '2026-10-05T10:00:00Z',
           verificationCode: 'K7QF-3M9P-X2TA',
         }),
       ],
@@ -100,7 +101,7 @@ describe('CardPanel (carte d’un membre)', () => {
   it('à générer : « QR à venir », validité, génération puis « Annuler » (US3-4, 6, 7)', async () => {
     await open(memberCard());
     expect(text()).toContain('QR à venir');
-    expect(text()).toContain('Valable jusqu’au31/08/2027');
+    expect(text()).toContain('Valable jusqu’au31 août 2027');
     expect(text()).toContain('les initiales AM seront imprimées');
     await click('#card-generate');
     http.expectOne('/api/admin/members/m1/cards').flush(card());
@@ -325,5 +326,22 @@ describe('CardPanel (carte d’un membre)', () => {
     await wait(fixture);
     expect(toast().message()).toContain('prête');
     vi.restoreAllMocks();
+  });
+
+  it('révoquée au téléphone : QR et code sur l’aperçu, motif dans la phrase (planche)', async () => {
+    const view = revoked();
+    await open({ ...view, qr: { size: 29, path: 'M4 4h1v1h-1z' } });
+    expect(text()).toContain('Carte perdue ou volée · révoquée le');
+    expect(text()).not.toContain('QR à venir');
+    expect(root().querySelector('#card-photo-remove')).toBeNull();
+  });
+
+  it('active sur ordinateur : « Réémettre » et « Révoquer » sont dans le pied de la fiche', async () => {
+    onDesktop();
+    asAdmin();
+    await open(active());
+    const footer = root().querySelector('[data-card-footer]')!;
+    expect(footer.querySelector('#card-reissue')).not.toBeNull();
+    expect(footer.querySelector('#card-revoke')).not.toBeNull();
   });
 });

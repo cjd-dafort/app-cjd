@@ -21,6 +21,7 @@ export interface Card {
   revocationNote: string | null;
   /** Auteur d'une révocation (SPEC 021.1) ; nul s'il n'est plus connu. */
   revokedByName: string | null;
+  revokedAt: string | null;
   issuedAt: string;
   validUntil: string;
   dueAlert: boolean;
@@ -55,6 +56,8 @@ export interface MemberCard {
     reason: string | null;
     /** « En retard · doit sept. et oct. » ; nul hors retard ou paiement partiel. */
     dueSummary: string | null;
+    /** Dernier mois payé d’un membre à jour (« déc. »). */
+    paidThrough: string | null;
   };
   activeCard: Card | null;
   qr: { size: number; path: string } | null;
@@ -146,7 +149,13 @@ export function endOfFiscalYear(fiscalYear: number): string {
 
 /** Ce que l'aperçu affiche : la carte active, ou la future carte du membre. */
 export function holderOf(view: MemberCard, photoUrl: string | null): UiCardHolder {
-  const card = view.activeCard;
+  // Une carte révoquée reste à l'aperçu, avec son code et son QR (planches).
+  const card =
+    view.activeCard ??
+    view.history.find(
+      (c) => c.fiscalYear === view.eligibility.fiscalYear && c.status === 'REVOKED',
+    ) ??
+    null;
   return {
     name: card?.printedName ?? view.member.name,
     initials: initials(card?.printedName ?? view.member.name),
@@ -160,15 +169,35 @@ export function holderOf(view: MemberCard, photoUrl: string | null): UiCardHolde
   };
 }
 
-/** « 5 · il y a 3 jours » (planches de la carte). */
-export function verificationCount(card: Card, now: Date = new Date()): string {
+/** « 31 août 2027 ». */
+export function fiscalYearEnd(fiscalYear: number): string {
+  return fullDate(`${fiscalYear + 1}-08-31`);
+}
+
+/**
+ * « 5 · il y a 3 jours » au téléphone, « 5, dernière il y a 3 jours » sur ordinateur (planches de la carte) ; au-delà
+ * d'une semaine, la date (« le 9 oct. »).
+ */
+export function verificationCount(card: Card, wide = false, now: Date = new Date()): string {
   if (card.verificationCount === 0) {
-    return 'Jamais vérifiée';
+    return card.status === 'REVOKED' ? 'Aucune' : 'Jamais vérifiée';
   }
   if (!card.lastVerifiedAt) {
     return `${card.verificationCount}`;
   }
   const days = Math.floor((now.getTime() - Date.parse(card.lastVerifiedAt)) / 86_400_000);
-  const ago = days < 1 ? 'aujourd’hui' : days === 1 ? 'hier' : `il y a ${days} jours`;
-  return `${card.verificationCount} · ${ago}`;
+  const date = new Intl.DateTimeFormat('fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(card.lastVerifiedAt));
+  const ago =
+    days < 1
+      ? 'aujourd’hui'
+      : days === 1
+        ? 'hier'
+        : days < 7
+          ? `il y a ${days} jours`
+          : `le ${date}`;
+  return wide ? `${card.verificationCount}, dernière ${ago}` : `${card.verificationCount} · ${ago}`;
 }

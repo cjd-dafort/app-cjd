@@ -160,9 +160,7 @@
   block-size: 100%;
 }
 .qr.pending {
-  background: transparent;
-  border: calc(var(--u) * 3.5) dashed var(--color-navy-muted);
-  color: var(--color-navy-muted);
+  color: var(--color-gray);
   align-items: center;
   justify-content: center;
   text-align: center;

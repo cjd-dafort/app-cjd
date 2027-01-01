@@ -103,15 +103,15 @@ class MemberDirectoryService implements MemberDirectory {
         int year = dues.currentYear();
         if (member.getStatus() != MemberStatus.ACTIVE) {
             return new Eligibility(
-                    year, null, false, "Ce membre est « Ancien » : il ne peut pas recevoir de carte.", null);
+                    year, null, false, "Ce membre est « Ancien » : il ne peut pas recevoir de carte.", null, null);
         }
         var line = dues.currentLine(id).orElse(null);
         if (line == null) {
-            return new Eligibility(year, null, false, "Cotisation de l'exercice introuvable.", null);
+            return new Eligibility(year, null, false, "Cotisation de l'exercice introuvable.", null, null);
         }
         var status = line.status();
         return switch (status) {
-            case UP_TO_DATE, EXEMPT -> new Eligibility(year, status.name(), true, null, null);
+            case UP_TO_DATE, EXEMPT -> new Eligibility(year, status.name(), true, null, null, paidThrough(line));
             case UNKNOWN_AMOUNT ->
                 new Eligibility(
                         year,
@@ -120,8 +120,9 @@ class MemberDirectoryService implements MemberDirectory {
                         member.getCategory() == null
                                 ? "Catégorie à compléter sur la fiche du membre : la carte attend son montant."
                                 : "Barème de cotisation à confirmer : la carte attend son montant.",
+                        null,
                         null);
-            case PARTIAL, LATE -> new Eligibility(year, status.name(), false, dueReason(line), dueSummary(line));
+            case PARTIAL, LATE -> new Eligibility(year, status.name(), false, dueReason(line), dueSummary(line), null);
         };
     }
 
@@ -141,6 +142,13 @@ class MemberDirectoryService implements MemberDirectory {
 
     private static final List<String> SHORT_MONTHS =
             List.of("sept.", "oct.", "nov.", "déc.", "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août");
+
+    /** Dernier mois payé d'un membre à jour (« À jour · déc. », planche BO-Mobile-Carte). */
+    private static String paidThrough(DueService.Line line) {
+        return line.status() == DueStatus.UP_TO_DATE && line.paidThrough() != null
+                ? SHORT_MONTHS.get(line.paidThrough())
+                : null;
+    }
 
     /** « En retard · doit sept. et oct. » ou « Partiel · reste 200 MRU sur oct. » (planche BO-PC-Cartes). */
     static String dueSummary(DueService.Line line) {

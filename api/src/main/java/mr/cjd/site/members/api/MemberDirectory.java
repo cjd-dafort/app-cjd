@@ -29,7 +29,8 @@ public interface MemberDirectory {
      * {@code DueStatus} ; {@code reason} explique le refus en français, nulle si le membre est éligible ; {@code dueSummary}
      * résume ce qui est dû (« En retard · doit sept. et oct. »), nul hors retard ou paiement partiel (SPEC 021.1).
      */
-    record Eligibility(int fiscalYear, String dueStatus, boolean eligible, String reason, String dueSummary) {}
+    record Eligibility(
+            int fiscalYear, String dueStatus, boolean eligible, String reason, String dueSummary, String paidThrough) {}
 
     Optional<MemberSummary> find(UUID id);
 

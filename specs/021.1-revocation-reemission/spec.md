@@ -150,3 +150,14 @@ Le trésorier télécharge ou envoie la carte.
 - La règle « message d'un succès annulable 8 secondes » ne s'applique qu'à la génération depuis cette vue ; la génération groupée de la liste n'est pas changée.
 - Le récépissé, le téléphone et le domaine viennent des paramètres du site ; absents, ils s'affichent `[À CONFIRMER]`.
 - La langue du message WhatsApp (FR ou AR, SPEC 021 FR-015) reste au choix au moment de l'envoi, même si la planche ne la dessine pas.
+
+## Alignement sur la maquette (décision du 2027-01-01 : « suit la maquette »)
+
+La fiche carte suit les planches BO-Mobile-Carte et BO-PC-Cartes. Conséquences :
+
+- Au téléphone, « Retirer la photo » disparaît de la fiche (la planche le place dans la boîte photo, SPEC 021.2).
+- Une carte bloquée n'a ni aperçu ni onglets ; une carte révoquée garde son QR et son code sur l'aperçu.
+- Sur ordinateur, les actions sont dans un pied de fiche toujours visible.
+
+Écarts conservés parce que la spec les impose : « Code » et « Révoquée par » sur une carte révoquée (US1-6), « Réémettre
+la carte » au téléphone (US2-3), l'état nommé au téléphone (US3-4, US3-5), la précision et la langue du message.

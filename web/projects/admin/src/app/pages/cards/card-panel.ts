@@ -25,6 +25,7 @@ import {
   UiMembershipCard,
   UiSegmentedTabs,
   UiTab,
+  dueStatusLabel,
 } from 'ui';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
 import { UndoToast } from '../../shared/undo-toast';
@@ -32,12 +33,13 @@ import { wideScreen } from '../../shared/wide-screen';
 import { cashError } from '../cash/cash.service';
 import { CardStateBadge } from './card-state';
 import {
+  Card,
   CardState,
   MemberCard,
   REVOCATION_REASON_LABELS,
   RevocationReason,
   cardState,
-  endOfFiscalYear,
+  fiscalYearEnd,
   fullDate,
   holderOf,
   longDate,
@@ -76,6 +78,7 @@ type Confirm = 'revoke' | 'reissue' | 'renew';
     UiSegmentedTabs,
     CardStateBadge,
   ],
+  host: { class: 'flex flex-col lg:min-h-0 lg:flex-1' },
   templateUrl: './card-panel.html',
   styleUrl: './card-panel.css',
 })
@@ -108,12 +111,10 @@ export class CardPanel {
   readonly revokeNote = signal('');
   /** Révocation réservée à l'administrateur ; la réémission est ouverte au trésorier. */
   protected readonly isAdmin = inject(SessionService).isAdmin;
-  protected readonly reasonLabels = REVOCATION_REASON_LABELS;
   protected readonly revocationReasons: UiChoice[] = Object.entries(REVOCATION_REASON_LABELS).map(
     ([value, label]) => ({ value, label }),
   );
   protected readonly fullDate = fullDate;
-  protected readonly endOfFiscalYear = endOfFiscalYear;
   /** Cadrage carré de la photo du membre (`ui-media-crop` à cadrages multiples depuis la SPEC 003.1). */
   protected readonly photoFrames: readonly CropFrame[] = [
     { id: 'photo', label: 'Photo du membre · 1:1', ratio: '1:1', initial: null },
@@ -134,6 +135,26 @@ export class CardPanel {
   protected readonly panelFor = () => 'card-face-panel';
   protected readonly longDate = longDate;
   protected readonly verificationCount = verificationCount;
+  protected readonly fiscalYearEnd = fiscalYearEnd;
+  protected readonly dueLabel = dueStatusLabel;
+
+  protected reasonLabel(card: Card): string {
+    return card.revocationReason
+      ? REVOCATION_REASON_LABELS[card.revocationReason]
+      : '[À CONFIRMER]';
+  }
+
+  /** « Carte perdue ou volée · révoquée à l’instant. … » (planche BO-Mobile-Carte). */
+  protected revokedSentence(card: Card): string {
+    const at = card.revokedAt;
+    const when =
+      at && Date.now() - Date.parse(at) < 60_000
+        ? 'à l’instant'
+        : at
+          ? `le ${fullDate(at)}`
+          : 'à une date [À CONFIRMER]';
+    return `${this.reasonLabel(card)} · révoquée ${when}. Un scan affiche désormais « Carte révoquée ».`;
+  }
 
   protected readonly state = computed<CardState | null>(() => {
     const view = this.view();

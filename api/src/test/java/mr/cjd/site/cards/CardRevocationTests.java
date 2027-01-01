@@ -131,6 +131,20 @@ class CardRevocationTests extends CardsIntegrationTest {
     }
 
     @Test
+    void revokedCardKeepsItsQrOnTheBoardPreview() {
+        var admin = openSession("ADMIN").browser();
+        var member = eligibleMember(admin, "Aperçu Révoqué");
+        var card = generated(admin, member);
+        expected(
+                admin.post("/api/admin/cards/" + card.get("id").asString() + "/revoke", "{\"reason\":\"LOST\"}"),
+                HttpStatus.OK);
+        var view = json(expected(admin.get(MEMBERS + "/" + member + "/card"), HttpStatus.OK));
+        assertThat(view.get("activeCard").isNull()).isTrue();
+        assertThat(view.get("qr").get("path").asString()).isNotEmpty();
+        assertThat(view.get("history").get(0).get("revokedAt").asString()).isNotEmpty();
+    }
+
+    @Test
     void anonymizedMemberLosesTheCard() {
         var admin = openSession("ADMIN").browser();
         var member = eligibleMember(admin, "Effacement Carte");

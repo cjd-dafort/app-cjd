@@ -128,7 +128,7 @@ const FILTERED_STATUSES: DueStatus[] = ['UP_TO_DATE', 'PARTIAL', 'LATE', 'EXEMPT
         }
       </ng-template>
       <ng-template uiCell="CARD" let-row><bo-card-state [state]="row.state" /></ng-template>
-      <div uiListDetail class="min-h-0 flex-1 overflow-y-auto p-4">
+      <div uiListDetail class="flex min-h-0 flex-1 flex-col">
         @if (list().openId(); as id) {
           <bo-card-panel [memberId]="id" (changed)="changed.emit()" />
         }
