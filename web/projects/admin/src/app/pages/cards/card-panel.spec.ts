@@ -397,6 +397,8 @@ describe('CardPanel (carte d’un membre)', () => {
     await click('#photo-save');
     const put = http.expectOne((r) => r.url === '/api/admin/members/m1/photo');
     expect(put.request.method).toBe('PUT');
+    // La CSP de production refuse `blob:` : l'aperçu passe par `data:`.
+    expect(root().querySelector<HTMLImageElement>('bo-photo-sheet img')!.src).toMatch(/^data:/);
     expect(put.request.params.get('w')).toBe('300');
     expect(put.request.params.get('h')).toBe('375');
     put.flush({ hasPhoto: true, revision: 1 });

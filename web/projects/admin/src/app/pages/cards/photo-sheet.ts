@@ -103,7 +103,7 @@ export class PhotoSheet implements OnInit {
   protected readonly picture = signal<Picture | null>(null);
   protected readonly zoom = signal(1);
   private readonly position = signal({ x: 0, y: 0 });
-  private drag: { x: number; y: number } | null = null;
+  private drag: { x: number; y: number; left: number; top: number } | null = null;
 
   protected readonly title = computed(() => {
     if (this.step() === 'remove') {
@@ -158,6 +158,7 @@ export class PhotoSheet implements OnInit {
       this.show({ url, file: null, width, height }, zone);
     } catch (error) {
       this.error.set(cashError(error));
+      // La suppression reste possible même si l'original ne se relit pas.
       this.step.set('choose');
     }
   }
@@ -191,6 +192,12 @@ export class PhotoSheet implements OnInit {
     this.focus(step === 'remove' ? 'photo-remove-cancel' : null);
   }
 
+  /** Retour de la confirmation : au recadrage, ou au choix si la photo ne s'était pas chargée. */
+  protected keep(): void {
+    this.step.set(this.picture() ? 'crop' : 'choose');
+    this.focus('photo-delete');
+  }
+
   private focus(id: string | null): void {
     afterNextRender(
       () => (id ? document.getElementById(id) : this.heading().nativeElement)?.focus(),
@@ -222,7 +229,9 @@ export class PhotoSheet implements OnInit {
   }
 
   protected startDrag(event: PointerEvent): void {
-    this.drag = { x: event.clientX, y: event.clientY };
+    const zone = this.zone()!;
+    // Depuis le point de départ : un glissement lent ne se perd pas dans les arrondis.
+    this.drag = { x: event.clientX, y: event.clientY, left: zone.x, top: zone.y };
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
   }
 
@@ -230,10 +239,10 @@ export class PhotoSheet implements OnInit {
     if (!this.drag) {
       return;
     }
+    const zone = this.zone()!;
     const dx = (event.clientX - this.drag.x) / FRAME_WIDTH;
     const dy = (event.clientY - this.drag.y) / (FRAME_WIDTH * 1.25);
-    this.drag = { x: event.clientX, y: event.clientY };
-    this.move(dx, dy);
+    this.place(this.drag.left - dx * zone.w, this.drag.top - dy * zone.h);
   }
 
   protected endDrag(): void {
@@ -281,6 +290,15 @@ export class PhotoSheet implements OnInit {
   protected close(event?: Event): void {
     event?.preventDefault();
     if (!this.busy()) {
+      this.closed.emit();
+    }
+  }
+
+  /** Fermeture imposée par le navigateur (second Échap) : l'écran suit. */
+  protected dismissed(): void {
+    if (this.busy()) {
+      this.dialog().nativeElement.showModal?.();
+    } else {
       this.closed.emit();
     }
   }

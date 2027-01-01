@@ -1,5 +1,6 @@
 package mr.cjd.site.members.domain;
 
+import java.awt.Dimension;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.common.MemberNumbers;
@@ -122,6 +124,10 @@ public class MemberPhotoService {
                     "Annulation impossible",
                     "Le délai est passé ou la photo a changé entre-temps.");
         }
+        // Un « Ancien » ne reçoit plus de photo ; revenir aux initiales reste permis.
+        if (member.getStatus() != MemberStatus.ACTIVE && undo.photo().key() != null) {
+            throw MemberErrors.conflict("FORMER", "Ce membre est « Ancien » : sa photo ne se modifie plus.");
+        }
         apply(member, undo.photo(), author, false);
         log(author, "member.photo.restored", member, "Changement de photo annulé");
         return status(member);
@@ -144,8 +150,8 @@ public class MemberPhotoService {
         if (photo.source() == null) {
             throw noPhoto();
         }
-        var image = read(photo.source());
-        return new Framing(image.getWidth(), image.getHeight(), photo.crop(), member.getPhotoRevision());
+        var size = size(photo.source());
+        return new Framing(size.width, size.height, photo.crop(), member.getPhotoRevision());
     }
 
     /** Efface les états précédents dont le délai est passé ; renvoie leur nombre. */
@@ -161,7 +167,7 @@ public class MemberPhotoService {
             var kept = members.findById(memberId).orElseThrow().photo().files().toList();
             var orphans = undo.photo().files().filter(k -> !kept.contains(k)).toList();
             undos.delete(undo);
-            MemberService.afterCommit(() -> orphans.forEach(documents::delete));
+            MemberService.afterCommit(() -> orphans.forEach(documents::deleteQuietly));
         }
         return expired.size();
     }
@@ -182,18 +188,21 @@ public class MemberPhotoService {
     /** Liste des fichiers écrits par la demande, effacés si elle échoue. */
     private List<String> onRollbackDelete() {
         var created = new ArrayList<String>();
-        MemberService.afterCommitOrRollback(() -> {}, () -> created.forEach(documents::delete));
+        MemberService.afterCommitOrRollback(() -> {}, () -> created.forEach(documents::deleteQuietly));
         return created;
     }
 
     private record Framed(String key, MemberPhoto.Crop crop) {}
 
     private Framed framed(String source, MemberPhoto.Crop crop, List<String> created) {
-        var image = read(source);
-        var zone = crop == null ? centered(image.getWidth(), image.getHeight()) : crop;
-        var stored = documents.store(FOLDER, crop(image, zone));
-        created.add(stored.key());
-        return new Framed(stored.key(), zone);
+        // Un seul décodage à la fois : le tas n'en supporte pas deux.
+        return documents.decoding(() -> {
+            var image = read(source);
+            var zone = crop == null ? centered(image.getWidth(), image.getHeight()) : crop;
+            var stored = documents.store(FOLDER, crop(image, zone));
+            created.add(stored.key());
+            return new Framed(stored.key(), zone);
+        });
     }
 
     private Status change(Member member, MemberPhoto next, UUID author) {
@@ -224,7 +233,7 @@ public class MemberPhotoService {
             undos.delete(undo);
         }
         members.flush();
-        MemberService.afterCommit(() -> orphans.forEach(documents::delete));
+        MemberService.afterCommit(() -> orphans.forEach(documents::deleteQuietly));
     }
 
     private static Status status(Member member) {
@@ -243,6 +252,19 @@ public class MemberPhotoService {
     static final long MAX_PIXELS = 40_000_000L;
 
     private BufferedImage read(String key) {
+        return withReader(key, reader -> reader.read(0));
+    }
+
+    /** Dimensions lues dans l'en-tête, sans décoder l'image. */
+    private Dimension size(String key) {
+        return withReader(key, reader -> new Dimension(reader.getWidth(0), reader.getHeight(0)));
+    }
+
+    private interface Reading<T> {
+        T from(ImageReader reader) throws IOException;
+    }
+
+    private <T> T withReader(String key, Reading<T> reading) {
         try (InputStream in = documents.read(key);
                 var stream = ImageIO.createImageInputStream(in)) {
             var readers = stream == null ? null : ImageIO.getImageReaders(stream);
@@ -258,11 +280,11 @@ public class MemberPhotoService {
                             "Photo trop grande",
                             "La photo dépasse 40 mégapixels : réduisez-la avant de l'envoyer.");
                 }
-                var image = reader.read(0);
-                if (image == null) {
+                var result = reading.from(reader);
+                if (result == null) {
                     throw notAPhoto();
                 }
-                return image;
+                return result;
             } finally {
                 reader.dispose();
             }

@@ -21,6 +21,8 @@ export class CardsService {
   private readonly http = inject(HttpClient);
   /** Avance à chaque génération annulée, même panneau fermé : la liste se recharge. */
   readonly undone = signal(0);
+  /** Avance à chaque changement de photo : les vignettes de la liste se rechargent. */
+  readonly photoChanges = signal(0);
 
   list(fiscalYear?: number, status?: CardStatus): Promise<CardList> {
     let params = new HttpParams();
@@ -93,27 +95,39 @@ export class CardsService {
     return firstValueFrom(this.http.get<PhotoFraming>(`${MEMBERS}/${memberId}/photo/framing`));
   }
 
-  uploadPhoto(memberId: string, file: Blob, crop: Crop): Promise<PhotoStatus> {
+  async uploadPhoto(memberId: string, file: Blob, crop: Crop): Promise<PhotoStatus> {
     const form = new FormData();
     form.append('file', file, 'photo.jpg');
     const params = new HttpParams({ fromObject: { ...crop } });
-    return firstValueFrom(
+    const status = await firstValueFrom(
       this.http.put<PhotoStatus>(`${MEMBERS}/${memberId}/photo`, form, { params }),
     );
+    this.photoChanges.update((n) => n + 1);
+    return status;
   }
 
-  reframePhoto(memberId: string, crop: Crop): Promise<PhotoStatus> {
-    return firstValueFrom(this.http.put<PhotoStatus>(`${MEMBERS}/${memberId}/photo/framing`, crop));
+  async reframePhoto(memberId: string, crop: Crop): Promise<PhotoStatus> {
+    const status = await firstValueFrom(
+      this.http.put<PhotoStatus>(`${MEMBERS}/${memberId}/photo/framing`, crop),
+    );
+    this.photoChanges.update((n) => n + 1);
+    return status;
   }
 
-  removePhoto(memberId: string): Promise<PhotoStatus> {
-    return firstValueFrom(this.http.delete<PhotoStatus>(`${MEMBERS}/${memberId}/photo`));
+  async removePhoto(memberId: string): Promise<PhotoStatus> {
+    const status = await firstValueFrom(
+      this.http.delete<PhotoStatus>(`${MEMBERS}/${memberId}/photo`),
+    );
+    this.photoChanges.update((n) => n + 1);
+    return status;
   }
 
-  undoPhoto(memberId: string, revision: number): Promise<PhotoStatus> {
-    return firstValueFrom(
+  async undoPhoto(memberId: string, revision: number): Promise<PhotoStatus> {
+    const status = await firstValueFrom(
       this.http.post<PhotoStatus>(`${MEMBERS}/${memberId}/photo/undo`, { revision }),
     );
+    this.photoChanges.update((n) => n + 1);
+    return status;
   }
 
   /** Export CSV des lignes affichées (SPEC 036). */

@@ -4,6 +4,8 @@ import { Crop, Ratio } from '../media.models';
 export const ZOOM_MAX = 3;
 /** Largeur minimale d'une zone, en pixels de l'original (SPEC 003, R-08 ; contrôlée aussi par l'API). */
 export const WIDTH_MIN = 32;
+/** Photo d'une carte de membre, seul format 4:5 : l'API exige 64 px (SPEC 021.2). */
+const PORTRAIT_WIDTH_MIN = 64;
 /** En dessous de cette largeur, l'image servie par défaut au site (960 px) serait agrandie (SPEC 003.1, FR-010). */
 export const WIDTH_SHARP = 960;
 
@@ -24,7 +26,8 @@ export function zoneMaximum(width: number, height: number, ratio: Ratio): { w: n
 
 /** Zoom le plus fort permis : 300 %, ou moins si la zone deviendrait plus étroite que 32 px. */
 export function zoomMaximum(width: number, height: number, ratio: Ratio): number {
-  return Math.max(1, Math.min(ZOOM_MAX, zoneMaximum(width, height, ratio).w / WIDTH_MIN));
+  const min = ratio === '4:5' ? PORTRAIT_WIDTH_MIN : WIDTH_MIN;
+  return Math.max(1, Math.min(ZOOM_MAX, zoneMaximum(width, height, ratio).w / min));
 }
 
 /**

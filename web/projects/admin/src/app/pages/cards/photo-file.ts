@@ -19,15 +19,19 @@ export function readPhoto(file: File): Promise<PickedPhoto> {
   if (file.size > PHOTO_MAX_BYTES) {
     return Promise.reject<PickedPhoto>('size' satisfies PhotoRefusal);
   }
+  // `data:` et non `blob:` : la CSP de production (`img-src 'self' data:`) refuse les adresses `blob:`.
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () =>
-      resolve({ url, file, width: image.naturalWidth, height: image.naturalHeight });
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject('unreadable' satisfies PhotoRefusal);
+    const refuse = () => reject('unreadable' satisfies PhotoRefusal);
+    const reader = new FileReader();
+    reader.onerror = refuse;
+    reader.onload = () => {
+      const url = reader.result as string;
+      const image = new Image();
+      image.onload = () =>
+        resolve({ url, file, width: image.naturalWidth, height: image.naturalHeight });
+      image.onerror = refuse;
+      image.src = url;
     };
-    image.src = url;
+    reader.readAsDataURL(file);
   });
 }

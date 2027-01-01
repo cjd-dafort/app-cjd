@@ -43,6 +43,8 @@ export class MediaCropPage extends MediaCrop {
   readonly error = input<string | null>(null);
   /** La photo a été remplacée depuis l'ouverture : « Annuler » doit le dire. */
   readonly swapped = input(false);
+  /** Nom de la zone d'aperçu, quand elle ne montre pas le site. */
+  readonly previewLabel = input('Aperçu sur le site');
   readonly preview = input.required<TemplateRef<CropPreviewContext>>();
   readonly replaced = output<File>();
 
@@ -98,6 +100,10 @@ export class MediaCropPage extends MediaCrop {
   }
 
   protected leave(): void {
+    // Un envoi en cours aboutirait quand même : l'écran reste jusqu'à la réponse.
+    if (this.busy()) {
+      return;
+    }
     if (this.asking()) {
       this.asking.set(false);
     } else if (this.changed()) {

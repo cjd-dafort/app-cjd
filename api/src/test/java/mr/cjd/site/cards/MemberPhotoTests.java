@@ -5,14 +5,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import javax.imageio.ImageIO;
 import mr.cjd.site.auth.TestHttpClient;
+import mr.cjd.site.media.api.PrivateDocuments;
 import mr.cjd.site.members.domain.MemberPhotoService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
 /** SPEC 021.2 : original conservé, cadrage 4:5, recadrage, retrait et « Annuler ». */
@@ -20,6 +23,12 @@ class MemberPhotoTests extends CardsIntegrationTest {
 
     @Autowired
     private MemberPhotoService photos;
+
+    @Autowired
+    private PrivateDocuments documents;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     private static String path(UUID id) {
         return MEMBERS + "/" + id + "/photo";
@@ -129,7 +138,9 @@ class MemberPhotoTests extends CardsIntegrationTest {
         assertThat(admin.putFile(path(id) + "?x=0&y=0&w=100&h=125", "file", "p.jpg", "image/jpeg", portrait())
                         .status())
                 .isEqualTo(409);
+        var files = files(id);
         expected(admin.post(MEMBERS + "/" + id + "/anonymize", "{}"), HttpStatus.OK);
+        assertThat(files).noneMatch(this::stored);
         assertThat(admin.getBytes(path(id)).status()).isEqualTo(404);
         assertThat(admin.getBytes(path(id) + "/original").status()).isEqualTo(404);
     }
@@ -139,10 +150,44 @@ class MemberPhotoTests extends CardsIntegrationTest {
         var admin = openSession("ADMIN").browser();
         var id = eligibleMember(admin, "Photo purgée");
         upload(admin, id);
+        var files = files(id);
         var removed = json(expected(admin.call("DELETE", path(id), ""), HttpStatus.OK));
 
         photos.purgeExpired();
 
-        expected(undo(admin, id, removed), HttpStatus.OK);
+        assertThat(files).allMatch(this::stored);
+        expire(id);
+        assertThat(undo(admin, id, removed).status()).isEqualTo(409);
+        photos.purgeExpired();
+        assertThat(files).noneMatch(this::stored);
+    }
+
+    @Test
+    void anUndoNeverGivesAFormerMemberAPhotoBack() {
+        var admin = openSession("ADMIN").browser();
+        var id = eligibleMember(admin, "Photo ancien annulée");
+        upload(admin, id);
+        var removed = json(expected(admin.call("DELETE", path(id), ""), HttpStatus.OK));
+        expected(editMember(admin, id, Map.of("status", "FORMER")), HttpStatus.OK);
+
+        assertThat(undo(admin, id, removed).status()).isEqualTo(409);
+    }
+
+    private List<String> files(UUID id) {
+        var row = jdbc.queryForMap("select photo_key, photo_original_key from member where id = ?", id);
+        return List.of((String) row.get("photo_key"), (String) row.get("photo_original_key"));
+    }
+
+    private boolean stored(String key) {
+        try (var in = documents.read(key)) {
+            return true;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    private void expire(UUID id) {
+        jdbc.update(
+                "update member_photo_undo set changed_at = changed_at - interval '1 minute' where member_id = ?", id);
     }
 }

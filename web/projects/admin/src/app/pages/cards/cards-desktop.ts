@@ -168,7 +168,8 @@ export class CardsDesktop {
   });
   protected readonly rowId = (r: CardRow) => r.memberId;
   protected readonly rowLabel = (r: CardRow) => r.name;
-  protected readonly photo = (r: CardRow) => this.cards.photoUrl(r.memberId);
+  protected readonly photo = (r: CardRow) =>
+    `${this.cards.photoUrl(r.memberId)}?v=${this.cards.photoChanges()}`;
   protected readonly category = (r: CardRow) => (r.category ? CATEGORY_LABELS[r.category] : '—');
 
   protected readonly tabs = computed<ListTab[]>(() =>

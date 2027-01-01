@@ -236,7 +236,7 @@ public class MemberService {
         dues.deleteByMemberId(id);
         members.delete(member);
         members.flush();
-        afterCommit(() -> photos.forEach(documents::delete));
+        afterCommit(() -> photos.forEach(documents::deleteQuietly));
         log(author, "member.deleted", member, "Membre supprimé du registre");
     }
 
@@ -258,7 +258,7 @@ public class MemberService {
             events.publishEvent(new MemberBecameFormer(member.getId(), admin));
         }
         events.publishEvent(new MemberAnonymized(member.getId(), member.getName()));
-        afterCommit(() -> photos.forEach(documents::delete));
+        afterCommit(() -> photos.forEach(documents::deleteQuietly));
         return member;
     }
 

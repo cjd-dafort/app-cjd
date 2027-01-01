@@ -43,6 +43,7 @@ import {
   Card,
   CardState,
   MemberCard,
+  PhotoStatus,
   REVOCATION_REASON_LABELS,
   RevocationReason,
   cardState,
@@ -59,6 +60,8 @@ import { SessionService } from '../../auth/session.service';
 /** Recadrage ouvert sur ordinateur : nouveau fichier, ou original déjà enregistré (`file` nul). */
 interface CropSession {
   key: number;
+  /** Le membre dont on recadre la photo : la fiche peut avoir changé depuis. */
+  memberId: string;
   url: string;
   file: File | null;
   width: number;
@@ -472,6 +475,9 @@ export class CardPanel {
     const memberId = this.memberId();
     await this.run(async () => {
       const framing = await this.service.framing(memberId);
+      if (memberId !== this.memberId() || this.destroyed) {
+        return;
+      }
       const url = `${this.service.originalPhotoUrl(memberId)}?v=${framing.revision}`;
       this.openCrop(url, null, framing.width, framing.height, framing.crop);
     });
@@ -483,12 +489,16 @@ export class CardPanel {
       return;
     }
     this.cropError.set(null);
+    const memberId = this.memberId();
     try {
       const picked = await readPhoto(file);
+      if (memberId !== this.memberId() || this.destroyed) {
+        return;
+      }
       this.openCrop(picked.url, picked.file, picked.width, picked.height, null);
     } catch (refusal) {
       const message = REFUSALS[refusal as PhotoRefusal];
-      this.cropping() ? this.cropError.set(message) : this.toast.show(message);
+      this.cropping() ? this.cropError.set(message) : this.toast.fail(message);
     }
   }
 
@@ -500,8 +510,17 @@ export class CardPanel {
     initial: Crop | null,
   ): void {
     this.releaseCrop();
+    this.error.set(null);
     const frames: CropFrame[] = [{ id: 'photo', label: 'Photo du membre', ratio: '4:5', initial }];
-    this.cropping.set({ key: ++this.cropKey, url, file, width, height, frames });
+    this.cropping.set({
+      key: ++this.cropKey,
+      memberId: this.memberId(),
+      url,
+      file,
+      width,
+      height,
+      frames,
+    });
   }
 
   /** Aperçu en direct : la carte, avec le cadrage en cours. */
@@ -525,17 +544,27 @@ export class CardPanel {
 
   async savePhoto(crop: Crop | null): Promise<void> {
     const session = this.cropping();
-    if (!session) {
+    if (!session || this.busy()) {
       return;
     }
     // `null` : cadrage automatique laissé tel quel.
     const zone = crop ?? centeredZone(session.width, session.height, '4:5', 1);
-    const memberId = this.memberId();
+    const memberId = session.memberId;
     const active = !!this.view()?.activeCard;
     await this.run(async () => {
-      const status = session.file
-        ? await this.service.uploadPhoto(memberId, session.file, zone)
-        : await this.service.reframePhoto(memberId, zone);
+      let status: PhotoStatus;
+      try {
+        status = session.file
+          ? await this.service.uploadPhoto(memberId, session.file, zone)
+          : await this.service.reframePhoto(memberId, zone);
+      } catch (error) {
+        const code = (error as { status?: number }).status;
+        if (code === 413 || code === 415) {
+          this.cropError.set(REFUSALS[code === 413 ? 'size' : 'type']);
+          return;
+        }
+        throw error;
+      }
       this.closeCrop();
       this.toast.show(
         active
@@ -556,6 +585,8 @@ export class CardPanel {
         () => void this.undoPhoto(memberId, status.revision),
       );
       await this.photoChanged();
+      // « Retirer » a disparu avec la photo : le focus revient sur l'emplacement.
+      this.focusPhoto();
     });
   }
 

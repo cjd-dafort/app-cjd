@@ -4,6 +4,7 @@
   aria-labelledby="photo-title"
   class="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-[22px] rounded-b-none border-0 bg-white px-4 pt-5.5 pb-6.5 text-ink backdrop:bg-navy/45 lg:m-auto lg:w-130 lg:rounded-[20px] lg:p-6"
   (cancel)="close($event)"
+  (close)="dismissed()"
 >
   <div class="flex flex-col gap-4">
     <div class="flex items-start justify-between gap-3">
@@ -61,6 +62,16 @@
         <p class="text-[14.5px]/normal text-gray">
           Prenez le visage de face, bien éclairé. Vous pourrez recadrer juste après.
         </p>
+        @if (hasPhoto()) {
+          <button
+            type="button"
+            id="photo-delete"
+            class="min-h-11 font-medium text-error"
+            (click)="go('remove')"
+          >
+            Supprimer la photo
+          </button>
+        }
       }
       @case ('crop') {
         <div class="flex flex-col gap-3.5">
@@ -232,7 +243,7 @@
           nouvelle photo à tout moment.
         </p>
         <div class="flex justify-end gap-2">
-          <button type="button" id="photo-remove-cancel" class="choice" (click)="go('crop')">
+          <button type="button" id="photo-remove-cancel" class="choice" (click)="keep()">
             Annuler
           </button>
           <button

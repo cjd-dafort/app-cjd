@@ -27,14 +27,16 @@
       <button
         type="button"
         class="px-3.5 h-11 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand aria-disabled:opacity-50"
+        [attr.aria-disabled]="busy() || null"
         (click)="leave()"
       >
         Annuler
       </button>
       <button
         type="button"
-        class="h-11 rounded-[10px] bg-gold px-4 font-bold text-navy"
-        (click)="apply()"
+        class="h-11 rounded-[10px] bg-gold px-4 font-bold text-navy aria-disabled:opacity-50"
+        [attr.aria-disabled]="busy() || null"
+        (click)="busy() || apply()"
       >
         Utiliser ce cadrage
       </button>
@@ -283,7 +285,7 @@
       </div>
     </section>
     <section
-      aria-label="Aperçu sur le site"
+      [attr.aria-label]="previewLabel()"
       class="flex min-w-0 flex-[1.15] flex-col overflow-hidden rounded-[14px] border border-line bg-white"
     >
       <ng-container

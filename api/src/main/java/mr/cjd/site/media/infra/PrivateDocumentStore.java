@@ -121,4 +121,9 @@ class PrivateDocumentStore implements PrivateDocuments {
         }
         return true;
     }
+
+    @Override
+    public <T> T decoding(java.util.function.Supplier<T> working) {
+        return images.exclusive(working);
+    }
 }

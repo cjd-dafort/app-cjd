@@ -21,4 +21,17 @@ public interface PrivateDocuments {
 
     /** Supprime le fichier ; sans effet s'il n'existe pas. */
     void delete(String key);
+
+    /** Comme {@link #delete}, sans interrompre les suppressions suivantes : la clé en échec est journalisée. */
+    default void deleteQuietly(String key) {
+        try {
+            delete(key);
+        } catch (RuntimeException e) {
+            System.getLogger(PrivateDocuments.class.getName())
+                    .log(System.Logger.Level.ERROR, "Fichier privé non supprimé : " + key, e);
+        }
+    }
+
+    /** Exécute un traitement qui décode une image : un seul à la fois dans toute l'API. */
+    <T> T decoding(java.util.function.Supplier<T> working);
 }

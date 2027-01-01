@@ -648,6 +648,7 @@
       [error]="cropError() ?? error()"
       [swapped]="!!c.file"
       breadcrumb="Carte de membre"
+      previewLabel="Aperçu de la carte"
       [preview]="preview"
       (replaced)="choosePhoto($event)"
       (validate)="savePhoto($event['photo'] ?? null)"
@@ -669,10 +670,12 @@
         [holder]="previewHolder(h, place)"
         [club]="view()!.club"
       />
-      <span class="text-[13px] leading-normal text-gray">
-        Le code de vérification ne change pas. Une carte déjà imprimée reste valable, avec
-        l’ancienne photo.
-      </span>
+      @if (view()?.activeCard) {
+        <span class="text-[13px] leading-normal text-gray">
+          Le code de vérification ne change pas. Une carte déjà imprimée reste valable, avec
+          l’ancienne photo.
+        </span>
+      }
     </div>
   }
 </ng-template>
