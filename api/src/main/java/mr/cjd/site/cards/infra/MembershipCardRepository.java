@@ -29,9 +29,10 @@ public interface MembershipCardRepository extends JpaRepository<MembershipCard, 
     @Query("update MembershipCard c set c.printedName = :name, c.revocationNote = null where c.memberId = :memberId")
     int renameHolder(UUID memberId, String name);
 
-    /** « Annuler » : ne retire rien si un scan a été compté entre-temps. */
+    /** « Annuler » : ne retire rien si la carte a été scannée, révoquée ou remplacée entre-temps. */
     @Modifying
-    @Query("delete from MembershipCard c where c.id = :id and c.verificationCount = 0")
+    @Query("delete from MembershipCard c where c.id = :id and c.verificationCount = 0"
+            + " and c.status = mr.cjd.site.cards.domain.CardStatus.ACTIVE")
     int deleteIfNeverVerified(UUID id);
 
     /** Vérification publique réussie (FR-009) : compteur et date, sans adresse IP. */

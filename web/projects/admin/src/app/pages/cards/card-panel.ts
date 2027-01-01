@@ -258,10 +258,14 @@ export class CardPanel {
 
   cancelConfirm(event?: Event): void {
     const action = this.confirming();
-    if (!action || this.busy()) {
+    if (!action) {
       return;
     }
+    // Échap ne doit pas remonter à la fiche, même quand la demande est déjà partie.
     event?.stopPropagation();
+    if (this.busy()) {
+      return;
+    }
     this.confirming.set(null);
     const opener = { revoke: 'card-revoke', reissue: 'card-reissue', renew: 'card-renew' }[action];
     afterNextRender(() => this.document.getElementById(opener)?.focus(), {
@@ -482,7 +486,7 @@ export class CardPanel {
       this.error.set(failure);
     } finally {
       this.busy.set(false);
-      if (this.refocus) {
+      if (this.refocus && !this.destroyed) {
         this.refocus = false;
         this.focusState();
       }

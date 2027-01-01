@@ -172,7 +172,9 @@ public class CardService {
         }
         if (cards.deleteIfNeverVerified(cardId) == 0) {
             throw new ApiError(
-                    HttpStatus.CONFLICT, "Annulation impossible", "La carte a déjà été vérifiée par un scan.");
+                    HttpStatus.CONFLICT,
+                    "Annulation impossible",
+                    "La carte a changé entre-temps ou a déjà été vérifiée.");
         }
         trace(
                 author,
