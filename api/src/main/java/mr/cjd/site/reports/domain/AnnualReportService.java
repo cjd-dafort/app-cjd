@@ -4,8 +4,11 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import mr.cjd.site.cashbook.api.CashFigures;
 import mr.cjd.site.cashbook.api.FiscalYear;
 import mr.cjd.site.reports.infra.ReportCsv;
@@ -15,6 +18,21 @@ import org.springframework.transaction.annotation.Transactional;
 /** Bilan d'exercice (US1) à partir des chiffres de la caisse ; aucune écriture. */
 @Service
 public class AnnualReportService {
+
+    private record Seeded(String name, String label) {}
+
+    /** Catégories de recettes et « Autre » des dépenses créées par la migration V013. */
+    private static final Map<UUID, Seeded> SEEDED_LABELS = Map.of(
+            CashFigures.DONATION_CATEGORY,
+            new Seeded("Don", "Dons"),
+            UUID.fromString("00000000-0000-7013-8000-000000000002"),
+            new Seeded("Cotisation", "Cotisations"),
+            UUID.fromString("00000000-0000-7013-8000-000000000003"),
+            new Seeded("Subvention", "Subventions"),
+            CashFigures.OTHER_INCOME_CATEGORY,
+            new Seeded("Autre", "Autres recettes"),
+            UUID.fromString("00000000-0000-7013-8000-000000000005"),
+            new Seeded("Autre", "Autres dépenses"));
 
     private final CashFigures figures;
     private final Clock clock;
@@ -108,11 +126,24 @@ public class AnnualReportService {
     static List<AnnualReport.AmountLine> lines(List<CashFigures.CategoryAmount> amounts) {
         var percents = Shares.of(
                 amounts.stream().map(CashFigures.CategoryAmount::amount).toList());
+        var names = amounts.stream().map(CashFigures.CategoryAmount::nameFr).collect(Collectors.toSet());
         var result = new ArrayList<AnnualReport.AmountLine>(amounts.size());
         for (int i = 0; i < amounts.size(); i++) {
             result.add(new AnnualReport.AmountLine(
-                    amounts.get(i).nameFr(), amounts.get(i).amount(), percents.get(i)));
+                    label(amounts.get(i), names), amounts.get(i).amount(), percents.get(i)));
         }
         return result;
+    }
+
+    /**
+     * Libellé d'un rapport : celui des planches (BO-Mobile-Rapports, BO-PC-Rapports-Categories) tant que la catégorie
+     * d'origine n'a pas été renommée, et qu'aucune autre ne le porte déjà.
+     */
+    private static String label(CashFigures.CategoryAmount category, Set<String> names) {
+        var seeded = SEEDED_LABELS.get(category.categoryId());
+        if (seeded == null || !seeded.name().equals(category.nameFr()) || names.contains(seeded.label())) {
+            return category.nameFr();
+        }
+        return seeded.label();
     }
 }

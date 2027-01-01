@@ -39,37 +39,45 @@ import {
 import { AnnualReport, firstDay, shortDate } from './reports.models';
 import { ReportsService } from './reports.service';
 
+// Planche BO-PC-Rapports-Categories : toutes les colonnes restent, le texte est abrégé. Les pourcentages sont les siens ;
+// sous 900 px de liste (fiche ouverte), des largeurs fixes gardent les montants et les en-têtes entiers, et le texte
+// prend la place restante.
 const CATEGORY_COLUMNS: ListColumn[] = [
-  { key: 'NAME', label: 'Catégorie', width: 'auto', sortable: true, title: true },
-  { key: 'TYPE', label: 'Type', width: '14%', sortable: true, priority: 'secondary' },
+  {
+    key: 'NAME',
+    label: 'Catégorie',
+    width: '30%',
+    narrowWidth: 'auto',
+    sortable: true,
+    title: true,
+  },
+  { key: 'TYPE', label: 'Type', width: '14%', narrowWidth: '6rem', sortable: true },
   {
     key: 'AMOUNT',
     label: 'Montant (MRU)',
     width: '18%',
-    narrowWidth: '10rem',
+    narrowWidth: '9rem',
     sortable: true,
     align: 'end',
   },
   { key: 'PERCENT', label: 'Part du total', width: '34%', narrowWidth: '28%', sortable: true },
 ];
 
-// Liste étroite (900 px et moins : écran de 1024 px, fiche ouverte) : largeurs fixes pour que les montants, jusqu'à
-// « − 100 000 000 », restent entiers ; le financeur prend la place restante. Fiche ouverte, le statut est dans la fiche.
 const GRANT_COLUMNS: ListColumn[] = [
   {
     key: 'NAME',
     label: 'Financeur',
-    width: '16%',
+    width: '14%',
     narrowWidth: 'auto',
     sortable: true,
     title: true,
   },
-  { key: 'PROJECT', label: 'Projet', width: 'auto', sortable: true, priority: 'secondary' },
+  { key: 'PROJECT', label: 'Projet', width: '26%', narrowWidth: '4.25rem', sortable: true },
   {
     key: 'RECEIVED',
     label: 'Reçu (MRU)',
-    width: '14%',
-    narrowWidth: '7.5rem',
+    width: '15%',
+    narrowWidth: '6.5rem',
     sortable: true,
     align: 'end',
   },
@@ -77,12 +85,12 @@ const GRANT_COLUMNS: ListColumn[] = [
     key: 'SPENT',
     label: 'Dépensé (MRU)',
     width: '15%',
-    narrowWidth: '8.5rem',
+    narrowWidth: '6.5rem',
     sortable: true,
     align: 'end',
   },
-  { key: 'REMAINING', label: 'Reste (MRU)', width: '15%', narrowWidth: '8.5rem', align: 'end' },
-  { key: 'STATUS', label: 'Statut', width: '8rem', narrowWidth: '6.5rem', priority: 'compact' },
+  { key: 'REMAINING', label: 'Reste (MRU)', width: '13%', narrowWidth: '6.75rem', align: 'end' },
+  { key: 'STATUS', label: 'Statut', width: '13%', narrowWidth: '6.25rem' },
 ];
 
 const TABS: Record<ReportListView, { key: string; label: string }[]> = {
@@ -130,8 +138,9 @@ interface Detail {
     <bo-list-notice id="reports-list-notice" [notice]="notice()" />
     <!-- Une liste neuve par onglet : elle mesure sa place et charge ses lignes. -->
     @for (v of [view()]; track v) {
+      <!-- Colonne étroite : l'en-tête passe sur deux lignes plutôt que d'être coupé. -->
       <ui-data-list
-        class="min-h-0 flex-1"
+        class="min-h-0 flex-1 [&_thead_th]:whitespace-normal [&_thead_button]:[text-align:inherit] [&_thead_button]:leading-tight"
         [label]="texts().label"
         [searchPlaceholder]="texts().search"
         [emptyText]="texts().empty"
@@ -159,6 +168,7 @@ interface Detail {
         [status]="list().status()"
         [error]="list().error()"
         [exportable]="true"
+        [panelBeside]="true"
         [exporting]="exporting()"
         (tabChange)="list().setTab($event)"
         (queryChange)="list().search($event)"
@@ -199,16 +209,27 @@ interface Detail {
             >
           }
           @case ('accounts') {
-            <p uiListHeader class="ms-auto text-[13px] text-gray">
+            <!-- Masquée aux largeurs où la planche la masque. -->
+            <p
+              uiListHeader
+              class="ms-auto text-[13px] text-gray max-[1391px]:hidden @max-[861px]/list:hidden"
+            >
               Transferts entre comptes compris
             </p>
           }
         }
 
-        <ng-template uiCell="NAME" let-row
-          >{{ row.name }}
+        <ng-template uiCell="NAME" let-row>
           @if (row.active === false) {
-            <span class="font-normal text-gray">(désactivé)</span>
+            <!-- Le nom s'abrège, jamais la mention ; liste très étroite : elle passe dessous. -->
+            <span
+              class="flex min-w-0 items-baseline gap-1 @max-[641px]/list:flex-col @max-[641px]/list:items-start @max-[641px]/list:gap-0 @max-[641px]/list:leading-tight"
+            >
+              <span class="max-w-full min-w-0 truncate">{{ row.name }}</span>
+              <span class="shrink-0 font-normal text-gray">(désactivé)</span>
+            </span>
+          } @else {
+            {{ row.name }}
           }
         </ng-template>
         <ng-template uiCell="TYPE" let-row>{{ typeLabel(row) }}</ng-template>
@@ -353,41 +374,30 @@ export class ReportListsDesktop {
   private readonly openingLabel = computed(() => `Au ${shortDate(firstDay(this.report().year))}`);
   private readonly closingLabel = computed(() => `Au ${shortDate(this.report().availableOn)}`);
 
-  private readonly accountColumns = computed<ListColumn[]>(() => [
-    { key: 'NAME', label: 'Compte', width: 'auto', sortable: true, title: true },
-    {
-      key: 'OPENING',
-      label: this.openingLabel(),
+  private readonly accountColumns = computed<ListColumn[]>(() => {
+    const amount = (key: string, label: string, narrowWidth: string): ListColumn => ({
+      key,
+      label,
       width: '18%',
+      narrowWidth,
       sortable: true,
       align: 'end',
-      priority: 'secondary',
-    },
-    {
-      key: 'INFLOW',
-      label: 'Entrées',
-      width: '16%',
-      narrowWidth: '8rem',
-      sortable: true,
-      align: 'end',
-    },
-    {
-      key: 'OUTFLOW',
-      label: 'Sorties',
-      width: '16%',
-      narrowWidth: '8rem',
-      sortable: true,
-      align: 'end',
-    },
-    {
-      key: 'CLOSING',
-      label: this.closingLabel(),
-      width: '18%',
-      narrowWidth: '9.5rem',
-      sortable: true,
-      align: 'end',
-    },
-  ]);
+    });
+    return [
+      {
+        key: 'NAME',
+        label: 'Compte',
+        width: '24%',
+        narrowWidth: 'auto',
+        sortable: true,
+        title: true,
+      },
+      amount('OPENING', this.openingLabel(), '7rem'),
+      amount('INFLOW', 'Entrées', '6.5rem'),
+      amount('OUTFLOW', 'Sorties', '6.5rem'),
+      amount('CLOSING', this.closingLabel(), '7.5rem'),
+    ];
+  });
 
   protected readonly columns = computed(() => {
     switch (this.view()) {

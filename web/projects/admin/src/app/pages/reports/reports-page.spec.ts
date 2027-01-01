@@ -91,7 +91,12 @@ describe('ReportsPage (bilan de l’exercice)', () => {
       'Dépassement de 20 000 MRU',
     );
     expect(text('#reports-grant-new')).toBe('+ Ajouter');
-    expect(card.querySelector('a')!.textContent).toContain('Rapport');
+    // Planche BO-Mobile-Rapports : un seul lien par ligne ; « Modifier » est sur la fiche (SPEC 015.1, US1-4).
+    expect([...card.querySelectorAll('a')].map((a) => a.textContent!.trim())).toEqual([
+      'Rapport AJDD',
+    ]);
+    // La SPEC 015.1 demande le statut dans la liste.
+    expect(card.querySelector('ui-badge')).not.toBeNull();
     expect(root().querySelector('#reports-grant-new')!.getAttribute('href')).toBe(
       '/reports/grants/new',
     );
@@ -293,6 +298,34 @@ describe('ReportsPage (bilan de l’exercice)', () => {
     request.flush(new Blob(['PK']));
     await wait(fixture);
     expect(createObjectURL).toHaveBeenCalled();
+  });
+
+  it('les trois tableaux gardent toutes leurs colonnes ; « (désactivé) » ne s’abrège pas (planche)', async () => {
+    await open(
+      true,
+      annualReport({
+        accounts: [
+          {
+            name: 'Ancienne caisse au nom très long',
+            opening: 0,
+            inflow: 0,
+            outflow: 0,
+            closing: 0,
+            active: false,
+          },
+        ],
+      }),
+    );
+    await tab('accounts');
+    const headers = [...root().querySelectorAll('ui-data-list thead th')];
+    expect(headers).toHaveLength(6);
+    expect(headers.filter((th) => th.className.includes(':hidden'))).toEqual([]);
+    expect(text('ui-data-list tbody th .shrink-0')).toBe('(désactivé)');
+    // Fiche à côté jusqu'à 1000 px, comme la planche.
+    await click('[id^="row-Ancienne"]');
+    expect(root().querySelector('ui-data-list aside')!.className).toContain(
+      'max-[1001px]:absolute',
+    );
   });
 
   it('soldes : dates de l’exercice, mention des transferts, fiche du compte (US1-3)', async () => {

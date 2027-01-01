@@ -91,3 +91,8 @@ un clic sur une ligne ouvre sa fiche.
 - Les trois listes tiennent en quelques dizaines de lignes : elles sont triées et filtrées dans l'écran, comme le
   registre et les cotisations.
 - « Ajouter » et « Exporter » suivent les droits de l'écran Rapports (administrateur, trésorier).
+- Libellés des rapports (écran et exports) : « Dons », « Cotisations », « Subventions », « Autres recettes » et
+  « Autres dépenses », comme les planches, pour les catégories d'origine de la caisse tant qu'elles ne sont pas
+  renommées. La caisse et la page « Transparence » gardent le nom de la catégorie.
+- Sur les trois listes des rapports, la fiche reste à côté du tableau jusqu'à 1000 px, comme la planche ; les autres
+  listes gardent le seuil de 1180 px de la SPEC 011.2.
