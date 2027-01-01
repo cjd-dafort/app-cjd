@@ -86,6 +86,25 @@ public class Member {
     @Column(name = "photo_key")
     private String photoKey;
 
+    /** Original de la photo et cadrage 4:5 (SPEC 021.2). */
+    @Column(name = "photo_original_key")
+    private String photoOriginalKey;
+
+    @Column(name = "photo_crop_x")
+    private Integer photoCropX;
+
+    @Column(name = "photo_crop_y")
+    private Integer photoCropY;
+
+    @Column(name = "photo_crop_w")
+    private Integer photoCropW;
+
+    @Column(name = "photo_crop_h")
+    private Integer photoCropH;
+
+    @Column(name = "photo_revision", nullable = false)
+    private int photoRevision;
+
     @Version
     private int version;
 
@@ -136,7 +155,8 @@ public class Member {
         this.phone = null;
         this.email = null;
         this.notes = null;
-        this.photoKey = null;
+        apply(MemberPhoto.NONE);
+        this.photoRevision++;
         if (exemptSince != null) {
             this.exemptReason = "Motif effacé";
         }
@@ -176,13 +196,33 @@ public class Member {
         }
     }
 
-    /** Pose ou retire la photo ; renvoie la clé de l'ancienne photo, à supprimer après validation. */
-    public String replacePhoto(String key, Instant now) {
+    public MemberPhoto photo() {
+        return new MemberPhoto(
+                photoKey,
+                photoOriginalKey,
+                photoCropW == null ? null : new MemberPhoto.Crop(photoCropX, photoCropY, photoCropW, photoCropH));
+    }
+
+    /** Pose, recadre ou retire la photo ; la révision repère un changement fait entre-temps. */
+    void changePhoto(MemberPhoto photo, Instant now) {
         requireNotAnonymized();
-        var previous = this.photoKey;
-        this.photoKey = key;
+        apply(photo);
+        this.photoRevision++;
         this.updatedAt = now;
-        return previous;
+    }
+
+    private void apply(MemberPhoto photo) {
+        this.photoKey = photo.key();
+        this.photoOriginalKey = photo.originalKey();
+        var crop = photo.crop();
+        this.photoCropX = crop == null ? null : crop.x();
+        this.photoCropY = crop == null ? null : crop.y();
+        this.photoCropW = crop == null ? null : crop.w();
+        this.photoCropH = crop == null ? null : crop.h();
+    }
+
+    public int getPhotoRevision() {
+        return photoRevision;
     }
 
     private void requireNotAnonymized() {

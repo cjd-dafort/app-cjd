@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import mr.cjd.site.cashbook.api.FiscalYear;
 import mr.cjd.site.common.ActivityChange;
 import mr.cjd.site.common.ActivityPerformed;
@@ -21,6 +22,7 @@ import mr.cjd.site.members.infra.DueMonthRepository;
 import mr.cjd.site.members.infra.DuePaymentRepository;
 import mr.cjd.site.members.infra.DueReminderRepository;
 import mr.cjd.site.members.infra.DueRepository;
+import mr.cjd.site.members.infra.MemberPhotoUndoRepository;
 import mr.cjd.site.members.infra.MemberRepository;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -48,6 +50,7 @@ public class MemberService {
     private final DueFreezer freezer;
     private final ApplicationEventPublisher events;
     private final PrivateDocuments documents;
+    private final MemberPhotoUndoRepository photoUndos;
     private final Clock clock;
 
     MemberService(
@@ -59,6 +62,7 @@ public class MemberService {
             DueFreezer freezer,
             ApplicationEventPublisher events,
             PrivateDocuments documents,
+            MemberPhotoUndoRepository photoUndos,
             Clock clock) {
         this.members = members;
         this.dues = dues;
@@ -68,6 +72,7 @@ public class MemberService {
         this.freezer = freezer;
         this.events = events;
         this.documents = documents;
+        this.photoUndos = photoUndos;
         this.clock = clock;
     }
 
@@ -226,14 +231,12 @@ public class MemberService {
                     "HAS_PAYMENTS",
                     "Ce membre a des paiements : il ne peut pas être supprimé. Passez-le en « Ancien ».");
         }
-        var photo = member.getPhotoKey();
+        var photos = photoFiles(member);
         dueMonths.deleteOfMember(id);
         dues.deleteByMemberId(id);
         members.delete(member);
         members.flush();
-        if (photo != null) {
-            afterCommit(() -> documents.delete(photo));
-        }
+        afterCommit(() -> photos.forEach(documents::delete));
         log(author, "member.deleted", member, "Membre supprimé du registre");
     }
 
@@ -243,7 +246,8 @@ public class MemberService {
         freezer.lockForChange(id);
         var member = find(id);
         var wasActive = member.getStatus() == MemberStatus.ACTIVE;
-        var photo = member.getPhotoKey();
+        var photos = photoFiles(member);
+        photoUndos.findById(id).ifPresent(photoUndos::delete);
         member.anonymize(LocalDate.now(clock), clock.instant());
         members.flush();
         payments.eraseNotesOfMember(id);
@@ -254,10 +258,18 @@ public class MemberService {
             events.publishEvent(new MemberBecameFormer(member.getId(), admin));
         }
         events.publishEvent(new MemberAnonymized(member.getId(), member.getName()));
-        if (photo != null) {
-            afterCommit(() -> documents.delete(photo));
-        }
+        afterCommit(() -> photos.forEach(documents::delete));
         return member;
+    }
+
+    /** Tous les fichiers de la photo d'un membre, état précédent compris (SPEC 021.2). */
+    private List<String> photoFiles(Member member) {
+        return Stream.concat(
+                        member.photo().files(),
+                        photoUndos.findById(member.getId()).stream()
+                                .flatMap(undo -> undo.photo().files()))
+                .distinct()
+                .toList();
     }
 
     /** Export des données d'un membre (droit d'accès, FR-007), inscrit au journal. */
