@@ -82,10 +82,16 @@ public abstract class CashBookIntegrationTest extends AuthIntegrationTest {
         return UUID.fromString(json(response).get("id").asString());
     }
 
+    /** Hier, sauf le 1er du mois : l’opération reste dans le mois en cours, que les soldes du mois attendent. */
+    private static java.time.LocalDate recentDate() {
+        var today = java.time.LocalDate.now();
+        return today.getDayOfMonth() == 1 ? today : today.minusDays(1);
+    }
+
     protected static Map<String, Object> income(UUID account, long amount, String label) {
         var fields = new LinkedHashMap<String, Object>();
         fields.put("type", "INCOME");
-        fields.put("date", java.time.LocalDate.now().minusDays(1).toString());
+        fields.put("date", recentDate().toString());
         fields.put("amount", amount);
         fields.put("accountId", account);
         fields.put("categoryId", DONATION);
@@ -96,7 +102,7 @@ public abstract class CashBookIntegrationTest extends AuthIntegrationTest {
     protected static Map<String, Object> expense(UUID account, long amount, String label, UUID receipt) {
         var fields = new LinkedHashMap<String, Object>();
         fields.put("type", "EXPENSE");
-        fields.put("date", java.time.LocalDate.now().minusDays(1).toString());
+        fields.put("date", recentDate().toString());
         fields.put("amount", amount);
         fields.put("accountId", account);
         fields.put("categoryId", OTHER_EXPENSE);
@@ -111,7 +117,7 @@ public abstract class CashBookIntegrationTest extends AuthIntegrationTest {
     protected static Map<String, Object> transfer(UUID from, UUID to, long amount) {
         var fields = new LinkedHashMap<String, Object>();
         fields.put("type", "TRANSFER");
-        fields.put("date", java.time.LocalDate.now().minusDays(1).toString());
+        fields.put("date", recentDate().toString());
         fields.put("amount", amount);
         fields.put("accountId", from);
         fields.put("targetAccountId", to);
