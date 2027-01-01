@@ -72,7 +72,7 @@ class CardUndoTests extends CardsIntegrationTest {
         assertThat(editor.call("DELETE", path(card), "{}").status()).isEqualTo(403);
         var anonymous = browser();
         anonymous.get("/api/public/cards/0000");
-        assertThat(anonymous.call("DELETE", path(card), "{}").status()).isIn(401, 403);
+        assertThat(anonymous.call("DELETE", path(card), "{}").status()).isEqualTo(401);
         assertThat(anonymous.withoutCsrf("DELETE", path(card), "{}").status()).isIn(401, 403);
     }
 }

@@ -170,7 +170,10 @@ public class CardService {
         if (refusal != null) {
             throw new ApiError(HttpStatus.CONFLICT, "Annulation impossible", refusal);
         }
-        cards.delete(card);
+        if (cards.deleteIfNeverVerified(cardId) == 0) {
+            throw new ApiError(
+                    HttpStatus.CONFLICT, "Annulation impossible", "La carte a déjà été vérifiée par un scan.");
+        }
         trace(
                 author,
                 "card.issue.undone",

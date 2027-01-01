@@ -135,6 +135,11 @@ class CardRevocationTests extends CardsIntegrationTest {
         var admin = openSession("ADMIN").browser();
         var member = eligibleMember(admin, "Effacement Carte");
         var card = generated(admin, member);
+        expected(
+                admin.post(
+                        "/api/admin/cards/" + card.get("id").asString() + "/revoke",
+                        "{\"reason\":\"LOST\",\"note\":\"Sac volé\"}"),
+                HttpStatus.OK);
         expected(admin.post(MEMBERS + "/" + member + "/anonymize", "{}"), HttpStatus.OK);
         assertThat(jdbc.queryForObject(
                         "select status from membership_card where id = ?::uuid",
@@ -147,6 +152,11 @@ class CardRevocationTests extends CardsIntegrationTest {
                         String.class,
                         card.get("id").asString()))
                 .isEqualTo("Membre anonymisé");
+        assertThat(jdbc.queryForObject(
+                        "select revocation_note from membership_card where id = ?::uuid",
+                        String.class,
+                        card.get("id").asString()))
+                .isNull();
     }
 
     @Test

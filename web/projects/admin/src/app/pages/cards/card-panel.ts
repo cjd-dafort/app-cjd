@@ -187,12 +187,15 @@ export class CardPanel {
       : 'Touchez la carte pour voir le verso';
   });
 
+  private refocus = false;
+
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     effect(() => {
       const id = this.memberId();
       untracked(() => {
         this.confirming.set(null);
+        this.view.set(null);
         this.face.set('recto');
         this.message.set(null);
         void this.load(id);
@@ -225,6 +228,7 @@ export class CardPanel {
       const card = await this.service.generate(this.memberId());
       this.toast.show(`Carte générée pour ${name}`, () => void this.undoGeneration(card.id));
       await this.reload();
+      this.refocus = true;
     });
   }
 
@@ -254,7 +258,7 @@ export class CardPanel {
 
   cancelConfirm(event?: Event): void {
     const action = this.confirming();
-    if (!action) {
+    if (!action || this.busy()) {
       return;
     }
     event?.stopPropagation();
@@ -315,7 +319,20 @@ export class CardPanel {
     });
   }
 
+  /** Le bouton qui avait le focus a disparu : il va à l'action principale du nouvel état. */
+  private focusState(): void {
+    afterNextRender(
+      () =>
+        ['card-whatsapp', 'card-renew', 'card-reissue', 'card-generate']
+          .map((id) => this.document.getElementById(id) as HTMLButtonElement | null)
+          .find((button) => button && !button.disabled)
+          ?.focus(),
+      { injector: this.injector },
+    );
+  }
+
   private closeConfirm(): void {
+    this.refocus = true;
     this.sheet()?.close();
     this.confirming.set(null);
   }
@@ -460,11 +477,15 @@ export class CardPanel {
       // Carte changée entre-temps par quelqu'un d'autre : la vue se recharge, le message reste.
       if ((error as { status?: number })?.status === 409) {
         this.closeConfirm();
-        await this.load();
+        await this.reload();
       }
       this.error.set(failure);
     } finally {
       this.busy.set(false);
+      if (this.refocus) {
+        this.refocus = false;
+        this.focusState();
+      }
     }
   }
 }

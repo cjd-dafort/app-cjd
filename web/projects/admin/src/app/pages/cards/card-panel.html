@@ -98,6 +98,7 @@
         <div
           id="card-face-panel"
           [attr.role]="wide() ? 'tabpanel' : null"
+          [attr.tabindex]="wide() ? 0 : null"
           [attr.aria-labelledby]="wide() ? 'card-face-' + face() : null"
         >
           <div class="relative isolate">
@@ -330,6 +331,9 @@
           }
         }
         @case ('TO_GENERATE') {
+          @if (!wide()) {
+            <bo-card-state class="self-start" state="TO_GENERATE" />
+          }
           <dl class="card-facts">
             <div>
               <dt>Cotisation</dt>
@@ -351,6 +355,9 @@
           </button>
         }
         @case ('BLOCKED') {
+          @if (!wide()) {
+            <bo-card-state class="self-start" state="BLOCKED" />
+          }
           <div
             id="card-blocked-reason"
             class="rounded-field bg-warning-bg px-3.5 py-3 text-[14.5px]/normal text-warning"
@@ -445,6 +452,7 @@
     [tone]="confirming() === 'revoke' ? 'danger' : 'navy'"
     [sheet]="true"
     [busy]="busy()"
+    [returnFocusId]="'card-' + (confirming() ?? 'revoke')"
     (confirm)="confirm()"
     (cancel)="sheet()?.dismiss()"
     (dismissed)="confirming.set(null)"
@@ -462,15 +470,15 @@
           (selectedChange)="chooseReason($event)"
         />
         <ng-container [ngTemplateOutlet]="noteField" />
-        @if (error(); as e) {
-          <p role="alert" class="text-error">{{ e }}</p>
-        }
       </div>
     } @else {
       <p>
         Une nouvelle carte est créée avec un nouveau code. L’ancienne affichera « Carte remplacée »
         au prochain scan. Le n° de membre ne change pas.
       </p>
+    }
+    @if (error(); as e) {
+      <p role="alert" class="text-error">{{ e }}</p>
     }
   </bo-confirm-dialog>
 }

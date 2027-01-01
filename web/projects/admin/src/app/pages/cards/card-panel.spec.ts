@@ -154,6 +154,7 @@ describe('CardPanel (carte d’un membre)', () => {
         },
       }),
     );
+    expect(root().querySelector('bo-card-state')!.textContent).toContain('Bloquée');
     expect(text()).toContain('En retard · doit sept. et oct.');
     expect(text()).toContain('Carte bloquée : la cotisation n’est pas à jour.');
     expect(root().querySelector('a[href="/dues/pay?member=m1&year=2026"]')!.textContent).toContain(
@@ -287,4 +288,42 @@ describe('CardPanel (carte d’un membre)', () => {
     await wait(fixture);
     expect(root().querySelector('#card-confirm')).toBeNull();
   }, 20_000);
+
+  it('réémission refusée au téléphone : l’erreur est lisible dans la feuille', async () => {
+    await open(active());
+    await click('#card-reissue');
+    await click('#card-confirm');
+    http
+      .expectOne('/api/admin/cards/c1/reissue')
+      .flush({ detail: 'Refus du serveur' }, { status: 422, statusText: 'Unprocessable' });
+    await wait(fixture);
+    expect(root().querySelector('#card-dialog [role="alert"]')!.textContent).toContain(
+      'Refus du serveur',
+    );
+  });
+
+  it('carte changée entre-temps (409) : la vue se recharge et le message reste', async () => {
+    await open(active());
+    await click('#card-reissue');
+    await click('#card-confirm');
+    http
+      .expectOne('/api/admin/cards/c1/reissue')
+      .flush({ detail: 'Carte déjà remplacée' }, { status: 409, statusText: 'Conflict' });
+    await wait(fixture);
+    http.expectOne('/api/admin/members/m1/card').flush(revoked());
+    await wait(fixture);
+    expect(text()).toContain('Carte déjà remplacée');
+    expect(root().querySelector('#card-renew')).not.toBeNull();
+  });
+
+  it('carte active : image PNG prête (US4-1)', async () => {
+    await open(active());
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    await click('#card-png');
+    http.expectOne('/api/admin/cards/c1/card.png').flush(new Blob(['png']));
+    await wait(fixture);
+    expect(toast().message()).toContain('prête');
+    vi.restoreAllMocks();
+  });
 });
