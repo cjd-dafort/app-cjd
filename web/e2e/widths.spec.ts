@@ -12,6 +12,7 @@ import {
   restoreTransparency,
   seedActivities,
   signIn,
+  uploadNewsPhoto,
   resetGrants,
   resetMembers,
 } from './support';
@@ -412,9 +413,10 @@ test('site en arabe : actualité, transparence et vérification sans défilement
   const saved = instantTransparency();
   await signIn(page, request, 'ADMIN');
   await page.goto('/admin/');
+  const coverId = await uploadNewsPhoto(page);
   try {
     // Le titre le plus long permis et de grands montants : le cas le plus large des trois pages.
-    const { slug, statuses } = await page.evaluate(async () => {
+    const { slug, statuses } = await page.evaluate(async (coverId) => {
       const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
       const statuses: number[] = [];
       const call = async (method: string, path: string, body?: unknown) => {
@@ -427,7 +429,7 @@ test('site en arabe : actualité, transparence et vérification sans défilement
         return response.json();
       };
       const news = await call('POST', 'news', {
-        coverId: null,
+        coverId,
         displayDate: '2026-08-24',
         title: {
           fr: 'E2E largeurs',
@@ -474,7 +476,7 @@ test('site en arabe : actualité, transparence et vérification sans défilement
         figuresToken: editor.figuresToken,
       });
       return { slug: news.slug as string, statuses };
-    });
+    }, coverId);
     expect(
       statuses.filter((status) => status >= 300),
       `réponses de l’API : ${statuses.join(', ')}`,
@@ -501,5 +503,74 @@ test('site en arabe : actualité, transparence et vérification sans défilement
     await page.goto('/admin/');
     await cancelTransactions(page, 'E2E largeurs');
     resetCash();
+  }
+});
+
+test('éditeur d’actualité, nouvelle et existante : FR et AR, titre long, de 360 à 1920 px (SPEC 010.2)', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(180_000);
+  await signIn(page, request, 'EDITOR');
+  await page.goto('/admin/');
+  const coverId = await uploadNewsPhoto(page);
+  const long = (text: string) => text.repeat(4).slice(0, 100).trim();
+  const titles = {
+    fr: long('E2E Journée de sensibilisation « Éducation pour tous » à Dafort '),
+    ar: long('انطلاق دروس التقوية المجانية لتلاميذ الإعدادية والثانوية في دافور '),
+  };
+  const id = await page.evaluate(
+    async ({ titles, coverId }) => {
+      const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
+      const response = await fetch('/api/admin/news', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+        body: JSON.stringify({
+          coverId,
+          displayDate: '2026-08-24',
+          title: titles,
+          summary: { fr: 'Résumé.', ar: 'تقوية المستوى.' },
+          body: { fr: 'Texte.', ar: 'نص الخبر.' },
+        }),
+      });
+      return (await response.json()).id as string;
+    },
+    { titles, coverId },
+  );
+
+  for (const screen of ['/news/new', `/news/${id}`]) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/admin${screen}`);
+    if (screen === '/news/new') {
+      await page.locator('#news-title-fr').fill(titles.fr);
+      await page.locator('#news-tab-ar').click();
+      await page.locator('#news-title-ar').fill(titles.ar);
+      await page.locator('#news-tab-fr').click();
+    }
+    await expect(page.locator('#news-title-fr')).toHaveValue(titles.fr);
+    // La saisie est gardée d'une largeur à l'autre, sans rechargement ; bascule entre 1023 et 1024 px.
+    for (const width of [...WIDTHS, 1023, 1024]) {
+      await page.setViewportSize({ width, height: 900 });
+      const wide = width >= 1024;
+      await expect(page.locator('#link-close')).toHaveCount(wide ? 1 : 0);
+      for (const lang of ['fr', 'ar']) {
+        await page.locator(`#news-tab-${lang}`).click();
+        await expect(page.locator(`#news-title-${lang}`)).toBeVisible();
+        await expectNoHorizontalScroll(page, `${screen} ${lang} @ ${width}px`);
+      }
+      await page.locator('#news-tab-fr').click();
+      if (wide) {
+        // FR-006 : sur ordinateur, l'éditeur tient dans l'écran ; ses colonnes défilent chez elles.
+        const overflow = await page.evaluate(() => {
+          const main = document.querySelector('bo-news-editor')!.closest('main');
+          const root = document.documentElement;
+          return Math.max(
+            root.scrollHeight - root.clientHeight,
+            main ? main.scrollHeight - main.clientHeight : 0,
+          );
+        });
+        expect(overflow, `défilement de page ${screen} @ ${width}px`).toBeLessThanOrEqual(1);
+      }
+    }
   }
 });

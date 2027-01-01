@@ -11,6 +11,7 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
@@ -99,6 +100,16 @@ export class MediaPicker {
   readonly chooseLabel = input('Remplacer');
   readonly chooseFirst = input(false);
   readonly errorId = input<string | null>(null);
+  /** Variante `photo` : libellé du bouton de remplacement (« Changer la photo », planche `BO-Mobile-Page`). */
+  readonly photoChooseLabel = input('Changer');
+  /**
+   * L'écran place lui-même la note, les descriptions et « Supprimer la photo » (planche `BO-Mobile-Actualite` : le titre
+   * suit l'image) : il affiche {@link details} où il veut.
+   */
+  readonly detailsElsewhere = input(false);
+  /** Descriptions sans aide ni compteur (planches de l'actualité). */
+  readonly quiet = input(false);
+  readonly details = viewChild<TemplateRef<unknown>>('detailsTemplate');
   readonly uploading = computed(() => this.state() === 'upload');
   protected readonly dragging = signal(false);
   protected readonly notice = signal<string | null>(null);

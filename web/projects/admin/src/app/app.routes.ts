@@ -187,6 +187,7 @@ export const routes: Routes = [
               route.paramMap.has('id')
                 ? 'Modifier l’actualité · Backoffice C.J.D.'
                 : 'Nouvelle actualité · Backoffice C.J.D.',
+            canDeactivate: [unsavedChangesGuard],
             loadComponent: () => import('./pages/news/news-editor').then((m) => m.NewsEditor),
           },
         ],

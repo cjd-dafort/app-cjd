@@ -100,7 +100,7 @@
       </div>
     </div>
   } @else {
-    <span class="font-medium text-gray" [id]="idBase() + '-label'">{{ label() }}</span>
+    <span class="field-label" [id]="idBase() + '-label'">{{ label() }}</span>
 
     <div
       class="relative w-full overflow-hidden rounded-(--radius-carte) border bg-white"
@@ -144,27 +144,20 @@
       }
 
       @if (state() !== 'upload') {
-        <div class="absolute inset-s-2 bottom-2 flex gap-2">
+        <div class="absolute inset-x-2.5 bottom-2.5 flex justify-between gap-2">
           <button
             type="button"
-            class="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy/85 px-4 font-medium text-white"
-            [attr.aria-describedby]="idBase() + '-label'"
+            [id]="idBase() + '-choose'"
+            class="inline-flex min-h-11 items-center rounded-[10px] bg-navy/88 px-3.5 text-sm font-medium text-white"
+            [attr.aria-describedby]="idBase() + '-label' + (errorId() ? ' ' + errorId() : '')"
             (click)="file.click()"
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              class="size-5 fill-none stroke-current stroke-2"
-            >
-              <path d="M4 8h3l2-3h6l2 3h3v11H4z" stroke-linejoin="round" />
-              <circle cx="12" cy="13" r="3.5" />
-            </svg>
-            {{ media() ? 'Changer' : 'Choisir une photo' }}
+            {{ media() ? photoChooseLabel() : 'Choisir une photo' }}
           </button>
           @if (media() && !isSvg()) {
             <button
               type="button"
-              class="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy/85 px-4 font-medium text-white"
+              class="inline-flex min-h-11 items-center rounded-[10px] bg-navy/88 px-3.5 text-sm font-medium text-white"
               [attr.aria-describedby]="idBase() + '-label'"
               [disabled]="savingCrop()"
               (click)="cropOpen.set(true)"
@@ -187,18 +180,8 @@
     (change)="choose($event)"
   />
 
-  @if (withDescriptions()) {
-    <p class="text-sm text-gray" aria-live="polite" [id]="idBase() + '-help'">
-      @if (state() === 'upload') {
-        Envoi en cours…
-        <span aria-hidden="true">{{ progress() }} %</span>
-      } @else if (media() && weightMobile(); as ko) {
-        Compressée automatiquement (≈ {{ ko }} Ko). Commune aux deux langues.
-      } @else {
-        <span class="hidden lg:inline">Glissez une image ici ou choisissez un fichier. </span>
-        {{ helpFormats() }}
-      }
-    </p>
+  @if (!detailsElsewhere()) {
+    <ng-container [ngTemplateOutlet]="helpLine" />
   }
 
   <!-- Région annoncée présente en permanence : seul son contenu change. -->
@@ -223,130 +206,8 @@
     </div>
   }
 
-  @if (media() && withDescriptions()) {
-    <div class="flex flex-col gap-1">
-      <label class="font-medium text-gray" [for]="idBase() + '-alt-fr'"
-        >Description de la photo (français)</label
-      >
-      <textarea
-        [id]="idBase() + '-alt-fr'"
-        rows="2"
-        class="min-h-11 rounded-(--radius-champ) border border-field bg-white p-3"
-        [maxLength]="lengthMax"
-        [value]="altFr()"
-        [attr.aria-describedby]="
-          idBase() +
-          '-help-alt-fr' +
-          (errorDescription() ? ' ' + idBase() + '-error-description' : '') +
-          (errorId() ? ' ' + errorId() : '')
-        "
-        [attr.aria-invalid]="errorDescription() ? 'true' : null"
-        (input)="enter('altFr', $event)"
-        (blur)="saveDescription('altFr')"
-      ></textarea>
-      <div class="flex justify-between gap-3 text-sm">
-        @if (missingFrDescription()) {
-          <span class="text-warning" [id]="idBase() + '-help-alt-fr'"
-            >Description manquante : elle est obligatoire pour publier.</span
-          >
-        } @else {
-          <span class="text-gray" [id]="idBase() + '-help-alt-fr'"
-            >Lue par les personnes qui ne voient pas l’image.</span
-          >
-        }
-        <span class="text-gray">{{ altFr().length }} / {{ lengthMax }}</span>
-      </div>
-    </div>
-
-    <div class="flex flex-col gap-1">
-      <label class="font-medium text-gray" [for]="idBase() + '-alt-ar'"
-        >Description de la photo (arabe)</label
-      >
-      <textarea
-        [id]="idBase() + '-alt-ar'"
-        rows="2"
-        lang="ar"
-        dir="rtl"
-        class="min-h-11 rounded-(--radius-champ) border border-field bg-white p-3"
-        [maxLength]="lengthMax"
-        [value]="altAr()"
-        [attr.aria-describedby]="
-          idBase() +
-          '-help-alt-ar' +
-          (errorDescription() ? ' ' + idBase() + '-error-description' : '')
-        "
-        [attr.aria-invalid]="errorDescription() ? 'true' : null"
-        (input)="enter('altAr', $event)"
-        (blur)="saveDescription('altAr')"
-      ></textarea>
-      <div class="flex justify-between gap-3 text-sm">
-        <span class="text-gray" [id]="idBase() + '-help-alt-ar'">
-          @if (altAr().trim() === '') {
-            Facultative : sans elle, le site arabe signale l’absence de description.
-          } @else {
-            Lue par les personnes qui ne voient pas l’image.
-          }
-        </span>
-        <span class="text-gray">{{ altAr().length }} / {{ lengthMax }}</span>
-      </div>
-    </div>
-
-    <div class="flex flex-col gap-2">
-      @if (!confirmDeletion()) {
-        <button
-          type="button"
-          class="inline-flex min-h-11 items-center gap-2 self-start font-medium text-error underline"
-          [disabled]="deletionEnCours() || state() === 'upload'"
-          (click)="confirmDeletion.set(true)"
-        >
-          Supprimer la photo
-        </button>
-      } @else {
-        <div
-          class="flex flex-wrap items-center gap-3"
-          role="group"
-          aria-label="Confirmer la suppression"
-        >
-          <span class="text-sm text-gray">Supprimer définitivement cette photo ?</span>
-          <button
-            type="button"
-            class="inline-flex min-h-11 items-center rounded-(--radius-champ) bg-error px-4 font-medium text-white"
-            [disabled]="deletionEnCours()"
-            (click)="delete()"
-          >
-            Oui, supprimer
-          </button>
-          <button
-            type="button"
-            class="inline-flex min-h-11 items-center rounded-(--radius-champ) border border-navy px-4 font-medium text-navy"
-            (click)="confirmDeletion.set(false)"
-          >
-            Annuler
-          </button>
-        </div>
-      }
-      @if (errorDeletion(); as text) {
-        <div class="text-sm text-error" role="alert">
-          <p>{{ text }}</p>
-          @if (usagesBlocking().length > 0) {
-            <ul class="list-disc ps-5">
-              @for (usage of usagesBlocking(); track usage.contentId + usage.type) {
-                <li>{{ usage.label }}</li>
-              }
-            </ul>
-          }
-        </div>
-      }
-    </div>
-
-    @if (savingDescription()) {
-      <p class="text-sm text-gray" aria-live="polite">Enregistrement de la description…</p>
-    }
-    @if (errorDescription(); as text) {
-      <p class="text-sm text-error" role="alert" [id]="idBase() + '-error-description'">
-        {{ text }}
-      </p>
-    }
+  @if (!detailsElsewhere()) {
+    <ng-container [ngTemplateOutlet]="descriptionsBlock" />
   }
 </div>
 
@@ -456,4 +317,160 @@
   >
     {{ media() ? chooseLabel() : 'Ajouter une photo' }}
   </button>
+</ng-template>
+
+<ng-template #helpLine>
+  @if (withDescriptions()) {
+    <p
+      class="text-sm text-gray"
+      aria-live="polite"
+      [class.sr-only]="quiet() && state() !== 'upload'"
+      [id]="idBase() + '-help'"
+    >
+      @if (state() === 'upload') {
+        Envoi en cours…
+        <span aria-hidden="true">{{ progress() }} %</span>
+      } @else if (media() && weightMobile(); as ko) {
+        Compressée automatiquement (≈ {{ ko }} Ko). Commune aux deux langues.
+      } @else {
+        <span class="hidden lg:inline">Glissez une image ici ou choisissez un fichier. </span>
+        {{ helpFormats() }}
+      }
+    </p>
+  }
+</ng-template>
+
+<ng-template #descriptionsBlock>
+  @if (media() && withDescriptions()) {
+    <div class="flex flex-col gap-1">
+      <label class="field-label" [for]="idBase() + '-alt-fr'"
+        >Description de la photo (français)</label
+      >
+      <textarea
+        [id]="idBase() + '-alt-fr'"
+        rows="2"
+        class="min-h-11 rounded-(--radius-champ) border border-field bg-white p-3"
+        [maxLength]="lengthMax"
+        [value]="altFr()"
+        [attr.aria-describedby]="
+          (quiet() ? '' : idBase() + '-help-alt-fr') +
+          (errorDescription() ? ' ' + idBase() + '-error-description' : '') +
+          (errorId() ? ' ' + errorId() : '')
+        "
+        [attr.aria-invalid]="errorDescription() ? 'true' : null"
+        (input)="enter('altFr', $event)"
+        (blur)="saveDescription('altFr')"
+      ></textarea>
+      @if (!quiet()) {
+        <div class="flex justify-between gap-3 text-sm">
+          @if (missingFrDescription()) {
+            <span class="text-warning" [id]="idBase() + '-help-alt-fr'"
+              >Description manquante : elle est obligatoire pour publier.</span
+            >
+          } @else {
+            <span class="text-gray" [id]="idBase() + '-help-alt-fr'"
+              >Lue par les personnes qui ne voient pas l’image.</span
+            >
+          }
+          <span class="text-gray">{{ altFr().length }} / {{ lengthMax }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label class="field-label" [for]="idBase() + '-alt-ar'"
+        >Description de la photo (arabe)</label
+      >
+      <textarea
+        [id]="idBase() + '-alt-ar'"
+        rows="2"
+        lang="ar"
+        dir="rtl"
+        class="min-h-11 rounded-(--radius-champ) border border-field bg-white p-3"
+        [maxLength]="lengthMax"
+        [value]="altAr()"
+        [attr.aria-describedby]="
+          (quiet() ? '' : idBase() + '-help-alt-ar') +
+          (errorDescription() ? ' ' + idBase() + '-error-description' : '')
+        "
+        [attr.aria-invalid]="errorDescription() ? 'true' : null"
+        (input)="enter('altAr', $event)"
+        (blur)="saveDescription('altAr')"
+      ></textarea>
+      @if (!quiet()) {
+        <div class="flex justify-between gap-3 text-sm">
+          <span class="text-gray" [id]="idBase() + '-help-alt-ar'">
+            @if (altAr().trim() === '') {
+              Facultative : sans elle, le site arabe signale l’absence de description.
+            } @else {
+              Lue par les personnes qui ne voient pas l’image.
+            }
+          </span>
+          <span class="text-gray">{{ altAr().length }} / {{ lengthMax }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      @if (!confirmDeletion()) {
+        <button
+          type="button"
+          class="inline-flex min-h-11 items-center gap-2 self-start font-medium text-error underline"
+          [disabled]="deletionEnCours() || state() === 'upload'"
+          (click)="confirmDeletion.set(true)"
+        >
+          Supprimer la photo
+        </button>
+      } @else {
+        <div
+          class="flex flex-wrap items-center gap-3"
+          role="group"
+          aria-label="Confirmer la suppression"
+        >
+          <span class="text-sm text-gray">Supprimer définitivement cette photo ?</span>
+          <button
+            type="button"
+            class="inline-flex min-h-11 items-center rounded-(--radius-champ) bg-error px-4 font-medium text-white"
+            [disabled]="deletionEnCours()"
+            (click)="delete()"
+          >
+            Oui, supprimer
+          </button>
+          <button
+            type="button"
+            class="inline-flex min-h-11 items-center rounded-(--radius-champ) border border-navy px-4 font-medium text-navy"
+            (click)="confirmDeletion.set(false)"
+          >
+            Annuler
+          </button>
+        </div>
+      }
+      @if (errorDeletion(); as text) {
+        <div class="text-sm text-error" role="alert">
+          <p>{{ text }}</p>
+          @if (usagesBlocking().length > 0) {
+            <ul class="list-disc ps-5">
+              @for (usage of usagesBlocking(); track usage.contentId + usage.type) {
+                <li>{{ usage.label }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
+    </div>
+
+    @if (savingDescription()) {
+      <p class="text-sm text-gray" aria-live="polite">Enregistrement de la description…</p>
+    }
+    @if (errorDescription(); as text) {
+      <p class="text-sm text-error" role="alert" [id]="idBase() + '-error-description'">
+        {{ text }}
+      </p>
+    }
+  }
+</ng-template>
+
+<ng-template #detailsTemplate>
+  <ng-container [ngTemplateOutlet]="helpLine" />
+  <ng-container [ngTemplateOutlet]="descriptionsBlock" />
 </ng-template>

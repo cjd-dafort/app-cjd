@@ -19,7 +19,7 @@
             data-group
           >
             <div class="grid gap-2 lg:grid-cols-2">
-              <label class="flex flex-col gap-1 text-[14px] font-medium">
+              <label class="field-label flex flex-col gap-1">
                 Intitulé en français
                 <input
                   [id]="'transparency-group-fr-' + i"
@@ -28,7 +28,7 @@
                   class="min-h-11 rounded-field border border-field bg-white px-3 font-normal"
                 />
               </label>
-              <label class="flex flex-col gap-1 text-[14px] font-medium">
+              <label class="field-label flex flex-col gap-1">
                 Intitulé en arabe
                 <input
                   [id]="'transparency-group-ar-' + i"
@@ -368,7 +368,7 @@
           <fieldset class="flex min-w-0 flex-col gap-4 lg:flex-1" [disabled]="confirming()">
             <legend class="sr-only">Bilan à publier</legend>
             <div class="flex flex-col gap-1.5">
-              <label for="transparency-year" class="text-sm font-medium text-neutral">{{
+              <label for="transparency-year" class="field-label">{{
                 wide() ? 'Exercice publié' : 'Exercice'
               }}</label>
               <select
@@ -401,9 +401,7 @@
 
             @if (wide()) {
               <div class="flex flex-col gap-1.5">
-                <label for="transparency-result" class="text-sm font-medium text-neutral"
-                  >Phrase de résultat</label
-                >
+                <label for="transparency-result" class="field-label">Phrase de résultat</label>
                 <textarea
                   id="transparency-result"
                   rows="3"

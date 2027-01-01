@@ -8,6 +8,7 @@ import {
   expectNoVisibleCode,
   follow,
   signIn,
+  uploadNewsPhoto,
   verifyAccessibility,
 } from './support';
 
@@ -27,9 +28,27 @@ async function siteHtml(request: APIRequestContext, path: string) {
 }
 
 async function tab(page: Page, language: 'fr' | 'ar') {
-  if (!isDesktop()) {
-    await page.locator(`#news-tab-${language}`).click();
-  }
+  await page.locator(`#news-tab-${language}`).click();
+}
+
+/** Choisit la photo de couverture dans l'éditeur et attend qu'elle soit envoyée. */
+async function chooseCover(page: Page) {
+  const data = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1800;
+    canvas.height = 1200;
+    canvas.getContext('2d')!.fillRect(0, 0, 1800, 1200);
+    return canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
+  });
+  const sent = page.waitForResponse(
+    (r) => r.url().endsWith('/api/admin/media') && r.request().method() === 'POST',
+  );
+  await page.locator('#news-cover-file').setInputFiles({
+    name: 'couverture.jpg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.from(data, 'base64'),
+  });
+  expect((await sent).status()).toBe(201);
 }
 
 test('un éditeur rédige, publie, modifie puis dépublie une actualité', async ({
@@ -50,6 +69,11 @@ test('un éditeur rédige, publie, modifie puis dépublie une actualité', async
 
   await page.locator('#news-date').fill('2026-08-24');
   await page.locator('#news-title-fr').fill(title);
+  // SPEC 010.2 : la carte suit la saisie, et le bouton bloqué dit pourquoi (US1-1, US1-3).
+  await expect(page.locator('#news-card-preview h3')).toHaveText(title);
+  await page.locator('#news-mode-PUBLISHED').click();
+  await expect(page.locator('#button-reason')).toHaveText('Français incomplet');
+  await expect(page.locator('#button-publish')).toHaveAttribute('aria-disabled', 'true');
   await page.locator('#news-summary-fr').fill('Renforcer le niveau et préparer la rentrée.');
   await page.locator('#news-body-fr').fill('Objectifs : ');
   await page.locator('#news-body-fr').press('End');
@@ -61,13 +85,19 @@ test('un éditeur rédige, publie, modifie puis dépublie une actualité', async
   await tab(page, 'fr');
   await expect(page.locator('#news-body-fr')).toHaveValue('Objectifs : **texte en gras**');
 
-  await page.locator('label:has(#news-mode-PUBLISHED)').click();
+  await expect(page.locator('#button-reason')).toHaveText('Photo manquante');
+  await chooseCover(page);
+  await expect(page.locator('#button-reason')).toHaveText('');
+  await verifyAccessibility(page, 'éditeur d’actualité, saisie');
+  await expectNoHorizontalScroll(page, 'éditeur d’actualité, saisie');
   await page.locator('#button-publish').click();
   await expect(page.locator('#news-message')).toContainText('Actualité publiée');
-  await expect(page.locator('#badge-status')).toHaveText('Publié');
+  await expect(page.locator('#news-mode-PUBLISHED')).toHaveAttribute('aria-checked', 'true');
+  await page.locator('#button-preview').click();
   await expect(page.locator('#share-preview')).toContainText(title); // US3.1
-  await verifyAccessibility(page, 'éditeur d’actualité');
-  await expectNoHorizontalScroll(page, 'éditeur d’actualité');
+  await verifyAccessibility(page, 'aperçu de l’actualité');
+  await expectNoHorizontalScroll(page, 'aperçu de l’actualité');
+  await page.locator('#news-preview-close').click();
 
   // US1.1 : en tête de la section, et sa page, avec la mise en forme et les balises de partage (US3.2).
   const home = await siteHtml(request, '/fr');
@@ -94,23 +124,24 @@ test('un éditeur rédige, publie, modifie puis dépublie une actualité', async
 
   // Constitution VI : modifier une actualité publiée ne change pas le site avant « Publier ».
   await page.locator('#news-title-fr').fill(`${title} (modifié)`);
-  await page.locator('#button-save').click();
-  await expect(page.locator('#badge-status')).toHaveText('Modifications non publiées');
+  await page.locator('#news-mode-DRAFT').click();
+  await page.locator('#button-publish').click();
+  await expect(page.locator('#news-message')).toContainText('Brouillon enregistré');
+  await expect(page.locator('#button-discard')).toBeVisible();
   expect((await siteHtml(request, `/fr/actualites/${slug}`)).html).not.toContain('(modifié)');
   await page.locator('#button-discard').click();
-  await expect(page.locator('#badge-status')).toHaveText('Publié');
+  await expect(page.locator('#news-mode-PUBLISHED')).toHaveAttribute('aria-checked', 'true');
 
   // Dépublication : la page renvoie 404.
-  await page.locator('label:has(#news-mode-DRAFT)').click();
-  await page.locator('#button-publish').click();
+  await page.locator('#button-unpublish').click();
   // SPEC 027, US2 : la touche Entrée par réflexe laisse l'actualité en ligne.
   await expect(page.locator('#button-unpublish-cancel')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('#confirmation-unpublish')).toBeHidden();
   expect((await siteHtml(request, `/fr/actualites/${slug}`)).status).toBe(200);
-  await page.locator('#button-publish').click();
+  await page.locator('#button-unpublish').click();
   await page.locator('#button-unpublish-confirm').click();
-  await expect(page.locator('#badge-status')).toHaveText('Brouillon');
+  await expect(page.locator('#news-mode-DRAFT')).toHaveAttribute('aria-checked', 'true');
   await expect
     .poll(async () => (await siteHtml(request, `/fr/actualites/${slug}`)).status, {
       timeout: 70_000,
@@ -120,8 +151,9 @@ test('un éditeur rédige, publie, modifie puis dépublie une actualité', async
 
 /** Crée et publie une actualité par l'API de la session ouverte ; sans `arabic`, elle n'existe qu'en français. */
 async function publish(page: Page, title: string, arabic: string | null) {
+  const coverId = await uploadNewsPhoto(page);
   return page.evaluate(
-    async ({ title, arabic }) => {
+    async ({ title, arabic, coverId }) => {
       const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '');
       const post = async (path: string, body: unknown) => {
         const response = await fetch(path, {
@@ -133,7 +165,7 @@ async function publish(page: Page, title: string, arabic: string | null) {
         return response.json();
       };
       const created = await post('/api/admin/news', {
-        coverId: null,
+        coverId,
         displayDate: '2026-08-24',
         title: { fr: title, ar: arabic },
         summary: { fr: 'Résumé.', ar: arabic && 'تقوية المستوى.' },
@@ -142,7 +174,7 @@ async function publish(page: Page, title: string, arabic: string | null) {
       await post(`/api/admin/news/${created.id}/publish`, { version: created.version });
       return { id: created.id as string, slug: created.slug as string };
     },
-    { title, arabic },
+    { title, arabic, coverId },
   );
 }
 
@@ -240,13 +272,15 @@ test('une date de programmation passée est refusée', async ({ page, request })
   await page.locator('#news-title-fr').fill(`Rentrée ${unique}`);
   await page.locator('#news-summary-fr').fill('Résumé.');
   await page.locator('#news-body-fr').fill('Texte.');
-  await page.locator('label:has(#news-mode-SCHEDULED)').click();
+  await chooseCover(page);
+  await page.locator('#news-mode-SCHEDULED').click();
   await page.locator('#news-scheduled').fill('2020-01-01T09:00');
   await page.locator('#button-publish').click();
   await expect(page.locator('#news-scheduled-error')).toHaveText(
     'La date de publication doit être dans le futur',
   );
-  await expect(page.locator('#badge-status')).toHaveText('Brouillon');
+  await page.reload();
+  await expect(page.locator('#news-mode-DRAFT')).toHaveAttribute('aria-checked', 'true');
 });
 
 test('actualité non chargée : pas de formulaire, donc pas de doublon ; « Réessayer » la recharge', async ({
@@ -257,7 +291,7 @@ test('actualité non chargée : pas de formulaire, donc pas de doublon ; « Rée
   await signIn(page, request, 'EDITOR');
   await page.goto('/admin/news/new');
   await page.locator('#news-title-fr').fill(title);
-  await page.locator('#button-save').click();
+  await page.locator('#button-publish').click();
   await expect(page).toHaveURL(/\/admin\/news\/[0-9a-f-]{36}$/);
 
   const read = /\/api\/admin\/news\/[0-9a-f-]{36}$/;
@@ -266,7 +300,7 @@ test('actualité non chargée : pas de formulaire, donc pas de doublon ; « Rée
   const retry = page.getByRole('alert').getByRole('button', { name: 'Réessayer' });
   await expect(retry).toBeVisible();
   await expect(page.locator('#form-news')).toHaveCount(0);
-  await expect(page.locator('#button-save')).toHaveCount(0);
+  await expect(page.locator('#button-publish')).toHaveCount(0);
   await verifyAccessibility(page, 'actualité non chargée');
   await expectNoHorizontalScroll(page, 'actualité non chargée');
 
@@ -276,7 +310,7 @@ test('actualité non chargée : pas de formulaire, donc pas de doublon ; « Rée
   await page.locator('#news-title-fr').fill(`${title} bis`);
   const [saved] = await Promise.all([
     page.waitForResponse((r) => read.test(r.url()) && r.request().method() !== 'GET'),
-    page.locator('#button-save').click(),
+    page.locator('#button-publish').click(),
   ]);
   expect(saved.request().method()).toBe('PUT');
 });
@@ -310,4 +344,30 @@ test('010.3 : sur ordinateur, tableau, aperçu du partage, export et dépublicat
   await expect(page.locator('#button-publish')).toBeVisible();
   await page.locator('#button-edit').click();
   await expect(page.locator('#news-title-fr')).toHaveValue(title);
+});
+
+test('quitter avec une saisie non enregistrée demande confirmation (SPEC 010.2, US3)', async ({
+  page,
+  request,
+}) => {
+  await signIn(page, request, 'EDITOR');
+  await page.goto('/admin/news/new');
+  const close = isDesktop()
+    ? page.locator('#link-close')
+    : page.getByRole('link', { name: 'Retour aux actualités' });
+  // US3-2 : sans changement, rien n'arrête.
+  await expect(page.locator('#news-title-fr')).toBeVisible();
+  await close.click();
+  await expect(page).toHaveURL(/\/admin\/news$/);
+
+  await page.goto('/admin/news/new');
+  await page.locator('#news-title-fr').fill('Saisie en cours');
+  await close.click();
+  await expect(page.locator('#leave')).toBeVisible();
+  await page.locator('#leave-stay').click();
+  await expect(page).toHaveURL(/\/admin\/news\/new$/);
+  await expect(page.locator('#news-title-fr')).toHaveValue('Saisie en cours');
+  await close.click();
+  await page.locator('#leave-discard').click();
+  await expect(page).toHaveURL(/\/admin\/news$/);
 });

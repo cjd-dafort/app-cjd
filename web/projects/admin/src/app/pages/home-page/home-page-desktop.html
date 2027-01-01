@@ -116,7 +116,7 @@
         @for (f of fields; track f.field) {
           <div class="flex flex-col gap-1" [class.col-span-2]="f.wide">
             @let id = 'field-' + f.field + '-' + language();
-            <label [for]="id" class="font-medium text-gray">{{ labels()[f.field] }}</label>
+            <label [for]="id" class="field-label">{{ labels()[f.field] }}</label>
             @if (f.field === 'alt') {
               <input
                 [id]="id"

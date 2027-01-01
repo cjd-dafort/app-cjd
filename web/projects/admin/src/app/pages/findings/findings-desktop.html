@@ -95,7 +95,7 @@
     >
       @for (field of ['title', 'explanation']; track field) {
         <div class="flex flex-col gap-1">
-          <label [for]="id(field + '.' + language())" class="font-medium text-gray">{{
+          <label [for]="id(field + '.' + language())" class="field-label">{{
             field === 'title' ? 'Titre de la section' : 'Texte d’explication'
           }}</label>
           <textarea

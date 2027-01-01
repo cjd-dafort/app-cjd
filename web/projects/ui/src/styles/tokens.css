@@ -83,3 +83,13 @@
     }
   }
 }
+
+/* Libellé de champ des éditeurs du backoffice (planches `BO-Mobile-*` : 14 px ; `BO-PC-*` : 13 px). */
+@utility field-label {
+  font-size: var(--field-label-size, 0.875rem);
+  font-weight: 500;
+  color: var(--color-neutral);
+  @variant lg {
+    font-size: 0.8125rem;
+  }
+}

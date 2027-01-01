@@ -22,10 +22,14 @@ public abstract class NewsIntegrationTest extends MediaIntegrationTest {
 
     protected static final JsonMapper JSON = JsonMapper.builder().build();
 
+    /** Couverture partagée par les saisies publiables d'un test : la photo est exigée pour publier (SPEC 010.2). */
+    private UUID defaultCover;
+
     /** Saisie d'une actualité ; {@link #json()} produit le corps de la requête. */
     protected static final class NewsData {
         private Integer version;
         private UUID coverId;
+        private boolean withPhoto;
         private String displayDate = "2026-08-24";
         private final Map<String, String[]> texts = new LinkedHashMap<>();
 
@@ -74,16 +78,17 @@ public abstract class NewsIntegrationTest extends MediaIntegrationTest {
         return new NewsData().title(title, null);
     }
 
-    /** Saisie complète FR et AR, sans image : publiable telle quelle. */
+    /** Saisie complète FR et AR ; la photo est jointe à l'envoi : publiable telle quelle. */
     protected static NewsData publishable(String title) {
-        return new NewsData()
-                .title(title, "عنوان " + title)
+        var data = new NewsData();
+        data.withPhoto = true;
+        return data.title(title, "عنوان " + title)
                 .text("summary", "Résumé de « " + title + " ».", "ملخص.")
                 .text("body", "Texte **important**.", "نص.");
     }
 
     protected TestHttpClient.Reply create(TestHttpClient browser, NewsData input) {
-        return browser.post("/api/admin/news", input.json());
+        return browser.post("/api/admin/news", illustrated(browser, input).json());
     }
 
     protected UUID createId(TestHttpClient browser, NewsData input) {
@@ -92,12 +97,22 @@ public abstract class NewsIntegrationTest extends MediaIntegrationTest {
         return UUID.fromString(json(response).get("id").asText());
     }
 
+    private NewsData illustrated(TestHttpClient browser, NewsData input) {
+        if (input.withPhoto && input.coverId == null) {
+            if (defaultCover == null) {
+                defaultCover = newsCover(browser);
+            }
+            input.coverId = defaultCover;
+        }
+        return input;
+    }
+
     protected TestHttpClient.Reply readAdmin(TestHttpClient browser, UUID id) {
         return browser.get("/api/admin/news/" + id);
     }
 
     protected TestHttpClient.Reply save(TestHttpClient browser, UUID id, NewsData input) {
-        return browser.put("/api/admin/news/" + id, input.json());
+        return browser.put("/api/admin/news/" + id, illustrated(browser, input).json());
     }
 
     protected TestHttpClient.Reply action(TestHttpClient browser, UUID id, String action, int version) {

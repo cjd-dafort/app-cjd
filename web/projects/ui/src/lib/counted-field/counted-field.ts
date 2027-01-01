@@ -23,11 +23,11 @@ export function lengthInput(text: string | null | undefined): number {
   imports: [ReactiveFormsModule],
   template: `
     <div class="relative flex flex-col gap-1.5">
-      <label
-        [for]="identifier()"
-        class="font-medium text-gray"
-        [attr.lang]="arabic() ? 'ar' : null"
-        >{{ label() }}</label
+      <label [for]="identifier()" class="field-label" [attr.lang]="arabic() ? 'ar' : null"
+        >{{ label()
+        }}<span class="font-normal text-gray">{{
+          labelNote() ? ' ' + labelNote() : ''
+        }}</span></label
       >
       @if (multiline()) {
         <textarea
@@ -71,22 +71,24 @@ export function lengthInput(text: string | null | undefined): number {
           <bdi dir="ltr" lang="fr">{{ textHelp }}</bdi>
         </p>
       }
-      <p
-        [id]="identifier() + '-counter'"
-        class="text-sm tabular-nums"
-        [class.absolute]="compact()"
-        [class.end-0]="compact()"
-        [class.top-0]="compact()"
-        [class]="exceeded() ? 'font-semibold text-error' : 'text-gray'"
-        [class.text-end]="true"
-      >
-        <bdi dir="ltr" lang="fr"
-          ><span class="sr-only">Caractères : </span>{{ length() }} / {{ limit() }}</bdi
+      @if (counted()) {
+        <p
+          [id]="identifier() + '-counter'"
+          class="text-sm tabular-nums"
+          [class.absolute]="compact()"
+          [class.end-0]="compact()"
+          [class.top-0]="compact()"
+          [class]="exceeded() ? 'font-semibold text-error' : 'text-gray'"
+          [class.text-end]="true"
         >
-        @if (exceeded()) {
-          <span class="sr-only"> — {{ length() - limit() }} en trop</span>
-        }
-      </p>
+          <bdi dir="ltr" lang="fr"
+            ><span class="sr-only">Caractères : </span>{{ length() }} / {{ limit() }}</bdi
+          >
+          @if (exceeded()) {
+            <span class="sr-only"> — {{ length() - limit() }} en trop</span>
+          }
+        </p>
+      }
     </div>
   `,
 })
@@ -99,6 +101,10 @@ export class CountedField {
   readonly rows = input(2);
   /** Compteur sur la ligne du libellé, au lieu d'une ligne sous le champ (éditeurs denses, `BO-PC-Action`). */
   readonly compact = input(false);
+  /** `over` : le compteur n'apparaît qu'en cas de dépassement (planches sans compteur, `BO-*-Actualite`). */
+  readonly counter = input<'always' | 'over'>('always');
+  /** Précision du libellé, en graisse normale (« (liste et partage WhatsApp) »). */
+  readonly labelNote = input('');
   readonly arabic = input(false);
   /** Adresse web (une ligne) : clavier d'adresses et écriture de gauche à droite, même en contexte arabe. */
   readonly url = input(false);
@@ -116,6 +122,7 @@ export class CountedField {
 
   protected readonly length = computed(() => lengthInput(this.value()));
   protected readonly exceeded = computed(() => this.length() > this.limit());
+  protected readonly counted = computed(() => this.counter() === 'always' || this.exceeded());
   protected readonly invalid = computed(() => this.exceeded() || !!this.error());
   protected readonly classes = computed(() =>
     this.invalid()
@@ -128,7 +135,7 @@ export class CountedField {
     [
       this.error() ? this.identifier() + '-error' : null,
       this.help() ? this.identifier() + '-help' : null,
-      this.identifier() + '-counter',
+      this.counted() ? this.identifier() + '-counter' : null,
     ]
       .filter((id) => id !== null)
       .join(' '),

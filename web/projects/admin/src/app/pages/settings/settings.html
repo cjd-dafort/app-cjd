@@ -131,9 +131,7 @@
                 @if (p.type === 'IMAGE') {
                   <div class="flex min-w-0 flex-col gap-1.5 lg:col-span-2">
                     @if (!wide()) {
-                      <label for="field-logo" class="font-medium text-gray">{{
-                        text(p.key).label
-                      }}</label>
+                      <label for="field-logo" class="field-label">{{ text(p.key).label }}</label>
                     }
                     @if (!wide() && urlLogo(p); as url) {
                       <img
@@ -195,7 +193,7 @@
                   >
                     <label
                       [for]="'field-' + p.key"
-                      class="font-medium text-gray lg:text-[13px]"
+                      class="field-label"
                       [attr.lang]="text(p.key).arabic ? 'ar' : null"
                       [attr.dir]="text(p.key).arabic ? 'rtl' : null"
                     >

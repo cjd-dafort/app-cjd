@@ -8,7 +8,7 @@ Comme `action` (SPEC 006) : les colonnes portent la **version publiée**, `draft
 |---|---|---|
 | id | uuid PK (v7) | |
 | slug | text UNIQUE NOT NULL | `^[a-z0-9]+(-[a-z0-9]+)*$`, ≤ 90 ; suit le titre FR tant que `first_published_at IS NULL`, figé ensuite (R4) |
-| cover_id | uuid NULL FK `media` | couverture publiée ; emplacement `NEWS` (3:2) + variante `og` 1200 × 630 |
+| cover_id | uuid NULL FK `media` | couverture publiée ; emplacement `NEWS` (3:2) + variante `og` 1200 × 630 ; obligatoire pour publier ou programmer depuis la [SPEC 010.2](../010.2-editer-actualite-pc/spec.md) (règle applicative, colonne toujours NULL possible) |
 | display_date | date NULL | date affichée publiée |
 | title_fr / title_ar | text NULL | ≤ 100, non vide |
 | summary_fr / summary_ar | text NULL | ≤ 200, non vide |

@@ -228,7 +228,7 @@ export class NewsDesktop {
           throw e;
         }
         this.toast.show('À compléter avant de publier : textes en français et photo');
-        this.edit(item.id);
+        void this.router.navigate(['/news', item.id], { state: { publish: true } });
         return;
       }
       // Une programmation annulée ne se rétablit pas d'un « Annuler ».

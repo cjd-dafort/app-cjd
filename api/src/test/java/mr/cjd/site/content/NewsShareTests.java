@@ -34,13 +34,11 @@ class NewsShareTests extends NewsIntegrationTest {
     @Test
     void newsWithoutCoverHasNoShareImage() {
         var editor = openSession("EDITOR").browser();
-        var id = createAndPublish(editor, publishable("Sans image"));
+        var id = createId(editor, draftInput("Sans image"));
 
         assertThat(json(editor.get("/api/admin/news/" + id + "/share-preview?lang=fr"))
                         .get("image")
                         .isNull())
-                .isTrue();
-        assertThat(json(publicPage("sans-image", "fr")).get("shareImage").isNull())
                 .isTrue();
     }
 

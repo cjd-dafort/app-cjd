@@ -72,7 +72,7 @@ Un éditeur voit dans le backoffice l'aperçu de partage tel qu'il apparaîtra s
 
 ### Functional Requirements
 
-- **FR-001**: Une actualité DOIT avoir : image de couverture (facultative), date affichée, titre FR et AR (100 caractères au plus), résumé FR et AR (200 caractères au plus), texte FR et AR (texte enrichi limité), statut `BROUILLON`, `PROGRAMME` ou `PUBLIE`, auteur.
+- **FR-001**: Une actualité DOIT avoir : image de couverture (facultative pour un brouillon ; obligatoire pour publier ou programmer depuis la [SPEC 010.2](../010.2-editer-actualite-pc/spec.md), FR-001), date affichée, titre FR et AR (100 caractères au plus), résumé FR et AR (200 caractères au plus), texte FR et AR (texte enrichi limité), statut `BROUILLON`, `PROGRAMME` ou `PUBLIE`, auteur.
 - **FR-002**: Le site DOIT afficher les 3 dernières actualités publiées sur la page d'accueil, et une page par actualité.
 - **FR-003**: Le système DOIT publier les actualités programmées à la minute près.
 - **FR-004**: Le texte enrichi DOIT être stocké dans un format structuré (Markdown restreint : gras, italique, listes, liens `https`) et nettoyé à l'affichage.
