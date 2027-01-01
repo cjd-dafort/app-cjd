@@ -27,9 +27,9 @@
         type="file"
         tabindex="-1"
         aria-hidden="true"
-        accept="image/jpeg,image/png"
+        [accept]="photoTypes"
         class="sr-only"
-        (change)="choosePhoto($event)"
+        (change)="choosePhoto(photoFile.files?.[0]); photoFile.value = ''"
       />
 
       @if (wide() && confirming()) {
@@ -121,7 +121,7 @@
                     (v.member.hasPhoto ? 'Modifier la photo de ' : 'Ajouter une photo de ') +
                     v.member.name
                   "
-                  (click)="photoFile.click()"
+                  (click)="editPhoto(photoFile)"
                 >
                   @if (v.member.hasPhoto) {
                     @if (!wide()) {
@@ -622,13 +622,57 @@
   </bo-confirm-dialog>
 }
 
-@if (pending(); as p) {
-  <ui-media-crop
-    [source]="p.url"
-    [width]="p.width"
-    [height]="p.height"
-    [frames]="photoFrames"
-    (validate)="savePhoto($event['photo'] ?? null)"
-    (cancel)="closeCrop()"
+@if (sheetOpen() && view(); as v) {
+  <bo-photo-sheet
+    [memberId]="v.member.id"
+    [subtitle]="
+      v.member.memberNumber ? v.member.name + ' · ' + v.member.memberNumber : v.member.name
+    "
+    [initials]="initialsOf(v.member.name)"
+    [hasPhoto]="v.member.hasPhoto"
+    [cardActive]="!!v.activeCard"
+    (done)="sheetDone($event)"
+    (closed)="closeSheet()"
   />
 }
+
+@if (cropping(); as c) {
+  @for (key of [c.key]; track key) {
+    <ui-media-crop-page
+      [source]="c.url"
+      [width]="c.width"
+      [height]="c.height"
+      [frames]="c.frames"
+      [menuWidth]="menuWidth()"
+      [busy]="busy()"
+      [error]="cropError() ?? error()"
+      [swapped]="!!c.file"
+      breadcrumb="Carte de membre"
+      [preview]="preview"
+      (replaced)="choosePhoto($event)"
+      (validate)="savePhoto($event['photo'] ?? null)"
+      (cancel)="closeCrop()"
+    />
+  }
+}
+
+<!-- « Aperçu de la carte » (planche `BO-PC-Cartes`). -->
+<ng-template #preview let-place>
+  @if (holder(); as h) {
+    <div class="border-b border-line-soft px-[18px] py-2.5">
+      <h2 class="text-base font-semibold">Aperçu de la carte</h2>
+    </div>
+    <div class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-auto px-[18px] py-4">
+      <span class="text-[13px] text-gray">La carte, recto</span>
+      <ui-membership-card
+        class="block w-full max-w-[420px]"
+        [holder]="previewHolder(h, place)"
+        [club]="view()!.club"
+      />
+      <span class="text-[13px] leading-normal text-gray">
+        Le code de vérification ne change pas. Une carte déjà imprimée reste valable, avec
+        l’ancienne photo.
+      </span>
+    </div>
+  }
+</ng-template>

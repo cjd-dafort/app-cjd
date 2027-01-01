@@ -344,4 +344,143 @@ describe('CardPanel (carte d’un membre)', () => {
     expect(footer.querySelector('#card-reissue')).not.toBeNull();
     expect(footer.querySelector('#card-revoke')).not.toBeNull();
   });
+
+  const withPhoto = () => {
+    const view = active();
+    return { ...view, member: { ...view.member, memberNumber: 'CJD-0003', hasPhoto: true } };
+  };
+  const framing = { width: 300, height: 400, crop: null, revision: 1 };
+
+  /** jsdom ne décode pas les images : dimensions fixes. */
+  function stubImage(fails = false) {
+    vi.stubGlobal(
+      'Image',
+      class {
+        naturalWidth = 300;
+        naturalHeight = 400;
+        onload?: () => void;
+        onerror?: () => void;
+        set src(_: string) {
+          queueMicrotask(() => (fails ? this.onerror?.() : this.onload?.()));
+        }
+      },
+    );
+    URL.createObjectURL ??= () => 'blob:x';
+    URL.revokeObjectURL ??= () => undefined;
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+  }
+
+  async function choose(selector: string, type = 'image/jpeg', size = 100) {
+    const field = root().querySelector<HTMLInputElement>(selector)!;
+    const file = new File([new Uint8Array(size)], 'p.jpg', { type });
+    Object.defineProperty(field, 'files', { value: [file], configurable: true });
+    field.dispatchEvent(new Event('change'));
+    await wait(fixture);
+  }
+
+  async function reloaded(view: MemberCard) {
+    http.expectOne('/api/admin/members/m1/card').flush(view);
+    await wait(fixture);
+  }
+
+  it('photo au téléphone : choix, recadrage 4:5 ouvert tout de suite, enregistrement (021.2 US1)', async () => {
+    stubImage();
+    await open(active());
+    await click('#card-photo');
+    expect(text()).toContain('Ajouter une photo');
+    expect(text()).toContain('Prenez le visage de face, bien éclairé.');
+    await choose('#photo-gallery');
+    expect(text()).toContain('Zoom · 100 %');
+    expect(text()).toContain('La carte déjà imprimée reste valable');
+    await verifyAccessibility(root());
+    await click('#photo-save');
+    const put = http.expectOne((r) => r.url === '/api/admin/members/m1/photo');
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.params.get('w')).toBe('300');
+    expect(put.request.params.get('h')).toBe('375');
+    put.flush({ hasPhoto: true, revision: 1 });
+    await wait(fixture);
+    await reloaded(withPhoto());
+    expect(text()).toContain('Photo enregistrée. Le code reste le même');
+    expect(root().querySelector('bo-photo-sheet')).toBeNull();
+  }, 20_000);
+
+  it('photo au téléphone : fichiers refusés avec la raison (021.2 US1-7)', async () => {
+    stubImage();
+    await open(active());
+    await click('#card-photo');
+    await choose('#photo-gallery', 'image/gif');
+    expect(text()).toContain('n’est pas une photo JPG, PNG ou WebP');
+    await choose('#photo-gallery', 'image/jpeg', 5 * 1024 * 1024 + 1);
+    expect(text()).toContain('Cette photo dépasse 5 Mo');
+  });
+
+  it('photo au téléphone : recadrer l’enregistrée, flèches, puis supprimer (021.2 US2-1, US3-2, 3)', async () => {
+    await open(withPhoto());
+    await click('#card-photo');
+    http.expectOne('/api/admin/members/m1/photo/framing').flush(framing);
+    await wait(fixture);
+    expect(text()).toContain('Modifier la photo');
+    await click('[aria-label="Déplacer vers le haut"]');
+    await click('#photo-save');
+    const put = http.expectOne('/api/admin/members/m1/photo/framing');
+    expect(put.request.body).toEqual({ x: 0, y: 25, w: 300, h: 375 });
+    put.flush({ hasPhoto: true, revision: 2 });
+    await wait(fixture);
+    await reloaded(withPhoto());
+
+    await click('#card-photo');
+    http.expectOne('/api/admin/members/m1/photo/framing').flush(framing);
+    await wait(fixture);
+    await click('#photo-delete');
+    expect(text()).toContain('La carte affichera les initiales AM à la place.');
+    await click('#photo-remove-confirm');
+    http.expectOne('/api/admin/members/m1/photo').flush({ hasPhoto: false, revision: 3 });
+    await wait(fixture);
+    await reloaded(active());
+    expect(text()).toContain('Photo supprimée. Le code reste le même');
+  });
+
+  it('photo sur ordinateur : recadrage avec aperçu, puis « Annuler » (021.2 US1-5, US2-4)', async () => {
+    onDesktop();
+    await open(withPhoto());
+    await click('#card-photo');
+    http.expectOne('/api/admin/members/m1/photo/framing').flush(framing);
+    await wait(fixture);
+    expect(text()).toContain('Aperçu de la carte');
+    expect(text()).toContain('La carte, recto');
+    await verifyAccessibility(root());
+    const use = [...root().querySelectorAll('button')].find((b) =>
+      b.textContent!.includes('Utiliser ce cadrage'),
+    )!;
+    use.click();
+    await wait(fixture);
+    http.expectOne('/api/admin/members/m1/photo/framing').flush({ hasPhoto: true, revision: 2 });
+    await wait(fixture);
+    await reloaded(withPhoto());
+    expect(toast().message()).toBe(
+      'Photo enregistrée : téléchargez à nouveau la carte pour l’imprimer',
+    );
+    toast().runUndo();
+    const undo = http.expectOne('/api/admin/members/m1/photo/undo');
+    expect(undo.request.body).toEqual({ revision: 2 });
+    undo.flush({ hasPhoto: true, revision: 3 });
+    await wait(fixture);
+    await reloaded(withPhoto());
+  }, 20_000);
+
+  it('photo sur ordinateur : « Retirer » annulable et image refusée (021.2 US3-1, US1-7)', async () => {
+    onDesktop();
+    stubImage(true);
+    await open(withPhoto());
+    await choose('#card-photo-file');
+    expect(toast().message()).toBe('Cette image ne s’ouvre pas. Essayez-en une autre.');
+    await click('#card-photo-remove');
+    http.expectOne('/api/admin/members/m1/photo').flush({ hasPhoto: false, revision: 2 });
+    await wait(fixture);
+    await reloaded(active());
+    expect(toast().message()).toBe('Photo retirée : la carte affichera les initiales');
+    expect(toast().undoable()).toBe(true);
+  });
 });

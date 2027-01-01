@@ -32,7 +32,12 @@ export type { UiCardClub, UiCardHolder } from './membership-card.models';
           >
           <span class="photo">
             @if (holder().photoUrl; as photo) {
-              <img [src]="photo" alt="" />
+              <img
+                [src]="photo"
+                alt=""
+                [class.placed]="holder().photoStyle"
+                [style]="holder().photoStyle ?? {}"
+              />
             } @else {
               <span class="initials">{{ holder().initials }}</span>
             }

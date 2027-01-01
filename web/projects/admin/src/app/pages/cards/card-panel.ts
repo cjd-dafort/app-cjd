@@ -16,8 +16,10 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  Crop,
   CropFrame,
-  MediaCrop,
+  MediaCropPage,
+  UiCardHolder,
   UiChoice,
   UiChoiceChips,
   UiDueStatusPill,
@@ -25,13 +27,18 @@ import {
   UiMembershipCard,
   UiSegmentedTabs,
   UiTab,
+  centeredZone,
   dueStatusLabel,
 } from 'ui';
+import { initials } from '../dues/dues.models';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
+import { SidebarState } from '../../layout/sidebar-state';
 import { UndoToast } from '../../shared/undo-toast';
 import { wideScreen } from '../../shared/wide-screen';
 import { cashError } from '../cash/cash.service';
 import { CardStateBadge } from './card-state';
+import { PHOTO_TYPES, PhotoRefusal, readPhoto } from './photo-file';
+import { PhotoSheet } from './photo-sheet';
 import {
   Card,
   CardState,
@@ -49,12 +56,21 @@ import { saveBlob } from '../../shared/save-blob';
 import { CardsService, whatsappUrl } from './cards.service';
 import { SessionService } from '../../auth/session.service';
 
-interface PendingPhoto {
+/** Recadrage ouvert sur ordinateur : nouveau fichier, ou original déjà enregistré (`file` nul). */
+interface CropSession {
+  key: number;
   url: string;
-  file: File;
+  file: File | null;
   width: number;
   height: number;
+  frames: readonly CropFrame[];
 }
+
+const REFUSALS: Record<PhotoRefusal, string> = {
+  type: 'Choisissez une image JPG, PNG ou WebP',
+  unreadable: 'Cette image ne s’ouvre pas. Essayez-en une autre.',
+  size: 'Cette image dépasse 5 Mo. Choisissez une image plus légère.',
+};
 
 const SHARED = 'Carte prête dans WhatsApp : à vous de l’envoyer';
 
@@ -69,7 +85,8 @@ type Confirm = 'revoke' | 'reissue' | 'renew';
   imports: [
     NgTemplateOutlet,
     RouterLink,
-    MediaCrop,
+    MediaCropPage,
+    PhotoSheet,
     BoConfirmDialog,
     UiDueStatusPill,
     UiIcon,
@@ -115,12 +132,14 @@ export class CardPanel {
     ([value, label]) => ({ value, label }),
   );
   protected readonly fullDate = fullDate;
-  /** Cadrage carré de la photo du membre (`ui-media-crop` à cadrages multiples depuis la SPEC 003.1). */
-  protected readonly photoFrames: readonly CropFrame[] = [
-    { id: 'photo', label: 'Photo du membre · 1:1', ratio: '1:1', initial: null },
-  ];
-
-  readonly pending = signal<PendingPhoto | null>(null);
+  /** Recadrage sur ordinateur (planche `BO-PC-Cartes`) ; au téléphone, la feuille `bo-photo-sheet`. */
+  readonly cropping = signal<CropSession | null>(null);
+  readonly cropError = signal<string | null>(null);
+  readonly sheetOpen = signal(false);
+  private readonly sidebar = inject(SidebarState);
+  protected readonly menuWidth = computed(() => (this.sidebar.collapsed() ? 72 : 264));
+  protected readonly photoTypes = PHOTO_TYPES;
+  private cropKey = 0;
   /** Change à chaque photo enregistrée : l'image n'est pas reprise du cache. */
   private readonly photoVersion = signal(0);
 
@@ -211,7 +230,10 @@ export class CardPanel {
   private refocus = false;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      this.releaseCrop();
+    });
     effect(() => {
       const id = this.memberId();
       untracked(() => {
@@ -219,6 +241,9 @@ export class CardPanel {
         this.view.set(null);
         this.face.set('recto');
         this.message.set(null);
+        this.sheetOpen.set(false);
+        this.releaseCrop();
+        this.cropping.set(null);
         void this.load(id);
       });
     });
@@ -432,63 +457,153 @@ export class CardPanel {
     });
   }
 
-  /** Photo choisie : on lit ses dimensions puis on ouvre le recadrage carré. */
-  choosePhoto(event: Event): void {
-    const field = event.target as HTMLInputElement;
-    const file = field.files?.[0];
-    field.value = '';
+  /** Touche la photo : feuille au téléphone ; sur ordinateur, recadrage ou choix d'un fichier. */
+  editPhoto(input: HTMLInputElement): void {
+    if (!this.wide()) {
+      this.sheetOpen.set(true);
+    } else if (this.view()?.member.hasPhoto) {
+      void this.reframeSaved();
+    } else {
+      input.click();
+    }
+  }
+
+  private async reframeSaved(): Promise<void> {
+    const memberId = this.memberId();
+    await this.run(async () => {
+      const framing = await this.service.framing(memberId);
+      const url = `${this.service.originalPhotoUrl(memberId)}?v=${framing.revision}`;
+      this.openCrop(url, null, framing.width, framing.height, framing.crop);
+    });
+  }
+
+  /** Fichier choisi sur ordinateur, à l'ouverture ou par « Remplacer ». */
+  async choosePhoto(file: File | undefined): Promise<void> {
     if (!file) {
       return;
     }
-    const url = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () =>
-      this.pending.set({ url, file, width: image.naturalWidth, height: image.naturalHeight });
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      this.error.set('Cette image ne peut pas être lue. Choisissez une photo JPEG ou PNG.');
-    };
-    image.src = url;
+    this.cropError.set(null);
+    try {
+      const picked = await readPhoto(file);
+      this.openCrop(picked.url, picked.file, picked.width, picked.height, null);
+    } catch (refusal) {
+      const message = REFUSALS[refusal as PhotoRefusal];
+      this.cropping() ? this.cropError.set(message) : this.toast.show(message);
+    }
   }
 
-  async savePhoto(crop: { x: number; y: number; w: number; h: number } | null): Promise<void> {
-    const photo = this.pending();
-    if (!photo) {
-      return;
-    }
-    const size = crop ? Math.min(crop.w, crop.h) : Math.min(photo.width, photo.height);
-    const square = crop
-      ? { x: crop.x, y: crop.y, size }
-      : { x: (photo.width - size) / 2, y: (photo.height - size) / 2, size };
-    this.closeCrop();
-    await this.run(async () => {
-      await this.service.uploadPhoto(this.memberId(), photo.file, square);
-      this.photoVersion.update((v) => v + 1);
-      this.message.set(
-        this.view()?.activeCard
-          ? 'Photo enregistrée. Le code reste le même : téléchargez à nouveau la carte pour l’imprimer.'
-          : 'Photo enregistrée.',
-      );
-      await this.load();
-      this.changed.emit();
-    });
+  private openCrop(
+    url: string,
+    file: File | null,
+    width: number,
+    height: number,
+    initial: Crop | null,
+  ): void {
+    this.releaseCrop();
+    const frames: CropFrame[] = [{ id: 'photo', label: 'Photo du membre', ratio: '4:5', initial }];
+    this.cropping.set({ key: ++this.cropKey, url, file, width, height, frames });
+  }
+
+  /** Aperçu en direct : la carte, avec le cadrage en cours. */
+  protected previewHolder(holder: UiCardHolder, photoStyle: Record<string, string>): UiCardHolder {
+    return { ...holder, photoUrl: this.cropping()?.url ?? null, photoStyle };
   }
 
   closeCrop(): void {
-    const photo = this.pending();
-    if (photo) {
-      URL.revokeObjectURL(photo.url);
+    this.releaseCrop();
+    this.cropping.set(null);
+    this.cropError.set(null);
+    this.focusPhoto();
+  }
+
+  private releaseCrop(): void {
+    const session = this.cropping();
+    if (session?.file) {
+      URL.revokeObjectURL(session.url);
     }
-    this.pending.set(null);
+  }
+
+  async savePhoto(crop: Crop | null): Promise<void> {
+    const session = this.cropping();
+    if (!session) {
+      return;
+    }
+    // `null` : cadrage automatique laissé tel quel.
+    const zone = crop ?? centeredZone(session.width, session.height, '4:5', 1);
+    const memberId = this.memberId();
+    const active = !!this.view()?.activeCard;
+    await this.run(async () => {
+      const status = session.file
+        ? await this.service.uploadPhoto(memberId, session.file, zone)
+        : await this.service.reframePhoto(memberId, zone);
+      this.closeCrop();
+      this.toast.show(
+        active
+          ? 'Photo enregistrée : téléchargez à nouveau la carte pour l’imprimer'
+          : 'Photo enregistrée',
+        () => void this.undoPhoto(memberId, status.revision),
+      );
+      await this.photoChanged();
+    });
   }
 
   async removePhoto(): Promise<void> {
+    const memberId = this.memberId();
     await this.run(async () => {
-      await this.service.removePhoto(this.memberId());
-      this.message.set('Photo retirée : la carte affichera les initiales.');
-      await this.load();
-      this.changed.emit();
+      const status = await this.service.removePhoto(memberId);
+      this.toast.show(
+        'Photo retirée : la carte affichera les initiales',
+        () => void this.undoPhoto(memberId, status.revision),
+      );
+      await this.photoChanged();
     });
+  }
+
+  private async undoPhoto(memberId: string, revision: number): Promise<void> {
+    try {
+      await this.service.undoPhoto(memberId, revision);
+    } catch (error) {
+      this.toast.fail(cashError(error));
+    }
+    // La fiche a pu se fermer ou changer de membre pendant le message.
+    this.service.undone.update((n) => n + 1);
+    if (!this.destroyed) {
+      this.photoVersion.update((v) => v + 1);
+      await this.load();
+    }
+  }
+
+  /** Feuille du téléphone : enregistrée ou supprimée. */
+  protected async sheetDone(result: 'saved' | 'removed'): Promise<void> {
+    this.sheetOpen.set(false);
+    const done = result === 'saved' ? 'Photo enregistrée.' : 'Photo supprimée.';
+    this.message.set(
+      this.view()?.activeCard
+        ? `${done} Le code reste le même : téléchargez à nouveau la carte pour l’imprimer.`
+        : done,
+    );
+    await this.photoChanged();
+    this.focusPhoto();
+  }
+
+  protected closeSheet(): void {
+    this.sheetOpen.set(false);
+    this.focusPhoto();
+  }
+
+  private focusPhoto(): void {
+    afterNextRender(() => this.document.getElementById('card-photo')?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  private async photoChanged(): Promise<void> {
+    this.photoVersion.update((v) => v + 1);
+    await this.reload();
+  }
+
+  protected initialsOf(name: string): string {
+    return initials(name);
   }
 
   private async run(action: () => Promise<void>): Promise<void> {

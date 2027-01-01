@@ -105,9 +105,9 @@
           #circle
           data-testid="round-frame"
           class="relative shrink-0"
-          [class]="round() ? 'aspect-square h-[min(64%,380px)]' : ''"
+          [class]="portrait() ? 'h-[min(64%,380px)]' : ''"
           [style.aspect-ratio]="ratioCss()"
-          [style.width]="round() ? null : 'min(86cqw, calc(82cqh * ' + shape() + '))'"
+          [style.width]="portrait() ? null : 'min(86cqw, calc(82cqh * ' + shape() + '))'"
         >
           <img
             [src]="source()"
@@ -275,7 +275,7 @@
           {{
             blurry()
               ? 'Photo petite : à ce zoom, elle paraîtra floue sur le site.'
-              : round()
+              : portrait()
                 ? 'Glissez la photo pour bien placer le visage.'
                 : 'Glissez la photo pour choisir la partie visible.'
           }}

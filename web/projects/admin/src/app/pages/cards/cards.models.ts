@@ -201,3 +201,17 @@ export function verificationCount(card: Card, wide = false, now: Date = new Date
           : `le ${date}`;
   return wide ? `${card.verificationCount}, dernière ${ago}` : `${card.verificationCount} · ${ago}`;
 }
+
+/** Réponse d'un changement de photo (SPEC 021.2) ; la révision est à redonner pour annuler. */
+export interface PhotoStatus {
+  hasPhoto: boolean;
+  revision: number;
+}
+
+/** Dimensions de l'original et cadrage enregistré ; `crop` nul : cadrage centré. */
+export interface PhotoFraming {
+  width: number;
+  height: number;
+  crop: { x: number; y: number; w: number; h: number } | null;
+  revision: number;
+}

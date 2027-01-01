@@ -58,6 +58,8 @@ export class MediaCropPage extends MediaCrop {
     );
   });
   protected readonly round = computed(() => this.frame().ratio === '1:1');
+  /** Cadre plus haut que large, ou carré : un visage (portrait rond, photo de carte 4:5). */
+  protected readonly portrait = computed(() => this.shape() <= 1);
   /** Largeur sur hauteur du cadre affiché. */
   protected readonly shape = computed(() => {
     const [w, h] = this.frame().ratio.split(':').map(Number);
@@ -69,7 +71,7 @@ export class MediaCropPage extends MediaCrop {
     ),
   );
   protected readonly blurry = computed(
-    () => this.zone().w < (this.round() ? PORTRAIT_SHARP : WIDE_SHARP),
+    () => this.zone().w < (this.portrait() ? PORTRAIT_SHARP : WIDE_SHARP),
   );
   protected readonly limits = computed(() => {
     const { x, y, w, h } = this.zone();

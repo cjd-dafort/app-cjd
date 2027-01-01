@@ -169,6 +169,7 @@ export class MediaPicker {
         '16:9': 'aspect-video',
         '12:7': 'aspect-[12/7]',
         '27:20': 'aspect-[27/20]',
+        '4:5': 'aspect-[4/5]',
       })[this.media()?.ratio ?? this.ratioSlot()],
   );
 

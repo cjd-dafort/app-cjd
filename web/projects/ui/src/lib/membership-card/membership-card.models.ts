@@ -10,6 +10,8 @@ export interface UiCardHolder {
   code: string | null;
   qr: { size: number; path: string } | null;
   photoUrl: string | null;
+  /** Aperçu d'un cadrage pas encore enregistré : place l'image d'origine dans l'emplacement (SPEC 021.2). */
+  photoStyle?: Record<string, string>;
 }
 
 /** Coordonnées du club (paramètres du site) ; une valeur absente vaut « [À CONFIRMER] ». */

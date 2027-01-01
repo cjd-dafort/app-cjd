@@ -1,7 +1,16 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Card, CardList, CardStatus, MemberCard, RevocationReason } from './cards.models';
+import type { Crop } from 'ui';
+import {
+  Card,
+  CardList,
+  CardStatus,
+  MemberCard,
+  PhotoFraming,
+  PhotoStatus,
+  RevocationReason,
+} from './cards.models';
 
 const CARDS = '/api/admin/cards';
 const MEMBERS = '/api/admin/members';
@@ -76,24 +85,35 @@ export class CardsService {
     return `${MEMBERS}/${memberId}/photo`;
   }
 
-  uploadPhoto(
-    memberId: string,
-    file: Blob,
-    square: { x: number; y: number; size: number },
-  ): Promise<{ hasPhoto: boolean }> {
+  originalPhotoUrl(memberId: string): string {
+    return `${MEMBERS}/${memberId}/photo/original`;
+  }
+
+  framing(memberId: string): Promise<PhotoFraming> {
+    return firstValueFrom(this.http.get<PhotoFraming>(`${MEMBERS}/${memberId}/photo/framing`));
+  }
+
+  uploadPhoto(memberId: string, file: Blob, crop: Crop): Promise<PhotoStatus> {
     const form = new FormData();
     form.append('file', file, 'photo.jpg');
-    const params = new HttpParams()
-      .set('x', Math.round(square.x))
-      .set('y', Math.round(square.y))
-      .set('size', Math.round(square.size));
+    const params = new HttpParams({ fromObject: { ...crop } });
     return firstValueFrom(
-      this.http.put<{ hasPhoto: boolean }>(`${MEMBERS}/${memberId}/photo`, form, { params }),
+      this.http.put<PhotoStatus>(`${MEMBERS}/${memberId}/photo`, form, { params }),
     );
   }
 
-  removePhoto(memberId: string): Promise<void> {
-    return firstValueFrom(this.http.delete<void>(`${MEMBERS}/${memberId}/photo`));
+  reframePhoto(memberId: string, crop: Crop): Promise<PhotoStatus> {
+    return firstValueFrom(this.http.put<PhotoStatus>(`${MEMBERS}/${memberId}/photo/framing`, crop));
+  }
+
+  removePhoto(memberId: string): Promise<PhotoStatus> {
+    return firstValueFrom(this.http.delete<PhotoStatus>(`${MEMBERS}/${memberId}/photo`));
+  }
+
+  undoPhoto(memberId: string, revision: number): Promise<PhotoStatus> {
+    return firstValueFrom(
+      this.http.post<PhotoStatus>(`${MEMBERS}/${memberId}/photo/undo`, { revision }),
+    );
   }
 
   /** Export CSV des lignes affichées (SPEC 036). */
