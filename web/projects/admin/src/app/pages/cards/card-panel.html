@@ -138,7 +138,7 @@
                     /></span>
                   } @else {
                     <ui-icon [name]="wide() ? 'camera' : 'camera-plus'" [size]="wide() ? 16 : 32" />
-                    <span>Ajouter une photo</span>
+                    <span class="max-lg:max-w-14">Ajouter une photo</span>
                   }
                 </button>
               }
@@ -156,7 +156,7 @@
             }
           }
           @if (wide() && v.member.active && face() === 'recto') {
-            <p class="flex items-center justify-between gap-2 text-[13px] text-gray">
+            <p class="-my-3 flex items-center justify-between gap-2 text-[13px] text-gray">
               @if (v.member.hasPhoto) {
                 <span>Cliquez sur la photo pour la recadrer.</span>
                 <button
@@ -249,7 +249,7 @@
               }
 
               <div class="flex flex-col gap-2.5 lg:gap-2">
-                <span id="card-share-language" class="text-sm font-semibold text-ink"
+                <span id="card-share-language" class="text-sm font-semibold text-ink lg:sr-only"
                   >Langue du message</span
                 >
                 <ui-choice-chips
@@ -530,7 +530,10 @@
     [disabled]="busy()"
     (click)="generate()"
   >
-    <ui-icon name="id-card" [size]="18" />Générer la carte
+    @if (!wide()) {
+      <ui-icon name="id-card" [size]="18" />
+    }
+    Générer la carte
   </button>
 </ng-template>
 
@@ -540,7 +543,10 @@
     routerLink="/dues/pay"
     [queryParams]="{ member: view()?.member?.id, year: view()?.eligibility?.fiscalYear }"
   >
-    <ui-icon name="plus" [size]="18" />Encaisser la cotisation
+    @if (!wide()) {
+      <ui-icon name="plus" [size]="18" />
+    }
+    Encaisser la cotisation
   </a>
 </ng-template>
 
@@ -553,7 +559,10 @@
     [disabled]="busy() || !view()?.eligibility?.eligible"
     (click)="ask('renew')"
   >
-    <ui-icon name="reissue" [size]="18" />Réémettre la carte
+    @if (!wide()) {
+      <ui-icon name="reissue" [size]="18" />
+    }
+    Réémettre la carte
   </button>
 </ng-template>
 
