@@ -2,6 +2,7 @@ package mr.cjd.site.cards.domain;
 
 import java.net.URI;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -9,6 +10,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import mr.cjd.site.auth.api.UserNames;
 import mr.cjd.site.cards.infra.MembershipCardRepository;
 import mr.cjd.site.common.ActivityPerformed;
 import mr.cjd.site.common.ApiError;
@@ -34,6 +36,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class CardService {
 
     static final int CODE_ATTEMPTS = 3;
+    /** « Annuler » est proposé 8 secondes ; la marge couvre le réseau, comme en caisse (SPEC 011.3). */
+    static final Duration UNDO_WINDOW = Duration.ofSeconds(13);
+
     public static final String CONTENT_TYPE = "membership_card";
 
     private final MembershipCardRepository cards;
@@ -41,6 +46,7 @@ public class CardService {
     private final SettingsApi settings;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final UserNames users;
     private final String siteUrl;
 
     CardService(
@@ -49,12 +55,14 @@ public class CardService {
             SettingsApi settings,
             ApplicationEventPublisher events,
             Clock clock,
+            UserNames users,
             @Value("${cjd.site-url}") String siteUrl) {
         this.cards = cards;
         this.members = members;
         this.settings = settings;
         this.events = events;
         this.clock = clock;
+        this.users = users;
         this.siteUrl = siteUrl.replaceAll("/+$", "");
     }
 
@@ -123,9 +131,9 @@ public class CardService {
 
     /** FR-008 : révocation définitive, motif obligatoire (ADMIN). */
     @Transactional
-    public MembershipCard revoke(UUID cardId, RevocationReason reason, UUID author) {
+    public MembershipCard revoke(UUID cardId, RevocationReason reason, String note, UUID author) {
         var card = find(cardId);
-        card.revoke(reason, author, clock.instant());
+        card.revoke(reason, note, author, clock.instant());
         trace(
                 author,
                 "card.revoked",
@@ -133,6 +141,57 @@ public class CardService {
                 "Carte révoquée : " + card.memberNumberLabel() + " · " + (reason == null ? "" : reason.label()),
                 motive(reason));
         return card;
+    }
+
+    /**
+     * SPEC 021.1, FR-007 : « Annuler » après une génération. Par son auteur, dans le délai, tant que la carte n'a pas
+     * été vérifiée ; une réémission (ou la carte émise après une révocation) ne s'annule pas. Le numéro de membre
+     * reste attribué.
+     */
+    @Transactional
+    public void cancelGeneration(UUID cardId, UUID author) {
+        var card = find(cardId);
+        var ofYear = cards.findByMemberIdOrderByIssuedAtDesc(card.getMemberId()).stream()
+                .filter(c ->
+                        c.getFiscalYear() == card.getFiscalYear() && !c.getId().equals(cardId))
+                .toList();
+        String refusal = null;
+        if (card.getStatus() != CardStatus.ACTIVE) {
+            refusal = "Cette carte n'est plus active.";
+        } else if (!card.getIssuedBy().equals(author)) {
+            refusal = "Seule la personne qui a généré la carte peut l'annuler.";
+        } else if (clock.instant().isAfter(card.getIssuedAt().plus(UNDO_WINDOW))) {
+            refusal = "Le délai d'annulation est passé.";
+        } else if (card.getVerificationCount() > 0) {
+            refusal = "La carte a déjà été vérifiée par un scan.";
+        } else if (ofYear.stream().anyMatch(c -> c.getStatus() != CardStatus.ACTIVE)) {
+            refusal = "Une réémission ne s'annule pas.";
+        }
+        if (refusal != null) {
+            throw new ApiError(HttpStatus.CONFLICT, "Annulation impossible", refusal);
+        }
+        if (cards.deleteIfNeverVerified(cardId) == 0) {
+            throw new ApiError(
+                    HttpStatus.CONFLICT,
+                    "Annulation impossible",
+                    "La carte a changé entre-temps ou a déjà été vérifiée.");
+        }
+        trace(
+                author,
+                "card.issue.undone",
+                card,
+                "Génération de carte annulée : " + card.memberNumberLabel() + " · " + card.fiscalYearLabel(),
+                card.fiscalYearLabel());
+    }
+
+    /** Noms des auteurs de révocation affichés au backoffice (FR-005). */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> revokerNames(List<MembershipCard> history) {
+        var ids = history.stream()
+                .filter(c -> c.getStatus() == CardStatus.REVOKED && c.getRevokedBy() != null)
+                .map(MembershipCard::getRevokedBy)
+                .collect(Collectors.toSet());
+        return ids.isEmpty() ? Map.of() : users.names(ids);
     }
 
     /** Révocation automatique quand le membre devient « Ancien » (FR-010). */

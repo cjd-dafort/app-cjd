@@ -119,6 +119,7 @@ public final class ActivityCatalog {
 
         add(ActivityDomain.CARDS, "card.issued", "a émis une carte");
         add(ActivityDomain.CARDS, "card.reissued", "a réémis une carte");
+        add(ActivityDomain.CARDS, "card.issue.undone", "a annulé la génération d’une carte");
         add(ActivityDomain.CARDS, "card.revoked", "a révoqué une carte");
         add(ActivityDomain.CARDS, "card.sheet.printed", "a imprimé des cartes");
         add(ActivityDomain.CARDS, "card.export", "a exporté les cartes");

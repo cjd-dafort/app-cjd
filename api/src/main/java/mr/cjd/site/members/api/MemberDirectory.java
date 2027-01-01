@@ -26,9 +26,11 @@ public interface MemberDirectory {
 
     /**
      * Droit à une carte pour l'exercice en cours (SPEC 021, FR-002) : {@code dueStatus} est la valeur de
-     * {@code DueStatus} ; {@code reason} explique le refus en français, nulle si le membre est éligible.
+     * {@code DueStatus} ; {@code reason} explique le refus en français, nulle si le membre est éligible ; {@code dueSummary}
+     * résume ce qui est dû (« En retard · doit sept. et oct. »), nul hors retard ou paiement partiel (SPEC 021.1).
      */
-    record Eligibility(int fiscalYear, String dueStatus, boolean eligible, String reason) {}
+    record Eligibility(
+            int fiscalYear, String dueStatus, boolean eligible, String reason, String dueSummary, String paidThrough) {}
 
     Optional<MemberSummary> find(UUID id);
 

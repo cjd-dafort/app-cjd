@@ -40,7 +40,37 @@ public final class CardDtos {
             int verificationCount,
             Instant lastVerifiedAt,
             String verificationCode,
-            String verificationUrl) {
+            String verificationUrl,
+            String revocationNote,
+            String revokedByName,
+            Instant revokedAt) {
+
+        /** Carte révoquée vue par le backoffice : son code et l'auteur de la révocation (SPEC 021.1, FR-005). */
+        public CardDto revokedBy(String name, String code) {
+            return new CardDto(
+                    id,
+                    memberId,
+                    fiscalYear,
+                    fiscalYearLabel,
+                    memberNumber,
+                    printedName,
+                    category,
+                    categoryLabel,
+                    status,
+                    expired,
+                    revocationReason,
+                    revocationReasonLabel,
+                    issuedAt,
+                    validUntil,
+                    dueAlert,
+                    verificationCount,
+                    lastVerifiedAt,
+                    VerificationCode.display(code),
+                    verificationUrl,
+                    revocationNote,
+                    name,
+                    revokedAt);
+        }
 
         public static CardDto of(MembershipCard card, Instant now, boolean dueAlert) {
             return of(card, now, dueAlert, null);
@@ -71,7 +101,10 @@ public final class CardDtos {
                     card.getVerificationCount(),
                     card.getLastVerifiedAt(),
                     verificationUrl == null ? null : VerificationCode.display(card.getVerificationCode()),
-                    verificationUrl);
+                    verificationUrl,
+                    card.getRevocationNote(),
+                    null,
+                    card.getRevokedAt());
         }
     }
 
@@ -99,7 +132,13 @@ public final class CardDtos {
     }
 
     public record EligibilityDto(
-            int fiscalYear, String fiscalYearLabel, boolean eligible, String dueStatus, String reason) {
+            int fiscalYear,
+            String fiscalYearLabel,
+            boolean eligible,
+            String dueStatus,
+            String reason,
+            String dueSummary,
+            String paidThrough) {
 
         public static EligibilityDto of(Eligibility e) {
             return new EligibilityDto(
@@ -107,11 +146,13 @@ public final class CardDtos {
                     e.fiscalYear() + "-" + (e.fiscalYear() + 1),
                     e.eligible(),
                     e.dueStatus(),
-                    e.reason());
+                    e.reason(),
+                    e.dueSummary(),
+                    e.paidThrough());
         }
     }
 
-    /** {@code qr} : tracé du QR de la carte active (aperçu), nul sans carte active. */
+    /** {@code qr} : tracé du QR de l'aperçu (carte active, sinon carte révoquée de l'exercice), nul sans carte. */
     public record MemberCardDto(
             MemberDto member,
             EligibilityDto eligibility,
@@ -122,5 +163,5 @@ public final class CardDtos {
 
     public record SheetRequest(List<UUID> cardIds) {}
 
-    public record RevokeRequest(String reason) {}
+    public record RevokeRequest(String reason, String note) {}
 }

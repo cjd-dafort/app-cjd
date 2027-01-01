@@ -105,10 +105,10 @@ export class UiChoiceChips {
     if (this.variant() === 'cards') {
       // Carte radio pleine largeur (BO-*-Utilisateurs) : pastille, libellé, description.
       return (
-        'flex w-full items-start gap-3 rounded-field border-[1.5px] bg-white px-3.5 py-3 text-start ' +
+        'flex w-full items-start gap-3 rounded-field border-[1.5px] px-3.5 py-3 text-start ' +
         (on
           ? 'border-navy bg-blue-soft shadow-[inset_0_0_0_1px_var(--color-navy)]'
-          : 'border-line') +
+          : 'border-line bg-white') +
         (choice.disabled ? ' opacity-50' : '')
       );
     }

@@ -56,7 +56,7 @@ describe('UiMembershipCard', () => {
     fixture.componentInstance.holder.set({ ...HOLDER, code: null, qr: null });
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelector('.qr.pending')!.textContent).toContain('QR généré');
+    expect(root.querySelector('.qr.pending')!.textContent).toContain('QR à venir');
     expect(root.querySelector('.code')!.textContent).toBe('····-····-····');
   });
 

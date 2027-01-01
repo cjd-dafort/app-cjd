@@ -23,8 +23,8 @@ export interface UiTab {
     <div
       role="tablist"
       [attr.aria-label]="label()"
-      class="grid gap-1 rounded-xl bg-track p-1"
-      [style.grid-template-columns]="columns()"
+      [class]="underline() ? 'flex' : 'grid gap-1 rounded-xl bg-track p-1'"
+      [style.grid-template-columns]="underline() ? null : columns()"
       (keydown)="key($event)"
     >
       @for (tab of tabs(); track tab.value) {
@@ -36,13 +36,14 @@ export interface UiTab {
           [attr.aria-selected]="selected() === tab.value"
           [attr.aria-controls]="panelFor()(tab.value)"
           [attr.tabindex]="selected() === tab.value ? 0 : -1"
-          class="flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-3 text-sm"
+          class="flex items-center justify-center gap-2 px-3 text-sm"
           [class]="
-            selected() === tab.value
-              ? tone() === 'navy'
-                ? 'bg-navy font-semibold text-white'
-                : 'bg-white font-semibold text-navy shadow-sm'
-              : 'font-medium text-neutral'
+            underline()
+              ? 'min-h-9 border-b-[3px] ' +
+                (selected() === tab.value
+                  ? 'border-gold font-semibold text-navy'
+                  : 'border-transparent text-gray')
+              : 'min-h-11 rounded-[10px] ' + segment(tab)
           "
           (click)="selected.set(tab.value)"
         >
@@ -68,6 +69,8 @@ export class UiSegmentedTabs {
   readonly idPrefix = input.required<string>();
   /** Onglet choisi en blanc, ou en bleu nuit (`BO-*-Action`). */
   readonly tone = input<'white' | 'navy'>('white');
+  /** Onglets soulignés d'or, sans fond (fiche carte, `BO-PC-Cartes`). */
+  readonly underline = input(false);
   readonly panelFor = input<(value: string) => string | null>(() => null);
   /**
    * Nombre maximal de colonnes ; les onglets suivants passent à la ligne (années scolaires du backoffice, qui
@@ -81,6 +84,15 @@ export class UiSegmentedTabs {
       max === null ? this.tabs().length : Math.min(this.tabs().length, Math.max(1, max));
     return `repeat(${count}, minmax(0, 1fr))`;
   });
+
+  protected segment(tab: UiTab): string {
+    if (this.selected() !== tab.value) {
+      return 'font-medium text-neutral';
+    }
+    return this.tone() === 'navy'
+      ? 'bg-navy font-semibold text-white'
+      : 'bg-white font-semibold text-navy shadow-sm';
+  }
 
   protected key(event: KeyboardEvent): void {
     const tabs = this.tabs();

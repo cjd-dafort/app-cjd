@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.cards.domain.CardService;
+import mr.cjd.site.cards.domain.CardStatus;
 import mr.cjd.site.cards.infra.QrCode;
 import mr.cjd.site.cards.web.dto.CardDtos.CardDto;
 import mr.cjd.site.cards.web.dto.CardDtos.EligibilityDto;
@@ -40,13 +41,27 @@ class MemberCardController {
         var active = view.activeCard() == null
                 ? null
                 : CardDto.of(view.activeCard(), now, view.dueAlert(), cards.verificationUrl(view.activeCard()));
+        var revokers = cards.revokerNames(view.history());
+        // Une carte révoquée garde son QR et son code sur l'aperçu (planches de la carte).
+        var previewed = view.activeCard() != null
+                ? view.activeCard()
+                : view.history().stream()
+                        .filter(c -> c.getStatus() == CardStatus.REVOKED
+                                && c.getFiscalYear() == view.eligibility().fiscalYear())
+                        .findFirst()
+                        .orElse(null);
         return new MemberCardDto(
                 MemberDto.of(view.member()),
                 EligibilityDto.of(view.eligibility()),
                 active,
-                view.activeCard() == null ? null : QrCode.svg(cards.verificationUrl(view.activeCard())),
+                previewed == null ? null : QrCode.svg(cards.verificationUrl(previewed)),
                 cards.clubView(),
-                view.history().stream().map(c -> CardDto.of(c, now, false)).toList());
+                view.history().stream()
+                        .map(c -> c.getStatus() == CardStatus.REVOKED
+                                ? CardDto.of(c, now, false)
+                                        .revokedBy(revokers.get(c.getRevokedBy()), c.getVerificationCode())
+                                : CardDto.of(c, now, false))
+                        .toList());
     }
 
     @PostMapping("/cards")

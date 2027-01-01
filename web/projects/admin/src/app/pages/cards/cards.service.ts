@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Card, CardList, CardStatus, MemberCard, RevocationReason } from './cards.models';
 
@@ -10,6 +10,8 @@ const MEMBERS = '/api/admin/members';
 @Injectable({ providedIn: 'root' })
 export class CardsService {
   private readonly http = inject(HttpClient);
+  /** Avance à chaque génération annulée, même panneau fermé : la liste se recharge. */
+  readonly undone = signal(0);
 
   list(fiscalYear?: number, status?: CardStatus): Promise<CardList> {
     let params = new HttpParams();
@@ -34,8 +36,19 @@ export class CardsService {
     return firstValueFrom(this.http.post<Card>(`${CARDS}/${cardId}/reissue`, {}));
   }
 
-  revoke(cardId: string, reason: RevocationReason): Promise<Card> {
-    return firstValueFrom(this.http.post<Card>(`${CARDS}/${cardId}/revoke`, { reason }));
+  /** « Annuler » après une génération (SPEC 021.1). */
+  async cancelGeneration(cardId: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${CARDS}/${cardId}`));
+    this.undone.update((n) => n + 1);
+  }
+
+  revoke(cardId: string, reason: RevocationReason, note: string): Promise<Card> {
+    return firstValueFrom(
+      this.http.post<Card>(`${CARDS}/${cardId}/revoke`, {
+        reason,
+        ...(note.trim() ? { note: note.trim() } : {}),
+      }),
+    );
   }
 
   pdf(cardId: string): Promise<Blob> {

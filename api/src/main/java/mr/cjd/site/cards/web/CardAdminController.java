@@ -23,6 +23,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -117,7 +118,15 @@ class CardAdminController {
             @RequestBody(required = false) RevokeRequest request,
             @AuthenticationPrincipal CurrentUser actor) {
         var reason = request == null ? null : RevocationReason.parse(request.reason());
-        return CardDto.of(cards.revoke(id, reason, actor.id()), clock.instant(), false);
+        var note = request == null ? null : request.note();
+        return CardDto.of(cards.revoke(id, reason, note, actor.id()), clock.instant(), false);
+    }
+
+    /** SPEC 021.1 : « Annuler » après une génération. */
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void cancelGeneration(@PathVariable UUID id, @AuthenticationPrincipal CurrentUser actor) {
+        cards.cancelGeneration(id, actor.id());
     }
 
     /** Statut du backoffice : ACTIVE (carte valide), REVOKED, REPLACED, EXPIRED. */

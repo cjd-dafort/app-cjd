@@ -1,0 +1,30 @@
+@reference '../../../styles.css';
+
+.card-facts {
+  @apply flex flex-col rounded-card border border-line bg-white px-4 py-1 text-[14.5px] lg:rounded-none lg:border-0 lg:p-0;
+}
+.card-facts > div {
+  @apply flex justify-between gap-3 border-b border-line-soft py-3 last:border-0 lg:py-2;
+}
+.card-facts dt {
+  @apply text-gray;
+}
+.card-facts dd {
+  @apply min-w-0 text-end font-semibold lg:font-medium;
+}
+.card-act {
+  @apply flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-navy bg-white px-3 font-semibold text-navy disabled:opacity-60 lg:min-h-11 lg:rounded-field lg:border-line lg:font-medium;
+}
+.card-turn {
+  animation: card-turn 0.28s ease-out;
+}
+@keyframes card-turn {
+  from {
+    transform: perspective(900px) rotateY(80deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-turn {
+    animation: none;
+  }
+}

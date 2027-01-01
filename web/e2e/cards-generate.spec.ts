@@ -95,10 +95,24 @@ test('générer et télécharger la carte d’un membre à jour ; membre en reta
 
   const treasurer = await newSession(browser, 'TREASURER');
   await treasurer.goto(`/admin/cards/${exempt}`);
-  await expect(treasurer.getByText('QR généré')).toBeVisible();
+  await expect(treasurer.getByText('QR à venir')).toBeVisible();
+  await expectNoHorizontalScroll(treasurer);
+  await treasurer.locator('#card-generate').click();
+  // « Annuler » retire la carte qui vient d'être générée (SPEC 021.1, FR-007).
+  await treasurer.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await expect(treasurer.getByText('QR à venir')).toBeVisible();
   await treasurer.locator('#card-generate').click();
   await expect(treasurer.getByRole('status').filter({ hasText: 'Carte générée' })).toBeVisible();
   await expect(treasurer.locator('#card-whatsapp')).toBeVisible();
+  if (test.info().project.use.isMobile) {
+    await treasurer.locator('#card-flip').click();
+    await expect(treasurer.getByText('Touchez la carte pour revenir au recto')).toBeVisible();
+    await treasurer.locator('#card-flip').click();
+  } else {
+    await treasurer.getByRole('tab', { name: 'Verso' }).click();
+    await expect(treasurer.getByText('Vérifier cette carte').first()).toBeVisible();
+    await treasurer.getByRole('tab', { name: 'Recto' }).click();
+  }
   await verifyAccessibility(treasurer);
   await expectNoHorizontalScroll(treasurer);
 
@@ -117,7 +131,7 @@ test('générer et télécharger la carte d’un membre à jour ; membre en reta
   await treasurer.goto(`/admin/cards/${late}`);
   const blocked = treasurer.locator('#card-blocked-reason');
   if (await blocked.isVisible()) {
-    await expect(blocked).toContainText('MRU');
+    await expect(blocked).toContainText('Carte bloquée');
     await expect(treasurer.getByRole('link', { name: 'Encaisser la cotisation' })).toBeVisible();
   }
 

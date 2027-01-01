@@ -102,15 +102,16 @@ class MemberDirectoryService implements MemberDirectory {
         var member = members.findById(id).orElseThrow(() -> MemberErrors.notFound("Membre"));
         int year = dues.currentYear();
         if (member.getStatus() != MemberStatus.ACTIVE) {
-            return new Eligibility(year, null, false, "Ce membre est « Ancien » : il ne peut pas recevoir de carte.");
+            return new Eligibility(
+                    year, null, false, "Ce membre est « Ancien » : il ne peut pas recevoir de carte.", null, null);
         }
         var line = dues.currentLine(id).orElse(null);
         if (line == null) {
-            return new Eligibility(year, null, false, "Cotisation de l'exercice introuvable.");
+            return new Eligibility(year, null, false, "Cotisation de l'exercice introuvable.", null, null);
         }
         var status = line.status();
         return switch (status) {
-            case UP_TO_DATE, EXEMPT -> new Eligibility(year, status.name(), true, null);
+            case UP_TO_DATE, EXEMPT -> new Eligibility(year, status.name(), true, null, null, paidThrough(line));
             case UNKNOWN_AMOUNT ->
                 new Eligibility(
                         year,
@@ -118,17 +119,17 @@ class MemberDirectoryService implements MemberDirectory {
                         false,
                         member.getCategory() == null
                                 ? "Catégorie à compléter sur la fiche du membre : la carte attend son montant."
-                                : "Barème de cotisation à confirmer : la carte attend son montant.");
-            case PARTIAL, LATE -> new Eligibility(year, status.name(), false, dueReason(line));
+                                : "Barème de cotisation à confirmer : la carte attend son montant.",
+                        null,
+                        null);
+            case PARTIAL, LATE -> new Eligibility(year, status.name(), false, dueReason(line), dueSummary(line), null);
         };
     }
 
     /** « Cotisation d'octobre due : 500 MRU » (maquette BO-Mobile-Carte) ; plusieurs mois : « depuis octobre ». */
     static String dueReason(DueService.Line line) {
         var months = line.dueMonths() == null ? List.<Integer>of() : line.dueMonths();
-        var amount = String.format(java.util.Locale.FRANCE, "%,d", line.remainingDue())
-                .replace(' ', ' ')
-                .replace(' ', ' ');
+        var amount = amount(line.remainingDue());
         if (months.isEmpty()) {
             return "Cotisation due : " + amount + " MRU";
         }
@@ -137,6 +138,37 @@ class MemberDirectoryService implements MemberDirectory {
             return "Cotisation " + of(first) + " due : " + amount + " MRU";
         }
         return "Cotisations dues depuis " + first + " : " + amount + " MRU";
+    }
+
+    private static final List<String> SHORT_MONTHS =
+            List.of("sept.", "oct.", "nov.", "déc.", "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août");
+
+    /** Dernier mois payé d'un membre à jour (« À jour · déc. », planche BO-Mobile-Carte). */
+    private static String paidThrough(DueService.Line line) {
+        return line.status() == DueStatus.UP_TO_DATE && line.paidThrough() != null
+                ? SHORT_MONTHS.get(line.paidThrough())
+                : null;
+    }
+
+    /** « En retard · doit sept. et oct. » ou « Partiel · reste 200 MRU sur oct. » (planche BO-PC-Cartes). */
+    static String dueSummary(DueService.Line line) {
+        var months = line.dueMonths() == null
+                ? List.<String>of()
+                : line.dueMonths().stream().map(SHORT_MONTHS::get).toList();
+        var list = months.size() < 2
+                ? String.join("", months)
+                : String.join(", ", months.subList(0, months.size() - 1)) + " et " + months.getLast();
+        if (line.status() == DueStatus.PARTIAL) {
+            var rest = "Partiel · reste " + amount(line.remainingDue()) + " MRU";
+            return list.isEmpty() ? rest : rest + " sur " + list;
+        }
+        return list.isEmpty() ? "En retard · doit " + amount(line.remainingDue()) + " MRU" : "En retard · doit " + list;
+    }
+
+    private static String amount(Number value) {
+        return String.format(java.util.Locale.FRANCE, "%,d", value)
+                .replace(' ', ' ')
+                .replace(' ', ' ');
     }
 
     private static String of(String month) {

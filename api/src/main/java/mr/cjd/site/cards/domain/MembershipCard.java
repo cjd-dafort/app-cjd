@@ -31,6 +31,8 @@ public class MembershipCard implements Persistable<UUID> {
     /** Fuseau du club (UTC+0, sans heure d'été). */
     public static final ZoneId ZONE = ZoneId.of("Africa/Nouakchott");
 
+    public static final int NOTE_MAX = 200;
+
     /** UUID v7 attribué à l'émission : la réémission doit le connaître avant l'insertion. */
     @Id
     private UUID id;
@@ -69,6 +71,9 @@ public class MembershipCard implements Persistable<UUID> {
     @Enumerated(EnumType.STRING)
     @Column(name = "revocation_reason")
     private RevocationReason revocationReason;
+
+    @Column(name = "revocation_note")
+    private String revocationNote;
 
     @Column(name = "revoked_at")
     private Instant revokedAt;
@@ -142,13 +147,25 @@ public class MembershipCard implements Persistable<UUID> {
 
     /** Révocation (FR-008) : définitive, motif obligatoire. */
     public void revoke(RevocationReason reason, UUID author, Instant now) {
+        revoke(reason, null, author, now);
+    }
+
+    public void revoke(RevocationReason reason, String note, UUID author, Instant now) {
         if (reason == null) {
             throw new ApiError(
                     HttpStatus.UNPROCESSABLE_CONTENT, "Motif manquant", "Choisissez le motif de révocation.");
         }
+        var precision = note == null || note.isBlank() ? null : note.strip();
+        if (precision != null && precision.length() > NOTE_MAX) {
+            throw new ApiError(
+                    HttpStatus.UNPROCESSABLE_CONTENT,
+                    "Précision trop longue",
+                    "La précision est limitée à " + NOTE_MAX + " caractères.");
+        }
         requireActive();
         this.status = CardStatus.REVOKED;
         this.revocationReason = reason;
+        this.revocationNote = precision;
         this.revokedAt = now;
         this.revokedBy = author;
     }
@@ -237,6 +254,14 @@ public class MembershipCard implements Persistable<UUID> {
 
     public RevocationReason getRevocationReason() {
         return revocationReason;
+    }
+
+    public String getRevocationNote() {
+        return revocationNote;
+    }
+
+    public UUID getRevokedBy() {
+        return revokedBy;
     }
 
     public Instant getRevokedAt() {

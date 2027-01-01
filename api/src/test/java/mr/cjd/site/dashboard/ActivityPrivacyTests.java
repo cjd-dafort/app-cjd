@@ -151,8 +151,10 @@ class ActivityPrivacyTests extends MembersIntegrationTest {
                 .isEqualTo(200);
         assertThat(journal("member.registry.exported")).containsExactly("1 membre · Actif · Bureau");
 
-        var card = json(expected(admin.post(path + "/cards", "{}"), HttpStatus.CREATED));
+        var undone = json(expected(admin.post(path + "/cards", "{}"), HttpStatus.CREATED));
         var cards = "/api/admin/cards/";
+        expected(admin.call("DELETE", cards + undone.get("id").asString(), ""), HttpStatus.NO_CONTENT);
+        var card = json(expected(admin.post(path + "/cards", "{}"), HttpStatus.CREATED));
         expected(
                 admin.post(
                         cards + "sheet.pdf", "{\"cardIds\":[\"" + card.get("id").asString() + "\"]}"),
@@ -160,7 +162,11 @@ class ActivityPrivacyTests extends MembersIntegrationTest {
         expected(admin.post(cards + "export.csv", "{}"), HttpStatus.OK);
         var second =
                 json(expected(admin.post(cards + card.get("id").asString() + "/reissue", "{}"), HttpStatus.CREATED));
-        expected(admin.post(cards + second.get("id").asString() + "/revoke", "{\"reason\":\"LOST\"}"), HttpStatus.OK);
+        expected(
+                admin.post(
+                        cards + second.get("id").asString() + "/revoke",
+                        "{\"reason\":\"LOST\",\"note\":\"Motif secret\"}"),
+                HttpStatus.OK);
         removal.remove("exemptionMistake");
         expected(editMember(admin, id, removal), HttpStatus.OK);
         expected(editMember(admin, id, Map.of("status", "FORMER")), HttpStatus.OK);

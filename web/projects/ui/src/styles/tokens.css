@@ -35,6 +35,7 @@
   --color-gauge: #eae6da; /* piste de la grande jauge d'une subvention (BO-*-Subvention), décorative */
   --color-share-track: #e2ddcf; /* piste des barres « part du total » (BO-PC-Transparence), décorative */
   --color-success-ink: #054f31; /* texte d'un message de succès sur success-bg (BO-*-Utilisateurs) */
+  --color-error-ink: #7a271a; /* texte de l'état « Carte révoquée » (BO-Mobile-Carte) */
   --color-warning-ink: #7a2e0e; /* texte d'une note d'avertissement sur warning-bg (BO-*-Utilisateurs) */
   --color-chat: #efeae2; /* fond de la conversation (BO-*-Relance) */
   --color-chat-bubble: #e7f7e1; /* bulle du message à relire (BO-*-Relance) */
