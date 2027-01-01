@@ -448,6 +448,8 @@ SPEC 014 : `members` (registre, barème, cotisations) écrit ses recettes en cai
 
 SPEC 021 : `cards` (cartes de membre vérifiables) lit les membres par `members::api::MemberDirectory` (éligibilité, numéro permanent `CJD-NNNN`, photo, numéro WhatsApp) et l'identité du club par `settings::api` ; il écoute `MemberBecameFormer` pour révoquer la carte d'un ancien membre dans la même transaction. Rendu Java2D (texte arabe mis en forme par le JDK) exporté en PNG et assemblé en PDF par Apache PDFBox, QR code ZXing (ADR-0010). Routes : `/api/admin/cards/**`, `/api/admin/members/{id}/card(s)`, `/api/admin/members/{id}/photo`, `/api/public/cards/{code}` (20 requêtes par minute et par IP) ; site : `/v/{code}`, `/{lang}/verifier[/{code}]` (jamais indexées ni mises en cache). Tables : `membership_card`, colonnes `member.member_number` et `member.photo_key` (`V021__membership_cards.sql`, `V021_1__membership_card_deferred_replacement.sql`).
 
+SPEC 021.2 : l'original de la photo (sans métadonnées) et son cadrage 4:5 sont conservés ; routes `…/photo/original`, `…/photo/framing` (GET, PUT) et `…/photo/undo` ; table `member_photo_undo` (état annulable, purgé après le délai). Colonnes et table : `V039__member_photo_original.sql`. Après un retour à la version précédente, qui ignore l'original, vérifier les originaux orphelins avant de redéployer.
+
 Chaque module expose un package `api` (interfaces et DTO publics) ; tout le reste est interne. Les dépendances inverses passent par des événements.
 
 ### 7.2 À l'intérieur d'un module

@@ -115,7 +115,11 @@ class CardVerificationTests extends CardsIntegrationTest {
         var member = eligibleMember(admin, "Vérifiée Photo");
         expected(
                 admin.putFile(
-                        MEMBERS + "/" + member + "/photo?x=0&y=0&size=300", "file", "p.jpg", "image/jpeg", portrait()),
+                        MEMBERS + "/" + member + "/photo?x=0&y=0&w=240&h=300",
+                        "file",
+                        "p.jpg",
+                        "image/jpeg",
+                        portrait()),
                 HttpStatus.OK);
         var card = generated(admin, member);
         var photo = visitor().getBytes(PUBLIC + code(card) + "/photo");

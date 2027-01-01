@@ -27,14 +27,16 @@
       <button
         type="button"
         class="px-3.5 h-11 rounded-[10px] border border-button-line bg-white font-medium text-navy hover:bg-sand aria-disabled:opacity-50"
+        [attr.aria-disabled]="busy() || null"
         (click)="leave()"
       >
         Annuler
       </button>
       <button
         type="button"
-        class="h-11 rounded-[10px] bg-gold px-4 font-bold text-navy"
-        (click)="apply()"
+        class="h-11 rounded-[10px] bg-gold px-4 font-bold text-navy aria-disabled:opacity-50"
+        [attr.aria-disabled]="busy() || null"
+        (click)="busy() || apply()"
       >
         Utiliser ce cadrage
       </button>
@@ -44,7 +46,7 @@
   @if (asking()) {
     <div
       role="alert"
-      class="flex shrink-0 items-center justify-between gap-3 rounded-xl bg-warning-bg px-3.5 py-2.5 text-warning"
+      class="flex shrink-0 items-center justify-between gap-3 rounded-xl bg-warning-bg px-3.5 py-2.5 text-warning-ink"
     >
       <span>Ce cadrage n’est pas enregistré. L’abandonner ?</span>
       <span class="flex gap-2">
@@ -90,6 +92,7 @@
       }
       <div
         [id]="panelId()"
+        cdkFocusInitial
         tabindex="0"
         role="group"
         aria-label="Photo : glissez, ou utilisez les flèches du clavier"
@@ -105,9 +108,9 @@
           #circle
           data-testid="round-frame"
           class="relative shrink-0"
-          [class]="round() ? 'aspect-square h-[min(64%,380px)]' : ''"
+          [class]="portrait() ? 'h-[min(64%,380px)]' : ''"
           [style.aspect-ratio]="ratioCss()"
-          [style.width]="round() ? null : 'min(86cqw, calc(82cqh * ' + shape() + '))'"
+          [style.width]="portrait() ? null : 'min(86cqw, calc(82cqh * ' + shape() + '))'"
         >
           <img
             [src]="source()"
@@ -271,11 +274,11 @@
             </label>
           </span>
         </div>
-        <p role="status" [class]="blurry() ? 'text-warning' : 'text-gray'">
+        <p role="status" [class]="blurry() ? 'text-warning-ink' : 'text-gray'">
           {{
             blurry()
               ? 'Photo petite : à ce zoom, elle paraîtra floue sur le site.'
-              : round()
+              : portrait()
                 ? 'Glissez la photo pour bien placer le visage.'
                 : 'Glissez la photo pour choisir la partie visible.'
           }}
@@ -283,7 +286,7 @@
       </div>
     </section>
     <section
-      aria-label="Aperçu sur le site"
+      [attr.aria-label]="previewLabel()"
       class="flex min-w-0 flex-[1.15] flex-col overflow-hidden rounded-[14px] border border-line bg-white"
     >
       <ng-container

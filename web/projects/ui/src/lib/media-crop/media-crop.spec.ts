@@ -4,7 +4,13 @@ import { verifyAccessibility } from '../testing/axe';
 import { CropFrame, MediaCrop } from './media-crop';
 import { centeredZone, computeZone, zoneMaximum, zoomDeZone, zoomMaximum } from './crop-geometry';
 
-const parts: Record<Ratio, number> = { '16:9': 9 / 16, '12:7': 7 / 12, '27:20': 20 / 27, '1:1': 1 };
+const parts: Record<Ratio, number> = {
+  '16:9': 9 / 16,
+  '12:7': 7 / 12,
+  '27:20': 20 / 27,
+  '1:1': 1,
+  '4:5': 5 / 4,
+};
 
 describe('géométrie du recadrage', () => {
   it('la zone maximale suit le format de l’emplacement (16:9, 12:7, 1:1)', () => {

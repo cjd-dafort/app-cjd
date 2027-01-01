@@ -1,7 +1,7 @@
 @reference '../../../styles.css';
 
 .card-facts {
-  @apply flex flex-col rounded-card border border-line bg-white px-4 py-1 text-[14.5px] lg:rounded-none lg:border-0 lg:p-0;
+  @apply flex flex-col rounded-card border border-line bg-white px-4 py-1 text-[14.5px] lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0;
 }
 .card-facts > div {
   @apply flex justify-between gap-3 border-b border-line-soft py-3 last:border-0 lg:py-2;

@@ -10,7 +10,7 @@ export interface Crop {
 }
 
 /** Format d'un cadrage (SPEC 032 : accueil en 27:20, cartes en 12:7 ; « mise en avant » d'une action en 16:9). */
-export type Ratio = '27:20' | '12:7' | '16:9' | '1:1';
+export type Ratio = '27:20' | '12:7' | '16:9' | '1:1' | '4:5';
 
 export interface Variant {
   width: number;

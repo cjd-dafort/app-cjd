@@ -43,6 +43,8 @@ export class MediaCropPage extends MediaCrop {
   readonly error = input<string | null>(null);
   /** La photo a été remplacée depuis l'ouverture : « Annuler » doit le dire. */
   readonly swapped = input(false);
+  /** Nom de la zone d'aperçu, quand elle ne montre pas le site. */
+  readonly previewLabel = input('Aperçu sur le site');
   readonly preview = input.required<TemplateRef<CropPreviewContext>>();
   readonly replaced = output<File>();
 
@@ -58,6 +60,8 @@ export class MediaCropPage extends MediaCrop {
     );
   });
   protected readonly round = computed(() => this.frame().ratio === '1:1');
+  /** Cadre plus haut que large, ou carré : un visage (portrait rond, photo de carte 4:5). */
+  protected readonly portrait = computed(() => this.shape() <= 1);
   /** Largeur sur hauteur du cadre affiché. */
   protected readonly shape = computed(() => {
     const [w, h] = this.frame().ratio.split(':').map(Number);
@@ -69,7 +73,7 @@ export class MediaCropPage extends MediaCrop {
     ),
   );
   protected readonly blurry = computed(
-    () => this.zone().w < (this.round() ? PORTRAIT_SHARP : WIDE_SHARP),
+    () => this.zone().w < (this.portrait() ? PORTRAIT_SHARP : WIDE_SHARP),
   );
   protected readonly limits = computed(() => {
     const { x, y, w, h } = this.zone();
@@ -96,6 +100,10 @@ export class MediaCropPage extends MediaCrop {
   }
 
   protected leave(): void {
+    // Un envoi en cours aboutirait quand même : l'écran reste jusqu'à la réponse.
+    if (this.busy()) {
+      return;
+    }
     if (this.asking()) {
       this.asking.set(false);
     } else if (this.changed()) {

@@ -100,6 +100,7 @@ public final class ActivityCatalog {
         add(ActivityDomain.MEMBERS, "member.reactivated", "a réactivé un membre");
         add(ActivityDomain.MEMBERS, "member.photo.updated", "a changé la photo d’un membre");
         add(ActivityDomain.MEMBERS, "member.photo.removed", "a retiré la photo d’un membre");
+        add(ActivityDomain.MEMBERS, "member.photo.restored", "a annulé un changement de photo");
         add(ActivityDomain.MEMBERS, "member.exemption.set", "a exempté un membre");
         add(ActivityDomain.MEMBERS, "member.exemption.updated", "a modifié le motif d’une exemption");
         add(ActivityDomain.MEMBERS, "member.exemption.cancelled", "a annulé une exemption posée par erreur");

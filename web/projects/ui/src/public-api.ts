@@ -7,7 +7,14 @@ export * from './lib/media.service';
 export * from './lib/media-picker/media-picker';
 export * from './lib/media-crop/media-crop';
 export * from './lib/media-crop/media-crop-page';
-export { imagePlacement } from './lib/media-crop/crop-geometry';
+export {
+  centeredZone,
+  computeZone,
+  imagePlacement,
+  zoneMaximum,
+  zoomDeZone,
+  zoomMaximum,
+} from './lib/media-crop/crop-geometry';
 export * from './lib/media-picker/conversion-heic';
 export * from './lib/image/image';
 export * from './lib/action-card/action-card';

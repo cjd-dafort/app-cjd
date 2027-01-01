@@ -5,11 +5,6 @@
   <div
     class="flex flex-col gap-4 lg:min-h-0 lg:flex-1 lg:gap-3 lg:overflow-y-auto lg:px-[18px] lg:py-3.5"
   >
-    <div role="status" class="empty:hidden">
-      @if (message(); as m) {
-        <p class="rounded-field bg-success-bg p-3 text-success-ink">{{ m }}</p>
-      }
-    </div>
     <div role="alert" class="empty:hidden">
       @if (error(); as e) {
         <p class="rounded-field bg-error-bg p-3 text-error">{{ e }}</p>
@@ -27,9 +22,9 @@
         type="file"
         tabindex="-1"
         aria-hidden="true"
-        accept="image/jpeg,image/png"
+        [accept]="photoTypes"
         class="sr-only"
-        (change)="choosePhoto($event)"
+        (change)="choosePhoto(photoFile.files?.[0]); photoFile.value = ''"
       />
 
       @if (wide() && confirming()) {
@@ -111,7 +106,7 @@
                 <button
                   type="button"
                   id="card-photo"
-                  class="group absolute start-[4.67%] top-[27.8%] z-[2] flex h-[43.5%] w-[22.2%] flex-col items-center justify-center gap-1 rounded-md border-2 text-center text-xs font-semibold"
+                  class="group absolute start-[4.67%] top-[27.8%] z-[2] flex h-[43.5%] w-[22.2%] flex-col items-center justify-center gap-1.5 rounded-md border-2 text-center text-[11.5px]/tight font-semibold lg:gap-0.5 lg:text-[13px]/[1.1]"
                   [class]="
                     v.member.hasPhoto
                       ? 'border-white'
@@ -121,7 +116,7 @@
                     (v.member.hasPhoto ? 'Modifier la photo de ' : 'Ajouter une photo de ') +
                     v.member.name
                   "
-                  (click)="photoFile.click()"
+                  (click)="editPhoto(photoFile)"
                 >
                   @if (v.member.hasPhoto) {
                     @if (!wide()) {
@@ -133,12 +128,12 @@
                     }
                     <span
                       aria-hidden="true"
-                      class="absolute end-1 bottom-1 flex size-6 items-center justify-center rounded-full bg-gold text-navy"
-                      ><ui-icon name="camera" [size]="15"
+                      class="absolute end-1 bottom-1 flex size-6.5 items-center justify-center rounded-full bg-gold text-navy lg:end-0.5 lg:bottom-0.5 lg:size-5.5"
+                      ><ui-icon name="camera" [size]="wide() ? 16 : 15"
                     /></span>
                   } @else {
                     <ui-icon [name]="wide() ? 'camera' : 'camera-plus'" [size]="wide() ? 16 : 32" />
-                    <span class="max-lg:max-w-14">Ajouter une photo</span>
+                    <span>Ajouter <br class="lg:hidden" />une photo</span>
                   }
                 </button>
               }
@@ -155,8 +150,19 @@
               </p>
             }
           }
+          <!-- Après l'aide, au-dessus de l'état de la carte (planche `BO-Mobile-Carte`). -->
+          <div role="status" class="empty:hidden">
+            @if (message(); as m) {
+              <p class="rounded-xl bg-success-bg px-3.5 py-3 text-sm/normal text-success-ink">
+                {{ m }}
+              </p>
+            }
+          </div>
           @if (wide() && v.member.active && face() === 'recto') {
-            <p class="-my-3 flex items-center justify-between gap-2 text-[13px] text-gray">
+            <p
+              class="flex items-center justify-between gap-2 text-[13px] text-gray"
+              [class.-my-3]="v.member.hasPhoto"
+            >
               @if (v.member.hasPhoto) {
                 <span>Cliquez sur la photo pour la recadrer.</span>
                 <button
@@ -622,13 +628,60 @@
   </bo-confirm-dialog>
 }
 
-@if (pending(); as p) {
-  <ui-media-crop
-    [source]="p.url"
-    [width]="p.width"
-    [height]="p.height"
-    [frames]="photoFrames"
-    (validate)="savePhoto($event['photo'] ?? null)"
-    (cancel)="closeCrop()"
+@if (sheetOpen() && view(); as v) {
+  <bo-photo-sheet
+    [memberId]="v.member.id"
+    [subtitle]="
+      v.member.memberNumber ? v.member.name + ' · ' + v.member.memberNumber : v.member.name
+    "
+    [initials]="initialsOf(v.member.name)"
+    [hasPhoto]="v.member.hasPhoto"
+    [cardActive]="!!v.activeCard"
+    (done)="sheetDone($event)"
+    (closed)="closeSheet()"
   />
 }
+
+@if (cropping(); as c) {
+  @for (key of [c.key]; track key) {
+    <ui-media-crop-page
+      [source]="c.url"
+      [width]="c.width"
+      [height]="c.height"
+      [frames]="c.frames"
+      [menuWidth]="menuWidth()"
+      [busy]="busy()"
+      [error]="cropError() ?? error()"
+      [swapped]="!!c.file"
+      breadcrumb="Carte de membre"
+      previewLabel="Aperçu de la carte"
+      [preview]="preview"
+      (replaced)="choosePhoto($event)"
+      (validate)="savePhoto($event['photo'] ?? null)"
+      (cancel)="closeCrop()"
+    />
+  }
+}
+
+<!-- « Aperçu de la carte » (planche `BO-PC-Cartes`). -->
+<ng-template #preview let-place>
+  @if (holder(); as h) {
+    <div class="border-b border-line-soft px-[18px] py-2.5">
+      <h2 class="text-base font-semibold">Aperçu de la carte</h2>
+    </div>
+    <div class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-auto px-[18px] py-4">
+      <span class="text-[13px] text-gray">La carte, recto</span>
+      <ui-membership-card
+        class="block w-full max-w-[420px]"
+        [holder]="previewHolder(h, place)"
+        [club]="view()!.club"
+      />
+      @if (view()?.activeCard) {
+        <span class="text-[13px] leading-normal text-gray">
+          Le code de vérification ne change pas. Une carte déjà imprimée reste valable, avec
+          l’ancienne photo.
+        </span>
+      }
+    </div>
+  }
+</ng-template>

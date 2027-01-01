@@ -2,13 +2,14 @@ package mr.cjd.site.members.web;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.common.ApiError;
 import mr.cjd.site.members.domain.DueReminderService;
 import mr.cjd.site.members.domain.DueService;
 import mr.cjd.site.members.domain.MemberCategory;
+import mr.cjd.site.members.domain.MemberPhoto;
 import mr.cjd.site.members.domain.MemberPhotoService;
 import mr.cjd.site.members.domain.MemberRegistryExport;
 import mr.cjd.site.members.domain.MemberService;
@@ -148,39 +149,65 @@ class MemberController {
         return detail(id);
     }
 
-    /** Photo de la carte (SPEC 021, FR-010) : recadrée en carré, enregistrée dans l'espace privé. */
+    /** Photo de la carte (SPEC 021, FR-010 ; SPEC 021.2) : original privé et version cadrée en 4:5. */
     @PutMapping(path = "/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    Map<String, Boolean> replacePhoto(
+    MemberPhotoService.Status replacePhoto(
             @PathVariable UUID id,
             @RequestParam("file") MultipartFile file,
             @RequestParam int x,
             @RequestParam int y,
-            @RequestParam int size,
+            @RequestParam int w,
+            @RequestParam int h,
             @AuthenticationPrincipal CurrentUser actor)
             throws IOException {
         if (file == null || file.isEmpty()) {
             throw new ApiError(HttpStatus.BAD_REQUEST, "Fichier manquant", "Joignez une photo.");
         }
-        photos.replace(id, file.getBytes(), new MemberPhotoService.Square(x, y, size), actor.id());
-        return Map.of("hasPhoto", true);
+        return photos.replace(id, file.getBytes(), new MemberPhoto.Crop(x, y, w, h), actor.id());
+    }
+
+    @PutMapping("/{id}/photo/framing")
+    MemberPhotoService.Status reframePhoto(
+            @PathVariable UUID id, @RequestBody MemberPhoto.Crop crop, @AuthenticationPrincipal CurrentUser actor) {
+        return photos.reframe(id, crop, actor.id());
+    }
+
+    @GetMapping("/{id}/photo/framing")
+    MemberPhotoService.Framing photoFraming(@PathVariable UUID id) {
+        return photos.framing(id);
     }
 
     @GetMapping("/{id}/photo")
     ResponseEntity<byte[]> photo(@PathVariable UUID id) {
-        return photos.read(id)
-                .map(bytes -> ResponseEntity.ok()
+        return jpeg(photos.read(id));
+    }
+
+    @GetMapping("/{id}/photo/original")
+    ResponseEntity<byte[]> originalPhoto(@PathVariable UUID id) {
+        return jpeg(photos.original(id));
+    }
+
+    @DeleteMapping("/{id}/photo")
+    MemberPhotoService.Status removePhoto(@PathVariable UUID id, @AuthenticationPrincipal CurrentUser actor) {
+        return photos.remove(id, actor.id());
+    }
+
+    record UndoInput(int revision) {}
+
+    @PostMapping("/{id}/photo/undo")
+    MemberPhotoService.Status undoPhoto(
+            @PathVariable UUID id, @RequestBody UndoInput input, @AuthenticationPrincipal CurrentUser actor) {
+        return photos.undo(id, input.revision(), actor.id());
+    }
+
+    private static ResponseEntity<byte[]> jpeg(Optional<byte[]> photo) {
+        return photo.map(bytes -> ResponseEntity.ok()
                         .contentType(MediaType.IMAGE_JPEG)
                         .cacheControl(CacheControl.noStore().cachePrivate())
                         .header("X-Content-Type-Options", "nosniff")
                         .body(bytes))
                 .orElseThrow(
                         () -> new ApiError(HttpStatus.NOT_FOUND, "Photo introuvable", "Ce membre n'a pas de photo."));
-    }
-
-    @DeleteMapping("/{id}/photo")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void removePhoto(@PathVariable UUID id, @AuthenticationPrincipal CurrentUser actor) {
-        photos.remove(id, actor.id());
     }
 
     private MemberDetail detail(UUID id) {

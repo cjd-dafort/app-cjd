@@ -1,7 +1,16 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Card, CardList, CardStatus, MemberCard, RevocationReason } from './cards.models';
+import type { Crop } from 'ui';
+import {
+  Card,
+  CardList,
+  CardStatus,
+  MemberCard,
+  PhotoFraming,
+  PhotoStatus,
+  RevocationReason,
+} from './cards.models';
 
 const CARDS = '/api/admin/cards';
 const MEMBERS = '/api/admin/members';
@@ -12,6 +21,8 @@ export class CardsService {
   private readonly http = inject(HttpClient);
   /** Avance à chaque génération annulée, même panneau fermé : la liste se recharge. */
   readonly undone = signal(0);
+  /** Avance à chaque changement de photo : les vignettes de la liste se rechargent. */
+  readonly photoChanges = signal(0);
 
   list(fiscalYear?: number, status?: CardStatus): Promise<CardList> {
     let params = new HttpParams();
@@ -76,24 +87,47 @@ export class CardsService {
     return `${MEMBERS}/${memberId}/photo`;
   }
 
-  uploadPhoto(
-    memberId: string,
-    file: Blob,
-    square: { x: number; y: number; size: number },
-  ): Promise<{ hasPhoto: boolean }> {
-    const form = new FormData();
-    form.append('file', file, 'photo.jpg');
-    const params = new HttpParams()
-      .set('x', Math.round(square.x))
-      .set('y', Math.round(square.y))
-      .set('size', Math.round(square.size));
-    return firstValueFrom(
-      this.http.put<{ hasPhoto: boolean }>(`${MEMBERS}/${memberId}/photo`, form, { params }),
-    );
+  originalPhotoUrl(memberId: string): string {
+    return `${MEMBERS}/${memberId}/photo/original`;
   }
 
-  removePhoto(memberId: string): Promise<void> {
-    return firstValueFrom(this.http.delete<void>(`${MEMBERS}/${memberId}/photo`));
+  framing(memberId: string): Promise<PhotoFraming> {
+    return firstValueFrom(this.http.get<PhotoFraming>(`${MEMBERS}/${memberId}/photo/framing`));
+  }
+
+  async uploadPhoto(memberId: string, file: Blob, crop: Crop): Promise<PhotoStatus> {
+    const form = new FormData();
+    form.append('file', file, 'photo.jpg');
+    const params = new HttpParams({ fromObject: { ...crop } });
+    const status = await firstValueFrom(
+      this.http.put<PhotoStatus>(`${MEMBERS}/${memberId}/photo`, form, { params }),
+    );
+    this.photoChanges.update((n) => n + 1);
+    return status;
+  }
+
+  async reframePhoto(memberId: string, crop: Crop): Promise<PhotoStatus> {
+    const status = await firstValueFrom(
+      this.http.put<PhotoStatus>(`${MEMBERS}/${memberId}/photo/framing`, crop),
+    );
+    this.photoChanges.update((n) => n + 1);
+    return status;
+  }
+
+  async removePhoto(memberId: string): Promise<PhotoStatus> {
+    const status = await firstValueFrom(
+      this.http.delete<PhotoStatus>(`${MEMBERS}/${memberId}/photo`),
+    );
+    this.photoChanges.update((n) => n + 1);
+    return status;
+  }
+
+  async undoPhoto(memberId: string, revision: number): Promise<PhotoStatus> {
+    const status = await firstValueFrom(
+      this.http.post<PhotoStatus>(`${MEMBERS}/${memberId}/photo/undo`, { revision }),
+    );
+    this.photoChanges.update((n) => n + 1);
+    return status;
   }
 
   /** Export CSV des lignes affichées (SPEC 036). */

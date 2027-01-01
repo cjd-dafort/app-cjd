@@ -121,12 +121,14 @@ class CardGenerationTests extends CardsIntegrationTest {
         var admin = openSession("ADMIN").browser();
         var id = eligibleMember(admin, "Photo carte");
         var path = MEMBERS + "/" + id + "/photo";
-        expected(admin.putFile(path + "?x=0&y=50&size=300", "file", "p.jpg", "image/jpeg", portrait()), HttpStatus.OK);
+        expected(
+                admin.putFile(path + "?x=0&y=10&w=300&h=375", "file", "p.jpg", "image/jpeg", portrait()),
+                HttpStatus.OK);
         var photo = admin.getBytes(path);
         assertThat(photo.status()).isEqualTo(200);
         assertThat(photo.header("Cache-Control")).contains("no-store");
         var image = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(photo.bytes()));
-        assertThat(image.getWidth()).isEqualTo(image.getHeight());
+        assertThat(image.getWidth() * 5).isEqualTo(image.getHeight() * 4);
         assertThat(json(expected(admin.get(MEMBERS + "/" + id + "/card"), HttpStatus.OK))
                         .get("member")
                         .get("hasPhoto")
@@ -134,10 +136,10 @@ class CardGenerationTests extends CardsIntegrationTest {
                 .isTrue();
 
         // Un fichier qui n'est pas une image.
-        var refused = admin.putFile(path + "?x=0&y=0&size=100", "file", "p.pdf", "application/pdf", pdf());
+        var refused = admin.putFile(path + "?x=0&y=0&w=100&h=125", "file", "p.pdf", "application/pdf", pdf());
         assertThat(refused.status()).isIn(415, 422);
 
-        expected(admin.call("DELETE", path, ""), HttpStatus.NO_CONTENT);
+        expected(admin.call("DELETE", path, ""), HttpStatus.OK);
         assertThat(admin.getBytes(path).status()).isEqualTo(404);
     }
 
@@ -158,6 +160,10 @@ class CardGenerationTests extends CardsIntegrationTest {
             {"PUT", MEMBERS + "/" + id + "/photo"},
             {"GET", MEMBERS + "/" + id + "/photo"},
             {"DELETE", MEMBERS + "/" + id + "/photo"},
+            {"GET", MEMBERS + "/" + id + "/photo/original"},
+            {"GET", MEMBERS + "/" + id + "/photo/framing"},
+            {"PUT", MEMBERS + "/" + id + "/photo/framing"},
+            {"POST", MEMBERS + "/" + id + "/photo/undo"},
         };
         var editor = openSession("EDITOR").browser();
         for (var route : routes) {

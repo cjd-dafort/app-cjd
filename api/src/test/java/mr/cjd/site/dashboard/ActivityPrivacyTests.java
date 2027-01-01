@@ -143,8 +143,14 @@ class ActivityPrivacyTests extends MembersIntegrationTest {
         expected(editMember(admin, id, removal), HttpStatus.OK);
         expected(editMember(admin, id, exemption("Motif secret")), HttpStatus.OK);
         var picture = path + "/photo";
-        expected(admin.putFile(picture + "?x=0&y=0&size=300", "file", "p.jpg", "image/jpeg", photo()), HttpStatus.OK);
-        expected(admin.call("DELETE", picture, ""), HttpStatus.NO_CONTENT);
+        expected(
+                admin.putFile(picture + "?x=0&y=0&w=240&h=300", "file", "p.jpg", "image/jpeg", photo()), HttpStatus.OK);
+        var removed = json(expected(admin.call("DELETE", picture, ""), HttpStatus.OK));
+        expected(
+                admin.post(
+                        picture + "/undo",
+                        body(Map.of("revision", removed.get("revision").asInt()))),
+                HttpStatus.OK);
         expected(admin.get(path + "/export"), HttpStatus.OK);
         assertThat(admin.getBytes(MEMBERS + "/export.xlsx?status=ACTIVE&category=BOARD")
                         .status())
