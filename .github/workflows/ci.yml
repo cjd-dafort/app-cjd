@@ -30,6 +30,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 2 }   # HEAD^1 : la branche cible de la PR
+      # SPEC 038 : dépôt public. Dans ce job, le seul qui tourne aussi pour un changement de documentation.
+      - name: Aucun classeur ni donnée réelle du club suivi par git
+        run: .github/scripts/check-no-club-data.sh
       - name: Autre chose que de la documentation ?
         id: diff
         # Cible `main` seulement : changer ensuite la cible d'une PR ne relance pas la CI, une PR empilée doit tout tester.
