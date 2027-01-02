@@ -49,7 +49,7 @@ export interface AnnualReport {
 }
 
 /** « 3 versements (400 MRU)… » ; nul sans date à confirmer. */
-export function pendingDatesNote(report: AnnualReport | null): string | null {
+export function pendingDatesNote(report: Pick<AnnualReport, 'pendingDates'> | null): string | null {
   const pending = report?.pendingDates;
   if (!pending?.count) {
     return null;
@@ -334,6 +334,8 @@ export interface TransparencyEditor {
   donationsGrouped: boolean;
   unassignedCategories: string[];
   missing: string[];
+  /** Versements repris, comptés à une date provisoire (SPEC 038, FR-022). */
+  pendingDates?: { count: number; amount: number };
   nameWarning: boolean;
   categories: { id: string; nameFr: string; active: boolean }[];
   candidateFunders: string[];

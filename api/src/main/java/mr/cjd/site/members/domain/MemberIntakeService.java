@@ -97,6 +97,12 @@ class MemberIntakeService implements MemberIntake {
             var plan = spread(member.joinedOn(), member.amounts(), monthlyAmount);
             plan.forEach(shares -> shares.forEach(s -> years.add(s.fiscalYear())));
             plans.add(plan);
+            // Sans aucun versement, les mois restent dus : leur exercice a aussi son barème.
+            for (int year = FiscalYear.of(member.joinedOn()).start();
+                    year <= FiscalYear.of(provisionalDate).start();
+                    year++) {
+                years.add(year);
+            }
         }
         years.forEach(year -> createScale(year, monthlyAmount, author));
         int count = 0;

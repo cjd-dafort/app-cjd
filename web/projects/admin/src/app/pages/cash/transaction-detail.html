@@ -440,8 +440,10 @@
             <ng-container *ngTemplateOutlet="noReceipt" />
           }
         }
-        @if ((t.datePending || t.canAddReceipt) && !inline()) {
+        @if (t.datePending || t.canAddReceipt) {
+          <!-- Masqué, pas retiré, pendant la lecture du justificatif : la saisie commencée est gardée. -->
           <bo-imported-complement
+            [hidden]="inline()"
             [transaction]="t"
             (completed)="completed($event)"
             (outdated)="outdated($event)"

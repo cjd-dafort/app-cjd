@@ -255,6 +255,11 @@ public class Member {
         this.searchKey = searchKey(fields.name());
     }
 
+    /** Repris sans téléphone : {@code [À CONFIRMER]} (SPEC 038). */
+    public boolean isPhonePending() {
+        return phonePending;
+    }
+
     /** Clé de recherche : minuscules, sans accents ni signes diacritiques (arabe compris). */
     public static String searchKey(String text) {
         var decomposed = Normalizer.normalize(text == null ? "" : text, Normalizer.Form.NFD);

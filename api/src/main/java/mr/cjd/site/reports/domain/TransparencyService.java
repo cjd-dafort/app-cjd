@@ -56,7 +56,8 @@ public class TransparencyService {
             TransparencySnapshot computed,
             List<String> unassignedCategories,
             List<String> missing,
-            boolean donationsGrouped) {}
+            boolean donationsGrouped,
+            AnnualReport.PendingDates pendingDates) {}
 
     public record Status(
             int year,
@@ -74,7 +75,11 @@ public class TransparencyService {
     private static final int MIN_DONATIONS = 3;
 
     private record Computed(
-            TransparencySnapshot snapshot, List<String> unassigned, List<String> missing, boolean donationsGrouped) {}
+            TransparencySnapshot snapshot,
+            List<String> unassigned,
+            List<String> missing,
+            boolean donationsGrouped,
+            AnnualReport.PendingDates pendingDates) {}
 
     private final TransparencyReportRepository reports;
     private final GrantRepository grants;
@@ -281,7 +286,8 @@ public class TransparencyService {
                 computed.snapshot(),
                 computed.unassigned(),
                 computed.missing(),
-                computed.donationsGrouped());
+                computed.donationsGrouped(),
+                computed.pendingDates());
     }
 
     private Status status(TransparencyReport report, UUID onSite) {
@@ -384,7 +390,9 @@ public class TransparencyService {
                 snapshot,
                 unassigned.stream().map(CashFigures.Category::nameFr).toList(),
                 List.copyOf(missing),
-                donationsGrouped);
+                donationsGrouped,
+                new AnnualReport.PendingDates(
+                        data.pendingDates().count(), data.pendingDates().amount()));
     }
 
     private record Named(String labelFr, String labelAr, long amount) {}

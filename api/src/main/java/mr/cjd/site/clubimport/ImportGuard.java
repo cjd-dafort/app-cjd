@@ -1,6 +1,7 @@
 package mr.cjd.site.clubimport;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.boot.EnvironmentPostProcessor;
@@ -26,7 +27,11 @@ public class ImportGuard implements EnvironmentPostProcessor, Ordered {
             return;
         }
         var profiles = List.of(environment.getActiveProfiles());
-        if (profiles.isEmpty() || !ALLOWED.containsAll(profiles)) {
+        // Le profil du serveur compte même si un argument de la commande le remplace.
+        var server = environment.getProperty("SPRING_PROFILES_ACTIVE", "");
+        if (profiles.isEmpty()
+                || !ALLOWED.containsAll(profiles)
+                || server.toLowerCase(Locale.ROOT).contains("prod")) {
             throw new ImportRefusedException("Import refusé hors de la recette : seuls les profils staging et dev"
                     + " l'admettent (SPEC 038, FR-017)");
         }

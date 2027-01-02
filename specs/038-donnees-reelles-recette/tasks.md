@@ -79,7 +79,7 @@
 - [X] T039 [US5] Afficher la mention et le filtre, mobile et desktop, dans `web/projects/admin/src/app/pages/cash/cash-journal-mobile.*` et `cash-journal-desktop.*`, et la mention dans l'historique de `pages/members/member-detail.*`
 - [X] T040 [US5] Ajouter les deux saisies, séparées, dans `web/projects/admin/src/app/pages/cash/transaction-detail.*`, et le refus dans `closing-page.*`
 - [X] T041 [US5] Indiquer le nombre et le montant à confirmer (FR-022) dans `api/src/main/java/mr/cjd/site/reports/` et `web/projects/admin/src/app/pages/reports/reports-page.*`, avec tests
-- [ ] T042 [US5] Écrire le parcours mobile et desktop `web/e2e/import-dates.spec.ts`
+- [X] T042 [US5] Écrire le parcours mobile et desktop `web/e2e/import-dates.spec.ts`
 
 ## Phase 8: Polish et chargement
 

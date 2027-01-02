@@ -4,7 +4,7 @@ import { repo, write } from './helpers.mjs';
 
 test('club-data : classeur refusé partout dans le dépôt (SPEC 038, US2-2)', () => {
   const root = repo({ '.gitignore': '/data/\n' });
-  for (const f of ['Adhesions.xlsx', 'api/src/test/resources/essai.XLSX', 'docs/a.ods', 'specs/b.xls']) {
+  for (const f of ['Adhesions.xlsx', 'api/src/test/resources/essai.XLSX', 'docs/a.ods', 'specs/b.xls', 'docs/membres.csv', 'c.xlsb']) {
     const r = write(root, f, 'x');
     assert.equal(r.code, 2, f);
     assert.match(r.stderr, /club-data/);

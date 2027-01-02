@@ -27,7 +27,10 @@ final class WorkbookCheck {
     static final String TO_CONFIRM = "[À CONFIRMER]";
 
     private static final Pattern MEMBER_ID = Pattern.compile("[A-Za-z]*0*([1-9][0-9]{0,5})");
-    private static final Set<String> ACCOUNT_NAMES = Set.of("masrvi", "bankily", "caisse", "especes", "banque");
+    /** Un moyen de paiement seul, avec au plus un numéro : « Masrvi », « via Bankily », « Compte Masrvi 12 ». */
+    private static final Pattern ACCOUNT_NAME = Pattern.compile(
+            "(via|par|sur|en|le|la|compte|numero|n|[0-9])*(masrvi|bankily|sedad|bimbank|caisse|especes|banque)[0-9]*");
+
     private static final LocalDate OLDEST = LocalDate.of(2000, 9, 1);
 
     private final Decisions decisions;
@@ -243,8 +246,10 @@ final class WorkbookCheck {
             var kind = WorkbookReader.key(orEmpty(line.text(type)));
             var about = WorkbookReader.key(orEmpty(line.text(note)));
             boolean donation = kind.startsWith("don");
-            boolean anonymous = donation && about.contains("anonym");
             var donor = line.text(source);
+            boolean anonymous = donation
+                    && (about.contains("anonym")
+                            || WorkbookReader.key(orEmpty(donor)).contains("anonym"));
             if (kind.contains("cotis") || about.contains("cotis")) {
                 add(table, line, AnomalyCode.POSSIBLE_DOUBLE_COUNT);
             }
@@ -253,7 +258,10 @@ final class WorkbookCheck {
                 donor = TO_CONFIRM;
             }
             if (day != null && value != null) {
-                var label = firstNonNull(line.text(note), line.text(type), donation ? "Don" : "Recette");
+                // L'observation d'un don anonyme peut nommer le donateur : elle n'est pas reprise.
+                var label = anonymous
+                        ? "Don anonyme"
+                        : firstNonNull(line.text(note), line.text(type), donation ? "Don" : "Recette");
                 incomes.add(new IncomeLine(day, value, label, anonymous ? null : donor, donation, anonymous));
             }
         }
@@ -281,7 +289,8 @@ final class WorkbookCheck {
                 add(table, line, AnomalyCode.CATEGORY_MISSING);
             }
             var paidTo = line.text(payee);
-            if (paidTo != null && ACCOUNT_NAMES.contains(WorkbookReader.key(paidTo))) {
+            if (paidTo != null
+                    && ACCOUNT_NAME.matcher(WorkbookReader.key(paidTo)).matches()) {
                 // Le compte utilisé, pas le bénéficiaire : il reste à préciser.
                 add(table, line, AnomalyCode.PAYEE_IS_ACCOUNT);
                 paidTo = null;

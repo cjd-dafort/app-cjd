@@ -7,7 +7,7 @@
 #
 # Le dossier contient Adhesions.xlsx, Versements.xlsx, Entrees.xlsx, Sorties.xlsx et decisions.csv, rien d'autre. Il est
 # monté en lecture seule et n'est lisible que par son propriétaire. La sortie ne va pas au journal du serveur : elle
-# contient les totaux du club.
+# contient les totaux du club. Le conteneur lit les classeurs sous le compte de leur propriétaire, même avec sudo.
 # Codes : ceux d'import-club-data (0 réussi, 1 usage, 2 refus ou échec, 3 anomalies bloquantes ; 4 chargé, mais fichiers
 # à supprimer à la main).
 #
@@ -59,11 +59,14 @@ printf 'services: { api: { logging: { driver: none } } }\n' > "$override"
 code=0
 docker compose -p cjd-staging -f "$infra/compose.staging.yml" -f "$override" --project-directory "$infra" \
   --env-file "$env_file" --env-file "$state_file" \
-  run --rm --no-deps -T --user "$(id -u):$(id -g)" -v "$folder:/import:ro" \
+  run --rm --no-deps -T --user "$(stat -c %u:%g "$folder")" -v "$folder:/import:ro" \
   api import-club-data /import "$author" "${apply[@]}" || code=$?
 
 if [[ "$code" -ne 0 || ${#apply[@]} -eq 0 ]]; then
-  [[ "$code" -eq 0 ]] || echo "Rien n'a été chargé (code $code) ; les fichiers restent dans $folder." >&2
+  if [[ "$code" -ne 0 ]]; then
+    echo "Cet essai n'a rien chargé (code $code) ; les fichiers restent dans $folder." >&2
+    echo "Si les données avaient déjà été chargées (essai interrompu), supprimez ce dossier." >&2
+  fi
   exit "$code"
 fi
 if (cd "$folder" && rm -f -- "${expected[@]}") && rmdir "$folder"; then

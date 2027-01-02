@@ -44,6 +44,9 @@ export function sortOf(query: ListQuery): string {
  */
 @Injectable()
 export class CashListState extends ListState<TransactionSummary, TransactionPage> {
+  /** Saisie en cours dans la fiche ouverte, posée par l'écran : sa ligne sortie du filtre ne la referme pas. */
+  detailHolds: () => boolean = () => false;
+
   constructor() {
     const service = inject(CashService);
     super(
@@ -53,6 +56,7 @@ export class CashListState extends ListState<TransactionSummary, TransactionPage
           service.journal(journalFilter(query), query.page, query.size, sortOf(query)),
         ids: (query) => service.ids(journalFilter(query), sortOf(query)),
         message: cashError,
+        holds: () => this.detailHolds(),
       },
       { tab: 'ALL', sort: 'DATE', direction: 'desc' },
     );

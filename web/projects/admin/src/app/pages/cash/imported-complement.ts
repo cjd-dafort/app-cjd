@@ -67,10 +67,15 @@ type Upload =
       </form>
     }
     @if (transaction().canAddReceipt) {
+      @let state = upload();
       <section
         id="add-receipt"
         aria-labelledby="add-receipt-title"
-        class="flex flex-col gap-2 rounded-card border border-line bg-white p-4"
+        class="flex flex-col gap-2 rounded-card border p-4"
+        [class]="dragging() ? 'border-navy bg-blue-soft' : 'border-line bg-white'"
+        (dragover)="dragOver($event)"
+        (dragleave)="dragging.set(false)"
+        (drop)="dropFile($event)"
       >
         <h3 id="add-receipt-title" class="font-semibold text-ink">Ajouter le justificatif</h3>
         <p id="add-receipt-hint" class="text-[13px] leading-normal text-gray">
@@ -80,51 +85,62 @@ type Upload =
           #file
           id="add-receipt-file"
           type="file"
-          class="sr-only"
-          tabindex="-1"
+          class="hidden"
           aria-labelledby="add-receipt-title"
           [accept]="accept"
           (change)="pick($event)"
         />
-        @let state = upload();
+        <!-- Présente dès le départ, pour être lue ; sans le pourcentage, qui serait répété. -->
+        <p role="status" class="sr-only">
+          @if (state.kind === 'uploading') {
+            Envoi de {{ state.name }}
+          } @else if (state.kind === 'ready') {
+            {{ state.name }} est prêt à joindre
+          }
+        </p>
         @if (state.kind === 'uploading') {
-          <p role="status" class="break-words">Envoi de {{ state.name }}… {{ state.percent }} %</p>
+          <p class="break-words" aria-hidden="true">
+            Envoi de <bdi>{{ state.name }}</bdi
+            >… {{ state.percent }} %
+          </p>
           <progress
             class="w-full"
             max="100"
             aria-label="Envoi du justificatif"
             [value]="state.percent"
           ></progress>
-        } @else {
-          @if (state.kind === 'ready') {
-            <p id="add-receipt-name" role="status" class="flex items-center gap-2 text-ink">
-              <ui-icon name="paperclip" [size]="17" class="shrink-0" />
-              <bdi class="min-w-0 break-words">{{ state.name }}</bdi>
-            </p>
-          }
-          <div class="flex flex-wrap gap-2">
-            @if (state.kind === 'ready') {
-              <button
-                id="add-receipt-save"
-                type="button"
-                class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white aria-disabled:opacity-60"
-                [attr.aria-disabled]="busy() ? 'true' : null"
-                (click)="attach()"
-              >
-                Joindre
-              </button>
-            }
-            <button
-              id="add-receipt-pick"
-              type="button"
-              class="min-h-11 rounded-field border border-button-line bg-white px-4 font-medium text-navy"
-              aria-describedby="add-receipt-hint"
-              (click)="file.click()"
-            >
-              {{ state.kind === 'ready' ? 'Changer de fichier' : 'Choisir un fichier' }}
-            </button>
-          </div>
+        } @else if (state.kind === 'ready') {
+          <p id="add-receipt-name" class="flex items-center gap-2 text-ink">
+            <ui-icon name="paperclip" [size]="17" class="shrink-0" />
+            <bdi class="min-w-0 break-words">{{ state.name }}</bdi>
+          </p>
         }
+        <div class="flex flex-wrap gap-2">
+          @if (state.kind === 'ready') {
+            <button
+              id="add-receipt-save"
+              type="button"
+              class="min-h-11 rounded-field bg-navy px-4 font-semibold text-white aria-disabled:opacity-60"
+              aria-describedby="add-receipt-name add-receipt-hint"
+              [attr.aria-disabled]="busy() ? 'true' : null"
+              (click)="attach()"
+            >
+              Joindre
+            </button>
+          }
+          <button
+            id="add-receipt-pick"
+            type="button"
+            class="min-h-11 rounded-field border border-button-line bg-white px-4 font-medium text-navy aria-disabled:opacity-60"
+            [attr.aria-describedby]="
+              receiptError() ? 'add-receipt-error add-receipt-hint' : 'add-receipt-hint'
+            "
+            [attr.aria-disabled]="state.kind === 'uploading' ? 'true' : null"
+            (click)="state.kind !== 'uploading' && file.click()"
+          >
+            {{ state.kind === 'ready' ? 'Changer de fichier' : 'Choisir un fichier' }}
+          </button>
+        </div>
         <div role="alert" class="empty:hidden">
           @if (receiptError(); as message) {
             <p id="add-receipt-error" class="text-[13.5px] text-error">{{ message }}</p>
@@ -133,7 +149,12 @@ type Upload =
       </section>
     }
   `,
-  host: { class: 'flex flex-col gap-3 empty:hidden' },
+  host: {
+    class: 'flex flex-col gap-3',
+    // Un fichier lâché à côté de la zone ne doit pas s'ouvrir à la place du backoffice.
+    '(window:dragover)': '$event.preventDefault()',
+    '(window:drop)': '$event.preventDefault()',
+  },
 })
 export class ImportedComplement {
   private readonly service = inject(CashService);
@@ -160,6 +181,7 @@ export class ImportedComplement {
     computation: () => null,
   });
   protected readonly busy = signal(false);
+  protected readonly dragging = signal(false);
 
   protected readonly max = today();
   protected readonly accept = RECEIPT_TYPES.join(',');
@@ -177,6 +199,16 @@ export class ImportedComplement {
       (!!t.datePending && this.date() !== '') ||
       (!!t.canAddReceipt && this.upload().kind !== 'none')
     );
+  }
+
+  /** Après « Continuer » : on revient à la saisie commencée. */
+  focus(): void {
+    const field = this.date()
+      ? 'confirm-date-input'
+      : this.upload().kind === 'ready'
+        ? 'add-receipt-save'
+        : 'add-receipt-pick';
+    document.getElementById(field)?.focus();
   }
 
   reset(): void {
@@ -218,9 +250,31 @@ export class ImportedComplement {
     const field = event.target as HTMLInputElement;
     const file = field.files?.[0];
     field.value = ''; // permet de reprendre le même fichier
-    if (!file) {
+    if (file) {
+      await this.sendFile(file);
+    }
+  }
+
+  protected dragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.dragging.set(true);
+  }
+
+  protected async dropFile(event: DragEvent): Promise<void> {
+    event.preventDefault();
+    this.dragging.set(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (!file || this.busy() || this.upload().kind === 'uploading') {
       return;
     }
+    if (!RECEIPT_TYPES.includes(file.type)) {
+      this.receiptError.set('Choisissez une image ou un PDF');
+      return;
+    }
+    await this.sendFile(file);
+  }
+
+  private async sendFile(file: File): Promise<void> {
     const id = this.id();
     const show = (state: Upload) => id === this.id() && this.upload.set(state);
     this.receiptError.set(null);
@@ -230,14 +284,24 @@ export class ImportedComplement {
         show({ kind: 'uploading', name: file.name, percent }),
       );
       show({ kind: 'ready', name: file.name, receipt });
-      setTimeout(() => document.getElementById('add-receipt-save')?.focus());
+      this.follow('add-receipt-save');
     } catch (error) {
       show({ kind: 'none' });
       if (id === this.id()) {
         this.receiptError.set(cashError(error));
-        setTimeout(() => document.getElementById('add-receipt-pick')?.focus());
+        this.follow('add-receipt-pick');
       }
     }
+  }
+
+  /** Le focus suit l'envoi, sauf si l'utilisateur saisit déjà autre chose, la date par exemple. */
+  private follow(field: string): void {
+    setTimeout(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body || active.closest('#add-receipt')) {
+        document.getElementById(field)?.focus();
+      }
+    });
   }
 
   protected async attach(): Promise<void> {

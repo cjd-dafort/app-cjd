@@ -113,6 +113,51 @@ class MigrationV040Tests extends AuthIntegrationTest {
     }
 
     @Test
+    @DisplayName("Le justificatif d'une dépense reprise ne s'en détache pas")
+    void importedExpenseKeepsItsReceipt() {
+        var detach = "update cash_receipt set replaced_from = transaction_id, transaction_id = null where id = ?";
+        assertThatCode(() -> jdbc.update(detach, receipt(operation("EXPENSE", false, false))))
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> jdbc.update(detach, receipt(operation("EXPENSE", true, false))))
+                .isInstanceOf(DataAccessException.class);
+    }
+
+    private UUID receipt(UUID transaction) {
+        var id = UUID.randomUUID();
+        jdbc.update(
+                "insert into cash_receipt (id, transaction_id, storage_key, content_type, size, uploaded_by, uploaded_at)"
+                        + " values (?, ?, ?, 'application/pdf', 10, ?, now())",
+                id,
+                transaction,
+                "private/receipts/" + id,
+                author);
+        return id;
+    }
+
+    @Test
+    @DisplayName("La date d'un paiement ne change que pour un versement repris")
+    void onlyImportedPaymentsChangeDate() {
+        var move = "update due_payment set paid_on = date '2026-09-20' where id = ?";
+        assertThatThrownBy(() -> jdbc.update(move, payment(operation("INCOME", false, false))))
+                .isInstanceOf(DataAccessException.class);
+        assertThat(jdbc.update(move, payment(operation("INCOME", true, true)))).isEqualTo(1);
+    }
+
+    private UUID payment(UUID transaction) {
+        var due = UUID.randomUUID();
+        var id = UUID.randomUUID();
+        jdbc.update("insert into due (id, member_id, fiscal_year) values (?, ?, 2026)", due, member(true));
+        jdbc.update(
+                "insert into due_payment (id, due_id, cash_transaction_id, amount, paid_on, recorded_by, recorded_at)"
+                        + " values (?, ?, ?, 10, date '2026-10-15', ?, now())",
+                id,
+                due,
+                transaction,
+                author);
+        return id;
+    }
+
+    @Test
     @DisplayName("Un versement à confirmer s'annule encore, sans perdre sa marque")
     void pendingOperationCanStillBeCancelled() {
         var id = operation("INCOME", true, true);

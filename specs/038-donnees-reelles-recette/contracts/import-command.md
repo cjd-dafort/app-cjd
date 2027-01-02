@@ -38,7 +38,7 @@ UTF-8, séparateur `;`, en-tête `fichier;ligne;decision;valeur`. Le numéro de 
 | `PHONE_MISSING`, `NAME_MISMATCH`, `PAID_BEFORE_JOINING` | non | chargé, signalé |
 | `DONOR_MISSING`, `PAYEE_IS_ACCOUNT`, `NO_RECEIPT` | non | chargé, signalé |
 
-Un bénéficiaire qui est le nom du compte (`PAYEE_IS_ACCOUNT`) devient `[À CONFIRMER]`. Un numéro de membre illisible est `UNKNOWN_MEMBER`.
+Un bénéficiaire qui n'est qu'un moyen de paiement, avec ou sans numéro (`PAYEE_IS_ACCOUNT`) devient `[À CONFIRMER]`. Un numéro de membre illisible est `UNKNOWN_MEMBER`.
 
 Sortie : une ligne par anomalie (`Versements:12 NAME_MISMATCH`), puis un tableau de lignes lues, lignes chargées, total et
 écart par fichier. Jamais de nom, de téléphone ni de montant individuel. Les totaux ne s'affichent qu'à l'écran.

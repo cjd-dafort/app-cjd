@@ -6,7 +6,7 @@ export default {
   ruleFile: 'infra-securite.md',
   protective: true,
   // Hors du dépôt (chemin relatif en « ../ ») : rien à protéger.
-  applies: (path) => !path.startsWith('../') && (/^data\//i.test(path) || /\.(xlsx|xlsm|xls|ods)$/i.test(path)),
+  applies: (path) => !path.startsWith('../') && (/^data\//i.test(path) || /\.(xlsx|xlsm|xlsb|xls|ods|csv|numbers)$/i.test(path)),
   check: ({ path, root }) =>
     // data/ est ignoré par git : on peut y écrire tant qu'aucun fichier n'y est suivi.
     /^data\//i.test(path) && !path.includes('..') && ignored(root, path)

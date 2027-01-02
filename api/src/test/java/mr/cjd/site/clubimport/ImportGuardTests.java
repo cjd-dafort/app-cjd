@@ -44,6 +44,17 @@ class ImportGuardTests {
     }
 
     @Test
+    @DisplayName("Un argument ne fait pas passer une production pour la recette")
+    void argumentDoesNotHideProduction() {
+        var environment = new MockEnvironment()
+                .withProperty("cjd.command", "import-club-data")
+                .withProperty("SPRING_PROFILES_ACTIVE", "prod");
+        environment.setActiveProfiles("staging");
+        assertThatThrownBy(() -> new ImportGuard().postProcessEnvironment(environment, null))
+                .isInstanceOf(ImportRefusedException.class);
+    }
+
+    @Test
     @DisplayName("US2-1 : en production, la commande s'arrête avant toute connexion à la base et dit pourquoi")
     void stopsBeforeAnyConnection(CapturedOutput output) {
         int code = CjdApplication.runCommand(new String[] {

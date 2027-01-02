@@ -27,6 +27,7 @@ EOF
   [ "$status" -eq 0 ]
   grep -q -- "-p cjd-staging -f .*compose.staging.yml" "$FAKE_LOG"
   grep -q -- "-v $work/classeurs:/import:ro api import-club-data /import --author=admin@example.org$" "$FAKE_LOG"
+  grep -q -- "--user $(stat -c %u:%g "$work/classeurs") " "$FAKE_LOG"
   ! grep -q -- "--apply" "$FAKE_LOG"
   for f in "${FILES[@]}"; do [ -f "$work/classeurs/$f" ]; done
   [ "$(stat -c %a "$work/classeurs")" = 700 ]

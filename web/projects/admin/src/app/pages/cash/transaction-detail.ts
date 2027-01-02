@@ -460,6 +460,8 @@ export class TransactionDetail implements HasUnsavedChanges {
           previous();
         } else if (kind) {
           this.resume(kind);
+        } else {
+          setTimeout(() => this.complement()?.focus());
         }
         stayed?.();
       },

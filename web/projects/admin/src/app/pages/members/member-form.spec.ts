@@ -95,7 +95,7 @@ describe('MemberForm (retirer une exemption)', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<MemberForm>;
 
-  async function open(since: string) {
+  async function open(since: string, phone: string | null = '22000001') {
     await TestBed.configureTestingModule({
       imports: [MemberForm],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -104,7 +104,7 @@ describe('MemberForm (retirer une exemption)', () => {
     fixture = TestBed.createComponent(MemberForm);
     fixture.componentRef.setInput(
       'member',
-      memberDetail({ exemption: { since, reason: 'Décision du bureau' } }),
+      memberDetail({ phone, exemption: { since, reason: 'Décision du bureau' } }),
     );
     fixture.detectChanges();
     await wait(fixture);
@@ -128,6 +128,11 @@ describe('MemberForm (retirer une exemption)', () => {
     fixture.componentInstance.form.controls.name.markAsDirty();
     expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
     expect(root().querySelector('#member-cancel')!.getAttribute('href')).toBe('/members');
+  });
+
+  it('enregistre un membre repris sans téléphone, sans en exiger un (SPEC 038)', async () => {
+    await open(`${currentFiscalYear()}-09-01`, null);
+    expect((await save()).phone).toBe('');
   });
 
   it('n’envoie rien sur l’exemption si elle ne change pas', async () => {

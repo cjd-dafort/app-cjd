@@ -192,8 +192,8 @@ Autres cas :
 - **FR-003**: Le numéro d'origine de chaque membre MUST être conservé comme numéro de membre.
 - **FR-004**: Le montant d'adhésion MUST être enregistré comme une recette distincte des cotisations, à la date
   d'adhésion, dans une catégorie « Adhésion ».
-- **FR-005**: Les données chargées MUST respecter les règles du backoffice (SPEC 013, 014, 022), à la seule exception du
-  téléphone absent.
+- **FR-005**: Les données chargées MUST respecter les règles du backoffice (SPEC 013, 014, 022), à ces exceptions près :
+  le téléphone peut manquer, et une dépense reprise ne se modifie plus (elle se corrige par contre-passation).
 - **FR-006**: Une donnée absente des classeurs MUST rester vide ou porter le repère `[À CONFIRMER]` ; elle MUST NOT être
   devinée.
 - **FR-007**: Chaque paiement de cotisation MUST être lié à une recette de caisse, pour que le suivi et la caisse donnent
@@ -234,7 +234,8 @@ Autres cas :
 - **FR-022**: Un versement repris MUST porter une date provisoire, signalée « Date à confirmer » partout où sa date
   s'affiche ; les rapports qui en contiennent MUST en indiquer le nombre et le montant.
 - **FR-023**: Le trésorier et l'administrateur MUST pouvoir remplacer cette date une seule fois ; ni le montant, ni le
-  compte, ni les mois couverts ne changent.
+  compte, ni les mois couverts ne changent. D'ici là, le versement MUST NOT être rattaché à une subvention, dont les
+  dépenses et recettes sont contrôlées par date.
 - **FR-024**: Le trésorier et l'administrateur MUST pouvoir joindre un justificatif à toute opération reprise qui n'en a
   pas ; une fois joint, il suit les règles de la SPEC 013.
 - **FR-025**: Un versement « Date à confirmer » MUST NOT recevoir de numéro de reçu ; il le reçoit quand sa date est

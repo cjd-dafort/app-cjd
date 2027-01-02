@@ -262,7 +262,11 @@ export class CashJournalDesktop {
 
   constructor() {
     inject(LeaveConfirm).watch(() => this.hasUnsavedChanges());
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.noticeTimer));
+    this.list.detailHolds = () => this.detailPanel()?.hasUnsavedChanges() ?? false;
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.noticeTimer);
+      this.list.detailHolds = () => false;
+    });
     // Première requête à la mesure de la liste ; ensuite, à chaque changement et au retour d'une page entière.
     effect(() => {
       this.service.changes();

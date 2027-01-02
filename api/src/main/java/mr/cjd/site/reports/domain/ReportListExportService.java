@@ -92,10 +92,11 @@ public class ReportListExportService {
             throw ReportErrors.field("ids", "Sélection invalide : 10 000 lignes au plus");
         }
         FiscalYear fiscalYear = which == ReportList.GRANTS ? null : annual.year(year);
+        var report = fiscalYear == null ? null : annual.annual(fiscalYear);
         var table = switch (which) {
-            case CATEGORIES -> categories(annual.annual(fiscalYear));
+            case CATEGORIES -> categories(report);
             case GRANTS -> grantRows();
-            case ACCOUNTS -> accounts(annual.annual(fiscalYear));
+            case ACCOUNTS -> accounts(report);
         };
         var rows = ids.stream()
                 .distinct()
@@ -103,7 +104,8 @@ public class ReportListExportService {
                 .filter(Objects::nonNull)
                 .toList();
         var count = rows.size() + (rows.size() > 1 ? " lignes" : " ligne");
-        var scope = fiscalYear == null ? count : "Exercice " + fiscalYear.label() + " · " + count;
+        var scope =
+                fiscalYear == null ? count : "Exercice " + fiscalYear.label() + " · " + count + pendingDates(report);
         var export = new ListExport(which.title, scope, table.columns(), rows);
         byte[] content;
         if (format == Format.EXCEL) {
@@ -119,6 +121,15 @@ public class ReportListExportService {
                 which.title + " · " + scope + " · " + format.label);
         var suffix = fiscalYear == null ? LocalDate.now(clock).toString() : fiscalYear.label();
         return new Export(which.fileName + "-" + suffix + "." + format.extension, format, content);
+    }
+
+    /** SPEC 038, FR-022 : versements repris comptés à une date provisoire. */
+    private static String pendingDates(AnnualReport report) {
+        var pending = report.pendingDates();
+        return pending.count() == 0
+                ? ""
+                : " · Dates à confirmer : " + pending.count() + (pending.count() > 1 ? " versements" : " versement")
+                        + ", " + pending.amount() + " MRU";
     }
 
     private static Table categories(AnnualReport report) {

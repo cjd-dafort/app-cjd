@@ -25,6 +25,11 @@ final class WorkbookReader {
     /** Jour zéro des dates d'un classeur (calendrier 1900). */
     private static final LocalDate EPOCH = LocalDate.of(1899, 12, 30);
 
+    /** Bien au-delà des classeurs du club : un fichier ou un montant aberrant est refusé avant de remplir la mémoire. */
+    private static final long MAX_FILE_BYTES = 5L * 1024 * 1024;
+
+    private static final BigDecimal MAX_AMOUNT = BigDecimal.valueOf(10_000_000);
+
     private WorkbookReader() {}
 
     /** Une ligne, avec son numéro dans le classeur. */
@@ -38,7 +43,8 @@ final class WorkbookReader {
             }
             String raw;
             if (cell.getType() == CellType.NUMBER) {
-                raw = cell.asNumber().toPlainString();
+                var number = cell.asNumber();
+                raw = Math.abs((long) number.scale()) > 30 ? number.toString() : number.toPlainString();
             } else {
                 raw = cell.getType() == CellType.STRING ? cell.asString() : cell.getRawValue();
             }
@@ -67,7 +73,9 @@ final class WorkbookReader {
         Long amount(int column) {
             var number = number(column);
             try {
-                return number == null || number.signum() < 0 ? null : number.longValueExact();
+                return number == null || number.signum() < 0 || number.compareTo(MAX_AMOUNT) > 0
+                        ? null
+                        : number.longValueExact();
             } catch (ArithmeticException e) {
                 return null;
             }
@@ -127,6 +135,13 @@ final class WorkbookReader {
             throw new ImportUsageException("Fichier absent : " + workbook.fileName + ".xlsx");
         }
         List<Row> rows;
+        try {
+            if (Files.size(file) > MAX_FILE_BYTES) {
+                throw new ImportUsageException("Fichier trop lourd (5 Mo au plus) : " + workbook.fileName + ".xlsx");
+            }
+        } catch (IOException e) {
+            throw new ImportUsageException("Fichier illisible : " + workbook.fileName + ".xlsx");
+        }
         try (var content = new ReadableWorkbook(file.toFile())) {
             if (content.isDate1904()) {
                 throw new ImportUsageException("Calendrier 1904 non pris en charge : " + workbook.fileName + ".xlsx");

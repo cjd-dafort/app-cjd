@@ -172,6 +172,51 @@ describe('ImportedComplement, dans la fiche d’une opération (SPEC 038, US5)',
     expect(q('#confirm-date')).not.toBeNull();
   });
 
+  it('ne prend pas le focus à la date saisie pendant l’envoi du fichier', async () => {
+    await open();
+    await pick();
+    expect(q('#add-receipt-pick')!.getAttribute('aria-disabled')).toBe('true');
+    q('#confirm-date-input')!.focus();
+    http
+      .expectOne('/api/admin/cashbook/receipts')
+      .flush({ id: 'r9', contentType: 'application/pdf', size: 10 });
+    await wait(fixture);
+    await new Promise((done) => setTimeout(done));
+    expect(document.activeElement?.id).toBe('confirm-date-input');
+  });
+
+  it('accepte un fichier déposé et refuse les autres formats', async () => {
+    await open();
+    const drop = async (type: string) => {
+      const event = new Event('drop', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'dataTransfer', {
+        value: { files: [new File(['x'], 'essai', { type })] },
+      });
+      q('#add-receipt')!.dispatchEvent(event);
+      await wait(fixture);
+      expect(event.defaultPrevented).toBe(true);
+    };
+    await drop('text/plain');
+    expect(text('#add-receipt-error')).toBe('Choisissez une image ou un PDF');
+    await drop('image/png');
+    http
+      .expectOne('/api/admin/cashbook/receipts')
+      .flush({ id: 'r9', contentType: 'image/jpeg', size: 10 });
+    await wait(fixture);
+    expect(q('#add-receipt-save')).not.toBeNull();
+  });
+
+  it('« Continuer » ramène à la date commencée', async () => {
+    await open();
+    await type('2026-08-20');
+    fixture.componentInstance.requestLeave(() => undefined);
+    await wait(fixture);
+    fixture.componentInstance.stay();
+    await wait(fixture);
+    await new Promise((done) => setTimeout(done));
+    expect(document.activeElement?.id).toBe('confirm-date-input');
+  });
+
   it('explique un envoi de fichier refusé et laisse recommencer', async () => {
     await open();
     await pick();

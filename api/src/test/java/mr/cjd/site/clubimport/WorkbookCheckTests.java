@@ -71,6 +71,20 @@ class WorkbookCheckTests {
                         org.assertj.core.groups.Tuple.tuple(false, false, null));
     }
 
+    @Test
+    @DisplayName("Un don anonyme ne garde ni le donateur ni l'observation, qui peut le nommer")
+    void anonymousDonationNamesNobody() {
+        var sample = new SampleWorkbooks()
+                .set(INCOMES, 2, 1, "Fictif Donateur")
+                .set(INCOMES, 2, 2, "Don")
+                .set(INCOMES, 2, 5, "Don anonyme de Fictif Donateur");
+        assertThat(check(sample).data().incomes()).first().satisfies(line -> {
+            assertThat(line.anonymous()).isTrue();
+            assertThat(line.donor()).isNull();
+            assertThat(line.label()).isEqualTo("Don anonyme");
+        });
+    }
+
     static Stream<Arguments> anomalies() {
         return Stream.of(
                 blocking("Adhesions:5 TOTAL_MISMATCH", s -> s.set(MEMBERS, 5, 4, 149)),
@@ -108,6 +122,8 @@ class WorkbookCheckTests {
                         s -> s.set(DUES, 3, 3, 40).set(DUES, 3, 4, 200)),
                 notBlocking("Entrees:2 DONOR_MISSING", s -> s.set(INCOMES, 2, 1, null)),
                 notBlocking("Sorties:3 PAYEE_IS_ACCOUNT", s -> s),
+                notBlocking("Sorties:2 PAYEE_IS_ACCOUNT", s -> s.set(EXPENSES, 2, 4, "Via Masrvi 22 00 00 01")),
+                blocking("Entrees:2 INVALID_AMOUNT", s -> s.set(INCOMES, 2, 3, 1e15)),
                 notBlocking("Sorties:2 NO_RECEIPT", s -> s));
     }
 

@@ -39,3 +39,8 @@ infra/.deploy/
 
 # Données réelles du club (SPEC 038) : noms, téléphones, montants. Dépôt public : jamais commitées.
 /data/
+*.[xX][lL][sS]
+*.[xX][lL][sS][xXmMbB]
+*.[oO][dD][sS]
+*.[cC][sS][vV]
+*.numbers

@@ -82,7 +82,8 @@ reporter à la main dans `.env.staging`.
 5. À blanc : `sudo /opt/cjd-staging/infra/import-staging.sh ~/classeurs --author=<e-mail d'un administrateur de la recette>`.
    Corriger `decisions.csv` tant que le code n'est pas 0.
 6. Charger : la même commande avec `--apply`. Les classeurs sont supprimés du serveur après un chargement réussi.
-7. Vérifier les totaux affichés, puis l'absence de `[DÉMO]` au registre et en caisse.
+7. Vérifier les totaux affichés, puis l'absence de `[DÉMO]` au registre et en caisse, et celle du dossier
+   `~/classeurs` : si la connexion est tombée pendant le chargement, il faut le supprimer à la main.
 
 Recharger : revenir à l'étape 3. Les redéploiements gardent les données ; un second chargement est refusé.
 
@@ -91,7 +92,8 @@ circulent sans chiffrement entre le navigateur et le serveur. Les relances et le
 conversation avec de **vrais membres** : ne rien envoyer pendant un essai. Les e-mails, eux, restent capturés.
 Chaque personne qui a un compte trésorier ou administrateur de la recette voit ces données.
 
-Revenir à la démonstration : retirer la ligne `STAGING_DEMO_LOCATIONS`, puis remise à zéro.
+Revenir à la démonstration : retirer la ligne `STAGING_DEMO_LOCATIONS`, puis remise à zéro aussitôt, sans fusion
+entre les deux : un déploiement chargerait la démonstration par-dessus les données réelles.
 
 ## Limites assumées
 

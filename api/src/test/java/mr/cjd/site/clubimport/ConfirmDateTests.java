@@ -250,4 +250,27 @@ class ConfirmDateTests extends LoadedImportTest {
                     .doesNotContain("Fictif", "Imaginaire", "22000001", "33000002", "1750", "Masrvi\"");
         }
     }
+
+    @Test
+    @DisplayName("FR-009 : la fiche d'un membre repris sans téléphone se modifie sans en inventer un")
+    void memberWithoutPhoneCanBeEdited() {
+        var admin = openSession("ADMIN").browser();
+        var id = jdbc.queryForObject("select id from member where phone_pending", UUID.class);
+        var path = "/api/admin/members/" + id;
+        var fields = new java.util.HashMap<String, Object>(java.util.Map.of(
+                "name", "Fictif Septième", "phone", "", "joinedOn", "2026-03-01", "category", "STUDENT"));
+        fields.put("version", json(admin.get(path)).get("version").asInt());
+        expected(admin.patch(path, body(fields)), HttpStatus.OK);
+        assertThat(jdbc.queryForObject(
+                        "select category || '|' || phone_pending from member where id = ?", String.class, id))
+                .isEqualTo("STUDENT|true");
+
+        // Une fois saisi, le téléphone redevient obligatoire.
+        fields.put("phone", "22000007");
+        fields.put("version", json(admin.get(path)).get("version").asInt());
+        expected(admin.patch(path, body(fields)), HttpStatus.OK);
+        fields.put("phone", "");
+        fields.put("version", json(admin.get(path)).get("version").asInt());
+        expected(admin.patch(path, body(fields)), HttpStatus.BAD_REQUEST);
+    }
 }

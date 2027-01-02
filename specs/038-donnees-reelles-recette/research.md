@@ -69,7 +69,8 @@
 ## R-09 Membre sans téléphone
 
 - **Decision**: `member.phone_pending` ; la contrainte devient « téléphone présent, ou membre anonymisé, ou téléphone à
-  confirmer ». Saisir un téléphone remet l'indicateur à faux ; le formulaire continue de l'exiger.
+  confirmer ». Saisir un téléphone remet l'indicateur à faux ; le formulaire l'exige toujours, sauf pour un membre qui
+  n'en a pas encore : sa fiche s'enregistre sans en inventer un.
 
 ## R-10 Traces
 
