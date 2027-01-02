@@ -1,2 +1,3 @@
 org.springframework.boot.EnvironmentPostProcessor=\
-mr.cjd.site.demo.DemoModeGuard
+mr.cjd.site.demo.DemoModeGuard,\
+mr.cjd.site.clubimport.ImportGuard

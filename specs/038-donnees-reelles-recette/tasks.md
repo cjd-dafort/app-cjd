@@ -8,7 +8,7 @@
 
 - [X] T001 Ajouter `fastexcel-reader` (version de `fastexcel`) dans `api/pom.xml`
 - [X] T002 [P] Ajouter les termes reprise, adhésion, date à confirmer, versement dans `docs/glossary.md`
-- [ ] T003 [P] Créer le générateur de classeurs fictifs, avec une variante par anomalie du contrat, dans `api/src/test/java/mr/cjd/site/clubimport/SampleWorkbooks.java`
+- [X] T003 [P] Créer le générateur de classeurs fictifs, avec une variante par anomalie du contrat, dans `api/src/test/java/mr/cjd/site/clubimport/SampleWorkbooks.java`
 
 ## Phase 2: Foundational
 
@@ -22,13 +22,13 @@
 
 **Goal**: contrôle à blanc complet. **Independent Test**: chaque anomalie fictive est signalée, base inchangée. Placée avant l'US1, qui en dépend.
 
-- [ ] T009 [P] [US3] Tester la lecture et chaque code d'anomalie du contrat dans `api/src/test/java/mr/cjd/site/clubimport/WorkbookCheckTests.java` (US3-1, SC-005)
-- [ ] T010 [P] [US3] Tester la commande à blanc, les codes de retour et la base inchangée dans `api/src/test/java/mr/cjd/site/clubimport/ImportCommandTests.java` (US3-1, US3-2, US3-3)
-- [ ] T011 [US3] Créer le module et la lecture des classeurs dans `api/src/main/java/mr/cjd/site/clubimport/` (`package-info.java`, `WorkbookReader.java`)
-- [ ] T012 [US3] Lire `decisions.csv` (`CATEGORIE`, `MENSUALITE`, `GARDER`, `EXCLURE`) dans `api/src/main/java/mr/cjd/site/clubimport/Decisions.java`
-- [ ] T013 [US3] Implémenter les contrôles et la normalisation des téléphones dans `api/src/main/java/mr/cjd/site/clubimport/WorkbookCheck.java`
-- [ ] T014 [US3] Implémenter le rapport sans donnée personnelle dans `api/src/main/java/mr/cjd/site/clubimport/ImportReport.java`
-- [ ] T015 [US3] Ajouter `import-club-data` à `api/src/main/java/mr/cjd/site/CjdApplication.java` et créer `api/src/main/java/mr/cjd/site/clubimport/ImportCommand.java`
+- [X] T009 [P] [US3] Tester la lecture et chaque code d'anomalie du contrat dans `api/src/test/java/mr/cjd/site/clubimport/WorkbookCheckTests.java` (US3-1, SC-005)
+- [X] T010 [P] [US3] Tester la commande à blanc, les codes de retour et la base inchangée dans `api/src/test/java/mr/cjd/site/clubimport/ImportCommandTests.java` (US3-1, US3-2, US3-3)
+- [X] T011 [US3] Créer le module et la lecture des classeurs dans `api/src/main/java/mr/cjd/site/clubimport/` (`package-info.java`, `WorkbookReader.java`)
+- [X] T012 [US3] Lire `decisions.csv` (`CATEGORIE`, `MENSUALITE`, `GARDER`, `EXCLURE`) dans `api/src/main/java/mr/cjd/site/clubimport/Decisions.java`
+- [X] T013 [US3] Implémenter les contrôles et la normalisation des téléphones dans `api/src/main/java/mr/cjd/site/clubimport/WorkbookCheck.java`
+- [X] T014 [US3] Implémenter le rapport sans donnée personnelle dans `api/src/main/java/mr/cjd/site/clubimport/ImportReport.java`
+- [X] T015 [US3] Ajouter `import-club-data` à `api/src/main/java/mr/cjd/site/CjdApplication.java` et créer `api/src/main/java/mr/cjd/site/clubimport/ImportCommand.java`
 
 **Checkpoint**: les vrais classeurs peuvent être contrôlés en local.
 
@@ -36,12 +36,12 @@
 
 **Goal**: chargement complet ou sans effet. **Independent Test**: totaux égaux aux lignes « Total » fictives.
 
-- [ ] T016 [P] [US1] Tester membres, numéros repris, séquence suivante et téléphone absent dans `api/src/test/java/mr/cjd/site/clubimport/ImportMembersTests.java` (US1-1)
-- [ ] T017 [P] [US1] Tester les mois consécutifs depuis l'adhésion, le découpage par exercice, l'avance et l'égalité suivi / caisse dans `api/src/test/java/mr/cjd/site/clubimport/ImportDuesTests.java` (US1-2)
-- [ ] T018 [P] [US1] Tester adhésions, entrées, sorties, totaux, absence de démonstration et retour arrière sur échec dans `api/src/test/java/mr/cjd/site/clubimport/ImportCashTests.java` (US1-3, US1-4, US1-5) ; dons anonymes ou `[À CONFIRMER]`, bénéficiaire, compte Masrvi unique
-- [ ] T019 [US1] Créer `api/src/main/java/mr/cjd/site/cashbook/api/CashIntake.java` et son implémentation dans `cashbook/domain/`
-- [ ] T020 [US1] Créer `api/src/main/java/mr/cjd/site/members/api/MemberIntake.java` et son implémentation : membres, barèmes, paiements sans reçu, mois figés
-- [ ] T021 [US1] Écrire le chargement en une transaction, avec une ligne au journal d'activité, dans `api/src/main/java/mr/cjd/site/clubimport/ClubDataImport.java`
+- [X] T016 [P] [US1] Tester membres, numéros repris, séquence suivante et téléphone absent dans `api/src/test/java/mr/cjd/site/clubimport/ImportMembersTests.java` (US1-1)
+- [X] T017 [P] [US1] Tester les mois consécutifs depuis l'adhésion, le découpage par exercice, l'avance et l'égalité suivi / caisse dans `api/src/test/java/mr/cjd/site/clubimport/ImportDuesTests.java` (US1-2)
+- [X] T018 [P] [US1] Tester adhésions, entrées, sorties, totaux, absence de démonstration et retour arrière sur échec dans `api/src/test/java/mr/cjd/site/clubimport/ImportCashTests.java` (US1-3, US1-4, US1-5) ; dons anonymes ou `[À CONFIRMER]`, bénéficiaire, compte Masrvi unique
+- [X] T019 [US1] Créer `api/src/main/java/mr/cjd/site/cashbook/api/CashIntake.java` et son implémentation dans `cashbook/domain/`
+- [X] T020 [US1] Créer `api/src/main/java/mr/cjd/site/members/api/MemberIntake.java` et son implémentation : membres, barèmes, paiements sans reçu, mois figés
+- [X] T021 [US1] Écrire le chargement en une transaction, avec une ligne au journal d'activité, dans `api/src/main/java/mr/cjd/site/clubimport/ClubDataImport.java`
 - [ ] T022 [P] [US1] Afficher `[À CONFIRMER]` pour un téléphone absent, mobile et desktop, dans `web/projects/admin/src/app/pages/members/members-desktop.ts`, `members-list.ts` et `member-detail.html`, avec leurs tests
 
 **Checkpoint**: données réelles visibles en local.
@@ -50,10 +50,10 @@
 
 **Goal**: rien n'est exposé. **Independent Test**: valeurs fictives introuvables dans les sorties, chargement refusé en production.
 
-- [ ] T023 [P] [US2] Tester le refus en production et hors des profils `staging` et `dev` dans `api/src/test/java/mr/cjd/site/clubimport/ImportGuardTests.java` (US2-1, FR-017)
-- [ ] T024 [P] [US2] Tester qu'aucun nom, téléphone ou montant ne sort, y compris sur une erreur de la base, dans `api/src/test/java/mr/cjd/site/clubimport/ImportOutputTests.java` (US2-3)
+- [X] T023 [P] [US2] Tester le refus en production et hors des profils `staging` et `dev` dans `api/src/test/java/mr/cjd/site/clubimport/ImportGuardTests.java` (US2-1, FR-017)
+- [X] T024 [P] [US2] Tester qu'aucun nom, téléphone ou montant ne sort, y compris sur une erreur de la base, dans `api/src/test/java/mr/cjd/site/clubimport/ImportOutputTests.java` (US2-3)
 - [ ] T025 [P] [US2] Tester que les API publiques n'exposent rien de la reprise dans `api/src/test/java/mr/cjd/site/clubimport/ImportPublicSurfaceTests.java` (US2-5)
-- [ ] T026 [US2] Implémenter les refus dans `api/src/main/java/mr/cjd/site/clubimport/ImportGuard.java`
+- [X] T026 [US2] Implémenter les refus dans `api/src/main/java/mr/cjd/site/clubimport/ImportGuard.java`
 - [ ] T027 [P] [US2] Refuser tout classeur suivi par git : étendre `.claude/hooks/garde-fichiers.mjs` et ses tests, et ajouter le contrôle à la CI dans `.github/workflows/` (US2-2)
 - [ ] T028 [US2] Tester puis écrire `infra/import-staging.sh` (à blanc ou `--apply`, montage en lecture seule, suppression des classeurs après succès) avec `infra/tests/import-staging.bats` (US2-4)
 - [ ] T029 [P] [US2] Tester que le registre, les cotisations et la caisse reprises répondent 401 sans session et 403 pour un éditeur dans `api/src/test/java/mr/cjd/site/clubimport/ImportAccessTests.java` (FR-016)
@@ -62,7 +62,7 @@
 
 **Goal**: recharge sûre. **Independent Test**: charger, remettre à zéro, recharger : mêmes totaux.
 
-- [ ] T030 [P] [US4] Tester second chargement refusé, chargement refusé si des membres ou opérations de démonstration sont présents, recharge identique et redémarrage sans ajout dans `api/src/test/java/mr/cjd/site/clubimport/ImportReloadTests.java` (US4-1, US4-2, US4-3)
+- [X] T030 [P] [US4] Tester second chargement refusé, chargement refusé si des membres ou opérations de démonstration sont présents, recharge identique et redémarrage sans ajout dans `api/src/test/java/mr/cjd/site/clubimport/ImportReloadTests.java` (US4-1, US4-2, US4-3)
 - [ ] T031 [US4] Passer `STAGING_DEMO_LOCATIONS` à l'API dans `infra/compose.staging.yml` et `infra/.env.staging.example`, et adapter le contrôle « démonstration seulement » de `infra/tests/staging-isolation.sh`
 - [ ] T032 [US4] Ajouter `import-staging.sh` à la liste blanche de `infra/staging-entry.sh` et à `infra/tests/staging-entry.bats`, et l'envoyer depuis `.github/workflows/staging.yml`
 
@@ -86,7 +86,7 @@
 - [ ] T043 [P] Mettre à jour `specs/024-deploiement-recette/spec.md` (US2-4, FR-010, SC-003), `docs/runbooks/recette.md` (données réelles en HTTP, relances WhatsApp vers de vrais membres), `.claude/rules/infra-securite.md`, `docs/adr/0007-modele-de-caisse.md` et le skill `demo-local` (FR-021)
 - [ ] T044 `./mvnw verify`, `npm run build && npm test`, E2E affectés, bats et shellcheck verts
 - [ ] T045 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl`, puis `verification-maquette` soumise à l'utilisateur ; ouvrir la PR et suivre la CI jusqu'à `ci-ok`
-- [ ] T046 Avec l'utilisateur : contrôler les vrais classeurs en local et remplir `data/decisions.csv`
+- [X] T046 Avec l'utilisateur : contrôler les vrais classeurs en local et remplir `data/decisions.csv`
 - [ ] T047 Après confirmation de l'utilisateur : remise à zéro puis chargement de la recette selon `quickstart.md`, en mesurant la durée (SC-006)
 - [ ] T048 Le trésorier compare le solde Masrvi réel au solde affiché (SC-007)
 

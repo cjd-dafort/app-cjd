@@ -136,6 +136,8 @@ public abstract class AuthIntegrationTest {
         jdbc.update("delete from media");
         // La base est remise à zéro hors de l'application : le cache public ne le sait pas, on le vide ici.
         caches.getCacheNames().forEach(name -> caches.getCache(name).clear());
+        // SPEC 038 : la trace d'un chargement référence son auteur.
+        jdbc.update("delete from club_data_import");
         jdbc.update("delete from users");
     }
 

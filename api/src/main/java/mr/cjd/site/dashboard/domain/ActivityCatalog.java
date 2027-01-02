@@ -117,6 +117,7 @@ public final class ActivityCatalog {
         add(ActivityDomain.MEMBERS, "due.scale.updated", "a modifié le barème");
         add(ActivityDomain.MEMBERS, "due.scale.corrected", "a corrigé le barème");
         add(ActivityDomain.MEMBERS, "due.export", "a exporté les cotisations");
+        add(ActivityDomain.MEMBERS, "club.data.imported", "a repris les données du club");
 
         add(ActivityDomain.CARDS, "card.issued", "a émis une carte");
         add(ActivityDomain.CARDS, "card.reissued", "a réémis une carte");

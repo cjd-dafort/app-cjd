@@ -21,7 +21,7 @@ UTF-8, séparateur `;`, en-tête `fichier;ligne;decision;valeur`. Le numéro de 
 |---|---|---|
 | `CATEGORIE` | Sorties | nom français d'une catégorie de dépense active |
 | `MENSUALITE` | Versements (ligne vide) | montant mensuel en MRU ; obligatoire |
-| `GARDER` | tous | vide : l'anomalie bloquante est acceptée |
+| `GARDER` | tous | vide : accepte `TOTAL_MISMATCH`, `NOT_MULTIPLE`, `POSSIBLE_DOUBLE_COUNT` ou `INVALID_PHONE` (téléphone alors à confirmer) ; jamais une donnée illisible |
 | `EXCLURE` | Entrees, Sorties | motif ; la ligne sort des totaux et figure au rapport |
 
 ## Anomalies
@@ -30,7 +30,8 @@ UTF-8, séparateur `;`, en-tête `fichier;ligne;decision;valeur`. Le numéro de 
 |---|---|---|
 | `TOTAL_MISMATCH` | oui | somme différente de la ligne « Total » |
 | `DUPLICATE_ID`, `UNKNOWN_MEMBER` | oui | numéro en double, ou présent dans un seul fichier |
-| `INVALID_DATE`, `INVALID_AMOUNT`, `INVALID_PHONE` | oui | illisible, nul, négatif ou non entier |
+| `INVALID_NAME` | oui | nom absent ou de plus de 120 caractères |
+| `INVALID_DATE`, `INVALID_AMOUNT`, `INVALID_PHONE` | oui | illisible, nul, négatif ou non entier ; date future, ou date d'adhésion différente entre les deux classeurs |
 | `NOT_MULTIPLE` | oui | versement qui n'est pas un multiple du montant mensuel |
 | `CATEGORY_MISSING`, `MONTHLY_AMOUNT_MISSING` | oui | décision `CATEGORIE` ou `MENSUALITE` absente |
 | `POSSIBLE_DOUBLE_COUNT` | oui | entrée qui évoque une cotisation |
