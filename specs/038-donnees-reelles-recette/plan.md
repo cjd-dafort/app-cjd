@@ -9,8 +9,7 @@
 Une commande d'exploitation `import-club-data` lit les quatre classeurs et un fichier de décisions, contrôle tout, puis
 charge membres, adhésions, cotisations et caisse en une seule transaction. Les versements sans date portent une date
 provisoire « à confirmer », que le trésorier remplace une fois. Un justificatif peut être joint ensuite à toute opération
-reprise. La recette garde la démonstration du site mais plus celle des membres ni de la caisse. Le chargement est refusé
-tant que la recette n'est pas en HTTPS.
+reprise. La recette garde la démonstration du site mais plus celle des membres ni de la caisse.
 
 ## Technical Context
 
@@ -32,7 +31,7 @@ détail d'opération, rapports), plus le refus de clôture.
 | II. Mobile et desktop | écrans existants modifiés dans les deux formats, E2E dans les deux | OK |
 | V. Rien d'inventé | date et téléphone absents marqués, jamais devinés ; anomalies signalées | OK |
 | VI. Le bureau garde la main | chargement et confirmation de date tracés | OK |
-| VII. Sécurité par défaut | HTTPS exigé, classeurs hors dépôt et supprimés du serveur, sorties sans donnée personnelle | OK, accord du bureau à recueillir |
+| VII. Sécurité par défaut | classeurs hors dépôt et supprimés du serveur, sorties sans donnée personnelle, accès par rôle | Écart : recette en HTTP, voir ci-dessous |
 | VIII. Simple à exploiter | une commande, un script | OK |
 | IX. Testé | un test par scénario | OK |
 | X. Fidèle aux maquettes | « Date à confirmer », sa saisie et l'ajout d'un justificatif ne sont sur aucune planche | Écart, voir ci-dessous |
@@ -73,4 +72,5 @@ règles métier restent dans leur module.
 |-----------|------------|-------------------------------------|
 | Interface sans planche (X) | date et justificatif saisis après coup, décision de l'utilisateur du 2027-01-02 | la deviner violerait le principe V ; composants existants, rendu soumis à l'utilisateur |
 | Exception à l'immuabilité (SPEC 013, ADR-0007) | remplacer une fois une date provisoire | annuler et ressaisir doublerait les écritures |
+| Données réelles sur une recette en HTTP, cookies sans `Secure` (VII) | décision de l'utilisateur du 2027-01-02 | HTTPS proposé et écarté ; mot de passe de recette et rôles conservés |
 | Données réelles en recette (SPEC 024) | demande de l'utilisateur | l'anonymisation empêche le bureau de reconnaître ses cas |

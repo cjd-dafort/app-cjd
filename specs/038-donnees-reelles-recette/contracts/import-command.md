@@ -10,7 +10,7 @@ Dossier : `Adhesions.xlsx`, `Versements.xlsx`, `Entrees.xlsx`, `Sorties.xlsx`, `
 |---|---|
 | 0 | contrôle sans anomalie bloquante, ou chargement réussi |
 | 1 | usage : dossier, fichier, colonne ou auteur invalide |
-| 2 | refus (profil, accès non chiffré, déjà chargé, données de démonstration présentes) ou échec ; base inchangée |
+| 2 | refus (profil, déjà chargé, données de démonstration présentes) ou échec ; base inchangée |
 | 3 | anomalies bloquantes ; base inchangée |
 
 ## `decisions.csv`

@@ -55,23 +55,16 @@
   (`ignoreMigrationPatterns`), à vérifier par un test.
 - **Conséquence**: passer en données réelles exige une remise à zéro. Un futur lot de membres ou de caisse va dans `club/`.
 
-## R-07 Accès chiffré à la recette — choix soumis à l'utilisateur
+## R-07 Accès à la recette
 
-- **Decision proposée**: sous-domaine `recette.<domaine>` servi en HTTPS par le proxy de production, qui relaie vers la
-  recette ; le port 9091 n'est plus publié. C'est l'adresse prévue au départ par la SPEC 024 (session du 2026-12-14).
-- **Rationale**: les ports 80 et 443, nécessaires au certificat, sont tenus par la production. Certificat reconnu, usage
-  au téléphone sans avertissement.
-- **Coût**: un enregistrement DNS, et une modification du proxy de production. Elle revient sur la séparation complète des
-  deux piles décrite dans `docs/runbooks/recette.md`.
-- **Alternatives considered**: certificat obtenu par défi DNS et servi par le proxy de la recette sur 9091 (piles séparées,
-  mais jeton du fournisseur DNS à garder sur le serveur) ; certificat autosigné sur 9091 (avertissement à chaque visite, habitude dangereuse) ; tunnel
-  SSH (sûr et sans changement, mais inutilisable par le bureau) ; masquer les téléphones (contraire à la demande).
-- **Statut**: à trancher par l'utilisateur ; bloque le chargement sur le serveur, pas le développement.
+- **Decision**: la recette reste en HTTP sur le port 9091, sans changement (décision de l'utilisateur du 2027-01-02).
+- **Conséquence**: la phrase « aucune donnée réelle » de `docs/runbooks/recette.md` devient fausse ; la procédure décrit le
+  risque accepté.
 
-## R-08 Refus hors de la recette chiffrée
+## R-08 Environnements admis
 
-- **Decision**: la commande refuse tout profil autre que `staging` ou `dev`. Sous `staging`, elle exige une adresse
-  publique en `https://` et des cookies sécurisés. Sous `dev`, seule une adresse locale est admise.
+- **Decision**: la commande n'est admise que sous les profils `staging` et `dev`, et refusée dès que `prod` est actif, comme
+  le mode démonstration (`DemoModeGuard`).
 
 ## R-09 Membre sans téléphone
 

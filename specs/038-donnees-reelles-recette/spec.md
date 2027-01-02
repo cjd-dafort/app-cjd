@@ -10,8 +10,7 @@
 
 **Écart assumé** : la SPEC 024 (US2-4, FR-010, SC-003) réserve la recette aux données de démonstration. Cette spec revient
 sur ce choix, à la demande du développeur, pour les **membres, les cotisations et la caisse** seulement. Le reste de la
-SPEC 024 (isolement, e-mails capturés, mot de passe, non-indexation) reste dû. En contrepartie, l'accès à la recette doit
-être chiffré avant tout chargement (US2).
+SPEC 024 (isolement, e-mails capturés, mot de passe, non-indexation) reste dû.
 
 **Dépôt public** : aucun nom, téléphone ni montant réel ne figure dans cette spec. Les anomalies relevées sont décrites
 sans identifier personne ; leur détail est tenu hors du dépôt.
@@ -27,6 +26,8 @@ Décisions de l'utilisateur :
   à la main après l'import.
 - Q: Quel compte pour les adhésions, les cotisations et les sorties ? → A: Masrvi pour tout.
 - Q: Quelle catégorie pour les membres ? → A: « Membre actif » pour tous, à corriger ensuite à la main.
+- Q: La recette doit-elle être servie en HTTPS avant le chargement ? → A: Non, HTTPS n'est pas requis pour la recette.
+- Q: Faut-il la validation du bureau pour importer les données réelles ? → A: Non.
 
 Conséquence déduite : une opération de caisse a toujours une date et ne se modifie plus une fois validée (SPEC 013). Un
 versement repris porte donc une date provisoire signalée « Date à confirmer », complétée une seule fois (US5).
@@ -65,16 +66,14 @@ cotisations et la caisse aux lignes « Total » des fichiers.
 Les noms, téléphones et versements des membres ne sont visibles que des personnes autorisées, pendant le transport, le
 chargement et la consultation.
 
-**Why this priority**: le dépôt est public et la recette est aujourd'hui servie sans chiffrement. Charger les données
-sans traiter ces deux points les exposerait.
+**Why this priority**: le dépôt est public ; une donnée qui y entre ne s'en efface pas simplement.
 
-**Independent Test**: vérifier que la recette refuse un accès non chiffré, puis chercher les valeurs des classeurs
-fictifs dans le dépôt, les versions publiées et les journaux : aucune occurrence.
+**Independent Test**: lancer le chargement en production (refusé), puis chercher les valeurs des classeurs fictifs dans le dépôt, les versions publiées et les journaux : aucune occurrence.
 
 **Acceptance Scenarios**:
 
-1. **Given** une recette accessible sans chiffrement, **When** le développeur lance le chargement des données réelles,
-   **Then** il est refusé avec un message qui en donne la raison.
+1. **Given** l'environnement de production, **When** le chargement est lancé, **Then** il est refusé avec un message qui
+   en donne la raison.
 2. **Given** les classeurs dans `data/`, **When** le développeur prépare un commit, **Then** ils n'y entrent pas.
 3. **Given** un chargement réussi ou en échec, **When** on lit les journaux, **Then** ils citent le fichier, la ligne et
    la règle en cause, jamais un nom, un téléphone ou un montant.
@@ -214,7 +213,7 @@ Autres cas :
 
 - **FR-013**: Les classeurs et toute copie de leur contenu MUST NOT entrer dans le dépôt, les versions publiées, la chaîne
   d'intégration ou les journaux ; les tests utilisent des classeurs fictifs.
-- **FR-014**: Le chargement MUST être refusé tant que la recette est accessible sans chiffrement.
+- **FR-014**: *Retirée le 2027-01-02* (HTTPS non requis pour la recette).
 - **FR-015**: Les classeurs MUST être transmis au serveur par un canal chiffré et en être supprimés après le chargement.
 - **FR-016**: L'accès aux données chargées MUST rester réservé aux rôles prévus par les SPEC 013 et 014, derrière les
   identifiants de la recette.
@@ -259,7 +258,7 @@ Autres cas :
 - **SC-002**: L'écart entre les totaux de la recette et ceux des classeurs est de 0 MRU pour chaque fichier, hors
   corrections décidées par le bureau et listées dans le rapport.
 - **SC-003**: 0 nom, téléphone ou montant réel dans le dépôt, les versions publiées et les journaux.
-- **SC-004**: 0 page de la recette accessible sans chiffrement une fois les données chargées.
+- **SC-004**: 0 donnée issue des classeurs visible sans les identifiants de recette et un compte du backoffice autorisé.
 - **SC-005**: 100 % des anomalies présentes dans les classeurs fictifs de test sont signalées par le contrôle à blanc.
 - **SC-006**: Le développeur recharge la recette depuis zéro en moins de 15 minutes.
 - **SC-007**: Le solde de caisse affiché est comparé par le trésorier au solde réel et tout écart est expliqué.
@@ -267,8 +266,10 @@ Autres cas :
 ## Assumptions
 
 - « La recette » désigne l'environnement de la SPEC 024, et non les recettes de la caisse.
-- Données chargées telles quelles, sans anonymisation : le bureau veut reconnaître ses membres. Son accord pour cet usage
-  est à recueillir avant le chargement (constitution VII et gouvernance) `[À CONFIRMER]`.
+- Données chargées telles quelles, sans anonymisation : le bureau veut reconnaître ses membres. L'utilisateur a
+  décidé que la validation du bureau n'est pas requise.
+- La recette reste servie en HTTP : mots de passe, sessions et données des membres y circulent en clair. Risque accepté par
+  l'utilisateur le 2027-01-02 ; ne jamais y réutiliser un mot de passe de production.
 - Les classeurs sont une photographie : pas de synchronisation. Après le chargement, la saisie se fait dans le backoffice.
 - Le montant mensuel est celui utilisé par les formules du classeur des versements, identique pour tous.
 - Aucun écran nouveau. Des écrans existants changent : téléphone absent, mention « Date à confirmer », saisie de la date
@@ -282,12 +283,12 @@ Autres cas :
 
 - SPEC 013 (caisse), SPEC 014 et 022 (registre, cotisations, barème), SPEC 021 (numéro de membre), SPEC 024 (recette,
   remise à zéro), SPEC 025 (données de démonstration).
-- Un accès chiffré à la recette : elle n'a aujourd'hui ni nom de domaine ni certificat.
 
 ## Out of Scope
 
 - Chargement en production : même besoin probable, mais dans une spec distincte une fois la recette validée.
 - Actions, actualités, bureau et comptes utilisateurs réels, cités dans la carte Trello « Préparation des données de la
   recette » : absents des classeurs fournis.
+- Accès HTTPS à la recette.
 - Import de classeurs depuis le backoffice.
 - Correction des classeurs eux-mêmes.
