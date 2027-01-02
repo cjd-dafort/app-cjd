@@ -84,8 +84,8 @@
 ## Phase 8: Polish et chargement
 
 - [X] T043 [P] Mettre à jour `specs/024-deploiement-recette/spec.md` (US2-4, FR-010, SC-003), `docs/runbooks/recette.md` (données réelles en HTTP, relances WhatsApp vers de vrais membres), `.claude/rules/infra-securite.md`, `docs/adr/0007-modele-de-caisse.md` et le skill `demo-local` (FR-021)
-- [ ] T044 `./mvnw verify`, `npm run build && npm test`, E2E affectés, bats et shellcheck verts
-- [ ] T045 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl`, puis `verification-maquette` soumise à l'utilisateur ; ouvrir la PR et suivre la CI jusqu'à `ci-ok`
+- [X] T044 `./mvnw verify`, `npm run build && npm test`, E2E affectés, bats et shellcheck verts
+- [X] T045 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl`, puis `verification-maquette` soumise à l'utilisateur ; ouvrir la PR et suivre la CI jusqu'à `ci-ok`
 - [X] T046 Avec l'utilisateur : contrôler les vrais classeurs en local et remplir `data/decisions.csv`
 - [ ] T047 Après confirmation de l'utilisateur : remise à zéro puis chargement de la recette selon `quickstart.md`, en mesurant la durée (SC-006)
 - [ ] T048 Le trésorier compare le solde Masrvi réel au solde affiché (SC-007)
