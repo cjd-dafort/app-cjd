@@ -1,0 +1,61 @@
+openapi: 3.1.0
+info: { title: Compléter les opérations reprises (SPEC 038, US5), version: 1.0.0 }
+# Toutes les routes : 401 sans session, 403 pour un éditeur ; trésorier et administrateur admis.
+paths:
+  /api/admin/cashbook/transactions/{id}/confirm-date:
+    post:
+      summary: Remplace une seule fois la date provisoire ; s'applique à toutes les parts du versement.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, version]
+              properties:
+                date: { type: string, format: date }
+                version: { type: integer }
+      responses:
+        "200": { description: Détail de l'opération à jour (TransactionDetail) }
+        "400": { description: Date absente ou future }
+        "401": { description: Sans session }
+        "403": { description: Éditeur }
+        "404": { description: Opération inconnue }
+        "409": { description: "DATE_NOT_PENDING, MONTH_CLOSED, ou version périmée" }
+  /api/admin/cashbook/transactions/{id}/receipt:
+    post:
+      summary: Joint un justificatif à une opération reprise qui n'en a pas ; définitif.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [receiptId]
+              properties:
+                receiptId: { type: string, format: uuid, description: Fichier envoyé par la route existante, pas encore joint }
+      responses:
+        "200": { description: Détail de l'opération à jour (TransactionDetail) }
+        "400": { description: Justificatif absent, d'un autre auteur ou déjà joint }
+        "401": { description: Sans session }
+        "403": { description: Éditeur }
+        "404": { description: Opération inconnue }
+        "409": { description: "NOT_IMPORTED, RECEIPT_PRESENT ou opération annulée" }
+  /api/admin/cashbook/transactions:
+    get:
+      summary: Liste existante, avec un filtre de plus.
+      parameters:
+        - { name: datePending, in: query, schema: { type: boolean } }
+      responses:
+        "200": { description: "Chaque ligne porte datePending ; le détail porte aussi imported et les parts liées" }
+  /api/admin/cashbook/closings/{month}:
+    post:
+      summary: Clôture existante, avec un refus de plus.
+      parameters:
+        - { name: month, in: path, required: true, schema: { type: string } }
+      responses:
+        "409": { description: "DATES_PENDING, avec le nombre de versements à compléter" }
