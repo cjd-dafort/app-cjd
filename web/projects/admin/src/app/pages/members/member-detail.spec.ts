@@ -105,7 +105,22 @@ describe('MemberDetail (fiche d’un membre)', () => {
     const remind = root().querySelector<HTMLButtonElement>('#member-remind')!;
     expect(remind.disabled).toBe(true);
     expect(remind.getAttribute('aria-describedby')).toBe('member-no-remind');
-    expect(root().querySelector('#member-no-remind')!.textContent).toContain('téléphone');
+    expect(root().querySelector('#member-no-remind')!.textContent).toContain(
+      'Téléphone [À CONFIRMER]',
+    );
+  });
+
+  it('signale un versement repris à dater et mène à sa saisie (SPEC 038, FR-022)', async () => {
+    const pending = payment({ amount: 120, receiptNumber: null, datePending: true });
+    await open('TREASURER', {
+      history: [{ fiscalYear: 2026, label: '2026-2027', payments: [pending] }],
+    });
+    const history = root().querySelector('[aria-labelledby="member-history"]')!;
+    expect(history.textContent).toContain('Date à confirmer');
+    expect(history.querySelector('a[aria-label^="Confirmer la date"]')!.getAttribute('href')).toBe(
+      '/cash/t1',
+    );
+    await verifyAccessibility(root());
   });
 
   it('désactive l’annulation pour le trésorier, avec l’explication', async () => {

@@ -398,4 +398,14 @@ describe('ReportsPage (bilan de l’exercice)', () => {
     await tab('categories');
     expect(root().textContent).toContain('Aucune recette ni dépense sur cet exercice.');
   });
+
+  for (const wide of [false, true]) {
+    it(`donne le nombre et le montant des versements à date à confirmer (${wide ? 'PC' : 'téléphone'}, SPEC 038)`, async () => {
+      await open(
+        wide,
+        annualReport({ year: 2026, closed: false, pendingDates: { count: 3, amount: 400 } }),
+      );
+      expect(text('#reports-dates')).toContain('3 versements (400 MRU) à date à confirmer');
+    });
+  }
 });

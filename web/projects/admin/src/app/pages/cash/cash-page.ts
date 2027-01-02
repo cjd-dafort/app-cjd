@@ -19,7 +19,7 @@ import { HasUnsavedChanges } from '../../shared/unsaved-changes';
 import { CashJournalDesktop } from './cash-journal-desktop';
 import { CashJournalMobile, CashMobileState } from './cash-journal-mobile';
 import { CashListState } from './cash-list-state';
-import { AccountList, CashCount, Category, fiscalYearLabel } from './cash.models';
+import { AccountList, CashCount, Category, DATE_PENDING, fiscalYearLabel } from './cash.models';
 import { CashService, cashError } from './cash.service';
 import { monthName, today } from './dates';
 
@@ -95,7 +95,7 @@ export class CashPage implements HasUnsavedChanges {
   constructor() {
     // Lien « À faire » du tableau de bord (SPEC 011) : `?status=PENDING` ou `REJECTED`, toutes périodes.
     const fromLink = this.route.snapshot.queryParamMap.get('status');
-    if (fromLink === 'PENDING' || fromLink === 'REJECTED') {
+    if (fromLink === 'PENDING' || fromLink === 'REJECTED' || fromLink === DATE_PENDING) {
       this.mobile.showStatus(fromLink);
       this.list.showStatus(fromLink);
     }

@@ -264,6 +264,9 @@
         @for (s of statuses; track s) {
           <option [value]="s" [selected]="s === state.status()">{{ statusLabel(s) }}</option>
         }
+        <option [value]="datePending" [selected]="state.status() === datePending">
+          {{ datePendingLabel }}
+        </option>
       </select>
     </label>
   </div>
@@ -306,7 +309,9 @@
                   [value]="t.signedAmount"
                   [unit]="false"
                 />
-                @if (t.status !== 'VALIDATED' || t.reversal) {
+                @if (t.datePending) {
+                  <ui-status-pill status="PENDING" [text]="datePendingLabel" />
+                } @else if (t.status !== 'VALIDATED' || t.reversal) {
                   <ui-status-pill
                     [status]="t.status"
                     [text]="t.reversal ? 'Contre-passation' : null"

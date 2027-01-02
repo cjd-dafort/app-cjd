@@ -318,6 +318,23 @@ export class CashService {
     );
   }
 
+  /** Vraie date d'un versement repris (SPEC 038) ; une seule fois. */
+  confirmDate(id: string, date: string, version: number): Promise<TransactionDetail> {
+    return firstValueFrom(
+      this.http.post<TransactionDetail>(`${BASE}/transactions/${id}/confirm-date`, {
+        date,
+        version,
+      }),
+    );
+  }
+
+  /** Joint un fichier déjà envoyé à une opération reprise qui n'en a pas (SPEC 038) ; définitif. */
+  attachReceipt(id: string, receiptId: string): Promise<TransactionDetail> {
+    return firstValueFrom(
+      this.http.post<TransactionDetail>(`${BASE}/transactions/${id}/receipt`, { receiptId }),
+    );
+  }
+
   counts(): Promise<CashCount[]> {
     return firstValueFrom(this.http.get<CashCount[]>(`${BASE}/counts`));
   }

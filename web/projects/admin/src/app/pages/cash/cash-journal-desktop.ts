@@ -37,6 +37,8 @@ import {
   BulkPreview,
   BulkSkipped,
   Category,
+  DATE_PENDING,
+  DATE_PENDING_LABEL,
   TYPE_LABELS,
   TransactionDetail as Detail,
   TransactionSummary,
@@ -109,6 +111,7 @@ export class CashJournalDesktop {
   readonly counts = input<CashCount[] | null>(null);
 
   protected readonly columns = COLUMNS;
+  protected readonly datePendingLabel = DATE_PENDING_LABEL;
   protected readonly typeLabel = (row: TransactionSummary) => TYPE_LABELS[row.type];
   /** Sous le solde d'un compte (BO-PC-Caisse) : dernier comptage, « Mobile money » ou la banque. */
   protected readonly accountNote = (a: Account): string => {
@@ -170,6 +173,7 @@ export class CashJournalDesktop {
         { value: 'APPROVED', label: statusLabel('VALIDATED') },
         { value: 'REJECTED', label: statusLabel('REJECTED') },
         { value: 'CANCELLED', label: statusLabel('CANCELLED') },
+        { value: DATE_PENDING, label: DATE_PENDING_LABEL },
       ]),
     ];
   });

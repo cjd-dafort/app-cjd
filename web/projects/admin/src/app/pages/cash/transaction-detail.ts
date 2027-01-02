@@ -10,6 +10,7 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -24,9 +25,16 @@ import {
   ReceiptViewerItem,
   ReceiptViewerOperation,
 } from '../../shared/bo-receipt-viewer/receipt-viewer.models';
-import { AccountList, CashWarning, TYPE_LABELS, TransactionDetail as Detail } from './cash.models';
+import {
+  AccountList,
+  CashWarning,
+  DATE_PENDING_LABEL,
+  TYPE_LABELS,
+  TransactionDetail as Detail,
+} from './cash.models';
 import { CashService, cashError, fieldErrors, warningsOf } from './cash.service';
 import { AllocationField } from './allocation-field';
+import { ImportedComplement } from './imported-complement';
 import { clock, fullDate, longDate, moment, shortDate, shortMoment, today } from './dates';
 import { HistoryLine, fileSize, historyLine, historyLines } from './history';
 import { seriesOf, viewerItems, viewerOperation } from './receipt-viewer-data';
@@ -62,6 +70,7 @@ const ROLES: Record<string, string> = {
     AllocationField,
     BoFormDialog,
     BoReceiptViewer,
+    ImportedComplement,
     NgTemplateOutlet,
     RouterLink,
     UiAmount,
@@ -108,6 +117,30 @@ export class TransactionDetail implements HasUnsavedChanges {
     this.warnings.set(null);
     setTimeout(() => document.getElementById('transaction-validate')?.focus());
   }
+  private readonly complement = viewChild(ImportedComplement);
+  protected readonly datePendingLabel = DATE_PENDING_LABEL;
+  /** Part du même versement qui porte le justificatif (SPEC 038). */
+  protected readonly receiptPart = computed(
+    () => this.transaction()?.otherParts?.find((p) => p.receipt) ?? null,
+  );
+
+  protected completed(result: { transaction: Detail; message: string }): void {
+    if (result.transaction.id === this.id()) {
+      this.transaction.set(result.transaction);
+      this.error.set(null);
+      // La saisie disparaît : le focus passe au statut.
+      setTimeout(() => document.getElementById('decision-status')?.focus());
+    }
+    this.announce(result.message);
+    this.service.changed();
+  }
+
+  protected async outdated(message: string): Promise<void> {
+    await this.load(this.id());
+    this.service.changed();
+    this.error.set(message);
+  }
+
   /** Visionneuse de justificatif ouverte (SPEC 013.2) : null quand elle est fermée. */
   readonly viewing = signal(false);
   /** Encadré des blocs sur ordinateur ; la fiche étroite n'en a pas. */
@@ -399,7 +432,10 @@ export class TransactionDetail implements HasUnsavedChanges {
 
   /** Un motif commencé est une saisie à protéger. */
   hasUnsavedChanges(): boolean {
-    return this.reason().trim() !== '' && (this.pending() !== null || this.leaving() !== null);
+    return (
+      (this.reason().trim() !== '' && (this.pending() !== null || this.leaving() !== null)) ||
+      (this.complement()?.hasUnsavedChanges() ?? false)
+    );
   }
 
   /** La liste demande à changer de ligne, d'onglet ou de page, ou à fermer la fiche. */
@@ -414,6 +450,7 @@ export class TransactionDetail implements HasUnsavedChanges {
       () => {
         this.pending.set(null);
         this.reason.set('');
+        this.complement()?.reset();
         go();
       },
       // Une seconde demande garde l'étape en cours de la première.

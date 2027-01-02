@@ -1,6 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { ListQuery, ListState } from '../../shared/list/list-state';
-import { JournalFilter, TransactionPage, TransactionSummary, TransactionTab } from './cash.models';
+import {
+  DATE_PENDING,
+  JournalFilter,
+  TransactionPage,
+  TransactionSummary,
+  TransactionTab,
+} from './cash.models';
 import { Period, periodRange } from './cash-periods';
 import { CashService, cashError } from './cash.service';
 
@@ -8,6 +14,9 @@ import { CashService, cashError } from './cash.service';
 function statusFilter(status: string | undefined): JournalFilter {
   if (status === 'RECORDED' || status === 'APPROVED') {
     return { status: 'VALIDATED', decided: status === 'APPROVED' ? 'true' : 'false' };
+  }
+  if (status === DATE_PENDING) {
+    return { datePending: 'true' };
   }
   return status ? { status: status as JournalFilter['status'] } : {};
 }
@@ -50,7 +59,7 @@ export class CashListState extends ListState<TransactionSummary, TransactionPage
   }
 
   /** Lien du tableau de bord : l'onglet « À valider », ou le filtre « Rejetée » qui n'a pas d'onglet. */
-  showStatus(status: 'PENDING' | 'REJECTED'): void {
+  showStatus(status: 'PENDING' | 'REJECTED' | typeof DATE_PENDING): void {
     if (status === 'PENDING') {
       this.tab.set('PENDING');
     } else {

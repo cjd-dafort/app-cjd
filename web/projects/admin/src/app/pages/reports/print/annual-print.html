@@ -56,6 +56,9 @@
     @if (r.pendingExpenses > 0) {
       <p class="text-[13px]">Dépenses à valider exclues du bilan : {{ r.pendingExpenses }}.</p>
     }
+    @if (datesNote(r); as note) {
+      <p class="text-[13px]">{{ note }}</p>
+    }
 
     <div class="grid grid-cols-2 gap-6">
       @for (

@@ -132,14 +132,16 @@
   <ng-template uiCell="STATUS" let-row>
     <ui-status-pill
       class="max-w-full"
-      [status]="row.status"
-      [neutral]="!row.reversal && row.status === 'VALIDATED' && !row.decided"
+      [status]="row.datePending ? 'PENDING' : row.status"
+      [neutral]="!row.datePending && !row.reversal && row.status === 'VALIDATED' && !row.decided"
       [text]="
-        row.reversal
-          ? 'Contre-passation'
-          : row.status === 'VALIDATED' && !row.decided
-            ? 'Enregistrée'
-            : null
+        row.datePending
+          ? datePendingLabel
+          : row.reversal
+            ? 'Contre-passation'
+            : row.status === 'VALIDATED' && !row.decided
+              ? 'Enregistrée'
+              : null
       "
       [title]="row.reversal ? 'Contre-passation' : ''"
     />

@@ -323,6 +323,39 @@ export function seedMembers(count: number, name: string, year: number): void {
   `);
 }
 
+/**
+ * SPEC 038 : versement repris des classeurs (fictif), réparti sur deux exercices, à une date provisoire. Il ne se crée que
+ * par l'import, d'où l'insertion en base. Libellés « E2E … » : à annuler par `cancelTransactions` en fin de parcours.
+ */
+export function seedImportedPayment(name: string): { first: string; second: string } {
+  if (!/^E2E [\w ]+$/.test(name)) throw new Error(`Nom de test attendu : ${name}`);
+  const [account, member, group, first, second] = Array.from({ length: 5 }, () => randomUUID());
+  const author = '(select id from users order by created_at limit 1)';
+  const part = (id: string, year: number, amount: number) => {
+    const [due, payment] = [randomUUID(), randomUUID()];
+    return `
+      insert into cash_transaction (id, type, transaction_date, amount, account_id, category_id, label, payee, status,
+        created_by, created_at, imported, date_pending, date_group_id)
+        select '${id}', 'INCOME', current_date, ${amount}, '${account}', c.id, '${name} ${year}-${year + 1}', '${name}',
+          'VALIDATED', ${author}, now(), true, true, '${group}' from cash_category c where c.system_code = 'DUE';
+      insert into due (id, member_id, fiscal_year) values ('${due}', '${member}', ${year});
+      insert into due_payment (id, due_id, cash_transaction_id, amount, paid_on, recorded_by, recorded_at)
+        values ('${payment}', '${due}', '${id}', ${amount}, current_date, ${author}, now());
+      insert into due_payment_month (payment_id, month, amount) values ('${payment}', ${year === 2025 ? 11 : 0}, ${amount});`;
+  };
+  sql(`begin;
+    insert into cash_account (id, name, type, opening_balance, active, created_at, created_by, version)
+      values ('${account}', '${name}', 'MASRVI', 0, true, now(), ${author}, 0);
+    insert into member (id, name, search_key, phone, phone_pending, joined_on, status, category, preferred_language,
+      created_by, created_at, updated_at)
+      values ('${member}', '${name}', lower('${name}'), null, true, '2025-09-01', 'ACTIVE', 'ACTIVE_MEMBER', 'FR',
+        ${author}, now(), now());
+    ${part(first, 2025, 40)}
+    ${part(second, 2026, 80)}
+    commit;`);
+  return { first, second };
+}
+
 export function resetCash(): void {
   sql(`update cash_account set active = false where name like 'E2E %';`);
 }

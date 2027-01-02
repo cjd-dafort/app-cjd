@@ -25,7 +25,7 @@ describe('MembersPage (registre)', () => {
     await wait(fixture);
     http.expectOne('/api/admin/members').flush([
       summary({ memberNumber: 'CJD-0014' }),
-      summary({ id: 'm2', name: 'Fatimétou Sy', phone: '33445566', dueStatus: 'UP_TO_DATE' }),
+      summary({ id: 'm2', name: 'Fatimétou Sy', phone: null, dueStatus: 'UP_TO_DATE' }),
       summary({
         id: 'm3',
         name: 'Ancien Membre',
@@ -53,6 +53,8 @@ describe('MembersPage (registre)', () => {
   it('montre les actifs par défaut, et reste accessible', async () => {
     expect(list().textContent).toContain('Aminetou');
     expect(list().textContent).not.toContain('Ancien Membre');
+    // Téléphone absent des classeurs repris (SPEC 038, US1).
+    expect(list().textContent).toContain('Téléphone [À CONFIRMER]');
     await verifyAccessibility(fixture.nativeElement);
   });
 
@@ -125,7 +127,7 @@ describe('MembersPage (ordinateur)', () => {
       .expectOne('/api/admin/members')
       .flush([
         summary({ category: 'STUDENT', memberNumber: 'CJD-0014' }),
-        summary({ id: 'm2', name: 'Fatimétou Sy', category: 'BOARD' }),
+        summary({ id: 'm2', name: 'Fatimétou Sy', category: 'BOARD', phone: null }),
       ]);
     await wait(fixture);
     return fixture;
@@ -154,6 +156,7 @@ describe('MembersPage (ordinateur)', () => {
       );
     expect(tabs()).toEqual(['Actifs 2', 'Anciens 0', 'Tous 2']);
     expect(rows(root)).toBe(2);
+    expect(root.querySelector('tbody')!.textContent).toContain('[À CONFIRMER]');
     await verifyAccessibility(root);
     await choose(fixture, '#list-filter-category', 'BOARD');
     expect(rows(root)).toBe(1);

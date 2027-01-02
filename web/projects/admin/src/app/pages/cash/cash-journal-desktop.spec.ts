@@ -12,12 +12,22 @@ import { UndoToast } from '../../shared/undo-toast';
 import { checkListContract } from '../../testing/list-contract';
 import { verifyAccessibility } from '../../testing/axe';
 import { CashJournalDesktop, skippedText } from './cash-journal-desktop';
-import { CashListState } from './cash-list-state';
+import { CashListState, journalFilter } from './cash-list-state';
 import { BulkPreview, TransactionPage } from './cash.models';
 import { CATEGORIES, detail, overview, page, wait } from './cash.testing';
 
 const URL = '/api/admin/cashbook/transactions';
 const NOTHING = { notPending: 0, countGap: 0, own: 0, negativeBalance: 0, changed: 0 };
+
+const QUERY = {
+  tab: 'ALL',
+  q: '',
+  filters: {},
+  sort: 'DATE',
+  direction: 'desc' as const,
+  page: 0,
+  size: 50 as const,
+};
 
 describe('CashJournalDesktop (SPEC 011.2)', () => {
   let http: HttpTestingController;
@@ -109,6 +119,7 @@ describe('CashJournalDesktop (SPEC 011.2)', () => {
       'Validée',
       'Rejetée',
       'Annulée',
+      'Date à confirmer',
     ]);
   });
 
@@ -348,5 +359,15 @@ describe('CashJournalDesktop (SPEC 011.2)', () => {
     await verifyAccessibility(root());
     await openRow('t1');
     await verifyAccessibility(root());
+  });
+
+  it('signale les versements à date à confirmer dans la colonne Statut (SPEC 038, US5-1)', async () => {
+    const journal = page();
+    journal.items[1] = { ...journal.items[1], type: 'INCOME', datePending: true };
+    await open('TREASURER', journal);
+    expect(root().textContent).toContain('Date à confirmer');
+    expect(journalFilter({ ...QUERY, filters: { status: 'DATE_PENDING' } })).toEqual({
+      datePending: 'true',
+    });
   });
 });

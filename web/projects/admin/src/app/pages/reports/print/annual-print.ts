@@ -2,7 +2,7 @@ import { Component, Injector, afterNextRender, inject, input, signal } from '@an
 import { RouterLink } from '@angular/router';
 import { formatMru } from 'ui';
 import { cashError } from '../../cash/cash.service';
-import { AnnualReport, longDate, monthLabel } from '../reports.models';
+import { AnnualReport, longDate, monthLabel, pendingDatesNote } from '../reports.models';
 import { ReportsService } from '../reports.service';
 
 /**
@@ -41,6 +41,7 @@ export class AnnualPrint {
   protected readonly formatMru = formatMru;
   protected readonly longDate = longDate;
   protected readonly monthLabel = monthLabel;
+  protected readonly datesNote = pendingDatesNote;
   protected readonly today = longDate(new Date().toISOString().slice(0, 10));
 
   async ngOnInit(): Promise<void> {

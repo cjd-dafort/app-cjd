@@ -214,7 +214,7 @@
             </div>
             @if (!m.phone) {
               <p id="member-no-remind" class="text-[13px] text-gray">
-                Aucun téléphone sur la fiche : relance impossible.
+                Téléphone {{ m.anonymized ? 'effacé' : '[À CONFIRMER]' }} : relance impossible.
               </p>
             } @else if (!behind(c.status)) {
               <p id="member-no-remind" class="text-[13px] text-gray">
@@ -262,7 +262,8 @@
                     </div>
                     @if (!m.phone) {
                       <p id="member-no-remind" class="text-[13px] text-gray">
-                        Aucun téléphone sur la fiche : relance impossible.
+                        Téléphone {{ m.anonymized ? 'effacé' : '[À CONFIRMER]' }} : relance
+                        impossible.
                       </p>
                     }
                   }
@@ -401,6 +402,15 @@
                     formatMru(p.amount)
                   }}</span>
                   <span class="text-[14px] text-gray">le {{ p.paidOn }}</span>
+                  @if (p.datePending) {
+                    <ui-status-pill status="PENDING" text="Date à confirmer" />
+                    <a
+                      [routerLink]="['/cash', p.cashTransactionId]"
+                      class="min-h-11 content-center font-medium text-blue"
+                      [attr.aria-label]="'Confirmer la date du paiement de ' + formatMru(p.amount)"
+                      >Confirmer</a
+                    >
+                  }
                   @if (p.cancelled) {
                     <span class="rounded-full bg-line px-2 py-0.5 text-[12.5px]">Annulé</span>
                   }
