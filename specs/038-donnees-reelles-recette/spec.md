@@ -2,7 +2,7 @@
 
 **Feature Branch**: `038-donnees-reelles-recette`
 
-**Created**: 2027-01-01
+**Created**: 2027-01-01 · **Révisée**: 2027-01-02
 
 **Status**: Draft
 
@@ -15,6 +15,21 @@ SPEC 024 (isolement, e-mails capturés, mot de passe, non-indexation) reste dû.
 
 **Dépôt public** : aucun nom, téléphone ni montant réel ne figure dans cette spec. Les anomalies relevées sont décrites
 sans identifier personne ; leur détail est tenu hors du dépôt.
+
+## Clarifications
+
+### Session 2027-01-02
+
+Décisions de l'utilisateur :
+
+- Q: Quels mois les versements couvrent-ils ? → A: Les mois à partir du mois d'adhésion, comme la colonne « Payé jusqu'à ».
+- Q: Quelle date enregistrer pour les versements, absente des classeurs ? → A: Les dates et les justificatifs seront saisis
+  à la main après l'import.
+- Q: Quel compte pour les adhésions, les cotisations et les sorties ? → A: Masrvi pour tout.
+- Q: Quelle catégorie pour les membres ? → A: « Membre actif » pour tous, à corriger ensuite à la main.
+
+Conséquence déduite : une opération de caisse a toujours une date et ne se modifie plus une fois validée (SPEC 013). Un
+versement repris porte donc une date provisoire signalée « Date à confirmer », complétée une seule fois (US5).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -107,6 +122,35 @@ Le bureau corrige un classeur ; le développeur remet la recette à zéro et rec
 3. **Given** des données réelles chargées, **When** une fusion sur `main` redéploie la recette, **Then** elles sont
    conservées et aucune donnée de démonstration ne s'y ajoute.
 
+---
+
+### User Story 5 - Compléter les opérations reprises (Priority: P2)
+
+Le trésorier retrouve les justificatifs après l'import. Il saisit la vraie date des versements et joint les pièces aux
+opérations reprises.
+
+**Why this priority**: les totaux et les mois couverts sont justes sans elle ; les rapports par mois ne le deviennent
+qu'une fois les dates saisies.
+
+**Independent Test**: ouvrir un versement repris, saisir sa date et joindre un justificatif : la mention « Date à
+confirmer » disparaît, le montant et les mois couverts n'ont pas changé.
+
+**Acceptance Scenarios**:
+
+1. **Given** des versements repris, **When** le trésorier ouvre la caisse, **Then** ceux sans date réelle portent la
+   mention « Date à confirmer » et il peut n'afficher qu'eux.
+2. **Given** un versement « Date à confirmer », **When** le trésorier saisit sa date, **Then** elle est enregistrée, la
+   mention disparaît et le journal d'activité garde qui l'a saisie et quand.
+3. **Given** une opération reprise sans justificatif (versement, adhésion, entrée ou sortie), **When** le trésorier en
+   joint un, **Then** il est conservé avec l'opération et ne peut plus être retiré.
+4. **Given** une date future ou située dans un mois clôturé, **When** le trésorier l'enregistre, **Then** elle est refusée
+   avec la raison.
+5. **Given** une date déjà confirmée, ou une opération saisie dans le backoffice, **When** on tente d'en changer la date,
+   **Then** c'est refusé (SPEC 013).
+6. **Given** un éditeur, **When** il tente l'une de ces saisies, **Then** il est refusé.
+7. **Given** au moins un versement « Date à confirmer », **When** le trésorier veut clôturer un mois, **Then** c'est
+   refusé avec le nombre de versements à compléter.
+
 ### Edge Cases
 
 Anomalies réellement présentes dans les classeurs :
@@ -127,7 +171,8 @@ Anomalies réellement présentes dans les classeurs :
 - **« Payé à » qui contient un moyen de paiement** : ce n'est pas un bénéficiaire ; bénéficiaire `[À CONFIRMER]`.
 - **Catégories de dépense écrites de plusieurs façons** : rapprochées par une table de correspondance relue par le
   bureau ; une catégorie inconnue est bloquante.
-- **Aucun justificatif** n'accompagne les dépenses : chargées sans justificatif, comptées dans le rapport.
+- **Aucun justificatif** n'accompagne les dépenses : chargées sans
+  justificatif, comptées dans le rapport, complétées ensuite à la main (US5).
 
 Autres cas :
 
@@ -153,13 +198,10 @@ Autres cas :
 - **FR-006**: Une donnée absente des classeurs MUST rester vide ou porter le repère `[À CONFIRMER]` ; elle MUST NOT être
   devinée.
 - **FR-007**: Chaque paiement de cotisation MUST être lié à une recette de caisse, pour que le suivi et la caisse donnent
-  le même total. [NEEDS CLARIFICATION: les classeurs ne donnent ni la date ni le compte des versements et des adhésions,
-  ni le compte des sorties ; quelle date et quel compte enregistrer ?]
-- **FR-008**: Les versements MUST être répartis en mois de cotisation, au montant mensuel du classeur.
-  [NEEDS CLARIFICATION: à partir du mois d'adhésion, comme la colonne « Payé jusqu'à », ou sur les années civiles des
-  colonnes « suivi 2025 / 2026 / 2027 » ?]
-- **FR-009**: Chaque membre MUST avoir une catégorie pour que ses mois dus soient calculés. [NEEDS CLARIFICATION: les
-  classeurs n'en donnent aucune ; laquelle appliquer ?]
+  le même total. Toutes les opérations reprises MUST être enregistrées sur un compte Masrvi unique.
+- **FR-008**: Les versements MUST être répartis en mois de cotisation, au montant mensuel du classeur, à partir du mois
+  d'adhésion et sans interruption.
+- **FR-009**: Chaque membre MUST recevoir la catégorie « Membre actif », modifiable ensuite dans sa fiche.
 
 **Contrôle**
 
@@ -187,6 +229,18 @@ Autres cas :
 - **FR-020**: La remise à zéro de la SPEC 024 MUST effacer les données réelles ; les recharger est un geste distinct.
 - **FR-021**: La SPEC 024 (FR-010, SC-003), les règles du projet et la procédure de recette MUST être mises à jour pour
   décrire cette exception.
+
+**Complément après l'import**
+
+- **FR-022**: Un versement repris MUST porter une date provisoire, signalée « Date à confirmer » partout où sa date
+  s'affiche ; les rapports qui en contiennent MUST en indiquer le nombre et le montant.
+- **FR-023**: Le trésorier et l'administrateur MUST pouvoir remplacer cette date une seule fois ; ni le montant, ni le
+  compte, ni les mois couverts ne changent.
+- **FR-024**: Le trésorier et l'administrateur MUST pouvoir joindre un justificatif à toute opération reprise qui n'en a
+  pas ; une fois joint, il suit les règles de la SPEC 013.
+- **FR-025**: Un versement « Date à confirmer » MUST NOT recevoir de numéro de reçu ; il le reçoit quand sa date est
+  confirmée (SPEC 022, FR-009).
+- **FR-026**: La clôture d'un mois MUST être refusée tant qu'un versement reste « Date à confirmer ».
 
 ### Key Entities
 
@@ -217,7 +271,9 @@ Autres cas :
   est à recueillir avant le chargement (constitution VII et gouvernance) `[À CONFIRMER]`.
 - Les classeurs sont une photographie : pas de synchronisation. Après le chargement, la saisie se fait dans le backoffice.
 - Le montant mensuel est celui utilisé par les formules du classeur des versements, identique pour tous.
-- Aucun écran nouveau : le chargement est un geste d'exploitation ; seul l'affichage d'un téléphone absent peut changer.
+- Aucun écran nouveau. Des écrans existants changent : téléphone absent, mention « Date à confirmer », saisie de la date
+  et du justificatif dans le détail d'une opération. Aucune planche ne les dessine : ils reprennent les composants
+  existants et sont à valider par l'utilisateur, au mobile et au desktop.
 - Les e-mails de la recette restent capturés. Une relance WhatsApp n'est jamais automatique, mais viserait un vrai membre :
   la procédure de recette le rappelle.
 - Le chargement sur le serveur est une action soumise à la confirmation du développeur.

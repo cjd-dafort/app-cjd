@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,5 +31,4 @@
 
 ## Notes
 
-- Trois questions restent ouvertes (FR-007, FR-008, FR-009) : elles portent sur des données absentes des classeurs et
-  reviennent au bureau. À lever avant `/speckit-plan`.
+- Questions levées le 2027-01-02 (section « Clarifications » de la spec).
