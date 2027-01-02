@@ -2,7 +2,7 @@
 # SPEC 024 : infra/staging-entry.sh (point d'entrée SSH de la recette : synchronisation et aiguillage).
 
 NEW=2222222222222222222222222222222222222222
-FILES=(deploy-staging.sh compose.staging.yml Caddyfile.staging routes.caddy snippets.caddy .env.staging.example)
+FILES=(deploy-staging.sh compose.staging.yml Caddyfile.staging routes.caddy snippets.caddy .env.staging.example import-staging.sh)
 
 setup() {
   repo="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
@@ -28,9 +28,10 @@ setup() {
   tar -C "$work/src" -cf - "${FILES[@]}" > "$work/in.tar"
   SSH_ORIGINAL_COMMAND=sync run "$entry" < "$work/in.tar"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"SYNC OK 6"* ]]
+  [[ "$output" == *"SYNC OK 7"* ]]
   for f in "${FILES[@]}"; do [ -f "$CJD_STAGING_ROOT/infra/$f" ]; done
   [ -x "$CJD_STAGING_ROOT/infra/deploy-staging.sh" ]
+  [ -x "$CJD_STAGING_ROOT/infra/import-staging.sh" ]
   [ "$(cat "$CJD_STAGING_ROOT/infra/.env.staging")" = secret ]
   [ "$(cat "$CJD_STAGING_ROOT/infra/.deploy-staging/version.env")" = etat ]
 }
@@ -74,6 +75,17 @@ setup() {
   SSH_ORIGINAL_COMMAND="$NEW" run "$entry" < /dev/null
   [ "$status" -eq 0 ]
   [ "$output" = "appel --from-ssh [$NEW]" ]
+}
+
+@test "import : la clé de la CI ne peut pas lancer le chargement des données réelles (SPEC 038)" {
+  mkdir -p "$CJD_STAGING_ROOT/infra"
+  printf '#!/usr/bin/env bash\ntouch "%s/lance"\n' "$work" > "$CJD_STAGING_ROOT/infra/import-staging.sh"
+  chmod +x "$CJD_STAGING_ROOT/infra/import-staging.sh"
+  for bad in "import" "import-staging.sh" "import-staging.sh /tmp --apply"; do
+    SSH_ORIGINAL_COMMAND="$bad" run "$entry" < /dev/null
+    [ "$status" -eq 1 ]
+  done
+  [ ! -e "$work/lance" ]
 }
 
 @test "commit demandé avant toute synchronisation : refus explicite" {

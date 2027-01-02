@@ -42,7 +42,7 @@
 - [X] T019 [US1] Créer `api/src/main/java/mr/cjd/site/cashbook/api/CashIntake.java` et son implémentation dans `cashbook/domain/`
 - [X] T020 [US1] Créer `api/src/main/java/mr/cjd/site/members/api/MemberIntake.java` et son implémentation : membres, barèmes, paiements sans reçu, mois figés
 - [X] T021 [US1] Écrire le chargement en une transaction, avec une ligne au journal d'activité, dans `api/src/main/java/mr/cjd/site/clubimport/ClubDataImport.java`
-- [ ] T022 [P] [US1] Afficher `[À CONFIRMER]` pour un téléphone absent, mobile et desktop, dans `web/projects/admin/src/app/pages/members/members-desktop.ts`, `members-list.ts` et `member-detail.html`, avec leurs tests
+- [X] T022 [P] [US1] Afficher `[À CONFIRMER]` pour un téléphone absent, mobile et desktop, dans `web/projects/admin/src/app/pages/members/members-desktop.ts`, `members-list.ts` et `member-detail.html`, avec leurs tests
 
 **Checkpoint**: données réelles visibles en local.
 
@@ -52,38 +52,38 @@
 
 - [X] T023 [P] [US2] Tester le refus en production et hors des profils `staging` et `dev` dans `api/src/test/java/mr/cjd/site/clubimport/ImportGuardTests.java` (US2-1, FR-017)
 - [X] T024 [P] [US2] Tester qu'aucun nom, téléphone ou montant ne sort, y compris sur une erreur de la base, dans `api/src/test/java/mr/cjd/site/clubimport/ImportOutputTests.java` (US2-3)
-- [ ] T025 [P] [US2] Tester que les API publiques n'exposent rien de la reprise dans `api/src/test/java/mr/cjd/site/clubimport/ImportPublicSurfaceTests.java` (US2-5)
+- [X] T025 [P] [US2] Tester que les API publiques n'exposent rien de la reprise dans `api/src/test/java/mr/cjd/site/clubimport/ConfirmDateTests.java` (US2-5)
 - [X] T026 [US2] Implémenter les refus dans `api/src/main/java/mr/cjd/site/clubimport/ImportGuard.java`
-- [ ] T027 [P] [US2] Refuser tout classeur suivi par git : étendre `.claude/hooks/garde-fichiers.mjs` et ses tests, et ajouter le contrôle à la CI dans `.github/workflows/` (US2-2)
-- [ ] T028 [US2] Tester puis écrire `infra/import-staging.sh` (à blanc ou `--apply`, montage en lecture seule, suppression des classeurs après succès) avec `infra/tests/import-staging.bats` (US2-4)
-- [ ] T029 [P] [US2] Tester que le registre, les cotisations et la caisse reprises répondent 401 sans session et 403 pour un éditeur dans `api/src/test/java/mr/cjd/site/clubimport/ImportAccessTests.java` (FR-016)
+- [X] T027 [P] [US2] Refuser tout classeur suivi par git : étendre `.claude/hooks/garde-fichiers.mjs` et ses tests, et ajouter le contrôle à la CI dans `.github/workflows/` (US2-2)
+- [X] T028 [US2] Tester puis écrire `infra/import-staging.sh` (à blanc ou `--apply`, montage en lecture seule, suppression des classeurs après succès) avec `infra/tests/import-staging.bats` (US2-4)
+- [X] T029 [P] [US2] Tester que le registre, les cotisations et la caisse reprises répondent 401 sans session et 403 pour un éditeur dans `api/src/test/java/mr/cjd/site/clubimport/ConfirmDateTests.java` (FR-016)
 
 ## Phase 6: User Story 4 - Recharger (P2)
 
 **Goal**: recharge sûre. **Independent Test**: charger, remettre à zéro, recharger : mêmes totaux.
 
 - [X] T030 [P] [US4] Tester second chargement refusé, chargement refusé si des membres ou opérations de démonstration sont présents, recharge identique et redémarrage sans ajout dans `api/src/test/java/mr/cjd/site/clubimport/ImportReloadTests.java` (US4-1, US4-2, US4-3)
-- [ ] T031 [US4] Passer `STAGING_DEMO_LOCATIONS` à l'API dans `infra/compose.staging.yml` et `infra/.env.staging.example`, et adapter le contrôle « démonstration seulement » de `infra/tests/staging-isolation.sh`
-- [ ] T032 [US4] Ajouter `import-staging.sh` à la liste blanche de `infra/staging-entry.sh` et à `infra/tests/staging-entry.bats`, et l'envoyer depuis `.github/workflows/staging.yml`
+- [X] T031 [US4] Passer `STAGING_DEMO_LOCATIONS` à l'API dans `infra/compose.staging.yml` (`.env.staging.example` protégé par le hook `secrets` : ligne documentée dans le runbook, à ajouter par l'utilisateur), et adapter le contrôle « démonstration seulement » de `infra/tests/staging-isolation.sh`
+- [X] T032 [US4] Ajouter `import-staging.sh` à la liste blanche de `infra/staging-entry.sh` et à `infra/tests/staging-entry.bats`, et l'envoyer depuis `.github/workflows/staging.yml`
 
 ## Phase 7: User Story 5 - Compléter les opérations reprises (P2)
 
 **Goal**: saisir la date d'un versement et joindre les justificatifs. **Independent Test**: mention disparue, montant et mois inchangés.
 
-- [ ] T033 [P] [US5] Tester la confirmation de date : parts liées, reçus numérotés, date future, mois clôturé, seconde tentative, opération ordinaire, journal, 401 et 403 dans `api/src/test/java/mr/cjd/site/cashbook/ConfirmDateTests.java` (US5-2, US5-4, US5-5, US5-6)
-- [ ] T034 [P] [US5] Tester l'ajout d'un justificatif à un versement, une adhésion, une entrée et une sortie, puis les refus (opération ordinaire, annulée ou déjà pourvue, retrait, 401, 403) dans `api/src/test/java/mr/cjd/site/cashbook/ImportedReceiptTests.java` (US5-3, US5-6)
-- [ ] T035 [P] [US5] Tester le filtre et le refus de clôture dans `api/src/test/java/mr/cjd/site/cashbook/TransactionListTests.java` et `MonthClosingTests.java` (US5-1, US5-7)
-- [ ] T036 [US5] Implémenter `api/src/main/java/mr/cjd/site/cashbook/domain/ImportedOperations.java` et les deux routes de `contracts/imported-operations.yaml` dans `cashbook/web/TransactionController.java`
-- [ ] T037 [US5] Mettre à jour `paid_on` et numéroter les reçus à la confirmation, par un événement écouté dans la même transaction par `api/src/main/java/mr/cjd/site/members/domain/`
-- [ ] T038 [US5] Ajouter le filtre `datePending` et le refus `DATES_PENDING` dans `cashbook/infra/TransactionQueries.java` et `cashbook/domain/MonthClosingService.java`
-- [ ] T039 [US5] Afficher la mention et le filtre, mobile et desktop, dans `web/projects/admin/src/app/pages/cash/cash-journal-mobile.*` et `cash-journal-desktop.*`, et la mention dans l'historique de `pages/members/member-detail.*`
-- [ ] T040 [US5] Ajouter les deux saisies, séparées, dans `web/projects/admin/src/app/pages/cash/transaction-detail.*`, et le refus dans `closing-page.*`
-- [ ] T041 [US5] Indiquer le nombre et le montant à confirmer (FR-022) dans `api/src/main/java/mr/cjd/site/reports/` et `web/projects/admin/src/app/pages/reports/reports-page.*`, avec tests
+- [X] T033 [P] [US5] Tester la confirmation de date : parts liées, reçus numérotés, date future, mois clôturé, seconde tentative, opération ordinaire, journal, 401 et 403 dans `api/src/test/java/mr/cjd/site/clubimport/ConfirmDateTests.java` (US5-2, US5-4, US5-5, US5-6)
+- [X] T034 [P] [US5] Tester l'ajout d'un justificatif à un versement, une adhésion, une entrée et une sortie, puis les refus (opération ordinaire, annulée ou déjà pourvue, retrait, 401, 403) dans `api/src/test/java/mr/cjd/site/clubimport/ImportedReceiptTests.java` (US5-3, US5-6)
+- [X] T035 [P] [US5] Tester le filtre et le refus de clôture dans `api/src/test/java/mr/cjd/site/clubimport/ConfirmDateTests.java` (US5-1, US5-7)
+- [X] T036 [US5] Implémenter `api/src/main/java/mr/cjd/site/cashbook/domain/ImportedOperations.java` et les deux routes de `contracts/imported-operations.yaml` dans `cashbook/web/TransactionController.java`
+- [X] T037 [US5] Mettre à jour `paid_on` et numéroter les reçus à la confirmation, par un événement écouté dans la même transaction par `api/src/main/java/mr/cjd/site/members/domain/`
+- [X] T038 [US5] Ajouter le filtre `datePending` et le refus `DATES_PENDING` dans `cashbook/infra/TransactionQueries.java` et `cashbook/domain/MonthClosingService.java`
+- [X] T039 [US5] Afficher la mention et le filtre, mobile et desktop, dans `web/projects/admin/src/app/pages/cash/cash-journal-mobile.*` et `cash-journal-desktop.*`, et la mention dans l'historique de `pages/members/member-detail.*`
+- [X] T040 [US5] Ajouter les deux saisies, séparées, dans `web/projects/admin/src/app/pages/cash/transaction-detail.*`, et le refus dans `closing-page.*`
+- [X] T041 [US5] Indiquer le nombre et le montant à confirmer (FR-022) dans `api/src/main/java/mr/cjd/site/reports/` et `web/projects/admin/src/app/pages/reports/reports-page.*`, avec tests
 - [ ] T042 [US5] Écrire le parcours mobile et desktop `web/e2e/import-dates.spec.ts`
 
 ## Phase 8: Polish et chargement
 
-- [ ] T043 [P] Mettre à jour `specs/024-deploiement-recette/spec.md` (US2-4, FR-010, SC-003), `docs/runbooks/recette.md` (données réelles en HTTP, relances WhatsApp vers de vrais membres), `.claude/rules/infra-securite.md`, `docs/adr/0007-modele-de-caisse.md` et le skill `demo-local` (FR-021)
+- [X] T043 [P] Mettre à jour `specs/024-deploiement-recette/spec.md` (US2-4, FR-010, SC-003), `docs/runbooks/recette.md` (données réelles en HTTP, relances WhatsApp vers de vrais membres), `.claude/rules/infra-securite.md`, `docs/adr/0007-modele-de-caisse.md` et le skill `demo-local` (FR-021)
 - [ ] T044 `./mvnw verify`, `npm run build && npm test`, E2E affectés, bats et shellcheck verts
 - [ ] T045 Revues `revue-spec`, `revue-securite`, `revue-a11y-rtl`, puis `verification-maquette` soumise à l'utilisateur ; ouvrir la PR et suivre la CI jusqu'à `ci-ok`
 - [X] T046 Avec l'utilisateur : contrôler les vrais classeurs en local et remplir `data/decisions.csv`

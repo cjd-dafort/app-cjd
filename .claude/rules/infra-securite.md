@@ -27,6 +27,10 @@ Référence : spec technique §11 et §12, ADR-0004 (e-mail), ADR-0006 (Compose 
 
 - La recette tourne sur le VPS de production : son serveur, sa clé et son déploiement manuel suivent les mêmes règles de
   confirmation que la production. Déploiement : uniquement `staging.yml` → `staging-entry.sh` (installé une fois à la main dans `/opt/cjd-staging/bin`) → `infra/deploy-staging.sh`, que la CI envoie dans `/opt/cjd-staging/infra` (liste blanche).
+- **Données réelles du club (SPEC 038)** : le dépôt est public, aucun classeur ni fichier de `data/` n'y entre
+  **(hook : club-data)**, contrôle repris en CI (`.github/scripts/check-no-club-data.sh`). Jamais de nom, téléphone ou
+  montant réel dans le code, les tests, les commits ou les journaux. Chargement en recette : `infra/import-staging.sh`, à
+  la main, après confirmation ; refusé en production.
 
 ## Exploitation (SPEC 012)
 

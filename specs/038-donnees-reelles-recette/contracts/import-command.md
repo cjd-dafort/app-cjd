@@ -10,7 +10,7 @@ Dossier : `Adhesions.xlsx`, `Versements.xlsx`, `Entrees.xlsx`, `Sorties.xlsx`, `
 |---|---|
 | 0 | contrôle sans anomalie bloquante, ou chargement réussi |
 | 1 | usage : dossier, fichier, colonne ou auteur invalide |
-| 2 | refus (profil, déjà chargé, données de démonstration présentes) ou échec ; base inchangée |
+| 2 | refus (profil autre que `dev` ou `staging`, membre, barème, compte, opération, subvention ou synthèse déjà présents) ou échec ; base inchangée |
 | 3 | anomalies bloquantes ; base inchangée |
 
 ## `decisions.csv`
@@ -37,6 +37,8 @@ UTF-8, séparateur `;`, en-tête `fichier;ligne;decision;valeur`. Le numéro de 
 | `POSSIBLE_DOUBLE_COUNT` | oui | entrée qui évoque une cotisation |
 | `PHONE_MISSING`, `NAME_MISMATCH`, `PAID_BEFORE_JOINING` | non | chargé, signalé |
 | `DONOR_MISSING`, `PAYEE_IS_ACCOUNT`, `NO_RECEIPT` | non | chargé, signalé |
+
+Un bénéficiaire qui est le nom du compte (`PAYEE_IS_ACCOUNT`) devient `[À CONFIRMER]`. Un numéro de membre illisible est `UNKNOWN_MEMBER`.
 
 Sortie : une ligne par anomalie (`Versements:12 NAME_MISMATCH`), puis un tableau de lignes lues, lignes chargées, total et
 écart par fichier. Jamais de nom, de téléphone ni de montant individuel. Les totaux ne s'affichent qu'à l'écran.

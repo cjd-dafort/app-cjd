@@ -43,3 +43,12 @@ hors mois clôturé. Elle n'est donc pas « validée » au sens de la décision 
 (ancienne et nouvelle valeur) ; au-dessus du seuil, la dépense repasse « À valider ». Les frais d'un transfert, les
 écarts de caisse, les contre-passations et toute opération validée par un administrateur restent immuables
 (contrôle Java et déclencheurs SQL, migration V035_1).
+
+## Amendement (SPEC 038) : opérations reprises des classeurs du club
+
+Les versements repris ont une date provisoire, celle du jour de la reprise. Ils sont validés et comptent dans les soldes ;
+leur vraie date se saisit **une seule fois**. Le déclencheur `cash_transaction_guard` n'admet ce changement que si seules la
+date, sa marque provisoire et la trace de modification changent ; `cash_import_marks_guard` fixe les marques de reprise.
+L'application refuse une date future ou d'un mois clôturé, et aucune clôture ne passe tant qu'une date reste à confirmer.
+Un justificatif peut être joint après coup à une opération reprise qui n'en a pas ; il ne se retire plus. Aucune autre
+donnée d'une opération reprise ne se modifie : la correction reste la contre-passation (migration V040).

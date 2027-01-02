@@ -15,7 +15,7 @@ set -euo pipefail
 root="${CJD_STAGING_ROOT:-/opt/cjd-staging}"
 infra="$root/infra"
 max_bytes=1048576
-files=(deploy-staging.sh compose.staging.yml Caddyfile.staging routes.caddy snippets.caddy .env.staging.example)
+files=(deploy-staging.sh compose.staging.yml Caddyfile.staging routes.caddy snippets.caddy .env.staging.example import-staging.sh)
 
 refuse() { echo "staging-entry : $*" >&2; exit 1; }
 

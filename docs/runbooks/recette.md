@@ -3,7 +3,8 @@
 La recette est un second projet Docker Compose (`cjd-staging`) sur le **même VPS** que la production, avec
 **son propre Caddy**, indépendant de celui de la production (qui sert le domaine sur 80/443). La recette est servie
 en HTTP sur `http://<IP du VPS>:9091`, protégée par mot de passe, déployée automatiquement après chaque CI verte sur `main`.
-Elle n'a ni sauvegarde ni supervision ; tout ce qui s'y trouve est jetable (données de démonstration, SPEC 025).
+Elle n'a ni sauvegarde ni supervision ; tout ce qui s'y trouve est jetable : données de démonstration (SPEC 025), ou
+données réelles du club chargées à la main (SPEC 038, voir « Données réelles du club »).
 
 Les commandes sur le serveur sont des actions sur la machine de production : à faire par une personne, jamais par un
 automate hors de la chaîne prévue.
@@ -52,7 +53,7 @@ automate hors de la chaîne prévue.
 ## Fichiers lus sur le serveur
 
 Les images viennent du commit déployé. `compose.staging.yml`, `Caddyfile.staging`, `routes.caddy`, `snippets.caddy`,
-`.env.staging.example` et `deploy-staging.sh` sont envoyés par la CI à chaque déploiement dans `/opt/cjd-staging/infra`
+`.env.staging.example`, `deploy-staging.sh` et `import-staging.sh` sont envoyés par la CI à chaque déploiement dans `/opt/cjd-staging/infra`
 (`staging-entry.sh sync`, liste blanche) : plus de `git pull` à faire pour la recette. Seul `staging-entry.sh` est installé à
 la main ; le réinstaller si `infra/staging-entry.sh` change. Une variable ajoutée à `.env.staging.example` reste à
 reporter à la main dans `.env.staging`.
@@ -66,10 +67,36 @@ reporter à la main dans `.env.staging`.
 - Arrêter :
   `docker compose -p cjd-staging -f compose.staging.yml --env-file .env.staging --env-file .deploy-staging/version.env down`.
 
+## Données réelles du club (SPEC 038)
+
+À faire à la main, sur décision du développeur. La remise à zéro efface tout ce qui a été saisi en recette.
+
+1. **Une fois, avant de fusionner la SPEC 038** : réinstaller `staging-entry.sh` (étape 3 de l'activation). Sa liste
+   blanche a un fichier de plus ; l'ancienne version refuserait l'envoi des fichiers et donc tout déploiement.
+2. Dans `/opt/cjd-staging/infra/.env.staging`, ajouter la ligne `STAGING_DEMO_LOCATIONS=classpath:db/demo/site` : le site
+   garde son contenu de démonstration, le registre et la caisse restent vides. Sans elle, le chargement est refusé.
+3. Remise à zéro : GitHub → Actions → « Recette — remise à zéro ».
+4. Copier les classeurs par un canal chiffré, dans un dossier neuf qui ne contient qu'eux :
+   `ssh <compte>@<IP du VPS> mkdir -m 700 classeurs`, puis
+   `scp data/{Adhesions,Versements,Entrees,Sorties}.xlsx data/decisions.csv <compte>@<IP du VPS>:classeurs/`.
+5. À blanc : `sudo /opt/cjd-staging/infra/import-staging.sh ~/classeurs --author=<e-mail d'un administrateur de la recette>`.
+   Corriger `decisions.csv` tant que le code n'est pas 0.
+6. Charger : la même commande avec `--apply`. Les classeurs sont supprimés du serveur après un chargement réussi.
+7. Vérifier les totaux affichés, puis l'absence de `[DÉMO]` au registre et en caisse.
+
+Recharger : revenir à l'étape 3. Les redéploiements gardent les données ; un second chargement est refusé.
+
+**À savoir** : la recette est servie en HTTP, choix accepté pour ces données ; noms, téléphones et montants
+circulent sans chiffrement entre le navigateur et le serveur. Les relances et les reçus WhatsApp ouvrent une
+conversation avec de **vrais membres** : ne rien envoyer pendant un essai. Les e-mails, eux, restent capturés.
+Chaque personne qui a un compte trésorier ou administrateur de la recette voit ces données.
+
+Revenir à la démonstration : retirer la ligne `STAGING_DEMO_LOCATIONS`, puis remise à zéro.
+
 ## Limites assumées
 
 La recette est servie en HTTP clair sur l'IP du VPS : le mot de passe de recette et les cookies de session de
-démonstration circulent sans chiffrement (aucune donnée réelle, aucun secret de production). En contrepartie, elle ne
+démonstration circulent sans chiffrement (aucun secret de production ; les données réelles du club, si elles sont chargées, circulent de même). En contrepartie, elle ne
 partage ni domaine ni cookies avec la production.
 
 `cjd-staging` est dans le groupe `docker`, ce qui permettrait en théorie d'agir sur les conteneurs de production. Seule

@@ -51,3 +51,9 @@ Donne les adresses (site FR/AR, backoffice, Mailpit), la connexion (`admin@cjd.l
 « Démonstration : … » du journal de l'API, et ce qui reste `[À CONFIRMER]` : numéros Bankily et Masrvi, bénéficiaire,
 e-mail de réception des messages, textes arabes de la synthèse de transparence. Les serveurs continuent de
 tourner après la réponse ; pour les arrêter : skill `demo-stop`.
+
+## Données réelles du club (SPEC 038)
+
+Jamais par ce script : il charge la caisse et le registre de démonstration, et l'import refuse une base qui les contient.
+Base locale vide, `CJD_DEMO_LOCATIONS=classpath:db/demo/site`, puis la commande `import-club-data` avec
+`--spring.profiles.active=dev` : voir `specs/038-donnees-reelles-recette/quickstart.md`. `data/` reste hors de git.
