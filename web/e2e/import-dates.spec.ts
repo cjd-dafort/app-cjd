@@ -33,7 +33,11 @@ test('un versement repris se retrouve, reçoit son justificatif puis sa date', a
     await page.goto('/admin/cash');
     const filter = page.locator(wide ? '#list-filter-status' : '#filter-status');
     await filter.selectOption({ label: 'Date à confirmer' });
-    await expect(page.locator(`#row-${first}`)).toContainText('Date à confirmer');
+    // Sur ordinateur, l'identifiant est celui du bouton de la ligne ; au téléphone, celui de la carte entière.
+    const row = page.locator(`#row-${first}`);
+    await expect(wide ? page.locator('tr').filter({ has: row }) : row).toContainText(
+      'Date à confirmer',
+    );
     await expect(page.locator(`#row-${second}`)).toBeVisible();
     await expectNoHorizontalScroll(page, 'caisse, dates à confirmer');
 
