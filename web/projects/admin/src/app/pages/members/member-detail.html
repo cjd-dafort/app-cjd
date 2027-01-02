@@ -435,22 +435,6 @@
                     class="ms-auto min-h-11 content-center font-medium text-blue"
                     >Voir en caisse</a
                   >
-                  @if (p.datePending) {
-                    <span class="flex w-full flex-wrap items-center gap-x-3">
-                      <ui-status-pill status="PENDING" text="Date à confirmer" />
-                      <a
-                        [routerLink]="['/cash', p.cashTransactionId]"
-                        class="min-h-11 content-center font-medium text-blue"
-                        [attr.aria-label]="
-                          'Confirmer la date du paiement de ' +
-                          formatMru(p.amount) +
-                          ', daté du ' +
-                          p.paidOn
-                        "
-                        >Confirmer la date</a
-                      >
-                    </span>
-                  }
                   @if (!p.cancelled) {
                     @if (session.isAdmin()) {
                       <button
@@ -472,6 +456,22 @@
                         Annuler
                       </button>
                     }
+                  }
+                  @if (p.datePending) {
+                    <span class="flex w-full flex-wrap items-center gap-x-3">
+                      <ui-status-pill status="PENDING" text="Date à confirmer" />
+                      <a
+                        [routerLink]="['/cash', p.cashTransactionId]"
+                        class="min-h-11 content-center font-medium text-blue"
+                        [attr.aria-label]="
+                          'Confirmer la date du paiement de ' +
+                          formatMru(p.amount) +
+                          ', daté du ' +
+                          p.paidOn
+                        "
+                        >Confirmer la date</a
+                      >
+                    </span>
                   }
                 </li>
                 @if (cancelling()?.id === p.id) {
