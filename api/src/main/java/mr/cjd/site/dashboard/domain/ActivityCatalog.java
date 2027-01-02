@@ -75,6 +75,8 @@ public final class ActivityCatalog {
 
         add(ActivityDomain.CASH, "cash.transaction.created", "a saisi une opération");
         add(ActivityDomain.CASH, "cash.transaction.updated", "a modifié une opération");
+        add(ActivityDomain.CASH, "cash.transaction.date_confirmed", "a confirmé la date d’un versement");
+        add(ActivityDomain.CASH, "cash.transaction.receipt_added", "a joint un justificatif");
         add(ActivityDomain.CASH, "cash.transaction.validated", "a validé une opération");
         add(ActivityDomain.CASH, "cash.transaction.validation_undone", "a annulé une validation");
         add(ActivityDomain.CASH, "cash.transaction.rejected", "a refusé une opération");
@@ -117,6 +119,7 @@ public final class ActivityCatalog {
         add(ActivityDomain.MEMBERS, "due.scale.updated", "a modifié le barème");
         add(ActivityDomain.MEMBERS, "due.scale.corrected", "a corrigé le barème");
         add(ActivityDomain.MEMBERS, "due.export", "a exporté les cotisations");
+        add(ActivityDomain.MEMBERS, "club.data.imported", "a repris les données du club");
 
         add(ActivityDomain.CARDS, "card.issued", "a émis une carte");
         add(ActivityDomain.CARDS, "card.reissued", "a réémis une carte");

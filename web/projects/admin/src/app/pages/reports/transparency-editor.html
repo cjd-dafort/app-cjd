@@ -180,6 +180,14 @@
 </ng-template>
 
 <ng-template #missingList let-e>
+  @if (datesNote(e); as note) {
+    <p
+      id="transparency-pending-dates"
+      class="rounded-field border border-warning-line bg-warning-bg p-3 text-[14px] text-warning"
+    >
+      {{ note }}
+    </p>
+  }
   @if (e.missing.length) {
     <div
       id="transparency-missing"

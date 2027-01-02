@@ -23,7 +23,8 @@ public record TransactionSummary(
         UUID receiptId,
         String createdBy,
         boolean canDecide,
-        boolean decided) {
+        boolean decided,
+        boolean datePending) {
 
     /**
      * {@code canDecide} : même règle que le détail (FR-005) — dépense en attente, administrateur autre que l'auteur ;
@@ -47,6 +48,7 @@ public record TransactionSummary(
                 row.receiptId(),
                 createdBy,
                 canDecide,
-                row.decidedBy() != null);
+                row.decidedBy() != null,
+                row.datePending());
     }
 }

@@ -153,6 +153,8 @@ public class GrantAllocationService {
             reason = "Une opération cochée n'existe pas. Rechargez la liste.";
         } else if ("TRANSFER".equals(line.type())) {
             reason = named(line) + " ne peut pas être rattachée : c'est un transfert entre comptes.";
+        } else if (line.datePending()) {
+            reason = named(line) + " ne peut pas être rattachée : sa date reste à confirmer.";
         } else if (line.reversal()) {
             reason = named(line) + " ne peut pas être rattachée : c'est une contre-passation.";
         } else if ("REJECTED".equals(line.status())) {

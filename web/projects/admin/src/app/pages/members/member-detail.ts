@@ -16,7 +16,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { UiDueStatusPill, UiIcon, UiMonthCell } from 'ui';
+import { UiDueStatusPill, UiIcon, UiMonthCell, UiStatusPill } from 'ui';
 import { SessionService } from '../../auth/session.service';
 import { BoConfirmDialog } from '../../shared/bo-confirm-dialog';
 import { cashError } from '../cash/cash.service';
@@ -61,6 +61,7 @@ import { MembersView } from './members-view';
     UiDueStatusPill,
     UiIcon,
     UiMonthCell,
+    UiStatusPill,
   ],
   templateUrl: './member-detail.html',
   host: { '[class]': "view?.split() ? 'block h-full' : 'block'" },

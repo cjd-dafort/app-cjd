@@ -29,7 +29,7 @@
         >
           Fermer
         </a>
-        @if (closing()?.canClose && checks() && !closed() && !confirming()) {
+        @if (closing()?.canClose && checks() && !closed() && !confirming() && !datesMissing()) {
           <button
             id="closing-open"
             type="button"
@@ -322,7 +322,20 @@
                   Le reçu manquant n’empêche pas la clôture.
                 </p>
               }
-              @if (confirming()) {
+              @if (datesMissing()) {
+                <p
+                  id="closing-dates"
+                  class="rounded-[14px] bg-warning-bg px-3.5 py-3 text-[14.5px] text-ink"
+                >
+                  La clôture attend la vraie date des versements repris.
+                  <a
+                    routerLink="/cash"
+                    [queryParams]="{ status: 'DATE_PENDING' }"
+                    class="inline-flex min-h-11 items-center font-semibold text-blue underline"
+                    >Confirmer les dates</a
+                  >
+                </p>
+              } @else if (confirming()) {
                 <div
                   role="group"
                   aria-labelledby="closing-confirm-title"

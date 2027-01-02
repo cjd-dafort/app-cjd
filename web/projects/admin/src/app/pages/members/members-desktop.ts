@@ -33,7 +33,7 @@ import {
   DueStatus,
   MemberCategory,
   MemberSummary,
-  formatPhone,
+  memberPhone,
   isBehind,
 } from '../dues/dues.models';
 import { DueStep, NO_PHONE_IN_SELECTION } from '../dues/step-queue';
@@ -156,7 +156,7 @@ export class MembersDesktop {
   protected readonly rowLabel = (m: MemberSummary) => m.name;
   protected readonly category = (m: MemberSummary) =>
     m.category ? CATEGORY_LABELS[m.category] : '[À CONFIRMER]';
-  protected readonly phone = (m: MemberSummary) => formatPhone(m.phone);
+  protected readonly phone = (m: MemberSummary) => memberPhone(m);
 
   protected readonly tabs = computed<ListTab[]>(() =>
     TABS.map((tab) => ({ ...tab, count: this.list().tabs()[tab.key] ?? null })),

@@ -64,7 +64,8 @@ public class MonthClosingService {
             int countedAccounts,
             LocalDate countedOn,
             int duesWithoutReceipt,
-            int accountCount) {}
+            int accountCount,
+            int datesPending) {}
 
     @Transactional(readOnly = true)
     public Checks checks(YearMonth month) {
@@ -84,7 +85,8 @@ public class MonthClosingService {
                 dates.size(),
                 dates.isEmpty() || dates.size() < cash.size() ? null : dates.getFirst(),
                 dueReceipts.stream().mapToInt(c -> c.withoutReceipt(dues)).sum(),
-                (int) accounts.findAll().stream().filter(CashAccount::isActive).count());
+                (int) accounts.findAll().stream().filter(CashAccount::isActive).count(),
+                queries.datesPending());
     }
 
     @Transactional
@@ -103,6 +105,17 @@ public class MonthClosingService {
                     next == null
                             ? "Aucun mois à clôturer."
                             : "Clôturez d'abord " + MONTH.format(next) + " : les mois se clôturent dans l'ordre.");
+        }
+        // Une vraie date ne pourrait plus entrer dans un mois clôturé (SPEC 038, FR-026).
+        int datesPending = queries.datesPending();
+        if (datesPending > 0) {
+            throw CashErrors.conflict(
+                            datesPending == 1
+                                    ? "1 versement repris attend sa date : confirmez-la avant de clôturer."
+                                    : datesPending
+                                            + " versements repris attendent leur date : confirmez-les avant de clôturer.")
+                    .with("code", "DATES_PENDING")
+                    .with("count", datesPending);
         }
         queries.insert(month, queries.figures(month), admin, clock.instant());
         events.publishEvent(new ActivityPerformed(

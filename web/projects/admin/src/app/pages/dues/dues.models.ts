@@ -33,6 +33,8 @@ export interface MemberPayment {
   receiptNumber: string | null;
   note: string | null;
   unallocated: number;
+  /** Date provisoire d'un versement repris, à confirmer depuis la caisse (SPEC 038). */
+  datePending?: boolean;
 }
 
 /** Part d'un paiement versée à un mois (0 = septembre). */
@@ -434,6 +436,11 @@ export function matches(
 
 export function formatMru(amount: number): string {
   return `${amount.toLocaleString('fr-FR')} MRU`;
+}
+
+/** Téléphone d'un membre ; absent de la fiche, il reste à demander (SPEC 038). */
+export function memberPhone(member: { phone: string | null; anonymized: boolean }): string {
+  return member.phone || member.anonymized ? formatPhone(member.phone) : '[À CONFIRMER]';
 }
 
 /** Numéro mauritanien groupé par deux chiffres. */

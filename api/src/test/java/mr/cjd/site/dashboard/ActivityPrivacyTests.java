@@ -67,6 +67,8 @@ class ActivityPrivacyTests extends MembersIntegrationTest {
             missing.addAll(ActivityCatalog.codes(domain));
         }
         missing.removeAll(jdbc.queryForList("select distinct action from audit_log", String.class));
+        // Reprise des classeurs : une commande, pas une route ; son journal est contrôlé par ImportOutputTests.
+        missing.remove("club.data.imported");
         assertThat(missing).as("types d'activité non déclenchés par ce test").isEmpty();
 
         assertThat(jdbc.queryForList("select audit_log::text from audit_log", String.class))

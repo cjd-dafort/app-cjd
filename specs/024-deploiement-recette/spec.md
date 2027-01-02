@@ -83,7 +83,8 @@ vérifier qu'aucun nom de membre réel n'apparaît.
 3. **Given** une action qui envoie un e-mail en recette (lien magique, formulaire de contact), **When** elle s'exécute,
    **Then** le message est capturé et n'est remis à aucune adresse réelle.
 4. **Given** la recette, **When** on liste ses données, **Then** on ne trouve que les données de démonstration
-   (SPEC 020), jamais une donnée issue de la production.
+   (SPEC 020), jamais une donnée issue de la production ; **exception (SPEC 038)** : les données réelles du club,
+   chargées à la main depuis les classeurs du bureau, remplacent alors le registre et la caisse de démonstration.
 5. **Given** la recette, **When** elle démarre ou est redéployée, **Then** elle n'utilise ni les secrets, ni la base, ni
    les volumes de médias et de sauvegarde de la production.
 6. **Given** un déploiement en recette, **When** il s'exécute ou échoue, **Then** la production n'est ni redémarrée ni
@@ -139,7 +140,8 @@ démonstration est revenu.
 - **FR-008**: Toutes les pages de la recette MUST être marquées « ne pas indexer ».
 - **FR-009**: Tous les e-mails émis par la recette MUST être capturés et MUST NOT être remis à une adresse réelle.
 - **FR-010**: La recette MUST contenir uniquement les données de démonstration de la SPEC 020 ; aucune copie de données
-  de production n'y est chargée.
+  de production n'y est chargée. **Exception (SPEC 038)** : les membres, cotisations et opérations réels du club peuvent y
+  être chargés par `infra/import-staging.sh`, sur décision du développeur ; jamais par la chaîne de déploiement.
 - **FR-011**: La recette MUST avoir sa propre base, ses propres volumes, ses propres secrets et son propre fichier de
   variables, distincts de ceux de la production.
 - **FR-012**: Un déploiement en recette MUST NOT redémarrer, arrêter ni modifier un service de production.
@@ -164,7 +166,8 @@ démonstration est revenu.
 - **SC-001**: 10 minutes au plus entre la fin des tests verts sur `main` et la nouvelle version servie en recette,
   pour 9 fusions sur 10.
 - **SC-002**: 100 % des fusions sur `main` aux tests verts arrivent en recette sans intervention manuelle.
-- **SC-003**: 0 e-mail remis à une adresse réelle depuis la recette, et 0 donnée de production présente en recette.
+- **SC-003**: 0 e-mail remis à une adresse réelle depuis la recette, et 0 donnée de production présente en recette (les
+  données réelles de la SPEC 038 viennent des classeurs du bureau, pas de la production).
 - **SC-004**: 0 indisponibilité de la production causée par un déploiement en recette.
 - **SC-005**: Un déploiement en recette en échec laisse la version précédente en ligne et alerte le développeur dans les
   5 minutes.

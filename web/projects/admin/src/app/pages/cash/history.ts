@@ -9,6 +9,7 @@ const VERBS: Record<string, string> = {
   'cash.transaction.validation_undone': 'validation annulée',
   'cash.transaction.rejected': 'rejetée',
   'cash.transaction.cancelled': 'annulée',
+  'cash.transaction.receipt_added': 'justificatif joint',
 };
 
 const FIELDS: Record<FieldChange['field'], string> = {

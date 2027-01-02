@@ -207,7 +207,9 @@ export class MemberForm implements HasUnsavedChanges {
     if (!value.name.trim()) {
       local['name'] = 'Saisissez le nom du membre';
     }
-    if (!value.phone.trim()) {
+    // Membre repris sans téléphone (SPEC 038) : la fiche s'enregistre sans en inventer un.
+    const current = this.existing();
+    if (!value.phone.trim() && (!current || current.phone)) {
       local['phone'] = 'Saisissez le numéro de téléphone';
     }
     if (!value.joinedOn) {

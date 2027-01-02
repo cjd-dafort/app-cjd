@@ -43,7 +43,10 @@ api = rec["services"]["api"]["environment"]
 check(api["SPRING_MAIL_HOST"] == "mailpit" and "mailpit" in rec["services"], "e-mails capturés par Mailpit (FR-009)")
 check(api["SPRING_PROFILES_ACTIVE"] == "staging" and "prod" not in api["SPRING_PROFILES_ACTIVE"].split(","),
       "profil de l'API : recette, jamais prod (garde de la SPEC 025)")
-check(str(api.get("CJD_DEMO_MODE")).lower() == "true", "mode démonstration actif : données de démonstration seulement (FR-010)")
+check(str(api.get("CJD_DEMO_MODE")).lower() == "true", "mode démonstration actif : contenu de démonstration du site (FR-010)")
+check(api.get("CJD_DEMO_LOCATIONS") == "classpath:db/demo/site,classpath:db/demo/club",
+      "par défaut, la recette ne contient que des données de démonstration (FR-010 ; exception : SPEC 038)")
+check("CJD_DEMO_LOCATIONS" not in prod["services"]["api"]["environment"], "aucun lot de démonstration en production")
 check(api["SPRING_DATASOURCE_URL"] == "jdbc:postgresql://db:5432/cjd", "base : le db du projet recette")
 text = json.dumps(rec)
 check("mot-de-passe-production" not in text and "cle-production" not in text, "aucun secret de production dans la configuration de recette (FR-011)")

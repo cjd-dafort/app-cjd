@@ -14,13 +14,14 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
  * (auth, settings, media, content, team, messages, dashboard, publicsite, common).
  *
  * <p>SPEC 012 : l'image sert aussi deux commandes d'exploitation, lancées par {@code docker compose run --rm api
- * <commande>} : {@code migrate} (migrations Flyway seules, avant une bascule) et {@code create-admin <email> [nom]}.
+ * <commande>} : {@code migrate} (migrations Flyway seules, avant une bascule) et {@code create-admin <email> [nom]} ; la SPEC 038
+ * ajoute {@code import-club-data} (recette seulement).
  */
 @SpringBootApplication
 public class CjdApplication {
 
-    /** Commandes reconnues en premier argument (glossaire : « migrate », « create-admin »). */
-    static final Set<String> COMMANDS = Set.of("migrate", "create-admin");
+    /** Commandes reconnues en premier argument (glossaire : « migrate », « create-admin », « import-club-data »). */
+    static final Set<String> COMMANDS = Set.of("migrate", "create-admin", "import-club-data");
 
     /** Codes retour des commandes (contracts/commands.md). */
     public static final int EXIT_OK = 0;

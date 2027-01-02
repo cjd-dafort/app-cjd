@@ -5,6 +5,8 @@ import { SessionService } from '../../auth/session.service';
 import {
   AccountList,
   Category,
+  DATE_PENDING,
+  DATE_PENDING_LABEL,
   JournalFilter,
   TYPE_LABELS,
   TransactionPage,
@@ -29,7 +31,7 @@ export class CashMobileState {
   readonly accountId = signal<string | null>(null);
   readonly categoryId = signal<string | null>(null);
   readonly type = signal<TransactionType | null>(null);
-  readonly status = signal<TransactionStatus | null>(null);
+  readonly status = signal<TransactionStatus | typeof DATE_PENDING | null>(null);
   readonly page = signal(0);
 
   readonly filter = computed<JournalFilter>(() => ({
@@ -37,8 +39,13 @@ export class CashMobileState {
     accountId: this.accountId(),
     categoryId: this.categoryId(),
     type: this.type(),
-    status: this.status(),
+    ...this.statusFilter(),
   }));
+
+  private statusFilter(): JournalFilter {
+    const status = this.status();
+    return status === DATE_PENDING ? { datePending: 'true' } : { status };
+  }
 
   readonly pages = computed(() => {
     const j = this.journal();
@@ -65,7 +72,7 @@ export class CashMobileState {
   }
 
   /** Un statut sur toutes les dates (bandeau « à valider », lien du tableau de bord). */
-  showStatus(status: TransactionStatus): void {
+  showStatus(status: TransactionStatus | typeof DATE_PENDING): void {
     this.period.set('ALL');
     this.change(this.status, status);
   }
@@ -105,6 +112,8 @@ export class CashJournalMobile {
   protected readonly typeLabels = TYPE_LABELS;
   protected readonly accountTypeLabel = accountTypeLabel;
   protected readonly statusLabel = statusLabel;
+  protected readonly datePending = DATE_PENDING;
+  protected readonly datePendingLabel = DATE_PENDING_LABEL;
   protected readonly shortDate = shortDate;
   protected readonly types: TransactionType[] = ['INCOME', 'EXPENSE', 'TRANSFER'];
   protected readonly statuses: TransactionStatus[] = [
@@ -179,10 +188,13 @@ export class CashJournalMobile {
   }
 
   protected filterStatus(event: Event): void {
-    this.state.change(
-      this.state.status,
-      (this.selected(event) || null) as TransactionStatus | null,
-    );
+    const status = this.selected(event);
+    // Date provisoire : celle du jour de la reprise, quel que soit le mois affiché.
+    if (status === DATE_PENDING) {
+      this.state.showStatus(status);
+      return;
+    }
+    this.state.change(this.state.status, (status || null) as TransactionStatus | null);
   }
 
   protected icon(t: TransactionSummary): UiIconName {

@@ -74,7 +74,7 @@ public class BulkValidation {
         var versions = new LinkedHashMap<UUID, Integer>();
         items.forEach(i -> versions.put(i.id(), i.version()));
         var filter = new TransactionQueries.Filter(
-                null, null, null, null, null, null, null, null, Set.copyOf(versions.keySet()), null);
+                null, null, null, null, null, null, null, null, Set.copyOf(versions.keySet()), null, null);
         // Un solde ne change plus entre sa lecture et la décision ; même ordre pour tous, donc sans interblocage.
         queries.candidates(filter).stream()
                 .map(TransactionQueries.Candidate::accountId)
@@ -112,6 +112,7 @@ public class BulkValidation {
                 null,
                 null,
                 items.stream().map(Item::id).collect(Collectors.toSet()),
+                null,
                 null);
         queries.candidates(filter).stream()
                 .map(TransactionQueries.Candidate::accountId)

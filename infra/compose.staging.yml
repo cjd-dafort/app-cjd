@@ -2,7 +2,7 @@
 # port 9091 : http://<IP du VPS>:9091 (HTTP, derrière basic_auth). La production reste sur le domaine (80/443).
 # Démarrée par infra/deploy-staging.sh uniquement (projet « cjd-staging », fichier de variables infra/.env.staging).
 # Isolée de la production : base, volumes, secrets et fichier de variables propres, seul le port 9091 publié, e-mails capturés
-# par Mailpit, données de démonstration (SPEC 025) seulement. Pas de sauvegarde, de restauration ni de supervision (FR-014).
+# par Mailpit, données de démonstration (SPEC 025), ou données réelles du club chargées à la main (SPEC 038). Pas de sauvegarde, de restauration ni de supervision (FR-014).
 # Aucun lien réseau avec la production.
 name: cjd-staging
 
@@ -74,6 +74,8 @@ services:
       # Profil « recette » (pas « prod ») : la garde de la SPEC 025 refuse le mode démonstration sous « prod ».
       SPRING_PROFILES_ACTIVE: staging
       CJD_DEMO_MODE: "true"            # SPEC 025 : données de démonstration chargées au démarrage
+      # SPEC 038 : « classpath:db/demo/site » seul pour une recette en données réelles (ni membre ni caisse de démonstration).
+      CJD_DEMO_LOCATIONS: ${STAGING_DEMO_LOCATIONS:-classpath:db/demo/site,classpath:db/demo/club}
       CJD_PREVIEW_SECRET: ${CJD_PREVIEW_SECRET:?définir CJD_PREVIEW_SECRET (openssl rand -hex 32)}
       JAVA_TOOL_OPTIONS: -Xmx512m
     volumes: [media:/data/media]

@@ -109,6 +109,13 @@ class CashFiguresQueries implements CashFigures {
                 .param("to", to)
                 .query(Long.class)
                 .single();
+        var pendingDates = jdbc.sql("SELECT count(DISTINCT COALESCE(t.date_group_id, t.id)) AS n,"
+                        + " COALESCE(sum(t.amount), 0) AS amount FROM cash_transaction t WHERE "
+                        + TransactionQueries.DATE_PENDING + " AND t.transaction_date BETWEEN :from AND :to")
+                .param("from", from)
+                .param("to", to)
+                .query((rs, n) -> new PendingDates(rs.getInt("n"), rs.getLong("amount")))
+                .single();
         return new YearFigures(
                 year,
                 to,
@@ -120,7 +127,8 @@ class CashFiguresQueries implements CashFigures {
                 accounts(from, to),
                 pending,
                 (int) totals[2],
-                transfers);
+                transfers,
+                pendingDates);
     }
 
     /**
@@ -161,7 +169,7 @@ class CashFiguresQueries implements CashFigures {
 
     private static final String LINE_COLUMNS = "SELECT t.id, t.transaction_date, t.type, t.amount, t.category_id,"
             + " c.name_fr AS category_fr, t.label, t.status, t.reversal_of_id, r.id AS receipt_id,"
-            + " r.content_type AS receipt_content_type";
+            + " r.content_type AS receipt_content_type, " + TransactionQueries.DATE_PENDING + " AS awaits_date";
 
     private static final String LINE_TABLES =
             " FROM cash_transaction t LEFT JOIN cash_category c ON c.id = t.category_id"
@@ -201,7 +209,7 @@ class CashFiguresQueries implements CashFigures {
     @Override
     public AllocatableLines allocatable(AllocatableSearch search) {
         var where = new StringBuilder(" WHERE t.type IN ('INCOME', 'EXPENSE') AND t.status IN ('VALIDATED', 'PENDING')"
-                + " AND t.reversal_of_id IS NULL AND t.id <> ALL (CAST(:excluded AS uuid[]))");
+                + " AND NOT t.date_pending AND t.reversal_of_id IS NULL AND t.id <> ALL (CAST(:excluded AS uuid[]))");
         var params = new HashMap<String, Object>();
         // Un seul paramètre, quel que soit le nombre d'opérations déjà rattachées.
         params.put(
@@ -247,7 +255,8 @@ class CashFiguresQueries implements CashFigures {
                 reversal,
                 "VALIDATED".equals(status) && !reversal,
                 rs.getObject("receipt_id", UUID.class),
-                rs.getString("receipt_content_type"));
+                rs.getString("receipt_content_type"),
+                rs.getBoolean("awaits_date"));
     }
 
     @Override

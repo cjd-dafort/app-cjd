@@ -3,6 +3,7 @@ package mr.cjd.site.reports.web.dto;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import mr.cjd.site.reports.domain.AnnualReport;
 import mr.cjd.site.reports.domain.ExpenseGroup;
 import mr.cjd.site.reports.domain.TransparencyDraft;
 import mr.cjd.site.reports.domain.TransparencyService;
@@ -49,6 +50,7 @@ public final class TransparencyDtos {
             List<String> missing,
             boolean nameWarning,
             boolean donationsGrouped,
+            AnnualReport.PendingDates pendingDates,
             List<Category> categories,
             List<String> candidateFunders) {
 
@@ -63,6 +65,7 @@ public final class TransparencyDtos {
                     e.missing(),
                     true,
                     e.donationsGrouped(),
+                    e.pendingDates(),
                     categories,
                     candidateFunders);
         }

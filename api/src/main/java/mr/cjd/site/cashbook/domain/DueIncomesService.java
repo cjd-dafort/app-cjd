@@ -57,4 +57,16 @@ class DueIncomesService implements DueIncomes {
                 .map(CashTransaction::getId)
                 .collect(Collectors.toSet());
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<UUID> awaitingDate(Collection<UUID> transactionIds) {
+        if (transactionIds.isEmpty()) {
+            return Set.of();
+        }
+        return repository.findAllById(transactionIds).stream()
+                .filter(CashTransaction::awaitsDate)
+                .map(CashTransaction::getId)
+                .collect(Collectors.toSet());
+    }
 }

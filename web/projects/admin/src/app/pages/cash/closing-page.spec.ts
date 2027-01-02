@@ -35,6 +35,7 @@ const CHECKS: ClosingChecks = {
   balance: 153350,
   accountCount: 4,
   operationCount: 41,
+  datesPending: 0,
 };
 
 describe('ClosingPage (contrôle de caisse et clôture, SPEC 013.3)', () => {
@@ -200,5 +201,13 @@ describe('ClosingPage (contrôle de caisse et clôture, SPEC 013.3)', () => {
     await open([]);
     expect(q('#count-form')).toBeNull();
     expect(text('#count-none')).toContain('Aucun compte Espèces actif');
+  });
+
+  it('attend la date des versements repris : nombre affiché, pas de bouton, lien vers la liste (SPEC 038, US5-7)', async () => {
+    await open([COUNT], OVERVIEW, { ...CHECKS, datesPending: 3 });
+    expect(text('#check-dates')).toContain('3 versements repris à date à confirmer');
+    expect(q('#closing-open')).toBeNull();
+    expect(q('#closing-dates a')!.getAttribute('href')).toBe('/cash?status=DATE_PENDING');
+    await verifyAccessibility(fixture.nativeElement);
   });
 });

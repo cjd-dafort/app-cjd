@@ -24,6 +24,7 @@ import {
 } from './cash.models';
 import { CashService, cashError, fieldErrors, warningsOf } from './cash.service';
 import { today } from './dates';
+import { RECEIPT_TYPES } from './receipt-types';
 import { viewerItems } from './receipt-viewer-data';
 import { HasUnsavedChanges, warnBeforeUnload } from '../../shared/unsaved-changes';
 import { BoReceiptViewer } from '../../shared/bo-receipt-viewer/bo-receipt-viewer';
@@ -58,7 +59,6 @@ function digits(text: string): string {
 }
 
 /** Formats acceptés par l'API pour un justificatif (FR-004, `PrivateDocumentStore`) ; l'API reste l'autorité. */
-export const RECEIPT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
 function acceptedReceipt(file: File): boolean {
   return RECEIPT_TYPES.includes(file.type);

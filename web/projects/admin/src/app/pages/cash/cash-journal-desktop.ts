@@ -37,6 +37,8 @@ import {
   BulkPreview,
   BulkSkipped,
   Category,
+  DATE_PENDING,
+  DATE_PENDING_LABEL,
   TYPE_LABELS,
   TransactionDetail as Detail,
   TransactionSummary,
@@ -54,7 +56,7 @@ const COLUMNS: ListColumn[] = [
   { key: 'CATEGORY', label: 'Catégorie', width: '15%', sortable: true, priority: 'secondary' },
   { key: 'ACCOUNT', label: 'Compte', width: '14%', sortable: true, priority: 'compact' },
   { key: 'AMOUNT', label: 'Montant (MRU)', width: '8.75rem', sortable: true, align: 'end' },
-  { key: 'STATUS', label: 'Statut', width: '8.5rem', narrowWidth: '7.5rem', sortable: true },
+  { key: 'STATUS', label: 'Statut', width: '10rem', narrowWidth: '9.25rem', sortable: true },
   { key: 'RECEIPT', label: 'Reçu', width: '4rem', priority: 'optional' },
 ];
 
@@ -109,6 +111,7 @@ export class CashJournalDesktop {
   readonly counts = input<CashCount[] | null>(null);
 
   protected readonly columns = COLUMNS;
+  protected readonly datePendingLabel = DATE_PENDING_LABEL;
   protected readonly typeLabel = (row: TransactionSummary) => TYPE_LABELS[row.type];
   /** Sous le solde d'un compte (BO-PC-Caisse) : dernier comptage, « Mobile money » ou la banque. */
   protected readonly accountNote = (a: Account): string => {
@@ -170,6 +173,7 @@ export class CashJournalDesktop {
         { value: 'APPROVED', label: statusLabel('VALIDATED') },
         { value: 'REJECTED', label: statusLabel('REJECTED') },
         { value: 'CANCELLED', label: statusLabel('CANCELLED') },
+        { value: DATE_PENDING, label: DATE_PENDING_LABEL },
       ]),
     ];
   });
@@ -258,7 +262,11 @@ export class CashJournalDesktop {
 
   constructor() {
     inject(LeaveConfirm).watch(() => this.hasUnsavedChanges());
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.noticeTimer));
+    this.list.detailHolds = () => this.detailPanel()?.hasUnsavedChanges() ?? false;
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.noticeTimer);
+      this.list.detailHolds = () => false;
+    });
     // Première requête à la mesure de la liste ; ensuite, à chaque changement et au retour d'une page entière.
     effect(() => {
       this.service.changes();

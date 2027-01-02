@@ -28,7 +28,7 @@ export function viewerOperation(detail: TransactionDetail): ReceiptViewerOperati
     account: detail.accountName,
     signedAmount: detail.signedAmount,
     author: detail.createdBy,
-    date: longDate(detail.date),
+    date: longDate(detail.date) + (detail.datePending ? ' (à confirmer)' : ''),
     status: STATUS_NAMES[detail.status] ?? detail.status,
   };
 }

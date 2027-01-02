@@ -24,6 +24,9 @@
     />
     @if (wide()) {
       <p id="reports-pending" class="text-[13px] text-gray">{{ pendingNote() }}</p>
+      @if (datesNote(); as note) {
+        <p id="reports-dates" class="text-[13px] text-warning">{{ note }}</p>
+      }
     }
   </section>
 </ng-template>
@@ -118,6 +121,9 @@
     >
       <h2 id="reports-accounts-title" class="text-base font-semibold">Soldes par compte</h2>
       <p id="reports-pending" class="text-[13px] text-gray">{{ pendingNote() }}</p>
+      @if (datesNote(); as note) {
+        <p id="reports-dates" class="text-[13px] text-warning">{{ note }}</p>
+      }
     </div>
     <ul>
       @for (a of r.accounts; track a.name) {

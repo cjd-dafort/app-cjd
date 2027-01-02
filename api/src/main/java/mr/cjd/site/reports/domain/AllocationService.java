@@ -111,6 +111,10 @@ public class AllocationService {
                     "Cette opération ne peut pas être rattachée : un transfert entre comptes ou une contre-passation"
                             + " ne finance ni ne dépense rien.");
         }
+        if (line.datePending()) {
+            throw ReportErrors.unprocessable(
+                    "NOT_ALLOCATABLE", "Cette opération a une date à confirmer : confirmez-la avant de la rattacher.");
+        }
         var existing = allocations.findById(transactionId).orElse(null);
         if (existing != null) {
             ReportErrors.checkVersion(version, existing.getVersion());

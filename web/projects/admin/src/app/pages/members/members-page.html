@@ -127,7 +127,8 @@
                     <span class="text-[15px] font-semibold text-ink">{{ m.name }}</span>
                     <span class="text-[13px] text-gray"
                       >{{ m.memberNumber ?? 'Sans numéro' }} ·
-                      {{ m.category ? categoryLabels[m.category] : '[À CONFIRMER]' }}</span
+                      {{ m.category ? categoryLabels[m.category] : '[À CONFIRMER]'
+                      }}{{ m.phone || m.anonymized ? '' : ' · Téléphone [À CONFIRMER]' }}</span
                     >
                   </span>
                   @if (m.status === 'FORMER') {

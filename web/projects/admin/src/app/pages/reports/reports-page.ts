@@ -33,6 +33,7 @@ import {
   longDate,
   shortDate,
   yearOptionLabel,
+  pendingDatesNote,
 } from './reports.models';
 import { DuesSummarySection } from './dues-summary';
 import { ExportsCard } from './exports-card';
@@ -134,6 +135,7 @@ export class ReportsPage {
     const n = this.report()?.pendingExpenses ?? 0;
     return `Les opérations à valider sont exclues des rapports (${n} sur cet exercice).`;
   });
+  protected readonly datesNote = computed(() => pendingDatesNote(this.report()));
   protected readonly empty = computed(() => {
     const r = this.report();
     return r !== null && r.transactionCount === 0 && r.accounts.length === 0;

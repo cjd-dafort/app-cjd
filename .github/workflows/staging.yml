@@ -123,7 +123,7 @@ jobs:
           set -o pipefail
           ssh_cmd=(ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20
             "cjd-staging@$DEPLOY_HOST")
-          tar -C infra -cf - deploy-staging.sh compose.staging.yml Caddyfile.staging routes.caddy snippets.caddy .env.staging.example \
+          tar -C infra -cf - deploy-staging.sh compose.staging.yml Caddyfile.staging routes.caddy snippets.caddy .env.staging.example import-staging.sh \
             | "${ssh_cmd[@]}" sync
           "${ssh_cmd[@]}" "$SHA" \
             | tee "$RUNNER_TEMP/deploy.log"

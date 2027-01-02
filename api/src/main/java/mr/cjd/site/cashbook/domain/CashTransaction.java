@@ -112,6 +112,18 @@ public class CashTransaction {
     @Column(name = "fee_of_id", updatable = false)
     private UUID feeOfId;
 
+    /** Opération reprise des classeurs du club (SPEC 038) : elle ne se modifie pas, même une dépense récente. */
+    @Column(nullable = false, updatable = false)
+    private boolean imported;
+
+    /** Date provisoire, à remplacer une seule fois par la vraie (SPEC 038, FR-022). */
+    @Column(name = "date_pending", nullable = false)
+    private boolean datePending;
+
+    /** Commun aux parts d'un versement réparti sur plusieurs exercices ; null sinon. */
+    @Column(name = "date_group_id", updatable = false)
+    private UUID dateGroupId;
+
     @Version
     private int version;
 
@@ -159,6 +171,28 @@ public class CashTransaction {
         var transaction = record(fields, author, now, threshold);
         transaction.feeOfId = transfer;
         return transaction;
+    }
+
+    /** Opération reprise (SPEC 038) : déjà réglée, donc validée quel que soit son montant. */
+    static CashTransaction recordImported(
+            Fields fields, boolean datePending, UUID dateGroupId, UUID author, Instant now) {
+        var transaction = record(fields, author, now, Long.MAX_VALUE);
+        transaction.imported = true;
+        transaction.datePending = datePending;
+        transaction.dateGroupId = dateGroupId;
+        return transaction;
+    }
+
+    /** Remplace la date provisoire d'un versement repris ; ni le montant ni le compte ne changent (FR-023). */
+    void confirmDate(LocalDate actual, UUID user, Instant now) {
+        if (!awaitsDate()) {
+            throw CashErrors.conflict("La date de cette opération est déjà confirmée.")
+                    .with("code", "DATE_NOT_PENDING");
+        }
+        this.date = actual;
+        this.datePending = false;
+        this.updatedBy = user;
+        this.updatedAt = now;
     }
 
     private static TransactionStatus statusFor(Fields fields, long threshold) {
@@ -236,6 +270,7 @@ public class CashTransaction {
     public boolean editableBy(UUID user, Instant now) {
         return type == TransactionType.EXPENSE
                 && !countGap
+                && !imported
                 && feeOfId == null
                 && notValidated()
                 && user.equals(createdBy)
@@ -249,6 +284,9 @@ public class CashTransaction {
     public void edit(Fields fields, UUID author, Instant now, long threshold) {
         if (!notValidated()) {
             throw CashErrors.conflict("Une opération validée ou annulée ne se modifie pas : annulez-la plutôt.");
+        }
+        if (imported) {
+            throw CashErrors.conflict("Une opération reprise ne se modifie pas : annulez-la plutôt.");
         }
         if (countGap) {
             throw CashErrors.conflict("Un écart de caisse ne se modifie pas : refaites le contrôle.");
@@ -452,6 +490,19 @@ public class CashTransaction {
 
     public UUID getFeeOfId() {
         return feeOfId;
+    }
+
+    public boolean isImported() {
+        return imported;
+    }
+
+    /** Date encore provisoire ; une opération annulée n'en attend plus. */
+    public boolean awaitsDate() {
+        return datePending && status == TransactionStatus.VALIDATED;
+    }
+
+    public UUID getDateGroupId() {
+        return dateGroupId;
     }
 
     /** « OP-2026-0142 » : exercice puis compteur sur quatre chiffres au moins. */

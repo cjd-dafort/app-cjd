@@ -356,6 +356,9 @@
             <dt class="text-gray">Date</dt>
             <dd class="min-w-0 break-words text-end font-medium">
               {{ panel() ? fullDate(t.date) : longDate(t.date) }}
+              @if (t.datePending) {
+                <ui-status-pill id="date-pending" status="PENDING" [text]="datePendingLabel" />
+              }
             </dd>
           </div>
           <div class="flex justify-between gap-4 p-3">
@@ -423,6 +426,16 @@
           }
         </dl>
 
+        @if (t.datePending) {
+          <!-- Masqué, pas retiré, pendant la lecture du justificatif : la saisie commencée est gardée. -->
+          <bo-imported-complement
+            part="DATE"
+            [hidden]="inline()"
+            [transaction]="t"
+            (completed)="completed($event)"
+            (outdated)="outdated($event)"
+          />
+        }
         @if (panel() && !inline()) {
           @if (t.receipt && receiptItems().length) {
             <button
@@ -434,9 +447,10 @@
               <ui-icon name="paperclip" [size]="17" /> Voir le justificatif
             </button>
           } @else {
-            <p class="text-gray">Aucun justificatif joint.</p>
+            <ng-container *ngTemplateOutlet="noReceipt" />
           }
         }
+
         @if (reviewing() && threshold() !== null && !t.countGap) {
           <p id="threshold-rule" class="text-[13px] leading-normal text-gray">
             @if (panel()) {
@@ -789,9 +803,32 @@
           </p>
         }
       } @else {
-        <p class="text-gray">Aucun justificatif.</p>
+        <ng-container *ngTemplateOutlet="noReceipt" />
       }
     </section>
+  </ng-template>
+
+  <ng-template #noReceipt>
+    @if (receiptPart(); as part) {
+      <p class="text-gray">
+        Le justificatif de ce versement est joint à l’opération
+        <a
+          id="receipt-part"
+          [routerLink]="['/cash', part.id]"
+          class="inline-flex min-h-11 items-center font-medium text-blue underline"
+          ><bdi dir="ltr">{{ part.number }}</bdi></a
+        >.
+      </p>
+    } @else if (transaction()?.canAddReceipt) {
+      <bo-imported-complement
+        part="RECEIPT"
+        [transaction]="transaction()!"
+        (completed)="completed($event)"
+        (outdated)="outdated($event)"
+      />
+    } @else {
+      <p class="text-gray">{{ panel() ? 'Aucun justificatif joint.' : 'Aucun justificatif.' }}</p>
+    }
   </ng-template>
 
   <!-- Barre de décision (administrateur autre que l'auteur), fixée en bas au téléphone ; dans l'en-tête sur ordinateur -->

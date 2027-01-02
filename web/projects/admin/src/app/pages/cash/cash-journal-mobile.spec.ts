@@ -183,4 +183,23 @@ describe('CashJournalMobile, dans la page Caisse (téléphone)', () => {
     });
     expect(periodRange('ALL', day)).toEqual({ from: null, to: null });
   });
+
+  it('signale et filtre les versements à date à confirmer, sur toutes les dates (SPEC 038, US5-1)', async () => {
+    const journal = page();
+    journal.items[1] = { ...journal.items[1], type: 'INCOME', datePending: true };
+    await open({ journal });
+    expect(q('#row-t2').textContent).toContain('Date à confirmer');
+    expect(q('#row-t1').textContent).not.toContain('Date à confirmer');
+
+    const status = q<HTMLSelectElement>('#filter-status');
+    status.value = 'DATE_PENDING';
+    status.dispatchEvent(new Event('change'));
+    await wait(fixture);
+    const request = http.expectOne((r) => r.url === '/api/admin/cashbook/transactions');
+    expect(request.request.params.get('datePending')).toBe('true');
+    expect(request.request.params.has('status')).toBe(false);
+    expect(request.request.params.has('from')).toBe(false);
+    request.flush(journal);
+    await wait(fixture);
+  });
 });

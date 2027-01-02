@@ -119,7 +119,7 @@ public class MemberService {
 
     @Transactional
     public Member create(Input input, UUID author) {
-        var fields = check(input);
+        var fields = check(input, false);
         requireNoDuplicate(null, fields, input.confirmedWarnings());
         var created = Member.create(fields, author, clock.instant());
         created.changeLanguage(input.preferredLanguage(), clock.instant());
@@ -137,7 +137,8 @@ public class MemberService {
         if (input.version() == null || input.version() != member.getVersion()) {
             throw MemberErrors.stale();
         }
-        var fields = check(input);
+        // Membre repris sans téléphone (SPEC 038) : sa fiche s'enregistre sans en inventer un.
+        var fields = check(input, member.isPhonePending());
         requireNoDuplicate(id, fields, input.confirmedWarnings());
         var category = member.getCategory();
         if (category != fields.category()) {
@@ -280,17 +281,20 @@ public class MemberService {
         return member;
     }
 
-    private Member.Fields check(Input input) {
+    private Member.Fields check(Input input, boolean phoneOptional) {
         var name = clean("name", input.name(), 120);
         if (name == null) {
             throw MemberErrors.field("name", "Saisissez le nom du membre");
         }
-        if (input.phone() == null || input.phone().isBlank()) {
+        String phone = null;
+        if (input.phone() != null && !input.phone().isBlank()) {
+            var number = PhoneNumbers.anyCountry(input.phone());
+            if (number.isError()) {
+                throw MemberErrors.field("phone", number.error());
+            }
+            phone = number.value();
+        } else if (!phoneOptional) {
             throw MemberErrors.field("phone", "Saisissez le numéro de téléphone");
-        }
-        var phone = PhoneNumbers.anyCountry(input.phone());
-        if (phone.isError()) {
-            throw MemberErrors.field("phone", phone.error());
         }
         var email = clean("email", input.email(), 254);
         if (email != null && !email.matches(EMAIL)) {
@@ -304,12 +308,7 @@ public class MemberService {
         }
         var notes = cleanMultiline(input.notes(), 1000);
         return new Member.Fields(
-                name,
-                phone.value(),
-                email == null ? null : email.toLowerCase(),
-                input.joinedOn(),
-                notes,
-                input.category());
+                name, phone, email == null ? null : email.toLowerCase(), input.joinedOn(), notes, input.category());
     }
 
     static String clean(String field, String value, int max) {
@@ -353,7 +352,10 @@ public class MemberService {
         if (confirmed != null && confirmed.contains(DUPLICATE_CONTACT)) {
             return;
         }
-        var same = new java.util.ArrayList<>(members.findByPhoneAndAnonymizedAtIsNull(fields.phone()));
+        var same = new java.util.ArrayList<Member>();
+        if (fields.phone() != null) {
+            same.addAll(members.findByPhoneAndAnonymizedAtIsNull(fields.phone()));
+        }
         if (fields.email() != null) {
             same.addAll(members.findByEmailAndAnonymizedAtIsNull(fields.email()));
         }

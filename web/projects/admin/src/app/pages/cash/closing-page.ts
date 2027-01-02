@@ -164,8 +164,20 @@ export class ClosingPage {
             ? 'Toutes les cotisations encaissées ont un reçu'
             : `${plural(c.duesWithoutReceipt, 'cotisation encaissée', 'cotisations encaissées')} sans reçu envoyé`,
       },
+      ...(c.datesPending
+        ? [
+            {
+              id: 'dates',
+              ok: false,
+              text: `${plural(c.datesPending, 'versement', 'versements')} repris à date à confirmer`,
+            },
+          ]
+        : []),
     ];
   });
+
+  /** Une vraie date ne pourrait plus entrer dans un mois clôturé : l'API refuse (SPEC 038, FR-026). */
+  protected readonly datesMissing = computed(() => !this.closed() && !!this.checks()?.datesPending);
 
   /** « d’octobre » : le mois qui suit, pour les annulations après clôture. */
   protected readonly ofNextMonth = (month: string) => {

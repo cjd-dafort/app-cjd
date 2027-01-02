@@ -44,6 +44,21 @@ export interface AnnualReport {
   totals: { opening: number; inflow: number; outflow: number; closing: number };
   pendingExpenses: number;
   transactionCount: number;
+  /** Versements repris, comptés à une date provisoire (SPEC 038, FR-022). */
+  pendingDates?: { count: number; amount: number };
+}
+
+/** « 3 versements (400 MRU)… » ; nul sans date à confirmer. */
+export function pendingDatesNote(report: Pick<AnnualReport, 'pendingDates'> | null): string | null {
+  const pending = report?.pendingDates;
+  if (!pending?.count) {
+    return null;
+  }
+  const many = pending.count > 1;
+  return (
+    `${pending.count} versement${many ? 's' : ''} (${pending.amount.toLocaleString('fr-FR')} MRU) à date à confirmer : ` +
+    `compté${many ? 's' : ''} dans ce bilan à une date provisoire.`
+  );
 }
 
 const LONG_DATE = new Intl.DateTimeFormat('fr-FR', {
@@ -319,6 +334,8 @@ export interface TransparencyEditor {
   donationsGrouped: boolean;
   unassignedCategories: string[];
   missing: string[];
+  /** Versements repris, comptés à une date provisoire (SPEC 038, FR-022). */
+  pendingDates?: { count: number; amount: number };
   nameWarning: boolean;
   categories: { id: string; nameFr: string; active: boolean }[];
   candidateFunders: string[];

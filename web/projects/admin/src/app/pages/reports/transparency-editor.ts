@@ -32,6 +32,7 @@ import {
   TransparencyTexts,
   YearOption,
   longDate,
+  pendingDatesNote,
 } from './reports.models';
 import { ReportsService } from './reports.service';
 
@@ -92,6 +93,7 @@ export class TransparencyEditor {
   /** Confirmation ouverte dans la colonne (ordinateur) ; au téléphone, la feuille modale en tient lieu. */
   readonly confirming = signal(false);
 
+  protected readonly datesNote = pendingDatesNote;
   protected readonly TEXT_MAX = TEXT_MAX;
   protected readonly LABEL_MAX = LABEL_MAX;
   protected readonly MAX_GROUPS = MAX_GROUPS;

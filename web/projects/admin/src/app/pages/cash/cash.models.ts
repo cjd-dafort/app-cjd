@@ -134,6 +134,8 @@ export interface TransactionSummary {
   canDecide: boolean;
   /** Un administrateur a rendu une décision. */
   decided: boolean;
+  /** Versement repris dont la date est provisoire (SPEC 038). */
+  datePending?: boolean;
 }
 
 export interface TransactionPage {
@@ -248,7 +250,23 @@ export interface TransactionDetail {
   countGap: boolean;
   /** Mois clôturé : plus de modification possible (SPEC 013.3). */
   monthClosed: boolean;
+  /** Opération reprise des classeurs du club (SPEC 038). */
+  imported?: boolean;
+  /** Date provisoire, à confirmer une seule fois. */
+  datePending?: boolean;
+  canAddReceipt?: boolean;
+  /** Autres parts du même versement, réparti sur plusieurs exercices. */
+  otherParts?: OperationPart[];
   version: number;
+}
+
+export interface OperationPart {
+  id: string;
+  number: string;
+  label: string;
+  amount: number;
+  /** Justificatif joint à cette part : il vaut pour tout le versement. */
+  receipt: Receipt | null;
 }
 
 /** Compte Espèces à contrôler (specs/013.3-controle-cloture/contracts/closing-api.yaml). */
@@ -291,6 +309,8 @@ export interface ClosingChecks {
   accountCount: number;
   /** Opérations enregistrées ou validées du mois. */
   operationCount: number;
+  /** Versements repris à dater, tous mois confondus : ils empêchent la clôture (SPEC 038). */
+  datesPending: number;
 }
 
 /** Filtres du journal ; chaque critère vide est ignoré. */
@@ -306,7 +326,13 @@ export interface JournalFilter {
   tab?: TransactionTab | null;
   /** « false » : enregistrée ; « true » : validée par un administrateur. En texte : un faux ne serait pas envoyé. */
   decided?: 'true' | 'false' | null;
+  /** « true » : versements repris à dater (SPEC 038). */
+  datePending?: 'true' | null;
 }
+
+/** Statut du filtre pour les versements repris dont la date est provisoire (SPEC 038, US5). */
+export const DATE_PENDING = 'DATE_PENDING';
+export const DATE_PENDING_LABEL = 'Date à confirmer';
 
 /** Avertissement à confirmer (409 avec `warnings`, research R-07). */
 export interface CashWarning {
