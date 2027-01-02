@@ -440,9 +440,10 @@
             <ng-container *ngTemplateOutlet="noReceipt" />
           }
         }
-        @if (t.datePending || t.canAddReceipt) {
+        @if (t.datePending) {
           <!-- Masqué, pas retiré, pendant la lecture du justificatif : la saisie commencée est gardée. -->
           <bo-imported-complement
+            part="DATE"
             [hidden]="inline()"
             [transaction]="t"
             (completed)="completed($event)"
@@ -818,6 +819,13 @@
           ><bdi dir="ltr">{{ part.number }}</bdi></a
         >.
       </p>
+    } @else if (transaction()?.canAddReceipt) {
+      <bo-imported-complement
+        part="RECEIPT"
+        [transaction]="transaction()!"
+        (completed)="completed($event)"
+        (outdated)="outdated($event)"
+      />
     } @else {
       <p class="text-gray">{{ panel() ? 'Aucun justificatif joint.' : 'Aucun justificatif.' }}</p>
     }

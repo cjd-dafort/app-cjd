@@ -56,7 +56,7 @@ const COLUMNS: ListColumn[] = [
   { key: 'CATEGORY', label: 'Catégorie', width: '15%', sortable: true, priority: 'secondary' },
   { key: 'ACCOUNT', label: 'Compte', width: '14%', sortable: true, priority: 'compact' },
   { key: 'AMOUNT', label: 'Montant (MRU)', width: '8.75rem', sortable: true, align: 'end' },
-  { key: 'STATUS', label: 'Statut', width: '8.5rem', narrowWidth: '7.5rem', sortable: true },
+  { key: 'STATUS', label: 'Statut', width: '10rem', narrowWidth: '9.25rem', sortable: true },
   { key: 'RECEIPT', label: 'Reçu', width: '4rem', priority: 'optional' },
 ];
 

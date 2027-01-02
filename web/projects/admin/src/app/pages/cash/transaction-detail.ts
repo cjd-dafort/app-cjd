@@ -11,6 +11,7 @@ import {
   signal,
   untracked,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -117,7 +118,9 @@ export class TransactionDetail implements HasUnsavedChanges {
     this.warnings.set(null);
     setTimeout(() => document.getElementById('transaction-validate')?.focus());
   }
-  private readonly complement = viewChild(ImportedComplement);
+  private readonly complements = viewChildren(ImportedComplement);
+  /** Saisie commencée (date ou fichier), s'il y en a une. */
+  private readonly started = () => this.complements().find((c) => c.hasUnsavedChanges());
   protected readonly datePendingLabel = DATE_PENDING_LABEL;
   /** Part du même versement qui porte le justificatif (SPEC 038). */
   protected readonly receiptPart = computed(
@@ -434,7 +437,7 @@ export class TransactionDetail implements HasUnsavedChanges {
   hasUnsavedChanges(): boolean {
     return (
       (this.reason().trim() !== '' && (this.pending() !== null || this.leaving() !== null)) ||
-      (this.complement()?.hasUnsavedChanges() ?? false)
+      !!this.started()
     );
   }
 
@@ -450,7 +453,7 @@ export class TransactionDetail implements HasUnsavedChanges {
       () => {
         this.pending.set(null);
         this.reason.set('');
-        this.complement()?.reset();
+        this.complements().forEach((c) => c.reset());
         go();
       },
       // Une seconde demande garde l'étape en cours de la première.
@@ -461,7 +464,7 @@ export class TransactionDetail implements HasUnsavedChanges {
         } else if (kind) {
           this.resume(kind);
         } else {
-          setTimeout(() => this.complement()?.focus());
+          setTimeout(() => this.started()?.focus());
         }
         stayed?.();
       },

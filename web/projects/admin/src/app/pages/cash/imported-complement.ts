@@ -19,7 +19,7 @@ type Upload =
   selector: 'bo-imported-complement',
   imports: [UiIcon],
   template: `
-    @if (transaction().datePending) {
+    @if (part() === 'DATE' && transaction().datePending) {
       <form
         id="confirm-date"
         novalidate
@@ -66,7 +66,7 @@ type Upload =
         </div>
       </form>
     }
-    @if (transaction().canAddReceipt) {
+    @if (part() === 'RECEIPT' && transaction().canAddReceipt) {
       @let state = upload();
       <section
         id="add-receipt"
@@ -77,7 +77,7 @@ type Upload =
         (dragleave)="dragging.set(false)"
         (drop)="dropFile($event)"
       >
-        <h3 id="add-receipt-title" class="font-semibold text-ink">Ajouter le justificatif</h3>
+        <p id="add-receipt-title" class="font-semibold text-ink">Ajouter le justificatif</p>
         <p id="add-receipt-hint" class="text-[13px] leading-normal text-gray">
           Photo ou PDF. Une fois joint, il ne se retire plus.
         </p>
@@ -160,6 +160,8 @@ export class ImportedComplement {
   private readonly service = inject(CashService);
 
   readonly transaction = input.required<TransactionDetail>();
+  /** La saisie montrée : la date sous les lignes, le fichier dans la section « Justificatif ». */
+  readonly part = input.required<'DATE' | 'RECEIPT'>();
   /** L'opération complétée, et ce qu'il faut annoncer. */
   readonly completed = output<{ transaction: TransactionDetail; message: string }>();
   /** L'opération a changé ailleurs : la fiche se relit et affiche la raison. */
@@ -196,8 +198,8 @@ export class ImportedComplement {
   hasUnsavedChanges(): boolean {
     const t = this.transaction();
     return (
-      (!!t.datePending && this.date() !== '') ||
-      (!!t.canAddReceipt && this.upload().kind !== 'none')
+      (this.part() === 'DATE' && !!t.datePending && this.date() !== '') ||
+      (this.part() === 'RECEIPT' && !!t.canAddReceipt && this.upload().kind !== 'none')
     );
   }
 
