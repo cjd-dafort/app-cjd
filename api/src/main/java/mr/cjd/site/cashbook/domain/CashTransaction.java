@@ -185,7 +185,7 @@ public class CashTransaction {
 
     /** Remplace la date provisoire d'un versement repris ; ni le montant ni le compte ne changent (FR-023). */
     void confirmDate(LocalDate actual, UUID user, Instant now) {
-        if (!datePending || status != TransactionStatus.VALIDATED) {
+        if (!awaitsDate()) {
             throw CashErrors.conflict("La date de cette opération est déjà confirmée.")
                     .with("code", "DATE_NOT_PENDING");
         }
@@ -496,8 +496,9 @@ public class CashTransaction {
         return imported;
     }
 
-    public boolean isDatePending() {
-        return datePending;
+    /** Date encore provisoire ; une opération annulée n'en attend plus. */
+    public boolean awaitsDate() {
+        return datePending && status == TransactionStatus.VALIDATED;
     }
 
     public UUID getDateGroupId() {

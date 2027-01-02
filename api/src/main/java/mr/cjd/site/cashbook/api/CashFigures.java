@@ -28,6 +28,9 @@ public interface CashFigures {
     /** Entrées et sorties comprennent les transferts. */
     record AccountYear(String name, boolean active, long opening, long inflow, long outflow, long closing) {}
 
+    /** Versements repris datés provisoirement (SPEC 038) : comptés dans les totaux, mais peut-être au mauvais mois. */
+    record PendingDates(int count, long amount) {}
+
     record YearFigures(
             FiscalYear year,
             LocalDate availableOn,
@@ -39,7 +42,8 @@ public interface CashFigures {
             List<AccountYear> accounts,
             int pendingExpenses,
             int transactionCount,
-            long transfers) {
+            long transfers,
+            PendingDates pendingDates) {
 
         public long result() {
             return income - expense;
@@ -63,7 +67,8 @@ public interface CashFigures {
         }
     }
 
-    /** Ligne d'opération pour le rapport d'un bailleur ; {@code counted} applique la règle de comptage. */
+    /** Ligne d'opération pour le rapport d'un bailleur ; {@code counted} applique la règle de comptage ;
+     * {@code datePending} : date provisoire d'un versement repris (SPEC 038). */
     record TransactionLine(
             UUID id,
             LocalDate date,
@@ -76,7 +81,8 @@ public interface CashFigures {
             boolean reversal,
             boolean counted,
             UUID receiptId,
-            String receiptContentType) {}
+            String receiptContentType,
+            boolean datePending) {}
 
     /**
      * Critères des opérations rattachables à une subvention (SPEC 015.1, R-03). {@code text} : dans le libellé, sans

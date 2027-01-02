@@ -10,6 +10,7 @@ import mr.cjd.site.auth.api.CurrentUser;
 import mr.cjd.site.cashbook.api.FiscalYear;
 import mr.cjd.site.cashbook.domain.BulkValidation;
 import mr.cjd.site.cashbook.domain.CashTransaction;
+import mr.cjd.site.cashbook.domain.ImportedOperations;
 import mr.cjd.site.cashbook.domain.TransactionService;
 import mr.cjd.site.cashbook.domain.TransactionService.ExportFormat;
 import mr.cjd.site.cashbook.domain.TransactionSort;
@@ -60,11 +61,14 @@ class TransactionController {
 
     private final TransactionService service;
     private final BulkValidation bulk;
+    private final ImportedOperations imported;
     private final java.time.Clock clock;
 
-    TransactionController(TransactionService service, BulkValidation bulk, java.time.Clock clock) {
+    TransactionController(
+            TransactionService service, BulkValidation bulk, ImportedOperations imported, java.time.Clock clock) {
         this.service = service;
         this.bulk = bulk;
+        this.imported = imported;
         this.clock = clock;
     }
 
@@ -79,12 +83,14 @@ class TransactionController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) TransactionTab tab,
             @RequestParam(required = false) Boolean decided,
+            @RequestParam(required = false) Boolean datePending,
             @RequestParam(required = false) String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
             @AuthenticationPrincipal CurrentUser actor) {
         var result = service.journal(
-                new TransactionQueries.Filter(from, to, accountId, categoryId, type, status, q, tab, null, decided),
+                new TransactionQueries.Filter(
+                        from, to, accountId, categoryId, type, status, q, tab, null, decided, datePending),
                 TransactionSort.parse(sort),
                 page,
                 size);
@@ -116,9 +122,11 @@ class TransactionController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) TransactionTab tab,
             @RequestParam(required = false) Boolean decided,
+            @RequestParam(required = false) Boolean datePending,
             @RequestParam(required = false) String sort) {
         return new ListRequests.Ids(service.ids(
-                new TransactionQueries.Filter(from, to, accountId, categoryId, type, status, q, tab, null, decided),
+                new TransactionQueries.Filter(
+                        from, to, accountId, categoryId, type, status, q, tab, null, decided, datePending),
                 TransactionSort.parse(sort)));
     }
 
@@ -285,6 +293,29 @@ class TransactionController {
         return detail(service.cancel(id, reason.reason(), reason.version(), actor.id()), actor);
     }
 
+    /** {@code version} : celle que la personne a vue. */
+    record DateInput(LocalDate date, Integer version) {}
+
+    record ReceiptInput(UUID receiptId) {}
+
+    /** Vraie date d'un versement repris (SPEC 038, FR-023), saisie une seule fois. */
+    @PostMapping("/{id}/confirm-date")
+    TransactionDetail confirmDate(
+            @PathVariable UUID id, @RequestBody DateInput input, @AuthenticationPrincipal CurrentUser actor) {
+        return detail(imported.confirmDate(id, input.date(), input.version(), actor.id()), actor);
+    }
+
+    /** Justificatif d'une opération reprise qui n'en a pas (SPEC 038, FR-024). */
+    @PostMapping("/{id}/receipt")
+    TransactionDetail attachReceipt(
+            @PathVariable UUID id, @RequestBody ReceiptInput input, @AuthenticationPrincipal CurrentUser actor) {
+        return detail(imported.attachReceipt(id, input.receiptId(), actor.id()), actor);
+    }
+
+    /** Actions dont l'historique montre les anciennes et nouvelles valeurs. */
+    private static final java.util.Set<String> WITH_CHANGES =
+            java.util.Set.of("cash.transaction.updated", "cash.transaction.date_confirmed");
+
     private TransactionDetail detail(CashTransaction t, CurrentUser actor) {
         var history = service.history(t.getId());
         var ids = new ArrayList<UUID>();
@@ -339,7 +370,7 @@ class TransactionController {
                                 h.action(),
                                 h.userId() == null ? null : names.get(h.userId()),
                                 h.at(),
-                                "cash.transaction.updated".equals(h.action())
+                                WITH_CHANGES.contains(h.action())
                                         ? changes.getOrDefault(h.at(), List.of()).stream()
                                                 .map(c -> new TransactionDetail.Change(c.field(), c.from(), c.to()))
                                                 .toList()
@@ -350,6 +381,18 @@ class TransactionController {
                 actor.admin() && t.getStatus() == TransactionStatus.VALIDATED && t.getReversalOfId() == null,
                 t.isCountGap(),
                 monthClosed,
+                t.isImported(),
+                t.awaitsDate(),
+                t.isImported() && t.getStatus() != TransactionStatus.CANCELLED && imported.receiptOfParts(t) == null,
+                imported.parts(t).stream()
+                        .filter(part -> !part.getId().equals(t.getId()))
+                        .map(part -> new TransactionDetail.Part(
+                                part.getId(),
+                                part.getNumber(),
+                                part.getLabel(),
+                                part.getAmount(),
+                                ReceiptDto.of(service.receiptOf(part.getId()))))
+                        .toList(),
                 t.getVersion());
     }
 

@@ -25,5 +25,7 @@ public final class ClosingDtos {
             long expense,
             long balance,
             int accountCount,
-            int operationCount) {}
+            int operationCount,
+            /** Versements repris à dater, tous mois confondus : ils empêchent la clôture (SPEC 038). */
+            int datesPending) {}
 }

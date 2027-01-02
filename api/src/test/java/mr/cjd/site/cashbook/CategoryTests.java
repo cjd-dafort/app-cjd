@@ -14,10 +14,12 @@ class CategoryTests extends CashBookIntegrationTest {
     void initialCategoriesAreThoseOfTheClarifications() {
         var treasurer = openSession("TREASURER").browser();
         var list = json(treasurer.get(BASE + "/categories"));
-        // 11 de la SPEC 013, plus les deux « Écart de caisse » de la SPEC 013.3 (recette et dépense).
-        assertThat(list).hasSize(13);
+        // 11 de la SPEC 013, plus les deux « Écart de caisse » de la SPEC 013.3 (recette et dépense) et « Adhésion »
+        // de la SPEC 038.
+        assertThat(list).hasSize(14);
         var due = json(treasurer.get(BASE + "/categories")).findValues("nameFr");
-        assertThat(due.stream().map(n -> n.asString())).contains("Don", "Cotisation", "Subvention", "Autre");
+        assertThat(due.stream().map(n -> n.asString()))
+                .contains("Don", "Cotisation", "Adhésion", "Subvention", "Autre");
         for (var category : list) {
             if (List.of("Cotisation", "Écart de caisse")
                     .contains(category.get("nameFr").asString())) {

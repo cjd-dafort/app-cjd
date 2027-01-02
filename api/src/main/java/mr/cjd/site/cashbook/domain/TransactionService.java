@@ -992,7 +992,7 @@ public class TransactionService {
      * Objet affiché au journal d'activité (SPEC 011.1) : « Dépense · Cahiers · −1 500 MRU ». Signe de l'écran de la
      * caisse : inversé pour une contre-passation, absent pour un transfert.
      */
-    private static String detail(CashTransaction t) {
+    static String detail(CashTransaction t) {
         boolean leaves = (t.getType() == TransactionType.EXPENSE) != (t.getReversalOfId() != null);
         var sign = t.getType() == TransactionType.TRANSFER ? "" : leaves ? "−" : "+";
         return kind(t.getType()) + " · " + t.getLabel() + " · " + sign + ActivityChange.money(t.getAmount());

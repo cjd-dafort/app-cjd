@@ -37,7 +37,7 @@ public record MemberDetail(
     /** Exemption en cours ; nulle si le membre n'est pas exempté. */
     public record Exemption(LocalDate since, String reason) {}
 
-    /** {@code receiptNumber} nul pour un paiement antérieur à la SPEC 022. */
+    /** {@code receiptNumber} nul pour un paiement antérieur à la SPEC 022, ou repris et encore sans date. */
     public record Payment(
             UUID id,
             long amount,
@@ -47,7 +47,9 @@ public record MemberDetail(
             List<DueService.Part> months,
             String receiptNumber,
             String note,
-            long unallocated) {}
+            long unallocated,
+            /** Date provisoire d'un versement repris, à confirmer (SPEC 038). */
+            boolean datePending) {}
 
     public record YearHistory(int fiscalYear, String label, List<Payment> payments) {}
 
@@ -64,7 +66,8 @@ public record MemberDetail(
                             p.months(),
                             p.receiptNumber(),
                             p.note(),
-                            p.unallocated()));
+                            p.unallocated(),
+                            p.datePending()));
         }
         var history = byYear.entrySet().stream()
                 .map(e -> new YearHistory(

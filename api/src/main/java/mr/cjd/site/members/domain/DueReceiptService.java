@@ -117,10 +117,11 @@ public class DueReceiptService {
 
     private DueReceipt receipt(UUID paymentId) {
         return receipts.findByPaymentId(paymentId)
-                .orElseThrow(() -> new ApiError(
-                        HttpStatus.NOT_FOUND,
-                        "Reçu introuvable",
-                        "Ce paiement n'a pas de reçu numéroté : il a été enregistré avant leur création."));
+                .orElseThrow(
+                        () -> new ApiError(
+                                HttpStatus.NOT_FOUND,
+                                "Reçu introuvable",
+                                "Ce paiement n'a pas de reçu numéroté : il a été enregistré avant leur création, ou sa date reste à confirmer."));
     }
 
     private List<DueService.Part> parts(UUID paymentId) {

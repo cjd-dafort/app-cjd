@@ -32,7 +32,8 @@ public final class TransactionCsv {
                         "Saisi par",
                         "Validé ou rejeté par",
                         "Motif",
-                        "Contre-passation"));
+                        "Contre-passation",
+                        "Date à confirmer"));
         for (var row : rows) {
             csv.line(List.of(
                     DATE.format(row.date()),
@@ -48,7 +49,8 @@ public final class TransactionCsv {
                     names.getOrDefault(row.createdBy(), ""),
                     row.decidedBy() == null ? "" : names.getOrDefault(row.decidedBy(), ""),
                     row.rejectReason() != null ? row.rejectReason() : nullToEmpty(row.cancelReason()),
-                    row.reversal() ? "oui" : "non"));
+                    row.reversal() ? "oui" : "non",
+                    row.datePending() ? "oui" : "non"));
         }
         return csv.bytes();
     }

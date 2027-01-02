@@ -31,7 +31,8 @@ public final class TransactionSheet {
                         new Column("Saisi par", 22, Type.TEXT),
                         new Column("Validé ou rejeté par", 22, Type.TEXT),
                         new Column("Motif", 30, Type.TEXT),
-                        new Column("Contre-passation", 16, Type.TEXT)),
+                        new Column("Contre-passation", 16, Type.TEXT),
+                        new Column("Date à confirmer", 16, Type.TEXT)),
                 rows.stream()
                         .map(row -> Arrays.<Object>asList(
                                 row.date(),
@@ -47,7 +48,8 @@ public final class TransactionSheet {
                                 names.get(row.createdBy()),
                                 row.decidedBy() == null ? null : names.get(row.decidedBy()),
                                 row.rejectReason() != null ? row.rejectReason() : row.cancelReason(),
-                                row.reversal() ? "oui" : "non"))
+                                row.reversal() ? "oui" : "non",
+                                row.datePending() ? "oui" : "non"))
                         .toList());
     }
 
@@ -73,7 +75,9 @@ public final class TransactionSheet {
                                         ? row.accountName()
                                         : row.accountName() + " vers " + row.targetAccountName(),
                                 row.signedAmount(),
-                                row.reversal() ? "Contre-passation" : TransactionCsv.status(row)))
+                                row.datePending()
+                                        ? "Date à confirmer"
+                                        : row.reversal() ? "Contre-passation" : TransactionCsv.status(row)))
                         .toList());
     }
 }

@@ -19,7 +19,11 @@ public record AnnualReport(
         List<Account> accounts,
         Totals totals,
         int pendingExpenses,
-        int transactionCount) {
+        int transactionCount,
+        /** Versements repris à dater, comptés dans ce bilan à une date provisoire (SPEC 038, FR-022). */
+        PendingDates pendingDates) {
+
+    public record PendingDates(int count, long amount) {}
 
     public record AmountLine(String label, long amount, int percent) {}
 

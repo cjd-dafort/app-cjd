@@ -117,7 +117,9 @@ public class DueService {
             List<Part> months,
             String receiptNumber,
             String note,
-            long unallocated) {}
+            long unallocated,
+            /** Versement repris dont la date affichée est provisoire (SPEC 038). */
+            boolean datePending) {}
 
     /** Part d'un paiement imputée à un mois (0 = septembre). */
     public record Part(int month, long amount) {}
@@ -358,6 +360,8 @@ public class DueService {
         var list = payments.findByDueIdIn(years.keySet());
         var cancelled = incomes.cancelled(
                 list.stream().map(DuePayment::getCashTransactionId).toList());
+        var awaitingDate = incomes.awaitingDate(
+                list.stream().map(DuePayment::getCashTransactionId).toList());
         var ids = list.stream().map(DuePayment::getId).toList();
         var parts = paymentMonths.findByPaymentIdIn(ids).stream()
                 .sorted(Comparator.comparingInt(DuePaymentMonth::getMonth))
@@ -380,7 +384,8 @@ public class DueService {
                             numbers.get(p.getId()),
                             p.getNote(),
                             p.getAmount()
-                                    - months.stream().mapToLong(Part::amount).sum());
+                                    - months.stream().mapToLong(Part::amount).sum(),
+                            awaitingDate.contains(p.getCashTransactionId()));
                 })
                 .sorted(Comparator.comparingInt(PaymentView::fiscalYear)
                         .reversed()

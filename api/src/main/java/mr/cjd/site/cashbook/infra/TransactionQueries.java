@@ -38,6 +38,9 @@ public class TransactionQueries {
 
     private static final String COUNTED = "t.status IN ('VALIDATED', 'CANCELLED')";
 
+    /** Versement repris dont la date reste provisoire (SPEC 038, FR-022). */
+    static final String DATE_PENDING = "(t.date_pending AND t.status = 'VALIDATED')";
+
     /** Effets signés de chaque opération qui compte, une ligne par compte touché : {@code account_id, day, effect}. */
     static final String EFFECTS = "SELECT t.account_id, t.transaction_date AS day, " + SOURCE_EFFECT + " AS effect"
             + " FROM cash_transaction t WHERE " + COUNTED
@@ -147,7 +150,8 @@ public class TransactionQueries {
             String q,
             TransactionTab tab,
             Set<UUID> ids,
-            Boolean decided) {
+            Boolean decided,
+            Boolean datePending) {
 
         public Filter(
                 LocalDate from,
@@ -156,12 +160,12 @@ public class TransactionQueries {
                 UUID categoryId,
                 TransactionType type,
                 TransactionStatus status) {
-            this(from, to, accountId, categoryId, type, status, null, null, null, null);
+            this(from, to, accountId, categoryId, type, status, null, null, null, null, null);
         }
 
         /** Mêmes filtres, tous onglets : sert aux nombres des onglets et aux totaux. */
         Filter withoutTab() {
-            return new Filter(from, to, accountId, categoryId, type, status, q, null, ids, decided);
+            return new Filter(from, to, accountId, categoryId, type, status, q, null, ids, decided, datePending);
         }
     }
 
@@ -184,7 +188,8 @@ public class TransactionQueries {
             Instant createdAt,
             UUID decidedBy,
             String rejectReason,
-            String cancelReason) {
+            String cancelReason,
+            boolean datePending) {
 
         public boolean hasReceipt() {
             return receiptId != null;
@@ -330,7 +335,8 @@ public class TransactionQueries {
     private static final String SELECT = "SELECT t.id, t.type, t.transaction_date, t.amount, t.label, t.payee,"
             + " c.name_fr AS category_name, t.account_id, a.name AS account_name, ta.name AS target_account_name,"
             + " t.status, t.reversal_of_id, t.created_by, t.created_at, t.decided_by, t.reject_reason,"
-            + " t.cancel_reason, (SELECT r.id FROM cash_receipt r WHERE r.transaction_id = t.id) AS receipt_id"
+            + " t.cancel_reason, " + DATE_PENDING
+            + " AS awaits_date, (SELECT r.id FROM cash_receipt r WHERE r.transaction_id = t.id) AS receipt_id"
             + FROM;
 
     private static final String NEWEST_FIRST = "t.transaction_date DESC, t.created_at DESC, t.id DESC";
@@ -396,6 +402,10 @@ public class TransactionQueries {
             if (filter.decided() != null) {
                 sql.append(filter.decided() ? " AND t.decided_by IS NOT NULL" : " AND t.decided_by IS NULL");
             }
+            // « Date à confirmer » (SPEC 038) : un versement annulé n'en attend plus.
+            if (filter.datePending() != null) {
+                sql.append(filter.datePending() ? " AND " : " AND NOT ").append(DATE_PENDING);
+            }
             if (filter.tab() != null) {
                 sql.append(" AND ").append(tab(filter.tab()));
             }
@@ -443,7 +453,8 @@ public class TransactionQueries {
                 rs.getTimestamp("created_at").toInstant(),
                 rs.getObject("decided_by", UUID.class),
                 rs.getString("reject_reason"),
-                rs.getString("cancel_reason"));
+                rs.getString("cancel_reason"),
+                rs.getBoolean("awaits_date"));
     }
 
     /** Liste des identifiants d'utilisateurs cités par des lignes, pour résoudre les noms d'un coup. */

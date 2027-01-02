@@ -50,7 +50,16 @@ public record TransactionDetail(
         boolean canCancel,
         boolean countGap,
         boolean monthClosed,
+        /** Opération reprise des classeurs du club (SPEC 038). */
+        boolean imported,
+        boolean datePending,
+        boolean canAddReceipt,
+        /** Autres parts du même versement, réparti sur plusieurs exercices ; vide sinon. */
+        List<Part> otherParts,
         int version) {
+
+    /** {@code receipt} : justificatif joint à cette part, qui vaut pour tout le versement. */
+    public record Part(UUID id, String number, String label, long amount, ReceiptDto receipt) {}
 
     public record HistoryEntry(String action, String by, Instant at, List<Change> changes) {}
 

@@ -20,8 +20,14 @@ public final class ReportCsv {
                 .line(List.of("Dépenses", Long.toString(r.expense())))
                 .line(List.of("Résultat", Long.toString(r.result())))
                 .line(List.of("Disponible au " + r.availableOn(), Long.toString(r.available())))
-                .line(List.of("Dépenses à valider (exclues)", Integer.toString(r.pendingExpenses())))
-                .line(List.of());
+                .line(List.of("Dépenses à valider (exclues)", Integer.toString(r.pendingExpenses())));
+        if (r.pendingDates().count() > 0) {
+            csv.line(List.of(
+                    "Versements à date à confirmer (inclus)",
+                    Integer.toString(r.pendingDates().count()),
+                    Long.toString(r.pendingDates().amount())));
+        }
+        csv.line(List.of());
         categories(csv, "Recettes par catégorie", r.incomeByCategory());
         categories(csv, "Dépenses par catégorie", r.expenseByCategory());
         csv.line(List.of("Mois", "Recettes (MRU)", "Dépenses (MRU)"));

@@ -30,7 +30,7 @@ public class DuePayment {
     @Column(nullable = false, updatable = false)
     private long amount;
 
-    @Column(name = "paid_on", nullable = false, updatable = false)
+    @Column(name = "paid_on", nullable = false)
     private LocalDate paidOn;
 
     @Column(name = "recorded_by", nullable = false, updatable = false)
@@ -51,6 +51,11 @@ public class DuePayment {
         this.paidOn = paidOn;
         this.recordedBy = author;
         this.recordedAt = now;
+    }
+
+    /** Vraie date d'un versement repris (SPEC 038) ; la caisse a vérifié qu'elle était à confirmer. */
+    void confirmPaidOn(LocalDate date) {
+        this.paidOn = date;
     }
 
     public void setNote(String note) {

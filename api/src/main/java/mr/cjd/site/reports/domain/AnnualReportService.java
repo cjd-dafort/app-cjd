@@ -120,7 +120,9 @@ public class AnnualReportService {
                 accounts,
                 totals,
                 data.pendingExpenses(),
-                data.transactionCount());
+                data.transactionCount(),
+                new AnnualReport.PendingDates(
+                        data.pendingDates().count(), data.pendingDates().amount()));
     }
 
     static List<AnnualReport.AmountLine> lines(List<CashFigures.CategoryAmount> amounts) {

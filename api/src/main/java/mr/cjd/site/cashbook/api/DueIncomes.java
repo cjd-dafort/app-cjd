@@ -22,4 +22,7 @@ public interface DueIncomes {
 
     /** Parmi les opérations données, celles qui sont annulées. */
     Set<UUID> cancelled(Collection<UUID> transactionIds);
+
+    /** Recettes reprises dont la date est encore provisoire (SPEC 038, FR-022). */
+    Set<UUID> awaitingDate(Collection<UUID> transactionIds);
 }

@@ -12,6 +12,8 @@ public interface DuePaymentRepository extends JpaRepository<DuePayment, UUID> {
 
     List<DuePayment> findByDueIdIn(Collection<UUID> dueIds);
 
+    java.util.Optional<DuePayment> findByCashTransactionId(UUID cashTransactionId);
+
     @Query("select count(p) > 0 from DuePayment p, Due d where p.dueId = d.id and d.memberId = :memberId")
     boolean existsForMember(UUID memberId);
 

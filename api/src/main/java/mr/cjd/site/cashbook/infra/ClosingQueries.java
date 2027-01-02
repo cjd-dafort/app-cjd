@@ -112,6 +112,14 @@ public class ClosingQueries {
                 .single();
     }
 
+    /** Versements repris, tous mois confondus, dont la date reste à confirmer ; les parts d'un versement comptent pour un. */
+    public int datesPending() {
+        return jdbc.sql("SELECT count(DISTINCT COALESCE(t.date_group_id, t.id)) FROM cash_transaction t WHERE "
+                        + TransactionQueries.DATE_PENDING)
+                .query(Integer.class)
+                .single();
+    }
+
     /** Recettes de cotisation du mois, non annulées. */
     public List<UUID> dues(YearMonth month) {
         return jdbc.sql("SELECT t.id" + IN_MONTH + " AND t.status = 'VALIDATED'"
