@@ -6,17 +6,17 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Ajouter `fastexcel-reader` (version de `fastexcel`) dans `api/pom.xml`
-- [ ] T002 [P] Ajouter les termes reprise, adhésion, date à confirmer, versement dans `docs/glossary.md`
+- [X] T001 Ajouter `fastexcel-reader` (version de `fastexcel`) dans `api/pom.xml`
+- [X] T002 [P] Ajouter les termes reprise, adhésion, date à confirmer, versement dans `docs/glossary.md`
 - [ ] T003 [P] Créer le générateur de classeurs fictifs, avec une variante par anomalie du contrat, dans `api/src/test/java/mr/cjd/site/clubimport/SampleWorkbooks.java`
 
 ## Phase 2: Foundational
 
-- [ ] T004 Écrire `api/src/main/resources/db/migration/V040__club_data_import.sql` selon `data-model.md` : colonnes, contraintes, garde d'immuabilité étendue (reprendre la version de V035_1), catégorie « Adhésion », table `club_data_import`
-- [ ] T005 Tester V040 (données existantes intactes, seule transition admise, insertion par l'API N-1) dans `api/src/test/java/mr/cjd/site/migration/MigrationV040Tests.java`
-- [ ] T006 [P] Ajouter `imported`, `datePending` et `dateGroupId` à `api/src/main/java/mr/cjd/site/cashbook/domain/CashTransaction.java` et `phonePending` à `api/src/main/java/mr/cjd/site/members/domain/Member.java`
-- [ ] T007 Déplacer sans les modifier les lots vers `api/src/main/resources/db/demo/site/` et `db/demo/club/` (V013_1, V014_1, V015_1, V022_1) ; `images/` ne bouge pas
-- [ ] T008 Tester dans `api/src/test/java/mr/cjd/site/demo/DemoDataTests.java` : chargement par défaut inchangé, base déjà chargée encore valide, emplacement inconnu ignoré (retour à la version N-1), `db/demo/site` seul sans membre, compte ni opération
+- [X] T004 Écrire `api/src/main/resources/db/migration/V040__club_data_import.sql` selon `data-model.md` : colonnes, contraintes, garde d'immuabilité étendue (reprendre la version de V035_1), catégorie « Adhésion », table `club_data_import`
+- [X] T005 Tester V040 (données existantes intactes, seule transition admise, insertion par l'API N-1) dans `api/src/test/java/mr/cjd/site/migration/MigrationV040Tests.java`
+- [X] T006 [P] Ajouter `imported`, `datePending` et `dateGroupId` à `api/src/main/java/mr/cjd/site/cashbook/domain/CashTransaction.java` et `phonePending` à `api/src/main/java/mr/cjd/site/members/domain/Member.java`
+- [X] T007 Déplacer sans les modifier les lots vers `api/src/main/resources/db/demo/site/` et `db/demo/club/` (V013_1, V014_1, V015_1, V022_1) ; `images/` ne bouge pas
+- [X] T008 Tester dans `api/src/test/java/mr/cjd/site/demo/DemoDataTests.java` : chargement par défaut inchangé, base déjà chargée encore valide, emplacement inconnu ignoré (retour à la version N-1), `db/demo/site` seul sans membre, compte ni opération
 
 ## Phase 3: User Story 3 - Contrôler les fichiers avant de charger (P1)
 

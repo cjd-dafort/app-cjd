@@ -69,6 +69,8 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Cotisation | `Due` | `/api/admin/dues`, table `due` |
 | Barème (de cotisation) | `DueScale` | table `due_scale` |
 | Paiement de cotisation | `DuePayment` | table `due_payment` |
+| Adhésion (droit d'entrée payé une fois) | `membershipFee` | catégorie de recette « Adhésion », distincte de la cotisation (SPEC 038) |
+| Versement (repris d'un classeur) | `importedDue` | un montant annuel, en une ou deux parts : `date_group_id` (SPEC 038) |
 | Mensualité, délai de grâce | `amount` (barème), `graceDays` | colonnes `due_scale.amount`, `due_scale.grace_days` |
 | État d'un mois (Payé, Partiel, Dû, À venir, Exempté, Non concerné) | `MonthState` (`PAID`, `PARTIAL`, `DUE`, `UPCOMING`, `EXEMPT`, `NOT_OWED`) | `NOT_OWED` : avant l'adhésion ou après le départ (SPEC 022) |
 | Mois de cotisation (figé) | `DueMonth` | table `due_month` ; origine `SCALE`, `CUSTOM`, `EXEMPT` (SPEC 022) |
@@ -210,7 +212,10 @@ l'ajouter ici avant de coder. Les libellés visibles, commentaires, specs et com
 | Premier administrateur (commande) | `create-admin` | `docker compose run --rm api create-admin <email>` |
 | Migration (commande) | `migrate` | `docker compose run --rm api migrate` |
 | Mode démonstration | `demo mode` | propriété `cjd.demo.mode`, variable `CJD_DEMO_MODE` (SPEC 025) |
-| Lot de démonstration | `demo batch` | fichiers `api/src/main/resources/db/demo/V*`, historique `flyway_demo_history` |
+| Lot de démonstration | `demo batch` | fichiers `api/src/main/resources/db/demo/{site,club}/V*` (contenu du site ; membres, caisse et rapports), historique `flyway_demo_history` |
+| Reprise (des données du club) | `club data import` | module `clubimport`, commande `import-club-data`, colonne `imported` (SPEC 038) |
+| Date à confirmer | `datePending` | colonne `cash_transaction.date_pending` ; confirmée par `confirm-date` (SPEC 038) |
+| Décision (sur une anomalie d'un classeur) | `Decision` | fichier `decisions.csv`, hors du dépôt (SPEC 038) |
 | Repère (chiffre clé du tableau de bord) | `tile` | `DashboardTiles` (SPEC 030) |
 | Recherche globale | `search` | `GET /api/admin/search` |
 | Onglet (d'une liste) | `tab` | journal : `FINANCE`, `CONTENT`, `ACCOUNTS` |

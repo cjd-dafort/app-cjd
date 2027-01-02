@@ -34,6 +34,10 @@ public class Member {
 
     private String phone;
 
+    /** Membre repris sans téléphone (SPEC 038) : affiché « [À CONFIRMER] » jusqu'à la saisie du numéro. */
+    @Column(name = "phone_pending", nullable = false)
+    private boolean phonePending;
+
     private String email;
 
     @Column(name = "joined_on", nullable = false)
@@ -124,6 +128,14 @@ public class Member {
         return member;
     }
 
+    /** Membre repris des classeurs du club (SPEC 038) : numéro d'origine gardé, téléphone parfois absent. */
+    static Member imported(Fields fields, int number, UUID author, Instant now) {
+        var member = create(fields, author, now);
+        member.memberNumber = number;
+        member.phonePending = fields.phone() == null;
+        return member;
+    }
+
     public void edit(Fields fields, Instant now) {
         requireNotAnonymized();
         apply(fields);
@@ -153,6 +165,7 @@ public class Member {
         requireNotAnonymized();
         this.name = ANONYMIZED_NAME;
         this.phone = null;
+        this.phonePending = false;
         this.email = null;
         this.notes = null;
         apply(MemberPhoto.NONE);
@@ -234,6 +247,7 @@ public class Member {
     private void apply(Fields fields) {
         this.name = fields.name();
         this.phone = fields.phone();
+        this.phonePending &= fields.phone() == null;
         this.email = fields.email();
         this.joinedOn = fields.joinedOn();
         this.notes = fields.notes();

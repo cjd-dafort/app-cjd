@@ -14,6 +14,8 @@ import org.junit.jupiter.api.io.TempDir;
 /** SPEC 025 : chargement des données de démonstration au démarrage (US1, US3, cas limites). */
 class DemoDataTests extends DemoTestSupport {
 
+    private static final String SITE_ONLY = "--cjd.demo.locations=classpath:db/demo/site";
+
     @TempDir
     Path media;
 
@@ -258,5 +260,46 @@ class DemoDataTests extends DemoTestSupport {
 
         assertThatThrownBy(() -> startDemo(url, media)).hasStackTraceContaining("Remettez-la à zéro");
         assertThat(count(url, "SELECT count(*) FROM action")).isZero();
+    }
+
+    @Test
+    @DisplayName("SPEC 038, FR-018 : les lots du site seuls ne chargent ni membre, ni caisse, ni rapport")
+    void siteBatchesAloneLeaveRegistryAndCashEmpty() throws Exception {
+        var url = newDatabase();
+        startDemo(url, media, SITE_ONLY);
+
+        assertThat(count(url, "SELECT count(*) FROM action")).isPositive();
+        assertThat(count(url, "SELECT count(*) FROM media")).isEqualTo(21);
+        for (var table : new String[] {
+            "member", "due_scale", "cash_account", "cash_transaction", "grant_funding", "transparency_report"
+        }) {
+            assertThat(count(url, "SELECT count(*) FROM " + table)).as(table).isZero();
+        }
+    }
+
+    @Test
+    @DisplayName("SPEC 038, R-06 : une base chargée avant la séparation des lots reste valide, sans rien rejouer")
+    void databaseLoadedBeforeSplitStaysValid() throws Exception {
+        var url = newDatabase();
+        startDemo(url, media);
+        // Chemins d'avant : les lots étaient à la racine de db/demo.
+        execute(url, "UPDATE flyway_demo_history SET script = regexp_replace(script, '^(site|club)/', '')");
+        var before = counts(url);
+
+        startDemo(url, media);
+
+        assertThat(counts(url)).isEqualTo(before);
+    }
+
+    @Test
+    @DisplayName("SPEC 038, R-06 : un emplacement inconnu de la version N-1 n'empêche pas son démarrage")
+    void unknownLocationDoesNotBlockRollback() throws Exception {
+        var url = newDatabase();
+        startDemo(url, media, SITE_ONLY);
+        var before = counts(url);
+
+        startDemo(url, media, "--cjd.demo.locations=classpath:db/demo/unknown");
+
+        assertThat(counts(url)).isEqualTo(before);
     }
 }
